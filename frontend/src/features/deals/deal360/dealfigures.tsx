@@ -90,7 +90,7 @@ export function DealTimeline({
         name: inputs.deal.name,
       })}
       asOf={inputs.asOf}
-      record={words.zone}
+      record={words.companyZone}
       gap={timelineGap(inputs, words)}
       events={timelineEvents(inputs, words)}
       stretches={
@@ -108,7 +108,7 @@ export function DealTimeline({
       history={inputs.history}
       marks={activityMarks(inputs.activities, {
         ...words,
-        record: words.zone,
+        record: words.companyZone,
         asOf: inputs.asOf,
         onOpen: onOpenHistory,
       })}
@@ -178,7 +178,10 @@ export function timelineEvents(
     );
   const opened = activities.filter(readerOpens);
   const held = opened
-    .filter((row) => isConversation(row) && activityHasHappened(row, now, zone))
+    .filter(
+      (row) =>
+        isConversation(row) && activityHasHappened(row, now, companyZone),
+    )
     .sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at))
     .slice(0, DONE_EVENTS)
     .map(
@@ -198,7 +201,12 @@ export function timelineEvents(
       (row) =>
         row.kind === "meeting" &&
         isBookedMeeting(row) &&
-        activityIsAhead(row.occurred_at, row.occurred_precision, now, zone),
+        activityIsAhead(
+          row.occurred_at,
+          row.occurred_precision,
+          now,
+          companyZone,
+        ),
     )
     .map(
       (row): TimelineEvent => ({

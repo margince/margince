@@ -17,6 +17,7 @@ import {
 } from "../../../design-system/focuscard";
 import { useLocale, useT } from "../../../i18n";
 import { useCanWrite } from "../../../lib/capability";
+import { useCompanyZone } from "../../../lib/companyzone";
 import { useLossReasons } from "../../../lib/lossreasons.queries";
 import {
   latestEvidence,
@@ -75,7 +76,12 @@ export function DealFocusCard({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const words: DealFocusWords = { t, locale, zone };
+  const words: DealFocusWords = {
+    t,
+    locale,
+    zone,
+    companyZone: useCompanyZone(),
+  };
   const { deal } = inputs;
   const closed = deal.status !== "open";
   const reasons = useLossReasons(deal.status === "lost").data;

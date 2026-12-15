@@ -47,7 +47,12 @@ export type DealFocusWords = Readonly<{
   t: Translator;
   locale: Locale;
   zone: string;
+  // The installation's zone, which says whether a date-only meeting is ahead.
+  companyZone: string;
 }>;
+
+// What the card draws; the zone that judges a meeting is ahead is not drawn.
+type DisplayWords = Omit<DealFocusWords, "companyZone">;
 
 // A sentence ends where a stop is followed by a space and a capital letter.
 const SENTENCE_END = /[.!?]\s+(?=\p{Lu})/gu;
@@ -98,7 +103,7 @@ export function openDealStatus(
   head: DealStandingHead,
   open: StandingVerdict,
   { deal, asOf, card }: Pick<DealStandingInputs, "deal" | "asOf" | "card">,
-  { t, locale, zone }: DealFocusWords,
+  { t, locale, zone }: DisplayWords,
 ): DealFocusStatus {
   const fromRecords =
     open.word !== head.verdict.word || open.sentence !== head.verdict.sentence;
@@ -242,7 +247,7 @@ function staleSince(
 // passed close date on the value tile.
 function recordedSignal(
   deal: DealStandingInputs["deal"],
-  { t, locale, zone }: DealFocusWords,
+  { t, locale, zone }: DisplayWords,
 ): DealSignalKey | undefined {
   if (deal.stalled || !deal.last_activity_at) {
     return "stage";
@@ -256,8 +261,9 @@ function recordedSignal(
 export function openDealSignals(
   { deal, stages, activities, asOf, coverage, card }: DealStandingInputs,
   stageTime: StageTime | undefined,
-  { t, locale, zone }: DealFocusWords,
+  words: DealFocusWords,
 ): FocusSignal[] {
+  const { t, locale, zone } = words;
   const value = valueSignal(deal, { t, locale, zone });
   const stage = stages.find((each) => each.id === deal.stage_id);
   return [
@@ -280,11 +286,7 @@ export function openDealSignals(
       activities,
       asOf,
       card?.evidence?.next_meeting,
-      {
-        t,
-        locale,
-        zone,
-      },
+      words,
       card?.evidence != null,
     ),
     ...committeeSignal(
@@ -301,7 +303,7 @@ export function openDealSignals(
 
 function valueSignal(
   deal: DealStandingInputs["deal"],
-  { t, locale, zone }: DealFocusWords,
+  { t, locale, zone }: DisplayWords,
 ): FocusSignal | undefined {
   // A closed deal's close day has a tile of its own.
   const close = closeWords(deal, locale, zone, t);
@@ -348,11 +350,13 @@ function meetingSignal(
   activities: DealStandingInputs["activities"],
   asOf: string,
   served: components["schemas"]["DealAdviceMeeting"] | undefined,
-  { t, locale, zone }: DealFocusWords,
+  { t, locale, zone, companyZone }: DealFocusWords,
   answered: boolean,
 ): FocusSignal[] {
   const label = t("deal.focus.meeting");
-  const row = served ? undefined : nextBookedMeeting(activities, asOf, zone);
+  const row = served
+    ? undefined
+    : nextBookedMeeting(activities, asOf, companyZone);
   const next = served
     ? { at: served.at, precision: served.at_precision, subject: served.subject }
     : row && {
@@ -388,7 +392,7 @@ function meetingSignal(
 function committeeSignal(
   committee: Committee,
   { coverage, withheld }: DealStandingInputs["coverage"],
-  { t, locale }: DealFocusWords,
+  { t, locale }: DisplayWords,
 ): FocusSignal[] {
   const label = t("deal.focus.engaged");
   if (committee.state === "unknown") {
@@ -429,8 +433,9 @@ function committeeSignal(
 export function closedDealSignals(
   { deal, asOf }: Pick<DealStandingInputs, "deal" | "asOf">,
   project: Readonly<{ name?: string; withheld: boolean }>,
-  { t, locale, zone }: DealFocusWords,
+  words: DealFocusWords,
 ): FocusSignal[] {
+  const { t, locale, zone } = words;
   const value = valueSignal(deal, { t, locale, zone });
   const signals: FocusSignal[] = value ? [value] : [];
   if (deal.closed_at) {

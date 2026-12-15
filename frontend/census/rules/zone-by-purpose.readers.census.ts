@@ -18,6 +18,8 @@ const SERVER_TODAY =
   "The server reads 'today' on the company's clock, so the form opens on the day the server will count.";
 const DATE_ONLY_TASK =
   "A task with only a date is overdue by the company's calendar, as the Worklist groups it, so every page agrees on the day it falls on; a timed task reads on the reader's clock.";
+const MEETING_DAY =
+  "A meeting known only by its date is ahead by the company's calendar, as the server's next meeting reads it, so every page names the same meeting.";
 export const companyZoneSites: { file: string; why: string }[] = [
   ...[
     "analytics.decisions.tsx",
@@ -91,6 +93,11 @@ export const companyZoneSites: { file: string; why: string }[] = [
     "lib/companyzone.tsx",
     "features/brief/home.otherdue.ts",
   ].map((file) => ({ file, why: DATE_ONLY_TASK })),
+  ...[
+    "features/companies/companymeetings.tsx",
+    "features/deals/deal360/dealfocus.tsx",
+    "features/leads/leadtimeline.tsx",
+  ].map((file) => ({ file, why: MEETING_DAY })),
   { file: "features/brief/brief.plan.tsx", why: SERVER_WEEK },
   { file: "features/brief/brief.teamweekly.tsx", why: SERVER_WEEK },
   { file: "features/brief/brief.weekly.deals.tsx", why: SERVER_WEEK },

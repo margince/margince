@@ -8,6 +8,7 @@ import {
   activityDay,
   activityHasHappened,
   activityIsAhead,
+  activityPlacedAt,
 } from "../format/activitywhen";
 import { formatDayMonth } from "../format/format.dates";
 import type { Locale, Translator } from "../i18n";
@@ -38,22 +39,34 @@ export function isBookedMeeting(
   return row.meeting_status == null || row.meeting_status === "booked";
 }
 
-/** The soonest meeting booked ahead of `asOf`, if the page holds one. */
+/**
+ * The soonest meeting booked ahead of `asOf`, if the page holds one. `record`
+ * is the installation zone, as the server reads a next meeting. It says which
+ * date is today for a date-only meeting and where that date begins.
+ */
 export function nextBookedMeeting(
   activities: readonly Activity[],
   asOf: string,
   record: string,
 ): Activity | undefined {
   const now = Date.parse(asOf);
+  const start = (row: Activity): number =>
+    Date.parse(
+      activityPlacedAt(
+        { at: row.occurred_at, precision: row.occurred_precision },
+        record,
+      ),
+    );
   return activities
     .filter(
       (row) =>
         row.kind === "meeting" &&
         isBookedMeeting(row) &&
+        !row.archived_at &&
         readerOpens(row) &&
         activityIsAhead(row.occurred_at, row.occurred_precision, now, record),
     )
-    .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))[0];
+    .sort((a, b) => start(a) - start(b) || (a.id < b.id ? -1 : 1))[0];
 }
 
 /**

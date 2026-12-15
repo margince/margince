@@ -7,7 +7,9 @@ import { formatMoneyCompact } from "../../../format/format";
 import { UTC_ZONE } from "../../../format/timezone";
 import { translate } from "../../../i18n";
 import type { StandingVerdict } from "../../../lib/standingverdict";
+import { FIXTURE_TIMEZONE } from "../../../testing/mefixture";
 import { deal, stages } from "../deals.testkit";
+import { dealStatements } from "./dealfacts";
 import {
   closedDealSignals,
   driverSignal,
@@ -16,7 +18,6 @@ import {
   openDealSignals,
   openDealStatus,
 } from "./dealfocusmap";
-import { dealStatements } from "./dealfacts";
 import type { DealStandingHead } from "./dealhowitstands";
 import type { DealStandingInputs } from "./dealstanding";
 
@@ -30,7 +31,12 @@ const t = (
   key: Parameters<typeof translate>[1],
   values?: Record<string, string>,
 ) => translate("en", key, values);
-const words = { t, locale: "en", zone: UTC_ZONE } as const;
+const words = {
+  t,
+  locale: "en",
+  zone: UTC_ZONE,
+  companyZone: UTC_ZONE,
+} as const;
 
 function inputs(over: Partial<DealStandingInputs> = {}): DealStandingInputs {
   return {
@@ -297,23 +303,51 @@ describe("an open deal's signals", () => {
     });
   });
 
-  it("does not name a canceled, past or null-status past meeting", () => {
+  it("falls back to loaded rows, and names none that is called off, past or withheld", () => {
     const rows = [
       meeting({ id: "a", meeting_status: "canceled" }),
-      meeting({
-        id: "b",
-        meeting_status: null,
-        occurred_at: "2026-05-01T09:00:00Z",
-      }),
+      meeting({ id: "b", occurred_at: "2026-05-01T09:00:00Z" }),
+      meeting({ id: "c", meeting_status: null, content_state: "withheld" }),
     ];
     const signals = openDealSignals(
-      inputs({ activities: rows, ...withEvidence({}) }),
+      inputs({ activities: rows }),
       undefined,
       words,
     );
-    expect(signals.find((s) => s.key === "meeting")?.value).toBe(
-      t("deal.focus.noMeeting"),
+    expect(signals.some((s) => s.key === "meeting")).toBe(false);
+  });
+
+  it("names the loaded meeting that is ahead when no card was read", () => {
+    const rows = [
+      meeting({ id: "w", content_state: "withheld", subject: "Secret" }),
+      meeting({ id: "ok", occurred_at: "2026-06-06T09:00:00Z" }),
+    ];
+    const signals = openDealSignals(
+      inputs({ activities: rows }),
+      undefined,
+      words,
     );
+    expect(signals.find((s) => s.key === "meeting")).toMatchObject({
+      value: "6 Jun",
+      detail: "Walkthrough",
+    });
+  });
+
+  it("judges a date-only meeting's day in the installation zone, not the reader's", () => {
+    const rows = [
+      meeting({
+        occurred_at: "2026-05-30T12:00:00Z",
+        occurred_precision: "day",
+      }),
+    ];
+    const late = "2026-05-30T22:30:00Z";
+    const read = (companyZone: string) =>
+      openDealSignals(inputs({ activities: rows, asOf: late }), undefined, {
+        ...words,
+        companyZone,
+      }).some((s) => s.key === "meeting");
+    expect(read(UTC_ZONE)).toBe(true);
+    expect(read(FIXTURE_TIMEZONE)).toBe(false);
   });
 
   it("names the meeting the server answered even when no loaded row holds it", () => {
