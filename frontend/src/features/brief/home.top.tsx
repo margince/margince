@@ -184,6 +184,7 @@ export function CountSentence({
               {part.type === "element" ? parts[Number(part.value)] : part.value}
             </Fragment>
           ))}
+      {suggested > 0 && " "}
       {suggested > 0 && (
         <span className="home-count-suggested">
           <Jump to={HOME_DEALS_ID}>
