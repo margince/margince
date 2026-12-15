@@ -357,7 +357,8 @@ const (
 	// Raised by 57 for the leads a morning mail names, which its send basis holds.
 	// Raised by 68 for a stand-in's decision for a departed member, its audit row and its retirement repoint.
 	// Raised by 15 for the seam that binds the overruled-note read to the timeline.
-	composeRootProductionLines = 238_345
+	// Raised by 3 for the shown state handed to the Home sort and the colleague touch that skips a buyer's message.
+	composeRootProductionLines = 238_348
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
