@@ -71,6 +71,18 @@ async function openDrawer(count: number) {
   return { user, button, queue };
 }
 
+// The Add task form's own reads. What they answer is not what a drawer case is
+// about.
+const addTaskFormReads = (dealId: string) =>
+  Object.fromEntries(
+    [
+      `GET /records/deal/${dealId}/assignments`,
+      "GET /installation/settings",
+      "GET /custom-fields",
+      "GET /channel-providers",
+    ].map((route) => [route, () => jsonResponse(emptyPage)]),
+  );
+
 const titles = (queue: HTMLElement) =>
   within(queue)
     .getAllByRole("button")
@@ -650,7 +662,7 @@ it("opens the detail for my review without a suggested action", async () => {
   fireEvent.click(await screen.findByText("Deal own"));
   const panel = within(await screen.findByRole("dialog"));
   expect(
-    panel.getByRole("link", { name: en["compose.why.openDeal"] }),
+    await panel.findByRole("link", { name: en["compose.why.openDeal"] }),
   ).toBeTruthy();
 });
 
@@ -719,6 +731,7 @@ it("says no decisions are waiting on an empty Decisions tab", async () => {
 
 it("opens Add task on the deal when its row's Plan a task is pressed, and links the deal", async () => {
   stubApi({
+    ...addTaskFormReads("p"),
     "GET /me": () =>
       jsonResponse(meFixture({ allow: { activity: ["read", "create"] } })),
     "GET /home/deals": () =>
@@ -823,15 +836,8 @@ it("keeps an open Add task form and its draft while the open tasks are read agai
   window.location.hash = "#/home?queue=1&queue_item=deal:w";
   let release = () => {};
   let reads = 0;
-  // The form's own reads; what they answer is not what this case is about.
-  const formReads = [
-    "GET /records/deal/w/assignments",
-    "GET /installation/settings",
-    "GET /custom-fields",
-    "GET /channel-providers",
-  ].map((route) => [route, () => jsonResponse(emptyPage)]);
   stubApi({
-    ...Object.fromEntries(formReads),
+    ...addTaskFormReads("w"),
     "GET /home/deals": () => jsonResponse(homeDeals([dealRow("w", "waiting")])),
     "GET /me": () =>
       jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),

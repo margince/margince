@@ -199,8 +199,8 @@ export function parseSource(path: string, text: string): ts.SourceFile {
   return parsed;
 }
 
-// parseUncached is parseSource for a walk that calls getChildren: that keeps
-// every token it makes on the tree, which the cache would hold for the run.
+// parseUncached is parseSource for a walk that calls getChildren. That call
+// keeps every token it makes on the tree, and the cache would hold them all.
 export function parseUncached(path: string, text: string): ts.SourceFile {
   return ts.createSourceFile(
     path,
