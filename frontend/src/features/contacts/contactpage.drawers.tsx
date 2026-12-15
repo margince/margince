@@ -96,6 +96,7 @@ export function runContactMomentAction(
     setDrawer: (drawer: Drawer) => void;
     openBrief: (activityId: string | null) => void;
     openTasks: () => void;
+    openMeetings: () => void;
     // The prep moment is raised off the next meeting, so that is the one it
     // briefs by default. An action naming its own activity is honoured over
     // it, because a moment about a different meeting must not open a brief
@@ -157,6 +158,9 @@ export function runContactMomentAction(
       return;
     case "task_list":
       handlers.openTasks();
+      return;
+    case "meeting_list":
+      handlers.openMeetings();
       return;
     default:
       // Every surface ContactMomentDestination documents today is handled

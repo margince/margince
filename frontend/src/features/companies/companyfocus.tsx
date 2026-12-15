@@ -51,6 +51,7 @@ type FocusProps = Readonly<{
   onOpenRecord?: (entityType: string, entityId: string) => void;
   onOpenTask?: (activityId: string) => void;
   onOpenTasks: () => void;
+  onPrepareMeeting?: (activityId: string) => void;
   onDraftTo?: (contactId: string) => void;
   onLogActivity?: () => void;
   // The page's own message drawer, where a cited email opens.
@@ -113,7 +114,11 @@ export function CompanyFocusCard({
     firstPage: view.activities,
     enabled: Boolean(view.activities),
   });
-  const next = useCompanyNext({ view, ...handlers });
+  const next = useCompanyNext({
+    view,
+    onOpenMeetings: () => onOpenTab("meetings"),
+    ...handlers,
+  });
   const inbound = useJustInStep(next.about);
   const overdue = overdueReadingOf(finance.data);
   const { focus, line, dimensions, withheld } = useCompanyStanding(

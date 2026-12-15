@@ -9,6 +9,7 @@ package identity
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -30,7 +31,7 @@ const userAuditKeyMailStandIn = "mail_standin_user_id"
 func NameMailStandInTx(ctx context.Context, tx pgx.Tx, member, receiver ids.UserID) error {
 	actor, ok := principal.Actor(ctx)
 	if !ok {
-		return fmt.Errorf("identity: naming a mail stand-in needs an actor")
+		return errors.New("identity: naming a mail stand-in needs an actor")
 	}
 	rows, err := tx.Query(ctx, `
 		WITH target AS (

@@ -19,6 +19,7 @@ import { taskDetail } from "../../lib/taskdetail";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useCompanySetAside } from "./companysetaside";
 import {
+  briefVerb,
   MayBeDoneVerb,
   type MomentVerbs,
   momentBasis,
@@ -103,12 +104,15 @@ export function otherTasks(
  */
 function colleagueTarget(
   moment: NonNullable<Company360["moment"]>,
-  onOpenTasks: () => void,
+  opens: Readonly<{ tasks: () => void; meetings: () => void }>,
   onOpenRecord?: (entityType: string, entityId: string) => void,
 ): (() => void) | undefined {
   const to = moment.recommended_action.destination;
+  if (to?.surface === "meeting_list") {
+    return opens.meetings;
+  }
   if (to?.surface !== "record") {
-    return onOpenTasks;
+    return opens.tasks;
   }
   const { entity_type: type, entity_id: id } = to;
   return type && id && onOpenRecord ? () => onOpenRecord(type, id) : undefined;
@@ -135,6 +139,8 @@ export function useCompanyNext({
   onOpenRecord,
   onOpenTask,
   onOpenTasks,
+  onOpenMeetings,
+  onPrepareMeeting,
   onDraftTo,
   onLogActivity,
 }: Readonly<{
@@ -142,6 +148,8 @@ export function useCompanyNext({
   onOpenRecord?: (entityType: string, entityId: string) => void;
   onOpenTask?: (activityId: string) => void;
   onOpenTasks: () => void;
+  onOpenMeetings: () => void;
+  onPrepareMeeting?: (activityId: string) => void;
   onDraftTo?: (contactId: string) => void;
   onLogActivity?: () => void;
 }>): CompanyNext {
@@ -187,7 +195,8 @@ export function useCompanyNext({
               <MayBeDoneVerb moment={moment} companyId={view.company.id} />
             ),
           }
-        : momentVerb({ moment, onOpenRecord, fallback }),
+        : (briefVerb(moment, onPrepareMeeting) ??
+          momentVerb({ moment, onOpenRecord, fallback })),
     });
     return {
       steps: [
@@ -207,7 +216,11 @@ export function useCompanyNext({
       steps: [
         colleagueWorkStep(
           colleagues,
-          colleagueTarget(colleagues, onOpenTasks, onOpenRecord),
+          colleagueTarget(
+            colleagues,
+            { tasks: onOpenTasks, meetings: onOpenMeetings },
+            onOpenRecord,
+          ),
         ),
       ],
       about: [],
@@ -265,7 +278,7 @@ function momentStep(
 ): FocusStep {
   return {
     key: `moment-${moment.rule}`,
-    // A company moment is an owed promise, which outranks a new mail.
+    // A company moment is an owed promise or a meeting today. Both outrank a new mail.
     kind: "urgent",
     title: task?.subject ?? moment.headline,
     late,

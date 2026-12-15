@@ -181,6 +181,7 @@ export function CompanyRecordBody({
               onOpenRecord={openCitation}
               onOpenEmail={receipt.openEmail}
               onOpenTasks={() => onTab("tasks")}
+              onPrepareMeeting={setPreparing}
               onOpenTask={onOpenTaskFromToday}
               onLogActivity={onLogActivity}
               onDraftTo={(id) => onCompose({ kind: "account", id })}
