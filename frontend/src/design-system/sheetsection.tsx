@@ -6,6 +6,16 @@ import { Card } from "./atoms";
 import { Eyebrow } from "./eyebrow";
 import "./sheetsection.css";
 
+/** The one frame on a front page, for what reads across or down a grid: the
+ *  day's time axis and a table of figures. */
+export function SheetBox({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <Card as="div" inset className="sheet-box">
+      {children}
+    </Card>
+  );
+}
+
 /** A section of a front page, parted by a rule and not a box; `boxed` frames a
  *  table of figures, which reads down its columns. */
 export function SheetSection({
@@ -34,9 +44,7 @@ export function SheetSection({
         </Eyebrow>
       </div>
       {boxed ? (
-        <Card as="div" inset className="sheet-section-box">
-          {children}
-        </Card>
+        <SheetBox>{children}</SheetBox>
       ) : (
         <div className="sheet-section-body">{children}</div>
       )}

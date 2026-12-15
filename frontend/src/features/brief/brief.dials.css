@@ -1,7 +1,18 @@
-/* The edition switch. Its labels stay on one line: a switch the reader has to
-   pan to reach is a switch they will not use. */
+/* The edition switch and the view toggle, one line at the ear's height. Its
+   labels stay on one line: a switch the reader has to pan to reach is a switch
+   they will not use. */
 .brief-dials {
+  --controlHeight: 1.75rem;
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: var(--space-2);
   white-space: nowrap;
+}
+
+/* Pressed, the toggle takes the neutral pair of a pressed list-table button. */
+.brief-dials .btn[aria-pressed="true"] {
+  border-color: var(--borderStrong);
+  background: var(--bgChip);
+  color: var(--textPrimary);
 }

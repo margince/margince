@@ -130,6 +130,31 @@
   flex-direction: column;
   gap: var(--space-6);
 }
+/* Home's paper, in light only: a warm sheet under one warm ink. The tokens are
+   set on the scroller, so the Daily and the Weekly and every primitive on them
+   take the paper, and no other screen does. Dark keeps the app's own ground. */
+:root[data-theme="light"] .scroll:has(> .wrap > .brief-frame) {
+  --textPrimary: #4f483e;
+  /* 5.0:1 on the sheet and 5.5:1 on a panel, so meta text keeps AA. */
+  --textSecondary: #6e6559;
+  --borderStrong: rgb(0 0 0 / 0.2);
+  --borderSubtle: rgb(0 0 0 / 0.12);
+  --groundEdge: rgb(0 0 0 / 0.2);
+  --ladder1: #fffbf5;
+  --ladder1Solid: #fffbf5;
+  --ladder1Edge: rgb(0 0 0 / 0.14);
+  --bgElevated: #fffbf5;
+  --bgControl: #fffbf5;
+  --bgField: #fffbf5;
+  --bgInset: #ebe5dc;
+  --bgHover: #ebe5dc;
+  --bgStrip: #ece6dd;
+  --bgWell: #f8f3ec;
+  --segmentPressed: #fffbf5;
+  background-color: #f4f0ea;
+  color: var(--textPrimary);
+}
+
 /* The day block rises without fading: the browser counts content at opacity 0
    as unpainted, and Home's paint budget is timed on this block. */
 @media (prefers-reduced-motion: no-preference) {

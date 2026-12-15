@@ -51,15 +51,9 @@ export const STORAGE_KEYS = {
     area: "local",
     lifetime: "device",
   },
-  // The Daily edition a reader last opened, so a repeat open prints it compact.
-  homeEditionSeen: {
-    prefix: "margince.home.edition:",
-    area: "local",
-    lifetime: "account",
-  },
-  // The week of the Weekly a reader last opened, kept apart from the Daily's.
-  weeklyEditionSeen: {
-    prefix: "margince.home.weeklyEdition:",
+  // Whether a reader prints Home's mastheads compact: one choice for both papers.
+  homeMastheadCompact: {
+    prefix: "margince.home.mastheadCompact:",
     area: "local",
     lifetime: "account",
   },

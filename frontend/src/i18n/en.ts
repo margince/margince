@@ -7771,6 +7771,7 @@ export const en = {
   "plan.title": "Plan · {dates}",
   "plan.titleThisWeek": "Plan for this week",
   // The Brief's two dials. Which brief, and whose.
+  "brief.view.compact": "Compact view",
   "brief.view.label": "Home view",
   "brief.view.morning": "Daily",
   "brief.view.weekly": "Weekly",

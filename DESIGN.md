@@ -938,9 +938,10 @@ and verbs with the more button. It has five readings where the page has figures,
 Home is a newspaper front page: *The Margince Daily*, and *The Margince Weekly* for the week. Each
 edition is one sheet on the content card, the first rung of the ladder. Rules and white space part
 its sections: a double rule over the nameplate and a single one under it, a thin rule under each
-section head, and hairlines in `--groundEdge` between the columns. No section is a box. The one
-exception is a table of figures, such as Payments, which reads down its columns and keeps a light
-frame on the ladder (`SheetSection boxed`).
+section head, and hairlines in `--groundEdge` between the columns. No section is a box. Two
+exceptions keep a light frame on the ladder (`SheetBox`, 20px inside): a table of figures, such as
+Payments, which reads down its columns (`SheetSection boxed`), and a strip of time, Your day and
+the Weekly's Day by day, which reads across.
 
 This is a chosen exception to the zone rule. Everywhere else a titled box in a page's column is a
 `Panel` (section 1, "Everything as a box", and the `Card` row of the catalog), and
@@ -950,6 +951,12 @@ the gate does not read it. Do not put a front-page section back in a `Panel`.
 The front page also takes two exceptions from section 10. The nameplate is centred, as a paper's is.
 Section heads and story kickers are set in all small caps, from `--fontSheetKicker` and
 `.sheet-caps`.
+
+**Paper.** In light mode the sheet is warm paper: the content card in `#f4f0ea`, one ink
+`#4f483e` for headings and text, a secondary ink `#6e6559` (5.0:1 on the sheet, 5.5:1 on a
+frame), rules at 20% black and hairlines at 12%, and frames and controls in `#fffbf5`. `brief.css`
+sets these tokens on the scroller only while Home is in it, so no other screen changes. The
+accent, danger and state inks stay the app's, and dark mode keeps the app's own ground.
 
 **Type.** One scale, and no Outfit on the sheet:
 
@@ -977,10 +984,12 @@ kickers stand on one line across the sheet. The centre's head is "Front page".
 - **Masthead**: the ear line (date and edition, the Daily and Weekly switch), the nameplate as the
   page's `h1`, the sub-line, then the index line and the verbs. The sub-line is plain prose: the
   greeting and one sentence, with at most one link. The index line is the page's only row of
-  navigation, and it names its scope ("Your deals:"), so no two totals on the page disagree. A
-  reader sees the full masthead on the first open of an edition (`brief_generated_at`, kept per
-  reader in the browser); every later open folds the nameplate into a 32px folio line on the ear.
-  The sub-line always wraps in full, never cut.
+  navigation, and it names its scope ("Your deals:"), so no two totals on the page disagree. The
+  full masthead is the default; a toggle beside the switch folds the nameplate into a folio line
+  on the ear, one choice per reader for both papers, kept in the browser. The switch closes the
+  ear's first line on both papers and in both views, the toggle stands left of it, and the
+  Weekly's picker left of both (under them on a phone), so nothing moves between papers. The
+  sub-line always wraps in full, never cut.
 - **Your day**: the paper's only time axis, an 88px strip under the masthead. Its key is for a
   screen reader; its late and any-time counts are words. A day with nothing timed draws no strip,
   and the lead says so. A record's history stays in the Worklist drawer.

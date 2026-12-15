@@ -26,11 +26,9 @@ import type {
 } from "../../lib/homedeals";
 import { dueToday } from "../../lib/homerows";
 import { markJourney } from "../../lib/journeymarks";
-import { STORAGE_KEYS } from "../../lib/storage";
 import { useViewerZone } from "../../lib/viewerzone";
 import { NewTask } from "./brief.newtask";
 import { openQueue } from "./brief.queue";
-import { useEditionSeen } from "./editionseen";
 import { HOME_DAY_TIMING } from "./elementtiming";
 import { dealQueueKey, dealsAtGlance } from "./home.glance";
 import { greetingText } from "./home.greeting";
@@ -43,6 +41,7 @@ import {
 import { commitmentWords } from "./home.nothingdue";
 import { useWhen } from "./home.otherdue";
 import { nextCommitment } from "./home.queue";
+import { useCompactMasthead } from "./mastheadview";
 
 /** "Felix at Peltier": the contact and the company of the one suggested call. */
 function suggestedCall(
@@ -282,10 +281,7 @@ export function HomeTop({
   const greeting = t("home.daily.greeting", {
     greeting: greetingText(firstName, hourInZone(new Date(now), zone), t),
   });
-  const compact = useEditionSeen(
-    STORAGE_KEYS.homeEditionSeen,
-    data?.brief_generated_at,
-  );
+  const [compact] = useCompactMasthead();
   return (
     <Masthead
       compact={compact}

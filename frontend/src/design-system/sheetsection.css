@@ -31,6 +31,16 @@
   content: " →" / "";
 }
 
+.card.sheet-box {
+  padding: var(--space-5);
+}
+
+@media (max-width: 700px) {
+  .card.sheet-box {
+    padding: var(--space-4);
+  }
+}
+
 .sheet-section-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

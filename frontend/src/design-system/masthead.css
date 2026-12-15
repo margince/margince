@@ -5,24 +5,29 @@
   gap: var(--space-6);
 }
 
+/* The ear's end holds its first line at the top right whatever the start
+   holds, so the controls stand in one place on every paper and width. */
 .masthead-ear {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-4);
   font: var(--fontBodySmall);
   color: var(--textSecondary);
 }
 
 .masthead-ear-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.3em;
+  min-block-size: 1.75rem;
   min-inline-size: 0;
 }
 
 .masthead-ear-end {
-  flex: none;
-  max-inline-size: 100%;
-  margin-inline-start: auto;
+  grid-column: 2;
+  justify-self: end;
 }
 
 /* Centred between a double rule and a single one, as a paper's nameplate is:
@@ -40,13 +45,12 @@
 
 /* The folio: the paper's name opens the ear line, between the same rules. */
 .masthead[data-compact] > .masthead-ear {
-  min-block-size: var(--space-8);
+  padding-block: var(--space-2);
   border-block-start: 4px double var(--textPrimary);
   border-block-end: 1px solid var(--textPrimary);
 }
 
 .masthead[data-compact] .heading.masthead-name[data-size] {
-  display: inline;
   padding: 0;
   border: 0;
   font: inherit;

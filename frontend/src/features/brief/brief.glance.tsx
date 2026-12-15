@@ -18,7 +18,6 @@ import { startOfDayInZone } from "../../format/timezone";
 import { useLocale, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { useMe } from "../../lib/session";
-import { STORAGE_KEYS } from "../../lib/storage";
 import { useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { Worklist } from "../worklist/worklist.queries";
@@ -42,8 +41,8 @@ import {
 import { TeamWeekStepper } from "./brief.weekly.stepper";
 import { weekRangeLabel } from "./brief.weekrange";
 import { weekSentence } from "./brief.weeksentence";
-import { useEditionSeen } from "./editionseen";
 import { greetingText } from "./home.greeting";
+import { useCompactMasthead } from "./mastheadview";
 import { useTeams, weekTeamsFor } from "./teams.queries";
 import { useTeamWeeklyReview } from "./teamweekly.queries";
 
@@ -331,7 +330,7 @@ function WeekHeadShell({
   }>) {
   const t = useT();
   const picker = useTeamPicker();
-  const compact = useEditionSeen(STORAGE_KEYS.weeklyEditionSeen, weekStart);
+  const [compact] = useCompactMasthead();
   return (
     <div className="brief-weekly-head" data-testid="brief-glance">
       <Masthead
@@ -357,8 +356,8 @@ function WeekHeadShell({
             controls
           ) : (
             <span className="brief-weekly-ear-end">
-              {controls}
               {picker}
+              {controls}
             </span>
           )
         }

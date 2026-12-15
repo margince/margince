@@ -7824,6 +7824,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "plan.title": "Plan · {dates}",
   "plan.titleThisWeek": "Plan für diese Woche",
   // Die zwei Regler des Briefings: welches, und für wen.
+  "brief.view.compact": "Kompakte Ansicht",
   "brief.view.label": "Home-Ansicht",
   "brief.view.morning": "Täglich",
   "brief.view.weekly": "Wöchentlich",

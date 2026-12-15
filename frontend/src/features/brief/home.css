@@ -342,10 +342,6 @@
 }
 
 @media (max-width: 700px) {
-  .home-meta {
-    white-space: nowrap;
-  }
-
   .home-meta-day {
     display: none;
   }

@@ -78,7 +78,7 @@ export const Phone: Story = {
 
 export const Dark: Story = { ...Default, globals: { theme: "dark" } };
 
-// A repeat open of the same edition: the nameplate folds into the folio line.
+// The reader's compact view: the nameplate folds into the folio line.
 export const Compact: Story = {
   args: { ...Default.args, compact: true },
   play: async ({ canvasElement }) => {

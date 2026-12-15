@@ -7620,6 +7620,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "plan.title": "Kế hoạch · {dates}",
   "plan.titleThisWeek": "Kế hoạch tuần này",
   // Hai nút chuyển của bản tóm tắt: bản nào, và của ai.
+  "brief.view.compact": "Chế độ xem gọn",
   "brief.view.label": "Chế độ xem Trang chủ",
   "brief.view.morning": "Hằng ngày",
   "brief.view.weekly": "Hằng tuần",

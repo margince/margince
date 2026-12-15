@@ -94,7 +94,7 @@ export function WeeklySection({
   return (
     <article id="brief-weekly" className="brief-weekly-sheet">
       {data && showsWeekZoom(data) && (
-        <SheetSection title={t("brief.weekly.zoom.title")}>
+        <SheetSection title={t("brief.weekly.zoom.title")} boxed>
           <WeekZoom review={data} />
         </SheetSection>
       )}
