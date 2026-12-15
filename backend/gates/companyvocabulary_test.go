@@ -126,6 +126,8 @@ var companyExempt = gatekit.Waive(map[string]string{
 		"is a common spelling of the company field the module reads",
 	"frontend/src/features/settings/webformsnippet.ts": "autocomplete=\"organization\" is the HTML autofill " +
 		"token for a company name, spelled as the HTML standard spells it",
+	"frontend/src/components/newcontact.fields.ts": "autoComplete=\"organization-title\" is the HTML autofill " +
+		"token for a job title, spelled as the HTML standard spells it",
 	".github/workflows/cla.yml": "a GitHub organisation — its members are the staff the CLA " +
 		"does not cover, not this record type",
 	"sonar-project.properties": "`sonar.organization` is the scanner's own mandatory property, " +

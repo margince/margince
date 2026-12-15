@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -269,3 +270,21 @@ func TestAProviderFaultOnARootPageIsReturned(t *testing.T) {
 		t.Errorf("a channel the page read refused: %v, want ErrNotFound", err)
 	}
 }
+
+func TestTheSessionOpensOnTheUnitsHeldTransaction(t *testing.T) {
+	var joined bool
+	reads := readsOf(sevenRoots(clocktest.Now(t)), 5)
+	reads.Tx = heldTx{}
+	reads.Open = func(ctx context.Context, _ string) (chatlinks.Session, error) {
+		joined = database.InTransaction(ctx)
+		return chatlinks.Session{Provider: "teams", Chat: sevenRoots(clocktest.Now(t))}, nil
+	}
+	if _, _, err := open(context.Background(), reads); err != nil {
+		t.Fatal(err)
+	}
+	if !joined {
+		t.Fatal("the session opened on its own transaction, not the unit's")
+	}
+}
+
+type heldTx struct{ pgx.Tx }

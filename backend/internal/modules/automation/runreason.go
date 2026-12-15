@@ -22,6 +22,7 @@ const (
 	RunReasonNoConsent       = "no_consent"
 	RunReasonBudgetExhausted = "budget_exhausted"
 	RunReasonNotCompleted    = "not_completed"
+	RunReasonUnconfirmed     = "unconfirmed"
 	RunReasonBlocked         = "blocked"
 )
 
@@ -62,11 +63,11 @@ func WriteRefused(err error) bool {
 // RunReasonCodes lists every code a troubled run can carry, so a client's
 // translation table can be checked against it.
 func RunReasonCodes() []string {
-	codes := make([]string, 0, len(failureReasons)+2)
+	codes := make([]string, 0, len(failureReasons)+3)
 	for _, r := range failureReasons {
 		codes = append(codes, r.code)
 	}
-	return append(codes, RunReasonNotCompleted, RunReasonBlocked)
+	return append(codes, RunReasonNotCompleted, RunReasonUnconfirmed, RunReasonBlocked)
 }
 
 // runReasonCode reads a troubled run's code from its outcome and stored
@@ -77,6 +78,11 @@ func runReasonCode(outcome string, reason *string) string {
 		return RunReasonBlocked
 	}
 	if reason != nil {
+		// A write that may have landed must not read as one that failed, or the
+		// reader runs it a second time.
+		if strings.HasSuffix(*reason, unconfirmedWriteText) {
+			return RunReasonUnconfirmed
+		}
 		for _, r := range failureReasons {
 			if strings.HasSuffix(*reason, r.text) {
 				return r.code

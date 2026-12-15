@@ -36,7 +36,7 @@ func (w *leadWorld) leadPartCost(t *testing.T) attention.StageCost {
 	if _, err := svc.HomeDeals(ctx); err != nil {
 		t.Fatal(err)
 	}
-	database.ForgetInstallationProofs()
+	database.ForgetInstallationProof(w.e.Pool)
 	ctx, _ = database.WithStatementMeter(ctx)
 	ctx, log := attention.WithStageCostLog(ctx)
 	if _, err := svc.HomeDeals(ctx); err != nil {

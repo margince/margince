@@ -53,11 +53,15 @@ export function usePortalPanelFocus({
   openedBy,
   trigger,
   panel,
+  landing,
 }: Readonly<{
   open: boolean;
   openedBy: "press" | "hover";
   trigger: RefObject<HTMLElement | null>;
   panel: RefObject<HTMLElement | null>;
+  // Where a press lands in place of the first stop: the panel's own heading,
+  // which takes focus from a script and none from Tab.
+  landing?: RefObject<HTMLElement | null>;
 }>): {
   onFocus: () => void;
   onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => void;
@@ -75,8 +79,10 @@ export function usePortalPanelFocus({
     if (!open || openedBy === "hover") {
       return;
     }
-    panel.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
-  }, [open, openedBy, panel]);
+    (
+      landing?.current ?? panel.current?.querySelector<HTMLElement>(FOCUSABLE)
+    )?.focus();
+  }, [open, openedBy, panel, landing]);
 
   // The panel closed. If it took focus down with it, hand it back.
   //
@@ -117,7 +123,7 @@ export function usePortalPanelFocus({
       const stops = stopsIn(panel.current);
       const active = panel.current?.ownerDocument.activeElement ?? null;
       if (event.shiftKey) {
-        if (active !== stops[0]) {
+        if (active !== stops[0] && !isLanding(active, landing)) {
           return;
         }
         event.preventDefault();
@@ -136,7 +142,7 @@ export function usePortalPanelFocus({
       event.preventDefault();
       next.focus();
     },
-    [panel, trigger],
+    [panel, trigger, landing],
   );
 
   return { onFocus, onKeyDown };
@@ -190,4 +196,11 @@ export function besideTheTrigger(
     (dialog ? page[step === 1 ? 0 : page.length - 1] : null) ??
     null
   );
+}
+
+function isLanding(
+  node: Element | null,
+  landing: RefObject<HTMLElement | null> | undefined,
+): boolean {
+  return landing !== undefined && node === landing.current;
 }

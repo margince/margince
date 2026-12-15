@@ -50,7 +50,11 @@ function entryAbout(entry: QueueEntry, t: ReturnType<typeof useT>): string {
     return [t("home.queue.lead"), leadSentence(entry.lead, t)].join(" · ");
   }
   if (entry.kind === "deal") {
-    return [entry.deal.company?.name, stateWord(entry.deal.state, t)]
+    return [
+      entry.deal.company?.name,
+      stateWord(entry.deal.state, t),
+      entry.deal.sentence.text,
+    ]
       .filter(Boolean)
       .join(" · ");
   }

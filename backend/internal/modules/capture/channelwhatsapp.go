@@ -35,7 +35,7 @@ const whatsappRow = "provider = '" + whatsapp.Provider + "' AND account_id IS NO
 var whatsappColumns = `id, channel_id, account_id, channel_label, status, created_at, seat_id,
 	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = channel_connection.seat_id),
 	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id)` + chatHealthColumns + chatEchoColumn + `,
-	token_expires_at`
+	token_expires_at, signup_kind`
 
 // verifyTokenBytes is the size of the random verify token before encoding.
 const verifyTokenBytes = 32
@@ -58,6 +58,9 @@ type WhatsAppConnection struct {
 	// TokenExpiresAt is when Meta ends the access token; nil for one that
 	// never ends, as a token pasted by hand.
 	TokenExpiresAt *time.Time
+	// SignupKind is the kind of number the signup that gave the token
+	// connected; nil for a token pasted by hand.
+	SignupKind *WhatsAppSignupKind
 }
 
 // ConnectWhatsAppRequest is what the admin pastes from Meta, or what an
@@ -67,6 +70,11 @@ type ConnectWhatsAppRequest struct {
 	AccessToken, AppSecret              string
 	// TokenExpiresAt is when Meta ends AccessToken; nil for never.
 	TokenExpiresAt *time.Time
+	// AppID is the Meta app a signup connected the number through, and
+	// SignupKind the kind of number it connected. Both are unset for a number
+	// entered by hand.
+	AppID      string
+	SignupKind *WhatsAppSignupKind
 	// ReaderTeam reads the number's messages. The number's seat starts held.
 	ReaderTeam ids.UUID
 }
@@ -84,11 +92,13 @@ func (req ConnectWhatsAppRequest) required() map[string]string {
 type whatsappSecrets struct {
 	AppSecret   string `json:"app_secret"`
 	VerifyToken string `json:"verify_token"`
+	// AppID names the Meta app of a signup; whatsappRenewalOf reads it.
+	AppID string `json:"app_id,omitempty"`
 }
 
 func scanWhatsAppConnection(r pgx.Row) (WhatsAppConnection, error) {
 	var c WhatsAppConnection
-	err := r.Scan(append([]any{&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, append(c.scanTargets(), &c.LastEchoAt, &c.TokenExpiresAt)...)...)
+	err := r.Scan(append([]any{&c.ID, &c.WABAID, &c.PhoneNumberID, &c.DisplayPhone, &c.Status, &c.ConnectedAt, &c.SeatID, &c.ReaderTeam, &c.Visibility}, append(c.scanTargets(), &c.LastEchoAt, &c.TokenExpiresAt, &c.SignupKind)...)...)
 	return c, err
 }
 
@@ -101,6 +111,7 @@ func whatsappAuditImage(c WhatsAppConnection) map[string]any {
 		columnStatus:         c.Status,
 		"seat_id":            c.SeatID,
 		columnTokenExpiresAt: c.TokenExpiresAt,
+		columnSignupKind:     c.SignupKind,
 	}
 }
 
@@ -111,7 +122,7 @@ func (s *ChannelStore) ConnectWhatsApp(ctx context.Context, req ConnectWhatsAppR
 	if err != nil {
 		return WhatsAppConnection{}, "", err
 	}
-	secrets, err := json.Marshal(whatsappSecrets{AppSecret: req.AppSecret, VerifyToken: verifyToken})
+	secrets, err := json.Marshal(whatsappSecrets{AppSecret: req.AppSecret, VerifyToken: verifyToken, AppID: req.AppID})
 	if err != nil {
 		return WhatsAppConnection{}, "", fmt.Errorf("capture: encoding the webhook secrets: %w", err)
 	}
@@ -121,7 +132,7 @@ func (s *ChannelStore) ConnectWhatsApp(ctx context.Context, req ConnectWhatsAppR
 		ReaderTeam: req.ReaderTeam, Token: req.AccessToken, Events: string(secrets), Noun: "phone number",
 		Required: req.required(),
 	}, func(tx pgx.Tx, id ids.UUID) (map[string]any, error) {
-		if err := recordWhatsAppTokenExpiryTx(ctx, tx, id, req.TokenExpiresAt); err != nil {
+		if err := recordWhatsAppTokenTx(ctx, tx, id, req.TokenExpiresAt, req.SignupKind); err != nil {
 			return nil, err
 		}
 		var err error

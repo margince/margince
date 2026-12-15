@@ -132,7 +132,7 @@ func TestHomeDealsGivesTheFixtureRunOneInStateAndOrder(t *testing.T) {
 	h.assertHomeOrder(t, out, []string{shapeSmall}, nil)
 	h.assertRowStates(t, out, dealstatus.StateActNow)
 	if !slices.ContainsFunc(out.Deals, func(r crmcontracts.HomeDealRow) bool {
-		return ids.UUID(r.Id) == h.deal[shapeSmall] && r.Source.Ref != nil && ids.UUID(r.Source.Ref.Id) == h.small.mail
+		return ids.UUID(r.Id) == h.deal[shapeSmall] && r.CountsForToday && r.Action != nil && r.Source.Ref != nil && ids.UUID(r.Source.Ref.Id) == h.small.mail
 	}) {
 		t.Error("the small deal does not cite its buyer's mail")
 	}

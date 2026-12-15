@@ -25,8 +25,12 @@ import (
 // renew it. Two weeks leave time to reach whoever holds it through a holiday.
 const WhatsAppTokenWarnWithin = 14 * 24 * time.Hour
 
-// columnTokenExpiresAt keys a number's token expiry in its audit images.
-const columnTokenExpiresAt = "token_expires_at"
+// The columns of what a number's token says of it, which key them in its audit
+// images too.
+const (
+	columnTokenExpiresAt = "token_expires_at"
+	columnSignupKind     = "signup_kind"
+)
 
 // whatsappTokenExpiresAtSQL reads a connection's token expiry where it asks an
 // admin. A Zalo row's expiry renews itself every day, so it never does.
@@ -55,15 +59,15 @@ func whatsappTokenStanding(expiresAt *time.Time, now time.Time) tokenStanding {
 	return tokenLasting
 }
 
-// recordWhatsAppTokenExpiryTx keeps when the token just sealed for a number
-// ends, nil for a token with no known end. Every writer of a WhatsApp token
-// calls it in the transaction that names the token. So the expiry never
-// describes a token the row no longer holds.
-func recordWhatsAppTokenExpiryTx(ctx context.Context, tx pgx.Tx, id ids.UUID, expiresAt *time.Time) error {
-	tag, err := tx.Exec(ctx, `UPDATE channel_connection SET token_expires_at = $2
-		 WHERE id = $1 AND archived_at IS NULL AND `+whatsappRow, id, expiresAt)
+// recordWhatsAppTokenTx keeps when the token just sealed for a number ends and
+// the kind of number its signup connected. Each is nil for a token pasted by
+// hand. Every writer of a WhatsApp token calls it in the transaction that names
+// the token, so neither describes a token the row no longer holds.
+func recordWhatsAppTokenTx(ctx context.Context, tx pgx.Tx, id ids.UUID, expiresAt *time.Time, kind *WhatsAppSignupKind) error {
+	tag, err := tx.Exec(ctx, `UPDATE channel_connection SET token_expires_at = $2, signup_kind = $3
+		 WHERE id = $1 AND archived_at IS NULL AND `+whatsappRow, id, expiresAt, kind)
 	if err != nil {
-		return fmt.Errorf("capture: recording when the whatsapp token expires: %w", err)
+		return fmt.Errorf("capture: recording the whatsapp token's expiry and signup kind: %w", err)
 	}
 	if tag.RowsAffected() != 1 {
 		return apperrors.ErrNotFound

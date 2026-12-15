@@ -29,11 +29,16 @@ test("AC-inbox: the staged decision is in the Decisions view", async ({
   await expect(
     page.getByText(/Send the follow-up to Anna Weber/).first(),
   ).toBeVisible();
-  // The row opens the panel, and the panel's Prüfen is the way to answer it.
+  // Selecting the proposal shows the draft and its answers in this drawer.
   await page.locator(".home-queue li button.home-q").first().click();
-  await expect(
-    page.getByRole("dialog").getByRole("link", { name: /^Prüfen/ }),
-  ).toBeVisible();
+  const decision = page.getByRole("dialog");
+  await expect(decision).toHaveCount(1);
+  await expect(decision.getByText("Hi Anna", { exact: false })).toBeVisible();
+  for (const name of [de["decision.reject"], de["brief.approval.email"]]) {
+    await expect(
+      decision.getByRole("button", { name, exact: true }),
+    ).toBeVisible();
+  }
 });
 
 test("AC-settings: the passport list is metadata-only and strikes revoked rows", async ({
@@ -96,12 +101,38 @@ test("AC-create-1: a contact is created from the list and lands on its 360", {
   tag: "@smoke",
 }, async ({ page }) => {
   await page.goto("/#/contacts");
-  await page.getByRole("button", { name: "Neuer Kontakt" }).click();
-  await page.getByLabel("Vollständiger Name").fill("Peter Neu");
-  // Email is now a repeatable row group (P-15): add a row, then fill it.
-  await page.getByRole("button", { name: "E-Mail hinzufügen" }).click();
-  await page.getByLabel("E-Mail *").fill("peter@neu.example");
-  await page.getByRole("button", { name: "Erstellen" }).click();
+  await page.getByRole("button", { name: de["create.contact"] }).click();
+  await page.getByLabel(de["create.fullName"]).fill("Peter Neu");
+  await page
+    .getByLabel(de["create.email"], { exact: true })
+    .fill("peter@neu.example");
+  const quick = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" &&
+      request.url().endsWith("/contacts/quick-capture"),
+  );
+  await page.getByRole("button", { name: de["create.saveContact"] }).click();
+  await quick;
+  await expect(page).toHaveURL(/#\/contacts\/p-new$/);
+});
+
+test("AC-create-1b: anything under More details saves through the full create", async ({
+  page,
+}) => {
+  await page.goto("/#/contacts");
+  await page.getByRole("button", { name: de["create.contact"] }).click();
+  await page.getByLabel(de["create.fullName"]).fill("Peter Neu");
+  await page
+    .getByLabel(de["create.email"], { exact: true })
+    .fill("peter@neu.example");
+  await page.getByText(de["create.moreDetails"], { exact: true }).click();
+  await page.getByLabel(de["create.firstName"]).fill("Peter");
+  const full = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" && request.url().endsWith("/contacts"),
+  );
+  await page.getByRole("button", { name: de["create.saveContact"] }).click();
+  await full;
   await expect(page).toHaveURL(/#\/contacts\/p-new$/);
 });
 

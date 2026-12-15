@@ -74,6 +74,12 @@ func UnambiguousMailSeatIdentities(ctx context.Context, tx pgx.Tx) (map[string][
 }
 
 func foldMailSeatIdentities(records []mailSeatIdentity) map[string][]string {
+	return seatSpellings(mailSeatClaims(records))
+}
+
+// mailSeatClaims names the seat that holds each folded address. An empty seat
+// is an address reserved for an invited login, or one two seats tie for.
+func mailSeatClaims(records []mailSeatIdentity) map[string]string {
 	owners, strengths := map[string]string{}, map[string]int{}
 	// Keyed by the folded address, so a Unicode and a punycode spelling of one
 	// mailbox are one claim, and two seats holding them collide.
@@ -103,6 +109,10 @@ func foldMailSeatIdentities(records []mailSeatIdentity) map[string][]string {
 			// no seat that owes an answer.
 		}
 	}
+	return owners
+}
+
+func seatSpellings(owners map[string]string) map[string][]string {
 	out := map[string][]string{}
 	for address, seat := range owners {
 		if seat != "" {
@@ -158,20 +168,31 @@ func readMailSeatIdentities(ctx context.Context, tx pgx.Tx) ([]mailSeatIdentity,
 	if snapshot, ok := ctx.Value(mailSeatSnapshotKey{}).(mailSeatSnapshot); ok && snapshot.tx == tx && snapshot.actorID == actor.ID {
 		return snapshot.records, nil
 	}
-	return RememberCaptureFact(ctx, tx, mailSeatIdentitiesMemo, func() ([]mailSeatIdentity, error) { return queryMailSeatIdentities(ctx, tx) })
+	return RememberCaptureFact(ctx, tx, mailSeatIdentitiesMemo, func() ([]mailSeatIdentity, error) {
+		return queryMailSeatIdentities(ctx, tx, workspaceMailSeats)
+	})
 }
 
 const mailSeatIdentitiesMemo = CaptureFactsMemo + "mail_seat_identities"
 
-func queryMailSeatIdentities(ctx context.Context, tx pgx.Tx) ([]mailSeatIdentity, error) {
+// mailSeatFilter picks whose records the identity query reads: logins names
+// the seats whose login counts, claims the seats whose aliases and mailboxes do.
+type mailSeatFilter struct {
+	logins, claims string
+	args           []any
+}
+
+var workspaceMailSeats = mailSeatFilter{logins: workforce.ActivatableMemberSQL("u"), claims: workforce.LiveMemberSQL("u")}
+
+func queryMailSeatIdentities(ctx context.Context, tx pgx.Tx, seats mailSeatFilter) ([]mailSeatIdentity, error) {
 	rows, err := tx.Query(ctx, `SELECT u.id::text, u.email,
  CASE WHEN u.status = 'invited' THEN '`+invitedLoginSource+`' ELSE '`+loginSource+`' END, false
- FROM app_user u WHERE `+workforce.ActivatableMemberSQL("u")+`
+ FROM app_user u WHERE `+seats.logins+`
  UNION SELECT i.user_id::text, i.value, i.source, false FROM capture_owner_identity i
- JOIN app_user u ON u.id = i.user_id WHERE i.kind = 'address' AND `+workforce.LiveMemberSQL("u")+`
+ JOIN app_user u ON u.id = i.user_id WHERE i.kind = 'address' AND `+seats.claims+`
  UNION SELECT c.user_id::text, c.account_label, CASE WHEN `+provedMailboxClause("c")+` THEN '`+provedMailboxSource+`'
    WHEN c.status = 'disconnected' THEN '`+withdrawnMailboxSource+`' ELSE '' END, `+provedMailboxClause("c")+` FROM capture_connection c
- JOIN app_user u ON u.id = c.user_id WHERE `+workforce.LiveMemberSQL("u")+` AND coalesce(c.account_label, '') <> ''`)
+ JOIN app_user u ON u.id = c.user_id WHERE `+seats.claims+` AND coalesce(c.account_label, '') <> ''`, seats.args...)
 	if err != nil {
 		return nil, fmt.Errorf("reading mail identities: %w", err)
 	}

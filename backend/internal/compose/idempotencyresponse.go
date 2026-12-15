@@ -69,7 +69,7 @@ func writeClaimOutcome(w http.ResponseWriter, r *http.Request, pool *pgxpool.Poo
 		httperr.Write(w, r, &httperr.DetailedError{
 			Status: http.StatusConflict,
 			Code:   idempotencyConflict,
-			Detail: "this idempotency key was already used with a different request body",
+			Detail: "this idempotency key was already used with a different request",
 		})
 	case claimFresh:
 		// Unreachable: the caller returns early only for a non-fresh claim.

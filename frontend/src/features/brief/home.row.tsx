@@ -26,6 +26,7 @@ export type HomeRowProps = Readonly<{
   onTitle?: () => void;
   /** The company, or the kind of work, beside the title. */
   context?: string;
+  owner?: string;
   /** The sentence Margince wrote: set in the serif. */
   sentence?: string;
   /** The one source line: who wrote it and when. */
@@ -68,37 +69,14 @@ function RowFlags({
   );
 }
 
-/**
- * The one row of Home's three sections. It holds the contact and deal, one
- * reason, one labelled due time, one source and one action, with the amount
- * where there is one. It stands on `PanelRow`, so it takes the panel's
- * hairlines and hover.
- * The name that tells two rows apart wraps and is never cut.
- */
-export function HomeRow({
-  mark,
-  stateLabel,
+function RowTitle({
   title,
   titleHref,
   onTitle,
-  context,
-  sentence,
-  source,
-  notes,
-  due,
-  urgent,
-  amount,
-  aside,
-  action,
-  held,
-  quiet,
-  fresh,
-  flag,
   selected,
-}: HomeRowProps) {
-  const t = useT();
+}: Pick<HomeRowProps, "title" | "titleHref" | "onTitle" | "selected">) {
   const current = selected ? ({ "aria-current": "true" } as const) : {};
-  const name = titleHref ? (
+  return titleHref ? (
     <AppLink className="home-row-title" href={titleHref} {...current}>
       {title}
     </AppLink>
@@ -116,6 +94,38 @@ export function HomeRow({
       {title}
     </span>
   );
+}
+
+/**
+ * The one row of Home's three sections. It holds the contact and deal, one
+ * reason, one labelled due time, one source and one action, with the amount
+ * where there is one. It stands on `PanelRow`, so it takes the panel's
+ * hairlines and hover.
+ * The name that tells two rows apart wraps and is never cut.
+ */
+export function HomeRow({
+  mark,
+  stateLabel,
+  title,
+  titleHref,
+  onTitle,
+  context,
+  owner,
+  sentence,
+  source,
+  notes,
+  due,
+  urgent,
+  amount,
+  aside,
+  action,
+  held,
+  quiet,
+  fresh,
+  flag,
+  selected,
+}: HomeRowProps) {
+  const t = useT();
   return (
     <PanelRow
       record
@@ -131,8 +141,14 @@ export function HomeRow({
       <i className="home-row-mark" data-mark={mark} aria-hidden="true" />
       <div className="home-row-body">
         <div className="home-row-line">
-          {name}
+          <RowTitle
+            title={title}
+            titleHref={titleHref}
+            onTitle={onTitle}
+            selected={selected}
+          />
           {context && <span className="home-row-context">{context}</span>}
+          {owner && <span className="home-row-owner">{owner}</span>}
           {sentence && quiet && (
             <span className="home-row-say home-row-say-inline">{sentence}</span>
           )}

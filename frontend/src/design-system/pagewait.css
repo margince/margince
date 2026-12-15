@@ -3,7 +3,7 @@
   position: relative;
   flex: none;
   block-size: 0;
-  z-index: 20;
+  z-index: var(--z-chrome);
 }
 .pagewait-line {
   position: absolute;

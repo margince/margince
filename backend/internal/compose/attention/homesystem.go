@@ -15,6 +15,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -76,7 +77,18 @@ func systemIssueOf(item crmcontracts.WorklistItem) crmcontracts.HomeSystemIssue 
 	if item.Batch != nil {
 		issue.Occurrences = max(1, item.Batch.Count)
 	}
+	if producer == causeCapture && isChatSeatRow(item) {
+		issue.Kind = crmcontracts.HomeSystemIssueKindMessaging
+		issue.Fix = crmcontracts.HomeSystemFix{Screen: crmcontracts.HomeSystemFixScreenMessagingAccounts}
+	}
 	return issue
+}
+
+// isChatSeatRow says a capture row is about the seat a messaging account files
+// through. The seat is no row on the Messaging accounts page, so its account is
+// named by ownMessagingIssues.
+func isChatSeatRow(item crmcontracts.WorklistItem) bool {
+	return item.Connection != nil && capture.IsChatSeatProvider(item.Connection.Provider)
 }
 
 // causeOf is the condition a row reports and the producer in front of it. A folded

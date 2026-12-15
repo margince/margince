@@ -17,8 +17,8 @@ import {
 import type { MessageKey } from "../../i18n/en";
 
 // The repeatable-row field on its own, in the states the row list decides.
-// A single row disables both move buttons. In a longer list the first row
-// loses only move-up, the last only move-down, and middle rows keep both.
+// A single row has no Primary and no move buttons, and the group's label names
+// its box. From two rows the first loses only move-up, the last only move-down.
 // Move and remove controls carry the row's ordinal in their accessible names
 // ("Move row 3 up"). The list must be long enough for those to differ.
 // The field definitions are the contact and company forms' real ones.
@@ -82,7 +82,7 @@ const fourPhones: FormRow[] = [
   { phone: "+49 89 224466", phone_type: "other" },
 ];
 
-/** One row: nowhere to move, so both reorder buttons are disabled. */
+/** One row: nothing to order or choose between, and one label over the box. */
 export const SingleRow: Story = {
   render: () => (
     <RowsField
@@ -91,6 +91,17 @@ export const SingleRow: Story = {
       initial={[
         { phone: "+49 30 123456", phone_type: "work", is_primary: "true" },
       ]}
+    />
+  ),
+};
+
+/** Two rows: Primary and the move buttons appear, and each box takes its label. */
+export const TwoRows: Story = {
+  render: () => (
+    <RowsField
+      source={contactCreateFields}
+      fieldKey="phones"
+      initial={fourPhones.slice(0, 2)}
     />
   ),
 };

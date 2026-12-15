@@ -39,9 +39,6 @@ func TestTheWaitingScanOutsideAReusedSnapshotPlansAtEveryRun(t *testing.T) {
 	if len(args) != 2 || args[0] != pgx.QueryExecModeDescribeExec || args[1] != "asOf" {
 		t.Fatalf("planEachBind(asOf) = %v, want the unnamed exec mode ahead of the arguments", args)
 	}
-	if plain := waitingListArgs(context.Background(), ListActivitiesInput{}, []any{"x"}); len(plain) != 1 {
-		t.Errorf("a list without the waiting filter is planned specially: %v", plain)
-	}
 }
 
 // Whether a plan walks every contact for each message turns on how many pages

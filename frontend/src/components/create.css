@@ -3,3 +3,37 @@
 .create-view-existing {
   align-self: flex-start;
 }
+/* Under a refused field the way to the record it met reads with the refusal,
+   so it takes the line under it in place of the stack's gap. */
+.form-stack > .field:has(> .field-error) + .create-view-existing {
+  margin-block-start: calc(var(--space-1) - var(--space-3));
+}
+
+/* The way to a record a row's value met reads with the refusal above it, so it
+   takes the line under it in place of the group's gap. */
+.field-repeatable > .t-danger + .create-view-existing {
+  margin-block-start: calc(var(--space-1) - var(--space-2));
+}
+
+.form-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+/* A group starts under the same hairline a fold draws above its summary, so
+   a form reads as bands. */
+.form-section > legend {
+  inline-size: 100%;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--borderSubtle);
+  margin-block-end: var(--space-2);
+}
+/* A legend sits outside its fieldset's flow, so the hint carries the step. */
+.form-section-hint {
+  margin: 0;
+}
+/* A fold in a form is one of its rows; the stack's gap stands for the margin. */
+.form-stack > .form-fold {
+  margin-block-end: 0;
+}

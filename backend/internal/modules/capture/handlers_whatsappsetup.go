@@ -110,7 +110,10 @@ func writeWhatsAppSetupErr(w http.ResponseWriter, r *http.Request, err error) bo
 			"This number stays in the WhatsApp Business app, but the Meta app's webhook does not take the field smb_message_echoes, so replies typed in the app never reach Margince. Turn the field on in the Meta app's WhatsApp webhook settings, then check again.")
 	case SetupNumberOnOwnApp:
 		writeSetupProblem(w, r, http.StatusConflict, SetupNumberOnOwnApp,
-			"This number's stored app secret is not the Meta app's, so Connect with Meta cannot renew it and its stored credentials stay as they were. Use Replace credentials on its row instead.")
+			"This number was connected through another Meta app, so Connect with Meta cannot renew it and its stored credentials stay as they were. Use Replace credentials on its row instead.")
+	case SetupNumberEnteredByHand:
+		writeSetupProblem(w, r, http.StatusConflict, SetupNumberEnteredByHand,
+			"This number was entered by hand with its own token, so Connect with Meta does not renew it: a signup's token ends on a date Meta sets. Its stored credentials stay as they were. Use Replace credentials on its row to change its token.")
 	case SetupSelectionChanged:
 		writeSetupProblem(w, r, http.StatusConflict, SetupSelectionChanged,
 			"Another admin connected or disconnected this number after the list loaded. Pick it again from the refreshed list. Nothing was changed.")

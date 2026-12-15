@@ -1,28 +1,71 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useQueryClient } from "@tanstack/react-query";
+import { LogActivityAction } from "../../components/logactivity.action";
 import { AppLink } from "../../design-system/applink";
+import { Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
+import { useCan, useCanWrite } from "../../lib/capability";
 import {
   colleagueNotes,
+  dealHref,
   dueText,
+  readersOwn,
   sourceText,
   stateWord,
 } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
+import { homeDealsKey } from "../../lib/homedeals";
+import { useOpenTasks } from "../../lib/opentasks";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
 import { notRightNote } from "./home.notright";
 
-/**
- * A waiting or scheduled deal, read only, in the drawer's panel. It shows why
- * the deal waits and the source behind that. It holds no button that changes
- * the deal, so nothing on it can be acted on by mistake.
- */
-export function HomeDealDetail({ row }: Readonly<{ row: HomeDealRow }>) {
+function DealTasks({
+  id,
+  open,
+}: Readonly<{ id: string; open: (id: string) => void }>) {
+  const t = useT();
+  const client = useQueryClient();
+  const canRead = useCan("activity", "read");
+  const canAdd = useCanWrite("activity", "create");
+  const tasks = useOpenTasks("deal", canRead ? id : null);
+  // A cached answer waits for this mount's first read, so a task added
+  // elsewhere never shows Add task. A later read keeps an open form mounted.
+  if (!canRead || !tasks.isSuccess) return null;
+  if (tasks.isFetching && !tasks.isFetchedAfterMount) return null;
+  if (tasks.data.length)
+    return (
+      <>
+        {tasks.data.map((task) => (
+          <Button key={task.id} onClick={() => open(task.id)}>
+            {t("deal360.openTask")} · {task.subject}
+          </Button>
+        ))}
+      </>
+    );
+  return canAdd ? (
+    <LogActivityAction
+      entityType="deal"
+      entityId={id}
+      askedKind="task"
+      onLogged={() => {
+        client.invalidateQueries({ queryKey: homeDealsKey });
+        client.invalidateQueries({ queryKey: ["deal-status", id] });
+        client.invalidateQueries({ queryKey: ["activities", "deal", id] });
+      }}
+    />
+  ) : null;
+}
+
+export function HomeDealDetail({
+  row,
+  onOpenTask,
+}: Readonly<{ row: HomeDealRow; onOpenTask?: (id: string) => void }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -52,6 +95,14 @@ export function HomeDealDetail({ row }: Readonly<{ row: HomeDealRow }>) {
       </div>
       <p className="home-detail-say">{row.sentence.text}</p>
       {refused && <p className="home-held-note">{refused}</p>}
+      <div className="form-actions">
+        <AppLink className="btn btn-primary" href={dealHref(row)}>
+          {t("compose.why.openDeal")}
+        </AppLink>
+        {onOpenTask && readersOwn(row) && (
+          <DealTasks key={row.id} id={row.id} open={onOpenTask} />
+        )}
+      </div>
       <dl className="home-detail-facts">
         {due && (
           <>

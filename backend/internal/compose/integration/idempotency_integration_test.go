@@ -362,3 +362,67 @@ func TestAScheduledSendReplayRefusesAMessageThatIsNoLongerTheCallersOwn(t *testi
 		t.Fatalf("replay of a schedule now owned by another sender = %d %v, want 404", status, replay)
 	}
 }
+
+// One form sends either contact create under one key, by what is filled in. A
+// key spent on one route is spent on the other. So a retry that switches route
+// after the first save landed is refused, and makes no second contact.
+func TestTheContactCreatesSpendOneKey(t *testing.T) {
+	t.Parallel()
+	quick := func() AnyMap { return AnyMap{"full_name": "Dana Buyer", "profile_url": apptest.ContactProfile()} }
+	full := func() AnyMap {
+		return AnyMap{"full_name": "Dana Buyer", "last_name": "Buyer", "linkedin_url": apptest.ContactProfile(), "source": "manual"}
+	}
+	for _, tc := range []struct {
+		name                  string
+		first, second         string
+		firstBody, secondBody AnyMap
+	}{
+		{"quick capture, then the full create", "/v1/contacts/quick-capture", "/v1/contacts", quick(), full()},
+		{"the full create, then quick capture", "/v1/contacts", "/v1/contacts/quick-capture", full(), quick()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			e := apptest.SetupApp(t)
+			apptest.BootstrapWorkspaceSession(t, e, "Idem Contact", "admin@idemcontact.test", "Admin")
+			before := contactCount(t, e.Owner)
+			keyed := map[string]string{"Idempotency-Key": "contact-form-1"}
+
+			var first, replay AnyMap
+			if status := e.Call(t, http.MethodPost, tc.first, tc.firstBody, keyed, &first); status != http.StatusCreated {
+				t.Fatalf("keyed %s = %d %v", tc.first, status, first)
+			}
+			if status := e.Call(t, http.MethodPost, tc.first, tc.firstBody, keyed, &replay); status != http.StatusCreated || !reflect.DeepEqual(first, replay) {
+				t.Fatalf("unchanged retry on %s = %d %v, want the original 201 %v", tc.first, status, replay, first)
+			}
+			var problem AnyMap
+			status := e.Call(t, http.MethodPost, tc.second, tc.secondBody, keyed, &problem)
+			if status != http.StatusConflict || problem["code"] != "idempotency_key_conflict" {
+				t.Fatalf("the spent key on %s = %d %v, want 409 idempotency_key_conflict", tc.second, status, problem)
+			}
+			if after := contactCount(t, e.Owner); after != before+1 {
+				t.Errorf("the form's key made %d contacts, want exactly 1", after-before)
+			}
+		})
+	}
+}
+
+// A quick capture refused before it saved anything gives the key back, so the
+// form's next save under it may go to the full create.
+func TestARefusedQuickCaptureLeavesTheKeyForTheFullCreate(t *testing.T) {
+	t.Parallel()
+	e := apptest.SetupApp(t)
+	apptest.BootstrapWorkspaceSession(t, e, "Idem Refused", "admin@idemrefused.test", "Admin")
+	keyed := map[string]string{"Idempotency-Key": "contact-form-2"}
+
+	var refused AnyMap
+	if status := e.Call(t, http.MethodPost, "/v1/contacts/quick-capture",
+		AnyMap{"full_name": "Receipts", "email": "receipts@doors.example"}, keyed, &refused); status != http.StatusUnprocessableEntity {
+		t.Fatalf("quick capture of an address that names no one = %d %v, want 422", status, refused)
+	}
+	var created AnyMap
+	if status := e.Call(t, http.MethodPost, "/v1/contacts", AnyMap{
+		"full_name": "Dana Buyer", "linkedin_url": apptest.ContactProfile(), "source": "manual",
+	}, keyed, &created); status != http.StatusCreated {
+		t.Fatalf("the full create under the released key = %d %v, want 201", status, created)
+	}
+}

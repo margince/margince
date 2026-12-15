@@ -29,7 +29,7 @@ export type BusinessAccount = Pick<
 > &
   Pick<
     Partial<components["schemas"]["WhatsAppConnection"]>,
-    "webhookVerifiedAt" | "tokenWarnsAt"
+    "webhookVerifiedAt" | "tokenWarnsAt" | "signupKind"
   > &
   Partial<ZaloHealth> & { name: string };
 /** What only a Zalo OA reports: its token renewal and its colleague batches. */

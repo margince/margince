@@ -30526,6 +30526,24 @@ func (e WhatsAppConnectionMailVisibility) Valid() bool {
 	}
 }
 
+// Defines values for WhatsAppConnectionSignupKind.
+const (
+	WhatsAppConnectionSignupKindCloudApi    WhatsAppConnectionSignupKind = "cloud_api"
+	WhatsAppConnectionSignupKindCoexistence WhatsAppConnectionSignupKind = "coexistence"
+)
+
+// Valid indicates whether the value is a known member of the WhatsAppConnectionSignupKind enum.
+func (e WhatsAppConnectionSignupKind) Valid() bool {
+	switch e {
+	case WhatsAppConnectionSignupKindCloudApi:
+		return true
+	case WhatsAppConnectionSignupKindCoexistence:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WhatsAppConnectionStatus.
 const (
 	WhatsAppConnectionStatusConnected      WhatsAppConnectionStatus = "connected"
@@ -30562,6 +30580,27 @@ func (e WhatsAppSetupResultPlatform) Valid() bool {
 	case WhatsAppSetupResultPlatformCoexistence:
 		return true
 	case WhatsAppSetupResultPlatformNeither:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WhatsAppSignupNumberRenewal.
+const (
+	WhatsAppSignupNumberRenewalEnteredByHand WhatsAppSignupNumberRenewal = "entered_by_hand"
+	WhatsAppSignupNumberRenewalOwnApp        WhatsAppSignupNumberRenewal = "own_app"
+	WhatsAppSignupNumberRenewalRenews        WhatsAppSignupNumberRenewal = "renews"
+)
+
+// Valid indicates whether the value is a known member of the WhatsAppSignupNumberRenewal enum.
+func (e WhatsAppSignupNumberRenewal) Valid() bool {
+	switch e {
+	case WhatsAppSignupNumberRenewalEnteredByHand:
+		return true
+	case WhatsAppSignupNumberRenewalOwnApp:
+		return true
+	case WhatsAppSignupNumberRenewalRenews:
 		return true
 	default:
 		return false
@@ -41763,7 +41802,8 @@ type AutomationRun struct {
 
 	// ReasonCode For failed/blocked: why the run stopped, as a code a client puts into the reader's language:
 	// target_missing, not_permitted, conflict, record_changed, no_consent, budget_exhausted,
-	// not_completed or blocked. A code a client does not know reads as not_completed.
+	// not_completed, unconfirmed or blocked. unconfirmed is a write the system of record did not
+	// confirm, so it may have landed. A code a client does not know reads as not_completed.
 	ReasonCode *string `json:"reason_code,omitempty"`
 
 	// Target The record the run acted on. Its label is absent when the reader may not see the record.
@@ -57840,7 +57880,7 @@ type HomeDealRow struct {
 	} `json:"company,omitempty"`
 	Contact *HomeDealContact `json:"contact,omitempty"`
 
-	// CountsForToday False for a deal whose contact may be neither called nor mailed.
+	// CountsForToday True for the reader’s own deal with a next action and either no contact or a permitted contact channel.
 	CountsForToday bool               `json:"counts_for_today"`
 	Due            *HomeDealDue       `json:"due,omitempty"`
 	Id             openapi_types.UUID `json:"id"`
@@ -57965,7 +58005,7 @@ type HomeDeals struct {
 	// Meetings The meetings of the reader's day, for the right column, as Worklist rows.
 	Meetings []WorklistItem `json:"meetings"`
 
-	// OtherWork Tasks, decisions and meetings that owe an outcome and belong to no open deal of the reader, as Worklist rows.
+	// OtherWork Tasks and meetings that owe an outcome and belong to no open deal of the reader, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too.
 	OtherWork []WorklistItem    `json:"other_work"`
 	Sections  HomeDealsSections `json:"sections"`
 
@@ -57993,7 +58033,7 @@ type HomeDealsCounts struct {
 	NewSinceBrief int `json:"new_since_brief" minimum:"0"`
 	OpenDeals     int `json:"open_deals" minimum:"0"`
 
-	// OtherThings Other work that is due today. Work due on a later day and system issues are not in it.
+	// OtherThings Other work that is due today. A decision counts, since its date is when it expires. Work due on a later day and system issues are not in it.
 	OtherThings int `json:"other_things" minimum:"0"`
 
 	// Suggested Deals in Suggested that count for today, counted on their own.
@@ -65002,7 +65042,14 @@ type NotificationDelivery string
 // whether they have already answered it.
 type NotificationItem struct {
 	// Body The notice's own words beneath the headline. Absent when it had none.
-	Body      *string            `json:"body,omitempty"`
+	Body *string `json:"body,omitempty"`
+
+	// Counted Whether the page's `unread_count` includes this line: true exactly when it is unread
+	// and the badge counts it. Draw the unread mark from this and not from `read_at`, so
+	// the marks a reader sees add up to the badge. An unread line of a class set to `off`,
+	// or a response-time alert on a lead with no live incoming message left, is listed with
+	// `counted: false`.
+	Counted   bool               `json:"counted"`
 	CreatedAt time.Time          `json:"created_at"`
 	Id        openapi_types.UUID `json:"id"`
 
@@ -65053,8 +65100,9 @@ type NotificationItem struct {
 // NotificationPage One window of the calling contact's notification center.
 type NotificationPage struct {
 	// Items Newest first, read and unread, including the classes this reader set to `off`:
-	// those reach no lane and no badge, and this is where they remain findable. Empty is
-	// the honest answer for a seat nothing has told anything.
+	// those reach no lane and no badge, and this is where they remain findable. A notice
+	// that was taken back, because somebody else settled what it asked for, is absent.
+	// Empty is the honest answer for a seat nothing has told anything.
 	Items []NotificationItem `json:"items"`
 
 	// NextCursor Send this back as `cursor` to continue past the last line of this page.
@@ -65072,7 +65120,8 @@ type NotificationPage struct {
 	// own stage moves are outside it, as they are outside `items`. A class they set to
 	// `off` is outside it too and still listed in `items`: the count is the interruption
 	// they declined, and the line is the record they did not. So one page can show more
-	// unsettled lines than the count, and the count can exceed what any one page holds:
+	// unsettled lines than the count (each line's `counted` says which ones it holds), and
+	// the count can exceed what any one page holds:
 	// what it never counts is a row `items` would not reach on some page, because a badge
 	// numbering rows the panel cannot list is a badge nobody can clear.
 	UnreadCount int `json:"unread_count"`
@@ -79821,10 +79870,13 @@ type WhatsAppConnection struct {
 	// SeatId The seat the number's messages file through.
 	SeatId *openapi_types.UUID `json:"seatId,omitempty"`
 
+	// SignupKind The kind of number the Embedded Signup that gave the token connected: `coexistence` for a number that stays in use in the WhatsApp Business app, `cloud_api` for one on the Cloud API alone. Connect with Meta again sets it to the kind its signup chose. Absent for a number entered by hand, and after Replace credentials. A number a signup connected before this field existed reads absent until it is connected with Meta again.
+	SignupKind *WhatsAppConnectionSignupKind `json:"signupKind,omitempty"`
+
 	// Status `reauth_required` when Meta refused the number's access token. Replace credentials with a working token.
 	Status WhatsAppConnectionStatus `json:"status"`
 
-	// TokenExpiresAt When Meta stops accepting the number's access token, as Meta's `debug_token` answered at the Embedded Signup that gave it: the earlier of the token's own end and its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.
+	// TokenExpiresAt When Meta stops accepting the number's access token, as Meta's `debug_token` answered at the Embedded Signup that gave it: the token's own `expires_at`, never its data access end. Meta documents no server-side refresh of this token; a new Connect with Meta for the same number renews it. Absent for a token that never ends, such as a system-user token pasted by hand, and after Replace credentials.
 	TokenExpiresAt *time.Time `json:"tokenExpiresAt,omitempty"`
 
 	// TokenWarnsAt When the number starts asking for Connect with Meta again: 14 days before `tokenExpiresAt`. From then on System health counts it under `messaging_token_expiring`, and from `tokenExpiresAt` under `messaging_token_refused`. Absent with `tokenExpiresAt`.
@@ -79842,6 +79894,9 @@ type WhatsAppConnection struct {
 
 // WhatsAppConnectionMailVisibility What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
 type WhatsAppConnectionMailVisibility string
+
+// WhatsAppConnectionSignupKind The kind of number the Embedded Signup that gave the token connected: `coexistence` for a number that stays in use in the WhatsApp Business app, `cloud_api` for one on the Cloud API alone. Connect with Meta again sets it to the kind its signup chose. Absent for a number entered by hand, and after Replace credentials. A number a signup connected before this field existed reads absent until it is connected with Meta again.
+type WhatsAppConnectionSignupKind string
 
 // WhatsAppConnectionStatus `reauth_required` when Meta refused the number's access token. Replace credentials with a working token.
 type WhatsAppConnectionStatus string
@@ -79907,15 +79962,21 @@ type WhatsAppSetupResultPlatform string
 
 // WhatsAppSignupNumber defines model for WhatsAppSignupNumber.
 type WhatsAppSignupNumber struct {
-	// ConnectionId The live connection of this number, when it is connected already. Connecting it renews that connection in place.
+	// ConnectionId The live connection of this number, when it is connected already. Connecting it renews that connection in place, when `renewal` is `renews`.
 	ConnectionId *openapi_types.UUID `json:"connectionId,omitempty"`
 
 	// Number One number of a WhatsApp Business Account, as Meta lists it.
 	Number WhatsAppPhoneNumber `json:"number"`
 
+	// Renewal Set with `connectionId`: whether connecting the number renews its connection. `renews` is a number a signup through this Meta app connected; it gets the signup's token. `entered_by_hand` is a number whose token was pasted, which may never end, so it keeps that token. `own_app` is a number a signup through another Meta app connected. Neither of the last two is renewed; Replace credentials on the number's row changes its token.
+	Renewal *WhatsAppSignupNumberRenewal `json:"renewal,omitempty"`
+
 	// WabaId The WhatsApp Business Account the number belongs to.
 	WabaId string `json:"wabaId"`
 }
+
+// WhatsAppSignupNumberRenewal Set with `connectionId`: whether connecting the number renews its connection. `renews` is a number a signup through this Meta app connected; it gets the signup's token. `entered_by_hand` is a number whose token was pasted, which may never end, so it keeps that token. `own_app` is a number a signup through another Meta app connected. Neither of the last two is renewed; Replace credentials on the number's row changes its token.
+type WhatsAppSignupNumberRenewal string
 
 // WhatsAppSignupNumberList defines model for WhatsAppSignupNumberList.
 type WhatsAppSignupNumberList struct {
@@ -83726,6 +83787,9 @@ type UploadAttachmentMultipartBody struct {
 	EntityId   openapi_types.UUID                      `json:"entity_id"`
 	EntityType UploadAttachmentMultipartBodyEntityType `json:"entity_type"`
 	File       openapi_types.File                      `json:"file"`
+
+	// ForSend When true, the file is stored for the message being written. A send that carries a file stored this way, and not yet sorted, files it on the sent message. Any other file stays on its record.
+	ForSend *bool `json:"for_send,omitempty"`
 
 	// HoldForChatCapture When true, the file is a chat screenshot held for `fileChatCapture`, not a document. It
 	// is only for a signed-in user, on a contact, lead or deal, and only for a JPEG, PNG,

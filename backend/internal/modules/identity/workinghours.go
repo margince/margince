@@ -106,25 +106,49 @@ func (h WorkingHours) Location() (*time.Location, error) {
 // starting point and a screen showing a decision somebody made are different
 // screens, and a caller that could not tell them apart would have to guess.
 func WorkingHoursOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (WorkingHours, bool, error) {
+	hours, chosen, _, err := readWorkingHours(ctx, tx, user, LiveMemberSQL(""))
+	return hours, chosen, err
+}
+
+// OwnerWorkingHoursOf is WorkingHoursOf for the owner of a record, whatever the
+// owner's status. A deal's day is its owner's day even while the owner is
+// invited, suspended or gone, so the deal's standing does not change with that.
+// It answers ErrNotFound for an agent or an id with no member behind it.
+func OwnerWorkingHoursOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (WorkingHours, bool, error) {
+	hours, chosen, _, err := readWorkingHours(ctx, tx, user, "NOT is_agent")
+	return hours, chosen, err
+}
+
+// OwnerHoursAndAbsenceOf is OwnerWorkingHoursOf with whether the owner no longer
+// signs in: suspended, deactivated or archived, and not removed. A deal's
+// standing reads both for each owner, so one statement answers both.
+func OwnerHoursAndAbsenceOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (WorkingHours, bool, error) {
+	hours, _, away, err := readWorkingHours(ctx, tx, user, "NOT is_agent")
+	return hours, away, err
+}
+
+func readWorkingHours(ctx context.Context, tx pgx.Tx, user ids.UserID, who string) (WorkingHours, bool, bool, error) {
 	// ApplyTx, not the gated read: this answers a rep asking about their own
 	// week and a customer opening a public booking link, neither of whom holds
 	// installation_settings.read — and the zone is disclosed by every time
 	// either of them is shown anyway (see the entry's own note).
 	installation, err := TimezoneAppliedTx(ctx, tx)
 	if err != nil {
-		return WorkingHours{}, false, err
+		return WorkingHours{}, false, false, err
 	}
 	var start, end *int16
 	var days []int16
 	var zone *string
+	var away bool
 	if err := tx.QueryRow(ctx, `
-		SELECT work_start_minute, work_end_minute, work_days, timezone
-		  FROM app_user WHERE id = $1 AND `+LiveMemberSQL(""),
-		user).Scan(&start, &end, &days, &zone); err != nil {
+		SELECT work_start_minute, work_end_minute, work_days, timezone,
+		       removed_at IS NULL AND NOT (`+ActivatableMemberSQL("")+`)
+		  FROM app_user WHERE id = $1 AND `+who,
+		user).Scan(&start, &end, &days, &zone, &away); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return WorkingHours{}, false, apperrors.ErrNotFound
+			return WorkingHours{}, false, false, apperrors.ErrNotFound
 		}
-		return WorkingHours{}, false, fmt.Errorf("identity: reading working hours: %w", err)
+		return WorkingHours{}, false, false, fmt.Errorf("identity: reading working hours: %w", err)
 	}
 	hours := DefaultWorkingHours(installation)
 	// The zone is chosen separately from the hours, and either may stand alone:
@@ -134,14 +158,14 @@ func WorkingHoursOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (WorkingHou
 		hours.Timezone = *zone
 	}
 	if start == nil || end == nil || len(days) == 0 {
-		return hours, false, nil
+		return hours, false, away, nil
 	}
 	hours.StartMinute, hours.EndMinute = int(*start), int(*end)
 	hours.Days = make([]int, 0, len(days))
 	for _, day := range days {
 		hours.Days = append(hours.Days, int(day))
 	}
-	return hours, true, nil
+	return hours, true, away, nil
 }
 
 // MyWorkingHours answers the CALLER's own.

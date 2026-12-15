@@ -187,6 +187,7 @@ func centreItemWire(item CentreItem) crmcontracts.NotificationItem {
 		SystemDisplay: item.SystemDisplay,
 		CreatedAt:     item.CreatedAt,
 		ReadAt:        item.ReadAt,
+		Counted:       item.Counted,
 		Origin:        item.Origin,
 		SummaryParts:  item.SubjectParts,
 	}

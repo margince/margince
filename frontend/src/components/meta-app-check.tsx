@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
+import { Clock, Minus, TriangleAlert, X } from "lucide-react";
 import { Badge, Button } from "../design-system/atoms";
 import { Checklist, ChecklistStep } from "../design-system/checklist";
 import { WriteRefused } from "../design-system/querystates";
@@ -10,6 +11,10 @@ import type { MessageKey } from "../i18n/en";
 import { checkMetaApp, type MetaAppCheck } from "../lib/oauth-app";
 
 type Line = MetaAppCheck["lines"][number];
+
+// A line is an answer, not a step in order. So each mark holds a glyph sized
+// like the tick, never the line's number.
+const GLYPH_SIZE = 14;
 
 // What each check is called when it passed and when it did not. A line that
 // did not run takes the neutral name, so its badge alone gives the result.
@@ -75,6 +80,13 @@ function CheckLine({
       return (
         <ChecklistStep
           state="open"
+          glyph={
+            line.result === "failed" ? (
+              <X size={GLYPH_SIZE} />
+            ) : (
+              <TriangleAlert size={GLYPH_SIZE} />
+            )
+          }
           title={t(copy.missing ?? copy.unchecked)}
           caption={copy.missingHelp && t(copy.missingHelp)}
           action={
@@ -94,6 +106,7 @@ function CheckLine({
       return (
         <ChecklistStep
           state="waiting"
+          glyph={<Clock size={GLYPH_SIZE} />}
           waitingLabel={t("oauthApp.metaCheck.atSignup")}
           title={t(copy.unchecked)}
           caption={t("oauthApp.metaCheck.signupHelp")}
@@ -105,6 +118,7 @@ function CheckLine({
       return (
         <ChecklistStep
           state="waiting"
+          glyph={<Minus size={GLYPH_SIZE} />}
           waitingLabel={t("oauthApp.metaCheck.notRun")}
           title={t(copy.unchecked)}
         />

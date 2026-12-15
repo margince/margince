@@ -176,6 +176,9 @@ const CHAT_MARKS: Readonly<Record<string, string>> = {
   zalo: "M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm2.5 3.5a5 5 0 0 0-2.65 9.24L5.8 18.3l4.5-2.8h4.2a5 5 0 0 0 0-10ZM8 7.4h8v1.8l-4.8 2.6H16v1.8H8v-1.8l4.8-2.6H8Z",
 };
 
+const LINKEDIN_LETTERS =
+  "M7.12 9.4H4.4V19.4h2.72zm-1.36-4.36a1.58 1.58 0 1 0 0 3.16 1.58 1.58 0 0 0 0-3.16M19.6 19.4v-5.5c0-2.95-1.57-4.32-3.67-4.32a3.17 3.17 0 0 0-2.87 1.58V9.4H10.35c.03.72 0 10 0 10h2.71v-5.58c0-.3.02-.6.11-.81a1.79 1.79 0 0 1 1.63-1.2c1.15 0 1.6.87 1.6 2.16v5.43z";
+
 /**
  * An unrecognised key still gets a mark.
  *
@@ -186,7 +189,12 @@ const CHAT_MARKS: Readonly<Record<string, string>> = {
  */
 export function ProviderMark({
   providerKey,
-}: Readonly<{ providerKey: string }>) {
+  ink = false,
+}: Readonly<{
+  providerKey: string;
+  /** LinkedIn drawn in the text colour, as a line glyph beside lucide ones. */
+  ink?: boolean;
+}>) {
   if (providerKey === "dispact") {
     return (
       <svg
@@ -285,6 +293,32 @@ export function ProviderMark({
       </svg>
     );
   }
+  if (providerKey === "linkedin" && ink) {
+    return (
+      <svg
+        className="provider-mark"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        focusable="false"
+      >
+        {/* Scaled by 0.8333, the 2.4 stroke draws at lucide's 2. */}
+        <rect
+          width="24"
+          height="24"
+          rx="4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          transform="translate(2.0004 2.0004) scale(0.8333)"
+        />
+        <path
+          fill="currentColor"
+          transform="translate(3 3) scale(0.75)"
+          d={LINKEDIN_LETTERS}
+        />
+      </svg>
+    );
+  }
   if (providerKey === "linkedin") {
     return (
       <svg
@@ -297,10 +331,7 @@ export function ProviderMark({
             carries the fill, so it reads the same against either theme's
             page background rather than depending on currentColor. */}
         <rect width="24" height="24" rx="4" fill="#0A66C2" />
-        <path
-          fill="#fff"
-          d="M7.12 9.4H4.4V19.4h2.72zm-1.36-4.36a1.58 1.58 0 1 0 0 3.16 1.58 1.58 0 0 0 0-3.16M19.6 19.4v-5.5c0-2.95-1.57-4.32-3.67-4.32a3.17 3.17 0 0 0-2.87 1.58V9.4H10.35c.03.72 0 10 0 10h2.71v-5.58c0-.3.02-.6.11-.81a1.79 1.79 0 0 1 1.63-1.2c1.15 0 1.6.87 1.6 2.16v5.43z"
-        />
+        <path fill="#fff" d={LINKEDIN_LETTERS} />
       </svg>
     );
   }

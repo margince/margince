@@ -71,6 +71,9 @@ type Graph struct {
 	AppCallbacks map[string]string
 	// AppFields holds the webhook fields each app takes for account events.
 	AppFields map[string][]string
+	// AppInactive lists each app whose subscription to account events Meta
+	// answers with active false.
+	AppInactive map[string]bool
 	// AppNames holds each app's name as the App Dashboard shows it.
 	AppNames map[string]string
 	// Unavailable answers every call with a 503, as when Meta is down.
@@ -94,7 +97,7 @@ func New(t *testing.T) (*Graph, *whatsapp.Client) {
 		Numbers: map[string][]whatsapp.PhoneNumber{}, Subscribed: map[string][]string{},
 		Tokens: map[string]Token{}, PageSize: 2, SubscribeCalls: map[string]int{},
 		Overrides: map[string]whatsapp.Webhook{}, Apps: map[string]string{}, AppCallbacks: map[string]string{},
-		AppFields: map[string][]string{}, AppNames: map[string]string{}, Codes: map[string]string{}, Registered: map[string]string{},
+		AppFields: map[string][]string{}, AppInactive: map[string]bool{}, AppNames: map[string]string{}, Codes: map[string]string{}, Registered: map[string]string{},
 	}
 	srv := httptest.NewServer(http.HandlerFunc(g.serve))
 	t.Cleanup(srv.Close)
@@ -276,6 +279,7 @@ func (g *Graph) appSubscriptions(w http.ResponseWriter, r *http.Request, app str
 	type entry struct {
 		Object      string  `json:"object"`
 		CallbackURL string  `json:"callback_url"`
+		Active      bool    `json:"active"`
 		Fields      []field `json:"fields"`
 	}
 	list := struct {
@@ -288,7 +292,7 @@ func (g *Graph) appSubscriptions(w http.ResponseWriter, r *http.Request, app str
 		for _, name := range names {
 			fields = append(fields, field{Name: name})
 		}
-		list.Data = append(list.Data, entry{Object: "whatsapp_business_account", CallbackURL: callback, Fields: fields})
+		list.Data = append(list.Data, entry{Object: "whatsapp_business_account", CallbackURL: callback, Active: !g.AppInactive[app], Fields: fields})
 	}
 	writeJSON(w, list)
 }

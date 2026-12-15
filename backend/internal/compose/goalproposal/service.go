@@ -110,7 +110,7 @@ func (h Handlers) gather(ctx context.Context, owner ids.UUID, year int, req crmc
 	if req.YearlyTotalMinor != nil && *req.YearlyTotalMinor <= 0 {
 		return Input{}, httperr.Validation("yearly_total_minor", "out_of_range", "enter a yearly goal above zero, or leave it out")
 	}
-	in := Input{Year: year, Today: h.Now().UTC().Format(time.DateOnly), Lang: identity.BaseLanguageForPrompt(ctx, h.Progress.DB.Pool())}
+	in := Input{Year: year, Today: h.Now().UTC().Format(time.DateOnly), Lang: identity.ReaderLanguageForPrompt(ctx, h.Progress.DB.Pool())}
 	err := h.Progress.DB.TxIsolated(ctx, pgx.RepeatableRead, func(tx pgx.Tx) error {
 		if err := h.Progress.Reports.RequireGoalEdit(ctx, tx, owner); err != nil {
 			return err

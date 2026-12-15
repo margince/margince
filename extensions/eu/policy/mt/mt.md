@@ -8,6 +8,7 @@ instruments:
     provision: "regulation 9"
     source-url: https://legislation.mt/eli/sl/586.1/eng
     text-url: https://legislation.mt/eli/sl/586.1/eng/pdf
+    text-version: current
     text-digest: bb29e66a55acde395e49b626e9bc2b300ef0051bf9691564100a69cacb7aaefc
     text-fetched: 2026-12-09
 fixtures:

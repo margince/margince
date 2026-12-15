@@ -487,7 +487,7 @@ func (s *Store) CountActivities(ctx context.Context, in ListActivitiesInput) (in
 		// determine data type of parameter").
 		return tx.QueryRow(ctx,
 			`SELECT count(*) FROM (SELECT `+columns+
-				` FROM activity a WHERE `+strings.Join(where, " AND ")+`) counted`, waitingListArgs(ctx, in, args)...).Scan(&total)
+				` FROM activity a WHERE `+strings.Join(where, " AND ")+`) counted`, listPlanArgs(ctx, in, args)...).Scan(&total)
 	})
 	return total, err
 }
