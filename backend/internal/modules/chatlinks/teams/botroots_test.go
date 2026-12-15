@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
+	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 )
 
 func TestBotThreadRequiresCompleteStableReadsAndExplicitDeletion(t *testing.T) {
@@ -198,5 +199,68 @@ func TestBotRootsCarryTheSubjectAndPreviewWithoutMovingTheRevision(t *testing.T)
 	}
 	if plain.Revision != titled.Revision {
 		t.Error("a subject moved the revision, which would re-digest every thread that has one")
+	}
+}
+
+func TestCountRepliesPagesThroughAndStopsWhenToldTo(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		page := map[string]any{"value": []any{map[string]any{"id": "A", "createdDateTime": "2026-11-01T10:00:00Z"}}}
+		if r.URL.Query().Get("$skiptoken") == "" {
+			page["@odata.nextLink"] = "https://graph.microsoft.com/v1.0/teams/TEAM/channels/CHANNEL/messages/ROOT/replies?$skiptoken=2"
+		} else {
+			page["value"] = []any{map[string]any{"id": "B", "createdDateTime": "2026-11-02T10:00:00Z"}}
+		}
+		if err := json.NewEncoder(w).Encode(page); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer server.Close()
+	bot := NewBot(server.Client(), "graph-fixture", "connector-fixture", chatwire.BotCredential{Workspace: "TENANT", Member: "TEAM"})
+	bot.graph.http.Base = server.URL
+	got, err := bot.CountReplies(context.Background(), "TEAM/CHANNEL", "ROOT", func() bool { return true })
+	if err != nil || !got.Complete || got.Replies != 2 || got.UpdatedAt.Day() != 2 {
+		t.Fatalf("tally = %+v, %v; want two replies, complete, latest on day 2", got, err)
+	}
+	calls := 0
+	got, err = bot.CountReplies(context.Background(), "TEAM/CHANNEL", "ROOT", func() bool { calls++; return calls == 1 })
+	if err != nil || got.Complete || got.Replies != 1 {
+		t.Fatalf("stopped tally = %+v, %v; want one reply, not complete", got, err)
+	}
+}
+
+func TestCountRepliesRefusesBadInputAndBrokenPages(t *testing.T) {
+	var mode string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		switch mode {
+		case "fail":
+			w.WriteHeader(http.StatusInternalServerError)
+		case "foreign":
+			if _, err := w.Write([]byte(`{"value":[],"@odata.nextLink":"https://other.test/v1.0/x?$skiptoken=1"}`)); err != nil {
+				t.Error(err)
+			}
+		default:
+			if _, err := w.Write([]byte(`{"value":[]}`)); err != nil {
+				t.Error(err)
+			}
+		}
+	}))
+	defer server.Close()
+	bot := NewBot(server.Client(), "graph-fixture", "connector-fixture", chatwire.BotCredential{Workspace: "TENANT", Member: "TEAM"})
+	bot.graph.http.Base = server.URL
+	yes := func() bool { return true }
+	ctx := context.Background()
+	if _, err := bot.CountReplies(ctx, "TEAM/CHANNEL", "", yes); !errors.Is(err, messaging.ErrInvalid) {
+		t.Errorf("empty root: %v, want ErrInvalid", err)
+	}
+	if got, err := bot.CountReplies(ctx, "TEAM/CHANNEL", "ROOT", yes); err != nil || !got.Complete || got.Replies != 0 {
+		t.Errorf("empty page: %+v, %v, want complete and zero", got, err)
+	}
+	mode = "fail"
+	if _, err := bot.CountReplies(ctx, "TEAM/CHANNEL", "ROOT", yes); err == nil {
+		t.Error("a failing page read succeeded")
+	}
+	mode = "foreign"
+	if _, err := bot.CountReplies(ctx, "TEAM/CHANNEL", "ROOT", yes); err == nil {
+		t.Error("a foreign continuation was followed")
 	}
 }

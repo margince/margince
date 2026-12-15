@@ -54,7 +54,7 @@ func recipientsAt(addresses ...string) []connector.Recipient {
 // stageCorrespondence stages one mail as sender and answers what each recipient
 // was told.
 func (e *resolveEnv) stageCorrespondence(
-	t *testing.T, sender context.Context, delivery ids.UUID, recipients []connector.Recipient, entity ids.UUID,
+	sender context.Context, t *testing.T, delivery ids.UUID, recipients []connector.Recipient, entity ids.UUID,
 ) []commsauthz.Verdict {
 	t.Helper()
 	var set commsauthz.DecisionSet
@@ -74,7 +74,7 @@ func (e *resolveEnv) stageCorrespondence(
 	return out
 }
 
-func (e *resolveEnv) transmitAs(t *testing.T, worker context.Context, delivery ids.UUID, recipients []connector.Recipient) commsauthz.TransmitTicket {
+func (e *resolveEnv) transmitAs(worker context.Context, t *testing.T, delivery ids.UUID, recipients []connector.Recipient) commsauthz.TransmitTicket {
 	t.Helper()
 	ticket, err := e.gate.AuthorizeTransmit(worker, commsauthz.TransmitRequest{
 		DeliveryID: delivery, Attempt: 1, Recipients: recipients, PurposeKey: correspondenceKey, Subject: "S", Body: "b",
@@ -92,16 +92,16 @@ func TestAMarkedMailStagedByTheMemberTransmitsUnderTheWorker(t *testing.T) {
 	to := recipientsAt(e.address)
 
 	unmarked := e.plantDelivery(t)
-	if got := e.stageCorrespondence(t, e.seatCtx(e.user), unmarked, to, ids.Nil); got[0] == commsauthz.VerdictAllow {
+	if got := e.stageCorrespondence(e.seatCtx(e.user), t, unmarked, to, ids.Nil); got[0] == commsauthz.VerdictAllow {
 		t.Fatal("without a mark the mail was allowed, so the test shows nothing")
 	}
 
 	e.markAs(t, e.user, e.contact)
 	delivery := e.plantDelivery(t)
-	if got := e.stageCorrespondence(t, e.seatCtx(e.user), delivery, to, ids.Nil); got[0] != commsauthz.VerdictAllow {
+	if got := e.stageCorrespondence(e.seatCtx(e.user), t, delivery, to, ids.Nil); got[0] != commsauthz.VerdictAllow {
 		t.Fatalf("staging said %q for a marked contact, want allow", got[0])
 	}
-	if ticket := e.transmitAs(t, e.dispatcherCtx(), delivery, to); !ticket.Allowed {
+	if ticket := e.transmitAs(e.dispatcherCtx(), t, delivery, to); !ticket.Allowed {
 		t.Fatalf("the worker refused what staging allowed: %q", ticket.Reason)
 	}
 }
@@ -115,12 +115,12 @@ func TestAnotherMembersMarkDoesNotAdmitThisMembersDelivery(t *testing.T) {
 	e.markAs(t, other, e.contact)
 
 	delivery := e.plantDelivery(t)
-	e.stageCorrespondence(t, e.seatCtx(e.user), delivery, to, ids.Nil)
+	e.stageCorrespondence(e.seatCtx(e.user), t, delivery, to, ids.Nil)
 	for name, worker := range map[string]context.Context{
 		"the worker":                e.dispatcherCtx(),
 		"the marking member asking": e.seatCtx(other),
 	} {
-		if ticket := e.transmitAs(t, worker, delivery, to); ticket.Allowed {
+		if ticket := e.transmitAs(worker, t, delivery, to); ticket.Allowed {
 			t.Errorf("%s: a mark by another member admitted this member's delivery", name)
 		}
 	}
@@ -136,18 +136,18 @@ func TestAMarkAdmitsOnlyAMailWithNoOtherAddressee(t *testing.T) {
 	e.markAs(t, e.user, bob)
 	sender := e.seatCtx(e.user)
 
-	alone := e.stageCorrespondence(t, sender, e.plantDelivery(t), recipientsAt(e.address), ids.Nil)
+	alone := e.stageCorrespondence(sender, t, e.plantDelivery(t), recipientsAt(e.address), ids.Nil)
 	if alone[0] != commsauthz.VerdictAllow {
 		t.Fatalf("a mail to the marked contact alone was %q, want allow", alone[0])
 	}
 	copied := recipientsAt(e.address, bobAddress)
 	delivery := e.plantDelivery(t)
-	for i, v := range e.stageCorrespondence(t, sender, delivery, copied, ids.Nil) {
+	for i, v := range e.stageCorrespondence(sender, t, delivery, copied, ids.Nil) {
 		if v == commsauthz.VerdictAllow {
 			t.Errorf("recipient %d of a mail to two marked contacts was allowed on the marks", i)
 		}
 	}
-	if ticket := e.transmitAs(t, e.dispatcherCtx(), delivery, copied); ticket.Allowed {
+	if ticket := e.transmitAs(e.dispatcherCtx(), t, delivery, copied); ticket.Allowed {
 		t.Error("the worker admitted a mail with two addressees on the marks")
 	}
 }
@@ -167,7 +167,7 @@ func TestAScheduledMailFrozenForAnEntityTheMemberLeftIsNotAdmitted(t *testing.T)
 		t.Fatal(err)
 	}
 
-	if got := e.stageCorrespondence(t, e.seatCtx(e.user), e.plantDelivery(t), to, frozen); got[0] != commsauthz.VerdictAllow {
+	if got := e.stageCorrespondence(e.seatCtx(e.user), t, e.plantDelivery(t), to, frozen); got[0] != commsauthz.VerdictAllow {
 		t.Fatalf("before the move the frozen entity was %q, want allow", got[0])
 	}
 	branch := e.secondEntity(t)
@@ -176,7 +176,7 @@ func TestAScheduledMailFrozenForAnEntityTheMemberLeftIsNotAdmitted(t *testing.T)
 		branch, e.user); err != nil {
 		t.Fatal(err)
 	}
-	if got := e.stageCorrespondence(t, e.seatCtx(e.user), e.plantDelivery(t), to, frozen); got[0] == commsauthz.VerdictAllow {
+	if got := e.stageCorrespondence(e.seatCtx(e.user), t, e.plantDelivery(t), to, frozen); got[0] == commsauthz.VerdictAllow {
 		t.Error("a mail frozen for the entity the member left was admitted on their mark")
 	}
 }

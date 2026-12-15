@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -28,6 +29,10 @@ import (
 // there returns what it found and a cursor.
 const MaxRootPages = 10
 
+// MaxExactReads bounds the extra provider calls one List spends on exact reply
+// counts, so one query cannot exhaust the unit's allowance.
+const MaxExactReads = 20
+
 // Reads is what a list needs from the core.
 type Reads struct {
 	// Tx is the unit's own transaction, where the links are read.
@@ -38,12 +43,33 @@ type Reads struct {
 	Spend func() bool
 }
 
-// cursor is where a list stopped: the provider's continuation and how many roots
-// of that page were already given. Version marks a token this list minted.
+// cursor is where a list stopped: the provider's continuation and the ids
+// already given from the page it names. Resuming by identity, not position or
+// activity, lets a page that reorders between calls neither skip nor repeat a
+// thread. Version marks a token this list minted.
 type cursor struct {
-	Version  int    `json:"v"`
-	Provider string `json:"p,omitempty"`
-	Skip     int    `json:"s,omitempty"`
+	Version  int      `json:"v"`
+	Provider string   `json:"p,omitempty"`
+	Given    []string `json:"g,omitempty"`
+}
+
+func (c cursor) remaining(roots []chatwire.RootRef) []chatwire.RootRef {
+	kept := []chatwire.RootRef{}
+	for _, root := range roots {
+		if !slices.Contains(c.Given, root.ID) {
+			kept = append(kept, root)
+		}
+	}
+	return kept
+}
+
+// given is the cursor after the roots were consumed from the page c names.
+func (c cursor) given(roots []chatwire.RootRef) cursor {
+	next := cursor{Provider: c.Provider, Given: slices.Clone(c.Given)}
+	for _, root := range roots {
+		next.Given = append(next.Given, root.ID)
+	}
+	return next
 }
 
 func (c cursor) encode() (string, error) {
@@ -59,7 +85,7 @@ func decode(token string) (cursor, error) {
 	if err != nil {
 		return cursor{}, err
 	}
-	if c.Version != 1 || c.Skip < 0 {
+	if c.Version != 1 {
 		return cursor{}, &storekit.MalformedCursorError{}
 	}
 	return c, nil
@@ -127,18 +153,21 @@ func readRefusal(err error) error {
 // channel ends, or MaxRootPages pages were read. Every page spends the allowance.
 func collect(ctx context.Context, r Reads, session chatlinks.Session, reader chatwire.RootReader, q extension.ChatThreadQuery, at cursor, want int) ([]extension.ChatThread, string, error) {
 	items := []extension.ChatThread{}
+	exactLeft := MaxExactReads
 	for range MaxRootPages {
 		if !r.Spend() {
+			// Optional exact reads may have used the allowance, so keep what was found.
+			if q.ExactReplies && len(items) > 0 {
+				next, err := at.encode()
+				return items, next, err
+			}
 			return nil, "", extension.ErrRateLimited
 		}
 		page, err := reader.Roots(ctx, q.Channel, q.Since, at.Provider)
 		if err != nil {
 			return nil, "", readRefusal(err)
 		}
-		if at.Skip > len(page.Roots) {
-			return nil, "", &storekit.MalformedCursorError{}
-		}
-		roots := page.Roots[at.Skip:]
+		roots := at.remaining(page.Roots)
 		followed := map[string]bool{}
 		if q.Unlinked {
 			if followed, err = followedRoots(ctx, r, session, q.Channel, roots); err != nil {
@@ -147,10 +176,16 @@ func collect(ctx context.Context, r Reads, session chatlinks.Session, reader cha
 		}
 		for i, root := range roots {
 			if len(items) == want {
-				next, err := cursor{Provider: at.Provider, Skip: at.Skip + i}.encode()
+				next, err := at.given(roots[:i]).encode()
 				return items, next, err
 			}
-			if thread, keep := threadOf(q, root, followed[root.ID]); keep {
+			thread, keep := threadOf(q, root, followed[root.ID])
+			if keep && q.ExactReplies && thread.MoreReplies {
+				if thread, keep, err = exactThread(ctx, r, reader, q, thread, &exactLeft); err != nil {
+					return nil, "", err
+				}
+			}
+			if keep {
 				items = append(items, thread)
 			}
 		}
@@ -187,4 +222,32 @@ func threadOf(q extension.ChatThreadQuery, root chatwire.RootRef, followed bool)
 		Replies: root.Replies, MoreReplies: root.MoreReplies, UpdatedAt: root.UpdatedAt,
 	}
 	return out, q.Since.IsZero() || root.MoreReplies || out.UpdatedAt.After(q.Since)
+}
+
+// exactThread recounts all reply pages of a thread while the cap and the
+// allowance last. A read cut short leaves the lower bound and MoreReplies.
+func exactThread(ctx context.Context, r Reads, reader chatwire.RootReader, q extension.ChatThreadQuery, t extension.ChatThread, left *int) (extension.ChatThread, bool, error) {
+	counter, ok := reader.(chatwire.ReplyCounter)
+	if !ok {
+		return t, true, nil
+	}
+	tally, err := counter.CountReplies(ctx, q.Channel, t.RootID, func() bool {
+		if *left <= 0 || !r.Spend() {
+			*left = 0
+			return false
+		}
+		*left--
+		return true
+	})
+	if err != nil {
+		return t, false, readRefusal(err)
+	}
+	if !tally.Complete {
+		return t, true, nil
+	}
+	t.Replies, t.MoreReplies = tally.Replies, false
+	if tally.UpdatedAt.After(t.UpdatedAt) {
+		t.UpdatedAt = tally.UpdatedAt
+	}
+	return t, q.Since.IsZero() || t.UpdatedAt.After(q.Since), nil
 }

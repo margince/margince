@@ -241,15 +241,15 @@ it("separates my deals from other owners at my companies and respects withheld n
   const accounts = within(
     screen.getByRole("region", { name: en["home.deals.accounts"] }),
   );
-  expect(mine.getByText("Deal owned")).toBeTruthy();
+  expect(await mine.findByText("Deal owned")).toBeTruthy();
   expect(accounts.queryByText("Deal owned")).toBeNull();
-  expect(accounts.getByText("Mira Weber’s deal")).toBeTruthy();
+  expect(await accounts.findByText("Mira Weber’s deal")).toBeTruthy();
   expect(accounts.getByText(en["home.colleague.ownerUnnamed"])).toBeTruthy();
   expect(accounts.getByText(en["home.colleague.unowned"])).toBeTruthy();
   expect(document.body.textContent).not.toContain("withheld");
   fireEvent.click(accounts.getByText("Deal other"));
   const drawer = within(await screen.findByRole("dialog"));
-  expect(drawer.getByText("Mira Weber’s deal")).toBeTruthy();
+  expect(await drawer.findByText("Mira Weber’s deal")).toBeTruthy();
   expect(drawer.queryByRole("button", { name: en["log.addTask"] })).toBeNull();
 });
 
@@ -354,7 +354,8 @@ it("shows the buyer's timing beside a real pause without inventing a deadline", 
   expect(text.textContent).toContain(row.sentence.text);
   expect(screen.getByText(/Mail from Ari Chan/)).toBeTruthy();
   fireEvent.click(screen.getByText(row.name));
-  expect((await screen.findByRole("dialog")).textContent).toContain(email);
+  const dialog = await screen.findByRole("dialog");
+  await waitFor(() => expect(dialog.textContent).toContain(email));
 });
 
 it.each(["unsent", "bounced"] as const)(
