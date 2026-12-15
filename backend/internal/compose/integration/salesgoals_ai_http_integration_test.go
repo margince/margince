@@ -30,12 +30,15 @@ type scriptedLane struct {
 	mu    sync.Mutex
 	reply string
 	asked []string
+	// systems is the system prompt of every request, in order.
+	systems []string
 }
 
 func (l *scriptedLane) Complete(_ context.Context, req model.Request) (model.Response, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.asked = append(l.asked, req.Messages[0].Content)
+	l.systems = append(l.systems, req.System)
 	return model.Response{Text: l.reply, ServedModel: "scripted"}, nil
 }
 

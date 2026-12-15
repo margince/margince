@@ -138,7 +138,8 @@ const (
 	// Raised by 1 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
 	// Raised by 1 for the boot check of the chat hook reasons (chathooks_preflight_test.go).
 	// Raised by 1 for the cases of the notification centre's copy and the chat hand-off's holder authority.
-	composeRootTestFiles = 1_971
+	// Raised by 1 for the reader-language cases of the sales assessment, which drive the unexported service.
+	composeRootTestFiles = 1_972
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -341,7 +342,9 @@ const (
 	// Raised by 20 for the claim scope the two contact creates share, read where the key is claimed.
 	// Raised by 5 for the chat hook seam: its wiring in capture.go and its boot check.
 	// Raised by 81 for the centre copy's subject-first heads and the hand-off's holder authority.
-	composeRootProductionLines = 238_149
+	// Raised by 5 for the assessment taking the language its facts were built in.
+	// Raised by 2 for a focused reading that keeps only focus messages it shows.
+	composeRootProductionLines = 238_156
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -470,7 +473,10 @@ const (
 	// Raised by 70 for the owner and colleague cases of a refused number's seat on Home, which drive the attention wiring.
 	// Raised by 21 test lines for the boot check of the chat hook reasons.
 	// Raised by 123 for the cases of the centre copy's heads and the hand-off's holder authority.
-	composeRootTestLines = 374_171
+	// Raised by 35 for a replay with an invitation, a human reply and an imported reminder through legacyThread.
+	// Raised by 131 for the reader-language cases of the sales assessment.
+	// Raised by 38 for a focused reading whose only focus is an empty notice, and a reminder rendered as sent.
+	composeRootTestLines = 374_375
 )
 
 // A read under these floors stopped early or read the wrong place, and would

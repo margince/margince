@@ -9,12 +9,12 @@ This page sets the open-weight model setups beside the closed ones, with Gemini 
 
 | Setup | Weights | Ready | Usable with care | Not reliable yet | Not measured | Of the grades, awaiting re-check | Cost of one run of each feature | Against Gemini |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| Google Gemini | closed | 32 | 5 | 1 | 0 | 3 | $0.0662 | 1.0× |
-| Anthropic Claude | closed | 31 | 4 | 3 | 0 | 18 | $0.2566 | 3.9× |
-| OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 0 | 18 | $0.0470 | 0.7× |
-| Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 21 | 9 | 8 | 0 | 8 | $0.0295 | 0.4× |
-| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 29 | 6 | 3 | 0 | 0 | $0.0467 | 0.7× |
-| Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 21 | 0 | 18 | $0.0875 | 1.3× |
+| Google Gemini | closed | 32 | 5 | 1 | 0 | 4 | $0.0662 | 1.0× |
+| Anthropic Claude | closed | 31 | 4 | 3 | 0 | 19 | $0.2566 | 3.9× |
+| OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 0 | 19 | $0.0470 | 0.7× |
+| Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 21 | 9 | 8 | 0 | 9 | $0.0295 | 0.4× |
+| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 29 | 6 | 3 | 0 | 1 | $0.0467 | 0.7× |
+| Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 21 | 0 | 19 | $0.0875 | 1.3× |
 
 Read the counts as a rough order. Each grade rests on one run, and an older record may be graded by another judge, so a gap of one or two features says little.
 
@@ -49,7 +49,7 @@ The standard is Google Gemini.
 | Buying-role reading | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0004 | $0.0004 |
 | Exchange rate extraction | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0006 | $0.0001 |
 | Showing a message in your language | Usable with care (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0003 | $0.0003 |
-| Assessing a sales report | Ready (`gemini-3.8-flash`) | Usable with care (`google/gemma-4-31b-it`) | $0.0023 | $0.0015 |
+| Assessing a sales report | Ready · re-check pending (`gemini-3.8-flash`) | Usable with care · re-check pending (`google/gemma-4-31b-it`) | $0.0023 | $0.0015 |
 | Proposing a report setup or sales goals | Usable with care (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0005 | $0.0009 |
 | Checking whether the reply answered the request | Ready (`gemini-3.1-flash-lite`) | Usable with care · re-check pending (`google/gemma-4-26b-a4b-it`) | $0.0006 | $0.0004 |
 | Rewriting | Ready (`gemini-3.8-flash`) | Usable with care (`google/gemma-4-31b-it`) | $0.0011 | $0.0002 |
@@ -70,7 +70,6 @@ Gemini is Ready and this setup is not, on these features with current measuremen
 - Checking the dates, amount and chances of a deal
 - Document extraction
 - Company fit assessment
-- Assessing a sales report
 - Rewriting
 - Website research
 - Website fact extraction
@@ -83,6 +82,7 @@ Gemini is Ready and this setup is not, on these features that wait for a re-chec
 - Agent reasoning loop
 - Message classification
 - Natural-language search
+- Assessing a sales report
 - Checking whether the reply answered the request
 - Signal extraction
 
@@ -115,7 +115,7 @@ The standard is Google Gemini.
 | Buying-role reading | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0004 | $0.0004 |
 | Exchange rate extraction | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0006 | $0.0001 |
 | Showing a message in your language | Usable with care (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0008 |
-| Assessing a sales report | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0023 | $0.0014 |
+| Assessing a sales report | Ready · re-check pending (`gemini-3.8-flash`) | Ready · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0023 | $0.0014 |
 | Proposing a report setup or sales goals | Usable with care (`gemini-3.1-flash-lite`) | Usable with care (`deepseek/deepseek-v4.1-flash`) | $0.0005 | $0.0028 |
 | Checking whether the reply answered the request | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0006 | $0.0003 |
 | Rewriting | Ready (`gemini-3.8-flash`) | Usable with care (`deepseek/deepseek-v4.1-flash`) | $0.0011 | $0.0004 |
@@ -173,7 +173,7 @@ The standard is Google Gemini.
 | Buying-role reading | Ready (`gemini-3.1-flash-lite`) | Usable with care (`mistralai/mistral-small-2603`) | $0.0004 | $0.0002 |
 | Exchange rate extraction | Ready (`gemini-3.8-flash`) | Ready · re-check pending (`mistralai/mistral-large-4-0`) | $0.0006 | $0.0023 |
 | Showing a message in your language | Usable with care (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0003 | $0.0001 |
-| Assessing a sales report | Ready (`gemini-3.8-flash`) | Usable with care (`mistralai/mistral-large-4-0`) | $0.0023 | $0.0131 |
+| Assessing a sales report | Ready · re-check pending (`gemini-3.8-flash`) | Usable with care · re-check pending (`mistralai/mistral-large-4-0`) | $0.0023 | $0.0131 |
 | Proposing a report setup or sales goals | Usable with care (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0005 | $0.0002 |
 | Checking whether the reply answered the request | Ready (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0006 | $0.0003 |
 | Rewriting | Ready (`gemini-3.8-flash`) | Usable with care · re-check pending (`mistralai/mistral-large-4-0`) | $0.0011 | $0.0118 |
@@ -198,7 +198,6 @@ Gemini is Ready and this setup is not, on these features with current measuremen
 - Signature enrichment
 - Offer drafting
 - Buying-role reading
-- Assessing a sales report
 - Website research
 - What last week taught
 - Weekly review narrative
@@ -211,6 +210,7 @@ Gemini is Ready and this setup is not, on these features that wait for a re-chec
 - Company fit assessment
 - Natural-language search
 - Unanswered-message triage
+- Assessing a sales report
 - Checking whether the reply answered the request
 - Rewriting
 - Signal extraction

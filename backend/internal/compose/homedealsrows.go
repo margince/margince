@@ -164,7 +164,7 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 		Id: openapi_types.UUID(d.ID), Name: d.Name, State: crmcontracts.HomeDealRowState(shown.State),
 		StageLabel: &d.StageLabel, ReaderRole: homeReaderRole(d, f.reader),
 		MoreRequests: read.MoreRequests, MoreRequestsAtLeast: read.MoreRequestsAtLeast,
-		MailCoveragePartial: f.partial, CountsForToday: true,
+		MailCoveragePartial: f.partial,
 	}
 	homeRowCompanyAndAmount(&row, d)
 	madeAt := read.ComputedAt
@@ -199,9 +199,7 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 		}
 	}
 	row.Contact = contact
-	if contact != nil && !contact.Call.Permitted && !contact.Email.Permitted {
-		row.CountsForToday = false
-	}
+	row.CountsForToday = owner && action != nil && (contact == nil || contact.Call.Permitted || contact.Email.Permitted)
 	// The deal owner answers. A reader who is only the account owner sees who does.
 	if owner {
 		row.Action = action
