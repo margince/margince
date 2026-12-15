@@ -612,8 +612,6 @@ The model is called in at most one pass per deal in five minutes (`dealstatus.Mo
 
 A call that fails or gives no sentence is stamped, so the floor counts it. The nightly job `home_advice_catchup` queues the same job for open deals whose sentence is out of date, at most 500 a night. That means no sentence, an old fingerprint, another prompt or routing, or another language. The rewrite then skips the model when it would be shown what it was shown before. A night with no changes makes no call.
 
-The nightly job also tries again, after the others, a reader who could open nothing last time. A company with a new owner queues the job for its open deals at once.
-
-When the deal's owner may open none of the evidence, the job ends with no call and stores nothing. Home keeps the rule sentence, and the nightly job tries the deal again in case the owner has been given access.
+A reader who may open nothing, the deal's owner included, costs no call and fails no job. The job stores their row with nothing seen, and Home keeps the rule sentence. The nightly job tries that reader again after the others, in case they have been given access. A company with a new owner queues the job for its open deals at once.
 
 Leads have no sentence on their row, so the table holds deals only. Erasing a contact deletes every sentence that may quote it. An archived or merged deal does the same.

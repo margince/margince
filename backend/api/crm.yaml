@@ -33430,6 +33430,7 @@ paths:
     delete:
       tags: [Compliance]
       operationId: unmarkContactKnownPersonally
+      x-archives: false
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: unmark_contact_known_personally, router: change_compliance, action: unmark_contact_known_personally, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: Take back your known-personally mark on a contact.

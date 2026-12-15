@@ -25,8 +25,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/homeadvice"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
-	"github.com/margince/margince/backend/internal/platform/database"
-	"github.com/margince/margince/backend/internal/platform/generatedsummary"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -216,14 +214,7 @@ func TestAReaderWhoGetsAccessLaterGetsTheirSentence(t *testing.T) {
 	if stale := w.stale(t); len(stale) != 0 {
 		t.Fatalf("the reader with nothing to open makes the deal stale: %v", stale)
 	}
-	var again []ids.UUID
-	if err := database.WithTx(w.ctx, w.e.Pool, func(tx pgx.Tx) (err error) {
-		again, err = generatedsummary.UnreadDealAdviceTx(w.ctx, tx, ids.Nil, 100)
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if len(again) != 1 || again[0] != w.deal {
+	if again := w.unread(t); len(again) != 1 || again[0] != w.deal {
 		t.Fatalf("the night tries %v again, want the deal", again)
 	}
 	blind = false
