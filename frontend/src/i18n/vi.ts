@@ -25069,7 +25069,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "standing.day.anyTime_other": "Không giờ cố định · {count}",
   "standing.day.later_one": "Sau đó · {count}",
   "standing.day.later_other": "Sau đó · {count}",
-  "standing.week.outcomes": "Kết quả giao dịch",
+  "standing.week.outcomes": "Kết quả deal",
   "standing.week.work": "Việc đã làm",
   "standing.week.emails_one": "{count} email đã gửi",
   "standing.week.emails_other": "{count} email đã gửi",

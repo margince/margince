@@ -293,6 +293,8 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "lossReasons.deals_one",
   "users.handover.leads_one",
   "users.handover.deals_one",
+  "home.sentence.deals_one",
+  "home.sentence.leads_one",
   "contracts.renew.deal",
   "contracts.deal",
   "offer.deal",
