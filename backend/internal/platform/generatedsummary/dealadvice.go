@@ -21,7 +21,7 @@ import (
 // a model call that gave no sentence, so the same evidence is not asked twice.
 type DealAdvice struct {
 	DealID ids.UUID
-	// ReaderID is the person the sentence is for, the column owner_id.
+	// ReaderID is the member the sentence is for, the column owner_id.
 	ReaderID ids.UUID
 	Text     string
 	// Fingerprint is DealAdviceFingerprintSQL of the deal when the sentence was
@@ -60,24 +60,20 @@ func DealAdviceFingerprintSQL(alias string) string {
 		  WHERE filed_on.deal_id = ` + alias + `.id AND filed.kind <> 'task' AND filed.archived_at IS NULL)))`
 }
 
-// dealAdviceReadersSQL is the people a deal's sentence is written for, as a
-// subquery with one column id: those who have the deal on Home. They are the
+// dealAdviceReadersSQL is the members the sentence of deal d is written for, as
+// a subquery with one column id: those who have the deal on Home. They are the
 // deal's owner and the owner of its account.
-func dealAdviceReadersSQL(alias string) string {
-	return `(SELECT r.id FROM (SELECT ` + alias + `.owner_id AS id
-		UNION SELECT account.owner_id FROM company account WHERE account.id = ` + alias + `.company_id) r
+const dealAdviceReadersSQL = `(SELECT r.id FROM (SELECT d.owner_id AS id
+		UNION SELECT account.owner_id FROM company account WHERE account.id = d.company_id) r
 		WHERE r.id IS NOT NULL)`
-}
 
-// dealAdviceHasSourceSQL says there is something to write a sentence from: the
-// standing cites an activity, or a call, mail or meeting is on the deal.
-func dealAdviceHasSourceSQL(alias string) string {
-	return `(jsonb_array_length(` + alias + `.standing->'evidence') > 0 OR EXISTS (
+// dealAdviceHasSourceSQL says there is something to write a sentence for deal d
+// from: the standing cites an activity, or a call, mail or meeting is on the deal.
+const dealAdviceHasSourceSQL = `(jsonb_array_length(d.standing->'evidence') > 0 OR EXISTS (
 		SELECT 1 FROM activity_link source_on JOIN activity source ON source.id = source_on.activity_id
-		 WHERE source_on.deal_id = ` + alias + `.id AND source.kind IN ('call', 'email', 'meeting') AND source.archived_at IS NULL))`
-}
+		 WHERE source_on.deal_id = d.id AND source.kind IN ('call', 'email', 'meeting') AND source.archived_at IS NULL))`
 
-// DealAdviceTarget is a deal and one person a sentence is written for.
+// DealAdviceTarget is a deal and one member a sentence is written for.
 type DealAdviceTarget struct {
 	DealID, ReaderID ids.UUID
 	// Locale is the display language the reader chose, empty when none.
@@ -91,7 +87,7 @@ type DealAdviceTarget struct {
 }
 
 // ReadDealAdviceTargetsTx reads what a rewrite needs about the deal for each
-// person who has it on Home, the deal's owner first. It answers none for a deal
+// member who has it on Home, the deal's owner first. It answers none for a deal
 // that is not open, has no owner, has no stored standing or has nothing to
 // write from.
 func ReadDealAdviceTargetsTx(ctx context.Context, tx pgx.Tx, deal ids.UUID) ([]DealAdviceTarget, error) {
@@ -100,10 +96,10 @@ func ReadDealAdviceTargetsTx(ctx context.Context, tx pgx.Tx, deal ids.UUID) ([]D
 		       ARRAY(SELECT jsonb_array_elements_text(d.standing->'evidence')::uuid ORDER BY 1),
 		       h.fingerprint, h.text, h.evidence, h.seen, h.input_key, h.routing_key, h.language, h.written_at, h.model_run_id
 		  FROM deal d
-		  JOIN app_user u ON u.id IN `+dealAdviceReadersSQL("d")+`
+		  JOIN app_user u ON u.id IN `+dealAdviceReadersSQL+`
 		  LEFT JOIN deal_advice h ON h.deal_id = d.id AND h.owner_id = u.id
 		 WHERE d.id = $1 AND d.status = 'open' AND d.archived_at IS NULL AND d.owner_id IS NOT NULL
-		   AND d.standing IS NOT NULL AND `+dealAdviceHasSourceSQL("d")+`
+		   AND d.standing IS NOT NULL AND `+dealAdviceHasSourceSQL+`
 		 ORDER BY u.id <> d.owner_id, u.id`, deal)
 	if err != nil {
 		return nil, fmt.Errorf("read the deal a Home sentence is written for: %w", err)
@@ -139,7 +135,7 @@ func scanDealAdviceTarget(row pgx.CollectableRow, deal ids.UUID) (DealAdviceTarg
 // stores a summary. It stores only while the standing still gives the
 // fingerprint the sentence came from. The reader must still have the deal on
 // Home, which the store checks under the deal's lock. A stale rewrite for a
-// former owner stores nothing and deletes nothing. Rows of people who no
+// former owner stores nothing and deletes nothing. Rows of members who no
 // longer have the deal on Home are removed.
 func SaveDealAdvice(ctx context.Context, pool *pgxpool.Pool, advice DealAdvice, standing Standing) error {
 	return inTurn(ctx, pool, dealAdviceTurn, DealAdviceStanding(advice.Fingerprint, advice.ReaderID), standing,
@@ -171,7 +167,7 @@ func saveDealAdviceTx(ctx context.Context, tx pgx.Tx, advice DealAdvice) error {
 	// handover cannot slip in between this check and the write.
 	var readers []ids.UUID
 	if err := tx.QueryRow(ctx,
-		`SELECT ARRAY`+dealAdviceReadersSQL("d")+` FROM deal d WHERE d.id = $1 AND d.archived_at IS NULL FOR SHARE OF d`,
+		`SELECT ARRAY`+dealAdviceReadersSQL+` FROM deal d WHERE d.id = $1 AND d.archived_at IS NULL FOR SHARE OF d`,
 		advice.DealID).Scan(&readers); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -219,10 +215,10 @@ func LastModelCallTx(ctx context.Context, tx pgx.Tx, deal ids.UUID) (time.Time, 
 	return *last, true, nil
 }
 
-// StaleDealAdviceTx lists open deals after the given id where a person who has
+// StaleDealAdviceTx lists open deals after the given id where a member who has
 // the deal on Home has no current sentence row. That means none was written,
 // or other evidence was used, or the call failed. It also means another prompt or routing
-// (routingKey) or another language than that person reads now (their
+// (routingKey) or another language than that member reads now (their
 // locale, else baseLanguage). A deal with nothing to write from is left out.
 // A night with no changes finds none.
 func StaleDealAdviceTx(
@@ -231,10 +227,10 @@ func StaleDealAdviceTx(
 	rows, err := tx.Query(ctx, `
 		SELECT d.id FROM deal d
 		 WHERE d.id > $1 AND d.status = 'open' AND d.archived_at IS NULL AND d.owner_id IS NOT NULL
-		   AND d.standing IS NOT NULL AND `+dealAdviceHasSourceSQL("d")+`
+		   AND d.standing IS NOT NULL AND `+dealAdviceHasSourceSQL+`
 		   AND EXISTS (SELECT 1 FROM app_user u
 		         LEFT JOIN deal_advice h ON h.deal_id = d.id AND h.owner_id = u.id
-		        WHERE u.id IN `+dealAdviceReadersSQL("d")+`
+		        WHERE u.id IN `+dealAdviceReadersSQL+`
 		          AND (h.deal_id IS NULL OR h.fingerprint <> `+DealAdviceFingerprintSQL("d")+`
 		               OR h.routing_key <> $3 OR h.language <> coalesce(u.locale, $4)))
 		 ORDER BY d.id LIMIT $2`, after, limit, routingKey, baseLanguage)
@@ -244,7 +240,7 @@ func StaleDealAdviceTx(
 	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 }
 
-// UnreadDealAdviceTx lists open deals after the given id where a person had
+// UnreadDealAdviceTx lists open deals after the given id where a member had
 // nothing they may open when the sentence was last tried. Access they got since
 // moves no fingerprint, so only another try finds it. A try with still nothing
 // to open calls no model.
@@ -253,7 +249,7 @@ func UnreadDealAdviceTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit in
 		SELECT d.id FROM deal d
 		 WHERE d.id > $1 AND d.status = 'open' AND d.archived_at IS NULL AND d.standing IS NOT NULL
 		   AND EXISTS (SELECT 1 FROM deal_advice h
-		        WHERE h.deal_id = d.id AND h.owner_id IN `+dealAdviceReadersSQL("d")+`
+		        WHERE h.deal_id = d.id AND h.owner_id IN `+dealAdviceReadersSQL+`
 		          AND h.fingerprint <> '' AND cardinality(h.seen) = 0)
 		 ORDER BY d.id LIMIT $2`, after, limit)
 	if err != nil {

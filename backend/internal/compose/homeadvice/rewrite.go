@@ -70,7 +70,7 @@ type Rewriter struct {
 }
 
 // NewRewriter binds what a rewrite reads and writes. The seat is the reader's
-// own: the model is shown only what the person it writes for may read.
+// own: the model is shown only what the member it writes for may read.
 func NewRewriter(
 	pool *pgxpool.Pool, standings Standings, seat dealstatus.SeatContext, activities Reader,
 	lane standingline.Completer, routing func() string, now func() time.Time,
@@ -83,13 +83,11 @@ func NewRewriter(
 	}
 }
 
-// Rewrite brings the deal's sentence up to date for each person who has the
+// Rewrite brings the deal's sentence up to date for each member who has the
 // deal on Home. It asks the model only when the deal's evidence, the prompt,
-// the routing or a reader's language changed. The last call for the deal, by
-// either writer, must also be older than ModelCallFloor. The key of the admitted
-// input decides last. When the model would see what it saw before, the row is
-// kept and only its fingerprint moves. Two readers who may open the same
-// activities and read the same language share one call.
+// the routing or a reader's language changed, and ModelCallFloor has passed.
+// The key of the admitted input decides last: an input the model saw before, for
+// this reader or another, is not asked again. Only the fingerprint moves.
 func (r *Rewriter) Rewrite(ctx context.Context, deal ids.UUID) (Outcome, error) {
 	// The sentence is written from the stored standing, so that has to be
 	// current first. The consumer of the same event may not have run yet.
@@ -327,12 +325,10 @@ func (r *Rewriter) language(ctx context.Context, target generatedsummary.DealAdv
 	return identity.BaseLanguageForPrompt(ctx, r.pool)
 }
 
-// input reads what the sentence is written from, as the reader's own seat and
-// newest first: the activities the standing cites. When the reader may open
-// none of those, it is the deal's newest calls, mails and meetings they may
-// open. Whatever the reader may not open is not shown to the model. A reader who
-// may not read the deal gets an empty input. It answers false when the reader
-// has no seat to read as.
+// input reads what the sentence is written from, on the reader's own seat. That
+// is the activities the standing cites. A reader who may open none of those
+// gets the deal's newest calls, mails and meetings they may open. One who may
+// not read the deal gets an empty input. It answers false for no seat.
 func (r *Rewriter) input(ctx context.Context, target generatedsummary.DealAdviceTarget) (standingline.Input, bool, error) {
 	var (
 		seat context.Context
@@ -351,16 +347,21 @@ func (r *Rewriter) input(ctx context.Context, target generatedsummary.DealAdvice
 	if !deal[target.DealID] {
 		return standingline.FromActivities(Kind, "", nil), true, nil
 	}
+	input, err := r.inputAs(seat, target) //nolint:contextcheck // the seat context is derived from ctx by SeatContext, and the analyzer loses it
+	return input, err == nil, err
+}
+
+// inputAs reads the input on the reader's own seat.
+func (r *Rewriter) inputAs(seat context.Context, target generatedsummary.DealAdviceTarget) (standingline.Input, error) {
 	input, err := r.read(seat, target.Evidence)
 	if err != nil || len(input.Recent) > 0 {
-		return input, err == nil, err
+		return input, err
 	}
 	newest, err := r.newest(seat, target.DealID)
 	if err != nil {
-		return standingline.Input{}, false, err
+		return standingline.Input{}, err
 	}
-	input, err = r.read(seat, newest)
-	return input, err == nil, err
+	return r.read(seat, newest)
 }
 
 // read folds the named activities the seat may open into the model's input.

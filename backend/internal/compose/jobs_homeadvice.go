@@ -6,11 +6,10 @@ package compose
 // The model's sentence under a deal on Home.
 //
 // The cg:home-advice consumer queues one rewrite per changed deal. The job
-// recomputes the deal's standing. It writes one sentence for each person who has
-// the deal on Home. It asks the model in at most one pass in five
-// minutes, and only when the evidence changed. The nightly pass queues the
-// same job for deals whose sentence is out of date. It asks no model itself.
-// Home never waits for any of it and shows the rule sentence meanwhile.
+// recomputes the standing and writes a sentence for each member who has the
+// deal on Home. It asks the model in at most one pass in five minutes. The
+// nightly pass queues the same job for what is out of date. Home never waits
+// for any of it and shows the rule sentence meanwhile.
 
 import (
 	"context"

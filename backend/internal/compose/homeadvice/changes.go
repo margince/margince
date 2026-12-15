@@ -4,10 +4,11 @@
 // Package homeadvice keeps the one sentence Home shows under a deal.
 //
 // A consumer queues one rewrite job per deal that changed. The job writes the
-// sentence for each person who has the deal on Home, from what that person may
-// read, and stores it with the fingerprint of that evidence. Home's read compares the stored fingerprint with
-// the deal's current one in the statement that reads the deal. On a mismatch
-// Home shows the rule sentence, so the model is never on the page's path.
+// sentence for each member who has the deal on Home, from what that member may
+// read. It stores the sentence with the fingerprint of the deal's evidence.
+// Home's read compares that with the deal's current one in the statement that
+// reads the deal. On a mismatch Home shows the rule sentence, so the model is
+// never on the page's path.
 package homeadvice
 
 import (

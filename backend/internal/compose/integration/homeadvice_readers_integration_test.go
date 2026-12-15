@@ -5,7 +5,7 @@
 
 package integration_test
 
-// Each person who has a deal on Home reads a sentence of the model. Those are
+// Each member who has a deal on Home reads a sentence of the model. Those are
 // the deal's owner and the owner of its account. Each sentence is written from
 // what its reader may open.
 

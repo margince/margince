@@ -141,7 +141,7 @@ func EnqueueDealStandingBackfill(ctx context.Context, pool *pgxpool.Pool, queue 
 	})
 }
 
-// DealStandingSeat is the seat of one person, whatever their status. A deal's
+// DealStandingSeat is the seat of one member, whatever their status. A deal's
 // stored standing is computed as its owner's, and each Home sentence as its
 // reader's.
 func DealStandingSeat(pool *pgxpool.Pool) dealstatus.SeatContext {
