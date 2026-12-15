@@ -28,11 +28,12 @@ chmod +x "$work/gh"
 export PATH="$work:$PATH" ZIPS="$work/zips" REPO=owner/repo
 mkdir -p "$ZIPS"
 
-# zip_of <name> <test-timing lines> — the artifact a fan-in uploads.
+# zip_of <name> <test-timing lines> — the artifact a fan-in uploads. Built with
+# python3: the CI image has unzip and python3 but no zip.
 zip_of() {
   mkdir -p "$work/src/$1"
   printf '%s\n' "$2" >"$work/src/$1/test-timing.txt"
-  (cd "$work/src/$1" && zip -q "$ZIPS/$1.zip" test-timing.txt)
+  (cd "$work/src/$1" && python3 -m zipfile -c "$ZIPS/$1.zip" test-timing.txt)
 }
 
 # artifact <name> <own: true|false> <expired: true|false>
