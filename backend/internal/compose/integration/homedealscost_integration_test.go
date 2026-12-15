@@ -63,7 +63,7 @@ func (h *homeFixture) meteredHomeDeals(t *testing.T) homeDealsCost {
 	if _, err := svc.HomeDeals(ctx); err != nil {
 		t.Fatal(err)
 	}
-	database.ForgetInstallationProofs()
+	database.ForgetInstallationProof(pool)
 	ctx, meter := database.WithStatementMeter(ctx)
 	ctx, log := attention.WithStageCostLog(ctx)
 	before := trips.Load()

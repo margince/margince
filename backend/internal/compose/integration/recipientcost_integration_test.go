@@ -18,7 +18,7 @@ func TestRecipientDecisionsAddOnlyABoundedIsolatedScan(t *testing.T) {
 	e := Setup(t)
 	seedOpenTask(t, e)
 	for _, home := range []bool{false, true} {
-		service, trips := meteredAttention(t, e, clocktest.Now(t).UTC())
+		service, pool, trips := meteredAttention(t, e, clocktest.Now(t).UTC())
 		if home {
 			service = service.OmittingRelationships().ShapedForHome()
 		}
@@ -47,10 +47,10 @@ func TestRecipientDecisionsAddOnlyABoundedIsolatedScan(t *testing.T) {
 			t.Fatal(err)
 		}
 		before := trips.Load()
-		_, base := meterRead(e.Admin(), t, readWithout)
+		_, base := meterRead(e.Admin(), t, pool, readWithout)
 		baseTrips := trips.Load() - before
 		before = trips.Load()
-		_, all := meterRead(e.Admin(), t, read)
+		_, all := meterRead(e.Admin(), t, pool, read)
 		allTrips := trips.Load() - before
 		maxTrips := int64(80)
 		if home {

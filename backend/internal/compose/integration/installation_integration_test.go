@@ -276,7 +276,7 @@ func TestAnInstallationWithNoCompanyTurnsTheSurfaceUnavailable(t *testing.T) {
 	}
 	// The row went away behind the pool's back, and a fresh process has no proof
 	// cached on the fixture's shared pool.
-	database.ForgetInstallationProofs()
+	database.ForgetInstallationProof(e.Pool)
 	fresh := httptest.NewServer(compose.New(e.Pool, slog.New(slog.NewTextHandler(io.Discard, nil)), nil))
 	t.Cleanup(fresh.Close)
 

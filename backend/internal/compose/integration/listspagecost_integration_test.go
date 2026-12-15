@@ -61,8 +61,10 @@ func (f *listsPageFixture) addLists(t *testing.T, n int) {
 }
 
 // readPage reads the library as Rep1 and answers it with its statement count.
+// The installation proof lapses on the wall clock, so every read pays it cold.
 func (f *listsPageFixture) readPage(t *testing.T) ([]crmcontracts.List, int64) {
 	t.Helper()
+	database.ForgetInstallationProof(f.e.Pool)
 	metered, meter := database.WithStatementMeter(f.rep1())
 	page, err := f.store.ListsPage(metered, collections.ListFilter{})
 	if err != nil {
