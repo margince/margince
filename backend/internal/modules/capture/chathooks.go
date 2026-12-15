@@ -95,10 +95,10 @@ func chatTextSQL() string {
 	          WHERE b.activity_id = a.id AND ` + threadverdict.HoldsMessagesSQL("tv.status") + `)`
 }
 
-// openChatText is the start of the stored message text, and empty whenever core
-// would hide it from a colleague: a marker, a held or private burst, a verdict
-// not yet reached, a restricted or archived row, or any narrower audience. A
-// hook then sees who wrote and where, and never what a colleague may not read.
+// openChatText is the start of the stored message text. It is empty whenever
+// core would hide the message from a colleague: a marker, a held burst,
+// a pending verdict or a narrower audience. A hook then sees who wrote and
+// where. It never sees what a colleague may not read.
 func (s *Sink) openChatText(ctx context.Context, rec connector.NormalizedRecord, activity ids.UUID) string {
 	fields, ok := rec.Fields.(ActivityFields)
 	if !ok || ExplicitlyConfidential(fields.Subject) || ExplicitlyConfidential(fields.Body) {

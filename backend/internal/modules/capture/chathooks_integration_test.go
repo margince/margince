@@ -16,8 +16,8 @@ import (
 )
 
 // A chat hook reads the stored text only where core would show it to every
-// colleague: open audience, live row, and no verdict held or still pending on
-// the burst.
+// colleague. That needs an open audience, a live row and no verdict that holds
+// the thread or burst or still waits on it.
 func TestAChatHookSeesTextOnlyWhereTheWorkspaceMayRead(t *testing.T) {
 	t.Parallel()
 	ctx, pool := meetingTenureEnv(t)
