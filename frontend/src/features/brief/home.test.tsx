@@ -758,7 +758,7 @@ it("names each row as a group and each verb by its item, and names the jump targ
 });
 
 it("names the first counted suggestion, not an earlier one that does not count", async () => {
-  const person = (id: string, name: string) => ({
+  const contactFixture = (id: string, name: string) => ({
     id,
     name,
     has_phone: true,
@@ -779,11 +779,11 @@ it("names the first counted suggestion, not an earlier one that does not count",
     dealRow("x", "suggested", {
       rank: 1,
       counts_for_today: false,
-      contact: person("p1", "Not Counted"),
+      contact: contactFixture("p1", "Not Counted"),
     }),
     dealRow("y", "suggested", {
       rank: 2,
-      contact: person("p2", "Counted Caller"),
+      contact: contactFixture("p2", "Counted Caller"),
     }),
   ]);
   day.counts.suggested = 1;

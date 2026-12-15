@@ -388,7 +388,7 @@ test("choosing a meeting shows the record and its outcomes in the same drawer", 
     }),
   );
   await page.goto("/");
-  await opener(page, 1).click();
+  await opener(page).click();
   const panel = page.locator(".home-focus");
   await expect(
     panel.getByText("Check the renewal schedule.", { exact: false }),
