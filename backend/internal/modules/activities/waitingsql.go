@@ -422,10 +422,12 @@ func planEachBind(ctx context.Context, args []any) []any {
 	return append([]any{pgx.QueryExecModeDescribeExec}, args...)
 }
 
-// waitingListArgs is planEachBind for the activity list, which carries the walk
-// only when it is filtered to messages waiting for a reply.
-func waitingListArgs(ctx context.Context, in ListActivitiesInput, args []any) []any {
-	if in.WaitingReplyAsOf == nil {
+// listPlanArgs keeps no plan for an activity list, unless its reads reuse
+// generic plans. The list has many filter shapes, so a connection rarely
+// repeats one often enough to reuse its plan. Each kept plan would still hold
+// megabytes until the connection closes.
+func listPlanArgs(ctx context.Context, in ListActivitiesInput, args []any) []any {
+	if in.KeepPlan && in.WaitingReplyAsOf == nil {
 		return args
 	}
 	return planEachBind(ctx, args)

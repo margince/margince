@@ -20,6 +20,9 @@ import (
 // ListActivitiesInput narrows a timeline read: the page, the kind, the
 // transport, and the record the activities hang off.
 type ListActivitiesInput struct {
+	// KeepPlan says the caller's transaction reuses generic plans, so the
+	// connection keeps the list's statement. listPlanArgs reads it.
+	KeepPlan         bool
 	InteractionsAsOf *time.Time
 	// ClockDirection with DirectionClockAsOf keeps the rows that move the
 	// "they last wrote" or "we last wrote" clock in that direction.

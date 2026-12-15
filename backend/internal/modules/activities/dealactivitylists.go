@@ -66,7 +66,7 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 		return nil, err
 	}
 	rows, err := tx.Query(ctx, `SELECT `+columns+`, d.id AS linked_deal_id
-		FROM `+from+` WHERE `+deals+` ORDER BY d.id, `+strings.TrimPrefix(order, " ORDER BY "), waitingListArgs(ctx, in, args)...)
+		FROM `+from+` WHERE `+deals+` ORDER BY d.id, `+strings.TrimPrefix(order, " ORDER BY "), listPlanArgs(ctx, in, args)...)
 	if err != nil {
 		return nil, err
 	}

@@ -15,65 +15,6 @@ package compose
 // answering what governs it. Whatever a route does NOT re-check carries its
 // reason in the same entry — never silently.
 
-// replayTarget locates the row-scoped record inside a recorded response:
-// which table it lives in, and where its id sits in the body. `activity`
-// scopes through its links rather than an owner column, so it takes the
-// link-walk primitive instead of the owner one. A route that probes nothing
-// carries the reason instead.
-//
-// `object` records which RBAC object governs each body. The OBJECT half of
-// the gate is not re-run yet and the field is documentation for now: the
-// action to re-check is per-route data, not derivable — `ActionRead` is
-// stricter than the original write required (a create-only role would have
-// every retry refused), and the HTTP method does not carry it either, since
-// `POST /v1/deals/{id}/advance`, `/merge` and `/offers/{id}/send` are updates.
-// Guessing it turns legitimate retries into 403s, which is a worse failure
-// than the gap.
-type replayTarget struct {
-	object      string // RBAC object governing the body, re-required on every replay
-	objectNote  string // …or why no object grant governs it
-	table       string // row-scoped table the body's record lives in
-	tableField  string // …or the body field naming that table, for a polymorphic reference
-	moduleProbe string // …or the key of a module-owned visibility probe, where the scope rule lives inside a module
-	idPath      string // dotted path to the record id inside the recorded body
-	pathParam   string // …or the route parameter naming its parent record, for a projection whose body omits it
-	rowNote     string // why the body carries no row-scoped record
-	// retired says the recorded body shows the route archived its own primary
-	// record, so the replay probes that record for scope, not for life.
-	retired func(body string) bool
-	// altTable is the table to probe when the recorded body carries altMarker,
-	// for a route that answers more than one record shape. A send answers its
-	// ACTIVITY when it went now and its SCHEDULED SEND when it will go later
-	// (ADR-0104), and the two ids name different tables — probing the wrong one
-	// turns a legitimate retry into a 404, which a client then "recovers" from
-	// with a fresh key and a second message.
-	altTable  string
-	altMarker string // the body field whose presence means altTable
-	// companions are the OTHER row-scoped records a recorded body names.
-	//
-	// The primary record is what the replay is FOR; a companion is a record
-	// the body points at, and pointing at one discloses that it exists and
-	// what it was to this call. QuickCaptureContactResult hands back the contact
-	// created plus the company_id they were attached to, and probing only
-	// the contact returned an employer id to a caller who may since have lost
-	// sight of that employer. PromoteLeadResponse has the same shape twice
-	// over.
-	//
-	// A companion missing from the body is not a failure: these fields are
-	// optional, and an absent one names no record. One that is PRESENT and no
-	// longer visible refuses the whole replay rather than being edited out —
-	// masking would hand the caller a body the product never produced, and the
-	// caller is retrying an operation whose answer they are entitled to only
-	// while they can still see what it says.
-	companions []companionRef
-}
-
-// companionRef is one record a body points at, and where its id sits.
-type companionRef struct {
-	table  string
-	idPath string
-}
-
 // The row-scoped tables, and the RBAC objects that mirror them word for word.
 // One spelling each, so a typo cannot make two entries disagree in silence.
 const (
@@ -177,6 +118,10 @@ const (
 	salesGoalPlanReplayNote = "a plan carries no owner column a scope reads; it answers the seller's draft and history, so the reporting module owns the probe"
 )
 
+// contactCreateScope joins the two contact creates: one form sends either under
+// one key. It is the full create's own endpoint, so it names no other route's claims.
+const contactCreateScope = "POST /v1/contacts"
+
 var replayableOperations = map[string]replayTarget{
 	"POST /v1/users/{id}/merge":       {object: replayMemberAdminObject, rowNote: "the response is only a boolean acknowledgment; it contains no member record or private content"},
 	"POST /v1/scheduling/invitations": {object: tableActivity, table: tableActivity, idPath: "id"},
@@ -192,7 +137,7 @@ var replayableOperations = map[string]replayTarget{
 	},
 	// Row-scoped records: both gates apply, and the object and the table are
 	// the same word by construction (policy.coreObjects mirrors the table).
-	"POST /v1/contacts": {object: tableContact, table: tableContact, idPath: "id"},
+	"POST /v1/contacts": {object: tableContact, table: tableContact, idPath: "id", claimScope: contactCreateScope},
 	"POST /v1/contacts/{id}/employer": {
 		object: tableContact, table: tableContact, idPath: wrappedContactID,
 		companions: []companionRef{{table: tableCompany, idPath: companionCompanyField}},
@@ -200,6 +145,7 @@ var replayableOperations = map[string]replayTarget{
 	"POST /v1/contacts/quick-capture": {
 		object: tableContact, table: tableContact, idPath: wrappedContactID,
 		companions: []companionRef{{table: tableCompany, idPath: companionCompanyField}},
+		claimScope: contactCreateScope,
 	},
 	"PATCH /v1/contacts/{id}":      {object: tableContact, table: tableContact, idPath: "id"},
 	"POST /v1/contacts/{id}/merge": {object: tableContact, table: tableContact, idPath: "id"},

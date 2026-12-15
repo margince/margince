@@ -199,7 +199,7 @@ func readTimelinePage(
 			return nil, nil, err
 		}
 		sorted = query.sorted
-		rows, err := tx.Query(ctx, query.sql, waitingListArgs(ctx, in, query.args)...)
+		rows, err := tx.Query(ctx, query.sql, listPlanArgs(ctx, in, query.args)...)
 		if err != nil {
 			return nil, nil, err
 		}

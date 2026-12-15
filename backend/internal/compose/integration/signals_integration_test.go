@@ -22,6 +22,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -75,10 +77,10 @@ func (e *SearchEnv) adminSignals() context.Context {
 	return signalActor(e, ids.NewV7(), principal.RowScopeAll, nil)
 }
 
-func contactCount(t *testing.T, e *SearchEnv) int {
+func contactCount(t *testing.T, owner *pgx.Conn) int {
 	t.Helper()
 	var n int
-	if err := e.Owner.QueryRow(context.Background(),
+	if err := owner.QueryRow(context.Background(),
 		`SELECT count(*) FROM contact`).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +250,7 @@ func TestResolverAttributesToCompanyWithoutCreatingAContact(t *testing.T) {
 	store := signalStore(e)
 	companyID := e.seedCompanyWithDomain(t, "Acme", "acme.example")
 
-	before := contactCount(t, e)
+	before := contactCount(t, e.Owner)
 	admin := e.adminSignals()
 	sigID := createRaw(t, store, admin, "inbound:hello@acme.example")
 
@@ -265,7 +267,7 @@ func TestResolverAttributesToCompanyWithoutCreatingAContact(t *testing.T) {
 	if resolved.ResolvedContactId != nil {
 		t.Fatalf("resolved_contact_id = %v, want nil (no consented contact)", resolved.ResolvedContactId)
 	}
-	if after := contactCount(t, e); after != before {
+	if after := contactCount(t, e.Owner); after != before {
 		t.Fatalf("contact count %d → %d — the resolver must NEVER create a contact", before, after)
 	}
 }
@@ -315,7 +317,7 @@ func TestResolverDropsTheUnattributable(t *testing.T) {
 	store := signalStore(e)
 	admin := e.adminSignals()
 
-	before := contactCount(t, e)
+	before := contactCount(t, e.Owner)
 	sigID := createRaw(t, store, admin, "inbound:nobody@nowhere.invalid")
 	got, err := store.Resolve(admin, sigID)
 	if err != nil {
@@ -327,7 +329,7 @@ func TestResolverDropsTheUnattributable(t *testing.T) {
 	if got.ResolvedCompanyId != nil || got.ResolvedContactId != nil {
 		t.Fatalf("dropped signal carries company=%v contact=%v, want both nil", got.ResolvedCompanyId, got.ResolvedContactId)
 	}
-	if after := contactCount(t, e); after != before {
+	if after := contactCount(t, e.Owner); after != before {
 		t.Fatalf("contact count changed on a dropped signal (%d → %d)", before, after)
 	}
 }

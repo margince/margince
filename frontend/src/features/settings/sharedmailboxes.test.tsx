@@ -449,7 +449,7 @@ describe("connecting a shared mailbox", () => {
 
     expect(
       await within(dialog).findByText(
-        "Enter an email address for Mailbox address.",
+        "Enter a full address for Mailbox address, like name@company.com.",
       ),
     ).toBeVisible();
     expect(
@@ -504,7 +504,7 @@ describe("connecting a shared mailbox", () => {
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(
       await within(dialog).findAllByText(
-        "Enter an email address for Mailbox address.",
+        "Enter a full address for Mailbox address, like name@company.com.",
       ),
     ).toHaveLength(1);
     expect(box(en["sharedMailboxes.address"])).toHaveAttribute(
