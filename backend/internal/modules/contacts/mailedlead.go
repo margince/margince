@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"math"
 	"slices"
 	"time"
 
@@ -59,7 +60,7 @@ func (l HomeLead) mailFingerprint() int64 {
 		}
 		_, _ = fmt.Fprintf(sum, " %d", at.UnixMicro())
 	}
-	return int64(sum.Sum64())
+	return int64(sum.Sum64() & math.MaxInt64)
 }
 
 // HoldMailedLeadTx takes a share lock on the lead, so a change of its owner or
