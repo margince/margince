@@ -514,7 +514,9 @@ it("does not say all clear or show the counts as current after a refresh failed"
       "Last known values, as of",
     ),
   );
-  await user.click(await screen.findByRole("button", { name: /^Work through \d+$/ }));
+  await user.click(
+    await screen.findByRole("button", { name: /^Work through \d+$/ }),
+  );
   expect(document.getElementById("brief-today")?.textContent).not.toContain(
     en["home.sentence.allClear"],
   );

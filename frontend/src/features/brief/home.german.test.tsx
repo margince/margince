@@ -213,9 +213,7 @@ it("labels a sentence the fixed rules wrote as such, in German", async () => {
   });
   const user = userEvent.setup();
   renderGerman(<BriefScreen />);
-  await user.click(
-    await screen.findByRole("button", { name: / anzeigen$/ }),
-  );
+  await user.click(await screen.findByRole("button", { name: / anzeigen$/ }));
   await user.click(await screen.findByRole("button", { name: "Deal w" }));
   const dialog = await screen.findByRole("dialog");
   expect(
