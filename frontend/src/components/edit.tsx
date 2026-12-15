@@ -421,8 +421,8 @@ type RefusedWrite = Readonly<{
   variables?: Readonly<{ values?: Readonly<Record<string, unknown>> }>;
 }>;
 
-// A refused save as EditRecordModal says it: each sentence beside the field,
-// or the row, it names, and only what no field claims at the foot.
+// A refused save as EditRecordModal says it. Each sentence stands beside the
+// field or row it names; only what no field claims goes to the foot.
 export function refusedSave(
   write: RefusedWrite,
   fields: readonly CreateField[],
