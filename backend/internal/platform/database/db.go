@@ -85,16 +85,13 @@ func provenFor(pool *pgxpool.Pool) *atomic.Pointer[proof] {
 	return held
 }
 
-// ForgetInstallationProofs clears every pool's proof of a live company. A test
-// harness that empties the database calls it, because the proofs then describe a
-// company that no longer exists. Nothing in a running server replaces the
-// company, so nothing else calls it.
-func ForgetInstallationProofs() {
-	provenMu.Lock()
-	defer provenMu.Unlock()
-	for _, held := range provenByPool {
-		held.Store(nil)
-	}
+// ForgetInstallationProof clears pool's proof of a live company, so the next
+// transaction on it proves the company again. Only tests call it. One took the
+// company away; another meters a read and pays the proof on every read, not
+// whenever the wall clock lapses it. It reaches no other
+// pool, so it cannot add a statement to a read a parallel test is metering.
+func ForgetInstallationProof(pool *pgxpool.Pool) {
+	provenFor(pool).Store(nil)
 }
 
 func (d *DB) clock() time.Time {

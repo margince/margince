@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -77,7 +78,7 @@ func reportingTeamOwnerCost(t *testing.T, extra int) map[string]ownerCostReading
 	selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "team", Id: ptrUUID(e.Team1)}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: []crmcontracts.ReportingMetricID{"bookings_won", "closed_win_rate", "open_pipeline"}, Blocks: []crmcontracts.ReportingBlockKind{"owner_attainment", "target_progress"}}
 	readings := map[string]ownerCostReading{}
 	for name, reader := range map[string]context.Context{"admin": admin, "team lead": reportingTieredReader(admin, principal.RowScopeTeam), "rep": reportingTieredReader(admin, principal.RowScopeOwn)} {
-		reading := evaluateOwnerCost(reader, t, service, selection)
+		reading := evaluateOwnerCost(reader, t, e.Pool, service, selection)
 		visible := want
 		if name == "rep" {
 			visible = map[string]float64{e.Rep1.String(): want[e.Rep1.String()]}
@@ -99,8 +100,12 @@ func reportingTeamOwnerCost(t *testing.T, extra int) map[string]ownerCostReading
 	return readings
 }
 
-func evaluateOwnerCost(reader context.Context, t *testing.T, service *reporting.Service, selection crmcontracts.ReportingSelection) ownerCostReading {
+// evaluateOwnerCost evaluates selection as reader on the service built over
+// pool. The installation proof lapses on the wall clock, so every evaluation
+// pays it cold and two evaluations compare equal.
+func evaluateOwnerCost(reader context.Context, t *testing.T, pool *pgxpool.Pool, service *reporting.Service, selection crmcontracts.ReportingSelection) ownerCostReading {
 	t.Helper()
+	database.ForgetInstallationProof(pool)
 	metered, meter := database.WithStatementMeter(reader)
 	result, err := service.Evaluate(metered, selection)
 	if err != nil {
@@ -161,7 +166,7 @@ func TestReportingTargetCostDoesNotGrowWithTheMetricsHeldAgainstTargets(t *testi
 	blind = principal.WithActor(blind, actor)
 	targetCost := func(metrics ...crmcontracts.ReportingMetricID) int64 {
 		selection := crmcontracts.ReportingSelection{Scope: crmcontracts.ReportingScope{Kind: "workspace"}, Period: "this_month", TargetBasis: "month", CloseWindow: "all_open", Metrics: metrics, Blocks: []crmcontracts.ReportingBlockKind{"target_progress"}}
-		return evaluateOwnerCost(admin, t, service, selection).statements - evaluateOwnerCost(blind, t, service, selection).statements
+		return evaluateOwnerCost(admin, t, e.Pool, service, selection).statements - evaluateOwnerCost(blind, t, e.Pool, service, selection).statements
 	}
 	few := targetCost("bookings_won", "meetings_held")
 	many := targetCost("bookings_won", "meetings_held", "qualified_pipeline_created", "accepted_opportunities", "partner_pipeline")
@@ -193,7 +198,7 @@ func TestReportingBatchedTargetsKeepEveryExclusion(t *testing.T) {
 			t.Errorf("%s: target = %s, want %s", metric.Id, valueOf(metric.Target), valueOf(expected))
 		}
 	}
-	reading := evaluateOwnerCost(admin, t, service, crmcontracts.ReportingSelection{Scope: selection.Scope, Period: selection.Period, TargetBasis: selection.TargetBasis, CloseWindow: selection.CloseWindow, Metrics: []crmcontracts.ReportingMetricID{"bookings_won"}, Blocks: []crmcontracts.ReportingBlockKind{"owner_attainment"}})
+	reading := evaluateOwnerCost(admin, t, e.Pool, service, crmcontracts.ReportingSelection{Scope: selection.Scope, Period: selection.Period, TargetBasis: selection.TargetBasis, CloseWindow: selection.CloseWindow, Metrics: []crmcontracts.ReportingMetricID{"bookings_won"}, Blocks: []crmcontracts.ReportingBlockKind{"owner_attainment"}})
 	if !maps.Equal(reading.targets, map[string]float64{e.Rep1.String(): 20000000}) {
 		t.Errorf("owner targets = %v, want only Rep1's sales target", reading.targets)
 	}

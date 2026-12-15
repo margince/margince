@@ -57,11 +57,11 @@ func TestTheTeamWorklistCostDoesNotGrowWithItsMembersMailAndTasks(t *testing.T) 
 	t.Parallel()
 	e := Setup(t)
 	at := clocktest.Now(t).UTC()
-	service, _ := meteredAttention(t, e, at)
+	service, pool, _ := meteredAttention(t, e, at)
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, AdminPerms)
 	read := func() map[attention.StageKey]int64 {
 		t.Helper()
-		delta, _ := meterRead(reader, t, func(ctx context.Context) error {
+		delta, _ := meterRead(reader, t, pool, func(ctx context.Context) error {
 			_, err := service.Worklist(ctx, "team", "all", ids.UUID{}, 100, "")
 			return err
 		})

@@ -134,7 +134,8 @@ const (
 	// Raised by 2 for the chat thread door cases that drive the unexported unit core and its transaction.
 	// Raised by 1 for the Home day-version HTTP tests.
 	// Raised by 1 for the first-write readiness case, which drives the unexported recordReadinessSignal.
-	composeRootTestFiles = 1_968
+	// Raised by 1 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
+	composeRootTestFiles = 1_969
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -331,10 +332,11 @@ const (
 	// Raised by 3 for the buyer's main number on the Home deal row.
 	// Raised by 50 for whose deal a Home row is and the newest exchange its waiting sentence reads.
 	// Raised by 21 for the day-version and zone reads of the Home deal rows (homedealsseam.go).
-	// Raised by 45 for the Check Meta app seam and its wiring.
 	// Raised by 34 for the reply context pin and the sight check of a subject-less activity.
+	// Raised by 45 for the Check Meta app seam and its wiring.
+	// Raised by 6 for the one seat the deal standing and Home sentence jobs share (DealStandingSeat).
 	// Raised by 5 for the chat hook seam: its wiring in capture.go and its boot check.
-	composeRootProductionLines = 238_042
+	composeRootProductionLines = 238_048
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -454,10 +456,13 @@ const (
 	// Raised by 66 for the first-write case of a readiness message already filed on two open deals.
 	// Raised by 45 for the withheld deal owner and the waiting sentence's newest exchange.
 	// Raised by 5 for the Home messaging issue that names its channel and opens the account row.
+	// Raised by 141 for the REST door cases of the reply tier and the reply approval preview, which drive the unexported gate and preview reader.
 	// Raised by 2 for the System health case of a WhatsApp token that ends soon.
 	// Raised by 5 for the warm Home read before an expiring grant starts its clock.
-	// Raised by 141 for the REST door cases of the reply tier and the reply approval preview, which drive the unexported gate and preview reader.
-	composeRootTestLines = 373_752
+	// Raised by 27 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
+	// Raised by 19 for the forecast-call case that keeps its two days inside the call's quarter.
+	// Raised by 5 for the reporting cost reads that pay the installation proof on their own pool.
+	composeRootTestLines = 373_803
 )
 
 // A read under these floors stopped early or read the wrong place, and would
