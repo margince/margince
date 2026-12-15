@@ -28,8 +28,8 @@ func (f fieldFaults) only() (string, string) {
 	return f.Details.Errors[0].Field, f.Details.Errors[0].Code
 }
 
-// Each door names the refusal on its own field. The typed create uses emails,
-// and quick capture uses email.
+// Each door names the refusal on its own field. The typed create names the
+// row it was sent in, and quick capture its one email.
 func TestEachContactDoorRefusesASendingSystemsAddressOnItsOwnField(t *testing.T) {
 	t.Parallel()
 	e := apptest.SetupApp(t)
@@ -40,12 +40,12 @@ func TestEachContactDoorRefusesASendingSystemsAddressOnItsOwnField(t *testing.T)
 		field, code string
 	}{
 		{
-			door: "typed create", path: "/v1/contacts", field: "emails", code: "email_names_no_one",
+			door: "typed create", path: "/v1/contacts", field: "emails[0].email", code: "email_names_no_one",
 			body: AnyMap{"full_name": "Signing", "source": "manual", "emails": []AnyMap{{"email": "signing-noreply@doors.example", "is_primary": true}}},
 		},
 		{
-			door: "typed create, e-signature sender", path: "/v1/contacts", field: "emails", code: "email_names_no_one",
-			body: AnyMap{"full_name": "Signing", "source": "manual", "emails": []AnyMap{{"email": "dse_na3@docusign.net", "is_primary": true}}},
+			door: "typed create, e-signature sender in a second row", path: "/v1/contacts", field: "emails[1].email", code: "email_names_no_one",
+			body: AnyMap{"full_name": "Signing", "source": "manual", "emails": []AnyMap{{"email": "signer@doors.example", "is_primary": true}, {"email": "dse_na3@docusign.net"}}},
 		},
 		{
 			door: "quick capture", path: "/v1/contacts/quick-capture", field: "email", code: "email_names_no_one",

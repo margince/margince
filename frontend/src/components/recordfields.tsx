@@ -9,11 +9,7 @@ import { ReadOnlyValue } from "../design-system/readonlyvalue";
 import { useLocale, useT } from "../i18n";
 import type { EntityKind } from "../lib/entity";
 import { sameEditValue } from "../lib/independentedit";
-import {
-  ProblemError,
-  problemExistingId,
-  problemMessageOf,
-} from "../lib/problem";
+import { ProblemError, problemExistingId } from "../lib/problem";
 import type { Route } from "../lib/router";
 import {
   type CreateField,
@@ -21,7 +17,7 @@ import {
   fieldLabel,
   inlineTextKind,
 } from "./create";
-import { EditRecordModal } from "./edit";
+import { EditRecordModal, refusedSave } from "./edit";
 import { prefillFromRecord, prefillRowsFromRecord } from "./edit.prefill";
 import { useDetailsFieldTarget } from "./pageaside";
 import type {
@@ -210,7 +206,7 @@ function RecordField({
           fields={props.fields}
           record={props.record}
           pending={mutation.isPending}
-          error={refusal ? problemMessageOf(refusal, t) : null}
+          {...refusedSave(mutation, props.fields, t)}
           existing={
             refusal instanceof ProblemError
               ? problemExistingId(refusal.problem)

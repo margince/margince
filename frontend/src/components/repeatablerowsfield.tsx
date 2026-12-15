@@ -31,6 +31,7 @@ export function RepeatableRowsField({
   setRows,
   labelHidden,
   error,
+  refusedRow,
   refusalId: outerRefusalId,
   below,
 }: Readonly<{
@@ -42,6 +43,8 @@ export function RepeatableRowsField({
   labelHidden?: boolean;
   /** What the server refused in these rows, said under them. */
   error?: string;
+  /** The one row `error` names, by its place in the list; null names none, absent names all. */
+  refusedRow?: number | null;
   /** A refusal said outside the rows, such as their section's. */
   refusalId?: string;
   /** Drawn under the refusal, inside the group, so it reads with the rows it is about. */
@@ -131,9 +134,14 @@ export function RepeatableRowsField({
     setRows([...rows, typeKey ? { [typeKey]: typeDefault } : {}]);
   }
 
-  // The refusal names the rows' values, so each value box points at it.
+  // The refusal names the rows' values, so each value box it names points at it.
   const refusalId = `${formId}-${field.key}-refusal`;
-  const refusals = [error ? refusalId : undefined, outerRefusalId];
+  const refusalsOf = (index: number) => [
+    error && (refusedRow === undefined || refusedRow === index)
+      ? refusalId
+      : undefined,
+    outerRefusalId,
+  ];
   // Rows to order or choose between only once there are two.
   const several = rows.length > 1;
 
@@ -157,7 +165,9 @@ export function RepeatableRowsField({
         {(control) =>
           fieldControl(
             subField,
-            subField === valueField ? withRefusals(control, refusals) : control,
+            subField === valueField
+              ? withRefusals(control, refusalsOf(index))
+              : control,
             row[subField.key] ?? "",
             (next) => updateRow(index, subField.key, next),
             t,
