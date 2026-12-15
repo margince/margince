@@ -23,6 +23,9 @@ import (
 // obligation. Each is read once per page and refused on a withheld row. Who
 // wrote each row and whom it was with ride the same read of its parties.
 func WithEmailRowFacts(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity, asOf time.Time) error {
+	if err := stampChangeOverruled(ctx, tx, page); err != nil {
+		return err
+	}
 	parties, err := pageParties(ctx, tx, page)
 	if err != nil {
 		return err

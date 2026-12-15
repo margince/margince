@@ -67700,6 +67700,14 @@ components:
           type: boolean
           readOnly: true
           description: Whether the thread audience write acts on this row for the caller.
+        change_overruled:
+          type: boolean
+          readOnly: true
+          description: >-
+            True on a note that reports a change Margince made to a deal when any such change was
+            undone or a later write touched a field it set. A change that was only accepted still
+            stands. A client does not quote the note as the newest word on a record. Absent when
+            the note's changes stand, on other kinds, and on a row whose content is withheld.
 
         writable:
           type: boolean

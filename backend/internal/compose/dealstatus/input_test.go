@@ -237,3 +237,13 @@ func TestTheModelIsToldWhoWroteEachRoomPost(t *testing.T) {
 		}
 	}
 }
+
+func TestTheStatusInputLeavesOutANoteWhoseChangeWasOverruled(t *testing.T) {
+	stale, standing := act(crmcontracts.ActivityKindNote, testNow.AddDate(0, 0, -1)), act(crmcontracts.ActivityKindNote, testNow.AddDate(0, 0, -2))
+	stale.ChangeOverruled, standing.ChangeOverruled = new(true), new(false)
+	f := facts{deal: openDeal(), now: testNow, loc: time.UTC, timeline: []crmcontracts.Activity{stale, standing}}
+	in := project(f, crmcontracts.DealStatusCardMove{Action: ActionNone})
+	if len(in.Timeline) != 1 || in.Timeline[0].ID != standing.Id.String() {
+		t.Fatalf("timeline = %+v, want only the note whose change stands", in.Timeline)
+	}
+}
