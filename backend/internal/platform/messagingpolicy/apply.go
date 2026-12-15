@@ -88,10 +88,14 @@ func (l layerFile) addInstruments(name string, r *messaging.Rules) error {
 				return fmt.Errorf("%s states instrument %q, which a layer below already states", name, in.Name)
 			}
 		}
+		if err := in.validateVersionClaim(); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
 		r.Instruments = append(r.Instruments, messaging.Instrument{
 			Name: in.Name, EffectiveFrom: in.Effective, ExpiresFrom: in.Expires,
 			Provision: in.Provision, SourceURL: in.SourceURL,
 			TextURL: in.TextURL, TextDigest: in.TextDigest, TextFetchedAt: in.TextFetched,
+			VersionsURL: in.VersionsURL, VersionsDigest: in.VersionsDigest,
 			CheckedByHandAt: in.CheckedByHand, CheckedBy: in.CheckedBy,
 		})
 	}
