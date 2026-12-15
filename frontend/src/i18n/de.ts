@@ -17621,7 +17621,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Volle Plätze, die nicht deaktiviert oder gesperrt sind. Agenten und Leseplätze zählen nicht mit.",
   "settings.rates.fxTitle": "Wechselkurse",
   "settings.rates.fxIntro":
-    "Wähle heute oder einen späteren Tag. Ein Datum in der Vergangenheit ist nur vor dem ersten Kurs dieser Währung zulässig. Bereits gültige Kurse lassen sich nicht ändern.",
+    "Wähle heute, einen späteren Tag oder ein Datum vor dem ersten Kurs dieser Währung. Kurse ab heute lassen sich ersetzen; frühere Kurse lassen sich nicht ändern.",
   "settings.rates.fxWithheld":
     "Nur Admins und Operations sehen Wechselkurse. Jede Gesamtsumme in der Installation wird damit umgerechnet.",
   "settings.rates.readOnly":

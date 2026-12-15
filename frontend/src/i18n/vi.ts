@@ -17131,7 +17131,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tài khoản đầy đủ quyền không bị vô hiệu hóa hay tạm khóa. Trợ lý AI và tài khoản chỉ xem không được tính.",
   "settings.rates.fxTitle": "Tỷ giá",
   "settings.rates.fxIntro":
-    "Chọn ngày hôm nay hoặc một ngày sau đó. Nếu chọn ngày trong quá khứ, ngày đó phải trước ngày áp dụng tỷ giá đầu tiên của đồng tiền này. Tỷ giá đã có hiệu lực thì không thể sửa.",
+    "Chọn ngày hôm nay, một ngày sau đó, hoặc ngày trước tỷ giá đầu tiên của đồng tiền này. Tỷ giá từ hôm nay trở đi có thể thay thế; tỷ giá trước đó không thể sửa.",
   "settings.rates.fxWithheld":
     "Chỉ quản trị viên hoặc thành viên Vận hành mới xem được tỷ giá. Mọi số liệu tổng hợp trong bản cài đặt đều quy đổi theo tỷ giá này.",
   "settings.rates.readOnly":

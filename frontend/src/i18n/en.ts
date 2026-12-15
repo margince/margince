@@ -17432,7 +17432,7 @@ export const en = {
     "Full seats that are not deactivated or suspended. Agents and read-only seats are not counted.",
   "settings.rates.fxTitle": "Currency rates",
   "settings.rates.fxIntro":
-    "Use today or a future date. Earlier dates are allowed only before the first rate for this currency. Rates already in effect cannot be changed.",
+    "Use today or a future date, or a past date before this currency’s first rate. Rates dated today or later can be replaced; earlier rates cannot be changed.",
   "settings.rates.fxWithheld":
     "Only an administrator or operations user can see currency rates. Every roll-up in the installation is converted with them.",
   "settings.rates.readOnly": "Read-only. Your role cannot change rates.",

@@ -20,7 +20,6 @@ import {
 } from "../../../design-system/recordpicker";
 import { useFieldFaults } from "../../../design-system/savepage";
 import { useLocale, useT } from "../../../i18n";
-import { useCanWrite } from "../../../lib/capability";
 import { blankRequired, problemMessageOf, unwrap } from "../../../lib/problem";
 import { TEXT_LIMITS } from "../../../lib/textlimits_gen";
 import { useCopiedWelcome, useRoomsToCopy } from "./dealroomcopy";
@@ -35,7 +34,6 @@ export function OpenRoomCard({
   const { locale } = useLocale();
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const titleLabel = t("room.create.titleLabel");
-  const mayCreate = useCanWrite("deal_room", "create");
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
   const defaultTitle = t("room.create.defaultTitle", { deal: dealName });
@@ -97,9 +95,6 @@ export function OpenRoomCard({
       if (keySpentBy(error)) freshAttempt();
     },
   });
-  if (!mayCreate) {
-    return null;
-  }
   return (
     <Panel title={t("room.card.title")}>
       <PanelBody>
