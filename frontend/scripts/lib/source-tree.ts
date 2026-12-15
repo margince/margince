@@ -194,15 +194,21 @@ const parsedSources = new Map<string, ts.SourceFile>();
 export function parseSource(path: string, text: string): ts.SourceFile {
   const known = parsedSources.get(path);
   if (known?.text === text) return known;
-  const parsed = ts.createSourceFile(
+  const parsed = parseUncached(path, text);
+  parsedSources.set(path, parsed);
+  return parsed;
+}
+
+// parseUncached is parseSource for a walk that calls getChildren: that keeps
+// every token it makes on the tree, which the cache would hold for the run.
+export function parseUncached(path: string, text: string): ts.SourceFile {
+  return ts.createSourceFile(
     path,
     text,
     ts.ScriptTarget.Latest,
     true,
     scriptKindFor(path),
   );
-  parsedSources.set(path, parsed);
-  return parsed;
 }
 
 // sourceFileAt is parseSource for a committed file, read once for the run.

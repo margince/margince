@@ -6,7 +6,7 @@
 // emoji, and one spelling each for the button and the card.
 
 import ts from "typescript";
-import { parseSource } from "../../scripts/lib/source-tree";
+import { parseUncached } from "../../scripts/lib/source-tree";
 import type { CensusFile, CensusRule } from "../tree";
 
 const allowedFamilies = new Set([
@@ -68,7 +68,7 @@ export function scannableSource(file: string, text: string): string {
       file.endsWith(".css") ? /\/\*[\s\S]*?\*\//g : /<!--[\s\S]*?-->/g,
     );
   }
-  const parsed = parseSource(file, text);
+  const parsed = parseUncached(file, text);
   const chars = text.split("");
   const blank = ({ pos, end }: ts.CommentRange): void => {
     for (let index = pos; index < end; index++) {
