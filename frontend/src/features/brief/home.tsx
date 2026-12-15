@@ -104,7 +104,7 @@ export function HomeScreen({
       <HomeDay data={data} pending={query.isPending} />
       <div className="home-cols">
         {!empty && (
-          <div className="home-main">
+          <div className="home-main page-pane">
             <div id={HOME_DEALS_ID} className="home-section">
               <DealsSection
                 data={data}
@@ -126,7 +126,7 @@ export function HomeScreen({
           </div>
         )}
         {/* Left empty when no pane has anything, so the main column takes the width. */}
-        <aside className="home-rail">
+        <aside className="home-rail page-pane">
           {idle && (
             <>
               {doneForYou}

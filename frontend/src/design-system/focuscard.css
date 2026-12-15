@@ -59,18 +59,6 @@
   }
 }
 
-/* The readings alone stand on the surface that holds them, with no edge or
-   ground of their own; their text keeps that surface's gutter. */
-.focus-card[data-part="readings"] > .focus-card-pane {
-  --focus-inset: var(--space-4);
-  margin-inline: calc(-1 * var(--focus-inset));
-  padding: 0 var(--focus-inset);
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-
 .focus-card-head {
   display: flex;
   flex-wrap: wrap;
@@ -468,6 +456,19 @@
 }
 .stat-strip-wrap + .focus-card-timeline {
   margin-block-start: calc(-1 * var(--focus-gap));
+}
+/* The readings open their pane, so its edge stands in for their top hairline. */
+.focus-card[data-part="readings"] > .focus-card-pane {
+  padding-block-start: 0;
+}
+.focus-card[data-part="readings"]
+  > .focus-card-pane
+  > .stat-strip-wrap:first-child
+  > .stat-strip[data-density="plate"],
+.focus-card[data-part="readings"]
+  > .focus-card-pane
+  > .focus-card-timeline:first-child {
+  border-block-start: 0;
 }
 
 /* The Breakdown's panel: the measures as rows, a peek on each that counts. */
