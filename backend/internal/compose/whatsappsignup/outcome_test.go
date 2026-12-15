@@ -56,6 +56,17 @@ func metaRefusal(code string, graphCode, subcode int) error {
 	return errors.Join(&capture.WhatsAppSetupError{Code: code}, &whatsapp.GraphError{Status: 400, Code: graphCode, Subcode: subcode, Message: "meta's reason"})
 }
 
+// capturedLog sends the default logger to a buffer for the test. The logger is
+// the process's own, so a test that reads it does not run in parallel.
+func capturedLog(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var logged bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	return &logged
+}
+
 func TestARequestThatIsNotAdmittedNeverReachesAStep(t *testing.T) {
 	t.Parallel()
 	steps := signupSteps()
@@ -74,10 +85,7 @@ func TestARequestThatIsNotAdmittedNeverReachesAStep(t *testing.T) {
 }
 
 func TestARefusalFromMetaLogsMetasCodesAndReason(t *testing.T) {
-	var logged bytes.Buffer
-	previous := slog.Default()
-	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, nil)))
-	t.Cleanup(func() { slog.SetDefault(previous) })
+	logged := capturedLog(t)
 
 	Land(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, Path+"/callback", nil), "https://app.example.test",
 		AppRefused, metaRefusal(capture.SetupRefused, 1, 0))
@@ -93,10 +101,7 @@ func TestARefusalFromMetaLogsMetasCodesAndReason(t *testing.T) {
 // yet, with only its error on the return address. The log line is the one
 // place an operator reads it; the code never reaches the log.
 func TestADeniedLoginLogsMetasErrorReasonAndDescription(t *testing.T) {
-	var logged bytes.Buffer
-	previous := slog.Default()
-	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, nil)))
-	t.Cleanup(func() { slog.SetDefault(previous) })
+	logged := capturedLog(t)
 
 	code, denied, reason, description := "login-code", "access_denied", "user_denied", "Permissions error"
 	back := ReturnOf(&code, &denied, &reason, &description)
@@ -114,6 +119,54 @@ func TestADeniedLoginLogsMetasErrorReasonAndDescription(t *testing.T) {
 	}
 	if strings.Contains(line, code) {
 		t.Errorf("logged %q, which holds the code from the return address", line)
+	}
+}
+
+// A return that is not admitted still carries why Meta stopped the login, as
+// when the signup started at another address than the one Meta returns to.
+func TestAReturnThatIsNotAdmittedStillLogsMetasDenial(t *testing.T) {
+	denied, reason, description := "access_denied", "user_denied", "Permissions error"
+	back := ReturnOf(nil, &denied, &reason, &description)
+	for want, admit := range map[Outcome]func(*Steps){
+		Expired:      func(s *Steps) { s.Admit.State = errors.New("connector state: expired") },
+		OtherBrowser: func(s *Steps) { s.Admit.Nonce = func() bool { return false } },
+	} {
+		logged := capturedLog(t)
+		steps := signupSteps()
+		admit(&steps)
+		outcome, cause := Finish(t.Context(), back, steps)
+		if outcome != want {
+			t.Fatalf("a return with Meta's error landed on %q, want %q", outcome, want)
+		}
+		Land(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, Path+"/callback", nil), "https://app.example.test", outcome, cause)
+		line := logged.String()
+		for _, field := range []string{"outcome=" + string(want), "meta_error=access_denied", "meta_error_reason=user_denied", `meta_error_description="Permissions error"`} {
+			if !strings.Contains(line, field) {
+				t.Errorf("%s logged %q, want it to hold %s", want, line, field)
+			}
+		}
+	}
+}
+
+// The contract takes Meta's text at any length, so the admin still lands on
+// the page; the log keeps a bounded prefix.
+func TestALongMetaDescriptionStillLandsAndIsCutInTheLog(t *testing.T) {
+	logged := capturedLog(t)
+	denied, reason := "access_denied", strings.Repeat("r", 1024)
+	description := "x" + strings.Repeat("é", 2560)
+	outcome, cause := Finish(t.Context(), ReturnOf(nil, &denied, &reason, &description), signupSteps())
+	reply := httptest.NewRecorder()
+	Land(reply, httptest.NewRequest(http.MethodGet, Path+"/callback", nil), "https://app.example.test", outcome, cause)
+
+	if reply.Code != http.StatusFound || !strings.HasSuffix(reply.Header().Get("Location"), "whatsapp_signup="+string(Denied)) {
+		t.Fatalf("a 5 KB description answered %d at %q, want the denied landing", reply.Code, reply.Header().Get("Location"))
+	}
+	line := logged.String()
+	if want := "meta_error_description=x" + strings.Repeat("é", maxMetaDescriptionBytes/2-1) + "\n"; !strings.Contains(line, want) {
+		t.Errorf("the log holds a %d-byte line, want the description cut to %d bytes on a rune", len(line), maxMetaDescriptionBytes)
+	}
+	if want := "meta_error_reason=" + strings.Repeat("r", maxMetaErrorBytes) + " "; !strings.Contains(line, want) {
+		t.Errorf("the log holds a %d-byte line, want the reason cut to %d bytes", len(line), maxMetaErrorBytes)
 	}
 }
 
@@ -193,10 +246,7 @@ func TestEachWayASignupStopsLandsOnItsOwnOutcome(t *testing.T) {
 // Every outcome lands on its own address. Each but Ready logs a line of its
 // own, so the server log tells the failures apart as the screen does.
 func TestEachOutcomeLandsOnItsAddressAndFailuresLogTheirOwnLine(t *testing.T) {
-	var logged bytes.Buffer
-	previous := slog.Default()
-	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, nil)))
-	t.Cleanup(func() { slog.SetDefault(previous) })
+	logged := capturedLog(t)
 
 	seen := map[string]Outcome{}
 	outcomes := Outcomes()
