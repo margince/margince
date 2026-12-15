@@ -33,7 +33,11 @@ import {
 import { taskDueClocks, useCompanyZone } from "../../../lib/companyzone";
 import { labelFor } from "../../../lib/labelfor";
 import { recordsAnotherMeeting } from "../../../lib/meetingrecord";
-import { activityMarks, readerOpens } from "../../../lib/standingmarks";
+import {
+  activityMarks,
+  isBookedMeeting,
+  readerOpens,
+} from "../../../lib/standingmarks";
 import { useViewerZone } from "../../../lib/viewerzone";
 import { closeEvent } from "./dealcloseevent";
 import { useDealStageHistory } from "./dealstagehistory";
@@ -86,7 +90,7 @@ export function DealTimeline({
         name: inputs.deal.name,
       })}
       asOf={inputs.asOf}
-      record={words.zone}
+      record={words.companyZone}
       gap={timelineGap(inputs, words)}
       events={timelineEvents(inputs, words)}
       stretches={
@@ -104,7 +108,7 @@ export function DealTimeline({
       history={inputs.history}
       marks={activityMarks(inputs.activities, {
         ...words,
-        record: words.zone,
+        record: words.companyZone,
         asOf: inputs.asOf,
         onOpen: onOpenHistory,
       })}
@@ -174,7 +178,10 @@ export function timelineEvents(
     );
   const opened = activities.filter(readerOpens);
   const held = opened
-    .filter((row) => isConversation(row) && activityHasHappened(row, now, zone))
+    .filter(
+      (row) =>
+        isConversation(row) && activityHasHappened(row, now, companyZone),
+    )
     .sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at))
     .slice(0, DONE_EVENTS)
     .map(
@@ -193,8 +200,13 @@ export function timelineEvents(
     .filter(
       (row) =>
         row.kind === "meeting" &&
-        row.meeting_status === "booked" &&
-        activityIsAhead(row.occurred_at, row.occurred_precision, now, zone),
+        isBookedMeeting(row) &&
+        activityIsAhead(
+          row.occurred_at,
+          row.occurred_precision,
+          now,
+          companyZone,
+        ),
     )
     .map(
       (row): TimelineEvent => ({
