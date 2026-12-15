@@ -42,24 +42,6 @@ const MAILED: readonly NotificationDelivery[] = ["email", "digest"];
 const MAIL_GUIDE =
   "https://github.com/margince/margince/blob/main/docs/how-to/set-up-outbound-mail.md";
 
-/**
- * What this class may be set to.
- *
- * Two classes narrow the four, and both mirror a refusal the server answers 422
- * for. Showing a choice that cannot be made is worse than omitting it: the
- * reader picks it, is refused, and learns nothing about why.
- *
- * `coach` may not be switched off — a colleague's words are not the product's
- * housekeeping to drop.
- *
- * `approval_pending`, `website_lead` and `meeting_booking` may be set to
- * `email`. They are the classes with a sending leg; offering the word elsewhere would promise mail
- * that was never going to arrive. `digest` reaches every class.
- *
- * With no mail on this installation, neither mailed choice is offered. The
- * stored and the drafted one stay listed. So the control still shows what the
- * row holds and what Save would write, even when mail goes away mid-draft.
- */
 /** The classes the server mails one notice at a time. */
 const MAILED_AS_THEY_LAND: readonly NotificationClass[] = [
   "approval_pending",
@@ -67,6 +49,11 @@ const MAILED_AS_THEY_LAND: readonly NotificationClass[] = [
   "meeting_booking",
 ];
 
+/**
+ * Mirrors the server: coach cannot be off, and email exists only for classes
+ * with a sending leg. Without mail, a stored or drafted choice stays listed so
+ * the control shows what Save writes.
+ */
 function choicesFor(
   notificationClass: NotificationClass,
   mailSends: boolean,
@@ -209,6 +196,7 @@ export function NotificationSettingsCard({
 }>) {
   const t = useT();
   const preferences = useNotificationPreferences();
+  const permission = useNotificationPermission();
   // An older server sends no answer, and no answer is not "mail is off".
   const mailSends =
     preferences.data === undefined
@@ -241,7 +229,7 @@ export function NotificationSettingsCard({
       <Panel title={t("notifications.device.title")}>
         <SettingList bleed="settings">
           <BrowserNotificationsRow
-            permission={useNotificationPermission()}
+            permission={permission}
             onAllow={() => void requestNotificationPermission()}
           />
         </SettingList>
@@ -301,7 +289,8 @@ export function BrowserNotificationsRow({
       testId="notification-browser"
       control={(control) =>
         permission === "default" ? (
-          // Named by its own word, so the row's label stays the row's.
+          // The button names its own action, so its accessible name differs
+          // from the row label.
           <Button
             id={control.id}
             aria-describedby={control["aria-describedby"]}
@@ -460,14 +449,12 @@ function DeliveryRow({
             refusedBy,
           )}
           className="settingrow-measure"
-          // A row the seat has never decided sits on the standing default the server
-          // reports, not on a blank or an invented "Default" option. The control shows
-          // what happens today, and saving a pick turns a default into a decision.
+          // An undecided row sits on the server's standing default, not a blank:
+          // it shows what happens today, and a saved pick makes it a decision.
           value={delivery}
           onChange={(next) => {
-            // Narrowed through the same list the options are built from, so nothing is
-            // drafted that the control was never offering. The coach row can no more send
-            // `off` than it can show it.
+            // Narrowed through the offered list, so nothing is drafted that the
+            // control never showed, such as `off` for coach.
             const picked = offered.find((choice) => choice === next);
             if (picked) {
               onPick(picked);

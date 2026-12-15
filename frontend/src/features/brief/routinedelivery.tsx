@@ -135,26 +135,9 @@ export function WeekdayRow({
   );
 }
 
-/** The rows every routine email shares: when, whether combined, and whose work. */
-export function RoutineDeliveryRows({
-  settings,
-  save,
-  write,
-  writing,
-  readOnly,
-  refusalFor,
-}: SummaryRowProps) {
+/** When every routine email goes out. */
+function TimeRow({ settings, save, readOnly, refusalFor }: SummaryRowProps) {
   const t = useT();
-  const me = useMe();
-  const teams = useTeams();
-  // From /me, not the worklist: assembling the whole day to learn one answer
-  // made this screen wait on the slowest read in the app.
-  const reach = me.data?.team_week ?? "none";
-  const selectedScope = settings.routine_mail_scope ?? "personal";
-  const teamOptions = weekTeamsFor(teams.data ?? [], me.data).map((team) => ({
-    value: team.id,
-    label: team.name,
-  }));
   const legacyHour =
     settings.routine_delivery_time === undefined &&
     settings.delivery_hour_local !== undefined
@@ -173,154 +156,200 @@ export function RoutineDeliveryRows({
       label: `${String(hour).padStart(2, "0")}:00`,
     })),
   ];
+  return (
+    <SettingRow
+      label={t("delivery.hourLabel")}
+      testId="delivery-time"
+      description={t("delivery.scheduleHelp")}
+      {...answerOf(
+        readOnly,
+        timeOptions.find((option) => option.value === time)?.label ?? time,
+        (control) => (
+          <Select
+            {...control}
+            className="settingrow-measure"
+            aria-describedby={describedByIds(
+              control["aria-describedby"],
+              refusalFor?.("routine_delivery_time"),
+            )}
+            value={time}
+            options={timeOptions}
+            onChange={(value) => {
+              if (
+                value === "working" ||
+                /^(?:[01][0-9]|2[0-3]):00$/.test(value)
+              )
+                save({ routine_delivery_time: value });
+            }}
+          />
+        ),
+      )}
+    />
+  );
+}
+
+/** Whether the routine emails of one day arrive as one. */
+function CombineRow({
+  settings,
+  write,
+  writing,
+  readOnly,
+  refusalFor,
+}: SummaryRowProps) {
+  const t = useT();
   const combined = settings.combine_routine_email === true;
+  return (
+    <SettingRow
+      label={t("delivery.combineLabel")}
+      testId="delivery-combine"
+      description={t("delivery.combineHelp")}
+      {...answerOf(
+        readOnly,
+        t(combined ? "delivery.combined" : "delivery.separate"),
+        (control) => (
+          <Switch
+            label={t("delivery.combineLabel")}
+            labelHidden
+            describedBy={describedByIds(
+              control["aria-describedby"],
+              refusalFor?.("combine_routine_email"),
+            )}
+            checked={combined}
+            pending={writing?.combine_routine_email !== undefined}
+            onChange={(next) => write({ combine_routine_email: next })}
+          />
+        ),
+      )}
+    />
+  );
+}
+
+/** Whose work the routine emails cover. */
+function ScopeRow({ settings, save, readOnly, refusalFor }: SummaryRowProps) {
+  const t = useT();
+  const selectedScope = settings.routine_mail_scope ?? "personal";
+  return (
+    <SettingRow
+      label={t("delivery.scopeLabel")}
+      testId="delivery-scope"
+      {...answerOf(
+        readOnly,
+        t(labelFor(scopeKeys, selectedScope)),
+        (control) => (
+          <Select
+            {...control}
+            className="settingrow-measure"
+            aria-describedby={describedByIds(
+              control["aria-describedby"],
+              refusalFor?.("routine_mail_scope"),
+            )}
+            value={selectedScope}
+            options={scopes
+              .filter(
+                (scope) =>
+                  scope === "personal" || settings.routine_mail_team_id,
+              )
+              .map((scope) => ({
+                value: scope,
+                label: t(labelFor(scopeKeys, scope)),
+              }))}
+            onChange={(value) => {
+              const scope = scopes.find((candidate) => candidate === value);
+              if (
+                scope &&
+                (scope === "personal" || settings.routine_mail_team_id)
+              )
+                save({ routine_mail_scope: scope });
+            }}
+          />
+        ),
+      )}
+    />
+  );
+}
+
+/** The team the routine emails cover when the scope includes one. */
+function TeamRow({ settings, save, readOnly, refusalFor }: SummaryRowProps) {
+  const t = useT();
+  const me = useMe();
+  const teams = useTeams();
+  const selectedScope = settings.routine_mail_scope ?? "personal";
+  const teamOptions = weekTeamsFor(teams.data ?? [], me.data).map((team) => ({
+    value: team.id,
+    label: team.name,
+  }));
   const teamName =
     teamOptions.find((team) => team.value === settings.routine_mail_team_id)
       ?.label ?? t("delivery.noTeam");
   return (
-    <>
-      <SettingRow
-        label={t("delivery.hourLabel")}
-        testId="delivery-time"
-        description={t("delivery.scheduleHelp")}
-        {...answerOf(
-          readOnly,
-          timeOptions.find((option) => option.value === time)?.label ?? time,
-          (control) => (
+    <SettingRow
+      label={t("teamweekly.pickTeam")}
+      testId="delivery-team"
+      description={t("delivery.teamHelp")}
+      // A team list still loading, or one that failed, is not "no teams":
+      // an empty picker would tell a lead they lead nobody.
+      {...(teams.isSuccess
+        ? answerOf(readOnly, teamName, (control) => (
             <Select
               {...control}
               className="settingrow-measure"
               aria-describedby={describedByIds(
                 control["aria-describedby"],
-                refusalFor?.("routine_delivery_time"),
+                refusalFor?.("routine_mail_team_id"),
               )}
-              value={time}
-              options={timeOptions}
+              value={settings.routine_mail_team_id ?? ""}
+              placeholder={t("teamweekly.pickTeam")}
+              options={[
+                { value: "", label: t("delivery.noTeam") },
+                ...teamOptions,
+              ]}
               onChange={(value) => {
-                if (
-                  value === "working" ||
-                  /^(?:[01][0-9]|2[0-3]):00$/.test(value)
-                )
-                  save({ routine_delivery_time: value });
+                if (value === "") {
+                  save({
+                    routine_mail_team_id: undefined,
+                    clear_routine_mail_team: true,
+                    ...(selectedScope === "personal"
+                      ? null
+                      : { routine_mail_scope: "personal" }),
+                  });
+                } else if (teamOptions.some((team) => team.value === value))
+                  save({
+                    routine_mail_team_id: value,
+                    clear_routine_mail_team: undefined,
+                  });
               }}
             />
-          ),
-        )}
-      />
-      <SettingRow
-        label={t("delivery.combineLabel")}
-        testId="delivery-combine"
-        description={t("delivery.combineHelp")}
-        {...answerOf(
-          readOnly,
-          t(combined ? "delivery.combined" : "delivery.separate"),
-          (control) => (
-            <Switch
-              label={t("delivery.combineLabel")}
-              labelHidden
-              describedBy={describedByIds(
-                control["aria-describedby"],
-                refusalFor?.("combine_routine_email"),
-              )}
-              checked={combined}
-              pending={writing?.combine_routine_email !== undefined}
-              onChange={(next) => write({ combine_routine_email: next })}
-            />
-          ),
-        )}
-      />
+          ))
+        : {
+            control: (
+              <QueryStates
+                query={teams}
+                pendingLabel={t("teamweekly.pickTeam")}
+                pendingLines={1}
+              >
+                {null}
+              </QueryStates>
+            ),
+          })}
+    />
+  );
+}
+
+/** The rows every routine email shares: when, whether combined, and whose work. */
+export function RoutineDeliveryRows(props: SummaryRowProps) {
+  const me = useMe();
+  // From /me, not the worklist: assembling the whole day to learn one answer
+  // made this screen wait on the slowest read in the app.
+  const reach = me.data?.team_week ?? "none";
+  const selectedScope = props.settings.routine_mail_scope ?? "personal";
+  return (
+    <>
+      <TimeRow {...props} />
+      <CombineRow {...props} />
       {(reach !== "none" || selectedScope !== "personal") && (
         <>
-          <SettingRow
-            label={t("delivery.scopeLabel")}
-            testId="delivery-scope"
-            {...answerOf(
-              readOnly,
-              t(labelFor(scopeKeys, selectedScope)),
-              (control) => (
-                <Select
-                  {...control}
-                  className="settingrow-measure"
-                  aria-describedby={describedByIds(
-                    control["aria-describedby"],
-                    refusalFor?.("routine_mail_scope"),
-                  )}
-                  value={selectedScope}
-                  options={scopes
-                    .filter(
-                      (scope) =>
-                        scope === "personal" || settings.routine_mail_team_id,
-                    )
-                    .map((scope) => ({
-                      value: scope,
-                      label: t(labelFor(scopeKeys, scope)),
-                    }))}
-                  onChange={(value) => {
-                    const scope = scopes.find(
-                      (candidate) => candidate === value,
-                    );
-                    if (
-                      scope &&
-                      (scope === "personal" || settings.routine_mail_team_id)
-                    )
-                      save({ routine_mail_scope: scope });
-                  }}
-                />
-              ),
-            )}
-          />
-          <SettingRow
-            label={t("teamweekly.pickTeam")}
-            testId="delivery-team"
-            description={t("delivery.teamHelp")}
-            // A team list still loading, or one that failed, is not "no teams":
-            // an empty picker would tell a lead they lead nobody.
-            {...(teams.isSuccess
-              ? answerOf(readOnly, teamName, (control) => (
-                  <Select
-                    {...control}
-                    className="settingrow-measure"
-                    aria-describedby={describedByIds(
-                      control["aria-describedby"],
-                      refusalFor?.("routine_mail_team_id"),
-                    )}
-                    value={settings.routine_mail_team_id ?? ""}
-                    placeholder={t("teamweekly.pickTeam")}
-                    options={[
-                      { value: "", label: t("delivery.noTeam") },
-                      ...teamOptions,
-                    ]}
-                    onChange={(value) => {
-                      if (value === "") {
-                        save({
-                          routine_mail_team_id: undefined,
-                          clear_routine_mail_team: true,
-                          ...(selectedScope === "personal"
-                            ? null
-                            : { routine_mail_scope: "personal" }),
-                        });
-                      } else if (
-                        teamOptions.some((team) => team.value === value)
-                      )
-                        save({
-                          routine_mail_team_id: value,
-                          clear_routine_mail_team: undefined,
-                        });
-                    }}
-                  />
-                ))
-              : {
-                  control: (
-                    <QueryStates
-                      query={teams}
-                      pendingLabel={t("teamweekly.pickTeam")}
-                      pendingLines={1}
-                    >
-                      {null}
-                    </QueryStates>
-                  ),
-                })}
-          />
+          <ScopeRow {...props} />
+          <TeamRow {...props} />
         </>
       )}
     </>

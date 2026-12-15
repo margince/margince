@@ -253,3 +253,109 @@ describe("the delivery settings", () => {
     expect(screen.queryByTestId("delivery-morning")).toBeNull();
   });
 });
+
+// Each PUT waits until the test answers it, so two writes can be in flight.
+function heldPuts() {
+  const answers: ((response: Response) => void)[] = [];
+  const route = () =>
+    new Promise<Response>((answer) => {
+      answers.push(answer);
+    });
+  return { route, answers };
+}
+
+const REFUSED = () =>
+  jsonResponse({ status: 503, code: "service_unavailable" }, 503);
+
+describe("switches written at once", () => {
+  it("keeps two switches in flight on their new place, and names the refused one", async () => {
+    const held = heldPuts();
+    stubApi({
+      "GET /me/brief-delivery": () => jsonResponse({}),
+      "PUT /me/brief-delivery": held.route,
+    });
+    renderRows();
+    const user = userEvent.setup();
+    const quiet = await screen.findByRole("switch", {
+      name: en["delivery.quietLabel"],
+    });
+    const combine = screen.getByRole("switch", {
+      name: en["delivery.combineLabel"],
+    });
+    await user.click(quiet);
+    await user.click(combine);
+    await waitFor(() => expect(held.answers).toHaveLength(2));
+
+    expect(quiet).toBeChecked();
+    expect(combine).toBeChecked();
+    expect(quiet).toHaveAttribute("aria-busy", "true");
+    expect(combine).toHaveAttribute("aria-busy", "true");
+
+    held.answers[0](REFUSED());
+    const alert = await screen.findByRole("alert");
+    await waitFor(() => expect(quiet).not.toBeChecked());
+    expect(quiet.getAttribute("aria-describedby")?.split(" ")).toContain(
+      alert.id,
+    );
+    expect(combine).toBeChecked();
+  });
+
+  it("keeps a switch in flight on its new place when Save sends a pick", async () => {
+    const held = heldPuts();
+    const calls = stubApi({
+      "GET /me/brief-delivery": () =>
+        jsonResponse({ weekly_delivery: "email" }),
+      "PUT /me/brief-delivery": (body) =>
+        typeof body === "object" && body !== null && "quiet_day_notice" in body
+          ? held.route()
+          : jsonResponse({}),
+    });
+    renderRows();
+    const user = userEvent.setup();
+    const quiet = await screen.findByRole("switch", {
+      name: en["delivery.quietLabel"],
+    });
+    await user.click(quiet);
+    await pickTuesday(user);
+    await user.click(screen.getByRole("button", { name: en["saveBar.save"] }));
+
+    await waitFor(() =>
+      expect(puts(calls)).toEqual([
+        { quiet_day_notice: true },
+        { weekly_delivery_day: 2 },
+      ]),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: en["saveBar.save"] }),
+      ).toBeNull(),
+    );
+    expect(quiet).toBeChecked();
+    expect(quiet).toHaveAttribute("aria-busy", "true");
+  });
+
+  // A pick on a row its switch has hidden would send a change nobody sees.
+  it("drops a hidden row's pick from the save", async () => {
+    const calls = stubApi({
+      "GET /me/brief-delivery": () =>
+        jsonResponse({ weekly_delivery: "email" }),
+      // Held open, so the weekly stays off without a re-read.
+      "PUT /me/brief-delivery": heldPuts().route,
+    });
+    renderRows();
+    const user = userEvent.setup();
+    await pickTuesday(user);
+    expect(
+      screen.getByRole("button", { name: en["saveBar.save"] }),
+    ).toBeInTheDocument();
+
+    await flipWeekly(user);
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: en["saveBar.save"] }),
+      ).toBeNull(),
+    );
+    expect(puts(calls)).toEqual([{ weekly_delivery: "none" }]);
+  });
+});

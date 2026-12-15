@@ -28,6 +28,23 @@ import {
 
 type BriefDelivery = components["schemas"]["BriefDelivery"];
 type Sent = "morning_brief_delivery" | "weekly_delivery";
+/** The fields of a refused write, and whether it was the drafted save. */
+type Refusal = { fields: string[]; error: unknown; drafted: boolean };
+
+async function putDelivery(patch: BriefDelivery) {
+  unwrap(await api.PUT("/me/brief-delivery", { body: patch }));
+}
+
+/** Pending fields less the ones a settled write held, unless turned since. */
+function withoutSettled(held: BriefDelivery, settled: BriefDelivery) {
+  const settledValues = new Map<string, unknown>(Object.entries(settled));
+  return Object.fromEntries(
+    Object.entries(held).filter(
+      ([key, value]) =>
+        !settledValues.has(key) || settledValues.get(key) !== value,
+    ),
+  );
+}
 
 type MailAnswer = Readonly<{
   /** Whether the installation sends mail, undefined while the page asks. */
@@ -67,62 +84,71 @@ function BriefDeliveryRows({ mailSends, mailFailed }: MailAnswer) {
   // Only the picked keys: the endpoint is a patch, and a key left at its
   // default must stay "never chose" rather than become a decision.
   const [draft, setDraft] = useState<BriefDelivery>({});
+  // Per field, because two switches can be in flight at once and each keeps
+  // its own place and its own refusal.
+  const [pending, setPending] = useState<BriefDelivery>({});
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["me", "brief-delivery"] });
   const save = useMutation({
-    mutationFn: async (patch: BriefDelivery) => {
-      unwrap(await api.PUT("/me/brief-delivery", { body: patch }));
-    },
+    mutationFn: putDelivery,
+    onMutate: () => setRefusal(null),
     onSuccess: async () => {
       // Awaited before the draft drops, so the rows never flash the old choice.
-      await queryClient.invalidateQueries({
-        queryKey: ["me", "brief-delivery"],
-      });
+      await refresh();
       setDraft({});
     },
+    onError: (error, patch) =>
+      setRefusal({ fields: Object.keys(patch), error, drafted: true }),
   });
   const flip = useMutation({
-    mutationFn: async (patch: BriefDelivery) => {
-      unwrap(await api.PUT("/me/brief-delivery", { body: patch }));
-    },
+    mutationFn: putDelivery,
+    onMutate: () => setRefusal(null),
     // Awaited, so the switch holds its new place until the read confirms it.
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["me", "brief-delivery"] }),
+    onSuccess: refresh,
+    onError: (error, patch) =>
+      setRefusal({ fields: Object.keys(patch), error, drafted: false }),
+    onSettled: (_data, _error, patch) =>
+      setPending((held) => withoutSettled(held, patch)),
   });
-  const writing = flip.isPending ? flip.variables : undefined;
+  const write = (patch: BriefDelivery) => {
+    setPending((held) => ({ ...held, ...patch }));
+    flip.mutate(patch);
+  };
 
   const stored = settings.data ?? {};
-  const shown: BriefDelivery = { ...stored, ...draft, ...writing };
+  const shown: BriefDelivery = { ...stored, ...draft, ...pending };
+  const sends = (key: Sent) => (shown[key] ?? "email") === "email";
+  const storedValues = new Map<string, unknown>(Object.entries(stored));
+  // A pick on a row its parent switch hid is not a change anyone can see.
   const changed = Object.fromEntries(
     Object.entries(draft).filter(
-      ([key, value]) => value !== stored[key as keyof BriefDelivery],
+      ([key, value]) =>
+        value !== storedValues.get(key) &&
+        !(key === "weekly_delivery_day" && !sends("weekly_delivery")),
     ),
   );
   useSaveDraft({
     dirty: Object.keys(changed).length > 0,
-    save: () => {
-      flip.reset();
-      return save.mutateAsync(changed);
-    },
+    save: () => save.mutateAsync(changed),
     discard: () => {
-      save.reset();
+      setRefusal((held) => (held?.drafted ? null : held));
       setDraft({});
     },
   });
 
-  // The refused write's keys name themselves: each control that was in it
-  // points at the one notice under the list.
-  const refused = flip.isError ? flip : save.isError ? save : undefined;
+  // Each control that was in the refused write points at the one notice.
   const refusedBy = (setting: keyof BriefDelivery) =>
-    refused?.variables?.[setting] === undefined ? undefined : refusalId;
+    refusal?.fields.includes(setting) ? refusalId : undefined;
   const readOnly = mailSends === false;
   const rowProps = {
     settings: shown,
     save: (patch: BriefDelivery) => setDraft((held) => ({ ...held, ...patch })),
-    write: (patch: BriefDelivery) => flip.mutate(patch),
-    writing,
+    write,
+    writing: pending,
     readOnly,
     refusalFor: refusedBy,
   };
-  const sends = (key: Sent) => (shown[key] ?? "email") === "email";
   const sentRow = (key: Sent, label: string) =>
     answerOf(
       readOnly,
@@ -136,8 +162,8 @@ function BriefDeliveryRows({ mailSends, mailFailed }: MailAnswer) {
             refusedBy(key),
           )}
           checked={sends(key)}
-          pending={writing?.[key] !== undefined}
-          onChange={(next) => flip.mutate({ [key]: next ? "email" : "none" })}
+          pending={pending[key] !== undefined}
+          onChange={(next) => write({ [key]: next ? "email" : "none" })}
         />
       ),
     );
@@ -186,11 +212,11 @@ function BriefDeliveryRows({ mailSends, mailFailed }: MailAnswer) {
       </SettingList>
       <PanelNotices
         refused={
-          refused === undefined
+          refusal === null
             ? undefined
             : {
                 title: t("settings.saveFailed"),
-                error: refused.error,
+                error: refusal.error,
                 id: refusalId,
               }
         }
