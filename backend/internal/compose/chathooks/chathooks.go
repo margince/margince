@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+// Package chathooks serves the chat-capture hook the registered units declare.
+package chathooks
+
+// This adapter owns the unit order and the failure rule. What core insists on
+// afterwards is in capture/chathooks.go.
+
+import (
+	"cmp"
+	"context"
+	"log/slog"
+	"slices"
+	"strings"
+
+	"github.com/margince/margince/backend/internal/compose/mailhooks"
+	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/pkg/extension"
+)
+
+const hookCounterparty = "counterparty"
+
+// units reads the served units at each hook, because capture is composed before
+// the units are registered.
+type units struct {
+	served func() []extension.Extension
+}
+
+// New is the chat hook of the units that served lists.
+func New(served func() []extension.Extension) capture.ChatHooks {
+	u := units{served: served}
+	return capture.ChatHooks{Active: func() bool { return len(u.withHook()) > 0 }, Counterparty: u.run}
+}
+
+// withHook are the units that registered the hook, in unit-name order.
+func (u units) withHook() []extension.Extension {
+	var found []extension.Extension
+	for _, unit := range u.served() {
+		if unit.ChatHooks.Counterparty != nil {
+			found = append(found, unit)
+		}
+	}
+	slices.SortFunc(found, func(a, b extension.Extension) int { return cmp.Compare(a.Name, b.Name) })
+	return found
+}
+
+func (u units) run(ctx context.Context, view capture.ChatView, who capture.ChatCounterparty) (capture.ChatCounterparty, []capture.HookChange) {
+	var changes []capture.HookChange
+	for _, unit := range u.withHook() {
+		in := extension.ChatView{Provider: view.Provider, Channel: view.Channel, Sender: view.Sender, Text: view.Text}
+		out, err := mailhooks.Call(ctx, func(c context.Context) (extension.ChatCounterparty, error) {
+			return unit.ChatHooks.Counterparty(c, in, extension.ChatCounterparty{DisplayName: who.DisplayName, LinkOnly: who.LinkOnly})
+		})
+		base := capture.HookChange{Unit: string(unit.Name), Hook: hookCounterparty}
+		if err != nil {
+			slog.Warn("compose: a chat hook failed, so the message is filed without it", "unit", unit.Name, "err", err)
+			base.Result = capture.HookFailed
+			return who, append(changes, base)
+		}
+		if out.LinkOnly == who.LinkOnly && (strings.TrimSpace(out.DisplayName) == "" || out.DisplayName == who.DisplayName) {
+			slog.Info("compose: a chat hook answered without a change", "unit", unit.Name)
+			continue
+		}
+		base.Reason, base.Result = out.Reason, capture.HookChanged
+		base.Declared = slices.Contains(unit.ChatHooks.Reasons, out.Reason)
+		if !base.Declared {
+			base.Result = capture.HookIgnored
+		}
+		changes = append(changes, base)
+		if base.Result == capture.HookChanged {
+			who = capture.ChatCounterparty{DisplayName: out.DisplayName, LinkOnly: who.LinkOnly || out.LinkOnly}
+			if strings.TrimSpace(out.DisplayName) == "" {
+				who.DisplayName = view.Sender
+			}
+		}
+	}
+	return who, changes
+}

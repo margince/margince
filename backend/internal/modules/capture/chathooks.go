@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package capture
+
+// The place an extension may adjust how a captured chat message is filed under
+// its sender. Compose has already run every unit's hook in order, with its error
+// and time limit. This file holds what core insists on afterwards: a hook may
+// only narrow, so the contact is never created where core would not create one.
+
+import (
+	"context"
+	"log/slog"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
+	"github.com/margince/margince/backend/pkg/extension"
+)
+
+// ChatView is what a hook may read about one chat message. Text is empty
+// unless the message is open to the whole workspace.
+type ChatView struct {
+	Provider string
+	Channel  string
+	Sender   string
+	Text     string
+}
+
+// ChatCounterparty is how core will file a chat message under its sender.
+type ChatCounterparty struct {
+	DisplayName string
+	LinkOnly    bool
+}
+
+// ChatHooks is the one hook point. A nil function is no hook, and a hook that
+// reports itself not Active costs the capture nothing, not even a read.
+type ChatHooks struct {
+	Active       func() bool
+	Counterparty func(context.Context, ChatView, ChatCounterparty) (ChatCounterparty, []HookChange)
+}
+
+// WithChatHooks returns a copy wired to the chat hook.
+func (s *Sink) WithChatHooks(h ChatHooks) *Sink {
+	c := *s
+	c.chatHooks = h
+	return &c
+}
+
+// adjustChatCounterparty runs the hook over the request core is about to make.
+// Changes accepted before a later hook failed stay, and none clears LinkOnly.
+func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.NormalizedRecord, ref ids.UUID, req EnsureChannelRequest) EnsureChannelRequest {
+	h := s.chatHooks
+	if h.Counterparty == nil || h.Active == nil || !h.Active() {
+		return req
+	}
+	view := ChatView{
+		Provider: req.Identity.Provider, Channel: rec.ThreadKey, Sender: req.DisplayName,
+		Text: s.openChatText(ctx, rec, ref, req.Identity),
+	}
+	out, changes := h.Counterparty(ctx, view, ChatCounterparty{DisplayName: req.DisplayName, LinkOnly: req.LinkOnly})
+	for _, c := range changes {
+		slog.Info("capture: an extension hook answered for a chat message",
+			"unit", c.Unit, "hook", c.Hook, "reason", c.Reason, "declared", c.Declared, "result", c.Result)
+	}
+	if len(hookChanges(changes)) == 0 {
+		return req
+	}
+	req.LinkOnly = req.LinkOnly || out.LinkOnly
+	if name := strings.TrimSpace(out.DisplayName); name != "" {
+		req.DisplayName = name
+	}
+	return req
+}
+
+// chatTextSQL reads the stored, already redacted body of a message that is open
+// to the whole workspace and still live. No verdict may hold its burst or still
+// wait on it, because a hook must not talk over a pending or held verdict.
+func chatTextSQL() string {
+	return `
+	SELECT left(coalesce(a.body, ''), $2)
+	  FROM activity a
+	 WHERE a.id = $1 AND a.audience = $3 AND a.restricted_at IS NULL AND a.archived_at IS NULL
+	   AND ` + threadverdict.SettledUnheldSQL("a") + `
+	   AND NOT ` + auth.ActivityRestrictedSQL("a.id") + `
+	   AND NOT EXISTS (
+	         SELECT 1 FROM contact_channel_identity sender
+	          WHERE sender.archived_at IS NULL
+	            AND ((sender.provider = $4 AND sender.channel_user_id = $5)
+	              OR (sender.provider = $6 AND sender.channel_user_id = $7))
+	            AND ` + auth.ContactRestrictedSQL("sender.contact_id") + `)
+	   AND NOT EXISTS (
+	         SELECT 1
+	           FROM capture_import b
+	           JOIN capture_thread_verdict tv ON tv.user_id = b.user_id AND tv.thread_key = ` + threadverdict.BurstKeySQL("b.burst_id") + `
+	          WHERE b.activity_id = a.id AND ` + threadverdict.HoldsMessagesSQL("tv.status") + `)`
+}
+
+// openChatText is the start of the stored message text. It is empty whenever
+// core would hide the message from a colleague. That covers a marker, a held
+// burst, a pending verdict, a narrower audience and a restricted sender. The
+// sender is checked by channel identity, because no contact is linked yet.
+func (s *Sink) openChatText(ctx context.Context, rec connector.NormalizedRecord, activity ids.UUID, sender connector.ChannelIdentity) string {
+	fields, ok := rec.Fields.(ActivityFields)
+	if !ok || ExplicitlyConfidential(fields.Subject) || ExplicitlyConfidential(fields.Body) {
+		return ""
+	}
+	// A record may name the sender by a second identity too, such as a business-scoped id.
+	var alias connector.ChannelIdentity
+	if sender.Alias != nil {
+		alias = *sender.Alias
+	}
+	var text string
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, chatTextSQL(), activity, extension.ChatTextCharacters, audienceWorkspace,
+			sender.Provider, sender.ChannelUserID, alias.Provider, alias.ChannelUserID).Scan(&text)
+	})
+	if err != nil {
+		return ""
+	}
+	return text
+}

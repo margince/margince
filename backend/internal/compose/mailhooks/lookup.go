@@ -36,7 +36,7 @@ type lookupRow struct {
 // Scan reads the row. The statement after the two below cannot undo read-only,
 // because Postgres refuses read-write once a query has run in the transaction.
 func (r lookupRow) Scan(dest ...any) error {
-	ctx, cancel := context.WithTimeout(r.ctx, mailHookLimit)
+	ctx, cancel := context.WithTimeout(r.ctx, HookLimit)
 	defer cancel()
 	ctx = database.Detached(ctx)
 	return database.WithTx(ctx, r.pool, func(tx pgx.Tx) error {

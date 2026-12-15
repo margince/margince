@@ -245,6 +245,17 @@ func TestTheFixtureDeclaresAMailHookThatKeepsCoresAnswer(t *testing.T) {
 	}
 }
 
+func TestTheFixtureDeclaresAChatHookThatKeepsCoresAnswer(t *testing.T) {
+	hooks := New().ChatHooks
+	if err := hooks.Validate(); err != nil || hooks.Counterparty == nil {
+		t.Fatalf("declared chat hook is not valid: %v", err)
+	}
+	in := extension.ChatCounterparty{DisplayName: "Ann"}
+	if out, err := hooks.Counterparty(context.Background(), extension.ChatView{}, in); err != nil || out != in {
+		t.Fatalf("hook changed core's answer: %v, %v", out, err)
+	}
+}
+
 // With no service member the delivery names nobody to read as, so the
 // handler reads nothing and marks the delivery handled.
 func TestADealChangeWithNoServiceMemberReadsNothing(t *testing.T) {

@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/businessreplyecho"
 	"github.com/margince/margince/backend/internal/compose/capturedeals"
 	"github.com/margince/margince/backend/internal/compose/capturetimeline"
+	"github.com/margince/margince/backend/internal/compose/chathooks"
 	"github.com/margince/margince/backend/internal/compose/chatmembers"
 	"github.com/margince/margince/backend/internal/compose/duequestion"
 	"github.com/margince/margince/backend/internal/compose/historyfile"
@@ -340,6 +341,7 @@ func newCaptureSink(pool *pgxpool.Pool, cfg CaptureConfig) *capture.Sink {
 		// contract — one adapter serving two seams, so the two ensures cannot
 		// drift onto different dedupe implementations.
 		WithChannelEnsurer(ensurer).
+		WithChatHooks(chathooks.New(installedUnits)).
 		WithBusinessChatWork(activities.NewStore(InstallationDB(pool))).
 		// The project attribution ladder's subject-key rung, answered by the
 		// module that owns the project table — composed here for the same
