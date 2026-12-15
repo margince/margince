@@ -65,3 +65,21 @@ func TestNativeBotRefreshRetiresOnlyTheSupersededCredential(t *testing.T) {
 		t.Fatalf("fresh credential was unnecessarily replaced: %+v %v", unchanged, err)
 	}
 }
+
+func TestLiveBotReadsItsCredentialOnAHeldTransaction(t *testing.T) {
+	t.Parallel()
+	f := newChannelFixture(t, nil)
+	f.withPushProvider()
+	connection := f.connectPush(t, pushSecret)
+	_, pool := setupCaptureDB(t)
+	registry := capture.NewRegistry(database.BindTo(pool, f.workspaceKey()), nil, nil, f.vault)
+	tx, err := pool.Begin(f.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(f.ctx) }()
+	bot, err := registry.LiveBot(database.WithHeldTx(f.ctx, tx), pushProvider)
+	if err != nil || bot.Token != pushToken || bot.ConnectionID != connection.ID {
+		t.Fatalf("held transaction read: %+v %v", bot, err)
+	}
+}
