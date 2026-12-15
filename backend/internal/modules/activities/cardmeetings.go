@@ -72,7 +72,7 @@ func CardMeetingsTx(ctx context.Context, tx pgx.Tx, in CardMeetingsInput) (CardM
 		  SELECT a.id, a.subject, a.occurred_at, a.occurred_precision, %[1]s AS starts,
 		         ARRAY(SELECT seat.id FROM (
 		                 SELECT a.host_user_id AS id
-		                 UNION SELECT ap.user_id FROM activity_participant ap WHERE ap.activity_id = a.id
+		                 UNION SELECT ap.user_id FROM activity_participant ap WHERE ap.activity_id = a.id AND %[5]s
 		                 UNION SELECT inv.host_user_id FROM meeting_invitation inv WHERE inv.activity_id = a.id) seat
 		                 JOIN app_user u ON u.id = seat.id AND NOT u.is_agent
 		                WHERE %[2]s ORDER BY seat.id) AS seats
@@ -83,7 +83,7 @@ func CardMeetingsTx(ctx context.Context, tx pgx.Tx, in CardMeetingsInput) (CardM
 		(SELECT false, id, subject, occurred_at, occurred_precision, seats FROM booked
 		  WHERE NOT $%[4]d = ANY(seats) AND cardinality(seats) > 0 ORDER BY starts, id LIMIT 1)`,
 		occurredday.StartSQL("a"), storekit.MeetingResponsibilitySQL("a", "seat.id"),
-		joinAnd(where), reader), args...)
+		joinAnd(where), reader, auth.ParticipantStandsSQL("ap", "a")), args...)
 	if err != nil {
 		return CardMeetings{}, fmt.Errorf("read the meetings the card names: %w", err)
 	}

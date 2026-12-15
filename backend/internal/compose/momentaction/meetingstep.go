@@ -19,7 +19,6 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
@@ -154,13 +153,7 @@ func ColleagueMeeting(
 // meeting stores noon UTC of its date, so it is compared by that date and
 // never as an instant.
 func meetingDay(said langcopy.Spoken, zone *time.Location, now time.Time, meeting activities.BookedMeeting) string {
-	today := elapsed.CalendarDay(now, zone)
-	var days int
-	if occurredday.IsDay(meeting.Precision) {
-		days = int(occurredday.Date(meeting.StartsAt).Sub(today).Hours() / 24)
-	} else {
-		days = elapsed.Days(now, meeting.StartsAt, zone)
-	}
+	days := -occurredday.DaysSince(occurredday.Moment{At: meeting.StartsAt, DateOnly: occurredday.IsDay(meeting.Precision)}, now, zone)
 	switch {
 	case days <= 0:
 		return said.Say(meetingWords.Today)
