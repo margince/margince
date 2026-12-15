@@ -47,7 +47,7 @@ Set it up when businesses should connect a number by logging in to Meta, with no
 3. **Turn on the login settings**: **Client OAuth login**, **Web OAuth login** and **Use Strict Mode for redirect URIs**. Add the address marked **Connect with Meta return** to **Valid OAuth Redirect URIs**.
 4. **Create the configuration from a template**: the template **WhatsApp Embedded Signup Configuration With 60 Expiration Token**. A **General** configuration does not work, and its type cannot be changed later. The token it gives a business lasts 60 days.
 5. **Subscribe the webhook fields**: `messages`, and `smb_message_echoes` for numbers that stay in the WhatsApp Business app.
-6. **Paste App ID, App secret and Configuration ID**, then choose **Save Meta app**.
+6. **Paste the app’s IDs and secret**: the **App ID**, **App secret** and **Configuration ID**. Then choose **Save Meta app**.
 7. **Check the app with Meta**: runs once the app is saved. The panel stays open to show it.
 
 The check asks Meta and shows one line for each answer:
@@ -64,12 +64,12 @@ Also called: Meta app, WhatsApp login app, what is the Meta app row, Check Meta 
 
 ### How do I connect WhatsApp with Meta?
 <!-- opens: settings/integrations -->
-To connect a WhatsApp number through Meta, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel**, then **WhatsApp Business** and **Connect with Meta**. On a **WhatsApp Business** card with no number yet, **Set up** on the **WhatsApp number** row opens the same steps. Choose the kind of number, then choose **Continue to Meta**:
+To connect a WhatsApp number through Meta, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel**, then **WhatsApp Business** and **Connect with Meta**. On a **WhatsApp Business** card with no number yet, **Set up** on the **WhatsApp number** row opens the same steps. Choose the kind of number, then choose **Continue to Meta**. Nothing is chosen at first, so **Continue to Meta** stays off until you choose:
 
 - **A number for the Cloud API**: a new number, or one not in use in any WhatsApp app. If the number is in WhatsApp on a phone, WhatsApp stops working there.
 - **A number in the WhatsApp Business app**: best for a company number. It keeps working in the app, and you scan a code from Meta in the app to connect it. The normal WhatsApp app cannot do this, so move the number to WhatsApp Business first. While the number is connected, new chats on it are filed in Margince, private ones too. Older chats are not imported.
 
-The dialog warns about the kind you chose and links to the next answer, on which number to connect.
+The dialog warns about the kind you chose. **Which number is safe to connect** opens the next answer.
 
 Log in to Meta and pick the business and its number in the Meta window. Back in Margince, the steps open again: pick the number and its reader team and choose **Connect number**. The steps then go on to the test message.
 
@@ -109,11 +109,13 @@ Also called: which WhatsApp number to use, Coexistence or Cloud API, keep WhatsA
 
 ### What if Meta ends a number's access?
 <!-- opens: settings/integrations -->
-Meta ends the access of a number connected with **Connect with Meta** on a day Meta sets, usually 60 days later. When Meta names that day, the number's row shows **Meta access until** and the day. Two weeks before the day, the row shows **Meta access ends soon** and gets the button **Connect with Meta again**. **System health** and **Home** list the number as well.
+Meta ends the access of a number connected with **Connect with Meta** on a day Meta sets, usually 60 days later. When Meta names that day, the number's row shows **Meta access until** and the day. The row shows **Meta access ends soon** 14 days before the day, and gets the button **Connect with Meta again**. A role that may not connect channels gets no button, and the row says to ask an admin. **System health** and **Home** list the number as well.
 
-To keep the number working, choose **Connect with Meta again** before the day. Choose the same kind of number as the first time and log in to Meta. Pick the same business and number there. Back in Margince, the number is marked **Connected** in the list. Choose **Connect number**: Margince renews the number you have, and no second row appears. Its reader team, its messages and its settings stay, so you pick no team.
+To keep the number working, choose **Connect with Meta again** before the day. If the number has filed a reply typed in the WhatsApp Business app, the dialog chooses that kind for you. If not, choose the same kind as the first time. Then log in to Meta.
 
-If the day passes, the row shows **Meta access ended**. New messages still arrive, but replies, files in messages and **Check setup** fail until you connect with Meta again.
+In the Meta window, pick the same business and number. Back in Margince, the number is marked **Connected** in the list. Choose **Connect number**: Margince renews the number you have, and no second row appears. Its reader team, its messages and its settings stay, so you pick no team.
+
+If the day passes, the row shows **Meta access ended**. New text messages still arrive, but replies, files in messages and **Check setup** fail until you connect with Meta again.
 
 A number entered by hand with **Enter details** has no such day and never shows this. After **Replace credentials**, the row shows no day either. Margince does not track when a pasted token ends, so paste a system-user token that does not end.
 

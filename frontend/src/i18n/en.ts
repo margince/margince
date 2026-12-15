@@ -26777,7 +26777,7 @@ export const en = {
   "home.system.messaging.token_refused":
     "The provider refused the saved credentials. Replace them on the account’s row.",
   "home.system.messaging.token_expiring":
-    "Meta ends this number’s access within two weeks. Choose Connect with Meta again on its row.",
+    "Meta ends this number’s access soon. Choose Connect with Meta again on its row.",
   "home.system.messaging.stopped":
     "It stopped receiving messages. Check its setup on the account’s row.",
   "home.system.messaging.permission_missing":

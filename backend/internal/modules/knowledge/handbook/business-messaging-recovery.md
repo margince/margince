@@ -65,7 +65,7 @@ Also called: Telegram Business paused, Telegram bot stopped, bot not reading.
 - **Messaging accounts with unfiled messages**: some events reached Margince and failed after their retries, or a question to a colleague could not be sent. Choose **Retry failed events** on the account's row. A paused account is not counted here, because it offers no retry.
 - **Messaging accounts waiting for an admin’s approval**.
 - **Telegram bots that stopped checking for messages**: the bot has not checked for messages for a while, which most often means the background worker stopped.
-- **WhatsApp numbers whose Meta access ends soon**: Meta ends the number's access within two weeks, and it works until then. Choose **Connect with Meta again** on its row; see [What if Meta ends a number's access?](connecting-whatsapp-and-zalo.md#what-if-meta-ends-a-numbers-access).
+- **WhatsApp numbers whose Meta access ends soon**: Meta ends the number's access within 14 days, and it works until then. Choose **Connect with Meta again** on its row; see [What if Meta ends a number's access?](connecting-whatsapp-and-zalo.md#what-if-meta-ends-a-numbers-access).
 
 Each one's button, **Open Messaging accounts**, opens **Settings → Integrations → Messaging accounts**. The account's row there says why and what fixes it. Once fixed, the warning goes at the next check.
 

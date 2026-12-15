@@ -27287,7 +27287,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.system.messaging.token_refused":
     "Der Anbieter hat die gespeicherten Zugangsdaten abgelehnt. Ersetze sie in der Zeile des Kontos.",
   "home.system.messaging.token_expiring":
-    "Meta beendet den Zugang dieser Nummer innerhalb von zwei Wochen. Wähle in ihrer Zeile Erneut mit Meta verbinden.",
+    "Meta beendet den Zugang dieser Nummer bald. Wähle in ihrer Zeile Erneut mit Meta verbinden.",
   "home.system.messaging.stopped":
     "Das Konto empfängt keine Nachrichten mehr. Prüfe die Einrichtung in der Zeile des Kontos.",
   "home.system.messaging.permission_missing":

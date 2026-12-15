@@ -26575,7 +26575,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.system.messaging.token_refused":
     "Nhà cung cấp đã từ chối thông tin xác thực đã lưu. Hãy thay thông tin xác thực ở dòng của tài khoản.",
   "home.system.messaging.token_expiring":
-    "Meta sẽ kết thúc quyền truy cập của số này trong vòng hai tuần. Hãy chọn Kết nối lại với Meta ở dòng của số đó.",
+    "Meta sắp kết thúc quyền truy cập của số này. Hãy chọn Kết nối lại với Meta ở dòng của số đó.",
   "home.system.messaging.stopped":
     "Tài khoản đã ngừng nhận tin nhắn. Hãy kiểm tra thiết lập ở dòng của tài khoản.",
   "home.system.messaging.permission_missing":
