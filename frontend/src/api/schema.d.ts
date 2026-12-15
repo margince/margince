@@ -7480,6 +7480,10 @@ export interface paths {
          *     moved. An activity already carrying the link is not counted either (the single
          *     relink's idempotency, per row). All rows commit together or none do.
          *
+         *     A chat is one thread forever, so a chat message already filed on a record of `entity_type` that
+         *     `activity_id` is not filed on stays where it is. A conversation with more than 500 activities to
+         *     move is refused with 422; move single messages or a selection through `relinkActivities` instead.
+         *
          *     A `meeting` or a `call` cannot be relinked to an `company`: it is with a contact, and
          *     the company is reached through that contact's employer. The estate refuses it
          *     (migration 1788000100).
