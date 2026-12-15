@@ -208,7 +208,27 @@ jobs:
       # FE_COVERAGE=1 instruments the ONE vitest run this slice already performs,
       # so the coverage the fan-in merges is a by-product of the run that decides
       # the verdict rather than a second execution of the same tests.
+      # The transformed modules of the last run on this lockfile and config. A
+      # file's own content decides whether its entry is reused. A PR run saves
+      # an entry that serves that PR alone.
+      - name: Restore vitest's transform cache
+        id: vitest-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.vitest-cache
+          key: vitest-transform-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'frontend/vite.config.ts') }}-${{ matrix.shard }}
       - run: make fe-unit FE_COVERAGE=1 FE_SHARD=${{ matrix.shard }}/4
+      - name: Report vitest's transform cache
+        if: always()
+        run: |
+          du -sh frontend/.vitest-cache || true
+          find frontend/.vitest-cache -type f | wc -l
+      - name: Save vitest's transform cache
+        if: steps.vitest-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: frontend/.vitest-cache
+          key: ${{ steps.vitest-cache.outputs.cache-primary-key }}
       # The BLOB, not an lcov. A slice's coverage report describes the third of
       # the tree its tests happened to load and is not a measurement of anything
       # on its own; the fan-in turns the four into one.

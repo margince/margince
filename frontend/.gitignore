@@ -14,6 +14,7 @@ coverage-ext
 # it must hold BLOBS AND NOTHING ELSE — the merge parses every file in it. The
 # merge's own outputs therefore live one directory over.
 .vitest-reports/
+.vitest-cache/
 .vitest-merge/
 # Scratch left behind by a design-review session: a screenshot script or a
 # review tool's cache at the package root carries the author's machine paths,

@@ -425,6 +425,10 @@ export default defineConfig({
     pool: unitPool,
     // Replaces a vm worker that grows past this; threads ignore it.
     vmMemoryLimit: "1GB",
+    // CI keeps the transformed modules between runs: the fe-unit job restores
+    // and saves this directory. A laptop keeps none, so it never reads a stale one.
+    fsModuleCache: process.env.CI === "true",
+    fsModuleCachePath: resolve(frontendRoot, ".vitest-cache"),
     // Derived in vitest.budget.ts, which carries the measurement and the
     // arithmetic. The short version: a test of N sequential waits may spend N
     // seconds without a single wait failing, and the longest chain here is six —
