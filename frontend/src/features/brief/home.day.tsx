@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { components } from "../../api/schema";
 import { IndexLine } from "../../design-system/indexline";
 import { SheetSection } from "../../design-system/sheetsection";
@@ -123,9 +123,9 @@ export function HomeDay({
     item: WorklistItem;
     open: boolean;
   }> | null>(null);
-  const openMeeting = useCallback(
-    (item: WorklistItem) => setBrief({ item, open: true }),
-    [],
+  // One door for the mount, so the day's marks are not built again each render.
+  const [openMeeting] = useState(
+    () => (item: WorklistItem) => setBrief({ item, open: true }),
   );
   const items = useDayMarks(data, openMeeting);
   if (!data) {

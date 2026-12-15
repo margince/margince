@@ -74,7 +74,7 @@ function DoneSection({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const opener = useRef("");
+  const openerRef = useRef("");
   const sentenceId = useId();
   const data = query.data;
   const sources = useSourceNames(
@@ -109,11 +109,11 @@ function DoneSection({
           {data && (
             <DoneSummary
               data={data}
-              opener={opener}
+              openerRef={openerRef}
               id={sentenceId}
               all={
                 changed > 0 ? (
-                  <AllChanges data={data} opener={opener} />
+                  <AllChanges data={data} openerRef={openerRef} />
                 ) : undefined
               }
             />
@@ -134,12 +134,12 @@ function DoneSection({
  */
 function DoneSummary({
   data,
-  opener,
+  openerRef,
   id,
   all,
 }: Readonly<{
   data: HomeDone;
-  opener: RefObject<string>;
+  openerRef: RefObject<string>;
   id: string;
   all?: ReactNode;
 }>) {
@@ -158,7 +158,7 @@ function DoneSummary({
             id={id}
             type="button"
             onClick={() => {
-              opener.current = id;
+              openerRef.current = id;
               replaceDial(DONE_REVIEW_PARAM, "1");
             }}
           >
@@ -194,8 +194,8 @@ export const DONE_REVIEW_PARAM = "done_review";
 /** The way into the drawer with the changed deals. */
 function AllChanges({
   data,
-  opener,
-}: Readonly<{ data: HomeDone; opener: RefObject<string> }>) {
+  openerRef,
+}: Readonly<{ data: HomeDone; openerRef: RefObject<string> }>) {
   const plural = usePlural();
   const { locale } = useLocale();
   const triggerId = useId();
@@ -208,7 +208,7 @@ function AllChanges({
         type="button"
         className="quiet-link brief-done-all"
         onClick={() => {
-          opener.current = triggerId;
+          openerRef.current = triggerId;
           replaceDial(DONE_REVIEW_PARAM, "1");
         }}
       >
@@ -222,7 +222,11 @@ function AllChanges({
             })}
       </button>
       {params.get(DONE_REVIEW_PARAM) === "1" && (
-        <AllChangesDrawer data={data} opener={opener} fallbackId={triggerId} />
+        <AllChangesDrawer
+          data={data}
+          openerRef={openerRef}
+          fallbackId={triggerId}
+        />
       )}
     </>
   );
@@ -236,11 +240,11 @@ function AllChanges({
  */
 function AllChangesDrawer({
   data,
-  opener,
+  openerRef,
   fallbackId,
 }: Readonly<{
   data: HomeDone;
-  opener: RefObject<string>;
+  openerRef: RefObject<string>;
   fallbackId: string;
 }>) {
   const t = useT();
@@ -268,7 +272,7 @@ function AllChangesDrawer({
       intent="drawer"
       labelledBy={titleId}
       returnFocusTo={() =>
-        document.getElementById(opener.current || fallbackId)
+        document.getElementById(openerRef.current || fallbackId)
       }
       onClose={() => replaceDial(DONE_REVIEW_PARAM, undefined)}
     >

@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import {
+  type Dispatch,
   type RefObject,
+  type SetStateAction,
   useId,
   useLayoutEffect,
   useRef,
@@ -80,8 +82,7 @@ export function useWidth(target: RefObject<HTMLElement | null>): number | null {
     if (!node) {
       return;
     }
-    const laidOut = node.getBoundingClientRect().width;
-    setWidth((shown) => (laidOut > 0 ? laidOut : (shown ?? STAND_IN_PX)));
+    measure(node, setWidth);
     if (watched.current?.node !== node) {
       watched.current?.stop();
       watched.current = { node, stop: onResize(node, setWidth) };
@@ -95,6 +96,16 @@ export function useWidth(target: RefObject<HTMLElement | null>): number | null {
     [],
   );
   return width;
+}
+
+// The width as laid out now, read in the layout effect so the first paint
+// already has it; an unlaid node keeps what it showed, else the stand-in.
+function measure(
+  node: HTMLElement,
+  set: Dispatch<SetStateAction<number | null>>,
+) {
+  const laidOut = node.getBoundingClientRect().width;
+  set((shown) => (laidOut > 0 ? laidOut : (shown ?? STAND_IN_PX)));
 }
 
 function onResize(node: HTMLElement, resized: (px: number) => void) {
