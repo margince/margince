@@ -8071,8 +8071,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.glance.afternoonAnon": "Guten Tag",
   "brief.glance.evening": "Guten Abend, {name}",
   "brief.glance.eveningAnon": "Guten Abend",
-  "brief.glance.night": "Noch bei der Arbeit, {name}",
-  "brief.glance.nightAnon": "Noch bei der Arbeit",
+  "brief.glance.night": "Hallo, {name}",
+  "brief.glance.nightAnon": "Hallo",
   "worklist.source.failed_approval": "Freigegeben, aber nicht ausgeführt",
   "worklist.effectFailure.approval_lapsed":
     "Die Freigabe ist vor der Ausführung abgelaufen. Nichts wurde geändert. Fordere einen neuen Vorschlag an, um es erneut zu versuchen.",
@@ -23466,10 +23466,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{name} kam am {when} als Lead herein und hat noch keine erste Antwort.",
   "worklist.happened.lead_response.bare":
     "Dieser Lead kam am {when} herein und hat noch keine erste Antwort.",
-  "worklist.happened.meeting_outcome":
-    "{name} · {when} · Ergebnis fehlt",
-  "worklist.happened.meeting_outcome.bare":
-    "{when} · Ergebnis fehlt",
+  "worklist.happened.meeting_outcome": "{name} · {when} · Ergebnis fehlt",
+  "worklist.happened.meeting_outcome.bare": "{when} · Ergebnis fehlt",
   "worklist.happened.meeting_follow_up":
     "Du hast {name} am {when} getroffen. Danach ging nichts an den Kontakt raus.",
   "worklist.happened.meeting_follow_up.bare":
@@ -23590,16 +23588,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.relationship_decay": "Schon länger kein Kontakt",
   "worklist.ask.failed_approval": "Freigegebene Aktion nicht ausgeführt",
   "worklist.ask.dsr": "Innerhalb der gesetzlichen Frist antworten.",
-  "worklist.ask.notice_case":
-    "Datenschutzhinweis fällig",
+  "worklist.ask.notice_case": "Datenschutzhinweis fällig",
   "worklist.ask.booking_health":
     "Buchungen pausiert. Verbinde einen Kalender, in dem du Termine erstellen kannst.",
   "worklist.ask.capture_health.calendar":
     "Verbinde deinen Kalender erneut, um Termine abzugleichen.",
   "worklist.ask.capture_health":
     "Verbinde dein Postfach erneut, damit E-Mails wieder erfasst werden.",
-  "worklist.ask.domain_question":
-    "Domain prüfen",
+  "worklist.ask.domain_question": "Domain prüfen",
   "worklist.ask.ai_work_health":
     "Eine KI-Aufgabe schlägt wiederholt fehl. Prüfe ihren KI-Anbieter in den Einstellungen.",
   "worklist.ask.bounce": "E-Mail unzustellbar",
@@ -23608,7 +23604,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.introduction_request": "Vorstellung gewünscht",
   "worklist.ask.meeting_outcome":
     "Ergebnis eintragen oder den Termin als ausgefallen markieren.",
-  "worklist.ask.meeting_outcome.cancel": "Du kannst den Termin auch über die Einladung absagen.",
+  "worklist.ask.meeting_outcome.cancel":
+    "Du kannst den Termin auch über die Einladung absagen.",
   "worklist.ask.meeting_outcome.read_only":
     "Nur die organisierende Person kann das Ergebnis eintragen.",
   "worklist.ask.awaiting_reply": "Letzte Nachricht noch unbeantwortet",
@@ -26024,8 +26021,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.contactCase.unowned": "Niemand verantwortlich.",
   "worklist.contactCase.notYours":
     "Du kannst sie nicht zusammenführen. Die Prüfung zeigt, wer es kann.",
-  "worklist.ask.contact_case":
-    "Mögliche Dublette",
+  "worklist.ask.contact_case": "Mögliche Dublette",
   "worklist.untitled.contact_case": "Mögliche doppelte Kontakte",
   "brief.coverage.source.contact_case": "Doppelte Kontakte",
   "list.viewSharedWithMe": "Mit dir geteilt",
@@ -27253,7 +27249,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.deals.openPipeline": "Pipeline öffnen",
   "home.deals.filter": "Status",
   "home.deals.all": "Alle",
-  "home.deals.nothingNeedsYou": "Heute braucht dich kein Deal.",
   "home.row.unchanged": "Unverändert",
   "home.clocks.unknown": "Die Zeitzone der Käuferseite ist nicht bekannt.",
   "home.notRight.open": "Stimmt nicht",
@@ -27332,24 +27327,26 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Das Konto wartet in seiner Zeile auf die Freigabe durch einen Admin.",
   "home.system.messaging.polling_stopped":
     "Der Bot prüft nicht mehr auf neue Nachrichten. Prüfe die Einrichtung in der Zeile des Bots.",
-  "home.sentence.deals_one": "{count} Deal braucht dich",
-  "home.sentence.deals_other": "{count} Deals brauchen dich",
-  "home.sentence.leads_one": "{count} Lead braucht dich",
-  "home.sentence.leads_other": "{count} Leads brauchen dich",
-  "home.sentence.others_one": "{count} weitere Sache",
-  "home.sentence.others_other": "{count} weitere Sachen",
-  "home.sentence.suggestsOne":
-    "Margince schlägt einen Anruf vor: {name} bei {company}.",
-  "home.sentence.suggestsOneAlone": "Margince schlägt einen Anruf vor: {name}.",
-  "home.sentence.suggests_one": "Margince schlägt einen Anruf vor.",
-  "home.sentence.suggests_other": "Margince schlägt {count} Anrufe vor.",
+  "home.sentence.deals_one": "{count} Deal",
+  "home.sentence.deals_other": "{count} Deals",
+  "home.sentence.leads_one": "{count} Lead",
+  "home.sentence.leads_other": "{count} Leads",
+  "home.sentence.others_one": "Heute fällig · {count}",
+  "home.sentence.others_other": "Heute fällig · {count}",
+  "home.sentence.suggestsOne": "Anruf bei {name} ({company}) vorgeschlagen",
+  "home.sentence.suggestsOneAlone": "Anruf bei {name} vorgeschlagen",
+  "home.sentence.othersMixed_one": "{count} weitere Aufgabe fällig",
+  "home.sentence.othersMixed_other": "{count} weitere Aufgaben fällig",
+  "home.sentence.suggests_one": "{count} Anruf vorgeschlagen",
+  "home.sentence.suggests_other": "{count} Anrufe vorgeschlagen",
+  "home.workThrough": "Worklist öffnen",
+  "home.workThrough.count_one": "Öffnet {count} Eintrag",
+  "home.workThrough.count_other": "Öffnet {count} Einträge",
   "home.sentence.nothingDue": "Nichts ist fällig.",
   "home.sentence.allClear": "Für heute ist alles erledigt.",
   "home.sentence.nothingNow":
     "Gerade ist nichts fällig. Als Nächstes: {title}, {when}.",
   "home.sentence.unread": "Ein Teil von heute konnte nicht gelesen werden.",
-  "home.workThrough_one": "{count} abarbeiten",
-  "home.workThrough_other": "{count} abarbeiten",
   "home.drawer.left_one": "{count} noch offen heute",
   "home.drawer.left_other": "{count} noch offen heute",
   "home.drawer.fullWorklist": "Die ganze Worklist",

@@ -86,7 +86,7 @@ function stubLead({ status }: Answer) {
 async function openPanel() {
   const user = userEvent.setup();
   await user.click(
-    await screen.findByRole("button", { name: "Work through 1" }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
   const panel = await screen.findByRole("region", {
     name: en["home.outcome.title"],
@@ -121,7 +121,7 @@ it("offers no panel on a lead whose action is an email", async () => {
   render(<BriefScreen />);
   const user = userEvent.setup();
   await user.click(
-    await screen.findByRole("button", { name: "Work through 1" }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
   await screen.findByRole("heading", { level: 2, name: "Pat Prospect" });
   expect(
@@ -167,7 +167,9 @@ it("closes the lead on Not interested, takes it off Home and keeps the receipt",
     name: en["home.outcome.logged"],
   });
   expect(within(log).getByText(/Not interested: Pat Prospect/)).toBeTruthy();
-  expect(screen.queryByRole("button", { name: /^Work through/ })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: en["home.workThrough"] }),
+  ).toBeNull();
 });
 
 it("turns the lead into a contact with a deal on Meeting booked, with no Undo", async () => {

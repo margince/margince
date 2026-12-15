@@ -114,10 +114,10 @@ function stubHome(
   return { calls, release };
 }
 
-async function openPanel(count = 1) {
+async function openPanel() {
   const user = userEvent.setup();
   await user.click(
-    await screen.findByRole("button", { name: `Work through ${count}` }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
   const panel = await screen.findByRole("region", {
     name: en["home.outcome.title"],
@@ -233,13 +233,15 @@ it("closes a deal as lost only after the seller confirms", async () => {
   expect(
     screen.queryByRole("heading", { level: 2, name: "Deal a" }),
   ).toBeNull();
-  expect(screen.queryByRole("button", { name: /^Work through/ })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: en["home.workThrough"] }),
+  ).toBeNull();
 });
 
 it("keeps the receipt when the panel goes away while the write is out", async () => {
   const { release } = stubHome("recorded", { second: true, deferWrite: true });
   render(<BriefScreen />);
-  const { user, panel } = await openPanel(2);
+  const { user, panel } = await openPanel();
   await user.click(
     within(panel).getByRole("button", { name: en["home.outcome.noAnswer"] }),
   );
@@ -261,7 +263,7 @@ it("keeps the receipt when the panel goes away while the write is out", async ()
 it("moves focus to the heading of the item now shown after a write", async () => {
   stubHome("recorded", { second: true });
   render(<BriefScreen />);
-  const { user, panel } = await openPanel(2);
+  const { user, panel } = await openPanel();
   await user.click(
     within(panel).getByRole("button", { name: en["home.outcome.noAnswer"] }),
   );
@@ -292,7 +294,7 @@ it("offers no outcome on a row whose action is not a call", async () => {
   render(<BriefScreen />);
   const user = userEvent.setup();
   await user.click(
-    await screen.findByRole("button", { name: "Work through 1" }),
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
   await screen.findByRole("heading", { level: 2, name: "Deal a" });
   expect(
@@ -308,7 +310,7 @@ it("says the result and the next buyer once through the shared live region, and 
       <ToastRegion />
     </ToastProvider>,
   );
-  const { user, panel } = await openPanel(2);
+  const { user, panel } = await openPanel();
   const live = () => document.querySelector("output");
   expect(live()?.textContent ?? "").toBe("");
   await user.click(
@@ -327,6 +329,6 @@ it("says the result and the next buyer once through the shared live region, and 
       <ToastRegion />
     </ToastProvider>,
   );
-  await openPanel(1);
+  await openPanel();
   expect(document.querySelector("output")?.textContent ?? "").toBe("");
 });

@@ -40,6 +40,10 @@
   color: var(--textPrimary);
 }
 
+.home-count-suggested {
+  display: block;
+}
+
 .home-count-jump {
   font: inherit;
   color: inherit;

@@ -5105,8 +5105,7 @@ export const en = {
   "deliveryReason.sentByHand": "Sent by hand. Margince stopped its own copy.",
   "brief.coverage.source.recipient_suggestion": "People in conversations",
   "worklist.untitled.recipient_suggestion": "People in a conversation",
-  "worklist.ask.recipient_suggestion":
-    "Add anyone to Contacts?",
+  "worklist.ask.recipient_suggestion": "Add anyone to Contacts?",
   "deals.workStarts": "Work starts on",
   "deals.winBillingMissingTotal":
     "Enter the total and currency on the deal before choosing billing.",
@@ -8022,8 +8021,8 @@ export const en = {
   "brief.glance.afternoonAnon": "Good afternoon",
   "brief.glance.evening": "Good evening, {name}",
   "brief.glance.eveningAnon": "Good evening",
-  "brief.glance.night": "Working late, {name}",
-  "brief.glance.nightAnon": "Working late",
+  "brief.glance.night": "Hello, {name}",
+  "brief.glance.nightAnon": "Hello",
   "worklist.source.failed_approval": "Approved but not run",
   "worklist.effectFailure.approval_lapsed":
     "Approval expired before execution. Nothing changed. Request a new proposal to try again.",
@@ -23060,10 +23059,8 @@ export const en = {
     "{name} came in as a lead on {when} and has had no first answer.",
   "worklist.happened.lead_response.bare":
     "This lead came in on {when} and has had no first answer.",
-  "worklist.happened.meeting_outcome":
-    "{name} · {when} · No outcome recorded",
-  "worklist.happened.meeting_outcome.bare":
-    "{when} · No outcome recorded",
+  "worklist.happened.meeting_outcome": "{name} · {when} · No outcome recorded",
+  "worklist.happened.meeting_outcome.bare": "{when} · No outcome recorded",
   "worklist.happened.meeting_follow_up":
     "You met {name} on {when}, and nothing was sent to them afterward.",
   "worklist.happened.meeting_follow_up.bare":
@@ -23172,16 +23169,14 @@ export const en = {
   "worklist.ask.relationship_decay": "No recent contact",
   "worklist.ask.failed_approval": "Approved action did not run",
   "worklist.ask.dsr": "Respond by the legal deadline.",
-  "worklist.ask.notice_case":
-    "Privacy notice due",
+  "worklist.ask.notice_case": "Privacy notice due",
   "worklist.ask.booking_health":
     "Bookings paused. Connect a calendar that allows new events.",
   "worklist.ask.capture_health.calendar":
     "Reconnect your calendar to sync meetings.",
   "worklist.ask.capture_health":
     "Reconnect your mailbox to resume email capture.",
-  "worklist.ask.domain_question":
-    "Review this domain",
+  "worklist.ask.domain_question": "Review this domain",
   "worklist.ask.ai_work_health":
     "An AI task keeps failing. Check its AI provider in Settings.",
   "worklist.ask.bounce": "Email bounced",
@@ -23190,7 +23185,8 @@ export const en = {
   "worklist.ask.introduction_request": "Introduction requested",
   "worklist.ask.meeting_outcome":
     "Record the outcome or mark the meeting as not held.",
-  "worklist.ask.meeting_outcome.cancel": "You can also cancel from the calendar invitation.",
+  "worklist.ask.meeting_outcome.cancel":
+    "You can also cancel from the calendar invitation.",
   "worklist.ask.meeting_outcome.read_only":
     "Only the organizer can log the outcome.",
   "worklist.ask.awaiting_reply": "No reply to your last message",
@@ -25554,8 +25550,7 @@ export const en = {
   "worklist.contactCase.unowned": "No owner.",
   "worklist.contactCase.notYours":
     "You cannot merge these. The review says who can.",
-  "worklist.ask.contact_case":
-    "Possible duplicate",
+  "worklist.ask.contact_case": "Possible duplicate",
   "worklist.untitled.contact_case": "Possible duplicate contacts",
   "brief.coverage.source.contact_case": "Duplicate contacts",
   "list.viewSharedWithMe": "Shared with me",
@@ -26747,7 +26742,6 @@ export const en = {
   "home.deals.openPipeline": "Go to pipeline",
   "home.deals.filter": "State",
   "home.deals.all": "All",
-  "home.deals.nothingNeedsYou": "No deal needs you today.",
   "home.row.unchanged": "Unchanged",
   "home.clocks.unknown": "The buyer’s time zone is not known.",
   "home.notRight.open": "Not right",
@@ -26820,23 +26814,25 @@ export const en = {
     "It waits for an admin’s approval on the account’s row.",
   "home.system.messaging.polling_stopped":
     "The bot stopped checking for messages. Check its setup on the bot’s row.",
-  "home.sentence.deals_one": "{count} deal needs you",
-  "home.sentence.deals_other": "{count} deals need you",
-  "home.sentence.leads_one": "{count} lead needs you",
-  "home.sentence.leads_other": "{count} leads need you",
-  "home.sentence.others_one": "{count} other thing",
-  "home.sentence.others_other": "{count} other things",
-  "home.sentence.suggestsOne":
-    "Margince suggests one call: {name} at {company}.",
-  "home.sentence.suggestsOneAlone": "Margince suggests one call: {name}.",
-  "home.sentence.suggests_one": "Margince suggests one call.",
-  "home.sentence.suggests_other": "Margince suggests {count} calls.",
+  "home.sentence.deals_one": "{count} deal",
+  "home.sentence.deals_other": "{count} deals",
+  "home.sentence.leads_one": "{count} lead",
+  "home.sentence.leads_other": "{count} leads",
+  "home.sentence.others_one": "Due today · {count}",
+  "home.sentence.others_other": "Due today · {count}",
+  "home.sentence.suggestsOne": "Suggested call · {name} ({company})",
+  "home.sentence.suggestsOneAlone": "Suggested call · {name}",
+  "home.sentence.othersMixed_one": "{count} other item due",
+  "home.sentence.othersMixed_other": "{count} other items due",
+  "home.sentence.suggests_one": "{count} suggested call",
+  "home.sentence.suggests_other": "{count} suggested calls",
+  "home.workThrough": "Open Worklist",
+  "home.workThrough.count_one": "Opens {count} item",
+  "home.workThrough.count_other": "Opens {count} items",
   "home.sentence.nothingDue": "Nothing is due.",
   "home.sentence.allClear": "All clear for today.",
   "home.sentence.nothingNow": "Nothing is due now. Next: {title}, {when}.",
   "home.sentence.unread": "Part of today could not be read.",
-  "home.workThrough_one": "Work through {count}",
-  "home.workThrough_other": "Work through {count}",
   "home.drawer.left_one": "{count} left today",
   "home.drawer.left_other": "{count} left today",
   "home.drawer.fullWorklist": "The full Worklist",

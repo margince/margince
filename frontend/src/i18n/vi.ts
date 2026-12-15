@@ -5045,8 +5045,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đã gửi thủ công. Margince đã dừng bản thư đang chờ.",
   "brief.coverage.source.recipient_suggestion": "Người trong cuộc trao đổi",
   "worklist.untitled.recipient_suggestion": "Người trong cuộc trao đổi",
-  "worklist.ask.recipient_suggestion":
-    "Bạn muốn thêm ai vào danh bạ?",
+  "worklist.ask.recipient_suggestion": "Bạn muốn thêm ai vào danh bạ?",
   "deals.workStarts": "Ngày bắt đầu công việc",
   "deals.winBillingMissingTotal":
     "Nhập tổng doanh thu và tiền tệ trên deal trước khi chọn cách thanh toán.",
@@ -7866,8 +7865,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.glance.afternoonAnon": "Chào buổi chiều",
   "brief.glance.evening": "Chào buổi tối, {name}",
   "brief.glance.eveningAnon": "Chào buổi tối",
-  "brief.glance.night": "Đang làm việc khuya, {name}",
-  "brief.glance.nightAnon": "Đang làm việc khuya",
+  "brief.glance.night": "Chào {name}",
+  "brief.glance.nightAnon": "Xin chào",
   "worklist.source.failed_approval": "Đã duyệt nhưng chưa thực hiện",
   "worklist.effectFailure.approval_lapsed":
     "Phê duyệt đã hết hạn trước khi thực hiện. Không có gì thay đổi. Yêu cầu đề xuất mới để thử lại.",
@@ -22860,8 +22859,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Lead này đến vào {when} và chưa được trả lời lần đầu.",
   "worklist.happened.meeting_outcome":
     "{name} · {when} · Chưa ghi nhận kết quả",
-  "worklist.happened.meeting_outcome.bare":
-    "{when} · Chưa ghi nhận kết quả",
+  "worklist.happened.meeting_outcome.bare": "{when} · Chưa ghi nhận kết quả",
   "worklist.happened.meeting_follow_up":
     "Bạn đã gặp {name} vào {when} và sau đó chưa gửi gì cho họ.",
   "worklist.happened.meeting_follow_up.bare":
@@ -22976,16 +22974,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.relationship_decay": "Đã lâu chưa liên hệ",
   "worklist.ask.failed_approval": "Thao tác đã duyệt nhưng không chạy được",
   "worklist.ask.dsr": "Cần trả lời trong thời hạn luật định.",
-  "worklist.ask.notice_case":
-    "Đến hạn thông báo về quyền riêng tư",
+  "worklist.ask.notice_case": "Đến hạn thông báo về quyền riêng tư",
   "worklist.ask.booking_health":
     "Đã tạm dừng nhận lịch hẹn. Hãy kết nối lịch cho phép tạo sự kiện.",
   "worklist.ask.capture_health.calendar":
     "Kết nối lại lịch để đồng bộ cuộc họp.",
   "worklist.ask.capture_health":
     "Kết nối lại hộp thư để Margince tiếp tục lưu email.",
-  "worklist.ask.domain_question":
-    "Kiểm tra tên miền này",
+  "worklist.ask.domain_question": "Kiểm tra tên miền này",
   "worklist.ask.ai_work_health":
     "Một tác vụ AI liên tục thất bại. Kiểm tra nhà cung cấp AI của tác vụ trong Cài đặt.",
   "worklist.ask.bounce": "Thư bị trả lại",
@@ -22994,7 +22990,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.introduction_request": "Đồng nghiệp nhờ giới thiệu",
   "worklist.ask.meeting_outcome":
     "Ghi nhận kết quả hoặc đánh dấu cuộc họp không diễn ra.",
-  "worklist.ask.meeting_outcome.cancel": "Bạn cũng có thể hủy cuộc họp ngay trong thư mời.",
+  "worklist.ask.meeting_outcome.cancel":
+    "Bạn cũng có thể hủy cuộc họp ngay trong thư mời.",
   "worklist.ask.meeting_outcome.read_only":
     "Chỉ người tổ chức mới có quyền ghi nhận kết quả cuộc họp.",
   "worklist.ask.awaiting_reply": "Chưa ai trả lời tin nhắn gần nhất của bạn",
@@ -25346,8 +25343,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.contactCase.unowned": "Chưa giao cho ai.",
   "worklist.contactCase.notYours":
     "Bạn không thể gộp các liên hệ này. Phần xem lại cho biết ai có thể.",
-  "worklist.ask.contact_case":
-    "Có thể trùng liên hệ",
+  "worklist.ask.contact_case": "Có thể trùng liên hệ",
   "worklist.untitled.contact_case": "Liên hệ có thể trùng",
   "brief.coverage.source.contact_case": "Liên hệ trùng",
   "list.viewSharedWithMe": "Được chia sẻ với bạn",
@@ -26544,7 +26540,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.deals.openPipeline": "Mở pipeline",
   "home.deals.filter": "Trạng thái",
   "home.deals.all": "Tất cả",
-  "home.deals.nothingNeedsYou": "Hôm nay không có deal nào cần bạn.",
   "home.row.unchanged": "Không đổi",
   "home.clocks.unknown": "Chưa biết múi giờ của bên mua.",
   "home.notRight.open": "Chưa đúng",
@@ -26618,24 +26613,26 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tài khoản đang chờ quản trị viên phê duyệt ở dòng của nó.",
   "home.system.messaging.polling_stopped":
     "Bot đã ngừng kiểm tra tin nhắn mới. Hãy kiểm tra thiết lập ở dòng của bot.",
-  "home.sentence.deals_one": "{count} deal cần bạn",
-  "home.sentence.deals_other": "{count} deal cần bạn",
-  "home.sentence.leads_one": "{count} lead cần bạn",
-  "home.sentence.leads_other": "{count} lead cần bạn",
-  "home.sentence.others_one": "{count} việc khác",
-  "home.sentence.others_other": "{count} việc khác",
-  "home.sentence.suggestsOne":
-    "Margince gợi ý một cuộc gọi: {name} tại {company}.",
-  "home.sentence.suggestsOneAlone": "Margince gợi ý một cuộc gọi: {name}.",
-  "home.sentence.suggests_one": "Margince gợi ý một cuộc gọi.",
-  "home.sentence.suggests_other": "Margince gợi ý {count} cuộc gọi.",
+  "home.sentence.deals_one": "{count} deal",
+  "home.sentence.deals_other": "{count} deal",
+  "home.sentence.leads_one": "{count} lead",
+  "home.sentence.leads_other": "{count} lead",
+  "home.sentence.others_one": "Hôm nay có {count} việc đến hạn",
+  "home.sentence.others_other": "Hôm nay có {count} việc đến hạn",
+  "home.sentence.suggestsOne": "Gợi ý gọi cho {name} ({company})",
+  "home.sentence.suggestsOneAlone": "Gợi ý gọi cho {name}",
+  "home.sentence.othersMixed_one": "{count} việc khác đến hạn",
+  "home.sentence.othersMixed_other": "{count} việc khác đến hạn",
+  "home.sentence.suggests_one": "Gợi ý {count} cuộc gọi",
+  "home.sentence.suggests_other": "Gợi ý {count} cuộc gọi",
+  "home.workThrough": "Mở danh sách công việc",
+  "home.workThrough.count_one": "Mở {count} mục",
+  "home.workThrough.count_other": "Mở {count} mục",
   "home.sentence.nothingDue": "Không có việc đến hạn.",
   "home.sentence.allClear": "Hôm nay đã xong hết.",
   "home.sentence.nothingNow":
     "Chưa có việc đến hạn. Tiếp theo: {title}, {when}.",
   "home.sentence.unread": "Một phần của hôm nay không đọc được.",
-  "home.workThrough_one": "Xử lý {count} việc",
-  "home.workThrough_other": "Xử lý {count} việc",
   "home.drawer.left_one": "Còn {count} việc hôm nay",
   "home.drawer.left_other": "Còn {count} việc hôm nay",
   "home.drawer.fullWorklist": "Toàn bộ danh sách công việc",

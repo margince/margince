@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ListChecks } from "lucide-react";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useId } from "react";
 import { Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { usePrefersReducedMotion } from "../../design-system/motion";
@@ -62,26 +62,29 @@ function Jump({ to, children }: Readonly<{ to: string; children: ReactNode }>) {
   );
 }
 
-/** "Felix at Peltier": the contact and the company of the one suggested call. */
+/**
+ * The one suggested call, named by the contact's full display name. A row with
+ * no contact gets the count form, so a deal name is never offered as someone
+ * to phone.
+ */
 function suggestedCall(
   deals: readonly HomeDealRow[],
   t: ReturnType<typeof useT>,
 ): string | undefined {
-  const row = deals.find(
-    (deal) =>
-      deal.state === "suggested" &&
-      deal.counts_for_today &&
-      readersOwn(deal) &&
-      !deal.pause_ends_at,
-  );
-  if (!row) return undefined;
-  const first = row.contact?.name.split(" ")[0] ?? row.name;
+  const row = [...deals]
+    .sort((a, b) => a.rank - b.rank)
+    .find(
+      (deal) =>
+        deal.state === "suggested" &&
+        deal.counts_for_today &&
+        readersOwn(deal) &&
+        !deal.pause_ends_at,
+    );
+  const name = row?.contact?.name;
+  if (!row || !name) return undefined;
   return row.company?.name
-    ? t("home.sentence.suggestsOne", {
-        name: first,
-        company: row.company.name,
-      })
-    : t("home.sentence.suggestsOneAlone", { name: first });
+    ? t("home.sentence.suggestsOne", { name, company: row.company.name })
+    : t("home.sentence.suggestsOneAlone", { name });
 }
 
 /**
@@ -154,9 +157,11 @@ export function CountSentence({
     );
   }
   if (others > 0) {
+    const key =
+      parts.length > 0 ? "home.sentence.othersMixed" : "home.sentence.others";
     parts.push(
       <Jump key="others" to={HOME_OTHER_ID}>
-        {plural("home.sentence.others", others, {
+        {plural(key, others, {
           count: formatNumber(others, locale),
         })}
       </Jump>,
@@ -171,29 +176,29 @@ export function CountSentence({
   const empty = useEmptySentence(data, suggested, stale);
   return (
     <>
-      {none ? (
-        empty
-      ) : (
-        <>
-          {joined.map((part, index) => (
+      {none
+        ? empty
+        : joined.map((part, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: the list is fixed by position
             <Fragment key={index}>
               {part.type === "element" ? parts[Number(part.value)] : part.value}
             </Fragment>
           ))}
-          .
-        </>
-      )}{" "}
-      {suggested > 0 &&
-        (suggested === 1 && rest ? (
-          <Jump to={HOME_DEALS_ID}>{rest}</Jump>
-        ) : (
+      {suggested > 0 && " "}
+      {!none && !everySourceAnswered(data.sections) && (
+        <span> {t("home.sentence.unread")}</span>
+      )}
+      {suggested > 0 && (
+        <span className="home-count-suggested">
           <Jump to={HOME_DEALS_ID}>
-            {plural("home.sentence.suggests", suggested, {
-              count: formatNumber(suggested, locale),
-            })}
+            {suggested === 1 && rest
+              ? rest
+              : plural("home.sentence.suggests", suggested, {
+                  count: formatNumber(suggested, locale),
+                })}
           </Jump>
-        ))}
+        </span>
+      )}
       {stale && <span> {t("state.staleAsOf", { when: staleAsOf })}</span>}
     </>
   );
@@ -224,6 +229,7 @@ export function HomeTop({
   const prepared = data?.brief_generated_at;
   const fresh = data?.counts.new_since_brief ?? 0;
   const total = data ? sentenceCounts(data.counts).total : 0;
+  const countId = useId();
   const staleAsOf =
     data && refreshFailedSince !== undefined
       ? formatDateTime(new Date(refreshFailedSince).toISOString(), locale, zone)
@@ -260,18 +266,24 @@ export function HomeTop({
       <div className="home-tools">
         <NewTask />
         {total > 0 && (
-          <Button
-            variant="primary"
-            onClick={() => {
-              markJourney("home:drawer-press");
-              openQueue();
-            }}
-          >
-            <ListChecks aria-hidden="true" />
-            {plural("home.workThrough", total, {
-              count: formatNumber(total, locale),
-            })}
-          </Button>
+          <>
+            <Button
+              variant="primary"
+              aria-describedby={countId}
+              onClick={() => {
+                markJourney("home:drawer-press");
+                openQueue();
+              }}
+            >
+              <ListChecks aria-hidden="true" />
+              {t("home.workThrough")}
+            </Button>
+            <span className="sr-only" id={countId}>
+              {plural("home.workThrough.count", total, {
+                count: formatNumber(total, locale),
+              })}
+            </span>
+          </>
         )}
       </div>
     </header>

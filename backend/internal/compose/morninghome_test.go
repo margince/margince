@@ -36,7 +36,7 @@ func morningDeal(name string, state crmcontracts.HomeDealRowState, sentence stri
 
 func loadedHome(rows ...crmcontracts.HomeDealRow) crmcontracts.HomeDeals {
 	loaded := crmcontracts.HomeSectionState{State: crmcontracts.HomeSectionStateStateLoaded}
-	return crmcontracts.HomeDeals{Deals: rows, Sections: crmcontracts.HomeDealsSections{Deals: loaded, OtherWork: loaded, Meetings: loaded}}
+	return crmcontracts.HomeDeals{Deals: rows, Sections: crmcontracts.HomeDealsSections{Deals: loaded, Leads: loaded, OtherWork: loaded, Meetings: loaded}}
 }
 
 // morningFrom renders the morning from Home's answer the way the send does.
@@ -328,5 +328,45 @@ func TestEveryMorningMailStateReadsGermanForAGermanSeller(t *testing.T) {
 		if words := langcopytest.EnglishWordsIn(message.Text); len(words) > 0 {
 			t.Errorf("%s: the German mail holds the English %v:\n%s", name, words, message.Text)
 		}
+	}
+}
+
+func TestAMorningWithOnlyDueLeadsIsWorthAMailAndNamesThem(t *testing.T) {
+	t.Parallel()
+	company := "Peltier"
+	home := loadedHome()
+	home.Leads.Rows = []crmcontracts.HomeLeadRow{{Id: openapi_types.UUID(ids.NewV7()), Name: "Anna Weber", Company: &company}}
+	text, useful := morningFrom(t, home, nil, identity.Delivery{}, nil)
+	if !useful {
+		t.Fatal("a day with one due lead was not worth a mail")
+	}
+	for _, want := range []string{mailcopy.For("en").MorningLeads, "Anna Weber", "Peltier", "/#/leads/" + home.Leads.Rows[0].Id.String()} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the mail does not carry %q:\n%s", want, text)
+		}
+	}
+}
+
+func TestAHomeWhoseLeadsSectionFailedIsNotComplete(t *testing.T) {
+	t.Parallel()
+	home := loadedHome()
+	home.Sections.Leads = crmcontracts.HomeSectionState{State: crmcontracts.HomeSectionStateStateFailed}
+	if homeSectionsLoaded(home.Sections) {
+		t.Fatal("a failed leads section counted as a complete read")
+	}
+}
+
+func TestAMorningWithSevenDueLeadsNamesFiveAndCountsTwo(t *testing.T) {
+	t.Parallel()
+	home := loadedHome()
+	for i := range 7 {
+		home.Leads.Rows = append(home.Leads.Rows, crmcontracts.HomeLeadRow{Id: openapi_types.UUID(ids.NewV7()), Name: fmt.Sprintf("Lead number %d", i)})
+	}
+	text, _ := morningFrom(t, home, nil, identity.Delivery{}, nil)
+	if got := strings.Count(text, "Lead number"); got != morningDealLines {
+		t.Errorf("the mail names %d leads, want %d:\n%s", got, morningDealLines, text)
+	}
+	if want := fmt.Sprintf(mailcopy.For("en").MorningMoreLeads, 2); !strings.Contains(text, want) {
+		t.Errorf("the mail does not say %q:\n%s", want, text)
 	}
 }

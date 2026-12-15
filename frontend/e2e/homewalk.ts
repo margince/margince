@@ -70,7 +70,7 @@ export interface HomeWalkWords {
   dealsMeta: RegExp;
   /** The call control of a buyer, by the buyer's first name. */
   call(firstName: string): RegExp;
-  /** The "Work through N" button, whatever N is. */
+  /** The "Open Worklist" button. */
   workThrough: RegExp;
 }
 
@@ -85,7 +85,7 @@ const englishWords: HomeWalkWords = {
   },
   dealsMeta: /^7 open( deals)? · €662,000(\.00)?$/,
   call: (firstName) => new RegExp(`^Call ${firstName}`),
-  workThrough: /^Work through \d+$/,
+  workThrough: /^Open Worklist$/,
 };
 
 export type HomeSection = "Deals" | "Leads" | "Other work";
@@ -121,7 +121,7 @@ async function shoot(
   });
 }
 
-/** Opens the drawer from the "Work through" button and returns it. */
+/** Opens the drawer from the "Open Worklist" button and returns it. */
 async function openDrawer(page: Page, a: HomeWalkAdapter): Promise<Locator> {
   await page
     .getByRole("button", { name: (a.words ?? englishWords).workThrough })
@@ -162,7 +162,7 @@ async function filterBy(page: Page, a: HomeWalkAdapter, label: RegExp) {
 }
 
 const summary11 =
-  "3 deals need you, 4 leads are waiting, and 3 other things. Margince suggests one call: Felix at Peltier.";
+  "3 deals, 4 leads and 3 other items due Suggested call · Felix Peltier (Peltier)";
 
 const queueOrder = [
   "Priya Nair",
@@ -195,7 +195,7 @@ export const homeWalk: HomeWalkStep[] = [
           page.getByRole("button", { name: "New task", exact: true }),
         ).toBeVisible();
         await expect(
-          page.getByRole("button", { name: "Work through 11", exact: true }),
+          page.getByRole("button", { name: "Open Worklist", exact: true }),
         ).toBeVisible();
         for (const name of ["Deals", "Leads", "Other work"] as const) {
           await expect(a.section(page, name)).toBeVisible();
@@ -337,7 +337,7 @@ export const homeWalk: HomeWalkStep[] = [
   {
     id: "W6",
     kind: "behaviour",
-    title: "Work through opens the drawer with the queue in deadline order",
+    title: "Open Worklist opens the drawer with the queue in deadline order",
     async run(page, a, info) {
       await a.open(page, desktop);
       const drawer = await openDrawer(page, a);
@@ -404,10 +404,10 @@ export const homeWalk: HomeWalkStep[] = [
       ).toBeVisible();
       await closeDrawer(page, a);
       await expect(a.summary(page)).toHaveText(
-        "3 deals need you, 3 leads are waiting, and 3 other things. Margince suggests one call: Felix at Peltier.",
+        "3 deals, 3 leads and 3 other items due Suggested call · Felix Peltier (Peltier)",
       );
       await expect(
-        page.getByRole("button", { name: "Work through 10", exact: true }),
+        page.getByRole("button", { name: "Open Worklist", exact: true }),
       ).toBeVisible();
       await expect(a.sectionMeta(page, "Leads")).toHaveText("12 open");
       const logged = a.railCard(page, "Logged today");
@@ -735,7 +735,7 @@ export const homeWalk: HomeWalkStep[] = [
       await expect(a.rows(other)).toHaveCount(3);
       await expect(a.sectionMeta(page, "Other work")).toHaveText("2 for today");
       await expect(
-        page.getByRole("button", { name: "Work through 10", exact: true }),
+        page.getByRole("button", { name: "Open Worklist", exact: true }),
       ).toBeVisible();
       await a
         .railCard(page, "Logged today")
@@ -798,7 +798,7 @@ export const homeWalk: HomeWalkStep[] = [
       await closeDrawer(page, a);
       await expect(a.summary(page)).toHaveText(summary11);
       await expect(
-        page.getByRole("button", { name: "Work through 11", exact: true }),
+        page.getByRole("button", { name: "Open Worklist", exact: true }),
       ).toBeVisible();
     },
   },
@@ -810,7 +810,7 @@ export const homeWalk: HomeWalkStep[] = [
     async run(page, a) {
       await a.open(page, desktop);
       const opener = page.getByRole("button", {
-        name: "Work through 11",
+        name: "Open Worklist",
         exact: true,
       });
       const drawer = await openDrawer(page, a);

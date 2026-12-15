@@ -44,7 +44,7 @@ test("the sections stack, the right column follows, nothing scrolls sideways", a
 });
 
 async function openDrawer(page: Page) {
-  await page.getByRole("button", { name: /^Work through/ }).tap();
+  await page.getByRole("button", { name: "Open Worklist" }).tap();
   const drawer = page.getByRole("dialog");
   await expect(drawer.locator(".home-q").first()).toBeVisible();
   return drawer;

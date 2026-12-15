@@ -227,9 +227,6 @@ export function DealsSection({
     },
   ];
   const pending = deals.filter((row) => row.assessment_pending).length;
-  const fullRows = deals.filter(
-    (deal) => isFullRow(displayState(deal)) && readersOwn(deal),
-  ).length;
   return (
     <Panel
       title={t("home.deals.title")}
@@ -289,9 +286,6 @@ export function DealsSection({
               count: formatNumber(pending, locale),
             })}
           </p>
-        )}
-        {pending === 0 && fullRows === 0 && shown.some(readersOwn) && (
-          <p className="home-foot">{t("home.deals.nothingNeedsYou")}</p>
         )}
         {!deals.some((row) => row.counts_for_today && readersOwn(row)) && (
           <HomeWorkNext items={data?.work_next} />

@@ -16,8 +16,8 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
 });
 
-const opener = (page: Page, count: number) =>
-  page.getByRole("button", { name: `Work through ${count}`, exact: true });
+const opener = (page: Page) =>
+  page.getByRole("button", { name: "Open Worklist", exact: true });
 
 test("the score mark is named Hot, Warm or Cool on a row and in the drawer", async ({
   page,
@@ -29,7 +29,7 @@ test("the score mark is named Hot, Warm or Cool on a row and in the drawer", asy
   for (const [at, band] of ["Hot", "Warm", "Cool"].entries()) {
     await expect(leads.nth(at).getByRole("img", { name: band })).toBeVisible();
   }
-  await opener(page, 3).focus();
+  await opener(page).focus();
   await page.keyboard.press("Enter");
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByRole("img", { name: "Hot" })).toBeVisible();
@@ -40,7 +40,7 @@ test("opening the drawer moves focus into it and keeps it there, and closing ret
 }) => {
   await mockCallHome(page);
   await page.goto("/");
-  const button = opener(page, 6);
+  const button = opener(page);
   await button.focus();
   await page.keyboard.press("Enter");
   const drawer = page.getByRole("dialog");
@@ -80,7 +80,7 @@ test("the arrow keys act in the drawer and do nothing on Home behind it", async 
   await page.keyboard.press("ArrowUp");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await page.evaluate(() => location.hash)).toBe(before);
-  await opener(page, 6).press("Enter");
+  await opener(page).press("Enter");
   const selected = page.locator(".home-q[aria-current='true']");
   await expect(selected).toContainText("Nordwind pilot");
   await page.keyboard.press("ArrowDown");
@@ -122,7 +122,7 @@ test("the drawer and the bar's fades are still under reduced motion and move wit
   await page.goto("/");
   await page.locator(".home-row").first().waitFor();
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await opener(page, 6).press("Enter");
+  await opener(page).press("Enter");
   const drawer = page.getByRole("dialog");
   await expect(drawer.locator(".home-q").first()).toBeVisible();
   const moving = () =>
@@ -145,7 +145,7 @@ test("the drawer and the bar's fades are still under reduced motion and move wit
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await opener(page, 6).press("Enter");
+  await opener(page).press("Enter");
   const arrived = await page.evaluate(() =>
     document.getAnimations().some((a) => a.playState === "running"),
   );
@@ -220,7 +220,7 @@ test("at 200% text the rows stay distinct, on Home and in the queue", async ({
     const next = edges[at + 1];
     if (next) expect(edge.bottom).toBeLessThanOrEqual(next.top + 1);
   }
-  await opener(page, 5).press("Enter");
+  await opener(page).press("Enter");
   const queue = page.locator(".home-q");
   await expect(queue.first()).toBeVisible();
   expect(await clipped(page, ".home-q b, .home-q-about")).toEqual([]);
@@ -258,7 +258,7 @@ test("on a desktop the panel shows the buyer's number as text beside the call co
 }) => {
   await mockCallHome(page);
   await page.goto("/");
-  await opener(page, 6).press("Enter");
+  await opener(page).press("Enter");
   const panel = page.locator(".home-focus-call");
   await expect(panel.getByRole("link", { name: /^Call Mira/ })).toBeVisible();
   const number = panel.getByText("+49 30 1234567");
@@ -273,7 +273,7 @@ test.describe("on a phone", () => {
   }) => {
     await mockCallHome(page);
     await page.goto("/");
-    await page.getByRole("button", { name: /^Work through/ }).tap();
+    await page.getByRole("button", { name: "Open Worklist" }).tap();
     await page.locator(".home-q").first().tap();
     const panel = page.locator(".home-focus-call");
     await expect(panel.getByRole("link", { name: /^Call Mira/ })).toBeVisible();
@@ -388,7 +388,7 @@ test("choosing a meeting shows the record and its outcomes in the same drawer", 
     }),
   );
   await page.goto("/");
-  await opener(page, 1).click();
+  await opener(page).click();
   const panel = page.locator(".home-focus");
   await expect(
     panel.getByText("Check the renewal schedule.", { exact: false }),
