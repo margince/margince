@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/platform/emailview"
 )
@@ -23,17 +25,36 @@ func (c Copy) meetingWords() (string, string, string) {
 }
 
 // IsMeetingReminder recognizes the generated mail even after a mailbox import has lost its headers.
-func IsMeetingReminder(subject, opening string) bool {
-	if !strings.Contains(subject, " · ") {
+// words is the sender's whole text, never a cut opening, so the title line is compared whole.
+func IsMeetingReminder(subject, words string) bool {
+	head, _, found := strings.CutLast(subject, " · ")
+	if !found {
 		return false
 	}
-	for _, words := range catalog {
-		prefix, intro, _ := words.meetingWords()
-		if strings.HasPrefix(subject, prefix) && strings.HasPrefix(opening, intro) {
+	for _, lang := range catalog {
+		prefix, intro, _ := lang.meetingWords()
+		title, titled := strings.CutPrefix(head, prefix)
+		rest, opens := strings.CutPrefix(words, intro)
+		if titled && opens && titleLineFollows(rest, title) {
 			return true
 		}
 	}
 	return false
+}
+
+// titleLineFollows holds when the meeting title is the whole line after the
+// intro, as MeetingMessage writes it. A sender who reuses the subject and the
+// intro writes on in the intro's line, or writes other words on the next one.
+func titleLineFollows(rest, title string) bool {
+	first, _ := utf8.DecodeRuneInString(rest)
+	if !LineBreak(first) {
+		return false
+	}
+	line := strings.TrimLeftFunc(rest, unicode.IsSpace)
+	if end := strings.IndexFunc(line, LineBreak); end >= 0 {
+		line = line[:end]
+	}
+	return strings.TrimSpace(line) == strings.TrimSpace(title)
 }
 
 // MeetingMessage renders the reminder sent before a booking starts.

@@ -158,6 +158,11 @@ func (p *pass) write(ctx context.Context, target generatedsummary.DealAdviceTarg
 	if err != nil || !readable {
 		return err
 	}
+	if len(input.Recent) == 0 {
+		// Nothing is stored, so the nightly pass looks again: the owner may be
+		// given access without the standing changing.
+		return nil
+	}
 	inputKey, err := standingline.Fingerprint(input, r.routing(), lang)
 	if err != nil {
 		return err

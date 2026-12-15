@@ -149,4 +149,22 @@ describe("Checklist", () => {
     expect(done.textContent).toContain("Done");
     expect(current.getAttribute("aria-current")).toBe("step");
   });
+
+  it("draws a result's glyph in place of its number, and a tick once done", () => {
+    render(
+      <Checklist>
+        <ChecklistStep state="done" title="Paired" glyph={<i>skipped</i>} />
+        <ChecklistStep state="waiting" title="Not run" glyph={<i>dash</i>} />
+        <ChecklistStep state="open" title="Numbered" />
+      </Checklist>,
+    );
+    const [done, waiting, numbered] = screen.getAllByRole("listitem");
+    const mark = (step: HTMLElement | undefined) =>
+      step?.querySelector(".checklist-mark");
+    expect(mark(done)?.querySelector("svg")).not.toBeNull();
+    expect(mark(done)?.textContent).toBe("");
+    expect(mark(waiting)?.textContent).toBe("dash");
+    // An empty mark is the one the counter fills with the step's number.
+    expect(mark(numbered)?.childNodes).toHaveLength(0);
+  });
 });

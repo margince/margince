@@ -1,107 +1,351 @@
 /* ===== the notification centre in the strip =====
- * The bell and the panel behind it. Both live here rather than in topbar.css
- * because the panel is PORTALLED to the body: the strip clips what hangs below
- * it, so the panel is not a descendant of the bar and could never be styled
- * from a rule nested under it. */
+ * The bell and the panel behind it. The panel is portalled to the body, so it
+ * is no descendant of the bar and is styled here rather than in topbar.css. */
 
-/* The box the count is pinned to. `position: relative` is the whole job — the
-   trigger inside is a bare design-system Button and owns its own geometry. */
+/* The end margin keeps a "99+" disc clear of the avatar beside the bell. */
 .notifbell {
   position: relative;
   display: flex;
   align-items: center;
+  margin-inline-end: var(--space-2);
 }
 
-/* The count is centred on the glyph's top-right corner, so a wider count grows
-   to both sides instead of over the glyph. It only PLACES the badge; the badge draws itself. `pointer-events: none` so
-   the figure is part of the target rather than a second one inside it. */
+/* Centred on the glyph's top-right corner, as the outbox count beside it, so a
+   wider count grows to both sides. `pointer-events: none` keeps the figure part
+   of the bell's target. */
 .notifbell-count {
   position: absolute;
   top: calc(var(--space-2) * -1);
   left: calc(50% + var(--controlIcon) / 2);
-  transform: translateX(-50%);
+  translate: -50% 0;
   pointer-events: none;
+  animation: notifbell-count-in var(--dur-state) var(--ease-spring) both;
+}
+@keyframes notifbell-count-in {
+  from {
+    scale: 0.6;
+  }
+  to {
+    scale: 1;
+  }
 }
 
-/* Placed under the strip by `.topbar-popover`. The width is a reading measure
-   rather than the trigger's, inside the gutter on both sides on a phone.
-   Above the bar (20) because it hangs out of it, below the modal overlay (50),
-   which may legitimately cover the whole chrome. */
+/* Placed under the strip by `.topbar-popover`. The head and foot stay put and
+   the list scrolls between them. Above the bar (20), below the modal overlay. */
 .notifbell-loose.topbar-popover {
   z-index: var(--z-chrome-pop);
+  display: flex;
+  flex-direction: column;
   width: min(380px, calc(100vw - 2 * var(--pageGutter)));
-  /* The history is longer than the screen. The panel keeps its head in view and
-     scrolls its own body — a panel as tall as the list would push its own
-     "Mark all read" off the bottom of the window. */
-  max-height: min(560px, var(--topbarPopoverRoom));
-  overflow-y: auto;
+  max-height: min(600px, var(--topbarPopoverRoom));
+  overflow: hidden;
+  border: 1px solid var(--groundEdge);
   box-shadow: var(--shadow-pop);
 }
-/* A phone gives the list the whole width between the gutters. */
-@media (max-width: 700px) {
-  .notifbell-loose.topbar-popover {
-    left: var(--pageGutter);
-    width: auto;
-  }
+
+.notifbell-loose .notifbell-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  flex: none;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--groundSeam);
+}
+.notifbell-title {
+  margin: 0;
+}
+.notifbell-title:focus {
+  outline: none;
+}
+.notifbell-title:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+.notifbell-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+/* A phone sheet is too narrow for one line, so the filters start under the
+   title, with the gear at the end. */
+.drawer-head.notifbell-head {
+  gap: var(--space-3);
+}
+.drawer-head > .notifbell-tools {
+  justify-content: space-between;
+  margin-inline-start: 0;
+}
+
+.notifbell-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overscroll-behavior: contain;
+}
+.notifbell-loose .notifbell-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4);
+}
+/* A failed read is a sentence in the panel's own inset, as the empty line is,
+   not a card inside the card. */
+.notifbell-scroll > .empty:not(.empty-line) {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* The wait holds about three rows of room, so the list does not jump in. */
+.notifbell-scroll:has(> .pending) {
+  min-height: calc(3 * var(--space-16));
+}
+/* The rows run to the panel's edges; the states keep the panel's inset. */
+.notifbell-loose .notifbell-day {
+  margin-inline: calc(-1 * var(--space-4));
+}
+.notifbell-loose .notifbell-day:first-child {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.notifbell-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+.notifbell-loose .notifbell-foot {
+  flex: none;
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--groundSeam);
+}
+
+.notifbell-day + .notifbell-day {
+  margin-top: var(--space-2);
+}
+.notifbell-dayhead {
+  margin: 0;
+  padding: var(--space-2) var(--space-4) var(--space-1);
+  color: var(--textSecondary);
 }
 
 .notifbell-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
 }
 
+.notifbell-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--textSecondary);
+  text-align: center;
+}
+
+/* ===== one notice =====
+ * A mark, the words, and a column at the end for its state and its one verb.
+ * The door is the subject's link stretched over the row; what has a press of
+ * its own sits above it. */
 .notifrow {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--borderSubtle);
-  /* A subject is a sentence the server wrote and may carry an unbroken token —
-     a message id, a URL. The panel's measure is fixed, so a row without this
-     reaches past it and the whole panel scrolls sideways. */
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--space-8) minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  /* A server sentence may carry a URL or a message id with no break in it. */
   overflow-wrap: anywhere;
+  transition: background-color var(--dur-state) var(--ease-out);
 }
-.notifrow:last-child {
-  padding-bottom: 0;
-  border-bottom: none;
+.notifrow + .notifrow::before {
+  content: "";
+  position: absolute;
+  inset: 0 var(--space-4) auto
+    calc(var(--space-4) + var(--space-8) + var(--space-3));
+  height: 1px;
+  background: var(--groundSeam);
+}
+.notifrow:has(.notifrow-door:not(.notifrow-door-inert)):hover {
+  background-color: var(--groundHover);
+}
+.notifrow:has(.notifrow-door:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
 }
 
-/* A notice already answered is HISTORY, and reads as history: the ink comes
-   down to the caption's share so the eye passes over it on its way to what is
-   still waiting. Not hidden and not struck through — it is still something the
-   reader may want to find again. */
-.notifrow-settled .notifrow-subject {
+/* An agent wrote it: the row stands on the indigo ground the claim needs. */
+.notifrow-agent {
+  background-image: linear-gradient(var(--aiLight), var(--aiLight));
+}
+
+/* Just marked read here: one light, then the row rests. */
+.notifrow-justread {
+  animation: notifrow-read var(--dur-sheen) var(--ease-out);
+}
+@keyframes notifrow-read {
+  from {
+    background-color: var(--accentLight);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+.notifrow-dot {
+  position: absolute;
+  top: calc(var(--space-3) + var(--space-4) - var(--space-1));
+  left: var(--space-1);
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--r-full);
+  background: var(--accent);
+}
+
+.notifrow-mark {
+  display: grid;
+  place-items: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--r-full);
+  background: var(--bgChip);
   color: var(--textSecondary);
 }
+.notifrow-mark > svg {
+  width: var(--controlIcon);
+  height: var(--controlIcon);
+}
+.notifrow-mark[data-tone="danger"] {
+  background: var(--dangerBg);
+  color: var(--dangerText);
+}
+.notifrow-mark[data-tone="ai"] {
+  background: var(--aiChip);
+  color: var(--aiText);
+}
 
-.notifrow-head {
+/* One column of lines, except that Show more ends the meta line rather than
+   taking a line of its own. */
+.notifrow-main {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
   flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.notifrow-main > * {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.notifrow-main > .notifrow-meta {
+  flex: 0 1 auto;
+  order: 1;
+}
+.notifrow-main > .clamped-text-toggle {
+  flex: 0 0 auto;
+  order: 2;
+}
+.notifrow-main > .notifrow-tags,
+.notifrow-main > [role="alert"] {
+  order: 3;
 }
 
-/* A subject the product has no page for is prose and reads as prose. The
-   linked one wears `.entity-link` beside this and is drawn as the door it is —
-   accent ink, an underline under the pointer, a ring under the keyboard —
-   which is the only thing telling a reader which notices open something. */
-span.notifrow-subject {
+.notifrow-door {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: var(--fontBody);
   color: var(--textPrimary);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.notifrow-door-inert {
+  cursor: default;
+}
+.notifrow-door:not(.notifrow-door-inert)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.notifrow-door:focus-visible {
+  outline: none;
+}
+.notifrow-subject {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.notifrow-unread .notifrow-door {
+  font-weight: var(--fontWeightMedium);
 }
 
-/* The words wear `.t-sub`; this only takes the paragraph margin off them. */
-.notifrow-body {
+.notifrow-detail {
   margin: 0;
 }
-
-.notifrow-verb {
+.notifrow-body {
+  color: var(--textSecondary);
+}
+.notifrow-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-start;
-  gap: var(--gapActions);
+  margin: 0;
+  color: var(--textSecondary);
+}
+.notifrow-meta > * + *::before {
+  content: "·";
+  margin-inline: var(--space-1);
+}
+
+/* Everything with a press or a selection of its own sits above the door. */
+.notifrow-main > .clamped-text-toggle,
+.notifrow-main > .error-line,
+.notifrow-main > p[role="alert"],
+.notifrow-aside,
+.notifrow-tags {
+  position: relative;
+  z-index: 1;
+}
+
+.notifrow-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+/* A phone opens the centre as a sheet: the list runs to the sheet's edges and
+   every row is a thumb's target. */
+.drawer-body .notifrow {
+  padding-inline: var(--space-3) 0;
+}
+.drawer-body .notifrow + .notifrow::before {
+  inset-inline: calc(var(--space-3) + var(--space-8) + var(--space-3)) 0;
+}
+.drawer-body .notifbell-dayhead {
+  padding-inline: 0;
+}
+@media (max-width: 700px) {
+  .notifrow {
+    min-height: var(--space-12);
+  }
+  .notifbell-foot .notifbell-markall {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notifbell-count,
+  .notifrow-justread {
+    animation: none;
+  }
 }

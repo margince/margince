@@ -8,13 +8,14 @@ import { TeamPicker } from "../../components/readerteam";
 import { ActionRow } from "../../design-system/actionrow";
 import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
-import { ChoiceList } from "../../design-system/choicelist";
+import { type Choice, ChoiceList } from "../../design-system/choicelist";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
 import { NewTabMark, OffsiteLink } from "../../design-system/offsitelink";
 import { QueryStates } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useOAuthApp } from "../../lib/oauth-app";
 import {
   blankRequired,
@@ -28,13 +29,16 @@ import {
   completeWhatsAppSignup,
   listWhatsAppSignupNumbers,
   startWhatsAppSignup,
+  type WhatsAppSignupNumber,
 } from "./connectors.businessapi";
 import {
   readersDifferMessage,
   seatTeamOf,
 } from "./connectors.telegrambusiness.dialogs";
 
-type SignupKind = "standard" | "coexistence";
+/** How the number reaches Meta: on the Cloud API alone, or staying in the
+ *  WhatsApp Business app beside it (Coexistence). */
+export type SignupKind = "standard" | "coexistence";
 type Team = components["schemas"]["Team"];
 
 /** Whether Connect with Meta can run: the Meta app names its Embedded Signup
@@ -71,13 +75,21 @@ export function WhatsAppSignupButton({
 }
 
 /** Asks whether the number stays in the WhatsApp Business app, then sends the
- *  browser to Meta's login, which returns to this page. */
+ *  browser to Meta's login, which returns to this page. Nothing is chosen at
+ *  first: a Business app number sent the Cloud API way stops working on its
+ *  phone, so the admin answers before Continue does anything. */
 export function WhatsAppSignupStart({
   onClose,
   onLeave,
-}: Readonly<{ onClose: () => void; onLeave?: () => void }>) {
+  known,
+}: Readonly<{
+  onClose: () => void;
+  onLeave?: () => void;
+  /** The kind of a connected number being renewed, when its row shows it. */
+  known?: SignupKind;
+}>) {
   const t = useT();
-  const [kind, setKind] = useState<SignupKind>("standard");
+  const [kind, setKind] = useState<SignupKind | "">(known ?? "");
   const start = useMutation({
     mutationFn: (chosen: SignupKind) =>
       startWhatsAppSignup(chosen === "coexistence"),
@@ -94,8 +106,13 @@ export function WhatsAppSignupStart({
       title={t("connectors.whatsapp.signupTitle")}
       confirmLabel={t("connectors.whatsapp.signupContinue")}
       pending={start.isPending}
+      confirmReason={
+        kind === "" ? t("connectors.whatsapp.signupChooseKind") : undefined
+      }
       error={start.isError ? problemMessageOf(start.error, t) : null}
-      onConfirm={() => start.mutate(kind)}
+      onConfirm={() => {
+        if (kind !== "") start.mutate(kind);
+      }}
     >
       <div className="form-stack">
         <p>{t("connectors.whatsapp.signupHelp")}</p>
@@ -116,7 +133,7 @@ export function WhatsAppSignupStart({
             },
           ]}
         />
-        <SignupKindWarning kind={kind} />
+        {kind !== "" && <SignupKindWarning kind={kind} />}
         <p>
           <OffsiteLink href={SAFE_NUMBER_GUIDE}>
             {t("connectors.whatsapp.signupSafeNumber")}
@@ -210,24 +227,18 @@ export function SignupNumberPicker({
       if (problemCodeOf(error) === SELECTION_CHANGED) void numbers.refetch();
     },
   });
-  const choices = (numbers.data ?? []).map(
-    ({ wabaId, number, connectionId }) => ({
-      value: `${wabaId}/${number.id}`,
-      label: number.displayPhoneNumber,
-      description: [
-        number.verifiedName,
-        number.status,
-        connectionId ? t("connectors.whatsapp.signupConnectedNumber") : null,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-    }),
-  );
+  const choices = (numbers.data ?? []).map((entry) => numberChoice(entry, t));
+  // A fresh list can refuse the number picked before it; that pick is dropped.
+  const pick = choices.some((c) => c.value === picked && !c.disabled)
+    ? picked
+    : "";
   // A number connected already is renewed in place and keeps its readers.
   const renews = (numbers.data ?? []).find(
-    ({ wabaId, number }) => `${wabaId}/${number.id}` === picked,
+    ({ wabaId, number }) => `${wabaId}/${number.id}` === pick,
   )?.connectionId;
   const renewing = renews !== undefined;
+  // Every number refused: their lines say why, and nothing is left to connect.
+  const nothingToPick = choices.length > 0 && choices.every((c) => c.disabled);
   // An expired login leaves nothing to pick: the form gives way to the restart.
   if ([numbers.error, connect.error].some(isSignupExpired)) {
     return <SignupExpired onRestart={onCancel} />;
@@ -247,7 +258,7 @@ export function SignupNumberPicker({
       {choices.length > 0 && (
         <ChoiceList
           legend={t("connectors.whatsapp.pickNumber")}
-          value={picked}
+          value={pick}
           onChange={(value) => {
             setPicked(value);
             faults.edited("picked");
@@ -258,9 +269,8 @@ export function SignupNumberPicker({
       {faults.of("picked") && (
         <ErrorLine inline>{faults.of("picked")}</ErrorLine>
       )}
-      {renewing ? (
-        <p>{t("connectors.whatsapp.signupRenews")}</p>
-      ) : (
+      {renewing && <p>{t("connectors.whatsapp.signupRenews")}</p>}
+      {!renewing && !nothingToPick && (
         <TeamPicker
           teams={teams}
           value={readerTeamId}
@@ -279,40 +289,70 @@ export function SignupNumberPicker({
       )}
       <ActionRow
         primary={
-          <Button
-            pending={connect.isPending}
-            onClick={() => {
-              const blank = blankRequired(locale, {
-                picked: [t("connectors.whatsapp.pickNumber"), picked],
-                ...(renewing
-                  ? {}
-                  : {
-                      readerTeamId: [
-                        t("sharedMailboxes.readerTeam"),
-                        readerTeamId,
-                      ],
-                    }),
-              });
-              if (!faults.show(blank)) {
-                connect.mutate(
-                  {
-                    picked,
-                    readerTeamId: renewing ? undefined : readerTeamId,
-                    renewsConnectionId: renews,
-                  },
-                  { onSuccess: onConnected },
-                );
-              }
-            }}
-          >
-            {t("connectors.whatsapp.signupConnect")}
-          </Button>
+          !nothingToPick && (
+            <Button
+              pending={connect.isPending}
+              onClick={() => {
+                const blank = blankRequired(locale, {
+                  picked: [t("connectors.whatsapp.pickNumber"), pick],
+                  ...(renewing
+                    ? {}
+                    : {
+                        readerTeamId: [
+                          t("sharedMailboxes.readerTeam"),
+                          readerTeamId,
+                        ],
+                      }),
+                });
+                if (!faults.show(blank)) {
+                  connect.mutate(
+                    {
+                      picked: pick,
+                      readerTeamId: renewing ? undefined : readerTeamId,
+                      renewsConnectionId: renews,
+                    },
+                    { onSuccess: onConnected },
+                  );
+                }
+              }}
+            >
+              {t("connectors.whatsapp.signupConnect")}
+            </Button>
+          )
         }
       >
         <Button onClick={onCancel}>{t("create.cancel")}</Button>
       </ActionRow>
     </div>
   );
+}
+
+// A connected number this signup does not renew, and why: its token was pasted
+// by hand, or another Meta app's signup holds it. The backend refuses both.
+const NOT_RENEWED: Readonly<Record<string, MessageKey>> = {
+  entered_by_hand: "connectors.whatsapp.signupEnteredByHand",
+  own_app: "connectors.whatsapp.signupOwnApp",
+};
+
+/** One number as a pick. A connected number renews in place; one this signup
+ *  may not renew stays in the list, refused, with the reason. An older server
+ *  sends no `renewal`, and its connected numbers renew as they did. */
+function numberChoice(
+  { wabaId, number, connectionId, renewal }: WhatsAppSignupNumber,
+  t: ReturnType<typeof useT>,
+): Choice<string> {
+  const refusal = renewal ? NOT_RENEWED[renewal] : undefined;
+  const state = connectionId
+    ? t(refusal ?? "connectors.whatsapp.signupConnectedNumber")
+    : null;
+  return {
+    value: `${wabaId}/${number.id}`,
+    label: number.displayPhoneNumber,
+    description: [number.verifiedName, number.status, state]
+      .filter(Boolean)
+      .join(" · "),
+    disabled: connectionId !== undefined && refusal !== undefined,
+  };
 }
 
 /** The backend's answer once the login it held has expired or was used. */

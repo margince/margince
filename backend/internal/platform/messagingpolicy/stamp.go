@@ -16,9 +16,10 @@ import (
 // instrumentsKey opens the block list a stamp can edit.
 const instrumentsKey = "instruments:"
 
-// stampInstrument writes the digest and its day on the index-th instrument.
-func stampInstrument(lines []string, index int, digest, fetched string) ([]string, error) {
-	for _, stamp := range [][2]string{{"text-digest", digest}, {"text-fetched", fetched}} {
+// stampInstrument writes each key and value of stamps on the index-th
+// instrument, in their order.
+func stampInstrument(lines []string, index int, stamps [][2]string) ([]string, error) {
+	for _, stamp := range stamps {
 		start, end, indent, err := instrumentSpan(lines, index)
 		if err != nil {
 			return nil, err

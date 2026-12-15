@@ -35,10 +35,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/automation"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/diffhash"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -76,6 +78,25 @@ const approvalTargetDeal = "deal"
 type followUpReplySeam interface {
 	DraftEmail(ctx context.Context, anchor ids.UUID, intent string) (subject, body string, err error)
 	ReplyAddress(ctx context.Context, anchor ids.UUID) (string, error)
+	// ReplyName names whom ReplyAddress answers, empty when their contact
+	// cannot be read.
+	ReplyName(ctx context.Context, anchor ids.UUID) (string, error)
+}
+
+// ownerMayNotRead reports a refusal of the deal owner's own read: settled by
+// their grants, so the pass degrades instead of failing.
+func ownerMayNotRead(err error) bool {
+	return errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived)
+}
+
+// replyRecipientName is whom the draft answers, empty when the owner can no
+// longer read them, so the card is headed by the thread's subject instead.
+func replyRecipientName(ownerCtx context.Context, seam followUpReplySeam, anchor ids.UUID) (string, error) {
+	name, err := seam.ReplyName(ownerCtx, anchor)
+	if ownerMayNotRead(err) {
+		return "", nil
+	}
+	return name, err
 }
 
 // draftFollowUpReply builds the held-draft proposal for one email-evidenced
@@ -152,7 +173,7 @@ func draftFollowUpReply(
 // version pin waiver in approvals covers exactly that: the target is context
 // here, and the anchor's liveness is the send path's own check.
 func stageFollowUpDraft(
-	ctx context.Context, tx pgx.Tx, svc *approvals.Service, summary string,
+	ctx context.Context, tx pgx.Tx, svc *approvals.Service, head draftedReplyHead,
 	dealID ids.UUID, evidence ids.UUID, wrote time.Time, draft automation.HeldDraftProposal,
 ) error {
 	raw, err := json.Marshal(draft)
@@ -178,8 +199,9 @@ func stageFollowUpDraft(
 		DiffHash:       hash,
 		TargetType:     approvalTargetDeal,
 		TargetID:       dealID,
-		Summary:        summary,
-		SystemText:     &systemtext.Message{Version: 1, Subject: systemtext.Sentence("approval.draftedReplyWaiting", systemtext.Text(draft.Subject))},
+		Summary:        head.summary,
+		SummaryParts:   &head.parts,
+		SystemText:     &systemtext.Message{Version: 1, Subject: head.sentence},
 		Why: approvals.Grounds{
 			Sentence: systemtext.Sentence("approval.why.reply_owed", systemtext.Text(draft.Subject), systemtext.Date(wrote.UTC().Format(time.DateOnly))),
 		},
@@ -187,4 +209,29 @@ func stageFollowUpDraft(
 		JoinPending: true,
 	})
 	return err
+}
+
+// draftedReplyHead is how a drafted reply's card is headed: whom it answers
+// when that is known, else the thread's subject, with the reason listed below.
+type draftedReplyHead struct {
+	summary  string
+	parts    crmcontracts.ApprovalSummaryParts
+	sentence *systemtext.Component
+}
+
+// draftedReplyHeadline puts the recipient first, so several waiting replies
+// differ in their first words. The fields follow the contract's name order.
+func draftedReplyHeadline(said approvalSummaryCopy, recipient, subject string) draftedReplyHead {
+	reason := crmcontracts.ApprovalSummaryField{Field: "intent", Value: said.replyNoNextStep}
+	head := draftedReplyHead{
+		parts:    crmcontracts.ApprovalSummaryParts{Sentence: fmt.Sprintf(said.draftedReplyWaiting, subject), Fields: []crmcontracts.ApprovalSummaryField{reason}},
+		sentence: systemtext.Sentence("approval.draftedReplyWaiting", systemtext.Text(subject)),
+	}
+	if recipient != "" {
+		head.parts.Sentence = fmt.Sprintf(said.replyReadyTo, recipient)
+		head.parts.Fields = append(head.parts.Fields, crmcontracts.ApprovalSummaryField{Field: "subject", Value: subject})
+		head.sentence = systemtext.Sentence("approval.replyReadyTo", systemtext.Text(recipient))
+	}
+	head.summary = summaryLine(said, head.parts)
+	return head
 }

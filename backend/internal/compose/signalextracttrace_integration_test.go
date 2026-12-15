@@ -18,6 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -237,7 +238,8 @@ func TestCalendarMailDoesNotFilePromisesOnReplay(t *testing.T) {
 	e.WsExec(t, `UPDATE activity SET counterparty_email='buyer@example.com' WHERE thread_key=$1`, key)
 	e.WsExec(t, `UPDATE activity SET calendar_method=CASE WHEN id=$1 THEN 'REQUEST' ELSE 'REPLY' END,
 		has_calendar_part=true, body='I will send the offer.' WHERE id IN ($1,$2)`, invite, reply)
-	e.WsExec(t, `UPDATE activity SET subject='Reminder: Renewal · June 4', body='Your meeting is coming up.' WHERE id=$1`, notice)
+	reminder := mailcopy.For(string(mailcopy.English)).MeetingMessage("Renewal", "", "", "https://example.com/meeting", at, at.Add(time.Hour))
+	e.WsExec(t, `UPDATE activity SET subject=$2, body=$3 WHERE id=$1`, notice, reminder.Title, reminder.Text)
 	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		thread, err := legacyThread(ctx, tx, legacyCommitment{cited: notice})
 		if err != nil {

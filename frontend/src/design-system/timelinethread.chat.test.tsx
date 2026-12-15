@@ -4,10 +4,15 @@
 /** @vitest-environment happy-dom */
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import type { components } from "../api/schema";
 import { browserZone } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
+import { activityTimeline } from "./activitytimeline";
 import { GroupedTimelineList } from "./timeline";
 import type { TimelineEntry } from "./timelineentry";
+import { groupChronology } from "./timelinegroups";
+
+type Activity = components["schemas"]["Activity"];
 
 afterEach(cleanup);
 
@@ -122,23 +127,60 @@ describe("a chat thread's title", () => {
   });
 });
 
+// From the server's rows, so the reply's files must survive the mapping, the
+// grouping into its chat and the drawing of each message.
 describe("a reply the team sent with a file", () => {
-  it("shows the file on the sent message", () => {
-    thread([
-      message({
-        id: "reply",
-        title: "Here is the list.",
-        body: "Here is the list.",
-        direction: "outbound",
-        provenance: { kind: "human", self: true },
-        atIso: "2026-12-12T04:23:00Z",
-        messageFiles: [
-          { id: "f1", filename: "price-list.txt", content_type: "text/plain" },
-        ],
-      }),
-      message({ id: "ask", title: "Prices?", body: "Prices?" }),
-    ]);
+  const row = (extra: Partial<Activity>): Activity =>
+    ({
+      kind: "message",
+      channel_provider: "whatsapp",
+      thread_key: "whatsapp:1:2",
+      occurred_precision: "instant",
+      links: [],
+      is_done: false,
+      offers_email: false,
+      ...extra,
+    }) as Activity;
+
+  it("shows the file once, on the sent message", () => {
+    const entries = activityTimeline(
+      [
+        row({
+          id: "reply",
+          body: "Here is the list.",
+          direction: "outbound",
+          source: "manual",
+          captured_by: "human:rep",
+          occurred_at: "2026-12-12T04:23:00Z",
+          message_files: [
+            {
+              id: "f1",
+              filename: "price-list.txt",
+              content_type: "text/plain",
+            },
+          ],
+        }),
+        row({
+          id: "ask",
+          body: "Prices?",
+          direction: "inbound",
+          source: "connector:whatsapp",
+          captured_by: "connector:whatsapp",
+          occurred_at: "2026-12-12T04:19:00Z",
+        }),
+      ],
+      "human:rep",
+    );
+    render(
+      <LocaleProvider initial="en">
+        <GroupedTimelineList
+          zone={browserZone()}
+          groups={groupChronology(entries)}
+        />
+      </LocaleProvider>,
+    );
     const reply = screen.getByText("Here is the list.").closest(".tl-msg-body");
     expect(reply?.textContent).toContain("price-list.txt");
+    expect(screen.getAllByText("price-list.txt")).toHaveLength(1);
   });
 });

@@ -45,7 +45,10 @@ import {
   metaAccessTimes,
 } from "./connectors.metaaccess";
 import { MessagingRowMenu } from "./connectors.rowmenu";
-import { WhatsAppReconnectButton } from "./connectors.whatsappreconnect";
+import {
+  signupKindOf,
+  WhatsAppReconnectButton,
+} from "./connectors.whatsappreconnect";
 
 // Refused deliveries and refused credentials are both fixed by new credentials.
 // A refused credential is fixed only by new ones, so Replace credentials leads.
@@ -111,7 +114,7 @@ export function BusinessAccountRow({
   const plural = usePlural();
   const date = (instant: string) => formatDateTime(instant, locale, zone);
   const count = (value: number) => formatNumber(value, locale);
-  const health = rowHealth(account, now, refusalCopy, reauthCopy, {
+  const health = rowHealth(account, now, reconnect, refusalCopy, reauthCopy, {
     t,
     plural,
     date,
@@ -133,7 +136,12 @@ export function BusinessAccountRow({
   const handling = useHandlingLine(account.id, onPlan !== undefined);
   let action: ReactNode;
   if (renewWithMeta) {
-    action = <WhatsAppReconnectButton primary={fixPrimary} />;
+    action = (
+      <WhatsAppReconnectButton
+        primary={fixPrimary}
+        kind={signupKindOf(account)}
+      />
+    );
   } else if (credentialsFirst) {
     action = (
       <Button
@@ -225,6 +233,7 @@ export function BusinessAccountRow({
 function rowHealth(
   account: BusinessAccount,
   now: number,
+  reconnect: boolean,
   refusalCopy: (typeof businessRefusalCopy)[BusinessProvider],
   reauthCopy: MessageKey | undefined,
   words: Readonly<{
@@ -241,7 +250,7 @@ function rowHealth(
     metaAccess: metaAccess(account, now),
     refusal: refusalReason(account, refusalCopy, plural, count, date),
     renewal:
-      metaAccessReason(account, t, date, now) ??
+      metaAccessReason(account, { t, date, now, reconnect }) ??
       credentialRefusal(account, t, reauthCopy),
     after: colleagueBatchReasons(account, plural, count),
     times: [

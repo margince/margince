@@ -3,7 +3,6 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import { en } from "../../i18n/en";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
   jsonResponse,
@@ -33,7 +32,9 @@ const canConnect: GrantSpec = {
 
 // Meta's login returns to the page with its answer in the address, which
 // opens the steps on WhatsApp's connect step.
-function landing(answer: SignupOutcome, expired = false) {
+type Renewal = "renews" | "entered_by_hand" | "own_app";
+
+function landing(answer: SignupOutcome, expired = false, renewal?: Renewal) {
   stubWithSession(
     {
       "GET /channel-connections/whatsapp/signup/numbers": () =>
@@ -56,6 +57,7 @@ function landing(answer: SignupOutcome, expired = false) {
                     displayPhoneNumber: "+49 30 1234567",
                     verifiedName: "Demo GmbH",
                   },
+                  ...(renewal ? { connectionId: "wa-ending", renewal } : {}),
                 },
               ],
             }),
@@ -85,12 +87,26 @@ export const PickNumberDark: Story = {
   globals: { theme: "dark" },
 };
 
-/** The choice before Meta's login, with what a Cloud API number costs the
- *  phone it is on, and the handbook's answer on which number is safe. */
-export const ChooseCloudApiNumber: Story = {
+/** The choice before Meta's login, with nothing chosen: Continue to Meta
+ *  waits until the admin says where the number is in use. */
+export const ChooseKind: Story = {
   render: () => (
     <StoryProviders>
       <WhatsAppSignupStart onClose={() => undefined} />
+    </StoryProviders>
+  ),
+};
+export const ChooseKindDark: Story = {
+  ...ChooseKind,
+  globals: { theme: "dark" },
+};
+
+/** A Cloud API number chosen, with what it costs the phone it is on, and the
+ *  handbook's answer on which number is safe. */
+export const ChooseCloudApiNumber: Story = {
+  render: () => (
+    <StoryProviders>
+      <WhatsAppSignupStart known="standard" onClose={() => undefined} />
     </StoryProviders>
   ),
 };
@@ -102,15 +118,11 @@ export const ChooseCloudApiNumberDark: Story = {
 /** The WhatsApp Business app number: it keeps working in the app, and its
  *  new chats, private ones too, are filed while it is connected. */
 export const ChooseBusinessAppNumber: Story = {
-  ...ChooseCloudApiNumber,
-  play: async () => {
-    // state: the dialog opens on the Cloud API number until the other is pressed
-    await userEvent.click(
-      await within(document.body).findByRole("radio", {
-        name: new RegExp(en["connectors.whatsapp.signupCoexistence"]),
-      }),
-    );
-  },
+  render: () => (
+    <StoryProviders>
+      <WhatsAppSignupStart known="coexistence" onClose={() => undefined} />
+    </StoryProviders>
+  ),
 };
 export const ChooseBusinessAppNumberDark: Story = {
   ...ChooseBusinessAppNumber,
@@ -122,6 +134,41 @@ export const ChooseBusinessAppNumberDark: Story = {
 export const LoginCancelled: Story = { render: () => landing("denied") };
 export const LoginCancelledDark: Story = {
   ...LoginCancelled,
+  globals: { theme: "dark" },
+};
+
+/** Connect with Meta again came back with a number connected already: it is
+ *  marked Connected, and picking it renews it without asking for readers. */
+export const PickConnectedNumber: Story = {
+  render: () => landing("ready", false, "renews"),
+  play: async () => {
+    // state: the renewal line replaces the team picker only once the number is picked
+    await userEvent.click(
+      await within(document.body).findByRole("radio", { name: /\+49 30/ }),
+    );
+  },
+};
+export const PickConnectedNumberDark: Story = {
+  ...PickConnectedNumber,
+  globals: { theme: "dark" },
+};
+
+/** A connected number whose token was entered by hand: the pick refuses it and
+ *  says Replace credentials changes the token. */
+export const PickEnteredByHandNumber: Story = {
+  render: () => landing("ready", false, "entered_by_hand"),
+};
+export const PickEnteredByHandNumberDark: Story = {
+  ...PickEnteredByHandNumber,
+  globals: { theme: "dark" },
+};
+
+/** A connected number another Meta app's signup holds: the pick refuses it. */
+export const PickOwnAppNumber: Story = {
+  render: () => landing("ready", false, "own_app"),
+};
+export const PickOwnAppNumberDark: Story = {
+  ...PickOwnAppNumber,
   globals: { theme: "dark" },
 };
 

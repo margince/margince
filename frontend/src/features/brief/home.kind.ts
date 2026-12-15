@@ -3,6 +3,7 @@
 
 import type { components } from "../../api/schema";
 import type { MessageKey } from "../../i18n/en";
+import { noticeKindLabel } from "../../lib/noticekind";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -15,4 +16,6 @@ const KIND_WORD: Partial<Record<WorklistItem["source"], MessageKey>> = {
 };
 
 export const kindWord = (item: WorklistItem): MessageKey =>
-  KIND_WORD[item.source] ?? "home.kind.other";
+  item.source === "notice"
+    ? noticeKindLabel(item.kind ?? "", item.notice_origin)
+    : (KIND_WORD[item.source] ?? "home.kind.other");

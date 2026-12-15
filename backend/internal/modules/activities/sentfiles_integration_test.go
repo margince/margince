@@ -48,8 +48,8 @@ func smallPNG(t *testing.T) []byte {
 func TestAFileUploadedForAMailIsTheSentMailsAttachment(t *testing.T) {
 	t.Parallel()
 	for name, file := range map[string]AttachmentInput{
-		"a text file":   {Filename: "price-list.txt", ContentType: "text/plain", Content: bytes.NewReader([]byte("Blue: 40\n"))},
-		"a small image": {Filename: "swatch.png", ContentType: "image/png", Content: bytes.NewReader(smallPNG(t))},
+		"a text file":   {Filename: "price-list.txt", ContentType: "text/plain", Content: bytes.NewReader([]byte("Blue: 40\n")), ForSend: true},
+		"a small image": {Filename: "swatch.png", ContentType: "image/png", Content: bytes.NewReader(smallPNG(t)), ForSend: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -58,6 +58,39 @@ func TestAFileUploadedForAMailIsTheSentMailsAttachment(t *testing.T) {
 			file.EntityType, file.EntityID = linkEntityContact, e.linkContact(t, anchor, "Ines Buyer")
 			sendsTheUploadAsTheMailsAttachment(t, e, anchor, file)
 		})
+	}
+}
+
+// A file stored on the record, not for this send, is a document the mail
+// carries a copy of. It stays in the record's Documents.
+func TestAFileStoredOnTheRecordStaysThereWhenAMailCarriesIt(t *testing.T) {
+	t.Parallel()
+	e := setupSend(t)
+	anchor := e.seedAnchor(t, "", "")
+	contact := e.linkContact(t, anchor, "Ines Buyer")
+	store := e.store(stubUnsubscribeLinker{}).WithBlobstore(blobstore.NewMemory())
+	document, err := store.UploadAttachment(e.uploader(), AttachmentInput{
+		EntityType: linkEntityContact, EntityID: contact,
+		Filename: "price-list.txt", ContentType: "text/plain", Content: bytes.NewReader([]byte("Blue: 40\n")),
+	})
+	if err != nil {
+		t.Fatalf("the upload to Documents: %v", err)
+	}
+
+	in := soloSendInput("transactional")
+	in.AttachmentIDs = []ids.UUID{ids.UUID(document.Id)}
+	if _, err := store.SendEmail(e.as(principal.RowScopeAll), FromActivity(anchor), in, stubConsentGate{}, &recordingStager{}); err != nil {
+		t.Fatalf("sending the mail: %v", err)
+	}
+
+	var entityType string
+	var parent ids.UUID
+	if err := e.owner.QueryRow(context.Background(),
+		`SELECT entity_type, entity_id FROM attachment WHERE id = $1`, document.Id).Scan(&entityType, &parent); err != nil {
+		t.Fatalf("reading the document: %v", err)
+	}
+	if entityType != linkEntityContact || parent != contact {
+		t.Fatalf("the document moved to %s %s, want it to stay on the contact %s", entityType, parent, contact)
 	}
 }
 

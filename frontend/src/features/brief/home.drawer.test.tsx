@@ -762,6 +762,83 @@ it.each([true, false])(
   },
 );
 
+it("keeps an open Add task form and its draft while the open tasks are read again", async () => {
+  window.location.hash = "#/home?queue=1&queue_item=deal:w";
+  let release = () => {};
+  let reads = 0;
+  // The form's own reads; what they answer is not what this case is about.
+  const formReads = [
+    "GET /records/deal/w/assignments",
+    "GET /installation/settings",
+    "GET /custom-fields",
+    "GET /channel-providers",
+  ].map((route) => [route, () => jsonResponse(emptyPage)]);
+  stubApi({
+    ...Object.fromEntries(formReads),
+    "GET /home/deals": () => jsonResponse(homeDeals([dealRow("w", "waiting")])),
+    "GET /me": () =>
+      jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),
+    "GET /activities": () => {
+      reads += 1;
+      const page = jsonResponse({ data: [], page: { has_more: false } });
+      if (reads === 1) return page;
+      return new Promise<Response>((resolve) => {
+        release = () => resolve(page);
+      });
+    },
+  });
+  const { client } = render(<BriefScreen />);
+  const drawer = within(await screen.findByRole("dialog"));
+  fireEvent.click(
+    await drawer.findByRole("button", { name: en["log.addTask"] }),
+  );
+  const form = within(
+    await screen.findByRole("dialog", { name: en["log.addTask"] }),
+  );
+  const subject = (await form.findAllByRole("textbox"))[0];
+  fireEvent.change(subject, { target: { value: "Send the contract" } });
+
+  const refetch = client.refetchQueries({
+    queryKey: ["activities", "deal", "w", "open-tasks"],
+  });
+  await waitFor(() => expect(reads).toBe(2));
+  expect(screen.getByRole("dialog", { name: en["log.addTask"] })).toBeTruthy();
+  expect((subject as HTMLInputElement).value).toBe("Send the contract");
+  release();
+  await act(() => refetch);
+  expect(subject.isConnected).toBe(true);
+});
+
+it("waits for its own read of the open tasks before it offers Add task over a cached empty list", async () => {
+  window.location.hash = "#/home?queue=1&queue_item=deal:w";
+  let release = () => {};
+  stubApi({
+    "GET /home/deals": () => jsonResponse(homeDeals([dealRow("w", "waiting")])),
+    "GET /me": () =>
+      jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),
+    "GET /activities": () =>
+      new Promise<Response>((resolve) => {
+        release = () =>
+          resolve(
+            jsonResponse({
+              data: [{ id: "t", kind: "task", subject: "Send contract" }],
+              page: { has_more: false },
+            }),
+          );
+      }),
+  });
+  const { client } = render(<BriefScreen />);
+  client.setQueryData(["activities", "deal", "w", "open-tasks"], []);
+  const drawer = within(await screen.findByRole("dialog"));
+  await drawer.findByRole("link", { name: en["compose.why.openDeal"] });
+  expect(drawer.queryByRole("button", { name: en["log.addTask"] })).toBeNull();
+  release();
+  expect(
+    await drawer.findByRole("button", { name: /Send contract/ }),
+  ).toBeTruthy();
+  expect(drawer.queryByRole("button", { name: en["log.addTask"] })).toBeNull();
+});
+
 it("keeps the next deals in reach after the last action", async () => {
   window.location.hash = "#/home?queue=1";
   answer(
@@ -774,7 +851,7 @@ it("keeps the next deals in reach after the last action", async () => {
   expect(await within(drawer).findByText("Quiet for weeks.")).toBeTruthy();
 });
 
-it("separates my deals from other owners on my accounts and respects withheld names", async () => {
+it("separates my deals from other owners at my companies and respects withheld names", async () => {
   const deals = [
     dealRow("owned", "waiting", { reader_role: "both" }),
     dealRow("other", "waiting", {

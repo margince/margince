@@ -41,20 +41,13 @@ export const NOTIFICATIONS_KEY = ["notifications"] as const;
  */
 const PREFERENCES_KEY = ["notification-preferences"] as const;
 
+const NOTICE_REFRESH_MS = 60_000;
+
 /**
  * The reader's own notification centre, newest first, a page at a time.
  *
- * REFETCH ON FOCUS AND NOTHING ELSE. It overrides the app-wide default
- * (main.tsx turns focus refetching off) because notices arrive from flows the
- * reader is not watching — an automation fails, a lead ages out, a colleague
- * sends a nudge — so the count in the chrome goes stale on its own rather than
- * in response to anything this tab did. Coming back to the tab is exactly the
- * moment it has to be true again, and it costs one small request.
- *
- * There is deliberately NO background interval. A poll would ask on behalf of a
- * reader who is looking at another window, all day, for a badge whose only job
- * is to be right when somebody looks at it; and the cost is paid by every open
- * tab in the installation at once. The same trade the approvals feed makes.
+ * Notices arrive from flows the reader is not watching. So the list is asked
+ * again on focus and each minute the tab is in view; a hidden tab asks nothing.
  *
  * Keyset, never an offset: notices arrive while somebody is reading, and an
  * offset page would show them a line twice for every one that landed above it.
@@ -64,6 +57,8 @@ export function useNotifications({ enabled = true } = {}) {
     queryKey: NOTIFICATIONS_KEY,
     enabled,
     refetchOnWindowFocus: true,
+    refetchInterval: NOTICE_REFRESH_MS,
+    refetchIntervalInBackground: false,
     initialPageParam: FIRST_PAGE,
     queryFn: async ({ pageParam }) => {
       return unwrap(

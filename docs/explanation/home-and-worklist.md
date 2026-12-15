@@ -526,7 +526,7 @@ Home separates the reader's actions from deadlines on a colleague’s deal. Revi
 Home has four parts.
 
 - The top has the reader's name, one sentence that counts deals, leads and other work, and one button, `Open Worklist`, which shows no number. It opens the [Worklist drawer](worklist-drawer.md). Each count in the sentence links to its section.
-- The Deals section has a bar with one segment per deal, the state filters, and one row per deal. The state filters apply to both `My deals` and `Other deals on my accounts`. A deal in the second group names its owner when the reader may see the name. Rows in `Act now`, `Suggested` and `Review` show the action for the deal owner when one is available. Only those actions count in the owner’s queue. Rows in `Scheduled` and `Waiting` open a preview outside the queue.
+- The Deals section has a bar with one segment per deal, the state filters, and one row per deal. The state filters apply to both `My deals` and `Other deals at my companies`. A deal in the second group names its owner when the reader may see the name. Rows in `Act now`, `Suggested` and `Review` show the action for the deal owner when one is available. Only those actions count in the owner’s queue. Rows in `Scheduled` and `Waiting` open a preview outside the queue.
 - The Leads section (`home.leads.tsx`) lists the open leads the reader holds, and leads nobody holds whose first reply is late. A lead with nothing due today folds into one line. The due column shows the time left to reply, or the day of the next call. A lead whose address is a contact on a deal row shows under that deal only.
 - The Other work section holds tasks and meetings that belong to no open deal, and every decision that waits on the reader. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
 
@@ -613,5 +613,7 @@ The model is called in at most one pass per deal in five minutes (`dealstatus.Mo
 A call that fails or gives no sentence is stamped, so the floor counts it. The nightly job `home_advice_catchup` queues the same job for open deals whose sentence is out of date, at most 500 a night. That means no sentence, an old fingerprint, another prompt or routing, or another language. The rewrite then skips the model when it would be shown what it was shown before. A night with no changes makes no call.
 
 The nightly job also tries again, after the others, a reader who could open nothing last time. A company with a new owner queues the job for its open deals at once.
+
+When the deal's owner may open none of the evidence, the job ends with no call and stores nothing. Home keeps the rule sentence, and the nightly job tries the deal again in case the owner has been given access.
 
 Leads have no sentence on their row, so the table holds deals only. Erasing a contact deletes every sentence that may quote it. An archived or merged deal does the same.

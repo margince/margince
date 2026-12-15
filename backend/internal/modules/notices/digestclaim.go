@@ -52,9 +52,8 @@ import (
 // grows a parameter ahead of them, the window silently starts comparing
 // created_at against whatever that new argument is.
 //
-// The self-made stage moves come out through notTheReadersOwnStageMove, which
-// every reader of this table composes, so a morning does not tell a rep about
-// the stage changes they made themselves.
+// It composes inTheReadersCentre, so a morning neither tells a rep about the
+// stage changes they made themselves nor quotes a notice that was taken back.
 //
 // THE CEILING IS WHAT MAKES THIS A MORNING BATCH. The pass ticks hourly from
 // the local morning, so without it a colleague who held nothing when the
@@ -72,7 +71,7 @@ func digestWindowSQL(fromAt, untilAt int) string {
 	return fmt.Sprintf(`notice.read_at IS NULL
 	   AND notice.created_at >= $%d
 	   AND notice.created_at < $%d
-	   AND `, fromAt, untilAt) + notTheReadersOwnStageMove
+	   AND `, fromAt, untilAt) + inTheReadersCentre
 }
 
 // Window is the span one message considers, and the local day it is filed

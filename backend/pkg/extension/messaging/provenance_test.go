@@ -152,6 +152,9 @@ func TestAnInstrumentRecordsItsRefreshOneWay(t *testing.T) {
 		"a digest of a text address alone": {
 			Name: "Act A", TextURL: "https://example.org/a.pdf", TextDigest: digest, TextFetchedAt: fetched,
 		},
+		"a version list read beside its text": with(func(in *Instrument) {
+			in.VersionsURL, in.VersionsDigest, in.TextDigest, in.TextFetchedAt = "https://example.org/a/versions", digest, digest, fetched
+		}),
 	} {
 		if err := in.Validate(); err != nil {
 			t.Errorf("%s was refused: %v", name, err)
@@ -172,6 +175,16 @@ func TestAnInstrumentRecordsItsRefreshOneWay(t *testing.T) {
 		"a reader with no day":             with(func(in *Instrument) { in.CheckedBy = "A. Reader" }),
 		"a reader of only spaces":          with(func(in *Instrument) { in.CheckedByHandAt, in.CheckedBy = fetched, "   " }),
 		"a digest of no source or address": {Name: "Act A", TextDigest: digest, TextFetchedAt: fetched},
+		"a version list over http":         with(func(in *Instrument) { in.VersionsURL = "http://example.org/a/versions" }),
+		"a versions digest of no list": with(func(in *Instrument) {
+			in.VersionsDigest, in.TextDigest, in.TextFetchedAt = digest, digest, fetched
+		}),
+		"a versions digest without the text's": with(func(in *Instrument) {
+			in.VersionsURL, in.VersionsDigest = "https://example.org/a/versions", digest
+		}),
+		"a version list checked by hand": with(func(in *Instrument) {
+			in.VersionsURL, in.CheckedByHandAt, in.CheckedBy = "https://example.org/a/versions", fetched, "A. Reader"
+		}),
 	} {
 		if err := in.Validate(); err == nil {
 			t.Errorf("%s was accepted", name)

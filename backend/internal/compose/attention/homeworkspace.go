@@ -27,6 +27,12 @@ type WorkspaceHealth interface {
 	OthersAIWork(ctx context.Context, since time.Time, limit int) ([]WorkspaceAIRun, error)
 }
 
+// OwnMessagingHealth reads the messaging accounts the reader's own chat seats
+// file through, with the cause System health counts each under.
+type OwnMessagingHealth interface {
+	OwnMessaging(ctx context.Context) ([]WorkspaceCapture, error)
+}
+
 // WorkspaceCapture is a connection of a colleague or a shared mailbox that needs care.
 type WorkspaceCapture struct {
 	ConnectionID ids.UUID
@@ -57,6 +63,63 @@ type WorkspaceAIRun struct {
 func (s *Service) WithWorkspaceHealth(w WorkspaceHealth) *Service {
 	s.workspaceHealth = w
 	return s
+}
+
+// WithOwnMessaging binds the read that names the accounts of the reader's own seats.
+func (s *Service) WithOwnMessaging(o OwnMessagingHealth) *Service {
+	s.ownMessaging = o
+	return s
+}
+
+// ownMessagingIssues names the account behind each of the reader's own chat
+// seat issues: its row, its label and its cause. An account two seats stand for
+// is listed once. It returns the sources that did not answer.
+func (s *Service) ownMessagingIssues(ctx context.Context, issues []crmcontracts.HomeSystemIssue) ([]crmcontracts.HomeSystemIssue, []string) {
+	if s.ownMessaging == nil || !slices.ContainsFunc(issues, isOwnChatSeatIssue) {
+		return issues, nil
+	}
+	var accounts []WorkspaceCapture
+	if err := s.degradable(ctx, "home_system_own_messaging", laneBudget, func(ctx context.Context) error {
+		var err error
+		accounts, err = s.ownMessaging.OwnMessaging(ctx)
+		return err
+	}); err != nil {
+		return issues, []string{string(crmcontracts.WorklistItemSourceCaptureHealth)}
+	}
+	named := map[ids.UUID]bool{}
+	out := make([]crmcontracts.HomeSystemIssue, 0, len(issues))
+	for _, issue := range issues {
+		seat, err := ids.Parse(issue.Id)
+		at := -1
+		if err == nil && isOwnChatSeatIssue(issue) {
+			at = slices.IndexFunc(accounts, func(c WorkspaceCapture) bool { return seenAsOwn(c, map[ids.UUID]bool{seat: true}) })
+		}
+		switch {
+		case at < 0:
+			out = append(out, issue)
+		case !named[accounts[at].ConnectionID]:
+			named[accounts[at].ConnectionID] = true
+			out = append(out, namedByAccount(issue, accounts[at]))
+		}
+	}
+	return out, nil
+}
+
+// isOwnChatSeatIssue holds for an issue of the reader's own chat seat, which
+// systemIssueOf leaves without its account until ownMessagingIssues names it.
+func isOwnChatSeatIssue(issue crmcontracts.HomeSystemIssue) bool {
+	return issue.Kind == crmcontracts.HomeSystemIssueKindMessaging && issue.Messaging == nil
+}
+
+// namedByAccount is an own seat's issue told as its account's: the row Fix
+// opens, the account's name and the cause System health counts it under.
+func namedByAccount(issue crmcontracts.HomeSystemIssue, account WorkspaceCapture) crmcontracts.HomeSystemIssue {
+	issue.Messaging = account.Messaging
+	issue.Fix.RecordId = new(openapi_types.UUID(account.ConnectionID))
+	if account.AccountLabel != "" {
+		issue.Title = &account.AccountLabel
+	}
+	return issue
 }
 
 // workspaceIssues reads the three workspace sources, each as a lane the answer can
@@ -107,12 +170,18 @@ func seenAsOwn(c WorkspaceCapture, ownSeats map[ids.UUID]bool) bool {
 	return slices.ContainsFunc(c.LinkSeats, func(seat ids.UUID) bool { return ownSeats[seat] })
 }
 
-// ownCaptureSeats are the connections the reader's own capture issues name.
+// ownCaptureSeats are the connections the reader's own capture issues name. A
+// chat seat's issue keeps the seat as its id, as its Fix opens the account.
 func ownCaptureSeats(issues []crmcontracts.HomeSystemIssue) map[ids.UUID]bool {
 	seats := map[ids.UUID]bool{}
 	for _, issue := range issues {
-		if issue.Kind == crmcontracts.HomeSystemIssueKindCapture && issue.Fix.RecordId != nil {
+		switch {
+		case issue.Kind == crmcontracts.HomeSystemIssueKindCapture && issue.Fix.RecordId != nil:
 			seats[ids.UUID(*issue.Fix.RecordId)] = true
+		case issue.Kind == crmcontracts.HomeSystemIssueKindMessaging:
+			if seat, err := ids.Parse(issue.Id); err == nil {
+				seats[seat] = true
+			}
 		}
 	}
 	return seats

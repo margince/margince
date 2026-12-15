@@ -1939,6 +1939,7 @@ public.attachment.pinned boolean NOT NULL gen=- def=false
 public.attachment.project_id uuid gen=- def=-
 public.attachment.source text NOT NULL gen=- def=-
 public.attachment.storage_key text NOT NULL gen=- def=-
+public.attachment.stored_for_send boolean NOT NULL gen=- def=false
 public.attachment.supersedes_id uuid gen=- def=-
 public.attachment.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.attachment FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"title": 120, "source": 20000, "category": 20000, "checksum": 20000, "filename": 20000, "doc_state": 20000, "captured_by": 20000, "entity_type": 20000, "storage_key": 20000, "content_type": 20000, "declared_type": 20000, "external_part_id": 20000, "external_source_id": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"category":20000,"checksum":20000,"content_type":20000,"declared_type":20000,"doc_state":20000,"entity_type":20000,"external_part_id":20000,"external_source_id":20000,"filename":20000,"source":20000,"storage_key":20000,"title":120}')
 public.attachment.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.attachment FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"title": 120, "source": 20000, "category": 20000, "checksum": 20000, "filename": 20000, "doc_state": 20000, "captured_by": 20000, "entity_type": 20000, "storage_key": 20000, "content_type": 20000, "declared_type": 20000, "external_part_id": 20000, "external_source_id": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"category":20000,"checksum":20000,"content_type":20000,"declared_type":20000,"doc_state":20000,"entity_type":20000,"external_part_id":20000,"external_source_id":20000,"filename":20000,"source":20000,"storage_key":20000,"title":120}')
@@ -2954,6 +2955,7 @@ public.channel_connection.channel_connection_parent_connection_id_fkey FOREIGN K
 public.channel_connection.channel_connection_pkey PRIMARY KEY (id)
 public.channel_connection.channel_connection_provider_check CHECK ((provider = ANY (ARRAY['telegram'::text, 'telegram_business'::text, 'dispact'::text, 'whatsapp'::text, 'zalo_oa'::text, 'slack'::text, 'teams'::text])))
 public.channel_connection.channel_connection_seat_id_fkey FOREIGN KEY (seat_id) REFERENCES capture_connection(id) ON DELETE RESTRICT
+public.channel_connection.channel_connection_signup_kind_check CHECK ((signup_kind = ANY (ARRAY['coexistence'::text, 'cloud_api'::text])))
 public.channel_connection.channel_connection_status_check CHECK ((status = ANY (ARRAY['connected'::text, 'disconnected'::text, 'error'::text, 'reauth_required'::text, 'pending_approval'::text])))
 public.channel_connection.channel_connection_token_renewal_refusal_check CHECK ((token_renewal_refusal = ANY (ARRAY['grant_refused'::text, 'renewal_lost'::text, 'unreachable'::text, 'rate_limited'::text, 'renewal_failed'::text])))
 public.channel_connection.channel_connection_version_js_safe CHECK (((version >= '-9007199254740991'::bigint) AND (version <= '9007199254740991'::bigint)))
@@ -2976,6 +2978,7 @@ public.channel_connection.parent_connection_id uuid gen=- def=-
 public.channel_connection.poll_offset bigint NOT NULL gen=- def=0
 public.channel_connection.provider text NOT NULL gen=- def=-
 public.channel_connection.seat_id uuid gen=- def=-
+public.channel_connection.signup_kind text gen=- def=-
 public.channel_connection.status text NOT NULL gen=- def=-
 public.channel_connection.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.channel_connection FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')
 public.channel_connection.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.channel_connection FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')

@@ -161,6 +161,10 @@ func (f fixedDrafter) ReplyAddress(context.Context, ids.UUID) (string, error) {
 	return f.to, nil
 }
 
+func (f fixedDrafter) ReplyName(context.Context, ids.UUID) (string, error) {
+	return "", nil
+}
+
 // TestTheNightlyFollowUpClaimsTheReplyItIs holds the nightly pass to the same
 // bar as the recap starter.
 //

@@ -129,6 +129,30 @@ describe("the Meta app check lines", () => {
     expect(screen.getByText(en["oauthApp.metaCheck.notRunHelp"])).toBeVisible();
   });
 
+  // The counter draws a number only in an empty mark, and a line's place in
+  // the list says nothing, so every result fills its mark.
+  it("marks every line with a glyph, never its place in the list", () => {
+    const list = show({
+      lines: [
+        { check: "app_secret", result: "passed" },
+        { check: "webhook_messages", result: "failed" },
+        { check: "webhook_smb_message_echoes", result: "warning" },
+        AT_SIGNUP,
+      ],
+    });
+    const lines = list.getAllByRole("listitem");
+    cleanup();
+    lines.push(
+      ...show({
+        lines: [{ check: "webhook_messages", result: "not_run" }],
+      }).getAllByRole("listitem"),
+    );
+    expect(lines).toHaveLength(5);
+    for (const line of lines) {
+      expect(line.querySelector(".checklist-mark svg")).not.toBeNull();
+    }
+  });
+
   it("leaves out a check this client has no words for", () => {
     // Parsed, as a newer server's answer reaches this client.
     const newer: MetaAppCheck = JSON.parse(

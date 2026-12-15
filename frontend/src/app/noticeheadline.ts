@@ -23,10 +23,15 @@ type NotificationItem = components["schemas"]["NotificationItem"];
 export function noticeHeadline(
   notice: Pick<
     NotificationItem,
-    "kind" | "subject" | "summary_parts" | "system_display"
+    "kind" | "subject" | "body" | "summary_parts" | "system_display" | "origin"
   >,
   t: Translator,
-): { headline: string; detail?: string } {
+): { headline: string; detail?: string; replacesBody?: true } {
+  const move =
+    notice.kind === "automation" ? notice.origin?.stage_change : undefined;
+  if (move?.to_name) {
+    return stageMoveHeadline(notice, move.to_name, move.from_name, t);
+  }
   if (notice.kind !== "approval_pending") {
     return { headline: displayedSubject(notice) ?? notice.subject };
   }
@@ -39,4 +44,38 @@ export function noticeHeadline(
     t("notifications.class.approval_pending.label");
   const detail = summaryFieldsLine(notice.summary_parts, summaryWords(t));
   return detail ? { headline, detail } : { headline };
+}
+
+// The server words a stage move whole. Older rows kept the bare deal name and
+// an "A → B" body, so their sentence is built here. The detail names the stage
+// it left, so a known one drops the body.
+function stageMoveHeadline(
+  notice: Pick<
+    NotificationItem,
+    "subject" | "body" | "system_display" | "origin"
+  >,
+  to: string,
+  from: string | undefined,
+  t: Translator,
+): { headline: string; detail?: string; replacesBody?: true } {
+  const subject = displayedSubject(notice) ?? notice.subject;
+  const legacy = from !== undefined && notice.body === `${from} → ${to}`;
+  const headline = legacy
+    ? t("notifications.stageMoved", { deal: subject, stage: to })
+    : subject;
+  const actor =
+    notice.origin?.actor_type === "human"
+      ? notice.origin.actor_name
+      : undefined;
+  const detail = [
+    actor ? t("notifications.stageMovedBy", { name: actor }) : undefined,
+    from ? t("notifications.stageMovedFrom", { stage: from }) : undefined,
+  ]
+    .filter((part) => part !== undefined)
+    .join(" · ");
+  return {
+    headline,
+    ...(detail ? { detail } : {}),
+    ...(from === undefined ? {} : { replacesBody: true as const }),
+  };
 }

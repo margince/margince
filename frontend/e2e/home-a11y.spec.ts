@@ -11,6 +11,10 @@ import { homeWalkDeals } from "./mockapi/home";
  */
 
 test.use({ locale: "en-US" });
+test.skip(
+  Boolean(process.env.BASE_URL),
+  "Home's rows come from the mock API's fixture.",
+);
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
@@ -315,7 +319,7 @@ test("other deals show the owner on a phone and a desktop without clipping the n
   });
   await page.goto("/");
   const group = page.getByRole("region", {
-    name: "Other deals on my accounts",
+    name: "Other deals at my companies",
   });
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });

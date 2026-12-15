@@ -24,6 +24,7 @@ const number = {
   displayPhoneNumber: "+49 30 1",
   verifiedName: "Demo GmbH",
 };
+const secondNumber = { ...number, id: "p2", displayPhoneNumber: "+49 30 2" };
 const connected = {
   id: "c1",
   displayPhoneNumber: "+49 30 1",
@@ -45,6 +46,7 @@ function mount(
     expired?: boolean;
     /** The list shows the number connected, but another admin disconnects it. */
     disconnectedMeanwhile?: boolean;
+    enteredByHandMeanwhile?: boolean;
   } = {},
 ) {
   globalThis.location.hash = options.landing
@@ -92,6 +94,20 @@ function mount(
           },
           404,
         );
+      if (path.endsWith("/signup/numbers") && options.enteredByHandMeanwhile)
+        return json({
+          data: [
+            writes.length > 0
+              ? {
+                  wabaId: "w1",
+                  number,
+                  connectionId: "c9",
+                  renewal: "entered_by_hand",
+                }
+              : { wabaId: "w1", number },
+            { wabaId: "w1", number: secondNumber },
+          ],
+        });
       if (path.endsWith("/signup/numbers"))
         return json({
           data: [
@@ -106,7 +122,10 @@ function mount(
       const body = (await request.json()) as { readerTeamId?: string };
       writes.push({ path, body });
       if (path.endsWith("/signup")) return json({ authorize_url: dialog });
-      if (options.disconnectedMeanwhile && writes.length === 1)
+      if (
+        (options.disconnectedMeanwhile || options.enteredByHandMeanwhile) &&
+        writes.length === 1
+      )
         return json(
           {
             status: 409,
@@ -187,59 +206,89 @@ describe("connecting WhatsApp with Meta", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("sends the admin to Meta's login with the kind of number chosen", async () => {
-    const assign = vi
-      .spyOn(globalThis.location, "assign")
-      .mockImplementation(() => undefined);
-    const writes = mount({ configId: "cfg" });
-    const user = userEvent.setup({ delay: null });
+  async function openSignup(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole("button", { name: setUpNumber }));
     await user.click(
       await screen.findByRole("button", {
         name: en["connectors.whatsapp.signup"],
       }),
     );
-    await user.click(
-      screen.getByRole("radio", {
-        name: new RegExp(en["connectors.whatsapp.signupCoexistence"]),
-      }),
-    );
-    await user.click(
-      screen.getByRole("button", {
-        name: en["connectors.whatsapp.signupContinue"],
-      }),
-    );
-    await waitFor(() => expect(assign).toHaveBeenCalledWith(dialog));
-    expect(writes).toEqual([
-      {
-        path: "/v1/channel-connections/whatsapp/signup",
-        body: { coexistence: true },
-      },
-    ]);
-  });
-
-  it("warns what each kind of number costs before the admin leaves for Meta", async () => {
-    mount({ configId: "cfg" });
-    const user = userEvent.setup({ delay: null });
-    await user.click(await screen.findByRole("button", { name: setUpNumber }));
-    await user.click(
-      await screen.findByRole("button", {
-        name: en["connectors.whatsapp.signup"],
-      }),
-    );
-    const start = within(
+    return within(
       screen.getByRole("dialog", {
         name: en["connectors.whatsapp.signupTitle"],
       }),
     );
+  }
+
+  it("chooses no kind of number for the admin, and Continue waits for one", async () => {
+    const writes = mount({ configId: "cfg" });
+    const user = userEvent.setup({ delay: null });
+    const start = await openSignup(user);
+    for (const radio of start.getAllByRole("radio")) {
+      expect(radio).not.toBeChecked();
+    }
+    const go = start.getByRole("button", {
+      name: en["connectors.whatsapp.signupContinue"],
+    });
+    expect(go).toBeDisabled();
     expect(
-      start.getByText(en["connectors.whatsapp.signupStandardWarning"]),
+      start.getByText(en["connectors.whatsapp.signupChooseKind"]),
     ).toBeVisible();
+    await user.click(go);
+    expect(writes).toHaveLength(0);
+  });
+
+  it.each([
+    ["connectors.whatsapp.signupStandard", false],
+    ["connectors.whatsapp.signupCoexistence", true],
+  ] as const)(
+    "sends the admin to Meta's login with the kind chosen: %s",
+    async (choice, coexistence) => {
+      const assign = vi
+        .spyOn(globalThis.location, "assign")
+        .mockImplementation(() => undefined);
+      const writes = mount({ configId: "cfg" });
+      const user = userEvent.setup({ delay: null });
+      const start = await openSignup(user);
+      await user.click(
+        start.getByRole("radio", { name: new RegExp(en[choice]) }),
+      );
+      await user.click(
+        start.getByRole("button", {
+          name: en["connectors.whatsapp.signupContinue"],
+        }),
+      );
+      await waitFor(() => expect(assign).toHaveBeenCalledWith(dialog));
+      expect(writes).toEqual([
+        {
+          path: "/v1/channel-connections/whatsapp/signup",
+          body: { coexistence },
+        },
+      ]);
+    },
+  );
+
+  it("warns what each kind of number costs before the admin leaves for Meta", async () => {
+    mount({ configId: "cfg" });
+    const user = userEvent.setup({ delay: null });
+    const start = await openSignup(user);
     expect(
       start.getByRole("link", {
         name: new RegExp(en["connectors.whatsapp.signupSafeNumber"]),
       }),
     ).toHaveAttribute("href", SAFE_NUMBER_GUIDE);
+    expect(
+      start.queryByText(en["connectors.whatsapp.signupStandardWarning"]),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      start.getByRole("radio", {
+        name: new RegExp(en["connectors.whatsapp.signupStandard"]),
+      }),
+    );
+    expect(
+      start.getByText(en["connectors.whatsapp.signupStandardWarning"]),
+    ).toBeVisible();
 
     await user.click(
       start.getByRole("radio", {
@@ -352,6 +401,30 @@ describe("connecting WhatsApp with Meta", () => {
         { wabaId: "w1", phoneNumberId: "p1", readerTeamId: team.id },
       ]),
     );
+  });
+
+  it("drops a pick the fresh list no longer lets the admin renew", async () => {
+    const writes = mount({
+      configId: "cfg",
+      landing: "ready",
+      enteredByHandMeanwhile: true,
+    });
+    const user = userEvent.setup({ delay: null });
+    await pickNumber(user);
+    const connect = screen.getByRole("button", {
+      name: en["connectors.whatsapp.signupConnect"],
+    });
+    await user.click(connect);
+    const refused = await screen.findByRole("radio", {
+      name: new RegExp(en["connectors.whatsapp.signupEnteredByHand"]),
+    });
+    expect(refused).toBeDisabled();
+    expect(refused).not.toBeChecked();
+    await user.click(connect);
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).not.toBeChecked();
+    }
+    expect(writes).toHaveLength(1);
   });
 
   it("offers Connect with Meta again beside the expiry once the login it held is gone", async () => {

@@ -5,6 +5,7 @@ package notices
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
@@ -38,8 +39,15 @@ func PreviewNoticeCarryTx(ctx context.Context, tx pgx.Tx, kind string, source id
 			return nil, apperrors.ErrNotFound
 		}
 	}
-	rows, err = tx.Query(ctx, `SELECT `+centreColumns+`
- FROM notice WHERE target_type=@kind AND target_id=@source ORDER BY id LIMIT 501`, pgx.StrictNamedArgs{noticeKindArg: kind, "source": source})
+	muted, err := mutedFor(ctx, tx, seat)
+	if err != nil {
+		return nil, err
+	}
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	carried := fmt.Sprintf(`SELECT %s
+ FROM notice WHERE target_type=$%d AND target_id=$%d ORDER BY id LIMIT 501`, centreColumns(arg(muted)), arg(kind), arg(source))
+	rows, err = tx.Query(ctx, carried, args...)
 	if err != nil {
 		return nil, err
 	}

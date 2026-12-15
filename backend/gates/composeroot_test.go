@@ -136,8 +136,10 @@ const (
 	// Raised by 1 for the Home day-version HTTP tests.
 	// Raised by 1 for the first-write readiness case, which drives the unexported recordReadinessSignal.
 	// Raised by 1 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
+	// Raised by 1 for the boot check of the chat hook reasons (chathooks_preflight_test.go).
 	// Raised by 1 for the reader-language cases of the sales assessment, which drive the unexported service.
-	composeRootTestFiles = 1_970
+	// Raised by 1 for the cases of the notification centre's copy and the chat hand-off's holder authority.
+	composeRootTestFiles = 1_972
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -338,11 +340,15 @@ const (
 	// Raised by 45 for the Check Meta app seam and its wiring.
 	// Raised by 6 for the one seat the deal standing and Home sentence jobs share (DealStandingSeat).
 	// Raised by 20 for the claim scope the two contact creates share, read where the key is claimed.
+	// Raised by 5 for the chat hook seam: its wiring in capture.go and its boot check.
+	// Raised by 81 for the centre copy's subject-first heads and the hand-off's holder authority.
 	// Raised by 5 for the assessment taking the language its facts were built in.
 	// Raised by 2 for handing the goal-year settings store to the reporting service and registering its entry.
 	// Raised by 23 for the leads block of the morning mail, which reads Home's lead rows and counts those it leaves out.
 	// Raised by 21 for the second list of the Home sentence catch-up, the readers who could open nothing.
-	composeRootProductionLines = 238_114
+	// Raised by 2 for a focused reading that keeps only focus messages it shows.
+	// Raised by 3 for the compose lines both sides add together.
+	composeRootProductionLines = 238_205
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -465,13 +471,17 @@ const (
 	// Raised by 141 for the REST door cases of the reply tier and the reply approval preview, which drive the unexported gate and preview reader.
 	// Raised by 2 for the System health case of a WhatsApp token that ends soon.
 	// Raised by 27 for the morning mail case of a decision that expires later, which drives the unexported morningWork.
-	// Raised by 35 for a replay with an invitation, a human reply and an imported reminder through legacyThread.
 	// Raised by 19 for the forecast-call case that keeps its two days inside the call's quarter.
 	// Raised by 5 for the reporting cost reads that pay the installation proof on their own pool.
 	// Raised by 154 for the shared contact create scope's cases, which drive the unexported claim.
+	// Raised by 70 for the owner and colleague cases of a refused number's seat on Home, which drive the attention wiring.
+	// Raised by 21 test lines for the boot check of the chat hook reasons.
+	// Raised by 123 for the cases of the centre copy's heads and the hand-off's holder authority.
+	// Raised by 35 for a replay with an invitation, a human reply and an imported reminder through legacyThread.
 	// Raised by 131 for the reader-language cases of the sales assessment.
 	// Raised by 40 for the morning mail cases of due leads, a failed leads section and seven leads.
-	composeRootTestLines = 374_163
+	// Raised by 38 for a focused reading whose only focus is an empty notice, and a reminder rendered as sent.
+	composeRootTestLines = 374_415
 )
 
 // A read under these floors stopped early or read the wrong place, and would

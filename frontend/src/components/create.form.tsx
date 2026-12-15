@@ -37,7 +37,7 @@ import {
   sectionFaults,
   withFold,
 } from "./create.sections";
-import { repeatedRowValue } from "./createrows";
+import { repeatedRowValue, useNamedRows } from "./createrows";
 import "./create.css";
 
 // A submit button's resting and busy labels travel as one pair, so an edit
@@ -70,6 +70,7 @@ export function RecordFormBody({
   pending,
   error,
   fieldRefusals,
+  refusedRows,
   refusedAt,
   existing,
   resolveExisting,
@@ -95,8 +96,10 @@ export function RecordFormBody({
   setRows: (next: FormRows) => void;
   pending: boolean;
   error: string | null;
-  // What the server refused per field, shown beside the field it names.
+  // What the server refused per field, shown beside the field it names, and
+  // the one row of a row list it named.
   fieldRefusals?: ReadonlyMap<string, string>;
+  refusedRows?: ReadonlyMap<string, number>;
   // When the submit the server refused was sent; each new one moves focus.
   refusedAt?: number;
   // A duplicate (409)'s collided record and the screen's route to it: both
@@ -160,8 +163,10 @@ export function RecordFormBody({
     faults.show(next);
   };
   const [refusalShown, setRefusalShown] = useState<number>();
+  const namedRows = useNamedRows(rows);
   if (refusedAt !== refusalShown) {
     setRefusalShown(refusedAt);
+    namedRows.name(refusedRows);
     showFaults(
       refusedAt === undefined ? new Map() : (fieldRefusals ?? new Map()),
     );
@@ -257,6 +262,7 @@ export function RecordFormBody({
     const refused = refusals.size + malformed.length + grouped.length > 0;
     if (requiredMissing || refused) {
       setTouched(new Set([...touched, ...missing.map((field) => field.key)]));
+      namedRows.name(undefined);
       showFaults(
         new Map([
           ...missing.map(
@@ -275,6 +281,7 @@ export function RecordFormBody({
     }
     if (!refuseUnreadableField(event.currentTarget)) {
       setPressed(saveAnother ? "another" : "primary");
+      namedRows.sent(rows);
       onSubmit(submittedValues(fields, answers), rows, {
         another: saveAnother,
       });
@@ -304,6 +311,7 @@ export function RecordFormBody({
       }}
       setValues={setVisibleValues}
       error={said(field.key)}
+      refusedRow={namedRows.rowOf(field.key, said, refusals)}
       labelHidden={titledByDialog}
       answerlessRow={answerlessRow}
       refusalId={refusalId}

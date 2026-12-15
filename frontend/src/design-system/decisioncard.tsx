@@ -181,6 +181,22 @@ function heldFocusTarget(decided: boolean): -1 | undefined {
   return decided ? -1 : undefined;
 }
 
+// The summary lists only the fields the card's body does not already draw.
+function drawnFields(
+  display: readonly DecisionDisplay[],
+  payload: ReturnType<typeof readPayload>,
+): ReadonlySet<string> {
+  const draft = Object.entries(payload.draft).flatMap(([field, text]) =>
+    text ? [field] : [],
+  );
+  return new Set([
+    ...display.map((entry) => entry.field),
+    ...payload.diffs.map((diff) => diff.field),
+    ...payload.rest.map((row) => row.key),
+    ...draft,
+  ]);
+}
+
 export function DecisionCard({
   approval,
   layout = "deck",
@@ -215,14 +231,9 @@ export function DecisionCard({
   // the line a sighted reader sees cannot come apart: a card named only by its
   // target_label rendered a headline and pointed aria-labelledby at nothing.
   const named = cardName(approval, payload.draft) ?? summarySentence(approval);
-  // The summary lists only the fields the card's body does not already draw.
   const listed = summaryPartsWithout(
     approval.summary_parts,
-    new Set([
-      ...display.map((entry) => entry.field),
-      ...payload.diffs.map((diff) => diff.field),
-      ...payload.rest.map((row) => row.key),
-    ]),
+    drawnFields(display, payload),
   );
   // The dense form belongs to the row. A deck card that folded its proposal
   // away would be the one thing a tall plate exists not to do.

@@ -17,11 +17,15 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
@@ -63,6 +67,30 @@ func (e *env) liveWhatsApp(t *testing.T) int {
 	return e.count(t, `SELECT count(*) FROM channel_connection WHERE provider = 'whatsapp' AND archived_at IS NULL`)
 }
 
+// listedSignupKind reads the signupKind the number list answers for a
+// connection, "" when it is absent.
+func (e *env) listedSignupKind(t *testing.T, id ids.UUID) string {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/v1/channel-connections/whatsapp", nil).WithContext(e.admin)
+	capture.NewChannelHandlers(e.store).ListWhatsAppConnections(rec, req)
+	var list crmcontracts.WhatsAppConnectionListResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil {
+		t.Fatalf("the number list answered %d %s: %v", rec.Code, rec.Body, err)
+	}
+	for _, listed := range list.Data {
+		if listed.Id != openapi_types.UUID(id) {
+			continue
+		}
+		if listed.SignupKind == nil {
+			return ""
+		}
+		return string(*listed.SignupKind)
+	}
+	t.Fatalf("the number list %s holds no %s", rec.Body, id)
+	return ""
+}
+
 // sealedKeys reads the names of the secrets sealed with a connection's webhook secrets.
 func (e *env) sealedKeys(t *testing.T, id ids.UUID) []string {
 	t.Helper()
@@ -102,12 +130,15 @@ func TestEmbeddedSignupConnectsSubscribesToThisInstallationAndRegisters(t *testi
 	if hook := graph.Overrides["w1"]; hook.CallbackURL != signupWebhook || hook.VerifyToken != verifyToken {
 		t.Errorf("the subscription sends w1's events to %+v, want this installation's address with the number's verify token", hook)
 	}
+	if kind := e.listedSignupKind(t, conn.ID); kind != "cloud_api" {
+		t.Errorf("the number lists signupKind %q, want cloud_api", kind)
+	}
 	pin, registered := graph.Registration("p2")
 	if !registered || len(pin) != 6 || strings.Trim(pin, "0123456789") != "" {
 		t.Errorf("registered %v with PIN %q, want six digits", registered, pin)
 	}
-	if sealed := e.sealedKeys(t, conn.ID); !slices.Equal(sealed, []string{"app_secret", "verify_token"}) {
-		t.Errorf("the connection seals %v, want only the app secret and the verify token, no registration PIN", sealed)
+	if sealed := e.sealedKeys(t, conn.ID); !slices.Equal(sealed, []string{"app_id", "app_secret", "verify_token"}) {
+		t.Errorf("the connection seals %v, want only the app id, the app secret and the verify token, no registration PIN", sealed)
 	}
 	body := []byte(strings.Replace(string(batch(change("p2", msg("wamid.ES1", "hello")))), `"id":"waba"`, `"id":"w1"`, 1))
 	if rec := e.post(body, sign(signupApp.Secret, body)); rec.Code != http.StatusOK || e.rawRows(t) != 1 {
@@ -325,10 +356,13 @@ func TestACoexistenceSignupNeverRegistersTheNumber(t *testing.T) {
 		t.Fatal(err)
 	}
 	graph.Numbers["w1"][0].PlatformType, graph.Numbers["w1"][0].IsOnBizApp = "CLOUD_API", true
-	_, _, setup, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant,
+	conn, _, setup, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant,
 		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}, signupWebhook)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if kind := e.listedSignupKind(t, conn.ID); kind != "coexistence" {
+		t.Errorf("the number lists signupKind %q, want coexistence", kind)
 	}
 	if setup.Platform != capture.PlatformCoexistence {
 		t.Errorf("the number reads as %q, want %q from Meta's is_on_biz_app", setup.Platform, capture.PlatformCoexistence)

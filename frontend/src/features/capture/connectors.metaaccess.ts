@@ -18,22 +18,42 @@ export function metaAccess(account: MetaToken, now: number): MetaAccess {
   return now >= Date.parse(account.tokenWarnsAt) ? "ending" : "lasting";
 }
 
+// The sentence per access state, by whether this reader is offered Connect
+// with Meta again or must ask someone who is.
+const REASON = {
+  ending: {
+    offered: "connectors.whatsapp.accessEndingReason",
+    ask: "connectors.whatsapp.accessEndingAskReason",
+  },
+  ended: {
+    offered: "connectors.whatsapp.accessEndedReason",
+    ask: "connectors.whatsapp.accessEndedAskReason",
+  },
+} as const;
+
 /** The sentence that names the day Meta ends a number's access, once the
- *  number warns of it, with Connect with Meta again as the fix. */
+ *  number warns of it, with Connect with Meta again as the fix. A reader the
+ *  row offers no such button is told to ask an admin instead. */
 export function metaAccessReason(
   account: MetaToken,
-  t: ReturnType<typeof useT>,
-  date: (instant: string) => string,
-  now: number,
+  {
+    t,
+    date,
+    now,
+    reconnect,
+  }: Readonly<{
+    t: ReturnType<typeof useT>;
+    date: (instant: string) => string;
+    now: number;
+    /** The row offers this reader Connect with Meta again. */
+    reconnect: boolean;
+  }>,
 ): string | null {
   const access = metaAccess(account, now);
   if (access === "lasting" || !account.tokenExpiresAt) return null;
-  return t(
-    access === "ended"
-      ? "connectors.whatsapp.accessEndedReason"
-      : "connectors.whatsapp.accessEndingReason",
-    { date: date(account.tokenExpiresAt) },
-  );
+  return t(REASON[access][reconnect ? "offered" : "ask"], {
+    date: date(account.tokenExpiresAt),
+  });
 }
 
 /** Until when Meta accepts a number's token, while no warning names it. */
