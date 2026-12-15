@@ -67,9 +67,10 @@ export const AnswersTheBuyer: Story = {
     return <Draft deal={ANSWERS_A_MAIL} />;
   },
   play: async () => {
-    // state: the panel holds the model's answer under the drawer's own title
+    // state: the panel holds an empty reply under the drawer's own title, and the model writes only on request
     await screen.findByRole("region", { name: en["home.draft.title"] });
-    await screen.findByText(PANE_DRAFT.body, { exact: false });
+    await screen.findByRole("button", { name: en["compose.draftReply"] });
+    expect(screen.queryByText(PANE_DRAFT.body, { exact: false })).toBeNull();
     await screen.findByRole("button", { name: en["home.draft.sendReply"] });
   },
 };

@@ -162,13 +162,14 @@ export const ACallToMake: Story = {
   },
 };
 
-/** The first row is a mail: once the reader rests on it, the draft is written. */
+/** The first row is a mail: the reply starts empty and a model writes it only when asked. */
 export const AMailToWrite: Story = {
   render: () => <Frame day={homeDeals([mailRow, laterRow])} />,
   play: async () => {
-    // state: the composer is drawn in the panel with the model's words
+    // state: the composer is drawn in the panel empty, with the draft control beside it
     await screen.findByRole("region", { name: en["home.draft.title"] });
-    await screen.findByText(PANE_DRAFT.body, { exact: false });
+    await screen.findByRole("button", { name: en["compose.draftReply"] });
+    expect(screen.queryByText(PANE_DRAFT.body, { exact: false })).toBeNull();
   },
 };
 

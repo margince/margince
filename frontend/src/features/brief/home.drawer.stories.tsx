@@ -83,7 +83,19 @@ function Drawer() {
   );
 }
 
-export const QueueAndFocus: Story = { render: () => <Drawer /> };
+export const QueueAndFocus: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me": meRoute({ deal: ["read"], activity: ["read"] }),
+      ...dealFocusRoutes(),
+    });
+    return (
+      <RecordFocusCardHost>
+        <Drawer />
+      </RecordFocusCardHost>
+    );
+  },
+};
 
 const dealOnHome = dealRow(DEAL_ID, "act_now", { name: "Fleet retrofit" });
 

@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
+import { en } from "../i18n/en";
 import { CardAction } from "./standingtimeline.cardaction";
 import "./standingtimeline.css";
 import "./standingtimeline.scales.css";
@@ -32,7 +33,7 @@ const mark = {
   what: "Meeting",
   title: "Pilot kickoff",
   when: "13:00",
-  action: "Prepare for meeting",
+  action: en["worklist.verb.open_meeting_brief"],
 } as const;
 
 const opened = fn();
@@ -43,7 +44,7 @@ export const Opens: Story = {
   play: async ({ canvasElement }) => {
     // state: the action stands as one button under the card's text
     const action = within(canvasElement).getByRole("button", {
-      name: "Prepare for meeting",
+      name: en["worklist.verb.open_meeting_brief"],
     });
     await userEvent.click(action);
     await expect(opened).toHaveBeenCalledOnce();
@@ -56,8 +57,8 @@ export const Links: Story = {
   play: async ({ canvasElement }) => {
     // state: the action stands as a link to the record
     const action = within(canvasElement).getByRole("link", {
-      name: "Prepare for meeting",
+      name: en["worklist.verb.open_meeting_brief"],
     });
-    await expect(action).toHaveAttribute("href", "#/deals/d1");
+    await expect(action).toHaveAttribute("href", "/#/deals/d1");
   },
 };
