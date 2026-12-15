@@ -12,10 +12,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -37,31 +41,152 @@ func (e *env) renew(ctx context.Context, id ids.UUID, grant capture.WhatsAppGran
 	return err
 }
 
-// A number entered by hand under the business's own app keeps getting that
-// app's deliveries, signed with its secret. The shared secret must not replace it.
-func TestConnectWithMetaAgainLeavesANumberOnItsOwnAppAlone(t *testing.T) {
+// signupNumber reads how the signup's number list shows p1.
+func (e *env) signupNumber(t *testing.T, app whatsapp.SignupApp, grant capture.WhatsAppGrant) capture.WhatsAppSignupNumber {
+	t.Helper()
+	numbers, err := e.store.WhatsAppSignupNumbers(e.admin, app, grant)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := slices.IndexFunc(numbers, func(n capture.WhatsAppSignupNumber) bool { return n.Number.ID == "p1" })
+	if at < 0 {
+		t.Fatalf("the signup's numbers %+v hold no p1", numbers)
+	}
+	return numbers[at]
+}
+
+// A number entered by hand keeps its pasted token, which may never end; the
+// signup's token would start to warn and then end it.
+func TestConnectWithMetaAgainLeavesANumberEnteredByHandAlone(t *testing.T) {
 	t.Parallel()
 	e := setup(t)
 	graph := withExpiringSignup(t, e)
-	own, _, err := e.store.ConnectWhatsApp(e.admin, capture.ConnectWhatsAppRequest{
+	byHand, _, err := e.store.ConnectWhatsApp(e.admin, capture.ConnectWhatsAppRequest{
 		WABAID: "w1", PhoneNumberID: "p1", DisplayPhone: "+49 30 1234567",
-		AccessToken: "own-app-token", AppSecret: "own-app-secret", ReaderTeam: e.team,
+		AccessToken: "permanent-token", AppSecret: signupApp.Secret, ReaderTeam: e.team,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	before := e.connectionState(t, own.ID)
-
-	err = e.renew(e.admin, own.ID, e.secondGrant(t, graph))
-	if got := setupCode(err); got != capture.SetupNumberOnOwnApp {
-		t.Fatalf("renewing a number on its own app got %v (code %q), want %q", err, got, capture.SetupNumberOnOwnApp)
+	before := e.connectionState(t, byHand.ID)
+	grant := e.secondGrant(t, graph)
+	if listed := e.signupNumber(t, signupApp, grant); listed.Connection == nil || *listed.Connection != byHand.ID || listed.Renewal != capture.RenewalEnteredByHand {
+		t.Errorf("the picker lists the number as %+v, want its connection marked entered by hand", listed)
 	}
-	if after := e.connectionState(t, own.ID); after != before {
+
+	err = e.renew(e.admin, byHand.ID, grant)
+	if got := setupCode(err); got != capture.SetupNumberEnteredByHand {
+		t.Fatalf("renewing a number entered by hand got %v (code %q), want %q", err, got, capture.SetupNumberEnteredByHand)
+	}
+	if after := e.connectionState(t, byHand.ID); after != before {
 		t.Errorf("the refused renewal changed the connection: %s before, %s after", before, after)
 	}
 	if _, subscribed := graph.Overrides["w1"]; subscribed {
 		t.Error("the refused renewal subscribed the shared app to the account")
 	}
+}
+
+// A number another Meta app's signup connected still gets that app's
+// deliveries, signed with its secret. The installation's app must not take it.
+func TestConnectWithMetaAgainLeavesANumberOfAnotherMetaAppAlone(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	graph := withExpiringSignup(t, e)
+	first, _ := e.connectBySignup(t)
+	before := e.connectionState(t, first.ID)
+	replaced := whatsapp.SignupApp{ID: "another-meta-app", Secret: signupApp.Secret, ConfigID: "cfg"}
+	graph.Apps[replaced.ID] = replaced.Secret
+	graph.Tokens["biz-other"] = whatsapptest.Token{App: replaced.ID, Accounts: []string{"w1"}, Secret: replaced.Secret, ExpiresAt: firstTokenEnd(t)}
+	graph.Codes["code-other"] = "biz-other"
+	grant, err := e.store.ExchangeWhatsAppSignup(e.admin, replaced, "code-other", "https://crm.example/callback", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if listed := e.signupNumber(t, replaced, grant); listed.Renewal != capture.RenewalOwnApp {
+		t.Errorf("the picker lists the number as %+v, want it marked as on its own app", listed)
+	}
+
+	_, _, _, err = e.store.ConnectWhatsAppSignup(e.admin, replaced, grant,
+		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", RenewsConnection: first.ID}, signupWebhook)
+	if got := setupCode(err); got != capture.SetupNumberOnOwnApp {
+		t.Fatalf("renewing a number of another Meta app got %v (code %q), want %q", err, got, capture.SetupNumberOnOwnApp)
+	}
+	if after := e.connectionState(t, first.ID); after != before {
+		t.Errorf("the refused renewal changed the connection: %s before, %s after", before, after)
+	}
+}
+
+// resetAppSecret is the admin resetting the Meta app's secret in Meta and
+// saving the new one, with business A logging in through it again.
+func (e *env) resetAppSecret(t *testing.T, graph *whatsapptest.Graph) (whatsapp.SignupApp, capture.WhatsAppGrant) {
+	t.Helper()
+	reset := whatsapp.SignupApp{ID: signupApp.ID, Secret: "reset-secret", ConfigID: signupApp.ConfigID}
+	graph.Apps[reset.ID] = reset.Secret
+	graph.Tokens["biz-a2"] = whatsapptest.Token{App: reset.ID, Accounts: []string{"w1"}, Secret: reset.Secret, ExpiresAt: firstTokenEnd(t).AddDate(0, 0, 60)}
+	graph.Codes["code-a2"] = "biz-a2"
+	grant, err := e.store.ExchangeWhatsAppSignup(e.admin, reset, "code-a2", "https://crm.example/callback", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return reset, grant
+}
+
+// renewsWithResetSecret renews the connection through the reset app, and
+// checks that deliveries now need the new secret.
+func (e *env) renewsWithResetSecret(t *testing.T, graph *whatsapptest.Graph, id ids.UUID) {
+	t.Helper()
+	reset, grant := e.resetAppSecret(t, graph)
+	if listed := e.signupNumber(t, reset, grant); listed.Renewal != capture.RenewalRenews {
+		t.Errorf("after the secret reset the picker lists the number as %+v, want it renewed", listed)
+	}
+	renewed, _, setup, err := e.store.ConnectWhatsAppSignup(e.admin, reset, grant,
+		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", RenewsConnection: id}, signupWebhook)
+	if err != nil {
+		t.Fatalf("Connect with Meta again after the secret reset got %v (code %q), want the number renewed", err, setupCode(err))
+	}
+	if renewed.ID != id || !setup.Renewed || e.liveWhatsApp(t) != 1 {
+		t.Errorf("renewed connection %s (renewed %v, %d live), want %s renewed in place", renewed.ID, setup.Renewed, e.liveWhatsApp(t), id)
+	}
+	body := []byte(strings.Replace(string(batch(change("p1", msg("wamid.RS1", "after the reset")))), `"id":"waba"`, `"id":"w1"`, 1))
+	if rec := e.post(body, sign(signupApp.Secret, body)); rec.Code != http.StatusForbidden {
+		t.Errorf("a delivery signed with the old secret answered %d, want 403", rec.Code)
+	}
+	if rec := e.post(body, sign(reset.Secret, body)); rec.Code != http.StatusOK || e.rawRows(t) != 1 {
+		t.Errorf("a delivery signed with the reset secret answered %d and stored %d rows, want one stored", rec.Code, e.rawRows(t))
+	}
+	if sealed := e.sealedKeys(t, id); !slices.Contains(sealed, "app_id") {
+		t.Errorf("the renewed number seals %v, want the signup's app id among them", sealed)
+	}
+}
+
+// A reset secret leaves every number on the old one, so their deliveries fail
+// until Connect with Meta again gives them the new one.
+func TestConnectWithMetaAgainRenewsANumberAfterTheAppSecretIsReset(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	graph := withExpiringSignup(t, e)
+	first, _ := e.connectBySignup(t)
+	e.renewsWithResetSecret(t, graph, first.ID)
+}
+
+// A signup stored before signups kept their app id still has a token end.
+// Only a signup records one, so the number still renews after the secret reset.
+func TestASignupNumberStoredWithoutItsAppIDStillRenewsAfterTheSecretReset(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	graph := withExpiringSignup(t, e)
+	end := firstTokenEnd(t)
+	stored, _, err := e.store.ConnectWhatsApp(e.admin, capture.ConnectWhatsAppRequest{
+		WABAID: "w1", PhoneNumberID: "p1", DisplayPhone: "+49 30 1234567",
+		AccessToken: "biz-a", AppSecret: signupApp.Secret, TokenExpiresAt: &end, ReaderTeam: e.team,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sealed := e.sealedKeys(t, stored.ID); slices.Contains(sealed, "app_id") {
+		t.Fatalf("the number seals %v, want no app id as a signup before them", sealed)
+	}
+	e.renewsWithResetSecret(t, graph, stored.ID)
 }
 
 // Renewal changes the connection, so a role that may only create one is

@@ -30568,6 +30568,27 @@ func (e WhatsAppSetupResultPlatform) Valid() bool {
 	}
 }
 
+// Defines values for WhatsAppSignupNumberRenewal.
+const (
+	WhatsAppSignupNumberRenewalEnteredByHand WhatsAppSignupNumberRenewal = "entered_by_hand"
+	WhatsAppSignupNumberRenewalOwnApp        WhatsAppSignupNumberRenewal = "own_app"
+	WhatsAppSignupNumberRenewalRenews        WhatsAppSignupNumberRenewal = "renews"
+)
+
+// Valid indicates whether the value is a known member of the WhatsAppSignupNumberRenewal enum.
+func (e WhatsAppSignupNumberRenewal) Valid() bool {
+	switch e {
+	case WhatsAppSignupNumberRenewalEnteredByHand:
+		return true
+	case WhatsAppSignupNumberRenewalOwnApp:
+		return true
+	case WhatsAppSignupNumberRenewalRenews:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorkArea.
 const (
 	WorkAreaAdminSettings     WorkArea = "admin_settings"
@@ -79907,15 +79928,21 @@ type WhatsAppSetupResultPlatform string
 
 // WhatsAppSignupNumber defines model for WhatsAppSignupNumber.
 type WhatsAppSignupNumber struct {
-	// ConnectionId The live connection of this number, when it is connected already. Connecting it renews that connection in place.
+	// ConnectionId The live connection of this number, when it is connected already. Connecting it renews that connection in place, when `renewal` is `renews`.
 	ConnectionId *openapi_types.UUID `json:"connectionId,omitempty"`
 
 	// Number One number of a WhatsApp Business Account, as Meta lists it.
 	Number WhatsAppPhoneNumber `json:"number"`
 
+	// Renewal Set with `connectionId`: whether connecting the number renews its connection. `renews` is a number a signup through this Meta app connected; it gets the signup's token. `entered_by_hand` is a number whose token was pasted, which may never end, so it keeps that token. `own_app` is a number a signup through another Meta app connected. Neither of the last two is renewed; Replace credentials on the number's row changes its token.
+	Renewal *WhatsAppSignupNumberRenewal `json:"renewal,omitempty"`
+
 	// WabaId The WhatsApp Business Account the number belongs to.
 	WabaId string `json:"wabaId"`
 }
+
+// WhatsAppSignupNumberRenewal Set with `connectionId`: whether connecting the number renews its connection. `renews` is a number a signup through this Meta app connected; it gets the signup's token. `entered_by_hand` is a number whose token was pasted, which may never end, so it keeps that token. `own_app` is a number a signup through another Meta app connected. Neither of the last two is renewed; Replace credentials on the number's row changes its token.
+type WhatsAppSignupNumberRenewal string
 
 // WhatsAppSignupNumberList defines model for WhatsAppSignupNumberList.
 type WhatsAppSignupNumberList struct {

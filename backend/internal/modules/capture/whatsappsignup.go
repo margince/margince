@@ -13,7 +13,6 @@ package capture
 import (
 	"context"
 	"crypto/rand"
-	"crypto/subtle"
 	"fmt"
 	"math/big"
 	"slices"
@@ -36,11 +35,13 @@ type WhatsAppGrant struct {
 }
 
 // WhatsAppSignupNumber is one number the grant reaches, with its account and,
-// when the number is connected already, the connection a connect renews.
+// when the number is connected already, its connection and whether a connect
+// renews it.
 type WhatsAppSignupNumber struct {
 	WABAID     string
 	Number     whatsapp.PhoneNumber
 	Connection *ids.UUID
+	Renewal    WhatsAppRenewal
 }
 
 // WhatsAppSignupRequest is the number the admin picked and who reads it.
@@ -106,8 +107,13 @@ func (s *ChannelStore) WhatsAppSignupNumbers(ctx context.Context, app whatsapp.S
 		return nil, err
 	}
 	for i := range out {
-		if id, ok := live[out[i].Number.ID]; ok {
-			out[i].Connection = &id
+		id, ok := live[out[i].Number.ID]
+		if !ok {
+			continue
+		}
+		out[i].Connection = &id
+		if out[i].Renewal, err = s.whatsappRenewal(ctx, id, app); err != nil {
+			return nil, err
 		}
 	}
 	return out, nil
@@ -140,7 +146,7 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 	}
 	connect := ConnectWhatsAppRequest{
 		WABAID: req.WABAID, PhoneNumberID: req.PhoneNumberID, DisplayPhone: numbers[at].DisplayPhoneNumber,
-		AccessToken: grant.Token, AppSecret: app.Secret, TokenExpiresAt: grant.ExpiresAt, ReaderTeam: req.ReaderTeam,
+		AccessToken: grant.Token, AppSecret: app.Secret, TokenExpiresAt: grant.ExpiresAt, AppID: app.ID, ReaderTeam: req.ReaderTeam,
 	}
 	live, err := s.liveChatAccounts(ctx, whatsapp.Provider, req.PhoneNumberID)
 	if err != nil {
@@ -197,15 +203,10 @@ func (s *ChannelStore) renewWhatsAppSignup(ctx context.Context, app whatsapp.Sig
 	if current.WABAID != req.WABAID {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, &WhatsAppSetupError{Code: SetupNumberNotInAccount}
 	}
-	// A number entered by hand under its own app still gets that app's
-	// deliveries, signed with its secret; the shared secret would refuse them.
-	onSharedApp := func(stored whatsappSecrets) error {
-		if subtle.ConstantTimeCompare([]byte(stored.AppSecret), []byte(app.Secret)) != 1 {
-			return &WhatsAppSetupError{Code: SetupNumberOnOwnApp}
-		}
-		return nil
+	renews := func(conn WhatsAppConnection, stored whatsappSecrets) error {
+		return whatsappRenewalOf(conn, stored, app).refusal()
 	}
-	if err := onSharedApp(events); err != nil {
+	if err := renews(current, events); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
 	caller := whatsapp.Caller{Token: req.AccessToken, AppSecret: app.Secret}
@@ -215,8 +216,10 @@ func (s *ChannelStore) renewWhatsAppSignup(ctx context.Context, app whatsapp.Sig
 	if err := s.finishWhatsAppSignup(ctx, caller, app.ID, req, *hook, ""); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
-	// Replace credentials may have moved the number to its own app since.
-	conn, err := s.rotateWhatsAppCredentials(ctx, id, req.AccessToken, app.Secret, req.TokenExpiresAt, onSharedApp)
+	// Replace credentials may have made the number one entered by hand since.
+	conn, err := s.rotateWhatsAppCredentials(ctx, id, whatsappRotation{
+		AccessToken: req.AccessToken, AppSecret: app.Secret, AppID: app.ID, ExpiresAt: req.TokenExpiresAt,
+	}, renews)
 	if err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
