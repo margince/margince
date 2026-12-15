@@ -88,7 +88,6 @@ const PHONE = {
   quality: 4,
   forecast: 5,
   coverage: 6,
-  colophon: 7,
 };
 
 /** A team's week on the same sheet as a rep's: the agenda in the middle, the
@@ -140,14 +139,6 @@ function TeamWeek({ review }: Readonly<{ review: TeamWeeklyReview }>) {
                   numeric={numeric}
                 />,
               ),
-          piece(
-            "colophon",
-            <WeeklyColophon
-              at={review.generated_at}
-              weekStart={review.local_week_start}
-              rule={t("teamweekly.colophon.rule")}
-            />,
-          ),
         ]}
         left={
           measured
@@ -171,6 +162,13 @@ function TeamWeek({ review }: Readonly<{ review: TeamWeeklyReview }>) {
                   : []),
               ]
             : []
+        }
+        foot={
+          <WeeklyColophon
+            at={review.generated_at}
+            weekStart={review.local_week_start}
+            rule={t("teamweekly.colophon.rule")}
+          />
         }
       />
     </section>

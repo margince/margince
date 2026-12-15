@@ -49,7 +49,6 @@ const PHONE = {
   forecast: 6,
   learnings: 7,
   weeks: 8,
-  colophon: 9,
 } as const;
 
 export function WeeklySection({
@@ -103,33 +102,24 @@ export function WeeklySection({
         </SheetSection>
       )}
       <SheetColumns
-        centre={[
-          ...frontPage(
-            data ? centrePieces(data) : [statePiece(readState(review))],
-            t("home.daily.frontPage"),
-          ),
-          ...(data
-            ? [
-                {
-                  key: "colophon",
-                  phoneOrder: PHONE.colophon,
-                  node: (
-                    <WeeklyColophon
-                      at={data.generated_at}
-                      weekStart={data.local_week_start}
-                      rule={t("brief.weekly.colophon.rule")}
-                      narrated={
-                        Boolean(data.narrated_at && data.narrative) &&
-                        !firstEdition
-                      }
-                    />
-                  ),
-                },
-              ]
-            : []),
-        ]}
+        centre={frontPage(
+          data ? centrePieces(data) : [statePiece(readState(review))],
+          t("home.daily.frontPage"),
+        )}
         left={data ? leftPieces(data, weeksListed) : []}
         right={data ? [...ahead, ...rightPieces(data)] : ahead}
+        foot={
+          data ? (
+            <WeeklyColophon
+              at={data.generated_at}
+              weekStart={data.local_week_start}
+              rule={t("brief.weekly.colophon.rule")}
+              narrated={
+                Boolean(data.narrated_at && data.narrative) && !firstEdition
+              }
+            />
+          ) : undefined
+        }
       />
     </article>
   );
