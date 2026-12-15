@@ -290,6 +290,12 @@ The request writer and current task readers share the recipient rule and mail ho
 Reads hide old automatic work even before a background job runs.
 A later email to a contact does not show that a task or promise was done.
 
+A deal's standing is the one exception to the rule that a seat must be live to answer mail. When the
+deal's owner is suspended, deactivated or archived, the standing still counts the buyer mail addressed to
+that owner, and the owner's reply reminder for it. The owner's addresses count only on their own deals
+(`storekit.InactiveOwnerMailIdentities`). Every other read leaves that mail to nobody. An address a live
+colleague holds stays the colleague's. A removed member's addresses count nowhere.
+
 Advice to review a lead uses the source event's time and the same horizon.
 An answered inbound stops being a new reply; that does not settle a separate request.
 A booked meeting keeps its state, including a future meeting or one called off.

@@ -170,7 +170,11 @@ func appendRequestReviewClause(ctx context.Context, in ListActivitiesInput, arg 
 	if in.RequestCurrentAsOf != nil {
 		identities := fmt.Sprintf("$%d::jsonb", arg(in.mailIdentities))
 		horizon := storekit.WaitingHorizonSQL(*asOf, arg)
-		request = currentRequestSQL(instant, ownDomains, horizon, identities, arg)
+		owned := ""
+		if len(in.ownerMailIdentities) > 0 {
+			owned = storekit.WithOwnerMailIdentitiesSQL(identities, fmt.Sprintf("$%d::jsonb", arg(in.ownerMailIdentities)), batchDealOwnerSQL)
+		}
+		request = currentRequestSQL(instant, ownDomains, horizon, identities, owned, arg)
 	}
 	backContent, err := auth.ActivityContentClause(ctx, "back", arg)
 	if err != nil {

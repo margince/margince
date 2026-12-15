@@ -41,8 +41,10 @@ func (s *Service) standingExtrasOf(ctx context.Context, tx pgx.Tx, user ids.User
 	}
 	limit := standingRequestCap
 	mail := string(crmcontracts.ActivityKindEmail)
+	// Mail to an owner who no longer signs in is still owed on their deal. Only
+	// the standing counts it; every other read leaves it to nobody.
 	requests, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
-		Kind: &mail, Limit: &limit, RequestCurrentAsOf: &now, ReadableOnly: true,
+		Kind: &mail, Limit: &limit, RequestCurrentAsOf: &now, ReadableOnly: true, InactiveDealOwnerMail: true,
 	})
 	if err != nil {
 		return nil, err
@@ -52,7 +54,7 @@ func (s *Service) standingExtrasOf(ctx context.Context, tx pgx.Tx, user ids.User
 	// first, so a cut never hides the earliest.
 	tasks, err := activities.OpenTasksByDealTx(ctx, tx, dealIDs, activities.ListOpenTasksInput{
 		AsOf: now, Limit: standingTaskCap, ExcludeSystemMinted: true,
-		KeepSourceSystem: activities.EmailRequestTaskSource, AssignedToDealOwner: true,
+		KeepSourceSystem: activities.EmailRequestTaskSource, AssignedToDealOwner: true, InactiveDealOwnerMail: true,
 	})
 	if err != nil {
 		return nil, err

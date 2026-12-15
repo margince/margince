@@ -121,6 +121,10 @@ type ListOpenTasksInput struct {
 	// deal's owner or to nobody. Only the batched deal read honours it. A
 	// read that names one deal sets AssignedToOrNobody to the owner instead.
 	AssignedToDealOwner bool
+	// InactiveDealOwnerMail, in a per-deal read, counts a reply reminder of a
+	// suspended, deactivated or archived deal owner by that owner's addresses.
+	// Only the batched deal read honours it.
+	InactiveDealOwnerMail bool
 	// AssignedToOrNobody keeps the tasks assigned to this seat or to nobody.
 	AssignedToOrNobody *ids.UUID
 	// MostRecentlySlippedFirst orders the overdue promises by the deadline
