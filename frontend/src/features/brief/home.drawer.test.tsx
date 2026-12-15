@@ -59,10 +59,10 @@ function answer(body: ReturnType<typeof homeDeals>) {
   return stubApi({ "GET /home/deals": () => jsonResponse(body) });
 }
 
-async function openDrawer(count: number) {
+async function openDrawer() {
   const user = userEvent.setup();
   const button = await screen.findByRole("button", {
-    name: `Work through ${count}`,
+    name: "Open Worklist",
   });
   await user.click(button);
   const queue = await screen.findByRole("list", {
@@ -90,7 +90,7 @@ it("lists the earliest deadline first, then the rest in Home's order, and none o
     ),
   );
   render(<BriefScreen />);
-  const { queue } = await openDrawer(4);
+  const { queue } = await openDrawer();
   expect(titles(queue)).toEqual([
     "Deal soon",
     "Deal late",
@@ -108,13 +108,13 @@ it("holds as many rows as the button counts and sends no read when it opens", as
     ),
   );
   render(<BriefScreen />);
-  await screen.findByRole("button", { name: "Work through 4" });
+  await screen.findByRole("button", { name: "Open Worklist" });
   const queueReads = () =>
     calls.filter(
       (call) => call.path === "/home/deals" || call.path === "/worklist",
     ).length;
   expect(queueReads()).toBe(1);
-  const { queue } = await openDrawer(4);
+  const { queue } = await openDrawer();
   expect(within(queue).getAllByRole("button")).toHaveLength(4);
   expect(queueReads()).toBe(1);
 });
@@ -128,7 +128,7 @@ it("leaves out a deal whose contact may be neither called nor mailed", async () 
   body.counts.work_through = 1;
   answer(body);
   render(<BriefScreen />);
-  const { queue } = await openDrawer(1);
+  const { queue } = await openDrawer();
   expect(titles(queue)).toEqual(["Deal a"]);
 });
 
@@ -140,7 +140,7 @@ it("moves in the queue with the arrow keys, but not inside a text field", async 
     ]),
   );
   render(<BriefScreen />);
-  const { user, queue } = await openDrawer(2);
+  const { user, queue } = await openDrawer();
   const heading = () =>
     within(screen.getByRole("dialog"))
       .getAllByRole("heading", { level: 2 })
@@ -166,7 +166,7 @@ it("leaves the arrow keys alone in a text area inside the drawer and on the page
     ]),
   );
   render(<BriefScreen />);
-  const { user, queue } = await openDrawer(2);
+  const { user, queue } = await openDrawer();
   const heading = () =>
     within(screen.getByRole("dialog"))
       .getAllByRole("heading", { level: 2 })
@@ -193,7 +193,7 @@ it("leaves the arrow keys alone in a text area inside the drawer and on the page
 it("returns focus to the opener after the drawer is closed with its own button", async () => {
   answer(homeDeals([dealRow("a", "act_now")]));
   render(<BriefScreen />);
-  const { user, button } = await openDrawer(1);
+  const { user, button } = await openDrawer();
   await user.click(
     within(screen.getByRole("dialog")).getByRole("button", { name: /^Close/ }),
   );
@@ -220,7 +220,7 @@ it("keeps the same buyer in the panel when Home is read again and the order chan
       ),
   });
   const { client } = render(<BriefScreen />);
-  const { user } = await openDrawer(2);
+  const { user } = await openDrawer();
   const heading = () =>
     within(screen.getByRole("dialog"))
       .getAllByRole("heading", { level: 2 })
@@ -253,7 +253,7 @@ it("sends nothing and finishes nothing when Enter is pressed in a task's view", 
       }),
   });
   render(<BriefScreen />);
-  const { user } = await openDrawer(1);
+  const { user } = await openDrawer();
   const open = await waitFor(() => {
     const main = screen
       .getByRole("dialog")
@@ -269,7 +269,7 @@ it("sends nothing and finishes nothing when Enter is pressed in a task's view", 
 it("closes with Escape and hands focus back to the button that opened it", async () => {
   answer(homeDeals([dealRow("a", "act_now")]));
   render(<BriefScreen />);
-  const { user, button } = await openDrawer(1);
+  const { user, button } = await openDrawer();
   await user.keyboard("{Escape}");
   await waitFor(() => expect(window.location.hash).not.toContain("queue=1"));
   await waitFor(() => expect(document.activeElement).toBe(button));
@@ -344,7 +344,7 @@ it("shows the System tab only when there are system issues, and Decisions as a c
     ),
   );
   render(<BriefScreen />);
-  const { user, queue } = await openDrawer(2);
+  const { user, queue } = await openDrawer();
   expect(screen.getByRole("button", { name: /^System\s*,\s*1$/ })).toBeTruthy();
   await user.click(screen.getByRole("button", { name: /^Decisions\s*,\s*1$/ }));
   await waitFor(() => expect(titles(queue)).toEqual(["A decision"]));
@@ -368,7 +368,7 @@ it("drops a piece of other work from the queue and the count when it is put down
   });
   await waitFor(() => expect(titles(queue)).toHaveLength(2));
   expect(within(queue).queryByText("Send the quote")).toBeNull();
-  expect(screen.getByRole("button", { name: "Work through 2" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Open Worklist" })).toBeTruthy();
 });
 
 const decision = (id: string, source: string, title: string) =>
@@ -391,7 +391,7 @@ it("files every decision source under Decisions and opens each one's own detail"
     ),
   );
   render(<BriefScreen />);
-  const { user, queue } = await openDrawer(3);
+  const { user, queue } = await openDrawer();
   expect(
     screen.getByRole("button", { name: /^Decisions\s*,\s*2$/ }),
   ).toBeTruthy();
@@ -443,7 +443,7 @@ it("offers the row's own verbs in the panel and puts a row down through the shar
     },
   });
   render(<BriefScreen />);
-  const { user, queue } = await openDrawer(2);
+  const { user, queue } = await openDrawer();
   const panel = () => document.querySelector(".home-focus") as HTMLElement;
   expect(
     await within(panel()).findByRole("button", {
@@ -486,7 +486,7 @@ it.each(["customer_waiting", "meeting", "meeting_outcome"] as const)(
     const sent: unknown[] = [];
     if (meeting) stubWithMeetingRead(sent);
     render(<BriefScreen />);
-    await openDrawer(1);
+    await openDrawer();
     const panel = document.querySelector(".home-focus") as HTMLElement;
     await waitFor(() =>
       expect(panel.querySelector(".worklist-why")).toBeTruthy(),
@@ -526,7 +526,7 @@ it("reaches the full Worklist, and its optional reconnections, from the drawer's
     "GET /worklist": () => jsonResponse(readingsDay({}, [])),
   });
   render(<BriefScreen />);
-  const { user } = await openDrawer(1);
+  const { user } = await openDrawer();
   await user.click(
     screen.getByRole("button", { name: en["home.drawer.fullWorklist"] }),
   );
@@ -544,7 +544,7 @@ it("leaves the arrow keys to a dialog opened above the drawer", async () => {
     ]),
   );
   render(<BriefScreen />);
-  const { user } = await openDrawer(2);
+  const { user } = await openDrawer();
   const heading = () =>
     within(document.querySelector(".home-focus") as HTMLElement)
       .getAllByRole("heading", { level: 2 })
@@ -641,14 +641,13 @@ it("opens a waiting deal outside the queue and keeps the next action available",
       queue.querySelector('[aria-current="true"]')?.getAttribute("data-key"),
     ).toBe("deal:a"),
   );
-  expect(screen.getByRole("button", { name: "Work through 1" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: en["home.workThrough"] })).toBeTruthy();
 });
 
 it("opens the detail for my review without a suggested action", async () => {
   answer(homeDeals([dealRow("own", "review", { counts_for_today: false })]));
   render(<BriefScreen />);
   const title = await screen.findByText("Deal own");
-  expect(screen.queryByText(en["home.deals.nothingNeedsYou"])).toBeNull();
   fireEvent.click(title);
   const panel = within(await screen.findByRole("dialog"));
   expect(
@@ -670,7 +669,7 @@ it("keeps a colleague's earlier deadline outside my work", async () => {
   body.counts.work_through = 2;
   answer(body);
   render(<BriefScreen />);
-  const { queue } = await openDrawer(1);
+  const { queue } = await openDrawer();
   expect(titles(queue)).toEqual(["Deal a"]);
 });
 

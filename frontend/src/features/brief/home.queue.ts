@@ -45,7 +45,7 @@ export const isDecision = (entry: QueueEntry): boolean =>
   entry.kind === "other" && viewOfCategory(entry.item.category) === "decisions";
 
 /**
- * The drawer's queue: the same items Home counts on "Work through". Deals in
+ * The drawer's queue: the same items Home counts for "Open Worklist". Deals in
  * Act now, Suggested and Review that have a permitted channel, and other work
  * due today. The item with the earliest deadline is first, whoever set it, so
  * a first reply due in five minutes comes before a callback due at 11:00.

@@ -85,7 +85,7 @@ const englishWords: HomeWalkWords = {
   },
   dealsMeta: /^7 open( deals)? · €662,000(\.00)?$/,
   call: (firstName) => new RegExp(`^Call ${firstName}`),
-  workThrough: /^Work through \d+$/,
+  workThrough: /^Open Worklist$/,
 };
 
 export type HomeSection = "Deals" | "Leads" | "Other work";

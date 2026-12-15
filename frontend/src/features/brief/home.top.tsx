@@ -62,26 +62,29 @@ function Jump({ to, children }: Readonly<{ to: string; children: ReactNode }>) {
   );
 }
 
-/** "Felix at Peltier": the contact and the company of the one suggested call. */
+/**
+ * The one suggested call, named by the contact's full display name. A row with
+ * no contact gets the count form, so a deal name is never offered as someone
+ * to phone.
+ */
 function suggestedCall(
   deals: readonly HomeDealRow[],
   t: ReturnType<typeof useT>,
 ): string | undefined {
-  const row = deals.find(
-    (deal) =>
-      deal.state === "suggested" &&
-      deal.counts_for_today &&
-      readersOwn(deal) &&
-      !deal.pause_ends_at,
-  );
-  if (!row) return undefined;
-  const first = row.contact?.name.split(" ")[0] ?? row.name;
+  const row = [...deals]
+    .sort((a, b) => a.rank - b.rank)
+    .find(
+      (deal) =>
+        deal.state === "suggested" &&
+        deal.counts_for_today &&
+        readersOwn(deal) &&
+        !deal.pause_ends_at,
+    );
+  const name = row?.contact?.name;
+  if (!row || !name) return undefined;
   return row.company?.name
-    ? t("home.sentence.suggestsOne", {
-        name: first,
-        company: row.company.name,
-      })
-    : t("home.sentence.suggestsOneAlone", { name: first });
+    ? t("home.sentence.suggestsOne", { name, company: row.company.name })
+    : t("home.sentence.suggestsOneAlone", { name });
 }
 
 /**
@@ -154,9 +157,11 @@ export function CountSentence({
     );
   }
   if (others > 0) {
+    const key =
+      parts.length > 0 ? "home.sentence.othersMixed" : "home.sentence.others";
     parts.push(
       <Jump key="others" to={HOME_OTHER_ID}>
-        {plural("home.sentence.others", others, {
+        {plural(key, others, {
           count: formatNumber(others, locale),
         })}
       </Jump>,
@@ -171,29 +176,25 @@ export function CountSentence({
   const empty = useEmptySentence(data, suggested, stale);
   return (
     <>
-      {none ? (
-        empty
-      ) : (
-        <>
-          {joined.map((part, index) => (
+      {none
+        ? empty
+        : joined.map((part, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: the list is fixed by position
             <Fragment key={index}>
               {part.type === "element" ? parts[Number(part.value)] : part.value}
             </Fragment>
           ))}
-          .
-        </>
-      )}{" "}
-      {suggested > 0 &&
-        (suggested === 1 && rest ? (
-          <Jump to={HOME_DEALS_ID}>{rest}</Jump>
-        ) : (
+      {suggested > 0 && (
+        <span className="home-count-suggested">
           <Jump to={HOME_DEALS_ID}>
-            {plural("home.sentence.suggests", suggested, {
-              count: formatNumber(suggested, locale),
-            })}
+            {suggested === 1 && rest
+              ? rest
+              : plural("home.sentence.suggests", suggested, {
+                  count: formatNumber(suggested, locale),
+                })}
           </Jump>
-        ))}
+        </span>
+      )}
       {stale && <span> {t("state.staleAsOf", { when: staleAsOf })}</span>}
     </>
   );
@@ -268,9 +269,7 @@ export function HomeTop({
             }}
           >
             <ListChecks aria-hidden="true" />
-            {plural("home.workThrough", total, {
-              count: formatNumber(total, locale),
-            })}
+            {t("home.workThrough")}
           </Button>
         )}
       </div>

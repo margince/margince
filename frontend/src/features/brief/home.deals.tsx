@@ -290,9 +290,6 @@ export function DealsSection({
             })}
           </p>
         )}
-        {pending === 0 && fullRows === 0 && shown.some(readersOwn) && (
-          <p className="home-foot">{t("home.deals.nothingNeedsYou")}</p>
-        )}
         {!deals.some((row) => row.counts_for_today && readersOwn(row)) && (
           <HomeWorkNext items={data?.work_next} />
         )}

@@ -77,8 +77,6 @@ export function walkWords(locale: HomeLocale): HomeWalkWords {
         : /^7 offene Deals · (€\s?662[.,]000([.,]00)?|662[.,]000([.,]00)?\s?€)$/,
     call: (firstName) =>
       sayStart(locale, "home.action.call", { name: `${firstName}*` }),
-    workThrough: new RegExp(
-      `^${literal(say(locale, "home.workThrough_other", { count: "#" })).replace("#", "\\d+")}$`,
-    ),
+    workThrough: new RegExp(`^${literal(say(locale, "home.workThrough"))}$`),
   };
 }
