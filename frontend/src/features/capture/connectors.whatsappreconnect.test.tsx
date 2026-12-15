@@ -363,11 +363,16 @@ describe("a WhatsApp number's Meta access", () => {
       const user = userEvent.setup({ delay: null });
       await user.click(radio);
       expect(radio).not.toBeChecked();
-      await user.click(
-        screen.getByRole("button", {
+      expect(
+        screen.queryByRole("button", {
           name: en["connectors.whatsapp.signupConnect"],
         }),
-      );
+      ).toBeNull();
+      expect(
+        screen.queryByRole("combobox", {
+          name: en["sharedMailboxes.readerTeam"],
+        }),
+      ).toBeNull();
       expect(writes).toHaveLength(0);
     },
   );

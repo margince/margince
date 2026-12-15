@@ -237,6 +237,8 @@ export function SignupNumberPicker({
     ({ wabaId, number }) => `${wabaId}/${number.id}` === pick,
   )?.connectionId;
   const renewing = renews !== undefined;
+  // Every number refused: their lines say why, and nothing is left to connect.
+  const nothingToPick = choices.length > 0 && choices.every((c) => c.disabled);
   // An expired login leaves nothing to pick: the form gives way to the restart.
   if ([numbers.error, connect.error].some(isSignupExpired)) {
     return <SignupExpired onRestart={onCancel} />;
@@ -267,9 +269,8 @@ export function SignupNumberPicker({
       {faults.of("picked") && (
         <ErrorLine inline>{faults.of("picked")}</ErrorLine>
       )}
-      {renewing ? (
-        <p>{t("connectors.whatsapp.signupRenews")}</p>
-      ) : (
+      {renewing && <p>{t("connectors.whatsapp.signupRenews")}</p>}
+      {!renewing && !nothingToPick && (
         <TeamPicker
           teams={teams}
           value={readerTeamId}
@@ -288,34 +289,36 @@ export function SignupNumberPicker({
       )}
       <ActionRow
         primary={
-          <Button
-            pending={connect.isPending}
-            onClick={() => {
-              const blank = blankRequired(locale, {
-                picked: [t("connectors.whatsapp.pickNumber"), pick],
-                ...(renewing
-                  ? {}
-                  : {
-                      readerTeamId: [
-                        t("sharedMailboxes.readerTeam"),
-                        readerTeamId,
-                      ],
-                    }),
-              });
-              if (!faults.show(blank)) {
-                connect.mutate(
-                  {
-                    picked: pick,
-                    readerTeamId: renewing ? undefined : readerTeamId,
-                    renewsConnectionId: renews,
-                  },
-                  { onSuccess: onConnected },
-                );
-              }
-            }}
-          >
-            {t("connectors.whatsapp.signupConnect")}
-          </Button>
+          !nothingToPick && (
+            <Button
+              pending={connect.isPending}
+              onClick={() => {
+                const blank = blankRequired(locale, {
+                  picked: [t("connectors.whatsapp.pickNumber"), pick],
+                  ...(renewing
+                    ? {}
+                    : {
+                        readerTeamId: [
+                          t("sharedMailboxes.readerTeam"),
+                          readerTeamId,
+                        ],
+                      }),
+                });
+                if (!faults.show(blank)) {
+                  connect.mutate(
+                    {
+                      picked: pick,
+                      readerTeamId: renewing ? undefined : readerTeamId,
+                      renewsConnectionId: renews,
+                    },
+                    { onSuccess: onConnected },
+                  );
+                }
+              }}
+            >
+              {t("connectors.whatsapp.signupConnect")}
+            </Button>
+          )
         }
       >
         <Button onClick={onCancel}>{t("create.cancel")}</Button>

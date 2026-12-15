@@ -24,6 +24,7 @@ const number = {
   displayPhoneNumber: "+49 30 1",
   verifiedName: "Demo GmbH",
 };
+const secondNumber = { ...number, id: "p2", displayPhoneNumber: "+49 30 2" };
 const connected = {
   id: "c1",
   displayPhoneNumber: "+49 30 1",
@@ -93,19 +94,26 @@ function mount(
           },
           404,
         );
+      if (path.endsWith("/signup/numbers") && options.enteredByHandMeanwhile)
+        return json({
+          data: [
+            writes.length > 0
+              ? {
+                  wabaId: "w1",
+                  number,
+                  connectionId: "c9",
+                  renewal: "entered_by_hand",
+                }
+              : { wabaId: "w1", number },
+            { wabaId: "w1", number: secondNumber },
+          ],
+        });
       if (path.endsWith("/signup/numbers"))
         return json({
           data: [
             options.disconnectedMeanwhile && writes.length === 0
               ? { wabaId: "w1", number, connectionId: "c9" }
-              : options.enteredByHandMeanwhile && writes.length > 0
-                ? {
-                    wabaId: "w1",
-                    number,
-                    connectionId: "c9",
-                    renewal: "entered_by_hand",
-                  }
-                : { wabaId: "w1", number },
+              : { wabaId: "w1", number },
           ],
         });
       if (path.endsWith("/channel-connections/whatsapp"))
@@ -413,6 +421,9 @@ describe("connecting WhatsApp with Meta", () => {
     expect(refused).toBeDisabled();
     expect(refused).not.toBeChecked();
     await user.click(connect);
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).not.toBeChecked();
+    }
     expect(writes).toHaveLength(1);
   });
 
