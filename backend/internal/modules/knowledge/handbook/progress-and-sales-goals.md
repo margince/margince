@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/analytics/progress.tsx frontend/src/features/analytics/goals.tsx frontend/src/features/analytics/goals.editor.tsx frontend/src/features/analytics/progress.summary.tsx frontend/src/features/analytics/goals.proposal.tsx backend/internal/compose/goalproposal backend/internal/compose/salesprogress backend/internal/modules/reporting/goalplans.go backend/internal/modules/reporting/goalreading.go backend/internal/modules/reporting/evaluationgoals.go -->
+<!-- describes: frontend/src/features/analytics/progress.tsx frontend/src/features/analytics/goals.tsx frontend/src/features/analytics/goals.editor.tsx frontend/src/features/analytics/progress.summary.tsx frontend/src/features/analytics/goals.proposal.tsx backend/internal/compose/goalproposal backend/internal/compose/salesprogress backend/internal/modules/reporting/goalplans.go backend/internal/modules/reporting/goalyears.go frontend/src/features/analytics/progress.tables.tsx backend/internal/modules/reporting/goalreading.go backend/internal/modules/reporting/evaluationgoals.go -->
 # Progress and sales goals
 
 ## Where do I see my results against my goal?
@@ -68,6 +68,22 @@ A published plan opens as text, with the year so far against it and a link to Pr
 You can only publish a saved draft whose 12 months are all set and add up to more than zero. If the yearly goal field holds an amount, the months must add up to it. When you change published goals, that field starts with their total. **Discard draft** removes the draft and keeps what is published; it asks for no reason. **Withdraw** removes published goals; it asks for a reason. Every step is kept in the plan history with who did it and when.
 
 Once a plan publishes the months of a team member, those months can only be changed through **Sales goals**.
+
+## Can a year count the deals won before it starts?
+
+Yes. A team often agrees the goals of next year late in the current year. It then wants the deals won from that day to count for the new year. In the editor, set **Won deals count from** to that day.
+
+It is one day for the whole workspace, and it saves as soon as you pick it. Whoever may set sales goals may set it. Clear it to go back to **1 January**.
+
+The day can be **1 January** of the year, or earlier, but not more than 12 months earlier. Any other day is refused with a message.
+
+Each won deal counts for one year only. Say 2027 counts from **1 November 2026**. A deal won on **15 November 2026** then counts for 2027, and 2026 counts only what was won before **1 November 2026**.
+
+The yearly view of 2027 then shows a **Before January** row above the first month. A team view also shows a **Before January** column. They hold the deals won from the set day to **31 December 2026**. That amount is part of **Sales won** for the year, for each team member and in total. It is also part of the year so far.
+
+The monthly view does not change. The deal above still shows in **November 2026**. The 12 months of the plan stay as they are. The earlier deals count against the yearly goal, and no month has a goal for them.
+
+The agent tools that read goals and progress return the same day and the same totals.
 
 ## Can Margince propose the months?
 

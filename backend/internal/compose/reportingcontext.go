@@ -85,7 +85,7 @@ func reportingContext(ctx context.Context, tx pgx.Tx, selection crmcontracts.Rep
 	if err := reportingDimensionContext(ctx, tx, selection, &out); err != nil {
 		return out, err
 	}
-	out.Interval, err = reporting.Interval(selection, calendar, at)
+	out.Interval, err = reporting.IntervalFor(ctx, selection, calendar, at)
 	if err != nil {
 		return out, err
 	}
@@ -108,7 +108,7 @@ func reportingContext(ctx context.Context, tx pgx.Tx, selection crmcontracts.Rep
 		}
 		out.CloseInterval = &closeWindow
 	case crmcontracts.ReportingSelectionCloseWindowCustom:
-		closeWindow, err := reporting.CustomCloseWindow(selection.CloseInterval)
+		closeWindow, err := reporting.CustomCloseWindowFor(ctx, selection.CloseInterval)
 		if err != nil {
 			return out, err
 		}
@@ -158,6 +158,7 @@ func newReportingService(pool *pgxpool.Pool, now func() time.Time) *reporting.Se
 	return reporting.NewService(db, metricEvaluator{forecast: newForecastStore(db), initiatives: NewInitiativeStore(pool)}, reportingAuthority{users: IdentityService(pool)}, reportingCalendar, now).
 		WithBaseLanguage(identity.BaseLanguageForRecord).
 		WithReaderLanguage(identity.ReaderLanguageForRecord).
+		WithGoalYears(NewSettingsStore(pool)).
 		WithQuestions(reportingQuestions{floor: analyticsquery.DefaultFloor, names: newAttentionNames(db)})
 }
 

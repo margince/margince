@@ -65,7 +65,19 @@ type progressFrame struct {
 	now      time.Time
 	currency string
 	horizon  crmcontracts.ReportingWindow
+	// year is what the selected goal year counts, from the day the team set
+	// to the next year's. calendar is its twelve calendar months, which the
+	// month rows and the monthly reading follow whatever the year counts.
 	year     crmcontracts.ReportingWindow
+	calendar crmcontracts.ReportingWindow
+}
+
+// countsFrom is the day the selected goal year starts counting won deals.
+func (f progressFrame) countsFrom() time.Time { return f.year.StartAt }
+
+// beforeJanuary reports whether the year counts deals won before 1 January.
+func (f progressFrame) beforeJanuary() bool {
+	return f.period.yearly() && f.year.StartAt.Before(f.calendar.StartAt)
 }
 
 func (f progressFrame) started() bool { return f.horizon.StartAt.Before(f.now) }
@@ -97,14 +109,24 @@ func (h Reading) frame(ctx context.Context, tx pgx.Tx, period progressPeriod) (p
 		return progressFrame{}, err
 	}
 	out := progressFrame{period: period, zone: zone, now: h.Reports.Now(), currency: calendar.Currency}
+	starts, err := h.Reports.GoalYearStarts(ctx, tx)
+	if err != nil {
+		return progressFrame{}, err
+	}
 	yearStart := time.Date(period.year, time.January, 1, 0, 0, 0, 0, zone)
-	out.year = crmcontracts.ReportingWindow{StartAt: yearStart, EndAt: yearStart.AddDate(1, 0, 0)}
+	out.calendar = crmcontracts.ReportingWindow{StartAt: yearStart, EndAt: yearStart.AddDate(1, 0, 0)}
+	out.year = reporting.GoalYearWindow(starts, period.year, zone)
 	out.horizon = out.year
 	if !period.yearly() {
 		start := time.Date(period.year, time.Month(*period.month), 1, 0, 0, 0, 0, zone)
 		out.horizon = crmcontracts.ReportingWindow{StartAt: start, EndAt: start.AddDate(0, 1, 0)}
 	}
 	return out, nil
+}
+
+// civilDay is a window's start as the calendar day it names.
+func civilDay(at time.Time) time.Time {
+	return time.Date(at.Year(), at.Month(), at.Day(), 0, 0, 0, 0, time.UTC)
 }
 
 // progressScope is the population asked about: the caller's own figures when
@@ -145,6 +167,9 @@ func (h Reading) readableScope(
 }
 
 func (h Reading) read(ctx context.Context, tx pgx.Tx, params crmcontracts.GetSalesProgressParams) (crmcontracts.SalesProgress, error) {
+	if params.Period == "year" {
+		ctx = reporting.ForGoalYear(ctx)
+	}
 	frame, err := h.frame(ctx, tx, progressPeriod{kind: params.Period, year: params.Year, month: params.Month})
 	if err != nil {
 		return crmcontracts.SalesProgress{}, err
@@ -177,6 +202,7 @@ func (h Reading) read(ctx context.Context, tx pgx.Tx, params crmcontracts.GetSal
 	if err := h.fillMembers(ctx, tx, frame, headline, goals, sellers, &out); err != nil {
 		return out, err
 	}
+	fillBeforeJanuary(frame, headline, &out)
 	if err := h.fillItems(ctx, tx, headline, &out); err != nil {
 		return out, err
 	}
@@ -209,10 +235,10 @@ func headlineSelection(scope crmcontracts.ReportingScope, frame progressFrame) c
 // yearEvaluation reads the closed revenue of the year around a month, for the
 // monthly table. A year that has not started has none.
 func (h Reading) yearEvaluation(ctx context.Context, tx pgx.Tx, scope crmcontracts.ReportingScope, frame progressFrame) (reporting.Evaluation, error) {
-	if !frame.year.StartAt.Before(frame.now) {
+	if !frame.calendar.StartAt.Before(frame.now) {
 		return reporting.Evaluation{}, nil
 	}
-	window := frame.year
+	window := frame.calendar
 	return h.Reports.EvaluateFactsTx(ctx, tx, crmcontracts.ReportingSelection{
 		Scope: scope, Period: crmcontracts.ReportingSelectionPeriodCustom, Interval: &window, TargetBasis: crmcontracts.ReportingSelectionTargetBasisMonth, CloseWindow: crmcontracts.ReportingSelectionCloseWindowAllOpen,
 		Metrics: []crmcontracts.ReportingMetricID{crmcontracts.ReportingMetricIDBookingsWon},
@@ -221,7 +247,7 @@ func (h Reading) yearEvaluation(ctx context.Context, tx pgx.Tx, scope crmcontrac
 
 func progressShell(frame progressFrame, headline reporting.Evaluation) crmcontracts.SalesProgress {
 	out := crmcontracts.SalesProgress{
-		Scope: headline.Result.Context.Scope, Horizon: frame.horizon, Cutoff: frame.now,
+		Scope: headline.Result.Context.Scope, Horizon: frame.horizon, CountsFrom: openapi_types.Date{Time: civilDay(frame.countsFrom())}, Cutoff: frame.now,
 		Timezone: frame.zone.String(), Currency: frame.currency, State: crmcontracts.SalesProgressStateCurrent,
 		Months: []crmcontracts.SalesProgressMonth{}, Members: []crmcontracts.SalesProgressMember{},
 		PlannedValuedAt: headline.Result.Context.EvaluatedAt,

@@ -12,6 +12,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/settings"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -158,6 +159,7 @@ type Service struct {
 	calendar  CalendarSource
 	questions Questions
 	now       func() time.Time
+	goalYears *settings.Store
 }
 
 // NewService binds persistence, authorization and the clock once for every transport.

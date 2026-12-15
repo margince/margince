@@ -45,7 +45,7 @@ var familyPaths = map[string][]string{
 	},
 	"analytics questions":           {"/analytics/schema", "/analytics/query", "/analytics/runs", "/analytics/explain", "/analytics/vocabulary"},
 	"forecasts and forecast shares": {"/forecast"},
-	"targets":                       {"/analytics/targets", "/analytics/sales-goals", "/analytics/progress"},
+	"targets":                       {"/analytics/targets", "/analytics/sales-goals", "/analytics/sales-goal-years", "/analytics/progress"},
 	"evidence":                      {"/analytics/evidence", "/analytics/editions/{id}/evidence", "/analytics/runs/{run_id}/evidence-search"},
 	"editions and their exports":    {"/analytics/editions", "/analytics/reports/{id}/editions"},
 	"team weeks":                    {"/weekly-reviews/team"},
@@ -102,6 +102,8 @@ var carriesNoColleagueFigure = gatekit.Waive(map[string]string{
 	"launchSalesInitiative":           "answers the initiative definition just launched, with no result",
 	"listSalesInitiativeMembers":      "lists the leads and deals an initiative holds, each under the reader's row scope and masks, and how many the list holds; records, not a total per seat",
 	"replaceSalesInitiativeMembers":   "answers the initiative's member records under the reader's row scope and masks, and how many the list holds",
+	"getSalesGoalYear":                "answers the day a goal year starts counting won deals, with no figure",
+	"setSalesGoalYear":                "answers the day a goal year starts counting won deals, with no figure",
 	"proposeReportSetup":              "answers a model's proposed selection, read from the metric catalog, products and industries, with no figure",
 })
 

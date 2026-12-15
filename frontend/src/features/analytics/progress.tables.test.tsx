@@ -41,6 +41,63 @@ describe("ProgressMembers", () => {
   });
 });
 
+describe("a year that counts deals won before January", () => {
+  const beforeJanuary = { status: "ok" as const, amount_minor: 30000000 };
+  const counted = {
+    ...teamMarch,
+    period: { kind: "year" as const, year: 2026 },
+    counts_from: "2025-11-01",
+    before_january: beforeJanuary,
+    members: teamMarch.members.map((member, at) => ({
+      ...member,
+      before_january:
+        at === 0 ? beforeJanuary : { status: "ok" as const, amount_minor: 0 },
+    })),
+  };
+
+  it("shows what was won before January ahead of the months, per seller", () => {
+    render(<ProgressMembers progress={counted} />);
+    const table = screen.getByRole("table", { name: "Team" });
+    expect(
+      within(table).getByText(englishCopy["progress.beforeJanuary"]),
+    ).toBeTruthy();
+    expect(within(table).getByText("€300,000")).toBeTruthy();
+  });
+
+  it("puts a Before January row ahead of January, and adds it to the year line", () => {
+    render(
+      <ProgressMonths progress={{ ...counted, months: sellerMarch.months }} />,
+    );
+    const table = screen.getByRole("table", { name: "Months of 2026" });
+    const rows = within(table).getAllByRole("row");
+    expect(
+      within(rows[1] as HTMLElement).getByText(
+        englishCopy["progress.beforeJanuary"],
+      ),
+    ).toBeTruthy();
+    expect(within(rows[2] as HTMLElement).getByText("January")).toBeTruthy();
+    expect(
+      screen.getByText("2026 so far: €527,000 of €1,280,000 (41%)"),
+    ).toBeTruthy();
+  });
+
+  it("shows no such column or row when the year counts from January", () => {
+    render(<ProgressMembers progress={teamMarch} />);
+    expect(
+      screen.queryByText(englishCopy["progress.beforeJanuary"]),
+    ).toBeNull();
+    cleanup();
+    render(
+      <ProgressMonths
+        progress={{ ...sellerMarch, period: { kind: "year", year: 2026 } }}
+      />,
+    );
+    expect(
+      screen.queryByText(englishCopy["progress.beforeJanuary"]),
+    ).toBeNull();
+  });
+});
+
 describe("ProgressMonths", () => {
   const sellerYear = {
     ...sellerMarch,

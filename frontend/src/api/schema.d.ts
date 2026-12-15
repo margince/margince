@@ -11446,6 +11446,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/analytics/sales-goal-years/{year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * The day won deals start to count toward a goal year.
+         * @description One day for the whole workspace. It is 1 January of the year unless the team set an
+         *     earlier day, from twelve months before 1 January on. Won deals from that day on count toward
+         *     the year, and the year before counts only what was won earlier.
+         */
+        get: operations["getSalesGoalYear"];
+        /**
+         * Set the day won deals start to count toward a goal year.
+         * @description Whoever may set sales goals may set it. A day after 1 January of the year, or more than
+         *     twelve months before it, is refused. 1 January returns the year to its usual count.
+         */
+        put: operations["setSalesGoalYear"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/analytics/sales-goals/{owner_id}/{year}": {
         parameters: {
             query?: never;
@@ -54990,6 +55019,8 @@ export interface components {
             planned: components["schemas"]["SalesProgressAmount"];
             /** Format: int64 */
             delta_minor?: number;
+            /** @description Of closed revenue, what was won from the year's counting start up to 1 January. Given only when the year counts from before 1 January. */
+            before_january?: components["schemas"]["SalesProgressAmount"];
         };
         SalesProgressDealPage: {
             data: components["schemas"]["SalesProgressDeal"][];
@@ -55027,6 +55058,13 @@ export interface components {
                 month?: number;
             };
             horizon: components["schemas"]["ReportingWindow"];
+            /**
+             * Format: date
+             * @description The day won deals start to count toward the selected year. 1 January unless the team set an earlier day.
+             */
+            counts_from: string;
+            /** @description Of closed revenue, what was won from `counts_from` up to 1 January. Given only for a year reading whose `counts_from` is before 1 January. */
+            before_january?: components["schemas"]["SalesProgressAmount"];
             /** @description From the period start to the cutoff. Absent before the period starts. */
             actual_window?: components["schemas"]["ReportingWindow"];
             /** Format: date-time */
@@ -55125,6 +55163,11 @@ export interface components {
             owner_id: string;
             owner_name: string;
             year: number;
+            /**
+             * Format: date
+             * @description The day won deals start to count toward this year, the same for every seller. 1 January unless the team set an earlier day.
+             */
+            counts_from: string;
             /** @description The reporting currency the goals are kept in. */
             currency: string;
             state: components["schemas"]["SalesGoalPlanState"];
@@ -55142,6 +55185,31 @@ export interface components {
                 /** @description Whether the caller may draft, publish, discard and withdraw this plan. */
                 edit: boolean;
             };
+        };
+        SalesGoalYear: {
+            year: number;
+            /**
+             * Format: date
+             * @description The day won deals start to count toward this year for the whole workspace. 1 January unless set.
+             */
+            counts_from: string;
+            /**
+             * Format: date
+             * @description The earliest day the year may count from: twelve months before 1 January.
+             */
+            earliest: string;
+            /**
+             * Format: date
+             * @description The latest day the year may count from: 1 January.
+             */
+            latest: string;
+        };
+        SalesGoalYearInput: {
+            /**
+             * Format: date
+             * @description The day won deals start to count toward the year, from twelve months before 1 January up to 1 January.
+             */
+            counts_from: string;
         };
         SalesGoalDraftInput: {
             months: components["schemas"]["SalesGoalMonths"];
@@ -90477,6 +90545,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalesGoalRoster"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    getSalesGoalYear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The goal year. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesGoalYear"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    setSalesGoalYear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                year: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalesGoalYearInput"];
+            };
+        };
+        responses: {
+            /** @description The goal year as it now counts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesGoalYear"];
                 };
             };
             401: components["responses"]["Unauthorized"];

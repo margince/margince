@@ -26667,6 +26667,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "progress.goalMonthsSet": "{set} von {needed}",
   "progress.ofGoal": "Gewonnener Umsatz von {name} gegenüber dem Ziel",
   "progress.yearLine": "{year} bisher: {closed} von {goal} ({percent} %)",
+  "progress.beforeJanuary": "Vor Januar",
   "progress.work.note": "Jetzt offen, unabhängig vom Zeitraum.",
   "progress.work.saleProduct": "Produkt",
   "progress.work.saleService": "Dienstleistung",
@@ -26725,6 +26726,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "goals.sumDiffers":
     "Die Monate ergeben {total}, nicht das Jahresziel von {yearly}.",
   "goals.reason": "Grund",
+  "goals.countsFrom": "Gewonnene Deals zählen ab",
+  "goals.countsFromHint":
+    "Für alle Vertriebler. Deals, die ab diesem Tag gewonnen werden, zählen für {year}; {previous} zählt nur, was davor gewonnen wurde. Zwischen dem 1. Januar {previous} und dem 1. Januar {year}; wird beim Wählen gespeichert.",
   "goals.reasonHint":
     "Wird mit der Änderung gespeichert und im Verlauf gezeigt.",
   "goals.reasonNeeded": "Schreibe zuerst einen Grund.",

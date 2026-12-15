@@ -17,7 +17,7 @@ input and output schema in folds below it. What a tool may do and whether a huma
 | Resources | 14 |
 | Tool catalog | 246.8 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64579 |
+| Approx. wire tokens | 64583 |
 | Largest tool | `read_details` (16.2 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -104,7 +104,7 @@ descriptions and input schemas are what each step pays for.
 | [`read_relationships`](#read_relationships) | Read who your team knows, and how well | yes |  | 365 |
 | [`read_reports`](#read_reports) | Read sales reports | yes |  | 3367 |
 | [`read_tags`](#read_tags) | Read tags | yes |  | 357 |
-| [`read_view`](#read_view) | Read a view | yes |  | 1949 |
+| [`read_view`](#read_view) | Read a view | yes |  | 1953 |
 | [`read_workspace`](#read_workspace) | Read how this company is set up | yes |  | 3011 |
 | [`resolve_duplicates`](#resolve_duplicates) | Merge two records or dismiss a flagged pair |  |  | 617 |
 | [`run_research`](#run_research) | Run AI work for your user |  |  | 1495 |
@@ -9345,7 +9345,7 @@ find_records to find or list records, and read_reports for the standard metrics 
       "type": "boolean"
     },
     "year": {
-      "description": "views: sales_goal_plan, sales_goal_sellers, sales_progress",
+      "description": "views: sales_goal_plan, sales_goal_sellers, sales_goal_year, sales_progress",
       "type": "integer"
     }
   },
