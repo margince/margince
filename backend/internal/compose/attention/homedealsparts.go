@@ -48,9 +48,11 @@ func nonNil[T any](rows []T) []T {
 }
 
 // ownedByDealRow says a ranked row is about an open deal with a Deals row.
-// It shows inside that row and nowhere else.
+// It shows inside that row and nowhere else. A deal row has no place for a
+// decision, so a decision about the deal stays in Other work.
 func ownedByDealRow(item crmcontracts.WorklistItem, owned map[ids.UUID]bool) bool {
-	return item.Subject != nil && item.Subject.Type == subjectDeal && owned[ids.UUID(item.Subject.Id)]
+	return item.Category != categoryDecisions &&
+		item.Subject != nil && item.Subject.Type == subjectDeal && owned[ids.UUID(item.Subject.Id)]
 }
 
 // dealOnly are the sources whose row is the deal itself. When the deal is not in
@@ -95,10 +97,11 @@ func sortHomeDay(
 	return other, meetings, system
 }
 
-// dueOnHomeDay says other work is due by the end of the reader's day. Work with no
-// date is a decision somebody owes now, so it counts as today.
-func dueOnHomeDay(item crmcontracts.WorklistItem, asOf time.Time, loc *time.Location) bool {
-	if item.DueAt == nil {
+// DueOnHomeDay says other work is due by the end of the reader's day. A decision
+// and work with no date are owed now; a decision's date is when it expires.
+// frontend/src/lib/homerows.ts dueToday mirrors this.
+func DueOnHomeDay(item crmcontracts.WorklistItem, asOf time.Time, loc *time.Location) bool {
+	if item.DueAt == nil || item.Category == categoryDecisions {
 		return true
 	}
 	return !deadline.DayPassed(asOf, *item.DueAt, loc)
@@ -108,7 +111,7 @@ func dueOnHomeDay(item crmcontracts.WorklistItem, asOf time.Time, loc *time.Loca
 // Other work section can say "work outside today".
 func hasLaterWork(queue []crmcontracts.WorklistItem, asOf time.Time, loc *time.Location) bool {
 	for _, item := range queue {
-		if !dueOnHomeDay(item, asOf, loc) {
+		if !DueOnHomeDay(item, asOf, loc) {
 			return true
 		}
 	}
@@ -148,7 +151,7 @@ func homeCounts(
 		}
 	}
 	for _, item := range other {
-		if dueOnHomeDay(item, asOf, loc) {
+		if DueOnHomeDay(item, asOf, loc) {
 			c.OtherThings++
 		}
 	}
