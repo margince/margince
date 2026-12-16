@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { MessageKey } from "../../i18n/en";
+import type { MessageKey } from "../i18n/en";
 
 export const domainReasonLabels: Record<string, MessageKey> = {
   unevidenced: "blockedDomains.source.unevidenced",

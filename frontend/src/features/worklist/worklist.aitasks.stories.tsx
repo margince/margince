@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
-import { StoryProviders } from "../../testing/story-utils";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { WorklistRow } from "./worklist.row";
 import "./worklist.css";
 
@@ -25,6 +29,10 @@ const meta: Meta<typeof WorklistRow> = {
   component: WorklistRow,
   parameters: { layout: "padded" },
   args: { item: incident, position: 1, owner: "" },
+  render: (args) => {
+    installFetchStub({ "GET /me": meRoute({}) });
+    return <WorklistRow {...args} />;
+  },
   decorators: [
     (Story, context) => (
       <StoryProviders

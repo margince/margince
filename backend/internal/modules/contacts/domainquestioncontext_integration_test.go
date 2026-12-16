@@ -382,3 +382,29 @@ func TestAQuestionNamesTheSenderOfAMovedAddressByTheSenderRule(t *testing.T) {
 		}
 	}
 }
+
+func TestACompanyTheReaderMaySeeButNotChangeIsNotSuggested(t *testing.T) {
+	t.Parallel()
+	e := setupDedupe(t)
+	ctx := e.as()
+	sender := e.openTriageFirst(ctx, t, "sender@readonly.test", "Read Only Sender", "readonly.test")
+	if _, err := e.store.ResolveUnreadableDomainTriage(ctx, ResolveDomainTriageInput{Domain: "readonly.test"}); err != nil {
+		t.Fatal(err)
+	}
+	employer := e.createNamedCompany(ctx, t, "Colleague Employer")
+	e.employCurrently(ctx, t, sender.ContactID, employer)
+	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE company SET owner_id = $2, visibility = 'workspace' WHERE id = $1`, employer.UUID, e.otherRep)
+		return err
+	}); err != nil {
+		t.Fatalf("handing the employer to the colleague: %v", err)
+	}
+
+	reader := e.asOwnScope()
+	if got := e.questionAbout(reader, t, "readonly.test").Context.Suggestion; got != nil {
+		t.Fatalf("suggestion = %+v, want none: confirming would add a domain to a company the reader may not change", got)
+	}
+	if got := e.questionAbout(ctx, t, "readonly.test").Context.Suggestion; got == nil || got.CompanyID != employer {
+		t.Fatalf("suggestion = %+v, want the employer for a reader who may change it", got)
+	}
+}

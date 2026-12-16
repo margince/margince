@@ -167,7 +167,7 @@ export const AnAnswerBeingWritten: Story = {
 };
 
 /**
- * A refused answer says so, in the product's own words rather than the server's.
+ * A refused answer says so in the product's words, then the server's reason.
  * The row is unchanged and both verbs come back live: the question is still
  * open, and the reader's next press is the retry.
  */
@@ -176,8 +176,8 @@ export const TheCompanyCouldNotBeCreated: Story = {
   play: async (context) => {
     // state: the refusal shows only after Keep is pressed and the server turns it down.
     await pressKeep(context);
-    await within(document.body).findByText(
-      englishCopy["worklist.verb.domainKeepFailed"],
+    await within(document.body).findByText((text) =>
+      text.startsWith(englishCopy["worklist.verb.domainKeepFailed"]),
     );
   },
 };

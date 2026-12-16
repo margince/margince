@@ -30,18 +30,18 @@ import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { formatDate, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
-import { unwrap } from "../../lib/problem";
-import { searchByEntity } from "../../lib/relationshipcandidates";
-import { routeHash } from "../../lib/router";
-import { useViewerZone } from "../../lib/viewerzone";
-import { useMarkRowsDone } from "../../lib/worklistdone";
 import {
   confirmEffect,
   type DomainQuestionContext,
   domainQuestionHeading,
   domainQuestionReason,
   suggestionBasis,
-} from "./worklist.domaincopy";
+} from "../../lib/domainquestioncopy";
+import { unwrap } from "../../lib/problem";
+import { searchByEntity } from "../../lib/relationshipcandidates";
+import { routeHash } from "../../lib/router";
+import { useViewerZone } from "../../lib/viewerzone";
+import { useMarkRowsDone } from "../../lib/worklistdone";
 import { worklistKey } from "./worklist.queries";
 import "./worklist.domainreview.css";
 

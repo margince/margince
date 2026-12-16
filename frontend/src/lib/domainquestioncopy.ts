@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { components } from "../../api/schema";
-import { formatNumber } from "../../format/format";
-import type { Translator, Words } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
-import { labelFor } from "../../lib/labelfor";
-import { domainReasonLabels } from "./worklist.domainreason";
+import type { components } from "../api/schema";
+import { formatNumber } from "../format/format";
+import type { Translator, Words } from "../i18n";
+import type { MessageKey } from "../i18n/en";
+import { domainReasonLabels } from "./domainquestionreason";
+import { labelFor } from "./labelfor";
 
 export type DomainQuestionContext =
   components["schemas"]["DomainQuestionContext"];

@@ -10,11 +10,18 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
-import { unwrap } from "../../lib/problem";
-import { confirmEffect } from "./worklist.domaincopy";
+import { writeFailureKey } from "../../lib/connectivity";
+import { confirmEffect } from "../../lib/domainquestioncopy";
+import {
+  problemMessageOf,
+  problemStatus,
+  refusedForGood,
+  unwrap,
+  writeMayHaveLanded,
+} from "../../lib/problem";
 import { DomainReview } from "./worklist.domainreview";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
 
@@ -47,7 +54,9 @@ export function useDomainQuestionKeep(invalidateKeys: readonly QueryKey[]) {
         t,
       );
     },
-    onSuccess: () => {
+    // A failure refreshes too: a write that may have landed, or a question
+    // already gone, shows its true state instead of a stale row.
+    onSettled: () => {
       for (const queryKey of invalidateKeys) {
         queryClient.invalidateQueries({ queryKey });
       }
@@ -75,7 +84,7 @@ export function useDomainQuestionDiscard(invalidateKeys: readonly QueryKey[]) {
         t,
       );
     },
-    onSuccess: () => {
+    onSettled: () => {
       for (const queryKey of invalidateKeys) {
         queryClient.invalidateQueries({ queryKey });
       }
@@ -101,7 +110,7 @@ export function useDomainQuestionKeepVendor(
         t,
       );
     },
-    onSuccess: () => {
+    onSettled: () => {
       for (const queryKey of invalidateKeys) {
         queryClient.invalidateQueries({ queryKey });
       }
@@ -129,12 +138,31 @@ export function useDomainQuestionConfirm(invalidateKeys: readonly QueryKey[]) {
         t,
       );
     },
-    onSuccess: () => {
+    onSettled: () => {
       for (const queryKey of invalidateKeys) {
         queryClient.invalidateQueries({ queryKey });
       }
     },
   });
+}
+
+// What did not happen, then why and what to do. A write that may have landed
+// claims no outcome and asks for a check first. A refusal that will repeat
+// names its cause. Only a fault with no stated cause suggests trying again.
+function answerFailed(t: Translator, key: MessageKey, error: unknown): string {
+  if (writeMayHaveLanded(error)) {
+    return t(writeFailureKey(error) ?? "worklist.domainQuestion.mayHaveSaved");
+  }
+  const status = problemStatus(error);
+  const reason =
+    status === 404
+      ? t("worklist.domainQuestion.refusedGone")
+      : status === 409
+        ? t("worklist.domainQuestion.refusedAnswered")
+        : refusedForGood(error) || writeFailureKey(error) !== null
+          ? problemMessageOf(error, t, "")
+          : `${problemMessageOf(error, t, "")} ${t("worklist.domainQuestion.failedTryAgain")}`;
+  return `${t(key)} ${reason.trim()}`.trim();
 }
 
 // No verb is drawn as the expected press: the machine could not tell which
@@ -176,10 +204,15 @@ export function DomainQuestionAnswer({
               {
                 onSuccess: () =>
                   toast.show(t("worklist.domainQuestion.confirmed")),
-                onError: () =>
-                  toast.show(t("worklist.domainQuestion.confirmFailed"), {
-                    tone: "danger",
-                  }),
+                onError: (error) =>
+                  toast.show(
+                    answerFailed(
+                      t,
+                      "worklist.domainQuestion.confirmFailed",
+                      error,
+                    ),
+                    { tone: "danger" },
+                  ),
               },
             )
           }
@@ -217,8 +250,8 @@ export function DomainQuestionMenu({ item }: Readonly<{ item: WorklistItem }>) {
   const busy = keep.isPending || discard.isPending || keepVendor.isPending;
   const domain = item.id;
   const { actions } = item;
-  const failed = (key: MessageKey) => () =>
-    toast.show(t(key), { tone: "danger" });
+  const failed = (key: MessageKey) => (error: unknown) =>
+    toast.show(answerFailed(t, key, error), { tone: "danger" });
   return (
     <>
       {actions.includes("keep") &&

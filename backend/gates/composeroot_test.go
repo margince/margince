@@ -369,7 +369,8 @@ const (
 	// Raised by 6 for the draft calendar that reads the stored grant when none is configured.
 	// Raised by 3 for the compose lines both sides of this sync add together.
 	// Raised by 7 for the settlement refusal that names the verdicts still open to a retry.
-	composeRootProductionLines = 238_626
+	// Raised by 35 for the question and suggested company a company question's mail line names.
+	composeRootProductionLines = 238_661
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -513,7 +514,8 @@ const (
 	// Raised by 308 for the retry schedule and failure-cause cases of the thread check.
 	// Raised by 9 for the task counts read through the windows the Worklist reads.
 	// Raised by 30 for the case of a settlement quote taken from a later message.
-	composeRootTestLines = 375_952
+	// Raised by 24 for the mail case of a company question with and without a visible sender.
+	composeRootTestLines = 375_976
 )
 
 // A read under these floors stopped early or read the wrong place, and would

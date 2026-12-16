@@ -5,7 +5,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
-import { emptyListAnswer, StoryProviders } from "../../testing/story-utils";
+import {
+  emptyListAnswer,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { WorklistRow } from "./worklist.row";
 // The row's own layout, imported as every surface that mounts these rows does,
 // so the story draws the screen and not bare markup.
@@ -44,6 +48,9 @@ function noticeItem(): WorklistItem {
 function stubRow(readPending: boolean) {
   globalThis.fetch = (async (input: RequestInfo | URL): Promise<Response> => {
     const url = String(input instanceof Request ? input.url : input);
+    if (new URL(url, "https://storybook.local").pathname.endsWith("/me")) {
+      return meRoute({ activity: ["read", "update"] })();
+    }
     if (url.includes("/notices/n1/read")) {
       return readPending
         ? new Promise(() => {})
@@ -57,6 +64,10 @@ const meta: Meta<typeof WorklistRow> = {
   title: "Records/Worklist/Row",
   component: WorklistRow,
   parameters: { layout: "padded" },
+  render: (args) => {
+    stubRow(false);
+    return <WorklistRow {...args} />;
+  },
   decorators: [
     (Story) => (
       <StoryProviders>
@@ -95,10 +106,6 @@ const baseArgs = {
 // NoticeAcknowledge in worklist.acknowledge.tsx for why.
 export const ANoticeToSettle: Story = {
   args: { ...baseArgs, item: noticeItem() },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // Pending: "Acknowledge" is clicked and the read call never resolves.
@@ -163,10 +170,6 @@ export const AMeetingWithItsStartTime: Story = {
     ...baseArgs,
     item: meetingStillToConfirm,
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // The same meeting once the reader said they are ready. It stays a reminder
@@ -188,10 +191,6 @@ export const AMeetingTheReaderIsReadyFor: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A meeting the reader was ready for until the organizer moved it and changed
@@ -208,10 +207,6 @@ export const AMeetingThatChangedSinceTheReaderWasReady: Story = {
         changed: ["start_time", "agenda"],
       },
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };
 
@@ -251,10 +246,6 @@ export const AMeetingWithNobodyToBriefAgainst: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A task nobody has taken, with the date it is due and how it is put down.
@@ -277,10 +268,6 @@ const RETROFIT_TASK: WorklistItem = {
 
 export const ATaskNobodyOwnsBeingPutDown: Story = {
   args: { ...baseArgs, item: RETROFIT_TASK },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
   play: openTheRowMenu,
 };
 
@@ -301,10 +288,6 @@ export const ATaskAgreedInAnotherZone: Story = {
       because: [{ kind: "due_today" }],
       dispositions: ["snooze"],
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };
 
@@ -345,10 +328,6 @@ export const AWaitingBuyerWithEveryVerb: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
   play: openTheRowMenu,
 };
 
@@ -372,10 +351,6 @@ export const ATaskBeingHandedOn: Story = {
       because: [{ kind: "due_today" }],
       actions: ["complete", "snooze"],
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
   play: async (context) => {
     // state: the hand-on form opens only from the row menu's Reassign.
@@ -417,10 +392,6 @@ export const ABriefItemToAdvance: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A promise the rep made, with the words they wrote under it. The quote is the
@@ -447,10 +418,6 @@ export const APromiseWithItsEvidence: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A contact who has gone quiet, and the verb that sets them aside for a month.
@@ -473,10 +440,6 @@ export const AQuietContactToSetAside: Story = {
         label: "Kirsten Vogel",
       },
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };
 
@@ -502,10 +465,6 @@ export const AnApprovedThingThatDidNotRun: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // An approval that ran out before its change ran. The server's code puts its
@@ -528,10 +487,6 @@ export const AnApprovalThatLapsed: Story = {
         "Approval expired before execution. Nothing changed. Request a new proposal to try again.",
       effect_failure_code: "approval_lapsed",
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };
 
@@ -556,10 +511,6 @@ export const AMailboxThatStopped: Story = {
       actions: [],
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A calendar is never called a mailbox. Its title, eyebrow and cost come from
@@ -580,10 +531,6 @@ export const ACalendarThatStopped: Story = {
       actions: [],
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A used booking page that takes no bookings. Its title names the blocker, and
@@ -602,10 +549,6 @@ export const ABookingPageThatIsPaused: Story = {
       because: [],
       actions: [],
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };
 
@@ -632,10 +575,6 @@ export const ALeadWaitingOnAFirstReply: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A privacy request, which is on this page only so a rep is not the last to
@@ -655,10 +594,6 @@ export const APrivacyRequestOnItsClock: Story = {
       because: [{ kind: "legal_deadline" }],
       actions: [],
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };
 
@@ -685,10 +620,6 @@ export const ADisclosureThisContactIsOwed: Story = {
       because: [{ kind: "legal_deadline" }],
       actions: ["open"],
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };
 
@@ -823,10 +754,6 @@ export const AWaitingBuyerAsTheMessage: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // THE WAITING ROW ON A PHONE, which is the row this width breaks.
@@ -888,10 +815,6 @@ export const AMessageOnALimitedThread: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A decision, answered from the row that ranked it.
@@ -922,10 +845,6 @@ export const ADecisionToAnswerOnTheRow: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // The row in hand: the one the pane beside the queue is about.
@@ -936,10 +855,6 @@ export const ADecisionToAnswerOnTheRow: Story = {
 // pressed button here, which is the other half of the same state.
 export const TheRowInHand: Story = {
   args: { ...baseArgs, selected: true, item: noticeItem() },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A deal going quiet, with its figures and a crowded "why here".
@@ -992,9 +907,5 @@ export const ADealAtRiskWithItsFigures: Story = {
         label: "Turbinenbau retrofit",
       },
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };
