@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { ActionRow } from "../../design-system/actionrow";
 import { Button, Modal } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { useT } from "../../i18n";
@@ -98,9 +99,9 @@ export function BringsInDialog({
             </Button>
           }
         >
-          <Button onClick={onClose} disabled={pending}>
+          <DialogCancel onClose={onClose} disabled={pending}>
             {t("create.cancel")}
-          </Button>
+          </DialogCancel>
         </ActionRow>
       </div>
     </Modal>

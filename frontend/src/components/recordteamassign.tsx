@@ -8,6 +8,7 @@ import {
 } from "react";
 import { api } from "../api/client";
 import { Button, Field, Modal, SegmentedControl } from "../design-system/atoms";
+import { DialogCancel } from "../design-system/dialogcancel";
 import { ErrorLine } from "../design-system/errorline";
 import { Heading } from "../design-system/heading";
 import {
@@ -237,9 +238,13 @@ export function RecordTeamAssign({
         <ErrorLine error={write.error} />
       </div>
       <div className="actions">
-        <Button variant="ghost" onClick={close} disabled={write.isPending}>
+        <DialogCancel
+          variant="ghost"
+          onClose={close}
+          disabled={write.isPending}
+        >
           {t("deals.cancel")}
-        </Button>
+        </DialogCancel>
         <Button onClick={() => void submit()} disabled={write.isPending}>
           {existing ? t("assignments.saveChange") : t("assignments.saveAdd")}
         </Button>

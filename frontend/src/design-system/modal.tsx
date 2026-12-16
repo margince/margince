@@ -3,6 +3,7 @@
 
 import { Maximize2, Minimize2, X } from "lucide-react";
 import {
+  createContext,
   type ReactNode,
   useCallback,
   useContext,
@@ -22,6 +23,16 @@ import { submitDialogForm } from "./dialogsubmit";
 import { IconAction } from "./iconaction";
 import { usePresence } from "./presence";
 import "./atoms.css";
+
+type CloseThrough = (leave: () => void) => void;
+
+// Runs `leave` unless a write the dialog started is out. It is for a Cancel the
+// dialog's children draw, which discards a draft without asking. Null outside a dialog.
+const DialogCloseContext = createContext<CloseThrough | null>(null);
+
+export function useDialogClose(): CloseThrough | null {
+  return useContext(DialogCloseContext);
+}
 
 // The one dialog, and its own file because it is no longer one component: a
 // portal, a focus contract, a presence contract, an exit choreography and the
@@ -84,6 +95,7 @@ export function Modal({
   initialFocusTo,
   closeReason,
   closeDisabled,
+  closeHeld,
   unsaved = false,
   unsavedBody,
   commitSubmits = intent === "form",
@@ -113,6 +125,11 @@ export function Modal({
   closeReason?: string;
   /** Holds the X, Escape and the backdrop while a write the dialog started is out. */
   closeDisabled?: boolean;
+  /**
+   * Read at the moment of a close. A write started this very tick has not
+   * rendered `closeDisabled` yet, and a close in that gap would drop it.
+   */
+  closeHeld?: () => boolean;
   /**
    * The caller holds an unsaved draft of this dialog's form. A form inside the
    * dialog claims one with `useUnsavedGuard` instead.
@@ -144,13 +161,20 @@ export function Modal({
   // before it throws away a draft. A save closes through the caller instead.
   const dirty = unsaved || drafts.dirty;
   const requestClose = useCallback(() => {
-    if (closeDisabled) return;
+    if (closeDisabled || closeHeld?.()) return;
     if (dirty) {
       setAsking(true);
     } else {
       onClose();
     }
-  }, [closeDisabled, dirty, onClose]);
+  }, [closeDisabled, closeHeld, dirty, onClose]);
+  const closeThrough = useCallback<CloseThrough>(
+    (leave) => {
+      if (closeDisabled || closeHeld?.()) return;
+      leave();
+    },
+    [closeDisabled, closeHeld],
+  );
   // The palette shares keyboard behavior without sharing modal chrome. Keyed on
   // `open`, not on `mounted`: focus goes back to the opener the moment the
   // reader dismisses the dialog, rather than waiting out an animation they have
@@ -213,7 +237,9 @@ export function Modal({
         tabIndex={-1}
       >
         <UnsavedContext.Provider value={drafts}>
-          <OutsideMenu>{children}</OutsideMenu>
+          <DialogCloseContext.Provider value={closeThrough}>
+            <OutsideMenu>{children}</OutsideMenu>
+          </DialogCloseContext.Provider>
         </UnsavedContext.Provider>
         {/* A draft the page's guard holds is the guard's question to ask. */}
         <ClosesWithPage

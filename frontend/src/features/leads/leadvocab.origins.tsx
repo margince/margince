@@ -13,6 +13,7 @@ import {
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import {
   NameDialog,
@@ -165,9 +166,9 @@ function AddOriginDialog({
         </Field>
       </form>
       <div className="actions">
-        <Button variant="ghost" onClick={onClose}>
+        <DialogCancel variant="ghost" onClose={onClose}>
           {t("deals.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           type="submit"
           form={formId}

@@ -47,6 +47,7 @@ import {
   messageAudienceChoices,
   useAudienceCandidates,
 } from "../lists/audiencemembers";
+import { WithheldHolders } from "./withheldholders";
 import "./emailaccesseditor.css";
 
 type EmailPresentation = components["schemas"]["EmailPresentation"];
@@ -112,6 +113,10 @@ export function EmailAccessEditor({
       />
       {sentence && <p className="emailaccess__sentence">{t(sentence)}</p>}
       <SharedMailboxes access={access} />
+      <WithheldHolders
+        activityId={presentation.id}
+        holders={access.holders ?? []}
+      />
       <NamedMembers access={access} />
     </div>
   );

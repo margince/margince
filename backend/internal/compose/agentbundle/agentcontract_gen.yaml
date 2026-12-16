@@ -30707,6 +30707,54 @@ components:
             it. Absent while the content is withheld, and empty for mail only personal
             mailboxes captured.
           items: {$ref: '#/components/schemas/EmailSharedMailbox'}
+        holders:
+          type: array
+          description: |-
+            Present only while the content is withheld: each mailbox that holds the message back,
+            named, so the reader knows whom to ask. It never says why the message is held, and
+            it names nobody a reader who may not discover the row could find. Empty when no
+            mailbox holds it (a company-wide setting does). `POST /activities/{id}/mail-share-request`
+            asks every holder at once.
+          items: {$ref: '#/components/schemas/EmailHolder'}
+    EmailHolder:
+      type: object
+      description: One mailbox holding a withheld message, and where the caller's request to it stands.
+      required: [kind, left, ask_goes_to, request, can_ask]
+      properties:
+        kind:
+          type: string
+          enum: [member, shared_mailbox]
+        name:
+          type: [string, 'null']
+          description: |-
+            The member's display name, or a shared mailbox's address. Null for a member whose seat
+            was archived: the reader is then told only that a colleague held it.
+        left:
+          type: boolean
+          description: The member has left the company. Always false for a shared mailbox.
+        ask_goes_to:
+          type: string
+          enum: [holder, stand_in, nobody]
+          description: |-
+            Who answers a request. `stand_in` is the colleague who took over a member who left.
+            `nobody` for a shared mailbox, whose readers an administrator sets, for a member who
+            left with nobody taking over, and for a member whose copy no colleague may open.
+        request:
+          type: string
+          enum: [none, asked, declined]
+          description: |-
+            `asked` when the caller has an open request here. `declined` when this holder declined
+            this conversation, for every colleague: it is final until the holder shares it by themselves.
+        asked_at:
+          type: [string, 'null']
+          format: date-time
+          description: When the caller asked. Present with `asked` as the request state.
+        can_ask:
+          type: boolean
+          description: |-
+            Whether `POST /activities/{id}/mail-share-request` would ask this holder for the caller.
+            True only for a seat that can edit, and only where `ask_goes_to` is not `nobody` and
+            `request` is `none`.
     EmailSharedMailbox:
       type: object
       description: A shared mailbox that captured a message, and the team that reads its mail.

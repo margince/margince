@@ -6673,6 +6673,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/activities/{id}/mail-share-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the mailbox owners holding a withheld email to share its conversation.
+         * @description For an email the caller may discover but not read, because a colleague's mailbox holds it
+         *     back. One press files one request per holder, each an approval on that holder's Worklist
+         *     that names the caller and, when given, the record they asked from, and links to the email.
+         *     When the holder has left, the request goes to the colleague who took over their mail. Only
+         *     the one it is put to can approve it, in person; their agent may decline it. Approving
+         *     shares the whole conversation as **Share with the company** does and releases that holder's
+         *     hold only: the email opens when no holder is left.
+         *
+         *     A colleague who asks about the same conversation joins the holder's open request, and the
+         *     holder sees every name. A decline is final for that conversation and holder, for every
+         *     colleague. Everyone who asked is told when it is shared, declined or expires. If one holder
+         *     shares and the email stays closed, the notice says so.
+         *
+         *     The caller needs a seat that can edit. The activity is named by its id, never by thread
+         *     key. `404` for an activity the caller may not discover, or a `record_id` they may not see.
+         *     `409` names why nothing can be asked (`record_archived`: the activity or the named record is
+         *     archived; `not_held`: nothing holds this email back from the caller; `declined`; `owner_unavailable`:
+         *     the holder left and nobody took over, or the mailbox is a shared one, so ask an administrator).
+         *     `201` when a request was filed or joined, `200` when the caller had already asked everyone
+         *     who can be asked.
+         */
+        post: operations["requestMailShare"];
+        /**
+         * Take the caller's request for this email's conversation back.
+         * @description Removes the caller's name from every open request for the conversation. A request nobody
+         *     else joined leaves the holder's Worklist. `404` when the caller has no open request or may
+         *     not discover the activity. `409 record_archived` for an archived activity.
+         */
+        delete: operations["withdrawMailShareRequest"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/activities/{id}/reminder-delivery": {
         parameters: {
             query?: never;
@@ -34132,6 +34180,60 @@ export interface components {
              *     mailboxes captured.
              */
             shared_mailboxes?: components["schemas"]["EmailSharedMailbox"][];
+            /**
+             * @description Present only while the content is withheld: each mailbox that holds the message back,
+             *     named, so the reader knows whom to ask. It never says why the message is held, and
+             *     it names nobody a reader who may not discover the row could find. Empty when no
+             *     mailbox holds it (a company-wide setting does). `POST /activities/{id}/mail-share-request`
+             *     asks every holder at once.
+             */
+            holders?: components["schemas"]["EmailHolder"][];
+        };
+        /** @description One mailbox holding a withheld message, and where the caller's request to it stands. */
+        EmailHolder: {
+            /** @enum {string} */
+            kind: "member" | "shared_mailbox";
+            /**
+             * @description The member's display name, or a shared mailbox's address. Null for a member whose seat
+             *     was archived: the reader is then told only that a colleague held it.
+             */
+            name?: string | null;
+            /** @description The member has left the company. Always false for a shared mailbox. */
+            left: boolean;
+            /**
+             * @description Who answers a request. `stand_in` is the colleague who took over a member who left.
+             *     `nobody` for a shared mailbox, whose readers an administrator sets, for a member who
+             *     left with nobody taking over, and for a member whose copy no colleague may open.
+             * @enum {string}
+             */
+            ask_goes_to: "holder" | "stand_in" | "nobody";
+            /**
+             * @description `asked` when the caller has an open request here. `declined` when this holder declined
+             *     this conversation, for every colleague: it is final until the holder shares it by themselves.
+             * @enum {string}
+             */
+            request: "none" | "asked" | "declined";
+            /**
+             * Format: date-time
+             * @description When the caller asked. Present with `asked` as the request state.
+             */
+            asked_at?: string | null;
+            /**
+             * @description Whether `POST /activities/{id}/mail-share-request` would ask this holder for the caller.
+             *     True only for a seat that can edit, and only where `ask_goes_to` is not `nobody` and
+             *     `request` is `none`.
+             */
+            can_ask: boolean;
+        };
+        /** @description Where the caller is asking from, so the holder's request can name the record. */
+        MailShareRequestInput: {
+            /** @enum {string} */
+            record_type?: "contact" | "company" | "deal" | "lead" | "project";
+            /** Format: uuid */
+            record_id?: string;
+        };
+        MailShareRequestResult: {
+            holders: components["schemas"]["EmailHolder"][];
         };
         /** @description A shared mailbox that captured a message, and the team that reads its mail. */
         EmailSharedMailbox: {
@@ -82363,6 +82465,109 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    requestMailShare: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Client-supplied key making a mutation safe to retry: an update exactly as much as a
+                 *     create (API-CC-6). **Scope:** the key is unique within
+                 *     `(workspace_id, principal, request-path)` and retained **24h**; a replay within that window
+                 *     returns the original status + body. A connected agent's principal is its connection, so a
+                 *     retry on a refreshed token replays too. An agent tool that runs this route takes the same
+                 *     key as its `idempotency_key`. Reusing the same key with a *different* request body
+                 *     returns `409 code: idempotency_key_conflict` (never a silent replay of mismatched intent;
+                 *     do not retry). Two more `409` codes tell a client what to do: `idempotency_key_in_progress`
+                 *     means the first request under the key is still running and carries `Retry-After`;
+                 *     resend the same request after that wait, and repeat until it answers with the recorded result; `idempotency_key_failed` means an earlier
+                 *     request under the key failed after it had started, so check whether it took effect before
+                 *     retrying under a new key.
+                 *     A request the server stopped for time answers `503 code: request_timed_out` with
+                 *     `Retry-After`. If it saved nothing, the key is free again: resend the same request after that wait.
+                 *     If it saved before it was stopped, a retry answers `409 idempotency_key_failed`.
+                 *     **On an update behind `If-Match`** the key is what separates "not applied" from "applied,
+                 *     answer lost": without it the blind retry answers `409 version_skew`, because the first
+                 *     attempt already bumped the version.
+                 *     **Precedence vs natural keys:** on `logActivity`/`createLead`, the Idempotency-Key (transport
+                 *     retry-safety) is checked first; if absent, the `(source_system, source_id)` natural key
+                 *     (data-model dedupe) governs. The two never both create a row. **Declaring this parameter is
+                 *     what makes an operation replay-safe**: an operation that omits it ignores the header rather
+                 *     than half-honoring it, so read this contract, not the client, to know which calls are safe
+                 *     to retry blind.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MailShareRequestInput"];
+            };
+        };
+        responses: {
+            /** @description The caller had already asked every holder who can be asked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailShareRequestResult"];
+                };
+            };
+            /** @description A request was filed or joined. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailShareRequestResult"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Nothing can be asked for (`code`: `record_archived`, `not_held`, `declined`, `owner_unavailable`). */
+            409: {
+                headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
+        };
+    };
+    withdrawMailShareRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's request is withdrawn. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

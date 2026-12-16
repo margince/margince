@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { api } from "../../api/client";
 import { Button, Field, Modal, TextInput } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { Panel } from "../../design-system/panel";
 import { usePasswordReveal } from "../../design-system/passwordreveal";
@@ -309,9 +310,9 @@ export function PasswordSettingRow({
           </Field>
         </form>
         <div className="actions">
-          <Button variant="ghost" onClick={close}>
+          <DialogCancel variant="ghost" onClose={close}>
             {t("password.cancel")}
-          </Button>
+          </DialogCancel>
           {/* Never disabled: a press on an unfinished form says what is
                 missing at the field, and a write on its way shows as pending. */}
           <Button

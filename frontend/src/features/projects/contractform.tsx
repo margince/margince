@@ -4,6 +4,7 @@ import type { components } from "../../api/schema";
 import { CustomFieldControls } from "../../components/customfieldcontrols";
 import { useObjectCustomFields } from "../../components/customfields.form";
 import { Button, Modal } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import {
   DrawerBody,
   DrawerFoot,
@@ -294,7 +295,7 @@ export function ContractForm({
         />
       </DrawerBody>
       <DrawerFoot className="actions">
-        <Button onClick={close}>{t("create.cancel")}</Button>
+        <DialogCancel onClose={close}>{t("create.cancel")}</DialogCancel>
         {/* A reason in a paragraph above the button reaches no screen reader. */}
         <Button
           type="submit"
