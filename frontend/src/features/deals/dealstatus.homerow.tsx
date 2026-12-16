@@ -63,7 +63,9 @@ export function homeRowHead(
       word: dealStateWord(row, words.t),
       tone: displayState(row) === "act_now" ? "warning" : "neutral",
       sentence: dealSentence(row, words.t) ? (
-        <span className="deal-home-say">{dealSentence(row, words.t)}</span>
+        <span className="deal-home-say t-voice">
+          {dealSentence(row, words.t)}
+        </span>
       ) : null,
     },
     receipts,

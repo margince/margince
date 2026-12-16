@@ -9159,6 +9159,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.alreadyIn": "Steht schon in „{field}“.",
   "compose.colleagues": "Teammitglieder",
   "compose.replyTitle": "Antwort",
+  "compose.threadGoneChat":
+    "Auf diese Nachricht kann nicht geantwortet werden, deshalb wurde dein neuester {transport}-Chat mit diesem Kontakt geöffnet. Prüfe ihn vor dem Senden.",
   "compose.threadGone":
     "Stattdessen wurde eine neue E-Mail geöffnet, da dieser Thread nicht mehr beantwortet werden kann. Prüfe die Empfangsadresse vor dem Senden.",
   "compose.colleagueMailbox_one":
@@ -22054,6 +22056,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.action.write": "Schreiben",
   "contact.action.messageOn": "Nachricht über {transport}",
   "contact.reach.notDeliverable": "Nicht zustellbar",
+  "contact.action.noReadableChat":
+    "Keine E-Mail-Adresse, und der Chat mit diesem Kontakt ist nicht mit dir geteilt.",
   "contact.action.noTransport":
     "Keine Adresse und kein Thread, auf den geantwortet werden kann.",
   "contact.action.call": "Anrufen",

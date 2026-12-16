@@ -19,7 +19,6 @@
 }
 
 .deal-card .deal-home-say {
-  font: var(--fontVoice);
   overflow-wrap: anywhere;
 }
 

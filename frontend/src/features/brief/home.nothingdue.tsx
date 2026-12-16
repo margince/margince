@@ -79,17 +79,21 @@ export function HomeNothingDue({
           : t("home.drawer.nothingNow")}
       </Heading>
       {failed && (
-        <p className="home-focus-say">
+        <p className="home-focus-say t-voice-lead">
           {t("home.state.failedDelivery")} · {failed}
           {staleSince !== undefined &&
             ` · ${t("state.staleAsOf", { when: formatDateTime(new Date(staleSince).toISOString(), locale, zone) })}`}
         </p>
       )}
       {words && (
-        <p className="home-focus-say">{t("home.drawer.next", words)}</p>
+        <p className="home-focus-say t-voice-lead">
+          {t("home.drawer.next", words)}
+        </p>
       )}
       {!answered && (
-        <p className="home-focus-say">{t("home.sentence.unread")}</p>
+        <p className="home-focus-say t-voice-lead">
+          {t("home.sentence.unread")}
+        </p>
       )}
     </div>
   );

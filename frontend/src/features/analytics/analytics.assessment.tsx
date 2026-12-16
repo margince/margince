@@ -371,13 +371,15 @@ export function OutlookProse({
   const more = [...new Set(later.map((paragraph) => paragraph.join(" ")))];
   return (
     <div className="analytics-outlook-prose">
-      {lead && <p className="analytics-outlook-lead">{lead}</p>}
-      {rest.length > 0 && <p>{rest.join(" ")}</p>}
+      {lead && <p className="analytics-outlook-lead t-voice-lead">{lead}</p>}
+      {rest.length > 0 && <p className="t-voice">{rest.join(" ")}</p>}
       {more.length > 0 && (
         <div className="analytics-outlook-more">
           <Disclosure summary={moreLabel ?? t("analytics.outlook.more")}>
             {more.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
+              <p key={paragraph} className="t-voice">
+                {paragraph}
+              </p>
             ))}
           </Disclosure>
         </div>

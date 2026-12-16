@@ -50,6 +50,8 @@ export type HomeRowProps = Readonly<{
   flag?: string;
   /** The row a link selected, as the morning email's does. */
   selected?: boolean;
+  /** Margince wrote the title, so it reads in its voice. */
+  titleVoice?: boolean;
 }>;
 
 /** The state word and the "New" mark, kept side by side; they wrap together. */
@@ -70,12 +72,17 @@ function RowFlags({
 }
 
 function RowTitle({
-  title,
+  title: words,
   titleHref,
   onTitle,
   selected,
-}: Pick<HomeRowProps, "title" | "titleHref" | "onTitle" | "selected">) {
+  titleVoice,
+}: Pick<
+  HomeRowProps,
+  "title" | "titleHref" | "onTitle" | "selected" | "titleVoice"
+>) {
   const current = selected ? ({ "aria-current": "true" } as const) : {};
+  const title = titleVoice ? <span className="t-voice">{words}</span> : words;
   return titleHref ? (
     <AppLink className="home-row-title" href={titleHref} {...current}>
       {title}
@@ -124,6 +131,7 @@ export function HomeRow({
   fresh,
   flag,
   selected,
+  titleVoice,
 }: HomeRowProps) {
   const t = useT();
   return (
@@ -146,15 +154,20 @@ export function HomeRow({
             titleHref={titleHref}
             onTitle={onTitle}
             selected={selected}
+            titleVoice={titleVoice}
           />
           {context && <span className="home-row-context">{context}</span>}
           {owner && <span className="home-row-owner">{owner}</span>}
           {sentence && quiet && (
-            <span className="home-row-say home-row-say-inline">{sentence}</span>
+            <span className="home-row-say home-row-say-inline t-voice">
+              {sentence}
+            </span>
           )}
           <RowFlags stateLabel={stateLabel} fresh={fresh} flag={flag} />
         </div>
-        {sentence && !quiet && <p className="home-row-say">{sentence}</p>}
+        {sentence && !quiet && (
+          <p className="home-row-say t-voice">{sentence}</p>
+        )}
         {source && <p className="home-row-source">{source}</p>}
         {notes?.map((note) => (
           <p key={note.text} className="home-row-note" data-tone={note.tone}>

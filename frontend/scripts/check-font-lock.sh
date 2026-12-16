@@ -279,12 +279,13 @@ fi
 # The serif is a token.
 # ---------------------------------------------------------------------------
 
-# A rule that wants the serif reads var(--fontFamilySerif). Naming the family
+# An element that wants the serif wears a t-voice role (base.css), and
+# census/rules/voice.census.ts fails a token read anywhere else. Naming the family
 # or the generic `serif` on a declaration anywhere but tokens.css (the token)
 # and fonts.css (the @font-face rules) is a second place that decides which
 # sentences are Margince's voice.
 while IFS= read -r hit; do
-  echo "FAIL (the serif is named outside tokens.css and fonts.css — read var(--fontFamilySerif)): $hit"
+  echo "FAIL (the serif is named outside tokens.css and fonts.css — wear t-voice, t-voice-lead or t-voice-greeting): $hit"
   EXIT=1
 done < <(
   printf '%s\0' "${FILES[@]}" \
