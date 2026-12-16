@@ -2027,6 +2027,7 @@ const (
 	AiTaskDraftReply                    AiTask = "draft_reply"
 	AiTaskEnrich                        AiTask = "enrich"
 	AiTaskGrowthFit                     AiTask = "growth_fit"
+	AiTaskHomeReview                    AiTask = "home_review"
 	AiTaskNlSearch                      AiTask = "nl_search"
 	AiTaskOfferDraft                    AiTask = "offer_draft"
 	AiTaskOwedVerdict                   AiTask = "owed_verdict"
@@ -2087,6 +2088,8 @@ func (e AiTask) Valid() bool {
 	case AiTaskEnrich:
 		return true
 	case AiTaskGrowthFit:
+		return true
+	case AiTaskHomeReview:
 		return true
 	case AiTaskNlSearch:
 		return true

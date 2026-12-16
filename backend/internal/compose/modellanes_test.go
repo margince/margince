@@ -108,7 +108,7 @@ func TestEveryModelLaneIsWiredToTheTaskItIsNamedFor(t *testing.T) {
 		case routerBrain:
 			task = bound.task
 		case agentBrain:
-			task = ai.TaskAgentLoop
+			task = bound.route()
 		default:
 			t.Errorf("ModelPath.%s is bound to a %T, which carries no task label — a lane rides the router under its own ai.Task, or it is not a lane", field.Name, bound)
 			continue

@@ -4324,6 +4324,7 @@
   "legalReview.advanceRefused.changesNeeded": "This stage needs legal’s approval first. Legal asked for changes: make them, then request the review again.",
   "legalReview.advanceRefused.termsChanged": "The amount or offer changed since legal approved it. Request the review again, then move the deal.",
   "aiTask.name.account_scan": "Reading what a company needs",
+  "aiTask.name.home_review": "Personal Home review",
   "aiTask.name.agent_loop": "Agent reasoning loop",
   "aiTask.name.brief_ranking": "Morning brief ranking",
   "aiTask.name.capture_classify": "Message classification",
