@@ -187,6 +187,10 @@ type Copy struct {
 	RoomIgnore      string
 	RoomDisclosure  string
 
+	MailDomainQuestion       string
+	MailDomainQuestionDomain string
+	MailDomainSuggested      string
+
 	// The unsubscribe footer under an outgoing message. A German mail with
 	// an English footer is the product speaking two languages in one
 	// message, and the footer is the half a recipient reads when they want

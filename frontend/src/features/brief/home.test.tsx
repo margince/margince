@@ -822,3 +822,35 @@ it("tells a screen reader how many items the Worklist button opens", async () =>
     "Opens 2 items",
   );
 });
+
+it("asks a company question on Other work instead of repeating why the machine stopped", async () => {
+  answer(
+    homeDeals(
+      [],
+      [
+        {
+          ...taskRow("teamtool.example", "teamtool.example"),
+          source: "domain_question",
+          actions: ["keep", "discard", "reopen"],
+          dispositions: [],
+          detail: "Stored fallback prose",
+          domain_reason_code: "unevidenced",
+          domain_context: {
+            contacts: [{ id: "alex", name: "Alex Example" }],
+            contact_count: 1,
+            hidden_senders: false,
+            linked_contact_count: 1,
+            site_read: "read",
+          },
+        },
+      ],
+    ),
+  );
+  renderHome();
+  expect(
+    await screen.findByText(
+      `Which company does Alex Example work for? ${en["worklist.domainQuestion.reason.read"]}`,
+    ),
+  ).toBeTruthy();
+  expect(screen.queryByText("Stored fallback prose")).toBeNull();
+});
