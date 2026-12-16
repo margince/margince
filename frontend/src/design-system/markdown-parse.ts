@@ -84,7 +84,9 @@ export type MarkdownDocument = {
   outcome: MarkdownHighlightOutcome;
 };
 
-const FENCE = /^ {0,3}(```|~~~)/;
+// As in CommonMark, a backtick fence's info string holds no backtick, so a line
+// that opens with a code span such as ```a``b``` stays inline.
+const FENCE = /^ {0,3}(`{3,}[^`]*$|~~~)/;
 const HEADING = /^ {0,3}(#{1,6})[ \t]+(.*)$/;
 const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const QUOTE = /^ {0,3}>[ \t]?/;

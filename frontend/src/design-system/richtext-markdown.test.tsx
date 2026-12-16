@@ -528,3 +528,50 @@ describe("code whose text spans a line break", () => {
     expect(markdownOf(read)).toBe(markdown);
   });
 });
+
+// A code span may open a line with three or more backticks. It must not read
+// back as a fence, which would swallow the paragraphs after it as code.
+describe("code whose backticks open a line", () => {
+  const after = "<p>Keep this paragraph.</p>";
+  it.each([
+    ["a line start", "<p><code>x``y</code> after</p>", "p > code"],
+    ["a second line", "<p>Use <code>one\nx``y</code> after</p>", "p > code"],
+    ["a long run", "<p><code>x````y</code></p>", "p > code"],
+    ["a backtick at its edge", "<p><code>``x</code></p>", "p > code"],
+    ["bold", "<p><strong><code>one\nx``y</code></strong></p>", "strong code"],
+    ["italic", "<p><em><code>one\nx``y</code></em></p>", "em code"],
+    [
+      "a link",
+      '<p><a href="https://example.com/"><code>one\nx``y</code></a></p>',
+      "a code",
+    ],
+    ["a list item", "<ul><li><code>one\nx``y</code></li></ul>", "li code"],
+    [
+      "a quote",
+      "<blockquote><p><code>x``y</code></p></blockquote>",
+      "blockquote code",
+    ],
+  ])("keeps it inline at %s", (_, html, inside) => {
+    const root = document.createElement("div");
+    root.innerHTML = html + after;
+    const markdown = markdownOf(root);
+    const read = editorOf(markdown);
+
+    expect(read.querySelector("pre"), markdown).toBeNull();
+    expect(read.lastElementChild?.outerHTML, markdown).toBe(after);
+    const code = Array.from(read.querySelectorAll(inside));
+    expect(code.map((span) => span.textContent).join("\n"), markdown).toBe(
+      root.querySelector("code")?.textContent,
+    );
+    expect(markdownOf(read)).toBe(markdown);
+  });
+
+  it("keeps the paragraph after a stored multi-line span", () => {
+    const stored = "Use ```one\nx``y``` after\n\nKeep this paragraph.";
+    const markdown = markdownOf(editorOf(stored));
+    const read = editorOf(markdown);
+
+    expect(read.querySelector("pre"), markdown).toBeNull();
+    expect(read.lastElementChild?.outerHTML, markdown).toBe(after);
+  });
+});
