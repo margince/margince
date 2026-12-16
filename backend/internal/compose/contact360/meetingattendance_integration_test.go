@@ -63,8 +63,8 @@ func (f ownWork) connectCalendar(t *testing.T, seat ids.UUID, address string) {
 func TestAMeetingLoggedByHandBelongsToItsHostWithNoParticipantRow(t *testing.T) {
 	t.Parallel()
 	f := setupOwnWork(t)
-	// The card names the day, so the meeting must fall on the same UTC day as now
-	// even when the suite runs in the last two hours of it.
+	// The card names the day. The meeting therefore stays on today's UTC date,
+	// including when the suite runs in the last two hours of it.
 	untilMidnight := f.now.Truncate(24 * time.Hour).Add(24 * time.Hour).Sub(f.now)
 	meeting := f.log(t, f.e.Rep1, f.meetingInput("Contract review", f.now.Add(min(2*time.Hour, untilMidnight/2)), ""))
 
