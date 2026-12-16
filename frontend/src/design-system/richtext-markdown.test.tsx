@@ -575,3 +575,22 @@ describe("code whose backticks open a line", () => {
     expect(read.lastElementChild?.outerHTML, markdown).toBe(after);
   });
 });
+
+describe("a code block whose lines look like fences", () => {
+  it.each([
+    ["backticks", "```\nx"],
+    ["both characters", "```\n~~~\n~~~~"],
+  ])("keeps every line and the paragraph after it with %s", (_, body) => {
+    const root = document.createElement("div");
+    const pre = document.createElement("pre");
+    pre.textContent = body;
+    root.append(pre);
+    root.insertAdjacentHTML("beforeend", "<p>after</p>");
+    const markdown = markdownOf(root);
+    const read = editorOf(markdown);
+
+    expect(read.querySelector("pre")?.textContent, markdown).toBe(body);
+    expect(read.lastElementChild?.outerHTML, markdown).toBe("<p>after</p>");
+    expect(markdownOf(read)).toBe(markdown);
+  });
+});

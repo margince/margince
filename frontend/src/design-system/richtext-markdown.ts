@@ -150,7 +150,12 @@ function blockOf(element: HTMLElement): string {
   }
   if (tag === "PRE") {
     const body = element.textContent ?? "";
-    const fence = body.includes("```") ? "~~~" : "```";
+    // A fence closes on a run of its character at least as long as its own.
+    // So it is one longer than any run of that character in the body.
+    const mark = body.includes("```") ? "~" : "`";
+    const runs = body.match(mark === "~" ? /~+/g : /`+/g) ?? [];
+    const longest = runs.reduce((most, run) => Math.max(most, run.length), 2);
+    const fence = mark.repeat(longest + 1);
     return `${fence}\n${body.replace(/\n$/, "")}\n${fence}`;
   }
   if (tag === "HR") return "---";
