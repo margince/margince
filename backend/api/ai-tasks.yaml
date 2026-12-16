@@ -458,7 +458,7 @@ tasks:
   home_review:
     display_name: "Personal Home review"
     summary: "Prioritises your visible opportunities and outstanding commitments."
-    ladder: [premium]
+    ladder: [frontier]
     execution_mode: background
     status: shipped
     subject_restriction: honour
