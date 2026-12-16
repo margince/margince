@@ -6501,6 +6501,7 @@ public.embed_store_binding.embed_store_binding_pkey PRIMARY KEY (singleton)
 public.embed_store_binding.embed_store_binding_run_shape CHECK ((((status = 'reembedding'::text) = (reembedding_run IS NOT NULL)) AND ((reembedding_run IS NULL) = (reembedding_identity IS NULL))))
 public.embed_store_binding.embed_store_binding_singleton_check CHECK (singleton)
 public.embed_store_binding.embed_store_binding_status_check CHECK ((status = ANY (ARRAY['idle'::text, 'reembedding'::text])))
+public.embed_store_binding.index_checked_at timestamp with time zone gen=- def=-
 public.embed_store_binding.populated_identity text NOT NULL gen=- def=-
 public.embed_store_binding.reembedding_identity text gen=- def=-
 public.embed_store_binding.reembedding_run uuid gen=- def=-
