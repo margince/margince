@@ -1,31 +1,25 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { type CssRule, rulesIn, withoutComments } from "../testing/css";
+// A transition or animation of more than opacity runs under
+// `prefers-reduced-motion` unless the same stylesheet switches it off there.
+// The reader of a page, and the axe pass in the browser specs, both see a
+// background still fading or a panel still sliding when it should have landed.
 
-const SRC = join(__dirname, "..");
+import { type CssRule, rulesIn, withoutComments } from "../../src/testing/css";
+import type { CensusFile, CensusRule } from "../tree";
 
 /**
- * Sheets whose motion never starts under reduced motion for a reason this test
- * cannot read off the CSS, with that reason. Keyed by path under src.
+ * Sheets whose motion never starts under reduced motion for a reason this rule
+ * cannot read off the CSS, with that reason. Keyed by path from frontend/.
  */
 const WAIVED_SHEETS: Readonly<Record<string, string>> = {
-  "features/onboarding/onboarding-build-scene.css":
+  "src/features/onboarding/onboarding-build-scene.css":
     "the component renders nothing under reduced motion, so no animation starts",
 };
 
 /** A rule behind this attribute only applies when usePrefersReducedMotion said so. */
 const SCRIPT_GATED = '[data-motion="in"]';
-
-function stylesheets(dir: string): string[] {
-  return readdirSync(dir, { recursive: true, encoding: "utf8" })
-    .filter((name) => name.endsWith(".css"))
-    .map((name) => join(dir, name))
-    .sort();
-}
 
 function declared(body: string, property: string): string[] {
   const found = body.matchAll(
@@ -146,7 +140,7 @@ function selectorsOf(rule: CssRule): string[] {
 }
 
 /** The moving rules of one sheet that nothing under reduce switches off. */
-function unguarded(
+export function unguarded(
   css: string,
 ): { selector: string; line: number; kinds: string }[] {
   const rules = rulesIn(css);
@@ -172,27 +166,37 @@ function unguarded(
   return out;
 }
 
-describe("reduced motion", () => {
-  it("is switched off, in the owning stylesheet, for every rule that moves", () => {
-    const sheets = stylesheets(SRC);
-    expect(sheets.length).toBeGreaterThan(100);
-    const missing = sheets.flatMap((path) => {
-      const name = path.slice(SRC.length + 1);
-      if (name in WAIVED_SHEETS) return [];
-      return unguarded(readFileSync(path, "utf8")).map(
-        ({ selector, line, kinds }) => `${name}:${line} ${kinds} ${selector}`,
-      );
-    });
-    expect(
-      missing,
-      "a transition or animation of more than opacity runs under prefers-reduced-motion: add a reduce block with `transition: none` or `animation: none` in the same file",
-    ).toEqual([]);
-  });
-
-  it("waives only sheets that still move something", () => {
-    const stale = Object.keys(WAIVED_SHEETS).filter(
-      (name) => unguarded(readFileSync(join(SRC, name), "utf8")).length === 0,
-    );
-    expect(stale).toEqual([]);
-  });
-});
+export const rule: CensusRule = {
+  name: "reduced-motion",
+  corpus: (tree) =>
+    tree.files.filter(
+      (file) =>
+        (file.area === "src" || file.area === "extensions") &&
+        file.rel.endsWith(".css"),
+    ),
+  floors: (corpus) => [
+    ...(corpus.length > 100 ? [] : ["fewer than 100 stylesheets were read"]),
+    ...Object.keys(WAIVED_SHEETS)
+      .filter((rel) => !corpus.some((file) => file.rel === rel))
+      .map((rel) => `${rel} is waived but was not read`),
+    ...corpus
+      .filter(
+        (file) =>
+          file.rel in WAIVED_SHEETS && unguarded(file.text).length === 0,
+      )
+      .map((file) => `${file.rel} is waived but moves nothing`),
+  ],
+  across: (corpus: readonly CensusFile[]) =>
+    corpus
+      .filter((file) => !(file.rel in WAIVED_SHEETS))
+      .flatMap((file) =>
+        unguarded(file.text).map(
+          ({ selector, line, kinds }) =>
+            `${file.rel}:${line} ${kinds} ${selector}`,
+        ),
+      ),
+  advice:
+    "A transition or animation of more than opacity runs under prefers-reduced-motion. " +
+    "Add `@media (prefers-reduced-motion: reduce) { <selector> { transition: none; } }` " +
+    "(or `animation: none`) to the same stylesheet, after the rule it switches off.",
+};
