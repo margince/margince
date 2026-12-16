@@ -6,7 +6,12 @@ import { Calendar, Mail, Server } from "lucide-react";
 import { cloneElement, useState } from "react";
 import { Button, Card, OverflowMenu } from "./atoms";
 import { ProviderMark } from "./provider-mark";
-import { ProviderList, ProviderListNote, ProviderRow } from "./providerrow";
+import {
+  ProviderList,
+  ProviderListNote,
+  ProviderRow,
+  ProviderRowFolds,
+} from "./providerrow";
 import { Chip, Meter } from "./readings";
 import { SettingList, SettingRow } from "./settingrow";
 import { Switch } from "./switch";
@@ -285,3 +290,60 @@ export const AllStatesDark: Story = {
   ...AllStates,
   globals: { theme: "dark" },
 };
+
+// Messaging accounts: each connected account is one line until it is opened,
+// with its verbs still on the line. The row that needs someone stands open,
+// the one still to set up stays flat, and the link opens or closes them all.
+function FoldedRows() {
+  const [all, setAll] = useState({ round: 0, open: false });
+  return (
+    <ProviderRowFolds
+      round={all.round}
+      open={all.open}
+      label={(name, open) => `${open ? "Hide" : "Show"} details for ${name}`}
+    >
+      <Button
+        variant="link"
+        onClick={() => setAll({ round: all.round + 1, open: !all.open })}
+      >
+        {all.open ? "Collapse all" : "Expand all"}
+      </Button>
+      <Card title="Customer messaging">
+        <ProviderList>
+          <ProviderRow
+            mark={<ProviderMark providerKey="telegram" />}
+            name="Company bot"
+            status={{ tone: "success", label: "Capturing" }}
+            account="@acme_bot"
+            facts={<span>Last message 4 minutes ago</span>}
+            menu={menu}
+          />
+          <ProviderRow
+            mark={<ProviderMark providerKey="whatsapp" />}
+            name="WhatsApp Business"
+            status={{ tone: "warning", label: "Needs attention" }}
+            account="+49 30 1234567"
+            reason="Meta stopped the number's access. Reconnect to capture again."
+            action={<Button variant="primary">Reconnect</Button>}
+            menu={menu}
+          />
+          <ProviderRow
+            mark={<ProviderMark providerKey="zalo" />}
+            name="Zalo Official Account"
+            status={{ tone: "default", label: "Waiting for first message" }}
+            account="Acme Vietnam"
+            facts={<span>Connected today</span>}
+            menu={menu}
+          />
+          <ProviderRow
+            mark={<ProviderMark providerKey="dispact" />}
+            name="Dispact"
+            action={<Button>Set up</Button>}
+          />
+        </ProviderList>
+      </Card>
+    </ProviderRowFolds>
+  );
+}
+
+export const Folded: Story = { render: () => <FoldedRows /> };
