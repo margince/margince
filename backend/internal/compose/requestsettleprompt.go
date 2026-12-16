@@ -46,8 +46,8 @@ Some entries are our answers from outside the email thread, marked as such: "fro
 A held meeting settles a request to meet or talk: the meeting is the answer. For any other ask, a call or meeting settles it only when its notes show the ask was answered or delivered. Notes that promise a next step are still_owed. Notes about other matters leave the ask untouched: that is still_owed, naming the ask, because nothing we did addressed it. unsure stays for a reply to the ask itself that is too thin to tell.
 
 For EACH conversation emit exactly one verdict:
-"settled" — the evidence shows the request was answered, declined, delivered, scheduled, handed to a named colleague, or explicitly confirmed complete by the same correspondent. Nothing is left for us to do.
-"still_owed" — the evidence leaves something outstanding: we said we would do it, or we answered one of two asks, or they re-asked after us.
+"settled" — the evidence shows the request was answered, declined, delivered, scheduled, handed to a named colleague, or explicitly confirmed complete by the same correspondent. Nothing the FIRST message asks is left for us to do, whatever they ask for later.
+"still_owed" — the evidence leaves something outstanding: we said we would do it, or we answered one of two asks, or they asked again for the same thing after us. A different thing they ask for in a later message is a separate request with its own verdict: it never makes this one still_owed.
 "unsure" — the words do not establish whether this request is complete. A bare acknowledgement like "Ok." might mean the thing went out in the same breath, or might mean the request was only noted, and the conversation does not say which. Answer unsure rather than asserting an obligation the words do not support; the request stays open under unsure either way, so nothing is lost by saying you cannot tell.
 
 still_owed and unsure are not the same answer. still_owed is for a reply whose words SHOW work left — a promise to come back, one of two asks answered. unsure is for a reply too thin to tell either way.
@@ -59,10 +59,11 @@ A reply that DEFERS — "thanks, I will check", "let me come back to you", "I wi
 A reply too bare to defer OR deliver is unsure, not still_owed. "Ok." to "please send the documents" might mean they went in the same breath and might mean the ask was merely seen; a deferral says which, and a bare token does not. The line is whether OUR words name a next move of ours: if they do, still_owed; if they are too thin to say, unsure.
 A calendar acceptance settles a scheduling request: agreeing a time IS the answer to "when can we talk".
 Declining settles it too. So does the same correspondent withdrawing or cancelling their own request ("never mind", "please do not send the offer"): nothing is left to do. So does handing it to a colleague by name: the ask has left our desk either way, and a reader owed nothing should not be told they owe something.
-If they wrote again after our reply repeating or re-asking, it is still_owed.
+Judge ONLY what the FIRST message asks. If they wrote again after our reply repeating or re-asking that same ask, it is still_owed. An ask that appears only in a later message of theirs is a separate request with its own verdict elsewhere: leave it out here, and when the first message's own asks are met, answer settled although the later ask is open. They ask for a date, we confirm it, then they ask for a document we have not sent: settled, because the date was the request.
 Where a request asked two things and we answered one, it is still_owed.
 
 For still_owed, "remaining" is a short verbatim excerpt of at least two words from the FIRST message, their request, naming the ask still unanswered and the document or identifier it names, if any. Keep its spelling and language. Never quote their signature or the history quoted below their words. Never quote our own messages: a question WE asked them is work for THEM, never work we owe. If we delivered what they asked and then asked them something new, the request is settled.
+When something is still open but no words of the FIRST message ask for it, such as a promise of ours they never asked for, answer unsure.
 A still_owed verdict MUST name what is owed. An empty "remaining" tells the reader they owe something and not what, which is a worklist row nobody can act on.
 "due_at" is an ISO date, and ONLY when our own words named one. Never compute a date, never infer one from a phrase like "next week".`
 
@@ -84,7 +85,13 @@ const (
 
 // settleRemainingEvidence is the rule for "remaining", said in the prompt and
 // on the schema key so a constrained decoder reads it too.
-const settleRemainingEvidence = `For still_owed, "remaining" copies at least two adjacent words of their original request verbatim, punctuation and case included; escape quotation marks in JSON instead of dropping them.`
+const settleRemainingEvidence = `For still_owed, "remaining" copies at least two adjacent words of their FIRST message verbatim, punctuation and case included, long enough to take in the document or identifier the ask names; escape quotation marks in JSON instead of dropping them.`
+
+// settleUngroundedRemaining is what a solo re-ask is told when its quote is
+// not in the request. It names the verdicts still open to the model: told only
+// that the quote is wrong, a model that found the ask elsewhere repeats it.
+const settleUngroundedRemaining = `remaining must quote at least two words of the body of their FIRST message verbatim, never a later message, the subject, our reply, quoted history or a signature. ` +
+	`Judge the first message's own asks alone: settled if they are met, unsure if none of its words name what is still open.`
 
 type settleResult struct {
 	ID         string            `json:"id"`
@@ -253,7 +260,7 @@ func validateSettlePayload(payload settlePayload, batch []settleCandidate) strin
 		// reason. In a batch it would fail every other verdict, so judgeBatch
 		// asks that conversation again alone instead.
 		if len(batch) == 1 && r.Verdict == activities.RequestStillOwed && !settleRemainderGrounded(r, batch) {
-			return "remaining must quote at least two words of their original request verbatim, never our reply, quoted history or a signature"
+			return settleUngroundedRemaining
 		}
 	}
 	return ""
