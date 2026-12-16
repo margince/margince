@@ -158,7 +158,7 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 		return r.Empty(), errors.New("first must be empty or the leading act or check")
 	}
 	for _, f := range r.input.Facts {
-		if due, err := time.Parse(time.RFC3339, f.Due); err == nil && due.After(r.now) && due.Before(out.Next) {
+		if due, err := time.Parse(time.RFC3339, f.Due); err == nil && r.now.Compare(due) < 0 && out.Next.Compare(due) > 0 {
 			out.Next = due
 		}
 		if !seen[f.ID] {

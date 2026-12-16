@@ -58,22 +58,21 @@ func (job Job) request(ctx context.Context, w *window, maxTokens, limit, steps i
 	return req, nil
 }
 
-func (job Job) parse(text string, steps int) (modelStep, error) {
+func (job Job) final(e stepEnvelope) (modelStep, error) {
 	if job.Home == nil {
-		return parseStep(text)
+		return finalStep(e)
 	}
-	step, err := parseEnvelope(text, func(e stepEnvelope) (modelStep, error) {
-		if e.Args != nil {
-			return modelStep{}, errors.New("final cannot include arguments")
-		}
-		if _, err := job.Home.Accept(e.Final); err != nil {
-			return modelStep{}, err
-		}
-		return modelStep{Final: e.Final}, nil
-	})
-	if err != nil || step.Final != nil {
-		return step, err
+
+	if e.Args != nil {
+		return modelStep{}, errors.New("final cannot include arguments")
 	}
+	if _, err := job.Home.Accept(e.Final); err != nil {
+		return modelStep{}, err
+	}
+	return modelStep{Final: e.Final}, nil
+}
+
+func (job Job) resolveRecord(step modelStep, steps int) (modelStep, error) {
 	if steps >= job.Budget.MaxSteps || step.Tool != "read_record" {
 		return modelStep{}, errors.New("return a final assessment")
 	}
@@ -89,6 +88,7 @@ func (job Job) parse(text string, steps int) (modelStep, error) {
 		return modelStep{}, err
 	}
 	args["id"] = id
-	step.Args, err = json.Marshal(args)
+	encoded, err := json.Marshal(args)
+	step.Args = encoded
 	return step, err
 }
