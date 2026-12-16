@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { CREATE_PAGE_DIALS } from "./createpage";
 import {
   depthBackOutOf,
   hashAt,
@@ -204,7 +205,7 @@ export function leftRecord(record: Route, bar: string): boolean {
  */
 function listUnderPage(screen: Screen, hash: string): string {
   const dials = new Map(parseParams(hash));
-  for (const key of GLOBAL_DIALS) {
+  for (const key of [...GLOBAL_DIALS, ...CREATE_PAGE_DIALS]) {
     dials.delete(key);
   }
   return dials.size === 0

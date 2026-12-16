@@ -63,9 +63,10 @@ describe("the board's percent", () => {
       const header = await screen.findByText("Qualified");
       const column = header.closest("section");
       expect(column?.querySelector(".prob")?.textContent).toContain(written);
-      expect(column?.querySelector(".probability-ring")?.textContent).toContain(
-        written,
-      );
+      // The head's ring is a glyph; the card's says the figure.
+      expect(
+        column?.querySelector(".deal-card .probability-ring")?.textContent,
+      ).toContain(written);
     },
   );
 });

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { OptionCount } from "./optioncount";
 import { useWrapped } from "./segmentedcontrol.wrap";
 import "./atoms.css";
@@ -11,6 +11,7 @@ export function SegmentedControl<Option extends string>({
   value,
   onChange,
   labels,
+  icons,
   counts,
   floors,
   label,
@@ -23,6 +24,8 @@ export function SegmentedControl<Option extends string>({
   value: Option;
   onChange: (next: Option) => void;
   labels: Record<Option, string>;
+  // A glyph before an option's word, where the word names a shape (Board, Table).
+  icons?: Partial<Record<Option, ReactNode>>;
   // How much is behind each option. An absent count draws none: a section that
   // is no list (an overview, a form) has no count, and that is not a zero.
   // The count sits inside the button, so a screen reader hears "Contacts 6".
@@ -69,6 +72,7 @@ export function SegmentedControl<Option extends string>({
             aria-describedby={barred ? reasonId : undefined}
             onClick={() => onChange(option)}
           >
+            {icons?.[option]}
             {labels[option]}
             {count !== undefined && (
               <OptionCount count={count} floor={floors?.[option]} />

@@ -12,6 +12,7 @@ import type {
   SortControl,
   ViewRow,
 } from "./listsurface";
+import type { FilterDrawerSpec } from "./listsurface.dials";
 import type { JumpedRows } from "./listtable.paging";
 
 /** What a screen hands `ListTable`: its rows, its columns and its dials. */
@@ -200,4 +201,6 @@ export type ListTableProps<Row> = Readonly<{
   quick?: readonly QuickFilter[];
   /** The filters the lit tab and pressed quick filters state; see `Toolbar`. */
   stated?: Readonly<Record<string, string>>;
+  /** Filters behind a Filters button and drawer; see `Toolbar`. */
+  filterDrawer?: FilterDrawerSpec;
 }>;

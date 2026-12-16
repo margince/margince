@@ -324,7 +324,16 @@ export function EmptyCreateLink({
   screen,
   requires,
   label,
-}: Readonly<{ screen: Screen; requires: RequiredGrant; label: string }>) {
+  className = "lt-linkish",
+  asks,
+}: Readonly<{
+  screen: Screen;
+  requires: RequiredGrant;
+  label: ReactNode;
+  className?: string;
+  /** What the form starts with, as create-page dials (lib/createpage.ts). */
+  asks?: Readonly<Record<string, string>>;
+}>) {
   const [params] = useUrlParams();
   const refused = useActionRefusal(requires) !== undefined;
   if (refused) {
@@ -334,9 +343,12 @@ export function EmptyCreateLink({
   for (const key of GLOBAL_DIALS) {
     dials.delete(key);
   }
+  for (const [key, value] of Object.entries(asks ?? {})) {
+    dials.set(key, value);
+  }
   return (
     <AppLink
-      className="lt-linkish"
+      className={className}
       href={hashWithParams(routeHash({ screen, id: CREATE_ID }), dials)}
     >
       {label}

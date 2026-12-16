@@ -7,6 +7,7 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { openFilterValues } from "../../testing/listquery.testkit";
 import { DealsScreen } from "./deals";
 import { deal, render, stubBackend } from "./deals.testkit";
 
@@ -100,10 +101,10 @@ it("shows the waiting deals when Home's Open pipeline names the state", async ()
 it("cuts by the kind of the row's action, and writes the cut to the address", async () => {
   show("#/deals");
   expect(await screen.findByText("Beta deal")).toBeTruthy();
-  const nextGroup = await screen.findByRole("group", { name: "Next action" });
-  await userEvent.click(
-    within(nextGroup).getByRole("button", { name: /^Open task/ }),
-  );
+  // The cut is a filter in the Filters drawer, beside the query's own.
+  const user = userEvent.setup();
+  const values = await openFilterValues(user, "Next action");
+  await user.click(within(values).getByRole("radio", { name: /^Open task/ }));
   await waitFor(() => expect(hasCard("Beta deal")).toBe(false));
   expect(hasCard("Gamma deal")).toBe(true);
   expect(window.location.hash).toContain("next=open_task");

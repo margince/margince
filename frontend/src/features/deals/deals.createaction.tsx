@@ -14,10 +14,12 @@ import {
   useListRefusal,
 } from "../../design-system/listtable";
 import { useLocale, useT } from "../../i18n";
+import { CREATE_IN_STAGE_PARAM } from "../../lib/createpage";
 import { mapDealCreate } from "../../lib/dealcreate";
 import { useLeadingCurrencies } from "../../lib/leadingcurrencies";
 import { throwProblem, unwrap } from "../../lib/problem";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
+import { useUrlParams } from "../../lib/urlstate";
 import { useActionRefusal } from "../../lib/writerefusal";
 import {
   dealProjectFields,
@@ -61,6 +63,7 @@ export function DealCreateAction({
   const openProjects = useProjectsOfCompany(formCompany || undefined);
   const projectOwner = useOwnerPicker(null);
   const optionalFields = useDealCreateFields(t, projectOwner, partnerOptions);
+  const [params] = useUrlParams();
 
   const createDeal = async (
     values: Record<string, string>,
@@ -131,6 +134,7 @@ export function DealCreateAction({
           label: "create.stage",
           type: "select",
           required: true,
+          initial: params.get(CREATE_IN_STAGE_PARAM) ?? undefined,
           options: openStages.map((stage) => ({
             value: stage.id,
             label: stage.name,

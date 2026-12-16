@@ -76,6 +76,9 @@ export type CreateField = BoxHints & {
     | "textarea";
   required?: boolean;
   options?: CreateFieldOption[];
+  // A required select's first pick on a fresh form, when not its first option:
+  // the stage of the board column whose Add deal opened it.
+  initial?: string;
   multiselectEncoding?: "json";
   placeholder?: string;
   maxLength?: number;
@@ -207,7 +210,12 @@ export function createDefaults(
   const defaults: Record<string, string> = {};
   for (const field of fields) {
     if (field.type === "select" && field.required) {
-      defaults[field.key] = field.options?.[0]?.value ?? "";
+      const offered = field.options?.some(
+        (option) => option.value === field.initial,
+      );
+      defaults[field.key] = offered
+        ? (field.initial ?? "")
+        : (field.options?.[0]?.value ?? "");
     }
   }
   return defaults;

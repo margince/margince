@@ -111,6 +111,32 @@
 .board-still .board-slot {
   transition: none;
 }
+/* An empty open stage's way to start a deal in it: a dashed place where a
+   card would be, quiet until pointed at. */
+.board-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--controlGap);
+  min-block-size: var(--controlHeight);
+  border: 1px dashed var(--borderControl);
+  border-radius: var(--r-control);
+  color: var(--textSecondary);
+  text-decoration: none;
+}
+.board-add:hover {
+  background: var(--groundHover);
+  color: var(--textPrimary);
+}
+.board-add:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+.board-add svg {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
+}
 /* Where the card will land: a recessed place the size of the card. */
 .board-slot {
   position: absolute;

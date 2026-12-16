@@ -37,9 +37,11 @@ import "./listtable.css";
 import { ListBulkBar, useSelectAll } from "./listselection";
 
 export type {
+  FilterDrawerSpec,
   ListChip,
   ListRefusal,
   ListView,
+  OwnFilters,
   SortControl,
   SortOption,
   ViewRow,
@@ -127,6 +129,7 @@ export function ListTable<Row>({
   notice,
   quick,
   stated,
+  filterDrawer,
   body,
   bodyOwnsPaging = false,
   bodyEmpty = false,
@@ -366,6 +369,7 @@ export function ListTable<Row>({
       notice={notice}
       quick={quick}
       stated={stated}
+      filterDrawer={filterDrawer}
       bulk={ticked && <ListBulkBar selection={selection} all={all} />}
       footer={
         <>

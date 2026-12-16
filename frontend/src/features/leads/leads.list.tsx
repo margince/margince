@@ -2,6 +2,7 @@
 // page a row opens lives in leads.tsx; the presentation both share sits in
 // leadpresentation.tsx.
 
+import { Columns3, Table2 } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { usePageName } from "../../app/pagemeta";
@@ -450,6 +451,10 @@ function LeadsWorkbench({
           labels={{
             board: t("deals.viewBoard"),
             table: t("deals.viewTable"),
+          }}
+          icons={{
+            board: <Columns3 strokeWidth={1.5} aria-hidden="true" />,
+            table: <Table2 strokeWidth={1.5} aria-hidden="true" />,
           }}
         />
       }

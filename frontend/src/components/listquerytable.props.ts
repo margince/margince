@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import type {
+  FilterDrawerSpec,
   ListChip,
   ListColumn,
   ListRefusal,
@@ -101,6 +102,8 @@ export type ListQueryTableProps<Row> = Readonly<{
   tools?: ReactNode;
   /** A scope picker before the search (the deals pipeline); see `Toolbar`. */
   lead?: ReactNode;
+  /** Filters behind a Filters button and drawer; see `Toolbar`. */
+  filterDrawer?: FilterDrawerSpec;
   /** Table or Board, at the top of the View panel; see `ListSurface`. */
   layout?: ReactNode;
   /** The screen's own dials in the View panel (a pipeline); see `ListSurface`. */

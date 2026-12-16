@@ -999,6 +999,13 @@
 .segmented button > .optioncount {
   margin-left: var(--controlGap);
 }
+/* An option's glyph, at the toolbar's icon size, before its word. */
+.segmented button > svg {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
+  margin-inline-end: var(--controlGap);
+}
 
 /* Something waits behind this option. An accent dot rather than an indigo one:
  * indigo claims an agent proposed something, and what this marks is only that

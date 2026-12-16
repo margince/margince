@@ -197,3 +197,27 @@ export function chipStated(
     ? stated[value.slice(0, split)] === value.slice(split + 1)
     : stated[chip.key] === value;
 }
+
+/**
+ * Filters the screen keeps outside the list's query, offered beside the
+ * list's own: a board's cuts by a deal's Home row are read from the address,
+ * not sent to the server. `chosen` and `onChange` speak the same keys as
+ * `chips`.
+ */
+export type OwnFilters = Readonly<{
+  chips: readonly ListChip[];
+  chosen: Readonly<Record<string, string>>;
+  onChange: (key: string, value: string) => void;
+  /** The group these follow in the drawer; absent, they come last. */
+  after?: string;
+}>;
+
+/**
+ * The filters as a Filters button and a drawer rather than a row in the View
+ * panel. `pinned` names the chips that stand on the toolbar as buttons of their
+ * own (Owner); `own` adds the screen's filters kept outside the query.
+ */
+export type FilterDrawerSpec = Readonly<{
+  pinned?: readonly string[];
+  own?: OwnFilters;
+}>;

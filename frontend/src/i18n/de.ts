@@ -4086,6 +4086,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Filtervorschläge konnten nicht geladen werden.",
   "list.showArchived": "Archivierte anzeigen",
   "list.quickFilters": "Schnellfilter",
+  "list.clear": "Zurücksetzen",
   "list.moreViews": "Ansichten",
   "list.filterGroupOther": "Weitere",
   "table.count_one": "{count} Treffer",
@@ -4102,6 +4103,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.filterGroupOwnership": "Zuständigkeit",
   "deals.filterGroupAccount": "Unternehmen",
   "deals.filterGroupOrigin": "Herkunft",
+  "deals.filterGroupActivity": "Aktivität",
   "list.archivedShown": "Archivierte sichtbar",
   "list.viewToggleOn": "An",
   "list.viewToggleOff": "Aus",
@@ -4142,6 +4144,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "table.sortBy": "Nach {column} sortieren",
   "table.noMatches": "Keine {unit} entsprechen diesen Filtern.",
   "table.clearFilters": "Filter zurücksetzen",
+  "table.filtersDone": "Fertig",
   "table.dialsRefused":
     "Mit diesen Filtern lässt sich die Liste nicht anzeigen.",
   "table.none": "Noch keine {unit}.",

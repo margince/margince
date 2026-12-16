@@ -68,22 +68,26 @@
   font-family: var(--fontFamilyHeading);
 }
 
+/* The views are one switch, drawn as the segmented control's track: a reader
+   is on exactly one of them. */
 .lt-views {
   display: flex;
-  gap: var(--space-1);
+  gap: 2px;
   min-inline-size: 0;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: 2px;
+  border: 1px solid var(--groundEdge);
+  border-radius: var(--r-sm);
+  background: var(--bgChip);
 }
 
 .lt-vtab {
-  /* A tab is a control in the header's row of controls, so it stands at the one
-     control height. The flex box is what centres the name in it: `.lt-views` is
-     a row, so a bare button blockifies and hangs its label at the top. */
+  /* The track around the tabs stands at the one control height, so a tab is
+     that less the track's 2px inset and 1px edge on each side. The flex box
+     centres the name: a bare button in a row hangs its label at the top. */
   display: inline-flex;
   align-items: center;
-  min-block-size: var(--controlHeight);
+  min-block-size: calc(var(--controlHeight) - 6px);
   /* A saved view's name is what a reader identifies it by, so the tab keeps its
      width: squeezed by the header's other content it lost the end of every
      name, and two views truncated to the same prefix are one tab drawn twice. */
@@ -109,11 +113,17 @@
 }
 /* The view in use, and a toggle row while on, take the pressed filter pill's
    neutral pair (filterpills.css): the accent is kept for the row's action. */
-.lt-vtab.on,
 .lt-vtoggle[aria-pressed="true"] {
   background: var(--bgChip);
   box-shadow: inset 0 0 0 1px var(--borderStrong);
   color: var(--textPrimary);
+}
+/* The view in use lifts off the track as a pressed segment does (atoms.css). */
+.lt-vtab.on {
+  background: var(--segmentPressed);
+  box-shadow: var(--shadow-rest);
+  color: var(--textPrimary);
+  font-weight: var(--fontWeightMedium);
 }
 
 /* The count and the verbs wrap as ONE item, so a row that cannot hold the
@@ -286,6 +296,51 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+/* FILTERS IN A DRAWER (`FilterDials`): one row of search, the pinned filters,
+   Filters, the applied rows and Clear, with the layout and View at its end. The
+   search is a short box, so the filter controls stay beside it. */
+.lt-tools-drawer .lt-search {
+  flex: 1 1 12rem;
+  max-inline-size: 20rem;
+}
+.lt-tools-drawer .lt-applied {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+/* "+N" is a count, as wide as its figure. */
+.lt-fmore.btn {
+  min-inline-size: 0;
+}
+.lt-tools-drawer .lt-frow {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.lt-tools-drawer > .lt-layout {
+  margin-inline-start: auto;
+}
+.lt-tools-drawer > .lt-layout ~ .lt-menu-wrap:has(.lt-vtrigger) {
+  margin-inline-start: 0;
+}
+/* A filter that holds a value wears the pressed pill's neutral pair. */
+.lt-pin.on,
+.lt-ftrigger.on {
+  background: var(--bgChip);
+  box-shadow: inset 0 0 0 1px var(--borderStrong);
+}
+.lt-pin-face {
+  max-inline-size: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The drawer lists the Filters step at its own width; its quick filters lead. */
+.lt-fdrawer {
+  --vpanel-inset: 0px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 /* THE VIEW PANEL. Each band sets its own inline padding and the panel none, so

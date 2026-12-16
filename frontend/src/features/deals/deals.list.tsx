@@ -54,7 +54,11 @@ import {
   type PendingAdvance,
 } from "./deal360/confirmadvance";
 import { useAdvanceDeal } from "./dealadvance";
-import { narrows, useHomeNarrow } from "./dealboard.homefilter";
+import {
+  narrows,
+  useHomeCutFilters,
+  useHomeNarrow,
+} from "./dealboard.homefilter";
 import type { StageColumnRead } from "./dealboard.queries";
 import type { Deal, Stage } from "./deals";
 import {
@@ -163,6 +167,7 @@ export function DealsScreen({
     totalsWithheldBecause(dealFilters) ??
     totalsRefusedBecause(stageTotalsQuery.data);
   const homeNarrow = useHomeNarrow().narrow;
+  const homeCuts = useHomeCutFilters(t);
   const [pending, setPending] = useState<PendingAdvance | null>(null);
   // The deal that just closed, while the review is on offer for it. Separate
   // from `pending`, which is the question before the close; this is the offer
@@ -319,6 +324,11 @@ export function DealsScreen({
         chips={surfaceChips}
         quickFilters={DEAL_QUICK_FILTERS}
         filterGroups={DEAL_FILTER_GROUPS}
+        // The cuts by Home's row narrow only the board's cards.
+        filterDrawer={{
+          pinned: ["owner"],
+          own: view === "board" ? homeCuts : undefined,
+        }}
         views={dealViews(viewerId)}
         {...dealsEmptyWords({
           t,

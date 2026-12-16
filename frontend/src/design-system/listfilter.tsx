@@ -1,4 +1,4 @@
-import { MoreVertical } from "lucide-react";
+import { ChevronDown, MoreVertical, UserRound } from "lucide-react";
 import {
   type ComponentProps,
   Fragment,
@@ -15,6 +15,7 @@ import { ChipValueList } from "./listfiltervalues";
 import { Menu, useAnchoredMenu } from "./listmenu";
 import type { FilterRowSegment, ListChip } from "./listsurface.dials";
 import { useStepFocus, ValueRow, ViewStep } from "./listviewmenu";
+import { PopoverSheet } from "./popover";
 import "./listtable.css";
 import { useTruncationTooltip } from "./tooltip";
 
@@ -34,7 +35,9 @@ export function FilterStep({
   labelFor: (key: string, value: string) => string | undefined;
   onPick: (key: string, value: string, label: string) => void;
   onDelete: (key: string) => void;
-  back: () => void;
+  /** The way back to the View panel; absent where the step is the whole
+   *  drawer, which names itself. */
+  back?: () => void;
 }>) {
   const t = useT();
   const [attributeKey, setAttributeKey] = useState<string | null>(null);
@@ -79,45 +82,55 @@ export function FilterStep({
       </div>
     );
   }
+  const attributes = (
+    <>
+      <label className="lt-fsearch">
+        <span className="sr-only">{t("table.filterSearch")}</span>
+        <input
+          type="search"
+          className="lt-fsearch-input"
+          value={query}
+          placeholder={t("table.filterSearch")}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </label>
+      {narrowed.map((chip, index) => {
+        const value = chosen[chip.key] ?? "";
+        const heading =
+          chip.group !== undefined && chip.group !== narrowed[index - 1]?.group;
+        return (
+          <Fragment key={chip.key}>
+            {heading && <p className="lt-fgroup t-caption">{chip.group}</p>}
+            <ValueRow
+              label={chip.label}
+              value={
+                value
+                  ? appliedLabel(chip, value, labelFor(chip.key, value))
+                  : undefined
+              }
+              changed={value !== ""}
+              data-filter-row={chip.key}
+              onClick={() => enter(chip.key)}
+            />
+          </Fragment>
+        );
+      })}
+    </>
+  );
   return (
     <div ref={wrap}>
-      <ViewStep
-        head={t("table.filters")}
-        back={{ label: t("list.viewMenuBack"), onBack: back }}
-      >
-        <label className="lt-fsearch">
-          <span className="sr-only">{t("table.filterSearch")}</span>
-          <input
-            type="search"
-            className="lt-fsearch-input"
-            value={query}
-            placeholder={t("table.filterSearch")}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-        {narrowed.map((chip, index) => {
-          const value = chosen[chip.key] ?? "";
-          const heading =
-            chip.group !== undefined &&
-            chip.group !== narrowed[index - 1]?.group;
-          return (
-            <Fragment key={chip.key}>
-              {heading && <p className="lt-fgroup t-caption">{chip.group}</p>}
-              <ValueRow
-                label={chip.label}
-                value={
-                  value
-                    ? appliedLabel(chip, value, labelFor(chip.key, value))
-                    : undefined
-                }
-                changed={value !== ""}
-                data-filter-row={chip.key}
-                onClick={() => enter(chip.key)}
-              />
-            </Fragment>
-          );
-        })}
-      </ViewStep>
+      {back ? (
+        <ViewStep
+          head={t("table.filters")}
+          back={{ label: t("list.viewMenuBack"), onBack: back }}
+        >
+          {attributes}
+        </ViewStep>
+      ) : (
+        <fieldset className="lt-vstep" aria-label={t("table.filters")}>
+          {attributes}
+        </fieldset>
+      )}
     </div>
   );
 }
@@ -341,4 +354,59 @@ function WholeWords({ text }: Readonly<{ text: string }>) {
       </Fragment>
     );
   });
+}
+
+/**
+ * A filter that stands on the toolbar as its own button (Owner), naming the
+ * value it holds. Its panel is the same value list an applied row opens.
+ */
+export function PinnedFilter({
+  chip,
+  value,
+  pickedLabel,
+  open,
+  onOpenChange,
+  onPick,
+}: Readonly<{
+  chip: ListChip;
+  value: string;
+  pickedLabel?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onPick: (value: string, label: string) => void;
+}>) {
+  const face = value ? appliedLabel(chip, value, pickedLabel) : chip.label;
+  // In a menu wrap, so the surface's outside-click close spares its trigger.
+  return (
+    <span className="lt-menu-wrap">
+      <PopoverSheet
+        label={
+          <>
+            <UserRound strokeWidth={1.5} aria-hidden="true" />
+            <span className="lt-pin-face">{face}</span>
+            <span className="sr-only">{value ? `, ${chip.label}` : ""}</span>
+            <ChevronDown className="lt-caret" aria-hidden="true" />
+          </>
+        }
+        title={chip.label}
+        variant="ghost"
+        className={value ? "lt-pin on" : "lt-pin"}
+        panelClassName="lt-vpopover"
+        fit
+        open={open}
+        onOpenChange={onOpenChange}
+      >
+        <div className="lt-vpanel">
+          <ChipValueList
+            chip={chip}
+            value={value}
+            onPick={(picked, label) => {
+              onPick(picked, label);
+              onOpenChange(false);
+            }}
+          />
+        </div>
+      </PopoverSheet>
+    </span>
+  );
 }

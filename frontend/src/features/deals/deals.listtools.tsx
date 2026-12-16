@@ -1,3 +1,4 @@
+import { Columns3, Table2 } from "lucide-react";
 import {
   type Dispatch,
   type ReactNode,
@@ -194,6 +195,10 @@ export function dealViewDials({
       labels={{
         board: t("deals.viewBoard"),
         table: t("deals.viewTable"),
+      }}
+      icons={{
+        board: <Columns3 strokeWidth={1.5} aria-hidden="true" />,
+        table: <Table2 strokeWidth={1.5} aria-hidden="true" />,
       }}
     />
   );
