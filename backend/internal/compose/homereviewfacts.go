@@ -117,7 +117,7 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homerevie
 		f.Due = t.DueAt.In(now.Location()).Format(time.DateOnly)
 	}
 	if t.SourceActivityID != nil {
-		f.Summary += "; source activity " + t.SourceActivityID.String()
+		f.SourceActivity = t.SourceActivityID.String()
 	}
 	for _, about := range t.About {
 		f.Summary += "; " + about.EntityType + " " + about.Name
@@ -222,6 +222,12 @@ func (s *RunnerService) reviewMail(ctx context.Context, in *homereview.Input, re
 		return err
 	}
 	in.Partial = in.Partial || cut
+	reminders := make(map[string][]int)
+	for i, fact := range in.Facts {
+		if fact.SourceActivity != "" {
+			reminders[fact.SourceActivity] = append(reminders[fact.SourceActivity], i)
+		}
+	}
 	for _, row := range rows {
 		if row.AddressedElsewhere || row.BccOnly || row.JudgeWithheld || row.OwnerID != reader {
 			continue
@@ -231,7 +237,14 @@ func (s *RunnerService) reviewMail(ctx context.Context, in *homereview.Input, re
 			Obligation: row.OwedVerdict == activities.OwedVerdictAsksUs,
 			Summary: fmt.Sprintf("%s direct from %s: %s %.400s", row.OccurredAt.Format(time.RFC3339),
 				row.Sender, row.Subject, derefString(summaries[row.ActivityID].Preview))}
-		in.Facts = append(in.Facts, f)
+		if linked := reminders[f.Record]; len(linked) > 0 {
+			for _, i := range linked {
+				in.Facts[i].Summary += "; " + f.Summary
+				in.Facts[i].Thread = f.Thread
+			}
+		} else {
+			in.Facts = append(in.Facts, f)
+		}
 		in.Subjects.Activities = append(in.Subjects.Activities, row.ActivityID)
 		if !row.ContactID.IsZero() {
 			in.Subjects.Contacts = append(in.Subjects.Contacts, row.ContactID)
