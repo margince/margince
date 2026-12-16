@@ -18,6 +18,7 @@ import {
   Textarea,
 } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { WriteRefused } from "../../design-system/querystates";
 import { formatDate } from "../../format/format";
@@ -161,9 +162,9 @@ export function IntroDecisionDrawer({
         />
       </div>
       <div className="actions">
-        <Button onClick={onClose} variant="ghost">
+        <DialogCancel onClose={onClose} variant="ghost">
           {t("contact.intro.cancel")}
-        </Button>
+        </DialogCancel>
         <Button onClick={submit} disabled={decide.isPending}>
           {t("contact.intro.decideAction")}
         </Button>

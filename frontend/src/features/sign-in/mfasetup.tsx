@@ -13,6 +13,7 @@ import {
   CopyableRow,
   useClipboardCopy,
 } from "../../design-system/clipboardcopy";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { usePasswordReveal } from "../../design-system/passwordreveal";
 import { useFieldFaults } from "../../design-system/savepage";
@@ -473,13 +474,13 @@ export function MfaSetupModal({
         enrolment={enrolment}
         onDone={close}
         lead={
-          <Button
+          <DialogCancel
             variant="ghost"
-            onClick={close}
+            onClose={close}
             disabled={flow.confirm.isPending}
           >
             {t("mfa.cancel")}
-          </Button>
+          </DialogCancel>
         }
       />
     </Modal>

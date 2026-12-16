@@ -20,6 +20,7 @@ import {
   type ISODate,
   isISODate,
 } from "../../design-system/dateinput";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { useFieldFaults } from "../../design-system/savepage";
@@ -203,9 +204,9 @@ export function RecordIntroductionDialog({
         ) : null}
       </div>
       <div className="actions">
-        <Button onClick={onClose} variant="ghost">
+        <DialogCancel onClose={onClose} variant="ghost">
           {t("contact.intro.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           onClick={submit}
           disabled={sameColleague}

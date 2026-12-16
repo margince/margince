@@ -9,6 +9,7 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { DateRangeText } from "../../components/relationshiprows";
 import { Button, Field, Modal, TextInput } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import {
@@ -359,9 +360,9 @@ function EmploymentMatchModal({
         <ErrorLine error={error} />
       </div>
       <div className="actions">
-        <Button onClick={onClose} disabled={pending}>
+        <DialogCancel onClose={onClose} disabled={pending}>
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           variant="primary"
           disabled={pending}

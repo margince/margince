@@ -8,6 +8,7 @@ import { ifMatch } from "../../api/version";
 import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { isoOrBlank } from "../../design-system/dateinput";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import {
   DrawerBody,
   DrawerFoot,
@@ -139,9 +140,9 @@ function DrawerActions({
   const writing = pending.goal || pending.members || pending.launch;
   return (
     <DrawerFoot>
-      <Button variant="ghost" onClick={onClose}>
+      <DialogCancel variant="ghost" onClose={onClose}>
         {t("reporting.cancel")}
-      </Button>
+      </DialogCancel>
       {step === "goal" && (
         <Button variant="primary" pending={pending.goal} onClick={onSaveGoal}>
           {t("reporting.chooseIncludedRecords")}

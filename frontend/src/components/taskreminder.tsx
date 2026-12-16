@@ -6,6 +6,7 @@ import { type FormEvent, useId, useState } from "react";
 import type { components } from "../api/schema";
 import { Button, Field, OverflowMenu } from "../design-system/atoms";
 import { DateInput } from "../design-system/dateinput";
+import { DialogCancel } from "../design-system/dialogcancel";
 import { useCloseOverflowMenu } from "../design-system/overflowmenu";
 import { RecordFormDialog } from "../design-system/recordformdialog";
 import { useToast } from "../design-system/toast";
@@ -292,9 +293,9 @@ function ReminderTimeDialog({
       }
       actions={
         <>
-          <Button type="button" onClick={onClose} disabled={saving}>
+          <DialogCancel type="button" onClose={onClose} disabled={saving}>
             {t("create.cancel")}
-          </Button>
+          </DialogCancel>
           <Button
             variant="primary"
             type="submit"
