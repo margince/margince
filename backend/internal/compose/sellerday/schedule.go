@@ -32,6 +32,7 @@ const (
 	reviewRetrySuffix = ":retry"
 )
 
+// Scheduler uses the seller’s own passport to read and publish their day.
 type Scheduler struct {
 	DB         *database.DB
 	Store      *runner.Store
@@ -45,6 +46,7 @@ type Scheduler struct {
 	Mail       func(context.Context, time.Time, attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]crmcontracts.EmailSummary, bool, error)
 }
 
+// Seed queues stale reviews during each seller’s working hours.
 func (s Scheduler) Seed(ctx context.Context, now time.Time) error {
 	spec := runner.HomeReviewSpec()
 	grants, err := s.Store.LiveGrantsFor(ctx, spec.Name)
@@ -125,6 +127,7 @@ func (s reviewStamp) trigger(local time.Time) string {
 	return fmt.Sprintf("%s:%s:%x:%s:%d", runner.HomeReviewSpec().Name, local.Format(time.DateOnly), s.cursor, s.revision, s.next)
 }
 
+// Run rejects a superseded job before inference and checks again at publication.
 func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error {
 	actor, ok := principal.Actor(ctx)
 	if !ok || !actor.ActsAsItsUser() {
@@ -132,24 +135,17 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 	}
 	var stamp reviewStamp
 	var input homereview.Input
-	var body []byte
 	var local time.Time
+	var body []byte
 	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		stamp, body, err = readReviewStamp(ctx, tx, now, true)
 		if err != nil {
 			return err
 		}
-		if stamp.valid || stamp.passport != actor.PassportID {
-			return apperrors.ErrConflict
-		}
-		var active bool
-		local, active, err = reviewTime(ctx, tx, ids.From[ids.UserKind](stamp.reader), now)
+		local, err = stamp.jobTime(ctx, tx, actor.PassportID, trigger, now)
 		if err != nil {
 			return err
-		}
-		if !active || strings.TrimSuffix(trigger, reviewRetrySuffix) != stamp.trigger(local) {
-			return apperrors.ErrConflict
 		}
 		input, err = s.reviewInput(ctx, tx, stamp.reader, local)
 		return err
@@ -178,4 +174,18 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 		next = result.Next
 	}
 	return s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.publish(ctx, tx, result, now, next) })
+}
+
+func (s reviewStamp) jobTime(ctx context.Context, tx pgx.Tx, passport ids.UUID, trigger string, now time.Time) (time.Time, error) {
+	if s.valid || s.passport != passport {
+		return time.Time{}, apperrors.ErrConflict
+	}
+	local, active, err := reviewTime(ctx, tx, ids.From[ids.UserKind](s.reader), now)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if !active || strings.TrimSuffix(trigger, reviewRetrySuffix) != s.trigger(local) {
+		return time.Time{}, apperrors.ErrConflict
+	}
+	return local, nil
 }

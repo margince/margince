@@ -46,11 +46,13 @@ const reviewStampSQL = `
  AND p.revoked_at IS NULL AND p.expires_at>greatest($3,clock_timestamp())
  AND 'read'=ANY(p.scopes)`
 
+// Read holds the grant and publication from the same snapshot.
 type Read struct {
 	stamp reviewStamp
 	body  []byte
 }
 
+// Queue lets Home check the review in the same round trip as the rest of the page.
 func (r *Read) Queue(ctx context.Context, batch *pgx.Batch, now time.Time, withResult bool) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() || !actor.HumanOrItsAgent() || actor.Areas.Limited ||
@@ -87,8 +89,10 @@ func readReviewStamp(ctx context.Context, tx pgx.Tx, now time.Time, withResult b
 	return read.stamp, read.body, err
 }
 
+// Granted distinguishes a pending review from missing permission.
 func (r Read) Granted() bool { return !r.stamp.passport.IsZero() }
 
+// Result releases the plan only if both the reader and the evidence still match.
 func (r Read) Result() (homereview.Result, bool, error) {
 	if !r.stamp.valid {
 		return homereview.Result{}, false, nil
@@ -103,6 +107,7 @@ func (r Read) Result() (homereview.Result, bool, error) {
 	return result, true, nil
 }
 
+// HomeReviewTx reads the review under the caller’s transaction and authority.
 func HomeReviewTx(ctx context.Context, tx pgx.Tx, now time.Time) (Read, error) {
 	stamp, body, err := readReviewStamp(ctx, tx, now, true)
 	return Read{stamp, body}, err
@@ -153,6 +158,7 @@ func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.R
 	if tag.RowsAffected() != 1 {
 		return apperrors.ErrConflict
 	}
+	const object = "home_review"
 	action := "update"
 	before := map[string]string{"revision": s.revision.String()}
 	if s.revision.IsZero() {
@@ -160,9 +166,9 @@ func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.R
 		before = nil
 	}
 	image := map[string]string{"revision": result.Revision}
-	audit, err := storekit.Audit(ctx, tx, action, "home_review", s.reader, before, image)
+	audit, err := storekit.Audit(ctx, tx, action, object, s.reader, before, image)
 	if err != nil {
 		return err
 	}
-	return storekit.Emit(ctx, tx, audit, "reporting.changed", "home_review", s.reader, crmcontracts.InternalEventReportingChanged{Object: "home_review", Action: "published"})
+	return storekit.Emit(ctx, tx, audit, "reporting.changed", object, s.reader, crmcontracts.InternalEventReportingChanged{Object: object, Action: "published"})
 }

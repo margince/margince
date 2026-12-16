@@ -46,19 +46,17 @@ The snapshot sets its plan mode once; task windows share mail identities, and fo
 
 ## The personal review
 
-A seller who grants the read-only Home review gets a plan during their working hours.
-The scheduler checks the local day and the same counters that tell an open Home
-when to refresh. A burst of changes before a tick costs one review. A failed run can retry
-once after a short wait. A new day or a change to the evidence starts a new review.
+With a seller’s permission, the worker reviews their day during local working hours.
+It checks the date and the same counters that refresh Home. Changes between ticks
+share a review. A failed run can retry once after a short wait.
 
-The reviewer reads open tasks, leads, deals and waiting mail. A task on a
-colleague’s deal stays a separate task. A message may belong to a contact alone.
-The Worklist’s own mail reader checks who owes a reply and leaves snoozed work out.
+The reviewer reads tasks, leads, deals and waiting mail. A task on a colleague’s deal
+stays separate. The Worklist mail reader checks who owes a reply, includes messages
+filed on a contact alone and leaves snoozed work out.
 
-Home reads the saved plan without calling a model. The reader, passport, source counters
-and grant end time must still match. A reply or a change in access can hide the old plan
-before the worker gets to it. Other work stays available while the next review runs.
-A review can reuse the last order only for items the reader can still see.
+Home reads a saved plan only while the reader, passport, source counters and grant
+expiry still match. Other work stays available while the worker updates the plan.
+Only visible items can keep their previous order.
 
 ## How a row is ranked
 
