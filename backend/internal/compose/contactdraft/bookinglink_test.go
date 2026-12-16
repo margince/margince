@@ -61,7 +61,7 @@ func TestAContactWithABookedMeetingIsNotOfferedTheBookingLink(t *testing.T) {
 		return &crmcontracts.Contact360NextMeeting{
 			StartsAt: now.Add(72 * time.Hour),
 			Participants: &[]struct {
-				ContactId openapi_types.UUID `json:"contact_id"`
+				ContactId openapi_types.UUID `json:"contact_id"` //nolint:staticcheck // mirrors the generated inline struct, whose field is spelled ContactId
 				FullName  string             `json:"full_name"`
 			}{{ContactId: contact.Id, FullName: contact.FullName}},
 		}
