@@ -99,5 +99,4 @@ func TestHomeReportsOnlyRecordedMilestonesOfTheReaderWithoutGrantingAI(t *testin
 	if events := restricted(); len(events) != 0 {
 		t.Fatalf("milestones without either grant: %+v", events)
 	}
-
 }
