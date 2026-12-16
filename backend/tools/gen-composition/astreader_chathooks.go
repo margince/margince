@@ -16,9 +16,15 @@ import (
 // before the unit runs.
 type declaredChatHooks struct {
 	Counterparty   bool     `json:"counterparty"`
-	Reads          []string `json:"reads"`
-	TextCharacters int      `json:"text_characters"`
-	Reasons        []string `json:"reasons"`
+	Reads          []string `json:"reads,omitempty"`
+	TextCharacters int      `json:"text_characters,omitempty"`
+	// RecapInput and RecapOutput say the unit adjusts the chat_summary recap
+	// of a linked channel. RecapReads is what either reads; RecapOutput also
+	// reads the words the model wrote.
+	RecapInput  bool     `json:"recap_input,omitempty"`
+	RecapOutput bool     `json:"recap_output,omitempty"`
+	RecapReads  []string `json:"recap_reads,omitempty"`
+	Reasons     []string `json:"reasons"`
 }
 
 // chatHooksDecl is embedded in unitManifest: what of each captured chat
@@ -44,15 +50,23 @@ func (r *unitReader) readChatHooks(expr ast.Expr, file *ast.File) (*declaredChat
 	if err := hooks.Validate(); err != nil {
 		return nil, r.errPos(expr, "%v", err)
 	}
-	if hooks.Counterparty == nil {
+	if hooks.Counterparty == nil && hooks.RecapInput == nil && hooks.RecapOutput == nil {
 		return nil, nil //nolint:nilnil // a unit with no hook has no manifest entry, as for mail hooks
 	}
 	reasons := slices.Clone(hooks.Reasons)
 	slices.Sort(reasons)
-	return &declaredChatHooks{
-		Counterparty: true, Reads: extension.ChatViewReads(),
-		TextCharacters: extension.ChatTextCharacters, Reasons: reasons,
-	}, nil
+	decl := &declaredChatHooks{Counterparty: hooks.Counterparty != nil, Reasons: reasons}
+	if decl.Counterparty {
+		decl.Reads, decl.TextCharacters = extension.ChatViewReads(), extension.ChatTextCharacters
+	}
+	if hooks.RecapInput != nil || hooks.RecapOutput != nil {
+		decl.RecapInput, decl.RecapOutput = hooks.RecapInput != nil, hooks.RecapOutput != nil
+		decl.RecapReads = extension.RecapViewReads()
+		if decl.RecapOutput {
+			decl.RecapReads = append(decl.RecapReads, extension.RecapNoteReads()...)
+		}
+	}
+	return decl, nil
 }
 
 // readChatHooksField reads one keyed field. A hook is set when its value is
@@ -71,6 +85,18 @@ func (r *unitReader) readChatHooksField(hooks *extension.ChatHooks, e ast.Expr) 
 		if !isNilIdent(kv.Value) {
 			hooks.Counterparty = func(context.Context, extension.ChatView, extension.ChatCounterparty) (extension.ChatCounterparty, error) {
 				return extension.ChatCounterparty{}, nil
+			}
+		}
+	case "RecapInput":
+		if !isNilIdent(kv.Value) {
+			hooks.RecapInput = func(context.Context, extension.RecapView, extension.RecapFacts) (extension.RecapFacts, error) {
+				return extension.RecapFacts{}, nil
+			}
+		}
+	case "RecapOutput":
+		if !isNilIdent(kv.Value) {
+			hooks.RecapOutput = func(context.Context, extension.RecapView, extension.RecapNote) (extension.RecapNote, error) {
+				return extension.RecapNote{}, nil
 			}
 		}
 	case "Reasons":

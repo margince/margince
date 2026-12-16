@@ -31,7 +31,8 @@ func answering(out ChatCounterparty, changes []HookChange, seen *ChatView) ChatH
 func adjust(h ChatHooks) EnsureChannelRequest {
 	s := (&Sink{}).WithChatHooks(h)
 	rec := connector.NormalizedRecord{ThreadKey: "telegram:scope:room"}
-	return s.adjustChatCounterparty(context.Background(), rec, ids.NewV7(), chatRequest())
+	got, _ := s.adjustChatCounterparty(context.Background(), rec, ids.NewV7(), chatRequest())
+	return got
 }
 
 func TestNoActiveChatHookLeavesTheRequestAlone(t *testing.T) {
@@ -91,5 +92,20 @@ func TestAConfidentialMarkerKeepsTheTextFromAHook(t *testing.T) {
 	rec := connector.NormalizedRecord{Fields: ActivityFields{Subject: "[Vertraulich] terms", Body: "secret"}}
 	if got := (&Sink{}).openChatText(context.Background(), rec, ids.NewV7(), connector.ChannelIdentity{}); got != "" {
 		t.Errorf("text = %q, want none", got)
+	}
+}
+
+func TestAHoldAnswerForcesLinkOnlyAndReportsTheHold(t *testing.T) {
+	var seen ChatView
+	changed := []HookChange{{Unit: "u", Hook: "counterparty", Reason: "vip", Declared: true, Result: HookChanged}}
+	s := (&Sink{}).WithChatHooks(answering(ChatCounterparty{Hold: true}, changed, &seen))
+	got, hold := s.adjustChatCounterparty(context.Background(), connector.NormalizedRecord{}, ids.NewV7(), chatRequest())
+	if !hold || !got.LinkOnly {
+		t.Errorf("hold = %v, request = %+v, want a held, link-only request", hold, got)
+	}
+	ignored := []HookChange{{Unit: "u", Result: HookIgnored}}
+	s = (&Sink{}).WithChatHooks(answering(ChatCounterparty{Hold: true}, ignored, &seen))
+	if _, hold := s.adjustChatCounterparty(context.Background(), connector.NormalizedRecord{}, ids.NewV7(), chatRequest()); hold {
+		t.Error("an ignored answer must not hold the message")
 	}
 }
