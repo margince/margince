@@ -129,15 +129,14 @@ func linkableLead(ctx context.Context, tx pgx.Tx, id ids.LeadID) (crmcontracts.L
 	return lead, lock, nil
 }
 
-// ensureLinkableCompany refuses a company that is archived, merged away or out
-// of the caller's sight, all as 404. It holds the row FOR UPDATE, as a promotion does.
+// Hold the company FOR UPDATE, as a promotion does, before checking the match.
 func ensureLinkableCompany(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) error {
 	live, err := companyIsLive(ctx, tx, companyID)
 	if err != nil {
 		return err
 	}
 	if !live {
-		return apperrors.ErrNotFound
+		return auth.ArchivedOrHidden(ctx, tx, companyEntity, companyID.UUID, apperrors.ErrNotFound)
 	}
 	return auth.EnsureLinkTarget(ctx, tx, companyEntity, companyID.UUID)
 }

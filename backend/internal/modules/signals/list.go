@@ -110,7 +110,7 @@ func LockCompanySignalsTx(ctx context.Context, tx pgx.Tx, company ids.CompanyID)
 	if err := auth.Require(ctx, "signal", principal.ActionRead); err != nil {
 		return err
 	}
-	if err := auth.EnsureLinkTarget(ctx, tx, "company", company.UUID); err != nil {
+	if err := auth.HoldLiveAnchor(ctx, tx, "company", company.UUID); err != nil {
 		return err
 	}
 	args := []any{company}
@@ -124,7 +124,7 @@ func CompanySignalsCompleteTx(ctx context.Context, tx pgx.Tx, company ids.Compan
 	if err := auth.Require(ctx, "signal", principal.ActionRead); err != nil {
 		return false, err
 	}
-	if err := auth.EnsureLinkTarget(ctx, tx, "company", company.UUID); err != nil {
+	if err := auth.HoldLiveAnchor(ctx, tx, "company", company.UUID); err != nil {
 		return false, err
 	}
 	var args []any

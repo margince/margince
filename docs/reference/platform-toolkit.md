@@ -37,7 +37,8 @@ Object RBAC and row scope, checked at every store entry point, so HTTP and MCP g
 is here: [authorization.md](../explanation/authorization.md).)
 - `Require(ctx, object, action)`: the gate for one object type (may this role do this action on this type?).
 - `EnsureVisible(ctx, tx, table, id)`: row scope on a get, update or archive of one row (out of scope → `ErrNotFound`).
-- `EnsureLinkTarget(ctx, tx, table, id)`: a row-scoped check that the row a link points to exists.
+- `HoldLiveAnchor(ctx, tx, table, id)` holds a visible row for a read. An archived or hidden row answers `404`.
+- `EnsureLinkTarget(ctx, tx, table, id)` holds a row for a new link. An archived core record the caller can change answers `409 record_archived`.
 - `VisibleTo(ctx, tx, table, id) (bool, error)`: a check that returns no error, for the paths that answer 409 on a copy.
 - `ScopeClause` / `ScopeClauseFor(table, alias, arg)`: the SQL that limits a list or search to the rows a user may see.
 - `AuthzRule(p, entityType, action)`: the text for `audit_log.authorization_rule`.

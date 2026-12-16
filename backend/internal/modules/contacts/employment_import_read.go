@@ -27,7 +27,7 @@ func requireEmploymentRead(ctx context.Context, tx pgx.Tx, contact ids.ContactID
 			return err
 		}
 	}
-	return auth.EnsureLinkTarget(ctx, tx, contactEntity, contact.UUID)
+	return auth.HoldLiveAnchor(ctx, tx, contactEntity, contact.UUID)
 }
 
 func readEmploymentEvidence(ctx context.Context, tx pgx.Tx, contact ids.ContactID) ([]employmentEvidence, error) {
@@ -150,7 +150,7 @@ func employmentImportItem(ctx context.Context, tx pgx.Tx, contact ids.ContactID,
 	}
 	out.State = crmcontracts.EmploymentImportItemState(state)
 	if company != nil {
-		if err := auth.EnsureLinkTarget(ctx, tx, companyEntity, *company); err != nil {
+		if err := auth.HoldLiveAnchor(ctx, tx, companyEntity, *company); err != nil {
 			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 				out.State = "needs_match"
 				return out, nil
