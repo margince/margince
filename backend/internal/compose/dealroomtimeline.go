@@ -30,6 +30,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 
@@ -38,6 +39,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/dealrooms"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -200,11 +202,11 @@ func (w *DealRoomTimeline) write(ctx context.Context, env events.Envelope, note 
 		},
 		Source: roomTimelineSource,
 	})
+	// Replaying a room event cannot add a note to a frozen deal.
+	if errors.Is(err, apperrors.ErrArchived) {
+		return fmt.Errorf("%w: archived deal %s", events.ErrUnactionable, note.deal)
+	}
 	if err != nil {
-		// ErrNotFound: the deal is gone or archived. An archived deal is frozen
-		// (auth.EnsureWritableLive), so no note may be added to it. A retry
-		// would stay pending for as long as it stays archived. The note is
-		// dropped, and the subscriber's ERROR log names the deal.
 		return fmt.Errorf("deal room timeline: writing the note for %s: %w", env.Type,
 			events.UnactionableIfGone(err, "deal", note.deal))
 	}

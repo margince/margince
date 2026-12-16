@@ -258,8 +258,8 @@ func TestArchivingAnEndHidesTheLinkAndUnarchivingBringsItBack(t *testing.T) {
 	if got, err := e.store.List(ctx, "deal", e.renewal); err != nil || len(got) != 0 {
 		t.Errorf("a link to an archived deal read %+v, %v; want none", got, err)
 	}
-	if _, err := e.store.Create(ctx, e.dealLink(e.deal, "renews")); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("a new link to an archived deal gave %v, want not found", err)
+	if _, err := e.store.Create(ctx, e.dealLink(e.deal, "renews")); !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("a new link to an archived deal gave %v, want ErrArchived", err)
 	}
 	e.exec(t, `UPDATE deal SET archived_at = NULL WHERE id = $1`, e.deal)
 	if got, err := e.store.List(ctx, "deal", e.renewal); err != nil || len(got) != 1 {

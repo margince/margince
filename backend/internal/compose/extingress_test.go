@@ -3,11 +3,6 @@
 
 package compose
 
-// What the ingress port refuses, and what it stamps — every one of these
-// answerable with no database, which is the property being asserted as much as
-// the answers themselves: a call that should not reach capture must not reach a
-// pool first.
-
 import (
 	"context"
 	"errors"
@@ -370,9 +365,14 @@ func TestTheConversionCarriesAWholeRecord(t *testing.T) {
 	}
 }
 
-// The refusal classes are a MAPPING, and the property that matters is what does
-// not survive it: capture's errors carry table names, constraint names and SQL
-// state, and a unit is other contacts's code.
+func TestAnArchivedSubjectDuringFilingAnswersSubjectNotFound(t *testing.T) {
+	t.Parallel()
+	result, err := ingestingRuntime(nil).subjectResult(t.Context(), apperrors.ArchivedError{Restorable: true})
+	if err != nil || result.Disposition != extension.DispositionSubjectNotFound {
+		t.Fatalf("filing on an archived subject returned %v, %v, want subject not found", result, err)
+	}
+}
+
 func TestIngressMapsRefusalsAndLeaksNoDetail(t *testing.T) {
 	rt := ingestingRuntime(nil)
 	for name, probe := range map[string]struct {
