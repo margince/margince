@@ -15,12 +15,10 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
-type healthProviderStore struct {
-	statuses map[string]model.ProviderHealthStatus
-}
+type healthProviderStore map[string]model.ProviderHealthStatus
 
 func (s healthProviderStore) Load(context.Context) (map[string]model.ProviderHealthStatus, error) {
-	return s.statuses, nil
+	return s, nil
 }
 
 func (s healthProviderStore) Publish(context.Context, string, model.ProviderHealthStatus) error {
@@ -38,24 +36,22 @@ func TestProviderSummaryRequiresBlockedCallsBeforeAskingAnAdministratorToAct(t *
 		ai.ShareProviderHealth(ctx, nil)
 	})
 	blockedAt := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	store := &healthProviderStore{statuses: map[string]model.ProviderHealthStatus{
+	store := healthProviderStore{
 		"openai": {Health: model.HealthDegraded, Since: blockedAt.Add(-time.Hour)},
-	}}
+	}
 	ai.ShareProviderHealth(ctx, store)
-	handlers := ai.NewHandlers(e.DB(), nil).WithBoundModels(func() map[ai.Tier]ai.ModelRef {
+	server := Server{voiceHandlers: ai.NewHandlers(e.DB(), nil).WithBoundModels(func() map[ai.Tier]ai.ModelRef {
 		return map[ai.Tier]ai.ModelRef{"fast": {Provider: "openai", Model: "fast-model"}, "reasoning": {Provider: "anthropic", Model: "reasoning-model"}}
-	})
-	server := Server{voiceHandlers: handlers}
-	reader := e.Admin()
-	source, findings, err := server.providersSummary(reader)
+	})}
+	source, findings, err := server.providersSummary(e.Admin())
 	if err != nil || len(findings) != 0 || source.Code != "providers_unobserved" {
 		t.Fatalf("degraded calls must not raise a blocked-provider alert: source=%+v findings=%+v err=%v", source, findings, err)
 	}
-	ai.ShareProviderHealth(ctx, healthProviderStore{statuses: map[string]model.ProviderHealthStatus{
-		"openai":    store.statuses["openai"],
+	ai.ShareProviderHealth(ctx, healthProviderStore{
+		"openai":    store["openai"],
 		"anthropic": {Health: model.HealthUnauthorized, Since: blockedAt},
-	}})
-	_, findings, err = server.providersSummary(reader)
+	})
+	_, findings, err = server.providersSummary(e.Admin())
 	if err != nil || len(findings) != 1 {
 		t.Fatalf("blocked provider alert missing: %+v err=%v", findings, err)
 	}
