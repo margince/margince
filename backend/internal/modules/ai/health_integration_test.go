@@ -11,7 +11,10 @@ package ai
 import (
 	"context"
 	"testing"
+	"time"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -240,5 +243,61 @@ func TestRungHealthKeepsTheAttemptsOfTheModelATierIsBoundToNow(t *testing.T) {
 	unnamed := rungs[string(TierLocalSmall)]
 	if unnamed.Calls != 1 || unnamed.Failures != 1 {
 		t.Errorf("%s = %+v, want every attempt of a tier the binding does not name", TierLocalSmall, unnamed)
+	}
+}
+
+func TestLastAnswerCountsOnlyABoundModelThatStillAnswers(t *testing.T) {
+	t.Parallel()
+	bound := map[Tier]ModelRef{
+		TierPremium:    {Provider: "gemini", Model: "gemini-3.5-flash"},
+		TierCheapCloud: {Provider: "test", Model: "test-model"},
+	}
+	for name, tc := range map[string]struct {
+		calls    [][]Call
+		age      time.Duration
+		answered bool
+	}{
+		"no call yet":                  {},
+		"an answer two hours ago":      {calls: [][]Call{madeBy(TierPremium, "gemini", "gemini-3.5-flash", "")}, age: 2 * time.Hour, answered: true},
+		"an answer eight days ago":     {calls: [][]Call{madeBy(TierPremium, "gemini", "gemini-3.5-flash", "")}, age: 8 * 24 * time.Hour},
+		"only failures":                {calls: [][]Call{madeBy(TierPremium, "gemini", "gemini-3.5-flash", "provider_error")}},
+		"only a model no longer bound": {calls: [][]Call{madeBy(TierPremium, "openai", "retired", "")}},
+		"only a tier since removed":    {calls: [][]Call{madeBy(TierLocalSmall, "ollama", "retired-model", "")}},
+		"one tier fails, one answers": {calls: [][]Call{
+			madeBy(TierPremium, "gemini", "gemini-3.5-flash", "provider_error"),
+			madeBy(TierCheapCloud, "test", "test-model", ""),
+		}, answered: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			env := setupRateStore(t)
+			ws, ctx := env.seedWorkspace(context.Background(), t)
+			store := NewCallMeter(env.dbFor(ws))
+			for _, attempts := range tc.calls {
+				if err := store.Record(ctx, attempts); err != nil {
+					t.Fatal(err)
+				}
+			}
+			meter := NewMeter(env.dbFor(ws))
+			// Moving the reader's clock forward ages every recorded call.
+			readAt := clocktest.Now(t).Add(tc.age)
+			meter.now = func() time.Time { return readAt }
+			last, err := meter.LastAnswer(diagnosticsReader(ws), bound)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if last.IsZero() == tc.answered {
+				t.Fatalf("last answer = %v, want answered=%v", last, tc.answered)
+			}
+			handlers := Handlers{meter: meter}.WithBoundModels(func() map[Tier]ModelRef { return bound })
+			source := crmcontracts.HealthSource{Code: "providers_unobserved", Condition: crmcontracts.HealthSourceConditionUnknown}
+			if err := handlers.PassIfAnswered(diagnosticsReader(ws), &source); err != nil {
+				t.Fatal(err)
+			}
+			if passed := source.Code == "providers_answered" && source.Condition == crmcontracts.HealthSourceConditionClear; passed != tc.answered ||
+				(source.ObservedAt != nil) != tc.answered {
+				t.Fatalf("source = %+v, want passed=%v", source, tc.answered)
+			}
+		})
 	}
 }

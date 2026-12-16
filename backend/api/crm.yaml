@@ -10288,8 +10288,9 @@ paths:
         shares and the email stays closed, the notice says so.
 
         The caller needs a seat that can edit. The activity is named by its id, never by thread
-        key. `404` for an activity the caller may not discover. `409` names why nothing can be
-        asked (`not_held`: nothing holds this email back from the caller; `declined`; `owner_unavailable`:
+        key. `404` for an activity the caller may not discover, or a `record_id` they may not see.
+        `409` names why nothing can be asked (`record_archived`: the activity or the named record is
+        archived; `not_held`: nothing holds this email back from the caller; `declined`; `owner_unavailable`:
         the holder left and nobody took over, or the mailbox is a shared one, so ask an administrator).
         `201` when a request was filed or joined, `200` when the caller had already asked everyone
         who can be asked.
@@ -10314,7 +10315,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
-          description: 'Nothing can be asked for (`code`: `not_held`, `declined`, `owner_unavailable`).'
+          description: 'Nothing can be asked for (`code`: `record_archived`, `not_held`, `declined`, `owner_unavailable`).'
           headers:
             Retry-After: { schema: { $ref: '#/components/schemas/RetryAfterSeconds' } }
           content:
@@ -10333,11 +10334,12 @@ paths:
       description: |
         Removes the caller's name from every open request for the conversation. A request nobody
         else joined leaves the holder's Worklist. `404` when the caller has no open request or may
-        not discover the activity.
+        not discover the activity. `409 record_archived` for an archived activity.
       responses:
         '204': { description: The caller's request is withdrawn. }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /activities/{id}/reminder-delivery:
@@ -50580,7 +50582,7 @@ components:
         record_type:
           type: string
           enum: [contact, company, deal, lead, project]
-        record_id: { type: string, format: uuid }
+        record_id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
 
     MailShareRequestResult:
       type: object
@@ -82314,7 +82316,7 @@ components:
             reads its absence as unknown rather than zero; this server always writes it.
     ScheduledAgentName:
       type: string
-      enum: [morning_brief, overnight_at_risk_sweep]
+      enum: [home_review, morning_brief, overnight_at_risk_sweep]
       x-extensible-enum: true
       description: |
         A scheduled agent a rep can grant standing authority to. The set matches
@@ -82393,6 +82395,7 @@ components:
       enum:
         - account_scan
         - agent_loop
+        - home_review
         - brief_ranking
         - capture_classify
         - capture_confidentiality_verdict
@@ -82434,7 +82437,7 @@ components:
     AiActivityKind:
       type: string
       enum:
-        [morning_brief, overnight_at_risk_sweep, document_extract, site_read,
+        [home_review, morning_brief, overnight_at_risk_sweep, document_extract, site_read,
          brief_ranking, capture_classify, capture_confidentiality_verdict,
          capture_counterparty_verdict, cert_judge,
          cold_start, deal_health, draft_reply, enrich, extension_task, growth_fit, nl_search,
@@ -91788,6 +91791,36 @@ components:
           minimum: 0
           description: 'Eligible cards of this category; a grouped card counts once.'
 
+    HomeReview:
+      type: object
+      description: Personal priorities for the signed-in reader. An unavailable assessment carries no advice. Work remains available independently.
+      required: [coverage, decisions]
+      properties:
+        coverage: { type: string, enum: [complete, partial, unavailable, pending], x-extensible-enum: true }
+        revision: { type: string }
+        as_of: { type: string, format: date-time }
+        next_review: { type: string, format: date-time }
+        first: { type: string, description: 'The highlighted obligation, absent on a quiet day.' }
+        decisions:
+          type: array
+          items: { $ref: '#/components/schemas/HomeDecision' }
+    HomeDecision:
+      type: object
+      description: The record and reason to review, in priority order. The reason never supplies executable arguments.
+      required: [obligation, action, why]
+      properties:
+        obligation: { type: string, description: 'Stable record kind and UUID separated by a colon.' }
+        action: { type: string, enum: [act, check, routine, wait, skip, unknown], x-extensible-enum: true }
+        why: { type: string }
+    HomeMilestone:
+      type: object
+      required: [event_id, record_type, record_id, occurred_at, kind]
+      properties:
+        event_id: { type: string, format: uuid }
+        record_type: { type: string, enum: [deal, lead], x-extensible-enum: true }
+        record_id: { type: string, format: uuid }
+        occurred_at: { type: string, format: date-time }
+        kind: { type: string, enum: [advanced, won, qualified], x-extensible-enum: true }
     HomeDeals:
       type: object
       description: |
@@ -91795,6 +91828,11 @@ components:
         meetings, the header values, the counts and the state of each section.
       required: [as_of, header, counts, deals, leads, other_work, meetings, system, sections]
       properties:
+        review: { $ref: '#/components/schemas/HomeReview' }
+        progress:
+          type: array
+          description: Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list.
+          items: { $ref: '#/components/schemas/HomeMilestone' }
         as_of: { type: string, format: date-time, description: 'The instant this answer was read.' }
         brief_generated_at:
           type: [string, 'null']
@@ -91809,7 +91847,7 @@ components:
         leads: { $ref: '#/components/schemas/HomeLeads' }
         other_work:
           type: array
-          description: Tasks and meetings that owe an outcome and belong to no open deal of the reader, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too.
+          description: Tasks without a matching deal action, meetings that owe an outcome outside the reader’s open deals, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too.
           items: { $ref: '#/components/schemas/WorklistItem' }
         meetings:
           type: array

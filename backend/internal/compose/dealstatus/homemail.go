@@ -42,15 +42,3 @@ func DescribeHomeMail(row *crmcontracts.HomeDealRow, mail activities.HomeSource,
 	}
 	row.Sentence = crmcontracts.HomeDealSentence{Text: text, MadeBy: crmcontracts.HomeDealSentenceMadeByRule, MadeAt: row.Sentence.MadeAt}
 }
-
-// ApplyHomeAdvice checks what can change after evidence and permissions were
-// verified for this reader. A pause or delivery failure takes precedence over cached advice.
-func (r StoredRead) ApplyHomeAdvice(row *crmcontracts.HomeDealRow, shown Shown, language string, now time.Time) {
-	if row.Source.DeliveryIssue != nil || row.PauseEndsAt != nil || r.Advice == nil ||
-		r.Advice.Language != language || shown.State != r.State || WindowPassed(shown, now) {
-		return
-	}
-	row.Sentence = crmcontracts.HomeDealSentence{
-		Text: r.Advice.Text, MadeBy: crmcontracts.HomeDealSentenceMadeByModel, MadeAt: r.Advice.WrittenAt,
-	}
-}

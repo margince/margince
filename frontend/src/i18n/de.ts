@@ -2774,7 +2774,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.stage_evidence_read": "Auswertung der Phasenbelege",
   "systemJob.stage_evidence_reread": "Erneute Auswertung der Phasenbelege",
   "systemJob.standing_line": "Prüfung von „Wie es steht“",
-  "systemJob.home_advice": "Satz auf der Startseite",
   "systemJob.suppression_journal_worker": "Export des Löschjournals",
   "systemJob.stored_object_reap_worker": "Bereinigung des Dateispeichers",
   "systemJob.technical_backfill": "Nachholen der technischen Abfrage",
@@ -10820,6 +10819,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Woche wurde ausgewertet, aber es wurden keine Erkenntnisse gefunden.",
   "agent.activity.weeklyLearnings.failed":
     "Wöchentliche Erkenntnisse fehlgeschlagen",
+  "agent.activity.homeReview.queued": "Prüfung der Prioritäten geplant",
+  "agent.activity.homeReview.running": "Deine Prioritäten werden geprüft…",
+  "agent.activity.homeReview.done": "Prioritäten für die Startseite bereit",
+  "agent.activity.homeReview.degraded": "Prüfung der Prioritäten unterbrochen",
+  "agent.activity.homeReview.failed":
+    "Prioritäten konnten nicht geprüft werden",
+  "agent.activity.homeReview.stalled": "Die Prüfung dauert länger als üblich",
   "agent.activity.morningBrief.queued": "Morgenbericht geplant",
   "agent.activity.morningBrief.running": "Der Morgenbericht wird vorbereitet…",
   "agent.activity.morningBrief.done": "Morgenbericht bereit",
@@ -12247,9 +12253,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "jobs.kind.deal_standing_due_sweep": "Zeitprüfung der Dealstände",
   "jobs.kind.deal_standing_backfill": "Nachtrag der Dealstände",
   "jobs.kind.standing_line_check": "Prüfung von „Wie es steht“",
-  "jobs.kind.home_advice_rewrite": "Neuschreiben des Satzes auf der Startseite",
-  "jobs.kind.home_advice_catchup":
-    "Nächtlicher Abgleich der Sätze auf der Startseite",
   "jobs.kind.home_day_version_compact": "Aufräumen der Zähler der Startseite",
   "jobs.kind.stored_object_reap": "Bereinigung des Dateispeichers",
   "jobs.kind.suppression_journal_export": "Export des Löschjournals",
@@ -13788,6 +13791,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.title": "E-Mail und Kalender",
   // Die dauerhafte Nacht-Vollmacht der Nutzerin — eine Frage, gestellt beim
   // Postfach-Verbinden im Onboarding und noch einmal in den Einstellungen.
+  "homeReview.label": "Prioritäten auf der Startseite vorbereiten",
+  "homeReview.help":
+    "Die KI darf meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten morgens und bei Änderungen lesen. Dabei kann die KI weder Nachrichten senden noch Einträge ändern. Wenn du die Funktion ausschaltest, entfallen Kontaktvorschläge. Deine Aufgaben und manuellen Aktionen bleiben verfügbar.",
+  "homeReview.renew":
+    "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
+  "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
+  "homeReview.pending": "Die Einschätzung der Prioritäten steht noch aus.",
+  "homeReview.access": "Zugriff prüfen",
+  "homeReview.partial": "Einige Prioritäten konnten nicht geprüft werden.",
   "overnightGrant.title": "Vorbereitung über Nacht",
   "overnightGrant.label": "Meinen Morgenbericht über Nacht vorbereiten",
   "overnightGrant.help":
@@ -15179,8 +15191,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.domainQuestion.confirmEffect_other":
     "Bestätigen verknüpft {domain} mit {company} und ordnet {count} Kontakte diesem Unternehmen zu. Kontakte, die schon bei einem anderen Unternehmen sind, behalten es.",
   "worklist.domainQuestion.confirmed": "Unternehmen verknüpft",
-  "worklist.domainQuestion.confirmFailed":
-    "Unternehmen wurde nicht verknüpft. Versuche es erneut.",
+  "worklist.domainQuestion.confirmFailed": "Unternehmen wurde nicht verknüpft.",
+  "worklist.domainQuestion.refusedGone":
+    "Diese Frage oder ihr Unternehmen ist nicht mehr verfügbar. Prüfe in der Liste, was noch offen ist.",
+  "worklist.domainQuestion.refusedAnswered":
+    "Diese Domain hat schon eine andere Antwort. Prüfe diese Antwort, bevor du sie änderst.",
+  "worklist.domainQuestion.failedTryAgain": "Versuche es gleich noch einmal.",
+  "worklist.domainQuestion.mayHaveSaved":
+    "Die Antwort wurde vielleicht gespeichert. Prüfe, ob die Frage noch in der Liste steht, bevor du sie erneut beantwortest.",
   "worklist.domainQuestion.choose": "Unternehmen wählen",
   "worklist.domainQuestion.chooseAnother": "Anderes wählen",
   "worklist.domainQuestion.stopCapturingEffect":
@@ -24365,7 +24383,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.domainKeptAsVendor":
     "Als Anbieter behalten. Kein Unternehmen erstellt",
   "worklist.verb.domainKeepAsVendorFailed":
-    "Die Antwort wurde nicht gespeichert. Erneut versuchen.",
+    "Die Antwort wurde nicht gespeichert.",
   "worklist.verb.domainDiscarded":
     "Deine E-Mails von dieser Domain werden nicht mehr erfasst.",
   "worklist.verb.domainDiscardFailed":
@@ -25793,6 +25811,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieses Paket entstand, bevor Verträge, Kontakte und Aufgaben dazugehörten.",
   "legalReview.packBinding": "Weitere an die Käuferseite gesendete Angebote",
   "aiTask.name.account_scan": "Analyse des Kundenbedarfs",
+  "aiTask.name.home_review": "Persönlicher Tagesüberblick",
   "aiTask.name.agent_loop": "Agentensteuerung",
   "aiTask.name.brief_ranking": "Priorisierung der Morgenübersicht",
   "aiTask.name.capture_classify": "Nachrichtenklassifizierung",
@@ -26386,11 +26405,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Hinterlege unter KI-Modelle einen Schlüssel für einen Anbieter und sende dann einen Testaufruf.",
   "health.setup.providersMissing.action": "Anbieterschlüssel hinzufügen",
   "health.setup.providersSilent.happened":
-    "Ein Anbieter ist eingerichtet, hat aber noch auf keine Anfrage geantwortet.",
+    "Ein Anbieter ist eingerichtet, aber keine KI-Aufgabe der letzten 7 Tage zeigt, dass ein genutztes Modell antwortet.",
   "health.setup.providersSilent.matters":
     "Bis einer antwortet, zeigt nichts, dass KI-Arbeit ein Modell erreicht.",
   "health.setup.providersSilent.todo":
-    "Sende unter KI-Modelle einen Testaufruf oder warte auf die nächste KI-Aufgabe.",
+    "Teste den Anbieterschlüssel unter KI-Modelle. Die Prüfung besteht, sobald die nächste KI-Aufgabe eine Antwort erhält.",
   "health.setup.providersSilent.action": "KI-Modelle öffnen",
   "health.setup.search.happened":
     "Die Suche hat kein Embedding-Modell und findet daher nur exakte Wörter.",
@@ -26552,6 +26571,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "health.code.intake_no_refusals":
     "Keine abgewiesenen Konnektoreinträge im Zeitraum; Aktivität ist nicht bestätigt",
   "health.code.intake_refused": "Einige Konnektoreinträge wurden abgewiesen",
+  "health.code.providers_answered":
+    "Ein KI-Anbieter hat in den letzten 7 Tagen geantwortet",
   "health.code.providers_unobserved":
     "Noch kein Anbieterergebnis aufgezeichnet",
   "health.code.providers_not_configured": "Kein KI-Anbieter konfiguriert",

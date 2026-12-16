@@ -1,0 +1,318 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+// Package homereview checks personal priorities against the records a reader can see.
+package homereview
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/promptref"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
+)
+
+const (
+	actNow     = "act"
+	checkFirst = "check"
+)
+
+// Review holds the temporary aliases for one private assessment.
+type Review struct {
+	input    Input
+	now      time.Time
+	facts    map[string]Fact
+	ids      *promptref.Refs
+	records  *promptref.Refs
+	Evidence string
+}
+
+// Prepare rejects ambiguous sources before sending anything to a model.
+func Prepare(in Input, now time.Time) (*Review, error) {
+	if in.Reader == "" || in.Revision == "" || in.Day != now.Format(time.DateOnly) {
+		return nil, errors.New("the review needs a current reader, local day and evidence revision")
+	}
+	if in.Subjects != nil {
+		copyOf := *in.Subjects
+		copyOf.Activities = slices.Clone(copyOf.Activities)
+		copyOf.Deals = slices.Clone(copyOf.Deals)
+		copyOf.Contacts = slices.Clone(copyOf.Contacts)
+		copyOf.Leads = slices.Clone(copyOf.Leads)
+		copyOf.Companies = slices.Clone(copyOf.Companies)
+		in.Subjects = &copyOf
+	}
+	r := &Review{input: in, now: now, ids: promptref.New("f"), facts: make(map[string]Fact)}
+	rows := make([]Fact, 0, len(in.Facts))
+	for _, f := range in.Facts {
+		if _, ok := r.facts[f.ID]; ok || f.ID == "" {
+			return nil, errors.New("each source needs its own identifier")
+		}
+		if f.WaitingUntil != "" {
+			if _, err := time.Parse(time.DateOnly, f.WaitingUntil); err != nil {
+				return nil, errors.New("invalid pause date")
+			}
+		}
+		if f.Due != "" {
+			if _, err := time.Parse(time.RFC3339, f.Due); err != nil {
+				if _, dateErr := time.Parse(time.DateOnly, f.Due); dateErr != nil {
+					return nil, errors.New("invalid obligation deadline")
+				}
+			}
+		}
+		r.facts[f.ID] = f
+		f.ID = r.ids.For(f.ID)
+		rows = append(rows, f)
+	}
+	body, err := json.Marshal(struct {
+		Clock      string
+		Facts      []Fact
+		PriorOrder []string
+		Partial    bool
+	}{now.Format(time.RFC3339), rows, r.previous(), in.Partial})
+	if err != nil {
+		return nil, err
+	}
+	r.records = promptref.Mint(string(body), nil, map[string]string{"": "r"})[""]
+	r.Evidence = r.redact(string(body))
+	return r, nil
+}
+
+// Retain ordering only. Prior prose can describe sources the reader lost.
+func (r *Review) previous() []string {
+	p := r.input.Prior
+	if p == nil || p.Reader != r.input.Reader || p.Day != r.input.Day || p.Partial {
+		return nil
+	}
+	var order []string
+	for _, d := range p.Decisions {
+		if ref, ok := r.ids.RefOf(d.ID); ok {
+			order = append(order, ref)
+		}
+	}
+	return order
+}
+
+func (r *Review) redact(text string) string {
+	if r.records == nil {
+		return text
+	}
+	return promptref.Rewrite(text, r.records)
+}
+
+// Record resolves only labels issued during this review.
+func (r *Review) Record(ref string) (string, bool) {
+	if r.records == nil {
+		return "", false
+	}
+	return r.records.ID(ref)
+}
+
+// Unchanged excludes tool reads that the snapshot alone cannot verify.
+func (r *Review) Unchanged() bool {
+	p := r.input.Prior
+	return p != nil && !p.UsedTools && !p.Partial && !r.input.Partial && p.Reader == r.input.Reader && p.Day == r.input.Day &&
+		p.Revision == r.input.Revision && !p.At.After(r.now) && p.Next.After(r.now)
+}
+
+// Empty keeps all sources outstanding when a run fails.
+func (r *Review) Empty() Result {
+	out := Result{Reader: r.input.Reader, Revision: r.input.Revision, Day: r.input.Day, At: r.now, Partial: true}
+	for _, f := range r.input.Facts {
+		out.Unassessed = append(out.Unassessed, f.ID)
+	}
+	return out
+}
+
+// Accept reconciles model advice with the original commitments and pauses.
+func (r *Review) Accept(raw json.RawMessage) (Result, error) {
+	var answer struct {
+		First     *string    `json:"first"`
+		Decisions []Decision `json:"decisions"`
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if !json.Valid(raw) || dec.Decode(&answer) != nil || answer.First == nil || answer.Decisions == nil {
+		return r.Empty(), errors.New("supply first and decisions in the Home format")
+	}
+	out := r.Empty()
+	out.Unassessed = nil
+	out.Partial = r.input.Partial
+	next := r.now.AddDate(0, 0, 1)
+	out.Next = time.Date(next.Year(), next.Month(), next.Day(), 0, 0, 0, 0, next.Location())
+	seen, err := r.resolveDecisions(&out, *answer.First, answer.Decisions)
+	if err != nil {
+		return r.Empty(), err
+	}
+	for _, f := range r.input.Facts {
+		if due, err := time.Parse(time.RFC3339, f.Due); err == nil && !deadline.Arrived(&due, r.now) && deadline.Passed(&due, out.Next) {
+			out.Next = due
+		}
+		if !seen[f.ID] {
+			out.Unassessed = append(out.Unassessed, f.ID)
+			out.Partial = true
+			if f.Obligation {
+				return r.Empty(), errors.New("keep every personal obligation in decisions")
+			}
+		}
+	}
+	return out, nil
+}
+
+func (r *Review) resolveDecisions(out *Result, first string, decisions []Decision) (map[string]bool, error) {
+	seen := make(map[string]bool)
+	for i, d := range decisions {
+		id, ok := r.ids.ID(d.ID)
+		if !ok || seen[id] {
+			return nil, errors.New("use each visible fact label at most once")
+		}
+		f := r.facts[id]
+		if err := r.validateDecision(d, f); err != nil {
+			return nil, err
+		}
+		if first == "" && d.Action == actNow {
+			return nil, errors.New("place the urgent action first")
+		}
+		if i == 0 && d.ID == first && (d.Action == actNow || d.Action == checkFirst) {
+			out.First = id
+		}
+		d.ID = id
+		seen[id] = true
+		out.Decisions = append(out.Decisions, d)
+	}
+	if first != "" && out.First == "" {
+		return nil, errors.New("first must be empty or the leading act or check")
+	}
+	return seen, nil
+}
+
+func (r *Review) validateDecision(d Decision, f Fact) error {
+	if strings.TrimSpace(d.Why) == "" || utf8.RuneCountInString(d.Why) > 240 || r.redact(d.Why) != d.Why {
+		return errors.New("give a brief reason without identifiers")
+	}
+	if r.records != nil {
+		if _, ok := r.records.NamedIn(d.Why); ok {
+			return errors.New("keep record labels out of the reason")
+		}
+	}
+	if _, ok := r.ids.NamedIn(d.Why); ok {
+		return errors.New("keep source labels out of the reason")
+	}
+	if d.Review != "" {
+		if _, err := time.Parse(time.DateOnly, d.Review); err != nil || d.Review <= r.input.Day {
+			return errors.New("give a future review date")
+		}
+	}
+	if f.WaitingUntil > r.input.Day {
+		return r.checkPause(d, f)
+	}
+	return checkAction(d, f)
+}
+
+func (r *Review) checkPause(d Decision, f Fact) error {
+	due := f.Due
+	if at, err := time.Parse(time.RFC3339, due); err == nil {
+		due = at.In(r.now.Location()).Format(time.DateOnly)
+	}
+	if f.Obligation && due != "" && due < f.WaitingUntil {
+		if d.Action == actNow || d.Action == checkFirst {
+			return nil
+		}
+		return errors.New("flag the commitment due during the pause")
+	}
+	if d.Action != "wait" || d.Review != f.WaitingUntil {
+		return errors.New("respect the recorded pause until its return date")
+	}
+	return nil
+}
+
+func checkAction(d Decision, f Fact) error {
+	switch d.Action {
+	case actNow, checkFirst, "routine":
+		return nil
+	case "wait":
+		if d.Review == "" || f.Obligation {
+			return errors.New("keep pending obligations visible and date any wait")
+		}
+	case "skip", "unknown":
+		if f.Obligation {
+			return errors.New("never suppress a personal obligation")
+		}
+	default:
+		return errors.New("choose a supported review action")
+	}
+	return nil
+}
+
+// Check verifies the reader still has access before each turn.
+func (r *Review) Check(ctx context.Context) error {
+	if r.input.Check == nil {
+		return errors.New("missing live access check")
+	}
+	return r.input.Check(ctx)
+}
+
+// Observation extends the alias set without sending raw identifiers.
+func (r *Review) Observation(raw string) string {
+	if r.records == nil {
+		r.records = promptref.New("r")
+	}
+	for _, refs := range promptref.Mint(raw, nil, map[string]string{"": "r"}) {
+		for _, ref := range refs.All() {
+			id, ok := refs.ID(ref)
+			if !ok {
+				continue
+			}
+			r.records.For(id)
+		}
+	}
+	return r.redact(raw)
+}
+
+// Subjects includes the records opened in earlier turns for restriction checks.
+func (r *Review) Subjects() *model.Subjects { return r.input.Subjects }
+
+// Include declares a record before its contents can enter another turn.
+func (r *Review) Include(kind, record string) error {
+	// A linked project is a privacy subject, but not a record the model can open.
+	if kind == "project" {
+		return errors.New("cannot open projects in a Home review")
+	}
+	id, err := ids.Parse(record)
+	if err != nil {
+		return err
+	}
+	return r.input.IncludeSubject(kind, id)
+}
+
+// IncludeSubject applies the same privacy checks to task links and tool reads.
+func (in *Input) IncludeSubject(kind string, id ids.UUID) error {
+	if in.Subjects == nil {
+		in.Subjects = &model.Subjects{}
+	}
+	s := in.Subjects
+	switch kind {
+	case "project":
+		s.Projects = append(s.Projects, id)
+	case "deal":
+		s.Deals = append(s.Deals, id)
+	case "lead":
+		s.Leads = append(s.Leads, id)
+	case "activity":
+		s.Activities = append(s.Activities, id)
+	case "company":
+		s.Companies = append(s.Companies, id)
+	case "contact":
+		s.Contacts = append(s.Contacts, id)
+	default:
+		return errors.New("unsupported review record")
+	}
+	return nil
+}

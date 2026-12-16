@@ -6,6 +6,7 @@
 package gates
 
 import (
+	"errors"
 	"fmt"
 	"path"
 	"path/filepath"
@@ -303,14 +304,9 @@ func commandLines(lines []string) []string {
 func shellLine(tree repoTree, dir, cwd, line string) (found []string, calls []makeCall, end string, err error) {
 	var subshells []string
 	line, substituted := commandSubstitutions(withoutComment(strings.TrimLeft(line, " \t@+-")))
-	for _, inner := range substituted {
-		for _, rel := range commandPaths(inner) {
-			found = append(found, tree.resolveRead(rel, []string{cwd})...)
-		}
-		found = append(found, tree.listing(strings.Fields(inner), []string{cwd})...)
-	}
-	for _, command := range simpleCommands(line) {
-		text := strings.TrimSpace(command)
+	for _, command := range shellList(line) {
+		text := strings.TrimSpace(command.text)
+		opened := len(subshells)
 		for strings.HasPrefix(text, "(") {
 			subshells = append(subshells, cwd)
 			text = strings.TrimSpace(text[1:])
@@ -319,35 +315,24 @@ func shellLine(tree repoTree, dir, cwd, line string) (found []string, calls []ma
 		for strings.HasSuffix(text, ")") && strings.Count(text, ")") > strings.Count(text, "(") {
 			text, closes = strings.TrimSpace(strings.TrimSuffix(text, ")")), closes+1
 		}
-		if rel, err := filepath.Rel(cwd, dir); err == nil && rel == "." {
-			text = strings.ReplaceAll(text, "$(CURDIR)/", "")
-		} else if err == nil {
-			text = strings.ReplaceAll(text, "$(CURDIR)", filepath.ToSlash(rel))
-		}
-		words := strings.Fields(text)
-		if len(words) > 0 && (words[0] == "pushd" || words[0] == "popd") {
-			return nil, nil, cwd, fmt.Errorf("%q: the census follows cd, not the directory stack", line)
-		}
-		if len(words) > 0 && words[0] == "cd" {
-			if cwd, err = cdTarget(cwd, words); err != nil {
-				return nil, nil, cwd, fmt.Errorf("%q: %w", line, err)
-			}
-			generator, err := tree.generatorOf(cwd)
+		// Each $(…) this command holds runs where the command does, in a shell of its own.
+		for range strings.Count(text, substitutionMark) {
+			reads, made, _, err := shellLine(tree, dir, cwd, substituted[0])
 			if err != nil {
-				return nil, nil, cwd, fmt.Errorf("%q: %w", line, err)
+				return nil, nil, cwd, err
 			}
-			found = append(found, generator...)
-		} else {
-			for _, rel := range commandPaths(text) {
-				found = append(found, tree.resolveRead(rel, []string{cwd})...)
-			}
-			found = append(found, tree.listing(words, []string{cwd})...)
-			made, err := makeCalls(cwd, text)
-			if err != nil {
-				return nil, nil, cwd, fmt.Errorf("%q: %w", line, err)
-			}
-			calls = append(calls, made...)
+			found, calls, substituted = append(found, reads...), append(calls, made...), substituted[1:]
 		}
+		text = strings.ReplaceAll(curdir(dir, cwd, text), substitutionMark, "_")
+		if err := conditionalCd(text, command.after, len(subshells) > opened); err != nil {
+			return nil, nil, cwd, fmt.Errorf("%q: %w", line, err)
+		}
+		var reads []string
+		var made []makeCall
+		if cwd, reads, made, err = shellCommandReads(tree, cwd, text); err != nil {
+			return nil, nil, cwd, fmt.Errorf("%q: %w", line, err)
+		}
+		found, calls = append(found, reads...), append(calls, made...)
 		if closes > len(subshells) {
 			return nil, nil, cwd, fmt.Errorf("%q closes a subshell it never opened, so the census cannot tell where the shell is", line)
 		}
@@ -361,8 +346,63 @@ func shellLine(tree repoTree, dir, cwd, line string) (found []string, calls []ma
 	return found, calls, cwd, nil
 }
 
+// curdir spells $(CURDIR), the Makefile's directory, from the shell's cwd.
+func curdir(dir, cwd, text string) string {
+	if rel, err := filepath.Rel(cwd, dir); err == nil && rel == "." {
+		return strings.ReplaceAll(text, "$(CURDIR)/", "")
+	} else if err == nil {
+		return strings.ReplaceAll(text, "$(CURDIR)", filepath.ToSlash(rel))
+	}
+	return text
+}
+
+// conditionalCd refuses a cd that may not run: one after &&, || or |, or one a
+// keyword opens, whose branch or loop the census does not follow. A cd that
+// opens a subshell holds only inside it, where it runs first.
+func conditionalCd(text, after string, opensSubshell bool) error {
+	words := strings.Fields(text)
+	keyword := 0
+	for keyword < len(words) && slices.Contains(shellKeywords, words[keyword]) {
+		keyword++
+	}
+	if keyword == len(words) || words[keyword] != "cd" && words[keyword] != "pushd" {
+		return nil
+	}
+	if keyword > 0 || (after != "" && after != ";" && !opensSubshell) {
+		return fmt.Errorf("the census cannot tell whether %q runs, so it cannot place what the shell reads after it", strings.Join(words, " "))
+	}
+	return nil
+}
+
+// shellCommandReads reads one simple command from cwd, and answers where it
+// leaves the shell.
+func shellCommandReads(tree repoTree, cwd, text string) (string, []string, []makeCall, error) {
+	words := strings.Fields(text)
+	if len(words) > 0 && (words[0] == "pushd" || words[0] == "popd") {
+		return cwd, nil, nil, errors.New("the census follows cd, not the directory stack")
+	}
+	if len(words) > 0 && words[0] == "cd" {
+		next, err := cdTarget(cwd, words)
+		if err != nil {
+			return cwd, nil, nil, err
+		}
+		generator, err := tree.generatorOf(next)
+		return next, generator, nil, err
+	}
+	var found []string
+	for _, rel := range commandPaths(text) {
+		found = append(found, tree.resolveRead(rel, []string{cwd})...)
+	}
+	found = append(found, tree.listing(words, []string{cwd})...)
+	calls, err := makeCalls(cwd, text)
+	return cwd, found, calls, err
+}
+
+// substitutionMark stands in a line for a $(…) lifted out of it.
+const substitutionMark = "\x00"
+
 // commandSubstitutions lifts each $(…) out of line, so its parentheses close no
-// subshell, and answers the commands it held. Quotes open nothing inside it.
+// subshell, and answers the text of each in order. Quotes open nothing inside it.
 func commandSubstitutions(line string) (string, []string) {
 	var inner []string
 	from := 0
@@ -390,9 +430,9 @@ func commandSubstitutions(line string) (string, []string) {
 		if end < 0 {
 			return line, inner
 		}
-		inner = append(inner, simpleCommands(strings.Trim(line[open+2:end], "()"))...)
-		line = line[:open] + "_" + line[end+1:]
-		from = open
+		inner = append(inner, strings.Trim(line[open+2:end], "()"))
+		line = line[:open] + substitutionMark + line[end+1:]
+		from = open + len(substitutionMark)
 	}
 }
 

@@ -2694,7 +2694,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.stage_evidence_read": "Đọc bằng chứng giai đoạn deal",
   "systemJob.stage_evidence_reread": "Đọc lại bằng chứng giai đoạn deal",
   "systemJob.standing_line": "Kiểm tra tình hình",
-  "systemJob.home_advice": "Câu trên Trang chủ",
   "systemJob.suppression_journal_worker": "Xuất sổ ghi xóa dữ liệu",
   "systemJob.stored_object_reap_worker": "Dọn dẹp kho tệp",
   "systemJob.technical_backfill": "Tra cứu kỹ thuật còn tồn đọng",
@@ -10517,6 +10516,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "agent.activity.weeklyLearnings.degraded":
     "Đã tính số liệu tuần nhưng không tìm thấy nhận xét nào",
   "agent.activity.weeklyLearnings.failed": "Không thể rút ra nhận xét tuần",
+  "agent.activity.homeReview.queued": "Đã lên lịch xem xét ưu tiên",
+  "agent.activity.homeReview.running": "Đang xem xét các ưu tiên của bạn…",
+  "agent.activity.homeReview.done": "Ưu tiên trên Trang chủ đã sẵn sàng",
+  "agent.activity.homeReview.degraded": "Việc xem xét ưu tiên đã bị gián đoạn",
+  "agent.activity.homeReview.failed": "Không thể xem xét các ưu tiên của bạn",
+  "agent.activity.homeReview.stalled":
+    "Việc xem xét mất nhiều thời gian hơn bình thường",
   "agent.activity.morningBrief.queued": "Đang chờ tạo Bản tin sáng",
   "agent.activity.morningBrief.running": "Đang chuẩn bị Bản tin sáng…",
   "agent.activity.morningBrief.done": "Bản tin sáng đã sẵn sàng",
@@ -11894,8 +11900,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Kiểm tra mốc thời gian của tình trạng deal",
   "jobs.kind.deal_standing_backfill": "Bổ sung tình trạng deal",
   "jobs.kind.standing_line_check": "Kiểm tra tình hình",
-  "jobs.kind.home_advice_rewrite": "Viết lại câu trên Trang chủ",
-  "jobs.kind.home_advice_catchup": "Đối chiếu hằng đêm các câu trên Trang chủ",
   "jobs.kind.home_day_version_compact": "Dọn các bộ đếm của Trang chủ",
   "jobs.kind.stored_object_reap": "Dọn dẹp kho tệp",
   "jobs.kind.suppression_journal_export": "Xuất sổ ghi xóa dữ liệu",
@@ -13406,6 +13410,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.title": "Email và lịch",
   // Quyền thường trực cho công việc ban đêm — một câu hỏi, được hỏi khi kết
   // nối hộp thư trong onboarding và một lần nữa trong phần cài đặt.
+  "homeReview.label": "Chuẩn bị các ưu tiên trên Trang chủ",
+  "homeReview.help":
+    "Cho phép AI đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác của tôi mỗi sáng và khi có thay đổi. AI không thể gửi tin nhắn hay sửa hồ sơ. Khi tắt tính năng này, bạn sẽ không nhận được đề xuất liên hệ nữa. Bạn vẫn có thể xem nhiệm vụ và tự thực hiện các thao tác.",
+  "homeReview.renew":
+    "Quyền truy cập đã hết hạn hoặc thay đổi. Tắt rồi bật lại để cấp lại quyền đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác.",
+  "homeReview.unavailable": "Chưa có đánh giá mới về các ưu tiên.",
+  "homeReview.pending": "Đang chờ đánh giá các ưu tiên.",
+  "homeReview.access": "Xem quyền truy cập",
+  "homeReview.partial": "Một số ưu tiên chưa được xem xét.",
   "overnightGrant.title": "Chuẩn bị qua đêm",
   "overnightGrant.label": "Chuẩn bị sẵn Bản tin sáng trong đêm",
   "overnightGrant.help":
@@ -14773,8 +14786,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.domainQuestion.confirmEffect_other":
     "Xác nhận sẽ liên kết {domain} với {company} và gán {count} liên hệ cho công ty đó. Liên hệ đã thuộc công ty khác vẫn giữ công ty đó.",
   "worklist.domainQuestion.confirmed": "Đã liên kết công ty",
-  "worklist.domainQuestion.confirmFailed":
-    "Chưa liên kết được công ty. Hãy thử lại.",
+  "worklist.domainQuestion.confirmFailed": "Chưa liên kết được công ty.",
+  "worklist.domainQuestion.refusedGone":
+    "Câu hỏi này hoặc công ty của nó không còn khả dụng. Hãy xem danh sách để biết mục nào còn mở.",
+  "worklist.domainQuestion.refusedAnswered":
+    "Tên miền này đã có câu trả lời khác. Hãy kiểm tra câu trả lời đó trước khi thay đổi.",
+  "worklist.domainQuestion.failedTryAgain": "Hãy thử lại sau giây lát.",
+  "worklist.domainQuestion.mayHaveSaved":
+    "Câu trả lời có thể đã được lưu. Hãy kiểm tra câu hỏi còn trong danh sách không trước khi trả lời lại.",
   "worklist.domainQuestion.choose": "Chọn công ty",
   "worklist.domainQuestion.chooseAnother": "Chọn công ty khác",
   "worklist.domainQuestion.stopCapturingEffect":
@@ -23742,8 +23761,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.keepAsVendor": "Giữ là nhà cung cấp",
   "worklist.verb.domainKeptAsVendor":
     "Đã giữ là nhà cung cấp. Không tạo công ty",
-  "worklist.verb.domainKeepAsVendorFailed":
-    "Chưa lưu được câu trả lời. Thử lại.",
+  "worklist.verb.domainKeepAsVendorFailed": "Chưa lưu được câu trả lời.",
   "worklist.verb.domainDiscarded":
     "Đã ngừng thu thập thư từ tên miền này trong hộp thư của bạn.",
   "worklist.verb.domainDiscardFailed": "Không loại trừ được tên miền.",
@@ -25117,6 +25135,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Gói này được tạo trước khi gói có phần hợp đồng, liên hệ gần nhất và việc đang mở.",
   "legalReview.packBinding": "Các báo giá khác đã gửi cho khách hàng",
   "aiTask.name.account_scan": "Phân tích nhu cầu khách hàng",
+  "aiTask.name.home_review": "Tổng quan cá nhân trên trang chủ",
   "aiTask.name.agent_loop": "Điều phối tác nhân AI",
   "aiTask.name.brief_ranking": "Sắp xếp ưu tiên cho Bản tin sáng",
   "aiTask.name.capture_classify": "Phân loại tin nhắn",
@@ -25704,11 +25723,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thêm khóa cho một nhà cung cấp trong Mô hình AI, rồi gửi một lệnh gọi thử.",
   "health.setup.providersMissing.action": "Thêm khóa nhà cung cấp",
   "health.setup.providersSilent.happened":
-    "Đã thiết lập một nhà cung cấp, nhưng chưa có nhà cung cấp nào trả lời yêu cầu.",
+    "Đã thiết lập một nhà cung cấp, nhưng không có tác vụ AI nào trong 7 ngày qua cho thấy mô hình đang dùng trả lời.",
   "health.setup.providersSilent.matters":
     "Cho đến khi có phản hồi, không có gì cho thấy công việc AI đến được mô hình.",
   "health.setup.providersSilent.todo":
-    "Gửi một lệnh gọi thử trong Mô hình AI, hoặc chờ tác vụ AI tiếp theo chạy.",
+    "Kiểm tra khóa nhà cung cấp trong Mô hình AI. Mục này đạt khi tác vụ AI tiếp theo nhận được câu trả lời.",
   "health.setup.providersSilent.action": "Mở Mô hình AI",
   "health.setup.search.happened":
     "Tìm kiếm chưa có mô hình embedding, nên chỉ khớp đúng từ.",
@@ -25863,6 +25882,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "health.code.intake_no_refusals":
     "Không có bản ghi kết nối bị từ chối trong kỳ; chưa xác minh hoạt động",
   "health.code.intake_refused": "Một số bản ghi kết nối bị từ chối",
+  "health.code.providers_answered":
+    "Một nhà cung cấp AI đã trả lời trong 7 ngày qua",
   "health.code.providers_unobserved": "Chưa ghi nhận kết quả từ nhà cung cấp",
   "health.code.providers_not_configured": "Chưa cấu hình nhà cung cấp AI",
   "health.code.providers_blocked":

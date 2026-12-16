@@ -39,7 +39,8 @@ const (
 	// TaskEnrich is Read a contact's own mail signature into contact fields - title, phone, linkedin, company_name, address, website - each quoting the signature line it was read from; a quote not in the signature is dropped in code. Floor 0.6. phone is a list: the reply carries one phone entry per number the signature lists, and each number is its own evidence row. A newer signature replaces only the older number of the same country and type; a number it leaves out is kept, because a trimmed signature is not a retired number.
 	TaskEnrich Task = "enrich"
 	// TaskGrowthFit is How well one company fits what we sell. The only site on the company view that must read OUR offering as well as theirs — a fit is a claim about two companies, and judging one against a guess about the other is what the DOSS-AC-13 band cap exists to stop. Our own context is never citable: evidence is target-side only, so a factor drawn from what we sell is labelled an assessment and still cites their records, or the grounding filter drops it (DOSS-AC-6). The band the model proposes is not the band served — the deterministic completeness gate can lower it to `unknown` or cap it at `moderate`, and never raises it.
-	TaskGrowthFit Task = "growth_fit"
+	TaskGrowthFit  Task = "growth_fit"
+	TaskHomeReview Task = "home_review"
 	// TaskNlSearch is A list described in plain words, read into filter clauses the builder shows for a human to edit and save. The model is handed the record type, the sentence, the caller's own filter vocabulary, today's date and the reader's language, and never a record: it proposes a predicate tree and the deterministic engine decides membership, exactly as for a hand-built filter. Every proposed clause is checked in code before it is answered - a field the caller cannot filter on, an operator its type refuses, a value outside a picklist's options or of the wrong type is dropped and named back as unsupported rather than failing the proposal, and so is a phrase the model could not express. The company context is our own offer and market, so 'companies in our target market' has something to be read against; it is conditional because reading it needs company read, and a caller filtering contacts without that grant still gets a proposal, just without it. search_data_plan translates a search question into one read-only reporting, analytics or record plan from the caller's vocabulary. It sends no record values to the planner, executes through the shared readers and uses the handbook for unsupported questions. Nothing is saved: Save stays a human's press. With no model bound filter_propose answers 409 ai_not_configured; search_data_plan reports unsupported so the search box can ask the handbook.
 	TaskNlSearch   Task = "nl_search"
 	TaskOfferDraft Task = "offer_draft"
@@ -109,6 +110,7 @@ var taskDisplayNames = map[Task]string{
 	TaskDraftReply:                    "Reply drafting",
 	TaskEnrich:                        "Signature enrichment",
 	TaskGrowthFit:                     "Company fit assessment",
+	TaskHomeReview:                    "Personal Home review",
 	TaskNlSearch:                      "Natural-language search",
 	TaskOfferDraft:                    "Offer drafting",
 	TaskOwedVerdict:                   "Unanswered-message triage",
@@ -158,6 +160,7 @@ var taskSummaries = map[Task]string{
 	TaskDraftReply:                    "Drafts emails and replies for you to review before sending.",
 	TaskEnrich:                        "Fills in a contact's title, phone and other details from their own email signature.",
 	TaskGrowthFit:                     "Judges how well a company fits what we sell.",
+	TaskHomeReview:                    "Prioritises your visible opportunities and outstanding commitments.",
 	TaskNlSearch:                      "Turns a list described in plain words into filters you can check and save.",
 	TaskOfferDraft:                    "Drafts offers and quotes from a deal's details.",
 	TaskOwedVerdict:                   "Decides whether an unanswered message actually asks us for something, or only informs us.",
@@ -210,7 +213,7 @@ const (
 // TaskContractHash is the sha256 of api/ai-tasks.yaml at generation
 // time: a build fingerprint the cert runner can compare against a
 // freshly hashed contract file to catch a stale generated table.
-const TaskContractHash = "e1a68185604e143281a76986b3487ff41cd9e8847c620fb7ddfe7463fe6d2a7f"
+const TaskContractHash = "0ce2436c45c56cc1ea3da328f71165dbb2f84c6335a08c82e786cc2e03c768a2"
 
 // AllTasks returns every contract task, sorted — the completeness
 // check a certification run walks to prove it covers every routed
@@ -234,6 +237,7 @@ func AllTasks() []Task {
 		TaskDraftReply,
 		TaskEnrich,
 		TaskGrowthFit,
+		TaskHomeReview,
 		TaskNlSearch,
 		TaskOfferDraft,
 		TaskOwedVerdict,
@@ -279,6 +283,7 @@ var taskLadders = map[Task][]Tier{
 	TaskDraftReply:                    {TierCheapCloud, TierPremium},
 	TaskEnrich:                        {TierLocalSmall, TierCheapCloud},
 	TaskGrowthFit:                     {TierCheapCloud, TierPremium},
+	TaskHomeReview:                    {TierFrontier},
 	TaskNlSearch:                      {TierCheapCloud, TierPremium},
 	TaskOfferDraft:                    {TierCheapCloud, TierPremium},
 	TaskOwedVerdict:                   {TierLocalSmall, TierCheapCloud},
@@ -333,6 +338,7 @@ var taskExecutionModes = map[Task]ExecutionMode{
 	TaskDraftReply:                    ExecutionModeInteractive,
 	TaskEnrich:                        ExecutionModeBackground,
 	TaskGrowthFit:                     ExecutionModeInteractive,
+	TaskHomeReview:                    ExecutionModeBackground,
 	TaskNlSearch:                      ExecutionModeInteractive,
 	TaskOfferDraft:                    ExecutionModeInteractive,
 	TaskOwedVerdict:                   ExecutionModeBackground,
@@ -406,6 +412,7 @@ var taskStatus = map[Task]string{
 	TaskDraftReply:                    "shipped",
 	TaskEnrich:                        "shipped",
 	TaskGrowthFit:                     "shipped",
+	TaskHomeReview:                    "shipped",
 	TaskNlSearch:                      "shipped",
 	TaskOfferDraft:                    "shipped",
 	TaskOwedVerdict:                   "shipped",
@@ -515,6 +522,9 @@ var taskSites = map[Task][]Site{
 	TaskGrowthFit: {
 		{Name: "growth_fit", Kind: "one_shot"},
 	},
+	TaskHomeReview: {
+		{Name: "home_review", Kind: "agent_loop"},
+	},
 	TaskNlSearch: {
 		{Name: "filter_propose", Kind: "one_shot"},
 		{Name: "search_data_plan", Kind: "one_shot"},
@@ -616,6 +626,9 @@ var taskAgents = map[Task][]Agent{
 		{Name: "morning_brief", Tools: []string{"annotate_brief", "catch_me_up_on", "list_records", "read_brief", "read_record"}},
 		{Name: "overnight_at_risk_sweep", Tools: []string{"at_risk_relationships", "catch_me_up_on", "list_records", "log_activity", "read_record", "review_commitments", "whats_slipping_this_week"}},
 	},
+	TaskHomeReview: {
+		{Name: "home_review", Tools: []string{"read_record"}},
+	},
 }
 
 // AgentsFor returns the task's agent_loop sites in sorted name order. A
@@ -634,6 +647,7 @@ var noPayloadTasks = map[Task]bool{
 	TaskChatTaskReading:               true,
 	TaskDealVerdict:                   true,
 	TaskDocumentExtract:               true,
+	TaskHomeReview:                    true,
 	TaskOwedVerdict:                   true,
 	TaskReaderRendering:               true,
 	TaskReportInterpret:               true,
@@ -678,6 +692,7 @@ var taskSubjectRestriction = map[Task]SubjectRestrictionPosture{
 	TaskDraftReply:                    {Posture: "honour", Reason: ""},
 	TaskEnrich:                        {Posture: "honour", Reason: ""},
 	TaskGrowthFit:                     {Posture: "none", Reason: "reads the company's own recorded facts and our offering, never a contact's record or mail"},
+	TaskHomeReview:                    {Posture: "honour", Reason: ""},
 	TaskNlSearch:                      {Posture: "none", Reason: "is handed a sentence and the caller's filter vocabulary, never a record"},
 	TaskOfferDraft:                    {Posture: "honour", Reason: ""},
 	TaskOwedVerdict:                   {Posture: "honour", Reason: ""},
@@ -762,6 +777,7 @@ var taskCompanyContext = map[Task]CompanyContextPolicy{
 	TaskDraftReply:                    {Scopes: []string{"positioning", "sales", "proof", "market"}, TokenBudget: 1400, Conditional: false},
 	TaskEnrich:                        {TokenBudget: 0, Conditional: false},
 	TaskGrowthFit:                     {Scopes: []string{"offer", "positioning", "proof"}, TokenBudget: 1200, Conditional: false, OfferingSelectable: true},
+	TaskHomeReview:                    {TokenBudget: 0, Conditional: false},
 	TaskNlSearch:                      {Scopes: []string{"offer", "market"}, TokenBudget: 600, Conditional: true},
 	TaskOfferDraft:                    {Scopes: []string{"offer", "positioning", "proof"}, TokenBudget: 1600, Conditional: false},
 	TaskOwedVerdict:                   {TokenBudget: 0, Conditional: false},

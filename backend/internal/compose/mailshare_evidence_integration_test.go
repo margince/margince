@@ -239,3 +239,56 @@ func TestAnAskIsAuditedAndPublishedAsTheColleagueWhoAsked(t *testing.T) {
 		t.Error("no audit row for the approval, written as the holder")
 	}
 }
+
+func TestAskingAboutAnArchivedEmailIsRefusedAsArchivedAndFilesNothing(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	id := heldFor(t, e, "archived-email")
+	if _, err := e.Activities.ArchiveActivity(machineCtx(e), ids.From[ids.ActivityKind](id), nil); err != nil {
+		t.Fatalf("archiving the email: %v", err)
+	}
+
+	if _, err := mailShares(e).Ask(purgeCtx(e, e.Rep3), id, mailshare.Source{}); !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("asking about an archived email: %v, want archived", err)
+	}
+	if err := mailShares(e).Withdraw(purgeCtx(e, e.Rep3), id); !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("withdrawing about an archived email: %v, want archived", err)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM approval WHERE kind = 'mail_share'`); n != 0 {
+		t.Errorf("requests = %d, want none", n)
+	}
+}
+
+func TestANamedArchivedRecordIsRefusedAsArchivedUnlessTheColleagueCannotSeeIt(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	id := heldFor(t, e, "archived-source")
+	link := func(contact ids.UUID) {
+		e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, contact_id) VALUES ($1, 'contact', $2)`, id, contact)
+		if _, err := e.Contacts.ArchiveContact(machineCtx(e), ids.From[ids.ContactKind](contact), nil); err != nil {
+			t.Fatalf("archiving the contact: %v", err)
+		}
+	}
+	seen := e.SeedContact(t, "Zweiter Kunde", &e.Rep3)
+	link(seen)
+	hidden := e.SeedContact(t, "Privat Kunde", &e.Rep1)
+	ownerOnly := "owner"
+	if _, err := e.Contacts.UpdateContact(e.Admin(), ids.From[ids.ContactKind](hidden), contacts.UpdateContactInput{Visibility: &ownerOnly}); err != nil {
+		t.Fatalf("making the contact private: %v", err)
+	}
+	link(hidden)
+	ownRecords := integration.OnSeat(e.As(e.Rep3, nil, principal.Permissions{
+		Objects:  map[string]principal.ObjectGrant{"activity": {Read: true, Update: true}, "contact": {Read: true}},
+		RowScope: principal.RowScopeOwn,
+	}), principal.SeatFull)
+
+	if _, err := mailShares(e).Ask(ownRecords, id, mailshare.Source{RecordType: "contact", RecordID: seen}); !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("asking from an archived contact the colleague owns: %v, want archived", err)
+	}
+	if _, err := mailShares(e).Ask(ownRecords, id, mailshare.Source{RecordType: "contact", RecordID: hidden}); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Errorf("asking from an archived contact the colleague cannot see: %v, want not found", err)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM approval WHERE kind = 'mail_share'`); n != 0 {
+		t.Errorf("requests = %d, want none", n)
+	}
+}

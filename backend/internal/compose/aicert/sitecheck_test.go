@@ -118,7 +118,7 @@ func agentToolSpecsDigest(t *testing.T, agent string) string {
 	if err != nil {
 		t.Fatalf("agent %s: %v", agent, err)
 	}
-	spec, _ := compose.ScheduledAgentSpecByName(agent)
+	spec, _ := compose.AgentSpecForEvaluation(agent)
 	body, err := json.Marshal(struct {
 		Goal   string          `json:"goal"`
 		Budget any             `json:"budget"`

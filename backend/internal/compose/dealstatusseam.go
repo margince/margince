@@ -41,7 +41,7 @@ import (
 // The deal page and Worklist share the card builder and its evidence clock.
 func newDealStatusService(pool *pgxpool.Pool, now func() time.Time) *dealstatus.Service {
 	return newCurrentAdviceService(pool, now).WithSeats(dealSeatReader(pool)).WithStandingQueue(queueDealStanding).
-		WithHomeRow(homeRowReader(newHomeDealSource(pool, now)))
+		WithHomeRow(newHomeDealSource(pool, now).HomeRow)
 }
 
 func newCurrentAdviceService(pool *pgxpool.Pool, now func() time.Time) *dealstatus.Service {
@@ -172,9 +172,4 @@ func seatNamesForCard(
 		return nil, err
 	}
 	return names, nil
-}
-
-// homeRowReader binds the deal card to the code that builds every Home row.
-func homeRowReader(source homeDealSource) dealstatus.HomeRowReader {
-	return source.HomeRow
 }

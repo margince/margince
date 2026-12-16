@@ -455,6 +455,20 @@ tasks:
     company_context: none
     doc: "the one Premium-frontier default (§1.2 RATIFY): genuinely multi-hop reasoning"
 
+  home_review:
+    display_name: "Personal Home review"
+    summary: "Prioritises your visible opportunities and outstanding commitments."
+    ladder: [frontier]
+    execution_mode: background
+    status: shipped
+    subject_restriction: honour
+    no_payload: true
+    sites:
+      - name: home_review
+        kind: agent_loop
+        tools: [read_record]
+    company_context: none
+
   agent_loop:
     display_name: "Agent reasoning loop"
     summary: "Runs the scheduled AI agents that act on your behalf with the tools they are given."

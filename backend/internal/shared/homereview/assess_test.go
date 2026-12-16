@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package homereview
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestOnlyCurrentEvidenceCanAppearInAnUpdate(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	const record = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00"
+	prior := Result{
+		At: now, Next: now.Add(time.Hour), Reader: "rep", Revision: "1", Day: "2026-06-17", UsedTools: true,
+		Decisions: []Decision{{ID: "lost", Why: "private offer"}, {ID: "open", Why: "private conversation"}},
+	}
+	in := Input{Reader: "rep", Revision: "1", Day: prior.Day, Prior: &prior, Facts: []Fact{{ID: "open", Kind: "deal", Summary: "Buyer asked for time", Record: record, WaitingUntil: "2026-06-19"}}}
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if review.Unchanged() || strings.Contains(review.Evidence, "private") || strings.Contains(review.Evidence, record) || !strings.Contains(review.Evidence, `"PriorOrder":["f1"]`) {
+		t.Fatal(review.Evidence)
+	}
+	for _, bad := range []string{
+		`{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Call again.","review":""}]}`,
+		`{"first":"","decisions":[{"id":"f1","action":"wait","why":"See r1.","review":"2026-06-19"}]}`,
+		`{"first":"","decisions":[{"id":"f1","action":"wait","why":"Wait.","review":"2026-06-20"}]}`,
+		`{"first":"","decisions":[{"id":"f2","action":"wait","why":"Wait.","review":"2026-06-19"}]}`,
+	} {
+		if out, err := review.Accept(json.RawMessage(bad)); err == nil || !out.Partial {
+			t.Fatalf("accepted %s", bad)
+		}
+	}
+	wait := json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"wait","why":"Buyer requested Friday.","review":"2026-06-19"}]}`)
+	if out, err := review.Accept(wait); err != nil || out.Partial || out.First != "" {
+		t.Fatalf("pause: %+v %v", out, err)
+	}
+	in.Facts[0].Obligation = true
+	in.Facts[0].Due = in.Day
+	conflict, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := conflict.Accept(wait); err == nil {
+		t.Fatal("the pause concealed an earlier deadline")
+	}
+}
+
+func TestAReaderCannotPromoteAnUnseenOrRepeatedItem(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	r, err := Prepare(Input{Reader: "rep", Revision: "2", Day: "2026-06-17", Facts: []Fact{{ID: "one"}, {ID: "two"}}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{
+		`{"first":"f2","decisions":[{"id":"f1","action":"act","why":"Review scope.","review":""}]}`,
+		`{"first":"","decisions":[{"id":"f1","action":"routine","why":"Routine.","review":""},{"id":"f1","action":"act","why":"Again.","review":""}]}`,
+	} {
+		if out, err := r.Accept(json.RawMessage(bad)); err == nil || len(out.Unassessed) != 2 {
+			t.Fatal(bad)
+		}
+	}
+	out, err := r.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
+	if err != nil || !out.Partial || len(out.Unassessed) != 2 {
+		t.Fatalf("missing coverage: %+v %v", out, err)
+	}
+}

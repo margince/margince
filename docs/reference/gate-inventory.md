@@ -834,6 +834,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `eventcondition_test.go` | H2 | What a workflow job's `if:` decides on one event, read from its event atoms alone. |
 | `extensionsqlscopecases_test.go` | H2 | The SQL-scope gate's own test, driven with synthetic unit sources rather than the tree, because the real units are supposed to pass. |
 | `frontendobjectkeys_test.go` | H2 | The word map reader reads each shape a frontend map is declared in, and fails one it cannot read. |
+| `frontendreadforms_place_test.go` | H2 | Forms whose read turns on where or when it runs. |
 | `frontendreadforms_test.go` | H2 | Each read form the frontend read census claims to see is seen, and each shape that only looks like a read is not. |
 | `geministrictwire_test.go` | H2 | Each tool's arguments and the runner's step schema go through the Gemini rewrite. |
 | `historyfieldlabelsfalsify_test.go` | H3 | The label census, falsified. |

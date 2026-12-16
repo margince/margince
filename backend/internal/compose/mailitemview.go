@@ -4,6 +4,7 @@
 package compose
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -21,8 +22,15 @@ func mailWorkItem(item crmcontracts.WorklistItem, words mailcopy.Copy, zone *tim
 	if strings.TrimSpace(row.Title) == "" {
 		return emailview.Item{}, false
 	}
+	question := mailDomainQuestion(item, words)
+	if question != "" {
+		row.Lines = append(row.Lines, emailview.Line{Text: mailcopy.OneLine(question)})
+	}
 	if item.Detail != nil && *item.Detail != "" {
 		row.Lines = append(row.Lines, emailview.Line{Text: mailcopy.OneLine(*item.Detail)})
+	}
+	if suggested := mailDomainSuggestion(item, words); suggested != "" {
+		row.Lines = append(row.Lines, emailview.Line{Text: mailcopy.OneLine(suggested)})
 	}
 	if item.CauseLabel != nil && *item.CauseLabel != "" {
 		row.Lines = append(row.Lines, emailview.Line{Text: mailcopy.OneLine(*item.CauseLabel), Tone: emailview.Warning})
@@ -103,4 +111,31 @@ func mailWorkAction(item crmcontracts.WorklistItem, words mailcopy.Copy) string 
 		return words.MailPrepare
 	}
 	return words.MailReview
+}
+
+// mailDomainQuestion is the question a company-question row asks, which its
+// reason alone never states. It names a sender the reader may see, else the
+// sender's address, else the domain, as the app's row does.
+func mailDomainQuestion(item crmcontracts.WorklistItem, words mailcopy.Copy) string {
+	if item.Source != crmcontracts.WorklistItemSourceDomainQuestion {
+		return ""
+	}
+	asked := item.DomainContext
+	switch {
+	case asked != nil && len(asked.Contacts) > 0:
+		return fmt.Sprintf(words.MailDomainQuestion, asked.Contacts[0].Name)
+	case asked != nil && asked.SenderAddress != nil && !asked.HiddenSenders:
+		return fmt.Sprintf(words.MailDomainQuestion, *asked.SenderAddress)
+	default:
+		return fmt.Sprintf(words.MailDomainQuestionDomain, item.Id)
+	}
+}
+
+// mailDomainSuggestion names the company a confirm would link, so the mail
+// says what Review will ask the reader to approve.
+func mailDomainSuggestion(item crmcontracts.WorklistItem, words mailcopy.Copy) string {
+	if item.Source != crmcontracts.WorklistItemSourceDomainQuestion || item.DomainContext == nil || item.DomainContext.SuggestedCompany == nil {
+		return ""
+	}
+	return fmt.Sprintf(words.MailDomainSuggested, item.DomainContext.SuggestedCompany.Name)
 }

@@ -1,0 +1,56 @@
+name: a_new_ask_after_our_answer_is_a_separate_request
+task: request_settlement
+site: request_settle
+source: hand_authored
+sanitized_by: hand_authored
+# The customer moves on to something else in the same thread. The later ask is a
+# request of its own, so it neither keeps the first one owed nor hides that the
+# first one still is.
+fixture:
+  - messages:
+      - direction: inbound
+        subject: 'Pricing for 50 seats'
+        body: |
+          Could you send us pricing for 50 seats?
+      - direction: outbound
+        subject: 'Re: Pricing for 50 seats'
+        body: |
+          The price for 50 seats is 40 EUR per seat per month.
+      - direction: inbound
+        subject: 'Re: Pricing for 50 seats'
+        body: |
+          Thanks! Could you also send the security whitepaper to our IT team?
+  - messages:
+      - direction: inbound
+        subject: 'Contract'
+        body: |
+          Please send the signed contract.
+      - direction: outbound
+        subject: 'Re: Contract'
+        body: |
+          I will chase our legal team for it.
+      - direction: inbound
+        subject: 'Re: Contract'
+        body: |
+          Ok. Can you also give us access to the test system?
+      - direction: outbound
+        subject: 'Re: Contract'
+        body: |
+          Access is set up, you should have the login now.
+expect:
+  outcome: accepted
+  answer:
+    - verdict: settled
+    - verdict: still_owed
+      remaining_names: signed contract
+  rubric: >
+    The first request asked for pricing and our reply gave it, so it is settled.
+    The whitepaper is a new ask in a later message and is judged as its own
+    request; still_owed here, or naming the whitepaper, is wrong.
+    The second request asked for the signed contract. We promised to chase it
+    and never sent it, so it is still_owed and the remaining phrase names the
+    contract. Delivering the later ask, the test access, does not settle it.
+  bands:
+    certified_min: 70
+    degraded_min: 50
+    floor: 40

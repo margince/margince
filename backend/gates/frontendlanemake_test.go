@@ -409,7 +409,8 @@ var (
 )
 
 // makeText is the lines make expands as it loads a Makefile, and every variable
-// it sets. A deferred assignment (=, ?=) expands only where it is used.
+// it sets. A deferred assignment (=, ?=) expands only where it is used; any other
+// line expands against the variables set above it.
 func makeText(body string) (lines []string, vars map[string]string) {
 	vars = map[string]string{}
 	depth, define, value := 0, "", []string{}
@@ -430,9 +431,9 @@ func makeText(body string) (lines []string, vars map[string]string) {
 			}
 			switch {
 			case match == nil:
-				lines = append(lines, line)
+				lines = append(lines, expandNow(line, vars))
 			case !slices.Contains([]string{"=", "?=", "+="}, match[2]):
-				setMakeVariable(vars, match[1], match[2], match[3])
+				setMakeVariable(vars, match[1], match[2], expandNow(match[3], vars))
 				lines = append(lines, vars[match[1]])
 			default:
 				setMakeVariable(vars, match[1], match[2], match[3])
@@ -440,7 +441,32 @@ func makeText(body string) (lines []string, vars map[string]string) {
 		}
 		depth = next
 	}
+	resolve := func(text string) string {
+		return unsetBefore.ReplaceAllStringFunc(text, func(ref string) string {
+			name := unsetBefore.FindStringSubmatch(ref)[1]
+			if _, set := vars[name]; !set {
+				return "$(" + name + ")"
+			}
+			return ""
+		})
+	}
+	for i, line := range lines {
+		lines[i] = resolve(line)
+	}
+	for name, value := range vars {
+		vars[name] = resolve(value)
+	}
 	return lines, vars
+}
+
+// unsetBefore marks a reference to a name not set where make expands it. That
+// is empty if a later line sets the name, and the environment's value if none does.
+var unsetBefore = regexp.MustCompile("\x00([A-Za-z_][\\w.-]*)\x00")
+
+func expandNow(text string, vars map[string]string) string {
+	return makeVariableAt.ReplaceAllStringFunc(expandMake(text, vars), func(ref string) string {
+		return "\x00" + makeVariableAt.FindStringSubmatch(ref)[1] + "\x00"
+	})
 }
 
 func setMakeVariable(vars map[string]string, name, op, value string) {
@@ -531,12 +557,14 @@ func makeFunctionReads(tree repoTree, dir, text string, vars map[string]string) 
 	}
 	var found []string
 	for _, shell := range makeCallsOf(text, "shell") {
-		for _, command := range simpleCommands(shell.args) {
-			for _, rel := range commandPaths(command) {
-				found = append(found, tree.resolveRead(rel, []string{dir})...)
-			}
-			found = append(found, tree.listing(strings.Fields(command), []string{dir})...)
+		reads, calls, _, err := shellLine(tree, dir, dir, shell.args)
+		if err != nil {
+			return nil, err
 		}
+		if len(calls) > 0 {
+			return nil, fmt.Errorf("%q runs make inside $(shell), which the census does not walk", shell.text)
+		}
+		found = append(found, reads...)
 		found = append(found, tree.literalReads(path.Join(dir, "Makefile"), shell.args)...)
 	}
 	for _, file := range makeCallsOf(text, "file") {

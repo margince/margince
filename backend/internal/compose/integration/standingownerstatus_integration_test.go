@@ -8,7 +8,7 @@ package integration_test
 // A deal's stored standing belongs to the deal, so its owner's status does not
 // decide it. An invited, suspended, deactivated or archived owner's open deal is computed
 // with that owner's grants. compose.DealStandingSeat is the seat the standing
-// jobs and the Home sentence rewriter are wired with.
+// jobs are wired with.
 
 import (
 	"testing"

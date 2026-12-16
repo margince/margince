@@ -135,3 +135,27 @@ func TestEveryMailedWorkItemLinksIntoMargince(t *testing.T) {
 		}
 	}
 }
+
+func TestACompanyQuestionInMailAsksItsQuestionAndNamesTheSuggestion(t *testing.T) {
+	reason := "Their website was read, but it does not name a company."
+	item := crmcontracts.WorklistItem{
+		Id: "teamtool.example", Source: crmcontracts.WorklistItemSourceDomainQuestion,
+		Title: new("teamtool.example"), Detail: &reason,
+		DomainContext: &crmcontracts.DomainQuestionContext{
+			Contacts:         []crmcontracts.DomainQuestionContact{{Name: "Alex Example"}},
+			ContactCount:     1,
+			SuggestedCompany: &crmcontracts.DomainQuestionSuggestion{Name: "Example Agency GmbH"},
+		},
+	}
+	got := mailWorkText(item, mailcopy.For("en"), nil)
+	for _, want := range []string{"Which company does Alex Example work for?", reason, "Suggested company: Example Agency GmbH"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("mail lacks %q:\n%s", want, got)
+		}
+	}
+	item.DomainContext = &crmcontracts.DomainQuestionContext{ContactCount: 1, HiddenSenders: true}
+	got = mailWorkText(item, mailcopy.For("de"), nil)
+	if !strings.Contains(got, "Zu welchem Unternehmen gehört teamtool.example?") || strings.Contains(got, "Vorgeschlagenes") {
+		t.Fatalf("a question with a hidden sender must ask about the domain and suggest nothing:\n%s", got)
+	}
+}

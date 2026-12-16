@@ -55,8 +55,12 @@ func setupBrief(t *testing.T) *briefEnv {
 	pipeline, _, _ := integration.DealFixture(t, e)
 
 	// Three open stages with the worked examples' win probabilities.
-	stages, err := collectIDList(owner.Query(context.Background(), `
-		SELECT id FROM stage WHERE pipeline_id = $1 AND semantic = 'open' ORDER BY position`, pipeline))
+	rows, err := owner.Query(context.Background(), `
+		SELECT id FROM stage WHERE pipeline_id = $1 AND semantic = 'open' ORDER BY position`, pipeline)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stages, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -800,7 +804,7 @@ func TestAFutureDatedActivityIsNotOvernightMomentum(t *testing.T) {
 // Home's work-next list reads the deals of the newest brief run that nobody
 // has answered, with the run's time. Its "unchanged" mark reads the advice the
 // last accepted morning email named.
-func TestTheNewestBriefRunGivesWorkNextCandidatesAndTheLastMailsDecisions(t *testing.T) {
+func TestTheNewestBriefRunGivesTheLastMailsDecisions(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
@@ -817,27 +821,9 @@ func TestTheNewestBriefRunGivesWorkNextCandidatesAndTheLastMailsDecisions(t *tes
 		run.ID, briefClock.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	var list WorkNextList
-	var home HomeBrief
-	err = database.WithTx(b.repCtx, b.Pool, func(tx pgx.Tx) error {
-		var err error
-		if list, err = WorkNextCandidatesTx(b.repCtx, tx, user); err != nil {
-			return err
-		}
-		home, err = HomeBriefTx(b.repCtx, tx, user, briefClock.Add(24*time.Hour))
-		return err
-	})
+	home, err := homeBriefAt(t, b, user, briefClock.Add(24*time.Hour))
 	if err != nil {
 		t.Fatal(err)
-	}
-	if len(list.Candidates) != len(run.Items)-1 || !list.GeneratedAt.Equal(briefClock) {
-		t.Errorf("candidates = %d made at %v, want the %d items nobody acted on, made at %v",
-			len(list.Candidates), list.GeneratedAt, len(run.Items)-1, briefClock)
-	}
-	for _, c := range list.Candidates {
-		if c.DealID == run.Items[0].DealID {
-			t.Errorf("deal %s was acted on and must not be proposed", c.DealID)
-		}
 	}
 	if home.GeneratedAt == nil || !home.GeneratedAt.Equal(briefClock) || home.Sent == nil || home.Sent.Decisions["d1"] != "abc" {
 		t.Errorf("home brief = %+v, want the run at %v and the mail's decisions", home, briefClock)

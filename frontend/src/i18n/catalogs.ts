@@ -29,6 +29,12 @@ const essentialLoaders = {
   vi: () => import("./essential/vi_gen.json").then((module) => module.default),
 };
 
+/** The performance mark set once the complete catalog of `locale` is in place.
+ *  The palette and every screen not drawn from the essential copy read it. */
+export function completeCopyMark(locale: Locale): string {
+  return `margince:copy:${locale}`;
+}
+
 export function localeLoaded(locale: Locale, level: CatalogLevel): boolean {
   return (
     loadedCatalogs.has(locale) ||
@@ -47,7 +53,15 @@ function loadCatalog(locale: Locale, level: CatalogLevel): Promise<void> {
   const loading: CatalogLoad = loader[locale]()
     .then((catalog) => {
       Object.assign(catalogs[locale], catalog);
-      (level === "complete" ? loadedCatalogs : essentialCatalogs).add(locale);
+      if (level === "complete") {
+        loadedCatalogs.add(locale);
+        // The loader also runs in jsdom test hosts, whose `performance` has no marks.
+        if (typeof performance.mark === "function") {
+          performance.mark(completeCopyMark(locale));
+        }
+      } else {
+        essentialCatalogs.add(locale);
+      }
       loading.status = "fulfilled";
       loading.value = undefined;
     })

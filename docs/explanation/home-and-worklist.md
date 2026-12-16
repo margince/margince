@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/compose/homeoutcome backend/internal/platform/auth/activityaccess.go backend/internal/platform/database/snapshotreads backend/internal/modules/activities/admittedrows.go backend/internal/modules/activities/taskwindowsread.go backend/internal/modules/activities/dealactivitylists.go backend/internal/compose/calloutcome backend/internal/compose/suggestionlanes backend/internal/compose/magic/completed.go backend/internal/compose/completedchanges/reader.go backend/internal/platform/database/readadmission.go backend/internal/platform/database/db.go backend/internal/compose/dealstatus backend/internal/platform/database/storekit/leadengagement.go backend/internal/compose/leadworktasks.go backend/internal/compose/attention backend/internal/compose/dayrule backend/internal/compose/attentionseam.go backend/internal/compose/attentionsnapshotseam.go backend/internal/compose/worklistmetrics.go backend/internal/platform/database/statementmeter.go backend/internal/platform/database/planreuse.go backend/internal/modules/activities/waitingsql.go backend/internal/modules/activities/replysettled.go backend/internal/modules/activities/followupsetting.go backend/internal/platform/settings/memo.go backend/internal/platform/database/txmemo.go backend/internal/platform/database/savepoint.go backend/internal/platform/database/degradableread.go backend/internal/compose/integration/worklistcost_integration_test.go backend/internal/platform/testdb/roundtrips.go backend/internal/modules/consent/noticecase.go backend/internal/compose/commitmentdispatch.go backend/internal/compose/commitmentsettle.go backend/internal/compose/weekly backend/internal/compose/weeklyjobs.go backend/internal/modules/deals/closedate.go backend/internal/modules/deals/changeacceptance.go frontend/src/features/brief/brief.queue.tsx backend/internal/compose/slipping.go backend/internal/compose/attentionriskseam.go backend/internal/modules/deals/deal_read.go backend/internal/modules/deals/atrisklist.go -->
+<!-- describes: backend/internal/compose/sellerday backend/internal/compose/homeoutcome backend/internal/platform/auth/activityaccess.go backend/internal/platform/database/snapshotreads backend/internal/modules/activities/admittedrows.go backend/internal/modules/activities/taskwindowsread.go backend/internal/modules/activities/dealactivitylists.go backend/internal/compose/calloutcome backend/internal/compose/suggestionlanes backend/internal/compose/magic/completed.go backend/internal/compose/completedchanges/reader.go backend/internal/platform/database/readadmission.go backend/internal/platform/database/db.go backend/internal/compose/dealstatus backend/internal/platform/database/storekit/leadengagement.go backend/internal/compose/leadworktasks.go backend/internal/compose/attention backend/internal/compose/dayrule backend/internal/compose/attentionseam.go backend/internal/compose/attentionsnapshotseam.go backend/internal/compose/worklistmetrics.go backend/internal/platform/database/statementmeter.go backend/internal/platform/database/planreuse.go backend/internal/modules/activities/waitingsql.go backend/internal/modules/activities/replysettled.go backend/internal/modules/activities/followupsetting.go backend/internal/platform/settings/memo.go backend/internal/platform/database/txmemo.go backend/internal/platform/database/savepoint.go backend/internal/platform/database/degradableread.go backend/internal/compose/integration/worklistcost_integration_test.go backend/internal/platform/testdb/roundtrips.go backend/internal/modules/consent/noticecase.go backend/internal/compose/commitmentdispatch.go backend/internal/compose/commitmentsettle.go backend/internal/compose/weekly backend/internal/compose/weeklyjobs.go backend/internal/modules/deals/closedate.go backend/internal/modules/deals/changeacceptance.go frontend/src/features/brief/brief.queue.tsx backend/internal/compose/slipping.go backend/internal/compose/attentionriskseam.go backend/internal/modules/deals/deal_read.go backend/internal/modules/deals/atrisklist.go -->
 # Home and the Worklist: how the day is ranked
 
 Home has one ranking engine behind three views: the Worklist, the **Needs you** section on Home, and the
@@ -43,6 +43,20 @@ An inbound message keeps `reply_settled_at`: when a newer message on its thread,
 The stage metrics count database calls as well as statements, with a batch counted as one exchange. Internal plan lookups can cost another protocol round trip. The Worklist integration read holds a limit on calls and protocol round trips for a seeded open-task day, held by `worklistcost_integration_test.go`. Its local test pool counts Query and Sync messages, including plan lookups, without keeping SQL or values.
 
 The snapshot sets its plan mode once; task windows share mail identities, and follow-up sources share their setting read in that transaction. A read on another connection loads the setting again. Setting writes clear the saved value, and a savepoint rollback clears the transaction's saved reads.
+
+## The personal review
+
+With permission, the worker reviews their day during local working hours.
+It checks the date and the same counters that refresh Home. Changes between ticks
+share a review. A failed run can retry once after a short wait.
+
+The reviewer reads tasks, leads, deals and waiting mail. A task on a colleague’s deal
+stays separate. The Worklist mail reader checks who owes a reply, includes messages
+filed on a contact alone and leaves snoozed work out.
+
+Home reads a saved plan only while the reader, passport, source counters and grant
+end time still match. Other work stays available while the worker updates the plan.
+Only visible items can keep their last order.
 
 ## How a row is ranked
 
@@ -544,7 +558,7 @@ An open Home follows a new mail, call or meeting within about a minute. The page
 
 On a quiet deal, Home can show the date and a few words from the last email the reader may open. A pause ends on the date saved on the deal. Home does not turn “next week” into a due date. Home marks a failed send for review when the email never left or when it came back from the only address it went to. Home clears the warning when a second send ends without an error. A change to the send updates Home for the owners of the deal and the company.
 
-Each seller has one day version. It adds up the rows of that seller in `home_day_version` and all rows in `home_day_version_everyone`. Triggers raise a row in the same transaction as every write that can change that Home. A writer raises only the row of its own database backend, so two writers never wait on each other. An hourly job (`home_day_version_compact`) folds the rows of connections that have ended into one base row, and the total stays the same. The read answers it as the `ETag` (`HomeVersion` in `backend/internal/compose/homeversion.go`).
+Each seller has one day version. It adds up the rows of that seller in `home_day_version` and all rows in `home_day_version_everyone`. Triggers raise a row in the same transaction as every write that can change that Home. A writer raises only the row of its own database backend, so two writers never wait on each other. An hourly job (`home_day_version_compact`) folds the rows of connections that have ended into one base row, and the total stays the same. The read answers it as the `ETag` (`HomeVersion` in `backend/internal/compose/sellerday/version.go`).
 
 The tag holds the reader's user id, the counter, the time the reader's next grant ends and a ten-minute step of the clock. Two sellers never share a tag. The browser sends the tag back as `If-None-Match` by itself. The answer and the 304 both say `Cache-Control: private, no-cache` and `Vary: Cookie, Authorization`. When the tag has not changed, the answer is 304 and nothing is built. A quiet open Home costs one statement a minute, plus one build each time the ten-minute step moves.
 
@@ -580,26 +594,4 @@ It does not bring a dismissed deal back and does not lift a snooze.
 
 ## The sentence under a deal
 
-Each row has a sentence. The fixed rules write it first, and `sentence.made_by` says `rule`. When the model has written one for the reader and it still holds, `made_by` is `model`.
-
-Each member who has the deal on Home gets a sentence of their own: the deal's owner and the owner of its account. It is written from what that member may open and in their language. So a colleague's private mail never reaches another reader's sentence.
-
-- The table `deal_advice` holds one sentence per deal and reader. The column `owner_id` is the reader. It keeps the text and the cited activity ids. It also keeps every activity the model was shown, the language and the time. The last parts are a fingerprint of the evidence, the key of the input and the id of the model call.
-- The table has no audit row and no event, and only `generatedsummary` writes it.
-- The fingerprint is one SQL text, `generatedsummary.DealAdviceFingerprintSQL`. It covers the stored standing, each cited activity at its version, and the count and last change of the other activities on the deal. Tasks are left out. The writer and Home use the same text.
-- Home reads it in the statement that reads the deal's standing (`ReadStandingsTx`), joined on the reader. That adds no statement.
-- Home shows it when the fingerprint is current and the language is the reader's. The row must be in the state it was written for. The reader must still be able to open every activity the model was shown, not only the cited ones. That is checked on every read.
-- Otherwise Home shows the rule sentence. A mail captured before any job ran shows the rules at once.
-- The consumer `cg:home-advice` queues one job `home_advice_rewrite` per changed deal. Only one job per deal waits at a time. The table in `compose/homeadvice/changes.go` says which events count, with a reason for each type. A test fails on a deal or activity event type with no decision.
-- The job works out the standing again and reads the cited activities as each reader's own seat. A reader who may open none of them gets a sentence from the deal's newest calls, mails and meetings they may open. One who may open nothing on the deal keeps the rule sentence.
-- Readers with the same activities and language share one model call. The job asks the model only when the evidence, the prompt, the routing or the language changed. It uses the `summarize` task of the status line with the record kind `deal`. The prompt and the certification cases are the status line's.
-
-The model is called in at most one pass per deal in five minutes (`dealstatus.ModelCallFloor`). The deal card and this job share that floor through `generatedsummary.LastModelCallTx`. A change inside the window shows the rule sentence and snoozes the job to the window's end. A change during a run runs it once more after the floor.
-
-A call that fails or gives no sentence is stamped, so the floor counts it. The nightly job `home_advice_catchup` queues the same job for open deals whose sentence is out of date, at most 500 a night. That means no sentence, an old fingerprint, another prompt or routing, or another language. The rewrite then skips the model when it would be shown what it was shown before. A night with no changes makes no call.
-
-The nightly job also tries again, after the others, a reader who could open nothing last time. A company with a new owner queues the job for its open deals at once.
-
-The deal's owner is no exception. When the owner may open none of the evidence, the job stores an empty row and makes no call. Home keeps the rule sentence. The deal then counts as unread, not out of date, so it never takes a stale deal's place in the nightly 500.
-
-Leads have no sentence on their row, so the table holds deals only. Erasing a contact deletes every sentence that may quote it. An archived or merged deal does the same.
+Home no longer asks a model for a sentence for each deal. The stored standing still supplies the facts, and the reader must have access to each source.

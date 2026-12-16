@@ -23,12 +23,12 @@ import {
   reasonText,
   saidByTheWhenLine,
 } from "../../lib/worklistcopy";
+import { codedDetail } from "../../lib/worklistreader";
 import { TaskExplanationSections } from "./taskexplanation";
 import { WebsiteInquiryFacts } from "./websiteinquiryfacts";
 import { useBriefAnswer, withFoldedBrief } from "./worklist.briefverbs";
 import { consequenceLine } from "./worklist.consequence";
 import type { WorklistItem } from "./worklist.queries";
-import { codedDetail } from "./worklist.reader";
 import { inlineDecision, rowAnswer } from "./worklist.row.answer";
 import { saysOpen } from "./worklistask";
 import { happenedLines, todoLine, useHappenedClock } from "./worklisthappened";

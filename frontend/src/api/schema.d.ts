@@ -6701,8 +6701,9 @@ export interface paths {
          *     shares and the email stays closed, the notice says so.
          *
          *     The caller needs a seat that can edit. The activity is named by its id, never by thread
-         *     key. `404` for an activity the caller may not discover. `409` names why nothing can be
-         *     asked (`not_held`: nothing holds this email back from the caller; `declined`; `owner_unavailable`:
+         *     key. `404` for an activity the caller may not discover, or a `record_id` they may not see.
+         *     `409` names why nothing can be asked (`record_archived`: the activity or the named record is
+         *     archived; `not_held`: nothing holds this email back from the caller; `declined`; `owner_unavailable`:
          *     the holder left and nobody took over, or the mailbox is a shared one, so ask an administrator).
          *     `201` when a request was filed or joined, `200` when the caller had already asked everyone
          *     who can be asked.
@@ -6712,7 +6713,7 @@ export interface paths {
          * Take the caller's request for this email's conversation back.
          * @description Removes the caller's name from every open request for the conversation. A request nobody
          *     else joined leaves the holder's Worklist. `404` when the caller has no open request or may
-         *     not discover the activity.
+         *     not discover the activity. `409 record_archived` for an archived activity.
          */
         delete: operations["withdrawMailShareRequest"];
         options?: never;
@@ -59272,7 +59273,7 @@ export interface components {
          *     and this enum moves with it.
          * @enum {string}
          */
-        ScheduledAgentName: "morning_brief" | "overnight_at_risk_sweep";
+        ScheduledAgentName: "home_review" | "morning_brief" | "overnight_at_risk_sweep";
         /**
          * @description The rep's answer. `never_asked` is not stored; it is the absence of a row, and it
          *     is a distinct answer from `declined` on purpose: the product asks once, so it has
@@ -59327,7 +59328,7 @@ export interface components {
          * @description AI task key from the task catalog, used to localize its display name.
          * @enum {string}
          */
-        AiTask: "account_scan" | "agent_loop" | "brief_ranking" | "capture_classify" | "capture_confidentiality_verdict" | "capture_counterparty_verdict" | "chat_summary" | "chat_task_reading" | "cert_judge" | "cold_start" | "corpus_ask" | "deal_health" | "deal_verdict" | "document_extract" | "draft_reply" | "enrich" | "growth_fit" | "nl_search" | "offer_draft" | "owed_verdict" | "propose_roles" | "rate_extract" | "reader_rendering" | "report_interpret" | "report_setup" | "request_settlement" | "rewrite" | "signal_extract" | "site_extract" | "site_fact_extract" | "site_triage" | "stage_evidence_extract" | "summarize" | "tag_suggest" | "transcript" | "transcript_propose" | "voice_build" | "weekly_learnings" | "weekly_review";
+        AiTask: "account_scan" | "agent_loop" | "home_review" | "brief_ranking" | "capture_classify" | "capture_confidentiality_verdict" | "capture_counterparty_verdict" | "chat_summary" | "chat_task_reading" | "cert_judge" | "cold_start" | "corpus_ask" | "deal_health" | "deal_verdict" | "document_extract" | "draft_reply" | "enrich" | "growth_fit" | "nl_search" | "offer_draft" | "owed_verdict" | "propose_roles" | "rate_extract" | "reader_rendering" | "report_interpret" | "report_setup" | "request_settlement" | "rewrite" | "signal_extract" | "site_extract" | "site_fact_extract" | "site_triage" | "stage_evidence_extract" | "summarize" | "tag_suggest" | "transcript" | "transcript_propose" | "voice_build" | "weekly_learnings" | "weekly_review";
         /**
          * @description What kind of AI work an occurrence is. Every AI task this build can run reports here,
          *     because a task that reports nothing is AI work the product performed and then denied.
@@ -59356,7 +59357,7 @@ export interface components {
          *     edits one.
          * @enum {string}
          */
-        AiActivityKind: "morning_brief" | "overnight_at_risk_sweep" | "document_extract" | "site_read" | "brief_ranking" | "capture_classify" | "capture_confidentiality_verdict" | "capture_counterparty_verdict" | "cert_judge" | "cold_start" | "deal_health" | "draft_reply" | "enrich" | "extension_task" | "growth_fit" | "nl_search" | "offer_draft" | "rate_extract" | "signal_extract" | "site_extract" | "site_fact_extract" | "site_triage" | "stage_evidence_extract" | "summarize" | "transcript" | "transcript_propose" | "voice_build" | "corpus_ask" | "weekly_review" | "weekly_learnings" | "propose_roles" | "owed_verdict" | "request_settlement" | "account_scan" | "tag_suggest" | "report_setup" | "report_interpret" | "reader_rendering" | "deal_verdict" | "rewrite" | "chat_summary" | "chat_task_reading";
+        AiActivityKind: "home_review" | "morning_brief" | "overnight_at_risk_sweep" | "document_extract" | "site_read" | "brief_ranking" | "capture_classify" | "capture_confidentiality_verdict" | "capture_counterparty_verdict" | "cert_judge" | "cold_start" | "deal_health" | "draft_reply" | "enrich" | "extension_task" | "growth_fit" | "nl_search" | "offer_draft" | "rate_extract" | "signal_extract" | "site_extract" | "site_fact_extract" | "site_triage" | "stage_evidence_extract" | "summarize" | "transcript" | "transcript_propose" | "voice_build" | "corpus_ask" | "weekly_review" | "weekly_learnings" | "propose_roles" | "owed_verdict" | "request_settlement" | "account_scan" | "tag_suggest" | "report_setup" | "report_interpret" | "reader_rendering" | "deal_verdict" | "rewrite" | "chat_summary" | "chat_task_reading";
         AiActivityItem: {
             /** Format: uuid */
             id: string;
@@ -67610,11 +67611,47 @@ export interface components {
             /** @description Eligible cards of this category; a grouped card counts once. */
             total: number;
         };
+        /** @description Personal priorities for the signed-in reader. An unavailable assessment carries no advice. Work remains available independently. */
+        HomeReview: {
+            /** @enum {string} */
+            coverage: "complete" | "partial" | "unavailable" | "pending";
+            revision?: string;
+            /** Format: date-time */
+            as_of?: string;
+            /** Format: date-time */
+            next_review?: string;
+            /** @description The highlighted obligation, absent on a quiet day. */
+            first?: string;
+            decisions: components["schemas"]["HomeDecision"][];
+        };
+        /** @description The record and reason to review, in priority order. The reason never supplies executable arguments. */
+        HomeDecision: {
+            /** @description Stable record kind and UUID separated by a colon. */
+            obligation: string;
+            /** @enum {string} */
+            action: "act" | "check" | "routine" | "wait" | "skip" | "unknown";
+            why: string;
+        };
+        HomeMilestone: {
+            /** Format: uuid */
+            event_id: string;
+            /** @enum {string} */
+            record_type: "deal" | "lead";
+            /** Format: uuid */
+            record_id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** @enum {string} */
+            kind: "advanced" | "won" | "qualified";
+        };
         /**
          * @description The first paint of Home: the reader's deals as finished rows, the other work, today's
          *     meetings, the header values, the counts and the state of each section.
          */
         HomeDeals: {
+            review?: components["schemas"]["HomeReview"];
+            /** @description Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list. */
+            progress?: components["schemas"]["HomeMilestone"][];
             /**
              * Format: date-time
              * @description The instant this answer was read.
@@ -67630,7 +67667,7 @@ export interface components {
             /** @description Every open deal of the reader, in the order Home shows them. No row is cut. */
             deals: components["schemas"]["HomeDealRow"][];
             leads: components["schemas"]["HomeLeads"];
-            /** @description Tasks and meetings that owe an outcome and belong to no open deal of the reader, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too. */
+            /** @description Tasks without a matching deal action, meetings that owe an outcome outside the reader’s open deals, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too. */
             other_work: components["schemas"]["WorklistItem"][];
             /** @description The meetings of the reader's day, for the right column, as Worklist rows. */
             meetings: components["schemas"]["WorklistItem"][];
@@ -82495,7 +82532,7 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description Nothing can be asked for (`code`: `not_held`, `declined`, `owner_unavailable`). */
+            /** @description Nothing can be asked for (`code`: `record_archived`, `not_held`, `declined`, `owner_unavailable`). */
             409: {
                 headers: {
                     "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
@@ -82530,6 +82567,7 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

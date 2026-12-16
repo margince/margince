@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package sellerday
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
+)
+
+func TestHomeReviewRunsInsideLocalWorkingHoursAcrossDaylightChange(t *testing.T) {
+	hours := identity.DefaultWorkingHours("Europe/Berlin")
+	for _, tc := range []struct {
+		at   string
+		want bool
+	}{
+		{"2026-03-27T07:59:00Z", false},
+		{"2026-03-27T08:00:00Z", true},
+		{"2026-03-29T08:00:00Z", false},
+		{"2026-03-30T07:00:00Z", true},
+		{"2026-03-30T15:00:00Z", false},
+	} {
+		now, err := time.Parse(time.RFC3339, tc.at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, active, err := inReviewWindow(hours, now); err != nil || active != tc.want {
+			t.Errorf("%s active %t: %v", tc.at, active, err)
+		}
+	}
+}
+
+func TestHomeReviewBindsAuthorityEvidenceAndDueBoundary(t *testing.T) {
+	passport := ids.NewV7()
+	at := time.Date(2026, time.January, 5, 9, 0, 0, 0, time.UTC)
+	rev := func(credential ids.UUID, subject string, now time.Time) string {
+		t.Helper()
+		in := homereview.Input{Facts: []homereview.Fact{{Summary: subject, Due: at.Format(time.RFC3339)}}}
+		if err := bindReview(&in, credential, now, nil); err != nil {
+			t.Fatal(err)
+		}
+		return in.Revision
+	}
+	base := rev(passport, "quote", at)
+	if rev(passport, "quote", at.Add(time.Hour)) != base || rev(passport, "quote", at.Add(-time.Hour)) == base ||
+		rev(ids.NewV7(), "quote", at) == base || rev(passport, "call", at) == base {
+		t.Fatal("a clock tick alone must not change the revision, a due boundary or changed authority or work must")
+	}
+}
+
+func TestDealReviewDoesNotMistakeAColleagueForABuyerReply(t *testing.T) {
+	direction := crmcontracts.ActivityDirectionInbound
+	name := "Sam"
+	mail := crmcontracts.Activity{
+		Kind: crmcontracts.ActivityKindEmail, Direction: &direction,
+		Voice: &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: &name}},
+	}
+	fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail})
+	if !strings.Contains(fact.Summary, "outbound by Sam (colleague, seller=false)") || strings.Contains(fact.Summary, "inbound") {
+		t.Fatalf("internal reply attributed to a customer: %q", fact.Summary)
+	}
+}
+
+func TestFoldedLeadsDoNotCrowdOutTodaysReview(t *testing.T) {
+	now := time.Date(2026, 1, 6, 1, 0, 0, 0, time.FixedZone("local", 7*3600))
+	sent, received := now.Add(-30*time.Minute), now.Add(-2*time.Hour)
+	previous := received.Add(-time.Hour)
+	tomorrow := now.AddDate(0, 0, 1)
+	reader, contact := ids.NewV7(), ids.NewV7()
+	leads := make([]contacts.HomeLead, 1200)
+	for i := range leads {
+		leads[i] = contacts.HomeLead{ID: ids.NewV7(), OwnerID: &reader, ContactIDs: []ids.UUID{ids.NewV7()}}
+	}
+	leads = append(leads,
+		contacts.HomeLead{ID: ids.NewV7(), LastInboundAt: &previous, LastOutboundAt: &received},
+		contacts.HomeLead{ID: ids.NewV7(), NextTaskDueAt: &tomorrow},
+		contacts.HomeLead{ID: ids.NewV7(), Name: "inquiry", OwnerID: &reader, OwesReply: true, ContactIDs: []ids.UUID{contact}},
+		contacts.HomeLead{ID: ids.NewV7(), Name: "due", OwnerID: &reader, NextTaskDueAt: &received},
+		contacts.HomeLead{ID: ids.NewV7(), Name: "waiting", OwnerID: &reader, LastInboundAt: &received, LastOutboundAt: &sent},
+		contacts.HomeLead{ID: ids.NewV7(), Name: "follow-up", OwnerID: &reader, NextTaskDueAt: &tomorrow, LastInboundAt: &sent, LastOutboundAt: &received})
+	in := homereview.Input{Subjects: &model.Subjects{}}
+	includeLeads(&in, leads, reader, now)
+	if len(in.Facts) != 4 || len(in.Subjects.Leads) != 4 || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
+		t.Fatalf("review has %d facts and %d contacts", len(in.Facts), len(in.Subjects.Contacts))
+	}
+	if strings.Contains(in.Facts[0].Summary, "linked task") || in.Facts[1].Due != "2026-01-05" || !strings.Contains(in.Facts[1].Summary, "due 2026-01-05") {
+		t.Fatal(in.Facts[1].Summary)
+	}
+	if !strings.Contains(in.Facts[2].Summary, "no action due") || in.Facts[3].Due != "" {
+		t.Fatalf("unexpected waiting or follow-up advice: %+v", in.Facts[2:])
+	}
+	for i, f := range in.Facts {
+		if f.Obligation != (i == 0 || i == 3) {
+			t.Fatalf("%s obligation = %t", leads[len(leads)-4+i].Name, f.Obligation)
+		}
+		want := leads[len(leads)-4+i].ID
+		if f.Record != want.String() || in.Subjects.Leads[i] != want {
+			t.Fatalf("review source %d does not match the visible lead", i)
+		}
+	}
+}
+
+func TestFoldedLeadLinkedToTaskRetainsContactScope(t *testing.T) {
+	lead, contact := ids.NewV7(), ids.NewV7()
+	in := homereview.Input{Subjects: &model.Subjects{Leads: []ids.UUID{lead}}}
+	includeLeads(&in, []contacts.HomeLead{{ID: lead, ContactIDs: []ids.UUID{contact}}}, ids.NewV7(), time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC))
+	if len(in.Facts) != 0 || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
+		t.Fatal("a linked task must keep the contact restriction without another lead suggestion")
+	}
+}

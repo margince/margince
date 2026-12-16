@@ -16,8 +16,8 @@ import {
   useMarkRowsDone,
   type WorklistRowRef,
 } from "../../lib/worklistdone";
+import { rowIdentity } from "../../lib/worklistrouting";
 import type { WorklistItem } from "./worklist.queries";
-import { rowIdentity } from "./worklist.rowidentity";
 
 // Acting on several Worklist rows at once, in selection mode.
 //

@@ -375,11 +375,11 @@ member. "Applies from the next message. Messages already captured stay."
 company for. Each shows what decided it: an AI model, a fixed rule, or a human. Letting a domain
 back in asks the company question again.
 
-**Company questions** (Worklist → Decisions): Margince asks which company a contact works for when
-it cannot tell. The row names the contact and says why. The website could not be read, named no
-company, sent you on to another website, or looks like a mail provider. Hidden contacts are counted,
-never named. Margince suggests a company only when one company you can see fits, and no second one.
-**Confirm** with its name links that company; contacts at another company keep theirs.
+**Company questions** (Worklist → Decisions, and **Other work** on **Home**): Margince asks which
+company a contact works for when it cannot tell. It says why: the site could not be read, named no
+company, forwards to another site, or looks like a mail provider. Hidden contacts are counted, never named.
+A company is suggested only when one company you can see and edit fits, with the reason. **Confirm**
+with its name links it; contacts at another company keep theirs. A refused link says why.
 
 **Choose another** opens one row per answer: search, **Create company**, read the site again, or
 **Not now**. **Stop capturing in your mailboxes** is there and in the row's **⋯** menu.

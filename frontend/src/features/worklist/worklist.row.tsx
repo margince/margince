@@ -28,6 +28,7 @@ import {
 } from "../../lib/worklistcopy";
 import { emailNamesRow } from "../../lib/worklistemailrow";
 import { conditionOf, eyebrowKeyFor } from "../../lib/worklisteyebrow";
+import { noticeDetail, sharedResponsibility } from "../../lib/worklistreader";
 import { useBriefAnswer, withFoldedBrief } from "./worklist.briefverbs";
 import {
   BusinessReplyLine,
@@ -45,7 +46,6 @@ import { hostText } from "./worklist.meetingparties";
 import { useRowSource } from "./worklist.noticesource";
 import { isPinned } from "./worklist.pinmark";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
-import { noticeDetail, sharedResponsibility } from "./worklist.reader";
 import { PromiseRecipients } from "./worklist.recipients";
 import {
   aboutRecord,

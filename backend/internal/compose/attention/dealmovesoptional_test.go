@@ -65,7 +65,7 @@ func TestADealRefusalCostsTheStepAndNotTheQueue(t *testing.T) {
 		move: crmcontracts.DealStatusCardMove{Action: "draft_email", Reason: "they are waiting on a reply"},
 	})
 	queue := row()
-	if err := svc.nameTheStep(context.Background(), queue); err != nil {
+	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("the answering reader failed the queue: %v", err)
 	}
 	if queue[0].Move == nil {
@@ -76,9 +76,8 @@ func TestADealRefusalCostsTheStepAndNotTheQueue(t *testing.T) {
 	// A refusal: the page survives, without the step.
 	svc = (&Service{}).WithDealMoves(refusingMoves{err: apperrors.ErrPermissionDenied})
 	queue = row()
-	if err := svc.nameTheStep(context.Background(), queue); err != nil {
-		t.Errorf("a member holding no deal grant lost the whole queue → %v — the step is "+
-			"one column of a row they are entitled to see", err)
+	if unavailable := svc.readingDealMoves(context.Background(), queue); unavailable == nil || unavailable.Reason != "withheld" {
+		t.Fatal("permission loss must report withheld advice")
 	}
 	if queue[0].Move != nil {
 		t.Errorf("a refused reader was given a step: %+v", queue[0].Move)
@@ -86,7 +85,7 @@ func TestADealRefusalCostsTheStepAndNotTheQueue(t *testing.T) {
 
 	// A real fault is not absorbed.
 	svc = (&Service{}).WithDealMoves(refusingMoves{err: errors.New("connection reset")})
-	if err := svc.nameTheStep(context.Background(), row()); err == nil {
+	if note := svc.readingDealMoves(t.Context(), row()); note == nil || note.Reason != crmcontracts.WorklistSourceUnavailableReasonFailed || note.Source != sourceDealAdvice || note.ContributesRows == nil || *note.ContributesRows {
 		t.Error("a database fault was swallowed — a queue whose rows have no step must not " +
 			"be how a broken read looks")
 	}

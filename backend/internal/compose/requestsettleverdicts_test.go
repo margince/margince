@@ -133,3 +133,33 @@ func TestAReplyMissingRemainingViolatesTheSchema(t *testing.T) {
 		t.Errorf("a settled verdict with an empty remaining violates the schema: %v", err)
 	}
 }
+
+// A customer who asks for something new in a later message makes the model look
+// there for its quote. The refusal has to name the verdicts that are still
+// right, or every retry repeats the same quote and the call ends with no verdict.
+func TestAQuoteFromALaterMessageIsRefusedWithTheVerdictsStillOpen(t *testing.T) {
+	t.Parallel()
+	requestID := ids.NewV7()
+	batch := []settleCandidate{{
+		Request: activities.RepliedRequest{RequestID: requestID},
+		Messages: []threadMessage{
+			{ID: requestID, Direction: "inbound", Body: "Could you send us pricing for 50 seats?"},
+			{ID: ids.NewV7(), Direction: "outbound", Body: "It is 40 EUR per seat."},
+			{ID: ids.NewV7(), Direction: "inbound", Body: "Thanks! Could you also send the security whitepaper?"},
+		},
+	}}
+	valid := settleShapeValid(batch)
+
+	err := valid(`{"results":[{"id":"r1","verdict":"still_owed","remaining":"send the security whitepaper","due_at":"","confidence":1}]}`)
+	if err == nil {
+		t.Fatal("a quote from a later message was accepted as the first request's remainder")
+	}
+	for _, verdict := range []string{activities.RequestSettled, activities.RequestUnsure} {
+		if !strings.Contains(err.Error(), verdict) {
+			t.Errorf("the refusal never offers %q, so the retry has no answer but the refused one: %v", verdict, err)
+		}
+		if err := valid(`{"results":[{"id":"r1","verdict":"` + verdict + `","remaining":"","due_at":"","confidence":1}]}`); err != nil {
+			t.Errorf("the refusal offers %q and the validator refuses it: %v", verdict, err)
+		}
+	}
+}

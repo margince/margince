@@ -8,6 +8,7 @@ import { OvernightGrantChoice } from "../../components/overnight-grant-choice";
 import { SettingList } from "../../design-system/settingrow";
 import { en as englishCopy } from "../../i18n/en";
 import { OVERNIGHT_AGENTS } from "../../lib/overnight-grant";
+import { grantsResponse } from "../../testing/agent-grants.fixtures";
 import {
   installFetchStub,
   jsonResponse,
@@ -27,25 +28,6 @@ const meta: Meta<typeof OvernightGrantCard> = {
 };
 export default meta;
 type Story = StoryObj<typeof OvernightGrantCard>;
-
-function grantsResponse(
-  state: "granted" | "declined" | "never_asked",
-  credentialUsable = true,
-  // Defaulted, because the field's ABSENCE from the response reads as false
-  // and put the scope-renewal notice on every granted story in this file. A
-  // story about anything else shows a covered credential.
-  credentialFundsAgent = true,
-) {
-  return jsonResponse({
-    data: OVERNIGHT_AGENTS.map((spec) => ({
-      spec,
-      state,
-      credential_usable: credentialUsable,
-      credential_funds_agent: credentialFundsAgent,
-      decided_at: "2026-08-20T06:00:00Z",
-    })),
-  });
-}
 
 /** Onboarding, as it arrives: preselected, no warning. */
 export const OnboardingPreselected: Story = {

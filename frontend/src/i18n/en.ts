@@ -2668,7 +2668,6 @@ export const en = {
   "systemJob.stage_evidence_read": "Deal stage evidence read",
   "systemJob.stage_evidence_reread": "Deal stage evidence reread",
   "systemJob.standing_line": "How it stands check",
-  "systemJob.home_advice": "Home sentence",
   "systemJob.suppression_journal_worker": "Erasure journal export",
   "systemJob.stored_object_reap_worker": "File storage cleanup",
   "systemJob.technical_backfill": "Technical lookup backlog",
@@ -10707,6 +10706,12 @@ export const en = {
   "agent.activity.weeklyLearnings.degraded":
     "Week measured, but no observations found",
   "agent.activity.weeklyLearnings.failed": "Weekly observations failed",
+  "agent.activity.homeReview.queued": "Home review queued",
+  "agent.activity.homeReview.running": "Reviewing your priorities…",
+  "agent.activity.homeReview.done": "Home priorities ready",
+  "agent.activity.homeReview.degraded": "Review stopped partway",
+  "agent.activity.homeReview.failed": "Could not review your priorities",
+  "agent.activity.homeReview.stalled": "The review is taking longer than usual",
   "agent.activity.morningBrief.queued": "Morning brief queued",
   "agent.activity.morningBrief.running": "Preparing Morning brief…",
   "agent.activity.morningBrief.done": "Morning brief ready",
@@ -12145,8 +12150,6 @@ export const en = {
   "jobs.kind.deal_standing_due_sweep": "Deal standing clock check",
   "jobs.kind.deal_standing_backfill": "Deal standing backfill",
   "jobs.kind.standing_line_check": "How it stands check",
-  "jobs.kind.home_advice_rewrite": "Home sentence rewrite",
-  "jobs.kind.home_advice_catchup": "Home sentence catch-up",
   "jobs.kind.home_day_version_compact": "Home counter cleanup",
   "jobs.kind.stored_object_reap": "File storage cleanup",
   "jobs.kind.suppression_journal_export": "Erasure journal export",
@@ -13655,6 +13658,15 @@ export const en = {
   // mailbox connect in onboarding and again in Settings. The danger line names
   // the features that go empty, because "some things stop working" is not
   // something a rep can weigh.
+  "homeReview.label": "Prepare my priorities on Home",
+  "homeReview.help":
+    "Let AI read my deals, leads, tasks and excerpts from emails and other activities each morning and when my work changes. It cannot send messages or edit records. Turning this off stops outreach suggestions. Your tasks and manual actions stay available.",
+  "homeReview.renew":
+    "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
+  "homeReview.unavailable": "No current priority review.",
+  "homeReview.pending": "The priority review is pending.",
+  "homeReview.access": "Review access",
+  "homeReview.partial": "Some priorities could not be reviewed.",
   "overnightGrant.title": "Overnight preparation",
   "overnightGrant.label": "Prepare my Morning brief overnight",
   "overnightGrant.help":
@@ -15026,7 +15038,14 @@ export const en = {
   "worklist.domainQuestion.confirmEffect_other":
     "Confirming links {domain} to {company} and gives {count} contacts that company. Contacts already at another company keep theirs.",
   "worklist.domainQuestion.confirmed": "Company linked",
-  "worklist.domainQuestion.confirmFailed": "Company was not linked. Retry.",
+  "worklist.domainQuestion.confirmFailed": "Company was not linked.",
+  "worklist.domainQuestion.refusedGone":
+    "This question or its company is no longer available. Check the list for what is still open.",
+  "worklist.domainQuestion.refusedAnswered":
+    "This domain already has another answer. Check that answer before you change it.",
+  "worklist.domainQuestion.failedTryAgain": "Try again in a moment.",
+  "worklist.domainQuestion.mayHaveSaved":
+    "The answer may have been saved. Check whether the question is still in the list before you answer it again.",
   "worklist.domainQuestion.choose": "Choose company",
   "worklist.domainQuestion.chooseAnother": "Choose another",
   "worklist.domainQuestion.stopCapturingEffect":
@@ -23931,8 +23950,7 @@ export const en = {
   "worklist.verb.domainKeepFailed": "Company not created.",
   "worklist.verb.keepAsVendor": "Keep as vendor",
   "worklist.verb.domainKeptAsVendor": "Kept as a vendor. No company created",
-  "worklist.verb.domainKeepAsVendorFailed":
-    "The vendor answer was not saved. Retry.",
+  "worklist.verb.domainKeepAsVendorFailed": "The vendor answer was not saved.",
   // The discard wording says WHOSE mail stops being captured, because the
   // colleague reading it shares this installation with people whose answer may
   // differ — and a sentence that said "excluded" flatly would read as a
@@ -25335,6 +25353,7 @@ export const en = {
     "This pack was made before agreements, contact and tasks were included.",
   "legalReview.packBinding": "Other offers sent to the buyer",
   "aiTask.name.account_scan": "Reading what a company needs",
+  "aiTask.name.home_review": "Personal Home review",
   "aiTask.name.agent_loop": "Agent reasoning loop",
   "aiTask.name.brief_ranking": "Morning brief ranking",
   "aiTask.name.capture_classify": "Message classification",
@@ -25911,11 +25930,11 @@ export const en = {
     "Add a key for a provider under AI models, then send a test call.",
   "health.setup.providersMissing.action": "Add a provider key",
   "health.setup.providersSilent.happened":
-    "A provider is set up, but none has answered a request yet.",
+    "A provider is set up, but no AI task in the last 7 days shows that a model in use is answering.",
   "health.setup.providersSilent.matters":
     "Until one answers, nothing shows that AI work reaches a model.",
   "health.setup.providersSilent.todo":
-    "Send a test call from AI models, or wait for the next AI task to run.",
+    "Test the provider key under AI models. This check passes once the next AI task gets an answer.",
   "health.setup.providersSilent.action": "Open AI models",
   "health.setup.search.happened":
     "Search has no embedding model, so it only matches exact words.",
@@ -26071,6 +26090,8 @@ export const en = {
   "health.code.intake_no_refusals":
     "No refused connector records in the reporting window; activity is not verified",
   "health.code.intake_refused": "Some connector records were refused",
+  "health.code.providers_answered":
+    "An AI provider answered in the last 7 days",
   "health.code.providers_unobserved": "No provider result recorded yet",
   "health.code.providers_not_configured": "No AI provider is configured",
   "health.code.providers_blocked":

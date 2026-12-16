@@ -635,13 +635,13 @@ var tableOwners = map[string]string{
 	"standing_line": generatedSummaryStoreDir,
 	// Why a task is on one reader's list, rebuilt from the task's records.
 	"task_explanation": generatedSummaryStoreDir,
-	// The sentence Home shows under one deal for its owner, written from the
-	// evidence that owner may read. Derived content: no audit row, no outbox
-	// event, and a rewrite from the deal replaces it.
+	// Retained for the language data task and for erasure of sentences from
+	// older workers during a rolling upgrade. Home never serves these rows.
 	"deal_advice": generatedSummaryStoreDir,
 	// One counter per seller, raised by triggers; no Go code writes it.
 	"home_day_version":          "internal/compose",
 	"home_day_version_everyone": "internal/compose",
+	"home_review":               "internal/compose/sellerday",
 }
 
 // sqlTarget is one write a literal performs: which table, by which verb, and
