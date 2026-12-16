@@ -315,7 +315,6 @@ func TestGroupStreamSetsMatchSpecTable(t *testing.T) {
 		// How it stands: a model call per landed activity, apart so it never
 		// holds up the evidence ledger.
 		"cg:standing-line": {"gw:events:crm:activity"},
-		// The stored sentence under a deal: a rewrite job queued per changed deal.
 		// Closing an introduction the contact answered. Its own group because
 		// `replied` may only be reached from a captured message: a lane wedged
 		// behind an enrichment backlog leaves every introduction reading as

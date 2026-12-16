@@ -23,6 +23,18 @@ The DSN reaches the command through the environment instead of the command line.
 any user on the machine can read a command line. The `make` target names its target database with the
 password removed (`postgres://***@localhost:15432/margince`), so `migrate-down` says which database it is about to roll back.
 
+## Retire the old Home sentence workers
+
+Before applying [the Home sentence migration](../../backend/migrations/core/1797414031_retire_home_sentences.up.sql),
+stop the older workers and let running jobs finish. The migration empties the sentence cache and
+removes unfinished jobs for the retired writers. It keeps the table for pending language conversions.
+Rolling back cannot restore the generated text. Deals and source messages stay intact.
+
+Once all older workers have stopped, remove their Redis consumer group with
+`XGROUP DESTROY <stream> cg:home-advice` on each of `gw:events:crm:activity`,
+`gw:events:crm:company` and `gw:events:crm:deal` where the group exists.
+Other consumers still need the streams.
+
 ## Run the command by hand
 
 ```sh

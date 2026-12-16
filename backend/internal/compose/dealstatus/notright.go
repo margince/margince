@@ -54,7 +54,7 @@ func MovePreferencesTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[
 	}
 	userID, ok, err := setAsideReader(ctx)
 	if err != nil || !ok {
-		return out, true, err
+		return out, err != nil, err
 	}
 	rows, err := tx.Query(ctx, `
 		SELECT p.answered, m.deal_id, coalesce(m.fingerprint,''),
@@ -76,7 +76,10 @@ func MovePreferencesTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[
 			out[*deal] = mark
 		}
 	}
-	return out, answered, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, true, fmt.Errorf("read deal preferences: %w", err)
+	}
+	return out, answered, nil
 }
 
 // ReasonCountsTx counts the "Not right" marks readers hold now, by reason. The
@@ -104,15 +107,13 @@ func ReasonCountsTx(ctx context.Context, tx pgx.Tx) (map[string]int64, error) {
 // setAsideReader is the user whose set-asides apply, and false for passportless
 // work, which has none. The user, or their agent at their word, holds them.
 func setAsideReader(ctx context.Context) (ids.UserID, bool, error) {
-	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
-		if errors.Is(err, apperrors.ErrPermissionDenied) {
-			return ids.UserID{}, false, nil
-		}
-		return ids.UserID{}, false, err
+	var userID ids.UserID
+	err := auth.RequireHumanOrItsAgent(ctx)
+	if err == nil {
+		userID, err = actingUser(ctx)
 	}
-	userID, err := actingUser(ctx)
-	if err != nil {
-		return ids.UserID{}, false, err
+	if errors.Is(err, apperrors.ErrPermissionDenied) {
+		return ids.UserID{}, false, nil
 	}
-	return userID, true, nil
+	return userID, err == nil, err
 }

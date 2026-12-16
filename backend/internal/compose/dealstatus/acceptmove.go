@@ -52,7 +52,7 @@ func (s *Service) ValidateRecommendationTx(ctx context.Context, tx pgx.Tx, recei
 	if !known || definition.validate == nil || !definition.validate(prior, current) {
 		return crmcontracts.DealStatusCardMove{}, fmt.Errorf("the suggested step changed; refresh it before accepting: %w", apperrors.ErrVersionSkew)
 	}
-	setAside, err := withheldMoves(ctx, tx, map[ids.UUID]crmcontracts.DealStatusCardMove{id: current})
+	setAside, err := withheldMoves(ctx, tx, map[ids.UUID]crmcontracts.DealStatusCardMove{id: current}, true)
 	if err != nil {
 		return crmcontracts.DealStatusCardMove{}, err
 	}

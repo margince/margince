@@ -65,7 +65,7 @@ func (s *RunnerService) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.U
 	for _, d := range portfolio {
 		keys = append(keys, d.ID)
 	}
-	marks, err := dealstatus.SetAsideMarksTx(ctx, tx, keys)
+	marks, _, err := dealstatus.MovePreferencesTx(ctx, tx, keys)
 	if err != nil {
 		return in, err
 	}

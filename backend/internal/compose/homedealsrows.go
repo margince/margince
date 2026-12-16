@@ -297,11 +297,9 @@ func homeActionOf(f homeFacts, read dealstatus.StoredRead, shown dealstatus.Show
 	if shown.State == dealstatus.StateWaiting || shown.State == dealstatus.StateScheduled {
 		return contact, nil
 	}
-	if f.reviewed {
-		switch shown.Source.Kind {
-		case dealstatus.SourceNone, dealstatus.SourceExchange, dealstatus.SourceReadiness:
-			return contact, nil
-		}
+	if f.reviewed && (shown.State == dealstatus.StateSuggested ||
+		read.Move != nil && dealstatus.CommercialMove(read.Move.Action, read.Move.Arguments)) {
+		return contact, nil
 	}
 	if shown.State == dealstatus.StateSuggested {
 		if contact == nil {

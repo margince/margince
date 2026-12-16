@@ -166,7 +166,7 @@ func (s *Service) withSetAside(
 	var setAside map[ids.UUID]bool
 	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
-		setAside, err = withheldMoves(ctx, tx, map[ids.UUID]crmcontracts.DealStatusCardMove{dealID.UUID: next})
+		setAside, err = withheldMoves(ctx, tx, map[ids.UUID]crmcontracts.DealStatusCardMove{dealID.UUID: next}, true)
 		return err
 	})
 	if err != nil {
@@ -181,7 +181,7 @@ func (s *Service) withSetAside(
 // withheldMoves runs on cache hits, batch reads and inside the task writer.
 // Manual task creation has no recommendation and does not go through this path.
 func withheldMoves(
-	ctx context.Context, tx pgx.Tx, moves map[ids.UUID]crmcontracts.DealStatusCardMove,
+	ctx context.Context, tx pgx.Tx, moves map[ids.UUID]crmcontracts.DealStatusCardMove, personal bool,
 ) (map[ids.UUID]bool, error) {
 	out := map[ids.UUID]bool{}
 	if len(moves) == 0 {
@@ -197,7 +197,7 @@ func withheldMoves(
 	}
 	for id, move := range moves {
 		mark, held := marks[id]
-		if reviewed && commercialMove(move) || held && mark.Fingerprint == fingerprintOf(move) {
+		if personal && reviewed && CommercialMove(move.Action, move.Arguments) || held && mark.Fingerprint == fingerprintOf(move) {
 			out[id] = true
 		}
 	}
@@ -246,6 +246,15 @@ func stamped(move crmcontracts.DealStatusCardMove, extra ...owedwork.Mark) crmco
 	return move
 }
 
-func commercialMove(move crmcontracts.DealStatusCardMove) bool {
-	return offersManager(move) || move.Action == ActionBringInManager
+// CommercialMove distinguishes proposed outreach from an actual request,
+// meeting or task. Shared standings don't belong to any one reader.
+func CommercialMove(action string, args *map[string]any) bool {
+	switch action {
+	case ActionBringInManager:
+		return true
+	case ActionCreateTask, ActionDraftEmail:
+		_, named := NamedActivity(crmcontracts.DealStatusCardMove{Arguments: args})
+		return !named
+	}
+	return false
 }

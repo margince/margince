@@ -93,7 +93,7 @@ func (s *Service) assessCurrent(ctx context.Context, tx pgx.Tx, current map[ids.
 	if err := s.withManagerMoves(ctx, tx, current, out); err != nil {
 		return err
 	}
-	if err := admitCurrentMoves(ctx, tx, out); err != nil {
+	if err := admitCurrentMoves(ctx, tx, out, !withStandings); err != nil {
 		return err
 	}
 	for id, standing := range standings {
@@ -107,7 +107,7 @@ func (s *Service) assessCurrent(ctx context.Context, tx pgx.Tx, current map[ids.
 	return nil
 }
 
-func admitCurrentMoves(ctx context.Context, tx pgx.Tx, moves map[ids.UUID]crmcontracts.DealStatusCardMove) error {
+func admitCurrentMoves(ctx context.Context, tx pgx.Tx, moves map[ids.UUID]crmcontracts.DealStatusCardMove, personal bool) error {
 	readable, err := activities.CitedActivityContent(ctx, tx, namedActivities(moves))
 	if err != nil {
 		return err
@@ -116,7 +116,7 @@ func admitCurrentMoves(ctx context.Context, tx pgx.Tx, moves map[ids.UUID]crmcon
 	if err != nil {
 		return err
 	}
-	setAside, err := withheldMoves(ctx, tx, moves)
+	setAside, err := withheldMoves(ctx, tx, moves, personal)
 	if err != nil {
 		return err
 	}
