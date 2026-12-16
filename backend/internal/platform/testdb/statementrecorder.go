@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// poolTracer is every call the tracer of a test pool answers.
+// poolTracer is what the tracer of a test pool answers.
 type poolTracer interface {
 	pgx.QueryTracer
 	pgx.BatchTracer
