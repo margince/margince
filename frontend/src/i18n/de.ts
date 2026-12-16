@@ -13790,13 +13790,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Die dauerhafte Nacht-Vollmacht der Nutzerin — eine Frage, gestellt beim
   // Postfach-Verbinden im Onboarding und noch einmal in den Einstellungen.
   "homeReview.label": "Prioritäten auf der Startseite vorbereiten",
+  "homeReview.defaulted":
+    "Standardmäßig aktiv. Die KI liest jede Nacht meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten. Während meiner Arbeitszeit prüft sie höchstens einmal pro Stunde auf Änderungen, bis zu 8-mal pro Tag. Die KI kann weder Nachrichten senden noch Einträge ändern. Schalte die Funktion aus, um die Prüfung zu beenden.",
   "homeReview.help":
-    "Die KI darf meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten morgens und bei Änderungen lesen. Dabei kann die KI weder Nachrichten senden noch Einträge ändern. Wenn du die Funktion ausschaltest, entfallen Kontaktvorschläge. Deine Aufgaben und manuellen Aktionen bleiben verfügbar.",
+    "Die KI darf meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten jede Nacht lesen. Während meiner Arbeitszeit prüft sie höchstens einmal pro Stunde auf Änderungen, bis zu 8-mal pro Tag. Dabei kann die KI weder Nachrichten senden noch Einträge ändern. Wenn du die Funktion ausschaltest, entfallen Kontaktvorschläge. Deine Aufgaben und manuellen Aktionen bleiben verfügbar.",
   "homeReview.renew":
     "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
   "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
   "homeReview.pending": "Die Einschätzung der Prioritäten steht noch aus.",
   "homeReview.access": "Zugriff prüfen",
+  "homeReview.more": "Weitere Prioritäten",
   "homeReview.partial": "Einige Prioritäten konnten nicht geprüft werden.",
   "overnightGrant.title": "Vorbereitung über Nacht",
   "overnightGrant.label": "Meinen Morgenbericht über Nacht vorbereiten",

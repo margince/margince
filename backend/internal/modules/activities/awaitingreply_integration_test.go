@@ -550,3 +550,29 @@ func TestATieOffTheThreadIsContactSinceOnlyBetweenTwoInstants(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewFindsASentCommitmentBeforeTheBuyerHasADeal(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	s := storeAddressing(e, readerAddress)
+	contact := e.buyer(t)
+	id, thread := e.sentTo(t, contact, "", 4*24*time.Hour)
+	e.exec(t, `INSERT INTO contact_email(contact_id,email,is_primary,source,captured_by) VALUES ($1,'buyer@example.test',true,'manual','human:test')`, contact)
+	e.exec(t, `INSERT INTO activity_participant (id,activity_id,role,contact_id,address) VALUES ($1,$2,'to',$3,'buyer@example.test')`, ids.NewV7(), id, contact)
+	check := func(ctx context.Context, want bool) {
+		t.Helper()
+		rows, _, err := s.ReviewFollowUps(ctx, time.Now())
+		if err != nil || slices.ContainsFunc(rows, func(row AwaitingReply) bool { return row.ActivityID == id }) != want {
+			t.Fatalf("want review=%v, got %+v, err=%v", want, rows, err)
+		}
+	}
+	check(e.followUpReader(), false)
+	e.exec(t, `UPDATE activity SET capture_label='commitment',capture_labeled_at=now() WHERE id=$1`, id)
+	check(e.followUpReader(), true)
+	check(e.followUpReader("contact"), false)
+	if awaitedAs(e.followUpReader(), t, s, id) {
+		t.Fatal("review candidate became an automatic customer reminder")
+	}
+	e.afterwards(t, contact, "email", "inbound", thread)
+	check(e.followUpReader(), false)
+}

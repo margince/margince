@@ -4,6 +4,8 @@
 package runner
 
 import (
+	"context"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"testing"
 	"time"
 
@@ -37,4 +39,28 @@ func TestHomeOnlyReadsOfferedRecordsBeforeTheLastTurn(t *testing.T) {
 	if step, err := parseStep(read, job, 1); err != nil || step.Tool != "read_record" {
 		t.Fatalf("allowed read: %v %v", step, err)
 	}
+}
+
+func TestHomeCanFinishThePortfolioOnItsFirstTurn(t *testing.T) {
+	now := time.Date(2026, 3, 10, 9, 0, 0, 0, time.UTC)
+	review, err := homereview.Prepare(homereview.Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "now", Check: func(context.Context) error { return nil }, Facts: []homereview.Fact{{ID: "sent", Kind: "sent"}}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := &portfolioBrain{}
+	spec := HomeReviewSpec()
+	res, err := New(&fakeSurface{}, b).Run(t.Context(), Job{Goal: spec.Goal, Tools: []string{"read_record"}, Home: review, Budget: spec.Budget})
+	if err != nil || res.Outcome != OutcomeCompleted || res.StepsUsed != 1 || b.limit != spec.Budget.MaxOutputTokens {
+		t.Fatalf("first answer: %v steps=%d budget=%d error=%v", res.Outcome, res.StepsUsed, b.limit, err)
+	}
+}
+
+type portfolioBrain struct {
+	flooredWindow
+	limit int
+}
+
+func (b *portfolioBrain) Complete(_ context.Context, req model.Request) (model.Response, Meta, error) {
+	b.limit = req.MaxTokens
+	return model.Response{Text: `{"final":{"first":"","decisions":[{"id":"f1","action":"skip","why":"","review":""}]}}`, OutputTokens: perCallOutputCeiling + 1, FinishReason: "stop"}, Meta{}, nil
 }

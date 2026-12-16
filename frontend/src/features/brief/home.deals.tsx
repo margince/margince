@@ -80,8 +80,16 @@ function DealBar({
 }
 
 function quietFacts(row: HomeDealRow, words: RowWords) {
+  const source =
+    row.source.email_excerpt || (!row.sentence.text && row.source.at)
+      ? sourceText(row, words)
+      : undefined;
   return {
-    source: row.source.email_excerpt ? sourceText(row, words) : undefined,
+    source,
+    notes:
+      !row.sentence.text && !source
+        ? exchangeNotes(row, words).slice(0, 1)
+        : undefined,
     due: row.due ? whenText(row.due.at, row.due.has_time, words) : undefined,
   };
 }

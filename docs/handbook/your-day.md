@@ -4,6 +4,12 @@
 
 **Home** is where a day starts in Margince. It has two views, **Today** and **Weekly**. The week, its review and its plan are in [Your week](your-week.md). For overdue invoices on Home, see [Customer payments](customer-payments.md).
 
+Home can suggest what to do first and explain why. **Other priorities** shows the rest of the actions it recommends. An offer you sent can appear here even before you create a deal. Open the original message to check the conversation before you follow up.
+
+**Prepare my priorities on Home** starts on for eligible members when they sign in. Change it in **Settings** under **Account**. The reviewer reads your visible work, including excerpts from messages. It cannot edit records or send mail. Switching it off leaves your tasks and Worklist available.
+
+Margince checks your day overnight in your time zone. During your working hours it can update your priorities when work changes, at most once an hour and up to eight times a day. You can still open the underlying work while you wait.
+
 The Worklist is the ranked to-do list in Margince: one list of everything waiting on you, in the order Margince ranks them. That is buyers to answer, tasks due, promises made, deals at risk and items to check. It lives on **Home** and has no sidebar row of its own. Press **Open Worklist** at the top of Home to open it as a panel over the page; Esc or its **Close** button closes it. Press a task in the panel to open its details. A task that asks you to write, call or book a meeting shows that step, such as **Email**, beside **Done**.
 
 At the top of **Home**, one sentence counts what is due today, such as "1 deal, 2 leads and 3 other items due." A suggested call is named on its own line below, because it is optional. Press a count to go to its section. **Open Worklist** opens the Worklist on the first of them.

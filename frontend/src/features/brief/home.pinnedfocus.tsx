@@ -4,7 +4,7 @@
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
-import { colleagueNotes } from "../../lib/homedealrow";
+import { colleagueNotes, dealStateWord } from "../../lib/homedealrow";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { LiveEntry, Pinned } from "./home.pinned";
 import { leadSentence } from "./homeleadrow";
@@ -24,7 +24,7 @@ export function HomePinnedFocus({
   const now = useNow(60_000);
   const reads =
     live?.kind === "deal"
-      ? live.deal.sentence.text
+      ? live.deal.sentence.text || dealStateWord(live.deal, t)
       : live && leadSentence(live.lead, t);
   const notes =
     live?.kind === "deal"

@@ -67,7 +67,23 @@ export const SettingsGranted: Story = {
   },
 };
 
-/** Settings, withdrawn: the approved Off badge and quiet sentence. */
+export const SettingsHomeDefault: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me/agent-grants": () => grantsResponse("granted", true, true, true),
+    });
+    return (
+      <StoryProviders>
+        <OvernightGrantCard />
+      </StoryProviders>
+    );
+  },
+};
+export const SettingsHomeDefaultDark: Story = {
+  ...SettingsHomeDefault,
+  globals: { theme: "dark" },
+};
+
 export const SettingsDeclined: Story = {
   render: () => {
     installFetchStub({

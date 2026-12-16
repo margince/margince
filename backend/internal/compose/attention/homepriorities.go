@@ -39,6 +39,9 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 			p.Review.Coverage = crmcontracts.HomeReviewCoveragePartial
 			continue
 		}
+		if action == crmcontracts.HomeDecisionActionSkip {
+			d.Why = ""
+		}
 		p.Review.Decisions = append(p.Review.Decisions, crmcontracts.HomeDecision{Obligation: d.ID, Action: action, Why: d.Why})
 		p.position[d.ID] = len(p.Review.Decisions)
 		if d.ID == result.First && (action == crmcontracts.HomeDecisionActionAct || action == crmcontracts.HomeDecisionActionCheck) {
@@ -93,6 +96,10 @@ func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow) {
 	}
 	switch d.Action {
 	case crmcontracts.HomeDecisionActionWait, crmcontracts.HomeDecisionActionSkip:
+		if d.Action == crmcontracts.HomeDecisionActionSkip {
+			row.Sentence.Text = ""
+			row.AssessmentPending = nil
+		}
 		row.State = crmcontracts.HomeDealRowStateWaiting
 		row.Action = nil
 		row.CountsForToday = false

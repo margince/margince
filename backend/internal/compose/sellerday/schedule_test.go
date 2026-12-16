@@ -9,6 +9,7 @@ import (
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -115,5 +116,43 @@ func TestFoldedLeadLinkedToTaskRetainsContactScope(t *testing.T) {
 	includeLeads(&in, []contacts.HomeLead{{ID: lead, ContactIDs: []ids.UUID{contact}}}, ids.NewV7(), time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC))
 	if len(in.Facts) != 0 || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
 		t.Fatal("a linked task must keep the contact restriction without another lead suggestion")
+	}
+}
+
+func TestNightlyAndHourlySlotsUseTheLocalDateAndElapsedTime(t *testing.T) {
+	hours := identity.WorkingHours{Days: []int{7}, StartMinute: 0, EndMinute: 12 * 60, Timezone: "America/New_York"}
+	user := ids.From[ids.UserKind](ids.NewV7())
+	spec := runner.HomeReviewSpec()
+	at := func(instant string) reviewDay {
+		t.Helper()
+		now, err := time.Parse(time.RFC3339, instant)
+		if err != nil {
+			t.Fatal(err)
+		}
+		local, onShift, err := inReviewWindow(hours, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return reviewDay{local: local, onShift: onShift, triggers: dayTriggers(spec, user, local)}
+	}
+	before := at("2026-11-01T03:59:00Z")
+	night := at("2026-11-01T04:00:00Z")
+	if before.onShift || before.nextTrigger() == "" || night.nextTrigger() == before.nextTrigger() || !strings.Contains(night.nextTrigger(), "2026-11-01") {
+		t.Fatal("night slot must follow the local calendar, including days off")
+	}
+	first := at("2026-11-01T05:20:00Z")
+	repeated := at("2026-11-01T06:19:59Z")
+	repeated.last = &first.local
+	repeated.used = 2
+	if repeated.nextTrigger() != "" {
+		t.Fatal("a repeated local hour shortened the cooldown")
+	}
+	repeated.local = repeated.local.Add(time.Second)
+	if repeated.nextTrigger() == "" || repeated.nextTrigger() == first.triggers[1] {
+		t.Fatal("a full elapsed hour needs a fresh occurrence")
+	}
+	repeated.used = reviewsPerDay
+	if repeated.nextTrigger() != "" || repeated.current(night.triggers[0]) {
+		t.Fatal("exhausted slots must reject delayed work")
 	}
 }

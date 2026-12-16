@@ -28,18 +28,21 @@ it("moves the reviewed task ahead without losing a second task on the same day",
   expect(ids.sort(stable)).toEqual(["deal:a", "task:b", "task:c"]);
 });
 
-it("uses the reviewed message's identity even when a task shares its ID", () => {
+it.each([
+  ["customer_waiting", "mail"],
+  ["awaiting_reply", "sent"],
+] as const)("uses %s when a task shares the message ID", (source, kind) => {
   const item = taskRow("m", "Confirm dates");
-  const home = homeDeals([], [item, { ...item, source: "customer_waiting" }], {
+  const home = homeDeals([], [item, { ...item, source }], {
     review: {
       coverage: "complete",
-      first: "mail:m",
+      first: `${kind}:m`,
       decisions: [
-        { obligation: "mail:m", action: "act", why: "Reply by noon." },
+        { obligation: `${kind}:m`, action: "act", why: "Reply by noon." },
       ],
     },
   });
   expect(
     buildQueue(home, 0, "en", browserZone()).map((entry) => entry.key),
-  ).toEqual(["customer_waiting:m", "task:m"]);
+  ).toEqual([`${source}:m`, "task:m"]);
 });

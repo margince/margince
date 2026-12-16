@@ -77364,6 +77364,9 @@ components:
       type: object
       required: [user, roles, teams, workspace_name, non_production, admin_password_link]
       properties:
+        home_review_default_available:
+          type: boolean
+          description: A recent human sign-in may initialize or renew the read-only Home default.
         trial_ended:
           type: boolean
           description: >
@@ -82327,7 +82330,7 @@ components:
       enum: [granted, declined, never_asked]
       x-extensible-enum: true
       description: |
-        The rep's answer. `never_asked` is not stored; it is the absence of a row, and it
+        The current standing authority. `never_asked` is not stored; it is the absence of a row, and it
         is a distinct answer from `declined` on purpose: the product asks once, so it has
         to tell "said no" apart from "has not been asked", or it asks the declining rep
         again every night.
@@ -82362,6 +82365,12 @@ components:
             renewal on it exactly as it does on `credential_usable: false`, and say which
             of the two happened: a rep sent looking for a lapse that never happened
             cannot fix anything.
+        default_renewable:
+          type: boolean
+          description: Only for an unrevoked read-only Home default expiring within seven days or already expired.
+        defaulted:
+          type: boolean
+          description: True for a read-only Home default. It carries no personal decision date.
         decided_at:
           type: string
           format: date-time
@@ -82381,6 +82390,11 @@ components:
       additionalProperties: false
       required: [granted]
       properties:
+        if_unanswered:
+          type: boolean
+          description: |
+            Only for home_review with granted true. Initialize or renew the read-only default on recent sign-in.
+            Preserve explicit answers, withdrawals and revocations.
         granted:
           type: boolean
           description: |

@@ -159,3 +159,13 @@ func TestAnyBuyerSignalThatCountsEmptiesTheWorkNextList(t *testing.T) {
 		t.Error("a waiting row is no signal")
 	}
 }
+
+func TestQuietDealKeepsItsSourceInsteadOfAnExplanationOfInaction(t *testing.T) {
+	t.Parallel()
+	row := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, Source: crmcontracts.HomeDealSource{At: &signalsNow}, Sentence: crmcontracts.HomeDealSentence{Text: "Review the message."}}
+	p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: "skip", Why: "No open obligation."}}}, true)
+	p.Describe(&row)
+	if p.Review.Decisions[0].Why != "" || row.Sentence.Text != "" || row.Source.At != &signalsNow || row.Action != nil {
+		t.Fatalf("idle review replaced the source: %+v", row)
+	}
+}

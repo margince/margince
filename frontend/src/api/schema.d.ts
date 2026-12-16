@@ -56102,6 +56102,8 @@ export interface components {
             pipelines?: components["schemas"]["Pipeline"][];
         };
         MeResponse: {
+            /** @description A recent human sign-in may initialize or renew the read-only Home default. */
+            home_review_default_available?: boolean;
             /** @description True when this installation runs with no license and its 14-day trial is over. Every seat gets it, not only those who may read the license, because every seat is locked until a license is configured. `LicenseTrial` lists what the lock refuses. Absent while the installation is licensed or still on its trial. */
             trial_ended?: boolean;
             /** @description True when this installation's license was refused or is past its expiry. Every change the lock refuses answers `license_lapsed` until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial. While `license_read_only_until` is present the installation is read-only; without it, it is locked as `trial_ended` describes. */
@@ -59275,7 +59277,7 @@ export interface components {
          */
         ScheduledAgentName: "home_review" | "morning_brief" | "overnight_at_risk_sweep";
         /**
-         * @description The rep's answer. `never_asked` is not stored; it is the absence of a row, and it
+         * @description The current standing authority. `never_asked` is not stored; it is the absence of a row, and it
          *     is a distinct answer from `declined` on purpose: the product asks once, so it has
          *     to tell "said no" apart from "has not been asked", or it asks the declining rep
          *     again every night.
@@ -59304,6 +59306,10 @@ export interface components {
              *     cannot fix anything.
              */
             credential_funds_agent: boolean;
+            /** @description Only for an unrevoked read-only Home default expiring within seven days or already expired. */
+            default_renewable?: boolean;
+            /** @description True for a read-only Home default. It carries no personal decision date. */
+            defaulted?: boolean;
             /**
              * Format: date-time
              * @description When the rep last answered. Absent when they never were asked.
@@ -59316,6 +59322,11 @@ export interface components {
         };
         /** @description The rep's answer for one scheduled agent. */
         SetMyAgentGrantRequest: {
+            /**
+             * @description Only for home_review with granted true. Initialize or renew the read-only default on recent sign-in.
+             *     Preserve explicit answers, withdrawals and revocations.
+             */
+            if_unanswered?: boolean;
             /**
              * @description True grants and mints the rep's own passport; false withdraws and revokes the
              *     one it named. There is no field naming a user or a passport: the rep comes from

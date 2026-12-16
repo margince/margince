@@ -116,10 +116,10 @@ func (r *Review) Record(ref string) (string, bool) {
 }
 
 // Unchanged excludes tool reads that the snapshot alone cannot verify.
-func (r *Review) Unchanged() bool {
-	p := r.input.Prior
-	return p != nil && !p.UsedTools && !p.Partial && !r.input.Partial && p.Reader == r.input.Reader && p.Day == r.input.Day &&
-		p.Revision == r.input.Revision && !p.At.After(r.now) && p.Next.After(r.now)
+func (in Input) Unchanged(now time.Time) bool {
+	p := in.Prior
+	return p != nil && !p.UsedTools && !p.Partial && !in.Partial && p.Reader == in.Reader && p.Day == in.Day &&
+		p.Revision == in.Revision && !p.At.After(now) && p.Next.After(now)
 }
 
 // Empty keeps all sources outstanding when a run fails.
@@ -194,7 +194,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []Decisio
 }
 
 func (r *Review) validateDecision(d Decision, f Fact) error {
-	if strings.TrimSpace(d.Why) == "" || utf8.RuneCountInString(d.Why) > 240 || r.redact(d.Why) != d.Why {
+	if (strings.TrimSpace(d.Why) == "" && d.Action != "skip") || utf8.RuneCountInString(d.Why) > 240 || r.redact(d.Why) != d.Why {
 		return errors.New("give a brief reason without identifiers")
 	}
 	if r.records != nil {

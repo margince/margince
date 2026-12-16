@@ -929,6 +929,72 @@ it("distinguishes a pending assessment from missing authority", async () => {
   answer(homeDeals([], [], { review: { coverage: "pending", decisions: [] } }));
   renderHome();
   expect(await screen.findByText(en["homeReview.pending"])).toBeTruthy();
-  expect(screen.queryByText(en["homeReview.access"])).toBeNull();
+  expect(
+    screen
+      .getByRole("link", { name: en["homeReview.access"] })
+      .getAttribute("href"),
+  ).toContain("account");
   expect(screen.queryByText(en["home.sentence.allClear"])).toBeNull();
+});
+
+it("opens the sent message from Home by keyboard, and closes back to its trigger", async () => {
+  const id = "456f07ca-bbe2-47d6-98a5-6ef1fad00abc";
+  const path = `/activities/${id}/email-presentation`;
+  const calls = stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals([], [], {
+          review: {
+            coverage: "complete",
+            first: `sent:${id}`,
+            decisions: [
+              {
+                obligation: `sent:${id}`,
+                action: "act",
+                why: "Confirm scope.",
+              },
+              {
+                obligation: `deal:${id}`,
+                action: "skip",
+                why: "No reason to act.",
+              },
+              {
+                obligation: `activity:${id}`,
+                action: "check",
+                why: "Check with Sam.",
+              },
+            ],
+          },
+        }),
+      ),
+    [`GET ${path}`]: () => jsonResponse({ status: 404 }, 404),
+  });
+  renderHome();
+  const user = userEvent.setup();
+  const trigger = await screen.findByRole("button", {
+    name: en["deal.standing.next.openMessage"],
+  });
+  expect(screen.queryByText("No reason to act.")).toBeNull();
+  expect(screen.getAllByText(en["trust.agentUnnamed"])).toHaveLength(2);
+  await user.click(screen.getByText(en["homeReview.more"]));
+  expect(screen.getByText("Check with Sam.")).toBeTruthy();
+  trigger.focus();
+  await user.keyboard("{Enter}");
+  await waitFor(
+    () => expect(calls.some((call) => call.path === path)).toBe(true),
+    { timeout: 5000 },
+  );
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(document.activeElement).toBe(trigger));
+});
+
+it("keeps the dated exchange without filling a quiet deal with prose", async () => {
+  const at = "2026-08-31T06:42:00Z";
+  const row = dealRow("q", "waiting", {
+    sentence: { text: "", made_by: "rule", made_at: at },
+    source: { kind: "exchange", at, party: { id: "p", name: "Sam Example" } },
+  });
+  answer(homeDeals([row]));
+  renderHome();
+  expect(await screen.findByText(/Exchange with Sam Example/)).toBeTruthy();
 });

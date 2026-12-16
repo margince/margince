@@ -33,7 +33,8 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 	withoutProvider := re.svc
 	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
 	seller := re.asRep(re.sessionUser(t))
-	now := time.Date(2026, time.January, 5, 9, 0, 0, 0, time.UTC)
+	setReviewHours(t, re)
+	now := time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC) // Monday midnight in Kolkata.
 	tick := func() {
 		t.Helper()
 		if err := re.svc.Tick(re.wsCtx, now); err != nil {
@@ -90,19 +91,23 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 	grant(true)
 	tick()
 	initial := read(seller, true)
-	if len(initial.Decisions) != 0 {
+	if initial.Day != "2026-01-05" || len(initial.Decisions) != 0 {
 		t.Fatal("empty portfolio produced work")
 	}
 	deal := apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
 	read(seller, false)
 	const answer = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Check on the next call.","review":""}]}}`
+	now = now.Add(5*time.Hour + 29*time.Minute)
+	tick()
+	read(seller, false)
+	now = now.Add(time.Minute)
 	if err := withoutProvider.Tick(re.wsCtx, now); err != nil {
 		t.Fatal(err)
 	}
-	now = now.Add(time.Minute)
+	now = now.Add(59 * time.Minute)
 	tick()
 	read(seller, false)
-	now = now.Add(15 * time.Minute)
+	now = now.Add(time.Minute)
 	re.brain.Script(answer, answer)
 	tick()
 	current := read(seller, true)
@@ -116,14 +121,23 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 	if read(seller, true).Revision != current.Revision || len(re.brain.Calls()) != count {
 		t.Fatal("unchanged tick repeated the assessment")
 	}
-	if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_day_version_all()`); err != nil {
-		t.Fatal(err)
+	// Check both between updates and when the next slot is available.
+	other := re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	for _, delay := range []time.Duration{0, time.Hour} {
+		now = now.Add(delay)
+		if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_day_version_all()`); err != nil {
+			t.Fatal(err)
+		}
+		stale := home(false, "")
+		tickReviewWorkers(t, re, other, now)
+		home(true, stale)
+		if len(re.brain.Calls()) != count || read(seller, true).Revision != current.Revision {
+			t.Fatal("unrelated change repeated inference")
+		}
 	}
-	stale := home(false, "")
-	tick()
-	home(true, stale)
-	if len(re.brain.Calls()) != count || read(seller, true).Revision != current.Revision {
-		t.Fatal("unrelated change repeated inference")
+	var jobs int
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM runner_job WHERE agent_spec='home_review'`).Scan(&jobs); err != nil || jobs != 3 {
+		t.Fatalf("unrelated changes consumed review slots: jobs=%d, want kickoff, failed attempt and retry: %v", jobs, err)
 	}
 	now = now.AddDate(0, 0, 1)
 	read(seller, false)
@@ -145,4 +159,69 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 	read(seller, false)
 	tick()
 	read(seller, false)
+}
+
+func setReviewHours(t *testing.T, re *runnerEnv) {
+	t.Helper()
+	if status := re.Call(t, http.MethodPut, "/v1/me/timezone", integration.AnyMap{"timezone": "Asia/Kolkata", "source": "chosen"}, nil, nil); status != http.StatusOK {
+		t.Fatalf("timezone: %d", status)
+	}
+	hours := integration.AnyMap{"start_time": "05:30", "end_time": "21:30", "days": []int{1, 2, 3, 4, 5}}
+	if status := re.Call(t, http.MethodPut, "/v1/me/working-hours", hours, nil, nil); status != http.StatusOK {
+		t.Fatalf("working hours: %d", status)
+	}
+}
+
+func TestHomeReviewLimitsAttemptsAcrossWorkersFailuresAndRenewal(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	setReviewHours(t, re)
+	grant := func(allow bool) {
+		t.Helper()
+		if status := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": allow}, nil, nil); status != http.StatusOK {
+			t.Fatalf("permission: %d", status)
+		}
+	}
+	grant(true)
+	apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	other := re.newService(re.scriptedPath)
+	assertJobs := func(want int) {
+		t.Helper()
+		var jobs, failed int
+		err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*), count(*) FILTER (WHERE status='failed') FROM runner_job WHERE agent_spec='home_review'`).Scan(&jobs, &failed)
+		if err != nil || jobs != want || failed != want {
+			t.Fatalf("jobs %d, failed %d, want %d, err %v", jobs, failed, want, err)
+		}
+	}
+	// First grant mid-shift catches up once. Neither a restart nor replacing
+	// the credential makes an extra slot when the provider is unavailable.
+	now := time.Date(2026, 1, 5, 0, 25, 0, 0, time.UTC)
+	tickReviewWorkers(t, re, other, now)
+	assertJobs(1)
+	grant(false)
+	grant(true)
+	tickReviewWorkers(t, re, other, now.Add(59*time.Minute))
+	assertJobs(1)
+	for i := 1; i <= 10; i++ {
+		tickReviewWorkers(t, re, other, now.Add(time.Duration(i)*time.Hour))
+		assertJobs(min(1+i, 9))
+	}
+	// Saturday has only the night review, even if the worker woke up late.
+	saturday := time.Date(2026, 1, 9, 18, 33, 0, 0, time.UTC)
+	tickReviewWorkers(t, re, other, saturday)
+	tickReviewWorkers(t, re, other, saturday.Add(8*time.Hour))
+	assertJobs(10)
+}
+
+func tickReviewWorkers(t *testing.T, re *runnerEnv, other *compose.RunnerService, now time.Time) {
+	t.Helper()
+	done := make(chan error, 2)
+	for _, service := range []*compose.RunnerService{re.svc, other} {
+		go func() { done <- service.Tick(re.wsCtx, now) }()
+	}
+	for range 2 {
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
 }

@@ -60,6 +60,8 @@ func (s *Service) rankReviewedWork(ctx context.Context, scope string, rows []ran
 	ranks := ReviewedRanks(&review)
 	for i, row := range rows {
 		switch {
+		case row.item.Source == sourceAwaitingReply:
+			rows[i].reviewRank = ranks["sent:"+row.item.Id]
 		case row.item.Source == sourceWaiting:
 			rows[i].reviewRank = ranks["mail:"+row.item.Id]
 		case row.item.Source == sourceTask:

@@ -39,6 +39,7 @@ type Awaiting interface {
 type AwaitedReply struct {
 	ActivityID ids.UUID
 	Subject    string
+	ThreadKey  string
 	SentAt     time.Time
 	ContactID  ids.UUID
 	CompanyID  ids.UUID

@@ -83,8 +83,16 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		return err
 	}
 	keys := make([]ids.UUID, 0, len(portfolio))
+	var owners []ids.UserID
 	for _, d := range portfolio {
 		keys = append(keys, d.ID)
+		if d.OwnerID != nil && *d.OwnerID != reader {
+			owners = append(owners, ids.From[ids.UserKind](*d.OwnerID))
+		}
+	}
+	names, err := identity.SeatNamesTx(ctx, tx, owners)
+	if err != nil {
+		return err
 	}
 	marks, _, err := dealstatus.MovePreferencesTx(ctx, tx, keys)
 	if err != nil {
@@ -106,6 +114,11 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 			in.Subjects.Activities = append(in.Subjects.Activities, ids.UUID(a.Id))
 		}
 		fact := reviewDeal(d, reader, now, touches[d.ID].Activities)
+		if d.OwnerID != nil {
+			if name := names[*d.OwnerID]; name != "" && !strings.Contains(name, "@") {
+				fact.Owner = "colleague " + name
+			}
+		}
 		if mark, ok := marks[d.ID]; ok {
 			fact.Summary += "; reader dismissed previous suggestion: " + mark.Reason
 		}
@@ -142,6 +155,12 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homerevie
 	f := homereview.Fact{
 		ID: "activity:" + t.ID.String(), Kind: "task", Owner: reviewOwner(t.AssigneeID, reader),
 		Summary: t.Subject, Due: taskDue(t.DueAt, t.DueHasTime, now), Obligation: true,
+	}
+	if t.SourceSystem != "" {
+		f.Summary += "; source " + t.SourceSystem
+	}
+	if !t.CreatedAt.IsZero() {
+		f.Summary += "; recorded " + t.CreatedAt.In(now.Location()).Format(time.DateOnly)
 	}
 	if t.SourceActivityID != nil {
 		f.SourceActivity = t.SourceActivityID.String()
@@ -264,18 +283,51 @@ func (s Scheduler) reviewMail(ctx context.Context, in *homereview.Input, reader 
 			Summary: fmt.Sprintf("%s direct from %s: %s %.400s", row.OccurredAt.Format(time.RFC3339),
 				row.Sender, row.Subject, derefString(summaries[row.ActivityID].Preview)),
 		}
-		if linked := reminders[f.Record]; len(linked) > 0 {
-			for _, i := range linked {
-				in.Facts[i].Summary += "; " + f.Summary
-				in.Facts[i].Thread = f.Thread
-			}
-		} else {
-			in.Facts = append(in.Facts, f)
-		}
+		includeMail(in, reminders, f)
 		in.Subjects.Activities = append(in.Subjects.Activities, row.ActivityID)
 		if !row.ContactID.IsZero() {
 			in.Subjects.Contacts = append(in.Subjects.Contacts, row.ContactID)
 		}
 	}
+	sent, cut, err := s.Sent(ctx, now)
+	if err != nil {
+		return err
+	}
+	in.Partial = in.Partial || cut
+	// Sent follow-ups are optional. Keep room for incoming requests and tasks
+	// even when the follow-up scan returns hundreds of messages.
+	const maxFollowUps = 12
+	if len(sent) > maxFollowUps {
+		in.Partial = true
+		sent = sent[:maxFollowUps]
+	}
+	for _, row := range sent {
+		mail := row.EmailSummary
+		if mail == nil || mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
+			continue
+		}
+		id := row.ActivityID.String()
+		f := homereview.Fact{ID: "sent:" + id, Kind: "sent", Owner: "me", Record: id, Thread: row.ThreadKey,
+			Summary: fmt.Sprintf("%s sent by me to %s; no reply visible: %.180s %.400s", row.SentAt.In(now.Location()).Format(time.DateOnly),
+				derefString(mail.Counterparty), row.Subject, derefString(mail.Preview))}
+		includeMail(in, reminders, f)
+		in.Subjects.Activities = append(in.Subjects.Activities, row.ActivityID)
+		if mail.CounterpartyContactId != nil {
+			in.Subjects.Contacts = append(in.Subjects.Contacts, ids.UUID(*mail.CounterpartyContactId))
+		}
+	}
 	return nil
+}
+
+func includeMail(in *homereview.Input, reminders map[string][]int, f homereview.Fact) {
+	if linked := reminders[f.Record]; len(linked) > 0 {
+		for _, i := range linked {
+			in.Facts[i].Summary += "; " + f.Summary
+			if f.Thread != "" {
+				in.Facts[i].Thread = f.Thread
+			}
+		}
+	} else {
+		in.Facts = append(in.Facts, f)
+	}
 }

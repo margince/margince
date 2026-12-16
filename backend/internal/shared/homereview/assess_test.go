@@ -22,7 +22,7 @@ func TestOnlyCurrentEvidenceCanAppearInAnUpdate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if review.Unchanged() || strings.Contains(review.Evidence, "private") || strings.Contains(review.Evidence, record) || !strings.Contains(review.Evidence, `"PriorOrder":["f1"]`) {
+	if in.Unchanged(now) || strings.Contains(review.Evidence, "private") || strings.Contains(review.Evidence, record) || !strings.Contains(review.Evidence, `"PriorOrder":["f1"]`) {
 		t.Fatal(review.Evidence)
 	}
 	for _, bad := range []string{
