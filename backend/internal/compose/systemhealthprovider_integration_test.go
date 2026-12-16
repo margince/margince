@@ -12,7 +12,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/ai"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -51,17 +50,6 @@ func TestProviderSummaryRequiresBlockedCallsBeforeAskingAnAdministratorToAct(t *
 	source, findings, err := server.providersSummary(reader)
 	if err != nil || len(findings) != 0 || source.Code != "providers_unobserved" {
 		t.Fatalf("degraded calls must not raise a blocked-provider alert: source=%+v findings=%+v err=%v", source, findings, err)
-	}
-	if err := ai.NewCallMeter(e.DB()).Record(reader, []ai.Call{{
-		LogicalCallID: ids.NewV7(), Attempt: 1, IsTerminal: true, Kind: "completion", Task: ai.TaskSiteTriage,
-		Tier: "fast", Provider: "openai", ModelID: "fast-model", TokensIn: 100, TokensOut: 10,
-	}}); err != nil {
-		t.Fatal(err)
-	}
-	source, findings, err = server.providersSummary(reader)
-	if err != nil || len(findings) != 0 || source.Code != "providers_answered" ||
-		source.Availability != healthAvailable || source.Condition != healthClear || source.ObservedAt == nil {
-		t.Fatalf("an answered call must pass the check: source=%+v findings=%+v err=%v", source, findings, err)
 	}
 	ai.ShareProviderHealth(ctx, healthProviderStore{statuses: map[string]model.ProviderHealthStatus{
 		"openai":    store.statuses["openai"],

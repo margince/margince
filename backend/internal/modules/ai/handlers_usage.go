@@ -312,13 +312,20 @@ func (h Handlers) ReadProviderHealth(ctx context.Context) (crmcontracts.AiProvid
 	return out, nil
 }
 
-// LastProviderAnswer is when a model the lanes bind now last answered, and
-// zero when none has recently.
-func (h Handlers) LastProviderAnswer(ctx context.Context) (time.Time, error) {
+// PassIfAnswered marks the System health source as passing when a model the
+// lanes bind now has answered recently, and leaves it as it is when none has.
+func (h Handlers) PassIfAnswered(ctx context.Context, source *crmcontracts.HealthSource) error {
 	if h.meter == nil || h.boundModels == nil {
-		return time.Time{}, nil
+		return nil
 	}
-	return h.meter.LastAnswer(ctx, h.boundModels())
+	answered, err := h.meter.LastAnswer(ctx, h.boundModels())
+	if err != nil || answered.IsZero() {
+		return err
+	}
+	source.Availability = crmcontracts.HealthSourceAvailabilityAvailable
+	source.Condition = crmcontracts.HealthSourceConditionClear
+	source.Code, source.ObservedAt = "providers_answered", &answered
+	return nil
 }
 
 // configuredProviders names every provider the lanes bind now. Read from the

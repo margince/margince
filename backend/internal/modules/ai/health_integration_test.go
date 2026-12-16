@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -287,6 +288,15 @@ func TestLastAnswerCountsOnlyABoundModelThatStillAnswers(t *testing.T) {
 			}
 			if last.IsZero() == tc.answered {
 				t.Fatalf("last answer = %v, want answered=%v", last, tc.answered)
+			}
+			handlers := Handlers{meter: meter}.WithBoundModels(func() map[Tier]ModelRef { return bound })
+			source := crmcontracts.HealthSource{Code: "providers_unobserved", Condition: crmcontracts.HealthSourceConditionUnknown}
+			if err := handlers.PassIfAnswered(diagnosticsReader(ws), &source); err != nil {
+				t.Fatal(err)
+			}
+			if passed := source.Code == "providers_answered" && source.Condition == crmcontracts.HealthSourceConditionClear; passed != tc.answered ||
+				(source.ObservedAt != nil) != tc.answered {
+				t.Fatalf("source = %+v, want passed=%v", source, tc.answered)
 			}
 		})
 	}
