@@ -303,7 +303,7 @@ function withoutPlaceholders(text: string): string {
 }
 
 // The reader takes `_` as italic only outside a word, and `*` anywhere. Inside
-// a word, `*` closes at the first asterisk, so words holding one stay plain.
+// a word, `*` closes at the next asterisk, so italic holding or touching one stays plain.
 function italicMarks(markdown: string): string {
   const inWord = (character: string) =>
     WORD_CHAR.test(character) ||
@@ -313,7 +313,8 @@ function italicMarks(markdown: string): string {
     const before = markdown[at - 1] ?? "";
     const after = markdown[at + run.length] ?? "";
     if (!inWord(before) && !inWord(after)) return `_${words}_`;
-    return words.includes("*") ? words : `*${words}*`;
+    const touchesAsterisk = before === "*" || after === "*";
+    return words.includes("*") || touchesAsterisk ? words : `*${words}*`;
   });
 }
 

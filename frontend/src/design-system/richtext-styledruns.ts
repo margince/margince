@@ -62,20 +62,19 @@ function liftOutOfMarks(
     mark && root.contains(mark) && mark !== root;
     mark = run.parentElement?.closest<HTMLElement>(marks)
   ) {
-    if (hasBlockBetween(run, mark)) spreadMark(mark);
+    if (holdsBlock(mark)) spreadMark(mark);
     else splitUpTo(run, mark);
   }
 }
 
-function isBlock(node: Node): boolean {
-  return node instanceof Element && node.matches(BLOCKS);
+// One test for both steps: spreadMark leaves no copy of a mark that holds a
+// block, so the next pass splits it, and the loop ends.
+function holdsBlock(node: Node): boolean {
+  return node instanceof Element && node.querySelector(BLOCKS) !== null;
 }
 
-function hasBlockBetween(run: HTMLElement, mark: HTMLElement): boolean {
-  for (let up = run.parentElement; up && up !== mark; up = up.parentElement) {
-    if (isBlock(up)) return true;
-  }
-  return false;
+function isBlock(node: Node): boolean {
+  return node instanceof Element && node.matches(BLOCKS);
 }
 
 // A mark around blocks moves inside them, so a split never cuts a block.
@@ -97,7 +96,7 @@ function markInline(nodes: readonly Node[], mark: HTMLElement): void {
     stretch = [];
   };
   for (const node of nodes) {
-    if (isBlock(node)) {
+    if (isBlock(node) || holdsBlock(node)) {
       close();
       markInline(Array.from(node.childNodes), mark);
     } else if (node instanceof Element || node instanceof Text) {

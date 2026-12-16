@@ -11,7 +11,7 @@ import {
   within,
 } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { RichText } from "./richtext";
 import {
   editorHTMLFromMarkdown,
@@ -390,6 +390,51 @@ describe("a mark the copied markup writes twice", () => {
         }
       },
     );
+  });
+
+  // Every mix of inline and block levels, up to three deep, between a bold
+  // mark and a plain run. A step budget turns a loop that never ends into a failure.
+  it("ends and keeps every letter under any nesting of blocks and inline elements", () => {
+    const levels = ["span", "div", "strong", "u", "p", "section", "em"];
+    let nestings: string[][] = [[]];
+    for (let depth = 0; depth < 3; depth++) {
+      nestings = [
+        ...nestings,
+        ...nestings
+          .filter((nesting) => nesting.length === depth)
+          .flatMap((nesting) => levels.map((level) => [...nesting, level])),
+      ];
+    }
+    const original = Element.prototype.replaceWith;
+    let steps = 0;
+    const budget = vi
+      .spyOn(Element.prototype, "replaceWith")
+      .mockImplementation(function (this: Element, ...nodes) {
+        steps += 1;
+        if (steps > 10_000) throw new Error("the split never ends");
+        original.apply(this, nodes);
+      });
+    try {
+      for (const nesting of nestings) {
+        let body = '<span style="font-weight:400">p</span>';
+        const letters = nesting.map((_, at) => "ABC"[at]);
+        nesting.forEach((level, at) => {
+          body = `<${level}>${letters[at]}${body}</${level}>`;
+        });
+        const html = `<strong>X${body}</strong>`;
+        steps = 0;
+        const markup = pastedMarkup(html, "");
+        const expected = `X${letters.reverse().join("")}p`;
+        expect(partsOf(markup, "b, strong"), html).toBe(expected);
+        const pastedBody = document.createElement("div");
+        pastedBody.innerHTML = markup;
+        const read = editorOf(markdownOf(pastedBody));
+        const readBack = partsOf(read.innerHTML, "b, strong");
+        expect(readBack.replaceAll("|", ""), html).toBe(expected);
+      }
+    } finally {
+      budget.mockRestore();
+    }
   });
 
   it("writes the same text again after a read", () => {
