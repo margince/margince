@@ -57,29 +57,39 @@ named="$(bash "$SCRIPT" attempts 3 "$TMP/timeout.log")"
 want="FAIL: TestSeed on attempt 2 of 3 ran past the 5m0s timeout"
 [[ "$named" == "$want" ]] || fail "the log reader named '$named' for a timeout, want '$want'"
 
-# Each integration package's -timeout is three times its planned rounds, at
-# least the floor, and never past the lane's deadline.
+# Each integration package runs one round under three times its planned rounds,
+# at least the floor and never past the lane's deadline. The other rounds get
+# three times what that round took, or what the plan priced if that is more.
 mkdir -p "$TMP/fakemake"
-# The fake make passes the plan's count of 2 and prints the timeout it got.
+# The fake make passes the count it got, and says a round took FAKE_ROUND s.
 cat >"$TMP/fakemake/make" <<'EOF'
 #!/bin/sh
+count="${IT_ARGS#-count=}"
 echo "timeout=$INTEGRATION_TIMEOUT"
 echo "it_args=$IT_ARGS"
-echo "--- PASS: TestThing (0.00s)"
-echo "--- PASS: TestThing (0.00s)"
+for _ in $(seq "$count"); do echo "--- PASS: TestThing (${FAKE_ROUND:-1}.00s)"; done
+printf 'ok  \texample/thing\t%d.25s\n' "$((count * ${FAKE_ROUND:-1}))"
 EOF
 chmod +x "$TMP/fakemake/make"
 printf 'go-integration\t2\tbackend/internal/%s\t^(TestThing)$\t%s\n' quick 10 priced 100 slow 200 >"$TMP/it.tsv"
 PATH="$TMP/fakemake:$PATH" COMPOSITION_FLAGS="" REPEAT_LOGS="$TMP/logs" REPEAT_IT_SECONDS=1000 INTEGRATION_TIMEOUT="" \
   bash "$SCRIPT" run "$TMP/it.tsv" origin/main >/dev/null || fail "the integration lane with a fake make failed"
-grep -qx 'it_args=-count=2' "$TMP/logs/backend_internal_quick.go-integration.log" ||
-  fail "the plan's count did not reach make: $(cat "$TMP/logs/backend_internal_quick.go-integration.log")"
-grep -qx 'timeout=300s' "$TMP/logs/backend_internal_quick.go-integration.log" ||
+[[ "$(grep -cx 'it_args=-count=1' "$TMP/logs/backend_internal_quick.go-integration.log")" -eq 2 ]] ||
+  fail "the plan's two rounds did not run as one and then one more: $(cat "$TMP/logs/backend_internal_quick.go-integration.log")"
+[[ "$(grep -cx 'timeout=300s' "$TMP/logs/backend_internal_quick.go-integration.log")" -eq 2 ]] ||
   fail "a quick package did not get the floor: $(cat "$TMP/logs/backend_internal_quick.go-integration.log")"
 grep -qx 'timeout=600s' "$TMP/logs/backend_internal_priced.go-integration.log" ||
   fail "a package did not get three times its priced rounds: $(cat "$TMP/logs/backend_internal_priced.go-integration.log")"
 grep -qxE 'timeout=(99[0-9]|1000)s' "$TMP/logs/backend_internal_slow.go-integration.log" ||
   fail "a slow package ran past the lane's deadline: $(cat "$TMP/logs/backend_internal_slow.go-integration.log")"
+# The plan prices a round at 10 s and the round takes 120.25 s: ten rounds need
+# far more than the 300 s the plan alone gives them.
+printf 'go-integration\t10\tbackend/internal/unlisted\t^(TestThing)$\t10\n' >"$TMP/unlisted.tsv"
+PATH="$TMP/fakemake:$PATH" COMPOSITION_FLAGS="" REPEAT_LOGS="$TMP/unlisted" REPEAT_IT_SECONDS=5000 INTEGRATION_TIMEOUT="" \
+  FAKE_ROUND=120 bash "$SCRIPT" run "$TMP/unlisted.tsv" origin/main >/dev/null || fail "a package of ten slow rounds failed"
+unlisted="$(grep -E '^(timeout|it_args)=' "$TMP/unlisted/backend_internal_unlisted.go-integration.log" | tr '\n' ' ')"
+[[ "$unlisted" == "timeout=300s it_args=-count=1 timeout=3267s it_args=-count=9 " ]] ||
+  fail "the rounds after the first were not timed by it: $unlisted"
 late="$(PATH="$TMP/fakemake:$PATH" COMPOSITION_FLAGS="" REPEAT_IT_SECONDS=30 INTEGRATION_TIMEOUT="" \
   bash "$SCRIPT" run "$TMP/it.tsv" origin/main 2>&1)" && fail "a lane with no time left passed"
 [[ "$late" == *"backend/internal/quick did not run"* ]] || fail "a lane with no time left ran a package: $late"
