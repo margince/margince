@@ -63,7 +63,7 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 		}
 		in.Subjects.Leads = append(in.Subjects.Leads, lead.ID)
 		in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
-		in.Facts = append(in.Facts, reviewLead(lead, reader))
+		in.Facts = append(in.Facts, reviewLead(lead, reader, now))
 	}
 }
 
@@ -125,13 +125,17 @@ func reviewInstant(at *time.Time) string {
 	return at.Format(time.RFC3339)
 }
 
+func taskDue(at *time.Time, timed bool, now time.Time) string {
+	if at != nil && !timed {
+		return at.In(now.Location()).Format(time.DateOnly)
+	}
+	return reviewInstant(at)
+}
+
 func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homereview.Fact {
 	f := homereview.Fact{
 		ID: "activity:" + t.ID.String(), Kind: "task", Owner: reviewOwner(t.AssigneeID, reader),
-		Summary: t.Subject, Due: reviewInstant(t.DueAt), Obligation: true,
-	}
-	if t.DueAt != nil && !t.DueHasTime {
-		f.Due = t.DueAt.In(now.Location()).Format(time.DateOnly)
+		Summary: t.Subject, Due: taskDue(t.DueAt, t.DueHasTime, now), Obligation: true,
 	}
 	if t.SourceActivityID != nil {
 		f.SourceActivity = t.SourceActivityID.String()
@@ -145,13 +149,13 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homerevie
 	return f
 }
 
-func reviewLead(l contacts.HomeLead, reader ids.UUID) homereview.Fact {
+func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time) homereview.Fact {
 	return homereview.Fact{
 		ID: "lead:" + l.ID.String(), Kind: "lead", Record: l.ID.String(), Owner: reviewOwner(l.OwnerID, reader),
 		Due: reviewInstant(l.Deadline), Obligation: l.OwesReply && l.OwnerID != nil && *l.OwnerID == reader,
-		Summary: fmt.Sprintf("%s %s (%s) status %s; inbound %s; outbound %s; owes reply %t; next task %s",
+		Summary: fmt.Sprintf("%s %s (%s) status %s; inbound %s; outbound %s; owes reply %t; next task %s due %s",
 			l.Name, derefString(l.Company), l.Source, l.Status, reviewInstant(l.LastInboundAt), reviewInstant(l.LastOutboundAt),
-			l.OwesReply, derefString(l.NextTaskSubject)),
+			l.OwesReply, derefString(l.NextTaskSubject), taskDue(l.NextTaskDueAt, l.NextTaskHasTime, now)),
 	}
 }
 

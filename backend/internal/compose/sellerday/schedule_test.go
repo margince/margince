@@ -84,15 +84,21 @@ func TestFoldedLeadsDoNotCrowdOutTodaysReview(t *testing.T) {
 		contacts.HomeLead{ID: ids.NewV7(), LastInboundAt: &previous, LastOutboundAt: &received},
 		contacts.HomeLead{ID: ids.NewV7(), NextTaskDueAt: &tomorrow},
 		contacts.HomeLead{ID: ids.NewV7(), Name: "inquiry", OwnerID: &reader, OwesReply: true, ContactIDs: []ids.UUID{contact}},
-		contacts.HomeLead{ID: ids.NewV7(), Name: "due", NextTaskDueAt: &received},
+		contacts.HomeLead{ID: ids.NewV7(), Name: "due", OwnerID: &reader, NextTaskDueAt: &received},
 		contacts.HomeLead{ID: ids.NewV7(), Name: "waiting", LastInboundAt: &received, LastOutboundAt: &sent},
-		contacts.HomeLead{ID: ids.NewV7(), Name: "follow-up", LastInboundAt: &sent, LastOutboundAt: &received})
+		contacts.HomeLead{ID: ids.NewV7(), Name: "follow-up", OwnerID: &reader, LastInboundAt: &sent, LastOutboundAt: &received})
 	in := homereview.Input{Subjects: &model.Subjects{}}
 	includeLeads(&in, leads, reader, now)
-	if len(in.Facts) != 4 || len(in.Subjects.Leads) != 4 || !in.Facts[0].Obligation || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
+	if len(in.Facts) != 4 || len(in.Subjects.Leads) != 4 || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
 		t.Fatalf("review has %d facts and %d contacts", len(in.Facts), len(in.Subjects.Contacts))
 	}
+	if !strings.Contains(in.Facts[1].Summary, "due 2026-01-05") {
+		t.Fatal(in.Facts[1].Summary)
+	}
 	for i, f := range in.Facts {
+		if f.Obligation != (i == 0) {
+			t.Fatalf("%s obligation = %t", leads[len(leads)-4+i].Name, f.Obligation)
+		}
 		want := leads[len(leads)-4+i].ID
 		if f.Record != want.String() || in.Subjects.Leads[i] != want {
 			t.Fatalf("review source %d does not match the visible lead", i)
