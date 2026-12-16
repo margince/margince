@@ -11,6 +11,7 @@ import type { components } from "../../api/schema";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import { ConnectivityError } from "../../lib/connectivity";
 import { eyebrowKeyFor } from "../../lib/worklisteyebrow";
 import { meFixture } from "../../testing/mefixture";
 import {
@@ -199,6 +200,33 @@ it.each([
     expect(toast.textContent).toContain(englishCopy[reason]);
   },
 );
+
+it("keeps the check-first line when a confirm may have been saved", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  // The client's seam, once it has judged the api unreachable mid-write.
+  transport((request) => {
+    throw new ConnectivityError(
+      "unreachable",
+      request,
+      new TypeError("Failed to fetch"),
+      false,
+    );
+  });
+  mount(<DomainQuestionAnswer item={row()} />);
+  await user.click(
+    await screen.findByRole("button", { name: "Confirm Example Company" }),
+  );
+  const toast = await screen.findByText(
+    new RegExp(englishCopy["worklist.domainQuestion.confirmFailed"]),
+  );
+  expect(toast.textContent).toContain(
+    englishCopy["connectivity.uncertain.unreachable"],
+  );
+  expect(toast.textContent).not.toContain(
+    englishCopy["worklist.domainQuestion.failedTryAgain"],
+  );
+});
 
 it("offers only choose and create when nothing is suggested", async () => {
   transport(() => response(null, 202));

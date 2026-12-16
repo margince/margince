@@ -13,6 +13,7 @@ import { useToast } from "../../design-system/toast";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
+import { writeFailureKey } from "../../lib/connectivity";
 import { confirmEffect } from "../../lib/domainquestioncopy";
 import {
   problemMessageOf,
@@ -143,7 +144,8 @@ export function useDomainQuestionConfirm(invalidateKeys: readonly QueryKey[]) {
 }
 
 // What did not happen, then why and what to do. A refusal that will repeat
-// names its cause; only a fault with no stated cause suggests trying again.
+// names its cause, and a write that may have landed keeps its check-first line;
+// only a fault with no stated cause suggests trying again.
 function answerFailed(t: Translator, key: MessageKey, error: unknown): string {
   const status = problemStatus(error);
   const reason =
@@ -151,7 +153,7 @@ function answerFailed(t: Translator, key: MessageKey, error: unknown): string {
       ? t("worklist.domainQuestion.refusedGone")
       : status === 409
         ? t("worklist.domainQuestion.refusedAnswered")
-        : refusedForGood(error)
+        : refusedForGood(error) || writeFailureKey(error) !== null
           ? problemMessageOf(error, t, "")
           : `${problemMessageOf(error, t, "")} ${t("worklist.domainQuestion.failedTryAgain")}`;
   return `${t(key)} ${reason.trim()}`.trim();
