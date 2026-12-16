@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   JOURNEY_START,
   type JourneyMark,
@@ -15,10 +15,6 @@ function marksOf(mark: JourneyMark): PerformanceEntry[] {
 }
 
 describe("markJourney", () => {
-  // A test file that ran earlier in this worker can leave a mark behind.
-  beforeEach(() => performance.clearMarks());
-  afterEach(() => performance.clearMarks());
-
   it("sets the mark once, so a remount or refetch keeps the first moment", () => {
     markJourney("home:useful");
     const first = marksOf("home:useful")[0]?.startTime;

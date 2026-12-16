@@ -900,6 +900,8 @@ jobs:
       && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     permissions:
       contents: read
+      # Reads the test-timing-integration artifacts the shards split by.
+      actions: read
     uses: ./.github/workflows/_lane-integration-build.yml
 
   integration:

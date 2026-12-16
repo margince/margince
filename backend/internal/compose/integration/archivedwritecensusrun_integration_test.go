@@ -36,17 +36,29 @@ type censusProblem struct {
 	Details map[string]any `json:"details"`
 }
 
-// censusRun is the app and callers every census place is sent through.
-type censusRun struct {
-	e, seat *apptest.AppEnv
-	doors   map[string]archiveDoor
+// censusContract is what every census slice reads from the contract.
+type censusContract struct {
+	doors map[string]archiveDoor
 	// ownerOnly names the archives whose record the admin can hide from the
 	// own-records member before archiving it.
 	ownerOnly map[string]bool
 	writes    map[string]censusWrite
+}
+
+// censusRun is the app and callers a slice of the census places is sent
+// through.
+type censusRun struct {
+	*censusContract
+	e, seat *apptest.AppEnv
 	// me is the admin's user id, and colleague the own-records member's.
 	me, colleague string
 }
+
+// censusSlices is how many tests the census places are dealt over. A place
+// costs more the more records the places before it made. So each slice runs
+// its share on an app and database of its own. As separate tests, the lane can
+// run the slices in separate processes at once.
+const censusSlices = 3
 
 // censusAnswer is what one census place answered.
 type censusAnswer struct {
@@ -138,55 +150,112 @@ func (p censusProblem) refusesAReference() bool {
 }
 
 //testdb:serial sends every write, mail sends included, and TestOnlyAHumansFirstSendIsCounted counts the process's sends
-func TestEveryWriteOnAnArchivedRecordAnswersArchived(t *testing.T) {
+func TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice1(t *testing.T) { checkCensusSlice(t, 0) }
+
+//testdb:serial sends every write, mail sends included, and TestOnlyAHumansFirstSendIsCounted counts the process's sends
+func TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice2(t *testing.T) { checkCensusSlice(t, 1) }
+
+//testdb:serial sends every write, mail sends included, and TestOnlyAHumansFirstSendIsCounted counts the process's sends
+func TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice3(t *testing.T) { checkCensusSlice(t, 2) }
+
+// Only the first slice holds the places no fixture can make a record for, so
+// their waivers have one owner.
+func checkCensusSlice(t *testing.T, slice int) {
 	places, unstated := archivedWriteCensus(t)
 	if len(unstated) > 0 {
 		t.Fatalf("%d request ids state no %s; TestEveryRequestIdStatesTheRecordItNames names them", len(unstated), namesRecordMark)
 	}
-	run := newCensusRun(t)
-	for _, place := range places {
-		t.Run(place.String(), func(t *testing.T) {
-			for _, door := range []string{place.door, leafDoorOf(run.writes[place.op].path, run.doors)} {
-				if _, ok := archiveFixtures[door]; !ok && door != "" {
-					if !writesOnRecordsThisAppCannotMake.Waived(t, door) {
-						t.Errorf("%s has no fixture to make its record", door)
-					}
-					return
-				}
-			}
-			answer := run.answer(t, place)
-			if !answer.archived() && (answer.liveStatus < 200 || answer.liveStatus > 299) {
-				unreached := place.String() + " answers " + answerText(answer.liveStatus, answer.liveProblem, false) + " when live"
-				if !requestsTheCensusCannotBuild.Waived(t, unreached) {
-					t.Errorf("on a live record → %d %q %v: the request does not reach the record, so the archived answer %d proves nothing; fix it in censusRequestFixes (waiver key %q)",
-						answer.liveStatus, answer.liveProblem.Code, answer.liveProblem.Details, answer.status, unreached)
-				}
-				return
-			}
-			seatWaiver := place.String() + " answers " + answerText(answer.seatStatus, answer.seatProblem, answer.seatWrote)
-			if (!answer.seatRefused() || answer.seatWrote) && !hiddenRecordAnswers.Waived(t, seatWaiver) {
-				t.Errorf("a member who cannot see the archived record → %d %q, want 404 or 403 as on a live one (waiver key %q)",
-					answer.seatStatus, answer.seatProblem.Code, seatWaiver)
-			}
-			if answer.archived() {
-				return
-			}
-			waiver := place.String() + " answers " + answerText(answer.status, answer.problem, answer.wrote)
-			if answersAsLiveOnArchived.Waived(t, waiver) || refusedOtherwiseOnArchived.Waived(t, waiver) {
-				return
-			}
-			t.Errorf("on the archived record → %d %q %v (restorable want %v, read hidden %v), wrote %v; want 409 record_archived and nothing written (waiver key %q)",
-				answer.status, answer.problem.Code, answer.problem.Details, answer.restorable, answer.hidden, answer.wrote, waiver)
-		})
+	contract := newCensusContract(t)
+	if slice == 0 {
+		contract.holdUnsendable(t, places)
 	}
-	requestsTheCensusCannotBuild.AssertAllMatched(t)
-	writesOnRecordsThisAppCannotMake.AssertAllMatched(t)
-	answersAsLiveOnArchived.AssertAllMatched(t)
-	hiddenRecordAnswers.AssertAllMatched(t)
-	refusedOtherwiseOnArchived.AssertAllMatched(t)
+	run := contract.newRun(t)
+	for i := slice; i < len(places); i += censusSlices {
+		if place := places[i]; contract.sendable(place) {
+			t.Run(place.String(), func(t *testing.T) { run.check(t, place) })
+		}
+	}
+	owns := censusWaiverOwner(places, slice)
+	requestsTheCensusCannotBuild.AssertMatchedWhere(t, owns)
+	answersAsLiveOnArchived.AssertMatchedWhere(t, owns)
+	hiddenRecordAnswers.AssertMatchedWhere(t, owns)
+	refusedOtherwiseOnArchived.AssertMatchedWhere(t, owns)
 }
 
-func newCensusRun(t *testing.T) *censusRun {
+// censusWaiverOwner is whether a waiver keyed `<place> answers …` belongs to
+// slice. The first slice owns a key whose place the census no longer has. So a
+// waiver left behind by a removed write is still reported.
+func censusWaiverOwner(places []recordPlace, slice int) func(string) bool {
+	sliceOf := make(map[string]int, len(places))
+	for i, place := range places {
+		sliceOf[place.String()] = i % censusSlices
+	}
+	return func(subject string) bool {
+		place, _, _ := strings.Cut(subject, " answers ")
+		return sliceOf[place] == slice
+	}
+}
+
+// doorsNeeded are the archives a place needs a record of. One is the archive
+// it names; the other makes the record its write is sent on.
+func (c *censusContract) doorsNeeded(place recordPlace) []string {
+	return []string{place.door, leafDoorOf(c.writes[place.op].path, c.doors)}
+}
+
+func (c *censusContract) sendable(place recordPlace) bool {
+	for _, door := range c.doorsNeeded(place) {
+		if _, ok := archiveFixtures[door]; !ok && door != "" {
+			return false
+		}
+	}
+	return true
+}
+
+func (c *censusContract) holdUnsendable(t *testing.T, places []recordPlace) {
+	t.Helper()
+	for _, place := range places {
+		for _, door := range c.doorsNeeded(place) {
+			if _, ok := archiveFixtures[door]; !ok && door != "" {
+				if !writesOnRecordsThisAppCannotMake.Waived(t, door) {
+					t.Errorf("%s has no fixture to make its record", door)
+				}
+				break
+			}
+		}
+	}
+	writesOnRecordsThisAppCannotMake.AssertAllMatched(t)
+}
+
+// check holds one census place to its archived answer, or to the waiver that
+// names the answer it gives.
+func (run *censusRun) check(t *testing.T, place recordPlace) {
+	t.Helper()
+	answer := run.answer(t, place)
+	if !answer.archived() && (answer.liveStatus < 200 || answer.liveStatus > 299) {
+		unreached := place.String() + " answers " + answerText(answer.liveStatus, answer.liveProblem, false) + " when live"
+		if !requestsTheCensusCannotBuild.Waived(t, unreached) {
+			t.Errorf("on a live record → %d %q %v: the request does not reach the record, so the archived answer %d proves nothing; fix it in censusRequestFixes (waiver key %q)",
+				answer.liveStatus, answer.liveProblem.Code, answer.liveProblem.Details, answer.status, unreached)
+		}
+		return
+	}
+	seatWaiver := place.String() + " answers " + answerText(answer.seatStatus, answer.seatProblem, answer.seatWrote)
+	if (!answer.seatRefused() || answer.seatWrote) && !hiddenRecordAnswers.Waived(t, seatWaiver) {
+		t.Errorf("a member who cannot see the archived record → %d %q, want 404 or 403 as on a live one (waiver key %q)",
+			answer.seatStatus, answer.seatProblem.Code, seatWaiver)
+	}
+	if answer.archived() {
+		return
+	}
+	waiver := place.String() + " answers " + answerText(answer.status, answer.problem, answer.wrote)
+	if answersAsLiveOnArchived.Waived(t, waiver) || refusedOtherwiseOnArchived.Waived(t, waiver) {
+		return
+	}
+	t.Errorf("on the archived record → %d %q %v (restorable want %v, read hidden %v), wrote %v; want 409 record_archived and nothing written (waiver key %q)",
+		answer.status, answer.problem.Code, answer.problem.Details, answer.restorable, answer.hidden, answer.wrote, waiver)
+}
+
+func newCensusContract(t *testing.T) *censusContract {
 	t.Helper()
 	doc := loadContract(t)
 	writes := map[string]censusWrite{}
@@ -198,9 +267,15 @@ func newCensusRun(t *testing.T) *censusRun {
 	for op, door := range doors {
 		ownerOnly[op] = takesOwnerVisibility(doc.Paths.Find(door.record))
 	}
+	return &censusContract{doors: doors, ownerOnly: ownerOnly, writes: writes}
+}
+
+// newRun boots an app of its own, with its own database, for one slice.
+func (c *censusContract) newRun(t *testing.T) *censusRun {
+	t.Helper()
 	e := archivingApp(t)
 	seat, colleague := ownRecordsSeat(t, e)
-	return &censusRun{e: e, seat: seat, doors: doors, ownerOnly: ownerOnly, writes: writes, me: myUserID(t, e), colleague: colleague}
+	return &censusRun{censusContract: c, e: e, seat: seat, me: myUserID(t, e), colleague: colleague}
 }
 
 // takesOwnerVisibility is whether the record's edit sets visibility to owner,

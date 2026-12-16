@@ -523,8 +523,9 @@ func fixtureReason(markers map[int]string, commented map[int]bool, line int) (st
 	return "", false
 }
 
-// assertAllMatchedSites counts, per receiver name, the AssertAllMatched calls in
-// the file.
+// assertAllMatchedSites counts, per receiver name, the calls in the file that
+// sweep a waiver set for staleness. AssertMatchedWhere counts too: its one site
+// asserts each share from the test that owns it.
 func assertAllMatchedSites(pf parsedFile) map[string]int {
 	sites := map[string]int{}
 	ast.Inspect(pf.file, func(node ast.Node) bool {
@@ -533,7 +534,7 @@ func assertAllMatchedSites(pf parsedFile) map[string]int {
 			return true
 		}
 		selector, isSelector := call.Fun.(*ast.SelectorExpr)
-		if !isSelector || selector.Sel.Name != "AssertAllMatched" {
+		if !isSelector || (selector.Sel.Name != "AssertAllMatched" && selector.Sel.Name != "AssertMatchedWhere") {
 			return true
 		}
 		receiver, isIdent := selector.X.(*ast.Ident)

@@ -41,6 +41,7 @@ import (
 // summariser asks the episode site on its lane, reading the extra context
 // from pool.
 type summariser struct {
+	recap      RecapHooks
 	lane       ai.Completer
 	pool       *pgxpool.Pool
 	rbac       identity.RbacObjects
@@ -84,6 +85,10 @@ func (p summariser) summarise(ctx context.Context, link chatlinks.Link, record c
 		return chatsummary.Reply{}, err
 	}
 	in.Facts = append(in.Facts, extra.facts...)
+	subject := RecapSubject{Provider: link.Provider, Channel: link.ChannelName, Record: in.Record}
+	if p.recap.Facts != nil {
+		in.Facts = append(in.Facts, p.recap.Facts(ctx, subject)...)
+	}
 	in.Earlier = extra.earlier
 	in.Messages = transcript(messages, extra.place)
 	about := &model.Subjects{}
@@ -120,7 +125,11 @@ func (p summariser) summarise(ctx context.Context, link chatlinks.Link, record c
 	if len(current) != len(messages) {
 		return chatsummary.Reply{}, errUnmatchableAuthor
 	}
-	return chatsummary.Parse(res.Text)
+	reply, err := chatsummary.Parse(res.Text)
+	if err == nil && reply.Relevant && p.recap.Note != nil {
+		reply = p.recap.Note(ctx, subject, reply)
+	}
+	return reply, err
 }
 
 // transcript is the talk as the model reads it. The email the chat gives an
