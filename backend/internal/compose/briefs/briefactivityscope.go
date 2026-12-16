@@ -31,7 +31,7 @@ import (
 // briefActivityClause renders the predicate an activity row under alias must
 // pass before a brief may count it, cite it, or date a line by it.
 //
-// BOTH halves, for the reason dealstatus.readableActivities gives: the object
+// BOTH halves, for the reason activities.CitedActivityContent gives: the object
 // grant says whether this seat reads activities at all, and the content clause
 // says which — its audience arm is what a discover-only clause would miss. A
 // seat refused the grant gets FALSE rather than an error: its brief still ranks

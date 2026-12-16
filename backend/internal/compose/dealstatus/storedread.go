@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -87,7 +88,7 @@ func (w *StoredStandings) ReadWithTimesAsTx(ctx context.Context, tx pgx.Tx, deal
 			moveContacts = append(moveContacts, doc.Move.Contacts...)
 		}
 	}
-	readable, err := readableActivities(ctx, tx, uniqueIDs(activityIDs))
+	readable, err := activities.CitedActivityContent(ctx, tx, uniqueIDs(activityIDs))
 	if err != nil {
 		return nil, err
 	}

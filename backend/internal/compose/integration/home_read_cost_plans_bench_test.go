@@ -147,9 +147,9 @@ func logCurrentMovesCallees(t *testing.T, e *apptest.AppEnv, s costSeller) {
 	}
 	database.ForgetInstallationProof(m.pool)
 	mctx, stmts := database.WithStatementMeter(ctx)
-	m.sql.start()
+	m.sql.Start()
 	moves, err := status.CurrentMoves(mctx, dealIDs)
-	noted, own, gaps := m.sql.recorded()
+	noted, own, gaps := m.sql.Recorded()
 	if err != nil {
 		t.Fatalf("CurrentMoves: %v", err)
 	}

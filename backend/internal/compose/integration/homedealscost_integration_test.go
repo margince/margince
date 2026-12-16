@@ -15,6 +15,7 @@ import (
 	"maps"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -37,41 +38,97 @@ const (
 	homeDealsRoundTripCeiling = 65
 )
 
+// The ceilings of the first read on a new connection, which plans every
+// statement text it sends. The planner's time follows the size of those texts,
+// and unlike a time the size does not depend on the machine.
+const (
+	homeFirstReadSQLCeilingKB    = 932
+	homeFirstReadLargeStatements = 19
+)
+
 // homeDealsCost is what one read of GET /home/deals cost.
 type homeDealsCost struct {
 	statements, exchanges, roundTrips int64
 	stages                            map[attention.StageKey]attention.StageCost
+	// sql is the text of every statement sent, in order.
+	sql  []string
+	took time.Duration
 }
 
-// meteredHomeDeals reads GET /home/deals as the fixture's seller on a pool of
-// its own that counts protocol round trips. The first read warms the stores.
-func (h *homeFixture) meteredHomeDeals(t *testing.T) homeDealsCost {
+// homeMeter runs GET /home/deals as the fixture's seller on a pool of its own
+// that counts protocol round trips and notes the text of each statement.
+type homeMeter struct {
+	pool  *pgxpool.Pool
+	trips *atomic.Int64
+	sql   *testdb.StatementRecorder
+	svc   *attention.Service
+	ctx   context.Context
+}
+
+func (h *homeFixture) homeMeter(t *testing.T) *homeMeter {
 	t.Helper()
 	cfg := h.e.Pool.Config()
 	cfg.ShouldPing = func(context.Context, pgxpool.ShouldPingParams) bool { return false }
 	cfg.MaxConnLifetime, cfg.MaxConnIdleTime, cfg.HealthCheckPeriod = 0, time.Hour, time.Hour
 	// Framing is counted only on this isolated local test connection.
 	cfg.ConnConfig.TLSConfig, cfg.ConnConfig.Fallbacks = nil, nil
-	trips := testdb.CountRoundTrips(t, cfg)
+	m := &homeMeter{trips: testdb.CountRoundTrips(t, cfg), sql: testdb.RecordStatements(cfg), ctx: h.maskedReader()}
 	pool, err := testdb.OwnPoolFromConfig(h.e.Admin(), cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	svc := compose.NewAttentionService(pool, approvals.NewService(database.BindTo(pool, ids.From[ids.WorkspaceKind](h.e.WS))), func() time.Time { return homeNow })
-	ctx := h.maskedReader()
-	if _, err := svc.HomeDeals(ctx); err != nil {
-		t.Fatal(err)
-	}
-	database.ForgetInstallationProof(pool)
-	ctx, meter := database.WithStatementMeter(ctx)
+	m.pool = pool
+	m.svc = compose.NewAttentionService(pool, approvals.NewService(database.BindTo(pool, ids.From[ids.WorkspaceKind](h.e.WS))), func() time.Time { return homeNow })
+	return m
+}
+
+// read runs the read once and answers what it cost.
+func (m *homeMeter) read(t *testing.T) homeDealsCost {
+	t.Helper()
+	database.ForgetInstallationProof(m.pool)
+	ctx, meter := database.WithStatementMeter(m.ctx)
 	ctx, log := attention.WithStageCostLog(ctx)
-	before := trips.Load()
-	if _, err := svc.HomeDeals(ctx); err != nil {
+	before, began := m.trips.Load(), time.Now()
+	m.sql.Start()
+	if _, err := m.svc.HomeDeals(ctx); err != nil {
 		t.Fatal(err)
 	}
+	took := time.Since(began)
+	sent, _, _ := m.sql.Recorded()
 	cost := meter.Cost()
-	return homeDealsCost{statements: cost.Statements, exchanges: cost.Exchanges, roundTrips: trips.Load() - before, stages: log.Costs()}
+	return homeDealsCost{
+		statements: cost.Statements, exchanges: cost.Exchanges, roundTrips: m.trips.Load() - before,
+		stages: log.Costs(), sql: sent, took: took,
+	}
+}
+
+// meteredHomeDeals is the cost of the read on a connection that served it before.
+func (h *homeFixture) meteredHomeDeals(t *testing.T) homeDealsCost {
+	t.Helper()
+	m := h.homeMeter(t)
+	m.read(t)
+	return m.read(t)
+}
+
+// largeStatement is the size in bytes above which a statement counts as large.
+const largeStatement = 8 << 10
+
+// distinctSQL is the bytes of the distinct statement texts, which a new
+// connection parses and plans, and how many of them are large.
+func (c homeDealsCost) distinctSQL() (size, large int) {
+	seen := map[string]bool{}
+	for _, text := range c.sql {
+		if seen[text] {
+			continue
+		}
+		seen[text] = true
+		size += len(text)
+		if len(text) > largeStatement {
+			large++
+		}
+	}
+	return size, large
 }
 
 // logStages prints the stages of one read, the busiest first.
@@ -160,3 +217,28 @@ func TestHomeDealsStaysWithinItsStatementAndRoundTripCeilings(t *testing.T) {
 }
 
 var homeCostsMu sync.Mutex
+
+// A connection that has not served Home plans each distinct statement text, so
+// the texts stay inside their ceilings. The time is logged and gates nothing.
+func TestTheFirstHomeReadOnANewConnectionPlansABoundedAmountOfSQL(t *testing.T) {
+	t.Parallel()
+	h := buildHomeFixture(t, "en", smallMail)
+	newStoredEnv(t, h.e, homeNow).recompute(t, slices.Collect(maps.Values(h.deal)))
+	m := h.homeMeter(t)
+	// The first read fills the process's own stores. The reset then closes the
+	// connection, so the next read plans everything again.
+	m.read(t)
+	m.pool.Reset()
+	first := m.read(t)
+	later := m.read(t)
+	size, large := first.distinctSQL()
+	t.Logf("first read on a new connection: %s, %d KB of distinct SQL, %d statements over 8 KB, %d round trips; the next read: %s",
+		first.took.Round(time.Millisecond), size/1000, large, first.roundTrips, later.took.Round(time.Millisecond))
+	first.logStages(t, "first read")
+	if size > homeFirstReadSQLCeilingKB*1000 {
+		t.Errorf("the first read sends %d bytes of distinct SQL, ceiling %d KB", size, homeFirstReadSQLCeilingKB)
+	}
+	if large > homeFirstReadLargeStatements {
+		t.Errorf("the first read sends %d statements over 8 KB, ceiling %d", large, homeFirstReadLargeStatements)
+	}
+}

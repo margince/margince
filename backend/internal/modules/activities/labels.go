@@ -8,16 +8,14 @@ package activities
 // The attention feed names every subject on the page. Read one at a time that
 // is a round trip per card; read together it is one query over the page.
 //
-// An activity is gated twice and this read carries both, because a subject
-// line is CONTENT: the discover clause decides which rows the caller may know
-// about at all, and the audience arm decides, per row, whether what was said
-// comes along. A row the caller may see but not read answers no label — the
-// same withholding readActivity performs when it nulls Subject on a withheld
-// row — rather than a name from a message that is none of their business.
+// A subject line is content, so a row whose words the caller may not read
+// answers no label, the same as a row that is gone.
 
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -39,46 +37,19 @@ func (s *Store) ActivityLabels(ctx context.Context, want []ids.UUID) (map[ids.UU
 	if len(want) == 0 {
 		return labels, nil
 	}
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	idsPos := arg(want)
-	discover, content, err := readableClauses(ctx, arg)
-	if err != nil {
-		return nil, err
-	}
-	err = s.tx(ctx, func(tx pgx.Tx) error {
-		// The subject is selected THROUGH the audience arm rather than
-		// filtered by it: a withheld row still answers, with no name, which
-		// is the same answer a reader gets for a record that is simply gone.
-		// Filtering on it instead would make "withheld" and "absent"
-		// indistinguishable here, which they are — deliberately — everywhere
-		// else this feed speaks.
-		found, err := storekit.LabelsByID(ctx, tx, fmt.Sprintf(`
-			SELECT a.id, coalesce(CASE WHEN (%s) THEN a.subject END, '')
-			  FROM activity a
-			 WHERE a.id = ANY($%d) AND a.archived_at IS NULL AND (%s)`,
-			content, idsPos, discover), args...)
-		labels = found
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		readable, err := auth.ActivityContentSubset(ctx, tx, want, true)
+		if err != nil || len(readable) == 0 {
+			return err
+		}
+		labels, err = storekit.LabelsByID(ctx, tx, `SELECT a.id, coalesce(a.subject, '') FROM activity a
+			 WHERE a.id = ANY($1) AND a.archived_at IS NULL AND `+auth.ActivityAvailableClause("a"), slices.Collect(maps.Keys(readable)))
 		return err
 	})
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading activity subjects: %w", err)
 	}
 	return labels, nil
-}
-
-// readableClauses are the two gates every read in this file carries: which
-// rows the caller may know about, and whether each row's content comes along.
-func readableClauses(ctx context.Context, arg func(any) int) (discover, content string, err error) {
-	discover, err = auth.ActivityDiscoverClause(ctx, "a", arg)
-	if err != nil {
-		return "", "", err
-	}
-	if discover == "" {
-		discover = scopeUnbounded
-	}
-	content, err = auth.ActivityAudienceArm(ctx, "a", arg)
-	return discover, content, err
 }
 
 // ActivityMoment is when an activity happened, and how much of that is known.
@@ -98,19 +69,13 @@ func (s *Store) ActivityOccurredAt(ctx context.Context, want []ids.UUID) (map[id
 	if len(want) == 0 {
 		return found, nil
 	}
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	idsPos := arg(want)
-	discover, content, err := readableClauses(ctx, arg)
-	if err != nil {
-		return nil, err
-	}
-	err = s.tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, fmt.Sprintf(`
-			SELECT a.id, a.occurred_at, a.occurred_precision
-			  FROM activity a
-			 WHERE a.id = ANY($%d) AND a.archived_at IS NULL AND (%s) AND (%s)`,
-			idsPos, discover, content), args...)
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		readable, err := auth.ActivityContentSubset(ctx, tx, want, true)
+		if err != nil || len(readable) == 0 {
+			return err
+		}
+		rows, err := tx.Query(ctx, `SELECT a.id, a.occurred_at, a.occurred_precision FROM activity a
+			 WHERE a.id = ANY($1) AND a.archived_at IS NULL AND `+auth.ActivityAvailableClause("a"), slices.Collect(maps.Keys(readable)))
 		if err != nil {
 			return err
 		}

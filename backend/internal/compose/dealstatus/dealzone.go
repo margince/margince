@@ -5,13 +5,14 @@ package dealstatus
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/dayrule"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
 // DealZones holds the zone each deal owner's standing is reckoned in. A deal's
@@ -22,22 +23,15 @@ type DealZones struct {
 	byOwner map[ids.UUID]*time.Location
 }
 
-// LoadDealZones reads the zone of each distinct owner once. A nil owner stands
+// LoadDealZones reads the zones of all the owners together. A nil owner stands
 // for a deal with no owner.
 func LoadDealZones(ctx context.Context, tx pgx.Tx, owners ...*ids.UUID) (DealZones, error) {
-	zones := DealZones{byOwner: make(map[ids.UUID]*time.Location, len(owners))}
+	distinct := make(map[ids.UUID]bool, len(owners))
 	for _, owner := range owners {
-		key := ownerKey(owner)
-		if _, done := zones.byOwner[key]; done {
-			continue
-		}
-		loc, err := dayrule.Zone(ctx, tx, occurredday.Personal, key)
-		if err != nil {
-			return DealZones{}, err
-		}
-		zones.byOwner[key] = loc
+		distinct[ownerKey(owner)] = true
 	}
-	return zones, nil
+	zones, err := dayrule.PersonalZones(ctx, tx, slices.Collect(maps.Keys(distinct)))
+	return DealZones{byOwner: zones}, err
 }
 
 // For is the zone of the deal owner's day. LoadDealZones must have seen owner.

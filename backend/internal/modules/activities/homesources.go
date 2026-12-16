@@ -9,6 +9,8 @@ package activities
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -57,16 +59,9 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	idsArg := arg(activityIDs)
-	content, err := auth.ActivityContentClause(ctx, "a", arg)
-	if err != nil {
-		return nil, err
-	}
-	where := fmt.Sprintf("a.id = ANY($%d) AND "+activityLive, idsArg)
-	if content != "" {
-		where += " AND " + content
+	readable, err := auth.ActivityContentSubset(ctx, tx, activityIDs, true)
+	if err != nil || len(readable) == 0 {
+		return out, err
 	}
 	rows, err := tx.Query(ctx, `SELECT a.id, a.kind, a.occurred_at, COALESCE(a.direction = 'inbound', false), a.source_author_id,
             CASE WHEN a.kind = 'email' AND a.direction = 'outbound' THEN (`+deliveryIssueSQL("a", confirmedPark)+`) END,
@@ -79,7 +74,7 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 			(a.kind = 'meeting' AND a.captured_by = '`+publicBookingActor+`'), a.created_at,
 			(a.kind IN ('email', 'message') AND COALESCE(a.direction, '') = 'inbound'
 			  AND EXISTS (SELECT 1 FROM activity o WHERE `+answersOurMailSQL("a", "o")+`))
-		FROM activity a WHERE `+where, args...)
+		FROM activity a WHERE a.id = ANY($1) AND `+activityLive+` AND `+auth.ActivityAvailableClause("a"), slices.Collect(maps.Keys(readable)))
 	if err != nil {
 		return nil, fmt.Errorf("read the outline of the activities a row cites: %w", err)
 	}
@@ -185,34 +180,50 @@ func HomeReviewHoldersTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, rea
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	source, onDeals, me := arg(HolderReviewTaskSource), arg(dealIDs), arg(reader)
-	opens, err := auth.ActivityContentClause(ctx, "a", arg)
+	asked, err := openHolderReviews(ctx, tx, dealIDs, reader)
 	if err != nil {
 		return nil, err
 	}
-	if opens == "" {
-		return out, nil
+	mails := make([]ids.UUID, len(asked))
+	for i, review := range asked {
+		mails[i] = review.mail
 	}
-	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT DISTINCT ON (l.deal_id) l.deal_id, t.assignee_id, a.occurred_at
+	opens, err := auth.ActivityContentSubset(ctx, tx, mails, true)
+	if err != nil {
+		return nil, err
+	}
+	for _, review := range asked {
+		if _, named := out[review.deal]; !named && !opens[review.mail] {
+			out[review.deal] = review.holder
+		}
+	}
+	return out, nil
+}
+
+// holderReview is one open request to a colleague to share a deal's mail.
+type holderReview struct {
+	deal, mail ids.UUID
+	holder     HomeHolder
+}
+
+// openHolderReviews reads the requests colleagues of the reader hold on these
+// deals, newest mail first. It does not say whether the reader may open one.
+func openHolderReviews(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, reader ids.UUID) ([]holderReview, error) {
+	rows, err := tx.Query(ctx, `SELECT l.deal_id, a.id, t.assignee_id, a.occurred_at
 		  FROM activity t
 		  JOIN activity a ON a.id = t.source_activity_id AND a.archived_at IS NULL AND a.restricted_at IS NULL
-		  JOIN activity_link l ON l.activity_id = a.id AND l.deal_id = ANY($%d)
-		 WHERE t.source_system = $%d AND t.kind = 'task' AND NOT t.is_done AND t.archived_at IS NULL
-		   AND t.assignee_id <> $%d AND NOT coalesce((%s), false)
-		 ORDER BY l.deal_id, a.occurred_at DESC, a.id`, onDeals, source, me, opens), args...)
+		  JOIN activity_link l ON l.activity_id = a.id AND l.deal_id = ANY($1)
+		 WHERE t.source_system = $2 AND t.kind = 'task' AND NOT t.is_done AND t.archived_at IS NULL
+		   AND t.assignee_id <> $3
+		 ORDER BY l.deal_id, a.occurred_at DESC, a.id`, dealIDs, HolderReviewTaskSource, reader)
 	if err != nil {
 		return nil, fmt.Errorf("read who is asked to share a deal's mail: %w", err)
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var deal ids.UUID
-		var h HomeHolder
-		if err := rows.Scan(&deal, &h.HolderID, &h.At); err != nil {
-			return nil, err
-		}
-		out[deal] = h
+	asked, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (r holderReview, err error) {
+		return r, row.Scan(&r.deal, &r.mail, &r.holder.HolderID, &r.holder.At)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read who is asked to share a deal's mail: %w", err)
 	}
-	return out, rows.Err()
+	return asked, nil
 }

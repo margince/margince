@@ -369,6 +369,12 @@ func timezoneOf(ctx context.Context, tx pgx.Tx) (string, error) {
 	return storekit.EffectiveZone(ctx, stored), nil
 }
 
+// BaseCurrencyShownTx is BaseCurrencyOf for a read that only shows amounts in
+// it. Nothing is written against it, so it does not hold the row.
+func BaseCurrencyShownTx(ctx context.Context, tx pgx.Tx) (string, error) {
+	return settings.RequireTx(ctx, tx, BaseCurrency)
+}
+
 // BaseCurrencyAppliedTx resolves the base currency for a read that only
 // orders by it. It skips the installation_settings.read gate and the lock
 // BaseCurrencyOf takes, because nothing is frozen or written against it.
