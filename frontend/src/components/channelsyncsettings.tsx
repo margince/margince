@@ -62,6 +62,15 @@ export function ChannelSyncSettings({
       record: { recordType, recordId },
       body: { ...body, expected_link_id: channel.id },
     });
+  // The preview owns the error of its own enable click; this dialog shows only the rest.
+  const openPreview = () => {
+    mutation.reset();
+    setPreviewOpen(true);
+  };
+  const closePreview = () => {
+    mutation.reset();
+    setPreviewOpen(false);
+  };
   return (
     <Modal
       open
@@ -96,15 +105,12 @@ export function ChannelSyncSettings({
           checked={channel.send_crm_updates ?? true}
           pending={mutation.isPending}
           onChange={(value) => {
-            if (value) setPreviewOpen(true);
+            if (value) openPreview();
             else patch({ send_crm_updates: false });
           }}
         />
         {!paused && channel.can_send_crm_updates !== false && (
-          <Button
-            disabled={mutation.isPending}
-            onClick={() => setPreviewOpen(true)}
-          >
+          <Button disabled={mutation.isPending} onClick={openPreview}>
             {t("channelPreview.title")}
           </Button>
         )}
@@ -114,8 +120,8 @@ export function ChannelSyncSettings({
             recordType={recordType}
             recordId={recordId}
             busy={mutation.isPending}
-            error={mutation.error ? problemMessageOf(mutation.error, t) : null}
-            onClose={() => setPreviewOpen(false)}
+            error={mutation.error}
+            onClose={closePreview}
             onConfirm={(preview) => patch(enablePostsFrom(preview))}
           />
         )}
@@ -148,7 +154,7 @@ export function ChannelSyncSettings({
           onChoose={(root) => patch({ root_id: root })}
         />
         {children}
-        {mutation.isError && (
+        {mutation.isError && !previewOpen && (
           <Callout tone="danger" title={t("channelLink.verbosityFailed")}>
             {problemMessageOf(mutation.error, t)}
           </Callout>
