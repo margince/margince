@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package compose
+package sellerday
 
 import (
 	"context"
@@ -25,10 +25,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
-func (s *RunnerService) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) (homereview.Input, error) {
+func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) (homereview.Input, error) {
 	in := homereview.Input{Reader: reader.String(), Day: now.Format(time.DateOnly), Language: string(identity.ReaderLanguageForRecord(ctx, tx))}
-	db := InstallationDB(s.pool)
-	tasks, more, err := activities.NewStore(db).ListOpenTasksTx(ctx, tx, activities.ListOpenTasksInput{AsOf: now, AssigneeID: &reader, Limit: 200})
+	tasks, more, err := s.Activities.ListOpenTasksTx(ctx, tx, activities.ListOpenTasksInput{AsOf: now, AssigneeID: &reader, Limit: 200})
 	if err != nil {
 		return in, err
 	}
@@ -40,11 +39,13 @@ func (s *RunnerService) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.U
 			in.Subjects.Activities = append(in.Subjects.Activities, *task.SourceActivityID)
 		}
 		for _, link := range task.About {
-			reviewSubject(in.Subjects, link.EntityType, link.EntityID)
+			if err := in.IncludeSubject(link.EntityType, link.EntityID); err != nil {
+				return in, err
+			}
 		}
 		in.Facts = append(in.Facts, reviewTask(task, reader, now))
 	}
-	leads, err := contacts.HomeLeadsTx(ctx, tx, reader, now.UTC(), sdrTeamSeatSQL)
+	leads, err := contacts.HomeLeadsTx(ctx, tx, reader, now.UTC(), s.SDRTeam)
 	if err != nil {
 		return in, err
 	}
@@ -57,7 +58,7 @@ func (s *RunnerService) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.U
 	if err != nil {
 		return in, err
 	}
-	portfolio, err := deals.NewStore(db, DealsInstallation()).HomeDealsTx(ctx, tx, reader, base)
+	portfolio, err := s.Deals.HomeDealsTx(ctx, tx, reader, base)
 	if err != nil || len(portfolio) == 0 {
 		return in, err
 	}
@@ -194,30 +195,17 @@ func bindReview(in *homereview.Input, passport ids.UUID, local time.Time, prior 
 	return nil
 }
 
-func reviewSubject(subjects *model.Subjects, kind string, id ids.UUID) {
-	switch kind {
-	case "contact":
-		subjects.Contacts = append(subjects.Contacts, id)
-	case "company":
-		subjects.Companies = append(subjects.Companies, id)
-	case "deal":
-		subjects.Deals = append(subjects.Deals, id)
-	case "lead":
-		subjects.Leads = append(subjects.Leads, id)
-	case "project":
-		subjects.Projects = append(subjects.Projects, id)
+func derefString(s *string) string {
+	if s == nil {
+		return ""
 	}
+	return *s
 }
 
 // Personal correspondence can be filed on a contact alone. Worklist already
 // resolves the direct recipient, ownership, snoozes and duplicate mailboxes.
-func (s *RunnerService) reviewMail(ctx context.Context, in *homereview.Input, reader ids.UUID, now time.Time) error {
-	w := newAttentionWaiting(InstallationDB(s.pool))
-	rows, cut, err := w.waitingPages(ctx, now, attention.WaitingFor{Owner: &reader})
-	if err != nil {
-		return err
-	}
-	summaries, err := w.emailRows(ctx, rows, now)
+func (s Scheduler) reviewMail(ctx context.Context, in *homereview.Input, reader ids.UUID, now time.Time) error {
+	rows, summaries, cut, err := s.Mail(ctx, now, attention.WaitingFor{Owner: &reader})
 	if err != nil {
 		return err
 	}

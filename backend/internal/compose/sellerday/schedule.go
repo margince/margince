@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package compose
+package sellerday
 
 import (
 	"context"
@@ -12,7 +12,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -28,9 +32,22 @@ const (
 	reviewRetrySuffix = ":retry"
 )
 
-func (s *RunnerService) seedHomeReviews(ctx context.Context, now time.Time) error {
-	spec := homeReviewSpec()
-	grants, err := s.store.LiveGrantsFor(ctx, spec.Name)
+type Scheduler struct {
+	DB         *database.DB
+	Store      *runner.Store
+	Identity   *identity.Service
+	Seeded     *runner.SeededMemo
+	Grace      time.Duration
+	Deals      *deals.Store
+	Activities *activities.Store
+	SDRTeam    string
+	Review     func(context.Context, time.Time, homereview.Input) (homereview.Result, error)
+	Mail       func(context.Context, time.Time, attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]crmcontracts.EmailSummary, bool, error)
+}
+
+func (s Scheduler) Seed(ctx context.Context, now time.Time) error {
+	spec := runner.HomeReviewSpec()
+	grants, err := s.Store.LiveGrantsFor(ctx, spec.Name)
 	if err != nil {
 		return err
 	}
@@ -46,14 +63,14 @@ func (s *RunnerService) seedHomeReviews(ctx context.Context, now time.Time) erro
 	return errors.Join(failures...)
 }
 
-func (s *RunnerService) seedReview(ctx context.Context, now time.Time, spec runner.AgentSpec, passport ids.PassportID) error {
-	agent, err := s.identity.AuthenticateAgentByID(ctx, passport)
+func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.AgentSpec, passport ids.PassportID) error {
+	agent, err := s.Identity.AuthenticateAgentByID(ctx, passport)
 	if err != nil {
 		return err
 	}
 	runCtx := principal.WithActor(ctx, agent.Principal())
 	var trigger string
-	err = database.WithTx(runCtx, s.pool, func(tx pgx.Tx) error {
+	err = s.DB.Tx(runCtx, func(tx pgx.Tx) error {
 		stamp, _, err := readReviewStamp(runCtx, tx, now, false)
 		if err != nil || stamp.valid || stamp.passport != passport.UUID {
 			return err
@@ -67,19 +84,19 @@ func (s *RunnerService) seedReview(ctx context.Context, now time.Time, spec runn
 		err = tx.QueryRow(runCtx, `SELECT EXISTS (
     SELECT 1 FROM runner_job WHERE agent_spec=$1 AND trigger_ref=$2 AND passport_id=$3
      AND ((status='failed' AND due_at <= $4) OR (status='running' AND due_at <= $5)))`,
-			spec.Name, trigger, passport, now.Add(-reviewRetryDelay), now.Add(-stuckRunGrace)).Scan(&retry)
+			spec.Name, trigger, passport, now.Add(-reviewRetryDelay), now.Add(-s.Grace)).Scan(&retry)
 		if retry {
 			trigger += reviewRetrySuffix
 		}
 		return err
 	})
-	if err != nil || trigger == "" || s.seeded.Has(now, spec.Name, trigger) {
+	if err != nil || trigger == "" || s.Seeded.Has(now, spec.Name, trigger) {
 		return err
 	}
-	if err := s.store.EnqueueJob(ctx, spec.Name, trigger, &passport, now); err != nil {
+	if err := s.Store.EnqueueJob(ctx, spec.Name, trigger, &passport, now); err != nil {
 		return err
 	}
-	s.seeded.Add(spec.Name, trigger)
+	s.Seeded.Add(spec.Name, trigger)
 	return nil
 }
 
@@ -105,10 +122,10 @@ func inReviewWindow(hours identity.WorkingHours, now time.Time) (time.Time, bool
 // Include the previous publication so a clock-only change gets its own job.
 // A burst between ticks produces just the latest cursor.
 func (s reviewStamp) trigger(local time.Time) string {
-	return fmt.Sprintf("%s:%s:%x:%s:%d", homeReviewSpec().Name, local.Format(time.DateOnly), s.cursor, s.revision, s.next)
+	return fmt.Sprintf("%s:%s:%x:%s:%d", runner.HomeReviewSpec().Name, local.Format(time.DateOnly), s.cursor, s.revision, s.next)
 }
 
-func (s *RunnerService) runReview(ctx context.Context, trigger string, now time.Time) error {
+func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error {
 	actor, ok := principal.Actor(ctx)
 	if !ok || !actor.ActsAsItsUser() {
 		return apperrors.ErrPermissionDenied
@@ -117,7 +134,7 @@ func (s *RunnerService) runReview(ctx context.Context, trigger string, now time.
 	var input homereview.Input
 	var body []byte
 	var local time.Time
-	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
+	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		stamp, body, err = readReviewStamp(ctx, tx, now, true)
 		if err != nil {
@@ -147,9 +164,9 @@ func (s *RunnerService) runReview(ctx context.Context, trigger string, now time.
 		return err
 	}
 	input.Check = func(ctx context.Context) error {
-		return database.WithTx(ctx, s.pool, func(tx pgx.Tx) error { return stamp.check(ctx, tx, now) })
+		return s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.check(ctx, tx, now) })
 	}
-	result, err := s.reviewHome(ctx, local, input)
+	result, err := s.Review(ctx, local, input)
 	if err != nil {
 		return err
 	}
@@ -160,5 +177,5 @@ func (s *RunnerService) runReview(ctx context.Context, trigger string, now time.
 	if result.Next.After(now) && result.Next.Before(next) {
 		next = result.Next
 	}
-	return database.WithTx(ctx, s.pool, func(tx pgx.Tx) error { return stamp.publish(ctx, tx, result, now, next) })
+	return s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.publish(ctx, tx, result, now, next) })
 }

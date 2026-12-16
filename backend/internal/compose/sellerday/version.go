@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package compose
+package sellerday
 
 // The version of a reader's Home, in one statement.
 //
@@ -14,6 +14,8 @@ package compose
 import (
 	"context"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -55,7 +57,7 @@ SELECT concat_ws('-', $1::uuid::text,
 
 // HomeVersion is the version of the reader's Home as of now: equal for two
 // reads when nothing it lists changed in between.
-func (h homeDealSource) HomeVersion(ctx context.Context) (string, error) {
+func HomeVersion(ctx context.Context, pool *pgxpool.Pool, now time.Time) (string, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() {
 		return "", auth.RequireMember(ctx)
@@ -69,7 +71,7 @@ func (h homeDealSource) HomeVersion(ctx context.Context) (string, error) {
 	}
 	var version string
 	// pool-exempt: one read of the reader's own counter row, so a minute's poll costs one statement and no transaction. No row is written and no audit row describes it.
-	err := h.pool.QueryRow(ctx, homeVersionSQL, actor.UserID,
-		int64(homeVersionBackstop/time.Second), h.now().UTC(), teams).Scan(&version)
+	err := pool.QueryRow(ctx, homeVersionSQL, actor.UserID,
+		int64(homeVersionBackstop/time.Second), now.UTC(), teams).Scan(&version)
 	return version, err
 }

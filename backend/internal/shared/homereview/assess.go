@@ -252,11 +252,17 @@ func (r *Review) Include(kind, record string) error {
 	if err != nil {
 		return err
 	}
-	if r.input.Subjects == nil {
-		r.input.Subjects = &model.Subjects{}
+	return r.input.IncludeSubject(kind, id)
+}
+
+func (in *Input) IncludeSubject(kind string, id ids.UUID) error {
+	if in.Subjects == nil {
+		in.Subjects = &model.Subjects{}
 	}
-	s := r.input.Subjects
+	s := in.Subjects
 	switch kind {
+	case "project":
+		s.Projects = append(s.Projects, id)
 	case "deal":
 		s.Deals = append(s.Deals, id)
 	case "lead":

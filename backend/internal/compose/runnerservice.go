@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/promptlang"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -203,7 +204,7 @@ func (s *RunnerService) Tick(ctx context.Context, now time.Time) error {
 	// every tick, for as long as the fault lasts. The pass still reports the
 	// failure at the end, on its own job row, which is where an operator reads
 	// it.
-	seeding := []error{s.seedHomeReviews(ctx, now)}
+	seeding := []error{s.sellerDay().Seed(ctx, now)}
 	for _, spec := range mustScheduledAgents() {
 		if due := spec.DueAt(now); !now.Before(due) {
 			if err := s.seedSeats(ctx, spec, now, due); err != nil {
@@ -387,7 +388,7 @@ func (s *RunnerService) executeJob(ctx context.Context, job runner.QueuedJob, no
 	if spec.Name == homeReviewSpec().Name {
 		bounded, cancel := context.WithTimeout(runCtx, RunWallClock)
 		defer cancel()
-		err := s.runReview(bounded, job.TriggerRef, now)
+		err := s.sellerDay().Run(bounded, job.TriggerRef, now)
 		failed := ""
 		if errors.Is(err, apperrors.ErrConflict) {
 			s.log.Info("runner: personal review superseded", "job", job.ID, "run", runID)
@@ -508,4 +509,14 @@ func (b agentBrain) Complete(ctx context.Context, req model.Request) (model.Resp
 // then seen by the next step, not at the next restart.
 func (b agentBrain) PromptWindow() int {
 	return b.router.PromptWindow(b.route())
+}
+
+func (s *RunnerService) sellerDay() sellerday.Scheduler {
+	db := InstallationDB(s.pool)
+	waiting := newAttentionWaiting(db)
+	return sellerday.Scheduler{
+		DB: db, Store: s.store, Identity: s.identity, Seeded: &s.seeded, Grace: stuckRunGrace,
+		Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
+		Review: s.reviewHome, Mail: waiting.unansweredMail,
+	}
 }
