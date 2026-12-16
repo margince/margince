@@ -262,14 +262,14 @@ func startEventLanes(laneCtx context.Context, background *sync.WaitGroup, cfg wo
 	if err := startWebhookLane(laneCtx, cfg, pool, rdb, &lanes, logger, stdout); err != nil {
 		return lanes, err
 	}
-	startWorkflowLane(laneCtx, pool, rdb, modelPath, lanes.background, logger, stdout)
+	startWorkflowLane(laneCtx, pool, rdb, modelPath, compose.SendOrigin{PublicBaseURL: cfg.publicBaseURL, Environment: cfg.posture}, lanes.background, logger, stdout)
 	return lanes, nil
 }
 
 // startWorkflowLane starts the cg:workflows dispatcher. It needs nothing the job
 // runner builds, so it belongs with the other event lanes rather than after it.
-func startWorkflowLane(ctx context.Context, pool *pgxpool.Pool, rdb *redis.Client, modelPath compose.ModelPath, background *sync.WaitGroup, logger *slog.Logger, stdout io.Writer) {
-	workflows := compose.NewWorkflowEngineWithReplyDraft(compose.InstallationDB(pool), modelPath.DraftReply)
+func startWorkflowLane(ctx context.Context, pool *pgxpool.Pool, rdb *redis.Client, modelPath compose.ModelPath, origin compose.SendOrigin, background *sync.WaitGroup, logger *slog.Logger, stdout io.Writer) {
+	workflows := compose.NewWorkflowEngineWithReplyDraft(compose.InstallationDB(pool), modelPath.DraftReply, origin)
 	_, _ = fmt.Fprintln(stdout, "worker dispatching workflows (cg:workflows)")
 	background.Go(func() { runSubscriber(ctx, rdb, "cg:workflows", workflows.HandleEvent, logger, 0) })
 }

@@ -204,7 +204,7 @@ func (s *Server) wireProject360(pool *pgxpool.Pool) {
 // Each drafter is built here once. Its model-free floor and the lane an option
 // binds then read the same sources.
 func (s *Server) accountDraft(pool *pgxpool.Pool, brain completer) *accountdraft.Service {
-	return accountdraft.NewService(s.company360Svc, brain).WithEnvelope(draftEnvelope(pool, s.log)).
+	return accountdraft.NewService(s.company360Svc, brain).WithEnvelope(draftEnvelope(pool, s.log).WithBookingLink(s.draftBookingLink(pool))).
 		WithLoggedTouches(loggedtouch.Reader{Store: activities.NewStore(InstallationDB(pool))}).
 		WithEmailSummaries(emailRows(pool)).WithDossier(s.companyDossierSvc)
 }
@@ -213,11 +213,11 @@ func (s *Server) contactDraft(pool *pgxpool.Pool, brain completer) *contactdraft
 	return contactdraft.NewService(s.contact360Svc, brain).WithCoRecipients(s.contactsStore).
 		WithAboutActivities(activities.NewStore(InstallationDB(pool))).
 		WithLoggedTouches(loggedtouch.Reader{Store: activities.NewStore(InstallationDB(pool))}).
-		WithEmailSummaries(emailRows(pool)).WithEnvelope(draftEnvelope(pool, s.log))
+		WithEmailSummaries(emailRows(pool)).WithEnvelope(draftEnvelope(pool, s.log).WithBookingLink(s.draftBookingLink(pool)))
 }
 
 func (s *Server) leadDraft(pool *pgxpool.Pool, brain completer) *leaddraft.Service {
 	return leaddraft.NewService(s.contactsStore, leadCorrespondence{activities.NewStore(InstallationDB(pool))}, brain).
 		WithLoggedTouches(loggedtouch.Reader{Store: activities.NewStore(InstallationDB(pool))}).
-		WithEnvelope(draftEnvelope(pool, s.log))
+		WithEnvelope(draftEnvelope(pool, s.log).WithBookingLink(s.draftBookingLink(pool)))
 }

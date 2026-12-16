@@ -30,7 +30,7 @@ Settings in Margince, by page:
 - Which settings page do I need for something? → [Settings](settings.md)
 - Where does the value of a setting come from, and how do I change one that is locked? → [Configuration](configuration.md)
 - How do I change my password, display name, language or theme? → [Your own settings](your-own-settings.md)
-- How do I add an email signature or set up my writing voice? → [Your own settings](your-own-settings.md)
+- How do I add an email signature or set up my writing style? → [Your own settings](your-own-settings.md)
 - How do I connect my mailbox or calendar? → [Connecting your mailbox and calendar](connecting-mail-and-calendars.md)
 - Who can read my company's WhatsApp or Zalo chats, and can I reply from Margince? → [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md)
 - How do I get the leads from my website's contact form into Margince? → [Connecting your website](connect-your-website.md)

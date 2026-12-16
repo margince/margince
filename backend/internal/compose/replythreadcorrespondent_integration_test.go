@@ -54,7 +54,7 @@ func pricingMail(from, to, id, body string, minutes int, authenticated bool) owe
 func replyLanguageReading(t *testing.T, o *owedEnv, anchor ids.UUID) string {
 	t.Helper()
 	brain := &replyBrainStub{response: model.Response{Text: `{"subject":"Re: Pricing","body":"Thanks."}`}}
-	drafter := newReplyDrafter(o.e.Pool, brain, slog.New(slog.DiscardHandler))
+	drafter := newReplyDrafter(o.e.Pool, brain, slog.New(slog.DiscardHandler), nil)
 	reader := o.e.As(o.owner, []ids.UUID{o.e.Team1}, integration.AdminPerms)
 	if _, err := drafter.DraftEmailWithProvenance(reader, anchor, draftfloor.Steering{}); err != nil {
 		t.Fatal(err)
@@ -260,7 +260,7 @@ func TestASelectedColleagueInboundMessageIsDraftedAsOurFollowUp(t *testing.T) {
 	}
 	anchor := ids.UUID(activity.Id)
 	brain := &replyBrainStub{response: model.Response{Text: `{"subject":"Pricing","body":"Hello,\n\nCould we confirm the delivery window?"}`}}
-	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler))
+	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler), nil)
 	activity, _, _, err := drafter.replyInputs(reader, anchor, draftfloor.Steering{})
 	if err != nil {
 		t.Fatal(err)

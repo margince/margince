@@ -43,7 +43,15 @@ export const ALIASES: Partial<Record<SettingsPageId, readonly string[]>> = {
     "buffer",
     "notice",
   ],
-  voice: ["writing style", "tone", "drafts", "wording", "style rules"],
+  voice: [
+    "writing style",
+    "writing profile",
+    "voice dna",
+    "tone",
+    "drafts",
+    "wording",
+    "style rules",
+  ],
   agents: [
     "agents",
     "ai",

@@ -214,6 +214,10 @@ func (s *Service) Draft(
 		return crmcontracts.CompanyEmailDraft{}, nil, fmt.Errorf(
 			"that deal is not an open deal this contact sits on, or you cannot see it: %w", apperrors.ErrNotFound)
 	}
+	// A contact with a meeting booked is not offered the booking page again.
+	if in.Meeting != nil {
+		in.Envelope.BookingLink = ""
+	}
 	grounding, err := in.Grounding()
 	if err != nil {
 		return crmcontracts.CompanyEmailDraft{}, nil, err

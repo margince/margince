@@ -347,11 +347,6 @@ const KEPT_IN_ENGLISH = new Set<string>([
   "ob.conv.triage.omittedField",
   "share.ceiling.post",
 
-  // Tab and section labels that are proper nouns in the product. The settings
-  // ENTRY for the voice surface is no longer one of them — it was renamed off
-  // the feature name to "Voice", which vi translates.
-  "settings.voice.title",
-
   // "Lead" is the loanword in both de and vi — every other lead key in this
   // catalog leaves it untranslated, and the marker on the record page names
   // the same object those keys do.

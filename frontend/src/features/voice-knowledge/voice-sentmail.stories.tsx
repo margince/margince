@@ -54,7 +54,7 @@ function story(learning: Omit<SentMailLearning, "press">) {
 }
 
 const meta: Meta<typeof LearnFromSentMail> = {
-  title: "Settings/You/Writing voice/Learn from sent mail",
+  title: "Settings/You/Writing style/Learn from sent mail",
   component: LearnFromSentMail,
 };
 export default meta;

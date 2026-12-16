@@ -61,7 +61,7 @@ function story(first: boolean) {
 }
 
 const meta: Meta<typeof VoiceCorpusIntake> = {
-  title: "Settings/You/Writing voice/Corpus intake",
+  title: "Settings/You/Writing style/Corpus intake",
   component: VoiceCorpusIntake,
 };
 export default meta;

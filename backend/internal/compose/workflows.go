@@ -29,11 +29,11 @@ func NewWorkflowEngine(db *database.DB) *automation.WorkflowEngine {
 
 // NewWorkflowEngineWithReplyDraft adds the routed reply lane to draft_email
 // actions while preserving NewWorkflowEngine's deterministic default.
-func NewWorkflowEngineWithReplyDraft(db *database.DB, brain completer) *automation.WorkflowEngine {
+func NewWorkflowEngineWithReplyDraft(db *database.DB, brain completer, origin SendOrigin) *automation.WorkflowEngine {
 	if brain == nil {
 		return NewWorkflowEngine(db)
 	}
-	drafter := newReplyDrafter(db.Pool(), brain, nil)
+	drafter := newReplyDrafter(db.Pool(), brain, nil, bookingLinkAt(db.Pool(), origin, nil, nil))
 	return workflowEngineWithDrafter(db, drafter)
 }
 

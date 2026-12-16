@@ -232,10 +232,4 @@ func checkLinksAsWritten(in Input, reply Reply) error {
 	return nil
 }
 
-func linksIn(text string) []string {
-	links := specifics.LinkPattern.FindAllString(text, -1)
-	for i, link := range links {
-		links[i] = specifics.TrimSpan(link)
-	}
-	return links
-}
+func linksIn(text string) []string { return specifics.LinksIn(text) }

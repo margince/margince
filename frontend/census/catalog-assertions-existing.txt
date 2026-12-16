@@ -297,7 +297,6 @@ src/features/voice-knowledge/documentextraction.connectai.test.tsx	b19c7c6b89104
 src/features/voice-knowledge/documentextraction.test.tsx	142733feda7bee715ae7 4965e54eea5706a581f5 8419d42b2b401c93fd55 abb165363fbf3d1f099c abed85205681fe44c192
 src/features/voice-knowledge/knowledge.sets.test.tsx	050bc7eb588770ff5118 3899d76d89327d30c307 afe60c500b9fe063e8e2
 src/features/voice-knowledge/knowledge.test.tsx	28de8834e5c07e4d6238 687cb4d89b2a23e0fbdd a2c680f7d095fa87df88 acf7902bf35ba9757d42 caccad0f598813fa14cb e2ddfb19d641bcd1a9d9 fea312626c572842bdc4
-src/features/voice-knowledge/voice-dna.test.tsx	0bf91b826b235977a10e 146a6a4c773a18e467d8 25fc6e678752257a674b 25fc6e678752257a674b 5de86e5a159960881d32 5de86e5a159960881d32 9962dc8d71e71d38e076 b8e41017a830f343c434 d2e7892d42822fb98cba f9cb114c23639e69ecf2 fc25a93a1a46fb783638 ffbae2ce2ee55c90d329
 src/features/voice-knowledge/voice-insights.test.tsx	02630ad00e0227b10488
 src/features/voice-knowledge/voice-versions.tables.stories.tsx	36dae0bd8dbc6abddd28
 src/features/worklist/worklist.acts.test.tsx	8076a0e0c2085a0a4b13
@@ -316,4 +315,3 @@ src/features/worklist/worklist.today.test.tsx	e6d2a9f153949599ee4c
 src/features/worklist/worklist.verdict.test.tsx	1f62f9a8054e4d8a6ec1
 src/features/worklist/worklist.views.test.tsx	073516f0637d5f39ea2b
 src/testing/providerhealth.test.tsx	ba72d1771dd89102a886
-src/testing/voice-settings-tabs.test.tsx	0b3c85d5f51fcf824538 0b3c85d5f51fcf824538 0b3c85d5f51fcf824538

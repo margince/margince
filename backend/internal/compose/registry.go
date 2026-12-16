@@ -80,7 +80,7 @@ func registryWithDraftBrain(pool *pgxpool.Pool, brain completer, send SendPath, 
 	if brain == nil {
 		return registryWithGate(db, auth.NewGate(IdentityService(pool)), nil, send, companyEnricher{}, nil, nil, nil, brief, slog.Default(), features)
 	}
-	return registryWithGate(db, auth.NewGate(IdentityService(pool)), newReplyDrafter(pool, brain, nil), send, companyEnricher{}, nil, nil, nil, brief, slog.Default(), features)
+	return registryWithGate(db, auth.NewGate(IdentityService(pool)), newReplyDrafter(pool, brain, nil, bookingLinkAt(pool, SendOrigin{PublicBaseURL: send.PublicBaseURL, Environment: send.Environment}, send.Calendar, nil)), send, companyEnricher{}, nil, nil, nil, brief, slog.Default(), features)
 }
 
 // registryWithGate composes the tool surface. The volume charger is an option,
