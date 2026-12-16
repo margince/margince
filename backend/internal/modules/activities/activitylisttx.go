@@ -37,7 +37,13 @@ func ListActivitiesTx(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) ([
 		copies.stamp(&activity)
 		return pagedRow{activity, key, copies}, err
 	}
-	sorted, paged, err := readTimelinePage(ctx, tx, in, limit, scan)
+	var sorted *storekit.ListSort
+	var paged []pagedRow
+	if gatesApart(ctx, tx, in) {
+		sorted, paged, err = readAdmittedPage(ctx, tx, in, limit)
+	} else {
+		sorted, paged, err = readTimelinePage(ctx, tx, in, limit, scan)
+	}
 	if err != nil {
 		return nil, storekit.Page{}, err
 	}
@@ -45,16 +51,7 @@ func ListActivitiesTx(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) ([
 	if err != nil {
 		return nil, storekit.Page{}, err
 	}
-	switch {
-	case in.FactsOnly:
-		err = WithEmailRowFacts(ctx, tx, activities, listClock(in))
-	case in.LinkedFactsOnly:
-		if err = WithEmailRowFacts(ctx, tx, activities, listClock(in)); err == nil {
-			err = AttachLinks(ctx, tx, activities)
-		}
-	default:
-		err = FinishActivityRows(ctx, tx, in.Columns, activities, listClock(in))
-	}
+	err = finishListedRows(ctx, tx, in, activities)
 	if err == nil && in.foldsInvitations() {
 		err = WithInvitationSummaries(ctx, tx, activities)
 	}
@@ -69,6 +66,21 @@ func ListActivitiesTx(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) ([
 		return nil, storekit.Page{}, err
 	}
 	return activities, page, nil
+}
+
+// finishListedRows fills a page with the facts its list asked for.
+func finishListedRows(ctx context.Context, tx pgx.Tx, in ListActivitiesInput, activities []crmcontracts.Activity) error {
+	switch {
+	case in.FactsOnly:
+		return WithEmailRowFacts(ctx, tx, activities, listClock(in))
+	case in.LinkedFactsOnly:
+		if err := WithEmailRowFacts(ctx, tx, activities, listClock(in)); err != nil {
+			return err
+		}
+		return AttachLinks(ctx, tx, activities)
+	default:
+		return FinishActivityRows(ctx, tx, in.Columns, activities, listClock(in))
+	}
 }
 
 // FinishActivityRows fills rows read through ActivityProjection and

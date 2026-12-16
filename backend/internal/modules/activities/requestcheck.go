@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -47,23 +48,16 @@ func (s *Store) UncheckableRequestReminders(ctx context.Context, tasks []ids.UUI
 }
 
 // uncheckableReminders keeps the open reminders the reader may read whose
-// request mail was never read in full. Each statement carries the content
-// gate once, because Postgres plans every copy and the pool keeps that memory.
+// request mail was never read in full.
 func uncheckableReminders(ctx context.Context, tx pgx.Tx, tasks []ids.UUID, asOf time.Time) ([]ids.UUID, error) {
-	args := []any{asOf, tasks}
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	readable, err := contentOrTrue(ctx, "task", arg)
-	if err != nil {
-		return nil, err
-	}
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
 		SELECT task.id
 		  FROM activity task
 		  JOIN activity a ON a.id = task.source_activity_id
 		 WHERE task.id = ANY($2) AND task.kind = 'task' AND NOT task.is_done
-		   AND task.archived_at IS NULL AND task.source_system = '%s' AND (%s)
+		   AND task.archived_at IS NULL AND task.source_system = '%s'
 		   AND NOT (%s)`,
-		EmailRequestTaskSource, readable, settlementEvidenceCompleteSQL), args...)
+		EmailRequestTaskSource, settlementEvidenceCompleteSQL), asOf, tasks)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading which request reminders cannot be checked: %w", err)
 	}
@@ -71,7 +65,11 @@ func uncheckableReminders(ctx context.Context, tx pgx.Tx, tasks []ids.UUID, asOf
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading which request reminders cannot be checked: %w", err)
 	}
-	return held, nil
+	readable, err := auth.ActivityContentSubset(ctx, tx, held, true)
+	if err != nil {
+		return nil, fmt.Errorf("activities: reading which request reminders cannot be checked: %w", err)
+	}
+	return slices.DeleteFunc(held, func(task ids.UUID) bool { return !readable[task] }), nil
 }
 
 // nameOurNewestReplies adds, per reminder, the newest mail we sent that

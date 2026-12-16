@@ -242,7 +242,7 @@ var rowScopeSpellings = map[string]bool{
 	// VisibleSubset renders VisiblePredicate over the ids it is handed, so a
 	// projection whose references pass through it is bounded row by row.
 	// It counts at function granularity, as EnsureVisible and VisibleTo do.
-	"VisibleSubset": true, "PassingSubset": true, "ActivityContentSubset": true, "SignalVisibleLiveSubset": true, "RelationshipVisibleSubset": true,
+	"VisibleSubset": true, "PassingSubset": true, "ActivityContentSubset": true, "ActivityDiscoverSubset": true, "ActivityAccessOf": true, "SignalVisibleLiveSubset": true, "RelationshipVisibleSubset": true,
 	"ProjectCompanyPredicates": true, "ProjectCustomerSQL": true, "ProjectCompanyEdgesSQL": true, // company scope
 }
 

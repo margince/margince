@@ -8,7 +8,6 @@ package dealstatus
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
@@ -37,66 +36,10 @@ func namedActivities(moves map[ids.UUID]crmcontracts.DealStatusCardMove) []ids.U
 	return wanted
 }
 
-// readableActivities answers which of these records the caller may read RIGHT
-// NOW — granted the object, discoverable, and inside the activity's audience.
-//
-// BOTH HALVES, because they answer different questions and neither implies the
-// other. auth.Require is the OBJECT grant: may this seat read activities at all.
-// auth.ActivityContentClause is a ROW predicate: which ones, and its audience
-// arm is what a discover-only clause would miss. A clause without the grant
-// would serve every row to a seat that lost `activity.read` entirely, which is
-// the trap of taking a scope clause for a gate.
-//
-// A refused GRANT answers no readable records rather than failing the page: a
-// seat that may not read activities has no business seeing a move that names
-// one, and the rest of the page — its deals, its figures, its record-free
-// moves — is theirs to see. So the refusal narrows this read and stops there.
-//
-// An id absent from the answer is one this reader may not read: no grant, the
-// row is gone, or somebody narrowed its audience after the card was written.
-func readableActivities(
-	ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID,
-) (map[ids.UUID]bool, error) {
-	readable := map[ids.UUID]bool{}
-	if len(activityIDs) == 0 {
-		return readable, nil
-	}
-	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		if errors.Is(err, apperrors.ErrPermissionDenied) {
-			return readable, nil
-		}
-		return nil, err
-	}
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	ids0 := arg(activityIDs)
-	content, err := auth.ActivityContentClause(ctx, "a", arg)
-	if err != nil {
-		return nil, err
-	}
-	where := fmt.Sprintf("a.id = ANY($%d)", ids0)
-	if content != "" {
-		where += " AND " + content
-	}
-	rows, err := tx.Query(ctx, `SELECT a.id FROM activity a WHERE `+where, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id ids.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		readable[id] = true
-	}
-	return readable, rows.Err()
-}
-
 // everyNamedContactStillFileable reports whether this reader may still file work
-// against every contact the move names. One unreadable contact drops the move whole, for the reason
-// the activity arm above drops one: a move stripped of the contact it is about
-// still says somebody is there.
+// against every contact the move names. One unreadable contact drops the move
+// whole, as an unreadable activity does. A move stripped of its contact still
+// says somebody is there.
 func everyNamedContactStillFileable(move crmcontracts.DealStatusCardMove, fileable map[ids.UUID]bool) bool {
 	for _, id := range NamedContacts(move) {
 		if !fileable[id] {
@@ -113,7 +56,7 @@ func everyNamedContactStillFileable(move crmcontracts.DealStatusCardMove, fileab
 // its subject AND links the task to them. Both are a disclosure: the move is
 // stored per reader and served again later, so a reader who has since lost that
 // contact must not be handed either. The activity ids beside it are judged the
-// same way and for the same reason — see readableActivities.
+// same way, by activities.CitedActivityContent.
 //
 // A malformed link is skipped rather than failing the page: the queue drops a
 // move it cannot read whole, which is the existing posture for a stale payload.

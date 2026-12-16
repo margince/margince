@@ -506,7 +506,8 @@ const (
 	// Raised by 152 for the overruled-note cases, which drive the verdict pass and the timeline lists.
 	// Raised by 135 for the invented-link cases of the reply drafter and the per-surface refusal census.
 	// Raised by 308 for the retry schedule and failure-cause cases of the thread check.
-	composeRootTestLines = 375_900
+	// Raised by 9 for the task counts read through the windows the Worklist reads.
+	composeRootTestLines = 375_909
 )
 
 // A read under these floors stopped early or read the wrong place, and would
