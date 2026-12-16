@@ -55,6 +55,7 @@ import (
 func stepSchema(offered []mcp.ToolSpec) json.RawMessage {
 	return schemaWithFinal(offered, `{"type":"object","properties":{"summary":{"type":"string"}},"required":["summary"]}`)
 }
+
 func schemaWithFinal(offered []mcp.ToolSpec, final string) json.RawMessage {
 	offered = AsOffered(offered)
 	var b strings.Builder

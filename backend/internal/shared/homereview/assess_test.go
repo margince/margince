@@ -13,8 +13,10 @@ import (
 func TestOnlyCurrentEvidenceCanAppearInAnUpdate(t *testing.T) {
 	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
 	const record = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00"
-	prior := Result{At: now, Next: now.Add(time.Hour), Reader: "rep", Revision: "1", Day: "2026-06-17", UsedTools: true,
-		Decisions: []Decision{{ID: "lost", Why: "private offer"}, {ID: "open", Why: "private conversation"}}}
+	prior := Result{
+		At: now, Next: now.Add(time.Hour), Reader: "rep", Revision: "1", Day: "2026-06-17", UsedTools: true,
+		Decisions: []Decision{{ID: "lost", Why: "private offer"}, {ID: "open", Why: "private conversation"}},
+	}
 	in := Input{Reader: "rep", Revision: "1", Day: prior.Day, Prior: &prior, Facts: []Fact{{ID: "open", Kind: "deal", Summary: "Buyer asked for time", Record: record, WaitingUntil: "2026-06-19"}}}
 	review, err := Prepare(in, now)
 	if err != nil {
