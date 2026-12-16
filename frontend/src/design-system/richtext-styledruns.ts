@@ -67,8 +67,8 @@ function liftOutOfMarks(
   }
 }
 
-// One test for both steps: spreadMark leaves no copy of a mark that holds a
-// block, so the next pass splits it, and the loop ends.
+// One test for both steps. spreadMark leaves no copy of a mark that holds a
+// block. The next pass splits it, so the loop ends.
 function holdsBlock(node: Node): boolean {
   return node instanceof Element && node.querySelector(BLOCKS) !== null;
 }
