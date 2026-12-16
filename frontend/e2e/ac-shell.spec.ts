@@ -8,7 +8,7 @@ import { en } from "../src/i18n/en";
 import { expectNoAaViolations, settleAnimations } from "./a11y";
 import { expectShellRendered } from "./screens";
 import { mockApi } from "./seed";
-import { pageOverflow } from "./waits";
+import { completeCopyLoaded, pageOverflow } from "./waits";
 
 test.beforeAll(async () => {
   await loadLocale("de");
@@ -231,6 +231,7 @@ test("AC-shell-7: the top bar's search opens the palette, and Enter on a row clo
   page,
 }) => {
   await page.goto("/#/home");
+  await completeCopyLoaded(page);
   const input = page.getByRole("combobox", { name: "Befehlspalette" });
   const topbar = page.locator(".topbar");
   // One search affordance in the product, and it is the centre of the session
@@ -393,10 +394,12 @@ for (const colorScheme of ["light", "dark"] as const) {
 }
 
 // A page whose heading has drawn, with focus out of every field, so a key
-// press reaches the app's shortcuts.
+// press reaches the app's shortcuts. Home's heading paints before the copy the
+// palette draws from, so ⌘K and `/` would otherwise wait on that download too.
 async function openForKeys(page: Page, hash: string) {
   await page.goto(`/#/${hash}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await completeCopyLoaded(page);
   await page.evaluate(() => {
     const focused = document.activeElement;
     if (focused instanceof HTMLElement) {

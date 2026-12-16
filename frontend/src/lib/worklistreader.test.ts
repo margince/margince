@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { translate } from "../../i18n";
-import { de } from "../../i18n/de";
-import { en } from "../../i18n/en";
-import { vi } from "../../i18n/vi";
-import { readerTask, sentenceTitled, whenText } from "../../lib/worklistcopy";
-import { failedApprovalRow, taskRow } from "../../testing/brief.fixtures";
+import { translate } from "../i18n";
+import { de } from "../i18n/de";
+import { en } from "../i18n/en";
+import { vi } from "../i18n/vi";
+import { failedApprovalRow, taskRow } from "../testing/brief.fixtures";
+import { readerTask, sentenceTitled, whenText } from "./worklistcopy";
 import {
   codedDetail,
   EFFECT_FAILURE_WORDS,
   noticeDetail,
   sharedResponsibility,
-} from "./worklist.reader";
+} from "./worklistreader";
 
 const t = (
   key: Parameters<typeof translate>[1],
@@ -143,6 +143,38 @@ it("asks a domain question about its company in the reader's language", () => {
       `${translate(language, "worklist.domainQuestion.headingDomain", { domain: question.id })} ${translate(language, "worklist.domainQuestion.reason.forwarded")}`,
     );
   }
+});
+
+it("gives the drawer the same question and the suggestion's evidence", () => {
+  const question = {
+    ...task,
+    source: "domain_question" as const,
+    domain_reason_code: "unevidenced",
+    detail: "Stored fallback prose",
+    domain_context: {
+      contacts: [{ id: "alex", name: "Alex Example" }],
+      contact_count: 1,
+      hidden_senders: false,
+      linked_contact_count: 1,
+      site_read: "read" as const,
+      suggested_company: {
+        id: "agency",
+        name: "Example Agency GmbH",
+        basis: "contact_employer" as const,
+      },
+    },
+  };
+  const asked = [
+    "Which company does Alex Example work for?",
+    t("worklist.domainQuestion.reason.read"),
+    "Suggested company: Example Agency GmbH.",
+    t("worklist.domainQuestion.basis.contact_employer"),
+  ].join(" ");
+  expect(codedDetail(question, t)).toBe(asked);
+  expect(noticeDetail(question, viewer, t)).toBe(asked);
+  expect(codedDetail({ ...question, domain_reason_code: "new_code" }, t)).toBe(
+    "Stored fallback prose",
+  );
 });
 
 it("shows the site triage's own sentence under a vendor question's reason", () => {

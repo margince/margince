@@ -14771,8 +14771,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.domainQuestion.confirmEffect_other":
     "Xác nhận sẽ liên kết {domain} với {company} và gán {count} liên hệ cho công ty đó. Liên hệ đã thuộc công ty khác vẫn giữ công ty đó.",
   "worklist.domainQuestion.confirmed": "Đã liên kết công ty",
-  "worklist.domainQuestion.confirmFailed":
-    "Chưa liên kết được công ty. Hãy thử lại.",
+  "worklist.domainQuestion.confirmFailed": "Chưa liên kết được công ty.",
+  "worklist.domainQuestion.refusedGone":
+    "Câu hỏi này hoặc công ty của nó không còn khả dụng. Hãy xem danh sách để biết mục nào còn mở.",
+  "worklist.domainQuestion.refusedAnswered":
+    "Tên miền này đã có câu trả lời khác. Hãy kiểm tra câu trả lời đó trước khi thay đổi.",
+  "worklist.domainQuestion.failedTryAgain": "Hãy thử lại sau giây lát.",
+  "worklist.domainQuestion.mayHaveSaved":
+    "Câu trả lời có thể đã được lưu. Hãy kiểm tra câu hỏi còn trong danh sách không trước khi trả lời lại.",
   "worklist.domainQuestion.choose": "Chọn công ty",
   "worklist.domainQuestion.chooseAnother": "Chọn công ty khác",
   "worklist.domainQuestion.stopCapturingEffect":
@@ -23740,8 +23746,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.keepAsVendor": "Giữ là nhà cung cấp",
   "worklist.verb.domainKeptAsVendor":
     "Đã giữ là nhà cung cấp. Không tạo công ty",
-  "worklist.verb.domainKeepAsVendorFailed":
-    "Chưa lưu được câu trả lời. Thử lại.",
+  "worklist.verb.domainKeepAsVendorFailed": "Chưa lưu được câu trả lời.",
   "worklist.verb.domainDiscarded":
     "Đã ngừng thu thập thư từ tên miền này trong hộp thư của bạn.",
   "worklist.verb.domainDiscardFailed": "Không loại trừ được tên miền.",
