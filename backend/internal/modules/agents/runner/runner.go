@@ -365,40 +365,16 @@ func (r *Runner) applyStep(ctx context.Context, job Job, win *window, acc Result
 		out = json.RawMessage(job.Home.Observation(string(out)))
 	}
 	var staged *workflow.StagedApprovalError
-	switch {
-	case errors.As(err, &staged) && staged.AlreadyApproved:
-		// A human has ALREADY answered this exact call, so there is nothing
-		// to wait for — and waiting here strands the run for good: a
-		// suspended run is resumed by the approval.decided event
-		// (compose/runnerservice.go), which for this approval fired before
-		// this step ever ran. Spend it now, exactly as Resume spends the
-		// decision it was woken for.
-		out, err = r.retryWithApproval(ctx, job, step, staged.ApprovalID)
-		if err == nil {
-			acc.recordCall(job, step.Tool, step.Args, out)
-			win.observe(step.Tool, string(out))
-			acc.Steps = append(acc.Steps, Step{
-				Tool: step.Tool, Args: step.Args, Observation: truncate(string(out)),
-				ModelID: meta.ModelID, Tier: meta.Tier, TokensIn: resp.InputTokens, TokensOut: resp.OutputTokens,
-				Admission: "executed",
-			})
-			return acc, false
+	if errors.As(err, &staged) {
+		if !staged.AlreadyApproved {
+			return suspend(acc, staged.ApprovalID, step, win, meta, resp), true
 		}
-		// The release did not hold after all — the decision lapsed, the
-		// target moved, the passport died. That is a refusal the model can
-		// re-plan around, not a run to park on an id nothing will resume.
+		// The approval event already fired. Waiting for it would strand the run.
+		out, err = r.retryWithApproval(ctx, job, step, staged.ApprovalID)
+	}
+	if err != nil {
 		acc.Steps = append(acc.Steps, observeRefusal(win, step, r.refusalText(ctx, step.Tool, err), err, meta, resp))
-	case errors.As(err, &staged):
-		// 🟡 mid-loop: the proposal is durably staged; suspend, never
-		// block (§5). The snapshot makes the run resumable.
-		return suspend(acc, staged.ApprovalID, step, win, meta, resp), true
-	case err != nil:
-		// Refusals (scope, tier, seat, unknown tool, bad args) feed
-		// back as observations — the model learns it cannot do that
-		// and re-plans; agent ≤ human holds without the loop knowing
-		// the policy.
-		acc.Steps = append(acc.Steps, observeRefusal(win, step, r.refusalText(ctx, step.Tool, err), err, meta, resp))
-	default:
+	} else {
 		acc.recordCall(job, step.Tool, step.Args, out)
 		win.observe(step.Tool, string(out))
 		acc.Steps = append(acc.Steps, Step{

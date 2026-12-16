@@ -125,7 +125,7 @@ Your data goes to: global cloud. 32 of 39 features ready (8 re-checks pending). 
 | Natural-language search <sub>`nl_search`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium → gemini-3.1-flash-lite, ⚠️ Usable with care · re-check pending</sub> | Right every time (48 of 48, at least 96%); scored by `claude-sonnet-5-5` · re-check pending |
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right in 54 of 57 tries (at least 89%); tested on one model call of it; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
-| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemini-3.8-flash · premium</sub> | Not measured yet: no test of `home_review/home_review` on this model |
+| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemini-3.8-flash · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (30 of 30, at least 94%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` |
 | Record summary <sub>`summarize`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium</sub> | Right every time (108 of 108, at least 98%); scored by `claude-sonnet-5-5` |
@@ -177,7 +177,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `draft_reply` | `premium` | `gemini-3.8-flash` | ⚠️ Usable with care | re-check pending |
 | `enrich` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current |
 | `growth_fit` | `premium` | `gemini-3.8-flash` | ✅ Ready | current |
-| `home_review` | `premium` | `gemini-3.8-flash` | ❔ Not measured | not measured |
+| `home_review` | `frontier` | `gemini-3.8-flash` | ❔ Not measured | not measured |
 | `nl_search` | `premium` | `gemini-3.8-flash` | ✅ Ready | re-check pending |
 | `offer_draft` | `cheap_cloud` | `gemini-3.1-flash-lite` | ✅ Ready | current |
 | `owed_verdict` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current |
@@ -228,7 +228,7 @@ Your data goes to: EU-hosted cloud. 32 of 39 features ready (8 re-checks pending
 | Natural-language search <sub>`nl_search`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium, measured on `gemini` → gemini-3.1-flash-lite, ⚠️ Usable with care · re-check pending, measured on `gemini`</sub> | Right every time (48 of 48, at least 96%); scored by `claude-sonnet-5-5` · re-check pending |
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right in 54 of 57 tries (at least 89%); tested on one model call of it; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
-| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemini-3.8-flash · premium</sub> | Not measured yet: no test of `home_review/home_review` on this model |
+| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemini-3.8-flash · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right every time (30 of 30, at least 94%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` |
 | Record summary <sub>`summarize`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium, measured on `gemini`</sub> | Right every time (108 of 108, at least 98%); scored by `claude-sonnet-5-5` |
@@ -280,7 +280,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `draft_reply` | `premium` | `gemini-3.8-flash` | ⚠️ Usable with care | re-check pending; measured on `gemini` |
 | `enrich` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current; measured on `gemini` |
 | `growth_fit` | `premium` | `gemini-3.8-flash` | ✅ Ready | current; measured on `gemini` |
-| `home_review` | `premium` | `gemini-3.8-flash` | ❔ Not measured | not measured |
+| `home_review` | `frontier` | `gemini-3.8-flash` | ❔ Not measured | not measured |
 | `nl_search` | `premium` | `gemini-3.8-flash` | ✅ Ready | re-check pending; measured on `gemini` |
 | `offer_draft` | `cheap_cloud` | `gemini-3.1-flash-lite` | ✅ Ready | current; measured on `gemini` |
 | `owed_verdict` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current; measured on `gemini` |
@@ -331,7 +331,7 @@ Your data goes to: global cloud. 31 of 39 features ready (20 re-checks pending).
 | Natural-language search <sub>`nl_search`</sub> | ✅ Ready<br><sub>claude-sonnet-5-5 · premium → claude-haiku-5-5, ✅ Ready · re-check pending</sub> | Right every time (48 of 48, at least 96%); scored by `gemini-3.8-flash` · re-check pending |
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ✅ Ready</sub> | Right every time (15 of 15, at least 90%); scored by `gemini-3.8-flash` |
 | Onboarding read <sub>`cold_start`</sub> | ✅ Ready<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ⚠️ Usable with care</sub> | Right in 35 of 36 tries (at least 91%); tested on one model call of it; scored by `gemini-3.8-flash` |
-| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>claude-sonnet-5-5 · premium</sub> | Not measured yet: no test of `home_review/home_review` on this model |
+| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>claude-sonnet-5-5 · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ✅ Ready</sub> | Right in 22 of 27 tries (at least 70%); answer quality below the bar in one test case; scored by `gemini-3.8-flash` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ✅ Ready · re-check pending</sub> | Right every time (18 of 18, at least 91%); scored by `gemini-3.8-flash` · re-check pending |
 | Record summary <sub>`summarize`</sub> | ❌ Not reliable yet<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ⚠️ Usable with care · re-check pending</sub> | Right in 99 of 108 tries (at least 87%); one test case wrong too often; answer quality below the bar in one test case; scored by `gemini-3.8-flash` · re-check pending |
@@ -383,7 +383,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `draft_reply` | `cheap_cloud` | `claude-haiku-5-5` | ✅ Ready | re-check pending |
 | `enrich` | `local_small` | `claude-haiku-5-5` | ✅ Ready | current |
 | `growth_fit` | `cheap_cloud` | `claude-haiku-5-5` | ✅ Ready | re-check pending |
-| `home_review` | `premium` | `claude-sonnet-5-5` | ❔ Not measured | not measured |
+| `home_review` | `frontier` | `claude-sonnet-5-5` | ❔ Not measured | not measured |
 | `nl_search` | `premium` | `claude-sonnet-5-5` | ✅ Ready | re-check pending |
 | `offer_draft` | `cheap_cloud` | `claude-haiku-5-5` | ✅ Ready | current |
 | `owed_verdict` | `local_small` | `claude-haiku-5-5` | ✅ Ready | re-check pending |
@@ -434,7 +434,7 @@ Your data goes to: global cloud. 24 of 39 features ready (20 re-checks pending).
 | Natural-language search <sub>`nl_search`</sub> | ✅ Ready<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ⚠️ Usable with care · re-check pending</sub> | Right every time (48 of 48, at least 96%); scored by `claude-sonnet-5-5` · re-check pending |
 | Offer drafting <sub>`offer_draft`</sub> | ⚠️ Usable with care<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ❌ Not reliable yet</sub> | Right in 23 of 24 tries (at least 87%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ⚠️ Usable with care<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ✅ Ready</sub> | Right in 42 of 45 tries (at least 86%); tested on one model call of it; answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
-| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gpt-5.4-mini · premium</sub> | Not measured yet: no test of `home_review/home_review` on this model |
+| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gpt-5.4-mini · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ⚠️ Usable with care</sub> | Right in 22 of 27 tries (at least 70%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ✅ Ready · re-check pending</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` · re-check pending |
 | Record summary <sub>`summarize`</sub> | ✅ Ready<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ⚠️ Usable with care · re-check pending</sub> | Right every time (96 of 96, at least 98%); scored by `claude-sonnet-5-5` · re-check pending |
@@ -486,7 +486,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `draft_reply` | `cheap_cloud` | `openai/gpt-6-luna` | ⚠️ Usable with care | re-check pending |
 | `enrich` | `local_small` | `openai/gpt-6-luna` | ✅ Ready | current |
 | `growth_fit` | `cheap_cloud` | `openai/gpt-6-luna` | ✅ Ready | re-check pending |
-| `home_review` | `premium` | `openai/gpt-5.4-mini` | ❔ Not measured | not measured |
+| `home_review` | `frontier` | `openai/gpt-5.4-mini` | ❔ Not measured | not measured |
 | `nl_search` | `cheap_cloud` | `openai/gpt-6-luna` | ✅ Ready | re-check pending |
 | `offer_draft` | `cheap_cloud` | `openai/gpt-6-luna` | ⚠️ Usable with care | current |
 | `owed_verdict` | `local_small` | `openai/gpt-6-luna` | ✅ Ready | re-check pending |
@@ -537,7 +537,7 @@ Your data goes to: global cloud. 21 of 39 features ready (12 re-checks pending).
 | Natural-language search <sub>`nl_search`</sub> | ❌ Not reliable yet<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right in 133 of 159 tries (at least 79%); 2 test cases wrong too often; answer quality below the bar in 7 test cases; scored by `claude-sonnet-5-5` · re-check pending |
 | Offer drafting <sub>`offer_draft`</sub> | ✅ Ready<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ✅ Ready<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right every time (39 of 39, at least 95%); tested on one model call of it; scored by `claude-sonnet-5-5` |
-| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemma-4-31b-it · premium</sub> | Not measured yet: no test of `home_review/home_review` on this model |
+| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemma-4-31b-it · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ✅ Ready<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right in 20 of 21 tries (at least 85%); scored by `claude-sonnet-5-5` |
 | Record summary <sub>`summarize`</sub> | ❌ Not reliable yet<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right in 108 of 129 tries (at least 79%); answer quality below the bar in 4 test cases; scored by `claude-sonnet-5-5` |
@@ -589,7 +589,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `draft_reply` | `cheap_cloud` | `google/gemma-4-31b-it` | ⚠️ Usable with care | re-check pending |
 | `enrich` | `local_small` | `google/gemma-4-26b-a4b-it` | ✅ Ready | current |
 | `growth_fit` | `cheap_cloud` | `google/gemma-4-31b-it` | ❌ Not reliable yet | current |
-| `home_review` | `premium` | `google/gemma-4-31b-it` | ❔ Not measured | not measured |
+| `home_review` | `frontier` | `google/gemma-4-31b-it` | ❔ Not measured | not measured |
 | `nl_search` | `cheap_cloud` | `google/gemma-4-31b-it` | ❌ Not reliable yet | re-check pending |
 | `offer_draft` | `cheap_cloud` | `google/gemma-4-31b-it` | ✅ Ready | current |
 | `owed_verdict` | `local_small` | `google/gemma-4-26b-a4b-it` | ✅ Ready | re-check pending |
@@ -640,7 +640,7 @@ Your data goes to: global cloud. 29 of 39 features ready (8 re-checks pending). 
 | Natural-language search <sub>`nl_search`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right every time (48 of 48, at least 96%); scored by `claude-sonnet-5-5` · re-check pending |
 | Offer drafting <sub>`offer_draft`</sub> | ⚠️ Usable with care<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right in 37 of 39 tries (at least 88%); answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right every time (36 of 36, at least 95%); tested on one model call of it; scored by `claude-sonnet-5-5` |
-| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>deepseek-v4.1-flash · premium</sub> | Not measured yet: no test of `home_review/home_review` on this model |
+| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>deepseek-v4.1-flash · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ⚠️ Usable with care<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right in 27 of 33 tries (at least 71%); scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right every time (18 of 18, at least 91%); scored by `claude-sonnet-5-5` |
 | Record summary <sub>`summarize`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right every time (102 of 102, at least 98%); scored by `claude-sonnet-5-5` |
@@ -692,7 +692,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `draft_reply` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ⚠️ Usable with care | re-check pending |
 | `enrich` | `local_small` | `deepseek/deepseek-v4.1-flash` | ✅ Ready | current |
 | `growth_fit` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ✅ Ready | current |
-| `home_review` | `premium` | `deepseek/deepseek-v4.1-flash` | ❔ Not measured | not measured |
+| `home_review` | `frontier` | `deepseek/deepseek-v4.1-flash` | ❔ Not measured | not measured |
 | `nl_search` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ✅ Ready | re-check pending |
 | `offer_draft` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ⚠️ Usable with care | current |
 | `owed_verdict` | `local_small` | `deepseek/deepseek-v4.1-flash` | ✅ Ready | current |
@@ -743,7 +743,7 @@ Your data goes to: EU-hosted cloud. 8 of 39 features ready (20 re-checks pending
 | Natural-language search <sub>`nl_search`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready · re-check pending</sub> | Right in 40 of 90 tries (at least 37%); 8 test cases wrong too often; answer quality below the bar in 9 test cases; scored by `claude-sonnet-5-5` · re-check pending |
 | Offer drafting <sub>`offer_draft`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready</sub> | Right in 56 of 60 tries (at least 87%); answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
 | Onboarding read <sub>`cold_start`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready</sub> | Right in 45 of 48 tries (at least 87%); tested on one model call of it; one test case wrong too often; answer quality below the bar in 3 test cases; scored by `claude-sonnet-5-5` |
-| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>mistral-large-4-0 · premium</sub> | Not measured yet: no test of `home_review/home_review` on this model |
+| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>mistral-small-2603 · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ❌ Not reliable yet</sub> | Right in 16 of 30 tries (at least 41%); 2 test cases wrong too often; answer quality below the bar in 3 test cases; scored by `claude-sonnet-5-5` |
 | Reading what a company needs <sub>`account_scan`</sub> | ⚠️ Usable with care<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready · re-check pending</sub> | Right in 20 of 21 tries (at least 85%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` · re-check pending |
 | Record summary <sub>`summarize`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ❌ Not reliable yet · re-check pending</sub> | Right in 160 of 204 tries (at least 74%); 2 test cases wrong too often; answer quality below the bar in 14 test cases; scored by `claude-sonnet-5-5` · re-check pending |
@@ -795,7 +795,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `draft_reply` | `cheap_cloud` | `mistralai/mistral-small-2603` | ❌ Not reliable yet | re-check pending |
 | `enrich` | `local_small` | `mistralai/mistral-small-2603` | ❌ Not reliable yet | current |
 | `growth_fit` | `cheap_cloud` | `mistralai/mistral-small-2603` | ❌ Not reliable yet | re-check pending |
-| `home_review` | `premium` | `mistralai/mistral-large-4-0` | ❔ Not measured | not measured |
+| `home_review` | `frontier` | `mistralai/mistral-small-2603` | ❔ Not measured | not measured |
 | `nl_search` | `cheap_cloud` | `mistralai/mistral-small-2603` | ❌ Not reliable yet | re-check pending |
 | `offer_draft` | `cheap_cloud` | `mistralai/mistral-small-2603` | ❌ Not reliable yet | current |
 | `owed_verdict` | `local_small` | `mistralai/mistral-small-2603` | ⚠️ Usable with care | re-check pending |
@@ -846,7 +846,7 @@ Your data goes to: your own servers. 0 of 39 features ready. Preset file: [`gemm
 | Natural-language search <sub>`nl_search`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `nl_search/filter_propose`, `nl_search/search_data_plan` on this model |
 | Offer drafting <sub>`offer_draft`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `offer_draft/draft` on this model |
 | Onboarding read <sub>`cold_start`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `cold_start/acts`, `cold_start/company_message`, `cold_start/field_extract`, `cold_start/sitereadmessage` on this model |
-| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemma4:12b · premium</sub> | Not measured yet: no test of `home_review/home_review` on this model |
+| Personal Home review <sub>`home_review`</sub> | ❔ Not measured<br><sub>gemma4:12b · frontier</sub> | Not measured yet: no test of `home_review/home_review` on this model |
 | Proposing a report setup or sales goals <sub>`report_setup`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `report_setup/custom_report_setup`, `report_setup/initiative_setup`, `report_setup/sales_goal_months` on this model |
 | Reading what a company needs <sub>`account_scan`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `account_scan/company_scan` on this model |
 | Record summary <sub>`summarize`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `summarize/company_ask`, `summarize/contact_brief`, `summarize/deal_room_brief`, `summarize/company_dossier`, `summarize/meeting_brief`, `summarize/meeting_plan`, `summarize/company_brief`, `summarize/standing_line`, `summarize/task_explanation` on this model |
@@ -898,7 +898,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `draft_reply` | `cheap_cloud` | `gemma4:12b` | ❔ Not measured | not measured |
 | `enrich` | `local_small` | `gemma4:12b` | ❔ Not measured | not measured |
 | `growth_fit` | `cheap_cloud` | `gemma4:12b` | ❔ Not measured | not measured |
-| `home_review` | `premium` | `gemma4:12b` | ❔ Not measured | not measured |
+| `home_review` | `frontier` | `gemma4:12b` | ❔ Not measured | not measured |
 | `nl_search` | `cheap_cloud` | `gemma4:12b` | ❔ Not measured | not measured |
 | `offer_draft` | `cheap_cloud` | `gemma4:12b` | ❔ Not measured | not measured |
 | `owed_verdict` | `local_small` | `gemma4:12b` | ❔ Not measured | not measured |
