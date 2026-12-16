@@ -28,6 +28,7 @@ import (
 )
 
 func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
+	t.Parallel()
 	re := setupRunner(t)
 	withoutProvider := re.svc
 	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))

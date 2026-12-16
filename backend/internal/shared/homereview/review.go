@@ -10,6 +10,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
+// Input binds a visible snapshot to the authority needed to read it again.
 type Input struct {
 	Subjects              *model.Subjects
 	Language              string
@@ -20,6 +21,7 @@ type Input struct {
 	Prior                 *Result
 }
 
+// Fact keeps each obligation separate even when several share a deal.
 type Fact struct {
 	ID             string `json:"id"`
 	Kind           string `json:"kind"`
@@ -34,6 +36,7 @@ type Fact struct {
 	WaitingUntil   string `json:"waiting_until,omitempty"`
 }
 
+// Decision links advice to a source without granting authority to act.
 type Decision struct {
 	ID     string `json:"id"`
 	Action string `json:"action"`
@@ -41,6 +44,7 @@ type Decision struct {
 	Review string `json:"review"`
 }
 
+// Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
 	UsedTools             bool
 	Reader, Day, Revision string

@@ -9,6 +9,7 @@ import (
 	"fmt"
 )
 
+// AdmitHomeReview checks the whole loop against both token and cost limits.
 func (r *Router) AdmitHomeReview(ctx context.Context, rates *RateStore, running int64, input, output int) error {
 	limit, err := r.budget.MonthlyTokenBudget(ctx)
 	if err != nil {

@@ -17,7 +17,7 @@ input and output schema in folds below it. What a tool may do and whether a huma
 | Resources | 14 |
 | Tool catalog | 247.3 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64701 |
+| Approx. wire tokens | 64704 |
 | Largest tool | `read_details` (16.2 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -105,7 +105,7 @@ descriptions and input schemas are what each step pays for.
 | [`read_reports`](#read_reports) | Read sales reports | yes |  | 3367 |
 | [`read_tags`](#read_tags) | Read tags | yes |  | 357 |
 | [`read_view`](#read_view) | Read a view | yes |  | 1953 |
-| [`read_workspace`](#read_workspace) | Read how this company is set up | yes |  | 3011 |
+| [`read_workspace`](#read_workspace) | Read how this company is set up | yes |  | 3015 |
 | [`resolve_duplicates`](#resolve_duplicates) | Merge two records or dismiss a flagged pair |  |  | 617 |
 | [`run_research`](#run_research) | Run AI work for your user |  |  | 1495 |
 | [`schedule_meeting`](#schedule_meeting) | Invite to a meeting |  |  | 526 |
@@ -9520,6 +9520,7 @@ user first for the actions ai_call, ai_calls.)
       "description": "my_ai_activity only",
       "items": {
         "enum": [
+          "home_review",
           "morning_brief",
           "overnight_at_risk_sweep",
           "document_extract",

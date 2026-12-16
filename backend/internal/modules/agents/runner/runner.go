@@ -364,8 +364,7 @@ func (r *Runner) applyStep(ctx context.Context, job Job, win *window, acc Result
 		}
 		out = json.RawMessage(job.Home.Observation(string(out)))
 	}
-	var staged *workflow.StagedApprovalError
-	if errors.As(err, &staged) {
+	if staged, ok := errors.AsType[*workflow.StagedApprovalError](err); ok {
 		if !staged.AlreadyApproved {
 			return suspend(acc, staged.ApprovalID, step, win, meta, resp), true
 		}

@@ -56,13 +56,18 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 		in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
 		in.Facts = append(in.Facts, reviewLead(lead, reader))
 	}
+	err = s.includeDeals(ctx, tx, reader, now, &in)
+	return in, err
+}
+
+func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, in *homereview.Input) error {
 	base, err := identity.BaseCurrencyShownTx(ctx, tx)
 	if err != nil {
-		return in, err
+		return err
 	}
 	portfolio, err := s.Deals.HomeDealsTx(ctx, tx, reader, base)
 	if err != nil || len(portfolio) == 0 {
-		return in, err
+		return err
 	}
 	keys := make([]ids.UUID, 0, len(portfolio))
 	for _, d := range portfolio {
@@ -70,14 +75,14 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 	}
 	marks, _, err := dealstatus.MovePreferencesTx(ctx, tx, keys)
 	if err != nil {
-		return in, err
+		return err
 	}
 	limit := 3
 	touches, err := activities.ListActivitiesByDealTx(ctx, tx, keys, activities.ListActivitiesInput{
 		Limit: &limit, AsOf: &now, ConversationAsOf: &now, WrittenByHuman: true, AuthorsOnly: true,
 	})
 	if err != nil {
-		return in, err
+		return err
 	}
 	for _, d := range portfolio {
 		in.Subjects.Deals = append(in.Subjects.Deals, d.ID)
@@ -93,7 +98,7 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 		}
 		in.Facts = append(in.Facts, fact)
 	}
-	return in, nil
+	return nil
 }
 
 func reviewOwner(owner *ids.UUID, reader ids.UUID) string {
@@ -114,8 +119,10 @@ func reviewInstant(at *time.Time) string {
 }
 
 func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homereview.Fact {
-	f := homereview.Fact{ID: "activity:" + t.ID.String(), Kind: "task", Owner: reviewOwner(t.AssigneeID, reader),
-		Summary: t.Subject, Due: reviewInstant(t.DueAt), Obligation: true}
+	f := homereview.Fact{
+		ID: "activity:" + t.ID.String(), Kind: "task", Owner: reviewOwner(t.AssigneeID, reader),
+		Summary: t.Subject, Due: reviewInstant(t.DueAt), Obligation: true,
+	}
 	if t.DueAt != nil && !t.DueHasTime {
 		f.Due = t.DueAt.In(now.Location()).Format(time.DateOnly)
 	}
@@ -132,11 +139,13 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homerevie
 }
 
 func reviewLead(l contacts.HomeLead, reader ids.UUID) homereview.Fact {
-	return homereview.Fact{ID: "lead:" + l.ID.String(), Kind: "lead", Record: l.ID.String(), Owner: reviewOwner(l.OwnerID, reader),
+	return homereview.Fact{
+		ID: "lead:" + l.ID.String(), Kind: "lead", Record: l.ID.String(), Owner: reviewOwner(l.OwnerID, reader),
 		Due: reviewInstant(l.Deadline), Obligation: l.OwesReply && l.OwnerID != nil && *l.OwnerID == reader,
 		Summary: fmt.Sprintf("%s %s (%s) status %s; inbound %s; outbound %s; owes reply %t; next task %s",
 			l.Name, derefString(l.Company), l.Source, l.Status, reviewInstant(l.LastInboundAt), reviewInstant(l.LastOutboundAt),
-			l.OwesReply, derefString(l.NextTaskSubject))}
+			l.OwesReply, derefString(l.NextTaskSubject)),
+	}
 }
 
 func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity) homereview.Fact {
@@ -151,8 +160,8 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 	}
 	for _, a := range touches {
 		fmt.Fprintf(&b, "\n%s %s %s", a.OccurredAt.Format(time.RFC3339), a.Kind, a.Id.String())
-		if a.Direction != nil {
-			fmt.Fprintf(&b, " %s", *a.Direction)
+		if side := activities.WriterSide(a); side != "" {
+			fmt.Fprintf(&b, " %s", side)
 		}
 		if a.Voice != nil && a.Voice.Author != nil {
 			author := a.Voice.Author
@@ -216,11 +225,13 @@ func (s Scheduler) reviewMail(ctx context.Context, in *homereview.Input, reader 
 		if row.AddressedElsewhere || row.BccOnly || row.JudgeWithheld || row.OwnerID != reader {
 			continue
 		}
-		f := homereview.Fact{ID: "mail:" + row.ActivityID.String(), Kind: row.Kind, Owner: "me", Recipient: "me",
+		f := homereview.Fact{
+			ID: "mail:" + row.ActivityID.String(), Kind: row.Kind, Owner: "me", Recipient: "me",
 			Thread: row.ThreadKey, Record: row.ActivityID.String(),
 			Obligation: row.OwedVerdict == activities.OwedVerdictAsksUs,
 			Summary: fmt.Sprintf("%s direct from %s: %s %.400s", row.OccurredAt.Format(time.RFC3339),
-				row.Sender, row.Subject, derefString(summaries[row.ActivityID].Preview))}
+				row.Sender, row.Subject, derefString(summaries[row.ActivityID].Preview)),
+		}
 		if linked := reminders[f.Record]; len(linked) > 0 {
 			for _, i := range linked {
 				in.Facts[i].Summary += "; " + f.Summary

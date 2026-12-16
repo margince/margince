@@ -6,7 +6,6 @@ package compose
 import (
 	"context"
 	"errors"
-	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"time"
 
@@ -22,6 +21,7 @@ func (b agentBrain) route() ai.Task {
 	return b.task
 }
 
+// WithHomeReviewer keeps the personal review on its own model route.
 func WithHomeReviewer(brain runner.Brain) RunnerOption {
 	return func(s *RunnerService) { s.homeBrain = brain }
 }
@@ -53,7 +53,7 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 		return review.Accept([]byte(`{"first":"","decisions":[]}`))
 	}
 	if s.home == nil {
-		return review.Empty(), errors.New("Home review is unavailable")
+		return review.Empty(), errors.New("personal review is unavailable")
 	}
 	if s.homeBrain != nil {
 		brain, ok := s.homeBrain.(agentBrain)
@@ -74,7 +74,7 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 		return review.Empty(), err
 	}
 	if res.Outcome != runner.OutcomeCompleted {
-		return review.Empty(), errors.New("Home review could not finish")
+		return review.Empty(), errors.New("personal review could not finish")
 	}
 	if err := review.Check(ctx); err != nil {
 		return review.Empty(), err
@@ -82,13 +82,6 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	out, err := review.Accept(res.Final)
 	out.UsedTools = len(res.Steps) > 0
 	return out, err
-}
-
-func homeJob(review *homereview.Review, language string) runner.Job {
-	spec := homeReviewSpec()
-	return runner.Job{Goal: spec.Goal, Tools: spec.Tools, Budget: spec.Budget, Home: review,
-		TriggerRef: spec.Name, LanguageRule: promptlang.Rule(language),
-		Grounding: []runner.Grounding{retrievedSeed("portfolio", review.Evidence)}}
 }
 
 func (s *RunnerService) sellerDay() sellerday.Scheduler {

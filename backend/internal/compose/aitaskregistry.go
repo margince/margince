@@ -106,5 +106,4 @@ func registerReviewerSites(register func(string, ai.Task, string, aitasks.CaseFa
 	for _, agent := range ai.AgentsFor(ai.TaskAgentLoop) {
 		register(ai.SiteKindAgentLoop, ai.TaskAgentLoop, agent.Name, agentLoopCases{agent: agent.Name})
 	}
-
 }

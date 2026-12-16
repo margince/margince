@@ -285,6 +285,7 @@ func (w *window) bounded(promptWindow int) []model.Message {
 func systemPrompt(specs []mcp.ToolSpec, fence promptfence.Fence, languageRule string) string {
 	return protocolPrompt(specs, fence, languageRule, `include a "summary" string grounded in your observations`)
 }
+
 func protocolPrompt(specs []mcp.ToolSpec, fence promptfence.Fence, languageRule, final string) string {
 	var b strings.Builder
 	b.WriteString(`You are the Margince agent runner, a CRM reasoning component, not a chatbot.
