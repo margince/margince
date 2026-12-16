@@ -7,6 +7,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
+
+	"github.com/margince/margince/backend/internal/shared/homereview"
 
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -96,4 +99,30 @@ func (job Job) resolveRecord(step modelStep, steps int) (modelStep, error) {
 	encoded, err := json.Marshal(args)
 	step.Args = encoded
 	return step, err
+}
+
+// VerifyHomeReads replays only the record reads, including links learned in an earlier turn.
+func (r *Runner) VerifyHomeReads(ctx context.Context, job Job, reads []homereview.ReadProof) bool {
+	if len(reads) == 0 || len(reads) >= job.Budget.MaxSteps || job.Home == nil {
+		return false
+	}
+	for i, read := range reads {
+		args, err := json.Marshal(map[string]string{"id": read.Ref, "record_type": read.Kind})
+		if err != nil {
+			return false
+		}
+		step, err := job.resolveRecord(modelStep{Tool: "read_record", Args: args}, i+1)
+		if err != nil || job.Home.Check(ctx) != nil {
+			return false
+		}
+		out, err := r.invokePermitted(ctx, job, step.Tool, step.Args)
+		if err != nil || len(out) > 16000 {
+			return false
+		}
+		job.Home.Observation(step.Args, out)
+		if !slices.Equal(job.Home.Reads, reads[:i+1]) {
+			return false
+		}
+	}
+	return job.Home.Check(ctx) == nil
 }

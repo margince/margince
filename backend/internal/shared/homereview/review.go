@@ -44,9 +44,15 @@ type Decision struct {
 	Review string `json:"review"`
 }
 
+// ReadProof binds an offered alias to the resolved request and response without retaining the record.
+type ReadProof struct {
+	Ref, Kind, Digest string
+}
+
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
 	UsedTools             bool
+	Reads                 []ReadProof `json:"reads,omitempty"`
 	Reader, Day, Revision string
 	At, Next              time.Time
 	First                 string

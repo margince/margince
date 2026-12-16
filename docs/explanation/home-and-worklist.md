@@ -59,9 +59,10 @@ The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on
 stays separate. The Worklist mail reader checks who owes a reply, includes messages
 filed on a contact alone and leaves snoozed work out.
 
-Home reads a saved plan only while the reader, passport, source counters and grant
-end time still match. Other work stays available while the worker updates the plan.
-Only visible items can keep their last order.
+When work changes, Home shows the last advice and its time until the next review.
+An earlier decision to wait cannot hide new work.
+A change to access, including a grant expiring, hides the saved advice. Your own
+deals keep the full row even while waiting. A deal with no action has a link to open it.
 
 ## How a row is ranked
 
