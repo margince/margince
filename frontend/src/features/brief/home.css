@@ -23,6 +23,7 @@
 
 .home-meta {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0 0 var(--space-2);
   color: var(--textSecondary);
@@ -32,6 +33,13 @@
 .home-count {
   margin: var(--space-1) 0 0;
   color: var(--textPrimary);
+}
+
+.home-priorities {
+  display: grid;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-5);
+  max-inline-size: 68ch;
 }
 
 .home-count-suggested {

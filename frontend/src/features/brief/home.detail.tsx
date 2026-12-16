@@ -141,9 +141,12 @@ export function SentenceMadeBy({ row }: Readonly<{ row: HomeDealRow }>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
   if (
+    !row.sentence.text ||
     !dealSentence(row, t) ||
     (row.source.email_excerpt && row.sentence.made_by === "rule") ||
-    (row.source.task_title && !row.pause_ends_at)
+    (row.source.task_title &&
+      !row.pause_ends_at &&
+      row.sentence.made_by === "rule")
   )
     return null;
   return (

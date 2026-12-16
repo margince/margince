@@ -8,6 +8,8 @@ import (
 	"context"
 	"log/slog"
 	"slices"
+	"strings"
+	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -18,7 +20,7 @@ type personalReviewSource interface {
 }
 
 // ReviewedRanks promotes only active work. Everything else keeps its factual order.
-func ReviewedRanks(review *crmcontracts.HomeReview) map[string]int {
+func ReviewedRanks(review *crmcontracts.HomeReview) reviewRanks {
 	if review == nil {
 		return nil
 	}
@@ -59,13 +61,78 @@ func (s *Service) rankReviewedWork(ctx context.Context, scope string, rows []ran
 	}
 	ranks := ReviewedRanks(&review)
 	for i, row := range rows {
-		switch {
-		case row.item.Source == sourceWaiting:
-			rows[i].reviewRank = ranks["mail:"+row.item.Id]
-		case row.item.Source == sourceTask:
-			rows[i].reviewRank = ranks["activity:"+row.item.Id]
-		case row.item.Subject != nil:
-			rows[i].reviewRank = ranks[string(row.item.Subject.Type)+":"+row.item.Subject.Id.String()]
+		rows[i].reviewRank = ranks.work(row.item)
+	}
+}
+
+type reviewRanks map[string]int
+
+func (ranks reviewRanks) work(item crmcontracts.WorklistItem) int {
+	switch {
+	case item.Source == sourceAwaitingReply:
+		return ranks["sent:"+item.Id]
+	case item.Source == sourceWaiting:
+		return ranks["mail:"+item.Id]
+	case item.Source == sourceTask:
+		return ranks["activity:"+item.Id]
+	case item.Subject != nil:
+		return ranks[string(item.Subject.Type)+":"+item.Subject.Id.String()]
+	}
+	return 0
+}
+
+func (ranks reviewRanks) orderWork(rows []crmcontracts.WorklistItem) {
+	if len(ranks) == 0 {
+		return
+	}
+	slices.SortStableFunc(rows, func(a, b crmcontracts.WorklistItem) int {
+		return cmp.Compare(ranks.work(b), ranks.work(a))
+	})
+}
+
+// A reviewed offer can live on a contact alone. Check it is still unanswered
+// before adding it to the same queue as deal work.
+func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Worklist, review *crmcontracts.HomeReview, at time.Time, loc *time.Location) {
+	if s.awaiting == nil || review == nil {
+		return
+	}
+	wanted := map[string]bool{}
+	for key := range ReviewedRanks(review) {
+		if id, sent := strings.CutPrefix(key, "sent:"); sent {
+			wanted[id] = true
 		}
 	}
+	for _, row := range day.Queue {
+		delete(wanted, row.Id)
+	}
+	if len(wanted) == 0 {
+		return
+	}
+	rows, _, missing := s.readFollowUps(ctx, sourceAwaitingReply, at, s.awaiting.ReviewFollowUps)
+	if missing != nil {
+		day.SourcesUnavailable = append(day.SourcesUnavailable, *missing)
+	}
+	for _, row := range rows {
+		id := row.ActivityID.String()
+		if wanted[id] && row.EmailSummary != nil && row.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
+			day.Queue = append(day.Queue, classifyAwaiting(row, at, loc).item)
+			delete(wanted, id)
+		}
+	}
+	if len(wanted) > 0 {
+		dropUnseenOffers(review, wanted)
+	}
+}
+
+// dropUnseenOffers removes the reviewed offers no queue row can show, and says
+// the review covers only part of the day.
+func dropUnseenOffers(review *crmcontracts.HomeReview, unseen map[string]bool) {
+	review.Decisions = slices.DeleteFunc(review.Decisions, func(d crmcontracts.HomeDecision) bool {
+		id, sent := strings.CutPrefix(d.Obligation, "sent:")
+		return sent && unseen[id]
+	})
+	if review.First != nil && unseen[strings.TrimPrefix(*review.First, "sent:")] {
+		review.First = nil
+	}
+	review.Coverage = crmcontracts.HomeReviewCoveragePartial
 }

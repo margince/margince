@@ -62301,7 +62301,8 @@ type LicenseEntitlement struct {
 	// license is configured, every agent tool call is refused with `trial_ended`, and so is
 	// every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
 	// request routes, and a seat's own credential routes. Background jobs wait instead of
-	// running; they do not fail. A license that was refused, or is past its expiry, locks the
+	// running; they do not fail. The jobs that only delete or erase data past its retention window keep
+	// running. A license that was refused, or is past its expiry, locks the
 	// installation the same way with `license_lapsed`. For a license past its expiry, a
 	// read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
 	// describes.
@@ -62377,7 +62378,8 @@ type LicenseHolder struct {
 // license is configured, every agent tool call is refused with `trial_ended`, and so is
 // every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
 // request routes, and a seat's own credential routes. Background jobs wait instead of
-// running; they do not fail. A license that was refused, or is past its expiry, locks the
+// running; they do not fail. The jobs that only delete or erase data past its retention window keep
+// running. A license that was refused, or is past its expiry, locks the
 // installation the same way with `license_lapsed`. For a license past its expiry, a
 // read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
 // describes.
@@ -63719,13 +63721,16 @@ type MeResponse struct {
 	// DataResetAvailable True when this installation armed `operations.allow_data_reset` in its deployment file. It is the SAME value `POST /admin/reset-data` gates on, so a client never renders an action for a route that would answer 404. Absent or false means the capability does not exist here (the compiled default in every posture, dev included).
 	DataResetAvailable *bool `json:"data_reset_available,omitempty"`
 
+	// HomeReviewDefaultAvailable A recent human sign-in may initialize or renew the read-only Home default.
+	HomeReviewDefaultAvailable *bool `json:"home_review_default_available,omitempty"`
+
 	// InstallationBrand The installation's own company as every seat already sees it on screen: its name and its marks, for the app's brand block. Absent until the installation has described itself. Deliberately nothing else: the rest of the company profile (`getAnchorCompany`) is an administrator's read, and this projection is not a way around it.
 	InstallationBrand *InstallationBrand `json:"installation_brand,omitempty"`
 
 	// LicenseLapsed True when this installation's license was refused or is past its expiry. Every change the lock refuses answers `license_lapsed` until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial. While `license_read_only_until` is present the installation is read-only; without it, it is locked as `trial_ended` describes.
 	LicenseLapsed *bool `json:"license_lapsed,omitempty"`
 
-	// LicenseReadOnlyUntil Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so does the sweep that deletes expired capture traces and held messages; every other background job waits, so nothing sends mail or changes data outside Margince. A refused license has no such period. Every seat gets it.
+	// LicenseReadOnlyUntil Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so do the jobs that only delete or erase data past its retention window; every other background job waits, so nothing sends mail. Outside Margince, only the retention jobs delete files that nothing uses from the object store. A refused license has no such period. Every seat gets it.
 	LicenseReadOnlyUntil *time.Time `json:"license_read_only_until,omitempty"`
 
 	// NonProduction True when the installation runs a non-production posture (MARGINCE_ENV=dev|test). DEPRECATED as the gate for the "Reset data" action: read `data_reset_available` instead. A deployment being non-production is not consent to purge its tenant data, and inferring one from the other is why a `staging` installation full of real internal users could be wiped through the API.
@@ -64966,19 +64971,25 @@ type MyAgentGrant struct {
 	// DecidedAt When the rep last answered. Absent when they never were asked.
 	DecidedAt *time.Time `json:"decided_at,omitempty"`
 
+	// DefaultRenewable Only for an unrevoked read-only Home default expiring within seven days or already expired.
+	DefaultRenewable *bool `json:"default_renewable,omitempty"`
+
+	// Defaulted True for a read-only Home default. It carries no personal decision date.
+	Defaulted *bool `json:"defaulted,omitempty"`
+
 	// Spec A scheduled agent a rep can grant standing authority to. The set matches
 	// runner.Catalog(): the catalog is code, so adding an agent is a reviewed change
 	// and this enum moves with it.
 	Spec ScheduledAgentName `json:"spec"`
 
-	// State The rep's answer. `never_asked` is not stored; it is the absence of a row, and it
+	// State The current standing authority. `never_asked` is not stored; it is the absence of a row, and it
 	// is a distinct answer from `declined` on purpose: the product asks once, so it has
 	// to tell "said no" apart from "has not been asked", or it asks the declining rep
 	// again every night.
 	State MyAgentGrantState `json:"state"`
 }
 
-// MyAgentGrantState The rep's answer. `never_asked` is not stored; it is the absence of a row, and it
+// MyAgentGrantState The current standing authority. `never_asked` is not stored; it is the absence of a row, and it
 // is a distinct answer from `declined` on purpose: the product asks once, so it has
 // to tell "said no" apart from "has not been asked", or it asks the declining rep
 // again every night.
@@ -74283,6 +74294,10 @@ type SetMyAgentGrantRequest struct {
 	// the session, and the credential is the server's to mint, so a caller cannot
 	// answer for somebody else or point a grant at a credential they do not own.
 	Granted bool `json:"granted"`
+
+	// IfUnanswered Only for home_review with granted true. Initialize or renew the read-only default on recent sign-in.
+	// Preserve explicit answers, withdrawals and revocations.
+	IfUnanswered *bool `json:"if_unanswered,omitempty"`
 }
 
 // SetProjectCompanyRequest defines model for SetProjectCompanyRequest.

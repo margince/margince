@@ -109,7 +109,7 @@ func refuseUncoveredReplyProjects(ctx context.Context, tx pgx.Tx, anchor *ids.UU
 			continue
 		}
 		switch err := mayCarry(ctx, tx, link); {
-		case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrPermissionDenied):
+		case notTheirsToFile(err):
 			continue
 		case err != nil && !isUnattendedProjectFiling(err):
 			return err

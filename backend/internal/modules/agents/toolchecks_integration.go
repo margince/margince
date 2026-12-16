@@ -9,6 +9,7 @@ import (
 	"context"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/httpserver"
 )
 
 // WithChecksRecordedForTest hands sink, after each call, the verb that ran and
@@ -17,7 +18,7 @@ import (
 func WithChecksRecordedForTest(sink func(verb string, call auth.RecordedCall)) RegistryOption {
 	return func(r *Registry) {
 		r.recordCall = func(ctx context.Context, verb string) (context.Context, func()) {
-			recorded, checks := auth.RecordChecksForTest(ctx)
+			recorded, checks := httpserver.RecordRequestChecksForTest(ctx)
 			return recorded, func() { sink(verb, checks()) }
 		}
 	}

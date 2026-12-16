@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 372 |
-| Columns | 4569 |
+| Columns | 4570 |
 | Foreign keys | 661 |
 | Owning areas | 40 |
 
@@ -167,7 +167,7 @@ erDiagram
 | [`activity_review_template`](activities.md#activity_review_template) | activities | 13 | 0 |
 | [`activity_sales_state`](activities.md#activity_sales_state) | activities | 3 | 0 |
 | [`agent_run`](agents.md#agent_run) | agents | 15 | 0 |
-| [`agent_standing_grant`](agents.md#agent_standing_grant) | agents | 6 | 0 |
+| [`agent_standing_grant`](agents.md#agent_standing_grant) | agents | 7 | 0 |
 | [`agent_task`](compose.md#agent_task) | compose | 14 | 0 |
 | [`ai_call`](ai.md#ai_call) | ai | 33 | 1 |
 | [`ai_call_config`](ai.md#ai_call_config) | ai | 6 | 1 |

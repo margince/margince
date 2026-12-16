@@ -5,22 +5,9 @@
 
 package gates
 
-// A path that hangs a child row onto a record (an activity, a note, a task, a
-// file) must ask auth.EnsureAttachTarget. That probe needs write authority over
-// the record. auth.EnsureLinkTarget and auth.EnsureReferenceTarget ask only whether
-// the caller can SEE it. So every function that calls one of the two read
-// probes says here why seeing is enough, and a new caller fails until it does.
-//
-// The reasons fall in four groups, and each entry starts with its group:
-//
-//   - reference: the shared record is a value in a row the caller writes and
-//     is gated on (a company named on a new deal). Nothing on it changes.
-//   - capture: automatic filing of mail and meetings the mailbox owner took
-//     part in. The record gains the correspondence whoever owns it.
-//   - carried: a link the continued activity already holds, so the record
-//     already shows that conversation.
-//   - read: the function writes nothing on the record; it reads, locks, or
-//     pairs the probe with a write probe of its own.
+// Attaching a child requires write authority through auth.EnsureAttachTarget.
+// Each visibility-only caller must justify its use as a reference, automatic
+// capture, a link carried from an earlier activity, or a read.
 
 import (
 	"go/ast"
@@ -57,7 +44,7 @@ var readProbeCallers = gatekit.Waive(map[string]string{
 	"contacts.AttachCompanyToProjectTx":       "reference: the project is the row written, behind its own write probe; the company is its value",
 	"contacts.currentEmployerID":              "read: reads which employer of a contact the caller may see",
 	"contacts.employmentImportItem":           "read: an import preview names the company a row would match",
-	"contacts.ensureHandoffTargetsVisible":    "reference: a handoff names the deal and records it hands over",
+	"contacts.ensureHandoffTargetsVisible":    "reference: a handoff names the records it hands over",
 	"contacts.ensureLeadPartner":              "reference: a lead names its partner company",
 	"contacts.ensureLinkableCompany":          "reference: a lead names its company; the lead is the row written",
 	"contacts.ensureRelationshipEndpoints":    "reference: the far endpoints of an edge; the anchor takes ensureRelationshipAnchorWritable",
@@ -110,7 +97,7 @@ var readProbeCallers = gatekit.Waive(map[string]string{
 })
 
 // readProbes are the platform/auth functions that ask about sight alone.
-var readProbes = map[string]bool{"EnsureLinkTarget": true, "EnsureReferenceTarget": true}
+var readProbes = map[string]bool{"HoldLiveAnchor": true, "EnsureLinkTarget": true, "EnsureReferenceTarget": true}
 
 // readProbeGroups are the prefixes an entry's reason starts with.
 var readProbeGroups = []string{"reference: ", "capture: ", "carried: ", "read: "}

@@ -13415,13 +13415,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // Quyền thường trực cho công việc ban đêm — một câu hỏi, được hỏi khi kết
   // nối hộp thư trong onboarding và một lần nữa trong phần cài đặt.
   "homeReview.label": "Chuẩn bị các ưu tiên trên Trang chủ",
+  "homeReview.defaulted":
+    "Mặc định bật. AI đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác của tôi mỗi đêm. Trong giờ làm việc của tôi, AI kiểm tra thay đổi tối đa một lần mỗi giờ và tối đa 8 lần mỗi ngày. AI không thể gửi tin nhắn hay sửa hồ sơ. Tắt để dừng việc xem xét.",
   "homeReview.help":
-    "Cho phép AI đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác của tôi mỗi sáng và khi có thay đổi. AI không thể gửi tin nhắn hay sửa hồ sơ. Khi tắt tính năng này, bạn sẽ không nhận được đề xuất liên hệ nữa. Bạn vẫn có thể xem nhiệm vụ và tự thực hiện các thao tác.",
+    "Cho phép AI đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác của tôi mỗi đêm. Trong giờ làm việc của tôi, AI kiểm tra thay đổi tối đa một lần mỗi giờ và tối đa 8 lần mỗi ngày. AI không thể gửi tin nhắn hay sửa hồ sơ. Khi tắt tính năng này, bạn sẽ không nhận được đề xuất liên hệ nữa. Bạn vẫn có thể xem nhiệm vụ và tự thực hiện các thao tác.",
   "homeReview.renew":
     "Quyền truy cập đã hết hạn hoặc thay đổi. Tắt rồi bật lại để cấp lại quyền đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác.",
   "homeReview.unavailable": "Chưa có đánh giá mới về các ưu tiên.",
   "homeReview.pending": "Đang chờ đánh giá các ưu tiên.",
   "homeReview.access": "Xem quyền truy cập",
+  "homeReview.more": "Các ưu tiên khác",
   "homeReview.partial": "Một số ưu tiên chưa được xem xét.",
   "overnightGrant.title": "Chuẩn bị qua đêm",
   "overnightGrant.label": "Chuẩn bị sẵn Bản tin sáng trong đêm",

@@ -145,8 +145,8 @@ func (r *callRuntime) landRecord(ctx context.Context, sink *capture.Sink, rec ex
 	switch {
 	case errors.Is(err, connector.ErrSkip):
 		return extension.Result{Disposition: extension.DispositionSkipped}, nil
-	case chosen != nil && errors.Is(err, apperrors.ErrNotFound):
-		return r.subjectResult(ctx, extingress.ErrSubjectNotFound)
+	case chosen != nil && err != nil:
+		return r.subjectResult(ctx, err)
 	case err != nil:
 		return extension.Result{}, r.ingressRefusal(ctx, err)
 	}
@@ -162,7 +162,7 @@ func (r *callRuntime) landRecord(ctx context.Context, sink *capture.Sink, rec ex
 }
 
 func (r *callRuntime) subjectResult(ctx context.Context, err error) (extension.Result, error) {
-	if errors.Is(err, extingress.ErrSubjectNotFound) {
+	if errors.Is(err, extingress.ErrSubjectNotFound) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return extension.Result{Disposition: extension.DispositionSubjectNotFound, Reason: "no such contact or lead"}, nil
 	}
 	return extension.Result{}, r.ingressRefusal(ctx, err)

@@ -146,7 +146,7 @@ func admitOfferCreation(ctx context.Context, tx pgx.Tx, dealID ids.DealID, in Cr
 	// The write lock comes before the link probe's shared one. Two creates
 	// that each held the shared lock would deadlock on admitOfferLines' lock.
 	if _, err := storekit.LockRow(ctx, tx, dealTable, dealID.UUID, storekit.LiveOnly); err != nil {
-		return CreateOfferInput{}, err
+		return CreateOfferInput{}, auth.ArchivedOrHidden(ctx, tx, dealTable, dealID.UUID, err)
 	}
 	if err := auth.EnsureLinkTarget(ctx, tx, dealTable, dealID.UUID); err != nil {
 		return CreateOfferInput{}, err

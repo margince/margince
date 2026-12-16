@@ -383,7 +383,7 @@ it("reloads the preview after a refused click and sends the new version on the n
   await waitFor(() => expect(enable).toBeEnabled());
   fireEvent.click(enable);
   await within(dialog).findByText(en["channelDelivery.linkChangedWhileOpen"]);
-  expect(dialog).not.toHaveTextContent(/^conflict$/);
+  expect(within(dialog).queryByText(/^conflict$/)).toBeNull();
   expect(screen.queryByText(en["channelLink.verbosityFailed"])).toBeNull();
   await waitFor(() => expect(previews).toBe(2));
   await waitFor(() => expect(enable).toBeEnabled());

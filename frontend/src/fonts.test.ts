@@ -153,6 +153,7 @@ function served(url: string): Promise<{ status: number; body: string }> {
 it("serves every face to the dev server", async () => {
   const server = await createServer({
     ...spaConfig,
+    cacheDir: ".tmp/vite-fonts-test",
     configFile: false,
     root: frontendRoot,
     logLevel: "silent",

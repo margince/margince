@@ -41,12 +41,12 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	if err != nil {
 		return homereview.Result{}, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 150*time.Second)
 	defer cancel()
 	if err := review.Check(ctx); err != nil {
 		return review.Empty(), err
 	}
-	if review.Unchanged() {
+	if input.Unchanged(now) {
 		return *input.Prior, nil
 	}
 	if len(input.Facts) == 0 {
@@ -88,8 +88,9 @@ func (s *RunnerService) sellerDay() sellerday.Scheduler {
 	db := InstallationDB(s.pool)
 	waiting := newAttentionWaiting(db)
 	return sellerday.Scheduler{
-		DB: db, Store: s.store, Identity: s.identity, Seeded: &s.seeded, Grace: stuckRunGrace,
+		DB: db, Store: s.store, Identity: s.identity, Seeded: &s.seeded,
 		Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
 		Review: s.reviewHome, Mail: waiting.unansweredMail,
+		Sent: attentionAwaiting{store: waiting.store}.ReviewFollowUps,
 	}
 }

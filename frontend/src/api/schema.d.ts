@@ -31760,7 +31760,8 @@ export interface components {
          *     license is configured, every agent tool call is refused with `trial_ended`, and so is
          *     every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
          *     request routes, and a seat's own credential routes. Background jobs wait instead of
-         *     running; they do not fail. A license that was refused, or is past its expiry, locks the
+         *     running; they do not fail. The jobs that only delete or erase data past its retention window keep
+         *     running. A license that was refused, or is past its expiry, locks the
          *     installation the same way with `license_lapsed`. For a license past its expiry, a
          *     read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
          *     describes.
@@ -56102,13 +56103,15 @@ export interface components {
             pipelines?: components["schemas"]["Pipeline"][];
         };
         MeResponse: {
+            /** @description A recent human sign-in may initialize or renew the read-only Home default. */
+            home_review_default_available?: boolean;
             /** @description True when this installation runs with no license and its 14-day trial is over. Every seat gets it, not only those who may read the license, because every seat is locked until a license is configured. `LicenseTrial` lists what the lock refuses. Absent while the installation is licensed or still on its trial. */
             trial_ended?: boolean;
             /** @description True when this installation's license was refused or is past its expiry. Every change the lock refuses answers `license_lapsed` until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial. While `license_read_only_until` is present the installation is read-only; without it, it is locked as `trial_ended` describes. */
             license_lapsed?: boolean;
             /**
              * Format: date-time
-             * @description Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so does the sweep that deletes expired capture traces and held messages; every other background job waits, so nothing sends mail or changes data outside Margince. A refused license has no such period. Every seat gets it.
+             * @description Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so do the jobs that only delete or erase data past its retention window; every other background job waits, so nothing sends mail. Outside Margince, only the retention jobs delete files that nothing uses from the object store. A refused license has no such period. Every seat gets it.
              */
             license_read_only_until?: string;
             /** @description Whether this human caller may use the configured activity reader-rendering lane. Absent or false keeps generated text original until an explicit request. */
@@ -59275,7 +59278,7 @@ export interface components {
          */
         ScheduledAgentName: "home_review" | "morning_brief" | "overnight_at_risk_sweep";
         /**
-         * @description The rep's answer. `never_asked` is not stored; it is the absence of a row, and it
+         * @description The current standing authority. `never_asked` is not stored; it is the absence of a row, and it
          *     is a distinct answer from `declined` on purpose: the product asks once, so it has
          *     to tell "said no" apart from "has not been asked", or it asks the declining rep
          *     again every night.
@@ -59304,6 +59307,10 @@ export interface components {
              *     cannot fix anything.
              */
             credential_funds_agent: boolean;
+            /** @description Only for an unrevoked read-only Home default expiring within seven days or already expired. */
+            default_renewable?: boolean;
+            /** @description True for a read-only Home default. It carries no personal decision date. */
+            defaulted?: boolean;
             /**
              * Format: date-time
              * @description When the rep last answered. Absent when they never were asked.
@@ -59316,6 +59323,11 @@ export interface components {
         };
         /** @description The rep's answer for one scheduled agent. */
         SetMyAgentGrantRequest: {
+            /**
+             * @description Only for home_review with granted true. Initialize or renew the read-only default on recent sign-in.
+             *     Preserve explicit answers, withdrawals and revocations.
+             */
+            if_unanswered?: boolean;
             /**
              * @description True grants and mints the rep's own passport; false withdraws and revokes the
              *     one it named. There is no field naming a user or a passport: the rep comes from
@@ -80859,6 +80871,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -80937,6 +80950,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -83194,6 +83208,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -83775,6 +83790,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -89648,6 +89664,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

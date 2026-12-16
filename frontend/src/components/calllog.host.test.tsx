@@ -26,6 +26,10 @@ import {
 } from "../testing/story-utils";
 import { CallLogHost, CallLogInline, useCallLogFor } from "./calllog.host";
 
+// Load both lazy modules during collection so the first press waits only for React.
+import "./logactivity.action";
+import "./logactivity";
+
 afterEach(cleanup);
 
 const DIALS = "+49 30 1234 5678";
@@ -76,9 +80,8 @@ describe("a call started under the shell's host", () => {
     const dialog = await screen.findByRole("dialog", {
       name: englishCopy["log.title"],
     });
-    expect(
-      within(dialog).getByRole("combobox", { name: "Type" }).textContent,
-    ).toContain("Call");
+    const type = await within(dialog).findByRole("combobox", { name: "Type" });
+    expect(type.textContent).toContain("Call");
     expect(
       await screen.findByRole("dialog", {
         name: englishCopy["log.title"],
@@ -109,7 +112,7 @@ describe("a call started under the shell's host", () => {
       name: englishCopy["log.title"],
     });
     await user.type(
-      within(dialog).getByRole("textbox", { name: "Subject" }),
+      await within(dialog).findByRole("textbox", { name: "Subject" }),
       "Busy",
     );
 
@@ -145,7 +148,7 @@ describe("a call started under the shell's host", () => {
       name: englishCopy["log.title"],
     });
     await user.type(
-      within(dialog).getByRole("textbox", { name: "Subject" }),
+      await within(dialog).findByRole("textbox", { name: "Subject" }),
       "No answer",
     );
     await user.click(within(dialog).getByRole("button", { name: "Log" }));

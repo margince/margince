@@ -142,21 +142,20 @@ func writeRelationshipInTx(
 	if err := lockEmploymentClocks(ctx, tx, in); err != nil {
 		return out, err
 	}
-	// Before the endpoints are checked, because the check is what this lock
-	// makes true: an archive in flight either commits first and LiveOnly
-	// refuses this attach, or waits and sweeps the edge this writes with
-	// everything else. Without it the two can interleave into a live
-	// relationship on an archived contact.
-	if in.ContactID != nil {
-		if err := lockContactForAttach(ctx, tx, *in.ContactID); err != nil {
-			return out, in.named(endContactColumn, err)
+	// Lock both contacts before probing the endpoints so a concurrent archive
+	// either refuses the attach or sweeps the new edge.
+	for _, end := range []struct {
+		field string
+		id    *ids.ContactID
+	}{
+		{endContactColumn, in.ContactID},
+		{endCounterpartyContactColumn, in.CounterpartyContactID},
+	} {
+		if end.id == nil {
+			continue
 		}
-	}
-	// The counterparty contact is an attach target exactly like the anchor: an
-	// archive racing this write must either refuse it or sweep the edge.
-	if in.CounterpartyContactID != nil {
-		if err := lockContactForAttach(ctx, tx, *in.CounterpartyContactID); err != nil {
-			return out, in.named("counterparty_contact_id", err)
+		if err := lockContactForAttach(ctx, tx, *end.id); err != nil {
+			return out, in.named(end.field, auth.ArchivedOrHidden(ctx, tx, contactEntity, end.id.UUID, err))
 		}
 	}
 	if err := ensureRelationshipEndpoints(ctx, tx, in); err != nil {
