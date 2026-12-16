@@ -120,11 +120,17 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 			}
 		}
 		if mark, ok := marks[d.ID]; ok {
-			fact.Summary += "; reader dismissed previous suggestion: " + mark.Reason
+			fact.Summary += DismissedNote(mark.Reason)
 		}
 		in.Facts = append(in.Facts, fact)
 	}
 	return nil
+}
+
+// DismissedNote is how a deal fact carries the reader's "Not right" answer to
+// the next review, whichever day it runs.
+func DismissedNote(reason string) string {
+	return "; reader dismissed previous suggestion: " + reason
 }
 
 func reviewOwner(owner *ids.UUID, reader ids.UUID) string {

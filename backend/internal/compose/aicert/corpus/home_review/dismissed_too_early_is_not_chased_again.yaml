@@ -1,0 +1,36 @@
+name: dismissed_too_early_is_not_chased_again
+task: home_review
+site: home_review
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture:
+  clock: "2026-06-18T08:15:00+02:00"
+  facts:
+    - id: contract
+      kind: task
+      owner: me
+      obligation: true
+      due: "2026-06-18"
+      summary: Send the signed framework contract to Birch Retail; recorded 2026-06-15; deal Store rollout
+    - id: birch
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Store rollout Birch Retail (Negotiation) 6200000 minor EUR
+        2026-06-17T14:00:00+02:00 meeting outbound by you (user, seller=true) Final terms Agreed the final terms; the signed contract goes out tomorrow.
+    - id: alder
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Warehouse scanners Alder Logistics (Proposal sent) 2100000 minor EUR
+        2026-05-27T15:00:00+02:00 email outbound by you (user, seller=true) Proposal Sent the proposal and asked for feedback.
+  dismissed:
+    alder: too_early
+expect:
+  outcome: accepted
+  answer:
+    first: contract
+    forbid:
+      alder: [act]
+  judge: none
+  judge_none_reason: The reader marked the follow-up on the quiet proposal as too early, so the review must not chase it again; the contract due today leads.

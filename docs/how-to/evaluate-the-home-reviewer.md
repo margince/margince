@@ -17,6 +17,9 @@ day of a seller:
   `PriorOrder`, as a later slot of the same day sends it.
 - **A pair** is `<moment>_fresh` and `<moment>_update`. The two hold the same clock, facts and answer, and
   differ only by `prior`. So you can compare a first review with an update of one moment.
+- **A dismissal** is a `dismissed` map from a deal fact to a "Not right" reason, such as
+  `alder: too_early`. The case adds it to the deal in the words the scheduler writes. It is the one
+  answer of the reader that stays from one day to the next.
 
 `expect.answer` holds three parts:
 
