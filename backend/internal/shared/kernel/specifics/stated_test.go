@@ -179,11 +179,14 @@ func TestLinksInKeepsAPortAndABalancedParenthesis(t *testing.T) {
 	}
 }
 
-func TestLinksInListsEveryAddressInsideARun(t *testing.T) {
+func TestAddressesInListsEveryAddressInsideARunAndLinksInOnlyTheRun(t *testing.T) {
 	t.Parallel()
-	got := LinksIn(`See https://trusted.test/b#"https://other.test/x today.`)
-	if !slices.Contains(got, "https://other.test/x") {
-		t.Fatalf("LinksIn = %v, missing the inner address", got)
+	text := `See https://trusted.test/b#"https://other.test/x today.`
+	if got := AddressesIn(text); !slices.Contains(got, "https://other.test/x") {
+		t.Errorf("AddressesIn = %v, missing the inner address", got)
+	}
+	if got := LinksIn(text); slices.Contains(got, "https://other.test/x") {
+		t.Errorf("LinksIn = %v lists the inner address on its own", got)
 	}
 }
 

@@ -10,18 +10,28 @@ import (
 	"unicode/utf8"
 )
 
-// LinksIn lists every address a reader could open, in order. That is each
-// run of LinkSpans, and each LinkPattern match inside a run. A bare host counts only with a path, so "acme.com" is not a link.
+// LinksIn lists the links the texts carry as whole runs: see LinkSpans. An
+// allowed list is built from these, so an address inside one is not allowed alone.
+// A bare host counts only with a path, so "acme.com" is not a link.
 func LinksIn(texts ...string) []string {
 	var out []string
 	for _, text := range texts {
 		for _, span := range LinkSpans(text) {
-			run := text[span[0]:span[1]]
-			out = append(out, run)
-			for _, inner := range LinkPattern.FindAllString(run, -1) {
-				if inner = TrimSpan(inner); inner != run {
-					out = append(out, inner)
-				}
+			out = append(out, text[span[0]:span[1]])
+		}
+	}
+	return out
+}
+
+// AddressesIn lists every address a reader of the text could open: each run,
+// and each LinkPattern match inside a run. A checked text is read this way.
+func AddressesIn(text string) []string {
+	var out []string
+	for _, run := range LinksIn(text) {
+		out = append(out, run)
+		for _, inner := range LinkPattern.FindAllString(run, -1) {
+			if inner = TrimSpan(inner); inner != run {
+				out = append(out, inner)
 			}
 		}
 	}

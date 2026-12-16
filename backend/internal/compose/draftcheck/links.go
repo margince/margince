@@ -11,8 +11,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 )
 
-// LinksIn lists each link the texts carry as a mail client opens it, by the
-// extractor the rewrite check reads.
+// LinksIn lists the links the texts carry as whole runs, for a list of
+// supplied links. The body a draft check reads goes through specifics.AddressesIn.
 func LinksIn(texts ...string) []string { return specifics.LinksIn(texts...) }
 
 // linkKey is what two spellings of one address share: no scheme, no fragment,
@@ -40,7 +40,7 @@ var linkScheme = regexp.MustCompile(`(?i)^[a-z][a-z0-9+.-]*://`)
 // linkFindings flags the first link in the body that is not among the supplied
 // ones. One finding, because the correction names what to stop doing.
 func linkFindings(body string, supplied []string) []Finding {
-	for _, link := range LinksIn(body) {
+	for _, link := range specifics.AddressesIn(body) {
 		if suppliesLink(supplied, link) {
 			continue
 		}

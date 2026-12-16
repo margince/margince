@@ -152,3 +152,11 @@ func TestEveryAddressInsideALinkIsChecked(t *testing.T) {
 		t.Fatal("an address inside a supplied link's fragment passed")
 	}
 }
+
+func TestAnAddressInsideOurOwnLinkIsNotSuppliedAlone(t *testing.T) {
+	t.Parallel()
+	supplied := LinksIn(`Our page: https://trusted.test/b#"https://other.test/x`)
+	if !InventsLink("Hello Anna,\n\nPick a time: https://other.test/x\n\nBest regards", supplied) {
+		t.Fatal("an address found only inside one of our links passed as supplied")
+	}
+}
