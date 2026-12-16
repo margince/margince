@@ -258,10 +258,13 @@ When the trial ends, the installation stops working until a token is set up:
   sessions, `/installation/license*`, `POST /exports` and `/data-subject-requests*` stay open, and
   so does every read;
 - every agent tool call is refused with `trial_ended`;
-- no role does background work. A job is snoozed, an event lane stops reading, and the outbox
-  relay stops shipping. Events wait in the outbox, so nothing is lost. The inline relay and webhook
-  lane in the api stop the same way. While it waits, the worker reads the token again every 5
-  minutes;
+- no role does background work, except the retention sweeps. A job is snoozed, an event lane
+  stops reading, and the outbox relay stops shipping. Events wait in the outbox, so nothing is
+  lost. The inline relay and webhook lane in the api stop the same way. While it waits, the worker
+  reads the token again every 5 minutes;
+- the job kinds that [`api/jobs.yaml`](../../backend/api/jobs.yaml) marks `retention: true` run
+  under every lock, this one included. Each only deletes or erases data past its retention window. So capture
+  traces still go after 24 hours, and held messages after 7 days (`pendingforward.Window`);
 - `/me` answers `trial_ended: true`, and the app shows every seat the screen that says so.
 
 To end the lock, set up the token and start the api and the worker again. A token in
@@ -272,8 +275,8 @@ it starts again or makes its daily check. The worker reads the file within 5 min
 snoozed job asks again within 10 minutes of that.
 
 A refused license locks the installation in *every* posture, the same way an ended trial does.
-Changes and agent calls answer `license_lapsed`, background work waits, and `/me` answers
-`license_lapsed: true`, so every seat sees the screen that says so.
+Changes and agent calls answer `license_lapsed`, and background work waits except the retention
+sweeps. `/me` answers `license_lapsed: true`, so every seat sees the screen that says so.
 
 A license past its end date first leaves the installation read-only for 10 days, counted from
 `expiry` (`licensecheck.ReadOnlyLength`):
@@ -283,11 +286,12 @@ A license past its end date first leaves the installation read-only for 10 days,
 - an agent tool that only reads answers, and every other tool call is refused with
   `license_lapsed`;
 - the job kinds that `api/jobs.yaml` marks `inbound_capture` keep running: the mail and calendar
-  sync, its dispatcher, the push watches and the import of past mail. The sweep that deletes
-  capture traces after 24 hours runs with them. It also deletes a held message after 7 days
-  (`pendingforward.Window`), and that message has no other copy. Read-only refuses the change that
-  files it on a record, so file it before the license ends. Every other job, the event lanes
-  and the outbox relay wait, so nothing sends mail or changes data outside Margince;
+  sync, its dispatcher, the push watches and the import of past mail. The retention sweeps run
+  too, as under every lock. One of them deletes a held message after 7 days, and Margince keeps no
+  other copy. Read-only refuses the change that files it on a record, so file it before the license
+  ends. Every other job, the event lanes and the outbox relay wait, so nothing sends mail.
+  Outside Margince, only the retention sweeps change data: they delete files that nothing uses
+  from the object store;
 - `/me` answers `license_lapsed: true` and `license_read_only_until`, the first moment of the
   lock. The app opens for every seat with a banner that names that day, and a change control says
   why it is refused.
