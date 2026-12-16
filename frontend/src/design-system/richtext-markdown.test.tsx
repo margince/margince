@@ -218,6 +218,31 @@ describe("the toolbar per mode", () => {
   });
 });
 
+function closing(opening: string): string {
+  const tags = Array.from(opening.matchAll(/<(\w+)/g), (match) => match[1]);
+  return tags
+    .map((tag) => `</${tag}>`)
+    .reverse()
+    .join("");
+}
+
+// The pasted markup read back as letters, upper case where the mark covers
+// them, and `|` for each line break.
+function partsOf(markup: string, selector: string): string {
+  const root = document.createElement("div");
+  root.innerHTML = markup;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_ALL);
+  let parts = "";
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node instanceof HTMLElement && node.tagName === "BR") parts += "|";
+    if (node.nodeType !== Node.TEXT_NODE) continue;
+    const marked = node.parentElement?.closest(selector);
+    const text = node.textContent ?? "";
+    parts += marked ? text.toUpperCase() : text.toLowerCase();
+  }
+  return parts;
+}
+
 describe("a mark the copied markup writes twice", () => {
   const pasted = (html: string) => {
     const root = document.createElement("div");
@@ -266,8 +291,80 @@ describe("a mark the copied markup writes twice", () => {
       '<b style="font-weight:normal" id="docs-internal-guid-1"><span style="font-weight:400">plain </span><span style="font-weight:700">bold</span></b>',
       "plain **bold**",
     ],
+    [
+      '<strong><em>A<span style="font-weight:400">P</span>B</em></strong>',
+      "**_A_**_P_**_B_**",
+    ],
+    [
+      '<strong><em>A<span style="font-weight:400">P</span></em></strong>',
+      "**_A_**_P_",
+    ],
+    [
+      '<em><strong>A <span style="font-style:normal">P</span> B</strong></em>',
+      "**_A_** **P** **_B_**",
+    ],
+    [
+      '<strong>A<span style="font-weight:400">P</span>B<span style="font-weight:400">Q</span>C</strong>',
+      "**A**P**B**Q**C**",
+    ],
+    [
+      '<em>A<span style="font-style:normal">P</span>B<span style="font-style:normal">Q</span>C</em>',
+      "_A_P_B_Q_C_",
+    ],
+    [
+      '<p>start<strong><br><span style="font-weight:normal">P</span>X</strong>end</p>',
+      "start\nP**X**end",
+    ],
   ])("writes %s as %s", (html, markdown) => {
     expect(pasted(html)).toBe(markdown);
+  });
+
+  // Upper-case letters sit in the mark, lower-case ones in a plain run, and `|`
+  // is a line break. Every order of up to four parts, under every mark shape.
+  describe.each([
+    {
+      mark: "bold",
+      selector: "b, strong",
+      opens: ["<strong>", "<b><strong>", `<span ${BOLD}>`, "<strong><em>"],
+      plain: '<span style="font-weight:400">',
+    },
+    {
+      mark: "italic",
+      selector: "i, em",
+      opens: ["<em>", "<i><em>", `<span ${ITALIC}>`, "<em><strong>"],
+      plain: '<span style="font-style:normal">',
+    },
+  ])("a plain run inside $mark", ({ selector, opens, plain }) => {
+    const parts = ["mark", "plain", "break"] as const;
+    const orders: (typeof parts)[number][][] = [[]];
+    for (let length = 0; length < 4; length++) {
+      for (const order of orders.filter((o) => o.length === length)) {
+        orders.push(...parts.map((part) => [...order, part]));
+      }
+    }
+    const between = ["", "<span>", "<span><u>"];
+
+    it.each(opens.flatMap((open) => between.map((inner) => [open, inner])))(
+      "keeps every part once and marks only the marked ones under %s%s",
+      (open, inner) => {
+        for (const order of orders.slice(1)) {
+          const pieces = order.map(
+            (part, at) =>
+              ({
+                mark: ["ABCD"[at], "ABCD"[at]],
+                plain: ["abcd"[at], `${plain}${"abcd"[at]}</span>`],
+                break: ["|", "<br>"],
+              })[part],
+          );
+          const expected = pieces.map(([letter]) => letter).join("");
+          const body = pieces.map(([, html]) => html).join("");
+          const html = `${open}${inner}${body}${closing(inner)}${closing(open)}`;
+          const text = expected.replaceAll("|", "\n");
+          const markup = pastedMarkup(html, text);
+          expect(partsOf(markup, selector), html).toBe(expected);
+        }
+      },
+    );
   });
 
   it("writes the same text again after a read", () => {

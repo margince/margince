@@ -391,49 +391,27 @@ function liftOutOfMarks(
     mark && root.contains(mark) && mark !== root;
     mark = run.parentElement?.closest<HTMLElement>(marks)
   ) {
-    const path = pathBetween(mark, run);
-    let middle: Node = run;
-    for (let up = run.parentElement; up && up !== mark; up = up.parentElement) {
-      const level = up.cloneNode(false);
-      level.appendChild(middle);
-      middle = level;
+    let child: HTMLElement = run;
+    for (let up = run.parentElement; up && child !== mark; ) {
+      splitAround(up, child);
+      child = up;
+      up = up.parentElement;
     }
-    const before = cutAt(mark, path, "before");
-    const after = cutAt(mark, path, "after");
-    mark.replaceWith(...before, middle, ...after);
+    mark.replaceWith(...Array.from(mark.childNodes));
   }
 }
 
-// The child index at each level from the mark down to the run.
-function pathBetween(mark: HTMLElement, run: HTMLElement): number[] {
-  const path: number[] = [];
-  for (let node: Node = run; node !== mark; ) {
-    const parent = node.parentNode as Node;
-    path.unshift(Array.from(parent.childNodes).indexOf(node as ChildNode));
-    node = parent;
+// Moves the siblings of a child into shallow copies of its parent, one on
+// each side. Moved nodes, later runs among them, stay in the live tree.
+function splitAround(parent: HTMLElement, child: HTMLElement): void {
+  const before = parent.cloneNode(false);
+  const after = parent.cloneNode(false);
+  while (child.previousSibling) {
+    before.insertBefore(child.previousSibling, before.firstChild);
   }
-  return path;
-}
-
-// A copy of the mark that keeps only what lies on one side of the run.
-function cutAt(
-  mark: HTMLElement,
-  path: readonly number[],
-  side: "before" | "after",
-): Node[] {
-  const copy = mark.cloneNode(true);
-  let level: Node = copy;
-  path.forEach((index, depth) => {
-    const children = Array.from(level.childNodes);
-    const keep = children[index];
-    if (!keep) return;
-    for (const [at, child] of children.entries()) {
-      const drop = side === "before" ? at > index : at < index;
-      if (drop || (at === index && depth === path.length - 1)) child.remove();
-    }
-    level = keep;
-  });
-  return (copy.textContent ?? "") === "" ? [] : [copy];
+  while (child.nextSibling) after.appendChild(child.nextSibling);
+  if (before.hasChildNodes()) parent.before(before);
+  if (after.hasChildNodes()) parent.after(after);
 }
 
 function wrapChildren(element: HTMLElement, tag: "strong" | "em"): HTMLElement {
