@@ -92,6 +92,7 @@ function allowanceReaderBackend() {
 
 describe("SettingsScreen RBAC surfaces", () => {
   it("renders the session roles as localized badges on the default Account tab; a custom key stays its raw self", async () => {
+    await SETTINGS_PAGE_VIEWS.account.drawn({ tab: "" });
     render(<SettingsScreen route={settingsHref("account")} />);
     await waitFor(() => expect(screen.getByText("ada@acme.test")).toBeTruthy());
     expect(screen.getByText("Admin")).toBeTruthy();
@@ -712,6 +713,7 @@ describe("SettingsScreen restructured pages", () => {
         allow: { automation: ["read", "create", "update"] },
       }),
     );
+    await SETTINGS_PAGE_VIEWS.automations.drawn({ tab: "" });
     renderSettings("automations");
     await waitFor(() =>
       expect(

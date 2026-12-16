@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
 import { CONTACT_TABS } from "../../lib/contacttab";
@@ -231,6 +231,8 @@ describe("a moment action that opens the composer", () => {
   // The steering field's own value, read off the element rather than through a
   // matcher: this file carries no jest-dom, and narrowing beats asserting.
   async function intentValue(): Promise<string> {
+    // The shell imports the composer on the first press.
+    await vi.dynamicImportSettled();
     await screen.findByRole("button", { name: /^Draft (reply|email)$/ });
     const field = await screen.findByRole("textbox", {
       name: /Purpose of the email|Purpose of the reply/,
