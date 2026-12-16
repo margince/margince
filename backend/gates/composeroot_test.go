@@ -362,7 +362,8 @@ const (
 	// Raised by 3 for the shown state handed to the Home sort and the colleague touch that skips a buyer's message.
 	// Raised by 92 for the seam that reads the sender's booking link, and the reply drafter's supplied links.
 	// Raised by 19 for the two helpers that keep a thread decision under the complexity limits.
-	composeRootProductionLines = 238_459
+	// Raised by 6 for the draft calendar that reads the stored grant when none is configured.
+	composeRootProductionLines = 238_465
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -502,7 +503,8 @@ const (
 	// Raised by 226 for the stand-in scope, agent and retirement cases.
 	// Raised by 152 for the overruled-note cases, which drive the verdict pass and the timeline lists.
 	// Raised by 135 for the invented-link cases of the reply drafter and the per-surface refusal census.
-	composeRootTestLines = 375_592
+	// Raised by 13 for the case of a draft calendar read without a configured calendar.
+	composeRootTestLines = 375_605
 )
 
 // A read under these floors stopped early or read the wrong place, and would

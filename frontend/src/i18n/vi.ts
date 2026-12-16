@@ -17412,7 +17412,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "settings.voice.exclusion.corpusCleared": "Đã gỡ khi xóa toàn bộ mẫu",
   "settings.voice.sentMailLabel": "Học từ email đã gửi",
   "settings.voice.sentMailConsent":
-    "Mỗi lần bạn chọn mục này, Margince đọc tối đa 200 email bạn gửi gần nhất từ chính hộp thư của bạn. Hệ thống bỏ qua phần trích dẫn, thư chuyển tiếp, chữ ký, thư mật và thư chỉ dành cho người tham gia. Nội dung bạn viết được lưu làm mẫu và gửi cho mô hình AI khi bạn tạo hồ sơ giọng văn. Bạn có thể xóa từng mẫu hoặc tất cả.",
+    "Mỗi lần bạn chọn mục này, Margince đọc tối đa 200 email bạn gửi gần nhất từ chính hộp thư của bạn. Hệ thống bỏ qua phần trích dẫn, thư chuyển tiếp, chữ ký, thư mật và thư chỉ dành cho người tham gia. Nội dung bạn viết được lưu làm mẫu và gửi cho mô hình AI khi bạn tạo hoặc tạo lại hồ sơ giọng văn. Bạn có thể xóa từng mẫu hoặc tất cả.",
   "settings.voice.sentMailButton": "Học từ email đã gửi",
   "settings.voice.sentMailReading": "Đang đọc thư đã gửi…",
   "settings.voice.sentMailLearned_one":

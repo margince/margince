@@ -11,10 +11,11 @@ import (
 )
 
 // EmailPattern and LinkPattern are the written forms of an email address and a
-// link. A rewrite or a rendering must carry both over as written.
+// link. A rewrite or a rendering must carry both over as written. A link keeps
+// a balanced "(…)" in its path; an unbalanced ")" closes the sentence around it.
 var (
 	EmailPattern = regexp.MustCompile(`[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}`)
-	LinkPattern  = regexp.MustCompile(`(?i)(?:\bhttps?://|\bwww\.|\b(?:[a-z0-9-]+\.)+[a-z]{2,}/)[^\s<>"')\]]+`)
+	LinkPattern  = regexp.MustCompile(`(?i)(?:\bhttps?://|\bwww\.|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d{1,5})?/)(?:[^\s<>"'()\]]|\([^\s<>"'()\]]*\))+`)
 )
 
 // LinksIn lists the links the texts carry, in order, each without the sentence

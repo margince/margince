@@ -17710,7 +17710,7 @@ export const en = {
     "Removed when the samples were cleared",
   "settings.voice.sentMailLabel": "Learn from sent mail",
   "settings.voice.sentMailConsent":
-    "Each time you choose this option, Margince reads up to 200 of your most recent sent emails from your own mailbox. It skips quotes, forwards, signatures, confidential emails and emails restricted to participants. Your text is saved as samples and sent to the AI model when you create your profile. You can delete individual samples or all of them.",
+    "Each time you choose this option, Margince reads up to 200 of your most recent sent emails from your own mailbox. It skips quotes, forwards, signatures, confidential emails and emails restricted to participants. Your text is saved as samples and sent to the AI model when you build or rebuild your profile. You can delete individual samples or all of them.",
   "settings.voice.sentMailButton": "Learn from sent mail",
   "settings.voice.sentMailReading": "Reading sent mail…",
   "settings.voice.sentMailLearned_one":

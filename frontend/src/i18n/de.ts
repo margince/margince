@@ -9086,7 +9086,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Stattdessen wurde eine einfache Vorlage verwendet. Der angegebene Zweck wurde nicht berücksichtigt.",
   "compose.provisional": "Vorläufiger Schreibstil",
   "compose.provisionalHint":
-    "Dein Stilprofil wird noch erstellt und prägt diesen Entwurf genauso wie eine fertige.",
+    "Dein Stilprofil wird noch erstellt und prägt diesen Entwurf genauso wie ein fertiges.",
   "compose.to": "An",
   "compose.cc": "Cc",
   "compose.subject": "Betreff",
@@ -17907,7 +17907,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.voice.exclusion.corpusCleared": "Beim Leeren der Proben entfernt",
   "settings.voice.sentMailLabel": "Aus gesendeten Mails lernen",
   "settings.voice.sentMailConsent":
-    "Mit jedem Klick liest Margince bis zu 200 der zuletzt gesendeten E-Mails aus deinem Postfach ein. Zitate, Weiterleitungen, Signaturen, vertrauliche E-Mails und Nachrichten nur für Beteiligte bleiben außen vor. Deine Texte werden als Schreibproben gespeichert und beim Erstellen des Stilprofils an das KI-Modell gesendet. Du kannst einzelne oder alle Proben löschen.",
+    "Mit jedem Klick liest Margince bis zu 200 der zuletzt gesendeten E-Mails aus deinem Postfach ein. Zitate, Weiterleitungen, Signaturen, vertrauliche E-Mails und Nachrichten nur für Beteiligte bleiben außen vor. Deine Texte werden als Schreibproben gespeichert und beim Erstellen oder Neuerstellen des Stilprofils an das KI-Modell gesendet. Du kannst einzelne oder alle Proben löschen.",
   "settings.voice.sentMailButton": "Aus Mails lernen",
   "settings.voice.sentMailReading": "Gesendete Mails werden gelesen…",
   "settings.voice.sentMailLearned_one":

@@ -23,10 +23,7 @@ import (
 // public origin and the calendar run after the drafters are built.
 func (s *Server) draftBookingLink(pool *pgxpool.Pool) draftfloor.BookingLink {
 	return func(ctx context.Context) string {
-		calendar := s.send.Calendar
-		if calendar == nil {
-			calendar = bookingGrantCalendar{newSchedulingCalendar(pool, nil)}
-		}
+		calendar := draftCalendar(pool, s.send.Calendar)
 		origin := SendOrigin{PublicBaseURL: s.send.PublicBaseURL, Environment: s.send.Environment}
 		return readBookingLink(ctx, pool, origin, calendar, s.log)
 	}
@@ -35,10 +32,17 @@ func (s *Server) draftBookingLink(pool *pgxpool.Pool) draftfloor.BookingLink {
 // bookingLinkAt is the booking link read for a role that holds its public
 // origin as a value: the worker's workflows and the agent tool surface.
 func bookingLinkAt(pool *pgxpool.Pool, origin SendOrigin, calendar activities.SchedulingCalendar, log *slog.Logger) draftfloor.BookingLink {
-	if calendar == nil {
-		calendar = bookingGrantCalendar{newSchedulingCalendar(pool, nil)}
-	}
+	calendar = draftCalendar(pool, calendar)
 	return func(ctx context.Context) string { return readBookingLink(ctx, pool, origin, calendar, log) }
+}
+
+// draftCalendar is the configured calendar, else one that reads the stored
+// grant. Only a page that is really paused leaves the link out.
+func draftCalendar(pool *pgxpool.Pool, configured activities.SchedulingCalendar) activities.SchedulingCalendar { //nolint:ireturn // the configured calendar is any implementation
+	if configured != nil {
+		return configured
+	}
+	return bookingReadCalendar(pool, InstallationDB(pool))
 }
 
 // readBookingLink is the one read behind both. A failed read leaves the link

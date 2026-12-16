@@ -168,3 +168,12 @@ func TestLinksInReadsUppercaseSchemesAndBareHostsWithAPath(t *testing.T) {
 		t.Fatalf("LinksIn = %v, want %v", got, want)
 	}
 }
+
+func TestLinksInKeepsAPortAndABalancedParenthesis(t *testing.T) {
+	t.Parallel()
+	got := LinksIn("Book at calendar.example.test:8443/anna or https://example.test/a(b)c (see https://example.test/d).")
+	want := []string{"calendar.example.test:8443/anna", "https://example.test/a(b)c", "https://example.test/d"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("LinksIn = %v, want %v", got, want)
+	}
+}

@@ -4,11 +4,13 @@
 package draftcore
 
 import (
+	"strings"
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -42,7 +44,23 @@ type Turn struct {
 
 // TurnText is the opening of a stored body, bounded the way every turn is.
 func TurnText(body string) string {
-	return textlang.MessageOpening(body, TurnTextRunes)
+	return Opening(body, TurnTextRunes)
+}
+
+// Opening is textlang.MessageOpening, cut before a link the bound would split.
+// A cut link names another address, and the link check would accept it as ours.
+func Opening(body string, maxRunes int) string {
+	opening := textlang.MessageOpening(body, maxRunes)
+	whole := textlang.OwnWords(body)
+	if opening == whole {
+		return opening
+	}
+	for _, at := range specifics.LinkPattern.FindAllStringIndex(whole, -1) {
+		if at[0] < len(opening) && at[0]+len(specifics.TrimSpan(whole[at[0]:at[1]])) > len(opening) {
+			return strings.TrimSpace(whole[:at[0]])
+		}
+	}
+	return opening
 }
 
 // TheirWord says the other side wrote this turn.

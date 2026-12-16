@@ -105,3 +105,15 @@ func TestLinksInTrimsTheSentenceAroundALink(t *testing.T) {
 		t.Fatalf("LinksIn = %v, want %v", got, want)
 	}
 }
+
+func TestALinkDiffersFromTheSuppliedOneOnlyWhereItsAddressDoes(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct{ supplied, body string }{
+		"a supplied link inside another host's query": {"https://trusted.test/b", "Hello Anna,\n\nPick a time: www.evil.test/a?u=https://trusted.test/b\n\nBest regards"},
+		"a query value without its trailing slash":    {"https://example.test/path?token=abc/", "Hello Anna,\n\nPick a time: https://example.test/path?token=abc\n\nBest regards"},
+	} {
+		if !InventsLink(c.body, []string{c.supplied}) {
+			t.Errorf("%s: passed as supplied", name)
+		}
+	}
+}

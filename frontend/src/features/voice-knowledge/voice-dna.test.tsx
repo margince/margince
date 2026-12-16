@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
@@ -278,11 +278,13 @@ describe("the Settings Voice DNA card with no profile yet", () => {
     expect(sentMailButton()).toBeNull();
   });
 
-  it.each([
+  const firstAdds: ReadonlyArray<
+    readonly [string, (user: UserEvent) => Promise<void>]
+  > = [
     [
       "upload",
-      async () => {
-        await userEvent.upload(
+      async (user) => {
+        await user.upload(
           fileInput(),
           new File(["Short sentences. Concrete nouns."], "letter.txt", {
             type: "text/plain",
@@ -292,26 +294,45 @@ describe("the Settings Voice DNA card with no profile yet", () => {
     ],
     [
       "sent-mail import",
-      async () => {
-        await userEvent.click(
+      async (user) => {
+        await user.click(
           await screen.findByRole("button", {
             name: englishCopy["settings.voice.sentMailButton"],
           }),
         );
       },
     ],
-  ])(
+  ];
+
+  it.each(firstAdds)(
     "moves focus to the samples section after the first %s creates the profile",
     async (_name, act) => {
+      const user = userEvent.setup();
       stubApi();
       render(<VoiceDnaCard />);
       await screen.findByLabelText(englishCopy["settings.voice.addFirstLabel"]);
-      await act();
+      await act(user);
       await screen.findByRole("button", {
         name: new RegExp(englishCopy["settings.voice.buildFirst"]),
       });
       await waitFor(() =>
         expect(document.activeElement?.id).toBe("vdna-sharpen"),
+      );
+    },
+  );
+
+  it.each(firstAdds)(
+    "opens the samples tab when the first %s creates the profile on the rules tab",
+    async (_name, act) => {
+      const user = userEvent.setup();
+      stubApi();
+      render(<VoiceDnaCard tab="rules" />);
+      await screen.findByLabelText(englishCopy["settings.voice.addFirstLabel"]);
+      await act(user);
+      await waitFor(() =>
+        expect(globalThis.location.hash).toMatch(
+          /^#\/settings\/voice\/samples\b/,
+        ),
       );
     },
   );

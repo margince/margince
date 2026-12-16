@@ -133,3 +133,16 @@ func TestEveryDraftingSurfaceRefusesAnInventedLink(t *testing.T) {
 		}
 	}
 }
+
+// A calendar with no registry reads every booking page as paused, so a draft
+// built without a configured calendar would never carry the sender's link.
+func TestADraftWithoutAConfiguredCalendarReadsTheStoredGrant(t *testing.T) {
+	t.Parallel()
+	calendar, ok := draftCalendar(nil, nil).(bookingGrantCalendar)
+	if !ok {
+		t.Fatalf("the fallback calendar is %T, want the grant reader", draftCalendar(nil, nil))
+	}
+	if calendar.registry == nil {
+		t.Fatal("the fallback calendar has no registry, so every booking page reads as paused")
+	}
+}
