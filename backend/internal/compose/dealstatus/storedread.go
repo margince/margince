@@ -19,7 +19,6 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -57,11 +56,6 @@ type StoredRead struct {
 	// WithheldSource is the activity the standing rests on when the reader
 	// may not open it. The admitted document then holds no source.
 	WithheldSource *ids.UUID
-	// Advice is the model's sentence written for the reader. It is kept only
-	// while the deal's evidence is what it was then. The reader must also still
-	// be able to open every activity the model was shown. Nil means the rule
-	// sentence is shown.
-	Advice *deals.StoredAdvice
 }
 
 // ReadWithTimesAsTx is ReadAsTx with the computed time and the source the
@@ -80,9 +74,6 @@ func (w *StoredStandings) ReadWithTimesAsTx(ctx context.Context, tx pgx.Tx, deal
 		}
 		docs[id] = doc
 		activityIDs = append(activityIDs, doc.Evidence...)
-		if row.Advice != nil {
-			activityIDs = append(activityIDs, row.Advice.Seen...)
-		}
 		contactIDs = append(contactIDs, doc.Contacts...)
 		if doc.Move != nil {
 			moveContacts = append(moveContacts, doc.Move.Contacts...)
@@ -107,10 +98,6 @@ func (w *StoredStandings) ReadWithTimesAsTx(ctx context.Context, tx pgx.Tx, deal
 			one.WithheldSource = ref
 		}
 		one.Stored = admitStored(doc, readable, seen, fileable)
-		one.Advice = rows[id].Advice
-		if one.Advice != nil && !allOpenable(one.Advice.Seen, readable) {
-			one.Advice = nil
-		}
 		out[id] = one
 	}
 	return out, nil
@@ -187,12 +174,6 @@ func moveAdmitted(move storedMove, activity, fileable map[ids.UUID]bool) bool {
 		return false
 	}
 	return true
-}
-
-// allOpenable says the reader may open every id in list. An empty list is not
-// openable: a sentence that cites nothing could not be withheld from anyone.
-func allOpenable(list []ids.UUID, openable map[ids.UUID]bool) bool {
-	return len(list) > 0 && !slices.ContainsFunc(list, func(id ids.UUID) bool { return !openable[id] })
 }
 
 // keepOpenable returns a copy of list holding only the ids the reader may open.

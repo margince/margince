@@ -11,7 +11,7 @@ import (
 // jobContractHash is the sha256 of api/jobs.yaml this file was generated
 // from — the same fingerprint jobs.JobContractHash carries, so a stale
 // half of the pair is visible without diffing the two tables.
-const jobContractHash = "805f674519e68e6a51ee91f110cdf2746f2f6923e232eaaec7b80c037600136f"
+const jobContractHash = "38118816f4c1a1b6206860d5c59e5f5efba2595cee83bb70dbff09988fd5e6d4"
 
 // declaredJobArgs requires the generated registration marker for the exact args type.
 // Handwritten markers are refused by the registration census.
@@ -88,8 +88,6 @@ func (GmailWatchRenewArgs) declaredJobType(GmailWatchRenewArgs)                 
 func (GraphEdgeReconcileArgs) declaredJobType(GraphEdgeReconcileArgs)                 {}
 func (GraphWatchArgs) declaredJobType(GraphWatchArgs)                                 {}
 func (GraphWatchRenewArgs) declaredJobType(GraphWatchRenewArgs)                       {}
-func (HomeAdviceCatchupArgs) declaredJobType(HomeAdviceCatchupArgs)                   {}
-func (HomeAdviceRewriteArgs) declaredJobType(HomeAdviceRewriteArgs)                   {}
 func (HomeDayVersionCompactArgs) declaredJobType(HomeDayVersionCompactArgs)           {}
 func (IdempotencyRetentionArgs) declaredJobType(IdempotencyRetentionArgs)             {}
 func (ImportCommitArgs) declaredJobType(ImportCommitArgs)                             {}

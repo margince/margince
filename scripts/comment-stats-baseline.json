@@ -1,7 +1,7 @@
 {
   "heavy_go_func_pct": 2.5,
-  "long_block_line_pct": 28.3,
-  "long_sentence_pct": 19,
-  "tells_per_1k_words": 12.4,
+  "long_block_line_pct": 28.2,
+  "long_sentence_pct": 18.9,
+  "tells_per_1k_words": 12.3,
   "words_per_sentence": 18.2
 }

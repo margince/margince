@@ -281,15 +281,26 @@ func (r *Review) Subjects() *model.Subjects { return r.input.Subjects }
 
 // Include declares a record before its contents can enter another turn.
 func (r *Review) Include(kind, record string) error {
+	// A linked project is a privacy subject, but not a record the model can open.
+	if kind == "project" {
+		return errors.New("cannot open projects in a Home review")
+	}
 	id, err := ids.Parse(record)
 	if err != nil {
 		return err
 	}
-	if r.input.Subjects == nil {
-		r.input.Subjects = &model.Subjects{}
+	return r.input.IncludeSubject(kind, id)
+}
+
+// IncludeSubject applies the same privacy checks to task links and tool reads.
+func (in *Input) IncludeSubject(kind string, id ids.UUID) error {
+	if in.Subjects == nil {
+		in.Subjects = &model.Subjects{}
 	}
-	s := r.input.Subjects
+	s := in.Subjects
 	switch kind {
+	case "project":
+		s.Projects = append(s.Projects, id)
 	case "deal":
 		s.Deals = append(s.Deals, id)
 	case "lead":

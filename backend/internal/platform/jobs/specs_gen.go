@@ -11,7 +11,7 @@ import "time"
 // would believe. It says nothing about the file on disk — a pair
 // regenerated TOGETHER from a stale contract matches here, and the drift
 // gate is what catches that.
-const JobContractHash = "805f674519e68e6a51ee91f110cdf2746f2f6923e232eaaec7b80c037600136f"
+const JobContractHash = "38118816f4c1a1b6206860d5c59e5f5efba2595cee83bb70dbff09988fd5e6d4"
 
 // specs is every declared kind. A kind absent from this table is a kind
 // nobody declared, and MustBeTotal is what names them: the runner calls it
@@ -733,27 +733,6 @@ var specs = map[string]Spec{
 		OptsOwner:      OptsFanOut,
 		Registration:   Registration{When: []string{"GmailRegistry.OffersGraph", "GraphWatch.NotificationURL"}},
 		Args:           []ArgField{{Name: "ConnectionID"}},
-	},
-	"home_advice_catchup": {
-		Kind:         "home_advice_catchup",
-		GoType:       "HomeAdviceCatchupArgs",
-		Role:         Worker,
-		Queue:        "default",
-		Timeout:      TimeoutPolicy{Fixed: 5 * time.Minute},
-		MaxAttempts:  3,
-		OptsOwner:    OptsArgs,
-		Cadence:      Cadence{Fixed: 24 * time.Hour},
-		Registration: Registration{When: []string{"StandingLineBrain"}},
-	},
-	"home_advice_rewrite": {
-		Kind:         "home_advice_rewrite",
-		GoType:       "HomeAdviceRewriteArgs",
-		Role:         Worker,
-		Queue:        "ai_capture",
-		Timeout:      TimeoutPolicy{Fixed: 4 * time.Minute},
-		OptsOwner:    OptsCaller,
-		Registration: Registration{When: []string{"StandingLineBrain"}},
-		Args:         []ArgField{{Name: "DealID"}},
 	},
 	"home_day_version_compact": {
 		Kind:      "home_day_version_compact",

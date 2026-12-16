@@ -44,7 +44,6 @@ func addModelLaneJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerConfig,
 	}
 	if cfg.StandingLineBrain != nil {
 		addDeclaredWorker[StandingLineCheckArgs](reg, newStandingLineCheckWorker(pool, cfg))
-		addHomeAdviceJobs(reg, pool, cfg, log)
 	}
 	addDeclaredWorker[StageEvidenceRereadArgs](reg, newStageEvidenceRereadWorker(pool, cfg.StageEvidenceBrain != nil, log))
 	addDeclaredWorker[AccountScanArgs](reg, newAccountScanWorker(pool, cfg.AccountScanBrain, cfg.AccountScanRoutingVersion, log))

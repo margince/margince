@@ -71,7 +71,8 @@ const meetingHorizon = 2 * time.Hour
 // item rather than on it: the client renders an order, and the arithmetic that
 // produced it is the server's business.
 type ranked struct {
-	item crmcontracts.WorklistItem
+	reviewRank int
+	item       crmcontracts.WorklistItem
 	// lane is the source of the lane that produced the row; empty for a row
 	// read outside the day's lanes, whose own source names it.
 	lane crmcontracts.WorklistItemSource

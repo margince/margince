@@ -79,6 +79,14 @@ export const ACTIVITY_LINE: Readonly<
     Readonly<Record<ActivityState, MessageKey>> | NotDisplayed
   >
 > = {
+  home_review: {
+    queued: "agent.activity.homeReview.queued",
+    running: "agent.activity.homeReview.running",
+    stalled: "agent.activity.homeReview.stalled",
+    done: "agent.activity.homeReview.done",
+    degraded: "agent.activity.homeReview.degraded",
+    failed: "agent.activity.homeReview.failed",
+  },
   morning_brief: {
     queued: "agent.activity.morningBrief.queued",
     running: "agent.activity.morningBrief.running",

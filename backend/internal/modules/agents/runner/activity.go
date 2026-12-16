@@ -188,6 +188,9 @@ func announceActivity(ctx context.Context, tx pgx.Tx, o occurrence) error {
 		return err
 	}
 	task := ActivityAITask
+	if o.spec == HomeReviewSpec().Name {
+		task = o.spec
+	}
 	payload := crmcontracts.InternalEventAiTaskStateChanged{
 		Source:        ActivitySource,
 		OccurrenceKey: o.key(),

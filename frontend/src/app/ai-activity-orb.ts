@@ -73,6 +73,7 @@ export const ACTIVITY_LANE: Readonly<Record<ActivityKind, AgentLane>> = {
   deal_health: "working",
   draft_reply: "working",
   growth_fit: "working",
+  home_review: "working",
   morning_brief: "working",
   nl_search: "working",
   reader_rendering: "working",
