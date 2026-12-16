@@ -14751,13 +14751,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Xác nhận sẽ liên kết {domain} với {company} và gán {count} liên hệ cho công ty đó. Liên hệ đã thuộc công ty khác vẫn giữ công ty đó.",
   "worklist.domainQuestion.confirmed": "Đã liên kết công ty",
   "worklist.domainQuestion.confirmFailed": "Chưa liên kết được công ty.",
-  "worklist.domainQuestion.refusedGone":
-    "Câu hỏi này không còn mở. Danh sách đã hiện câu trả lời.",
+  "worklist.domainQuestion.refusedGone": "Câu hỏi này không còn mở.",
   "worklist.domainQuestion.refusedAnswered":
-    "Tên miền này đã có câu trả lời khác. Danh sách đã hiện câu trả lời đó.",
+    "Tên miền này đã có câu trả lời khác.",
   "worklist.domainQuestion.failedTryAgain": "Hãy thử lại sau giây lát.",
   "worklist.domainQuestion.mayHaveSaved":
-    "Câu trả lời có thể đã được lưu. Danh sách đã được tải lại: nếu câu hỏi vẫn còn, hãy trả lời lại.",
+    "Câu trả lời có thể đã được lưu. Hãy kiểm tra câu hỏi còn trong danh sách không trước khi trả lời lại.",
   "worklist.domainQuestion.choose": "Chọn công ty",
   "worklist.domainQuestion.chooseAnother": "Chọn công ty khác",
   "worklist.domainQuestion.stopCapturingEffect":
