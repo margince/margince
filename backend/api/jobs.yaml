@@ -49,8 +49,8 @@
 # A dispatcher and the kind it fans out to declare the same value.
 #
 # retention: is required on every kind with a cadence, because every sweep has
-# one. true marks a kind that only deletes data past its retention window, such
-# as the capture traces after 24 hours. It runs under every lock, the read-only
+# one. true marks a kind that only deletes or erases data past its retention
+# window and changes nothing else, such as the capture traces after 24 hours. It runs under every lock, the read-only
 # period and a full lock alike, so no window grows while nobody can use
 # Margince. false is every other kind on a clock. An omission has no safe
 # default: waiting breaks a retention window, and running breaks a lock.
@@ -552,7 +552,7 @@ kinds:
     timeout: 15m
     opts_owner: caller
     cadence: 1h
-    retention: true
+    retention: false
     registration: {when: [ChannelVault], absent: registers_nothing}
     reason: >-
       Hourly. A disconnect destroys the sealed credentials of a chat connection
@@ -829,7 +829,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 15m
-    retention: true
+    retention: false
     args: {}
     fault:
       nil_after_logging: >-
@@ -1488,7 +1488,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: 24h
-    retention: true
+    retention: false
     reason: >-
       Daily, because what it drops is a settled occurrence past a fourteen-day
       window and nothing reads one after that. The window is wider than the
@@ -1745,7 +1745,7 @@ kinds:
     max_attempts: 3
     opts_owner: args
     cadence: {setting: installation.retention_sweep_interval_seconds}
-    retention: true
+    retention: false
 
   provider_run_submit:
     role: worker

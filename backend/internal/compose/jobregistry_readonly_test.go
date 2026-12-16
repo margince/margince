@@ -63,8 +63,8 @@ func TestRetentionSweepsRunUnderAFullLock(t *testing.T) {
 	cases := map[string]bool{
 		"capture_trace_sweep":   false,
 		"idempotency_retention": false,
-		"privacy_retention":     false,
 		"stored_object_reap":    false,
+		"privacy_retention":     true,
 		"capture_sync":          true,
 		"webhook_retry":         true,
 	}

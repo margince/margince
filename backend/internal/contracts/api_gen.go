@@ -62167,7 +62167,7 @@ type LicenseEntitlement struct {
 	// license is configured, every agent tool call is refused with `trial_ended`, and so is
 	// every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
 	// request routes, and a seat's own credential routes. Background jobs wait instead of
-	// running; they do not fail. The jobs that only delete data past its retention window keep
+	// running; they do not fail. The jobs that only delete or erase data past its retention window keep
 	// running. A license that was refused, or is past its expiry, locks the
 	// installation the same way with `license_lapsed`. For a license past its expiry, a
 	// read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
@@ -62244,7 +62244,7 @@ type LicenseHolder struct {
 // license is configured, every agent tool call is refused with `trial_ended`, and so is
 // every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
 // request routes, and a seat's own credential routes. Background jobs wait instead of
-// running; they do not fail. The jobs that only delete data past its retention window keep
+// running; they do not fail. The jobs that only delete or erase data past its retention window keep
 // running. A license that was refused, or is past its expiry, locks the
 // installation the same way with `license_lapsed`. For a license past its expiry, a
 // read-only period of 10 days comes first, as `MeResponse.license_read_only_until`

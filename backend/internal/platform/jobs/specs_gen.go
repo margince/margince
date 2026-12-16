@@ -11,7 +11,7 @@ import "time"
 // would believe. It says nothing about the file on disk — a pair
 // regenerated TOGETHER from a stale contract matches here, and the drift
 // gate is what catches that.
-const JobContractHash = "38118816f4c1a1b6206860d5c59e5f5efba2595cee83bb70dbff09988fd5e6d4"
+const JobContractHash = "77a159c013eb91b99c9c62c81203f2b591d6dfb308f69cbc523795db73007dfe"
 
 // specs is every declared kind. A kind absent from this table is a kind
 // nobody declared, and MustBeTotal is what names them: the runner calls it
@@ -75,7 +75,6 @@ var specs = map[string]Spec{
 		Kind:        "ai_activity_retention",
 		GoType:      "AIActivityRetentionArgs",
 		Role:        Worker,
-		Retention:   true,
 		Queue:       "default",
 		Timeout:     TimeoutPolicy{Fixed: 5 * time.Minute},
 		MaxAttempts: 3,
@@ -327,7 +326,6 @@ var specs = map[string]Spec{
 		GoType:       "ChannelCredentialReapArgs",
 		Role:         Worker,
 		Fleet:        true,
-		Retention:    true,
 		Queue:        "default",
 		Timeout:      TimeoutPolicy{Fixed: 15 * time.Minute},
 		OptsOwner:    OptsCaller,
@@ -412,7 +410,6 @@ var specs = map[string]Spec{
 		Kind:      "comms_controller_payload_sweep",
 		GoType:    "ControllerPayloadSweepArgs",
 		Role:      Worker,
-		Retention: true,
 		Queue:     "default",
 		Timeout:   TimeoutPolicy{Fixed: 2 * time.Minute},
 		OptsOwner: OptsCaller,
@@ -972,7 +969,6 @@ var specs = map[string]Spec{
 		Kind:        "privacy_retention",
 		GoType:      "PrivacyRetentionArgs",
 		Role:        Worker,
-		Retention:   true,
 		Queue:       "privacy_retention",
 		Timeout:     TimeoutPolicy{Fixed: 505 * time.Minute, DerivedFrom: "privacyRetentionPassTimeout"},
 		MaxAttempts: 3,

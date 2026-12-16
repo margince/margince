@@ -263,7 +263,7 @@ When the trial ends, the installation stops working until a token is set up:
   lost. The inline relay and webhook lane in the api stop the same way. While it waits, the worker
   reads the token again every 5 minutes;
 - the job kinds that [`api/jobs.yaml`](../../backend/api/jobs.yaml) marks `retention: true` run
-  under every lock, this one included. Each deletes only data past its retention window. So capture
+  under every lock, this one included. Each only deletes or erases data past its retention window. So capture
   traces still go after 24 hours, and held messages after 7 days (`pendingforward.Window`);
 - `/me` answers `trial_ended: true`, and the app shows every seat the screen that says so.
 

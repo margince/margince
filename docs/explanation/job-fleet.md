@@ -102,9 +102,9 @@ ways. A field that is owed and missing fails, and so does a field declared where
 
   A running worker reads the settings again every 60 seconds and moves a changed schedule
   (`backend/internal/compose/jobschedulebook.go`).
-- **`retention`**: required wherever `cadence` is, as `true` or `false`. `true` says the kind only
-  deletes data past its retention window. Such a kind waits on no pause, so it runs under every trial
-  or license lock (`pausedFor` in `backend/internal/compose/jobregistry.go`). There is no safe default:
+- **`retention`**: required on every kind with a `cadence`, as `true` or `false`. `true` says the kind only
+  deletes or erases data past its retention window, and changes nothing else. Such a kind waits on no pause, so it runs under every
+  license lock (`pausedFor` in `backend/internal/compose/jobregistry.go`). There is no safe default:
   to wait breaks a retention window, and to run breaks a lock. `true` is refused together with
   `inbound_capture` or `fans_out_to`.
 - **`fans_out_to` + `fan_out_unit`**: one declaration, never one without the other. Required on a

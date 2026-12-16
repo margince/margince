@@ -263,7 +263,7 @@ type Spec struct {
 	// runs through a lapsed license's read-only period, while every other kind
 	// waits.
 	InboundCapture bool
-	// Retention marks a kind that only deletes data past its retention window.
+	// Retention marks a kind that only deletes or erases data past its retention window.
 	// It runs under every lock, so a window holds while nobody can use Margince.
 	Retention bool
 }

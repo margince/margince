@@ -344,7 +344,7 @@ func (c contract) validateCadence(name string, def kindDef) error {
 // sweep, since every such sweep is on one.
 func validateRetention(name string, def kindDef) error {
 	if def.Cadence != nil && def.Retention == nil {
-		return fmt.Errorf("kind %q: declares a cadence and no retention — say retention: true if it only deletes data past its window, so it runs under every lock, or retention: false", name)
+		return fmt.Errorf("kind %q: declares a cadence and no retention — say retention: true if it only deletes or erases data past its window, so it runs under every lock, or retention: false", name)
 	}
 	if def.retains() && def.InboundCapture {
 		return fmt.Errorf("kind %q: declares retention and inbound_capture — retention already runs under every lock", name)
