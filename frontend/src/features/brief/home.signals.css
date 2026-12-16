@@ -35,6 +35,5 @@
 }
 
 .home-worknext-reason {
-  font: var(--fontVoice);
   color: var(--textSecondary);
 }

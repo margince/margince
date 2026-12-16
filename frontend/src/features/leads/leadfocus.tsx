@@ -174,6 +174,7 @@ function moveStep(
     key: `lead-${move.kind}`,
     kind: move.urgent ? "urgent" : "task",
     title: move.title,
+    voice: { title: move.kind !== "task" },
     late: move.late,
     sub: move.sub,
     action: verbs,
