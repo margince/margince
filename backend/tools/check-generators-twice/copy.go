@@ -168,7 +168,7 @@ func linkEntries(from, to string) error {
 	}
 	for _, entry := range entries {
 		// A generator can replace the running dev server's React bundle through a shared cache.
-		if entry.Name() == ".vite" {
+		if entry.Name() == ".vite" || entry.Name() == ".vite-temp" {
 			continue
 		}
 		if err := os.Symlink(filepath.Join(from, entry.Name()), filepath.Join(to, entry.Name())); err != nil {
