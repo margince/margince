@@ -13,7 +13,8 @@
 #
 # Usage: scripts/refresh-integration-test-timing.sh [-o OUT] <run-id | test-timing-file>...
 #   OUT defaults to scripts/integration-test-timing.txt, the committed weights
-#   a run falls back to; cache-warm.yml writes the cached ones with -o.
+#   a run falls back to; fetch-integration-test-timing.sh writes the measured
+#   ones CI splits by with -o.
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"

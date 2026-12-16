@@ -45,6 +45,8 @@ jobs:
     runs-on: ${{ vars.INTEGRATION_BUILD_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
+      # Reads the test-timing-integration artifacts the shards split by.
+      actions: read
     steps:
       # The shards run these binaries on x64 `ubuntu-latest`, so a label that
       # names another platform must fail here and not in every shard.
@@ -73,28 +75,23 @@ jobs:
         env:
           INTEGRATION_BUILD_OUT: ${{ runner.temp }}/integration-bin
         run: make test-integration
-      # The test durations the shards split by: the newest entry the
-      # `integration-timing` job of cache-warm.yml saved on main. The key never
-      # matches, so the restore takes the newest entry by prefix.
-      - name: Restore the measured test durations
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ runner.temp }}/integration-test-timing.txt
-          key: integration-test-timing-${{ github.run_id }}
-          restore-keys: integration-test-timing-
-      # Chosen once and packed with the binaries, so every shard of the run
-      # deals from the same file; the fan-in checks that they did. With no cache
-      # entry, the committed file stands in.
+      # The test durations the shards split by, weighed from the newest green
+      # fan-ins. Chosen once and packed with the binaries, so every shard of the
+      # run deals from the same file; the fan-in checks that they did. When the
+      # artifacts cannot be read, the committed file stands in, with a warning.
       - name: Add the test durations to the binaries
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          timing="$RUNNER_TEMP/integration-test-timing.txt"
-          if [[ -s "$timing" ]]; then
-            echo "The shards split by the cached test durations ($(grep -vc '^#' "$timing") lines)."
+          timing="$RUNNER_TEMP/integration-bin/test-timing.txt"
+          if scripts/fetch-integration-test-timing.sh "$timing"; then
+            echo "The shards split by the measured test durations ($(grep -vc '^#' "$timing") lines)."
           else
-            timing="$GITHUB_WORKSPACE/scripts/integration-test-timing.txt"
-            echo "No cached test durations: the shards split by the committed scripts/integration-test-timing.txt."
+            cp scripts/integration-test-timing.txt "$timing"
+            echo "::warning::No measured test durations: the shards split by the committed scripts/integration-test-timing.txt."
           fi
-          cp "$timing" "$RUNNER_TEMP/integration-bin/test-timing.txt"
       # The shards share one queue of parts in the cache service
       # (scripts/lib-shardqueue.sh). Asked once here and packed with the
       # binaries, so every shard of the run works the same way; a run that may
