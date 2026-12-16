@@ -13,6 +13,7 @@ import {
   TextInput,
 } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
@@ -312,13 +313,13 @@ export function BotConnectForm({
             )}
           </form>
           <div className="actions">
-            <Button
+            <DialogCancel
               type="button"
-              onClick={onClose}
+              onClose={onClose}
               disabled={connect.isPending}
             >
               {t("create.cancel")}
-            </Button>
+            </DialogCancel>
             <Button
               variant="primary"
               type="submit"

@@ -14,6 +14,7 @@ import {
   SegmentedControl,
 } from "../../design-system/atoms";
 import { describedByIds } from "../../design-system/describedby";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import {
   DrawerBody,
   DrawerFoot,
@@ -232,9 +233,9 @@ export function TaskSheet({
           {changed ? t("aiTaskSheet.unsaved") : t("aiTaskSheet.applies")}
         </span>
         <span className="actions-pair">
-          <Button onClick={onClose} disabled={save.isPending}>
+          <DialogCancel onClose={onClose} disabled={save.isPending}>
             {t("aiAdmin.cancel")}
-          </Button>
+          </DialogCancel>
           <Button
             variant="primary"
             pending={save.isPending}

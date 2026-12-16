@@ -22,6 +22,14 @@ export function swallowWhileBusy(event: SyntheticEvent) {
   event.stopPropagation();
 }
 
+export type SinglePress = (<E extends SyntheticEvent>(
+  handler: Press<E> | undefined,
+) => Press<E>) & {
+  // Whether a press is still being answered. Read at the moment of another
+  // action, since no render has published it yet.
+  holding: () => boolean;
+};
+
 // Refuses the second press of a double press until the first one's write has
 // been drawn and has ended. `pending` is published a task after the press, so
 // a ref set inside the press is the only guard no render can be late for.
@@ -30,9 +38,7 @@ export function swallowWhileBusy(event: SyntheticEvent) {
 // commit has seen the write drawn, or none. That task queues behind the one a
 // mutation uses to publish `pending`. Without `pending` the latch lets go at
 // the next commit. Works for a click and for a form's submit alike.
-export function useSinglePress(
-  pending?: boolean,
-): <E extends SyntheticEvent>(handler: Press<E> | undefined) => Press<E> {
+export function useSinglePress(pending?: boolean): SinglePress {
   const pressed = useRef(false);
   const drawn = useRef(false);
   const waited = useRef(false);
@@ -54,27 +60,31 @@ export function useSinglePress(
     }
   });
   useEffect(() => () => clearTimeout(timer.current), []);
-  return (handler) => (event) => {
-    if (pressed.current) {
-      swallowWhileBusy(event);
-      return;
-    }
-    pressed.current = true;
-    held.current = pending !== undefined;
-    try {
-      handler?.(event);
-    } finally {
-      if (!held.current) {
-        queueMicrotask(() => settle((tick) => tick + 1));
-      } else {
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => {
-          waited.current = true;
-          // Synchronous, so the update publishing `pending` renders in the same
-          // pass and the release cannot land a render early.
-          flushSync(() => settle((tick) => tick + 1));
-        }, 0);
+  const press =
+    <E extends SyntheticEvent>(handler: Press<E> | undefined): Press<E> =>
+    (event) => {
+      if (pressed.current) {
+        swallowWhileBusy(event);
+        return;
       }
-    }
-  };
+      pressed.current = true;
+      held.current = pending !== undefined;
+      try {
+        handler?.(event);
+      } finally {
+        if (!held.current) {
+          queueMicrotask(() => settle((tick) => tick + 1));
+        } else {
+          clearTimeout(timer.current);
+          timer.current = setTimeout(() => {
+            waited.current = true;
+            // Synchronous, so the update publishing `pending` renders in the same
+            // pass and the release cannot land a render early.
+            flushSync(() => settle((tick) => tick + 1));
+          }, 0);
+        }
+      }
+    };
+  press.holding = () => pressed.current;
+  return press;
 }

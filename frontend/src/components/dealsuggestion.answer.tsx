@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { Button, Field, Modal } from "../design-system/atoms";
+import { DialogCancel } from "../design-system/dialogcancel";
 import { ErrorLine } from "../design-system/errorline";
 import { Heading } from "../design-system/heading";
 import { Select } from "../design-system/select";
@@ -125,9 +126,9 @@ export function DealSuggestionAnswerDialog({
         )}
       </div>
       <div className="actions">
-        <Button onClick={onClose} disabled={pending}>
+        <DialogCancel onClose={onClose} disabled={pending}>
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           variant="primary"
           pending={pending}

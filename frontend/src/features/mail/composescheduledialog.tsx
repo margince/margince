@@ -5,6 +5,7 @@ import { CalendarDays } from "lucide-react";
 import { useId, useState } from "react";
 import { Button, Modal, SegmentedControl } from "../../design-system/atoms";
 import { Calendar, dateOf, type ISODay } from "../../design-system/calendar";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { Heading } from "../../design-system/heading";
 import { calendarDay, localDateTimeValue } from "../../format/calendarday";
@@ -306,7 +307,7 @@ function SchedulePick({
         </p>
       </div>
       <div className="actions">
-        <Button onClick={onClose}>{t("create.cancel")}</Button>
+        <DialogCancel onClose={onClose}>{t("create.cancel")}</DialogCancel>
         <Button
           variant="primary"
           reason={past ? t("compose.schedulePast") : undefined}

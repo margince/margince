@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { api } from "../../api/client";
 import { Button, Field, Textarea } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Modal } from "../../design-system/modal";
@@ -76,9 +77,9 @@ export function OutcomeDialog({
         <ErrorLine error={close.error} />
       </form>
       <div className="actions">
-        <Button variant="ghost" onClick={onClose}>
+        <DialogCancel variant="ghost" onClose={onClose}>
           {t("reporting.cancel")}
-        </Button>
+        </DialogCancel>
         <Button type="submit" form={formId} pending={close.isPending}>
           {t("analytics.decisions.saveOutcome")}
         </Button>

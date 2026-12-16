@@ -15,6 +15,7 @@ import {
 } from "../../components/entityref";
 import { TaskAssignee } from "../../components/taskassignee";
 import { Button, Field } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { RecordFormDialog } from "../../design-system/recordformdialog";
 import { Select } from "../../design-system/select";
@@ -177,9 +178,13 @@ export function InquiryAssignmentDialog({
       }
       actions={
         <>
-          <Button variant="ghost" onClick={onClose} disabled={save.isPending}>
+          <DialogCancel
+            variant="ghost"
+            onClose={onClose}
+            disabled={save.isPending}
+          >
             {t("worklist.manager.cancel")}
-          </Button>
+          </DialogCancel>
           <Button
             variant="primary"
             pending={save.isPending}
