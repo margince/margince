@@ -263,9 +263,9 @@ face made an amount or a date look like machine text. In a full row, it pulled t
 
 The fourth is Newsreader: **Margince speaks in serif**, on every screen. It sets what Margince wrote itself, by a model or by a fixed rule: a full sentence, and the title of a task Margince filed. Names, numbers, labels, buttons, chips, empty states, system notices and the buyer's own words stay in the sans face. So does text that has become the user's: a draft once it is in the composer, a task the user typed or renamed. A short line of computed facts ("Best route Alice, of 3 contacts") is a label, not a sentence. A reader sees at once which words are Margince's and which are the buyer's or their own.
 
-An element speaks in the voice by wearing a role from `base.css`: `t-voice` for a sentence, `t-voice-lead` for the one sentence a screen leads with (once per screen), `t-voice-greeting` for Home's greeting. A name, a link or a citation chip inside a voiced sentence keeps the sans. A task title is Margince's when the server sends its subject in `system_display` (`subjectByMargince`), which it stops doing once someone edits the subject.
+An element gets the face from a class in `base.css`. `t-voice` is for a sentence, and `t-voice-lead` for the one sentence a screen leads with. `t-voice-greeting` is for Home's greeting. A name, a link or a citation chip inside such a sentence keeps the sans. A task title is Margince's when the server sends its subject in `system_display` (`subjectByMargince`), which it stops doing once someone edits the subject.
 
-Newsreader ships weight 400 only, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. Only the three `t-voice*` roles read the tokens `--fontVoiceGreeting`, `--fontVoiceLead` and `--fontVoice`; a feature wears a role instead. `census/rules/voice.census.ts` fails a token read or the family's name anywhere else, and `check-font-lock.sh` refuses the family outside the tokens. The product serves the face from its own origin and never loads a font from a third-party host.
+Newsreader ships weight 400 only, with the Latin and Vietnamese letters, so it covers English, German and Vietnamese. It does not switch for Vietnamese the way the heading face does. Only the three `t-voice*` classes read the tokens `--fontVoiceGreeting`, `--fontVoiceLead` and `--fontVoice`; a feature uses a class instead. `census/rules/voice.census.ts` fails a token read or the family's name anywhere else, and `check-font-lock.sh` refuses the family outside the tokens. The product serves the face from its own origin and never loads a font from a third-party host.
 
 **Size answers the context; level answers the structure**. The size of a heading says what it
 leads into, and where. Brand and sales pages sit at the top of the ladder. The title of a product
@@ -1004,7 +1004,7 @@ The current times stay: `--dur-tap` 90ms, `--dur-state` 140ms, `--dur-move` 200m
 - Does not centre a title, a section or a table.
 - Does not use upper case outside an eyebrow, a reading label and the kind in the timeline. Does not use
   weight 700 outside a heading and a few cases of emphasis.
-- Does not add a fifth typeface. Does not set a label, a buyer's word or the user's own words in Newsreader. Does not read a voice token outside the `t-voice*` roles.
+- Does not add a fifth typeface. Does not set a label, a buyer's word or the user's own words in Newsreader. Does not read a `--fontVoice*` token outside the `t-voice*` classes.
 - Does not use an emoji glyph, a gradient hero, or a shadow under a shadow.
 - Does not make a component that the catalog already names. Search the tree first.
 
