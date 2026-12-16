@@ -81,21 +81,46 @@ func (r RungHealth) Healthy() bool { return r.Calls > 0 && !r.LastOutcomeFailed 
 // RungHealthReport reads what every model tier has been doing for the last
 // hour. On each tier in bound it counts only the attempts its bound model made.
 //
-// A tier's row reads as "the model bound here". After a rebind, the attempts of
-// the model it was bound to before are not this tier's any more. Counted, they
-// would show a healthy model as failing, or a broken one as fine once the
-// old failures aged out. A tier absent from bound keeps every attempt, since
-// nothing says which model it serves now.
-//
 // Admin-gated through the automation-config write grant, the same door
 // UsageReport uses and for the same reason: the closed RBAC object set carries
 // no AI-runtime entry, and this is operational configuration rather than
 // anybody's own data.
 func (m *Meter) RungHealthReport(ctx context.Context, bound map[Tier]ModelRef) ([]RungHealth, error) {
+	return m.rungHealthOver(ctx, bound, HealthWindow)
+}
+
+// answerWindow is how far back LastAnswer looks. A week spans a quiet weekend.
+const answerWindow = 7 * 24 * time.Hour
+
+// LastAnswer is when a model bound now last answered, and zero when none has in
+// answerWindow. A tier counts only while its latest attempt answered, so a tier
+// that has failed since adds nothing.
+func (m *Meter) LastAnswer(ctx context.Context, bound map[Tier]ModelRef) (time.Time, error) {
+	rungs, err := m.rungHealthOver(ctx, bound, answerWindow)
+	if err != nil {
+		return time.Time{}, err
+	}
+	var last time.Time
+	for _, rung := range rungs {
+		if rung.Healthy() && rung.LastCallAt != nil && rung.LastCallAt.After(last) {
+			last = *rung.LastCallAt
+		}
+	}
+	return last, nil
+}
+
+// rungHealthOver reads every tier over one window.
+//
+// A tier's row reads as "the model bound here". After a rebind, the attempts of
+// the model it was bound to before are not this tier's any more. Counted, they
+// would show a healthy model as failing, or a broken one as fine once the
+// old failures aged out. A tier absent from bound keeps every attempt, since
+// nothing says which model it serves now.
+func (m *Meter) rungHealthOver(ctx context.Context, bound map[Tier]ModelRef, window time.Duration) ([]RungHealth, error) {
 	if err := auth.Require(ctx, "ai_diagnostics", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	args := []any{m.now().Add(-HealthWindow), answeredSentinels}
+	args := []any{m.now().Add(-window), answeredSentinels}
 	failed := failedAttemptSQL("ac", len(args))
 	// A canceled attempt says nothing of the tier: its caller left. It is no
 	// failure, and it must not stand as the tier's latest outcome either.

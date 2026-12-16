@@ -334,27 +334,52 @@ it("keeps work visible when polling marks it completed", async () => {
   expect(screen.queryByText(englishCopy["health.completedUpdates"])).toBeNull();
 });
 
-it("leaves earlier steps neutral and separates an unrequested review", async () => {
+it.each([0, 1])(
+  "leaves earlier steps neutral and separates an unrequested review at version %i",
+  async (version) => {
+    routes({
+      data: [
+        { ...runningDataTask, blocked_reason: "earlier_step" },
+        {
+          ...runningDataTask,
+          task_id: "optional",
+          status: "pending",
+          version,
+          blocked_reason: "review_required",
+          title: "Optional repair",
+        },
+      ],
+    });
+    render(<DataTasksHealthCard />);
+    expect(
+      (await screen.findByText("Running")).closest(".badge"),
+    ).not.toHaveClass("badge-warning");
+    expect(screen.queryByText("Optional repair")).not.toBeVisible();
+    fireEvent.click(
+      screen.getByText(englishCopy["health.optionalMaintenance"]),
+    );
+    expect(screen.getByText("Optional repair")).toBeVisible();
+  },
+);
+
+it("keeps an approved update in view when it needs another review", async () => {
   routes({
     data: [
-      { ...runningDataTask, blocked_reason: "earlier_step" },
       {
         ...runningDataTask,
-        task_id: "optional",
         status: "pending",
-        version: 0,
+        version: 2,
+        batches: 0,
         blocked_reason: "review_required",
-        title: "Optional repair",
+        title: "Approved repair",
       },
     ],
   });
   render(<DataTasksHealthCard />);
+  expect(await screen.findByText("Approved repair")).toBeVisible();
   expect(
-    (await screen.findByText("Running")).closest(".badge"),
-  ).not.toHaveClass("badge-warning");
-  expect(screen.queryByText("Optional repair")).not.toBeVisible();
-  fireEvent.click(screen.getByText(englishCopy["health.optionalMaintenance"]));
-  expect(screen.getByText("Optional repair")).toBeVisible();
+    screen.queryByText(englishCopy["health.optionalMaintenance"]),
+  ).toBeNull();
 });
 
 it("keeps completed earlier steps out of a task's initial pending view", async () => {

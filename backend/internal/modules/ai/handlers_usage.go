@@ -312,6 +312,15 @@ func (h Handlers) ReadProviderHealth(ctx context.Context) (crmcontracts.AiProvid
 	return out, nil
 }
 
+// LastProviderAnswer is when a model the lanes bind now last answered, and
+// zero when none has recently.
+func (h Handlers) LastProviderAnswer(ctx context.Context) (time.Time, error) {
+	if h.meter == nil || h.boundModels == nil {
+		return time.Time{}, nil
+	}
+	return h.meter.LastAnswer(ctx, h.boundModels())
+}
+
 // configuredProviders names every provider the lanes bind now. Read from the
 // same bindings as the lane health, so a rebind moves both answers together.
 func (h Handlers) configuredProviders() []string {

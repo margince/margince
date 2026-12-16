@@ -26363,7 +26363,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Hinterlege unter KI-Modelle einen Schlüssel für einen Anbieter und sende dann einen Testaufruf.",
   "health.setup.providersMissing.action": "Anbieterschlüssel hinzufügen",
   "health.setup.providersSilent.happened":
-    "Ein Anbieter ist eingerichtet, hat aber noch auf keine Anfrage geantwortet.",
+    "Ein Anbieter ist eingerichtet, aber in den letzten 7 Tagen hat keiner auf eine Anfrage geantwortet.",
   "health.setup.providersSilent.matters":
     "Bis einer antwortet, zeigt nichts, dass KI-Arbeit ein Modell erreicht.",
   "health.setup.providersSilent.todo":
@@ -26529,6 +26529,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "health.code.intake_no_refusals":
     "Keine abgewiesenen Konnektoreinträge im Zeitraum; Aktivität ist nicht bestätigt",
   "health.code.intake_refused": "Einige Konnektoreinträge wurden abgewiesen",
+  "health.code.providers_answered":
+    "Ein KI-Anbieter hat in den letzten 7 Tagen geantwortet",
   "health.code.providers_unobserved":
     "Noch kein Anbieterergebnis aufgezeichnet",
   "health.code.providers_not_configured": "Kein KI-Anbieter konfiguriert",

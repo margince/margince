@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+//go:build integration
+
 package compose
 
 import (
@@ -8,8 +10,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/ai"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -28,6 +31,7 @@ func (s healthProviderStore) Publish(context.Context, string, model.ProviderHeal
 func (s healthProviderStore) Clear(context.Context, string) error { return nil }
 
 func TestProviderSummaryRequiresBlockedCallsBeforeAskingAnAdministratorToAct(t *testing.T) {
+	e := integration.Setup(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	t.Cleanup(func() {
 		cancel()
@@ -38,14 +42,25 @@ func TestProviderSummaryRequiresBlockedCallsBeforeAskingAnAdministratorToAct(t *
 		"openai": {Health: model.HealthDegraded, Since: blockedAt.Add(-time.Hour)},
 	}}
 	ai.ShareProviderHealth(ctx, store)
-	handlers := ai.NewHandlers(nil, nil).WithBoundModels(func() map[ai.Tier]ai.ModelRef {
-		return map[ai.Tier]ai.ModelRef{"fast": {Provider: "openai"}, "reasoning": {Provider: "anthropic"}}
+	handlers := ai.NewHandlers(e.DB(), nil).WithBoundModels(func() map[ai.Tier]ai.ModelRef {
+		return map[ai.Tier]ai.ModelRef{"fast": {Provider: "openai", Model: "fast-model"}, "reasoning": {Provider: "anthropic", Model: "reasoning-model"}}
 	})
 	server := Server{voiceHandlers: handlers}
-	reader := healthTestContext(map[string]principal.ObjectGrant{"ai_diagnostics": {Read: true}})
+	reader := e.Admin()
 	source, findings, err := server.providersSummary(reader)
 	if err != nil || len(findings) != 0 || source.Code != "providers_unobserved" {
 		t.Fatalf("degraded calls must not raise a blocked-provider alert: source=%+v findings=%+v err=%v", source, findings, err)
+	}
+	if err := ai.NewCallMeter(e.DB()).Record(reader, []ai.Call{{
+		LogicalCallID: ids.NewV7(), Attempt: 1, IsTerminal: true, Kind: "completion", Task: ai.TaskSiteTriage,
+		Tier: "fast", Provider: "openai", ModelID: "fast-model", TokensIn: 100, TokensOut: 10,
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	source, findings, err = server.providersSummary(reader)
+	if err != nil || len(findings) != 0 || source.Code != "providers_answered" ||
+		source.Availability != healthAvailable || source.Condition != healthClear || source.ObservedAt == nil {
+		t.Fatalf("an answered call must pass the check: source=%+v findings=%+v err=%v", source, findings, err)
 	}
 	ai.ShareProviderHealth(ctx, healthProviderStore{statuses: map[string]model.ProviderHealthStatus{
 		"openai":    store.statuses["openai"],

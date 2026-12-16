@@ -113,6 +113,14 @@ func (s Server) providersSummary(ctx context.Context) (crmcontracts.HealthSource
 		return !model.ProviderHealth(entry.Health).Blocking()
 	})
 	if len(report.Providers) == 0 {
+		answered, err := s.LastProviderAnswer(ctx)
+		if err != nil {
+			return source, nil, err
+		}
+		if !answered.IsZero() {
+			source.Availability, source.Condition, source.Code = healthAvailable, healthClear, "providers_answered"
+			source.ObservedAt = &answered
+		}
 		return source, nil, nil
 	}
 	source.Code, source.Condition = "providers_blocked", healthTechnical
