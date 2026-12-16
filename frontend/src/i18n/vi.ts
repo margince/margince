@@ -8900,6 +8900,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.alreadyIn": "Đã có trong ô {field}.",
   "compose.colleagues": "Đồng nghiệp",
   "compose.replyTitle": "Trả lời",
+  "compose.threadGoneChat":
+    "Không thể trả lời tin nhắn đó, nên cuộc trò chuyện {transport} mới nhất với liên hệ này đã được mở thay thế. Hãy kiểm tra trước khi gửi.",
   "compose.threadGone":
     "Không thể trả lời chuỗi thư đó nữa, nên đã mở email mới thay thế. Kiểm tra người nhận trước khi gửi.",
   "compose.colleagueMailbox_one":
@@ -21433,6 +21435,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.action.write": "Soạn tin",
   "contact.action.messageOn": "Nhắn qua {transport}",
   "contact.reach.notDeliverable": "Không thể gửi đến",
+  "contact.action.noReadableChat":
+    "Không có địa chỉ email, và cuộc trò chuyện với liên hệ này không được chia sẻ với bạn.",
   "contact.action.noTransport":
     "Không có địa chỉ và không có chuỗi thư nào để trả lời.",
   "contact.action.call": "Gọi",

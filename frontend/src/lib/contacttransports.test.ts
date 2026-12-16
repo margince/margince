@@ -6,7 +6,11 @@ import threadCases from "../../../backend/internal/shared/ports/connector/testda
 import type { components } from "../api/schema";
 import { translate, type useT } from "../i18n";
 import type { Transport } from "./contacttransports";
-import { transportForActivity, transportsFor } from "./contacttransports";
+import {
+  hasUnreadableChat,
+  transportForActivity,
+  transportsFor,
+} from "./contacttransports";
 
 type Contact360 = components["schemas"]["Contact360"];
 type Activity = NonNullable<Contact360["activities"]>["data"][number];
@@ -373,3 +377,68 @@ it.each(threadCases.filter((item) => item.businessReply))(
     expect(transportsFor(closed, nameProvider, say)).toHaveLength(0);
   },
 );
+
+// A chat this reader may not read comes withheld: no thread_key, no
+// business_reply. Its send-message answers 404 on every provider, so no reply is
+// offered on it, and the record says why instead of "no thread to reply to".
+describe.each(["whatsapp", "telegram", "zalo_oa"])(
+  "a %s chat the reader may not read",
+  (provider) => {
+    const reach = [{ provider, reachable: true, since: AS_OF }];
+    const withheld: Activity = {
+      ...aMessage(provider, "unread-1", "2026-08-20T09:00:00Z"),
+      content_state: "withheld",
+    };
+    const view = contact({ reachable: reach, activities: [withheld] });
+
+    it("offers no conversation", () => {
+      expect(transportsFor(view, nameProvider, say)).toEqual([]);
+      expect(hasUnreadableChat(view)).toBe(true);
+    });
+
+    it("treats the named message as stale", () => {
+      const transport = { id: provider, label: provider, anchorId: "unread-1" };
+      expect(transportForActivity([transport], view, "unread-1")).toEqual({
+        chosen: undefined,
+        stale: true,
+      });
+    });
+
+    it("anchors on an older chat on the same channel the reader may read", () => {
+      const readable = {
+        ...aMessage(provider, "read-1", "2026-08-19T09:00:00Z"),
+        content_state: "available" as const,
+      };
+      const both = contact({
+        reachable: reach,
+        activities: [withheld, readable],
+      });
+      expect(transportsFor(both, nameProvider, say)).toEqual([
+        { id: provider, label: provider, anchorId: "read-1" },
+      ]);
+    });
+
+    it("leaves mail to a contact with an address", () => {
+      const mailable = contact({
+        email: true,
+        reachable: reach,
+        activities: [withheld],
+      });
+      expect(
+        transportsFor(mailable, nameProvider, say).map((t) => t.id),
+      ).toEqual(["email"]);
+    });
+  },
+);
+
+it("names no unreadable chat when the channel no longer reaches the contact", () => {
+  const withheld: Activity = {
+    ...aMessage("whatsapp", "unread-1", AS_OF),
+    content_state: "withheld",
+  };
+  const unreachable = contact({
+    reachable: [{ provider: "whatsapp", reachable: false, since: AS_OF }],
+    activities: [withheld],
+  });
+  expect(hasUnreadableChat(unreachable)).toBe(false);
+});

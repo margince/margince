@@ -22,10 +22,12 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { ContactActions } from "./contactactions";
+import { ContactActions, useWriteRefusal } from "./contactactions";
 
 // The verb shows "Meet", so its name starts with the word a speech user says.
 const MEET_NAME = `${en["record.verb.meet"]}, ${en["scheduling.bookContact"]}`;
+
+const AT = "2026-08-20T10:00:00Z";
 
 afterEach(cleanup);
 
@@ -226,5 +228,56 @@ describe("a refused verb on a contact with nowhere to write to", () => {
       `${en["contact.action.write"]}. ${WHY}`,
     );
     expect(write.getAttribute("aria-describedby")).toBe("write-refused");
+  });
+});
+
+// The thread is there, only not this reader's. So the reason names the chat
+// instead of saying there is no thread.
+describe("a contact reachable only on a chat the reader may not read", () => {
+  const unreadChat: components["schemas"]["Contact360"] = {
+    ...reachable,
+    contact: {
+      ...reachable.contact,
+      emails: [],
+      primary_email: null,
+      reachability: [{ provider: "zalo_oa", reachable: true, since: AT }],
+    },
+    activities: {
+      data: [
+        {
+          id: "zalo-1",
+          kind: "message",
+          channel_provider: "zalo_oa",
+          content_state: "withheld",
+          occurred_at: AT,
+          occurred_precision: "instant",
+          offers_email: false,
+          is_done: true,
+          source: "zalo_oa",
+          captured_by: "system:capture",
+          created_at: AT,
+          updated_at: AT,
+        },
+      ],
+      page: { has_more: false },
+    },
+  };
+
+  it("says the chat is not shared instead of that there is no thread", () => {
+    const { result } = renderHook(() => useWriteRefusal(unreadChat), {
+      wrapper: StoryProviders,
+    });
+    expect(result.current).toBe(en["contact.action.noReadableChat"]);
+  });
+
+  it("keeps the old reason when there is no chat at all", () => {
+    const nothing = {
+      ...unreadChat,
+      activities: { data: [], page: { has_more: false } },
+    };
+    const { result } = renderHook(() => useWriteRefusal(nothing), {
+      wrapper: StoryProviders,
+    });
+    expect(result.current).toBe(en["contact.action.noTransport"]);
   });
 });

@@ -4,6 +4,7 @@
 import { EditAccessRequest } from "../../components/editaccessrequest";
 import { Callout } from "../../design-system/callout";
 import { useT } from "../../i18n";
+import type { Transport } from "../../lib/contacttransports";
 import type { ComposeAccess } from "./composeaccess";
 
 // Two things the composer says about the draft in front of the reader, rather
@@ -51,14 +52,20 @@ export function VoiceDegradedNotice({
  * from the recipient. An `event` — it arrived from elsewhere, so it is
  * mentioned quietly.
  */
-export function StaleThreadNotice({ stale }: Readonly<{ stale: boolean }>) {
+export function StaleThreadNotice({
+  stale,
+  openedOn,
+}: Readonly<{ stale: boolean; openedOn?: Transport }>) {
   const t = useT();
   if (!stale) {
     return null;
   }
   return (
     <Callout tone="warning" kind="event" title={t("compose.threadGoneTitle")}>
-      {t("compose.threadGone")}
+      {/* A fallback onto a chat is named: "a new email" would hide it. */}
+      {openedOn && openedOn.id !== "email"
+        ? t("compose.threadGoneChat", { transport: openedOn.label })
+        : t("compose.threadGone")}
     </Callout>
   );
 }
