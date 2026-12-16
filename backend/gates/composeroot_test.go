@@ -367,7 +367,8 @@ const (
 	// Raised by 19 for the two helpers that keep a thread decision under the complexity limits.
 	// Raised by 148 for the notice a mailbox owner gets when a thread check ran out of tries.
 	// Raised by 6 for the draft calendar that reads the stored grant when none is configured.
-	composeRootProductionLines = 238_616
+	// Raised by 3 for the compose lines both sides of this sync add together.
+	composeRootProductionLines = 238_619
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
