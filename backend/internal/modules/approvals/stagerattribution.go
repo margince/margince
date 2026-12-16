@@ -54,6 +54,8 @@ func payloadNamesItsOwner(p principal.Principal, in StageInput) error {
 		stagedFor = approvalsubject.OwnershipTransferRequester(in.ProposedChange)
 	case approvalsubject.KindEditAccess:
 		stagedFor = approvalsubject.EditAccessRequester(in.ProposedChange)
+	case approvalsubject.KindMailShare:
+		stagedFor = approvalsubject.MailShareRequester(in.ProposedChange)
 	}
 	if owner.IsZero() || (!p.OnBehalfOf.IsZero() && p.OnBehalfOf != stagedFor) {
 		return fmt.Errorf("crmapprovals: a %s proposal is staged only for the colleague it is for: %w", in.Kind, ErrNoDecider)

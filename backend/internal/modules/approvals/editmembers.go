@@ -34,6 +34,8 @@ var editableMembers = map[string][]string{
 	approvalsubject.KindContactShare: {},
 	// An edit access request is answered yes or no; its fields name the parties.
 	approvalsubject.KindEditAccess: {},
+	// A mail share request is answered yes or no; its fields name the parties.
+	approvalsubject.KindMailShare: {},
 }
 
 // assertEditableMembers refuses an edit that changes a member its kind does not

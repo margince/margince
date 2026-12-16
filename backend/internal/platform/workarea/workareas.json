@@ -1936,6 +1936,7 @@
     "requestDetailsConfirmation": "consent",
     "requestEditAccess": "sharing",
     "requestLegalReview": "legal_reviews",
+    "requestMailShare": "activities",
     "requestMemberMerge": "members",
     "requestOwnershipTransfer": "sharing",
     "requestPasswordReset": "sign_in",
@@ -2197,6 +2198,7 @@
     "withdrawEditAccessRequest": "sharing",
     "withdrawExistingCustomerNotice": "consent",
     "withdrawLegalReview": "legal_reviews",
+    "withdrawMailShareRequest": "activities",
     "withdrawOwnershipOffer": "sharing",
     "withdrawOwnershipRequest": "sharing",
     "withdrawSalesGoalPlan": "reports"

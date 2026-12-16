@@ -5903,6 +5903,27 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "readerRendering.tooLong":
     "Der Text ist zu lang, um ihn auf einmal zu übersetzen. Lies das Original.",
   "email.detail.withheldReason": "Diese Nachricht ist nicht mit dir geteilt",
+  "email.withheld.holder": "Liegt im Postfach von {name}",
+  "email.withheld.holderLeft": "Liegt im Postfach von {name} (ausgeschieden)",
+  "email.withheld.holderUnnamed": "Liegt im Postfach eines Mitglieds",
+  "email.withheld.holderUnnamedLeft":
+    "Liegt im Postfach eines ausgeschiedenen Mitglieds",
+  "email.withheld.holderShared": "Liegt im gemeinsamen Postfach {name}",
+  "email.withheld.aColleague": "ein Mitglied",
+  "email.withheld.ask": "Teilen bei {names} anfragen",
+  "email.withheld.askStandIn": "Teilen anfragen",
+  "email.withheld.asked": "Angefragt am {date}",
+  "email.withheld.withdraw": "Anfrage zurückziehen",
+  "email.withheld.declined": "{name} hat das Teilen abgelehnt",
+  "email.withheld.nobodyTookOver":
+    "Niemand hat dieses Postfach übernommen. Wende dich an einen Admin, damit die Arbeit übergeben wird.",
+  "email.withheld.standIn":
+    "Deine Anfrage geht an das Mitglied, das übernommen hat.",
+  "email.withheld.sharedMailboxNoAsk":
+    "Wer es lesen darf, legt ein Admin fest.",
+  "email.withheld.sent": "Anfrage gesendet",
+  "email.withheld.withdrawn": "Anfrage zurückgezogen",
+  "approval.kind.mail_share": "E-Mail-Unterhaltung teilen",
   "email.detail.from": "Von",
   "email.detail.to": "An",
   "email.detail.cc": "Cc",

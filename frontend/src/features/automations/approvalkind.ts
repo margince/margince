@@ -119,6 +119,7 @@ export const EDITABLE_FIELDS: Readonly<
   contact_share: [],
   // An edit access request is answered yes or no; its fields name the parties.
   edit_access: [],
+  mail_share: [],
   legal_review_request: [],
   // An employer change is answered yes or no; the server refuses an edit.
   employer_change: [],
