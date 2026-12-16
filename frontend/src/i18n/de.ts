@@ -8778,6 +8778,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Datei wird aus diesem Deal entfernt, und die Käuferseite sieht sie in keinem Deal Room mehr. Der Eintrag im Raum bleibt, bis du ihn entfernst.",
   "files.edit": "Bearbeiten",
   "files.editTitle": "{name} bearbeiten",
+  "files.changeCategory": "Kategorie ändern",
+  "files.changeCategoryTitle": "Kategorie von {name} ändern",
   "files.editState": "Status",
   "files.save": "Speichern",
   "files.deleteBodyRecord":

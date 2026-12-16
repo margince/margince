@@ -135,13 +135,14 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-function me() {
+function me(mayEditMessages: boolean) {
   return {
     user: { id: "u1" },
     authorization: {
       seat_type: "full",
       objects: {
         deal: { create: true, read: true, update: true, delete: true },
+        activity: { read: true, update: mayEditMessages },
       },
     },
   };
@@ -154,6 +155,7 @@ function me() {
 function stubApi(
   docs: DealDocument[],
   refuse?: (request: Request) => boolean,
+  mayEditMessages = true,
 ): { calls: Request[] } {
   const calls: Request[] = [];
   const hidden = new Set(
@@ -182,7 +184,7 @@ function stubApi(
       return Promise.resolve(new Response(null, { status: 204 }));
     }
     if (url.pathname.endsWith("/me")) {
-      return Promise.resolve(jsonResponse(me()));
+      return Promise.resolve(jsonResponse(me(mayEditMessages)));
     }
     const withHidden = url.searchParams.get("include_hidden") === "true";
     const data = docs
@@ -352,6 +354,88 @@ it("edits an upload from the shared menu and offers Edit on no captured file", a
     "/v1/attachments/att-up/metadata",
   );
   expect(await calls[0].json()).toEqual({ title: "Price list" });
+});
+
+it("lets a reader change only the category of an emailed file and refreshes the deal's card", async () => {
+  const { calls } = stubApi([captured()]);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  client.setQueryData(["deal-status", "deal-1"], {});
+  const user = userEvent.setup();
+  render(<DealFiles deal={dealOf()} />, client);
+
+  await user.click(
+    await screen.findByRole("button", { name: /Actions for MSA-redline/ }),
+  );
+  expect(
+    screen.getByRole("button", { name: en["files.changeCategory"] }),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: en["files.delete"] }),
+  ).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: en["files.edit"] }),
+  ).not.toBeInTheDocument();
+
+  await user.click(
+    screen.getByRole("button", { name: en["files.changeCategory"] }),
+  );
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).queryByRole("textbox")).not.toBeInTheDocument();
+  await user.click(within(dialog).getByRole("combobox"));
+  await user.click(
+    await screen.findByRole("option", { name: en["docs.category.offer"] }),
+  );
+  await user.click(
+    within(dialog).getByRole("button", { name: en["files.save"] }),
+  );
+
+  await waitFor(() => expect(calls).toHaveLength(1));
+  expect(calls[0].method).toBe("PATCH");
+  expect(new URL(calls[0].url).pathname).toBe(
+    "/v1/attachments/att-mail/metadata",
+  );
+  expect(await calls[0].json()).toEqual({ category: "offer" });
+  await waitFor(() =>
+    expect(client.getQueryState(["deal-status", "deal-1"])?.isInvalidated).toBe(
+      true,
+    ),
+  );
+});
+
+it("offers no category change on a chat file", async () => {
+  const chat = captured();
+  chat.attachment.category = "message_attachment";
+  chat.attachment.origin = {
+    ...chat.attachment.origin,
+    kind: "message",
+  } as never;
+  stubApi([chat]);
+  const user = userEvent.setup();
+  render(<DealFiles deal={dealOf()} />);
+
+  await user.click(
+    await screen.findByRole("button", { name: /Actions for MSA-redline/ }),
+  );
+  expect(screen.getByRole("button", { name: en["files.hide"] })).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: en["files.changeCategory"] }),
+  ).not.toBeInTheDocument();
+});
+
+it("offers no category change to a role that cannot edit messages", async () => {
+  stubApi([captured()], undefined, false);
+  const user = userEvent.setup();
+  render(<DealFiles deal={dealOf()} />);
+
+  await user.click(
+    await screen.findByRole("button", { name: /Actions for MSA-redline/ }),
+  );
+  expect(screen.getByRole("button", { name: en["files.hide"] })).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: en["files.changeCategory"] }),
+  ).not.toBeInTheDocument();
 });
 
 it("names a titled file by the title its tile shows, in its menu and its delete", async () => {

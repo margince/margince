@@ -43716,7 +43716,7 @@ export interface components {
             next_meeting?: components["schemas"]["DealAdviceMeeting"];
             /** @description The newest exchange that counts as contact, and which side wrote it. */
             last_exchange?: components["schemas"]["DealAdviceExchange"];
-            /** @description Files the seller sent by mail on this deal that the reader may see, newest first. */
+            /** @description Proposals the seller emailed on this deal that the reader may see, newest first. A file counts when someone marked it Proposal/Offer, or when it still carries the capture's Email attachment mark and its name says proposal, offer or quote. Any other mark set by hand keeps it off, and so does a name that says only contract. */
             proposals?: components["schemas"]["DealAdviceProposal"][];
         };
         DealAdviceTask: {
