@@ -26,11 +26,21 @@ import (
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/corefeatures"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/internal/shared/ports/retrieval"
 )
+
+func homeJob(review *homereview.Review, language string) runner.Job {
+	spec := homeReviewSpec()
+	return runner.Job{
+		Goal: spec.Goal, Tools: spec.Tools, Budget: spec.Budget, Home: review,
+		TriggerRef: spec.Name, LanguageRule: promptlang.Rule(language),
+		Grounding: []runner.Grounding{retrievedSeed("portfolio", review.Evidence)},
+	}
+}
 
 // RunWallClock is the §4 wall-clock guarantee (RATIFY default 15 min):
 // the third bound alongside steps and output tokens.
@@ -49,6 +59,8 @@ type RunnerService struct {
 	pool      *pgxpool.Pool
 	store     *runner.Store
 	runner    *runner.Runner
+	homeBrain runner.Brain
+	home      *runner.Runner
 	identity  *identity.Service
 	retriever retrieval.Retriever
 	log       *slog.Logger
@@ -137,7 +149,11 @@ func NewRunnerService(pool *pgxpool.Pool, brain runner.Brain, draftBrain complet
 		opt(svc)
 	}
 	svc.features.lists = svc.features.lists && svc.features.coreFeatures.Enabled(crmcontracts.CoreFeatureFilters)
-	svc.runner = runner.New(registryWithDraftBrain(pool, draftBrain, send, svc.features), brain)
+	tools := registryWithDraftBrain(pool, draftBrain, send, svc.features)
+	svc.runner = runner.New(tools, brain)
+	if svc.homeBrain != nil {
+		svc.home = runner.New(tools, svc.homeBrain)
+	}
 	return svc
 }
 
@@ -456,16 +472,17 @@ func retrievedSeed(source, snippet string) runner.Grounding {
 // answered each step without calling the model again (RUNNER-AC-4). The
 // direct-call lanes use routerBrain.
 type agentBrain struct {
+	task           ai.Task
 	router         *ai.Router
 	companyContext *companyContextProvider
 }
 
 func (b agentBrain) Complete(ctx context.Context, req model.Request) (model.Response, runner.Meta, error) {
-	prepared, err := prepareOrAnnounce(ctx, b.router, b.companyContext, ai.TaskAgentLoop, req)
+	prepared, err := prepareOrAnnounce(ctx, b.router, b.companyContext, b.route(), req)
 	if err != nil {
 		return model.Response{}, runner.Meta{}, err
 	}
-	resp, info, err := b.router.Complete(ctx, ai.TaskAgentLoop, prepared)
+	resp, info, err := b.router.Complete(ctx, b.route(), prepared)
 	meta := runner.Meta{ModelID: info.ModelID, Tier: string(info.Tier), Reject: func() { b.router.Reject(info) }}
 	return resp, meta, agentStepRefusal(err)
 }
@@ -474,5 +491,5 @@ func (b agentBrain) Complete(ctx context.Context, req model.Request) (model.Resp
 // every step. A routing rebind or a budget demotion partway through a run is
 // then seen by the next step, not at the next restart.
 func (b agentBrain) PromptWindow() int {
-	return b.router.PromptWindow(ai.TaskAgentLoop)
+	return b.router.PromptWindow(b.route())
 }

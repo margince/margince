@@ -26,7 +26,11 @@ type modelStep struct {
 	Final json.RawMessage `json:"final"`
 }
 
-func parseStep(text string) (modelStep, error) {
+func parseDefaultStep(text string) (modelStep, error) {
+	return parseStep(text, Job{}, 0)
+}
+
+func parseStep(text string, job Job, steps int) (modelStep, error) {
 	// SoleDocument, not Unfence: this channel executes what it reads, so a
 	// reply holding two candidate documents is refused rather than resolved by
 	// size. See modelreply.SoleDocument — largest-wins hands back an injected
@@ -51,9 +55,13 @@ func parseStep(text string) (modelStep, error) {
 		return modelStep{}, errors.New(`exactly one of "tool" or "final" must be set`)
 	}
 	if envelope.Final != nil {
-		return finalStep(envelope)
+		return job.final(envelope)
 	}
-	return toolStep(envelope)
+	step, err := toolStep(envelope)
+	if job.Home == nil || err != nil {
+		return step, err
+	}
+	return job.resolveRecord(step, steps)
 }
 
 // stepEnvelope is a step as decoded, before its shape is checked. Every member
@@ -112,12 +120,12 @@ func isJSONObject(raw json.RawMessage) bool {
 // ToolStepName reads a model reply through the runner's own protocol parser.
 // Final answers and malformed envelopes are not tool calls.
 func ToolStepName(text string) (string, bool) {
-	step, err := parseStep(text)
+	step, err := parseDefaultStep(text)
 	return step.Tool, err == nil && step.Final == nil && step.Tool != ""
 }
 
 // IsFinalStep recognizes a final answer through the runner's own strict parser.
 func IsFinalStep(text string) bool {
-	step, err := parseStep(text)
+	step, err := parseDefaultStep(text)
 	return err == nil && step.Final != nil
 }

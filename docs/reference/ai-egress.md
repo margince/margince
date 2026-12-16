@@ -41,6 +41,7 @@ bound for its ladder's rungs, and may retain the prompt for debugging.
 | `draft_reply` | `cheap_cloud` → `premium` | no | no | none | shipped |
 | `enrich` | `local_small` → `cheap_cloud` | no | no | none | shipped |
 | `growth_fit` | `cheap_cloud` → `premium` | no | no | none | shipped |
+| `home_review` | `frontier` | no | yes | none | shipped |
 | `nl_search` | `cheap_cloud` → `premium` | no | no | none | shipped |
 | `offer_draft` | `cheap_cloud` → `premium` | no | no | none | shipped |
 | `owed_verdict` | `local_small` → `cheap_cloud` | no | yes | none | shipped |

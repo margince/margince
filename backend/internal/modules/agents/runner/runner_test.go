@@ -638,16 +638,16 @@ func TestWallClockCancellationDegrades(t *testing.T) {
 }
 
 func TestFencedJSONAndUnknownFieldHandling(t *testing.T) {
-	if _, err := parseStep("```json\n{\"final\":{\"summary\":\"ok\"}}\n```"); err != nil {
+	if _, err := parseDefaultStep("```json\n{\"final\":{\"summary\":\"ok\"}}\n```"); err != nil {
 		t.Fatalf("fenced JSON must parse: %v", err)
 	}
-	if _, err := parseStep(`{"tool":"x","final":{"a":1}}`); err == nil {
+	if _, err := parseDefaultStep(`{"tool":"x","final":{"a":1}}`); err == nil {
 		t.Fatal("tool AND final must be rejected")
 	}
-	if _, err := parseStep(`{"thought":"hmm"}`); err == nil {
+	if _, err := parseDefaultStep(`{"thought":"hmm"}`); err == nil {
 		t.Fatal("unknown fields must be rejected")
 	}
-	if _, err := parseStep(`{"tool":"read_record"}`); err == nil {
+	if _, err := parseDefaultStep(`{"tool":"read_record"}`); err == nil {
 		t.Fatal("a call without args must be refused: the step schema requires them, so a " +
 			"constrained model never writes one and an unconstrained one is asked again")
 	}
@@ -731,10 +731,10 @@ func TestACraftedToolNameNeverReachesThePromptFrame(t *testing.T) {
 // A tool name long enough to carry prose is rejected before it becomes a step,
 // so nothing downstream has to bound it again.
 func TestAnOverlongToolNameIsNotAStep(t *testing.T) {
-	if _, err := parseStep(`{"tool":"` + strings.Repeat("a", maxToolNameLen+1) + `","args":{}}`); err == nil {
+	if _, err := parseDefaultStep(`{"tool":"` + strings.Repeat("a", maxToolNameLen+1) + `","args":{}}`); err == nil {
 		t.Fatal("an overlong tool name parsed into a step")
 	}
-	if _, err := parseStep(`{"tool":"` + strings.Repeat("a", maxToolNameLen) + `","args":{}}`); err != nil {
+	if _, err := parseDefaultStep(`{"tool":"` + strings.Repeat("a", maxToolNameLen) + `","args":{}}`); err != nil {
 		t.Fatalf("a name at the bound must still parse: %v", err)
 	}
 }
