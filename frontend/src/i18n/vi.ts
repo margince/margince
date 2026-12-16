@@ -8900,6 +8900,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.alreadyIn": "Đã có trong ô {field}.",
   "compose.colleagues": "Đồng nghiệp",
   "compose.replyTitle": "Trả lời",
+  "compose.threadGoneChat":
+    "Không thể trả lời tin nhắn đó, nên cuộc trò chuyện {transport} mới nhất với liên hệ này đã được mở thay thế. Hãy kiểm tra trước khi gửi.",
   "compose.threadGone":
     "Không thể trả lời chuỗi thư đó nữa, nên đã mở email mới thay thế. Kiểm tra người nhận trước khi gửi.",
   "compose.colleagueMailbox_one":

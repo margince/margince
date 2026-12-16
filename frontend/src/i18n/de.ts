@@ -9138,6 +9138,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.alreadyIn": "Steht schon in „{field}“.",
   "compose.colleagues": "Teammitglieder",
   "compose.replyTitle": "Antwort",
+  "compose.threadGoneChat":
+    "Auf diese Nachricht kann nicht geantwortet werden, deshalb wurde dein neuester {transport}-Chat mit diesem Kontakt geöffnet. Prüfe ihn vor dem Senden.",
   "compose.threadGone":
     "Stattdessen wurde eine neue E-Mail geöffnet, da dieser Thread nicht mehr beantwortet werden kann. Prüfe die Empfangsadresse vor dem Senden.",
   "compose.colleagueMailbox_one":
