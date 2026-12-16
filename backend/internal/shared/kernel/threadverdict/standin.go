@@ -8,9 +8,13 @@ import (
 	"strings"
 )
 
-// PendingMaxAttempts bounds the verdict retries on a pending thread. A row that
-// spends them is retired to unsure, and a stand-in may read it from then on.
+// PendingMaxAttempts bounds the verdict retries on a pending sender question.
 const PendingMaxAttempts = 2
+
+// ThreadMaxAttempts bounds the tries on a pending thread: the two quick ones,
+// then one each after a day, three days and seven days. A thread that spends
+// them is retired to unsure, and a stand-in may read it from then on.
+const ThreadMaxAttempts = 5
 
 // StandInReadableKinds are the kinds of thread a departed member's stand-in may
 // open. A kind missing from this list stays closed, so a kind added to the
@@ -54,7 +58,7 @@ func StandInMayOpenSQL(act, imp string) string {
  AND (%[2]s.posture_at_import IS DISTINCT FROM 'held' OR EXISTS (SELECT 1 %[5]s
    AND standin_verdict.status IN ('%[9]s', '%[10]s', '%[11]s', '%[12]s'))))`,
 		act, imp, HeldByOwner, counterpartyReason, ledger, quotedList(StandInReadableKinds()),
-		Pending, PendingMaxAttempts, Cleared, Held, Unsure, SharedByOwner,
+		Pending, ThreadMaxAttempts, Cleared, Held, Unsure, SharedByOwner,
 		NoRecordReason, BusinessSenderSQL("sender_link", imp+".user_id"))
 }
 

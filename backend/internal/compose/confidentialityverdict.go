@@ -62,6 +62,8 @@ type ConfidentialityVerdictEngine struct {
 	released *heldContactReleaser
 	// documents reads the files on the message a verdict judges.
 	documents *threadDocuments
+	// now is the clock that names the day a notice is keyed on.
+	now func() time.Time
 }
 
 // NewConfidentialityVerdictEngine builds the engine over the pool and the model
@@ -69,7 +71,8 @@ type ConfidentialityVerdictEngine struct {
 // judges nothing and every thread stays held, which is the correct answer and
 // not an error.
 func NewConfidentialityVerdictEngine(pool *pgxpool.Pool, brain completer, log *slog.Logger) *ConfidentialityVerdictEngine {
-	return &ConfidentialityVerdictEngine{
+	engine := &ConfidentialityVerdictEngine{
+		now:       time.Now,
 		pool:      pool,
 		threads:   capture.NewThreadVerdictStore(InstallationDB(pool)),
 		contacts:  contacts.NewStore(InstallationDB(pool)),
@@ -78,6 +81,9 @@ func NewConfidentialityVerdictEngine(pool *pgxpool.Pool, brain completer, log *s
 		released:  newHeldContactReleaser(pool, log, nil),
 		documents: newThreadDocuments(pool, nil),
 	}
+	engine.threads.TellOnExhaustion(engine.tellExhaustedOwners)
+	engine.threads.UseClock(func() time.Time { return engine.now() })
+	return engine
 }
 
 // CanJudge reports whether a model lane was composed. A deployment without one
@@ -164,7 +170,7 @@ func (e *ConfidentialityVerdictEngine) judgeClaimed(
 	releaseUnreached := func(rest []capture.PendingThread, backoff time.Duration) {
 		for _, row := range rest {
 			if err := e.threads.Defer(ctx, row, backoff,
-				"the pass stopped before reaching this thread", true); err != nil {
+				"", true); err != nil {
 				e.log.WarnContext(ctx, "confidentiality verdict: releasing a claimed thread failed",
 					"thread", row.ID.String(), "err", err)
 			}
@@ -176,9 +182,14 @@ func (e *ConfidentialityVerdictEngine) judgeClaimed(
 		err := e.judgeOne(ctx, row, documents)
 		if err != nil {
 			deferred := confidentialityDeferred(err)
-			backoff := deferralBackoff(err)
-			if deferErr := e.threads.Defer(ctx, row, backoff,
-				"the confidentiality verdict could not be completed", deferred); deferErr != nil {
+			backoff, cause := deferralBackoff(err), ""
+			if !deferred {
+				// A charged failure waits on the row's own schedule. A refunded
+				// one keeps the short wait, because it never asked a model.
+				backoff = capture.ThreadRetryWait(row.Attempts, backoff)
+				cause = confidentialityFailureCause(err)
+			}
+			if deferErr := e.threads.Defer(ctx, row, backoff, cause, deferred); deferErr != nil {
 				releaseUnreached(claimed[i+1:], backoff)
 				return reached, deferErr
 			}
@@ -219,14 +230,20 @@ func (e *ConfidentialityVerdictEngine) judgeOne(
 		return err
 	}
 	if len(results) != 1 {
-		return fmt.Errorf("confidentiality: expected one answer for thread %s", row.ID)
+		return &confidentialityFault{
+			cause: capture.CauseWrongID,
+			err:   fmt.Errorf("confidentiality: expected one answer for thread %s", row.ID),
+		}
 	}
 	answer := results[0]
 	status, known := statusForConfidentiality(answer.Verdict)
 	if !known {
 		// Unreachable through the validator, and spelled anyway: an unknown
 		// kind must never fall through to an opening status.
-		return fmt.Errorf("confidentiality: unknown kind for thread %s", row.ID)
+		return &confidentialityFault{
+			cause: capture.CauseUnknownKind,
+			err:   fmt.Errorf("confidentiality: unknown kind for thread %s", row.ID),
+		}
 	}
 	kind := answer.Verdict
 	if status == capture.VerdictCleared && !confidentialityOpens(answer, read) {
@@ -380,14 +397,10 @@ func asActivityIDs(raw []ids.UUID) []ids.ActivityID {
 
 // RetireExhausted ends the threads that spent every attempt without an answer.
 //
-// They resolve to `unsure`, which holds: a thread nothing could judge is
-// exactly the one not to publish on a guess. Exported so the job can run it as
-// its own stage — a retirement that rode inside the judging pass would be
-// skipped on every deployment with no model bound, which is the deployment
-// where threads exhaust their attempts.
+// They resolve to `unsure`, which holds. The job runs this as its own stage,
+// because a deployment with no model bound skips the judging pass.
 func (e *ConfidentialityVerdictEngine) RetireExhausted(ctx context.Context) (int64, error) {
-	return e.threads.RetireExhausted(e.workspaceCtx(ctx),
-		"no confidentiality answer was reached before the attempts ran out")
+	return e.threads.RetireExhausted(e.workspaceCtx(ctx), capture.ReasonThreadAttemptsExhausted)
 }
 
 // confidentialityStragglerBatch bounds one sweep pass, and capture's own

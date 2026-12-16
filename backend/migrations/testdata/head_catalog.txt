@@ -11729,7 +11729,7 @@ BEGIN
  AND NOT EXISTS (SELECT 1 FROM capture_thread_verdict standin_verdict
  WHERE standin_verdict.user_id = ci.user_id AND standin_verdict.thread_key = a.thread_key AND (standin_verdict.status = 'held_by_owner'
    OR (standin_verdict.kind IS NOT NULL AND standin_verdict.kind NOT IN ('ordinary', 'legal', 'financial_corporate', 'security_incident', 'explicitly_confidential'))
-   OR (standin_verdict.status = 'pending' AND standin_verdict.attempts < 2)))
+   OR (standin_verdict.status = 'pending' AND standin_verdict.attempts < 5)))
  AND (ci.verdict_status IS DISTINCT FROM 'pending' OR EXISTS (SELECT 1 FROM capture_thread_verdict standin_verdict
  WHERE standin_verdict.user_id = ci.user_id AND standin_verdict.thread_key = a.thread_key))
  AND (ci.posture_at_import IS DISTINCT FROM 'held' OR EXISTS (SELECT 1 FROM capture_thread_verdict standin_verdict

@@ -77,9 +77,8 @@ const (
 	// KindOptOutReceiptMissed tells the privacy operators a receipt a refusal
 	// requires did not go out.
 	KindOptOutReceiptMissed = noticekeys.OptOutReceiptMissedKind
-
-	KindApprovalPending  = "approval_pending"
-	ClassApprovalPending = KindApprovalPending
+	KindApprovalPending     = "approval_pending"
+	ClassApprovalPending    = KindApprovalPending
 
 	// KindExtension is a notice an extension raised. It rides the system class,
 	// which is delivered in the app and can be switched off. A unit's notice is
@@ -118,6 +117,7 @@ var classByKind = map[string]string{
 	"automation":                   classAutomation,
 	"lead_sla":                     classLeadSLA,
 	"capture_backlog_stalled":      classCapture,
+	"capture_threads_unchecked":    classCapture,
 	"vcard_staging_failed":         classSystem,
 	KindMeetingInvitationAttention: classSystem,
 	KindApprovalPending:            ClassApprovalPending,
@@ -131,16 +131,15 @@ var classByKind = map[string]string{
 	KindChatReplyAssigned:          ClassCustomerChat,
 	KindTaskWork:                   classSystem,
 	KindProjectHealthAI:            classProjectHealth,
-	// The answer to a colleague's own request to be handed a record.
+	// The answer to a colleague's own request to be handed a record, or for edit access.
 	"ownership_request_accepted":  classSystem,
 	"ownership_request_declined":  classSystem,
 	"ownership_request_expired":   classSystem,
 	"ownership_request_withdrawn": classSystem,
-	// The answer to a colleague's own request for edit access to a record.
-	"edit_access_accepted":  classSystem,
-	"edit_access_declined":  classSystem,
-	"edit_access_expired":   classSystem,
-	"edit_access_withdrawn": classSystem,
+	"edit_access_accepted":        classSystem,
+	"edit_access_declined":        classSystem,
+	"edit_access_expired":         classSystem,
+	"edit_access_withdrawn":       classSystem,
 }
 
 // ClassFor answers which class a notice kind is decided about under.

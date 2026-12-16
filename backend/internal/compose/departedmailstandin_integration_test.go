@@ -140,6 +140,7 @@ func TestMailOfEachClassStaysClosedToTheStandIn(t *testing.T) {
 		{thread: "no-record", status: "held", kind: "legal", unlinked: true},
 		{thread: "always-held-unjudged", posture: "held"},
 		{thread: "waiting-for-its-check", status: "pending", attempts: 0},
+		{thread: "between-tries", status: "pending", attempts: 3},
 	}
 	for _, mail := range closed {
 		t.Run(mail.thread, func(t *testing.T) {
@@ -164,7 +165,7 @@ func TestMailWhoseCheckEndedWithoutAnAnswerIsOpenToTheStandIn(t *testing.T) {
 	t.Parallel()
 	open := []heldMail{
 		{thread: "unsure", status: "unsure"},
-		{thread: "given-up", status: "pending", attempts: 2},
+		{thread: "given-up", status: "pending", attempts: capture.ThreadVerdictMaxAttempts},
 		{thread: "always-held-then-judged", posture: "held", status: "held", kind: "financial_corporate"},
 	}
 	for _, mail := range open {
