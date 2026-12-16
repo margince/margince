@@ -158,8 +158,8 @@ func TestAChatHookHoldClosesTheMessageAndLeavesItRecoverable(t *testing.T) {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO activity (id, kind, subject, body, direction, source_system, source_id, source, captured_by, thread_key)
-			VALUES ($1, 'message', 's', 'hello', 'inbound', 'telegram', $2, 'telegram:'||$2, 'connector:telegram', 'telegram:scope:room')`,
+			INSERT INTO activity (id, kind, subject, body, direction, source_system, source_id, source, captured_by, thread_key, channel_provider)
+			VALUES ($1, 'message', 's', 'hello', 'inbound', 'telegram', $2, 'telegram:'||$2, 'connector:telegram', 'telegram:scope:room', 'telegram')`,
 			chat, "hold-"+chat.String()); err != nil {
 			return err
 		}
