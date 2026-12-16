@@ -20,7 +20,7 @@ func memberRetirementContext(ctx context.Context, actor Identity) (context.Conte
 	if ok && (p.Type == principal.PrincipalAgent || p.Type == principal.PrincipalHuman) {
 		// Only the acting human, holding the admin role, may retire a member, and
 		// that one decision is recorded as the admin check.
-		administers := actingHuman(ctx) == actor.UserID.UUID && actor.hasRole(roleAdmin)
+		administers := ActingHuman(ctx) == actor.UserID.UUID && actor.hasRole(roleAdmin)
 		auth.RecordDecision(ctx, auth.Check{Admin: true}, administers)
 		if !administers {
 			return ctx, apperrors.ErrPermissionDenied
@@ -57,7 +57,7 @@ func confirmMemberAdministrator(ctx context.Context, tx pgx.Tx, member ids.UserI
 // MemberAdministrator resolves authority from the authenticated human or grantor;
 // agent calls retain their principal for permissions, approval and attribution.
 func (s *Service) MemberAdministrator(ctx context.Context) (Identity, error) {
-	human := actingHuman(ctx)
+	human := ActingHuman(ctx)
 	if human.IsZero() {
 		return Identity{}, apperrors.ErrPermissionDenied
 	}

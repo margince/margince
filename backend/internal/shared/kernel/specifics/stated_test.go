@@ -5,6 +5,7 @@ package specifics
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -156,6 +157,48 @@ func TestNegationsCountsTheWordsThatTurnAStatementAround(t *testing.T) {
 	} {
 		if got := Negations(tc.text, tc.lang); got != tc.want {
 			t.Errorf("Negations(%q, %q) = %d, want %d", tc.text, tc.lang, got, tc.want)
+		}
+	}
+}
+
+func TestLinksInReadsUppercaseSchemesAndBareHostsWithAPath(t *testing.T) {
+	t.Parallel()
+	got := LinksIn("See HTTPS://A.example.test/x, then calendar.example.com/anna/30min. Acme.com is a name.")
+	want := []string{"HTTPS://A.example.test/x", "calendar.example.com/anna/30min"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("LinksIn = %v, want %v", got, want)
+	}
+}
+
+func TestLinksInKeepsAPortAndABalancedParenthesis(t *testing.T) {
+	t.Parallel()
+	got := LinksIn("Book at calendar.example.test:8443/anna or https://example.test/a(b)c (see https://example.test/d).")
+	want := []string{"calendar.example.test:8443/anna", "https://example.test/a(b)c", "https://example.test/d"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("LinksIn = %v, want %v", got, want)
+	}
+}
+
+func TestAddressesInListsEveryAddressInsideARunAndLinksInOnlyTheRun(t *testing.T) {
+	t.Parallel()
+	text := `See https://trusted.test/b#"https://other.test/x today.`
+	if got := AddressesIn(text); !slices.Contains(got, "https://other.test/x") {
+		t.Errorf("AddressesIn = %v, missing the inner address", got)
+	}
+	if got := LinksIn(text); slices.Contains(got, "https://other.test/x") {
+		t.Errorf("LinksIn = %v lists the inner address on its own", got)
+	}
+}
+
+func TestLinkSpansReadsARunOnceWhateverItsMatches(t *testing.T) {
+	t.Parallel()
+	for _, text := range []string{strings.Repeat("x.io/a)", 5000), strings.Repeat(`https://trusted.test/b"`, 3800)} {
+		spans, read := runSpans(text)
+		if len(spans) != 1 {
+			t.Fatalf("got %d spans for one run, want 1", len(spans))
+		}
+		if read > 4*len(text) {
+			t.Errorf("read %d bytes of a %d-byte run; each run is read a fixed number of times", read, len(text))
 		}
 	}
 }

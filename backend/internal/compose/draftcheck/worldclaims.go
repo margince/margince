@@ -44,6 +44,10 @@ type Grounds struct {
 	// CoRecipients are the further readers' names, which a greeting may name
 	// too. Any at all makes the floor greet the group.
 	CoRecipients []string
+	// Links are the addresses this draft may carry: the sender's own booking
+	// link and the links the sender or our side already wrote. Any other link
+	// in a body is invented.
+	Links []string
 }
 
 // IntentNamesMeeting reports whether the caller's intent says an encounter

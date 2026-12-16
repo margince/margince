@@ -102,7 +102,7 @@ function story(canEdit: boolean) {
 }
 
 const meta: Meta<typeof VoiceSamples> = {
-  title: "Settings/You/Writing voice/Samples",
+  title: "Settings/You/Writing style/Samples",
   component: VoiceSamples,
 };
 export default meta;

@@ -317,7 +317,7 @@ export function ComposeHead({
         selected={dial.transport}
         onChange={onTransportChange}
       />
-      <StaleThreadNotice stale={staleThread} />
+      <StaleThreadNotice stale={staleThread} openedOn={dial.transport} />
       <ReplyStanding
         answering={dial.isChannelReply ? undefined : answering}
         viewerId={viewerId}

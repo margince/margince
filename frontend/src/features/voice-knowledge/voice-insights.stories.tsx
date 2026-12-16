@@ -55,7 +55,7 @@ const SPARSE: VoiceInsightsData = {
 };
 
 const meta: Meta<typeof VoiceInsights> = {
-  title: "Settings/You/Writing voice/Insights",
+  title: "Settings/You/Writing style/Insights",
   component: VoiceInsights,
   decorators: [
     (Story) => (

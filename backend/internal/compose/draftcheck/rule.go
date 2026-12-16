@@ -71,6 +71,7 @@ var (
 	RuleAttributedClaim        = Rule{"attributed-claim", Claim}
 	RuleUnattachedDocument     = Rule{"unattached-document", Claim}
 	RuleUnscheduledArrangement = Rule{"unscheduled-arrangement", Claim}
+	RuleInventedLink           = Rule{"invented-link", Claim}
 	RuleUnearnedReplyPrefix    = Rule{"unearned-reply-prefix", Claim}
 	RuleInventedHistorySubject = Rule{"invented-history-subject", Claim}
 

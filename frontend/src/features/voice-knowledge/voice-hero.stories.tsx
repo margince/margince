@@ -53,7 +53,7 @@ function hero(profile: VoiceProfile, summary = SUMMARY) {
 }
 
 const meta: Meta<typeof VoiceHero> = {
-  title: "Settings/You/Writing voice/Hero",
+  title: "Settings/You/Writing style/Hero",
   component: VoiceHero,
 };
 export default meta;

@@ -11,11 +11,15 @@ import (
 )
 
 // EmailPattern and LinkPattern are the written forms of an email address and a
-// link. A rewrite or a rendering must carry both over as written.
+// link. A rewrite or a rendering must carry both over as written. A link keeps
+// a balanced "(…)" in its path; an unbalanced ")" closes the sentence around it.
+// A link ends at any Unicode space, as LinkSpans widens to the same boundary.
 var (
 	EmailPattern = regexp.MustCompile(`[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}`)
-	LinkPattern  = regexp.MustCompile(`(?:https?://|www\.)[^\s<>"')\]]+`)
+	LinkPattern  = regexp.MustCompile(`(?i)(?:(?:\bhttps?://|\bwww\.)` + linkTail + `+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d{1,5})?/` + linkTail + `*)`)
 )
+
+const linkTail = `(?:[^\s\x0B\x{85}\p{Z}<>"'()\]]|\([^\s\x0B\x{85}\p{Z}<>"'()\]]*\))`
 
 // TrimSpan drops the sentence mark that LinkPattern takes after a link, so
 // "see https://example.com/a!" and "see https://example.com/a." hold one link.

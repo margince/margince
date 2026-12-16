@@ -40,6 +40,18 @@ export const ThreadGone: Story = {
   ),
 };
 
+/** The fallback is a chat: the notice names the conversation the send now goes to. */
+export const ThreadGoneOpenedChat: Story = {
+  render: () => (
+    <StoryProviders>
+      <StaleThreadNotice
+        stale
+        openedOn={{ id: "whatsapp", label: "WhatsApp", anchorId: "wa-older" }}
+      />
+    </StoryProviders>
+  ),
+};
+
 /** Both in dark: same claim, and tone reaches the heading's ink only. */
 export const BothDark: Story = {
   globals: { theme: "dark" },

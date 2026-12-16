@@ -40,6 +40,15 @@ func TestTheActingHumanIsResolvedFromThePrincipal(t *testing.T) {
 			want: authority,
 		},
 		{
+			name: "an agent whose own user id differs writes as the human it acts for",
+			actor: principal.Principal{
+				Type:       principal.PrincipalAgent,
+				UserID:     human,
+				OnBehalfOf: authority,
+			},
+			want: authority,
+		},
+		{
 			name: "a human's own id outranks an on-behalf-of that is also present",
 			actor: principal.Principal{
 				Type:       principal.PrincipalHuman,
@@ -57,8 +66,8 @@ func TestTheActingHumanIsResolvedFromThePrincipal(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			ctx := principal.WithActor(context.Background(), c.actor)
-			if got := actingHuman(ctx); got != c.want {
-				t.Fatalf("actingHuman = %v, want %v", got, c.want)
+			if got := ActingHuman(ctx); got != c.want {
+				t.Fatalf("ActingHuman = %v, want %v", got, c.want)
 			}
 		})
 	}
@@ -67,8 +76,8 @@ func TestTheActingHumanIsResolvedFromThePrincipal(t *testing.T) {
 // A call carrying no principal at all resolves to nobody rather than panicking.
 // It is the shape a background path with no request behind it has.
 func TestACallWithNoPrincipalWritesAsNobody(t *testing.T) {
-	if got := actingHuman(context.Background()); got != ids.Nil {
-		t.Fatalf("actingHuman(no principal) = %v, want the nil id", got)
+	if got := ActingHuman(context.Background()); got != ids.Nil {
+		t.Fatalf("ActingHuman(no principal) = %v, want the nil id", got)
 	}
 }
 

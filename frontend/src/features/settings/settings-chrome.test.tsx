@@ -78,7 +78,7 @@ describe("SettingsScreen page layout", () => {
     expect(within(nav).getByRole("group", { name: "Compliance" })).toBeTruthy();
     for (const label of [
       "Account",
-      "Writing voice",
+      "Writing style",
       "AI assistants",
       "Connections",
       "Members",

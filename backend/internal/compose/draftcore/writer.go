@@ -106,6 +106,9 @@ type Input interface {
 	// Subjects are the contacts and activities the payload carries, for a
 	// restriction of processing.
 	Subjects() *model.Subjects
+	// SuppliedLinks are the links this draft may carry. Build them with
+	// SuppliedLinks, from what our side wrote and never from incoming text.
+	SuppliedLinks() []string
 	// Booked says whether the record carries a meeting with this recipient.
 	//
 	// False is the common answer and the one that binds: with nothing booked, a
@@ -249,6 +252,9 @@ func writeChecked(
 	served.Body = draftcheck.EnsureGreeting(served.Body, envelope, groundsOf(in))
 	if draftcheck.ClaimsAttachment(served.Body) {
 		return Draft{}, errors.New("draft claims an outgoing attachment that was not supplied")
+	}
+	if draftcheck.InventsLink(served.Body, in.SuppliedLinks()) {
+		return Draft{}, errors.New("draft carries a link that was not supplied")
 	}
 	if subject := in.RequestedSubject(); subject != "" && !in.Revises() {
 		served.Subject = subject
@@ -424,7 +430,21 @@ func groundsOf(in Input) draftcheck.Grounds {
 	return draftcheck.Grounds{
 		Booked: in.Booked(), Met: draftcheck.IntentNamesMeeting(in.Steering()),
 		FirstName: first, LastName: last, CoRecipients: in.CoRecipientNames(),
+		Links: in.SuppliedLinks(),
 	}
+}
+
+// SuppliedLinks lists the links a draft may carry: the sender's own booking
+// link, and the links in what our side wrote. That means the instruction, the
+// draft being rewritten and earlier messages we sent. Text from the other side
+// or pasted record text never goes in. Otherwise a stranger's mail could place
+// a link in our message.
+func SuppliedLinks(envelope draftfloor.Envelope, ourText ...string) []string {
+	links := draftcheck.LinksIn(ourText...)
+	if envelope.BookingLink != "" {
+		links = append(links, envelope.BookingLink)
+	}
+	return links
 }
 
 // DraftText is the prose a phrasing check judges: the body, and the reason

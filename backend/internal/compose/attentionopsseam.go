@@ -126,8 +126,13 @@ type attentionBookingHealth struct{ store *activities.Store }
 // newAttentionBookingHealth reads the blocker through the bare registry every
 // health lane reads, which holds no capture connectors and no vault.
 func newAttentionBookingHealth(pool *pgxpool.Pool, db *database.DB) attentionBookingHealth {
-	calendar := bookingGrantCalendar{newSchedulingCalendar(pool, captureHealthRegistry(db))}
-	return attentionBookingHealth{store: activities.NewStore(db).WithSchedulingCalendar(calendar)}
+	return attentionBookingHealth{store: activities.NewStore(db).WithSchedulingCalendar(bookingReadCalendar(pool, db))}
+}
+
+// bookingReadCalendar answers whether a booking page is paused from the stored
+// grant. A nil registry would read every page as paused.
+func bookingReadCalendar(pool *pgxpool.Pool, db *database.DB) bookingGrantCalendar {
+	return bookingGrantCalendar{newSchedulingCalendar(pool, captureHealthRegistry(db))}
 }
 
 // bookingGrantCalendar pauses the pages schedulingCalendar.Blocker pauses,

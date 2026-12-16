@@ -73,7 +73,7 @@ func TestTwoMeetingRecapRulesStageOneDraftAfterNotesAndHeld(t *testing.T) {
 		}
 	}
 	brain := &changingMeetingModel{}
-	engine := compose.NewWorkflowEngineWithReplyDraft(db, brain)
+	engine := compose.NewWorkflowEngineWithReplyDraft(db, brain, compose.SendOrigin{})
 	dispatch := func(kind string, source crmcontracts.Id, becameReady bool) {
 		t.Helper()
 		var raw json.RawMessage

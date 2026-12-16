@@ -15,7 +15,7 @@ To send an email to a contact in Margince, open the contact's page and choose **
 4. Pick a **Reason for contact**.
 5. Press **Send** once. Margince checks the email when you press it, not while you write.
 
-"No address and no thread to reply to." means the contact has no address to write to. Also called: write an email, email a customer, message a client.
+"No address and no thread to reply to." means the contact has no address to write to. "No email address, and this contact’s chat is not shared with you." means another team reads that chat account. Ask an admin to add you to that team. Also called: write an email, email a customer, message a client.
 
 ### Where can I start writing an email?
 - the contact header's **Email** button, or an email address on a record, a card or the contacts list. The address is the recipient, and the email is filed under the record you are on. Without a connected mailbox, the address opens your own mail app.
@@ -129,7 +129,7 @@ If Margince could not load the profile, the draft says so:
 
 Once a draft stands, the purpose Margince wrote it to stays above the draft. Change the purpose and press **Redraft** to get a draft for the new purpose.
 
-**Discard draft** marks the draft as a miss for your Voice DNA. Margince never keeps the text it wrote.
+**Discard draft** marks the draft as a miss for your writing profile. Margince never keeps the text it wrote.
 
 Margince keeps a message you have not finished as a draft while you type. The foot says **Draft saved**, and closing the window keeps it too. It does not send anything. **Delete draft** deletes the message.
 

@@ -1,18 +1,24 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
-import { createContext, type ReactNode, useContext } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+} from "react";
 import type { components } from "../../api/schema";
 import { VoiceKinds } from "../../components/voicekinds";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { SettingList } from "../../design-system/settingrow";
 import { useT } from "../../i18n";
-import { useCanWrite } from "../../lib/capability";
+import { useCan, useCanWrite } from "../../lib/capability";
 import { useVoiceProfile } from "../../lib/voice-profile";
 import { useVoiceIntake, type VoiceIntake } from "./use-voice-intake";
 import { VoiceCorpusIntake, VoicePendingAsk } from "./voice-corpus-settings";
 import { VoiceStanding } from "./voice-dna.standing";
-import { SharpenStrip, VoiceHero, VoiceStart } from "./voice-hero";
+import { SharpenStrip, VoiceHero } from "./voice-hero";
 import {
   DraftShowcase,
   parseVoiceInsights,
@@ -40,6 +46,7 @@ import {
   parseVoiceTab,
   useFollowBuildOutcome,
   useSetupFocus,
+  useVoiceGo,
   VOICE_SECTIONS,
   type VoiceTab,
 } from "./voice-dna.setup";
@@ -104,6 +111,20 @@ export function VoiceDnaCard({ tab }: Readonly<{ tab?: string }>) {
   );
 }
 
+// The first add creates the profile, and the full view replaces the empty
+// card that held focus. Focus lands on the samples section, on its own tab
+// when the open one draws none.
+function useFocusFirstSamples(profile: VoiceProfile | null | undefined) {
+  const wasEmpty = useRef(false);
+  const go = useVoiceGo();
+  useEffect(() => {
+    if (wasEmpty.current && profile) {
+      go("samples");
+    }
+    wasEmpty.current = profile === null;
+  }, [profile, go]);
+}
+
 function VoiceDnaPage({
   tab,
   work: { intake, sentMail },
@@ -111,7 +132,10 @@ function VoiceDnaPage({
   const t = useT();
   const open = parseVoiceTab(tab);
   const canCreate = useCanWrite("voice_profile", "create");
+  const canUpdate = useCanWrite("voice_profile", "update");
+  const canReadActivity = useCan("activity", "read");
   const profile = useVoiceProfile();
+  useFocusFirstSamples(profile.data);
   // Before the first sample there is no section to land on; the dial is still
   // answered, so pressing the step again works. An error screen draws neither.
   useSetupFocus(profile.data === null && !profile.isError);
@@ -128,25 +152,28 @@ function VoiceDnaPage({
         ) : (
           // A profile is minted by the first add rather than by a step of
           // its own, so the add control renders here too. Without it an owner
-          // who skipped the onboarding voice step could never start a Voice
-          // DNA at all, and everything the profile unlocks stayed unreachable.
+          // who skipped the onboarding voice step could never start a writing
+          // profile, and everything the profile unlocks stayed unreachable.
           // Every tab answers with the first add: there are no samples,
           // rules or builds yet, and the add is how they begin.
           <div className="vdna-page">
-            {open === "overview" && <VoiceStart />}
             <VoiceSection id={VOICE_SECTIONS.sharpen}>
               <Panel title={t("settings.voice.start.addTitle")}>
                 <PanelBody>
                   <PanelIntro>{t("settings.voice.emptyBody")}</PanelIntro>
                   <VoiceKinds />
-                  {!canCreate && <p>{t("settings.voice.readOnly")}</p>}
+                  {!(canCreate && canUpdate) && (
+                    <p>{t("settings.voice.readOnly")}</p>
+                  )}
                 </PanelBody>
                 {/* The first sample mints the profile, so adding it takes the
                   create grant rather than the update one. */}
-                {canCreate && (
+                {canCreate && canUpdate && (
                   <SettingList bleed="settings">
-                    <LearnFromSentMail learning={sentMail} />
                     <VoiceCorpusIntake first intake={intake} />
+                    {canReadActivity && (
+                      <LearnFromSentMail learning={sentMail} />
+                    )}
                   </SettingList>
                 )}
               </Panel>
@@ -314,6 +341,7 @@ function VoiceSamplesPanel({
   onChanged: () => void;
 }>) {
   const t = useT();
+  const canReadActivity = useCan("activity", "read");
   return (
     <VoiceSection id={VOICE_SECTIONS.sharpen}>
       <Panel title={t("settings.voice.sharpenTitle")}>
@@ -326,8 +354,8 @@ function VoiceSamplesPanel({
         />
         {canEdit && (
           <SettingList bleed="settings">
-            <LearnFromSentMail learning={sentMail} />
             <VoiceCorpusIntake intake={intake} />
+            {canReadActivity && <LearnFromSentMail learning={sentMail} />}
           </SettingList>
         )}
       </Panel>

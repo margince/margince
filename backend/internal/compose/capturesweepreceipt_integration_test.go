@@ -180,8 +180,8 @@ func TestAFailedPassRecordsItsClassAndWhatItCommitted(t *testing.T) {
 	seedFiledHeldMeetings(t, e, 2)
 	// The pass lifts newest first; the older meeting's write is refused, so
 	// one lift commits before the failure.
-	refuseUpdates(t, "activity",
-		`OLD.kind = 'meeting' AND OLD.occurred_at < now() - interval '90 seconds' AND OLD.audience_reason = 'no_counterparty'`)
+	older := e.WsScalar(t, `SELECT id::text FROM activity WHERE source_id LIKE 'held-%' ORDER BY occurred_at LIMIT 1`)
+	refuseUpdates(t, "activity", fmt.Sprintf(`OLD.id = '%s' AND OLD.audience_reason = 'no_counterparty'`, older))
 
 	err := newTestLinkReconcileWorker(e).reconcileLinksForWorkspace(context.Background(), e.WS)
 	if err == nil {

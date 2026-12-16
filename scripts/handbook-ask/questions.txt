@@ -99,7 +99,7 @@ how do I change my password
 how do I change the language
 how do I change my time zone
 where do I set the reporting timezone
-how do I set up my writing voice
+how do I set up my writing style
 how do I import contacts from a spreadsheet
 
 # paraphrases and synonyms

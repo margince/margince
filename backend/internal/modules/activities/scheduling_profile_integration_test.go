@@ -246,3 +246,35 @@ func TestSavingAProfileRefusesAProviderOutsideTheContract(t *testing.T) {
 		t.Fatalf("saving provider zoom answered %v, want an invalid refusal naming provider", err)
 	}
 }
+
+// A draft offers the host's own booking link only while the page takes
+// bookings, because a paused page answers its guests with a 404.
+func TestBookingLinkIsOfferedOnlyWhileThePageTakesBookings(t *testing.T) {
+	t.Parallel()
+	e := setupSend(t)
+	ctx := e.as(principal.RowScopeAll)
+	host := ids.From[ids.UserKind](e.rep)
+	calendar := &authorityCalendar{}
+	store := e.store(nil).WithPublicBaseURL("https://crm.example.com").WithSchedulingCalendar(calendar)
+
+	if link, err := store.BookingLink(ctx, host); err != nil || link != "" {
+		t.Fatalf("a host with no page was offered %q, %v", link, err)
+	}
+	saved := liveBookingPage(t, e, calendar)
+	if link, err := store.BookingLink(ctx, host); err != nil || link != *saved.PublicUrl {
+		t.Fatalf("a live page offered %q, %v; want %q", link, err, *saved.PublicUrl)
+	}
+
+	calendar.invitationCalendar.checkErr = connector.ErrUnreachable
+	if link, err := store.BookingLink(ctx, host); err != nil || link != "" {
+		t.Fatalf("a page whose calendar cannot take bookings offered %q, %v", link, err)
+	}
+	calendar.invitationCalendar.checkErr = nil
+	saved.Enabled = false
+	if _, err := store.SaveSchedulingProfile(ctx, saved); err != nil {
+		t.Fatal(err)
+	}
+	if link, err := store.BookingLink(ctx, host); err != nil || link != "" {
+		t.Fatalf("a switched-off page offered %q, %v", link, err)
+	}
+}

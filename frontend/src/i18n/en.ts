@@ -8980,7 +8980,7 @@ export const en = {
   "compose.redraft": "Redraft",
   "compose.discardDraft": "Discard draft",
   "compose.discardDraftHint":
-    "Marks this draft as a miss for your Voice DNA. The generated text is never kept.",
+    "Marks this draft as a miss for your writing profile. The generated text is never kept.",
   "compose.savedDraftSaved": "Draft saved",
   "compose.savedDraftDelete": "Delete",
   "compose.savedDraftDeleted": "Saved draft deleted",
@@ -9035,7 +9035,7 @@ export const en = {
     "A basic template was used. Your purpose was not used.",
   "compose.provisional": "Provisional voice",
   "compose.provisionalHint":
-    "Your Voice DNA is still being built. It shapes this draft the same way a finished one would.",
+    "Your writing profile is still being built. It shapes this draft the same way a finished one would.",
   "compose.to": "To",
   "compose.cc": "Cc",
   "compose.subject": "Subject",
@@ -9087,6 +9087,8 @@ export const en = {
   "compose.alreadyIn": "Already in {field}.",
   "compose.colleagues": "Colleagues",
   "compose.replyTitle": "Reply",
+  "compose.threadGoneChat":
+    "That message cannot be answered, so your newest {transport} conversation with this contact was opened instead. Check it before sending.",
   "compose.threadGone":
     "That thread can no longer be answered, so a new email was opened instead. Check the recipient before sending.",
   "compose.colleagueMailbox_one":
@@ -16989,7 +16991,7 @@ export const en = {
   "settings.group.ai": "AI",
   "settings.group.governance": "Governance",
   "settings.tab.account": "Account",
-  "settings.tab.voice": "Writing voice",
+  "settings.tab.voice": "Writing style",
   "settings.tab.agents": "AI assistants",
   "settings.tab.notifications": "Notifications",
   "settings.tab.connections": "Connections",
@@ -17529,11 +17531,11 @@ export const en = {
   "settings.rates.colCacheReadShort": "Cache read",
   "settings.rates.colCacheWriteShort": "Cache write",
   "settings.rates.modelGroupLabel": "{provider} prices",
-  "settings.voice.title": "Voice DNA",
-  "settings.voice.readOnly": "Read-only. Your role cannot change Voice DNA.",
-  "settings.voice.emptyBody":
-    "Add writing samples to build your Voice DNA, which only you can see. It learns only from what you add, and a first build takes about a minute.",
-  "settings.voice.privacy": "Only you can see your Voice DNA.",
+  "settings.voice.title": "Writing style",
+  "settings.voice.readOnly":
+    "Read-only. Your role cannot change the writing profile.",
+  "settings.voice.emptyBody": "Only you can see your writing profile.",
+  "settings.voice.privacy": "Only you can see your writing profile.",
   "settings.voice.status.collecting": "Collecting",
   "settings.voice.status.stale": "Rebuild needed",
   "settings.voice.bandThin": "thin",
@@ -17584,22 +17586,15 @@ export const en = {
   "settings.voice.jump.drafts": "See it write",
   "settings.voice.editRules": "Edit your rules",
   "settings.voice.addMore": "Add more writing",
-  "settings.voice.start.title": "Your writing voice",
-  "settings.voice.start.body":
-    "Margince learns how you sound from writing you add. Then every draft it writes sounds like you.",
   "settings.voice.start.stepsLabel": "How Margince learns your voice",
   "settings.voice.start.add": "Add your writing",
   "settings.voice.start.addBody": "Emails, transcripts or posts you wrote",
-  "settings.voice.start.build": "Build your voice",
+  "settings.voice.start.build": "Create writing profile",
   "settings.voice.start.buildBody": "Takes about a minute",
-  "settings.voice.start.drafts": "Drafts sound like you",
-  "settings.voice.start.draftsBody": "In every email Margince writes for you",
-  "settings.voice.start.idle": "Nothing learned yet",
-  "settings.voice.start.idleBody": "The ring fills as you add writing",
   "settings.voice.start.addTitle": "Add your writing",
   "settings.voice.addWriting": "Add writing",
   "settings.voice.seeSamples": "See all samples",
-  "settings.voice.heroLabel": "Your Voice DNA",
+  "settings.voice.heroLabel": "Your writing profile",
   "settings.voice.heroPending": "Margince has not learned your voice",
   "settings.voice.strength": "Voice strength: {band}",
   "settings.voice.toSharp_one": "{count} word to a sharp voice",
@@ -17717,13 +17712,13 @@ export const en = {
     "Removed when the samples were cleared",
   "settings.voice.sentMailLabel": "Learn from sent mail",
   "settings.voice.sentMailConsent":
-    "Margince reads up to your 200 most recent sent mails, only from your own mailbox, only now and only because you press the button. Quoted replies, forwards and signatures are left out, and so is mail kept to its participants or marked confidential. Your own words are stored as writing samples and sent to the AI model when you build your Voice DNA. You can remove single mails or clear all samples at any time.",
+    "Each time you choose this option, Margince reads up to 200 of your most recent sent emails from your own mailbox. It skips quotes, forwards, signatures, confidential emails and emails restricted to participants. Your text is saved as samples and sent to the AI model when you build or rebuild your profile. You can delete individual samples or all of them.",
   "settings.voice.sentMailButton": "Learn from sent mail",
   "settings.voice.sentMailReading": "Reading sent mail…",
   "settings.voice.sentMailLearned_one":
-    "Learned from {count} of your sent mails. Build your Voice DNA to use it.",
+    "Learned from {count} of your sent mails. Build your writing profile to use it.",
   "settings.voice.sentMailLearned_other":
-    "Learned from {count} of your sent mails. Build your Voice DNA to use them.",
+    "Learned from {count} of your sent mails. Build your writing profile to use them.",
   "settings.voice.sentMailNothingNew":
     "Nothing new to learn. Each sent mail found is already a sample or was removed by you.",
   "settings.voice.sentMailNoOwnWords_one":
@@ -17736,7 +17731,7 @@ export const en = {
   "settings.voice.addSource": "Add writing samples",
   "settings.voice.addFirstLabel": "First writing sample",
   "settings.voice.dropHint":
-    "Drop or choose files (.txt, .md, .pdf, .docx, .vtt, .srt or .json), several at once. Each file must stay just under {limit} as sent. Text with many quotation marks or line breaks reaches that sooner.",
+    ".txt, .md, .pdf, .docx, .vtt, .srt, .json · Under {limit} per file after encoding",
   "settings.voice.dropLabel": "Upload files",
   "settings.voice.dropEmpty": "Drop files here, or click to choose",
   "settings.voice.pasteLabel": "Paste text",
@@ -17786,15 +17781,15 @@ export const en = {
   "settings.voice.buildsTitle": "Builds",
   "settings.voice.buildRowLabel": "Build from samples",
   "settings.voice.building": "Building…",
-  "settings.voice.rebuild": "Rebuild Voice DNA",
-  "settings.voice.buildFirst": "Build Voice DNA",
+  "settings.voice.rebuild": "Rebuild writing profile",
+  "settings.voice.buildFirst": "Create writing profile",
   "settings.voice.firstBuildHint":
     "Your first build starts on the Your voice tab.",
   "settings.voice.firstBuildGo": "Go to Your voice",
   "settings.voice.buildNeedsWords": "About {n} more words needed",
   "settings.voice.buildProvisional":
     "Enough to build. About {n} more words give a fuller picture of your writing.",
-  "settings.voice.buildStatus.succeeded": "Voice DNA updated",
+  "settings.voice.buildStatus.succeeded": "Writing profile updated",
   "settings.voice.buildStatus.failed": "Could not create your writing profile.",
   "settings.voice.buildStatus.deferred": "Queued",
   "settings.voice.buildStatus.pending": "Creating your writing profile…",
@@ -17893,7 +17888,7 @@ export const en = {
   "roles.object.ai_team_rules": "Team rules",
   "teamRules.title": "Team rules",
   "teamRules.intro":
-    "One text that every AI draft in your company follows: what may be said and which wording to use. It wins over a colleague’s own rules in Voice DNA. It never lets a draft state a fact the record does not hold.",
+    "One text that every AI draft in your company follows: what may be said and which wording to use. It wins over a colleague’s own rules in Writing style. It never lets a draft state a fact the record does not hold.",
   "teamRules.label": "Rules for every draft",
   "teamRules.length":
     "{used} of {max} characters. Every draft carries this text.",
@@ -21711,6 +21706,8 @@ export const en = {
   "contact.reach.notDeliverable": "Not deliverable",
   // Why the lead verb is refused, in two sentences that are never merged: no
   // way to reach them, and consent that says not to.
+  "contact.action.noReadableChat":
+    "No email address, and this contact’s chat is not shared with you.",
   "contact.action.noTransport": "No address and no thread to reply to.",
   "contact.action.call": "Call",
   "callAction.openChat": "Open chat in {app}",
