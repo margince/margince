@@ -113,20 +113,12 @@
   color: var(--warningText);
 }
 
-/* The outcome to earn, as the brief's headline. Its sources stay at body size
-   under it, as everywhere else. */
+/* The outcome to earn, as the brief's headline: Margince's sentence at the
+   voice's lead size (SentenceList `headline`). Its sources stay at body size. */
 .mb-headline-text .co-brief-lines > li,
 .mb-headline-text .co-brief-lead {
-  font: var(--fontHeadingXLarge);
-  font-weight: var(--fontWeightMedium);
   color: var(--textPrimary);
   text-wrap: balance;
-}
-
-/* A goal's lines after its lead read as the lead's support, a step smaller. */
-.mb-headline-text .co-brief-read .co-brief-lines > li {
-  font: var(--fontHeadingSmall);
-  font-weight: var(--fontWeightRegular);
 }
 
 .mb-headline-text .co-brief-lead {
@@ -149,8 +141,6 @@
 
 /* What they asked for, as a statement rather than a card. */
 .mb-statement .co-brief-lines > li {
-  font: var(--fontHeadingMedium);
-  font-weight: var(--fontWeightRegular);
   color: var(--textPrimary);
   text-wrap: pretty;
 }
@@ -388,11 +378,5 @@
   .mb-run > li {
     grid-template-columns: 1.75rem minmax(0, 1fr);
     gap: var(--space-3);
-  }
-
-  .mb-headline-text .co-brief-lines > li,
-  .mb-headline-text .co-brief-lead {
-    font: var(--fontHeadingLarge);
-    font-weight: var(--fontWeightMedium);
   }
 }

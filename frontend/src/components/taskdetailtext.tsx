@@ -10,7 +10,11 @@ import {
 } from "../design-system/readerrendering";
 import { useLocale, useT } from "../i18n";
 import { useMe } from "../lib/session";
-import { displayedBody, displayedSubject } from "../lib/systemdisplay";
+import {
+  displayedBody,
+  displayedSubject,
+  subjectByMargince,
+} from "../lib/systemdisplay";
 
 type Activity = components["schemas"]["Activity"];
 
@@ -20,9 +24,11 @@ export function TaskDetailTitle({
   const t = useT();
   if (!task) return t("tasks.detail");
   return (
-    <GeneratedText activityId={task.id} display={task.system_display} inline>
-      {displayedSubject(task) ?? t("tasks.detail")}
-    </GeneratedText>
+    <span className={subjectByMargince(task) ? "t-voice-lead" : undefined}>
+      <GeneratedText activityId={task.id} display={task.system_display} inline>
+        {displayedSubject(task) ?? t("tasks.detail")}
+      </GeneratedText>
+    </span>
   );
 }
 

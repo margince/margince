@@ -255,12 +255,12 @@ export function HomeTop({
           )}
           {dials}
         </div>
-        <Heading size="large" as="h1" className="home-hello">
+        <Heading size="large" as="h1" className="t-voice-greeting">
           {greetingText(firstName, hourInZone(at, zone), t)}
         </Heading>
         {data && (
           <p
-            className="home-count"
+            className="home-count t-voice-lead"
             id="brief-today"
             elementtiming={HOME_DAY_TIMING}
           >

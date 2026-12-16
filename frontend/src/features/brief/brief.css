@@ -92,7 +92,6 @@
   line-clamp: 3;
   overflow: hidden;
   margin: 0;
-  font: var(--fontBodyLarge);
   color: var(--textSecondary);
   text-wrap: pretty;
 }
@@ -612,9 +611,6 @@
   .glance {
     flex-direction: column;
     align-items: stretch;
-  }
-  .glance-sentence {
-    font: var(--fontBody);
   }
   /* The facts wrap here, and a dot would end the date's line on nothing. */
   .glance-facts > :is(.glance-date, .glance-frozen):not(:last-child)::after {
