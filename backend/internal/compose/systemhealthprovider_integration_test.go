@@ -30,6 +30,7 @@ func (s healthProviderStore) Publish(context.Context, string, model.ProviderHeal
 
 func (s healthProviderStore) Clear(context.Context, string) error { return nil }
 
+//testdb:serial replaces the process-wide provider health store
 func TestProviderSummaryRequiresBlockedCallsBeforeAskingAnAdministratorToAct(t *testing.T) {
 	e := integration.Setup(t)
 	ctx, cancel := context.WithCancel(t.Context())

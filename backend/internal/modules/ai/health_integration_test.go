@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -277,7 +278,8 @@ func TestLastAnswerCountsOnlyABoundModelThatStillAnswers(t *testing.T) {
 			}
 			meter := NewMeter(env.dbFor(ws))
 			// Moving the reader's clock forward ages every recorded call.
-			meter.now = func() time.Time { return time.Now().Add(tc.age) }
+			readAt := clocktest.Now(t).Add(tc.age)
+			meter.now = func() time.Time { return readAt }
 			last, err := meter.LastAnswer(diagnosticsReader(ws), bound)
 			if err != nil {
 				t.Fatal(err)
