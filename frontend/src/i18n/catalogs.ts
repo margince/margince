@@ -55,7 +55,10 @@ function loadCatalog(locale: Locale, level: CatalogLevel): Promise<void> {
       Object.assign(catalogs[locale], catalog);
       if (level === "complete") {
         loadedCatalogs.add(locale);
-        performance.mark(completeCopyMark(locale));
+        // The loader also runs in jsdom test hosts, whose `performance` has no marks.
+        if (typeof performance.mark === "function") {
+          performance.mark(completeCopyMark(locale));
+        }
       } else {
         essentialCatalogs.add(locale);
       }
