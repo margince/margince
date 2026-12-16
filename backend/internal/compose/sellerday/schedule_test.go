@@ -85,8 +85,8 @@ func TestFoldedLeadsDoNotCrowdOutTodaysReview(t *testing.T) {
 		contacts.HomeLead{ID: ids.NewV7(), NextTaskDueAt: &tomorrow},
 		contacts.HomeLead{ID: ids.NewV7(), Name: "inquiry", OwnerID: &reader, OwesReply: true, ContactIDs: []ids.UUID{contact}},
 		contacts.HomeLead{ID: ids.NewV7(), Name: "due", OwnerID: &reader, NextTaskDueAt: &received},
-		contacts.HomeLead{ID: ids.NewV7(), Name: "waiting", LastInboundAt: &received, LastOutboundAt: &sent},
-		contacts.HomeLead{ID: ids.NewV7(), Name: "follow-up", OwnerID: &reader, LastInboundAt: &sent, LastOutboundAt: &received})
+		contacts.HomeLead{ID: ids.NewV7(), Name: "waiting", OwnerID: &reader, LastInboundAt: &received, LastOutboundAt: &sent},
+		contacts.HomeLead{ID: ids.NewV7(), Name: "follow-up", OwnerID: &reader, NextTaskDueAt: &tomorrow, LastInboundAt: &sent, LastOutboundAt: &received})
 	in := homereview.Input{Subjects: &model.Subjects{}}
 	includeLeads(&in, leads, reader, now)
 	if len(in.Facts) != 4 || len(in.Subjects.Leads) != 4 || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
@@ -94,6 +94,9 @@ func TestFoldedLeadsDoNotCrowdOutTodaysReview(t *testing.T) {
 	}
 	if strings.Contains(in.Facts[0].Summary, "linked task") || in.Facts[1].Due != "2026-01-05" || !strings.Contains(in.Facts[1].Summary, "due 2026-01-05") {
 		t.Fatal(in.Facts[1].Summary)
+	}
+	if !strings.Contains(in.Facts[2].Summary, "no action due") || in.Facts[3].Due != "" {
+		t.Fatalf("unexpected waiting or follow-up advice: %+v", in.Facts[2:])
 	}
 	for i, f := range in.Facts {
 		if f.Obligation != (i == 0 || i == 3) {

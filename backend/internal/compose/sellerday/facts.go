@@ -157,18 +157,22 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homerevie
 
 func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, state crmcontracts.HomeLeadRowState) homereview.Fact {
 	needsReview := l.OwesReply || state == crmcontracts.HomeLeadRowStateAnswered
+	detail := string(state)
+	if state == "" {
+		detail = "replied today, no action due"
+	}
 	f := homereview.Fact{
 		ID: "lead:" + l.ID.String(), Kind: "lead", Record: l.ID.String(), Owner: reviewOwner(l.OwnerID, reader),
 		Due: reviewInstant(l.Deadline), Obligation: needsReview && l.OwnerID != nil && *l.OwnerID == reader,
 		Summary: fmt.Sprintf("%s %s (%s) status %s; inbound %s; outbound %s; first reply pending %t; Home state %s",
 			l.Name, derefString(l.Company), l.Source, l.Status, reviewInstant(l.LastInboundAt), reviewInstant(l.LastOutboundAt),
-			l.OwesReply, state),
+			l.OwesReply, detail),
 	}
 	if l.NextTaskSubject != nil || l.NextTaskDueAt != nil {
 		f.Summary += "; linked task (assignee unverified) " + derefString(l.NextTaskSubject)
 		if due := taskDue(l.NextTaskDueAt, l.NextTaskHasTime, now); due != "" {
 			f.Summary += " due " + due
-			if f.Due == "" {
+			if state == crmcontracts.HomeLeadRowStateAttemptDue {
 				f.Due = due
 			}
 		}
