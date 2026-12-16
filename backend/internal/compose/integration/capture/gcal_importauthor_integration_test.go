@@ -167,14 +167,8 @@ func TestTheImportedCopiesTaskFoldsOnlyTheAuthorsCalendarCopy(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			task := activities.ImportedMeetingCopiesDataTask(activities.NewStore(e.DB()), func(ctx context.Context, tx pgx.Tx, user ids.UUID) (principal.Principal, bool, error) {
-				return identity.MemberPrincipalTx(ctx, tx, identity.RbacObjects{}, user)
-			})
-			ctx := principal.SystemActing(context.Background(), "system:datatask-test")
 
-			for range 2 {
-				e.RunDataTask(ctx, t, task)
-			}
+			runImportedCopiesTask(t, e)
 
 			live := countRows(t, e, `SELECT count(*) FROM activity WHERE archived_at IS NULL AND id = '`+imported.String()+`'`)
 			if tc.folded != (live == 0) {
@@ -189,6 +183,86 @@ func TestTheImportedCopiesTaskFoldsOnlyTheAuthorsCalendarCopy(t *testing.T) {
 			}
 		})
 	}
+}
+
+// The copy and the calendar meeting may be filed under different projects, and
+// an activity holds one. The calendar meeting keeps its own, still gains the
+// copy's other records, and the archived copy keeps the project it had.
+func TestTheImportedCopiesTaskKeepsTheCalendarMeetingsProject(t *testing.T) {
+	t.Parallel()
+	env := newCaptureEnv(t)
+	e := env.e
+	ensureGuestContact(t, e, guestKnown)
+	grantImporterRole(t, e, e.Rep3, principal.RowScopeAll)
+	own, err := contacts.NewStore(e.DB()).CreateContact(declaredImporterCtx(e, e.Rep3, principal.RowScopeAll),
+		contacts.CreateContactInput{FullName: "Importer's own contact", Source: "manual"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	contact := ids.From[ids.ContactKind](ids.UUID(own.Id))
+	start := captureNow.AddDate(0, 0, 2).Truncate(time.Hour)
+	feed := &calendarFeed{}
+	feed.set(lateGuestEvent("review", "confirmed", start, captureOwner, guestEntry(guestKnown, "accepted")))
+	connectFeed(t, env, feed)()
+	calendarMeeting := onlyCalendarMeeting(t, e)
+	imported := importAuthoredMeeting(t, e, contact, e.Rep1, "", start)
+	calendarProject := fileUnderNewProject(t, e, calendarMeeting, "CAL")
+	importedProject := fileUnderNewProject(t, e, imported, "IMP")
+
+	runImportedCopiesTask(t, e)
+
+	if live := countRows(t, e, `SELECT count(*) FROM activity WHERE archived_at IS NULL AND id = '`+imported.String()+`'`); live != 0 {
+		t.Error("the import is still live, want it folded")
+	}
+	if got := contactLinksOn(t, e, calendarMeeting, contact); got != 1 {
+		t.Errorf("the calendar meeting is filed under the import's contact %d times, want 1", got)
+	}
+	if got := projectOf(t, e, calendarMeeting); got != calendarProject {
+		t.Errorf("the calendar meeting is filed under project %s, want its own %s", got, calendarProject)
+	}
+	if got := projectOf(t, e, imported); got != importedProject {
+		t.Errorf("the archived copy is filed under project %s, want its own %s", got, importedProject)
+	}
+}
+
+// runImportedCopiesTask runs the task twice, so a replay is covered too.
+func runImportedCopiesTask(t *testing.T, e *integration.SearchEnv) {
+	t.Helper()
+	task := activities.ImportedMeetingCopiesDataTask(activities.NewStore(e.DB()), func(ctx context.Context, tx pgx.Tx, user ids.UUID) (principal.Principal, bool, error) {
+		return identity.MemberPrincipalTx(ctx, tx, identity.RbacObjects{}, user)
+	})
+	ctx := principal.SystemActing(context.Background(), "system:datatask-test")
+	for range 2 {
+		e.RunDataTask(ctx, t, task)
+	}
+}
+
+func fileUnderNewProject(t *testing.T, e *integration.SearchEnv, meeting ids.UUID, key string) ids.UUID {
+	t.Helper()
+	project := ids.NewV7()
+	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(context.Background(), `INSERT INTO project (id, name, key, source, captured_by)
+			VALUES ($1, $2, $2, 'manual', 'human:test')`, project, key); err != nil {
+			return err
+		}
+		_, err := tx.Exec(context.Background(),
+			`INSERT INTO activity_link (activity_id, entity_type, project_id) VALUES ($1, 'project', $2)`, meeting, project)
+		return err
+	})
+	if err != nil {
+		t.Fatalf("filing the meeting under project %s: %v", key, err)
+	}
+	return project
+}
+
+func projectOf(t *testing.T, e *integration.SearchEnv, meeting ids.UUID) ids.UUID {
+	t.Helper()
+	var project ids.UUID
+	if err := e.Owner.QueryRow(context.Background(),
+		`SELECT project_id FROM activity_link WHERE activity_id = $1 AND entity_type = 'project'`, meeting).Scan(&project); err != nil {
+		t.Fatalf("reading the meeting's project: %v", err)
+	}
+	return project
 }
 
 // grantImporterRole gives the importing seat a stored role, because the task
