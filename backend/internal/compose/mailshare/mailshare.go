@@ -101,7 +101,7 @@ func (e Engine) Ask(ctx context.Context, message ids.UUID, from Source) (Result,
 	}
 	var out Result
 	err = e.db.Tx(ctx, func(tx pgx.Tx) error {
-		mail, err := activities.WithheldMailTx(ctx, tx, ids.From[ids.ActivityKind](message))
+		mail, err := withheldMailTx(ctx, tx, message, from)
 		if err != nil {
 			return err
 		}
@@ -167,6 +167,42 @@ func requireAsker(ctx context.Context) (principal.Principal, error) {
 	return asker, nil
 }
 
+// withheldMailTx reads the holders of the email once admitTx let it through.
+func withheldMailTx(ctx context.Context, tx pgx.Tx, message ids.UUID, from Source) (activities.WithheldMail, error) {
+	if err := admitTx(ctx, tx, message, from); err != nil {
+		return activities.WithheldMail{}, err
+	}
+	return activities.WithheldMailTx(ctx, tx, ids.From[ids.ActivityKind](message))
+}
+
+// admitTx admits an email the caller may discover, and the record they name
+// when they name one, as an edit of either would. An archived one is refused as
+// archived and one the caller cannot see stays not found. Activity is no
+// owner-scoped table, so RefuseArchived asks no scope of it: the discover gate
+// runs first.
+func admitTx(ctx context.Context, tx pgx.Tx, message ids.UUID, from Source) error {
+	if err := auth.EnsureActivityVisible(ctx, tx, message); err != nil {
+		return err
+	}
+	if err := auth.RefuseArchived(ctx, tx, activityType, message); err != nil {
+		return err
+	}
+	if from.RecordType == "" {
+		return nil
+	}
+	if !recordowner.Known(from.RecordType) {
+		return &contacts.InvalidRecordTypeError{RecordType: from.RecordType}
+	}
+	if err := auth.EnsureVisibleExisting(ctx, tx, from.RecordType, from.RecordID); err != nil {
+		return err
+	}
+	archived, err := auth.RowArchived(ctx, tx, from.RecordType, from.RecordID)
+	if err != nil || !archived {
+		return err
+	}
+	return auth.Archived(from.RecordType)
+}
+
 // sourceOf is the record the request names. A record the colleague gave must be
 // one the email is filed under, so a request never names a record picked to
 // show the holder. Without one, the first record the email is filed under.
@@ -178,12 +214,6 @@ func (e Engine) sourceOf(ctx context.Context, tx pgx.Tx, message ids.UUID, from 
 			}
 		}
 		return Source{}, nil
-	}
-	if !recordowner.Known(from.RecordType) {
-		return Source{}, &contacts.InvalidRecordTypeError{RecordType: from.RecordType}
-	}
-	if err := auth.EnsureVisibleLive(ctx, tx, from.RecordType, from.RecordID); err != nil {
-		return Source{}, err
 	}
 	linked, err := activities.LinkedToTx(ctx, tx, message, from.RecordType, from.RecordID)
 	if err != nil {
@@ -334,7 +364,7 @@ func (e Engine) Withdraw(ctx context.Context, message ids.UUID) error {
 		return err
 	}
 	return e.db.Tx(ctx, func(tx pgx.Tx) error {
-		mail, err := activities.WithheldMailTx(ctx, tx, ids.From[ids.ActivityKind](message))
+		mail, err := withheldMailTx(ctx, tx, message, Source{})
 		if err != nil {
 			return err
 		}

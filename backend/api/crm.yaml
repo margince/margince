@@ -10288,8 +10288,9 @@ paths:
         shares and the email stays closed, the notice says so.
 
         The caller needs a seat that can edit. The activity is named by its id, never by thread
-        key. `404` for an activity the caller may not discover. `409` names why nothing can be
-        asked (`not_held`: nothing holds this email back from the caller; `declined`; `owner_unavailable`:
+        key. `404` for an activity the caller may not discover, or a `record_id` they may not see.
+        `409` names why nothing can be asked (`record_archived`: the activity or the named record is
+        archived; `not_held`: nothing holds this email back from the caller; `declined`; `owner_unavailable`:
         the holder left and nobody took over, or the mailbox is a shared one, so ask an administrator).
         `201` when a request was filed or joined, `200` when the caller had already asked everyone
         who can be asked.
@@ -10314,7 +10315,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
-          description: 'Nothing can be asked for (`code`: `not_held`, `declined`, `owner_unavailable`).'
+          description: 'Nothing can be asked for (`code`: `record_archived`, `not_held`, `declined`, `owner_unavailable`).'
           headers:
             Retry-After: { schema: { $ref: '#/components/schemas/RetryAfterSeconds' } }
           content:
@@ -10333,11 +10334,12 @@ paths:
       description: |
         Removes the caller's name from every open request for the conversation. A request nobody
         else joined leaves the holder's Worklist. `404` when the caller has no open request or may
-        not discover the activity.
+        not discover the activity. `409 record_archived` for an archived activity.
       responses:
         '204': { description: The caller's request is withdrawn. }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /activities/{id}/reminder-delivery:
@@ -50580,7 +50582,7 @@ components:
         record_type:
           type: string
           enum: [contact, company, deal, lead, project]
-        record_id: { type: string, format: uuid }
+        record_id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
 
     MailShareRequestResult:
       type: object

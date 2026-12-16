@@ -6701,8 +6701,9 @@ export interface paths {
          *     shares and the email stays closed, the notice says so.
          *
          *     The caller needs a seat that can edit. The activity is named by its id, never by thread
-         *     key. `404` for an activity the caller may not discover. `409` names why nothing can be
-         *     asked (`not_held`: nothing holds this email back from the caller; `declined`; `owner_unavailable`:
+         *     key. `404` for an activity the caller may not discover, or a `record_id` they may not see.
+         *     `409` names why nothing can be asked (`record_archived`: the activity or the named record is
+         *     archived; `not_held`: nothing holds this email back from the caller; `declined`; `owner_unavailable`:
          *     the holder left and nobody took over, or the mailbox is a shared one, so ask an administrator).
          *     `201` when a request was filed or joined, `200` when the caller had already asked everyone
          *     who can be asked.
@@ -6712,7 +6713,7 @@ export interface paths {
          * Take the caller's request for this email's conversation back.
          * @description Removes the caller's name from every open request for the conversation. A request nobody
          *     else joined leaves the holder's Worklist. `404` when the caller has no open request or may
-         *     not discover the activity.
+         *     not discover the activity. `409 record_archived` for an archived activity.
          */
         delete: operations["withdrawMailShareRequest"];
         options?: never;
@@ -82495,7 +82496,7 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description Nothing can be asked for (`code`: `not_held`, `declined`, `owner_unavailable`). */
+            /** @description Nothing can be asked for (`code`: `record_archived`, `not_held`, `declined`, `owner_unavailable`). */
             409: {
                 headers: {
                     "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
@@ -82530,6 +82531,7 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

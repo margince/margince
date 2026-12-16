@@ -517,7 +517,8 @@ const (
 	// Raised by 30 for the case of a settlement quote taken from a later message.
 	// Raised by 13 for the case of a draft calendar read without a configured calendar.
 	// Raised by 607 for the mail share cases: the ask, the answer, and the evidence an approval stands on.
-	composeRootTestLines = 376_559
+	// Raised by 53 for the mail share cases on an archived email and an archived named record.
+	composeRootTestLines = 376_612
 )
 
 // A read under these floors stopped early or read the wrong place, and would
