@@ -4377,6 +4377,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // says: the reader is scanning for an event, not a sentence.
   "timeline.group.newsletters_other": "{count} bản tin",
   "timeline.group.newsletters_one": "{count} bản tin",
+  "timeline.group.withheld_other": "{count} email không được chia sẻ với bạn",
+  "timeline.group.withheld_one": "{count} email không được chia sẻ với bạn",
   "timeline.group.thread_other": "{count} tin nhắn",
   "timeline.group.thread_one": "{count} tin nhắn",
   "timeline.group.sides": "{theirs} từ phía họ, {ours} từ nhóm của bạn",

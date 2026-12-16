@@ -4520,6 +4520,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Ein Verlauf als ein Ereignis sagt zuerst, WAS er ist.
   "timeline.group.newsletters_other": "{count} Newsletter",
   "timeline.group.newsletters_one": "{count} Newsletter",
+  "timeline.group.withheld_other":
+    "{count} E-Mails, die nicht mit dir geteilt sind",
+  "timeline.group.withheld_one":
+    "{count} E-Mail, die nicht mit dir geteilt ist",
   "timeline.group.thread_other": "{count} Nachrichten",
   "timeline.group.thread_one": "{count} Nachricht",
   "timeline.group.sides": "{theirs} von der Gegenseite, {ours} von deinem Team",

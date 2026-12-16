@@ -27,7 +27,7 @@ import "./composed.css";
 export type TimelineGroup = {
   /** The newest member's id; the list keys on it. */
   id: string;
-  kind: "thread" | "bulk" | "newsletters" | "single";
+  kind: "thread" | "bulk" | "newsletters" | "withheld" | "single";
   /** Newest first, like the list itself. */
   entries: TimelineEntry[];
   /** This group may continue past what the page holds. */
@@ -364,21 +364,22 @@ export function MoveFlag({ entry }: Readonly<{ entry: TimelineEntry }>) {
   );
 }
 
-// groupCountLabel counts the group's members in words that read. Both group
-// kinds can hold one member. A thread can have its other messages on another
-// page, and a sender can attest a single message as a bulk send. The plural
-// forms rendered "1 messages" and "sent to 1 contacts" for it.
+// groupCountLabel counts the group's members in words that read. A thread can
+// have its other messages on another page, and a sender can attest a single
+// message as a bulk send. The plural forms rendered "1 messages" for it.
 export function groupCountLabel(group: TimelineGroup, locale: Locale): string {
   const count = group.entries.length;
   const base = {
     bulk: "timeline.group.bulk",
     newsletters: "timeline.group.newsletters",
+    withheld: "timeline.group.withheld",
     thread: "timeline.group.thread",
     single: "timeline.group.thread",
   } as const satisfies Record<TimelineGroup["kind"], string>;
-  return translatePlural(locale, base[group.kind], count, {
-    count: formatNumber(count, locale),
-  });
+  // A withheld run at the page edge may hold more emails than were loaded.
+  const more = group.kind === "withheld" && group.partial ? "+" : "";
+  const shown = `${formatNumber(count, locale)}${more}`;
+  return translatePlural(locale, base[group.kind], count, { count: shown });
 }
 
 // threadSides counts the messages a human wrote on each side.
