@@ -360,7 +360,8 @@ const (
 	// Raised by 3 for the shown state handed to the Home sort and the colleague touch that skips a buyer's message.
 	// Raised by 16 for the two helpers that keep a thread decision under the complexity limits.
 	// Raised by 3 for the recap hooks handed to the chat pull and the channel filer.
-	composeRootProductionLines = 238_367
+	// Raised by 35 for the question and suggested company a company question's mail line names.
+	composeRootProductionLines = 238_402
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -499,7 +500,8 @@ const (
 	// Raised by 59 for the cases that trip each arm of the stand-in rule alone.
 	// Raised by 226 for the stand-in scope, agent and retirement cases.
 	// Raised by 152 for the overruled-note cases, which drive the verdict pass and the timeline lists.
-	composeRootTestLines = 375_457
+	// Raised by 24 for the mail case of a company question with and without a visible sender.
+	composeRootTestLines = 375_481
 )
 
 // A read under these floors stopped early or read the wrong place, and would

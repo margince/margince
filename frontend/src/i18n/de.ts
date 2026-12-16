@@ -15154,8 +15154,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.domainQuestion.confirmEffect_other":
     "Bestätigen verknüpft {domain} mit {company} und ordnet {count} Kontakte diesem Unternehmen zu. Kontakte, die schon bei einem anderen Unternehmen sind, behalten es.",
   "worklist.domainQuestion.confirmed": "Unternehmen verknüpft",
-  "worklist.domainQuestion.confirmFailed":
-    "Unternehmen wurde nicht verknüpft. Versuche es erneut.",
+  "worklist.domainQuestion.confirmFailed": "Unternehmen wurde nicht verknüpft.",
   "worklist.domainQuestion.choose": "Unternehmen wählen",
   "worklist.domainQuestion.chooseAnother": "Anderes wählen",
   "worklist.domainQuestion.stopCapturingEffect":
@@ -24347,7 +24346,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.domainKeptAsVendor":
     "Als Anbieter behalten. Kein Unternehmen erstellt",
   "worklist.verb.domainKeepAsVendorFailed":
-    "Die Antwort wurde nicht gespeichert. Erneut versuchen.",
+    "Die Antwort wurde nicht gespeichert.",
   "worklist.verb.domainDiscarded":
     "Deine E-Mails von dieser Domain werden nicht mehr erfasst.",
   "worklist.verb.domainDiscardFailed":

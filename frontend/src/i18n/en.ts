@@ -15002,7 +15002,7 @@ export const en = {
   "worklist.domainQuestion.confirmEffect_other":
     "Confirming links {domain} to {company} and gives {count} contacts that company. Contacts already at another company keep theirs.",
   "worklist.domainQuestion.confirmed": "Company linked",
-  "worklist.domainQuestion.confirmFailed": "Company was not linked. Retry.",
+  "worklist.domainQuestion.confirmFailed": "Company was not linked.",
   "worklist.domainQuestion.choose": "Choose company",
   "worklist.domainQuestion.chooseAnother": "Choose another",
   "worklist.domainQuestion.stopCapturingEffect":
@@ -23912,8 +23912,7 @@ export const en = {
   "worklist.verb.domainKeepFailed": "Company not created.",
   "worklist.verb.keepAsVendor": "Keep as vendor",
   "worklist.verb.domainKeptAsVendor": "Kept as a vendor. No company created",
-  "worklist.verb.domainKeepAsVendorFailed":
-    "The vendor answer was not saved. Retry.",
+  "worklist.verb.domainKeepAsVendorFailed": "The vendor answer was not saved.",
   // The discard wording says WHOSE mail stops being captured, because the
   // colleague reading it shares this installation with people whose answer may
   // differ — and a sentence that said "excluded" flatly would read as a

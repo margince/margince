@@ -17,6 +17,7 @@ import type { Viewer } from "../../lib/worklistcopy";
 import {
   domainQuestionHeading,
   domainQuestionReason,
+  suggestionBasis,
 } from "./worklist.domaincopy";
 import type { WorklistItem } from "./worklist.queries";
 
@@ -41,6 +42,9 @@ export function codedDetail(
   if (item.source === "automation_run" && item.run_reason_code) {
     return runReasonWords(item.run_reason_code, t);
   }
+  if (item.source === "domain_question") {
+    return domainQuestionDetail(item, t) ?? item.detail;
+  }
   const failure =
     item.source === "failed_approval" && item.effect_failure_code
       ? valueFor(EFFECT_FAILURE_WORDS, item.effect_failure_code, undefined)
@@ -48,35 +52,45 @@ export function codedDetail(
   return failure ? t(failure) : item.detail;
 }
 
+// A company question asks about the sender, says why Margince asks, and names
+// the evidence behind a suggested company. Undefined for a reason code this
+// client does not know, which keeps the server's sentence.
+function domainQuestionDetail(
+  item: WorklistItem,
+  t: Translator,
+): string | undefined {
+  const context = item.domain_context;
+  const reason = domainQuestionReason(t, item.domain_reason_code, context);
+  if (!reason) return undefined;
+  const suggestion = context?.suggested_company;
+  return [
+    domainQuestionHeading(t, item.id, context),
+    reason,
+    item.domain_note,
+    suggestion &&
+      t("worklist.domainQuestion.suggested", { name: suggestion.name }),
+    suggestion && suggestionBasis(t, suggestion),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export function noticeDetail(
   item: WorklistItem,
   viewer: Viewer | undefined,
   t: Translator,
 ): string | undefined {
-  if (item.source === "automation_run" || item.source === "failed_approval") {
+  if (
+    item.source === "automation_run" ||
+    item.source === "failed_approval" ||
+    item.source === "domain_question"
+  ) {
     return codedDetail(item, t);
   }
   if (item.summary_parts) {
     return (
       summaryFieldsLine(item.summary_parts, summaryWords(t)) ?? item.detail
     );
-  }
-  if (item.source === "domain_question" && item.domain_reason_code) {
-    const reason = domainQuestionReason(
-      t,
-      item.domain_reason_code,
-      item.domain_context,
-    );
-    if (!reason) return item.detail;
-    // The question names the contact; a vendor question also carries the
-    // site triage's own sentence.
-    return [
-      domainQuestionHeading(t, item.id, item.domain_context),
-      reason,
-      item.domain_note,
-    ]
-      .filter(Boolean)
-      .join(" ");
   }
   if (item.source !== "notice") return item.detail;
   const origin = item.notice_origin;

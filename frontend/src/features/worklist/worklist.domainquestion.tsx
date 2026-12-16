@@ -10,10 +10,10 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
-import { unwrap } from "../../lib/problem";
+import { problemMessageOf, unwrap } from "../../lib/problem";
 import { confirmEffect } from "./worklist.domaincopy";
 import { DomainReview } from "./worklist.domainreview";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
@@ -137,6 +137,12 @@ export function useDomainQuestionConfirm(invalidateKeys: readonly QueryKey[]) {
   });
 }
 
+// What did not happen, then the server's reason, so a refusal that will repeat
+// is not read as a fault worth retrying.
+function answerFailed(t: Translator, key: MessageKey, error: unknown): string {
+  return `${t(key)} ${problemMessageOf(error, t, "")}`.trim();
+}
+
 // No verb is drawn as the expected press: the machine could not tell which
 // company this is, and a filled button would repeat its guess. A suggestion
 // is confirmed by a person, never linked on its own.
@@ -176,10 +182,15 @@ export function DomainQuestionAnswer({
               {
                 onSuccess: () =>
                   toast.show(t("worklist.domainQuestion.confirmed")),
-                onError: () =>
-                  toast.show(t("worklist.domainQuestion.confirmFailed"), {
-                    tone: "danger",
-                  }),
+                onError: (error) =>
+                  toast.show(
+                    answerFailed(
+                      t,
+                      "worklist.domainQuestion.confirmFailed",
+                      error,
+                    ),
+                    { tone: "danger" },
+                  ),
               },
             )
           }
@@ -217,8 +228,8 @@ export function DomainQuestionMenu({ item }: Readonly<{ item: WorklistItem }>) {
   const busy = keep.isPending || discard.isPending || keepVendor.isPending;
   const domain = item.id;
   const { actions } = item;
-  const failed = (key: MessageKey) => () =>
-    toast.show(t(key), { tone: "danger" });
+  const failed = (key: MessageKey) => (error: unknown) =>
+    toast.show(answerFailed(t, key, error), { tone: "danger" });
   return (
     <>
       {actions.includes("keep") &&

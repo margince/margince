@@ -8,7 +8,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
-import { ToastProvider } from "../../design-system/toast";
+import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { eyebrowKeyFor } from "../../lib/worklisteyebrow";
@@ -104,7 +104,10 @@ function mount(node: ReactNode) {
   render(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <ToastProvider>{node}</ToastProvider>
+        <ToastProvider>
+          {node}
+          <ToastRegion />
+        </ToastProvider>
       </LocaleProvider>
     </QueryClientProvider>,
   );
@@ -171,6 +174,27 @@ it("confirms the suggested company by sending its id", async () => {
   expect(writes[0].body).toEqual({
     company_id: suggested.suggested_company?.id,
   });
+});
+
+it("says why a refused confirm was refused instead of asking for a retry", async () => {
+  const user = userEvent.setup();
+  const reason =
+    "alias.example already carries an answer that keeping it would overturn.";
+  transport(() =>
+    response(
+      { title: "Conflict", status: 409, code: "conflict", detail: reason },
+      409,
+    ),
+  );
+  mount(<DomainQuestionAnswer item={row()} />);
+  await user.click(
+    await screen.findByRole("button", { name: "Confirm Example Company" }),
+  );
+  const toast = await screen.findByText(
+    new RegExp(englishCopy["worklist.domainQuestion.confirmFailed"]),
+  );
+  expect(toast.textContent).toContain(reason);
+  expect(toast.textContent).not.toMatch(/Retry/);
 });
 
 it("offers only choose and create when nothing is suggested", async () => {
