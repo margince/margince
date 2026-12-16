@@ -178,8 +178,8 @@ it("confirms the suggested company by sending its id", async () => {
   });
 });
 
-// The clock stops before the click, and only the wait moves it, a step at a
-// time, so the toast's own deadline cannot pass before it is read.
+// The clock stops before the click. Only the wait moves it, a step at a time,
+// so the toast's own deadline cannot pass before it is read.
 async function answerToast(): Promise<HTMLElement> {
   const confirm = await screen.findByRole("button", {
     name: "Confirm Example Company",
