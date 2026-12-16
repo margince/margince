@@ -20,6 +20,7 @@ func (b agentBrain) route() ai.Task {
 	return b.task
 }
 
+// WithHomeReviewer keeps the personal review on its own model route.
 func WithHomeReviewer(brain runner.Brain) RunnerOption {
 	return func(s *RunnerService) { s.homeBrain = brain }
 }

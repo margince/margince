@@ -20,6 +20,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
+const (
+	actNow     = "act"
+	checkFirst = "check"
+)
+
+// Review holds the temporary aliases for one private assessment.
 type Review struct {
 	input    Input
 	now      time.Time
@@ -29,6 +35,7 @@ type Review struct {
 	Evidence string
 }
 
+// Prepare rejects ambiguous sources before sending anything to a model.
 func Prepare(in Input, now time.Time) (*Review, error) {
 	if in.Reader == "" || in.Revision == "" || in.Day != now.Format(time.DateOnly) {
 		return nil, errors.New("the review needs a current reader, local day and evidence revision")
@@ -100,6 +107,7 @@ func (r *Review) redact(text string) string {
 	return promptref.Rewrite(text, r.records)
 }
 
+// Record resolves only labels issued during this review.
 func (r *Review) Record(ref string) (string, bool) {
 	if r.records == nil {
 		return "", false
@@ -107,12 +115,14 @@ func (r *Review) Record(ref string) (string, bool) {
 	return r.records.ID(ref)
 }
 
+// Unchanged excludes tool reads that the snapshot alone cannot verify.
 func (r *Review) Unchanged() bool {
 	p := r.input.Prior
 	return p != nil && !p.UsedTools && !p.Partial && !r.input.Partial && p.Reader == r.input.Reader && p.Day == r.input.Day &&
 		p.Revision == r.input.Revision && !p.At.After(r.now) && p.Next.After(r.now)
 }
 
+// Empty keeps all sources outstanding when a run fails.
 func (r *Review) Empty() Result {
 	out := Result{Reader: r.input.Reader, Revision: r.input.Revision, Day: r.input.Day, At: r.now, Partial: true}
 	for _, f := range r.input.Facts {
@@ -121,6 +131,7 @@ func (r *Review) Empty() Result {
 	return out
 }
 
+// Accept reconciles model advice with the original commitments and pauses.
 func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	var answer struct {
 		First     *string    `json:"first"`
@@ -136,28 +147,9 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	out.Partial = r.input.Partial
 	next := r.now.AddDate(0, 0, 1)
 	out.Next = time.Date(next.Year(), next.Month(), next.Day(), 0, 0, 0, 0, next.Location())
-	seen := make(map[string]bool)
-	for i, d := range answer.Decisions {
-		id, ok := r.ids.ID(d.ID)
-		if !ok || seen[id] {
-			return r.Empty(), errors.New("use each visible fact label at most once")
-		}
-		f := r.facts[id]
-		if err := r.check(d, f); err != nil {
-			return r.Empty(), err
-		}
-		if *answer.First == "" && d.Action == "act" {
-			return r.Empty(), errors.New("place the urgent action first")
-		}
-		if i == 0 && d.ID == *answer.First && (d.Action == "act" || d.Action == "check") {
-			out.First = id
-		}
-		d.ID = id
-		seen[id] = true
-		out.Decisions = append(out.Decisions, d)
-	}
-	if *answer.First != "" && out.First == "" {
-		return r.Empty(), errors.New("first must be empty or the leading act or check")
+	seen, err := r.resolveDecisions(&out, *answer.First, answer.Decisions)
+	if err != nil {
+		return r.Empty(), err
 	}
 	for _, f := range r.input.Facts {
 		if due, err := time.Parse(time.RFC3339, f.Due); err == nil && !deadline.Arrived(&due, r.now) && deadline.Passed(&due, out.Next) {
@@ -174,7 +166,34 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	return out, nil
 }
 
-func (r *Review) check(d Decision, f Fact) error {
+func (r *Review) resolveDecisions(out *Result, first string, decisions []Decision) (map[string]bool, error) {
+	seen := make(map[string]bool)
+	for i, d := range decisions {
+		id, ok := r.ids.ID(d.ID)
+		if !ok || seen[id] {
+			return nil, errors.New("use each visible fact label at most once")
+		}
+		f := r.facts[id]
+		if err := r.validateDecision(d, f); err != nil {
+			return nil, err
+		}
+		if first == "" && d.Action == actNow {
+			return nil, errors.New("place the urgent action first")
+		}
+		if i == 0 && d.ID == first && (d.Action == actNow || d.Action == checkFirst) {
+			out.First = id
+		}
+		d.ID = id
+		seen[id] = true
+		out.Decisions = append(out.Decisions, d)
+	}
+	if first != "" && out.First == "" {
+		return nil, errors.New("first must be empty or the leading act or check")
+	}
+	return seen, nil
+}
+
+func (r *Review) validateDecision(d Decision, f Fact) error {
 	if strings.TrimSpace(d.Why) == "" || utf8.RuneCountInString(d.Why) > 240 || r.redact(d.Why) != d.Why {
 		return errors.New("give a brief reason without identifiers")
 	}
@@ -192,23 +211,31 @@ func (r *Review) check(d Decision, f Fact) error {
 		}
 	}
 	if f.WaitingUntil > r.input.Day {
-		due := f.Due
-		if at, err := time.Parse(time.RFC3339, due); err == nil {
-			due = at.In(r.now.Location()).Format(time.DateOnly)
-		}
-		if f.Obligation && due != "" && due < f.WaitingUntil {
-			if d.Action == "act" || d.Action == "check" {
-				return nil
-			}
-			return errors.New("flag the commitment due during the pause")
-		}
-		if d.Action != "wait" || d.Review != f.WaitingUntil {
-			return errors.New("respect the recorded pause until its return date")
-		}
-		return nil
+		return r.checkPause(d, f)
 	}
+	return checkAction(d, f)
+}
+
+func (r *Review) checkPause(d Decision, f Fact) error {
+	due := f.Due
+	if at, err := time.Parse(time.RFC3339, due); err == nil {
+		due = at.In(r.now.Location()).Format(time.DateOnly)
+	}
+	if f.Obligation && due != "" && due < f.WaitingUntil {
+		if d.Action == actNow || d.Action == checkFirst {
+			return nil
+		}
+		return errors.New("flag the commitment due during the pause")
+	}
+	if d.Action != "wait" || d.Review != f.WaitingUntil {
+		return errors.New("respect the recorded pause until its return date")
+	}
+	return nil
+}
+
+func checkAction(d Decision, f Fact) error {
 	switch d.Action {
-	case "act", "check", "routine":
+	case actNow, checkFirst, "routine":
 		return nil
 	case "wait":
 		if d.Review == "" || f.Obligation {
@@ -224,6 +251,7 @@ func (r *Review) check(d Decision, f Fact) error {
 	return nil
 }
 
+// Check verifies the reader still has access before each turn.
 func (r *Review) Check(ctx context.Context) error {
 	if r.input.Check == nil {
 		return errors.New("missing live access check")
@@ -231,6 +259,7 @@ func (r *Review) Check(ctx context.Context) error {
 	return r.input.Check(ctx)
 }
 
+// Observation extends the alias set without sending raw identifiers.
 func (r *Review) Observation(raw string) string {
 	if r.records == nil {
 		r.records = promptref.New("r")
@@ -247,8 +276,10 @@ func (r *Review) Observation(raw string) string {
 	return r.redact(raw)
 }
 
+// Subjects includes the records opened in earlier turns for restriction checks.
 func (r *Review) Subjects() *model.Subjects { return r.input.Subjects }
 
+// Include declares a record before its contents can enter another turn.
 func (r *Review) Include(kind, record string) error {
 	id, err := ids.Parse(record)
 	if err != nil {

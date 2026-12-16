@@ -35,9 +35,11 @@ import (
 
 func homeJob(review *homereview.Review, language string) runner.Job {
 	spec := homeReviewSpec()
-	return runner.Job{Goal: spec.Goal, Tools: spec.Tools, Budget: spec.Budget, Home: review,
+	return runner.Job{
+		Goal: spec.Goal, Tools: spec.Tools, Budget: spec.Budget, Home: review,
 		TriggerRef: spec.Name, LanguageRule: promptlang.Rule(language),
-		Grounding: []runner.Grounding{retrievedSeed("portfolio", review.Evidence)}}
+		Grounding: []runner.Grounding{retrievedSeed("portfolio", review.Evidence)},
+	}
 }
 
 // RunWallClock is the §4 wall-clock guarantee (RATIFY default 15 min):

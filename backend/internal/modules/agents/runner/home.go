@@ -12,8 +12,10 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
+// HomeInputLimit bounds each turn without silently dropping commitments.
 const HomeInputLimit = 24576
 
+// HomeReviewSpec leaves a final answer turn after two record reads.
 func HomeReviewSpec() AgentSpec {
 	return AgentSpec{Name: "home_review", Budget: Budget{MaxSteps: 3, MaxOutputTokens: 16384}, Goal: `Review one seller's whole day. Rank all visible facts together. The clock is local.
 Return a complete replacement, preserving stable priorities where nothing changed.

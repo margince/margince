@@ -21,6 +21,7 @@ func (homeCases) Site() aitasks.Site {
 	return aitasks.Site{Task: ai.TaskHomeReview, Variant: homeReviewSpec().Name, Kind: ai.SiteKindAgentLoop}
 }
 
+//nolint:ireturn // The certification harness runs each site through PreparedCase.
 func (homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCase, error) {
 	var f struct {
 		Clock time.Time             `json:"clock"`
