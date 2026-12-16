@@ -41,15 +41,21 @@ var homeDealsBudgets = map[string]time.Duration{
 // does, so the read finds the rows a running installation has.
 func storeCostStandings(t *testing.T, e *apptest.AppEnv) {
 	t.Helper()
+	ctx, passes := costStandingPasses(t, e)
+	if err := passes.Sweep(ctx, true); err != nil {
+		t.Fatalf("storing the standings of the seeded deals: %v", err)
+	}
+}
+
+func costStandingPasses(t *testing.T, e *apptest.AppEnv) (context.Context, *dealstanding.Passes) {
+	t.Helper()
 	store := deals.NewStore(compose.InstallationDB(e.Pool), compose.DealsInstallation())
 	status := compose.DealStatusForHomeReadCost(e.Pool, func() time.Time { return clocktest.Now(t) })
 	stored := dealstatus.NewStoredStandings(status, store, dealstanding.OwnerSeat(compose.IdentityService(e.Pool)))
 	passes := dealstanding.NewPasses(e.Pool, stored, store, slog.New(slog.DiscardHandler))
 	// The backfill's own sweep, as the system actor the job runs as.
 	ctx := principal.SystemActing(e.Ctx(context.Background()), "system:deal-standing")
-	if err := passes.Sweep(ctx, true); err != nil {
-		t.Fatalf("storing the standings of the seeded deals: %v", err)
-	}
+	return ctx, passes
 }
 
 // stageTook is the time a stage held: its pgx time, its pool wait and its own work.
