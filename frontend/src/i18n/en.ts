@@ -15005,9 +15005,10 @@ export const en = {
     "Confirming links {domain} to {company} and gives {count} contacts that company. Contacts already at another company keep theirs.",
   "worklist.domainQuestion.confirmed": "Company linked",
   "worklist.domainQuestion.confirmFailed": "Company was not linked.",
-  "worklist.domainQuestion.refusedGone": "This question is no longer open.",
+  "worklist.domainQuestion.refusedGone":
+    "This question or its company is no longer available. Check the list for what is still open.",
   "worklist.domainQuestion.refusedAnswered":
-    "This domain already has another answer.",
+    "This domain already has another answer. Check that answer before you change it.",
   "worklist.domainQuestion.failedTryAgain": "Try again in a moment.",
   "worklist.domainQuestion.mayHaveSaved":
     "The answer may have been saved. Check whether the question is still in the list before you answer it again.",
