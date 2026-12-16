@@ -868,7 +868,8 @@ it("links the first action to its record without turning a progress event into a
       progress: [
         {
           event_id: id,
-          deal_id: id,
+          record_id: id,
+          record_type: "deal",
           occurred_at: "2026-08-31T06:41:00Z",
           kind: "won",
         },

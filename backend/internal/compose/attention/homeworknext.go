@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package compose
+package attention
 
 import (
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"slices"
 	"time"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 const (
@@ -50,17 +51,17 @@ func workNextEligible(row crmcontracts.HomeDealRow, lastExchange time.Time, now 
 	return row.Due == nil || row.Due.At.Sub(now) > workNextPlanned
 }
 
-func workNextDeals(f homeFacts, rows []crmcontracts.HomeDealRow) []crmcontracts.HomeWorkNext {
-	if len(f.priorities.position) == 0 || f.lastExchange == nil || slices.ContainsFunc(rows, needsReaderNow) {
+func (p HomePriorities) WorkNext(rows []crmcontracts.HomeDealRow, lastExchange map[ids.UUID]time.Time, now time.Time) []crmcontracts.HomeWorkNext {
+	if len(p.position) == 0 || lastExchange == nil || slices.ContainsFunc(rows, needsReaderNow) {
 		return nil
 	}
 	var out []crmcontracts.HomeWorkNext
 	for _, row := range rows {
-		at := f.priorities.position[reviewKey(row)]
-		if at == 0 || !workNextEligible(row, f.lastExchange[ids.UUID(row.Id)], f.now) {
+		at := p.position[reviewKey(row)]
+		if at == 0 || !workNextEligible(row, lastExchange[ids.UUID(row.Id)], now) {
 			continue
 		}
-		d := f.priorities.review.Decisions[at-1]
+		d := p.Review.Decisions[at-1]
 		if d.Action != crmcontracts.HomeDecisionActionRoutine || d.Why == "" {
 			continue
 		}

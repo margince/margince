@@ -91664,12 +91664,13 @@ components:
         why: { type: string }
     HomeMilestone:
       type: object
-      required: [event_id, deal_id, occurred_at, kind]
+      required: [event_id, record_type, record_id, occurred_at, kind]
       properties:
         event_id: { type: string, format: uuid }
-        deal_id: { type: string, format: uuid }
+        record_type: { type: string, enum: [deal, lead] }
+        record_id: { type: string, format: uuid }
         occurred_at: { type: string, format: date-time }
-        kind: { type: string, enum: [advanced, won], x-extensible-enum: true }
+        kind: { type: string, enum: [advanced, won, qualified], x-extensible-enum: true }
     HomeDeals:
       type: object
       description: |

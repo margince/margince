@@ -16,9 +16,10 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
-func TestHomeReportsOnlyRecordedWinsOfTheReaderWithoutGrantingAI(t *testing.T) {
+func TestHomeReportsOnlyRecordedMilestonesOfTheReaderWithoutGrantingAI(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	deal, contract, _, won := dealWithSignedDraft(t, e)
@@ -47,7 +48,7 @@ func TestHomeReportsOnlyRecordedWinsOfTheReaderWithoutGrantingAI(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := progress(e.Rep1)
-	if len(got) != 1 || ids.UUID(got[0].DealId) != deal || got[0].Kind != crmcontracts.HomeMilestoneKindWon {
+	if len(got) != 1 || ids.UUID(got[0].RecordId) != deal || got[0].RecordType != "deal" || got[0].Kind != crmcontracts.HomeMilestoneKindWon {
 		t.Fatalf("win missing: %+v", got)
 	}
 	if len(progress(e.Rep2)) != 0 {
@@ -56,5 +57,25 @@ func TestHomeReportsOnlyRecordedWinsOfTheReaderWithoutGrantingAI(t *testing.T) {
 	again := progress(e.Rep1)
 	if len(again) != 1 || again[0].EventId != got[0].EventId {
 		t.Fatal("a page refresh minted a different event")
+	}
+
+	lead := seedLead(t, e, "Ari", "ari@buyer.test", &e.Rep2)
+	company := e.SeedCompany(t, "Buyer", &e.Rep2)
+	if _, err := e.Contacts.LinkLeadCompany(e.Admin(), lead, ids.From[ids.CompanyKind](company)); err != nil {
+		t.Fatal(err)
+	}
+	if got := progress(e.Rep2); len(got) != 0 {
+		t.Fatalf("company link is not a qualification: %+v", got)
+	}
+	choice := datasource.PromotionDealChoice{Deal: &datasource.PromotionNewDeal{Name: "Service renewal"}}
+	if _, _, err := compose.NewProvider(e.Pool).PromoteLead(e.Admin(), lead.UUID, "human_qualify", nil, nil, choice); err != nil {
+		t.Fatal(err)
+	}
+	got = progress(e.Rep2)
+	if len(got) != 1 || got[0].RecordType != "lead" || ids.UUID(got[0].RecordId) != lead.UUID || got[0].Kind != crmcontracts.HomeMilestoneKindQualified {
+		t.Fatalf("qualification missing: %+v", got)
+	}
+	if again := progress(e.Rep1); len(again) != 1 || again[0].Kind != crmcontracts.HomeMilestoneKindWon {
+		t.Fatalf("another reader received lead credit: %+v", again)
 	}
 }

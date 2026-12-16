@@ -1,47 +1,46 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package compose
+package attention
 
 import (
 	"cmp"
 	"slices"
 
-	"github.com/margince/margince/backend/internal/compose/attention"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 )
 
-type homePriorities struct {
-	review   crmcontracts.HomeReview
+type HomePriorities struct {
+	Review   crmcontracts.HomeReview
 	position map[string]int
 }
 
-func personalPriorities(result homereview.Result, found bool) homePriorities {
-	p := homePriorities{review: crmcontracts.HomeReview{Coverage: crmcontracts.HomeReviewCoverageUnavailable, Decisions: []crmcontracts.HomeDecision{}}}
+func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
+	p := HomePriorities{Review: crmcontracts.HomeReview{Coverage: crmcontracts.HomeReviewCoverageUnavailable, Decisions: []crmcontracts.HomeDecision{}}}
 	if !found {
 		return p
 	}
-	p.review.Revision = &result.Revision
-	p.review.AsOf = &result.At
+	p.Review.Revision = &result.Revision
+	p.Review.AsOf = &result.At
 	if !result.Next.IsZero() {
-		p.review.NextReview = &result.Next
+		p.Review.NextReview = &result.Next
 	}
-	p.review.Coverage = crmcontracts.HomeReviewCoverageComplete
+	p.Review.Coverage = crmcontracts.HomeReviewCoverageComplete
 	if result.Partial || len(result.Unassessed) > 0 {
-		p.review.Coverage = crmcontracts.HomeReviewCoveragePartial
+		p.Review.Coverage = crmcontracts.HomeReviewCoveragePartial
 	}
 	p.position = make(map[string]int, len(result.Decisions))
 	for _, d := range result.Decisions {
 		action := crmcontracts.HomeDecisionAction(d.Action)
 		if !action.Valid() {
-			p.review.Coverage = crmcontracts.HomeReviewCoveragePartial
+			p.Review.Coverage = crmcontracts.HomeReviewCoveragePartial
 			continue
 		}
-		p.review.Decisions = append(p.review.Decisions, crmcontracts.HomeDecision{Obligation: d.ID, Action: action, Why: d.Why})
-		p.position[d.ID] = len(p.review.Decisions)
+		p.Review.Decisions = append(p.Review.Decisions, crmcontracts.HomeDecision{Obligation: d.ID, Action: action, Why: d.Why})
+		p.position[d.ID] = len(p.Review.Decisions)
 		if d.ID == result.First && (action == crmcontracts.HomeDecisionActionAct || action == crmcontracts.HomeDecisionActionCheck) {
-			p.review.First = &result.First
+			p.Review.First = &result.First
 		}
 	}
 	return p
@@ -54,8 +53,8 @@ func reviewKey(row crmcontracts.HomeDealRow) string {
 	return "deal:" + row.Id.String()
 }
 
-func (p homePriorities) order(rows []crmcontracts.HomeDealRow) {
-	ranks := attention.ReviewedRanks(&p.review)
+func (p HomePriorities) Order(rows []crmcontracts.HomeDealRow) {
+	ranks := ReviewedRanks(&p.Review)
 	if len(ranks) == 0 {
 		return
 	}
@@ -68,7 +67,7 @@ func (p homePriorities) order(rows []crmcontracts.HomeDealRow) {
 }
 
 // Advice is display text. Only the record's own permitted task can supply a task button.
-func (p homePriorities) describe(row *crmcontracts.HomeDealRow) {
+func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow) {
 	if row.NotRight != nil || row.PauseEndsAt != nil || row.Source.DeliveryIssue != nil {
 		return
 	}
@@ -76,7 +75,7 @@ func (p homePriorities) describe(row *crmcontracts.HomeDealRow) {
 	if at == 0 {
 		return
 	}
-	d := p.review.Decisions[at-1]
+	d := p.Review.Decisions[at-1]
 	if d.Action == crmcontracts.HomeDecisionActionUnknown {
 		return
 	}
@@ -97,7 +96,7 @@ func (p homePriorities) describe(row *crmcontracts.HomeDealRow) {
 		row.CountsForToday = false
 	}
 	if d.Why != "" {
-		row.Sentence = crmcontracts.HomeDealSentence{Text: d.Why, MadeBy: crmcontracts.HomeDealSentenceMadeByModel, MadeAt: *p.review.AsOf}
+		row.Sentence = crmcontracts.HomeDealSentence{Text: d.Why, MadeBy: crmcontracts.HomeDealSentenceMadeByModel, MadeAt: *p.Review.AsOf}
 		row.AssessmentPending = nil
 	}
 }

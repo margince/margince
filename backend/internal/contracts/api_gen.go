@@ -16221,8 +16221,9 @@ func (e HomeLeadRowState) Valid() bool {
 
 // Defines values for HomeMilestoneKind.
 const (
-	HomeMilestoneKindAdvanced HomeMilestoneKind = "advanced"
-	HomeMilestoneKindWon      HomeMilestoneKind = "won"
+	HomeMilestoneKindAdvanced  HomeMilestoneKind = "advanced"
+	HomeMilestoneKindQualified HomeMilestoneKind = "qualified"
+	HomeMilestoneKindWon       HomeMilestoneKind = "won"
 )
 
 // Valid indicates whether the value is a known member of the HomeMilestoneKind enum.
@@ -16230,7 +16231,27 @@ func (e HomeMilestoneKind) Valid() bool {
 	switch e {
 	case HomeMilestoneKindAdvanced:
 		return true
+	case HomeMilestoneKindQualified:
+		return true
 	case HomeMilestoneKindWon:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeMilestoneRecordType.
+const (
+	HomeMilestoneRecordTypeDeal HomeMilestoneRecordType = "deal"
+	HomeMilestoneRecordTypeLead HomeMilestoneRecordType = "lead"
+)
+
+// Valid indicates whether the value is a known member of the HomeMilestoneRecordType enum.
+func (e HomeMilestoneRecordType) Valid() bool {
+	switch e {
+	case HomeMilestoneRecordTypeDeal:
+		return true
+	case HomeMilestoneRecordTypeLead:
 		return true
 	default:
 		return false
@@ -58426,14 +58447,18 @@ type HomeLeadsFolded struct {
 
 // HomeMilestone defines model for HomeMilestone.
 type HomeMilestone struct {
-	DealId     openapi_types.UUID `json:"deal_id"`
-	EventId    openapi_types.UUID `json:"event_id"`
-	Kind       HomeMilestoneKind  `json:"kind"`
-	OccurredAt time.Time          `json:"occurred_at"`
+	EventId    openapi_types.UUID      `json:"event_id"`
+	Kind       HomeMilestoneKind       `json:"kind"`
+	OccurredAt time.Time               `json:"occurred_at"`
+	RecordId   openapi_types.UUID      `json:"record_id"`
+	RecordType HomeMilestoneRecordType `json:"record_type"`
 }
 
 // HomeMilestoneKind defines model for HomeMilestone.Kind.
 type HomeMilestoneKind string
+
+// HomeMilestoneRecordType defines model for HomeMilestone.RecordType.
+type HomeMilestoneRecordType string
 
 // HomeRepairCounts defines model for HomeRepairCounts.
 type HomeRepairCounts struct {
