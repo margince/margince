@@ -292,6 +292,7 @@ func (r *Review) Include(kind, record string) error {
 	return r.input.IncludeSubject(kind, id)
 }
 
+// IncludeSubject applies the same privacy checks to task links and tool reads.
 func (in *Input) IncludeSubject(kind string, id ids.UUID) error {
 	if in.Subjects == nil {
 		in.Subjects = &model.Subjects{}

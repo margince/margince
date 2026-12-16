@@ -28,7 +28,7 @@ func queueHomeMilestones(ctx context.Context, tx pgx.Tx, batch *pgx.Batch, now t
 	reader, since, at := b.add(actor.UserID), b.add(now.AddDate(0, 0, -7)), b.add(now)
 	var queries []string
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err == nil {
-		scope, err := subjectVisibleSQL(ctx, tx, "deal", "d", []string{fieldOwnerID, reportingStatusField, "stage_id", "pipeline_id"}, &b)
+		scope, err := subjectVisibleSQL(ctx, tx, "deal", "d", []string{fieldOwnerID, reportingStatusField, fieldStageID, fieldPipelineID}, &b)
 		if err != nil {
 			return err
 		}

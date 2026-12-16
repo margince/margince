@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { expect, it } from "vitest";
+import { stable } from "../../format/collate";
+import { browserZone } from "../../format/timezone";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
 import { buildQueue } from "./home.queue";
 
@@ -19,9 +21,11 @@ it("moves the reviewed task ahead without losing a second task on the same day",
       },
     },
   );
-  const ids = buildQueue(home, 0, "en", "UTC").map((entry) => entry.key);
+  const ids = buildQueue(home, 0, "en", browserZone()).map(
+    (entry) => entry.key,
+  );
   expect(ids[0]).toBe("task:c");
-  expect(ids.sort()).toEqual(["deal:a", "task:b", "task:c"]);
+  expect(ids.sort(stable)).toEqual(["deal:a", "task:b", "task:c"]);
 });
 
 it("uses the reviewed message's identity even when a task shares its ID", () => {
@@ -35,8 +39,7 @@ it("uses the reviewed message's identity even when a task shares its ID", () => 
       ],
     },
   });
-  expect(buildQueue(home, 0, "en", "UTC").map((entry) => entry.key)).toEqual([
-    "customer_waiting:m",
-    "task:m",
-  ]);
+  expect(
+    buildQueue(home, 0, "en", browserZone()).map((entry) => entry.key),
+  ).toEqual(["customer_waiting:m", "task:m"]);
 });

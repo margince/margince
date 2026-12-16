@@ -242,18 +242,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 			})
 		}
 		if parts.progress {
-			part("progress", func() error {
-				var events []crmcontracts.HomeMilestone
-				var batch pgx.Batch
-				if err := queueHomeMilestones(ctx, tx, &batch, f.now, &events); err != nil {
-					return err
-				}
-				if err := tx.SendBatch(ctx, &batch).Close(); err != nil {
-					return err
-				}
-				f.progress = &events
-				return nil
-			})
+			part("progress", func() error { return f.readProgress(ctx, tx) })
 		}
 	}
 	if parts.details {
@@ -437,4 +426,17 @@ func homePrioritiesFor(review sellerday.Read) (attention.HomePriorities, error) 
 
 func (h homeDealSource) HomeVersion(ctx context.Context) (string, error) {
 	return sellerday.HomeVersion(ctx, h.pool, h.now())
+}
+
+func (f *homeFacts) readProgress(ctx context.Context, tx pgx.Tx) error {
+	var events []crmcontracts.HomeMilestone
+	var batch pgx.Batch
+	if err := queueHomeMilestones(ctx, tx, &batch, f.now, &events); err != nil {
+		return err
+	}
+	if err := tx.SendBatch(ctx, &batch).Close(); err != nil {
+		return err
+	}
+	f.progress = &events
+	return nil
 }
