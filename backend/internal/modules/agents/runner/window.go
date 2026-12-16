@@ -283,13 +283,16 @@ func (w *window) bounded(promptWindow int) []model.Message {
 // that always has content is one whose silence carries no information — which is
 // most of what a well-behaved agent should produce on a quiet day.
 func systemPrompt(specs []mcp.ToolSpec, fence promptfence.Fence, languageRule string) string {
+	return protocolPrompt(specs, fence, languageRule, `include a "summary" string grounded in your observations`)
+}
+func protocolPrompt(specs []mcp.ToolSpec, fence promptfence.Fence, languageRule, final string) string {
 	var b strings.Builder
 	b.WriteString(`You are the Margince agent runner, a CRM reasoning component, not a chatbot.
 You work toward the stated goal by calling tools, one per turn.
 
 Respond with ONE JSON object and nothing else:
   {"tool": "<name>", "args": {…}}   to take a step, or
-  {"final": {…}}                    to end the turn (include a "summary" string grounded in your observations).
+  {"final": {…}}                    to end the turn (` + final + `).
 
 Ending the turn is a step, not the absence of one. Three things end it:
 - the goal is done;

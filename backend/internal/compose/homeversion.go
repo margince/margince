@@ -27,6 +27,9 @@ import (
 // an idle tab costs one build in this time and one statement a minute.
 const homeVersionBackstop = 10 * time.Minute
 
+const homeDayCounterSQL = `(SELECT COALESCE(sum(v.version), 0) FROM home_day_version v WHERE v.seller_id = $1::uuid)
+	  + (SELECT COALESCE(sum(e.version), 0) FROM home_day_version_everyone e)`
+
 // homeVersionSQL reads the reader's day version: the counter the triggers of
 // migration 1797205200 raise in the transaction of every write that can change
 // that reader's Home. A reader with no row has version 0.
@@ -36,8 +39,13 @@ const homeVersionBackstop = 10 * time.Minute
 // seconds, $3 the instant of the read, $4 the reader's teams.
 const homeVersionSQL = `
 SELECT concat_ws('-', $1::uuid::text,
-	(SELECT COALESCE(sum(v.version), 0) FROM home_day_version v WHERE v.seller_id = $1::uuid)
-	  + (SELECT COALESCE(sum(e.version), 0) FROM home_day_version_everyone e),
+    ` + homeDayCounterSQL + `,
+    (SELECT r.revision FROM home_review r
+       JOIN agent_standing_grant g ON g.user_id = r.user_id AND g.passport_id = r.passport_id
+       JOIN passport p ON p.id = r.passport_id
+      WHERE r.user_id = $1::uuid AND r.next_at > $3::timestamptz
+        AND g.agent_spec = 'home_review' AND g.state = 'granted'
+        AND p.revoked_at IS NULL AND p.expires_at > $3::timestamptz),
 	COALESCE((SELECT floor(extract(epoch FROM min(g.expires_at)))::bigint
 	            FROM record_grant g
 	           WHERE g.expires_at > $3::timestamptz

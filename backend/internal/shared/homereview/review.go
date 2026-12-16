@@ -6,9 +6,12 @@ package homereview
 import (
 	"context"
 	"time"
+
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 type Input struct {
+	Subjects              *model.Subjects
 	Language              string
 	Check                 func(context.Context) error `json:"-"`
 	Reader, Day, Revision string

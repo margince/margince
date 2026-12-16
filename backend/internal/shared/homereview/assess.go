@@ -8,10 +8,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptref"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 type Review struct {
@@ -27,11 +31,32 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 	if in.Reader == "" || in.Revision == "" || in.Day != now.Format(time.DateOnly) {
 		return nil, errors.New("the review needs a current reader, local day and evidence revision")
 	}
+	if in.Subjects != nil {
+		copyOf := *in.Subjects
+		copyOf.Activities = slices.Clone(copyOf.Activities)
+		copyOf.Deals = slices.Clone(copyOf.Deals)
+		copyOf.Contacts = slices.Clone(copyOf.Contacts)
+		copyOf.Leads = slices.Clone(copyOf.Leads)
+		copyOf.Companies = slices.Clone(copyOf.Companies)
+		in.Subjects = &copyOf
+	}
 	r := &Review{input: in, now: now, ids: promptref.New("f"), facts: make(map[string]Fact)}
 	rows := make([]Fact, 0, len(in.Facts))
 	for _, f := range in.Facts {
 		if _, ok := r.facts[f.ID]; ok || f.ID == "" {
 			return nil, errors.New("each source needs its own identifier")
+		}
+		if f.WaitingUntil != "" {
+			if _, err := time.Parse(time.DateOnly, f.WaitingUntil); err != nil {
+				return nil, errors.New("invalid pause date")
+			}
+		}
+		if f.Due != "" {
+			if _, err := time.Parse(time.RFC3339, f.Due); err != nil {
+				if _, dateErr := time.Parse(time.DateOnly, f.Due); dateErr != nil {
+					return nil, errors.New("invalid obligation deadline")
+				}
+			}
 		}
 		r.facts[f.ID] = f
 		f.ID = r.ids.For(f.ID)
@@ -82,7 +107,7 @@ func (r *Review) Record(ref string) (string, bool) {
 
 func (r *Review) Unchanged() bool {
 	p := r.input.Prior
-	return p != nil && !p.Partial && !r.input.Partial && p.Reader == r.input.Reader && p.Day == r.input.Day &&
+	return p != nil && !p.UsedTools && !p.Partial && !r.input.Partial && p.Reader == r.input.Reader && p.Day == r.input.Day &&
 		p.Revision == r.input.Revision && !p.At.After(r.now) && p.Next.After(r.now)
 }
 
@@ -119,6 +144,9 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 		if err := r.check(d, f); err != nil {
 			return r.Empty(), err
 		}
+		if *answer.First == "" && d.Action == "act" {
+			return r.Empty(), errors.New("place the urgent action first")
+		}
 		if i == 0 && d.ID == *answer.First && (d.Action == "act" || d.Action == "check") {
 			out.First = id
 		}
@@ -145,8 +173,13 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 }
 
 func (r *Review) check(d Decision, f Fact) error {
-	if strings.TrimSpace(d.Why) == "" || len(d.Why) > 600 || r.redact(d.Why) != d.Why {
+	if strings.TrimSpace(d.Why) == "" || utf8.RuneCountInString(d.Why) > 240 || r.redact(d.Why) != d.Why {
 		return errors.New("give a brief reason without identifiers")
+	}
+	if r.records != nil {
+		if _, ok := r.records.NamedIn(d.Why); ok {
+			return errors.New("keep record labels out of the reason")
+		}
 	}
 	if _, ok := r.ids.NamedIn(d.Why); ok {
 		return errors.New("keep source labels out of the reason")
@@ -157,6 +190,16 @@ func (r *Review) check(d Decision, f Fact) error {
 		}
 	}
 	if f.WaitingUntil > r.input.Day {
+		due := f.Due
+		if at, err := time.Parse(time.RFC3339, due); err == nil {
+			due = at.In(r.now.Location()).Format(time.DateOnly)
+		}
+		if f.Obligation && due != "" && due < f.WaitingUntil {
+			if d.Action == "act" || d.Action == "check" {
+				return nil
+			}
+			return errors.New("flag the commitment due during the pause")
+		}
 		if d.Action != "wait" || d.Review != f.WaitingUntil {
 			return errors.New("respect the recorded pause until its return date")
 		}
@@ -200,4 +243,32 @@ func (r *Review) Observation(raw string) string {
 		}
 	}
 	return r.redact(raw)
+}
+
+func (r *Review) Subjects() *model.Subjects { return r.input.Subjects }
+
+func (r *Review) Include(kind, record string) error {
+	id, err := ids.Parse(record)
+	if err != nil {
+		return err
+	}
+	if r.input.Subjects == nil {
+		r.input.Subjects = &model.Subjects{}
+	}
+	s := r.input.Subjects
+	switch kind {
+	case "deal":
+		s.Deals = append(s.Deals, id)
+	case "lead":
+		s.Leads = append(s.Leads, id)
+	case "activity":
+		s.Activities = append(s.Activities, id)
+	case "company":
+		s.Companies = append(s.Companies, id)
+	case "contact":
+		s.Contacts = append(s.Contacts, id)
+	default:
+		return errors.New("unsupported review record")
+	}
+	return nil
 }

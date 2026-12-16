@@ -37,7 +37,7 @@ function grantsResponse(
   credentialFundsAgent = true,
 ) {
   return jsonResponse({
-    data: OVERNIGHT_AGENTS.map((spec) => ({
+    data: [...OVERNIGHT_AGENTS, "home_review"].map((spec) => ({
       spec,
       state,
       credential_usable: credentialUsable,

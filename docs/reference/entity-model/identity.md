@@ -6,7 +6,7 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 
 ## app_user
 
-53 columns · primary key `(id)` · referenced by 158 foreign keys
+53 columns · primary key `(id)` · referenced by 159 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -533,7 +533,7 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 
 ## passport
 
-14 columns · primary key `(id)` · referenced by 7 foreign keys
+14 columns · primary key `(id)` · referenced by 8 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|

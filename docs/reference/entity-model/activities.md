@@ -663,6 +663,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 - `deleted_participant_clears_reply_settled`: `AFTER DELETE REFERENCING OLD TABLE AS written_participant FOR EACH STATEMENT EXECUTE FUNCTION written_participant_clears_reply_settled()`
 - `home_day_version_fence_participant`: `AFTER UPDATE FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_day_version_fence_participant_removed`: `AFTER DELETE FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_recipient`: `AFTER INSERT FOR EACH ROW WHEN ((new.user_id IS NOT NULL)) EXECUTE FUNCTION home_day_version_dismissal()`
 - `home_read_fence_participant`: `AFTER UPDATE FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION advance_home_read_fence()`
 - `home_read_fence_participant_removed`: `AFTER DELETE FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION advance_home_read_fence()`
 - `inserted_participant_clears_reply_settled`: `AFTER INSERT REFERENCING NEW TABLE AS written_participant FOR EACH STATEMENT EXECUTE FUNCTION written_participant_clears_reply_settled()`
@@ -711,6 +712,7 @@ The 33 tables owned by `activities`, as the migrations build them. [Back to the 
 
 **Triggers**
 
+- `home_day_version_reader_state`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION home_day_version_reader_state()`
 - `snooze_intent_insert`: `BEFORE INSERT FOR EACH ROW WHEN ((new.snoozed_wall IS NOT NULL)) EXECUTE FUNCTION maintain_intent_times('snoozed_wall', 'snoozed_zone', 'snoozed_until')`
 - `snooze_intent_update`: `BEFORE UPDATE OF snoozed_wall, snoozed_zone, snoozed_until FOR EACH ROW WHEN (((new.snoozed_wall IS NOT NULL) OR (old.snoozed_wall IS NOT NULL))) EXECUTE FUNCTION maintain_intent_times('snoozed_wall', 'snoozed_zone', 'snoozed_until')`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"state": 20000, "set_by": 20000, "reopen_on": 20000, "snoozed_zone": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"reopen_on":20000,"set_by":20000,"snoozed_zone":20000,"state":20000}')`

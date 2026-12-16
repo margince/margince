@@ -129,6 +129,7 @@ func buildHomeRows(f homeFacts) (rows []crmcontracts.HomeDealRow, total int64, m
 		row.Rank = i
 		rows = append(rows, row)
 	}
+	f.priorities.order(rows)
 	return rows, total, masked, unpriced
 }
 
@@ -153,6 +154,7 @@ func homeRowFor(f homeFacts, d deals.HomeDeal) (crmcontracts.HomeDealRow, dealst
 		}
 		row.RecommendationId = &id
 	}
+	f.priorities.describe(&row)
 	row.UnchangedSinceBrief = new(homeUnchanged(f, row))
 	return row, shown, read
 }

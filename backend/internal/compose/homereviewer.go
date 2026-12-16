@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package compose
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/margince/margince/backend/internal/modules/agents/runner"
+	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/homereview"
+)
+
+func (b agentBrain) route() ai.Task {
+	if b.task == "" {
+		return ai.TaskAgentLoop
+	}
+	return b.task
+}
+
+func WithHomeReviewer(brain runner.Brain) RunnerOption {
+	return func(s *RunnerService) { s.homeBrain = brain }
+}
+
+func homeReviewSpec() runner.AgentSpec {
+	spec := runner.HomeReviewSpec()
+	for _, site := range ai.AgentsFor(ai.TaskHomeReview) {
+		if site.Name == spec.Name {
+			spec.Tools = site.Tools
+		}
+	}
+	return spec
+}
+
+func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input homereview.Input) (homereview.Result, error) {
+	review, err := homereview.Prepare(input, now)
+	if err != nil {
+		return homereview.Result{}, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	defer cancel()
+	if err := review.Check(ctx); err != nil {
+		return review.Empty(), err
+	}
+	if review.Unchanged() {
+		return *input.Prior, nil
+	}
+	if len(input.Facts) == 0 {
+		return review.Accept([]byte(`{"first":"","decisions":[]}`))
+	}
+	if s.home == nil {
+		return review.Empty(), errors.New("Home review is unavailable")
+	}
+	if s.homeBrain != nil {
+		brain, ok := s.homeBrain.(agentBrain)
+		if !ok {
+			return review.Empty(), errors.New("missing review budget authority")
+		}
+		running, err := s.store.RunningReviews(ctx)
+		if err != nil {
+			return review.Empty(), err
+		}
+		budget := runner.HomeReviewSpec().Budget
+		if err := brain.router.AdmitHomeReview(ctx, ai.NewRateStore(InstallationDB(s.pool)), running, runner.HomeInputLimit*budget.MaxSteps, budget.MaxOutputTokens); err != nil {
+			return review.Empty(), err
+		}
+	}
+	res, err := s.home.Run(ctx, homeJob(review, input.Language))
+	if err != nil {
+		return review.Empty(), err
+	}
+	if res.Outcome != runner.OutcomeCompleted {
+		return review.Empty(), errors.New("Home review could not finish")
+	}
+	if err := review.Check(ctx); err != nil {
+		return review.Empty(), err
+	}
+	out, err := review.Accept(res.Final)
+	out.UsedTools = len(res.Steps) > 0
+	return out, err
+}

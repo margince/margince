@@ -3,9 +3,11 @@
 
 import { ListChecks } from "lucide-react";
 import { Fragment, type ReactNode, useId } from "react";
+import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { usePrefersReducedMotion } from "../../design-system/motion";
+import { ProvenanceTag } from "../../design-system/provenance";
 import {
   formatDateTime,
   formatDayLong,
@@ -16,10 +18,13 @@ import {
 import { listFormat } from "../../format/formatters";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { readersOwn } from "../../lib/homedealrow";
+import { dealHref, readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
+import { taskHref } from "../../lib/taskreminders";
+import { isUuid } from "../../lib/uuid";
 import { useViewerZone } from "../../lib/viewerzone";
+import { waitingMessageHref } from "../../lib/worklistrouting";
 import { NewTask } from "./brief.newtask";
 import { openQueue } from "./brief.queue";
 import { HOME_DAY_TIMING } from "./elementtiming";
@@ -28,6 +33,7 @@ import { everySourceAnswered, sentenceCounts } from "./home.model";
 import { commitmentWords } from "./home.nothingdue";
 import { useWhen } from "./home.otherdue";
 import { nextCommitment } from "./home.queue";
+import { leadHref } from "./homeleadrow";
 
 /** The ids the count sentence jumps to. */
 export const HOME_DEALS_ID = "home-deals";
@@ -106,6 +112,7 @@ function useEmptySentence(
   if (stale || !everySourceAnswered(data.sections)) {
     return t("home.sentence.unread");
   }
+  if (data.review && data.review.coverage !== "complete") return "";
   const pending = data.deals.filter((row) => row.assessment_pending).length;
   if (pending)
     return plural("home.deals.pending", pending, {
@@ -175,7 +182,8 @@ export function CountSentence({
   const joined = listFormat(locale, { type: "conjunction" }).formatToParts(
     parts.map((_, index) => String(index)),
   );
-  const rest = suggested > 0 ? suggestedCall(data.deals, t) : undefined;
+  const rest =
+    !data.review && suggested > 0 ? suggestedCall(data.deals, t) : undefined;
   const none = parts.length === 0;
   const stale = staleAsOf !== undefined;
   const empty = useEmptySentence(data, suggested, stale);
@@ -258,6 +266,9 @@ export function HomeTop({
         <Heading size="large" as="h1" className="t-voice-greeting">
           {greetingText(firstName, hourInZone(at, zone), t)}
         </Heading>
+        {data?.review && !staleAsOf && (
+          <PersonalPriority review={data.review} />
+        )}
         {data && (
           <p
             className="home-count t-voice-lead"
@@ -293,4 +304,52 @@ export function HomeTop({
       </div>
     </header>
   );
+}
+
+function PersonalPriority({
+  review,
+}: Readonly<{ review: NonNullable<HomeDeals["review"]> }>) {
+  const t = useT();
+  const decision = review.decisions.find((d) => d.obligation === review.first);
+  const [kind, id] = review.first?.split(":") ?? [];
+  const incomplete = review.coverage === "partial";
+  if (review.coverage === "unavailable")
+    return <p className="t-caption">{t("homeReview.unavailable")}</p>;
+  const link = id && isUuid(id) ? priorityLink(kind, id, t) : undefined;
+  return (
+    <>
+      {decision && link && (
+        <p className="home-count t-voice-lead">
+          <ProvenanceTag provenance={{ kind: "agent" }} /> {decision.why}{" "}
+          <AppLink href={link.href}>{link.label}</AppLink>
+        </p>
+      )}
+      {incomplete && <p className="t-caption">{t("homeReview.partial")}</p>}
+    </>
+  );
+}
+
+function priorityLink(
+  kind: string | undefined,
+  id: string,
+  t: ReturnType<typeof useT>,
+) {
+  switch (kind) {
+    case "deal":
+      return { href: dealHref({ id }), label: t("deal.openDeal") };
+    case "lead":
+      return {
+        href: leadHref({ id }),
+        label: t("notifications.action.openLead"),
+      };
+    case "mail":
+      return {
+        href: waitingMessageHref(id),
+        label: t("deal.standing.next.openMessage"),
+      };
+    case "activity":
+      return { href: taskHref(id), label: t("home.action.openTask") };
+    default:
+      return undefined;
+  }
 }

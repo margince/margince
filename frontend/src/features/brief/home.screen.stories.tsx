@@ -147,3 +147,35 @@ function TaskNames() {
 export const TaskName: Story = {
   render: () => <TaskNames />,
 };
+
+export const Priority: Story = {
+  render: () => (
+    <HomeTop
+      firstName="Sam"
+      dials={null}
+      data={{
+        ...day,
+        review: {
+          coverage: "complete",
+          first: "activity:456f07ca-bbe2-47d6-98a5-6ef1fad00abc",
+          decisions: [
+            {
+              obligation: "activity:456f07ca-bbe2-47d6-98a5-6ef1fad00abc",
+              action: "act",
+              why: "Send the signed order to Ruth before her noon review.",
+            },
+          ],
+        },
+      }}
+    />
+  ),
+};
+export const AwaitingReview: Story = {
+  render: () => (
+    <HomeTop
+      firstName="Sam"
+      dials={null}
+      data={{ ...day, review: { coverage: "unavailable", decisions: [] } }}
+    />
+  ),
+};

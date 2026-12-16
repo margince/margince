@@ -32,7 +32,7 @@ func TestADealWithATaskAndAMailIsOneRowInDealsAndNoneInOtherWork(t *testing.T) {
 		{Id: "g", Source: crmcontracts.WorklistItemSourceCaptureHealth, Destination: &system},
 		{Id: "h", Source: crmcontracts.WorklistItemSourceLeadResponse, Subject: aboutRecord(subjectLead, ids.UUID{3})},
 	}
-	other, meetings, systemRows := sortHomeDay(queue, map[ids.UUID]bool{mine: true})
+	other, meetings, systemRows := sortHomeDay(queue, map[ids.UUID]bool{mine: true}, map[string]bool{"a": true})
 	var got []string
 	for _, item := range other {
 		got = append(got, item.Id)
@@ -57,7 +57,7 @@ func TestADecisionAboutTheReadersDealStaysInOtherWorkAndCountsToday(t *testing.T
 		Id: "approval", Source: crmcontracts.WorklistItemSourceApproval, Category: categoryDecisions,
 		Subject: aboutRecord(subjectDeal, mine), DueAt: &expires,
 	}
-	other, _, _ := sortHomeDay([]crmcontracts.WorklistItem{approval}, map[ids.UUID]bool{mine: true})
+	other, _, _ := sortHomeDay([]crmcontracts.WorklistItem{approval}, map[ids.UUID]bool{mine: true}, nil)
 	if len(other) != 1 || other[0].Id != "approval" {
 		t.Fatalf("other work = %v, want the decision: a deal row has no place to show it", other)
 	}
@@ -108,5 +108,28 @@ func TestAFailedSourceIsNamedAndNeverReadsAsAnEmptySection(t *testing.T) {
 	quiet := sectionOf(0, nil, nil, true)
 	if quiet.EmptyReason == nil || *quiet.EmptyReason != crmcontracts.HomeSectionStateEmptyReasonWorkOutsideToday {
 		t.Errorf("an empty section with later work = %+v, want work outside today", quiet)
+	}
+}
+
+func TestHomeOnlyFoldsTheTaskThatTheDealActionOpens(t *testing.T) {
+	t.Parallel()
+	mine := ids.UUID{1}
+	queue := []crmcontracts.WorklistItem{
+		{Id: "draft", Source: sourceTask, Subject: aboutRecord(subjectDeal, mine)},
+		{Id: "order", Source: sourceTask, Subject: aboutRecord(subjectDeal, mine)},
+	}
+	other, _, _ := sortHomeDay(queue, map[ids.UUID]bool{mine: true}, map[string]bool{"order": true})
+	if len(other) != 1 || other[0].Id != "draft" {
+		t.Fatalf("the separate promise was lost or counted twice: %+v", other)
+	}
+}
+
+func TestHomeReviewReordersLeadsWithoutRemovingRoutineWork(t *testing.T) {
+	t.Parallel()
+	rows := []crmcontracts.HomeLeadRow{{Id: openapi_types.UUID{1}}, {Id: openapi_types.UUID{2}}}
+	key := "lead:" + rows[1].Id.String()
+	orderReviewedLeads(rows, &crmcontracts.HomeReview{First: &key, Decisions: []crmcontracts.HomeDecision{{Obligation: key, Action: crmcontracts.HomeDecisionActionAct}}})
+	if rows[0].Id[0] != 2 || rows[1].Id[0] != 1 || rows[1].Rank != 1 {
+		t.Fatalf("wrong lead order: %+v", rows)
 	}
 }

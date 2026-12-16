@@ -854,3 +854,33 @@ it("asks a company question on Other work instead of repeating why the machine s
   ).toBeTruthy();
   expect(screen.queryByText("Stored fallback prose")).toBeNull();
 });
+
+it("links the first action to its record without turning a progress event into a new section", async () => {
+  const id = "456f07ca-bbe2-47d6-98a5-6ef1fad00abc";
+  const why = "Check delivery dates before the buyer's noon call.";
+  answer(
+    homeDeals([], [], {
+      review: {
+        coverage: "partial",
+        first: `lead:${id}`,
+        decisions: [{ obligation: `lead:${id}`, action: "act", why }],
+      },
+      progress: [
+        {
+          event_id: id,
+          deal_id: id,
+          occurred_at: "2026-08-31T06:41:00Z",
+          kind: "won",
+        },
+      ],
+    }),
+  );
+  renderHome();
+  const link = await screen.findByRole("link", {
+    name: en["notifications.action.openLead"],
+  });
+  expect(link.getAttribute("href")).toContain(id);
+  expect(link.parentElement?.textContent).toContain(why);
+  expect(screen.getByText(en["homeReview.partial"])).toBeTruthy();
+  expect(screen.queryByText(en["home.sentence.allClear"])).toBeNull();
+});

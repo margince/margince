@@ -59171,7 +59171,7 @@ export interface components {
          *     and this enum moves with it.
          * @enum {string}
          */
-        ScheduledAgentName: "morning_brief" | "overnight_at_risk_sweep";
+        ScheduledAgentName: "home_review" | "morning_brief" | "overnight_at_risk_sweep";
         /**
          * @description The rep's answer. `never_asked` is not stored; it is the absence of a row, and it
          *     is a distinct answer from `declined` on purpose: the product asks once, so it has
@@ -59255,7 +59255,7 @@ export interface components {
          *     edits one.
          * @enum {string}
          */
-        AiActivityKind: "morning_brief" | "overnight_at_risk_sweep" | "document_extract" | "site_read" | "brief_ranking" | "capture_classify" | "capture_confidentiality_verdict" | "capture_counterparty_verdict" | "cert_judge" | "cold_start" | "deal_health" | "draft_reply" | "enrich" | "extension_task" | "growth_fit" | "nl_search" | "offer_draft" | "rate_extract" | "signal_extract" | "site_extract" | "site_fact_extract" | "site_triage" | "stage_evidence_extract" | "summarize" | "transcript" | "transcript_propose" | "voice_build" | "corpus_ask" | "weekly_review" | "weekly_learnings" | "propose_roles" | "owed_verdict" | "request_settlement" | "account_scan" | "tag_suggest" | "report_setup" | "report_interpret" | "reader_rendering" | "deal_verdict" | "rewrite" | "chat_summary" | "chat_task_reading";
+        AiActivityKind: "home_review" | "morning_brief" | "overnight_at_risk_sweep" | "document_extract" | "site_read" | "brief_ranking" | "capture_classify" | "capture_confidentiality_verdict" | "capture_counterparty_verdict" | "cert_judge" | "cold_start" | "deal_health" | "draft_reply" | "enrich" | "extension_task" | "growth_fit" | "nl_search" | "offer_draft" | "rate_extract" | "signal_extract" | "site_extract" | "site_fact_extract" | "site_triage" | "stage_evidence_extract" | "summarize" | "transcript" | "transcript_propose" | "voice_build" | "corpus_ask" | "weekly_review" | "weekly_learnings" | "propose_roles" | "owed_verdict" | "request_settlement" | "account_scan" | "tag_suggest" | "report_setup" | "report_interpret" | "reader_rendering" | "deal_verdict" | "rewrite" | "chat_summary" | "chat_task_reading";
         AiActivityItem: {
             /** Format: uuid */
             id: string;
@@ -67509,11 +67509,45 @@ export interface components {
             /** @description Eligible cards of this category; a grouped card counts once. */
             total: number;
         };
+        /** @description Personal priorities for the signed-in reader. An unavailable assessment carries no advice. Work remains available independently. */
+        HomeReview: {
+            /** @enum {string} */
+            coverage: "complete" | "partial" | "unavailable";
+            revision?: string;
+            /** Format: date-time */
+            as_of?: string;
+            /** Format: date-time */
+            next_review?: string;
+            /** @description The highlighted obligation, absent on a quiet day. */
+            first?: string;
+            decisions: components["schemas"]["HomeDecision"][];
+        };
+        /** @description The record and reason to review, in priority order. The reason never supplies executable arguments. */
+        HomeDecision: {
+            /** @description Stable record kind and UUID separated by a colon. */
+            obligation: string;
+            /** @enum {string} */
+            action: "act" | "check" | "routine" | "wait" | "skip" | "unknown";
+            why: string;
+        };
+        HomeMilestone: {
+            /** Format: uuid */
+            event_id: string;
+            /** Format: uuid */
+            deal_id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            /** @enum {string} */
+            kind: "advanced" | "won";
+        };
         /**
          * @description The first paint of Home: the reader's deals as finished rows, the other work, today's
          *     meetings, the header values, the counts and the state of each section.
          */
         HomeDeals: {
+            review?: components["schemas"]["HomeReview"];
+            /** @description Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list. */
+            progress?: components["schemas"]["HomeMilestone"][];
             /**
              * Format: date-time
              * @description The instant this answer was read.
