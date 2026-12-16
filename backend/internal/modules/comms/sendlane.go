@@ -217,15 +217,15 @@ func (l sendLane) takenOver(ctx context.Context, tx pgx.Tx, userID ids.UUID, sin
 	// The sender set is a list of ids, so the (user_id, parked_at) partial
 	// index still serves each sender.
 	rows, err := tx.Query(ctx, `SELECT o.id, o.activity_id FROM comms_outbound o
- WHERE o.user_id IN (SELECT s.id FROM app_user s WHERE `+leftSeatSQL()+`)
-   AND `+l.only+` AND o.`+l.atColumn+` >= $2
+ WHERE `+l.only+` AND o.`+l.atColumn+` >= $2
    AND EXISTS (
      SELECT 1 FROM activity_link sal
       WHERE sal.id = (SELECT low.id FROM activity_link low
                        WHERE low.activity_id = o.activity_id AND low.entity_type = 'contact'
                        ORDER BY low.contact_id LIMIT 1)
         AND `+visible+`
-        AND EXISTS (SELECT 1 FROM contact c WHERE c.id = sal.contact_id AND c.owner_id = $1))`, args...)
+        AND EXISTS (SELECT 1 FROM contact c WHERE c.id = sal.contact_id AND c.owner_id = $1))
+   AND o.user_id IN (SELECT s.id FROM app_user s WHERE `+leftSeatSQL()+`)`, args...)
 	if err != nil {
 		return nil, err
 	}

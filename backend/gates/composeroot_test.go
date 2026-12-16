@@ -502,7 +502,8 @@ const (
 	// Raised by 226 for the stand-in scope, agent and retirement cases.
 	// Raised by 152 for the overruled-note cases, which drive the verdict pass and the timeline lists.
 	// Raised by 135 for the invented-link cases of the reply drafter and the per-surface refusal census.
-	composeRootTestLines = 375_592
+	// Raised by 9 for the task counts read through the windows the Worklist reads.
+	composeRootTestLines = 375_601
 )
 
 // A read under these floors stopped early or read the wrong place, and would

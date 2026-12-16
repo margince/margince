@@ -31,7 +31,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// accessReaders is every kind of reader the access rule tells apart.
+// accessReaders names readers the access rule answers differently.
 func (h *homeFixture) accessReaders(t *testing.T) map[string]context.Context {
 	t.Helper()
 	readOnly := integration.AccountRepPerms

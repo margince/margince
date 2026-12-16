@@ -45,11 +45,12 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 		}
 	}
 	limit := storekit.ClampLimit(in.Limit)
-	read := readDealRowsInOneStatement
+	var found dealRows
 	if gatesApart(ctx, tx, in) {
-		read = readAdmittedDealRows
+		found, err = readAdmittedDealRows(ctx, tx, dealIDs, in, limit+1)
+	} else {
+		found, err = readDealRowsInOneStatement(ctx, tx, dealIDs, in, limit+1)
 	}
-	found, err := read(ctx, tx, dealIDs, in, limit+1)
 	if err != nil {
 		return nil, err
 	}

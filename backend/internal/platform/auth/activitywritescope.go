@@ -161,10 +161,11 @@ func ActivityWritableSubset(ctx context.Context, tx pgx.Tx, rowIDs []ids.UUID) (
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	idsPos := arg(slices.Collect(maps.Keys(readable)))
-	rows, err := tx.Query(ctx, fmt.Sprintf(
+	query := fmt.Sprintf(
 		`SELECT a.id FROM activity a
 		  WHERE a.id = ANY($%d) AND a.archived_at IS NULL AND a.restricted_at IS NULL AND %s`,
-		idsPos, activityWriteArms(p, arg)), args...)
+		idsPos, activityWriteArms(p, arg))
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("auth: reading which activities the caller may change: %w", err)
 	}
