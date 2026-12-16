@@ -362,10 +362,13 @@ const (
 	// Raised by 68 for a stand-in's decision for a departed member, its audit row and its retirement repoint.
 	// Raised by 15 for the seam that binds the overruled-note read to the timeline.
 	// Raised by 3 for the shown state handed to the Home sort and the colleague touch that skips a buyer's message.
+	// Raised by 3 for the recap hooks handed to the chat pull and the channel filer.
 	// Raised by 92 for the seam that reads the sender's booking link, and the reply drafter's supplied links.
 	// Raised by 19 for the two helpers that keep a thread decision under the complexity limits.
 	// Raised by 148 for the notice a mailbox owner gets when a thread check ran out of tries.
-	composeRootProductionLines = 238_607
+	// Raised by 6 for the draft calendar that reads the stored grant when none is configured.
+	// Raised by 3 for the compose lines both sides of this sync add together.
+	composeRootProductionLines = 238_619
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -507,7 +510,8 @@ const (
 	// Raised by 135 for the invented-link cases of the reply drafter and the per-surface refusal census.
 	// Raised by 308 for the retry schedule and failure-cause cases of the thread check.
 	// Raised by 9 for the task counts read through the windows the Worklist reads.
-	composeRootTestLines = 375_909
+	// Raised by 13 for the case of a draft calendar read without a configured calendar.
+	composeRootTestLines = 375_922
 )
 
 // A read under these floors stopped early or read the wrong place, and would

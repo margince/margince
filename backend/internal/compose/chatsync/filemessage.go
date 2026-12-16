@@ -39,6 +39,7 @@ type Filer struct {
 	// erased subject's message is not filed.
 	Contacts      *contacts.Store
 	Lane          ai.Completer
+	Recap         RecapHooks
 	Reauthorize   func(context.Context) (context.Context, error)
 	PreviewOrigin func() string
 	// Rbac is the vocabulary a summary's readers are judged under.
@@ -142,7 +143,7 @@ func (f *Filer) summariseChosen(ctx context.Context, link chatlinks.Link, messag
 	if err != nil {
 		return chatsummary.Reply{}, err
 	}
-	reply, err := summariser{lane: f.Lane, pool: f.Pool, rbac: f.Rbac, restricted: f.restricted}.summarise(ctx, link, record, messages, true)
+	reply, err := summariser{recap: f.Recap, lane: f.Lane, pool: f.Pool, rbac: f.Rbac, restricted: f.restricted}.summarise(ctx, link, record, messages, true)
 	// errUnmatchableAuthor is a restricted or unidentifiable author: like a
 	// missing model, it files nothing and answers that no summary is available.
 	if errors.Is(err, errNoModel) || errors.Is(err, errUnmatchableAuthor) {

@@ -170,3 +170,25 @@ func TestAWarmerLineIsJudgedByWhatItSaysInEveryShippedLanguage(t *testing.T) {
 		{"a sentence replaced by one that says nothing", emailInput(VerbWarmer, "Anna,\n\nSend me the signed offer."), "Hi Anna,\n\nCould you please do that?", false},
 	})
 }
+
+func TestARewriteKeepsEachLinkAsTheWholeAddressAReaderOpens(t *testing.T) {
+	t.Parallel()
+	in := Input{Body: "Book here: https://trusted.test/b (see https://trusted.test/c)."}
+	changed := Reply{Body: "Book here: https://trusted.test/b(x.test (see https://trusted.test/c)."}
+	if err := checkLinksAsWritten(in, changed); err == nil {
+		t.Error("a rewrite that lengthened a link passed")
+	}
+	kept := Reply{Body: "Please book here: https://trusted.test/b (see https://trusted.test/c)."}
+	if err := checkLinksAsWritten(in, kept); err != nil {
+		t.Errorf("a rewrite that kept every link was refused: %v", err)
+	}
+}
+
+func TestARewriteAddsNoAddressThatOnlyStoodInsideALink(t *testing.T) {
+	t.Parallel()
+	in := Input{Body: `Our page: https://trusted.test/b#"https://other.test/x`}
+	out := Reply{Body: `Our page: https://trusted.test/b#"https://other.test/x and https://other.test/x`}
+	if err := checkLinksAsWritten(in, out); err == nil {
+		t.Error("a rewrite that took an address out of a link passed")
+	}
+}

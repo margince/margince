@@ -47,7 +47,9 @@ type Puller struct {
 	Contacts *contacts.Store
 	// Lane is the chat_summary lane; nil files nothing.
 	Lane ai.Completer
-	Now  func() time.Time
+	// Recap is the extension hooks over the recap; the zero value has none.
+	Recap RecapHooks
+	Now   func() time.Time
 	// Zone is where a day ends for the end-of-day rule.
 	Zone *time.Location
 	Log  *slog.Logger
@@ -218,7 +220,7 @@ func (p *Puller) judge(ctx context.Context, session chatlinks.Session, link chat
 	if err != nil {
 		return err
 	}
-	reply, err := summariser{lane: p.Lane, pool: p.Pool, rbac: p.Rbac, restricted: p.restricted}.summarise(ctx, link, record, ep.messages, false)
+	reply, err := summariser{recap: p.Recap, lane: p.Lane, pool: p.Pool, rbac: p.Rbac, restricted: p.restricted}.summarise(ctx, link, record, ep.messages, false)
 	switch {
 	case errors.Is(err, errNoModel):
 		p.Log.InfoContext(ctx, "chat episode passed over", "link", link.ID.String(), "first_seq", ep.firstSeq(), "reason", "no_model")

@@ -46,6 +46,7 @@ import {
   parseVoiceTab,
   useFollowBuildOutcome,
   useSetupFocus,
+  useVoiceGo,
   VOICE_SECTIONS,
   type VoiceTab,
 } from "./voice-dna.setup";
@@ -111,15 +112,17 @@ export function VoiceDnaCard({ tab }: Readonly<{ tab?: string }>) {
 }
 
 // The first add creates the profile, and the full view replaces the empty
-// card that held focus. Focus lands on the samples section of the new view.
+// card that held focus. Focus lands on the samples section, on its own tab
+// when the open one draws none.
 function useFocusFirstSamples(profile: VoiceProfile | null | undefined) {
   const wasEmpty = useRef(false);
+  const go = useVoiceGo();
   useEffect(() => {
     if (wasEmpty.current && profile) {
-      document.getElementById(VOICE_SECTIONS.sharpen)?.focus();
+      go("samples");
     }
     wasEmpty.current = profile === null;
-  }, [profile]);
+  }, [profile, go]);
 }
 
 function VoiceDnaPage({

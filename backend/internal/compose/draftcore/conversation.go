@@ -4,11 +4,15 @@
 package draftcore
 
 import (
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -42,7 +46,27 @@ type Turn struct {
 
 // TurnText is the opening of a stored body, bounded the way every turn is.
 func TurnText(body string) string {
-	return textlang.MessageOpening(body, TurnTextRunes)
+	return Opening(body, TurnTextRunes)
+}
+
+// Opening is textlang.MessageOpening, cut before a link the bound would split.
+// A cut link names another address, and the link check would accept it as ours.
+// Only the run the bound splits is read.
+func Opening(body string, maxRunes int) string {
+	opening := textlang.MessageOpening(body, maxRunes)
+	rest := strings.TrimPrefix(textlang.OwnWords(body), opening)
+	if next, _ := utf8.DecodeRuneInString(rest); rest == "" || unicode.IsSpace(next) {
+		return opening
+	}
+	runStart := 0
+	if at := strings.LastIndexFunc(opening, unicode.IsSpace); at >= 0 {
+		_, size := utf8.DecodeRuneInString(opening[at:])
+		runStart = at + size
+	}
+	if specifics.LinkPattern.MatchString(opening[runStart:]) {
+		return strings.TrimSpace(opening[:runStart])
+	}
+	return opening
 }
 
 // TheirWord says the other side wrote this turn.

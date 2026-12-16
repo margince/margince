@@ -25,7 +25,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -385,7 +384,7 @@ func foldRecent(view crmcontracts.Company360) []ActIn {
 			item.Subject = *act.Subject
 		}
 		if act.Body != nil {
-			item.Snippet = textlang.MessageOpening(*act.Body, draftInputSnippetRunes)
+			item.Snippet = draftcore.Opening(*act.Body, draftInputSnippetRunes)
 		}
 		out = append(out, item)
 	}

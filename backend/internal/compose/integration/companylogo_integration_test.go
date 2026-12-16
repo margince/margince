@@ -35,6 +35,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// writeBackBudget bounds every wait on the logo write-back goroutine. It only
+// decides how long a broken write-back takes to fail. It is sized for a
+// saturated parallel package, not for the microseconds a write takes.
+const writeBackBudget = 30 * time.Second
+
 // waitForPutCount polls rather than asserting immediately, for a caller
 // whose write runs on its own goroutine (company logo write-back,
 // deliberately backgrounded so a slow store cannot hold a handler open).
@@ -48,13 +53,13 @@ import (
 func waitForPutCount(t *testing.T, blob *countingBlobstore, key string) {
 	t.Helper()
 	const want = 2
-	deadline := time.Now().Add(2 * time.Second)
+	deadline := time.Now().Add(writeBackBudget)
 	for {
 		if got := blob.putCount(key); got == want {
 			return
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("Put(%s) calls = %d after 2s, want %d", key, blob.putCount(key), want)
+			t.Fatalf("Put(%s) calls = %d after %v, want %d", key, blob.putCount(key), writeBackBudget, want)
 		}
 		//craft:ignore test-sleep the poll interval for a condition wait bounded by the deadline above, not the fixed-duration sleep this check exists to catch
 		time.Sleep(time.Millisecond)
@@ -407,11 +412,11 @@ func newGatedBlobstore(inner *countingBlobstore) *gatedBlobstore {
 }
 
 // waitAttempted blocks until op ("put"/"delete") is attempted against key, or
-// fails the test after 2s.
+// fails the test after writeBackBudget.
 func waitAttempted(t *testing.T, g *gatedBlobstore, op, key string) {
 	t.Helper()
 	want := op + " " + key
-	deadline := time.After(2 * time.Second)
+	deadline := time.After(writeBackBudget)
 	for {
 		select {
 		case got := <-g.attempted:
@@ -419,7 +424,7 @@ func waitAttempted(t *testing.T, g *gatedBlobstore, op, key string) {
 				return
 			}
 		case <-deadline:
-			t.Fatalf("%q was never attempted within 2s", want)
+			t.Fatalf("%q was never attempted within %v", want, writeBackBudget)
 		}
 	}
 }
@@ -505,14 +510,14 @@ func (g *gatedBlobstore) Put(ctx context.Context, key string, r io.Reader, size 
 // write-back's own goroutine.
 func waitForNotFound(t *testing.T, blob blobstore.Store, key string) {
 	t.Helper()
-	deadline := time.Now().Add(2 * time.Second)
+	deadline := time.Now().Add(writeBackBudget)
 	for {
 		_, _, err := blob.Get(context.Background(), key)
 		if errors.Is(err, blobstore.ErrNotFound) {
 			return
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("Get(%s) never answered ErrNotFound after 2s (err=%v)", key, err)
+			t.Fatalf("Get(%s) never answered ErrNotFound after %v (err=%v)", key, writeBackBudget, err)
 		}
 		//craft:ignore test-sleep the poll interval for a condition wait bounded by the deadline above, not the fixed-duration sleep this check exists to catch
 		time.Sleep(time.Millisecond)
@@ -563,8 +568,8 @@ func TestCompanyLogoWriteBackCoalescesConcurrentReadersOfTheSameUntrimmedKey(t *
 
 	select {
 	case <-blob.entered:
-	case <-time.After(2 * time.Second):
-		t.Fatal("no write-back reached blob.Put within 2s")
+	case <-time.After(writeBackBudget):
+		t.Fatalf("no write-back reached blob.Put within %v", writeBackBudget)
 	}
 	select {
 	case <-blob.entered:
@@ -633,8 +638,8 @@ func TestCompanyLogoWriteBackCollectsItsOwnObjectWhenAReplaceRacesTheWrite(t *te
 	}
 	select {
 	case <-blob.entered:
-	case <-time.After(2 * time.Second):
-		t.Fatal("the write-back never reached blob.Put within 2s")
+	case <-time.After(writeBackBudget):
+		t.Fatalf("the write-back never reached blob.Put within %v", writeBackBudget)
 	}
 
 	// A contact replaces the mark WHILE the write-back above is blocked inside
@@ -784,8 +789,8 @@ func TestCompanyLogoWriteBackLogsRatherThanFailsWhenTheCollectingDeleteErrors(t 
 	}
 	select {
 	case <-blob.entered:
-	case <-time.After(2 * time.Second):
-		t.Fatal("the write-back never reached blob.Put within 2s")
+	case <-time.After(writeBackBudget):
+		t.Fatalf("the write-back never reached blob.Put within %v", writeBackBudget)
 	}
 
 	replacement := "company_logo/" + companyID.String() + "/" + ids.NewV7().String()

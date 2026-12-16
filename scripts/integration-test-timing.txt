@@ -7,8 +7,8 @@
 # Read as weights, not predictions: a slow runner takes longer on every test.
 # A test this file does not name weighs its package's `*` line, so letting the
 # file go stale costs balance, never a test. CI splits by the fresher weights
-# that cache-warm.yml caches on main, and by this file when no cache entry is
-# there. Refresh it from green CI runs with
+# of its newest green runs (scripts/fetch-integration-test-timing.sh), and by
+# this file when it cannot read them. Refresh it from green CI runs with
 # `scripts/refresh-integration-test-timing.sh <run-id>...`.
 backend|./cmd/migrate|*|0.234
 backend|./cmd/migrate|TestAClosedDrillCannotBeClosedAgainFromTheCommandLine|2.99
@@ -2235,7 +2235,9 @@ backend|./internal/compose/integration|TestEverySentenceTheDossierWritesCanBeOpe
 backend|./internal/compose/integration|TestEverySettingsResponseReportsItsLocks|4.58
 backend|./internal/compose/integration|TestEverySurfaceNamesTheSameAuthor|4.58
 backend|./internal/compose/integration|TestEveryUncasedAcquisitionGetsItsDuty|2.85
-backend|./internal/compose/integration|TestEveryWriteOnAnArchivedRecordAnswersArchived|86.44
+backend|./internal/compose/integration|TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice1|141.19
+backend|./internal/compose/integration|TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice2|140.35
+backend|./internal/compose/integration|TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice3|138.68
 backend|./internal/compose/integration|TestEvidenceOutlivesADeletedActivity|2.78
 backend|./internal/compose/integration|TestEvidenceShowsASourceTheReaderCannotOpenAsMissing|5.05
 backend|./internal/compose/integration|TestExactlyAHundredChangesStillFire|8.18

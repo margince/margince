@@ -274,7 +274,11 @@ func (s *Sink) ensureChannelCounterparty(ctx context.Context, rec connector.Norm
 		LinkOnly:            decision.linkOnly,
 		ReviewNameCollision: connector.IsCaptureOnlyThread(cp.ChannelIdentity.Provider, rec.ThreadKey),
 	}
-	outcome, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, s.adjustChatCounterparty(ctx, rec, ref.ID, req))
+	req, hold := s.adjustChatCounterparty(ctx, rec, ref.ID, req)
+	if hold {
+		s.holdChatMessage(ctx, ref.ID)
+	}
+	outcome, err := s.channelEnsurer.EnsureChannelCounterparty(ctx, req)
 	if err != nil {
 		s.logEnsureFault(ctx, rec, err)
 		return

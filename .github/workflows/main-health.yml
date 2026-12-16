@@ -178,6 +178,8 @@ jobs:
   integration-build:
     permissions:
       contents: read
+      # Reads the test-timing-integration artifacts the shards split by.
+      actions: read
     uses: ./.github/workflows/_lane-integration-build.yml
 
   integration:

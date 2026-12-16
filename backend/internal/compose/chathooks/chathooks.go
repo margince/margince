@@ -33,16 +33,19 @@ func New(served func() []extension.Extension) capture.ChatHooks {
 	return capture.ChatHooks{Active: func() bool { return len(u.withHook()) > 0 }, Counterparty: u.run}
 }
 
-// withHook are the units that registered the hook, in unit-name order.
-func (u units) withHook() []extension.Extension {
-	var found []extension.Extension
-	for _, unit := range u.served() {
-		if unit.ChatHooks.Counterparty != nil {
-			found = append(found, unit)
-		}
-	}
+// withHooks are the units that set any chat hook, in unit-name order.
+func (u units) withHooks() []extension.Extension {
+	found := slices.DeleteFunc(slices.Clone(u.served()), func(unit extension.Extension) bool {
+		h := unit.ChatHooks
+		return h.Counterparty == nil && h.RecapInput == nil && h.RecapOutput == nil
+	})
 	slices.SortFunc(found, func(a, b extension.Extension) int { return cmp.Compare(a.Name, b.Name) })
 	return found
+}
+
+// withHook are the units that registered the counterparty hook, in unit-name order.
+func (u units) withHook() []extension.Extension {
+	return slices.DeleteFunc(u.withHooks(), func(unit extension.Extension) bool { return unit.ChatHooks.Counterparty == nil })
 }
 
 func (u units) run(ctx context.Context, view capture.ChatView, who capture.ChatCounterparty) (capture.ChatCounterparty, []capture.HookChange) {
@@ -50,7 +53,7 @@ func (u units) run(ctx context.Context, view capture.ChatView, who capture.ChatC
 	for _, unit := range u.withHook() {
 		in := extension.ChatView{Provider: view.Provider, Channel: view.Channel, Sender: view.Sender, Text: view.Text}
 		out, err := mailhooks.Call(ctx, func(c context.Context) (extension.ChatCounterparty, error) {
-			return unit.ChatHooks.Counterparty(c, in, extension.ChatCounterparty{DisplayName: who.DisplayName, LinkOnly: who.LinkOnly})
+			return unit.ChatHooks.Counterparty(c, in, extension.ChatCounterparty{DisplayName: who.DisplayName, LinkOnly: who.LinkOnly, Hold: who.Hold})
 		})
 		base := capture.HookChange{Unit: string(unit.Name), Hook: hookCounterparty}
 		if err != nil {
@@ -58,7 +61,7 @@ func (u units) run(ctx context.Context, view capture.ChatView, who capture.ChatC
 			base.Result = capture.HookFailed
 			return who, append(changes, base)
 		}
-		if out.LinkOnly == who.LinkOnly && (strings.TrimSpace(out.DisplayName) == "" || out.DisplayName == who.DisplayName) {
+		if out.LinkOnly == who.LinkOnly && (!out.Hold || who.Hold) && (strings.TrimSpace(out.DisplayName) == "" || out.DisplayName == who.DisplayName) {
 			slog.Info("compose: a chat hook answered without a change", "unit", unit.Name)
 			continue
 		}
@@ -69,7 +72,7 @@ func (u units) run(ctx context.Context, view capture.ChatView, who capture.ChatC
 		}
 		changes = append(changes, base)
 		if base.Result == capture.HookChanged {
-			who = capture.ChatCounterparty{DisplayName: out.DisplayName, LinkOnly: who.LinkOnly || out.LinkOnly}
+			who = capture.ChatCounterparty{DisplayName: out.DisplayName, LinkOnly: who.LinkOnly || out.LinkOnly || out.Hold, Hold: who.Hold || out.Hold}
 			if strings.TrimSpace(out.DisplayName) == "" {
 				who.DisplayName = view.Sender
 			}
