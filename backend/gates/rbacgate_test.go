@@ -362,8 +362,8 @@ var ungatedEntryPoints = gatekit.Waive(map[string]string{
 	// route, tool or handler reaches it. The rep-facing read is MyGrant, which
 	// takes no user id and can express nothing but the caller's own row. A
 	// surface that ever needs this list needs a gate, not this waiver.
-	"internal/modules/agents/runner:RunningReviews":          "worker budget admission counts all active reservations across readers, returning no run or reader data",
 	"internal/modules/agents/runner:LiveGrantsFor":           "reached only by the worker's scheduling pass under the system principal — no route, tool or handler calls it. The rows carry passport ids, which ARE in-process capability handles, so what bounds this is that nothing user-facing can invoke it; the rep-facing read is MyGrant, which takes no user id",
+	"internal/modules/agents/runner:RunningReviews":          "worker budget admission counts all active reservations across readers, returning no run or reader data",
 	"internal/modules/agents/runner:FinishJob":               "agent-runner persistence driven by the worker loop under the system principal; admission happened at the tool gate that enqueued the run",
 	"internal/modules/agents/runner:FailStuckRuns":           "worker sweep under the system principal: closes runs whose resume died mid-loop, which no human requested and none can reach by then. It only moves 'running' to 'failed', so there is no object an actor could be granted or denied",
 	"internal/modules/contacts:BeginSiteRead":                "worker-loop status transition (queued→running), not a human principal; the human's authority was checked at StartSiteRead, and what bounds the write is the CAS itself — one dossier id, carried by the admitted job, updated only from the statuses a claim may take",
