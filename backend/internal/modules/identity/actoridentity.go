@@ -43,7 +43,7 @@ import (
 // same reasoning that waives SeatNames, one step narrower — that one names
 // colleagues, this one names only the asker.
 func (s *Service) ActorIdentity(ctx context.Context) (name, email string, err error) {
-	human := actingHuman(ctx)
+	human := ActingHuman(ctx)
 	if human.IsZero() {
 		// The system principal, or a connector acting on nobody's authority.
 		// Not an error: an unsigned draft is the specified answer here.
@@ -67,16 +67,21 @@ func (s *Service) ActorIdentity(ctx context.Context) (name, email string, err er
 	return name, email, nil
 }
 
-// actingHuman is which human a call is written as: the caller themselves, or
+// ActingHuman is which human a call is written as: the caller themselves, or
 // the human whose authority an agent or connector is acting under.
 //
 // Separate from the read above so the decision can be exercised without a
 // database — it is the half that has an order to get right, and the query is
 // the half that only looks a row up.
-func actingHuman(ctx context.Context) ids.UUID {
+func ActingHuman(ctx context.Context) ids.UUID {
 	actor, ok := principal.Actor(ctx)
 	if !ok {
 		return ids.Nil
+	}
+	// An agent's own user id is not the human it acts for. Agent admission
+	// reads OnBehalfOf, so a mail written as that agent is sent as the same human.
+	if actor.Type == principal.PrincipalAgent && !actor.OnBehalfOf.IsZero() {
+		return actor.OnBehalfOf
 	}
 	if !actor.UserID.IsZero() {
 		return actor.UserID
@@ -93,7 +98,7 @@ func actingHuman(ctx context.Context) ids.UUID {
 // principal, or a seat this workspace no longer holds), which is what
 // ActorIdentity does for the same cases.
 func (s *Service) ActorProfile(ctx context.Context) (ActorProfile, error) {
-	human := actingHuman(ctx)
+	human := ActingHuman(ctx)
 	if human.IsZero() {
 		return ActorProfile{}, nil
 	}

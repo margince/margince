@@ -53,6 +53,9 @@ type Envelope struct {
 	// an unsigned draft rather than failing (DRAFT-AC-E-6).
 	SenderName  string `json:"sender_name,omitempty"`
 	SenderEmail string `json:"sender_email,omitempty"`
+	// BookingLink is the sender's own public booking page, set only while that
+	// page takes bookings. It is the one link a draft may offer for a meeting.
+	BookingLink string `json:"booking_link,omitempty"`
 	// zone says which date is today for a date-only activity. Not sent to a model.
 	zone *time.Location
 }

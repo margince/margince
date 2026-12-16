@@ -25,6 +25,10 @@ type Sender interface {
 	ActorIdentity(ctx context.Context) (name, email string, err error)
 }
 
+// BookingLink answers the address of the booking page of the sender the mail
+// is written as, or "" when they have none or it is paused. It reads only.
+type BookingLink func(ctx context.Context) string
+
 // Clock is the current time, injected rather than read, per the house pattern.
 type Clock func() time.Time
 
@@ -75,6 +79,7 @@ func (r *Resolver) WithOpeningReader(read OpeningReader) *Resolver {
 type Resolver struct {
 	opening OpeningReader
 	sender  Sender
+	booking BookingLink
 	base    BaseLanguage
 	user    UserLanguage
 	now     Clock
@@ -88,6 +93,13 @@ func NewResolver() *Resolver { return &Resolver{now: time.Now} }
 // WithSender binds the identity lookup. Without one, every draft is unsigned.
 func (r *Resolver) WithSender(sender Sender) *Resolver {
 	r.sender = sender
+	return r
+}
+
+// WithBookingLink binds the read of the sender's booking link. Without one,
+// no draft carries a link and a meeting is proposed by asking for a time.
+func (r *Resolver) WithBookingLink(booking BookingLink) *Resolver {
+	r.booking = booking
 	return r
 }
 
@@ -225,6 +237,9 @@ func (r *Resolver) Resolve(ctx context.Context, written Written, state convstate
 	switch written.Salutation {
 	case "mr", "ms", "none":
 		envelope.Salutation = written.Salutation
+	}
+	if r != nil && r.booking != nil {
+		envelope.BookingLink = r.booking(ctx)
 	}
 	if r != nil && r.opening != nil && written.CoRecipients == 0 && !written.Recipient.ID.IsZero() {
 		greeting, err := r.opening(ctx, written.Recipient, envelope)

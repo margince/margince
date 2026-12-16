@@ -173,6 +173,9 @@ type ActIn struct {
 	// A draft answering them reads differently from one following up on us.
 	// Read as the wrong side's word, a row writes the wrong message.
 	Inbound bool `json:"inbound"`
+	// OurMail marks an email positively known to be sent by our side. Only such
+	// a row's text may supply links: a note or an unattributed row may be pasted text.
+	OurMail bool `json:"-"`
 	// Snippet is the opening of what this message says.
 	//
 	// A subject line says a message happened; the words say what it was about.
@@ -376,6 +379,7 @@ func foldRecent(view crmcontracts.Company360) []ActIn {
 			Kind:    string(act.Kind),
 			At:      activitywhen.Text(act),
 			Inbound: draftcore.FromThem(act),
+			OurMail: act.Kind == crmcontracts.ActivityKindEmail && wroteItOurSide(act),
 		}
 		if act.Subject != nil {
 			item.Subject = *act.Subject
@@ -454,3 +458,9 @@ func (in Input) RequestedSubject() string {
 // Booked is false: an account draft folds no meeting, so nothing here can
 // support a day. A surface that gains one answers from it rather than here.
 func (Input) Booked() bool { return false }
+
+// wroteItOurSide is true only where the row names our side as its author.
+func wroteItOurSide(act crmcontracts.Activity) bool {
+	ours, known := activities.WroteItOurSide(act)
+	return known && ours
+}

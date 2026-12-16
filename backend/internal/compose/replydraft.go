@@ -74,6 +74,9 @@ type replyActivityData struct {
 	// Thread identifies inbound evidence for grounding and consent semantics.
 	// Outbound follow-ups get their subject header independently.
 	Thread string `json:"thread,omitempty"`
+	// Links are the addresses the draft may carry. The model never sees them:
+	// the check reads them, from our own words only.
+	Links []string `json:"-"`
 }
 
 // Threaded reads the flag back as the bool the checks want.
@@ -103,13 +106,15 @@ var (
 	_ activities.ProvenanceEmailDrafter = replyDrafter{}
 )
 
-func newReplyDrafter(pool *pgxpool.Pool, brain completer, log *slog.Logger) replyDrafter {
+// newReplyDrafter requires the booking link read. A new caller then cannot build
+// a reply drafter that never offers the sender's own page.
+func newReplyDrafter(pool *pgxpool.Pool, brain completer, log *slog.Logger, booking draftfloor.BookingLink) replyDrafter {
 	if log == nil {
 		log = slog.Default()
 	}
 	return replyDrafter{
 		brain:    brain,
-		envelope: draftEnvelope(pool, log),
+		envelope: draftEnvelope(pool, log).WithBookingLink(booking),
 		store: activities.NewStore(InstallationDB(pool)).WithConsumerMail(capture.MatcherTx).
 			WithOwnDomains(ownDomainReader{store: capture.NewOwnDomainStore(InstallationDB(pool))}),
 		colleagues: ColleagueDomainsFor(pool),
@@ -126,7 +131,7 @@ func WithReplyDraft(brain completer) Option {
 		if brain == nil {
 			return
 		}
-		drafter := newReplyDrafter(pool, brain, s.log)
+		drafter := newReplyDrafter(pool, brain, s.log, s.draftBookingLink(pool))
 		s.replyDrafter = drafter
 		s.activitiesHandlers = s.WithEmailDrafter(drafter)
 	}
@@ -185,6 +190,7 @@ func (d replyDrafter) DraftEmailWithProvenance(ctx context.Context, anchor ids.U
 		OccurredAt:        activitywhen.Text(activity),
 		Intent:            textcut.Runes(steering.Intent, replyActivityMaxRunes),
 		RewriteOf:         textcut.Runes(steering.RewriteOf, replyActivityMaxRunes),
+		Links:             suppliedReplyLinks(envelope, steering, thread),
 	}
 
 	voice, err := d.loadVoice(ctx)

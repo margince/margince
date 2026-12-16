@@ -3,7 +3,7 @@ import { de } from "../src/i18n/de";
 import { mockApi } from "./seed";
 
 /**
- * The Voice DNA card in the built app. A running build says so in a line the
+ * The writing style card in the built app. A running build says so in a line the
  * stylesheet must not hide. The candidate it leaves shows what it learned, the
  * drafts it wrote, and why it waits, before a member chooses it.
  *
@@ -230,7 +230,7 @@ test("AC-voice-2: a running build says so in a line the reader can see", async (
   await page.goto("/#/settings/voice");
 
   await page
-    .getByRole("button", { name: /Voice DNA/ })
+    .getByRole("button", { name: /Stilprofil/ })
     .first()
     .click();
 

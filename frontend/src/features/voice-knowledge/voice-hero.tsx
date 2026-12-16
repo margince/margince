@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Lock, Plus } from "lucide-react";
+import { ArrowRight, Check, Plus } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import type { components } from "../../api/schema";
 import { Voiceprint } from "../../components/voiceprint";
@@ -232,10 +232,6 @@ const STEPS = [
     title: "settings.voice.start.build",
     body: "settings.voice.start.buildBody",
   },
-  {
-    title: "settings.voice.start.drafts",
-    body: "settings.voice.start.draftsBody",
-  },
 ] as const;
 
 // The path to a learned voice, with the steps already taken ticked. A page with
@@ -268,45 +264,6 @@ function VoiceSteps({ done }: Readonly<{ done: number }>) {
         );
       })}
     </ol>
-  );
-}
-
-// The page before any writing exists: the promise of a voice beside a
-// voiceprint that has heard nothing yet. The intake sits below it, so this
-// head carries no verb of its own.
-export function VoiceStart() {
-  const t = useT();
-  return (
-    <section
-      id={VOICE_SECTIONS.voice}
-      tabIndex={-1}
-      className="vdna-hero"
-      aria-label={t("settings.voice.heroLabel")}
-    >
-      <div className="vdna-hero-text">
-        <div className="vdna-portrait">
-          <Heading size="large" as="h2" className="vdna-identity">
-            {t("settings.voice.start.title")}
-          </Heading>
-          <p className="vdna-thinking">{t("settings.voice.start.body")}</p>
-        </div>
-        <VoiceSteps done={0} />
-        <p className="t-caption vdna-privacy">
-          <Lock aria-hidden /> {t("settings.voice.privacy")}
-        </p>
-      </div>
-      <div className="vdna-print">
-        <Voiceprint fraction={0} amplitude={0.4} />
-        <div className="vdna-print-label">
-          <span className="vdna-print-band">
-            {t("settings.voice.start.idle")}
-          </span>
-          <span className="t-caption">
-            {t("settings.voice.start.idleBody")}
-          </span>
-        </div>
-      </div>
-    </section>
   );
 }
 

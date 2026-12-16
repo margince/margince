@@ -111,6 +111,7 @@ export function jsonResponse(body: unknown, status = 200) {
 // first profile. The seat a stub answers with decides which controls show.
 export const VOICE_EDITOR = {
   voice_profile: ["read", "create", "update"],
+  activity: ["read"],
 } as const;
 
 // The zone's input is the one control the intake has; a file is handed to it

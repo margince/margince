@@ -122,6 +122,10 @@ func Feedback(findings []Finding) string {
 				"so the body may still say who is writing and why.\n")
 			continue
 		}
+		if f.Rule == RuleInventedLink {
+			b.WriteString("- Remove the link \"" + f.Phrase + "\". " + f.Why + ".\n")
+			continue
+		}
 		inBody = true
 		b.WriteString("- Do not write \"" + f.Phrase + "\" or any synonym of it. " + f.Why + ".\n")
 	}

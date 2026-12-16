@@ -67,7 +67,7 @@ func TestTheStoredRegisterOfTheDeliveredContactDecidesTheReplyGreeting(t *testin
 				o.e.WsExec(t, `UPDATE activity_participant SET contact_id = (SELECT contact_id FROM contact_email WHERE email = $2 LIMIT 1) WHERE activity_id = $1 AND (user_id IS NOT NULL OR address = $2)`, anchor, own)
 			}
 			brain := &replyBrainStub{response: model.Response{Text: `{"subject":"Re: Pricing","body":"Hallo,\n\nDanke.\n\nBis bald."}`}, err: tc.modelErr}
-			drafter := newReplyDrafter(o.e.Pool, brain, slog.New(slog.DiscardHandler))
+			drafter := newReplyDrafter(o.e.Pool, brain, slog.New(slog.DiscardHandler), nil)
 			draft, err := drafter.DraftEmailWithProvenance(o.e.As(o.owner, []ids.UUID{o.e.Team1}, integration.AdminPerms), anchor, draftfloor.Steering{})
 			if err != nil {
 				t.Fatal(err)

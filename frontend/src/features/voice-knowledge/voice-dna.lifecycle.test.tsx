@@ -87,7 +87,7 @@ function renderCard() {
   );
 }
 
-const buildButton = () => screen.findByRole("button", { name: /Voice DNA/ });
+const buildButton = () => screen.findByRole("button", { name: /Stilprofil/ });
 
 afterEach(() => {
   cleanup();

@@ -9029,7 +9029,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "compose.redraft": "Neu entwerfen",
   "compose.discardDraft": "Entwurf verwerfen",
   "compose.discardDraftHint":
-    "Markiert diesen Entwurf für deine Voice DNA als Fehlgriff. Der erzeugte Text wird nie gespeichert.",
+    "Markiert diesen Entwurf für dein Stilprofil als Fehlgriff. Der erzeugte Text wird nie gespeichert.",
   "compose.savedDraftSaved": "Entwurf gespeichert",
   "compose.savedDraftDelete": "Löschen",
   "compose.savedDraftDeleted": "Gespeicherter Entwurf gelöscht",
@@ -9086,7 +9086,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Stattdessen wurde eine einfache Vorlage verwendet. Der angegebene Zweck wurde nicht berücksichtigt.",
   "compose.provisional": "Vorläufiger Schreibstil",
   "compose.provisionalHint":
-    "Deine Voice DNA wird noch aufgebaut und prägt diesen Entwurf genauso wie eine fertige.",
+    "Dein Stilprofil wird noch erstellt und prägt diesen Entwurf genauso wie eine fertige.",
   "compose.to": "An",
   "compose.cc": "Cc",
   "compose.subject": "Betreff",
@@ -17723,12 +17723,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.rates.colCacheReadShort": "Cache lesen",
   "settings.rates.colCacheWriteShort": "Cache schreiben",
   "settings.rates.modelGroupLabel": "Preise von {provider}",
-  "settings.voice.title": "Voice DNA",
+  "settings.voice.title": "Schreibstil",
   "settings.voice.readOnly":
-    "Nur Lesezugriff. Deine Rolle darf die Voice DNA nicht ändern.",
-  "settings.voice.emptyBody":
-    "Füge Schreibproben hinzu, um deine Voice DNA aufzubauen. Nur du siehst sie, und sie lernt nur aus dem, was du hinzufügst. Der erste Aufbau dauert etwa eine Minute.",
-  "settings.voice.privacy": "Nur du siehst deine Voice DNA.",
+    "Nur Lesezugriff. Deine Rolle darf das Stilprofil nicht ändern.",
+  "settings.voice.emptyBody": "Nur du siehst dein Stilprofil.",
+  "settings.voice.privacy": "Nur du siehst dein Stilprofil.",
   "settings.voice.status.collecting": "Wird gesammelt",
   "settings.voice.status.stale": "Neuaufbau nötig",
   "settings.voice.bandThin": "dünn",
@@ -17779,23 +17778,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.voice.jump.drafts": "Probeentwürfe",
   "settings.voice.editRules": "Regeln bearbeiten",
   "settings.voice.addMore": "Weitere Texte hinzufügen",
-  "settings.voice.start.title": "Dein Schreibstil",
-  "settings.voice.start.body":
-    "Margince lernt aus deinen Texten, wie du schreibst. Danach klingt jeder Entwurf nach dir.",
   "settings.voice.start.stepsLabel": "So lernt Margince deinen Stil",
   "settings.voice.start.add": "Texte hinzufügen",
   "settings.voice.start.addBody": "E-Mails, Transkripte oder Beiträge von dir",
-  "settings.voice.start.build": "Voice DNA aufbauen",
+  "settings.voice.start.build": "Stilprofil erstellen",
   "settings.voice.start.buildBody": "Dauert etwa eine Minute",
-  "settings.voice.start.drafts": "Entwürfe klingen nach dir",
-  "settings.voice.start.draftsBody":
-    "In jeder E-Mail, die Margince für dich schreibt",
-  "settings.voice.start.idle": "Noch nichts gelernt",
-  "settings.voice.start.idleBody": "Der Ring füllt sich mit jedem Text",
   "settings.voice.start.addTitle": "Deine Texte hinzufügen",
   "settings.voice.addWriting": "Texte hinzufügen",
   "settings.voice.seeSamples": "Alle Schreibproben",
-  "settings.voice.heroLabel": "Deine Voice DNA",
+  "settings.voice.heroLabel": "Dein Stilprofil",
   "settings.voice.heroPending": "Margince kennt deinen Schreibstil noch nicht",
   "settings.voice.strength": "Stärke: {band}",
   "settings.voice.toSharp_one": "Noch {count} Wort bis zum präzisen Profil",
@@ -17916,13 +17907,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.voice.exclusion.corpusCleared": "Beim Leeren der Proben entfernt",
   "settings.voice.sentMailLabel": "Aus gesendeten Mails lernen",
   "settings.voice.sentMailConsent":
-    "Margince liest bis zu deinen 200 neuesten gesendeten Mails, nur aus deinem eigenen Postfach, nur jetzt und nur, weil du den Button drückst. Zitierte Antworten, Weiterleitungen und Signaturen bleiben außen vor, ebenso Mails, die nur für die Beteiligten bestimmt oder als vertraulich markiert sind. Deine eigenen Worte werden als Schreibproben gespeichert und beim Aufbau deiner Voice DNA an das KI-Modell gesendet. Du kannst einzelne Mails jederzeit entfernen oder alle Proben leeren.",
+    "Mit jedem Klick liest Margince bis zu 200 der zuletzt gesendeten E-Mails aus deinem Postfach ein. Zitate, Weiterleitungen, Signaturen, vertrauliche E-Mails und Nachrichten nur für Beteiligte bleiben außen vor. Deine Texte werden als Schreibproben gespeichert und beim Erstellen des Stilprofils an das KI-Modell gesendet. Du kannst einzelne oder alle Proben löschen.",
   "settings.voice.sentMailButton": "Aus Mails lernen",
   "settings.voice.sentMailReading": "Gesendete Mails werden gelesen…",
   "settings.voice.sentMailLearned_one":
-    "Aus {count} deiner gesendeten Mails gelernt. Baue deine Voice DNA auf, um sie zu nutzen.",
+    "Aus {count} deiner gesendeten Mails gelernt. Erstelle dein Stilprofil, um sie zu nutzen.",
   "settings.voice.sentMailLearned_other":
-    "Aus {count} deiner gesendeten Mails gelernt. Baue deine Voice DNA auf, um sie zu nutzen.",
+    "Aus {count} deiner gesendeten Mails gelernt. Erstelle dein Stilprofil, um sie zu nutzen.",
   "settings.voice.sentMailNothingNew":
     "Nichts Neues zu lernen. Jede gefundene Mail ist schon eine Probe oder wurde von dir entfernt.",
   "settings.voice.sentMailNoOwnWords_one":
@@ -17936,7 +17927,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.voice.addSource": "Schreibproben hinzufügen",
   "settings.voice.addFirstLabel": "Erste Schreibprobe",
   "settings.voice.dropHint":
-    "Dateien ablegen oder auswählen (.txt, .md, .pdf, .docx, .vtt, .srt oder .json), auch mehrere auf einmal. Jede Datei muss beim Senden knapp unter {limit} bleiben. Text mit vielen Anführungszeichen oder Zeilenumbrüchen erreicht das früher.",
+    ".txt, .md, .pdf, .docx, .vtt, .srt, .json · Pro Datei weniger als {limit} nach der Kodierung",
   "settings.voice.dropLabel": "Dateien hochladen",
   "settings.voice.dropEmpty": "Dateien hier ablegen oder zum Auswählen klicken",
   "settings.voice.pasteLabel": "Text einfügen",
@@ -17990,15 +17981,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "settings.voice.buildsTitle": "Aufbau des Stilprofils",
   "settings.voice.buildRowLabel": "Aus Proben aufbauen",
   "settings.voice.building": "Wird aufgebaut…",
-  "settings.voice.rebuild": "Voice DNA neu aufbauen",
-  "settings.voice.buildFirst": "Voice DNA aufbauen",
+  "settings.voice.rebuild": "Stilprofil neu erstellen",
+  "settings.voice.buildFirst": "Stilprofil erstellen",
   "settings.voice.firstBuildHint":
     "Den ersten Aufbau startest du im Tab „Dein Schreibstil“.",
   "settings.voice.firstBuildGo": "„Dein Schreibstil“ öffnen",
   "settings.voice.buildNeedsWords": "Noch etwa {n} Wörter nötig",
   "settings.voice.buildProvisional":
     "Genug für einen Aufbau. Etwa {n} weitere Wörter ergeben ein vollständigeres Bild deines Schreibstils.",
-  "settings.voice.buildStatus.succeeded": "Voice DNA aktualisiert",
+  "settings.voice.buildStatus.succeeded": "Stilprofil aktualisiert",
   "settings.voice.buildStatus.failed":
     "Stilprofil konnte nicht erstellt werden.",
   "settings.voice.buildStatus.deferred": "In der Warteschlange",
@@ -18098,7 +18089,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "roles.object.ai_team_rules": "Teamregeln",
   "teamRules.title": "Teamregeln",
   "teamRules.intro":
-    "Ein Text, dem jeder KI-Entwurf in deinem Unternehmen folgt: was gesagt werden darf und welche Formulierung gilt. Er hat Vorrang vor den eigenen Regeln einzelner Mitglieder in Voice DNA. Er erlaubt nie, dass ein Entwurf eine Tatsache nennt, die der Datensatz nicht enthält.",
+    "Ein Text, dem jeder KI-Entwurf in deinem Unternehmen folgt: was gesagt werden darf und welche Formulierung gilt. Er hat Vorrang vor den eigenen Regeln einzelner Mitglieder im Schreibstil. Er erlaubt nie, dass ein Entwurf eine Tatsache nennt, die der Datensatz nicht enthält.",
   "teamRules.label": "Regeln für jeden Entwurf",
   "teamRules.length":
     "{used} von {max} Zeichen. Jeder Entwurf trägt diesen Text.",

@@ -52,7 +52,7 @@ function row(profile: VoiceProfile, canEdit = true) {
 }
 
 const meta: Meta<typeof BuildControls> = {
-  title: "Settings/You/Writing voice/Build row",
+  title: "Settings/You/Writing style/Build row",
   component: BuildControls,
 };
 export default meta;
