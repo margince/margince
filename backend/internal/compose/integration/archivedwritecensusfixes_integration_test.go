@@ -74,7 +74,7 @@ func linkBetweenRecords(b *requestBuilder, req *censusRequest) {
 	req.body = body
 }
 
-// A relationship takes exactly two endpoints. The sampled body fills all six.
+// The sampled body fills all six endpoints. Each relationship kind accepts only two.
 func relationshipWithEndpoint(b *requestBuilder, req *censusRequest) {
 	body := AnyMap{"source": "manual", b.place.at: b.archived}
 	switch b.place.at {
