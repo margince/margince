@@ -199,13 +199,12 @@ export function ProjectLinks({
       ) : null}
     </div>
   );
-  // An empty pane says nothing: its head already names the section and holds
-  // the verbs. Only a group inside a caller's pane needs a line to hold the
-  // place of its rows.
-  let rows: ReactNode = null;
+  // An empty section says so in a line of its own, so a blank pane is never
+  // taken for one that failed to load.
+  let rows: ReactNode;
   if (adapter.linked.length > 0) {
     rows = <LinkedRows adapter={adapter} onDetach={startDetach} />;
-  } else if (bare) {
+  } else {
     rows = (
       <PanelBody>
         <EmptyState>{t("projectLinks.emptyTitle")}</EmptyState>

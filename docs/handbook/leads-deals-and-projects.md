@@ -318,13 +318,13 @@ Click another phase on a closed project to reopen it.
 Also called: close a project, finish delivery, reopen a project.
 
 ### How do I start delivery when a deal is won?
-To start delivery on a won deal in Margince, open the deal and press **Start delivery** in the box on its page.
-The box appears when the deal is won, names no project, and its company has one live project. It reads "This deal is won and names no project. Attach it to {project} and move the project into delivery?"
+To start delivery on a won deal in Margince, open the deal and press **Start delivery** in the box on its page. The box appears when the deal is won, is not archived, names no project, and you may edit the deal. What it offers depends on the company's live projects, and no project is created until you press the button:
+- **No project:** **Start delivery** opens the new project form with the deal's name, company and owner filled in and the phase set to **Delivering**. Saving creates the project with the deal attached and opens it. If you may not create projects, the box says who can.
+- **One or several projects:** with one, the box reads "This deal is won and names no project. Attach it to {project} and move the project into delivery?" With several, pick one of them or **New project**.
 
-Pressing it opens a review of the project owner, target date, open promises and missing information. An existing project channel stays linked; if there is none, the deal channel carries into the project. You can manage the project channel before confirming. When automatic CRM posts are enabled, the review also checks the channel audience and shows the content to be sent. A channel that only sends updates to CRM does not need this check, and starting delivery does not turn automatic posts on.
+With an existing project, pressing it opens a review of the project owner, target date, open promises and missing information. An existing project channel stays linked; if there is none, the deal channel carries into the project. You can manage the project channel before confirming. When automatic CRM posts are enabled, the review also checks the channel audience and shows the content to be sent. A channel that only sends updates to CRM does not need this check, and starting delivery does not turn automatic posts on.
 
-Confirm with **Start delivery** to attach the deal, move the project to **Delivering** and open it.
-A deal already on a project needs nothing: winning it moves an Initiative or Pursuing project to Delivering by itself. Also called: hand over to delivery, kick off the project.
+Confirm with **Start delivery** to attach the deal, move the project to **Delivering** and open it. A deal already on a project needs nothing: winning it moves an Initiative or Pursuing project to Delivering by itself. Also called: hand over to delivery, kick off the project.
 
 ### Phases
 

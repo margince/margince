@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
+import type { Project } from "../../components/projectform";
 import { en } from "../../i18n/en";
 import { project, project360 } from "../../testing/projects.fixtures";
 import {
@@ -18,7 +19,6 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { ProjectDetails } from "./projectdetails";
-import type { Project } from "./projects.form";
 
 const TEAM_SECTION = en["record.details.team"];
 

@@ -13,6 +13,7 @@ import {
   useObjectCustomFields,
 } from "../../components/customfields.form";
 import { OwnerName } from "../../components/entityref";
+import type { Project } from "../../components/projectform";
 import { useSectionEdit } from "../../components/sectionedit";
 import { Badge } from "../../design-system/atoms";
 import { useLineClamped } from "../../design-system/lineclamp";
@@ -32,7 +33,6 @@ import { type Locale, useLocale, useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useProjectEdit } from "./projectedit";
-import type { Project } from "./projects.form";
 import { timeUsed } from "./projectstanding";
 
 // What a project is, under its name. The head's lines name the account and how

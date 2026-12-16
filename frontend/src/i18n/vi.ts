@@ -22841,6 +22841,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Deal này đã gắn với {project}, nhưng dự án chưa sang giai đoạn triển khai. Chuyển ngay?",
   "deal.startDeliveryBody":
     "Deal này đã chốt và chưa gắn dự án. Gắn vào {project} và chuyển dự án sang triển khai?",
+  "deal.startDeliveryNoProject":
+    "Deal này đã chốt và công ty chưa có dự án nào. Hãy bắt đầu triển khai bằng một dự án mới cho deal này.",
+  "deal.startDeliveryNoRight":
+    "Deal này đã chốt và công ty chưa có dự án nào. Ai có quyền tạo dự án thì có thể bắt đầu triển khai.",
+  "deal.startDeliveryChoose":
+    "Deal này đã chốt và chưa thuộc dự án nào. Chọn dự án để triển khai hoặc bắt đầu một dự án mới.",
+  "deal.startDeliveryPick": "Dự án",
+  "deal.startDeliveryPickPlaceholder": "Chọn một dự án",
+  "deal.startDeliveryNew": "Dự án mới",
+  "deal.startDeliveryNewTitle": "Bắt đầu triển khai bằng một dự án mới",
   "deal.offers.rowTitle": "{number} · phiên bản {revision}",
   "deal.offers.rowSub": "Tạo ngày {date} · chưa thuế {net}",
   "deal.committee.seatSub": "{role} · {engagement}",
