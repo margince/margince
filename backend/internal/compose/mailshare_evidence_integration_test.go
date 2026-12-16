@@ -265,7 +265,7 @@ func TestANamedArchivedRecordIsRefusedAsArchivedUnlessTheColleagueCannotSeeIt(t 
 	id := heldFor(t, e, "archived-source")
 	link := func(contact ids.UUID) {
 		e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, contact_id) VALUES ($1, 'contact', $2)`, id, contact)
-		if _, err := e.Contacts.ArchiveContact(e.Admin(), ids.From[ids.ContactKind](contact), nil); err != nil {
+		if _, err := e.Contacts.ArchiveContact(machineCtx(e), ids.From[ids.ContactKind](contact), nil); err != nil {
 			t.Fatalf("archiving the contact: %v", err)
 		}
 	}
