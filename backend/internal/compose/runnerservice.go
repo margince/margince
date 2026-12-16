@@ -21,11 +21,21 @@ import (
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/corefeatures"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/internal/shared/ports/retrieval"
 )
+
+func homeJob(review *homereview.Review, language string) runner.Job {
+	spec := homeReviewSpec()
+	return runner.Job{
+		Goal: spec.Goal, Tools: spec.Tools, Budget: spec.Budget, Home: review,
+		TriggerRef: spec.Name, LanguageRule: promptlang.Rule(language),
+		Grounding: []runner.Grounding{retrievedSeed("portfolio", review.Evidence)},
+	}
+}
 
 // RunWallClock is the §4 wall-clock guarantee (RATIFY default 15 min):
 // the third bound alongside steps and output tokens.
@@ -51,20 +61,7 @@ type RunnerService struct {
 	log       *slog.Logger
 	// features are the seams its tools get, as the API's do.
 	features registryFeatures
-	// specByName resolves a stored job's catalog entry. It defaults to
-	// ScheduledAgentSpecByName — the catalog IS code and this does not make it
-	// configuration. What that default adds is the declared allowlist: a
-	// resolver that returned the runner's bare entry would hand back empty
-	// Tools, which is read as no narrowing, and the run would be bounded by
-	// its passport alone.
-	//
-	// It is a seam because the integration lane needs a spec that can stage
-	// an approval, and no shipped agent has one: every tool both catalog
-	// entries name is auto-execute, so the runner's suspend/approve/resume
-	// path is unreachable from the catalog. Before the allowlist bound, that
-	// path was reached by driving the sweep to archive_record — an action its
-	// own goal forbids — so the coverage was only ever there by way of a
-	// prohibited call. Rather than lose it, the lane reaches for the wiring.
+	// Resolve the catalog allowlist because a bare spec would admit every passport tool.
 	specByName func(string) (runner.AgentSpec, bool)
 	// seeded remembers today's occurrences this process already inserted, so a
 	// tick after the due hour does not repeat an insert that can only conflict.
