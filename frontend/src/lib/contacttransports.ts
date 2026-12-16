@@ -105,8 +105,8 @@ function reachableProviders(view: TransportSource): Set<string> {
   );
 }
 
-// Most recent first, so the first row seen for a provider IS its latest
-// conversation — the one a rep means when they pick that transport.
+// Most recent first, so the first row seen for a provider is its latest
+// conversation: the one a rep means when they pick that transport.
 function newestFirst(view: TransportSource): Activity[] {
   return [...(view.activities?.data ?? [])].sort(
     (a, b) =>
@@ -114,8 +114,8 @@ function newestFirst(view: TransportSource): Activity[] {
   );
 }
 
-// Whether this contact has a chat on a reachable channel that this reader may
-// not read: the reason a contact with no transport has one, when it does.
+// Whether a reachable channel holds a chat this reader may not read. That is
+// why a contact with no transport has none, when it is.
 export function hasUnreadableChat(view: TransportSource): boolean {
   const reachable = reachableProviders(view);
   return (view.activities?.data ?? []).some(

@@ -231,8 +231,8 @@ describe("a refused verb on a contact with nowhere to write to", () => {
   });
 });
 
-// The thread is there, only not this reader's: "no thread to reply to" would be
-// false, so the reason names the chat they may not read.
+// The thread is there, only not this reader's. So the reason names the chat
+// instead of saying there is no thread.
 describe("a contact reachable only on a chat the reader may not read", () => {
   const unreadChat: components["schemas"]["Contact360"] = {
     ...reachable,

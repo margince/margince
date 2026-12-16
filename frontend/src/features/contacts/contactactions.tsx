@@ -35,9 +35,8 @@ import { ContactRecordActions } from "./contactrecordactions";
 // reachability refuses it: with nowhere to write to, a send could only fail.
 // Consent is the composer's to ask: it is decided per purpose, and the purpose
 // belongs to the message. contactpage.test.tsx holds this ("opens the composer
-// even where no purpose currently permits writing").
-// A chat the reader may not read is named as the reason, because "no thread
-// to reply to" would be false: the thread is there, only not theirs.
+// even where no purpose currently permits writing"). A chat the reader may not
+// read is named, since "no thread" would be false.
 function writeRefusal(
   view: TransportSource,
   transports: readonly Transport[],
