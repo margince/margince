@@ -46,7 +46,7 @@ The snapshot sets its plan mode once; task windows share mail identities, and fo
 
 ## The personal review
 
-With a seller’s permission, the worker reviews their day during local working hours.
+With permission, the worker reviews their day during local working hours.
 It checks the date and the same counters that refresh Home. Changes between ticks
 share a review. A failed run can retry once after a short wait.
 
@@ -55,8 +55,8 @@ stays separate. The Worklist mail reader checks who owes a reply, includes messa
 filed on a contact alone and leaves snoozed work out.
 
 Home reads a saved plan only while the reader, passport, source counters and grant
-expiry still match. Other work stays available while the worker updates the plan.
-Only visible items can keep their previous order.
+end time still match. Other work stays available while the worker updates the plan.
+Only visible items can keep their last order.
 
 ## How a row is ranked
 
