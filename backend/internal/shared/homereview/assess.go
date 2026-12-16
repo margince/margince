@@ -273,7 +273,7 @@ func (r *Review) Check(ctx context.Context) error {
 }
 
 // Observation extends the alias set without sending raw identifiers.
-func (r *Review) Observation(args json.RawMessage, raw string) string {
+func (r *Review) Observation(args, raw json.RawMessage) string {
 	var request struct {
 		ID   string
 		Kind string `json:"record_type"`
@@ -287,7 +287,7 @@ func (r *Review) Observation(args json.RawMessage, raw string) string {
 	if r.records == nil {
 		r.records = promptref.New("r")
 	}
-	for _, refs := range promptref.Mint(raw, nil, map[string]string{"": "r"}) {
+	for _, refs := range promptref.Mint(string(raw), nil, map[string]string{"": "r"}) {
 		for _, ref := range refs.All() {
 			id, ok := refs.ID(ref)
 			if !ok {
@@ -296,7 +296,7 @@ func (r *Review) Observation(args json.RawMessage, raw string) string {
 			r.records.For(id)
 		}
 	}
-	return r.redact(raw)
+	return r.redact(string(raw))
 }
 
 // Subjects includes the records opened in earlier turns for restriction checks.
@@ -341,25 +341,25 @@ func (in *Input) IncludeSubject(kind string, id ids.UUID) error {
 }
 
 // Each lookup has its own trace and read time. Keep the authority flag and all record fields.
-func stableObservation(raw string) string {
+func stableObservation(raw json.RawMessage) string {
 	var envelope map[string]json.RawMessage
-	if json.Unmarshal([]byte(raw), &envelope) != nil || envelope["schema_version"] == nil || envelope["data"] == nil {
-		return raw
+	if json.Unmarshal(raw, &envelope) != nil || envelope["schema_version"] == nil || envelope["data"] == nil {
+		return string(raw)
 	}
 	var freshness map[string]json.RawMessage
 	if json.Unmarshal(envelope["freshness"], &freshness) != nil {
-		return raw
+		return string(raw)
 	}
 	delete(envelope, "trace_id")
 	delete(freshness, "last_synced_at")
 	stable, err := json.Marshal(freshness)
 	if err != nil {
-		return raw
+		return string(raw)
 	}
 	envelope["freshness"] = stable
 	body, err := json.Marshal(envelope)
 	if err != nil {
-		return raw
+		return string(raw)
 	}
 	return string(body)
 }

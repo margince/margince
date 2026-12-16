@@ -4087,6 +4087,7 @@
   "worklist.because.bcc_from_stranger": "gửi Bcc cho bạn từ một địa chỉ bạn chưa từng trao đổi thư",
   "worklist.because.link_off_sender": "liên kết dẫn đến một trang web khác với trang web của bên gửi",
   "worklist.because.read_only": "bạn có thể xem nhưng không thể thay đổi",
+  "worklist.verdict.earlierOn": "Đánh giá trước đó · {date}",
   "worklist.untitled.approval": "Phê duyệt đang chờ",
   "worklist.untitled.dedupe_candidate": "Hồ sơ có thể trùng",
   "worklist.untitled.task": "Việc cần làm chưa có tiêu đề",

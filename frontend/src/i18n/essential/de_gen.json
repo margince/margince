@@ -4087,6 +4087,7 @@
   "worklist.because.bcc_from_stranger": "in Bcc an dich, von jemandem, mit dem du noch nicht geschrieben hast",
   "worklist.because.link_off_sender": "der Link führt auf eine andere Website als die Absendedomain",
   "worklist.because.read_only": "du kannst das lesen, aber nicht ändern",
+  "worklist.verdict.earlierOn": "Frühere Bewertung · {date}",
   "worklist.untitled.approval": "Freigabe ausstehend",
   "worklist.untitled.dedupe_candidate": "Mögliche doppelte Datensätze",
   "worklist.untitled.task": "Aufgabe ohne Titel",

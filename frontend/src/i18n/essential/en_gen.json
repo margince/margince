@@ -4087,6 +4087,7 @@
   "worklist.because.bcc_from_stranger": "sent to you by Bcc from someone you have not written with",
   "worklist.because.link_off_sender": "its link leads to a different site than the sender’s",
   "worklist.because.read_only": "you can read this but not change it",
+  "worklist.verdict.earlierOn": "Earlier assessment · {date}",
   "worklist.untitled.approval": "Approval waiting",
   "worklist.untitled.dedupe_candidate": "Possible duplicate records",
   "worklist.untitled.task": "Untitled task",

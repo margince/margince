@@ -59,9 +59,9 @@ The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on
 stays separate. The Worklist mail reader checks who owes a reply, includes messages
 filed on a contact alone and leaves snoozed work out.
 
-When new activity arrives, Home shows the last recommendations and their review time
-until the worker publishes a replacement. A previous decision to wait cannot hide new work.
-A change to access, including a grant expiring, hides the saved advice. A seller's own
+When work changes, Home shows the last advice and its time until the next review.
+An earlier decision to wait cannot hide new work.
+A change to access, including a grant expiring, hides the saved advice. Your own
 deals keep the full row even while waiting. A deal with no action has a link to open it.
 
 ## How a row is ranked

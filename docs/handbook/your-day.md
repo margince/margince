@@ -4,9 +4,7 @@
 
 **Home** has two views, **Today** and [**Weekly**](your-week.md). For overdue invoices, see [Customer payments](customer-payments.md). Home can suggest what to do first and explain why. Open **Other priorities** for more actions. You can open an offer you sent and check the original message before you follow up, even without a deal.
 
-**Prepare my priorities on Home** is on by default for eligible members at sign-in. Use **Review access** to change it in **Settings** under **Account**. The reviewer can read work you can see, including parts of messages, but cannot edit records or send mail. Margince checks your day overnight in your time zone. During working hours it can update priorities when work changes, at most once an hour and up to eight times a day. When activity changes, you can still see the previous review and its date while you wait for the next one. Check the latest messages before acting. If access changes, Margince can hide the old advice. Your tasks and Worklist stay available if you switch the review off.
-
-**My deals** shows the company and last exchange even on a deal with no deadline. Choose **Open deal** when there is no specific action. A waiting deal does not count as work for today just because it has a suggestion.
+**Prepare my priorities on Home** is on by default for eligible members at sign-in. Use **Review access** to change it in **Settings** under **Account**. The reviewer can read work you can see, including parts of messages, but cannot edit records or send mail. Margince checks your day overnight in your time zone. During working hours it can update priorities when work changes, at most once an hour and up to eight times a day. Home shows the last review and its date until the next one, as long as you still have access.
 
 The **Worklist** puts buyers to answer, tasks due, promises made, deals at risk and items to check in order. At the top of **Home**, press a count to go to its section. Suggested calls appear on their own line because they are optional. **Open Worklist** opens the first item. Press a task to see its details. A task that asks you to write, call or book a meeting shows that step, such as **Email**, beside **Done**.
 
@@ -289,7 +287,7 @@ Old automatic findings without a current check stay with their source for review
 ### Why an item needs attention
 Each item shows its record, the current facts that call for action, and the action it offers.
 A request can name who is waiting and when they asked. A follow-up on mail you sent names who it went to and their company. A task shows its due date.
-A deal can show days since the last recorded activity, a missing next step or a close date that needs review.
+A deal can show days since the last recorded activity, a missing next step or a close date that needs review. On Home, use **Open deal** when your deal has no other action.
 
 Suggested deal steps are checked against current records before the list is cut. **Earlier assessment** and its date open the saved words. It does not change the order of work. A changed suggestion asks you to refresh before you can accept its task or open its prepared action. Tasks you create yourself keep their normal controls.
 

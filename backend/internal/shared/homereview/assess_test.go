@@ -94,11 +94,11 @@ func TestOwnedDealNeedsAdviceEvenWhenNothingIsUrgent(t *testing.T) {
 func TestReadProofIgnoresOnlyRequestMetadata(t *testing.T) {
 	const original = `{"schema_version":"1","trace_id":"first","freshness":{"last_synced_at":"yesterday","authoritative":true},"warnings":[],"data":{"trace_id":"record","status":"open"}}`
 	changed := strings.NewReplacer("first", "next", "yesterday", "today").Replace(original)
-	if stableObservation(original) != stableObservation(changed) {
+	if stableObservation([]byte(original)) != stableObservation([]byte(changed)) {
 		t.Fatal("request metadata changed the record")
 	}
 	for _, pair := range [][2]string{{"open", "closed"}, {"true", "false"}, {"[]", `["limited"]`}, {"record", "private"}} {
-		if stableObservation(original) == stableObservation(strings.ReplaceAll(changed, pair[0], pair[1])) {
+		if stableObservation([]byte(original)) == stableObservation([]byte(strings.ReplaceAll(changed, pair[0], pair[1]))) {
 			t.Errorf("missed a change to %s", pair[0])
 		}
 	}

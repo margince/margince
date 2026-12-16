@@ -98,6 +98,19 @@ function quietFacts(row: HomeDealRow, words: RowWords) {
   };
 }
 
+function dealFlag(
+  row: HomeDealRow,
+  previous: boolean,
+  { t, locale, zone }: RowWords,
+) {
+  if (previous && row.sentence.made_by === "model") {
+    return t("worklist.verdict.earlierOn", {
+      date: formatDateTime(row.sentence.made_at, locale, zone),
+    });
+  }
+  return row.unchanged_since_brief ? t("home.row.unchanged") : undefined;
+}
+
 function DealRow({
   row,
   previous,
@@ -180,15 +193,7 @@ function DealRow({
             : undefined
       }
       fresh={fresh}
-      flag={
-        previous && row.sentence.made_by === "model"
-          ? t("worklist.verdict.earlierOn", {
-              date: formatDateTime(row.sentence.made_at, locale, zone),
-            })
-          : row.unchanged_since_brief
-            ? t("home.row.unchanged")
-            : undefined
-      }
+      flag={dealFlag(row, previous, words)}
     />
   );
 }

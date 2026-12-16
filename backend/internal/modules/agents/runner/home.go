@@ -120,7 +120,7 @@ func (r *Runner) VerifyHomeReads(ctx context.Context, job Job, reads []homerevie
 
 			return false
 		}
-		job.Home.Observation(step.Args, string(out))
+		job.Home.Observation(step.Args, out)
 		if !slices.Equal(job.Home.Reads, reads[:i+1]) {
 			return false
 		}
