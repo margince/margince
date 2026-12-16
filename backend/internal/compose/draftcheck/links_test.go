@@ -160,3 +160,27 @@ func TestAnAddressInsideOurOwnLinkIsNotSuppliedAlone(t *testing.T) {
 		t.Fatal("an address found only inside one of our links passed as supplied")
 	}
 }
+
+func TestOnlyTheSpellingsOfOneAddressCompareEqual(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct{ supplied, link string }{
+		"user info in another case":      {"https://user:Secret@trusted.test/b", "https://user:secret@trusted.test/b"},
+		"a hidden character in the host": {"https://trusted.test/b", "https://trusted\u200b.test/b"},
+		"another scheme":                 {"https://trusted.test/b", "ftp://trusted.test/b"},
+		"a root link nobody supplied":    {"https://trusted.test/b", "calendar.example.test/"},
+	} {
+		if !InventsLink("Hello Anna,\n\nPick a time: "+c.link+"\n\nBest regards", []string{c.supplied}) {
+			t.Errorf("%s: %q passed as %q", name, c.link, c.supplied)
+		}
+	}
+	for name, c := range map[string]struct{ supplied, body string }{
+		"the host in capitals":                 {"https://user:Secret@trusted.test/b", "See https://user:Secret@TRUSTED.test/b"},
+		"a link the instruction ended in NBSP": {LinksIn("send https://trusted.test/b\u00a0please")[0], "See https://trusted.test/b please"},
+		"German quotation marks":               {"https://trusted.test/b", "Siehe „https://trusted.test/b“."},
+		"a closing ellipsis":                   {"https://trusted.test/b", "See https://trusted.test/b…"},
+	} {
+		if InventsLink("Hello Anna,\n\n"+c.body+"\n\nBest regards", []string{c.supplied}) {
+			t.Errorf("%s: refused %q", name, c.body)
+		}
+	}
+}

@@ -192,12 +192,13 @@ func TestAddressesInListsEveryAddressInsideARunAndLinksInOnlyTheRun(t *testing.T
 
 func TestLinkSpansReadsARunOnceWhateverItsMatches(t *testing.T) {
 	t.Parallel()
-	text := strings.Repeat("x.io/a)", 5000)
-	spans, read := runSpans(text)
-	if len(spans) != 1 {
-		t.Fatalf("got %d spans for one run, want 1", len(spans))
-	}
-	if read > 4*len(text) {
-		t.Errorf("read %d bytes of a %d-byte run; each run is read a fixed number of times", read, len(text))
+	for _, text := range []string{strings.Repeat("x.io/a)", 5000), strings.Repeat(`https://trusted.test/b"`, 3800)} {
+		spans, read := runSpans(text)
+		if len(spans) != 1 {
+			t.Fatalf("got %d spans for one run, want 1", len(spans))
+		}
+		if read > 4*len(text) {
+			t.Errorf("read %d bytes of a %d-byte run; each run is read a fixed number of times", read, len(text))
+		}
 	}
 }

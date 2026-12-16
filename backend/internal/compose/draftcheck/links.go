@@ -7,7 +7,6 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 )
 
@@ -15,27 +14,40 @@ import (
 // supplied links. The body a draft check reads goes through specifics.AddressesIn.
 func LinksIn(texts ...string) []string { return specifics.LinksIn(texts...) }
 
-// linkKey is what two spellings of one address share: no scheme, no fragment,
-// no "www.", a lower-case host and no trailing slash on the path. The path and
-// query keep their case because a booking slug is case-sensitive.
+// linkKey is what two spellings of one address share. That is no http(s)
+// scheme, no fragment, no "www.", an ASCII lower-case host and no trailing slash. Everything else is compared byte for byte, user info included, so a
+// hidden character or another scheme never folds into a supplied link.
 func linkKey(link string) string {
 	rest := linkScheme.ReplaceAllString(strings.TrimSpace(link), "")
 	rest, _, _ = strings.Cut(rest, "#")
 	rest, query, hasQuery := strings.Cut(rest, "?")
-	host, path := rest, ""
+	authority, path := rest, ""
 	if at := strings.IndexByte(rest, '/'); at >= 0 {
-		host, path = rest[:at], rest[at:]
+		authority, path = rest[:at], rest[at:]
 	}
-	key := strings.TrimPrefix(correspondence.Fold(host), "www.") + strings.TrimRight(path, "/")
+	userinfo, host := "", authority
+	if at := strings.LastIndexByte(authority, '@'); at >= 0 {
+		userinfo, host = authority[:at+1], authority[at+1:]
+	}
+	key := userinfo + strings.TrimPrefix(asciiLower(host), "www.") + strings.TrimRight(path, "/")
 	if hasQuery {
 		key += "?" + query
 	}
 	return key
 }
 
+func asciiLower(text string) string {
+	return strings.Map(func(r rune) rune {
+		if 'A' <= r && r <= 'Z' {
+			return r + 'a' - 'A'
+		}
+		return r
+	}, text)
+}
+
 // linkScheme matches only at the start, so a "://" inside a query never hides
 // the host in front of it.
-var linkScheme = regexp.MustCompile(`(?i)^[a-z][a-z0-9+.-]*://`)
+var linkScheme = regexp.MustCompile(`(?i)^https?://`)
 
 // linkFindings flags the first link in the body that is not among the supplied
 // ones. One finding, because the correction names what to stop doing.

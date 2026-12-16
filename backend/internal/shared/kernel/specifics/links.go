@@ -4,7 +4,6 @@
 package specifics
 
 import (
-	"bytes"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -84,32 +83,40 @@ func runSpans(text string) ([][2]int, int) {
 // sentence mark. Any other character stays, so a run that reads as another
 // address is refused rather than shortened. It counts the brackets once.
 func unwrapLink(run string) (start, end, read int) {
-	var opened []byte
 	end = len(run)
-	for start < end && strings.IndexByte(`(<["'`, run[start]) >= 0 {
-		opened = append(opened, run[start])
-		start++
+	closers := map[rune]bool{}
+	for start < end {
+		r, size := utf8.DecodeRuneInString(run[start:])
+		closer, quote := closerOf[r]
+		if !quote && r != '(' && r != '[' {
+			break
+		}
+		closers[closer] = quote
+		start += size
 	}
 	body := run[start:end]
 	read = 2 * len(body)
-	unmatched := map[byte]int{
+	unmatched := map[rune]int{
 		')': strings.Count(body, ")") - strings.Count(body, "("),
 		']': strings.Count(body, "]") - strings.Count(body, "["),
 	}
 	for end > start {
-		last := run[end-1]
+		r, size := utf8.DecodeLastRuneInString(run[start:end])
 		switch {
-		case strings.IndexByte(".,;:!?", last) >= 0:
-		case unmatched[last] > 0:
-			unmatched[last]--
-		case strings.IndexByte(`>"'`, last) >= 0 && bytes.IndexByte(opened, partner[last]) >= 0:
+		case strings.ContainsRune(".,;:!?…", r), closers[r]:
+		case unmatched[r] > 0:
+			unmatched[r]--
 		default:
 			return start, end, read
 		}
-		end--
-		read++
+		end -= size
+		read += size
 	}
 	return start, end, read
 }
 
-var partner = map[byte]byte{'>': '<', '"': '"', '\'': '\''}
+// closerOf pairs each opening quote with the mark that closes it, the German
+// and French forms included.
+var closerOf = map[rune]rune{
+	'<': '>', '"': '"', '\'': '\'', '“': '”', '‘': '’', '„': '“', '‚': '‘', '«': '»', '»': '«', '‹': '›', '›': '‹',
+}
