@@ -170,9 +170,11 @@ func TestHomeReviewExamples(t *testing.T) {
 		company := m.create(t, "companies", AnyMap{"display_name": "Acre"})
 		first := m.deal(t, "Sample shipment", company, m.owner)
 		m.activity(t, "deal", first, "Shipment", -1, AnyMap{"kind": "email", "direction": "inbound", "body": "Please send me delivery dates by noon today. Sam"})
-		big := m.create(t, "deals", AnyMap{"name": "Regional contract", "company_id": company, "owner_id": m.owner,
+		big := m.create(t, "deals", AnyMap{
+			"name": "Regional contract", "company_id": company, "owner_id": m.owner,
 			"stage_id": m.pipeline.Open, "pipeline_id": m.pipeline.PipelineID, "amount_minor": 90000000, "currency": "EUR",
-			"expected_close_date": m.now.AddDate(0, 0, 1).Format(time.DateOnly)})
+			"expected_close_date": m.now.AddDate(0, 0, 1).Format(time.DateOnly),
+		})
 		m.activity(t, "deal", big, "Regional contract", -2, AnyMap{"kind": "email", "direction": "inbound", "body": "Please wait until Monday before contacting me again. Lee"})
 		m.snapshot(t, first, 2)
 	})
