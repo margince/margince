@@ -791,9 +791,8 @@ func TestAMessageWhoseCallKeepsFailingWaitsAndTheRestAreLabelled(t *testing.T) {
 	if labelOf(t, e, poison) != nil {
 		t.Fatal("the failing message was labelled")
 	}
-	waiting := e.WsCount(t, `SELECT count(*) FROM activity
-		WHERE id = $1 AND capture_label_retry_at
-		      BETWEEN $2::timestamptz + make_interval(secs => $3) AND now() + make_interval(secs => $3)`,
+	waiting := e.WsCount(t, `SELECT count(*) FROM activity WHERE id = $1 AND capture_label_retry_at
+		BETWEEN $2::timestamptz + make_interval(secs => $3) AND now() + make_interval(secs => $3)`,
 		poison, before, verdictRetryBackoff.Seconds())
 	if waiting != 1 {
 		t.Fatalf("the failing message waits %d times, want one wait of the %s backoff", waiting, verdictRetryBackoff)
