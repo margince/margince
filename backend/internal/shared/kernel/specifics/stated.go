@@ -18,21 +18,6 @@ var (
 	LinkPattern  = regexp.MustCompile(`(?i)(?:\bhttps?://|\bwww\.|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d{1,5})?/)(?:[^\s<>"'()\]]|\([^\s<>"'()\]]*\))+`)
 )
 
-// LinksIn lists the links the texts carry, in order, each without the sentence
-// mark that follows it. A bare host counts only with a path, so a company name
-// such as "acme.com" is not a link.
-func LinksIn(texts ...string) []string {
-	var out []string
-	for _, text := range texts {
-		for _, span := range LinkPattern.FindAllString(text, -1) {
-			if link := TrimSpan(span); link != "" {
-				out = append(out, link)
-			}
-		}
-	}
-	return out
-}
-
 // TrimSpan drops the sentence mark that LinkPattern takes after a link, so
 // "see https://example.com/a!" and "see https://example.com/a." hold one link.
 func TrimSpan(span string) string { return strings.TrimRight(span, ".,;:!?") }

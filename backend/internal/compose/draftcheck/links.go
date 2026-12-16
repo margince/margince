@@ -11,8 +11,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 )
 
-// LinksIn lists the links the texts carry, by the extractor the rewrite check
-// reads, so both agree on what a link is.
+// LinksIn lists each link the texts carry as a mail client opens it, by the
+// extractor the rewrite check reads.
 func LinksIn(texts ...string) []string { return specifics.LinksIn(texts...) }
 
 // linkKey is what two spellings of one address share: no scheme, no fragment,

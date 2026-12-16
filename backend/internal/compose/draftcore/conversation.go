@@ -55,8 +55,8 @@ func Opening(body string, maxRunes int) string {
 	if opening == whole {
 		return opening
 	}
-	for _, at := range specifics.LinkPattern.FindAllStringIndex(whole, -1) {
-		if at[0] < len(opening) && at[0]+len(specifics.TrimSpan(whole[at[0]:at[1]])) > len(opening) {
+	for _, at := range specifics.LinkSpans(whole) {
+		if at[0] < len(opening) && at[1] > len(opening) {
 			return strings.TrimSpace(whole[:at[0]])
 		}
 	}

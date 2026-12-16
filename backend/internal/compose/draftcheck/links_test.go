@@ -117,3 +117,30 @@ func TestALinkDiffersFromTheSuppliedOneOnlyWhereItsAddressDoes(t *testing.T) {
 		}
 	}
 }
+
+func TestTheCheckComparesTheWholeAddressAReaderOpens(t *testing.T) {
+	t.Parallel()
+	supplied := []string{"https://trusted.test/b"}
+	for name, link := range map[string]string{
+		"an unclosed parenthesis":   "https://trusted.test/b(x.test",
+		"a quote inside the path":   "https://trusted.test/b'x",
+		"a host behind user info":   "other.test@trusted.test/b",
+		"an angle bracket and more": "https://trusted.test/b<x>",
+	} {
+		if !InventsLink("Hello Anna,\n\nPick a time: "+link+"\n\nBest regards", supplied) {
+			t.Errorf("%s: %s passed as the supplied link", name, link)
+		}
+	}
+	for name, prose := range map[string]string{
+		"a link in parentheses":     "(see https://trusted.test/b).",
+		"a link before a full stop": "Pick a time: https://trusted.test/b.",
+		"a link in angle brackets":  "Pick a time: <https://trusted.test/b>",
+		"a link in quotation marks": `Pick a time: "https://trusted.test/b"!`,
+		"a link before a question":  "Did https://trusted.test/b work?",
+		"a link closing a bracket":  "[https://trusted.test/b]",
+	} {
+		if InventsLink("Hello Anna,\n\n"+prose+"\n\nBest regards", supplied) {
+			t.Errorf("%s: refused %q", name, prose)
+		}
+	}
+}

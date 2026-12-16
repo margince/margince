@@ -26,3 +26,12 @@ func TestAnOpeningNeverEndsInsideALink(t *testing.T) {
 		t.Errorf("a link that ends before the bound was lost: %v", links)
 	}
 }
+
+func TestAnOpeningNeverKeepsTheStartOfALongerAddress(t *testing.T) {
+	t.Parallel()
+	words := strings.Repeat("a ", 180)
+	got := draftcore.Opening(words+"https://ours.example.test/p(the-rest-of-the-address", 400)
+	if links := draftcheck.LinksIn(got); len(links) != 0 {
+		t.Fatalf("the opening keeps part of a longer address: %v", links)
+	}
+}
