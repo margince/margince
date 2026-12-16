@@ -22,7 +22,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -32,7 +32,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:           "Telekommunikationsgesetz 2021 (TKG 2021)",
@@ -133,7 +133,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "6b126cb6bf7f62b8b7f40045dac587f42964e394a29755e5f9c60351e6923f8b",
+		Digest: "970a280f62250d1bd8b6462ecaeddd87205d989783d965259133b95f6ff4e932",
 	}, {
 		Jurisdiction: "be",
 		Version:      1,
@@ -145,7 +145,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -155,7 +155,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:            "Code de droit économique / Wetboek van economisch recht",
@@ -256,7 +256,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Code de droit économique / Wetboek van economisch recht",
 			Provision:  "art. XII.13, § 2",
 		}},
-		Digest: "d1f689649fe614b046abaa6a85f9e549a43f6919983c6ff03ec047cb930b7330",
+		Digest: "5beeceb97c899d237bbab70c863da93f265822cbeba5438ae77fe71ee33ab511",
 	}, {
 		Jurisdiction: "bg",
 		Version:      1,
@@ -268,7 +268,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -278,7 +278,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:      "Закон за електронната търговия (Electronic Commerce Act)",
@@ -368,7 +368,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "48fac5b4a86d411af346b776e724f14822749887c76de9f5e063c26f6bda51ab",
+		Digest: "7301fc432d57f022d11dc4541bc08781b1d6a155841922d5579bbef1bfd3ce8e",
 	}, {
 		Jurisdiction: "cy",
 		Version:      1,
@@ -380,7 +380,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -390,7 +390,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:           "Ο περί Ρυθμίσεως Ηλεκτρονικών Επικοινωνιών και Ταχυδρομικών Υπηρεσιών Νόμος 112(Ι)/2004",
@@ -488,7 +488,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "c943c618880587891333cae2210dcecdf1d5d0086de5538a51faccc2a00ce242",
+		Digest: "e284b53c5938464188b7233d1f4e2feb9b5a179e15a61cacf4d7bff652976c9e",
 	}, {
 		Jurisdiction: "cz",
 		Version:      1,
@@ -500,7 +500,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -510,7 +510,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:           "Zákon č. 480/2004 Sb., o některých službách informační společnosti",
@@ -609,7 +609,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Zákon č. 480/2004 Sb., o některých službách informační společnosti",
 			Provision:  "§ 7 odst. 4 písm. b) a c)",
 		}},
-		Digest: "dbacfa75924b1604f3a69265689c9697f369371afc8cbe4a1dcebc35787e3e41",
+		Digest: "ca04bed038c97475c27180417ca0d975690d87475d236ab8af0af5925df8e261",
 	}, {
 		Jurisdiction: "de",
 		Version:      2,
@@ -621,7 +621,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -631,7 +631,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:          "Gesetz gegen den unlauteren Wettbewerb (UWG)",
@@ -727,7 +727,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Gesetz gegen den unlauteren Wettbewerb (UWG)",
 			Provision:  "§ 7 Abs. 2 Nr. 3 Buchst. c",
 		}},
-		Digest: "abb6073a96d18e6ccffd92d56af5eb6b7b7474cae98b0fbb23705b940965160a",
+		Digest: "35d573e8012a168ddde087fc3e9e5c9e2c62b1bb0e9b97f17f9384d54d3b76e3",
 	}, {
 		Jurisdiction: "dk",
 		Version:      1,
@@ -739,7 +739,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -749,7 +749,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:           "Markedsføringsloven",
@@ -848,7 +848,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Markedsføringsloven",
 			Provision:  "§ 10, stk. 3",
 		}},
-		Digest: "6e7871f03f6e686580972ac1d35cf4a1de036acd13b29fc67abd3cb8dc6e99c6",
+		Digest: "f5a9c577800dcdcd6147dd7cbd3a1b7726d72688256bf7b607731803edf3adbf",
 	}, {
 		Jurisdiction: "ee",
 		Version:      1,
@@ -860,7 +860,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -870,7 +870,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:           "Elektroonilise side seadus (Electronic Communications Act)",
@@ -978,7 +978,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Elektroonilise side seadus (Electronic Communications Act)",
 			Provision:  "§ 103¹ lg 4",
 		}},
-		Digest: "b223b70a7b297fbb6dd032ae363bb4b9a663eb515aede4444f530c2b4041c731",
+		Digest: "7a8f997910dfe02d54015a5873bb8528d5fec73ea7c8dfd2ac256653b3bd7fae",
 	}, {
 		Jurisdiction: "es",
 		Version:      1,
@@ -990,7 +990,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -1000,7 +1000,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:          "Ley 34/2002, de 11 de julio, de servicios de la sociedad de la información y de comercio electrónico (LSSI)",
@@ -1105,7 +1105,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Ley 34/2002, de 11 de julio, de servicios de la sociedad de la información y de comercio electrónico (LSSI)",
 			Provision:  "art. 20.1",
 		}},
-		Digest: "4ee41cb1bee8c801e2065f8bb6d919e344cb37ff3b83213c95ecb2b4840ec50d",
+		Digest: "d1471ae3044af4e35466dbb5770b1fab59461e2b52d9ccbcfb00a04aabc7a470",
 	}, {
 		Jurisdiction: "fi",
 		Version:      1,
@@ -1117,7 +1117,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -1127,7 +1127,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:           "Laki sähköisen viestinnän palveluista (917/2014)",
@@ -1226,7 +1226,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "e61c867f0b18a288a88d825bccecc13b9656de9e6b994d72ce816b6496ea6161",
+		Digest: "c7535bc97b3498b3992fb8bf7a1ef053e4b8d65714a6c50615999c4c379a26cb",
 	}, {
 		Jurisdiction: "fr",
 		Version:      1,
@@ -1238,7 +1238,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -1248,7 +1248,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:      "Code des postes et des communications électroniques",
@@ -1345,7 +1345,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "20c227182a56c15f113c7913b9445b21c83e8a2bd4275dc53ff8ab82608ef11f",
+		Digest: "e880efa826fcf94dfa2e6e32d178502bebda1654bf9849c364899bd879488d53",
 	}, {
 		Jurisdiction: "gr",
 		Version:      1,
@@ -1357,7 +1357,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -1367,7 +1367,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:          "Νόμος 3471/2006",
@@ -1463,7 +1463,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "1d1aa6ed09c0b8fe6a32727eb9daf73e5d9cf999d08717febc38e4d8c2503d7c",
+		Digest: "f5a669999425b5fb2c92a91583db2d8e300e4941cb68a1b457f35fb3adfe743a",
 	}, {
 		Jurisdiction: "hr",
 		Version:      1,
@@ -1475,7 +1475,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -1485,7 +1485,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:           "Zakon o elektroničkim komunikacijama (NN 76/22)",
@@ -1582,7 +1582,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Zakon o elektroničkim komunikacijama (NN 76/22)",
 			Provision:  "članak 50. stavak 3.",
 		}},
-		Digest: "bcb0595616ca7f94408e9dc6a016fb320cdafefbc604e2103680636b3fbc78f9",
+		Digest: "4c00d1ec59fc9a9599ff9419b70beb77390a975129437fff9bedf96af11f74f3",
 	}, {
 		Jurisdiction: "hu",
 		Version:      1,
@@ -1594,7 +1594,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -1604,7 +1604,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:      "2008. évi XLVIII. törvény a gazdasági reklámtevékenység alapvető feltételeiről és egyes korlátairól",
@@ -1694,7 +1694,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "5608b25cc7d7029ce5309a71ac88b61091e23de9b7e0fc62cd2928d2e2abed5f",
+		Digest: "4f68880fdb2f4e5d13a249da118c422ebd041ebc2773cbc4de2d5db58b1ffcbb",
 	}, {
 		Jurisdiction: "ie",
 		Version:      1,
@@ -1706,7 +1706,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -1716,7 +1716,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:          "S.I. No. 336/2011, European Communities (Electronic Communications Networks and Services) (Privacy and Electronic Communications) Regulations 2011",
@@ -1805,7 +1805,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "S.I. No. 336/2011, European Communities (Electronic Communications Networks and Services) (Privacy and Electronic Communications) Regulations 2011",
 			Provision:  "Regulation 13(12)",
 		}},
-		Digest: "33eabbeb5a031e2a6ec54a974cf03a43374c5f6a68b6c015dde3be26c01d43c1",
+		Digest: "24580ee33501b5539708806aa7dd08117d52387a8faa86afea85f30cf856b79c",
 	}, {
 		Jurisdiction: "it",
 		Version:      1,
@@ -1817,7 +1817,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -1827,7 +1827,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:          "Codice in materia di protezione dei dati personali (d.lgs. 30 giugno 2003, n. 196)",
@@ -1924,7 +1924,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Codice in materia di protezione dei dati personali (d.lgs. 30 giugno 2003, n. 196)",
 			Provision:  "art. 130, comma 5",
 		}},
-		Digest: "1b1bd1cd9828e390969aa45bed8504a2166c10f29e11e00b33cfdb4f2e80af33",
+		Digest: "af410e65fdb09e0f315dedabf3026e021d040eb0c20310b48b67a490b33b25ad",
 	}, {
 		Jurisdiction: "lt",
 		Version:      1,
@@ -1936,7 +1936,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -1946,7 +1946,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:      "Elektroninių ryšių įstatymas (Law on Electronic Communications)",
@@ -2038,7 +2038,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "f559bc87e9e8e7d7bfdd4233731de94dadcd68a787181ce4cb1697c393038a05",
+		Digest: "d41678459e3bd2f5afe6efe849982aca46c675f0e677bd402345cd1800dab7af",
 	}, {
 		Jurisdiction: "lu",
 		Version:      1,
@@ -2050,7 +2050,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -2060,7 +2060,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:           "Loi du 30 mai 2005 concernant la protection de la vie privée dans le secteur des communications électroniques",
@@ -2159,7 +2159,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Loi du 30 mai 2005 concernant la protection de la vie privée dans le secteur des communications électroniques",
 			Provision:  "art. 11, paragraphe 4",
 		}},
-		Digest: "8a19af88069f3b666fb7956a912d6cdaeac72aba4c96df61be26ceab16759dd9",
+		Digest: "84b7c84611f1b219a8ecf7cc7ee520c7f53141cae476da0000abffd9735098bd",
 	}, {
 		Jurisdiction: "lv",
 		Version:      1,
@@ -2171,7 +2171,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -2181,7 +2181,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:          "Informācijas sabiedrības pakalpojumu likums",
@@ -2277,7 +2277,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Informācijas sabiedrības pakalpojumu likums",
 			Provision:  "9. panta ceturtā daļa",
 		}},
-		Digest: "21b80130a1a31cac7defda53464bd33e8b6a740b5e6e9e197cce99d53cb43428",
+		Digest: "dd7a19400a3bcb82007f605e56417f1a9f40934a88f0043a4e88bda8bca56f0e",
 	}, {
 		Jurisdiction: "mt",
 		Version:      1,
@@ -2289,7 +2289,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -2299,7 +2299,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:          "Processing of Personal Data (Electronic Communications Sector) Regulations, S.L. 586.01",
@@ -2396,7 +2396,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Processing of Personal Data (Electronic Communications Sector) Regulations, S.L. 586.01",
 			Provision:  "regulation 9(4)",
 		}},
-		Digest: "6b4fc10660dd4ba1dea10dcfd552804ac049a5154aadf071c14b0ac108c25726",
+		Digest: "9bea43f92730f6154dbb03402a2c9a506a96f725b3b04624a875bc2f90359699",
 	}, {
 		Jurisdiction: "nl",
 		Version:      1,
@@ -2408,7 +2408,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -2418,7 +2418,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:           "Telecommunicatiewet",
@@ -2517,7 +2517,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Telecommunicatiewet",
 			Provision:  "art. 11.7, zevende lid",
 		}},
-		Digest: "4a8e4f65c3f7d3473982398c712529505d295d3586cf373a26fe9a7378407dec",
+		Digest: "aa9818985e354d72683a47d9382448231610016ef03468a6356625698b09eb2f",
 	}, {
 		Jurisdiction: "pl",
 		Version:      1,
@@ -2529,7 +2529,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -2539,7 +2539,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:           "Ustawa z dnia 12 lipca 2024 r. Prawo komunikacji elektronicznej",
@@ -2631,7 +2631,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "8f92fa5bbfa8d0b8c62a9f15aacce8f2feb1d324d8896696e193892173b47898",
+		Digest: "eb687f7dae69761e46e350b34ee818e78b292066167da59bba076051f85b3fb6",
 	}, {
 		Jurisdiction: "pt",
 		Version:      1,
@@ -2643,7 +2643,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -2653,7 +2653,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:            "Lei n.º 41/2004, de 18 de agosto",
@@ -2752,7 +2752,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Lei n.º 41/2004, de 18 de agosto",
 			Provision:  "art. 13.º-A, n.º 4",
 		}},
-		Digest: "86dba7a1a0524d9580818bffc907c4244ebf7283fc8cc6fb41a8f0556da9a147",
+		Digest: "8df01fc2687fb1c27705b7e3f95a16d1d0428af994aa872621460c34d307ec7b",
 	}, {
 		Jurisdiction: "ro",
 		Version:      1,
@@ -2764,7 +2764,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -2774,7 +2774,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:      "Legea nr. 506/2004 privind prelucrarea datelor cu caracter personal și protecția vieții private în sectorul comunicațiilor electronice",
@@ -2867,7 +2867,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Legea nr. 506/2004 privind prelucrarea datelor cu caracter personal și protecția vieții private în sectorul comunicațiilor electronice",
 			Provision:  "art. 12 alin. (3)",
 		}},
-		Digest: "69cdd4934c5b8011fbae3c38d442ee48f1e0d88e025a2235f7f824598aff3d14",
+		Digest: "402e986d58d02c163b5fc4b61cb6ec446256f531c9e026d8556ce989d5f2bf88",
 	}, {
 		Jurisdiction: "se",
 		Version:      1,
@@ -2879,7 +2879,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -2889,7 +2889,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:          "Marknadsföringslagen (2008:486)",
@@ -2986,7 +2986,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Marknadsföringslagen (2008:486)",
 			Provision:  "20 §",
 		}},
-		Digest: "29704fe51cf80975a8e2e99015929320573b8c6e9e85a8527f4cca403fff293c",
+		Digest: "8eac1aeeca14ad66c97e9c49b4e08b09bc571b3eaa3b4697a4730dd1a4cc29bb",
 	}, {
 		Jurisdiction: "si",
 		Version:      1,
@@ -2998,7 +2998,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -3008,7 +3008,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:      "Zakon o elektronskih komunikacijah (ZEKom-2)",
@@ -3101,7 +3101,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Zakon o elektronskih komunikacijah (ZEKom-2)",
 			Provision:  "226. člen, (5) odstavek",
 		}},
-		Digest: "eb82614dee0db2c0b20b5dd3f0b12d67c3117f0a055247da94d93a3c1f90fc81",
+		Digest: "1cd90c8ed5ba572452eb0258865ef30b4e8fc97d61505bfba4559094dc73d558",
 	}, {
 		Jurisdiction: "sk",
 		Version:      1,
@@ -3113,7 +3113,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3",
 			TextDigest:     "82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108",
 		}, {
 			Name:           "Regulation (EU) 2016/679 (GDPR)",
@@ -3123,7 +3123,7 @@ func messagingRules() []messaging.Rules {
 			TextURL:        "https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1",
 			TextDigest:     "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt:  time.Date(2026, time.December, 16, 0, 0, 0, 0, time.UTC),
-			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5E%3Chttp%3A%2F%2Fwww.w3.org%2F2001%2FXMLSchema%23string%3E%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
+			VersionsURL:    "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson",
 			VersionsDigest: "d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161",
 		}, {
 			Name:           "Zákon č. 452/2021 Z. z. o elektronických komunikáciách",
@@ -3222,6 +3222,6 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Zákon č. 452/2021 Z. z. o elektronických komunikáciách",
 			Provision:  "§ 116 ods. 15",
 		}},
-		Digest: "d8208161e782abb2927fb11abc511bfaec6271fabd063b22ad54db6743dc48dc",
+		Digest: "1fbb8297832e7563628b30a2364465cb329d24cead40aa1cc2076e151f72f1dc",
 	}}
 }
