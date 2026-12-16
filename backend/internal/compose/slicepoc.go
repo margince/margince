@@ -5,6 +5,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"os"
 	"strings"
@@ -12,6 +13,9 @@ import (
 	"time"
 
 	"github.com/riverqueue/river"
+
+	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/platform/jobs"
 )
 
 // featureSlice is one feature a plan can include. Core (CRM, MCP, webhooks,
@@ -182,7 +186,30 @@ type neverSchedule struct{}
 
 func (neverSchedule) Next(current time.Time) time.Time { return current.AddDate(100, 0, 0) }
 
+// sliceBound is the worker a kind runs under the deployment's slices.
+func sliceBound[T river.JobArgs](kind string, w jobs.WorkOnly[T]) jobs.WorkOnly[T] {
+	switch {
+	case !kindServed(kind):
+		return unservedWorker[T]{}
+	case servedSlices() != nil:
+		return planBoundWorker[T]{work: w}
+	}
+	return w
+}
+
 // unservedWorker completes a job of an unserved slice without doing its work.
 type unservedWorker[T river.JobArgs] struct{}
 
 func (unservedWorker[T]) Work(context.Context, *river.Job[T]) error { return nil }
+
+// planBoundWorker ends a served job that asked for a feature outside the plan.
+// Retrying cannot help: the plan, not the moment, said no.
+type planBoundWorker[T river.JobArgs] struct{ work jobs.WorkOnly[T] }
+
+func (w planBoundWorker[T]) Work(ctx context.Context, job *river.Job[T]) error {
+	err := w.work.Work(ctx, job)
+	if errors.Is(err, ai.ErrNotInPlan) {
+		return river.JobCancel(err)
+	}
+	return err
+}

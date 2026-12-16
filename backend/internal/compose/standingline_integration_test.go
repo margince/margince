@@ -7,6 +7,7 @@ package compose
 
 import (
 	"context"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -17,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/standingline"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -92,6 +94,49 @@ func TestAMailOnAContactWritesTheLineItsPageShows(t *testing.T) {
 	}
 	if blind.StandingLine != nil {
 		t.Errorf("a reader who may not open the mail was served %q", blind.StandingLine.Text)
+	}
+}
+
+// paidCalls counts the model calls recorded about one record.
+func paidCalls(t *testing.T, e *integration.Env, subject ids.UUID) int {
+	t.Helper()
+	var n int
+	if err := e.Pool.QueryRow(context.Background(),
+		`SELECT count(*) FROM ai_call WHERE subject_id = $1`, subject).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// A model that keeps answering badly ends the check on its first attempt.
+// A job retry would only buy the same calls and the same refusal again.
+func TestADeclinedLineEndsTheCheckOnItsFirstAttempt(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	const address = "ben@kunde.example"
+	contact := seedLinkedContact(t, e, address)
+	now := clocktest.Now(t).UTC()
+	subject, body, direction := "Re: Pilot", "We want to start the pilot next month.", "inbound"
+	mail, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
+		Kind: "email", Subject: &subject, Body: &body, Direction: &direction, OccurredAt: &now,
+		Source: "manual", CounterpartyEmail: address,
+		Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: contact}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The production lane over the offline model, whose answers never parse.
+	path, err := NewModelPath(context.Background(), ai.FakeRoutingConfig(), e.Pool, false, slog.New(slog.DiscardHandler))
+	if err != nil {
+		t.Fatal(err)
+	}
+	worker := newStandingLineCheckWorker(e.Pool, JobRunnerConfig{StandingLineLane: StandingLineLane{StandingLineBrain: path.Summarize}})
+	job := &river.Job[StandingLineCheckArgs]{JobRow: &rivertype.JobRow{Attempt: 1}, Args: StandingLineCheckArgs{ActivityID: ids.UUID(mail.Id)}}
+	if err := worker.Work(e.Admin(), job); err != nil {
+		t.Fatalf("the first attempt failed, so River would retry a declined answer: %v", err)
+	}
+	if paidCalls(t, e, contact) == 0 {
+		t.Fatal("the model was never asked, so nothing was declined")
 	}
 }
 

@@ -85,10 +85,18 @@ func (r *Refresher) check(ctx context.Context, record generatedsummary.StandingR
 		return err
 	}
 	answer, err := Write(ai.WithSubject(ctx, ids.Ref{Type: record.EntityType, ID: record.EntityID}, ""), r.lane, read.input, lang)
-	if err != nil {
+	// A declined answer is final for this input: asked again, it buys the same
+	// calls and the same refusal. The shown line stands, as when nothing moved.
+	declined := ai.ModelDeclined(err)
+	if err != nil && !declined {
 		return fmt.Errorf("check the status line of a %s: %w", record.EntityType, err)
 	}
-	if answer.Text == "" {
+	// The offline stand-in declines everything, so its refusal marks nothing
+	// read: a vendor bound later still writes the line.
+	if errors.Is(err, ai.ErrUnconfiguredModel) {
+		return nil
+	}
+	if declined || answer.Text == "" {
 		// Kept, or too little to say: the line stands and this input is read.
 		return database.WithTx(ctx, r.pool, func(tx pgx.Tx) error {
 			return generatedsummary.TouchStandingLineTx(ctx, tx, record, read.fingerprint)

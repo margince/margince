@@ -96,12 +96,15 @@ func (p *Passes) WithHolderReviews(reviews *HolderReviews) *Passes {
 func (p *Passes) Recompute(ctx context.Context, dealIDs []ids.UUID) (int, error) {
 	changed := 0
 	err := database.WithTx(ctx, p.pool, func(tx pgx.Tx) error {
-		var err error
-		changed, err = p.stored.RecomputeTx(ctx, tx, dealIDs)
-		if err != nil || p.reviews == nil {
-			return err
-		}
-		return p.reviews.ReconcileTx(ctx, tx, dealIDs, p.now())
+		// Its row-scope reads plan for far longer than they run.
+		return database.ReuseGenericPlansTx(ctx, tx, func() error {
+			var err error
+			changed, err = p.stored.RecomputeTx(ctx, tx, dealIDs)
+			if err != nil || p.reviews == nil {
+				return err
+			}
+			return p.reviews.ReconcileTx(ctx, tx, dealIDs, p.now())
+		})
 	})
 	return changed, err
 }

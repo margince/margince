@@ -68,6 +68,23 @@ func TestGenerationIsDeterministic(t *testing.T) {
 	}
 }
 
+// A later pass the same day must not move a meeting, or every sync rewrites
+// the calendar and recomputes its deals.
+func TestPassesOfOneDayDateAlike(t *testing.T) {
+	box := demoMailbox()
+	morning := generate(box, box.Accounts[0])
+	box.Accounts[0].Now = box.Accounts[0].Now.Add(14 * time.Hour)
+	evening := generate(box, box.Accounts[0])
+	if len(morning) != len(evening) || len(morning) == 0 {
+		t.Fatalf("generated %d then %d messages", len(morning), len(evening))
+	}
+	for i := range morning {
+		if !morning[i].OccurredAt.Equal(evening[i].OccurredAt) {
+			t.Errorf("message %d (%s) moved from %s to %s", i, morning[i].Kind, morning[i].OccurredAt, evening[i].OccurredAt)
+		}
+	}
+}
+
 // TestThreadShape — the opener roots the thread and every reply joins it. The
 // sink's reply detection keys on a thread whose earlier message was outbound,
 // so an inbound reply that rooted itself would join nothing.

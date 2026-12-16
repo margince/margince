@@ -18,15 +18,16 @@ import (
 // OwnerReadingAuthorityTx resolves a member's grants and seat whatever their
 // status. A deal's standing is computed with it, so an invited or departed
 // owner's deal still gets one. Each reader's access is checked when it is shown.
-// It never admits a call: anything a member does uses EffectiveAuthorityTx.
-// It answers ErrNotFound for an agent or an id with no member behind it.
+// It never admits a call, so like HeldAuthorityTx it takes no row lock: the
+// authorization lock holds every seat change off until commit. It answers
+// ErrNotFound for an agent or an id with no member behind it.
 func (s *Service) OwnerReadingAuthorityTx(ctx context.Context, tx pgx.Tx, humanID ids.UUID) (authz.RBAC, principal.SeatType, error) {
 	if err := HoldAuthorizationTx(ctx, tx); err != nil {
 		return authz.RBAC{}, "", err
 	}
 	var seatType string
 	err := tx.QueryRow(ctx,
-		`SELECT seat_type FROM app_user WHERE id = $1 AND NOT is_agent FOR NO KEY UPDATE`, humanID).Scan(&seatType)
+		`SELECT seat_type FROM app_user WHERE id = $1 AND NOT is_agent`, humanID).Scan(&seatType)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return authz.RBAC{}, "", apperrors.ErrNotFound
 	}

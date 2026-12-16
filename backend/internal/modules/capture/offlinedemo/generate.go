@@ -184,10 +184,10 @@ func generate(mailbox Mailbox, account Account) []message {
 	if account.Now.IsZero() {
 		return nil
 	}
-	// Backward from the run: the newest message lands a few days ago and the
-	// oldest about a quarter back, so the timeline reads as a worked account
-	// rather than as everything happening at once.
-	anchor := account.Now.AddDate(0, 0, -historyDays)
+	// Backward from the run's day: the newest message lands a few days ago and
+	// the oldest about a quarter back. The day, not the instant, so every pass
+	// of one day dates a meeting alike and the calendar move writes nothing.
+	anchor := account.Now.UTC().Truncate(24*time.Hour).AddDate(0, 0, -historyDays)
 
 	var out []message
 	for _, thread := range threadsFor(account) {
