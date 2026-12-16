@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { AppLink } from "../design-system/applink";
@@ -16,9 +17,10 @@ import {
 import { QueryStates } from "../design-system/querystates";
 import { useT } from "../i18n";
 import { useCanWrite } from "../lib/capability";
-import { problemCodeOf, unwrap } from "../lib/problem";
+import { problemCodeOf, problemMessageOf, unwrap } from "../lib/problem";
 import { routeHash } from "../lib/router";
 import { settingsHref } from "../lib/settingsrouting";
+import { CHANNEL_LINK_KEY } from "./channellink.queries";
 import { verbosityOptions } from "./channellinkdialog";
 import type { MessengerScope } from "./messenger/messenger.queries";
 import { MessengerTeamComparison } from "./messenger/messenger.teamcomparison";
@@ -42,13 +44,14 @@ export function ChannelOutboundPreview({
   recordType: Kind;
   recordId: string;
   busy: boolean;
-  error: string | null;
+  error: unknown;
   cancelLabel?: string;
   returnFocusTo?: () => HTMLElement | null;
   onClose: () => void;
   onConfirm: (preview: Preview) => void;
 }>) {
   const t = useT();
+  const qc = useQueryClient();
   const canManageBot = useCanWrite("channel_connection", "update");
   const query = useQuery({
     queryKey: [
@@ -68,6 +71,13 @@ export function ChannelOutboundPreview({
     retry: false,
     refetchOnMount: "always",
   });
+  const linkMoved = problemCodeOf(error) === "conflict";
+  // The refusal says the reviewed link moved on. Reading the link and the
+  // preview again once per refusal puts the member's next click on the new version.
+  useEffect(() => {
+    if (problemCodeOf(error) === "conflict")
+      void qc.invalidateQueries({ queryKey: [CHANNEL_LINK_KEY] });
+  }, [error, qc]);
   const needsDispactConsent =
     problemCodeOf(query.error) === "channel_members_consent_required";
   const preview = query.data;
@@ -76,7 +86,13 @@ export function ChannelOutboundPreview({
   return (
     <ConfirmModal
       open
-      error={error}
+      error={
+        linkMoved
+          ? t("channelDelivery.linkChangedWhileOpen")
+          : error
+            ? problemMessageOf(error, t)
+            : null
+      }
       title={t("channelPreview.title")}
       confirmLabel={t("channelPreview.enable")}
       cancelLabel={cancelLabel}
