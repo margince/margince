@@ -23,6 +23,7 @@ import (
 const (
 	actNow     = "act"
 	checkFirst = "check"
+	skipWork   = "skip"
 )
 
 // Review holds the temporary aliases for one private assessment.
@@ -183,7 +184,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []Decisio
 		if i == 0 && d.ID == first && (d.Action == actNow || d.Action == checkFirst) {
 			out.First = id
 		}
-		if f.Kind == "deal" && f.Owner == "me" && (d.Action == "skip" || d.Action == "unknown") {
+		if f.Kind == "deal" && f.Owner == "me" && (d.Action == skipWork || d.Action == "unknown") {
 			out.Partial = true
 			seen[id] = true
 			continue
@@ -199,7 +200,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []Decisio
 }
 
 func (r *Review) validateDecision(d Decision, f Fact) error {
-	if (strings.TrimSpace(d.Why) == "" && d.Action != "skip") || utf8.RuneCountInString(d.Why) > 240 || r.redact(d.Why) != d.Why {
+	if (strings.TrimSpace(d.Why) == "" && d.Action != skipWork) || utf8.RuneCountInString(d.Why) > 240 || r.redact(d.Why) != d.Why {
 		return errors.New("give a brief reason without identifiers")
 	}
 	if r.records != nil {
@@ -246,7 +247,7 @@ func checkAction(d Decision, f Fact) error {
 		if d.Review == "" || f.Obligation {
 			return errors.New("keep pending obligations visible and date any wait")
 		}
-	case "skip", "unknown":
+	case skipWork, "unknown":
 		if f.Obligation {
 			return errors.New("never suppress a personal obligation")
 		}
