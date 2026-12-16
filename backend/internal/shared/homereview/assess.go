@@ -242,6 +242,9 @@ func checkAction(d Decision, f Fact) error {
 			return errors.New("keep pending obligations visible and date any wait")
 		}
 	case "skip", "unknown":
+		if f.Kind == "deal" && f.Owner == "me" {
+			return errors.New("give each deal you own a specific next step, using routine when it can wait")
+		}
 		if f.Obligation {
 			return errors.New("never suppress a personal obligation")
 		}

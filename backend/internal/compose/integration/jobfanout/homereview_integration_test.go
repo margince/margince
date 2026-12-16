@@ -193,7 +193,7 @@ func TestHomeReviewLimitsAttemptsAcrossWorkersFailuresAndRenewal(t *testing.T) {
 			t.Fatalf("jobs %d, failed %d, want %d, err %v", jobs, failed, want, err)
 		}
 	}
-	// First grant mid-shift catches up once. Neither a restart nor replacing
+	// First grant mid-shift uses the first hourly slot. Neither a restart nor replacing
 	// the credential makes an extra slot when the provider is unavailable.
 	now := time.Date(2026, 1, 5, 0, 25, 0, 0, time.UTC)
 	tickReviewWorkers(t, re, other, now)
@@ -204,13 +204,13 @@ func TestHomeReviewLimitsAttemptsAcrossWorkersFailuresAndRenewal(t *testing.T) {
 	assertJobs(1)
 	for i := 1; i <= 10; i++ {
 		tickReviewWorkers(t, re, other, now.Add(time.Duration(i)*time.Hour))
-		assertJobs(min(1+i, 9))
+		assertJobs(min(1+i, 8))
 	}
 	// Saturday has only the night review, even if the worker woke up late.
 	saturday := time.Date(2026, 1, 9, 18, 33, 0, 0, time.UTC)
 	tickReviewWorkers(t, re, other, saturday)
 	tickReviewWorkers(t, re, other, saturday.Add(8*time.Hour))
-	assertJobs(10)
+	assertJobs(9)
 }
 
 func tickReviewWorkers(t *testing.T, re *runnerEnv, other *compose.RunnerService, now time.Time) {

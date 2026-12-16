@@ -8,7 +8,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -92,8 +91,6 @@ func (s *RunnerService) sellerDay() sellerday.Scheduler {
 		DB: db, Store: s.store, Identity: s.identity, Seeded: &s.seeded,
 		Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
 		Review: s.reviewHome, Mail: waiting.unansweredMail,
-		Sent: func(ctx context.Context, at time.Time) ([]attention.AwaitedReply, bool, error) {
-			return (attentionAwaiting{store: waiting.store}).sent(ctx, at, waiting.store.ReviewFollowUps)
-		},
+		Sent: attentionAwaiting{store: waiting.store}.ReviewFollowUps,
 	}
 }

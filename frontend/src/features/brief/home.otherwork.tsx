@@ -44,14 +44,20 @@ function OtherRow({
   const show = () => openQueue(rowKey(item));
   const { action, aside } = useOtherVerbs(item, show, onHold);
   const viewer = useMe(false).data?.user;
+  const generated = item.source === "task" && subjectByMargince(item);
+  const mail = item.source_record?.label;
+  const repeatsSource = generated && mail && item.why?.text?.includes(mail);
   return (
     <HomeRow
       mark="other"
       title={itemTitle(item, t, locale)}
-      titleVoice={item.source === "task" && subjectByMargince(item)}
+      titleVoice={generated}
       onTitle={show}
       context={t(kindWord(item))}
-      sentence={noticeDetail(item, viewer, t) ?? item.why?.text}
+      sentence={
+        noticeDetail(item, viewer, t) ??
+        (repeatsSource ? undefined : item.why?.text)
+      }
       due={due}
       urgent={item.overdue}
       action={action}

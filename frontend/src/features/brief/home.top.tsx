@@ -3,7 +3,6 @@
 
 import { ListChecks } from "lucide-react";
 import { Fragment, type ReactNode, useId } from "react";
-import { lazyWhenAsked } from "../../components/lazywhenasked";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
@@ -24,7 +23,7 @@ import { looksLikeEmail } from "../../lib/emailshape";
 import { dealHref, readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
-import { useOpenEmail } from "../../lib/openemail";
+import { useOpenSource } from "../../lib/opensource";
 import { routeHash } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
 import { taskHref } from "../../lib/taskreminders";
@@ -40,13 +39,6 @@ import { commitmentWords } from "./home.nothingdue";
 import { useWhen } from "./home.otherdue";
 import { nextCommitment } from "./home.queue";
 import { leadHref } from "./homeleadrow";
-
-const OpenEmailDrawer = lazyWhenAsked(
-  async () => ({
-    default: (await import("../mail/openemaildrawer")).OpenEmailDrawer,
-  }),
-  (props) => Boolean(props.activityId),
-);
 
 /** The ids the count sentence jumps to. */
 export const HOME_DEALS_ID = "home-deals";
@@ -264,7 +256,7 @@ export function HomeTop({
   const prepared = fresh > 0 ? brief : (data?.review?.as_of ?? brief);
   const total = data ? sentenceCounts(data.counts).total : 0;
   const countId = useId();
-  const [openEmail, setOpenEmail] = useOpenEmail();
+  const openSource = useOpenSource();
   const staleAsOf =
     data && refreshFailedSince !== undefined
       ? formatDateTime(new Date(refreshFailedSince).toISOString(), locale, zone)
@@ -294,7 +286,7 @@ export function HomeTop({
           {greetingText(firstName, hourInZone(at, zone), t)}
         </Heading>
         {data?.review && !staleAsOf && (
-          <PersonalPriority review={data.review} onOpenEmail={setOpenEmail} />
+          <PersonalPriority review={data.review} onOpenEmail={openSource} />
         )}
         {data && (
           <p
@@ -329,11 +321,6 @@ export function HomeTop({
           </>
         )}
       </div>
-      <OpenEmailDrawer
-        activityId={openEmail}
-        zone={zone}
-        onClose={() => setOpenEmail(null)}
-      />
     </header>
   );
 }
@@ -343,7 +330,7 @@ function PersonalPriority({
   onOpenEmail,
 }: Readonly<{
   review: NonNullable<HomeDeals["review"]>;
-  onOpenEmail: (id: string) => void;
+  onOpenEmail: ((id: string) => void) | null;
 }>) {
   const t = useT();
   const incomplete = review.coverage === "partial";
@@ -391,7 +378,7 @@ function PersonalPriority({
 function priorityLink(
   obligation: string,
   t: ReturnType<typeof useT>,
-  onOpenEmail: (id: string) => void,
+  onOpenEmail: ((id: string) => void) | null,
 ) {
   const [kind, id] = obligation.split(":");
   if (!id || !isUuid(id)) return null;
@@ -411,6 +398,7 @@ function priorityLink(
         </AppLink>
       );
     case "sent":
+      if (!onOpenEmail) return null;
       return (
         <Button
           variant="link"

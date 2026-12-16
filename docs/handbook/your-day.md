@@ -2,17 +2,11 @@
 <!-- describes: frontend/src/features/worklist frontend/src/features/brief frontend/src/app/installhint.tsx frontend/src/lib/installhint.ts backend/internal/compose/attention backend/internal/compose/briefs backend/internal/compose/worklistsnap backend/internal/compose/morningmailview.go backend/internal/compose/sellerday/version.go -->
 # Your day
 
-**Home** is where a day starts in Margince. It has two views, **Today** and **Weekly**. The week, its review and its plan are in [Your week](your-week.md). For overdue invoices on Home, see [Customer payments](customer-payments.md).
+**Home** has two views, **Today** and [**Weekly**](your-week.md). For overdue invoices, see [Customer payments](customer-payments.md). Home can suggest what to do first and explain why. Open **Other priorities** for more actions. You can open an offer you sent and check the original message before you follow up, even without a deal.
 
-Home can suggest what to do first and explain why. **Other priorities** shows the rest of the actions it recommends. An offer you sent can appear here even before you create a deal. Open the original message to check the conversation before you follow up.
+**Prepare my priorities on Home** is on by default for eligible members at sign-in. Use **Review access** to change it in **Settings** under **Account**. The reviewer can read work you can see, including parts of messages, but cannot edit records or send mail. Margince checks your day overnight in your time zone. During working hours it can update priorities when work changes, at most once an hour and up to eight times a day. Your tasks and Worklist stay available while you wait or if you switch it off.
 
-**Prepare my priorities on Home** starts on for eligible members when they sign in. Change it in **Settings** under **Account**. The reviewer reads your visible work, including excerpts from messages. It cannot edit records or send mail. Switching it off leaves your tasks and Worklist available.
-
-Margince checks your day overnight in your time zone. During your working hours it can update your priorities when work changes, at most once an hour and up to eight times a day. You can still open the underlying work while you wait.
-
-The Worklist is the ranked to-do list in Margince: one list of everything waiting on you, in the order Margince ranks them. That is buyers to answer, tasks due, promises made, deals at risk and items to check. It lives on **Home** and has no sidebar row of its own. Press **Open Worklist** at the top of Home to open it as a panel over the page; Esc or its **Close** button closes it. Press a task in the panel to open its details. A task that asks you to write, call or book a meeting shows that step, such as **Email**, beside **Done**.
-
-At the top of **Home**, one sentence counts what is due today, such as "1 deal, 2 leads and 3 other items due." A suggested call is named on its own line below, because it is optional. Press a count to go to its section. **Open Worklist** opens the Worklist on the first of them.
+The **Worklist** puts buyers to answer, tasks due, promises made, deals at risk and items to check in order. At the top of **Home**, press a count to go to its section. Suggested calls appear on their own line because they are optional. **Open Worklist** opens the first item. Press a task to see its details. A task that asks you to write, call or book a meeting shows that step, such as **Email**, beside **Done**.
 
 When you email a task's contact after the task was created, Margince marks the task done and shows a receipt in **Done for you**. Bulk mail and a contact named only in Bcc do not count. **Undo** reopens the task; the same email will not close it again. This includes tasks from website requests. You can also choose **Mark handled** to finish one of those tasks. After an upgrade, Margince applies this rule once to the email it already holds, and those tasks show in **Done for you** with **Undo** too.
 

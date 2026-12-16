@@ -95,6 +95,10 @@ func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow) {
 		return
 	}
 	switch d.Action {
+	case crmcontracts.HomeDecisionActionRoutine:
+		if !sellerOwesAction(row) && row.Due == nil {
+			row.CountsForToday = false
+		}
 	case crmcontracts.HomeDecisionActionWait, crmcontracts.HomeDecisionActionSkip:
 		if d.Action == crmcontracts.HomeDecisionActionSkip {
 			row.Sentence.Text = ""

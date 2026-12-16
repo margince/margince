@@ -133,12 +133,15 @@ func TestNightlyAndHourlySlotsUseTheLocalDateAndElapsedTime(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return reviewDay{local: local, onShift: onShift, triggers: dayTriggers(spec, user, local)}
+		return reviewDay{local: local, onShift: onShift, triggers: dayTriggers(spec.TriggerRef(time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC), user))}
 	}
 	before := at("2026-11-01T03:59:00Z")
 	night := at("2026-11-01T04:00:00Z")
 	if before.onShift || before.nextTrigger() == "" || night.nextTrigger() == before.nextTrigger() || !strings.Contains(night.nextTrigger(), "2026-11-01") {
 		t.Fatal("night slot must follow the local calendar, including days off")
+	}
+	if night.nextTrigger() != night.triggers[1] || before.nextTrigger() != before.triggers[0] {
+		t.Fatal("starting on shift must skip the night slot")
 	}
 	first := at("2026-11-01T05:20:00Z")
 	repeated := at("2026-11-01T06:19:59Z")

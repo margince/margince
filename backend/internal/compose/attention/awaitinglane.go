@@ -28,6 +28,7 @@ const (
 
 // Awaiting reads the messages the reader sent that nobody has answered.
 type Awaiting interface {
+	ReviewFollowUps(context.Context, time.Time) ([]AwaitedReply, bool, error)
 	// cut reports that the read stopped at its own bound.
 	AwaitingReplies(ctx context.Context, asOf time.Time) (rows []AwaitedReply, cut bool, err error)
 	// MeetingFollowUps are the reader's meetings with a customer they have

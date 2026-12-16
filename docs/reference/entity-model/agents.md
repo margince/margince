@@ -55,13 +55,14 @@ The 3 tables owned by `agents`, as the migrations build them. [Back to the entit
 
 ## agent_standing_grant
 
-6 columns · primary key `(id)` · referenced by 0 foreign keys
+7 columns · primary key `(id)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
 | `agent_spec` | `text` | yes |  |
 | `decided_at` | `timestamp with time zone`, default `now()` | yes |  |
+| `defaulted` | `boolean`, default `false` | yes |  |
 | `passport_id` | `uuid` |  |  |
 | `state` | `text`, default `'granted'::text` | yes | One of `granted`, `declined`. |
 | `user_id` | `uuid` | yes | Points at `app_user.id`. |

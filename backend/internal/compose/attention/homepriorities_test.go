@@ -169,3 +169,16 @@ func TestQuietDealKeepsItsSourceInsteadOfAnExplanationOfInaction(t *testing.T) {
 		t.Fatalf("idle review replaced the source: %+v", row)
 	}
 }
+
+func TestOwnedDealKeepsItsAdviceWithoutAddingToToday(t *testing.T) {
+	t.Parallel()
+	for _, role := range []crmcontracts.HomeDealRowReaderRole{crmcontracts.HomeDealRowReaderRoleDealOwner, crmcontracts.HomeDealRowReaderRoleBoth} {
+		row := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, ReaderRole: role, State: crmcontracts.HomeDealRowStateReview, CountsForToday: true, Action: &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindCreateTask}}
+		const next = "Ask which quote the buyer received before you prepare another."
+		p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: "routine", Why: next}}}, true)
+		p.Describe(&row)
+		if row.CountsForToday || row.Sentence.Text != next || row.Sentence.MadeBy != crmcontracts.HomeDealSentenceMadeByModel || p.Review.First != nil {
+			t.Fatalf("lost or promoted quiet advice: %+v", row)
+		}
+	}
+}

@@ -5,11 +5,11 @@ package runner
 
 import (
 	"context"
-	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"testing"
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 func TestHomeOnlyReadsOfferedRecordsBeforeTheLastTurn(t *testing.T) {

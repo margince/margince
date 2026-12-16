@@ -55,14 +55,15 @@ func (s Scheduler) Seed(ctx context.Context, now time.Time) error {
 		if grant.PassportID == nil {
 			continue
 		}
-		if err := s.seedReview(ctx, now, spec, *grant.PassportID); err != nil {
+		ref := func(local time.Time) string { return spec.TriggerRef(calendarDate(local), grant.UserID) }
+		if err := s.seedReview(ctx, now, spec, *grant.PassportID, ref); err != nil {
 			failures = append(failures, err)
 		}
 	}
 	return errors.Join(failures...)
 }
 
-func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.AgentSpec, passport ids.PassportID) error {
+func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.AgentSpec, passport ids.PassportID, ref func(time.Time) string) error {
 	agent, err := s.Identity.AuthenticateAgentByID(ctx, passport)
 	if err != nil {
 		return err
@@ -77,7 +78,10 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.Ag
 			return err
 		}
 		day, err = reviewDayTx(runCtx, tx, agent.OnBehalfOf, now)
-		return err
+		if err != nil {
+			return err
+		}
+		return day.loadSlots(runCtx, tx, ref(day.local))
 	})
 	if err != nil || day.local.IsZero() {
 		return err
@@ -114,26 +118,33 @@ func reviewDayTx(ctx context.Context, tx pgx.Tx, user ids.UserID, now time.Time)
 	if err != nil {
 		return reviewDay{}, err
 	}
-	spec := runner.HomeReviewSpec()
-	d := reviewDay{local: local, onShift: active, triggers: dayTriggers(spec, user, local)}
-	// Count reserved slots, including failures and jobs still in flight.
-	err = tx.QueryRow(ctx, `SELECT count(*),max(due_at) FROM runner_job
- WHERE agent_spec=$1 AND trigger_ref=ANY($2::text[])`, spec.Name, d.triggers).Scan(&d.used, &d.last)
-	return d, err
+	return reviewDay{local: local, onShift: active}, nil
 }
 
-func dayTriggers(spec runner.AgentSpec, user ids.UserID, local time.Time) []string {
-	// TriggerRef normalizes to UTC. Keep the seller’s calendar date.
-	day := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
-	key := spec.TriggerRef(day, user)
+func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error {
+	d.triggers = dayTriggers(key)
+	// The highest reservation closes all earlier slots, even on failure.
+	return tx.QueryRow(ctx, `SELECT coalesce(max(array_position($2::text[],trigger_ref)),0),max(due_at)
+ FROM runner_job WHERE agent_spec=$1 AND trigger_ref=ANY($2::text[])`, runner.HomeReviewSpec().Name, d.triggers).Scan(&d.used, &d.last)
+}
+
+// TriggerRef normalizes to UTC. Keep the seller's calendar date.
+func calendarDate(local time.Time) time.Time {
+	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
+}
+
+func dayTriggers(key string) []string {
 	triggers := make([]string, reviewsPerDay)
 	for i := range triggers {
-		triggers[i] = key + ":" + strconv.Itoa(i)
+		triggers[i] = key + "/" + strconv.Itoa(i)
 	}
 	return triggers
 }
 
 func (d reviewDay) nextTrigger() string {
+	if d.used == 0 && d.onShift {
+		return d.triggers[1]
+	}
 	if d.used >= len(d.triggers) {
 		return ""
 	}
@@ -146,7 +157,10 @@ func (d reviewDay) nextTrigger() string {
 }
 
 func (d reviewDay) current(trigger string) bool {
-	return d.used > 0 && d.used <= len(d.triggers) && d.triggers[d.used-1] == trigger && (d.used == 1 || d.onShift)
+	if d.last == nil || d.used == 0 || d.used > len(d.triggers) || d.triggers[d.used-1] != trigger {
+		return false
+	}
+	return d.last.In(d.local.Location()).Format(time.DateOnly) == d.local.Format(time.DateOnly) && (d.used > 1) == d.onShift
 }
 
 func inReviewWindow(hours identity.WorkingHours, now time.Time) (time.Time, bool, error) {
@@ -179,7 +193,11 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 			return apperrors.ErrConflict
 		}
 		day, err = reviewDayTx(ctx, tx, ids.From[ids.UserKind](stamp.reader), now)
-		return err
+		if err != nil {
+			return err
+		}
+		key := runner.HomeReviewSpec().TriggerRef(calendarDate(day.local), ids.From[ids.UserKind](stamp.reader))
+		return day.loadSlots(ctx, tx, key)
 	})
 	if err != nil {
 		return err

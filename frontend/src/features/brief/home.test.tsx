@@ -12,6 +12,7 @@ import { type HomeDealRow, homeDealsKey } from "../../lib/homedeals";
 import { meetingRow } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
+import { SourceHost } from "../../testing/sourcehost";
 import { BriefScreen } from "./brief";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
@@ -28,7 +29,9 @@ afterEach(() => {
 const renderHome = () =>
   render(
     <ToastProvider>
-      <BriefScreen />
+      <SourceHost>
+        <BriefScreen />
+      </SourceHost>
       <ToastRegion />
     </ToastProvider>,
   );
@@ -967,6 +970,7 @@ it("opens the sent message from Home by keyboard, and closes back to its trigger
           },
         }),
       ),
+    [`GET /activities/${id}`]: () => jsonResponse({ id, kind: "email" }),
     [`GET ${path}`]: () => jsonResponse({ status: 404 }, 404),
   });
   renderHome();
@@ -997,4 +1001,24 @@ it("keeps the dated exchange without filling a quiet deal with prose", async () 
   answer(homeDeals([row]));
   renderHome();
   expect(await screen.findByText(/Exchange with Sam Example/)).toBeTruthy();
+});
+
+it("keeps a generated task without repeating the invitation and its email address", async () => {
+  const label = "Invitation: pricing call (sam@example.test)";
+  answer(
+    homeDeals(
+      [],
+      [
+        {
+          ...taskRow("call", "Call Sam"),
+          system_display: { locale: "en", generated_parts: ["subject"] },
+          source_record: { id: "invitation", type: "activity", label },
+          why: { text: "Promised in " + label },
+        },
+      ],
+    ),
+  );
+  renderHome();
+  expect(await screen.findByText("Call Sam")).toBeTruthy();
+  expect(document.body.textContent).not.toContain("sam@example.test");
 });

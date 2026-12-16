@@ -63,19 +63,19 @@ export const stateWord = (state: string, t: Translator): string => {
   return key ? t(key) : "";
 };
 
-function personName(label?: string | null) {
+function labelName(label?: string | null) {
   return label && !looksLikeEmail(label) ? label.trim() : undefined;
 }
 
 const firstName = (name: string | undefined) =>
-  personName(name)?.split(" ")[0] ?? "";
+  labelName(name)?.split(" ")[0] ?? "";
 
 function sourceName(row: HomeDealRow) {
   const party = row.source.party;
   return (
-    personName(party?.name) ||
+    labelName(party?.name) ||
     (party?.id && party.id === row.contact?.id
-      ? personName(row.contact.name)
+      ? labelName(row.contact.name)
       : undefined)
   );
 }
@@ -173,7 +173,7 @@ const ACTIVITY_SOURCE: Record<string, readonly [MessageKey, MessageKey]> = {
 
 function taskSource(source: HomeDealRow["source"], words: RowWords): string {
   const { t } = words;
-  const name = personName(source.task_assignee);
+  const name = labelName(source.task_assignee);
   const assigned = name ? t("home.source.assigned", { name }) : undefined;
   const created = source.at
     ? t("home.source.created", { when: sourceWhen(source.at, words) })
@@ -263,6 +263,16 @@ export function dealSentence(
   t: Translator,
 ): string | undefined {
   if (!row.sentence.text) return row.source.task_title;
+  // The live due time outlasts the relative date written in the brief.
+  if (
+    row.state === "scheduled" &&
+    row.due &&
+    row.source.kind === "meeting" &&
+    row.sentence.made_by === "rule" &&
+    !row.pause_ends_at &&
+    !row.source.email_excerpt
+  )
+    return undefined;
   if (row.source.email_excerpt && row.sentence.made_by === "rule") {
     const excerpt = t("commitment.quote", { quote: row.source.email_excerpt });
     return row.pause_ends_at ? `${row.sentence.text} · ${excerpt}` : excerpt;
@@ -292,9 +302,8 @@ function colleagueName(row: HomeDealRow, party: { id: string; name: string }) {
     group?.answering,
     group?.last_contact?.by,
     group?.holder?.by,
-  ].find(
-    (label) => party.id && label?.id === party.id && personName(label.name),
-  )?.name;
+  ].find((label) => party.id && label?.id === party.id && labelName(label.name))
+    ?.name;
 }
 
 export function ownerText(row: HomeDealRow, t: Translator): string | undefined {

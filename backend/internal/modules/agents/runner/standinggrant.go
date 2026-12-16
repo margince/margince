@@ -257,6 +257,7 @@ func RecordDecisionTx(
 	return RecordStandingGrantTx(ctx, tx, agentgrant.Answer{Spec: spec, State: state, PassportID: passportID})
 }
 
+// RecordStandingGrantTx keeps the origin of an automatic grant so renewal cannot replace a manual choice.
 func RecordStandingGrantTx(ctx context.Context, tx pgx.Tx, answer agentgrant.Answer) error {
 	spec, state, passportID := answer.Spec, answer.State, answer.PassportID
 	if answer.Defaulted && (spec != HomeReviewSpec().Name || state != GrantStateGranted) {

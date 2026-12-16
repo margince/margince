@@ -561,7 +561,7 @@ func TestReviewFindsASentCommitmentBeforeTheBuyerHasADeal(t *testing.T) {
 	e.exec(t, `INSERT INTO activity_participant (id,activity_id,role,contact_id,address) VALUES ($1,$2,'to',$3,'buyer@example.test')`, ids.NewV7(), id, contact)
 	check := func(ctx context.Context, want bool) {
 		t.Helper()
-		rows, _, err := s.ReviewFollowUps(ctx, time.Now())
+		rows, _, err := s.ReviewFollowUps(ctx, clocktest.Now(t))
 		if err != nil || slices.ContainsFunc(rows, func(row AwaitingReply) bool { return row.ActivityID == id }) != want {
 			t.Fatalf("want review=%v, got %+v, err=%v", want, rows, err)
 		}

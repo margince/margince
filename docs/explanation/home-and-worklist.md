@@ -47,12 +47,12 @@ The snapshot sets its plan mode once; task windows share mail identities, and fo
 ## The personal review
 
 The app requests a read-only Home grant for eligible signed-in members by default.
-An explicit refusal or revocation takes precedence. This does not enable other agents.
+If a member says no or turns it off, the app leaves it off. This does not enable other agents.
 
-The worker reserves one slot at the start of each reader’s local day. A missed night
-can run on the first tick. On working days, changes can use up to eight further slots
-during the reader’s shift, at least an hour apart. A failed job consumes its slot.
-The worker checks the same counters as Home and reuses an unchanged assessment
+The worker has one slot at the start of each reader's local day. If the first tick
+falls in working hours, it uses the first of up to 8 working hours slots.
+These run at least an hour apart. A failed job consumes its slot.
+The worker checks the same counters as Home and reuses a saved review
 only while the evidence and access still match.
 
 The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal

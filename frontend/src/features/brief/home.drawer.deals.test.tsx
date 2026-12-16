@@ -463,3 +463,35 @@ it.each([0, 2])(
     ).toContain("account");
   },
 );
+
+it("shows the scheduled time once even if a saved rule names yesterday's relative date", async () => {
+  const meeting = dealRow("next", "scheduled", {
+    ...due(90),
+    source: { kind: "meeting", at: inMinutes(90) },
+    sentence: {
+      made_by: "rule",
+      made_at: inMinutes(-1440),
+      text: "Next date: tomorrow.",
+    },
+  });
+  answer(homeDeals([meeting]));
+  render(<BriefScreen />);
+  const title = await screen.findByText("Deal next");
+  const row = title.closest(".home-row");
+  expect(row?.textContent).not.toContain("Next date: tomorrow.");
+  expect(row?.querySelector(".home-row-due")).toBeTruthy();
+});
+
+it("opens a routine deal in the drawer even when planning a task is optional", async () => {
+  const row = dealRow("routine", "review", {
+    counts_for_today: false,
+    action: {
+      kind: "create_task",
+      label: { verb: "create_task", object: "Sam" },
+    },
+  });
+  answer(homeDeals([row]));
+  render(<BriefScreen />);
+  fireEvent.click(await screen.findByText("Deal routine"));
+  expect(await screen.findByRole("dialog")).toBeTruthy();
+});

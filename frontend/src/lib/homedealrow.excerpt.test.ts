@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { expect, it } from "vitest";
+import { browserZone } from "../format/timezone";
 import { translate } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { dealRow } from "../testing/home.fixtures";
@@ -59,7 +60,7 @@ it("uses a colleague's known name only for the same ID", () => {
   const lines = colleagueNotes(row, {
     t: (k, p) => translate("en", k, p),
     locale: "en",
-    zone: "UTC",
+    zone: browserZone(),
     now: Date.parse(at),
   });
   expect(lines[0]?.text).toContain("Sam Example");

@@ -205,6 +205,9 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
 	}
 	var b strings.Builder
+	if f.Owner == "me" {
+		b.WriteString("Your deal: ")
+	}
 	fmt.Fprintf(&b, "%s %s (%s)", d.Name, derefString(d.CompanyName), d.StageLabel)
 	if d.AmountMinor != nil && d.Currency != nil {
 		fmt.Fprintf(&b, " %d minor %s", *d.AmountMinor, *d.Currency)
@@ -218,13 +221,17 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 			author := a.Voice.Author
 			fmt.Fprintf(&b, " by %s (%s, seller=%t)", derefString(author.DisplayName), author.Kind, author.IsReader)
 		}
+		detail := derefString(a.Body)
 		if mail := a.EmailSummary; mail != nil {
+			if detail == "" {
+				detail = derefString(mail.Preview)
+			}
 			fmt.Fprintf(&b, " counterparty %s", derefString(mail.Counterparty))
 			if f.Thread == "" {
 				f.Thread = derefString(a.ThreadKey)
 			}
 		}
-		fmt.Fprintf(&b, " %s %.400s", derefString(a.Subject), derefString(a.Body))
+		fmt.Fprintf(&b, " %s %.400s", derefString(a.Subject), detail)
 	}
 	f.Summary = b.String()
 	return f
@@ -307,9 +314,11 @@ func (s Scheduler) reviewMail(ctx context.Context, in *homereview.Input, reader 
 			continue
 		}
 		id := row.ActivityID.String()
-		f := homereview.Fact{ID: "sent:" + id, Kind: "sent", Owner: "me", Record: id, Thread: row.ThreadKey,
+		f := homereview.Fact{
+			ID: "sent:" + id, Kind: "sent", Owner: "me", Record: id, Thread: row.ThreadKey,
 			Summary: fmt.Sprintf("%s sent by me to %s; no reply visible: %.180s %.400s", row.SentAt.In(now.Location()).Format(time.DateOnly),
-				derefString(mail.Counterparty), row.Subject, derefString(mail.Preview))}
+				derefString(mail.Counterparty), row.Subject, derefString(mail.Preview)),
+		}
 		includeMail(in, reminders, f)
 		in.Subjects.Activities = append(in.Subjects.Activities, row.ActivityID)
 		if mail.CounterpartyContactId != nil {

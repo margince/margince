@@ -65,16 +65,16 @@ type AwaitingReply struct {
 // last word with their customer. Each was sent at least the follow-up window
 // before asOf, inside the lookback. It also returns the window it applied.
 func (s *Store) AwaitingReplies(ctx context.Context, asOf time.Time) ([]AwaitingReply, int, error) {
-	return s.awaitingReplies(ctx, asOf, false)
+	return s.readAwaitingReplies(ctx, asOf, false)
 }
 
 // ReviewFollowUps includes a seller's sent commitments before a contact
 // has an account or a deal. The reviewer decides which warrant a reminder.
 func (s *Store) ReviewFollowUps(ctx context.Context, asOf time.Time) ([]AwaitingReply, int, error) {
-	return s.awaitingReplies(ctx, asOf, true)
+	return s.readAwaitingReplies(ctx, asOf, true)
 }
 
-func (s *Store) awaitingReplies(ctx context.Context, asOf time.Time, includeCommitments bool) ([]AwaitingReply, int, error) {
+func (s *Store) readAwaitingReplies(ctx context.Context, asOf time.Time, includeCommitments bool) ([]AwaitingReply, int, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, 0, err
 	}

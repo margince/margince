@@ -87,3 +87,7 @@ func (w attentionAwaiting) MeetingFollowUps(
 	}
 	return out, len(rows) >= activities.AwaitingReplyScanCap, nil
 }
+
+func (w attentionAwaiting) ReviewFollowUps(ctx context.Context, at time.Time) ([]attention.AwaitedReply, bool, error) {
+	return w.sent(ctx, at, w.store.ReviewFollowUps)
+}
