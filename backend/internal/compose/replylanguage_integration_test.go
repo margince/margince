@@ -95,7 +95,7 @@ func (b *firstRequestBrain) Complete(_ context.Context, req model.Request) (mode
 func replyLangSteeredPrompt(t *testing.T, e *integration.Env, anchor ids.UUID, steering draftfloor.Steering) (string, model.Request) {
 	t.Helper()
 	brain := &firstRequestBrain{answer: model.Response{Text: `{"subject":"Angebot","body":"Gern."}`}}
-	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler))
+	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler), nil)
 	drafter.envelope = draftfloor.NewResolver().
 		SetClock(func() time.Time { return replyLangStart.Add(30 * 24 * time.Hour) }).
 		WithUserLanguage(func(context.Context) string { return "vi" })

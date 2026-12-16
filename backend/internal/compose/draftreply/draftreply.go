@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/compose/draftcheck"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 )
@@ -61,6 +62,10 @@ func Parse(raw string, mustName ...string) (subject, body string, err error) {
 		if !draftfloor.NamesContact(body, needed) {
 			return "", "", fmt.Errorf("the draft never names %q", needed)
 		}
+	}
+	// Neither site is given a link to carry. Any address in the body was made up.
+	if link := draftcheck.LinksIn(body); len(link) > 0 {
+		return "", "", fmt.Errorf("the draft carries the link %q, which nobody supplied", link[0])
 	}
 	return subject, body, nil
 }

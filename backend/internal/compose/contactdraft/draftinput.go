@@ -10,6 +10,7 @@ package contactdraft
 import (
 	"slices"
 
+	"github.com/margince/margince/backend/internal/compose/draftcore"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -73,6 +74,19 @@ func coAddresses(others []CoRecipientIn) []string {
 		out = append(out, other.Email)
 	}
 	return out
+}
+
+// SuppliedLinks are the links our side wrote or was given. Those are the
+// booking link, the instruction, the draft on screen and our sent openings.
+func (in Input) SuppliedLinks() []string {
+	own := []string{in.Intent, in.RewriteOf, in.Subject}
+	if in.About != nil {
+		own = append(own, in.About.Said)
+	}
+	for _, act := range in.Recent {
+		own = append(own, act.Said)
+	}
+	return draftcore.SuppliedLinks(in.Envelope, own...)
 }
 
 // Subjects are the recipients, by id and address, and every activity the

@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package draftcheck
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+)
+
+const (
+	ownBookingLink = "https://app.example.test/book/anna"
+	inventedBody   = "Hello Anna,\n\nwould you like a short call next week? You can pick a time here: https://calendar.example.com/invented/call\n\nBest regards"
+)
+
+func linkFindingsOf(body string, supplied ...string) []Finding {
+	var band convstate.Band
+	on := Grounds{FirstName: "Anna", Links: supplied}
+	return append(Body(body, textlang.English, band, on), Formatting(body, textlang.English, on)...)
+}
+
+func TestInventedLinkIsAFinding(t *testing.T) {
+	t.Parallel()
+	found := linkFindingsOf(inventedBody)
+	if len(found) == 0 {
+		t.Fatal("a link nobody supplied passed every check")
+	}
+	if found[0].Rule != RuleInventedLink || found[0].Rule.Severity() != Claim {
+		t.Errorf("finding is %v, want the invented-link claim", found[0].Rule)
+	}
+}
+
+func TestASuppliedLinkPasses(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		body     string
+		supplied []string
+	}{
+		"the sender's booking link": {
+			"Hello Anna,\n\nPick a time here: " + ownBookingLink + "\n\nBest regards", []string{ownBookingLink},
+		},
+		"a link in the instruction": {
+			"Hello Anna,\n\nThe agenda is at https://docs.example.test/agenda.\n\nBest regards",
+			LinksIn("send them https://docs.example.test/agenda"),
+		},
+		"another spelling of the same address": {
+			"Hello Anna,\n\nPick a time here: http://WWW.app.example.test/book/anna/.\n\nBest regards", []string{ownBookingLink},
+		},
+		"no link at all": {"Hello Anna,\n\nWould Tuesday suit you?\n\nBest regards", nil},
+	} {
+		if found := linkFindingsOf(c.body, c.supplied...); len(found) != 0 {
+			t.Errorf("%s: flagged %v", name, found)
+		}
+	}
+}
+
+func TestALinkThatIsNotSuppliedIsFlaggedWhateverItLooksLike(t *testing.T) {
+	t.Parallel()
+	for name, body := range map[string]string{
+		"another page of the same host": "Hello Anna,\n\nPick a time: https://app.example.test/book/someone-else\n\nBest regards",
+		"a bare host with a path":       "Hello Anna,\n\nPick a time: calendar.example.com/anna/30min\n\nBest regards",
+		"a www address":                 "Hello Anna,\n\nPick a time: www.example.org\n\nBest regards",
+	} {
+		if !InventsLink(body, []string{ownBookingLink}) {
+			t.Errorf("%s: passed", name)
+		}
+	}
+}
+
+func TestAPausedBookingLinkIsNotSuppliedSoItIsFlagged(t *testing.T) {
+	t.Parallel()
+	body := "Hello Anna,\n\nPick a time here: " + ownBookingLink + "\n\nBest regards"
+	if !InventsLink(body, nil) {
+		t.Fatal("the booking link passed although none was supplied")
+	}
+}
+
+func TestACompanyNameWithADomainIsNotALink(t *testing.T) {
+	t.Parallel()
+	if InventsLink("Hello Anna,\n\nI work with the team at Acme.com on 24/7 support, about 1.5/2 hours a day.", nil) {
+		t.Fatal("a company name or a ratio was read as a link")
+	}
+}
+
+func TestTheCorrectionNamesTheLinkToRemove(t *testing.T) {
+	t.Parallel()
+	feedback := Feedback(linkFindingsOf(inventedBody))
+	if !strings.Contains(feedback, "https://calendar.example.com/invented/call") {
+		t.Errorf("the correction does not name the link: %q", feedback)
+	}
+	if strings.Contains(feedback, "Open on the substance") {
+		t.Errorf("a link fault earned the opener rewrite: %q", feedback)
+	}
+}
+
+func TestLinksInTrimsTheSentenceAroundALink(t *testing.T) {
+	t.Parallel()
+	got := LinksIn("See https://a.example.test/x, or (https://b.example.test/y).")
+	want := []string{"https://a.example.test/x", "https://b.example.test/y"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("LinksIn = %v, want %v", got, want)
+	}
+}

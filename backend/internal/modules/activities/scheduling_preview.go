@@ -7,6 +7,8 @@ import (
 	"context"
 	"net/url"
 	"strings"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // publicBookingURL is the address a host shares: /book/<slug> on the
@@ -18,6 +20,22 @@ func (s *Store) publicBookingURL(slug string) (string, bool) {
 		return "", false
 	}
 	return strings.TrimRight(s.publicBaseURL, "/") + "/book/" + url.PathEscape(slug), true
+}
+
+// BookingLink is the public address of the host's own booking page, or "" when
+// the host has none or the page is paused. It is the address already shared
+// with guests, so reading it takes no grant. A draft offers it to propose a
+// meeting; a paused page answers 404, so offering it would send them nowhere.
+func (s *Store) BookingLink(ctx context.Context, host ids.UserID) (string, error) {
+	profile, err := s.hostSchedulingProfile(ctx, host)
+	if err != nil || profile.PublicUrl == nil {
+		return "", err
+	}
+	paused, _, err := s.pagePaused(ctx, host, profile)
+	if err != nil || paused {
+		return "", err
+	}
+	return *profile.PublicUrl, nil
 }
 
 // BookingPreview is what a shared booking link's card may say. It holds the

@@ -159,3 +159,12 @@ func TestNegationsCountsTheWordsThatTurnAStatementAround(t *testing.T) {
 		}
 	}
 }
+
+func TestLinksInReadsUppercaseSchemesAndBareHostsWithAPath(t *testing.T) {
+	t.Parallel()
+	got := LinksIn("See HTTPS://A.example.test/x, then calendar.example.com/anna/30min. Acme.com is a name.")
+	want := []string{"HTTPS://A.example.test/x", "calendar.example.com/anna/30min"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("LinksIn = %v, want %v", got, want)
+	}
+}

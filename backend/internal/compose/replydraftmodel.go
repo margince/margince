@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strings"
 
 	"github.com/margince/margince/backend/internal/compose/draftcheck"
@@ -20,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/draftrules"
 	"github.com/margince/margince/backend/internal/compose/draftvoice"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -139,11 +141,7 @@ func (d replyDrafter) completeWith(ctx context.Context, activity replyActivityDa
 // correction rides the user turn, so a plain draft told to fix a phrase stays a
 // plain draft rather than silently becoming a voiced one.
 func (d replyDrafter) completeChecked(ctx context.Context, data replyActivityData, teamRules string, voiceBlock voiceBlockFor) (replyDraft, error) {
-	record := draftcheck.Grounds{
-		Booked: data.Booked(), Met: draftcheck.IntentNamesMeeting(data.Intent),
-		FirstName: data.Recipient, LastName: data.RecipientLastName,
-	}
-	draft, err := draftcore.CorrectOnce(ctx, data.Lang(), data.Band(), record,
+	draft, err := draftcore.CorrectOnce(ctx, data.Lang(), data.Band(), data.grounds(),
 		func(ctx context.Context, correction string) (replyDraft, error) {
 			return d.completeWith(ctx, data, teamRules, voiceBlock, correction)
 		},
@@ -156,6 +154,27 @@ func (d replyDrafter) completeChecked(ctx context.Context, data replyActivityDat
 	return draft, err
 }
 
+// grounds is what the record lets the draft claim, links included.
+func (data replyActivityData) grounds() draftcheck.Grounds {
+	return draftcheck.Grounds{
+		Booked: data.Booked(), Met: draftcheck.IntentNamesMeeting(data.Intent),
+		FirstName: data.Recipient, LastName: data.RecipientLastName,
+		Links: data.Links,
+	}
+}
+
+// suppliedReplyLinks are the links our side wrote or was given. The anchor and
+// earlier messages count only where they are ours: a link in their mail is not.
+func suppliedReplyLinks(envelope draftfloor.Envelope, steering draftfloor.Steering, thread replyThread) []string {
+	own := []string{steering.Intent, steering.RewriteOf}
+	for _, turn := range append(slices.Clone(thread.anchor), thread.evidence...) {
+		if turn.OurWord() && !turn.Logged {
+			own = append(own, turn.Text)
+		}
+	}
+	return draftcore.SuppliedLinks(envelope, own...)
+}
+
 // greeted is the draft with the floor's greeting added if it still opens
 // without one. Applied once a reply draft is settled, after every voice check,
 // so the floor never judges a line the model did not write.
@@ -166,6 +185,9 @@ func (d replyDrafter) completeChecked(ctx context.Context, data replyActivityDat
 func (data replyActivityData) greeted(draft replyDraft) (replyDraft, error) {
 	if draftcheck.ClaimsAttachment(draft.Body) {
 		return replyDraft{}, errors.New("draft claims an outgoing attachment that was not supplied")
+	}
+	if draftcheck.InventsLink(draft.Body, data.Links) {
+		return replyDraft{}, errors.New("draft carries a link that was not supplied")
 	}
 	draft.Body = draftcheck.EnsureGreeting(draft.Body, data.Envelope,
 		draftcheck.Grounds{FirstName: data.Recipient, LastName: data.RecipientLastName})

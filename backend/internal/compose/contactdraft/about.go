@@ -68,6 +68,11 @@ func foldAbout(activity crmcontracts.Activity, now time.Time, zone *time.Locatio
 	if activity.Subject != nil {
 		folded.Subject = *activity.Subject
 	}
+	if ours, known := activities.WroteItOurSide(activity); known && ours && activity.Kind == crmcontracts.ActivityKindEmail {
+		if body := activities.MeetingRecordBody(activity); body != nil {
+			folded.Said = draftcore.TurnText(*body)
+		}
+	}
 	if record := activities.MeetingRecordBody(activity); record != nil && occurredday.Happened(string(activity.Kind), activitywhen.MomentOf(activity), now, zone) {
 		folded.Record = draftcore.TurnText(*record)
 	}

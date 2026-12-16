@@ -8,6 +8,7 @@ package accountdraft
 // read of a 360, and these six methods are a contract with draftcore.
 
 import (
+	"github.com/margince/margince/backend/internal/compose/draftcore"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -54,6 +55,18 @@ func (in Input) Addresses() []string {
 		return nil
 	}
 	return []string{in.Recipient.Email}
+}
+
+// SuppliedLinks are the links our side wrote or was given. Those are the
+// booking link, the instruction, the draft on screen and our sent openings.
+func (in Input) SuppliedLinks() []string {
+	own := []string{in.Intent, in.RewriteOf, in.Subject}
+	for _, act := range in.Recent {
+		if act.OurMail {
+			own = append(own, act.Snippet)
+		}
+	}
+	return draftcore.SuppliedLinks(in.Envelope, own...)
 }
 
 // Subjects are the recipient, by id and address, and every activity the

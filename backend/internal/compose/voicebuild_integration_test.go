@@ -659,7 +659,7 @@ func TestReplyDraftCarriesVoiceProvenanceEndToEnd(t *testing.T) {
 	t.Parallel()
 	env := builtVoiceEnv(t, "Provenance quote.")
 	activity := seedReplyActivity(t, env)
-	drafter := newReplyDrafter(env.e.Pool, &voicedDraftBrain{judgeScore: 0.9}, slog.New(slog.DiscardHandler))
+	drafter := newReplyDrafter(env.e.Pool, &voicedDraftBrain{judgeScore: 0.9}, slog.New(slog.DiscardHandler), nil)
 
 	draftCtx := env.e.As(env.e.Rep1, []ids.UUID{env.e.Team1}, voiceDraftPerms)
 	result, err := drafter.DraftEmailWithProvenance(draftCtx, activity, draftfloor.Steering{Intent: "confirm the plan"})
@@ -693,7 +693,7 @@ func TestReplyDraftFallsBackAndRecordsRejectionWhenTheFloorHolds(t *testing.T) {
 	activity := seedReplyActivity(t, env)
 	drafter := newReplyDrafter(env.e.Pool, &voicedDraftBrain{
 		judgeScore: 0.9, alwaysViolate: true,
-	}, slog.New(slog.DiscardHandler))
+	}, slog.New(slog.DiscardHandler), nil)
 
 	draftCtx := env.e.As(env.e.Rep1, []ids.UUID{env.e.Team1}, voiceDraftPerms)
 	result, err := drafter.DraftEmailWithProvenance(draftCtx, activity, draftfloor.Steering{Intent: "confirm the plan"})

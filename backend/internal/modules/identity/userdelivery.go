@@ -154,9 +154,9 @@ func (s *Service) SaveMyDelivery(ctx context.Context, in Delivery) (Delivery, er
 
 // deliveryUser is the acting human.
 //
-// Deliberately NOT actingHuman: that resolves the human an agent is acting
-// UNDER, which is right for attributing work and wrong here. An agent carrying
-// its grantor's authority must not change what lands in its grantor's inbox.
+// It is not ActingHuman, which resolves the human an agent acts under. That
+// fits attributing work and is wrong here. An agent carrying its grantor's
+// authority must not change what lands in its grantor's inbox.
 func deliveryUser(ctx context.Context) (ids.UUID, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.Type != principal.PrincipalHuman || actor.UserID.IsZero() {

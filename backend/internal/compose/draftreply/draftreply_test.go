@@ -75,3 +75,13 @@ func TestTheRefusalNamesWhoIsMissing(t *testing.T) {
 		t.Errorf("the refusal does not name who is missing: %v", err)
 	}
 }
+
+// Neither site is given a link to carry, so one in the body was made up.
+func TestAReplyCarryingALinkIsRefused(t *testing.T) {
+	t.Parallel()
+	raw := `{"subject":"Intro?","body":"Hi Sofia, could you introduce me to Philipp Königs? Details: https://invented.example.test/intro"}`
+	_, _, err := draftreply.Parse(raw, "Sofia", "Philipp Königs")
+	if err == nil || !strings.Contains(err.Error(), "https://invented.example.test/intro") {
+		t.Fatalf("a reply with an invented link was accepted or not named: %v", err)
+	}
+}
