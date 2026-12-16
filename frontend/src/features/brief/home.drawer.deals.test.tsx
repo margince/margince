@@ -11,6 +11,8 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+import { formatTimeOfDay } from "../../format/format";
+import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { ChannelReplyProvider } from "../../lib/channelreply";
 import { type HomeDealRow, homeDealsKey } from "../../lib/homedeals";
@@ -23,6 +25,7 @@ import {
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
+import { SentenceMadeBy } from "./home.detail";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./brief.deferred")>()),
@@ -416,4 +419,79 @@ it("dates a delivery failure the drawer still shows after a refresh failed", asy
   await waitFor(() =>
     expect(warning.textContent).toMatch(/Last known values, as of/),
   );
+});
+
+it("does not attribute the task title to the model after the reason is cleared", () => {
+  const row = dealRow("quiet", "waiting", {
+    sentence: { text: "", made_by: "model", made_at: "2026-08-31T06:42:00Z" },
+    source: { kind: "task", task_title: "Check the timeline" },
+  });
+  const { rerender } = render(<SentenceMadeBy row={row} />);
+  expect(screen.queryByText(en["home.detail.madeBy"])).toBeNull();
+  rerender(
+    <SentenceMadeBy
+      row={{
+        ...row,
+        sentence: { ...row.sentence, text: "The buyer presents tomorrow." },
+      }}
+    />,
+  );
+  expect(screen.getByText(en["home.detail.madeBy"])).toBeTruthy();
+});
+
+it.each([0, 2])(
+  "anchors the timestamp with %i updates to the right source",
+  async (fresh) => {
+    const brief = "2026-08-31T06:00:00Z";
+    const reviewed = "2026-08-31T14:00:00Z";
+    const day = homeDeals([], [], {
+      brief_generated_at: brief,
+      review: { coverage: "complete", as_of: reviewed, decisions: [] },
+    });
+    answer({ ...day, counts: { ...day.counts, new_since_brief: fresh } });
+    render(<BriefScreen />);
+    const time = formatTimeOfDay(fresh ? brief : reviewed, "en", browserZone());
+    const caption = await screen.findByText(/Prepared at/);
+    expect(caption.textContent).toContain(time);
+    expect(caption.textContent?.includes("2 updates since then")).toBe(
+      Boolean(fresh),
+    );
+    expect(
+      screen
+        .getByRole("link", { name: en["homeReview.access"] })
+        .getAttribute("href"),
+    ).toContain("account");
+  },
+);
+
+it("shows the scheduled time once even if a saved rule names yesterday's relative date", async () => {
+  const meeting = dealRow("next", "scheduled", {
+    ...due(90),
+    source: { kind: "meeting", at: inMinutes(90) },
+    sentence: {
+      made_by: "rule",
+      made_at: inMinutes(-1440),
+      text: "Next date: tomorrow.",
+    },
+  });
+  answer(homeDeals([meeting]));
+  render(<BriefScreen />);
+  const title = await screen.findByText("Deal next");
+  const row = title.closest(".home-row");
+  expect(row?.textContent).not.toContain("Next date: tomorrow.");
+  expect(row?.querySelector(".home-row-due")).toBeTruthy();
+});
+
+it("opens a routine deal in the drawer even when planning a task is optional", async () => {
+  const row = dealRow("routine", "review", {
+    counts_for_today: false,
+    action: {
+      kind: "create_task",
+      label: { verb: "create_task", object: "Sam" },
+    },
+  });
+  answer(homeDeals([row]));
+  render(<BriefScreen />);
+  fireEvent.click(await screen.findByText("Deal routine"));
+  expect(await screen.findByRole("dialog")).toBeTruthy();
 });

@@ -41,7 +41,7 @@ func (tx *statementTx) Query(_ context.Context, sql string, _ ...any) (pgx.Rows,
 
 func TestTheAwaitingRepliesStatementCarriesOneContentGate(t *testing.T) {
 	tx := &statementTx{}
-	if _, err := (&Store{}).queryAwaitingReplies(teamScopedCtx(), tx, clocktest.Now(t), 3, nil); !errors.Is(err, errRendered) {
+	if _, err := (&Store{}).queryAwaitingReplies(teamScopedCtx(), tx, clocktest.Now(t), 3, nil, false); !errors.Is(err, errRendered) {
 		t.Fatalf("rendering the awaiting-replies read: %v", err)
 	}
 	if got := auth.ContentGateCopies(tx.sql); got != 1 {

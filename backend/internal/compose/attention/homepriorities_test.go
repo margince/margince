@@ -159,3 +159,26 @@ func TestAnyBuyerSignalThatCountsEmptiesTheWorkNextList(t *testing.T) {
 		t.Error("a waiting row is no signal")
 	}
 }
+
+func TestQuietDealKeepsItsSourceInsteadOfAnExplanationOfInaction(t *testing.T) {
+	t.Parallel()
+	row := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, Source: crmcontracts.HomeDealSource{At: &signalsNow}, Sentence: crmcontracts.HomeDealSentence{Text: "Review the message."}}
+	p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: "skip", Why: "No open obligation."}}}, true)
+	p.Describe(&row)
+	if p.Review.Decisions[0].Why != "" || row.Sentence.Text != "" || row.Source.At != &signalsNow || row.Action != nil {
+		t.Fatalf("idle review replaced the source: %+v", row)
+	}
+}
+
+func TestOwnedDealKeepsItsAdviceWithoutAddingToToday(t *testing.T) {
+	t.Parallel()
+	for _, role := range []crmcontracts.HomeDealRowReaderRole{crmcontracts.HomeDealRowReaderRoleDealOwner, crmcontracts.HomeDealRowReaderRoleBoth} {
+		row := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, ReaderRole: role, State: crmcontracts.HomeDealRowStateReview, CountsForToday: true, Action: &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindCreateTask}}
+		const next = "Ask which quote the buyer received before you prepare another."
+		p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: "routine", Why: next}}}, true)
+		p.Describe(&row)
+		if row.CountsForToday || row.Sentence.Text != next || row.Sentence.MadeBy != crmcontracts.HomeDealSentenceMadeByModel || p.Review.First != nil {
+			t.Fatalf("lost or promoted quiet advice: %+v", row)
+		}
+	}
+}

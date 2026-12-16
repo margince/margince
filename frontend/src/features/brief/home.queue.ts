@@ -47,8 +47,7 @@ export const isDecision = (entry: QueueEntry): boolean =>
 /**
  * The drawer's queue: the same items Home counts for "Open Worklist". Deals in
  * Act now, Suggested and Review that have a permitted channel, and other work
- * due today. The item with the earliest deadline is first, whoever set it, so
- * a first reply due in five minutes comes before a callback due at 11:00.
+ * due today. Reviewed priorities precede the remaining deadlines.
  * Items without a deadline follow in Home's order: deals, leads, other work.
  * Waiting and scheduled deals are not in it.
  */
@@ -95,16 +94,20 @@ export function buildQueue(
       ranks.set(decision.obligation, ranks.size + 1);
   }
   if (review.first) ranks.set(review.first, 0);
-  const rank = (entry: QueueEntry) => {
-    if (entry.kind === "other" && entry.item.source === "customer_waiting")
-      return ranks.get(`mail:${entry.item.id}`) ?? Infinity;
-    if (entry.kind === "other" && entry.item.source === "task")
-      return ranks.get(`activity:${entry.item.id}`) ?? Infinity;
-    if (entry.kind === "deal" && entry.deal.action?.task_id)
-      return ranks.get(`activity:${entry.deal.action.task_id}`) ?? Infinity;
-    return ranks.get(entry.key) ?? Infinity;
-  };
+  const rank = (entry: QueueEntry) => ranks.get(reviewKey(entry)) ?? Infinity;
   return queue.sort((a, b) => rank(a) - rank(b));
+}
+
+function reviewKey(entry: QueueEntry) {
+  if (entry.kind === "deal" && entry.deal.action?.task_id)
+    return `activity:${entry.deal.action.task_id}`;
+  if (entry.kind === "other") {
+    const { source, id } = entry.item;
+    if (source === "awaiting_reply") return `sent:${id}`;
+    if (source === "customer_waiting") return `mail:${id}`;
+    if (source === "task") return `activity:${id}`;
+  }
+  return entry.key;
 }
 
 function byDeadline(all: readonly QueueEntry[]): QueueEntry[] {

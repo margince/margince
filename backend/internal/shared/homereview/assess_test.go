@@ -22,7 +22,7 @@ func TestOnlyCurrentEvidenceCanAppearInAnUpdate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if review.Unchanged() || strings.Contains(review.Evidence, "private") || strings.Contains(review.Evidence, record) || !strings.Contains(review.Evidence, `"PriorOrder":["f1"]`) {
+	if in.Unchanged(now) || strings.Contains(review.Evidence, "private") || strings.Contains(review.Evidence, record) || !strings.Contains(review.Evidence, `"PriorOrder":["f1"]`) {
 		t.Fatal(review.Evidence)
 	}
 	for _, bad := range []string{
@@ -67,5 +67,26 @@ func TestAReaderCannotPromoteAnUnseenOrRepeatedItem(t *testing.T) {
 	out, err := r.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
 	if err != nil || !out.Partial || len(out.Unassessed) != 2 {
 		t.Fatalf("missing coverage: %+v %v", out, err)
+	}
+}
+
+func TestOwnedDealNeedsAdviceEvenWhenNothingIsUrgent(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	review, err := Prepare(Input{Reader: "rep", Revision: "2", Day: "2026-06-17", Facts: []Fact{
+		{ID: "own", Kind: "deal", Owner: "me", Summary: "Buyer asked for pricing."},
+		{ID: "other", Kind: "deal", Owner: "colleague"},
+	}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, action := range []string{"skip", "unknown"} {
+		if out, err := review.Accept(json.RawMessage(`{"first":"f2","decisions":[{"id":"f2","action":"check","why":"Ask Sam about pricing.","review":""},{"id":"f1","action":"` + action + `","why":"No news.","review":""}]}`)); err != nil || !out.Partial || out.First != "other" || len(out.Decisions) != 1 || len(out.Unassessed) != 0 {
+			t.Fatalf("%s lost the rest of the review: %+v %v", action, out, err)
+		}
+	}
+	result, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"Check which price the buyer received before calling.","review":""},{"id":"f2","action":"skip","why":"","review":""}]}`))
+	if err != nil || result.Partial || result.First != "" || len(result.Decisions) != 2 || result.Decisions[0].Why == "" {
+		t.Fatalf("routine advice: %+v %v", result, err)
 	}
 }

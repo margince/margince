@@ -47,6 +47,7 @@ import { screenEnabled, useHiddenCoreFeatures } from "./lib/corefeatures";
 import { useInstallationDescribed } from "./lib/installationcompany";
 import { notifyNavigate } from "./lib/instruments";
 import { markJourney } from "./lib/journeymarks";
+import { useHomeReviewDefault } from "./lib/overnight-grant";
 import { SPA_RELEASE } from "./lib/release";
 import { routePattern } from "./lib/routepattern";
 import { type Screen, takeHashCredential, watchAddress } from "./lib/router";
@@ -311,6 +312,11 @@ function AuthedApp({
   const hold = useOnboardingHold(authed, described, progress.unfinished, route);
 
   const { refusal, confinement } = useProbeAnswer(me);
+  useHomeReviewDefault(
+    authed && !confinement && me.data?.home_review_default_available
+      ? me.data.user.id
+      : undefined,
+  );
   const sessionSeen = useSyncExternalStore(
     watchSessionSeen,
     sessionSeenNow,

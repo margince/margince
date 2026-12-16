@@ -26,13 +26,14 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/agentgrant"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// The two answers a rep can give. A row exists only once they have answered.
+// Home can start with a read-only default. An explicit answer always wins.
 //
 // There is deliberately no stored "lapsed" state. Whether the credential is
 // still usable is the PASSPORT's fact, and it changes without anything writing
@@ -43,8 +44,8 @@ import (
 // hours ago. So the state records the ANSWER, which only the rep changes, and
 // liveness is read from the passport at the moment it matters.
 const (
-	GrantStateGranted  = "granted"
-	GrantStateDeclined = "declined"
+	GrantStateGranted  = agentgrant.StateGranted
+	GrantStateDeclined = agentgrant.StateDeclined
 )
 
 // The field names an audit image of this row carries.
@@ -70,8 +71,10 @@ type StandingGrant struct {
 	// than judged: this package knows what a passport HOLDS, and the module
 	// that mints them knows what an agent NEEDS. A passport minted before an
 	// agent gained a tool is short, and neither fact alone can say so.
-	PassportScopes []string
-	DecidedAt      time.Time
+	PassportScopes   []string
+	Defaulted        bool
+	DefaultRenewable bool
+	DecidedAt        time.Time
 }
 
 // Live reports whether this grant can authorize a run right now: the rep said
@@ -140,12 +143,15 @@ func grantForTx(ctx context.Context, tx pgx.Tx, userID ids.UserID, spec string) 
 	row := tx.QueryRow(ctx, `
 		SELECT g.user_id, g.agent_spec, g.state, g.passport_id, g.decided_at,
 		       coalesce(p.revoked_at IS NULL AND p.expires_at > now(), false),
-		       coalesce(p.scopes, '{}')
+		       coalesce(p.scopes, '{}'), g.defaulted,
+		       coalesce(g.defaulted AND g.agent_spec='home_review' AND p.revoked_at IS NULL
+		                AND p.granted_by = g.user_id AND p.oauth_grant_id IS NULL
+		                AND p.scopes=ARRAY['read'] AND p.expires_at <= now() + interval '7 days', false)
 		  FROM agent_standing_grant g
 		  LEFT JOIN passport p ON p.id = g.passport_id
 		 WHERE g.user_id = $1 AND g.agent_spec = $2`, userID, spec)
 	switch err := row.Scan(&out.UserID, &out.Spec, &out.State,
-		&out.PassportID, &out.DecidedAt, &out.CredentialUsable, &out.PassportScopes); {
+		&out.PassportID, &out.DecidedAt, &out.CredentialUsable, &out.PassportScopes, &out.Defaulted, &out.DefaultRenewable); {
 	case errors.Is(err, pgx.ErrNoRows):
 		return StandingGrant{}, false, nil
 	case err != nil:
@@ -248,6 +254,15 @@ func (s *Store) LiveGrantsFor(ctx context.Context, spec string) ([]StandingGrant
 func RecordDecisionTx(
 	ctx context.Context, tx pgx.Tx, spec, state string, passportID *ids.PassportID,
 ) error {
+	return RecordStandingGrantTx(ctx, tx, agentgrant.Answer{Spec: spec, State: state, PassportID: passportID})
+}
+
+// RecordStandingGrantTx keeps the origin of an automatic grant so renewal cannot replace a manual choice.
+func RecordStandingGrantTx(ctx context.Context, tx pgx.Tx, answer agentgrant.Answer) error {
+	spec, state, passportID := answer.Spec, answer.State, answer.PassportID
+	if answer.Defaulted && (spec != HomeReviewSpec().Name || state != GrantStateGranted) {
+		return apperrors.ErrPermissionDenied
+	}
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() {
 		return apperrors.ErrPermissionDenied
@@ -275,13 +290,14 @@ func RecordDecisionTx(
 	var id ids.UUID
 	var inserted bool
 	if err := tx.QueryRow(ctx, `
-		INSERT INTO agent_standing_grant (user_id, agent_spec, state, passport_id)
-		VALUES ($1, $2, $3, $4)
+		INSERT INTO agent_standing_grant (user_id, agent_spec, state, passport_id, defaulted)
+		VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (user_id, agent_spec) DO UPDATE
 		   SET state = EXCLUDED.state,
 		       passport_id = EXCLUDED.passport_id,
+		       defaulted = EXCLUDED.defaulted,
 		       decided_at = now()
-		RETURNING id, xmax = 0`, userID, spec, state, passportID).Scan(&id, &inserted); err != nil {
+		RETURNING id, xmax = 0`, userID, spec, state, passportID, answer.Defaulted).Scan(&id, &inserted); err != nil {
 		return fmt.Errorf("record the rep's standing grant: %w", err)
 	}
 	// The statement's own answer wins over the read: a row that appeared
@@ -294,7 +310,7 @@ func RecordDecisionTx(
 	}
 	// Standing authority is an audited fact for the same reason the passport
 	// mint is one: it is the record of who agreed to be acted for, and by what.
-	after := grantImage(spec, state, passportID)
+	after := grantImage(spec, state, passportID, answer.Defaulted)
 	return auditDecision(ctx, tx, id, spec, before, after, existed)
 }
 
@@ -376,21 +392,22 @@ func grantImageTx(
 	ctx context.Context, tx pgx.Tx, userID ids.UserID, spec string,
 ) (map[string]any, bool, error) {
 	var state string
+	var defaulted bool
 	var passportID *ids.PassportID
 	// FOR UPDATE, so two answers arriving together are ordered rather than
 	// racing. Without it both can read "absent", both audit a create, and the
 	// ledger records one decision twice — or both read the same stale image and
 	// each records the other's answer as what it replaced.
 	switch err := tx.QueryRow(ctx, `
-		SELECT state, passport_id FROM agent_standing_grant
+		SELECT state, passport_id, defaulted FROM agent_standing_grant
 		 WHERE user_id = $1 AND agent_spec = $2
-		 FOR UPDATE`, userID, spec).Scan(&state, &passportID); {
+		 FOR UPDATE`, userID, spec).Scan(&state, &passportID, &defaulted); {
 	case errors.Is(err, pgx.ErrNoRows):
 		return nil, false, nil
 	case err != nil:
 		return nil, false, fmt.Errorf("read the standing grant being replaced: %w", err)
 	}
-	return grantImage(spec, state, passportID), true, nil
+	return grantImage(spec, state, passportID, defaulted), true, nil
 }
 
 // grantImage is one snapshot of the row's own fields.
@@ -399,10 +416,13 @@ func grantImageTx(
 // the question standing authority raises — an image naming only the state says
 // a rep's authority moved without saying which credential it moved to, and an
 // audit row cannot be corrected later.
-func grantImage(spec, state string, passportID *ids.PassportID) map[string]any {
+func grantImage(spec, state string, passportID *ids.PassportID, defaulted bool) map[string]any {
 	image := map[string]any{auditFieldAgentSpec: spec, auditFieldState: state}
 	if passportID != nil {
 		image[auditFieldPassportID] = passportID.String()
+	}
+	if defaulted {
+		image["defaulted"] = true
 	}
 	return image
 }

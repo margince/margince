@@ -63721,6 +63721,9 @@ type MeResponse struct {
 	// DataResetAvailable True when this installation armed `operations.allow_data_reset` in its deployment file. It is the SAME value `POST /admin/reset-data` gates on, so a client never renders an action for a route that would answer 404. Absent or false means the capability does not exist here (the compiled default in every posture, dev included).
 	DataResetAvailable *bool `json:"data_reset_available,omitempty"`
 
+	// HomeReviewDefaultAvailable A recent human sign-in may initialize or renew the read-only Home default.
+	HomeReviewDefaultAvailable *bool `json:"home_review_default_available,omitempty"`
+
 	// InstallationBrand The installation's own company as every seat already sees it on screen: its name and its marks, for the app's brand block. Absent until the installation has described itself. Deliberately nothing else: the rest of the company profile (`getAnchorCompany`) is an administrator's read, and this projection is not a way around it.
 	InstallationBrand *InstallationBrand `json:"installation_brand,omitempty"`
 
@@ -64968,19 +64971,25 @@ type MyAgentGrant struct {
 	// DecidedAt When the rep last answered. Absent when they never were asked.
 	DecidedAt *time.Time `json:"decided_at,omitempty"`
 
+	// DefaultRenewable Only for an unrevoked read-only Home default expiring within seven days or already expired.
+	DefaultRenewable *bool `json:"default_renewable,omitempty"`
+
+	// Defaulted True for a read-only Home default. It carries no personal decision date.
+	Defaulted *bool `json:"defaulted,omitempty"`
+
 	// Spec A scheduled agent a rep can grant standing authority to. The set matches
 	// runner.Catalog(): the catalog is code, so adding an agent is a reviewed change
 	// and this enum moves with it.
 	Spec ScheduledAgentName `json:"spec"`
 
-	// State The rep's answer. `never_asked` is not stored; it is the absence of a row, and it
+	// State The current standing authority. `never_asked` is not stored; it is the absence of a row, and it
 	// is a distinct answer from `declined` on purpose: the product asks once, so it has
 	// to tell "said no" apart from "has not been asked", or it asks the declining rep
 	// again every night.
 	State MyAgentGrantState `json:"state"`
 }
 
-// MyAgentGrantState The rep's answer. `never_asked` is not stored; it is the absence of a row, and it
+// MyAgentGrantState The current standing authority. `never_asked` is not stored; it is the absence of a row, and it
 // is a distinct answer from `declined` on purpose: the product asks once, so it has
 // to tell "said no" apart from "has not been asked", or it asks the declining rep
 // again every night.
@@ -74285,6 +74294,10 @@ type SetMyAgentGrantRequest struct {
 	// the session, and the credential is the server's to mint, so a caller cannot
 	// answer for somebody else or point a grant at a credential they do not own.
 	Granted bool `json:"granted"`
+
+	// IfUnanswered Only for home_review with granted true. Initialize or renew the read-only default on recent sign-in.
+	// Preserve explicit answers, withdrawals and revocations.
+	IfUnanswered *bool `json:"if_unanswered,omitempty"`
 }
 
 // SetProjectCompanyRequest defines model for SetProjectCompanyRequest.

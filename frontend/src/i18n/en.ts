@@ -13659,13 +13659,16 @@ export const en = {
   // the features that go empty, because "some things stop working" is not
   // something a rep can weigh.
   "homeReview.label": "Prepare my priorities on Home",
+  "homeReview.defaulted":
+    "On by default. AI reads my deals, leads, tasks and excerpts from emails and other activities each night. During my working hours it checks for changes at most once an hour, up to 8 times a day. It cannot send messages or edit records. Turn this off to stop the review.",
   "homeReview.help":
-    "Let AI read my deals, leads, tasks and excerpts from emails and other activities each morning and when my work changes. It cannot send messages or edit records. Turning this off stops outreach suggestions. Your tasks and manual actions stay available.",
+    "Let AI read my deals, leads, tasks and excerpts from emails and other activities each night. During my working hours it checks for changes at most once an hour, up to 8 times a day. It cannot send messages or edit records. Turning this off stops outreach suggestions. Your tasks and manual actions stay available.",
   "homeReview.renew":
     "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
   "homeReview.unavailable": "No current priority review.",
   "homeReview.pending": "The priority review is pending.",
   "homeReview.access": "Review access",
+  "homeReview.more": "Other priorities",
   "homeReview.partial": "Some priorities could not be reviewed.",
   "overnightGrant.title": "Overnight preparation",
   "overnightGrant.label": "Prepare my Morning brief overnight",
