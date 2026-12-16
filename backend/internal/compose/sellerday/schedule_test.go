@@ -73,6 +73,7 @@ func TestDealReviewDoesNotMistakeAColleagueForABuyerReply(t *testing.T) {
 func TestFoldedLeadsDoNotCrowdOutTodaysReview(t *testing.T) {
 	now := time.Date(2026, 1, 6, 1, 0, 0, 0, time.FixedZone("local", 7*3600))
 	sent, received := now.Add(-30*time.Minute), now.Add(-2*time.Hour)
+	previous := received.Add(-time.Hour)
 	tomorrow := now.AddDate(0, 0, 1)
 	reader, contact := ids.NewV7(), ids.NewV7()
 	backlog := make([]contacts.HomeLead, 1200)
@@ -80,6 +81,7 @@ func TestFoldedLeadsDoNotCrowdOutTodaysReview(t *testing.T) {
 		backlog[i] = contacts.HomeLead{ID: ids.NewV7(), OwnerID: &reader, ContactIDs: []ids.UUID{ids.NewV7()}}
 	}
 	leads := append(backlog,
+		contacts.HomeLead{ID: ids.NewV7(), LastInboundAt: &previous, LastOutboundAt: &received},
 		contacts.HomeLead{ID: ids.NewV7(), NextTaskDueAt: &tomorrow},
 		contacts.HomeLead{ID: ids.NewV7(), Name: "inquiry", OwnerID: &reader, OwesReply: true, ContactIDs: []ids.UUID{contact}},
 		contacts.HomeLead{ID: ids.NewV7(), Name: "due", NextTaskDueAt: &received},
