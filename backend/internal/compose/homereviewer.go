@@ -53,7 +53,7 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 		return review.Accept([]byte(`{"first":"","decisions":[]}`))
 	}
 	if s.home == nil {
-		return review.Empty(), errors.New("Home review is unavailable")
+		return review.Empty(), errors.New("personal review is unavailable")
 	}
 	if s.homeBrain != nil {
 		brain, ok := s.homeBrain.(agentBrain)
@@ -74,7 +74,7 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 		return review.Empty(), err
 	}
 	if res.Outcome != runner.OutcomeCompleted {
-		return review.Empty(), errors.New("Home review could not finish")
+		return review.Empty(), errors.New("personal review could not finish")
 	}
 	if err := review.Check(ctx); err != nil {
 		return review.Empty(), err

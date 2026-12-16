@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+// Package homereview checks personal priorities against the records a reader can see.
 package homereview
 
 import (
