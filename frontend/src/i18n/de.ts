@@ -26584,7 +26584,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "health.code.search_unverified":
     "Vollständigkeit des Index wurde nicht geprüft",
   "health.code.search_checked":
-    "Der Suchindex war bei der letzten täglichen Prüfung vollständig",
+    "Eine vollständige Prüfung des Suchindex wurde in den letzten 48 Stunden abgeschlossen",
   "health.code.search_processing": "Sucheinträge werden indexiert",
   "health.code.search_reindex": "Die Suche braucht eine Indexaktualisierung",
   "health.code.search_not_configured":

@@ -47,13 +47,14 @@ func (s *Store) SweepWorkspaceEmbeddingDrift(ctx context.Context, wsID ids.Works
 	// EmbedGen and ReembedWorkspace.
 	wsCtx := systemWorkspaceContext(ctx, wsID.UUID)
 	healed := 0
+	watched := &bindingWatcher{Embedder: embedder, want: configured}
 	for entityType, src := range pendingSources {
 		pendingIDs, err := s.pendingEntityIDs(wsCtx, entityType, src, configured, scope)
 		if err != nil {
 			return healed, err
 		}
 		for _, id := range pendingIDs {
-			fresh, err := s.healEntity(wsCtx, entityType, id, embedder)
+			fresh, err := s.healEntity(wsCtx, entityType, id, watched)
 			if err != nil {
 				return healed, fmt.Errorf("search: drift-sweeping %s %s: %w", entityType, id, err)
 			}
@@ -62,8 +63,7 @@ func (s *Store) SweepWorkspaceEmbeddingDrift(ctx context.Context, wsID ids.Works
 			}
 		}
 	}
-	// A rebind during the pass stored later vectors under the new identity.
-	if now, _ := embedder.EmbedIdentity(); scope != DriftFull || now != configured {
+	if scope != DriftFull || watched.moved {
 		return healed, nil
 	}
 	return healed, s.finishIndexCheck(ctx, configured, started)

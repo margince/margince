@@ -81,6 +81,16 @@ func searchHealthSource(t *testing.T, e *apptest.AppEnv) crmcontracts.HealthSour
 type embedderCuttingIn struct {
 	search.Embedder
 	cut func() error
+	// strayAt is the identity read, counted from 1, that answers another binding.
+	strayAt, reads int
+}
+
+func (c *embedderCuttingIn) EmbedIdentity() (string, int) {
+	identity, dims := c.Embedder.EmbedIdentity()
+	if c.reads++; c.reads == c.strayAt {
+		return "provider/other@1024", dims
+	}
+	return identity, dims
 }
 
 func (c *embedderCuttingIn) Embed(ctx context.Context, req model.EmbedRequest) (model.Embeddings, error) {
@@ -102,11 +112,13 @@ func TestASweepThatDidNotCoverTheWholeIndexRecordsNoCheck(t *testing.T) {
 		// before changes the marker ahead of the pass; during runs at its first model call.
 		before, during string
 		fail           bool
+		strayAt        int
 	}{
 		{name: "another binding is populated", before: `UPDATE embed_store_binding SET populated_identity = 'provider/other@1024'`},
 		{name: "a reindex is running", before: `UPDATE embed_store_binding SET status = 'reembedding', reembedding_run = gen_random_uuid(), reembedding_identity = populated_identity`},
 		{name: "a reindex came and went", during: `UPDATE embed_store_binding SET updated_at = clock_timestamp()`},
 		{name: "the model failed", fail: true},
+		{name: "the binding changed and came back", strayAt: 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -122,7 +134,7 @@ func TestASweepThatDidNotCoverTheWholeIndexRecordsNoCheck(t *testing.T) {
 					t.Fatalf("before: %v", err)
 				}
 			}
-			cutting := &embedderCuttingIn{Embedder: embedder, cut: func() error {
+			cutting := &embedderCuttingIn{Embedder: embedder, strayAt: tc.strayAt, cut: func() error {
 				if tc.fail {
 					return errors.New("model down")
 				}

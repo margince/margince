@@ -20,6 +20,22 @@ import (
 // daily, so two days leave room for one late pass.
 const indexCheckWindow = 48 * time.Hour
 
+// bindingWatcher notes whether a pass ever stored a vector under an identity
+// other than want, even when the binding has come back since.
+type bindingWatcher struct {
+	Embedder
+	want  string
+	moved bool
+}
+
+func (w *bindingWatcher) EmbedIdentity() (string, int) {
+	identity, dims := w.Embedder.EmbedIdentity()
+	if identity != w.want {
+		w.moved = true
+	}
+	return identity, dims
+}
+
 // startIndexCheck reads the database clock, which also writes updated_at, so
 // the two compare without clock skew.
 func (s *Store) startIndexCheck(ctx context.Context) (time.Time, error) {
