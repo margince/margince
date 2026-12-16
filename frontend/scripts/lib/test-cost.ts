@@ -12,17 +12,49 @@ import { edgesOf } from "./import-reach.ts";
 export type TestKind = "render" | "parse" | "program";
 
 // Milliseconds on the CI runner: a fixed part for loading what the kind loads,
-// and a part per kilobyte of test source. Render is fitted to six runs of the
-// full suite. Parse and program are fitted to three runs of the unisolated
+// and a part per kilobyte of test source. Render is refitted to two CI runs of
+// the full suite. Parse and program are fitted to three runs of the unisolated
 // source-scan project. Each shard is its own runner, so each is first scaled
 // to the render fit. A stale fit makes the split less even and never drops or
 // repeats a file.
 const COST_MS: Readonly<
   Record<TestKind, { fixed: number; perKilobyte: number }>
 > = {
-  render: { fixed: 700, perKilobyte: 110 },
+  render: { fixed: 320, perKilobyte: 115 },
   parse: { fixed: 1400, perKilobyte: 650 },
   program: { fixed: 0, perKilobyte: 2500 },
+};
+
+// Files whose time size does not predict, in milliseconds as measured on the CI
+// runner. A few of them run vitest itself or build a program, and each costs
+// several times what its source suggests. Priced by size they landed together
+// on one shard. A file listed here that no longer exists fails its test.
+export const MEASURED_MS: ReadonlyMap<string, number> = new Map([
+  ["scripts/test-budget.test.ts", 52200],
+  ["scripts/vite-inline-views.dev.test.ts", 17500],
+  ["src/App.routes.test.tsx", 14900],
+  ["scripts/vite-pwa.test.ts", 12800],
+  ["src/features/mail/compose-send-anyway.test.tsx", 12700],
+  ["scripts/home-reach.test.ts", 11800],
+  ["scripts/e2e-sharding.test.ts", 11400],
+  ["src/features/deals/deals.list.test.tsx", 11300],
+  ["src/features/settings/settings.test.tsx", 10200],
+  ["src/components/newcontact.test.tsx", 9900],
+  ["src/features/lists/filterpropose.test.tsx", 9700],
+  ["src/features/companies/company360.kpi.test.tsx", 9600],
+  ["src/features/leads/leads.list.test.tsx", 9400],
+  ["src/features/deals/deals.detail.test.tsx", 8800],
+  ["scripts/lib/essential-copy.test.ts", 8600],
+  ["src/features/mail/compose-meeting.test.tsx", 8500],
+  ["src/features/deals/dealcardmenu.test.tsx", 8300],
+  ["src/features/leads/leads.record.test.tsx", 8200],
+  ["src/features/mail/compose.draft.test.tsx", 8200],
+  ["src/lib/historyvalues.test.ts", 8100],
+]);
+
+const measuredMs = (file: string): number | undefined => {
+  for (const [path, ms] of MEASURED_MS)
+    if (file.endsWith(`/${path}`)) return ms;
 };
 
 // A value import: `import type` is erased and loads nothing.
@@ -88,7 +120,11 @@ export function testCosts(
       const { fixed, perKilobyte } = COST_MS[kind];
       return [
         file,
-        { kind, cost: fixed + (perKilobyte * source.length) / 1000 },
+        {
+          kind,
+          cost:
+            measuredMs(file) ?? fixed + (perKilobyte * source.length) / 1000,
+        },
       ];
     }),
   );
