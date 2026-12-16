@@ -20,6 +20,7 @@ import {
   problemStatus,
   refusedForGood,
   unwrap,
+  writeMayHaveLanded,
 } from "../../lib/problem";
 import { DomainReview } from "./worklist.domainreview";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
@@ -53,7 +54,9 @@ export function useDomainQuestionKeep(invalidateKeys: readonly QueryKey[]) {
         t,
       );
     },
-    onSuccess: () => {
+    // A failure refreshes too: a write that may have landed, or a question
+    // already gone, shows its true state instead of a stale row.
+    onSettled: () => {
       for (const queryKey of invalidateKeys) {
         queryClient.invalidateQueries({ queryKey });
       }
@@ -81,7 +84,7 @@ export function useDomainQuestionDiscard(invalidateKeys: readonly QueryKey[]) {
         t,
       );
     },
-    onSuccess: () => {
+    onSettled: () => {
       for (const queryKey of invalidateKeys) {
         queryClient.invalidateQueries({ queryKey });
       }
@@ -107,7 +110,7 @@ export function useDomainQuestionKeepVendor(
         t,
       );
     },
-    onSuccess: () => {
+    onSettled: () => {
       for (const queryKey of invalidateKeys) {
         queryClient.invalidateQueries({ queryKey });
       }
@@ -135,7 +138,7 @@ export function useDomainQuestionConfirm(invalidateKeys: readonly QueryKey[]) {
         t,
       );
     },
-    onSuccess: () => {
+    onSettled: () => {
       for (const queryKey of invalidateKeys) {
         queryClient.invalidateQueries({ queryKey });
       }
@@ -143,10 +146,13 @@ export function useDomainQuestionConfirm(invalidateKeys: readonly QueryKey[]) {
   });
 }
 
-// What did not happen, then why and what to do. A refusal that will repeat
-// names its cause. A write that may have landed keeps its check-first line.
-// Only a fault with no stated cause suggests trying again.
+// What did not happen, then why and what to do. A write that may have landed
+// claims no outcome and asks for a check first. A refusal that will repeat
+// names its cause. Only a fault with no stated cause suggests trying again.
 function answerFailed(t: Translator, key: MessageKey, error: unknown): string {
+  if (writeMayHaveLanded(error)) {
+    return t(writeFailureKey(error) ?? "worklist.domainQuestion.mayHaveSaved");
+  }
   const status = problemStatus(error);
   const reason =
     status === 404

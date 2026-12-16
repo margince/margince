@@ -186,24 +186,24 @@ it("confirms the suggested company by sending its id", async () => {
 
 // The clock stops before the click, so the toast's own deadline cannot pass
 // while the failed write settles, however slow the run.
-async function confirmFailedToast(): Promise<HTMLElement> {
+async function answerToast(): Promise<HTMLElement> {
   const confirm = await screen.findByRole("button", {
     name: "Confirm Example Company",
   });
   vi.useFakeTimers();
   fireEvent.click(confirm);
   await vi.advanceTimersByTimeAsync(TOAST_SETTLE_MS);
-  return screen.getByText(
-    new RegExp(englishCopy["worklist.domainQuestion.confirmFailed"]),
-  );
+  return screen.getByRole("status");
 }
 
 const TOAST_SETTLE_MS = 100;
+const notLinked = englishCopy["worklist.domainQuestion.confirmFailed"];
 
 it.each([
   [404, "worklist.domainQuestion.refusedGone"],
   [409, "worklist.domainQuestion.refusedAnswered"],
-  [500, "worklist.domainQuestion.failedTryAgain"],
+  [429, "worklist.domainQuestion.failedTryAgain"],
+  [500, "worklist.domainQuestion.mayHaveSaved"],
 ] as const)(
   "says why a confirm answered %i failed and what to do next",
   async (status, reason) => {
@@ -211,8 +211,10 @@ it.each([
       response({ title: "Refused", status, detail: "server words" }, status),
     );
     mount(<DomainQuestionAnswer item={row()} />);
-    const toast = await confirmFailedToast();
+    const toast = await answerToast();
     expect(toast.textContent).toContain(englishCopy[reason]);
+    // A write that may have landed claims no outcome.
+    expect(toast.textContent?.includes(notLinked)).toBe(status !== 500);
   },
 );
 
@@ -227,13 +229,14 @@ it("keeps the check-first line when a confirm may have been saved", async () => 
     );
   });
   mount(<DomainQuestionAnswer item={row()} />);
-  const toast = await confirmFailedToast();
+  const toast = await answerToast();
   expect(toast.textContent).toContain(
     englishCopy["connectivity.uncertain.unreachable"],
   );
   expect(toast.textContent).not.toContain(
     englishCopy["worklist.domainQuestion.failedTryAgain"],
   );
+  expect(toast.textContent).not.toContain(notLinked);
 });
 
 it("offers only choose and create when nothing is suggested", async () => {

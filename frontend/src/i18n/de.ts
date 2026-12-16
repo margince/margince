@@ -15158,10 +15158,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.domainQuestion.confirmed": "Unternehmen verknüpft",
   "worklist.domainQuestion.confirmFailed": "Unternehmen wurde nicht verknüpft.",
   "worklist.domainQuestion.refusedGone":
-    "Diese Frage ist nicht mehr offen. Lade die Liste neu, um die Antwort zu sehen.",
+    "Diese Frage ist nicht mehr offen. Die Liste zeigt jetzt ihre Antwort.",
   "worklist.domainQuestion.refusedAnswered":
-    "Diese Domain hat schon eine andere Antwort. Lade die Liste neu, um sie zu sehen.",
+    "Diese Domain hat schon eine andere Antwort. Die Liste zeigt sie jetzt.",
   "worklist.domainQuestion.failedTryAgain": "Versuche es gleich noch einmal.",
+  "worklist.domainQuestion.mayHaveSaved":
+    "Die Antwort wurde vielleicht gespeichert. Die Liste wurde neu geladen: Steht die Frage noch da, beantworte sie erneut.",
   "worklist.domainQuestion.choose": "Unternehmen wählen",
   "worklist.domainQuestion.chooseAnother": "Anderes wählen",
   "worklist.domainQuestion.stopCapturingEffect":
