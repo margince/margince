@@ -45187,7 +45187,7 @@ type Company360 struct {
 	// ContactsHidden The account's current employees the caller may not see, by the contact row scope or by the employment tie's own read scope. Absent exactly when `contacts` is.
 	ContactsHidden *HiddenRecords `json:"contacts_hidden,omitempty"`
 
-	// Deals The account's open deals plus the two lifetime figures the header needs.
+	// Deals The account's open deals, its won deals, and the two lifetime figures the header needs.
 	Deals *Company360Deals `json:"deals,omitempty"`
 
 	// Health How the relationship stands, in the parts a reader can act on.
@@ -45449,24 +45449,27 @@ type Company360Deal struct {
 	//
 	// At most one per deal or project, in this order: an overdue task beats an overdue
 	// commitment they made to your company, which beats the newest such commitment.
-	Attention         *Company360WorkAttention `json:"attention,omitempty"`
-	DealId            openapi_types.UUID       `json:"deal_id"`
-	ExpectedCloseDate *openapi_types.Date      `json:"expected_close_date,omitempty"`
-	Name              string                   `json:"name"`
-	StageId           *openapi_types.UUID      `json:"stage_id,omitempty"`
-	StageName         *string                  `json:"stage_name,omitempty"`
+	Attention *Company360WorkAttention `json:"attention,omitempty"`
+
+	// ClosedAt When the deal was closed. Set on the rows of `deals.won`, null on an open deal.
+	ClosedAt          *time.Time          `json:"closed_at,omitempty"`
+	DealId            openapi_types.UUID  `json:"deal_id"`
+	ExpectedCloseDate *openapi_types.Date `json:"expected_close_date,omitempty"`
+	Name              string              `json:"name"`
+	StageId           *openapi_types.UUID `json:"stage_id,omitempty"`
+	StageName         *string             `json:"stage_name,omitempty"`
 
 	// Stalled No linked activity inside the 60-day stall window, and no booked meeting ahead.
 	Stalled bool `json:"stalled"`
 
-	// Status Always `open` in the 360's `deals.data`: closed deals are reported by
-	// `won_lifetime` and `lost_count`, not listed. The full vocabulary is declared
+	// Status Always `open` in the 360's `deals.data` and always `won` in `deals.won`. Lost
+	// deals are reported by `lost_count`, not listed. The full vocabulary is declared
 	// because this is the deal's own status field, not a filter echo.
 	Status Company360DealStatus `json:"status"`
 }
 
-// Company360DealStatus Always `open` in the 360's `deals.data`: closed deals are reported by
-// `won_lifetime` and `lost_count`, not listed. The full vocabulary is declared
+// Company360DealStatus Always `open` in the 360's `deals.data` and always `won` in `deals.won`. Lost
+// deals are reported by `lost_count`, not listed. The full vocabulary is declared
 // because this is the deal's own status field, not a filter echo.
 type Company360DealStatus string
 
@@ -45478,14 +45481,21 @@ type Company360DealRole struct {
 	Role string `json:"role"`
 }
 
-// Company360Deals The account's open deals plus the two lifetime figures the header needs.
+// Company360Deals The account's open deals, its won deals, and the two lifetime figures the header needs.
 type Company360Deals struct {
-	Data      []Company360Deal `json:"data"`
-	LostCount int              `json:"lost_count" minimum:"0"`
-	Page      PageInfo         `json:"page"`
+	Data []Company360Deal `json:"data"`
+
+	// ListOpenable Whether the deals list accepts a filter by this company for the reader. A role that masks `company_id` on some deals is refused that filter, so the page draws no link to it. Absent on a server that predates this field.
+	ListOpenable *bool    `json:"list_openable,omitempty"`
+	LostCount    int      `json:"lost_count" minimum:"0"`
+	Page         PageInfo `json:"page"`
+
+	// Won The account's won deals, newest close first, under the same row scope and money masks as `data`. Absent on a server that predates this field.
+	Won *[]Company360Deal `json:"won,omitempty"`
 
 	// WonLifetime Every won deal on this account, converted at each deal's frozen close-time rate. Never a live re-conversion.
-	WonLifetime Money `json:"won_lifetime"`
+	WonLifetime Money     `json:"won_lifetime"`
+	WonPage     *PageInfo `json:"won_page,omitempty"`
 }
 
 // Company360Health How the relationship stands, in the parts a reader can act on.

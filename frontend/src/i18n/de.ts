@@ -5582,9 +5582,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.suggest.commitment.overdueAtLeast": "{count}+ überfällig",
   "co.suggest.commitment.openAtLeast": "{count}+ offen",
   "co.deals.title": "Deals",
-  "co.deals.empty": "Keine offenen Deals zu diesem Unternehmen.",
+  "co.deals.empty":
+    "Keine offenen oder gewonnenen Deals zu diesem Unternehmen.",
   "co.deals.wonLifetime": "Bisher gewonnen",
   "co.deals.lost": "Verloren",
+  "co.deals.moreWon": "Weitere gewonnene Deals dieses Unternehmens",
   "co.deals.noStage": "Keine Phase",
   "co.deals.col.deal": "Deal",
   "co.deals.col.stage": "Phase",
