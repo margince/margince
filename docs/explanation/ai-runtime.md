@@ -209,9 +209,9 @@ start together all read the same spend, so each can pass a limit that together t
 goes past the limit grows with the number of calls in flight and their size. From 100% a task a user waits on
 still runs on `local_small`. Where that tier is a hosted model, that spend goes on with no limit at all.
 
-Home checks the price and the remaining token allowance before it starts. Each running Home review
+Home checks the price and the token allowance before it starts. Each running Home review
 counts against that allowance until it finishes. The worker checks the number of running reviews
-before it reads the tokens spent, so a review that just ended counts in at least one of those reads.
+before it reads the tokens spent. A review that just ended counts in at least one of those reads.
 
 Before saving a change, an admin can **preview** a new `BudgetConfig` or routing edit against live spend.
 The preview and the save share `Revision()`, a hash of the config in its standard form. A save is refused

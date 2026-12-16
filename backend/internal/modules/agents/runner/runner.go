@@ -323,7 +323,7 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 		}
 		acc.OutputTokens += resp.OutputTokens
 
-		step, parseErr := job.parse(resp.Text, acc.StepsUsed)
+		step, parseErr := parseStep(resp.Text, job, acc.StepsUsed)
 		if parseErr != nil {
 			if meta.Reject != nil {
 				meta.Reject()
