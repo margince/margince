@@ -9087,6 +9087,8 @@ export const en = {
   "compose.alreadyIn": "Already in {field}.",
   "compose.colleagues": "Colleagues",
   "compose.replyTitle": "Reply",
+  "compose.threadGoneChat":
+    "That message cannot be answered, so your newest {transport} conversation with this contact was opened instead. Check it before sending.",
   "compose.threadGone":
     "That thread can no longer be answered, so a new email was opened instead. Check the recipient before sending.",
   "compose.colleagueMailbox_one":
@@ -21704,6 +21706,8 @@ export const en = {
   "contact.reach.notDeliverable": "Not deliverable",
   // Why the lead verb is refused, in two sentences that are never merged: no
   // way to reach them, and consent that says not to.
+  "contact.action.noReadableChat":
+    "No email address, and this contact’s chat is not shared with you.",
   "contact.action.noTransport": "No address and no thread to reply to.",
   "contact.action.call": "Call",
   "callAction.openChat": "Open chat in {app}",

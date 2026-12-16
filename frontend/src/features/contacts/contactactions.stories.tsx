@@ -227,6 +227,59 @@ export const NoTransportStatedByThePage: Story = {
   },
 };
 
+// Reachable only on a chat this reader's team setting keeps from them. No reply
+// is offered, and the verb names the chat rather than "no thread".
+export const ChatNotShared: Story = {
+  render: () => {
+    installFetchStub(ROUTES);
+    return (
+      <StoryProviders>
+        <Header
+          view={{
+            ...VIEW,
+            contact: {
+              ...VIEW.contact,
+              emails: [],
+              primary_email: null,
+              reachability: [
+                { provider: "whatsapp", reachable: true, since: VIEW.as_of },
+              ],
+            },
+            activities: {
+              data: [
+                {
+                  id: "wa-unread",
+                  kind: "message",
+                  channel_provider: "whatsapp",
+                  content_state: "withheld",
+                  occurred_at: VIEW.as_of,
+                  occurred_precision: "instant",
+                  offers_email: false,
+                  is_done: true,
+                  source: "whatsapp",
+                  captured_by: "system:capture",
+                  created_at: VIEW.as_of,
+                  updated_at: VIEW.as_of,
+                },
+              ],
+              page: { has_more: false },
+            },
+          }}
+        />
+      </StoryProviders>
+    );
+  },
+  play: async () => {
+    // state: the reason is a tooltip, which only hovering opens
+    const host = screen
+      .getByRole("button", { name: en["contact.action.write"] })
+      .closest(".icon-action");
+    if (!(host instanceof HTMLElement)) throw new Error("no tooltip host");
+    await userEvent.hover(host);
+    await screen.findByRole("tooltip");
+  },
+};
+
 // A role that may change the contact but not log activity. Both log verbs are
 // refused, and the one sentence hangs under the row as a caption at their width.
 export const LogRefused: Story = {
