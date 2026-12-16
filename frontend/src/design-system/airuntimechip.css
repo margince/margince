@@ -157,3 +157,9 @@
     transition: none;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .mw-aistat-btn {
+    transition: none;
+  }
+}

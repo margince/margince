@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -66,7 +67,7 @@ func (s *Service) CachedCards(
 			return err
 		}
 		// Citations alone do not cover every input used to write the assessment.
-		readable, err := readableActivities(ctx, tx, citedActivities(found))
+		readable, err := activities.CitedActivityContent(ctx, tx, citedActivities(found))
 		if err != nil {
 			return err
 		}

@@ -2178,3 +2178,16 @@
     align-content: center;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .lt-vtab,
+  .lt-mback,
+  .lt-mi,
+  .lt-sort,
+  .lt-frow-seg,
+  .lt-frow-more,
+  .lt-linkish,
+  .lt-pager button {
+    transition: none;
+  }
+}

@@ -118,3 +118,10 @@
   outline-offset: 2px;
   box-shadow: var(--focus-glow);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .editable-value-face,
+  .editable-value-bubble {
+    transition: none;
+  }
+}

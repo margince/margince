@@ -902,3 +902,12 @@
   margin: 0;
   padding: 0 var(--space-4) var(--space-4);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .arhit,
+  .arwords,
+  .artrial,
+  .artile {
+    transition: none;
+  }
+}

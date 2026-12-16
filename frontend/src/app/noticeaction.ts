@@ -5,6 +5,7 @@ import type { components } from "../api/schema";
 import type { MessageKey } from "../i18n/en";
 import { approvalHref } from "../lib/approvalhref";
 import { auditHistoryHref } from "../lib/auditloglink";
+import { captureReviewTarget } from "../lib/capturereview";
 import {
   type EntityKind,
   isEntityKind,
@@ -20,6 +21,7 @@ import {
   healthSectionForSource,
   settingsHealthHref,
 } from "../lib/systemhealthlinks";
+import { hashWithParams } from "../lib/urlstate";
 
 type NoticeTarget = NonNullable<
   components["schemas"]["NotificationItem"]["target"]
@@ -114,6 +116,13 @@ export function noticeAction(
  * booking link answers under Settings, Meetings.
  */
 export function noticeKindAction(kind: string): NoticeAction | undefined {
+  if (kind === "capture_threads_unchecked") {
+    const target = captureReviewTarget("held");
+    return {
+      href: hashWithParams(routeHash(target.route), target.params),
+      label: "heldThreads.title",
+    };
+  }
   if (kind !== "meeting_team_request") return undefined;
   return {
     href: routeHash(settingsHref("meetings")),

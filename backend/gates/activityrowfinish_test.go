@@ -20,6 +20,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -100,19 +101,25 @@ func ScanActivityRow(rows pgx.Rows) (Activity, error) { return scanActivity(rows
 func scanActivity(row pgx.Row) (Activity, error) { return Activity{}, row.Scan() }
 func scanPage(row pgx.Row) (Activity, error) { return scanActivity(row) }
 func list(tx Tx) { scanPage(r); FinishActivityRows(ctx, tx, cols, out, now) }
-func one(tx Tx) { scanActivity(r); AttachLinks(ctx, tx, out) }`, 0)
+func one(tx Tx) { scanActivity(r); AttachLinks(ctx, tx, out) }
+func readRows(tx Tx) []Activity { scanActivity(r); return out }
+func fill(tx Tx, rows []Activity) { FinishActivityRows(ctx, tx, cols, rows, now) }
+func viaHelpers(tx Tx) { fill(tx, readRows(tx)) }
+func Unfilled(tx Tx) { readRows(tx) }`, 0)
 	if err != nil {
 		t.Fatalf("parsing the planted source: %v", err)
 	}
 	findings, scanned := judgeModuleRowScans([]rowScanSource{{activitiesModuleDir + "read.go", file}})
-	if scanned != 2 || len(findings) != 1 || !strings.Contains(findings[0], "one ") {
+	if scanned != 4 || len(findings) != 2 || !strings.Contains(findings[0], "one ") || !strings.Contains(findings[1], "Unfilled ") {
 		t.Fatalf("the census did not judge the hand-filled module reader: %d scanner(s), findings %v", scanned, findings)
 	}
 }
 
 // judgeModuleRowScans reports each function of the activities module that
 // scans rows without finishing them, and how many functions scan. The scan set
-// starts at what ScanActivityRow calls and grows by every wrapper of it.
+// starts at what ScanActivityRow calls and grows by every wrapper of it. A
+// helper of the module may hand its rows on unfinished: then each caller owes
+// the finish.
 func judgeModuleRowScans(sources []rowScanSource) (findings []string, scanners int) {
 	var funcs []*ast.FuncDecl
 	where := map[*ast.FuncDecl]string{}
@@ -125,13 +132,14 @@ func judgeModuleRowScans(sources []rowScanSource) (findings []string, scanners i
 		}
 	}
 	scans := moduleRowScans(funcs)
+	finishes := moduleRowFinishes(funcs, scans)
 	for _, fn := range funcs {
 		calls := bareCalls(fn)
 		if scans[fn.Name.Name] || fn.Name.Name == rowFinish || !callsAny(calls, scans) {
 			continue
 		}
 		scanners++
-		if !calls[rowFinish] {
+		if !callsAny(calls, finishes) {
 			findings = append(findings, where[fn]+": "+fn.Name.Name+
 				" scans activity rows and never calls FinishActivityRows; call it on the rows it returns")
 		}
@@ -139,10 +147,15 @@ func judgeModuleRowScans(sources []rowScanSource) (findings []string, scanners i
 	return findings, scanners
 }
 
-// moduleRowScans names ScanActivityRow, the function it calls, and every
-// function that takes a pgx row and calls one of those without finishing.
+// moduleRowScans names ScanActivityRow and the function it calls. It adds every
+// function that calls one of those and leaves the finish to its caller. Such a
+// function takes a pgx row, or is a helper that the module calls.
 func moduleRowScans(funcs []*ast.FuncDecl) map[string]bool {
 	scans := map[string]bool{exportedRowScan: true}
+	called := map[string]bool{}
+	for _, fn := range funcs {
+		maps.Copy(called, bareCalls(fn))
+	}
 	for _, fn := range funcs {
 		if fn.Name.Name == exportedRowScan {
 			for name := range bareCalls(fn) {
@@ -152,14 +165,28 @@ func moduleRowScans(funcs []*ast.FuncDecl) map[string]bool {
 	}
 	for grew := true; grew; {
 		grew = false
+		finishes := moduleRowFinishes(funcs, scans)
 		for _, fn := range funcs {
 			calls := bareCalls(fn)
-			if !scans[fn.Name.Name] && takesARow(fn) && !calls[rowFinish] && callsAny(calls, scans) {
+			handsOn := takesARow(fn) || fn.Recv == nil && !fn.Name.IsExported() && called[fn.Name.Name]
+			if !scans[fn.Name.Name] && handsOn && !callsAny(calls, finishes) && callsAny(calls, scans) {
 				scans[fn.Name.Name], grew = true, true
 			}
 		}
 	}
 	return scans
+}
+
+// moduleRowFinishes names FinishActivityRows and every function that calls it
+// on rows it was handed.
+func moduleRowFinishes(funcs []*ast.FuncDecl, scans map[string]bool) map[string]bool {
+	finishes := map[string]bool{rowFinish: true}
+	for _, fn := range funcs {
+		if calls := bareCalls(fn); calls[rowFinish] && !callsAny(calls, scans) {
+			finishes[fn.Name.Name] = true
+		}
+	}
+	return finishes
 }
 
 // bareCalls names every function fn calls by a bare identifier.

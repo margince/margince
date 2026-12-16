@@ -110,18 +110,30 @@ func WorkingHoursOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (WorkingHou
 	return hours, chosen, err
 }
 
-// OwnerWorkingHoursOf is WorkingHoursOf for the owner of a record, whatever the
-// owner's status. A deal's day is its owner's day even while the owner is
-// invited, suspended or gone, so the deal's standing does not change with that.
-// It answers ErrNotFound for an agent or an id with no member behind it.
-func OwnerWorkingHoursOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (WorkingHours, bool, error) {
-	hours, chosen, _, err := readWorkingHours(ctx, tx, user, "NOT is_agent")
-	return hours, chosen, err
+// OwnerZonesOf is the zone each owner of a record chose, whatever the owner's
+// status. A deal's day is its owner's day even while the owner is invited,
+// suspended or gone, so the deal's standing does not change with that.
+// An agent, an unknown id and a member who chose no zone are absent.
+func OwnerZonesOf(ctx context.Context, tx pgx.Tx, users []ids.UUID) (map[ids.UUID]string, error) {
+	rows, err := tx.Query(ctx, `SELECT id, timezone FROM app_user WHERE id = ANY($1) AND NOT is_agent AND timezone <> ''`, users)
+	if err != nil {
+		return nil, fmt.Errorf("identity: reading the owners' zones: %w", err)
+	}
+	zones := make(map[ids.UUID]string, len(users))
+	var user ids.UUID
+	var zone string
+	if _, err := pgx.ForEachRow(rows, []any{&user, &zone}, func() error {
+		zones[user] = zone
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("identity: reading the owners' zones: %w", err)
+	}
+	return zones, nil
 }
 
-// OwnerHoursAndAbsenceOf is OwnerWorkingHoursOf with whether the owner no longer
-// signs in: suspended, deactivated or archived, and not removed. A deal's
-// standing reads both for each owner, so one statement answers both.
+// OwnerHoursAndAbsenceOf is WorkingHoursOf for the owner of a record, whatever
+// their status. The flag says the owner no longer signs in: suspended,
+// deactivated or archived, and not removed.
 func OwnerHoursAndAbsenceOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (WorkingHours, bool, error) {
 	hours, _, away, err := readWorkingHours(ctx, tx, user, "NOT is_agent")
 	return hours, away, err

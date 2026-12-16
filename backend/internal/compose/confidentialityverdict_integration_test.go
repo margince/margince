@@ -662,11 +662,10 @@ func TestAnOutboundSiblingIsJudgedByItsOwnPartyNotOpenedOnATrade(t *testing.T) {
 
 // TestAThirdSenderCohortIsHeldRatherThanLeftUndecided is the end of the budget.
 //
-// A claim charges an attempt and the ceiling is two, so a thread carrying three
-// parties the classifier has to be asked about separately runs out. The thread
-// then retires to `unsure`, which HOLDS — and the messages of the cohort nobody
-// reached must end held too, rather than sitting undecided forever with the
-// ledger saying the question is over.
+// A claim charges an attempt and the ceiling is five. A thread that spent its
+// tries with a third cohort still unasked runs out and retires to `unsure`,
+// which holds. The messages of the cohort nobody reached must end held too,
+// not sit undecided with the ledger saying the question is over.
 func TestAThirdSenderCohortIsHeldRatherThanLeftUndecided(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
@@ -692,6 +691,7 @@ func TestAThirdSenderCohortIsHeldRatherThanLeftUndecided(t *testing.T) {
 		}
 	}
 
+	e.WsExec(t, `UPDATE capture_thread_verdict SET attempts = $2 WHERE id = $1`, threadID, capture.ThreadVerdictMaxAttempts)
 	store := capture.NewThreadVerdictStore(InstallationDB(e.Pool))
 	if _, err := store.RetireExhausted(e.Admin(), "attempts"); err != nil {
 		t.Fatalf("retiring: %v", err)

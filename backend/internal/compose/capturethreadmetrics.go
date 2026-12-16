@@ -18,9 +18,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/platform/httpserver"
 )
 
-// writeThreadBacklog renders the two gauges. Nothing waiting is a measured
+// writeThreadBacklog renders the gauges. Nothing waiting is a measured
 // zero, not an absent series, so an alert on the age never reads a gap as
 // healthy.
 func writeThreadBacklog(w io.Writer, backlog capture.ThreadBacklog) error {
@@ -35,8 +36,19 @@ func writeThreadBacklog(w io.Writer, backlog capture.ThreadBacklog) error {
 		"How long the longest-held unanswered thread has been invisible to the team, counted from the capture of the message that opened it; 0 when none waits."); err != nil {
 		return err
 	}
-	_, err := fmt.Fprintf(w, "margince_capture_confidentiality_oldest_wait_seconds %.0f\n", backlog.OldestWait.Seconds())
-	return err
+	if _, err := fmt.Fprintf(w, "margince_capture_confidentiality_oldest_wait_seconds %.0f\n", backlog.OldestWait.Seconds()); err != nil {
+		return err
+	}
+	if err := writeFamilyHeader(w, "margince_capture_confidentiality_waiting_by_cause",
+		"Waiting threads by why their last confidentiality check failed."); err != nil {
+		return err
+	}
+	for _, cause := range capture.ThreadFailureCauses() {
+		if _, err := fmt.Fprintf(w, "margince_capture_confidentiality_waiting_by_cause{cause=%s} %d\n", httpserver.Label(cause), backlog.Causes[cause]); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // threadBacklogSection binds the gauges to a reader. A failed read writes
