@@ -1,28 +1,28 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { summaryFieldsLine } from "../../design-system/approvalsummary";
-import { listFormat } from "../../format/formatters";
-import { type Locale, type Translator, translatePlural } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
-import { summaryWords } from "../../lib/approvalpreviewfields";
+import { summaryFieldsLine } from "../design-system/approvalsummary";
+import { listFormat } from "../format/formatters";
+import { type Locale, type Translator, translatePlural } from "../i18n";
+import type { MessageKey } from "../i18n/en";
+import { summaryWords } from "./approvalpreviewfields";
 import {
   actorAttribution,
   HUMAN_ACTOR_PREFIX,
   isAuditActorType,
-} from "../../lib/auditactor";
-import { runReasonWords } from "../../lib/automationrun";
-import { valueFor } from "../../lib/labelfor";
-import type { Viewer } from "../../lib/worklistcopy";
+} from "./auditactor";
+import { runReasonWords } from "./automationrun";
 import {
   domainQuestionHeading,
   domainQuestionReason,
   suggestionBasis,
-} from "./worklist.domaincopy";
-import type { WorklistItem } from "./worklist.queries";
+} from "./domainquestioncopy";
+import { valueFor } from "./labelfor";
+import type { Viewer } from "./worklistcopy";
+import type { WorklistItem } from "./worklisttypes";
 
 // Why an approved change did not take effect, by the code the server sends
-// beside its English sentence. worklist.reader.test.ts reads the codes from Go.
+// beside its English sentence. worklistreader.test.ts reads the codes from Go.
 export const EFFECT_FAILURE_WORDS: Readonly<Record<string, MessageKey>> = {
   approval_lapsed: "worklist.effectFailure.approval_lapsed",
   effect_not_run: "worklist.effectFailure.effect_not_run",

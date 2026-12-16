@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { translate } from "../../i18n";
-import { de } from "../../i18n/de";
-import { en } from "../../i18n/en";
-import { vi } from "../../i18n/vi";
-import { readerTask, sentenceTitled, whenText } from "../../lib/worklistcopy";
-import { failedApprovalRow, taskRow } from "../../testing/brief.fixtures";
+import { translate } from "../i18n";
+import { de } from "../i18n/de";
+import { en } from "../i18n/en";
+import { vi } from "../i18n/vi";
+import { failedApprovalRow, taskRow } from "../testing/brief.fixtures";
+import { readerTask, sentenceTitled, whenText } from "./worklistcopy";
 import {
   codedDetail,
   EFFECT_FAILURE_WORDS,
   noticeDetail,
   sharedResponsibility,
-} from "./worklist.reader";
+} from "./worklistreader";
 
 const t = (
   key: Parameters<typeof translate>[1],

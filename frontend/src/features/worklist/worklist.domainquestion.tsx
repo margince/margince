@@ -13,8 +13,8 @@ import { useToast } from "../../design-system/toast";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
+import { confirmEffect } from "../../lib/domainquestioncopy";
 import { problemMessageOf, unwrap } from "../../lib/problem";
-import { confirmEffect } from "./worklist.domaincopy";
 import { DomainReview } from "./worklist.domainreview";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
 
