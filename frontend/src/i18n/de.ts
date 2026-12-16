@@ -246,6 +246,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Prüfe vor einem neuen Versuch den Kanal. Der frühere Beitrag kann noch ankommen.",
   "channelDelivery.linkChanged":
     "Der verknüpfte Kanal hat sich geändert. Schließe diese Prüfung und öffne sie erneut.",
+  "channelDelivery.linkChangedWhileOpen":
+    "Die Kanalverknüpfung hat sich geändert, während dies geöffnet war. Prüfe die aktualisierte Vorschau und klicke dann erneut auf CRM-Aktualisierungen aktivieren.",
   "channelDelivery.reviewFirst":
     "Prüfe die unbestätigten Zustellungen, bevor du eine weitere Übersichtskarte erstellst.",
   "channelDelivery.none": "Keine Zustellung muss geprüft werden.",
