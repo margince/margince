@@ -31,16 +31,16 @@ var markerFold = strings.NewReplacer("-", "", "_", "", " ", "", "\t", "")
 // counts every task as unfinished.
 type DataTaskDone func(ctx context.Context, q Querier, taskID string) (bool, error)
 
-// AfterNoRowMarker names rows a gated migration also waits out, on a line of
-// its own: `-- pgmigrate:after-no-row SELECT 1 FROM <table> WHERE <predicate>`.
-// It is for rows the task may not write, so its finish proves nothing about them.
+// AfterNoRowMarker names, on a line of its own, rows the task may not write and
+// the migration also waits out: `-- pgmigrate:after-no-row SELECT 1 FROM ...`.
 const AfterNoRowMarker = "-- pgmigrate:after-no-row"
 
 // afterNoRowWord is AfterNoRowMarker folded as afterDataTaskWord is.
 const afterNoRowWord = "pgmigrate:afternorow"
 
-// rowQuery is the one statement an after-no-row line may name.
-var rowQuery = regexp.MustCompile(`(?i)^select\s[^;]+$`)
+// rowQuery is the one statement an after-no-row line may name. It holds no
+// comment, which would swallow the parenthesis that closes the EXISTS around it.
+var rowQuery = regexp.MustCompile(`(?i)^select\s([^;\-/]|-[^-]|/[^*])*[^;\-/]$`)
 
 // Deferral is a gated migration that Up left pending. Its task has not finished
 // here, or rows its after-no-row query names are still there.
@@ -49,8 +49,7 @@ type Deferral struct {
 	Version   string
 	Name      string
 	Task      string
-	// Rows is the after-no-row query that still found a row, or "" while the
-	// task itself has not finished.
+	// Rows is the after-no-row query that still found a row.
 	Rows string
 }
 
@@ -73,9 +72,8 @@ func (m Migration) AfterDataTask() (string, error) {
 	return task, nil
 }
 
-// AfterNoRow returns the query whose rows this migration waits out, or "" for
-// none. A line that names the marker word must be the whole marker, as with the
-// task marker. The file must also wait for a data task.
+// AfterNoRow returns the query whose rows this migration waits out, or "". Its
+// line is held to the task marker's rules, and needs a task marker beside it.
 func (m Migration) AfterNoRow() (string, error) {
 	query := ""
 	for line := range strings.SplitSeq(m.UpSQL, "\n") {
@@ -101,8 +99,7 @@ func (m Migration) AfterNoRow() (string, error) {
 	return query, nil
 }
 
-// waitsForDataTask reports the task that holds m back on this run, and the
-// after-no-row query once that task finished. Both are "" when nothing does.
+// waitsForDataTask reports the task holding m back, and its rows once it finished.
 //
 // A namespace whose ledger was empty when the run began is built from nothing.
 // Its migrations wrote every row it holds, under the rules they add, so no task

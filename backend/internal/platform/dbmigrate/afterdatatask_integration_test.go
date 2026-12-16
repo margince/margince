@@ -92,9 +92,8 @@ func newGatedFixture(t *testing.T, name string) gatedFixture {
 	return f
 }
 
-// floorTask raises the scratch table's negative rows to zero, as the negative
-// counts task does for ai_call. It passes a held row, as that task passes a
-// restricted activity.
+// floorTask raises the scratch table's negative rows to zero, and passes a held
+// row as the negative counts task passes a restricted activity.
 func floorTask(table string) datatask.Task {
 	return datatask.Task{ID: "core/1_" + table, Version: 1, Title: "Raise negative probes", Steps: []datatask.Step{{
 		Name: "raise", Limit: 100, MinLimit: 1,
@@ -234,9 +233,8 @@ func TestAMigratorWithoutTheLedgerDefers(t *testing.T) {
 	}
 }
 
-// A held row the task passes keeps its negative value, so a VALIDATE gated on
-// the task alone fails the upgrade. The after-no-row query defers the file
-// instead, until the row leaves.
+// A held row the task passes fails a VALIDATE gated on the task alone. The
+// after-no-row query defers the file until the row leaves.
 func TestAGatedMigrationWaitsOutTheRowsItsTaskPasses(t *testing.T) {
 	t.Parallel()
 	f := newGatedFixture(t, "gated_held_probe")

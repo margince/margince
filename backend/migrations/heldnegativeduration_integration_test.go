@@ -19,17 +19,14 @@ import (
 	"github.com/margince/margince/backend/migrations"
 )
 
-// durationFloorAdded is the migration that added the activity duration floor
-// unvalidated.
+// durationFloorAdded is the migration that added the duration floor unvalidated.
 const durationFloorAdded = "1795744556"
 
 // durationFloorValidated is the gated migration that validates it.
-const durationFloorValidated = "1797417606"
+const durationFloorValidated = "1797422444"
 
-// An installation upgrading from before the duration floor may hold a
-// restricted activity with a negative duration, which the negative counts task
-// may not write. Gated on the task alone, the VALIDATE fails that upgrade. The
-// migration waits instead until the lift of the restriction clears the duration.
+// A restricted negative duration, which the task may not write, fails a VALIDATE
+// gated on the task alone. The floor waits until the lift clears it instead.
 func TestTheDurationFloorWaitsOutARestrictedNegativeDuration(t *testing.T) {
 	t.Parallel()
 	ownerDSN, _ := dsns(t)
@@ -83,8 +80,7 @@ func TestTheDurationFloorWaitsOutARestrictedNegativeDuration(t *testing.T) {
 	}
 }
 
-// withoutAfterNoRow is core with the after-no-row line taken off one
-// migration, so it waits for its data task alone.
+// withoutAfterNoRow is core with one migration gated on its data task alone.
 func withoutAfterNoRow(t *testing.T, core dbmigrate.Namespace, version string) dbmigrate.Namespace {
 	t.Helper()
 	gatedOnTask := core

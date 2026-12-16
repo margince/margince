@@ -69,13 +69,15 @@ func TestAMalformedAfterNoRowMarkerFailsLoad(t *testing.T) {
 	t.Parallel()
 	const task = AfterDataTaskMarker + " core/1_a\n"
 	for name, sql := range map[string]string{
-		"no query":       task + AfterNoRowMarker + "\nSELECT 1;",
-		"not a select":   task + AfterNoRowMarker + " DELETE FROM a\nSELECT 1;",
-		"two statements": task + AfterNoRowMarker + " SELECT 1; DROP TABLE a\nSELECT 1;",
-		"two markers":    task + AfterNoRowMarker + " SELECT 1 FROM a\n" + AfterNoRowMarker + " SELECT 1 FROM b\nSELECT 1;",
-		"no task":        AfterNoRowMarker + " SELECT 1 FROM a\nSELECT 1;",
-		"in prose":       task + "-- see pgmigrate:after-no-row for why\nSELECT 1;",
-		"underscores":    task + "-- pgmigrate:after_no_row SELECT 1 FROM a\nSELECT 1;",
+		"no query":        task + AfterNoRowMarker + "\nSELECT 1;",
+		"not a select":    task + AfterNoRowMarker + " DELETE FROM a\nSELECT 1;",
+		"two statements":  task + AfterNoRowMarker + " SELECT 1; DROP TABLE a\nSELECT 1;",
+		"a line comment":  task + AfterNoRowMarker + " SELECT 1 FROM a -- remaining rows\nSELECT 1;",
+		"a block comment": task + AfterNoRowMarker + " SELECT 1 FROM a /* held */ WHERE n < 0\nSELECT 1;",
+		"two markers":     task + AfterNoRowMarker + " SELECT 1 FROM a\n" + AfterNoRowMarker + " SELECT 1 FROM b\nSELECT 1;",
+		"no task":         AfterNoRowMarker + " SELECT 1 FROM a\nSELECT 1;",
+		"in prose":        task + "-- see pgmigrate:after-no-row for why\nSELECT 1;",
+		"underscores":     task + "-- pgmigrate:after_no_row SELECT 1 FROM a\nSELECT 1;",
 	} {
 		fsys := fstest.MapFS{
 			"core/0001_gated.up.sql":   {Data: []byte(sql)},
