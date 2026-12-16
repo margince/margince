@@ -22,9 +22,6 @@ import (
 
 type homeCases struct{}
 
-// homeReviewActions is the action vocabulary of the Home final schema.
-var homeReviewActions = []string{"act", "check", "routine", "wait", "skip", "unknown"}
-
 // homeExpectation is what a right review of one moment looks like. First is
 // the fact that must lead, or "" for a day with nothing urgent. Require names
 // the actions a fact may take; Forbid names the actions it must never take.
@@ -63,7 +60,11 @@ func (homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCas
 	for _, fact := range f.Facts {
 		known[fact.ID] = true
 	}
-	if err := want.reachable(known, f.Prior); err != nil {
+	actions, err := runner.HomeReviewActions()
+	if err != nil {
+		return nil, err
+	}
+	if err := want.reachable(known, actions, f.Prior); err != nil {
 		return nil, err
 	}
 	in := homereview.Input{Reader: "seller", Day: f.Clock.Format(time.DateOnly), Revision: "fixture", Facts: f.Facts, Check: func(ctx context.Context) error { return ctx.Err() }}
@@ -80,9 +81,9 @@ func (homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCas
 	return &agentLoopCase{job: homeJob(review, "en"), tools: agentLoopToolSurface{answers: f.Tools}, home: want}, nil
 }
 
-// reachable refuses an expectation that names a fact the fixture lacks, an
-// action outside the schema, or a fact both required and forbidden one action.
-func (e homeExpectation) reachable(known map[string]bool, prior []string) error {
+// reachable refuses an expectation naming a fact the fixture lacks or an action
+// outside the final schema. It also refuses one action both required and forbidden.
+func (e homeExpectation) reachable(known map[string]bool, vocabulary, prior []string) error {
 	if e.First != "" && !known[e.First] {
 		return fmt.Errorf("first names %q, which is not a fact", e.First)
 	}
@@ -92,12 +93,12 @@ func (e homeExpectation) reachable(known map[string]bool, prior []string) error 
 		}
 	}
 	for _, rule := range []map[string][]string{e.Require, e.Forbid} {
-		for id, actions := range rule {
+		for id, named := range rule {
 			if !known[id] {
 				return fmt.Errorf("an action rule names %q, which is not a fact", id)
 			}
-			for _, action := range actions {
-				if !slices.Contains(homeReviewActions, action) {
+			for _, action := range named {
+				if !slices.Contains(vocabulary, action) {
 					return fmt.Errorf("%s: %q is not a Home action", id, action)
 				}
 				if slices.Contains(e.Require[id], action) && slices.Contains(e.Forbid[id], action) {
@@ -130,7 +131,7 @@ func (c *agentLoopCase) gradeHome(res runner.Result) aitasks.Outcome {
 func (e homeExpectation) broken(answer homereview.Result) []string {
 	var broken []string
 	if answer.First != e.First {
-		broken = append(broken, fmt.Sprintf("first is %s, want %s", factOrNone(answer.First), factOrNone(e.First)))
+		broken = append(broken, fmt.Sprintf("first is %s, want %s", factOrNothing(answer.First), factOrNothing(e.First)))
 	}
 	if answer.Partial {
 		broken = append(broken, "an owned deal was left as skip or unknown")
@@ -141,7 +142,7 @@ func (e homeExpectation) broken(answer homereview.Result) []string {
 	}
 	for _, id := range slices.Sorted(maps.Keys(e.Require)) {
 		if got := actions[id]; !slices.Contains(e.Require[id], got) {
-			broken = append(broken, fmt.Sprintf("%s is %s, want one of %s", id, factOrNone(got), strings.Join(e.Require[id], "|")))
+			broken = append(broken, fmt.Sprintf("%s is %s, want one of %s", id, factOrNothing(got), strings.Join(e.Require[id], "|")))
 		}
 	}
 	for _, id := range slices.Sorted(maps.Keys(e.Forbid)) {
@@ -152,9 +153,9 @@ func (e homeExpectation) broken(answer homereview.Result) []string {
 	return broken
 }
 
-func factOrNone(value string) string {
+func factOrNothing(value string) string {
 	if value == "" {
-		return "none"
+		return "nothing"
 	}
 	return value
 }

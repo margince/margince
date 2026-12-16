@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -31,6 +32,27 @@ Only investigate records when it could change the decision. Use r labels for rec
 }
 
 const homeFinal = `{"type":"object","properties":{"first":{"type":"string"},"decisions":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"action":{"type":"string","enum":["act","routine","wait","check","skip","unknown"]},"why":{"type":"string"},"review":{"type":"string"}},"required":["id","action","why","review"],"additionalProperties":false}}},"required":["first","decisions"],"additionalProperties":false}`
+
+// HomeReviewActions is the action enum the Home final schema enforces.
+func HomeReviewActions() ([]string, error) {
+	var schema struct {
+		Properties struct {
+			Decisions struct {
+				Items struct {
+					Properties struct {
+						Action struct {
+							Enum []string `json:"enum"`
+						} `json:"action"`
+					} `json:"properties"`
+				} `json:"items"`
+			} `json:"decisions"`
+		} `json:"properties"`
+	}
+	if err := json.Unmarshal([]byte(homeFinal), &schema); err != nil {
+		return nil, fmt.Errorf("runner: read the Home final schema: %w", err)
+	}
+	return schema.Properties.Decisions.Items.Properties.Action.Enum, nil
+}
 
 func (w *window) homeProtocol(offered []mcp.ToolSpec, language string) {
 	specs := append([]mcp.ToolSpec(nil), offered...)
