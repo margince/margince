@@ -5,16 +5,15 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
-import { emptyListAnswer, StoryProviders } from "../../testing/story-utils";
+import {
+  emptyListAnswer,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { WorklistRow } from "./worklist.row";
 // The row's own layout, imported as every surface that mounts these rows does,
 // so the story draws the screen and not bare markup.
 import "./worklist.css";
-
-// One row of the queue, standing on its own — the unit worklist.stories.tsx
-// exercises through the whole screen. Covered here directly because fe-uat
-// (frontend/AGENTS.md) credits a story only for the file it imports, and
-// nothing else in the tree imports WorklistRow.
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -44,6 +43,9 @@ function noticeItem(): WorklistItem {
 function stubRow(readPending: boolean) {
   globalThis.fetch = (async (input: RequestInfo | URL): Promise<Response> => {
     const url = String(input instanceof Request ? input.url : input);
+    if (new URL(url, "https://storybook.local").pathname.endsWith("/me")) {
+      return meRoute({}, { roles: ["rep"] })();
+    }
     if (url.includes("/notices/n1/read")) {
       return readPending
         ? new Promise(() => {})

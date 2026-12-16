@@ -11,8 +11,6 @@ import {
 import { WorklistRow } from "./worklist.row";
 import "./worklist.css";
 
-// The meeting rows name their host against the reader's own session; unrouted,
-// the stub's list-shaped answer reads as a malformed session.
 const meta: Meta<typeof WorklistRow> = {
   title: "Records/Worklist/Meeting row",
   component: WorklistRow,
