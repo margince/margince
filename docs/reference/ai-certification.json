@@ -494,7 +494,7 @@
         {
           "task": "home_review",
           "label": "Personal Home review",
-          "tier": "premium",
+          "tier": "frontier",
           "model": {
             "provider": "gemini",
             "model": "gemini-3.8-flash",
@@ -1737,7 +1737,7 @@
         {
           "task": "home_review",
           "label": "Personal Home review",
-          "tier": "premium",
+          "tier": "frontier",
           "model": {
             "provider": "gemini_vertex",
             "model": "gemini-3.8-flash",
@@ -3036,7 +3036,7 @@
         {
           "task": "home_review",
           "label": "Personal Home review",
-          "tier": "premium",
+          "tier": "frontier",
           "model": {
             "provider": "anthropic",
             "model": "claude-sonnet-5-5",
@@ -4151,7 +4151,7 @@
         {
           "task": "home_review",
           "label": "Personal Home review",
-          "tier": "premium",
+          "tier": "frontier",
           "model": {
             "provider": "openai_compatible",
             "model": "openai/gpt-5.4-mini",
@@ -5266,7 +5266,7 @@
         {
           "task": "home_review",
           "label": "Personal Home review",
-          "tier": "premium",
+          "tier": "frontier",
           "model": {
             "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
@@ -6381,7 +6381,7 @@
         {
           "task": "home_review",
           "label": "Personal Home review",
-          "tier": "premium",
+          "tier": "frontier",
           "model": {
             "provider": "openai_compatible",
             "model": "deepseek/deepseek-v4.1-flash",
@@ -7496,10 +7496,10 @@
         {
           "task": "home_review",
           "label": "Personal Home review",
-          "tier": "premium",
+          "tier": "frontier",
           "model": {
             "provider": "openai_compatible",
-            "model": "mistralai/mistral-large-4-0",
+            "model": "mistralai/mistral-small-2603",
             "env": "eu_hosted"
           },
           "band": "",
@@ -8661,7 +8661,7 @@
         {
           "task": "home_review",
           "label": "Personal Home review",
-          "tier": "premium",
+          "tier": "frontier",
           "model": {
             "provider": "ollama",
             "model": "gemma4:12b",
