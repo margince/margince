@@ -103,11 +103,11 @@ type homeLeadEntry struct {
 	state crmcontracts.HomeLeadRowState
 }
 
-// LeadNeedsReview excludes the folded backlog but keeps today's replies as context.
-func LeadNeedsReview(lead contacts.HomeLead, now time.Time) bool {
+// ReviewLead keeps today's replies for context even when no action is due.
+func ReviewLead(lead contacts.HomeLead, now time.Time) (crmcontracts.HomeLeadRowState, bool) {
 	day := homeLeadDay{asOf: now, loc: now.Location()}
-	_, due := homeLeadState(lead, day)
-	return due || repliedToday(lead, day)
+	state, due := homeLeadState(lead, day)
+	return state, due || repliedToday(lead, day)
 }
 
 // homeLeadState says whether the lead owes an action today, and which one.

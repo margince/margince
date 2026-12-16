@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -57,13 +58,18 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 }
 
 func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UUID, now time.Time) {
+	taskLeads := in.Subjects.Leads
 	for _, lead := range leads {
-		if !attention.LeadNeedsReview(lead, now) {
+		state, visible := attention.ReviewLead(lead, now)
+		if !visible {
+			if slices.Contains(taskLeads, lead.ID) {
+				in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
+			}
 			continue
 		}
 		in.Subjects.Leads = append(in.Subjects.Leads, lead.ID)
 		in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
-		in.Facts = append(in.Facts, reviewLead(lead, reader, now))
+		in.Facts = append(in.Facts, reviewLead(lead, reader, now, state))
 	}
 }
 
@@ -149,16 +155,17 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homerevie
 	return f
 }
 
-func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time) homereview.Fact {
+func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, state crmcontracts.HomeLeadRowState) homereview.Fact {
+	needsReview := l.OwesReply || state == crmcontracts.HomeLeadRowStateAnswered
 	f := homereview.Fact{
 		ID: "lead:" + l.ID.String(), Kind: "lead", Record: l.ID.String(), Owner: reviewOwner(l.OwnerID, reader),
-		Due: reviewInstant(l.Deadline), Obligation: l.OwesReply && l.OwnerID != nil && *l.OwnerID == reader,
-		Summary: fmt.Sprintf("%s %s (%s) status %s; inbound %s; outbound %s; owes reply %t",
+		Due: reviewInstant(l.Deadline), Obligation: needsReview && l.OwnerID != nil && *l.OwnerID == reader,
+		Summary: fmt.Sprintf("%s %s (%s) status %s; inbound %s; outbound %s; first reply pending %t; Home state %s",
 			l.Name, derefString(l.Company), l.Source, l.Status, reviewInstant(l.LastInboundAt), reviewInstant(l.LastOutboundAt),
-			l.OwesReply),
+			l.OwesReply, state),
 	}
 	if l.NextTaskSubject != nil || l.NextTaskDueAt != nil {
-		f.Summary += "; next task " + derefString(l.NextTaskSubject)
+		f.Summary += "; linked task (assignee unverified) " + derefString(l.NextTaskSubject)
 		if due := taskDue(l.NextTaskDueAt, l.NextTaskHasTime, now); due != "" {
 			f.Summary += " due " + due
 			if f.Due == "" {

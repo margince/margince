@@ -92,16 +92,25 @@ func TestFoldedLeadsDoNotCrowdOutTodaysReview(t *testing.T) {
 	if len(in.Facts) != 4 || len(in.Subjects.Leads) != 4 || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
 		t.Fatalf("review has %d facts and %d contacts", len(in.Facts), len(in.Subjects.Contacts))
 	}
-	if strings.Contains(in.Facts[0].Summary, "next task") || in.Facts[1].Due != "2026-01-05" || !strings.Contains(in.Facts[1].Summary, "due 2026-01-05") {
+	if strings.Contains(in.Facts[0].Summary, "linked task") || in.Facts[1].Due != "2026-01-05" || !strings.Contains(in.Facts[1].Summary, "due 2026-01-05") {
 		t.Fatal(in.Facts[1].Summary)
 	}
 	for i, f := range in.Facts {
-		if f.Obligation != (i == 0) {
+		if f.Obligation != (i == 0 || i == 3) {
 			t.Fatalf("%s obligation = %t", leads[len(leads)-4+i].Name, f.Obligation)
 		}
 		want := leads[len(leads)-4+i].ID
 		if f.Record != want.String() || in.Subjects.Leads[i] != want {
 			t.Fatalf("review source %d does not match the visible lead", i)
 		}
+	}
+}
+
+func TestFoldedLeadLinkedToTaskRetainsContactScope(t *testing.T) {
+	lead, contact := ids.NewV7(), ids.NewV7()
+	in := homereview.Input{Subjects: &model.Subjects{Leads: []ids.UUID{lead}}}
+	includeLeads(&in, []contacts.HomeLead{{ID: lead, ContactIDs: []ids.UUID{contact}}}, ids.NewV7(), time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC))
+	if len(in.Facts) != 0 || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
+		t.Fatal("a linked task must keep the contact restriction without another lead suggestion")
 	}
 }
