@@ -2772,7 +2772,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.stage_evidence_read": "Auswertung der Phasenbelege",
   "systemJob.stage_evidence_reread": "Erneute Auswertung der Phasenbelege",
   "systemJob.standing_line": "Prüfung von „Wie es steht“",
-  "systemJob.home_advice": "Satz auf der Startseite",
   "systemJob.suppression_journal_worker": "Export des Löschjournals",
   "systemJob.stored_object_reap_worker": "Bereinigung des Dateispeichers",
   "systemJob.technical_backfill": "Nachholen der technischen Abfrage",
@@ -12231,9 +12230,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "jobs.kind.deal_standing_due_sweep": "Zeitprüfung der Dealstände",
   "jobs.kind.deal_standing_backfill": "Nachtrag der Dealstände",
   "jobs.kind.standing_line_check": "Prüfung von „Wie es steht“",
-  "jobs.kind.home_advice_rewrite": "Neuschreiben des Satzes auf der Startseite",
-  "jobs.kind.home_advice_catchup":
-    "Nächtlicher Abgleich der Sätze auf der Startseite",
   "jobs.kind.home_day_version_compact": "Aufräumen der Zähler der Startseite",
   "jobs.kind.stored_object_reap": "Bereinigung des Dateispeichers",
   "jobs.kind.suppression_journal_export": "Export des Löschjournals",
@@ -13774,7 +13770,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Postfach-Verbinden im Onboarding und noch einmal in den Einstellungen.
   "homeReview.label": "Prioritäten auf der Startseite vorbereiten",
   "homeReview.help":
-    "Die KI darf meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten morgens und bei Änderungen lesen. Dabei kann die KI weder Nachrichten senden noch Einträge ändern.",
+    "Die KI darf meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten morgens und bei Änderungen lesen. Dabei kann die KI weder Nachrichten senden noch Einträge ändern. Wenn du die Funktion ausschaltest, entfallen Kontaktvorschläge. Deine Aufgaben und manuellen Aktionen bleiben verfügbar.",
   "homeReview.renew":
     "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
   "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
@@ -26386,11 +26382,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Hinterlege unter KI-Modelle einen Schlüssel für einen Anbieter und sende dann einen Testaufruf.",
   "health.setup.providersMissing.action": "Anbieterschlüssel hinzufügen",
   "health.setup.providersSilent.happened":
-    "Ein Anbieter ist eingerichtet, hat aber noch auf keine Anfrage geantwortet.",
+    "Ein Anbieter ist eingerichtet, aber keine KI-Aufgabe der letzten 7 Tage zeigt, dass ein genutztes Modell antwortet.",
   "health.setup.providersSilent.matters":
     "Bis einer antwortet, zeigt nichts, dass KI-Arbeit ein Modell erreicht.",
   "health.setup.providersSilent.todo":
-    "Sende unter KI-Modelle einen Testaufruf oder warte auf die nächste KI-Aufgabe.",
+    "Teste den Anbieterschlüssel unter KI-Modelle. Die Prüfung besteht, sobald die nächste KI-Aufgabe eine Antwort erhält.",
   "health.setup.providersSilent.action": "KI-Modelle öffnen",
   "health.setup.search.happened":
     "Die Suche hat kein Embedding-Modell und findet daher nur exakte Wörter.",
@@ -26552,6 +26548,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "health.code.intake_no_refusals":
     "Keine abgewiesenen Konnektoreinträge im Zeitraum; Aktivität ist nicht bestätigt",
   "health.code.intake_refused": "Einige Konnektoreinträge wurden abgewiesen",
+  "health.code.providers_answered":
+    "Ein KI-Anbieter hat in den letzten 7 Tagen geantwortet",
   "health.code.providers_unobserved":
     "Noch kein Anbieterergebnis aufgezeichnet",
   "health.code.providers_not_configured": "Kein KI-Anbieter konfiguriert",

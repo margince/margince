@@ -22,6 +22,7 @@ import {
 import { en as englishCopy } from "../i18n/en";
 import { meFixture } from "../testing/mefixture";
 import { NotificationBell } from "./notificationbell";
+import { overflowingNotices } from "./notifications.storykit";
 
 // The chrome's notification centre: the count a reader sees without opening
 // anything, and the panel behind it.
@@ -62,7 +63,7 @@ function notice(
 // The bulk settle answers 204 with NO BODY on purpose: the server's own count
 // also covers notices the centre never shows, so no number reaches the UI and
 // the screen re-asks instead.
-function backendFor(notices: Notice[]) {
+function backendFor(notices: readonly Notice[]) {
   let state = notices;
   const calls: string[] = [];
   const fetchMock = vi.fn(
@@ -196,10 +197,7 @@ describe("NotificationBell", () => {
   });
 
   it("stops a three-digit count at 99+ and keeps the whole figure in its name", async () => {
-    const waiting = Array.from({ length: 134 }, (_, index) =>
-      notice(`n${index}`, "A lead is past its deadline"),
-    );
-    vi.stubGlobal("fetch", backendFor(waiting).fetchMock);
+    vi.stubGlobal("fetch", backendFor(overflowingNotices).fetchMock);
     render(<NotificationBell />);
 
     const bell = await screen.findByRole("button", { name: /134 waiting/i });

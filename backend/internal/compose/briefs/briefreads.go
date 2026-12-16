@@ -318,21 +318,3 @@ func briefOvernightRows(
 	}
 	return rows.Err()
 }
-
-// collectIDList drains a single-uuid-column result set (the compose
-// spelling of the modules' collectIDs helpers).
-func collectIDList(rows pgx.Rows, err error) ([]ids.UUID, error) {
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []ids.UUID
-	for rows.Next() {
-		var id ids.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
-	}
-	return out, rows.Err()
-}

@@ -9,17 +9,14 @@ package dealstatus
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
 
-	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -28,46 +25,18 @@ import (
 // proposalWindow bounds the mail files and the mails read for the sent proposals.
 const proposalWindow = 25
 
-// withAdviceEvidence adds the facts to a card. A read that fails leaves them
-// out and logs why, because the card stands without them.
-func (s *Service) withAdviceEvidence(ctx context.Context, dealID ids.DealID, card crmcontracts.DealStatusCard) crmcontracts.DealStatusCard {
-	evidence, err := s.adviceEvidence(ctx, dealID)
-	if err != nil {
-		slog.WarnContext(ctx, "deal advice evidence could not be read", "deal_id", dealID.String(), "reason", err)
-		return card
-	}
-	card.Evidence = evidence
-	return card
-}
-
-func (s *Service) adviceEvidence(ctx context.Context, dealID ids.DealID) (*crmcontracts.DealAdviceEvidence, error) {
-	var f facts
-	err := database.WithSnapshot(ctx, s.pool, func(ctx context.Context) error {
-		return database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-			all, err := s.currentMoveFacts(ctx, tx, []ids.UUID{dealID.UUID})
-			if err != nil {
-				return err
-			}
-			found, visible := all[dealID.UUID]
-			if !visible {
-				return errors.New("the deal is not readable")
-			}
-			f = found
-			return nil
-		})
-	})
-	if err != nil {
-		return nil, err
-	}
-	out := adviceEvidenceOf(f, viewerOf(ctx))
+// Keep the evidence on the same authorised snapshot as the card. Its
+// proposals come from a separate read and can fail independently.
+func (s *Service) withAdviceEvidence(ctx context.Context, dealID ids.DealID, f facts, card crmcontracts.DealStatusCard) crmcontracts.DealStatusCard {
+	evidence := adviceEvidenceOf(f, viewerOf(ctx))
 	proposals, err := s.sentProposals(ctx, dealID)
 	if err != nil {
-		return nil, err
+		slog.WarnContext(ctx, "deal proposal evidence could not be read", "deal_id", dealID.String(), "reason", err)
+	} else if len(proposals) > 0 {
+		evidence.Proposals = &proposals
 	}
-	if len(proposals) > 0 {
-		out.Proposals = &proposals
-	}
-	return &out, nil
+	card.Evidence = &evidence
+	return card
 }
 
 // adviceEvidenceOf keeps the facts apart: the review the product set, the

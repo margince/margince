@@ -353,6 +353,7 @@ var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
 	"activity_link home_day_version_fence_link_removed":                      homeDayVersionRaise,
 	"activity_link home_day_version_link":                                    homeDayVersionRaise,
 	"activity_participant home_day_version_fence_participant_removed":        homeDayVersionRaise,
+	"agent_standing_grant home_day_version_review_removed":                   homeDayVersionRaise,
 	"capture_import home_day_version_fence_capture_import_removed":           homeDayVersionRaise,
 	"comms_outbound home_day_version_delivery":                               homeDayVersionRaise,
 	"company_domain home_day_version_fence_company_domain_removed":           homeDayVersionRaise,
@@ -363,6 +364,7 @@ var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
 	"deal home_day_version_deal":                                             homeDayVersionRaise,
 	"deal_advice home_day_version_advice":                                    homeDayVersionRaise,
 	"deal_move_dismissal home_day_version_dismissal":                         homeDayVersionRaise,
+	"deal_stage_history home_day_version_stage_history":                      homeDayVersionRaise,
 	"field_mask home_day_version_field_mask":                                 homeDayVersionRaise,
 	"fx_rate home_day_version_fx_rate":                                       homeDayVersionRaise,
 	"lead home_day_version_lead":                                             homeDayVersionRaise,
@@ -373,9 +375,7 @@ var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
 	"attachment attachment_deleted_object":                                   "records removed file keys and refuses no delete; reset preserves stored_object_intent so the cleanup worker can remove their bytes",
 	"raw_capture raw_original_object_retired":                                "records retired object keys and refuses no delete; reset preserves stored_object_intent so the cleanup worker can remove their bytes",
 	"activity reopen_deleted_signature_source":                               "Maintains signature read requests and refuses no delete. Reset removes the contacts and their requests by cascade; TestSweepWorkspaceDataClearsDomainKeepsIdentity proves it with an actual mail source and read watermark.",
-	// Not a guard: the trigger counts fact writes and refuses no delete. Its
-	// counter rows go with their company by FK cascade, so a reset that clears
-	// the companies leaves no counter behind. TestAResetLeavesNoFactRevision holds it.
+	// TestAResetLeavesNoFactRevision checks the counter cascade.
 	"company deleted_company_drops_evidence":                          "deletes the swept companies' evidence rows from field_provenance and refuses no delete, as the typed tables' cascade did",
 	"field_provenance trg_deleted_company_evidence_counts_revision":   "counts a company's fact writes and refuses no delete; the counter rows cascade with their company, so a reset leaves none",
 	"contact deleted_contact_drops_evidence":                          "deletes the swept contacts' evidence rows from field_provenance and refuses no delete, as the typed tables' cascade did",

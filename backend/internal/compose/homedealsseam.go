@@ -95,64 +95,47 @@ type homeFacts struct {
 	// named for each deal. Nil when there was none.
 	sent *briefs.SubmittedMail
 	// marks are the reader's set-asides by deal, which hold a "Not right".
-	marks   map[ids.UUID]dealstatus.SetAsideMark
-	partial bool
+	marks    map[ids.UUID]dealstatus.SetAsideMark
+	reviewed bool
+	partial  bool
 }
 
 // HomeDeals reads every open deal the reader owns or whose account they own.
 func (h homeDealSource) HomeDeals(ctx context.Context) (attention.HomeDealsRead, error) {
+	return h.readerDeals(ctx, nil)
+}
+
+func (h homeDealSource) readerDeals(ctx context.Context, only []ids.UUID) (attention.HomeDealsRead, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() {
 		return attention.HomeDealsRead{}, auth.RequireMember(ctx)
 	}
+	// A nil filter asks for the reader's portfolio. An empty filter asks for nothing.
+	if only != nil && len(only) == 0 {
+		return attention.HomeDealsRead{Rows: []crmcontracts.HomeDealRow{}}, nil
+	}
 	var out attention.HomeDealsRead
 	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
 		var err error
-		out, err = h.read(ctx, tx, actor.UserID, nil)
+		out, err = h.read(ctx, tx, actor.UserID, only)
 		return err
 	})
 	return out, err
 }
 
-// HomeRow is the row Home shows for one deal, built by the same code as every
-// row of HomeDeals. It is for any reader who may read the deal. The reader who
-// does not own the deal sees who answers it and gets no action. A deal that is
-// not open, or that the reader may not read, answers nil.
 func (h homeDealSource) HomeRow(ctx context.Context, dealID ids.UUID) (*crmcontracts.HomeDealRow, error) {
-	actor, ok := principal.Actor(ctx)
-	if !ok || actor.UserID.IsZero() {
-		return nil, auth.RequireMember(ctx)
-	}
-	var out attention.HomeDealsRead
-	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
-		var err error
-		out, err = h.read(ctx, tx, actor.UserID, []ids.UUID{dealID})
-		return err
-	})
-	if err != nil || len(out.Rows) == 0 {
+	rows, err := h.HomeRows(ctx, []ids.UUID{dealID})
+	if err != nil || len(rows) == 0 {
 		return nil, err
 	}
-	return &out.Rows[0], nil
+	return &rows[0], nil
 }
 
-// HomeRows is the Home row of each open deal named in dealIDs that the reader
-// may read. The same code builds it as every row of HomeDeals. The statements
-// it costs do not depend on how many deals are named. A deal the reader may not
-// read is left out. A masked amount stays masked, as on Home.
 func (h homeDealSource) HomeRows(ctx context.Context, dealIDs []ids.UUID) ([]crmcontracts.HomeDealRow, error) {
-	actor, ok := principal.Actor(ctx)
-	if !ok || actor.UserID.IsZero() {
-		return nil, auth.RequireMember(ctx)
+	if dealIDs == nil {
+		dealIDs = []ids.UUID{}
 	}
-	if len(dealIDs) == 0 {
-		return []crmcontracts.HomeDealRow{}, nil
-	}
-	var out attention.HomeDealsRead
-	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
-		var err error
-		out, err = h.read(ctx, tx, actor.UserID, dealIDs)
-		return err
-	})
+	out, err := h.readerDeals(ctx, dealIDs)
 	return out.Rows, err
 }
 
@@ -277,6 +260,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		f.sources, err = activities.HomeSourcesTx(ctx, tx, homeCited(*f))
 		return err
 	})
+	f.reviewed = true
 	part("holders", func() (err error) {
 		if f.withheld, err = activities.HomeWithheldSourcesTx(ctx, tx, homeWithheld(*f)); err != nil {
 			return err
@@ -284,7 +268,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		if f.asked, err = activities.HomeReviewHoldersTx(ctx, tx, dealIDs, f.reader); err != nil {
 			return err
 		}
-		f.marks, err = dealstatus.SetAsideMarksTx(ctx, tx, dealIDs)
+		f.marks, f.reviewed, err = dealstatus.MovePreferencesTx(ctx, tx, dealIDs)
 		return err
 	})
 	if parts.details {
