@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -61,6 +62,10 @@ func TestASuggestedTaskIsCheckedAgainInsideItsWriter(t *testing.T) {
 				moves, err := cards.CurrentMoves(reader, []ids.UUID{e.calm})
 				if err != nil || len(moves) != 0 {
 					t.Fatalf("batch recommendation after decline: %+v, %v", moves, err)
+				}
+				standings, err := cards.CurrentStandings(reader, []ids.UUID{e.calm})
+				if row, ok := standings[e.calm]; err != nil || !ok || row.Move.Action != dealstatus.ActionNone {
+					t.Fatalf("personal standing after decline: %+v, %v", row.Move, err)
 				}
 			}
 			if change == "dismissed" {

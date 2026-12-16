@@ -38,6 +38,18 @@ func TestTheCardIsWrittenUnderTheLaneRuleEveryReadShares(t *testing.T) {
 	}
 }
 
+func TestReaderWithoutAnIdentityCannotBypassMovePreferences(t *testing.T) {
+	for _, actor := range []principal.Principal{
+		{Type: principal.PrincipalHuman},
+		{Type: principal.PrincipalAgent, PassportID: ids.NewV7(), OnBehalfOf: ids.NewV7()},
+	} {
+		ctx := principal.WithActor(t.Context(), actor)
+		if _, suppressed, err := MovePreferencesTx(ctx, nil, []ids.UUID{ids.NewV7()}); err == nil || !suppressed {
+			t.Fatalf("missing user on %s: suppressed %t, err %v", actor.Type, suppressed, err)
+		}
+	}
+}
+
 func TestBackgroundWorkHasNoReaderPreferences(t *testing.T) {
 	ctx := principal.SystemActing(t.Context(), "system:deal-standing")
 	marks, answered, err := MovePreferencesTx(ctx, nil, []ids.UUID{ids.NewV7()})

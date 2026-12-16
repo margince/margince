@@ -245,7 +245,7 @@ func (w *StoredStandings) standingsAs(ctx context.Context, tx pgx.Tx, user ids.U
 	}
 	standings := make(map[ids.UUID]Standing, len(current))
 	moves := map[ids.UUID]crmcontracts.DealStatusCardMove{}
-	if err := s.assessCurrent(ctx, tx, current, extras, true, moves, standings); err != nil {
+	if err := s.assessCurrent(ctx, tx, current, extras, false, moves, standings); err != nil {
 		return nil, err
 	}
 	computed := s.now().UTC()

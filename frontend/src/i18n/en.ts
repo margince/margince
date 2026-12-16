@@ -13639,7 +13639,7 @@ export const en = {
   // something a rep can weigh.
   "homeReview.label": "Prepare my priorities on Home",
   "homeReview.help":
-    "Let AI read my deals, leads, tasks and excerpts from emails and other activities each morning and when my work changes. It cannot send messages or edit records.",
+    "Let AI read my deals, leads, tasks and excerpts from emails and other activities each morning and when my work changes. It cannot send messages or edit records. Turning this off stops outreach suggestions. Your tasks and manual actions stay available.",
   "homeReview.renew":
     "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
   "homeReview.unavailable": "No current priority review.",

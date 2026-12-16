@@ -13771,7 +13771,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Postfach-Verbinden im Onboarding und noch einmal in den Einstellungen.
   "homeReview.label": "Prioritäten auf der Startseite vorbereiten",
   "homeReview.help":
-    "Die KI darf meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten morgens und bei Änderungen lesen. Sie kann weder Nachrichten senden noch Einträge ändern.",
+    "Die KI darf meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten morgens und bei Änderungen lesen. Sie kann weder Nachrichten senden noch Einträge ändern. Wenn du die Funktion ausschaltest, entfallen Kontaktvorschläge. Deine Aufgaben und manuellen Aktionen bleiben verfügbar.",
   "homeReview.renew":
     "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
   "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",

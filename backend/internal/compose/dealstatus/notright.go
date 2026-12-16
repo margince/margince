@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // The four reasons a reader may give, as the contract spells them.
@@ -107,13 +108,15 @@ func ReasonCountsTx(ctx context.Context, tx pgx.Tx) (map[string]int64, error) {
 // setAsideReader is the user whose set-asides apply, and false for passportless
 // work, which has none. The user, or their agent at their word, holds them.
 func setAsideReader(ctx context.Context) (ids.UserID, bool, error) {
-	var userID ids.UserID
-	err := auth.RequireHumanOrItsAgent(ctx)
-	if err == nil {
-		userID, err = actingUser(ctx)
-	}
-	if errors.Is(err, apperrors.ErrPermissionDenied) {
+	if actor, ok := principal.Actor(ctx); ok && actor.Type == principal.PrincipalSystem {
 		return ids.UserID{}, false, nil
 	}
+	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
+		if errors.Is(err, apperrors.ErrPermissionDenied) {
+			return ids.UserID{}, false, nil
+		}
+		return ids.UserID{}, false, err
+	}
+	userID, err := actingUser(ctx)
 	return userID, err == nil, err
 }

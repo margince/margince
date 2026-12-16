@@ -13390,7 +13390,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // nối hộp thư trong onboarding và một lần nữa trong phần cài đặt.
   "homeReview.label": "Chuẩn bị các ưu tiên trên Trang chủ",
   "homeReview.help":
-    "Cho phép AI đọc các cơ hội, khách hàng tiềm năng, nhiệm vụ và trích đoạn email và các hoạt động khác của tôi mỗi sáng và khi có thay đổi. AI không thể gửi tin nhắn hay sửa hồ sơ.",
+    "Cho phép AI đọc các cơ hội, khách hàng tiềm năng, nhiệm vụ và trích đoạn email và các hoạt động khác của tôi mỗi sáng và khi có thay đổi. AI không thể gửi tin nhắn hay sửa hồ sơ. Khi tắt tính năng này, bạn sẽ không nhận được đề xuất liên hệ nữa. Bạn vẫn có thể xem nhiệm vụ và tự thực hiện các thao tác.",
   "homeReview.renew":
     "Quyền truy cập đã hết hạn hoặc thay đổi. Tắt rồi bật lại để cấp lại quyền đọc cơ hội, khách hàng tiềm năng, nhiệm vụ và trích đoạn email và các hoạt động khác.",
   "homeReview.unavailable": "Chưa có đánh giá mới về các ưu tiên.",
