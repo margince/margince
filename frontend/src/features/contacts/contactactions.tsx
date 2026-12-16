@@ -16,6 +16,7 @@ import { useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
 import type { Transport, TransportSource } from "../../lib/contacttransports";
 import {
+  hasUnreadableChat,
   primaryTransportAction,
   useTransports,
 } from "../../lib/contacttransports";
@@ -35,14 +36,19 @@ import { ContactRecordActions } from "./contactrecordactions";
 // Consent is the composer's to ask: it is decided per purpose, and the purpose
 // belongs to the message. contactpage.test.tsx holds this ("opens the composer
 // even where no purpose currently permits writing").
+// A chat the reader may not read is named as the reason, because "no thread
+// to reply to" would be false: the thread is there, only not theirs.
 function writeRefusal(
-  state: Readonly<{ transports: readonly Transport[] }>,
+  view: TransportSource,
+  transports: readonly Transport[],
   t: ReturnType<typeof useT>,
 ): string | undefined {
-  if (state.transports.length === 0) {
-    return t("contact.action.noTransport");
-  }
-  return undefined;
+  if (transports.length > 0) return undefined;
+  return t(
+    hasUnreadableChat(view)
+      ? "contact.action.noReadableChat"
+      : "contact.action.noTransport",
+  );
 }
 
 // The archive's sentence outranks a refusal to write. A refusal the page
@@ -64,7 +70,7 @@ function emailReasons(
 /** Why the Email verb may not be pressed, for the page's footnote. */
 export function useWriteRefusal(view: TransportSource): string | undefined {
   const t = useT();
-  return writeRefusal({ transports: useTransports(view) }, t);
+  return writeRefusal(view, useTransports(view), t);
 }
 
 // The header's verbs. None of them is filled: the move worth doing is the one
@@ -112,7 +118,7 @@ export function ContactActions({
   // reachability the composer resolves.
   const transports = useTransports(view);
   const write = primaryTransportAction(transports, t);
-  const refusal = writeRefusal({ transports }, t);
+  const refusal = writeRefusal(view, transports, t);
   const logOpen = logOffered && !logPending && !archived;
   const logKeys = useShortcut("record.logActivity", onLogActivity, logOpen);
   const taskKeys = useShortcut("record.addTask", onAddTask, logOpen);

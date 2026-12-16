@@ -15,6 +15,13 @@ import { useProviderLabel } from "./channelproviders";
 
 type Activity = components["schemas"]["Activity"];
 
+// A row this reader may not read carries no thread_key and no business_reply,
+// so captureOnly would read it as a chat that takes a reply. Its send-message
+// answers 404 on every provider, so no reply may be offered on it.
+function unreadable(activity: Activity): boolean {
+  return activity.content_state === "withheld";
+}
+
 // A business chat takes a reply only where the server offers one
 // (`business_reply`); any other thread mirrors connector.IsCaptureOnlyThread.
 function captureOnly(activity: Activity): boolean {
@@ -68,22 +75,13 @@ export function transportsFor(
   if (view.contact.primary_email) {
     out.push({ id: "email", label: t("compose.transportEmail") });
   }
-  const reachable = new Set(
-    (view.contact.reachability ?? [])
-      .filter((channel) => channel.reachable)
-      .map((channel) => channel.provider),
-  );
-  // Most recent first, so the first row seen for a provider IS its latest
-  // conversation — the one a rep means when they pick that transport.
-  const newestFirst = [...(view.activities?.data ?? [])].sort(
-    (a, b) =>
-      new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime(),
-  );
-  for (const activity of newestFirst) {
+  const reachable = reachableProviders(view);
+  for (const activity of newestFirst(view)) {
     const provider = activity.channel_provider;
     if (
       activity.kind !== "message" ||
       !provider ||
+      unreadable(activity) ||
       captureOnly(activity) ||
       !reachable.has(provider) ||
       out.some((transport) => transport.id === provider)
@@ -97,6 +95,35 @@ export function transportsFor(
     });
   }
   return out;
+}
+
+function reachableProviders(view: TransportSource): Set<string> {
+  return new Set(
+    (view.contact.reachability ?? [])
+      .filter((channel) => channel.reachable)
+      .map((channel) => channel.provider),
+  );
+}
+
+// Most recent first, so the first row seen for a provider IS its latest
+// conversation — the one a rep means when they pick that transport.
+function newestFirst(view: TransportSource): Activity[] {
+  return [...(view.activities?.data ?? [])].sort(
+    (a, b) =>
+      new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime(),
+  );
+}
+
+// Whether this contact has a chat on a reachable channel that this reader may
+// not read: the reason a contact with no transport has one, when it does.
+export function hasUnreadableChat(view: TransportSource): boolean {
+  const reachable = reachableProviders(view);
+  return (view.activities?.data ?? []).some(
+    (activity) =>
+      activity.kind === "message" &&
+      unreadable(activity) &&
+      reachable.has(activity.channel_provider ?? ""),
+  );
 }
 
 /**
@@ -139,7 +166,7 @@ export function transportForActivity(
     (view.activities?.data ?? []).find(
       (activity) => activity.id === activityId,
     ) ?? (readActivity?.id === activityId ? readActivity : undefined);
-  if (!named || captureOnly(named)) {
+  if (!named || unreadable(named) || captureOnly(named)) {
     return { chosen: undefined, stale: true };
   }
   // A message belongs to its channel; anything else on the timeline — a mail,

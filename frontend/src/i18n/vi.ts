@@ -21441,6 +21441,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.action.write": "Soạn tin",
   "contact.action.messageOn": "Nhắn qua {transport}",
   "contact.reach.notDeliverable": "Không thể gửi đến",
+  "contact.action.noReadableChat":
+    "Không có địa chỉ email, và cuộc trò chuyện với liên hệ này không được chia sẻ với bạn.",
   "contact.action.noTransport":
     "Không có địa chỉ và không có chuỗi thư nào để trả lời.",
   "contact.action.call": "Gọi",

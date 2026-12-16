@@ -22042,6 +22042,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.action.write": "Schreiben",
   "contact.action.messageOn": "Nachricht über {transport}",
   "contact.reach.notDeliverable": "Nicht zustellbar",
+  "contact.action.noReadableChat":
+    "Keine E-Mail-Adresse, und der Chat mit diesem Kontakt ist nicht mit dir geteilt.",
   "contact.action.noTransport":
     "Keine Adresse und kein Thread, auf den geantwortet werden kann.",
   "contact.action.call": "Anrufen",
