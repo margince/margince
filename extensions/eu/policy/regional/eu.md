@@ -1,23 +1,25 @@
 ---
 created: 2026-11-19
-source-checked: 2026-12-09
+source-checked: 2026-12-16
 instruments:
   - name: Directive 2002/58/EC
     effective: 2002-07-31
     provision: "Art. 13"
     source-url: https://eur-lex.europa.eu/eli/dir/2002/58/oj
     text-url: https://publications.europa.eu/resource/cellar/6def8269-d337-4373-83c1-8c57678fc93f.0006.03/DOC_3
-    text-version: as-published
+    versions-url: "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232002L0058%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson"
     text-digest: 82ec515ca024e3d8957be8fef1ff496463afa486cdcce67e7c3f855812e2fb41
-    text-fetched: 2026-12-09
+    text-fetched: 2026-12-16
+    versions-digest: 68758a570ed3ee515b45cab44154bb088937e38a0937391fbf2a58ca02c78108
   - name: "Regulation (EU) 2016/679 (GDPR)"
     effective: 2018-05-25
     provision: "Art. 6(1)"
     source-url: https://eur-lex.europa.eu/eli/reg/2016/679/oj
     text-url: https://publications.europa.eu/resource/cellar/5f2552c2-cc45-11e6-ad7c-01aa75ed71a1.0022.03/DOC_1
-    text-version: as-published
+    versions-url: "https://publications.europa.eu/webapi/rdf/sparql?query=PREFIX%20cdm%3A%20%3Chttp%3A%2F%2Fpublications.europa.eu%2Fontology%2Fcdm%23%3E%20SELECT%20DISTINCT%20%3Fcelex%20WHERE%20%7B%20%3Fact%20cdm%3Aresource_legal_id_celex%20%2232016R0679%22%5E%5Exsd%3Astring%20.%20%3Fc%20cdm%3Aact_consolidated_based_on_resource_legal%20%3Fact%20%3B%20cdm%3Aresource_legal_id_celex%20%3Fcelex%20%7D%20ORDER%20BY%20%3Fcelex&format=application%2Fsparql-results%2Bjson"
     text-digest: c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993
-    text-fetched: 2026-12-09
+    text-fetched: 2026-12-16
+    versions-digest: d68deee52e7abdee6ba8eb756e5d2d6e5d79b3842af741d3e2d825910eb59161
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions:

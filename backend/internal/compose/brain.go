@@ -49,6 +49,7 @@ type ModelPath struct {
 	// to route its own call would be a second model path.
 	router *ai.Router
 
+	HomeReview      runner.Brain
 	AgentLoop       runner.Brain // the Surface-B reason-act loop (records served model identity)
 	ColdStart       completer    // the website read-back extraction
 	SiteExtract     completer    // the deep read's profile lane (one premium-first call)
@@ -341,7 +342,8 @@ func modelPathForRouter(router *ai.Router, companyContext *companyContextProvide
 	}
 	return ModelPath{
 		router:                        router,
-		AgentLoop:                     agentBrain{router: router, companyContext: companyContext},
+		AgentLoop:                     agentBrain{router: router, companyContext: companyContext, task: ai.TaskAgentLoop},
+		HomeReview:                    agentBrain{router: router, companyContext: companyContext, task: ai.TaskHomeReview},
 		ColdStart:                     brain(ai.TaskColdStart),
 		SiteExtract:                   brain(ai.TaskSiteExtract),
 		SiteFactExtract:               brain(ai.TaskSiteFactExtract),

@@ -164,7 +164,6 @@ internal/compose/integration/home_read_cost_bench_test.go 4
 internal/compose/integration/home_read_cost_deals_bench_test.go 2
 internal/compose/integration/home_read_cost_plans_bench_test.go 1
 internal/compose/integration/home_read_cost_seed_bench_test.go 1
-internal/compose/integration/homeadvice_integration_test.go 2
 internal/compose/integration/homedealscost_integration_test.go 1
 internal/compose/integration/idempotency_integration_test.go 2
 internal/compose/integration/installation_integration_test.go 1

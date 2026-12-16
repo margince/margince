@@ -79,6 +79,7 @@ export function untilNextHomeDue(
   const pool = data?.leads.rows.some((lead) => lead.unassigned);
   return untilNextDue(
     [
+      data?.review?.next_review,
       ...(data?.deals ?? []).flatMap((row) => [row.due?.at, row.pause_ends_at]),
       ...(data?.other_work ?? []).map((item: WorklistItem) => item.due_at),
       ...(data?.leads.rows ?? []).flatMap((lead) => [

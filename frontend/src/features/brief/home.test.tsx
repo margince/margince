@@ -854,3 +854,81 @@ it("asks a company question on Other work instead of repeating why the machine s
   ).toBeTruthy();
   expect(screen.queryByText("Stored fallback prose")).toBeNull();
 });
+
+it("links the first action to its record without turning a progress event into a new section", async () => {
+  const id = "456f07ca-bbe2-47d6-98a5-6ef1fad00abc";
+  const why = "Check delivery dates before the buyer's noon call.";
+  answer(
+    homeDeals([], [], {
+      review: {
+        coverage: "partial",
+        first: `lead:${id}`,
+        decisions: [{ obligation: `lead:${id}`, action: "act", why }],
+      },
+      progress: [
+        {
+          event_id: id,
+          record_id: id,
+          record_type: "deal",
+          occurred_at: "2026-08-31T06:41:00Z",
+          kind: "won",
+        },
+      ],
+    }),
+  );
+  renderHome();
+  const link = await screen.findByRole("link", {
+    name: en["notifications.action.openLead"],
+  });
+  expect(link.getAttribute("href")).toContain(id);
+  expect(link.parentElement?.textContent).toContain(why);
+  expect(screen.getByText(en["homeReview.partial"])).toBeTruthy();
+  expect(screen.queryByText(en["home.sentence.allClear"])).toBeNull();
+});
+
+it("keeps work available when Home has no current assessment", async () => {
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      review: { coverage: "unavailable", decisions: [] },
+    }),
+  );
+  renderHome();
+  const access = await screen.findByRole("link", {
+    name: en["homeReview.access"],
+  });
+  expect(access.getAttribute("href")).toContain("account");
+  expect(
+    await screen.findByRole("button", { name: en["home.workThrough"] }),
+  ).toBeTruthy();
+});
+
+it("opens the specific waiting message rather than a task or a new email", async () => {
+  const id = "456f07ca-bbe2-47d6-98a5-6ef1fad00abc";
+  answer(
+    homeDeals([], [], {
+      review: {
+        coverage: "complete",
+        first: `mail:${id}`,
+        decisions: [
+          { obligation: `mail:${id}`, action: "act", why: "Confirm delivery." },
+        ],
+      },
+    }),
+  );
+  renderHome();
+  const link = await screen.findByRole("link", {
+    name: en["deal.standing.next.openMessage"],
+  });
+  const href = link.getAttribute("href") ?? "";
+  expect(screen.queryByText(en["home.sentence.allClear"])).toBeNull();
+  expect(href).toContain("filter=customer_waiting");
+  expect(href).toContain(`selected=customer_waiting-${id}`);
+});
+
+it("distinguishes a pending assessment from missing authority", async () => {
+  answer(homeDeals([], [], { review: { coverage: "pending", decisions: [] } }));
+  renderHome();
+  expect(await screen.findByText(en["homeReview.pending"])).toBeTruthy();
+  expect(screen.queryByText(en["homeReview.access"])).toBeNull();
+  expect(screen.queryByText(en["home.sentence.allClear"])).toBeNull();
+});

@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 253186,
+    "tool_catalog_bytes": 253200,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64701,
+    "approx_wire_tokens_total": 64704,
     "largest_tool_bytes": 16603,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 53018,
-      "input_schema_bytes": 154936,
+      "input_schema_bytes": 154950,
       "output_schema_bytes": 33370,
-      "description_plus_input_schema_bytes": 207954
+      "description_plus_input_schema_bytes": 207968
     }
   },
   "tools": {
@@ -8720,6 +8720,7 @@
               "description": "my_ai_activity only",
               "items": {
                 "enum": [
+                  "home_review",
                   "morning_brief",
                   "overnight_at_risk_sweep",
                   "document_extract",
@@ -28194,6 +28195,7 @@
           "query": [
             {
               "enum": [
+                "home_review",
                 "morning_brief",
                 "overnight_at_risk_sweep",
                 "document_extract",

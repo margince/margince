@@ -218,10 +218,14 @@ func TestOnboardingBindsAPresetOfTheChosenVendor(t *testing.T) {
 	}
 }
 
-// ungradedSetupWaivers names the providers whose preset may bind a model with
+// ungradedSetupWaivers names the exact preset, task and model with
 // no certification record, each with why. One that no longer needs it
 // fails AssertAllMatched.
-var ungradedSetupWaivers = gatekit.Waive(map[string]string{})
+var ungradedSetupWaivers = gatekit.Waive(map[string]string{
+	"gemini/home_review/gemini-3.8-flash":          "personal grant required, Home review awaits its first paid certification",
+	"gemini_vertex/home_review/gemini-3.8-flash":   "personal grant required, Home review awaits its first paid certification",
+	"openrouter/home_review/google/gemma-4-31b-it": "personal grant required, Home review awaits its first paid certification",
+})
 
 // Every task the binding onboarding writes answers on a model that was measured,
 // read by the same lookup Settings shows. A stale record still counts. Any prompt
@@ -232,11 +236,11 @@ func TestOnboardingBindsOnlyMeasuredModels(t *testing.T) {
 	for id, cfg := range readSetupPresets(t) {
 		var ungraded []string
 		for _, row := range ai.FeatureRoutes(cfg, cfg, ai.BandNormal) {
-			if cert := row.Certification; cert != nil && cert.Grade == ai.CertGradeNotMeasured {
+			if cert := row.Certification; cert != nil && cert.Grade == ai.CertGradeNotMeasured && !ungradedSetupWaivers.Waived(t, id+"/"+row.Task+"/"+cert.Model) {
 				ungraded = append(ungraded, row.Task+" on "+cert.Model+" (no record for every site)")
 			}
 		}
-		if len(ungraded) > 0 && !ungradedSetupWaivers.Waived(t, id) {
+		if len(ungraded) > 0 {
 			t.Errorf("onboarding binds %s to models never measured: %s — certify its preset "+
 				"(`make e2e-ai ROUTING=config/presets/<its setup>.yaml`), then `make gen` rewrites the grade table",
 				id, strings.Join(ungraded, "; "))

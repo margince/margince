@@ -390,3 +390,44 @@ it("reads the grants again when the second agent's write fails", async () => {
   // how the grants stand instead of showing what it cached.
   await waitFor(() => expect(reads).toBeGreaterThanOrEqual(2));
 });
+
+it("asks for Home separately and never grants the overnight jobs with it", async () => {
+  const user = userEvent.setup();
+  const written: unknown[] = [];
+  let granted = false;
+  installFetchStub({
+    "GET /me/agent-grants": () =>
+      jsonResponse({
+        data: [
+          {
+            spec: "home_review",
+            state: granted ? "granted" : "declined",
+            credential_usable: granted,
+            credential_funds_agent: granted,
+          },
+        ],
+      }),
+    "PUT /me/agent-grants/home_review": (body: unknown) => {
+      written.push(body);
+      granted =
+        !!body &&
+        typeof body === "object" &&
+        "granted" in body &&
+        body.granted === true;
+      return jsonResponse({});
+    },
+  });
+  render(<OvernightGrantCard />);
+  const toggle = await screen.findByRole("switch", {
+    name: en["homeReview.label"],
+  });
+  expect(toggle.getAttribute("aria-checked")).toBe("false");
+  await user.click(toggle);
+  await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
+  expect(screen.getByText(en["homeReview.help"])).toBeTruthy();
+  await user.click(toggle);
+  await waitFor(() =>
+    expect(toggle.getAttribute("aria-checked")).toBe("false"),
+  );
+  expect(written).toEqual([{ granted: true }, { granted: false }]);
+});
