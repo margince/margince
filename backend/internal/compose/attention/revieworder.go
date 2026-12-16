@@ -17,7 +17,8 @@ type personalReviewSource interface {
 	PersonalReview(context.Context) (crmcontracts.HomeReview, error)
 }
 
-func reviewedRanks(review *crmcontracts.HomeReview) map[string]int {
+// ReviewedRanks promotes only active work. Everything else keeps its factual order.
+func ReviewedRanks(review *crmcontracts.HomeReview) map[string]int {
 	if review == nil {
 		return nil
 	}
@@ -34,7 +35,7 @@ func reviewedRanks(review *crmcontracts.HomeReview) map[string]int {
 }
 
 func orderReviewedLeads(rows []crmcontracts.HomeLeadRow, review *crmcontracts.HomeReview) {
-	ranks := reviewedRanks(review)
+	ranks := ReviewedRanks(review)
 	if len(ranks) == 0 {
 		return
 	}
@@ -56,7 +57,7 @@ func (s *Service) rankReviewedWork(ctx context.Context, scope string, rows []ran
 		slog.WarnContext(ctx, "Worklist could not read personal priorities", "error", err)
 		return
 	}
-	ranks := reviewedRanks(&review)
+	ranks := ReviewedRanks(&review)
 	for i, row := range rows {
 		switch {
 		case row.item.Source == sourceWaiting:

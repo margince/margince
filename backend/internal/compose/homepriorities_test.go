@@ -58,3 +58,36 @@ func TestPersonalReviewPreservesIndependentTaskAndHonoursPause(t *testing.T) {
 		t.Fatal("personal review replaced a pause")
 	}
 }
+
+func TestPersonalReviewCannotDismissAReplyOrAnOverduePromise(t *testing.T) {
+	t.Parallel()
+	for _, action := range []string{"wait", "check", "skip"} {
+		for _, row := range []crmcontracts.HomeDealRow{
+			{State: crmcontracts.HomeDealRowStateActNow},
+			{Source: crmcontracts.HomeDealSource{Kind: crmcontracts.HomeDealSourceKindRequest}},
+			{Due: &crmcontracts.HomeDealDue{At: signalsNow, Owner: crmcontracts.HomeDealDueOwnerSeller}},
+		} {
+			row.Action = &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindEmail}
+			row.CountsForToday = true
+			p := personalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: action, Why: "No action."}}}, true)
+			p.describe(&row)
+			if !row.CountsForToday || row.Action == nil || row.Sentence.Text != "" {
+				t.Fatalf("%s hid the outstanding work: %+v", action, row)
+			}
+		}
+	}
+}
+
+func TestOnlyActivePrioritiesCanOutrankUnassessedWork(t *testing.T) {
+	t.Parallel()
+	urgent := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, State: crmcontracts.HomeDealRowStateActNow}
+	other := crmcontracts.HomeDealRow{Id: openapi_types.UUID{2}}
+	for _, action := range []string{"skip", "wait", "routine", "unknown", "act", "check"} {
+		p := personalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(other), Action: action}}}, true)
+		rows := []crmcontracts.HomeDealRow{urgent, other}
+		p.order(rows)
+		if moved := rows[0].Id == other.Id; moved != (action == "act" || action == "check") {
+			t.Errorf("%s moved ahead of the unassessed request: %v", action, moved)
+		}
+	}
+}

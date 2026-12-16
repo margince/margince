@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"slices"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 )
@@ -46,17 +47,6 @@ func personalPriorities(result homereview.Result, found bool) homePriorities {
 	return p
 }
 
-func (p homePriorities) rank(id string) int {
-	if p.review.First != nil && id == *p.review.First {
-		return 0
-	}
-	index := p.position[id]
-	if index == 0 {
-		return len(p.position) + 1
-	}
-	return index
-}
-
 func reviewKey(row crmcontracts.HomeDealRow) string {
 	if row.Action != nil && row.Action.TaskId != nil {
 		return "activity:" + row.Action.TaskId.String()
@@ -65,11 +55,12 @@ func reviewKey(row crmcontracts.HomeDealRow) string {
 }
 
 func (p homePriorities) order(rows []crmcontracts.HomeDealRow) {
-	if len(p.position) == 0 {
+	ranks := attention.ReviewedRanks(&p.review)
+	if len(ranks) == 0 {
 		return
 	}
 	slices.SortStableFunc(rows, func(a, b crmcontracts.HomeDealRow) int {
-		return cmp.Compare(p.rank(reviewKey(a)), p.rank(reviewKey(b)))
+		return cmp.Compare(ranks[reviewKey(b)], ranks[reviewKey(a)])
 	})
 	for i := range rows {
 		rows[i].Rank = i
@@ -90,6 +81,11 @@ func (p homePriorities) describe(row *crmcontracts.HomeDealRow) {
 		return
 	}
 	task := row.Action != nil && row.Action.Kind == crmcontracts.HomeDealActionKindOpenTask
+	owed := task || row.State == crmcontracts.HomeDealRowStateActNow || row.Source.Kind == crmcontracts.HomeDealSourceKindRequest ||
+		row.Source.Kind == crmcontracts.HomeDealSourceKindTask || row.Due != nil && row.Due.Owner == crmcontracts.HomeDealDueOwnerSeller
+	if owed && d.Action != crmcontracts.HomeDecisionActionAct && d.Action != crmcontracts.HomeDecisionActionRoutine {
+		return
+	}
 	if !task && (d.Action == crmcontracts.HomeDecisionActionWait || d.Action == crmcontracts.HomeDecisionActionSkip) {
 		row.State = crmcontracts.HomeDealRowStateWaiting
 		row.Action = nil

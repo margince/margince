@@ -21,6 +21,8 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import { dealHref, readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
+import { routeHash } from "../../lib/router";
+import { settingsHref } from "../../lib/settingsrouting";
 import { taskHref } from "../../lib/taskreminders";
 import { isUuid } from "../../lib/uuid";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -112,7 +114,12 @@ function useEmptySentence(
   if (stale || !everySourceAnswered(data.sections)) {
     return t("home.sentence.unread");
   }
-  if (data.review && data.review.coverage !== "complete") return "";
+  if (
+    data.review?.first ||
+    data.review?.coverage === "partial" ||
+    data.review?.coverage === "pending"
+  )
+    return "";
   const pending = data.deals.filter((row) => row.assessment_pending).length;
   if (pending)
     return plural("home.deals.pending", pending, {
@@ -183,7 +190,9 @@ export function CountSentence({
     parts.map((_, index) => String(index)),
   );
   const rest =
-    !data.review && suggested > 0 ? suggestedCall(data.deals, t) : undefined;
+    (!data.review || data.review.coverage === "unavailable") && suggested > 0
+      ? suggestedCall(data.deals, t)
+      : undefined;
   const none = parts.length === 0;
   const stale = staleAsOf !== undefined;
   const empty = useEmptySentence(data, suggested, stale);
@@ -313,8 +322,17 @@ function PersonalPriority({
   const decision = review.decisions.find((d) => d.obligation === review.first);
   const [kind, id] = review.first?.split(":") ?? [];
   const incomplete = review.coverage === "partial";
+  if (review.coverage === "pending")
+    return <p className="t-caption">{t("homeReview.pending")}</p>;
   if (review.coverage === "unavailable")
-    return <p className="t-caption">{t("homeReview.unavailable")}</p>;
+    return (
+      <p className="t-caption">
+        {t("homeReview.unavailable")}{" "}
+        <AppLink href={routeHash(settingsHref("account"))}>
+          {t("homeReview.access")}
+        </AppLink>
+      </p>
+    );
   const link = id && isUuid(id) ? priorityLink(kind, id, t) : undefined;
   return (
     <>

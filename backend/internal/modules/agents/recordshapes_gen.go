@@ -842,7 +842,7 @@ var contractFieldEnums = map[string]contractFieldEnum{
 	"HomeRepairTask.after_verdict":                                      {Values: []string{"asks_us", "informs_us"}, ResponseOnly: []string{}, Description: ""},
 	"HomeRepairTask.before_verdict":                                     {Values: []string{"asks_us", "informs_us"}, ResponseOnly: []string{}, Description: ""},
 	"HomeRepairTask.source":                                             {Values: []string{"task", "approval", "suggestion", "verdict", "settlement"}, ResponseOnly: []string{}, Description: ""},
-	"HomeReview.coverage":                                               {Values: []string{"complete", "partial", "unavailable"}, ResponseOnly: []string{}, Description: ""},
+	"HomeReview.coverage":                                               {Values: []string{"complete", "partial", "unavailable", "pending"}, ResponseOnly: []string{}, Description: ""},
 	"HomeSectionState.empty_reason":                                     {Values: []string{"nothing_due", "work_outside_today", "source_unreadable"}, ResponseOnly: []string{}, Description: "Why an empty section is empty. Null when the section holds rows."},
 	"HomeSectionState.state":                                            {Values: []string{"loaded", "partial", "failed"}, ResponseOnly: []string{}, Description: "`partial` names the sources that failed in `failed_sources`. `failed` means the section could not be built."},
 	"HomeSystemFix.screen":                                              {Values: []string{"capture_settings", "booking_settings", "ai_activity", "automation", "messaging_accounts", "system_health"}, ResponseOnly: []string{}, Description: ""},

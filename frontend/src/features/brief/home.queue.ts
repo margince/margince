@@ -96,6 +96,8 @@ export function buildQueue(
   }
   if (review.first) ranks.set(review.first, 0);
   const rank = (entry: QueueEntry) => {
+    if (entry.kind === "other" && entry.item.source === "customer_waiting")
+      return ranks.get(`mail:${entry.item.id}`) ?? Infinity;
     if (entry.kind === "other" && entry.item.source === "task")
       return ranks.get(`activity:${entry.item.id}`) ?? Infinity;
     if (entry.kind === "deal" && entry.deal.action?.task_id)

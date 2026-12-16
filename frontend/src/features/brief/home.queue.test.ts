@@ -23,3 +23,20 @@ it("moves the reviewed task ahead without losing a second task on the same day",
   expect(ids[0]).toBe("task:c");
   expect(ids.sort()).toEqual(["deal:a", "task:b", "task:c"]);
 });
+
+it("uses the reviewed message's identity even when a task shares its ID", () => {
+  const item = taskRow("m", "Confirm dates");
+  const home = homeDeals([], [item, { ...item, source: "customer_waiting" }], {
+    review: {
+      coverage: "complete",
+      first: "mail:m",
+      decisions: [
+        { obligation: "mail:m", action: "act", why: "Reply by noon." },
+      ],
+    },
+  });
+  expect(buildQueue(home, 0, "en", "UTC").map((entry) => entry.key)).toEqual([
+    "customer_waiting:m",
+    "task:m",
+  ]);
+});

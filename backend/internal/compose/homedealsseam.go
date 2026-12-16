@@ -237,7 +237,32 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		}
 	}
 	f.priorities = personalPriorities(homereview.Result{}, false)
-	part("review", func() error { return f.readPriorities(ctx, tx, lean, full) })
+	err := database.WithDegradableRead(ctx, homeOptionalBudget, func(context.Context) error { return f.readPriorities(ctx, tx, lean, full) })
+	if err != nil {
+		slog.WarnContext(ctx, "retrying the Home reads separately", "error", err)
+		part("review", func() error { return f.readPriorities(ctx, tx, true, false) })
+		if !lean {
+			part("brief", func() error {
+				brief, err := briefs.HomeBriefTx(ctx, tx, f.reader, f.now)
+				f.brief, f.sent = brief.GeneratedAt, brief.Sent
+				return err
+			})
+		}
+		if full {
+			part("progress", func() error {
+				var events []crmcontracts.HomeMilestone
+				var batch pgx.Batch
+				if err := deals.QueueHomeMilestones(ctx, &batch, f.now, &events); err != nil {
+					return err
+				}
+				if err := tx.SendBatch(ctx, &batch).Close(); err != nil {
+					return err
+				}
+				f.progress = &events
+				return nil
+			})
+		}
+	}
 	if !lean {
 		part("mail_coverage", func() error {
 			state := mailcoverage.Read(ctx, h.coverage, nil, f.now).State
@@ -400,6 +425,9 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, lean, full bo
 		f.progress = &events
 	}
 	result, found, err := review.result()
+	if err == nil && !found && !review.stamp.passport.IsZero() {
+		f.priorities.review.Coverage = crmcontracts.HomeReviewCoveragePending
+	}
 	if err == nil && found && result.Reader == f.reader.String() {
 		f.priorities = personalPriorities(result, true)
 	}

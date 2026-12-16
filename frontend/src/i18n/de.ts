@@ -13774,11 +13774,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Postfach-Verbinden im Onboarding und noch einmal in den Einstellungen.
   "homeReview.label": "Prioritäten auf der Startseite vorbereiten",
   "homeReview.help":
-    "Die KI darf meine Deals, Leads und Aufgaben morgens und bei Änderungen lesen. Sie kann weder Nachrichten senden noch Einträge ändern.",
+    "Die KI darf meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten morgens und bei Änderungen lesen. Sie kann weder Nachrichten senden noch Einträge ändern.",
   "homeReview.renew":
-    "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff zu erneuern.",
-  "homeReview.unavailable":
-    "Persönliche Prioritäten sind nicht verfügbar. Prüfe den Zugriff in den Kontoeinstellungen.",
+    "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
+  "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
+  "homeReview.pending": "Die Einschätzung der Prioritäten steht noch aus.",
+  "homeReview.access": "Zugriff prüfen",
   "homeReview.partial": "Einige Prioritäten konnten nicht geprüft werden.",
   "overnightGrant.title": "Vorbereitung über Nacht",
   "overnightGrant.label": "Meinen Morgenbericht über Nacht vorbereiten",

@@ -13641,11 +13641,12 @@ export const en = {
   // something a rep can weigh.
   "homeReview.label": "Prepare my priorities on Home",
   "homeReview.help":
-    "Allow AI to read my deals, leads and tasks each morning and when my work changes. It cannot send messages or edit records.",
+    "Let AI read my deals, leads, tasks and excerpts from emails and other activities each morning and when my work changes. It cannot send messages or edit records.",
   "homeReview.renew":
-    "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads and tasks.",
-  "homeReview.unavailable":
-    "Personal priorities are unavailable. Check access in account settings.",
+    "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
+  "homeReview.unavailable": "No current priority review.",
+  "homeReview.pending": "The priority review is pending.",
+  "homeReview.access": "Review access",
   "homeReview.partial": "Some priorities could not be reviewed.",
   "overnightGrant.title": "Overnight preparation",
   "overnightGrant.label": "Prepare my Morning brief overnight",

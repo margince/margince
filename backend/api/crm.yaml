@@ -91646,7 +91646,7 @@ components:
       description: Personal priorities for the signed-in reader. An unavailable assessment carries no advice. Work remains available independently.
       required: [coverage, decisions]
       properties:
-        coverage: { type: string, enum: [complete, partial, unavailable], x-extensible-enum: true }
+        coverage: { type: string, enum: [complete, partial, unavailable, pending], x-extensible-enum: true }
         revision: { type: string }
         as_of: { type: string, format: date-time }
         next_review: { type: string, format: date-time }
@@ -91696,7 +91696,7 @@ components:
         leads: { $ref: '#/components/schemas/HomeLeads' }
         other_work:
           type: array
-          description: Tasks and meetings that owe an outcome and belong to no open deal of the reader, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too.
+          description: Tasks without a matching deal action, meetings that owe an outcome outside the reader’s open deals, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too.
           items: { $ref: '#/components/schemas/WorklistItem' }
         meetings:
           type: array
