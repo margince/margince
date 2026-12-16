@@ -391,7 +391,7 @@ func (r *Rewriter) newest(seat context.Context, deal ids.UUID) ([]ids.UUID, erro
 			Kinds: []string{
 				string(crmcontracts.ActivityKindCall), string(crmcontracts.ActivityKindEmail), string(crmcontracts.ActivityKindMeeting),
 			},
-			InteractionsAsOf: &now, Limit: &limit, FactsAndCreatorsOnly: true,
+			InteractionsAsOf: &now, Limit: &limit, AuthorsOnly: true,
 		})
 		return err
 	})
