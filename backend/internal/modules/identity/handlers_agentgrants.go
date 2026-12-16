@@ -52,6 +52,7 @@ const overnightPassportLabel = "overnight brief"
 //
 // Held by: TestEveryGrantFundsTheToolsItsAgentDeclares (backend/gates/agentgrantscopes_test.go)
 var grantScopes = map[string][]string{
+	"home_review": {"read"},
 	// Reads deals and activities, ranks them, and writes its findings back onto
 	// the run through annotate_brief — which is a write, so the credential has
 	// to fund one. Without it every run degrades before the first step and the

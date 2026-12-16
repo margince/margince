@@ -118,6 +118,9 @@ const perCallOutputCeiling = 4096
 func newWindow(job Job, offered, known []mcp.ToolSpec) *window {
 	fence := promptfence.New()
 	w := &window{system: systemPrompt(offered, fence, job.LanguageRule), schema: stepSchema(offered), fence: fence, knownSources: sourceVocabulary(known)}
+	if job.Home != nil {
+		w.homeProtocol(offered, job.LanguageRule)
+	}
 	w.msgs = append(w.msgs, model.Message{Role: roleUser, Content: goalPrompt(job, fence)})
 	return w
 }

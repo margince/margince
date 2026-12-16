@@ -25776,6 +25776,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieses Paket entstand, bevor Verträge, Kontakte und Aufgaben dazugehörten.",
   "legalReview.packBinding": "Weitere an die Käuferseite gesendete Angebote",
   "aiTask.name.account_scan": "Analyse des Kundenbedarfs",
+  "aiTask.name.home_review": "Persönlicher Tagesüberblick",
   "aiTask.name.agent_loop": "Agentensteuerung",
   "aiTask.name.brief_ranking": "Priorisierung der Morgenübersicht",
   "aiTask.name.capture_classify": "Nachrichtenklassifizierung",

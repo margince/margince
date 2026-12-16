@@ -4324,6 +4324,7 @@
   "legalReview.advanceRefused.changesNeeded": "Diese Phase braucht zuerst die Freigabe der Rechtsabteilung. Die Rechtsabteilung hat Änderungen verlangt: Nimm sie vor und frage die Prüfung erneut an.",
   "legalReview.advanceRefused.termsChanged": "Betrag oder Angebot haben sich seit der Freigabe geändert. Frage die Prüfung erneut an und verschiebe den Deal danach.",
   "aiTask.name.account_scan": "Analyse des Kundenbedarfs",
+  "aiTask.name.home_review": "Persönlicher Tagesüberblick",
   "aiTask.name.agent_loop": "Agentensteuerung",
   "aiTask.name.brief_ranking": "Priorisierung der Morgenübersicht",
   "aiTask.name.capture_classify": "Nachrichtenklassifizierung",

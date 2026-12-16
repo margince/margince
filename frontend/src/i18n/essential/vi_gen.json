@@ -4324,6 +4324,7 @@
   "legalReview.advanceRefused.changesNeeded": "Giai đoạn này cần pháp lý phê duyệt trước. Pháp lý đã yêu cầu thay đổi: hãy thực hiện, rồi yêu cầu rà soát lại.",
   "legalReview.advanceRefused.termsChanged": "Số tiền hoặc báo giá đã thay đổi kể từ khi pháp lý phê duyệt. Hãy yêu cầu rà soát lại, rồi chuyển deal.",
   "aiTask.name.account_scan": "Phân tích nhu cầu khách hàng",
+  "aiTask.name.home_review": "Tổng quan cá nhân trên trang chủ",
   "aiTask.name.agent_loop": "Điều phối tác nhân AI",
   "aiTask.name.brief_ranking": "Sắp xếp ưu tiên cho Bản tin sáng",
   "aiTask.name.capture_classify": "Phân loại tin nhắn",

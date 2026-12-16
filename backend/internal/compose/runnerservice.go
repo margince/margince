@@ -26,11 +26,74 @@ import (
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/corefeatures"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/internal/shared/ports/retrieval"
 )
+
+func (b agentBrain) route() ai.Task {
+	if b.task == "" {
+		return ai.TaskAgentLoop
+	}
+	return b.task
+}
+
+func WithHomeReviewer(brain runner.Brain) RunnerOption {
+	return func(s *RunnerService) { s.homeBrain = brain }
+}
+
+func homeReviewSpec() runner.AgentSpec {
+	spec := runner.HomeReviewSpec()
+	for _, site := range ai.AgentsFor(ai.TaskHomeReview) {
+		if site.Name == spec.Name {
+			spec.Tools = site.Tools
+		}
+	}
+	return spec
+}
+
+func homeJob(review *homereview.Review, language string) runner.Job {
+	spec := homeReviewSpec()
+	return runner.Job{Goal: spec.Goal, Tools: spec.Tools, Budget: spec.Budget, Home: review,
+		TriggerRef: spec.Name, LanguageRule: promptlang.Rule(language),
+		Grounding: []runner.Grounding{retrievedSeed("portfolio", review.Evidence)}}
+}
+
+func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input homereview.Input) (homereview.Result, error) {
+	review, err := homereview.Prepare(input, now)
+	if err != nil {
+		return homereview.Result{}, err
+	}
+	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	defer cancel()
+	if err := review.Check(ctx); err != nil {
+		return review.Empty(), err
+	}
+	if review.Unchanged() {
+		return *input.Prior, nil
+	}
+	if len(input.Facts) == 0 {
+		return review.Accept([]byte(`{"first":"","decisions":[]}`))
+	}
+	if s.home == nil {
+		return review.Empty(), errors.New("Home review is unavailable")
+	}
+	res, err := s.home.Run(ctx, homeJob(review, input.Language))
+	if err != nil {
+		return review.Empty(), err
+	}
+	if res.Outcome != runner.OutcomeCompleted {
+		return review.Empty(), errors.New("Home review could not finish")
+	}
+	if err := review.Check(ctx); err != nil {
+		return review.Empty(), err
+	}
+	out, err := review.Accept(res.Final)
+	out.UsedTools = len(res.Steps) > 0
+	return out, err
+}
 
 // RunWallClock is the §4 wall-clock guarantee (RATIFY default 15 min):
 // the third bound alongside steps and output tokens.
@@ -49,6 +112,8 @@ type RunnerService struct {
 	pool      *pgxpool.Pool
 	store     *runner.Store
 	runner    *runner.Runner
+	homeBrain runner.Brain
+	home      *runner.Runner
 	identity  *identity.Service
 	retriever retrieval.Retriever
 	log       *slog.Logger
@@ -137,7 +202,11 @@ func NewRunnerService(pool *pgxpool.Pool, brain runner.Brain, draftBrain complet
 		opt(svc)
 	}
 	svc.features.lists = svc.features.lists && svc.features.coreFeatures.Enabled(crmcontracts.CoreFeatureFilters)
-	svc.runner = runner.New(registryWithDraftBrain(pool, draftBrain, send, svc.features), brain)
+	tools := registryWithDraftBrain(pool, draftBrain, send, svc.features)
+	svc.runner = runner.New(tools, brain)
+	if svc.homeBrain != nil {
+		svc.home = runner.New(tools, svc.homeBrain)
+	}
 	return svc
 }
 
@@ -456,16 +525,17 @@ func retrievedSeed(source, snippet string) runner.Grounding {
 // answered each step without calling the model again (RUNNER-AC-4). The
 // direct-call lanes use routerBrain.
 type agentBrain struct {
+	task           ai.Task
 	router         *ai.Router
 	companyContext *companyContextProvider
 }
 
 func (b agentBrain) Complete(ctx context.Context, req model.Request) (model.Response, runner.Meta, error) {
-	prepared, err := prepareOrAnnounce(ctx, b.router, b.companyContext, ai.TaskAgentLoop, req)
+	prepared, err := prepareOrAnnounce(ctx, b.router, b.companyContext, b.route(), req)
 	if err != nil {
 		return model.Response{}, runner.Meta{}, err
 	}
-	resp, info, err := b.router.Complete(ctx, ai.TaskAgentLoop, prepared)
+	resp, info, err := b.router.Complete(ctx, b.route(), prepared)
 	meta := runner.Meta{ModelID: info.ModelID, Tier: string(info.Tier), Reject: func() { b.router.Reject(info) }}
 	return resp, meta, agentStepRefusal(err)
 }
@@ -474,5 +544,5 @@ func (b agentBrain) Complete(ctx context.Context, req model.Request) (model.Resp
 // every step. A routing rebind or a budget demotion partway through a run is
 // then seen by the next step, not at the next restart.
 func (b agentBrain) PromptWindow() int {
-	return b.router.PromptWindow(ai.TaskAgentLoop)
+	return b.router.PromptWindow(b.route())
 }

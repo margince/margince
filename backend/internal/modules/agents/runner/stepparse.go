@@ -27,6 +27,9 @@ type modelStep struct {
 }
 
 func parseStep(text string) (modelStep, error) {
+	return parseEnvelope(text, finalStep)
+}
+func parseEnvelope(text string, final func(stepEnvelope) (modelStep, error)) (modelStep, error) {
 	// SoleDocument, not Unfence: this channel executes what it reads, so a
 	// reply holding two candidate documents is refused rather than resolved by
 	// size. See modelreply.SoleDocument — largest-wins hands back an injected
@@ -51,7 +54,7 @@ func parseStep(text string) (modelStep, error) {
 		return modelStep{}, errors.New(`exactly one of "tool" or "final" must be set`)
 	}
 	if envelope.Final != nil {
-		return finalStep(envelope)
+		return final(envelope)
 	}
 	return toolStep(envelope)
 }

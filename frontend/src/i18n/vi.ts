@@ -25099,6 +25099,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Gói này được tạo trước khi gói có phần hợp đồng, liên hệ gần nhất và việc đang mở.",
   "legalReview.packBinding": "Các báo giá khác đã gửi cho khách hàng",
   "aiTask.name.account_scan": "Phân tích nhu cầu khách hàng",
+  "aiTask.name.home_review": "Tổng quan cá nhân trên trang chủ",
   "aiTask.name.agent_loop": "Điều phối tác nhân AI",
   "aiTask.name.brief_ranking": "Sắp xếp ưu tiên cho Bản tin sáng",
   "aiTask.name.capture_classify": "Phân loại tin nhắn",

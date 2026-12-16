@@ -307,13 +307,17 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 		acc.StepsUsed++
 
 		callCap := min(budget.MaxOutputTokens-acc.OutputTokens, retry.ceiling)
-		resp, meta, err := r.brain.Complete(ctx, win.asRequest(callCap, r.brain.PromptWindow()))
+		req, err := job.request(ctx, win, callCap, r.brain.PromptWindow(), acc.StepsUsed)
+		if err != nil {
+			return Result{}, err
+		}
+		resp, meta, err := r.brain.Complete(ctx, req)
 		if err != nil {
 			return r.degradeFromCause(acc, job, modelCallReason(err), err), nil
 		}
 		acc.OutputTokens += resp.OutputTokens
 
-		step, parseErr := parseStep(resp.Text)
+		step, parseErr := job.parse(resp.Text, acc.StepsUsed)
 		if parseErr != nil {
 			if meta.Reject != nil {
 				meta.Reject()
@@ -339,6 +343,9 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 		}
 
 		out, err := r.invokePermitted(ctx, job, step.Tool, step.Args)
+		if job.Home != nil && err == nil {
+			out = json.RawMessage(job.Home.Observation(string(out)))
+		}
 		var staged *workflow.StagedApprovalError
 		switch {
 		case errors.As(err, &staged) && staged.AlreadyApproved:
