@@ -18,8 +18,9 @@ import (
 )
 
 type reviewMeter struct {
-	sql  *testdb.StatementRecorder
-	wire *testdb.RoundTripMeter
+	sql       *testdb.StatementRecorder
+	wire      *testdb.RoundTripMeter
+	warmCalls int
 }
 
 func (m *reviewMeter) attach(t *testing.T) func(*pgxpool.Config) {
@@ -37,6 +38,9 @@ func (m *reviewMeter) sample(t *testing.T, label string, work func()) time.Durat
 	m.sql.Start()
 	elapsed := timed(work)
 	statements, _, _ := m.sql.Recorded()
+	if label == "warm" {
+		m.warmCalls = max(m.warmCalls, len(statements))
+	}
 	seen := map[string]bool{}
 	size, repeated := 0, 0
 	for _, sql := range statements {
@@ -55,7 +59,8 @@ func (m *reviewMeter) sample(t *testing.T, label string, work func()) time.Durat
 }
 
 // Each cold sample has its own app and cleared connection. Warm samples reuse the last app.
-func measureReviewHome(t *testing.T, e *apptest.AppEnv) {
+func measureReviewHome(t *testing.T, e *apptest.AppEnv) int {
+	var calls int
 	t.Helper()
 	cold, warm := costResult{Name: "cold"}, costResult{Name: "warm"}
 	for i := range growthColdRounds {
@@ -74,6 +79,7 @@ func measureReviewHome(t *testing.T, e *apptest.AppEnv) {
 				warm.Times = append(warm.Times, meter.sample(t, warm.Name, read))
 			}
 		}
+		calls = max(calls, meter.warmCalls)
 		meter.sample(t, "home-sequence", func() {
 			for _, call := range homeCalls(dailyInput{}) {
 				var out json.RawMessage
@@ -86,4 +92,5 @@ func measureReviewHome(t *testing.T, e *apptest.AppEnv) {
 		result.fill()
 		t.Logf("review-home %s n=%d p50=%v p95=%v", result.Name, len(result.Times), result.P50, result.P95)
 	}
+	return calls
 }

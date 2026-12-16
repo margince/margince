@@ -519,7 +519,8 @@ const (
 	// Raised by 30 for the case of a settlement quote taken from a later message.
 	// Raised by 24 for the mail case of a company question with and without a visible sender.
 	// Raised by 103 for the personal Home runner and its certification case.
-	composeRootTestLines = 376_079
+	// Raised by 22 to cover the same-language card and permission checks.
+	composeRootTestLines = 376_101
 )
 
 // A read under these floors stopped early or read the wrong place, and would

@@ -2666,7 +2666,6 @@ export const en = {
   "systemJob.stage_evidence_read": "Deal stage evidence read",
   "systemJob.stage_evidence_reread": "Deal stage evidence reread",
   "systemJob.standing_line": "How it stands check",
-  "systemJob.home_advice": "Home sentence",
   "systemJob.suppression_journal_worker": "Erasure journal export",
   "systemJob.stored_object_reap_worker": "File storage cleanup",
   "systemJob.technical_backfill": "Technical lookup backlog",
@@ -12129,8 +12128,6 @@ export const en = {
   "jobs.kind.deal_standing_due_sweep": "Deal standing clock check",
   "jobs.kind.deal_standing_backfill": "Deal standing backfill",
   "jobs.kind.standing_line_check": "How it stands check",
-  "jobs.kind.home_advice_rewrite": "Home sentence rewrite",
-  "jobs.kind.home_advice_catchup": "Home sentence catch-up",
   "jobs.kind.home_day_version_compact": "Home counter cleanup",
   "jobs.kind.stored_object_reap": "File storage cleanup",
   "jobs.kind.suppression_journal_export": "Erasure journal export",
@@ -13641,7 +13638,7 @@ export const en = {
   // something a rep can weigh.
   "homeReview.label": "Prepare my priorities on Home",
   "homeReview.help":
-    "Let AI read my deals, leads, tasks and excerpts from emails and other activities each morning and when my work changes. It cannot send messages or edit records.",
+    "Let AI read my deals, leads, tasks and excerpts from emails and other activities each morning and when my work changes. It cannot send messages or edit records. Turning this off stops outreach suggestions. Your tasks and manual actions stay available.",
   "homeReview.renew":
     "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
   "homeReview.unavailable": "No current priority review.",
@@ -25911,11 +25908,11 @@ export const en = {
     "Add a key for a provider under AI models, then send a test call.",
   "health.setup.providersMissing.action": "Add a provider key",
   "health.setup.providersSilent.happened":
-    "A provider is set up, but none has answered a request yet.",
+    "A provider is set up, but no AI task in the last 7 days shows that a model in use is answering.",
   "health.setup.providersSilent.matters":
     "Until one answers, nothing shows that AI work reaches a model.",
   "health.setup.providersSilent.todo":
-    "Send a test call from AI models, or wait for the next AI task to run.",
+    "Test the provider key under AI models. This check passes once the next AI task gets an answer.",
   "health.setup.providersSilent.action": "Open AI models",
   "health.setup.search.happened":
     "Search has no embedding model, so it only matches exact words.",
@@ -26071,6 +26068,8 @@ export const en = {
   "health.code.intake_no_refusals":
     "No refused connector records in the reporting window; activity is not verified",
   "health.code.intake_refused": "Some connector records were refused",
+  "health.code.providers_answered":
+    "An AI provider answered in the last 7 days",
   "health.code.providers_unobserved": "No provider result recorded yet",
   "health.code.providers_not_configured": "No AI provider is configured",
   "health.code.providers_blocked":

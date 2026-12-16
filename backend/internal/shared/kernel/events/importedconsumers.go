@@ -53,7 +53,6 @@ var importedDecisions = map[string]ImportedDecision{
 	"cg:deal-standing":         {KeepImported, "an imported deal stands somewhere as surely as a new one, and the stored standing must hold it"},
 	"cg:deal-seats":            {KeepImported, "an imported deal or activity names its contacts as surely as a new one"},
 	"cg:standing-line":         {SkipImported, "a status line says where things stand now, and imported history is not news"},
-	"cg:home-advice":           {SkipImported, "a sentence says where a deal stands now; an imported deal gets its sentence from the nightly catch-up"},
 	"cg:deal-room-timeline":    {SkipImported, "writes a note about a room that is live today"},
 	"cg:chat-links":            {SkipImported, "posts what changes today into a live chat channel"},
 	"cg:overnight-agent":       {SkipImported, "plans work against the live pipeline, and closed history is not work"},

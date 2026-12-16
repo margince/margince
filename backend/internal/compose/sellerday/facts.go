@@ -73,13 +73,13 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	for _, d := range portfolio {
 		keys = append(keys, d.ID)
 	}
-	marks, err := dealstatus.SetAsideMarksTx(ctx, tx, keys)
+	marks, _, err := dealstatus.MovePreferencesTx(ctx, tx, keys)
 	if err != nil {
 		return err
 	}
 	limit := 3
 	touches, err := activities.ListActivitiesByDealTx(ctx, tx, keys, activities.ListActivitiesInput{
-		Limit: &limit, AsOf: &now, ConversationAsOf: &now, WrittenByHuman: true,
+		Limit: &limit, AsOf: &now, ConversationAsOf: &now, WrittenByHuman: true, AuthorsOnly: true,
 	})
 	if err != nil {
 		return err

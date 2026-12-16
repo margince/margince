@@ -244,10 +244,7 @@ func (e *BriefEngine) Rank(ctx context.Context, now time.Time) (BriefRanking, er
 	if e.ranker != nil {
 		ordered = e.ranker.reorder(ctx, candidates)
 	}
-	queue := ordered
-	if len(queue) > briefQueueTarget {
-		queue = queue[:briefQueueTarget]
-	}
+	queue := briefQueue(ordered)
 	if err := validateBriefQueue(queue, candidates); err != nil {
 		return BriefRanking{}, err
 	}
