@@ -1534,7 +1534,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | … best state `partial` | 0 |
 | … best state `stale` | 13 |
 | … `absent` on every binding | 1 |
-| Scenarios in the corpus | 390 |
+| Scenarios in the corpus | 398 |
 | Committed records | 468 |
 | Bindings measured | 17 |
 
@@ -1633,7 +1633,7 @@ Which model to run each site on, and what that choice rests on.
 | [`draft_reply/reply`](#draft_replyreply) | - | - | - | `stale` | 7 | 15 |
 | [`enrich/signature`](#enrichsignature) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.88, 1.00] | `current` | 4 | 9 |
 | [`growth_fit/growth_fit`](#growth_fitgrowth_fit) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 2 | 14 |
-| [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `absent` | 1 | 0 |
+| [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `absent` | 9 | 0 |
 | [`nl_search/filter_propose`](#nl_searchfilter_propose) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.94, 1.00] | `current` | 9 | 14 |
 | [`nl_search/search_data_plan`](#nl_searchsearch_data_plan) | - | - | - | `stale` | 7 | 10 |
 | [`offer_draft/draft`](#offer_draftdraft) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.90, 1.00] | `current` | 5 | 14 |
@@ -3311,17 +3311,25 @@ Records (14):
 #### `home_review`
 
 <details>
-<summary><code>home_review/home_review</code>: 1 scenario(s), 0 record(s), best state absent</summary>
+<summary><code>home_review/home_review</code>: 9 scenario(s), 0 record(s), best state absent</summary>
 
 ##### `home_review/home_review`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (1):
+Scenarios (9):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
 | `delivery_deadline` | `accepted` | checked mechanically | [delivery_deadline.yaml](../../backend/internal/compose/aicert/corpus/home_review/delivery_deadline.yaml) |
+| `morning_buyer_request_outranks_stale_prep` | `accepted` | checked mechanically | [morning_buyer_request_outranks_stale_prep.yaml](../../backend/internal/compose/aicert/corpus/home_review/morning_buyer_request_outranks_stale_prep.yaml) |
+| `morning_mail_for_colleague_is_not_mine` | `accepted` | checked mechanically | [morning_mail_for_colleague_is_not_mine.yaml](../../backend/internal/compose/aicert/corpus/home_review/morning_mail_for_colleague_is_not_mine.yaml) |
+| `morning_quiet_day_has_no_urgent_work` | `accepted` | checked mechanically | [morning_quiet_day_has_no_urgent_work.yaml](../../backend/internal/compose/aicert/corpus/home_review/morning_quiet_day_has_no_urgent_work.yaml) |
+| `order_moves_first_fresh` | `accepted` | checked mechanically | [order_moves_first_fresh.yaml](../../backend/internal/compose/aicert/corpus/home_review/order_moves_first_fresh.yaml) |
+| `order_moves_first_update` | `accepted` | checked mechanically | [order_moves_first_update.yaml](../../backend/internal/compose/aicert/corpus/home_review/order_moves_first_update.yaml) |
+| `partner_check_fresh` | `accepted` | checked mechanically | [partner_check_fresh.yaml](../../backend/internal/compose/aicert/corpus/home_review/partner_check_fresh.yaml) |
+| `partner_check_update` | `accepted` | checked mechanically | [partner_check_update.yaml](../../backend/internal/compose/aicert/corpus/home_review/partner_check_update.yaml) |
+| `update_colleague_buyer_is_not_chased` | `accepted` | checked mechanically | [update_colleague_buyer_is_not_chased.yaml](../../backend/internal/compose/aicert/corpus/home_review/update_colleague_buyer_is_not_chased.yaml) |
 
 No record: this site has never been certified on any binding.
 

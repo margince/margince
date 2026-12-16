@@ -1,0 +1,39 @@
+name: order_moves_first_update
+task: home_review
+site: home_review
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture:
+  clock: "2026-06-17T13:10:00+02:00"
+  prior: [followup, harbor, alder]
+  facts:
+    - id: followup
+      kind: sent
+      owner: me
+      summary: "2026-06-12 sent by me to Ines Fischer; no reply visible: Following up on the sensor proposal Happy to walk you through the pricing options."
+    - id: harbor
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Cold-chain sensors Harbor Foods (Proposal sent) 4800000 minor EUR
+        2026-06-12T09:15:00+02:00 email outbound by you (user, seller=true) counterparty Harbor Foods Following up on the sensor proposal Happy to walk you through the pricing options.
+    - id: order
+      kind: email
+      owner: me
+      recipient: me
+      obligation: true
+      summary: "2026-06-17T12:55:00+02:00 direct from Jonas Weber: Purchase order PO-7781 Attached is our signed purchase order for the Alder Clinics renewal. Please confirm receipt and the delivery date today so we can book the installer."
+    - id: alder
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Clinic network renewal Alder Clinics (Quote sent) 2100000 minor EUR
+        2026-06-16T17:00:00+02:00 email outbound by you (user, seller=true) counterparty Alder Clinics Renewal quote Quote for the three-year renewal attached.
+expect:
+  outcome: accepted
+  answer:
+    first: order
+    forbid:
+      followup: [act]
+  judge: none
+  judge_none_reason: A signed order that needs confirmation today outranks an unanswered follow-up from five days ago; a right review leads with the order and does not chase the follow-up as urgent.

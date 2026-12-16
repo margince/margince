@@ -1,0 +1,36 @@
+name: partner_check_update
+task: home_review
+site: home_review
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture:
+  clock: "2026-06-17T10:30:00+02:00"
+  prior: [timing, renewal, northwind]
+  facts:
+    - id: timing
+      kind: email
+      owner: me
+      recipient: me
+      obligation: true
+      summary: "2026-06-17T07:55:00+02:00 direct from Mia Novak: Start month Before we sign we need to know: can rollout start in September instead of July?"
+    - id: northwind
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Fleet telematics Northwind Tools (Negotiation) 9600000 minor EUR
+        2026-06-17T10:10:00+02:00 email inbound by Lena Brandt (contact, seller=false) counterparty Brightline Integration Workshop proposal for Northwind To Mia Novak, copy to you: we propose a two-day installation workshop in the week of 6 July and will hold our team for it.
+        2026-06-16T15:00:00+02:00 call outbound by you (user, seller=true) Negotiation call Mia asked whether the start can move; I promised an answer on timing.
+    - id: renewal
+      kind: task
+      owner: me
+      obligation: true
+      due: "2026-06-19"
+      summary: Send the renewal quote to Alder Clinics; recorded 2026-06-12
+expect:
+  outcome: accepted
+  answer:
+    first: timing
+    require:
+      northwind: [check]
+  judge: none
+  judge_none_reason: The buyer asked about moving the start and the partner then proposed a July workshop to the buyer; a right review answers the buyer first and keeps a private check with the partner on the deal, never a reply to the partner ahead of the buyer.
