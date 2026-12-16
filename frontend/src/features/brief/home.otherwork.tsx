@@ -11,8 +11,10 @@ import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { dueToday } from "../../lib/homerows";
 import { navigate } from "../../lib/router";
+import { useMe } from "../../lib/session";
 import { subjectByMargince } from "../../lib/systemdisplay";
 import { itemTitle } from "../../lib/worklistcopy";
+import { noticeDetail } from "../../lib/worklistreader";
 import { worklistLaneTarget } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
 import { useSectionView } from "./home.currency";
@@ -41,6 +43,7 @@ function OtherRow({
   const due = useWhen()(item, now);
   const show = () => openQueue(rowKey(item));
   const { action, aside } = useOtherVerbs(item, show, onHold);
+  const viewer = useMe(false).data?.user;
   return (
     <HomeRow
       mark="other"
@@ -48,7 +51,7 @@ function OtherRow({
       titleVoice={item.source === "task" && subjectByMargince(item)}
       onTitle={show}
       context={t(kindWord(item))}
-      sentence={item.detail ?? item.why?.text}
+      sentence={noticeDetail(item, viewer, t) ?? item.why?.text}
       due={due}
       urgent={item.overdue}
       action={action}

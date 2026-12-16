@@ -15,7 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/approvals"
 )
 
-const frontendWorklistReader = "../frontend/src/features/worklist/worklist.reader.ts"
+const frontendWorklistReader = "../frontend/src/lib/worklistreader.ts"
 
 func TestEveryEffectFailureCodeHasWorklistWords(t *testing.T) {
 	t.Parallel()

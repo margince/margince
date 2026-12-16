@@ -29,29 +29,30 @@ const meta: Meta<typeof WorklistRow> = {
   component: WorklistRow,
   parameters: { layout: "padded" },
   args: { item: incident, position: 1, owner: "" },
+  render: (args) => {
+    installFetchStub({ "GET /me": meRoute({}) });
+    return <WorklistRow {...args} />;
+  },
   decorators: [
-    (Story, context) => {
-      installFetchStub({ "GET /me": meRoute({}, { roles: ["rep"] }) });
-      return (
-        <StoryProviders
-          locale={
-            context.globals.locale === "de"
-              ? "de"
-              : context.globals.locale === "vi"
-                ? "vi"
-                : "en"
-          }
-        >
-          <Panel title="AI">
-            <ol className="worklist-list">
-              <li>
-                <Story />
-              </li>
-            </ol>
-          </Panel>
-        </StoryProviders>
-      );
-    },
+    (Story, context) => (
+      <StoryProviders
+        locale={
+          context.globals.locale === "de"
+            ? "de"
+            : context.globals.locale === "vi"
+              ? "vi"
+              : "en"
+        }
+      >
+        <Panel title="AI">
+          <ol className="worklist-list">
+            <li>
+              <Story />
+            </li>
+          </ol>
+        </Panel>
+      </StoryProviders>
+    ),
   ],
 };
 export default meta;

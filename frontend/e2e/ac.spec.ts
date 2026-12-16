@@ -10,7 +10,7 @@ import {
   expectShellRendered,
 } from "./screens";
 import { mockApi } from "./seed";
-import { listClipping, pageOverflow } from "./waits";
+import { completeCopyLoaded, listClipping, pageOverflow } from "./waits";
 
 test.beforeAll(async () => {
   await loadLocale("de");
@@ -190,6 +190,7 @@ test.describe("§3.8: 390px mobile", () => {
     await page.goto("/#/home");
     await page.waitForLoadState("networkidle");
     await expectShellRendered(page);
+    await completeCopyLoaded(page);
     await page.keyboard.press("ControlOrMeta+k");
     await expect(
       page.getByRole("dialog", { name: "Befehlspalette" }),

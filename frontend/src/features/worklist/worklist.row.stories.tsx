@@ -15,6 +15,11 @@ import { WorklistRow } from "./worklist.row";
 // so the story draws the screen and not bare markup.
 import "./worklist.css";
 
+// One row of the queue, standing on its own — the unit worklist.stories.tsx
+// exercises through the whole screen. Covered here directly because fe-uat
+// (frontend/AGENTS.md) credits a story only for the file it imports, and
+// nothing else in the tree imports WorklistRow.
+
 type WorklistItem = components["schemas"]["WorklistItem"];
 
 function noticeItem(): WorklistItem {
@@ -44,7 +49,7 @@ function stubRow(readPending: boolean) {
   globalThis.fetch = (async (input: RequestInfo | URL): Promise<Response> => {
     const url = String(input instanceof Request ? input.url : input);
     if (new URL(url, "https://storybook.local").pathname.endsWith("/me")) {
-      return meRoute({}, { roles: ["rep"] })();
+      return meRoute({ activity: ["read", "update"] })();
     }
     if (url.includes("/notices/n1/read")) {
       return readPending
@@ -59,6 +64,10 @@ const meta: Meta<typeof WorklistRow> = {
   title: "Records/Worklist/Row",
   component: WorklistRow,
   parameters: { layout: "padded" },
+  render: (args) => {
+    stubRow(false);
+    return <WorklistRow {...args} />;
+  },
   decorators: [
     (Story) => (
       <StoryProviders>
@@ -97,10 +106,6 @@ const baseArgs = {
 // NoticeAcknowledge in worklist.acknowledge.tsx for why.
 export const ANoticeToSettle: Story = {
   args: { ...baseArgs, item: noticeItem() },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // Pending: "Acknowledge" is clicked and the read call never resolves.
@@ -165,10 +170,6 @@ export const AMeetingWithItsStartTime: Story = {
     ...baseArgs,
     item: meetingStillToConfirm,
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // The same meeting once the reader said they are ready. It stays a reminder
@@ -190,10 +191,6 @@ export const AMeetingTheReaderIsReadyFor: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A meeting the reader was ready for until the organizer moved it and changed
@@ -210,10 +207,6 @@ export const AMeetingThatChangedSinceTheReaderWasReady: Story = {
         changed: ["start_time", "agenda"],
       },
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };
 
@@ -253,10 +246,6 @@ export const AMeetingWithNobodyToBriefAgainst: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A task nobody has taken, with the date it is due and how it is put down.
@@ -279,10 +268,6 @@ const RETROFIT_TASK: WorklistItem = {
 
 export const ATaskNobodyOwnsBeingPutDown: Story = {
   args: { ...baseArgs, item: RETROFIT_TASK },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
   play: openTheRowMenu,
 };
 
@@ -303,10 +288,6 @@ export const ATaskAgreedInAnotherZone: Story = {
       because: [{ kind: "due_today" }],
       dispositions: ["snooze"],
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };
 
@@ -347,10 +328,6 @@ export const AWaitingBuyerWithEveryVerb: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
   play: openTheRowMenu,
 };
 
@@ -374,10 +351,6 @@ export const ATaskBeingHandedOn: Story = {
       because: [{ kind: "due_today" }],
       actions: ["complete", "snooze"],
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
   play: async (context) => {
     // state: the hand-on form opens only from the row menu's Reassign.
@@ -419,10 +392,6 @@ export const ABriefItemToAdvance: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A promise the rep made, with the words they wrote under it. The quote is the
@@ -449,10 +418,6 @@ export const APromiseWithItsEvidence: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A contact who has gone quiet, and the verb that sets them aside for a month.
@@ -475,10 +440,6 @@ export const AQuietContactToSetAside: Story = {
         label: "Kirsten Vogel",
       },
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };
 
@@ -504,10 +465,6 @@ export const AnApprovedThingThatDidNotRun: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // An approval that ran out before its change ran. The server's code puts its
@@ -530,10 +487,6 @@ export const AnApprovalThatLapsed: Story = {
         "Approval expired before execution. Nothing changed. Request a new proposal to try again.",
       effect_failure_code: "approval_lapsed",
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };
 
@@ -558,10 +511,6 @@ export const AMailboxThatStopped: Story = {
       actions: [],
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A calendar is never called a mailbox. Its title, eyebrow and cost come from
@@ -582,10 +531,6 @@ export const ACalendarThatStopped: Story = {
       actions: [],
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A used booking page that takes no bookings. Its title names the blocker, and
@@ -604,10 +549,6 @@ export const ABookingPageThatIsPaused: Story = {
       because: [],
       actions: [],
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };
 
@@ -634,10 +575,6 @@ export const ALeadWaitingOnAFirstReply: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A privacy request, which is on this page only so a rep is not the last to
@@ -657,10 +594,6 @@ export const APrivacyRequestOnItsClock: Story = {
       because: [{ kind: "legal_deadline" }],
       actions: [],
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };
 
@@ -688,9 +621,93 @@ export const ADisclosureThisContactIsOwed: Story = {
       actions: ["open"],
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
+};
+
+/**
+ * A meeting that happened, and nobody has said how it went.
+ *
+ * The counterpart of the row above, and the differences are the point. There is
+ * no `due_at`: the meeting already began, so it cannot be late, and a deadline
+ * would draw an overdue mark on a row whose whole point is that it is over.
+ * `occurred_at` carries when it started instead, so the row reads as a debt
+ * that has been growing rather than a countdown.
+ */
+export const AMeetingWithNoOutcomeRecorded: Story = {
+  args: {
+    ...baseArgs,
+    item: {
+      occurred_precision: "instant",
+      id: "m2",
+      source: "meeting_outcome",
+      category: "meetings",
+      level: 1,
+      consequence: "data_drifts",
+      title: "Quarterly review with Turbinenbau",
+      occurred_at: "2026-09-02T09:00:00Z",
+      because: [{ kind: "outcome_unrecorded" }],
+      // The seat may answer it, so the row draws Held, Add notes and Cancel.
+      actions: ["decide", "cancel"],
+      subject: { type: "activity", id: "11111111-1111-7111-8111-111111111111" },
+    },
+  },
+};
+
+/**
+ * A colleague's meeting the reader attended but may not change. It reminds them
+ * that no outcome is recorded and says why they cannot record it.
+ */
+export const AMeetingTheReaderMayOnlyRead: Story = {
+  args: {
+    ...baseArgs,
+    item: {
+      ...AMeetingWithNoOutcomeRecorded.args?.item,
+      occurred_precision: "instant",
+      id: "m4",
+      source: "meeting_outcome",
+      category: "meetings",
+      level: 1,
+      consequence: "data_drifts",
+      title: "Quarterly review with Turbinenbau",
+      because: [{ kind: "outcome_unrecorded" }, { kind: "read_only" }],
+      actions: [],
+      dispositions: ["snooze"],
+    },
+  },
+};
+
+/**
+ * The same row naming who the meeting was with, the account they work for and
+ * who hosted it. A host whose name the reader may not resolve arrives with no
+ * label and is not drawn.
+ */
+export const AMeetingNamingItsCustomerAndHost: Story = {
+  args: {
+    ...baseArgs,
+    item: {
+      occurred_precision: "instant",
+      ...AMeetingWithNoOutcomeRecorded.args?.item,
+      id: "m3",
+      source: "meeting_outcome",
+      category: "meetings",
+      level: 1,
+      consequence: "data_drifts",
+      because: [{ kind: "outcome_unrecorded" }],
+      actions: [],
+      title: "Weekly sync",
+      contact: {
+        id: "22222222-2222-7222-8222-222222222222",
+        label: "Sonya Beck",
+        employer: {
+          company_id: "33333333-3333-7333-8333-333333333333",
+          company_name: "Turbinenbau GmbH",
+        },
+      },
+      host: {
+        kind: "user",
+        id: "44444444-4444-7444-8444-444444444444",
+        label: "Lena Fischer",
+      },
+    },
   },
 };
 
@@ -736,10 +753,6 @@ export const AWaitingBuyerAsTheMessage: Story = {
         label: "Acme Expansion",
       },
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };
 
@@ -802,10 +815,6 @@ export const AMessageOnALimitedThread: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A decision, answered from the row that ranked it.
@@ -836,10 +845,6 @@ export const ADecisionToAnswerOnTheRow: Story = {
       },
     },
   },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // The row in hand: the one the pane beside the queue is about.
@@ -850,10 +855,6 @@ export const ADecisionToAnswerOnTheRow: Story = {
 // pressed button here, which is the other half of the same state.
 export const TheRowInHand: Story = {
   args: { ...baseArgs, selected: true, item: noticeItem() },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
-  },
 };
 
 // A deal going quiet, with its figures and a crowded "why here".
@@ -906,9 +907,5 @@ export const ADealAtRiskWithItsFigures: Story = {
         label: "Turbinenbau retrofit",
       },
     },
-  },
-  render: (args) => {
-    stubRow(false);
-    return <WorklistRow {...args} />;
   },
 };

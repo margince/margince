@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { expect, it } from "vitest";
-import { translate } from "../../i18n";
-import { domainQuestionReason } from "./worklist.domaincopy";
+import { translate } from "../i18n";
+import { domainQuestionReason } from "./domainquestioncopy";
 
 it("says a foreign site names a different business, in every language", () => {
   for (const language of ["en", "de", "vi"] as const) {

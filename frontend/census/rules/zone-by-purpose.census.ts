@@ -508,7 +508,7 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The allowance period resets on the server’s UTC month boundary; the card explicitly labels this operational clock UTC rather than presenting it as a record or viewer date.",
   },
   {
-    file: "features/worklist/worklist.reader.test.ts",
+    file: "lib/worklistreader.test.ts",
     why: "Pins different viewer and record zones to prove a delayed notification dates the original change in the viewer’s zone.",
   },
   {
