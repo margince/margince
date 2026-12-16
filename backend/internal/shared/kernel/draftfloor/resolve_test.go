@@ -375,3 +375,15 @@ func TestAGroupDoesNotReadAnIndividualOpening(t *testing.T) {
 		t.Fatalf("group read an individual greeting: calls=%d greeting=%q", calls, envelope.LearnedGreeting)
 	}
 }
+
+func TestTheEnvelopeCarriesTheBookingLinkTheResolverReads(t *testing.T) {
+	t.Parallel()
+	state := convstate.State{Band: convstate.BandNone}
+	bound := draftfloor.NewResolver().WithBookingLink(func(context.Context) string { return "https://app.example.test/book/anna" })
+	if got := bound.Resolve(context.Background(), draftfloor.Written{}, state).BookingLink; got != "https://app.example.test/book/anna" {
+		t.Errorf("booking link = %q, want the sender's", got)
+	}
+	if got := draftfloor.NewResolver().Resolve(context.Background(), draftfloor.Written{}, state).BookingLink; got != "" {
+		t.Errorf("a resolver with no booking source carried %q", got)
+	}
+}

@@ -63,7 +63,7 @@ func TestReplyDraftUsesOnlyTheSelectedMessageForItsTopic(t *testing.T) {
 		t.Fatal(err)
 	}
 	brain := &replyBrainStub{response: model.Response{Text: `{"subject":"Wrong target","body":"Could we confirm the proposal?"}`}}
-	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler))
+	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler), nil)
 	result, err := drafter.DraftEmailWithProvenance(ctx, ids.UUID(anchor.Id), draftfloor.Steering{Intent: "Ask for confirmation"})
 	if err != nil {
 		t.Fatal(err)
@@ -106,7 +106,7 @@ func TestAReplyRewriteCarriesTheDraftOnScreenIntoThePrompt(t *testing.T) {
 	e := integration.Setup(t)
 	anchor := logReplyMessage(e.Admin(), t, e, "pricing", "Pricing", "Selected proposal", 0)
 	brain := &replyBrainStub{response: model.Response{Text: `{"subject":"Pricing","body":"Shorter."}`}}
-	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler))
+	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler), nil)
 	steering := draftfloor.Steering{Intent: "shorter", RewriteOf: "Hallo Marek, bitte bestätigen Sie die Lieferung."}
 	if _, err := drafter.DraftEmailWithProvenance(e.Admin(), ids.UUID(anchor.Id), steering); err != nil {
 		t.Fatal(err)
@@ -130,7 +130,7 @@ func TestAShortReplyToAnEnglishThreadIsDraftedInEnglishWhateverTheAppLanguage(t 
 	logReplyMessage(ctx, t, e, "pilot", "Pilot", "Thanks for the update, we plan to review the proposal with our team next week and come back to you.", 0)
 	anchor := logReplyMessage(ctx, t, e, "pilot", "Pilot", "ok", time.Hour)
 	brain := &replyBrainStub{response: model.Response{Text: `{"subject":"Pilot","body":"Great."}`}}
-	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler))
+	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler), nil)
 	drafter.envelope = draftfloor.NewResolver().WithUserLanguage(func(context.Context) string { return "vi" })
 	if _, err := drafter.DraftEmailWithProvenance(ctx, ids.UUID(anchor.Id), draftfloor.Steering{}); err != nil {
 		t.Fatal(err)
@@ -154,7 +154,7 @@ func TestReplyEndpointNormalizesTheSubjectForEveryDraftAdapter(t *testing.T) {
 	for name, drafter := range map[string]activities.EmailDrafter{
 		"deterministic": nil,
 		"plain":         plainReplyStub{},
-		"provenance":    newReplyDrafter(e.Pool, &replyBrainStub{response: model.Response{Text: `{"subject":"Another subject","body":"Please confirm."}`}}, slog.New(slog.DiscardHandler)),
+		"provenance":    newReplyDrafter(e.Pool, &replyBrainStub{response: model.Response{Text: `{"subject":"Another subject","body":"Please confirm."}`}}, slog.New(slog.DiscardHandler), nil),
 	} {
 		t.Run(name, func(t *testing.T) {
 			handler := activities.NewHandlers(e.DB()).WithEmailDrafter(drafter)
@@ -188,7 +188,7 @@ func TestAnOldInboundMessageStillDecidesTheReplyLanguageBehindManyNewerOutboundO
 		anchor = logReplyMessage(e.Admin(), t, e, thread, "Angebot", "ok", time.Duration(i+1)*time.Hour)
 	}
 	brain := &replyBrainStub{response: model.Response{Text: `{"subject":"Angebot","body":"Gern."}`}}
-	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler))
+	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler), nil)
 	drafter.envelope = draftfloor.NewResolver().WithUserLanguage(func(context.Context) string { return "en" })
 	reader := e.As(o.owner, []ids.UUID{e.Team1}, integration.AdminPerms)
 	if _, err := drafter.DraftEmailWithProvenance(reader, ids.UUID(anchor.Id), draftfloor.Steering{}); err != nil {
@@ -220,7 +220,7 @@ func TestAReadableCopiedContactDoesNotSetTheReplyLanguageWhenTheSenderIsPrivate(
 	e.MakeCapturePrivate(t, "contact", sender, e.Rep2)
 
 	brain := &replyBrainStub{response: model.Response{Text: `{"subject":"Angebot","body":"Gern."}`}}
-	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler))
+	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler), nil)
 	drafter.envelope = draftfloor.NewResolver().WithUserLanguage(func(context.Context) string { return "en" })
 	reader := e.As(o.owner, []ids.UUID{e.Team1}, integration.AdminPerms)
 	recipient, err := e.Activities.ReplyRecipientFor(reader, ids.From[ids.ActivityKind](anchor), nil)
@@ -256,7 +256,7 @@ func TestAnOlderInboundMaterialsRequestKeepsItsTopicPastNewerMail(t *testing.T) 
 	}
 	o.capture(t, owedMail{from: replyCorrespondent, to: o.seat, subject: "Invoice and dinner", body: "Guten Tag, bitte bestätigen Sie uns die Rechnungsadresse für die nächste Lieferung und die Einzelheiten zu unserem Abendessen am Freitag.", messageID: "newer-inbound@customer.test", inReplyTo: "materials-request@customer.test", at: time.Date(2026, 9, 2, 9, 0, 0, 0, time.UTC), authenticated: true})
 	brain := &replyBrainStub{response: model.Response{Text: `{"subject":"Re: Product materials","body":"Hello Alex,\n\nwhich version of the product brochure and approved product images do you need for your review?"}`}}
-	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler))
+	drafter := newReplyDrafter(e.Pool, brain, slog.New(slog.DiscardHandler), nil)
 	result, err := drafter.DraftEmailWithProvenance(reader, selected, draftfloor.Steering{Intent: "Answer the materials request"})
 	if err != nil {
 		t.Fatal(err)
