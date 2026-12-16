@@ -146,3 +146,23 @@ var (
 	_ pgx.CopyFromTracer    = (*StatementRecorder)(nil)
 	_ pgxpool.AcquireTracer = (*StatementRecorder)(nil)
 )
+
+// largeStatement is the size in bytes above which a statement counts as large.
+const largeStatement = 8 << 10
+
+// DistinctSQL is the bytes of the distinct texts in sent, which a new
+// connection parses and plans, and how many of them are over 8 KB.
+func DistinctSQL(sent []string) (size, large int) {
+	seen := map[string]bool{}
+	for _, text := range sent {
+		if seen[text] {
+			continue
+		}
+		seen[text] = true
+		size += len(text)
+		if len(text) > largeStatement {
+			large++
+		}
+	}
+	return size, large
+}

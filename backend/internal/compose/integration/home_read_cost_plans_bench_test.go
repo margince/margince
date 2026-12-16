@@ -201,7 +201,7 @@ var calleePhases = []struct{ callee, marker string }{
 	{"NextMeetingFollowUpsByDealTx", "select value from setting"},
 	{"seat batch", "select r.deal_id, r.contact_id"},
 	{"withManagerMoves", "select distinct u.id from team_membership"},
-	{"readableActivities", "a.restricted_at is null"},
+	{"CitedActivityContent", "select a.id, a.archived_at is null"},
 	{"MovesSetAside", "deal_move_dismissal"},
 	{"transaction commit", "commit"},
 	{"refreshMoveCoverage", ""},

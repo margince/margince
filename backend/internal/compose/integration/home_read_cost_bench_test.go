@@ -298,6 +298,7 @@ func measureSeller(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSeller) 
 	lanes, right, whole := measureHomeLanes(ctx, t, m, home)
 	results["seller lanes"], results["right column"], results["whole read today"] = lanes, right, whole
 	maps.Copy(results, measureHomeDeals(ctx, t, m))
+	logFirstHomeRead(ctx, t, m)
 	return results
 }
 

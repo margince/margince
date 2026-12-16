@@ -34,16 +34,16 @@ import (
 // any added statement or round trip fails. Lower them in the diff that removes
 // a statement or a round trip. One of each reads the deal owners' zones.
 const (
-	homeDealsStatementCeiling = 122
-	homeDealsRoundTripCeiling = 65
+	homeDealsStatementCeiling = 121
+	homeDealsRoundTripCeiling = 64
 )
 
 // The ceilings of the first read on a new connection, which plans every
 // statement text it sends. The planner's time follows the size of those texts,
 // and unlike a time the size does not depend on the machine.
 const (
-	homeFirstReadSQLCeilingKB    = 932
-	homeFirstReadLargeStatements = 19
+	homeFirstReadSQLCeilingKB    = 360
+	homeFirstReadLargeStatements = 10
 )
 
 // homeDealsCost is what one read of GET /home/deals cost.
@@ -53,6 +53,7 @@ type homeDealsCost struct {
 	// sql is the text of every statement sent, in order.
 	sql  []string
 	took time.Duration
+	rows int
 }
 
 // homeMeter runs GET /home/deals as the fixture's seller on a pool of its own
@@ -91,7 +92,8 @@ func (m *homeMeter) read(t *testing.T) homeDealsCost {
 	ctx, log := attention.WithStageCostLog(ctx)
 	before, began := m.trips.Load(), time.Now()
 	m.sql.Start()
-	if _, err := m.svc.HomeDeals(ctx); err != nil {
+	home, err := m.svc.HomeDeals(ctx)
+	if err != nil {
 		t.Fatal(err)
 	}
 	took := time.Since(began)
@@ -99,7 +101,7 @@ func (m *homeMeter) read(t *testing.T) homeDealsCost {
 	cost := meter.Cost()
 	return homeDealsCost{
 		statements: cost.Statements, exchanges: cost.Exchanges, roundTrips: m.trips.Load() - before,
-		stages: log.Costs(), sql: sent, took: took,
+		stages: log.Costs(), sql: sent, took: took, rows: len(home.Deals),
 	}
 }
 
@@ -109,26 +111,6 @@ func (h *homeFixture) meteredHomeDeals(t *testing.T) homeDealsCost {
 	m := h.homeMeter(t)
 	m.read(t)
 	return m.read(t)
-}
-
-// largeStatement is the size in bytes above which a statement counts as large.
-const largeStatement = 8 << 10
-
-// distinctSQL is the bytes of the distinct statement texts, which a new
-// connection parses and plans, and how many of them are large.
-func (c homeDealsCost) distinctSQL() (size, large int) {
-	seen := map[string]bool{}
-	for _, text := range c.sql {
-		if seen[text] {
-			continue
-		}
-		seen[text] = true
-		size += len(text)
-		if len(text) > largeStatement {
-			large++
-		}
-	}
-	return size, large
 }
 
 // logStages prints the stages of one read, the busiest first.
@@ -231,7 +213,7 @@ func TestTheFirstHomeReadOnANewConnectionPlansABoundedAmountOfSQL(t *testing.T) 
 	m.pool.Reset()
 	first := m.read(t)
 	later := m.read(t)
-	size, large := first.distinctSQL()
+	size, large := testdb.DistinctSQL(first.sql)
 	t.Logf("first read on a new connection: %s, %d KB of distinct SQL, %d statements over 8 KB, %d round trips; the next read: %s",
 		first.took.Round(time.Millisecond), size/1000, large, first.roundTrips, later.took.Round(time.Millisecond))
 	first.logStages(t, "first read")
@@ -240,5 +222,36 @@ func TestTheFirstHomeReadOnANewConnectionPlansABoundedAmountOfSQL(t *testing.T) 
 	}
 	if large > homeFirstReadLargeStatements {
 		t.Errorf("the first read sends %d statements over 8 KB, ceiling %d", large, homeFirstReadLargeStatements)
+	}
+}
+
+// Every deal is on the seller's account. Its owner's zone is read with all the
+// others', so more owners cost no more statements.
+func TestHomeDealsCostTheSameForOneFiveAndThirtyOwners(t *testing.T) {
+	t.Parallel()
+	h := plainHomeSeller(t, 30)
+	account := h.e.SeedCompany(t, "Shared account", &h.e.Rep1)
+	h.e.WsExec(t, `UPDATE deal SET company_id = $1`, account)
+	m := h.homeMeter(t)
+	want := int64(0)
+	for _, owners := range []int{1, 5, 30} {
+		h.e.WsExec(t, `WITH seat AS (
+			INSERT INTO app_user (id, email, display_name, email_domain_folded, timezone)
+			SELECT gen_random_uuid(), 'owner' || g || 'of' || $1::int || '@authz.test', 'Owner', 'authz.test', 'Asia/Tokyo'
+			  FROM generate_series(1, $1::int) g RETURNING id),
+			placed AS (SELECT id, row_number() OVER () - 1 AS n FROM seat),
+			owned AS (SELECT id, row_number() OVER (ORDER BY id) - 1 AS n FROM deal)
+			UPDATE deal SET owner_id = placed.id FROM owned JOIN placed ON placed.n = owned.n % $1::int WHERE deal.id = owned.id`, owners)
+		m.read(t)
+		cost := m.read(t)
+		if cost.rows != 30 {
+			t.Fatalf("%d owners: Home lists %d deals, want 30", owners, cost.rows)
+		}
+		if want == 0 {
+			want = cost.statements
+		}
+		if cost.statements != want {
+			t.Errorf("%d owners: %d statements, want the %d one owner costs", owners, cost.statements, want)
+		}
 	}
 }

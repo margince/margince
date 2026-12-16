@@ -60,7 +60,22 @@ Cells are p50 / p95 in ms.
 A repeat read of the Worklist now costs about 110 ms where a kept answer cost 2 ms, and
 stays under the 250 ms warm budget. GET /home/deals was never kept. It got faster because a
 lane's savepoint now travels with its first read, which the integration cost test holds at
-63 round trips (` + "`TestHomeDealsStaysWithinItsStatementAndRoundTripCeilings`" + `).
+64 round trips (` + "`TestHomeDealsStaysWithinItsStatementAndRoundTripCeilings`" + `).
+
+The first read on a new connection also pays for planning, and that cost follows the amount
+of SQL. Measured on one laptop on 2026-12-16, GET /home/deals for a seller with 30 deals,
+before and after Home checked in one place which activities the reader may see:
+
+| GET /home/deals on a new connection | before | now |
+|---|---|---|
+| distinct SQL | 970 KB | 358 KB |
+| statements over 8 KB | 19 | 10 |
+| first read | 464 to 568 ms | 211 ms |
+| later reads | 46 to 58 ms | 32 ms |
+
+` + "`TestTheFirstHomeReadOnANewConnectionPlansABoundedAmountOfSQL`" + ` holds the SQL size and the
+statement count. It logs the times and does not gate them. ` + "`make home-read-cost`" + ` prints the
+same row on the daily corpus.
 
 `
 

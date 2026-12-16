@@ -124,7 +124,9 @@ func readAdmittedRows(
 	ctx context.Context, tx pgx.Tx, in ListActivitiesInput, named []ids.UUID, access map[ids.UUID]auth.ActivityAccess,
 ) (map[ids.UUID]crmcontracts.Activity, error) {
 	out := make(map[ids.UUID]crmcontracts.Activity, len(named))
-	var shown, readable []ids.UUID
+	var shown []ids.UUID
+	// Never nil: a NULL array would leave the content decision NULL.
+	readable := []ids.UUID{}
 	for _, id := range named {
 		if access[id].Discover {
 			shown = append(shown, id)
