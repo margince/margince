@@ -240,14 +240,20 @@ func up(ctx context.Context, conn *pgx.Conn, dsn string, core, custom dbmigrate.
 	return nil
 }
 
-// reportDeferred names each migration left waiting for its data task. The
-// summary line still says the schema is at head: a binary has all it needs to
-// serve. These lines say what the next run applies.
+// reportDeferred names each migration left waiting for its data task or its
+// rows. The summary line still says the schema is at head: a binary has all it
+// needs to serve. These lines say what a later run applies.
 func reportDeferred(deferred []dbmigrate.Deferral, stdout io.Writer) error {
 	for _, d := range deferred {
-		if _, err := fmt.Fprintf(stdout, "deferred %s %s_%s: it waits for data task %s, which has not finished here. "+
+		line := fmt.Sprintf("deferred %s %s_%s: it waits for data task %s, which has not finished here. "+
 			"The worker runs it (margince-migrate data-tasks status); the next migrate up after it finishes applies this migration\n",
-			d.Namespace, d.Version, d.Name, d.Task); err != nil {
+			d.Namespace, d.Version, d.Name, d.Task)
+		if d.Rows != "" {
+			line = fmt.Sprintf("deferred %s %s_%s: data task %s finished, and rows it may not write still match %q. "+
+				"The migration file says when they leave; the first migrate up after the last one does applies this migration\n",
+				d.Namespace, d.Version, d.Name, d.Task, d.Rows)
+		}
+		if _, err := io.WriteString(stdout, line); err != nil {
 			return fmt.Errorf("migrate up: writing a deferred migration: %w", err)
 		}
 	}
