@@ -3,7 +3,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -178,6 +184,22 @@ it("confirms the suggested company by sending its id", async () => {
   });
 });
 
+// The clock stops before the click, so the toast's own deadline cannot pass
+// while the failed write settles, however slow the run.
+async function confirmFailedToast(): Promise<HTMLElement> {
+  const confirm = await screen.findByRole("button", {
+    name: "Confirm Example Company",
+  });
+  vi.useFakeTimers();
+  fireEvent.click(confirm);
+  await vi.advanceTimersByTimeAsync(TOAST_SETTLE_MS);
+  return screen.getByText(
+    new RegExp(englishCopy["worklist.domainQuestion.confirmFailed"]),
+  );
+}
+
+const TOAST_SETTLE_MS = 100;
+
 it.each([
   [404, "worklist.domainQuestion.refusedGone"],
   [409, "worklist.domainQuestion.refusedAnswered"],
@@ -185,25 +207,16 @@ it.each([
 ] as const)(
   "says why a confirm answered %i failed and what to do next",
   async (status, reason) => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     transport(() =>
       response({ title: "Refused", status, detail: "server words" }, status),
     );
     mount(<DomainQuestionAnswer item={row()} />);
-    await user.click(
-      await screen.findByRole("button", { name: "Confirm Example Company" }),
-    );
-    const toast = await screen.findByText(
-      new RegExp(englishCopy["worklist.domainQuestion.confirmFailed"]),
-    );
+    const toast = await confirmFailedToast();
     expect(toast.textContent).toContain(englishCopy[reason]);
   },
 );
 
 it("keeps the check-first line when a confirm may have been saved", async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   // The client's seam, once it has judged the api unreachable mid-write.
   transport((request) => {
     throw new ConnectivityError(
@@ -214,12 +227,7 @@ it("keeps the check-first line when a confirm may have been saved", async () => 
     );
   });
   mount(<DomainQuestionAnswer item={row()} />);
-  await user.click(
-    await screen.findByRole("button", { name: "Confirm Example Company" }),
-  );
-  const toast = await screen.findByText(
-    new RegExp(englishCopy["worklist.domainQuestion.confirmFailed"]),
-  );
+  const toast = await confirmFailedToast();
   expect(toast.textContent).toContain(
     englishCopy["connectivity.uncertain.unreachable"],
   );
