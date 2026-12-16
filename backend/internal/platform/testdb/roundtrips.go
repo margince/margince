@@ -31,6 +31,10 @@ func CountRoundTrips(t testing.TB, cfg *pgxpool.Config) *atomic.Int64 {
 type RoundTripMeter struct {
 	// Trips counts the Query and Sync messages: each is a wait for the server.
 	Trips atomic.Int64
+	// Received includes protocol framing and metadata, even when a query returns no rows.
+	Received atomic.Int64
+	Sent     atomic.Int64
+	Rows     atomic.Int64
 	// Server is the time, in nanoseconds, from sending a round trip to its
 	// ReadyForQuery, counted once where two answers overlap on one connection.
 	Server atomic.Int64
@@ -108,6 +112,7 @@ func (c *roundTripConn) Write(p []byte) (int, error) {
 		c.sleep(time.Duration(c.waits) * c.delay)
 	}
 	n, err := c.Conn.Write(p)
+	c.meter.Sent.Add(int64(n))
 	if c.waits > 0 {
 		sent := c.now()
 		c.mu.Lock()
@@ -121,6 +126,7 @@ func (c *roundTripConn) Write(p []byte) (int, error) {
 
 func (c *roundTripConn) Read(p []byte) (int, error) {
 	n, err := c.Conn.Read(p)
+	c.meter.Received.Add(int64(n))
 	if scanErr := c.answered.scan(p[:n]); scanErr != nil {
 		return n, errors.Join(err, scanErr)
 	}
@@ -141,6 +147,9 @@ func (c *roundTripConn) sentMessage(kind byte) error {
 // answeredMessage closes the oldest open round trip at its ReadyForQuery. The
 // ReadyForQuery that ends the startup has no round trip open, so it counts nothing.
 func (c *roundTripConn) answeredMessage(kind byte) error {
+	if kind == 'D' {
+		c.meter.Rows.Add(1)
+	}
 	if kind != 'Z' {
 		return nil
 	}

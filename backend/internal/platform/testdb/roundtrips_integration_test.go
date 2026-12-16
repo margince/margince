@@ -74,6 +74,9 @@ func TestRoundTripFramingSurvivesEveryWriteBoundary(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
+		if got := conn.meter.Sent.Load(); got != int64(len(wire)) {
+			t.Fatalf("split %d sent %d bytes, want %d", split, got, len(wire))
+		}
 		if got := conn.meter.Trips.Load(); got != 3 {
 			t.Fatalf("split %d counted %d round trips, want 3", split, got)
 		}
@@ -166,5 +169,20 @@ func TestServerTimeRunsFromSendingToReadyForQueryAndCountsAnOverlapOnce(t *testi
 	read()
 	if got := conn.meter.ServerTime(); got != 25*time.Millisecond {
 		t.Fatalf("server time %s, want 25ms", got)
+	}
+}
+
+func TestReturnedBytesAndRowsSurvivePartialReads(t *testing.T) {
+	t.Parallel()
+	conn, server, _, _ := meteredWire(0)
+	wire := encode(t, &pgproto3.DataRow{Values: [][]byte{[]byte("DZ")}}, &pgproto3.DataRow{Values: [][]byte{nil}}, &pgproto3.ReadyForQuery{TxStatus: 'I'})
+	server.answers.Write(wire)
+	for range wire {
+		if n, err := conn.Read(make([]byte, 1)); err != nil || n != 1 {
+			t.Fatalf("short read %d: %v", n, err)
+		}
+	}
+	if rows, size := conn.meter.Rows.Load(), conn.meter.Received.Load(); rows != 2 || size != int64(len(wire)) {
+		t.Fatalf("received %d rows in %d bytes, want 2 rows in %d bytes", rows, size, len(wire))
 	}
 }
