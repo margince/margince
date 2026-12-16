@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import { Button } from "../design-system/atoms";
+import { DialogCancel } from "../design-system/dialogcancel";
 import { refuseUnreadableField } from "../design-system/formvalidity";
 import { useSinglePress } from "../design-system/presslatch";
 import { WriteRefused } from "../design-system/querystates";
@@ -13,9 +14,9 @@ import { RecordFormDialog } from "../design-system/recordformdialog";
 import { useFieldFaults } from "../design-system/savepage";
 import { type Locale, useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import { emailFault } from "../lib/emailshape";
 import { fieldCheckSentence } from "../lib/problem";
 import { navigate, type Route } from "../lib/router";
+import { boxFaults } from "./create.boxfaults";
 import {
   answerless,
   type CreateField,
@@ -355,12 +356,15 @@ export function RecordFormBody({
       )}
     </>
   );
+  const guardedClose = () => {
+    if (!singlePress.holding()) onClose();
+  };
   const busy = (verb: "primary" | "another") => pending && pressed === verb;
   const actions = (
     <>
-      <Button type="button" onClick={onClose} disabled={pending}>
+      <DialogCancel type="button" onClose={guardedClose} disabled={pending}>
         {t("create.cancel")}
-      </Button>
+      </DialogCancel>
       {another && (
         <Button
           type="button"
@@ -407,6 +411,7 @@ export function RecordFormBody({
       fieldCount={fields.filter((field) => !field.divider).length}
       unsaved={unsaved ?? edited}
       closeDisabled={pending}
+      closeHeld={singlePress.holding}
       form={
         <form
           id={formId}
@@ -435,49 +440,6 @@ function missingFields(
     }
     return field.required && !(values[field.key] ?? "").trim();
   });
-}
-
-// What the browser checked before the forms set noValidate, by field key.
-// That is a row whose required value is blank, and an email box whose text is
-// no address. Said in the app's language, not the browser's.
-function boxFaults(
-  fields: readonly CreateField[],
-  values: Record<string, string>,
-  rows: FormRows,
-  locale: Locale,
-  t: (key: MessageKey) => string,
-): (readonly [string, string])[] {
-  return fields.flatMap((field) => {
-    if (answerless(field)) return [];
-    const label = fieldLabel(field, t);
-    const fault =
-      field.type === "repeatable"
-        ? rowFault(field, rows[field.key] ?? [], locale, label)
-        : field.type === "email"
-          ? emailFault(values[field.key] ?? "", locale, label)
-          : undefined;
-    return fault ? [[field.key, fault] as const] : [];
-  });
-}
-
-// A row is kept only with its required values: blanking an address must
-// not delete it. Its value box, when an email, must hold an address.
-function rowFault(
-  field: CreateField,
-  rows: readonly FormRow[],
-  locale: Locale,
-  label: string,
-): string | undefined {
-  const subFields = field.rowFields ?? [];
-  const blank = rows.some((row) =>
-    subFields.some((sub) => sub.required && !(row[sub.key] ?? "").trim()),
-  );
-  if (blank) return fieldCheckSentence("required", locale, label);
-  const valueField = subFields[0];
-  if (valueField?.type !== "email") return undefined;
-  return rows
-    .map((row) => emailFault(row[valueField.key] ?? "", locale, label))
-    .find((sentence) => sentence !== undefined);
 }
 
 // A check the form makes before sending, beyond the field's own validate: a

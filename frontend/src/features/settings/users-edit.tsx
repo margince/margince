@@ -7,6 +7,7 @@ import { api } from "../../api/client";
 import { useRoster, useRosterPartial } from "../../components/roster";
 import { useUnsavedGuard } from "../../components/unsaved";
 import { Button, Field, Modal, TextInput } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { QueryStates } from "../../design-system/querystates";
@@ -241,9 +242,9 @@ export function EditMember({
         {reload.error && <ErrorLine error={reload.error} />}
       </form>
       <div className="actions">
-        <Button type="button" variant="ghost" onClick={onClose}>
+        <DialogCancel type="button" variant="ghost" onClose={onClose}>
           {t("users.editCancel")}
-        </Button>
+        </DialogCancel>
         <Button
           type="submit"
           form={formId}

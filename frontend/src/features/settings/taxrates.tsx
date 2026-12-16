@@ -14,6 +14,7 @@ import {
 } from "../../design-system/atoms";
 import { DataTable } from "../../design-system/datatable";
 import { DateInput, isoOrBlank } from "../../design-system/dateinput";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { refuseUnreadableField } from "../../design-system/formvalidity";
 import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
@@ -265,9 +266,9 @@ function TaxRateModal({ onClose }: Readonly<{ onClose: () => void }>) {
         />
       </form>
       <div className="actions">
-        <Button variant="ghost" onClick={onClose}>
+        <DialogCancel variant="ghost" onClose={onClose}>
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           type="submit"
           form={formId}

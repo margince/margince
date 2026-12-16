@@ -7457,6 +7457,7 @@ public.home_review.result jsonb NOT NULL gen=- def=-
 public.home_review.reviewed_at timestamp with time zone NOT NULL gen=- def=-
 public.home_review.revision uuid NOT NULL gen=- def=-
 public.home_review.user_id uuid NOT NULL gen=- def=-
+public.home_review_passport_idx CREATE INDEX home_review_passport_idx ON public.home_review USING btree (passport_id)
 public.home_review_pkey CREATE UNIQUE INDEX home_review_pkey ON public.home_review USING btree (user_id)
 public.idempotency_key acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.idempotency_key storage=autovacuum_vacuum_scale_factor=0.02,autovacuum_analyze_scale_factor=0.02 toast=autovacuum_vacuum_scale_factor=0.02

@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/companydossier"
 	"github.com/margince/margince/backend/internal/compose/companyscan"
 	"github.com/margince/margince/backend/internal/compose/editaccess"
+	"github.com/margince/margince/backend/internal/compose/mailshare"
 	"github.com/margince/margince/backend/internal/compose/purgerun"
 	"github.com/margince/margince/backend/internal/compose/recordreferences"
 	"github.com/margince/margince/backend/internal/compose/unroutedmail"
@@ -66,6 +67,9 @@ func (s *Server) wireSystemOfRecordReads(pool *pgxpool.Pool) {
 		transfers: newOwnershipTransfers(pool),
 		Requests:  editaccess.New(InstallationDB(pool), NewApprovalsService(InstallationDB(pool))),
 	}
+	s.mailShareHandlers = mailShareHandlers{mailshare.Handlers{
+		Requests: mailshare.New(InstallationDB(pool), NewApprovalsService(InstallationDB(pool)), time.Now),
+	}}
 	s.homeOutcomeHandlers = newHomeOutcomeHandlers(pool, time.Now)
 	s.dealCommitmentHandlers = newDealCommitmentHandlers(pool, time.Now)
 	s.promiseTakeOverHandlers = newPromiseTakeOverHandlers(pool)

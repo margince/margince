@@ -9,6 +9,7 @@ import { Button, Field, Modal } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { type Choice, ChoiceList } from "../../design-system/choicelist";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { ProviderMark } from "../../design-system/provider-mark";
@@ -268,7 +269,7 @@ function AccountStep({
           </Button>
         }
       >
-        <Button onClick={onCancel}>{t("create.cancel")}</Button>
+        <DialogCancel onClose={onCancel}>{t("create.cancel")}</DialogCancel>
       </ActionRow>
     </>
   );

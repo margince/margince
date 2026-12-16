@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
+	"github.com/margince/margince/backend/internal/compose/mailshare"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -136,7 +137,16 @@ func (h *heldMailOfDeals) of(ctx context.Context, tx pgx.Tx, target deals.Standi
 		if err != nil {
 			return nil, err
 		}
-		if found && holder != *target.OwnerID {
+		if !found || holder == *target.OwnerID {
+			continue
+		}
+		// The holder was already asked from the email itself, so a second
+		// question about the same mail would only repeat it.
+		asked, err := mailshare.RequestedOfHolderTx(ctx, tx, mail.Message, holder)
+		if err != nil {
+			return nil, err
+		}
+		if !asked {
 			mails = append(mails, heldMail{message: mail.Message, holder: holder})
 		}
 	}

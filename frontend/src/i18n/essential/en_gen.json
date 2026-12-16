@@ -2157,6 +2157,7 @@
   "meetingChange.line.removed": "Removed {names}",
   "meetingChange.line.details": "The organizer changed the details",
   "aiTask.name.reader_rendering": "Showing a message in your language",
+  "approval.kind.mail_share": "Share an email conversation",
   "email.detail.filedUnder": "Filed under",
   "activity.dayHoldsHostSlot": "This meeting is booked in a calendar, so it needs a time as well as a date.",
   "meeting.attendeesMore_one": "and {count} more",

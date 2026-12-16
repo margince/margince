@@ -60,6 +60,24 @@ describe("healthGroups", () => {
     expect(healthGroups(healthReport.sources, []).information).toEqual([]);
   });
 
+  it("passes AI availability once a provider has answered", () => {
+    const groups = healthGroups(
+      healthReport.sources.map((source) =>
+        source.id === "providers"
+          ? {
+              ...source,
+              availability: "available",
+              condition: "clear",
+              code: "providers_answered",
+            }
+          : source,
+      ),
+      [],
+    );
+    expect(ids(groups.passing)).toContain("providers");
+    expect(ids(groups.setup)).not.toContain("providers");
+  });
+
   it("leaves a check an open finding explains to that finding", () => {
     const explained = new Set(
       attentionReport.findings

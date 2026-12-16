@@ -11,6 +11,7 @@ import {
 } from "../../components/vertex-location";
 import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import {
   DrawerBody,
   DrawerFoot,
@@ -243,9 +244,9 @@ export function BindingEditor({
           </span>
         )}
         <span className="actions-pair">
-          <Button onClick={onClose} disabled={save.isPending}>
+          <DialogCancel onClose={onClose} disabled={save.isPending}>
             {t("aiAdmin.cancel")}
-          </Button>
+          </DialogCancel>
           <Button
             variant="primary"
             pending={save.isPending}

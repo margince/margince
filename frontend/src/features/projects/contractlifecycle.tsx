@@ -9,6 +9,7 @@ import { ifMatch, requireVersion } from "../../api/version";
 import { Button, Field, Modal } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { DateInput, isoOrBlank } from "../../design-system/dateinput";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import {
   DrawerBody,
   DrawerFoot,
@@ -227,7 +228,7 @@ export function ContractRenewModal({
         />
       </DrawerBody>
       <DrawerFoot className="actions">
-        <Button onClick={close}>{t("create.cancel")}</Button>
+        <DialogCancel onClose={close}>{t("create.cancel")}</DialogCancel>
         <Button
           type="submit"
           form={formId}
@@ -335,7 +336,7 @@ export function ContractStatusModal({
         <ErrorLine error={assert.error} />
       </div>
       <div className="actions">
-        <Button onClick={onClose}>{t("create.cancel")}</Button>
+        <DialogCancel onClose={onClose}>{t("create.cancel")}</DialogCancel>
         {/* recordAssignment (patch.go) records a SET regardless of whether
             the new value equals the old one, so a same-status submit would
             still bump the row's version and write an audit row + a from==to
@@ -469,7 +470,7 @@ export function ContractCancelModal({
         <ErrorLine error={cancel.error} />
       </div>
       <div className="actions">
-        <Button onClick={onClose}>{t("create.cancel")}</Button>
+        <DialogCancel onClose={onClose}>{t("create.cancel")}</DialogCancel>
         <Button
           variant="danger"
           reason={invalid ? t(invalid) : undefined}

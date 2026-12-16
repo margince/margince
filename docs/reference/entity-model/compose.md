@@ -820,6 +820,7 @@ The 47 tables owned by `compose`, as the migrations build them. [Back to the ent
 
 **Indexes**
 
+- `home_review_passport_idx`: `btree (passport_id)`
 - `home_review_pkey`: `unique, btree (user_id)`
 
 ## idempotency_key

@@ -259,7 +259,7 @@ func Literal(code string) string {
 	return definition.Words.En
 }
 
-var catalog = mergeCatalogs(definitions, approvalDefinitions, projectDefinitions, ownershipDefinitions, noticeDefinitions, operatorDefinitions, timelineDefinitions, automationDefinitions, dealDefinitions, formDefinitions, publicDefinitions, agentDefinitions, nounDefinitions, publicNounDefinitions(), actDefinitions, kindDefinitions)
+var catalog = mergeCatalogs(definitions, approvalDefinitions, projectDefinitions, ownershipDefinitions, mailShareDefinitions, noticeDefinitions, operatorDefinitions, timelineDefinitions, automationDefinitions, dealDefinitions, formDefinitions, publicDefinitions, agentDefinitions, nounDefinitions, publicNounDefinitions(), actDefinitions, kindDefinitions)
 
 func mergeCatalogs(banks ...map[string]Definition) map[string]Definition {
 	out := map[string]Definition{}

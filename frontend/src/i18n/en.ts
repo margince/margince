@@ -5816,6 +5816,26 @@ export const en = {
   "readerRendering.tooLong":
     "This text is too long to translate in one go. Read the original.",
   "email.detail.withheldReason": "This message is not shared with you",
+  "email.withheld.holder": "Held in {name}'s mailbox",
+  "email.withheld.holderLeft": "Held in {name}'s mailbox (left)",
+  "email.withheld.holderUnnamed": "Held in a colleague’s mailbox",
+  "email.withheld.holderUnnamedLeft":
+    "Held in the mailbox of a colleague who left",
+  "email.withheld.holderShared": "Held in the shared mailbox {name}",
+  "email.withheld.aColleague": "a colleague",
+  "email.withheld.ask": "Ask {names} to share",
+  "email.withheld.askStandIn": "Ask for it to be shared",
+  "email.withheld.asked": "Asked on {date}",
+  "email.withheld.withdraw": "Withdraw request",
+  "email.withheld.declined": "{name} declined to share this",
+  "email.withheld.nobodyTookOver":
+    "Nobody took over this mailbox. Ask an administrator to hand over the work.",
+  "email.withheld.standIn": "Your request goes to the colleague who took over.",
+  "email.withheld.sharedMailboxNoAsk":
+    "Its readers are set by an administrator.",
+  "email.withheld.sent": "Request sent",
+  "email.withheld.withdrawn": "Request withdrawn",
+  "approval.kind.mail_share": "Share an email conversation",
   "email.detail.from": "From",
   "email.detail.to": "To",
   "email.detail.cc": "Cc",
@@ -25908,11 +25928,11 @@ export const en = {
     "Add a key for a provider under AI models, then send a test call.",
   "health.setup.providersMissing.action": "Add a provider key",
   "health.setup.providersSilent.happened":
-    "A provider is set up, but none has answered a request yet.",
+    "A provider is set up, but no AI task in the last 7 days shows that a model in use is answering.",
   "health.setup.providersSilent.matters":
     "Until one answers, nothing shows that AI work reaches a model.",
   "health.setup.providersSilent.todo":
-    "Send a test call from AI models, or wait for the next AI task to run.",
+    "Test the provider key under AI models. This check passes once the next AI task gets an answer.",
   "health.setup.providersSilent.action": "Open AI models",
   "health.setup.search.happened":
     "Search has no embedding model, so it only matches exact words.",
@@ -26068,6 +26088,8 @@ export const en = {
   "health.code.intake_no_refusals":
     "No refused connector records in the reporting window; activity is not verified",
   "health.code.intake_refused": "Some connector records were refused",
+  "health.code.providers_answered":
+    "An AI provider answered in the last 7 days",
   "health.code.providers_unobserved": "No provider result recorded yet",
   "health.code.providers_not_configured": "No AI provider is configured",
   "health.code.providers_blocked":

@@ -13,6 +13,7 @@ import {
   TextInput,
 } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { FileDropzone } from "../../design-system/filedropzone";
 import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody } from "../../design-system/panel";
@@ -183,9 +184,9 @@ function LinkedInProfileRow() {
           )}
         </form>
         <div className="actions">
-          <Button type="button" onClick={close} disabled={save.isPending}>
+          <DialogCancel type="button" onClose={close} disabled={save.isPending}>
             {t("create.cancel")}
-          </Button>
+          </DialogCancel>
           {/* `disabled` for an unchanged URL the reader fixes by typing;
               `pending` keeps a started save focusable so its wait is announced. */}
           <Button

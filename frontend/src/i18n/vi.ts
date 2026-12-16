@@ -5743,6 +5743,27 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "readerRendering.tooLong":
     "Văn bản này quá dài để dịch một lần. Hãy đọc bản gốc.",
   "email.detail.withheldReason": "Email này không được chia sẻ với bạn",
+  "email.withheld.holder": "Đang nằm trong hộp thư của {name}",
+  "email.withheld.holderLeft": "Đang nằm trong hộp thư của {name} (đã nghỉ)",
+  "email.withheld.holderUnnamed": "Đang nằm trong hộp thư của một đồng nghiệp",
+  "email.withheld.holderUnnamedLeft":
+    "Đang nằm trong hộp thư của một đồng nghiệp đã nghỉ",
+  "email.withheld.holderShared": "Đang nằm trong hộp thư chung {name}",
+  "email.withheld.aColleague": "một đồng nghiệp",
+  "email.withheld.ask": "Nhờ {names} chia sẻ",
+  "email.withheld.askStandIn": "Nhờ chia sẻ",
+  "email.withheld.asked": "Đã hỏi ngày {date}",
+  "email.withheld.withdraw": "Rút yêu cầu",
+  "email.withheld.declined": "{name} đã từ chối chia sẻ",
+  "email.withheld.nobodyTookOver":
+    "Chưa ai nhận hộp thư này. Liên hệ quản trị viên để bàn giao công việc.",
+  "email.withheld.standIn":
+    "Yêu cầu của bạn đi tới thành viên đã nhận bàn giao.",
+  "email.withheld.sharedMailboxNoAsk":
+    "Quản trị viên đặt ai được đọc hộp thư này.",
+  "email.withheld.sent": "Đã gửi yêu cầu",
+  "email.withheld.withdrawn": "Đã rút yêu cầu",
+  "approval.kind.mail_share": "Chia sẻ cuộc trao đổi email",
   "email.detail.from": "Từ",
   "email.detail.to": "Đến",
   "email.detail.cc": "Cc",
@@ -25700,11 +25721,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thêm khóa cho một nhà cung cấp trong Mô hình AI, rồi gửi một lệnh gọi thử.",
   "health.setup.providersMissing.action": "Thêm khóa nhà cung cấp",
   "health.setup.providersSilent.happened":
-    "Đã thiết lập một nhà cung cấp, nhưng chưa có nhà cung cấp nào trả lời yêu cầu.",
+    "Đã thiết lập một nhà cung cấp, nhưng không có tác vụ AI nào trong 7 ngày qua cho thấy mô hình đang dùng trả lời.",
   "health.setup.providersSilent.matters":
     "Cho đến khi có phản hồi, không có gì cho thấy công việc AI đến được mô hình.",
   "health.setup.providersSilent.todo":
-    "Gửi một lệnh gọi thử trong Mô hình AI, hoặc chờ tác vụ AI tiếp theo chạy.",
+    "Kiểm tra khóa nhà cung cấp trong Mô hình AI. Mục này đạt khi tác vụ AI tiếp theo nhận được câu trả lời.",
   "health.setup.providersSilent.action": "Mở Mô hình AI",
   "health.setup.search.happened":
     "Tìm kiếm chưa có mô hình embedding, nên chỉ khớp đúng từ.",
@@ -25859,6 +25880,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "health.code.intake_no_refusals":
     "Không có bản ghi kết nối bị từ chối trong kỳ; chưa xác minh hoạt động",
   "health.code.intake_refused": "Một số bản ghi kết nối bị từ chối",
+  "health.code.providers_answered":
+    "Một nhà cung cấp AI đã trả lời trong 7 ngày qua",
   "health.code.providers_unobserved": "Chưa ghi nhận kết quả từ nhà cung cấp",
   "health.code.providers_not_configured": "Chưa cấu hình nhà cung cấp AI",
   "health.code.providers_blocked":

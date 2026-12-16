@@ -10,6 +10,7 @@ import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { type Choice, ChoiceList } from "../../design-system/choicelist";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { NewTabMark, OffsiteLink } from "../../design-system/offsitelink";
 import { QueryStates } from "../../design-system/querystates";
@@ -321,7 +322,7 @@ export function SignupNumberPicker({
           )
         }
       >
-        <Button onClick={onCancel}>{t("create.cancel")}</Button>
+        <DialogCancel onClose={onCancel}>{t("create.cancel")}</DialogCancel>
       </ActionRow>
     </div>
   );
