@@ -560,17 +560,11 @@ func (r *tsReader) arrowValues(file string, arrow int, name string, depth int) [
 	if position < 0 {
 		return nil
 	}
-	before := open - 1
-	if tr.word(before) == "async" {
-		before--
-	}
-	if tr.is(before, "=") {
-		for i := before - 1; i > before-12 && i > 0; i-- {
-			if slices.Contains(jsDeclarers, tr.word(i-1)) && tr.word(i) != "" {
-				return r.callerValues(file, tr.word(i), position, depth)
-			}
+	if name, assigned := parsed.arrowName(open); assigned {
+		if name == "" {
+			return nil
 		}
-		return nil
+		return r.callerValues(file, name, position, depth)
 	}
 	call := tr.parent[open]
 	if !tr.is(call, "(") {
@@ -615,22 +609,58 @@ func (r *tsReader) tableValues(file string, call, position, depth int) []pathVal
 	return out
 }
 
-// callerValues is what the callers of function pass at position. They are in
-// its own file and in each file that imports it.
+// arrowName is the name an arrow whose parameters open at open is declared as.
+// assigned is false for an arrow no "=" hands to a name.
+func (f *jsFile) arrowName(open int) (name string, assigned bool) {
+	tr := f.tree
+	before := open - 1
+	if tr.word(before) == "async" {
+		before--
+	}
+	if !tr.is(before, "=") {
+		return "", false
+	}
+	for i := before - 1; i > before-12 && i > 0; i-- {
+		if slices.Contains(jsDeclarers, tr.word(i-1)) && tr.word(i) != "" {
+			return tr.word(i), true
+		}
+	}
+	return "", true
+}
+
+// callerValues is what the callers of function pass at position.
 func (r *tsReader) callerValues(file, function string, position, depth int) []pathValue {
 	var out []pathValue
+	for _, argument := range r.passedArguments(file, function, position) {
+		parsed := r.files[argument.file]
+		out = append(out, r.eval(argument.file, argument.call, parsed.text(argument.span.from, argument.span.to), depth)...)
+	}
+	return out
+}
+
+// passedArgument is the argument one call hands a function.
+type passedArgument struct {
+	file string
+	call int
+	span tsSpan
+}
+
+// passedArguments are the arguments the callers of function hand it at
+// position. They are in its own file and in each file that imports it.
+func (r *tsReader) passedArguments(file, function string, position int) []passedArgument {
+	var found []passedArgument
 	for _, site := range r.callSites(file, function) {
 		parsed := r.files[site.file]
 		if parsed == nil {
 			continue
 		}
 		for _, call := range parsed.calls {
-			if call.callee == site.local {
-				out = append(out, r.eval(site.file, call.at, parsed.arg(call.at, position), depth)...)
+			if parts := parsed.tree.split(call.at); call.callee == site.local && position < len(parts) {
+				found = append(found, passedArgument{site.file, call.at, parts[position]})
 			}
 		}
 	}
-	return out
+	return found
 }
 
 // returnValues is what a function or arrow of that name returns, in this file or
