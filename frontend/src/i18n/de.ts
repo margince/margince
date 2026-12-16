@@ -15157,6 +15157,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Bestätigen verknüpft {domain} mit {company} und ordnet {count} Kontakte diesem Unternehmen zu. Kontakte, die schon bei einem anderen Unternehmen sind, behalten es.",
   "worklist.domainQuestion.confirmed": "Unternehmen verknüpft",
   "worklist.domainQuestion.confirmFailed": "Unternehmen wurde nicht verknüpft.",
+  "worklist.domainQuestion.refusedGone":
+    "Diese Frage ist nicht mehr offen. Lade die Liste neu, um die Antwort zu sehen.",
+  "worklist.domainQuestion.refusedAnswered":
+    "Diese Domain hat schon eine andere Antwort. Lade die Liste neu, um sie zu sehen.",
+  "worklist.domainQuestion.failedTryAgain": "Versuche es gleich noch einmal.",
   "worklist.domainQuestion.choose": "Unternehmen wählen",
   "worklist.domainQuestion.chooseAnother": "Anderes wählen",
   "worklist.domainQuestion.stopCapturingEffect":

@@ -115,6 +115,7 @@ function mount(node: ReactNode) {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -176,26 +177,28 @@ it("confirms the suggested company by sending its id", async () => {
   });
 });
 
-it("says why a refused confirm was refused instead of asking for a retry", async () => {
-  const user = userEvent.setup();
-  const reason =
-    "alias.example already carries an answer that keeping it would overturn.";
-  transport(() =>
-    response(
-      { title: "Conflict", status: 409, code: "conflict", detail: reason },
-      409,
-    ),
-  );
-  mount(<DomainQuestionAnswer item={row()} />);
-  await user.click(
-    await screen.findByRole("button", { name: "Confirm Example Company" }),
-  );
-  const toast = await screen.findByText(
-    new RegExp(englishCopy["worklist.domainQuestion.confirmFailed"]),
-  );
-  expect(toast.textContent).toContain(reason);
-  expect(toast.textContent).not.toMatch(/Retry/);
-});
+it.each([
+  [404, "worklist.domainQuestion.refusedGone"],
+  [409, "worklist.domainQuestion.refusedAnswered"],
+  [500, "worklist.domainQuestion.failedTryAgain"],
+] as const)(
+  "says why a confirm answered %i failed and what to do next",
+  async (status, reason) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    transport(() =>
+      response({ title: "Refused", status, detail: "server words" }, status),
+    );
+    mount(<DomainQuestionAnswer item={row()} />);
+    await user.click(
+      await screen.findByRole("button", { name: "Confirm Example Company" }),
+    );
+    const toast = await screen.findByText(
+      new RegExp(englishCopy["worklist.domainQuestion.confirmFailed"]),
+    );
+    expect(toast.textContent).toContain(englishCopy[reason]);
+  },
+);
 
 it("offers only choose and create when nothing is suggested", async () => {
   transport(() => response(null, 202));

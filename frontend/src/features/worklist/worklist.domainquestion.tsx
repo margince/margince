@@ -14,7 +14,12 @@ import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { confirmEffect } from "../../lib/domainquestioncopy";
-import { problemMessageOf, unwrap } from "../../lib/problem";
+import {
+  problemMessageOf,
+  problemStatus,
+  refusedForGood,
+  unwrap,
+} from "../../lib/problem";
 import { DomainReview } from "./worklist.domainreview";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
 
@@ -137,10 +142,19 @@ export function useDomainQuestionConfirm(invalidateKeys: readonly QueryKey[]) {
   });
 }
 
-// What did not happen, then the server's reason, so a refusal that will repeat
-// is not read as a fault worth retrying.
+// What did not happen, then why and what to do. A refusal that will repeat
+// names its cause; only a fault with no stated cause suggests trying again.
 function answerFailed(t: Translator, key: MessageKey, error: unknown): string {
-  return `${t(key)} ${problemMessageOf(error, t, "")}`.trim();
+  const status = problemStatus(error);
+  const reason =
+    status === 404
+      ? t("worklist.domainQuestion.refusedGone")
+      : status === 409
+        ? t("worklist.domainQuestion.refusedAnswered")
+        : refusedForGood(error)
+          ? problemMessageOf(error, t, "")
+          : `${problemMessageOf(error, t, "")} ${t("worklist.domainQuestion.failedTryAgain")}`;
+  return `${t(key)} ${reason.trim()}`.trim();
 }
 
 // No verb is drawn as the expected press: the machine could not tell which

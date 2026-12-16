@@ -15005,6 +15005,11 @@ export const en = {
     "Confirming links {domain} to {company} and gives {count} contacts that company. Contacts already at another company keep theirs.",
   "worklist.domainQuestion.confirmed": "Company linked",
   "worklist.domainQuestion.confirmFailed": "Company was not linked.",
+  "worklist.domainQuestion.refusedGone":
+    "This question is no longer open. Reload the list to see its answer.",
+  "worklist.domainQuestion.refusedAnswered":
+    "This domain already has another answer. Reload the list to see it.",
+  "worklist.domainQuestion.failedTryAgain": "Try again in a moment.",
   "worklist.domainQuestion.choose": "Choose company",
   "worklist.domainQuestion.chooseAnother": "Choose another",
   "worklist.domainQuestion.stopCapturingEffect":
