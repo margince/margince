@@ -75,7 +75,7 @@ func TestTheHeldListPagesEachThreadOnceInOrder(t *testing.T) {
 	day := time.Date(2026, 9, 1, 9, 0, 0, 0, time.UTC)
 	seedHeldThread(t, e, e.Rep1, "held-old", "held", 1, day, false)
 	seedHeldThread(t, e, e.Rep1, "held-new", "held", 1, day.Add(48*time.Hour), false)
-	seedHeldThread(t, e, e.Rep1, "pending-stalled", "pending", capture.PendingMaxAttempts, day, false)
+	seedHeldThread(t, e, e.Rep1, "pending-stalled", "pending", capture.ThreadVerdictMaxAttempts, day, false)
 	seedHeldThread(t, e, e.Rep1, "pending-new", "pending", 0, day.Add(24*time.Hour), false)
 	seedHeldThread(t, e, e.Rep1, "unsure", "unsure", 2, day.Add(12*time.Hour), false)
 

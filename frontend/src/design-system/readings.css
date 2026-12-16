@@ -420,3 +420,11 @@ button.chip:disabled {
 .chip-dense .provider-mark {
   --providerMarkSize: 12px;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .meterbar span,
+  button.chip,
+  .chip-link {
+    transition: none;
+  }
+}

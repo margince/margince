@@ -388,24 +388,6 @@ func taskLoadMap(rows []activities.OverdueLoad, err error) (map[ids.UUID]int, er
 	return per, nil
 }
 
-// CountOpenForViewer answers how many tasks the lane's own narrowing matches,
-// with no cap on it — the badge beside a bounded page.
-//
-// The same openTasksDueBy the page is built from, so the number and the cards
-// cannot come to answer different questions. A second statement, which is what a
-// true total beside a bounded page costs and what needs_you has always paid.
-func (t attentionTasks) CountOpenForViewer(
-	ctx context.Context, asOf, until time.Time, scope attention.TaskScope, zone string, owner ids.UUID, team []ids.UUID,
-) (int, error) {
-	in, ok := openTasksDueBy(ctx, asOf, until, scope, zone, owner, team)
-	if !ok {
-		return 0, nil
-	}
-	// The reminders the page lists ahead of the day are counted with it.
-	in.OrRemindersDue = scope == attention.TasksMine
-	return t.store.CountActivities(ctx, in)
-}
-
 // attentionPins reads the acting reader's own pinned rows.
 //
 // A pass-through in its own transaction: the rows are the module's and the

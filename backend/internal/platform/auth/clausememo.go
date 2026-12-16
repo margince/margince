@@ -39,6 +39,8 @@ var (
 	contentClauses  = &clauseMemo{entries: map[string]clauseTemplate{}}
 	discoverClauses = &clauseMemo{entries: map[string]clauseTemplate{}}
 
+	accessStatements = &clauseMemo{entries: map[string]clauseTemplate{}}
+
 	messageContentClauses = &clauseMemo{entries: map[string]clauseTemplate{}}
 )
 

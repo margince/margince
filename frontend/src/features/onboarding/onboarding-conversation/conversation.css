@@ -2372,3 +2372,16 @@
   color: var(--textPrimary);
   font-family: var(--fontFamilyHeading);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-decision-card,
+  .ob-triage-nav-link,
+  .ob-triage-nav-item,
+  .ob-triage-rows > li,
+  .ob-triage-fact-type > .disclosure-summary {
+    transition: none;
+  }
+  .ob-distill-item[data-age="0"] {
+    animation: none;
+  }
+}

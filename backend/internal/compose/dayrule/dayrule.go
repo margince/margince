@@ -10,7 +10,6 @@ package dayrule
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -20,7 +19,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -31,33 +29,56 @@ import (
 // installation's zone. The member's status does not matter: a deal owner who is
 // invited or gone still has the deal's day.
 func Zone(ctx context.Context, tx pgx.Tx, surface occurredday.Surface, user ids.UUID) (*time.Location, error) {
-	if zone, known := rememberedZone(ctx, surface, user); known {
+	if surface == occurredday.Personal && !user.IsZero() {
+		zones, err := PersonalZones(ctx, tx, []ids.UUID{user})
+		return zones[user], err
+	}
+	if zone, known := rememberedZone(ctx, occurredday.Combined, ids.Nil); known {
 		return zone, nil
 	}
-	zone, err := readZone(ctx, tx, surface, user)
+	zone, err := identity.ZoneAppliedTx(ctx, tx)
 	if err == nil {
-		rememberZone(ctx, surface, user, zone)
+		rememberZone(ctx, occurredday.Combined, ids.Nil, zone)
 	}
 	return zone, err
 }
 
-func readZone(ctx context.Context, tx pgx.Tx, surface occurredday.Surface, user ids.UUID) (*time.Location, error) {
-	if surface == occurredday.Personal && !user.IsZero() {
-		hours, _, err := identity.OwnerWorkingHoursOf(ctx, tx, ids.From[ids.UserKind](user))
-		switch {
-		case err == nil:
+// PersonalZones is Zone on the Personal surface for many members, in one
+// statement however many they are. The zero id reads the installation's zone.
+func PersonalZones(ctx context.Context, tx pgx.Tx, users []ids.UUID) (map[ids.UUID]*time.Location, error) {
+	zones := make(map[ids.UUID]*time.Location, len(users))
+	var asked []ids.UUID
+	for _, user := range users {
+		zone, known := rememberedZone(ctx, occurredday.Personal, user)
+		zones[user] = zone
+		if !known && !user.IsZero() {
+			asked = append(asked, user)
+		}
+	}
+	if len(asked) > 0 {
+		chosen, err := identity.OwnerZonesOf(ctx, tx, asked)
+		if err != nil {
+			return nil, fmt.Errorf("dayrule: reading the members' zones: %w", err)
+		}
+		for user, name := range chosen {
 			// A stored zone this build cannot load reads the installation's
 			// day. The member's list still opens.
-			if loc, locErr := hours.Location(); locErr == nil {
-				return loc, nil
+			if loc, err := time.LoadLocation(name); err == nil {
+				zones[user] = loc
 			}
-		case !errors.Is(err, apperrors.ErrNotFound):
-			return nil, fmt.Errorf("dayrule: reading the member's zone: %w", err)
 		}
-		// The installation's zone, through the read's memo like any other ask.
-		return Zone(ctx, tx, occurredday.Combined, ids.Nil)
 	}
-	return identity.ZoneAppliedTx(ctx, tx)
+	for user, zone := range zones {
+		if zone == nil {
+			installation, err := Zone(ctx, tx, occurredday.Combined, ids.Nil)
+			if err != nil {
+				return nil, err
+			}
+			zones[user] = installation
+		}
+		rememberZone(ctx, occurredday.Personal, user, zones[user])
+	}
+	return zones, nil
 }
 
 // DayAt is the calendar date at now on the surface, at UTC midnight like a

@@ -15,6 +15,8 @@ package auth
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -147,24 +149,23 @@ func ActivityWritableSubset(ctx context.Context, tx pgx.Tx, rowIDs []ids.UUID) (
 	if len(rowIDs) == 0 {
 		return out, nil
 	}
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	idsPos := arg(rowIDs)
-	content, err := ActivityContentClause(ctx, "a", arg)
+	readable, err := ActivityContentSubset(ctx, tx, rowIDs, true)
 	if err != nil {
 		return nil, err
 	}
 	// An unbounded caller edits every activity they can read, as
 	// EnsureActivityWritableIn lets them; the live and content filters still hold.
-	arms := "true"
-	if !Unbounded(p) {
-		arms = activityWriteArms(p, arg)
+	if len(readable) == 0 || Unbounded(p) {
+		return readable, nil
 	}
-	rows, err := tx.Query(ctx, fmt.Sprintf(
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	idsPos := arg(slices.Collect(maps.Keys(readable)))
+	query := fmt.Sprintf(
 		`SELECT a.id FROM activity a
-		  WHERE a.id = ANY($%d) AND a.archived_at IS NULL AND a.restricted_at IS NULL
-		    AND (%s) AND %s`,
-		idsPos, content, arms), args...)
+		  WHERE a.id = ANY($%d) AND a.archived_at IS NULL AND a.restricted_at IS NULL AND %s`,
+		idsPos, activityWriteArms(p, arg))
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("auth: reading which activities the caller may change: %w", err)
 	}

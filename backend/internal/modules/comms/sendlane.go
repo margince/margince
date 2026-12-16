@@ -20,12 +20,15 @@ package comms
 import (
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -143,7 +146,7 @@ func (s laneSend) cardTitle() string {
 // reach the wire even as a bare id. LATERAL with LIMIT 1 rather than a plain
 // join: an activity filed under several contacts must not put the same send on
 // the lane twice.
-func (l sendLane) statement(ctx context.Context, userID ids.UUID, since time.Time, limit int, args *[]any) (string, error) {
+func (l sendLane) statement(ctx context.Context, userID ids.UUID, takenOver []ids.UUID, since time.Time, limit int, args *[]any) (string, error) {
 	// Every placeholder is derived from the arg slice — the visibility clause
 	// appends its own, and a hand-numbered $N beside a derived one drifts the
 	// day the filter gains an argument.
@@ -156,16 +159,9 @@ func (l sendLane) statement(ctx context.Context, userID ids.UUID, since time.Tim
 		visible = alwaysVisible
 	}
 	user := arg(userID)
-	// The sender set is a list of ids, so the (user_id, parked_at) partial
-	// index still serves each sender.
-	senders, takeover := "o.user_id = $"+strconv.Itoa(user), ""
+	senders := "o.user_id = $" + strconv.Itoa(user)
 	if l.takesOverDeparted {
-		senders = "o.user_id IN (SELECT $" + strconv.Itoa(user) + "::uuid UNION ALL SELECT s.id FROM app_user s WHERE " + leftSeatSQL() + ")"
-		successor, succErr := successorClause(ctx, user, arg)
-		if succErr != nil {
-			return "", succErr
-		}
-		takeover = " AND (o.user_id = $" + strconv.Itoa(user) + " OR " + successor + ")"
+		senders = fmt.Sprintf("(%s OR o.id = ANY($%d))", senders, arg(takenOver))
 	}
 	return fmt.Sprintf(`
 SELECT o.id, left(COALESCE(o.subject, ''), %d), COALESCE(o.%s, ''), o.%s, l.contact_id,
@@ -191,45 +187,63 @@ SELECT o.id, left(COALESCE(o.subject, ''), %d), COALESCE(o.%s, ''), o.%s, l.cont
        AND cci.archived_at IS NULL
      LIMIT 1
   ) p ON true
- WHERE %s%s
+ WHERE %s
    AND %s
    AND o.%s >= $%d
  ORDER BY o.%s DESC, o.id DESC
  LIMIT $%d`,
 		subjectLineBound, l.reasonColumn, l.atColumn, l.recipientExpr(),
-		senders, takeover, l.only, l.atColumn, arg(since), l.atColumn, arg(limit)), nil
+		senders, l.only, l.atColumn, arg(since), l.atColumn, arg(limit)), nil
 }
 
-// successorClause is true for a left sender's send that the caller takes over.
+// takenOver is the sends of seats that left which the caller takes over.
 // The successor is the owner of the lowest-id contact the send is linked to.
 // That contact is chosen without the reader's visibility, so every reader gets
 // the same answer and a send with several contacts has one successor.
 // The caller must also read that contact and the send's content audience.
 // Taking over a seat therefore never widens what the caller may see.
-func successorClause(ctx context.Context, user int, arg func(any) int) (string, error) {
-	content, err := auth.ActivityContentClause(ctx, "a", arg)
-	if err != nil {
-		return "", err
+func (l sendLane) takenOver(ctx context.Context, tx pgx.Tx, userID ids.UUID, since time.Time) ([]ids.UUID, error) {
+	if !l.takesOverDeparted {
+		return nil, nil
 	}
-	if content == "" {
-		content = alwaysVisible
-	}
+	args := []any{userID, since}
+	arg := func(v any) int { args = append(args, v); return len(args) }
 	visible, err := auth.LinkTargetReadableClause(ctx, "sal", arg)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if visible == "" {
 		visible = alwaysVisible
 	}
-	me := strconv.Itoa(user)
-	return `EXISTS (SELECT 1 FROM activity a WHERE a.id = o.activity_id AND (` + content + `))
+	// The sender set is a list of ids, so the (user_id, parked_at) partial
+	// index still serves each sender.
+	rows, err := tx.Query(ctx, `SELECT o.id, o.activity_id FROM comms_outbound o
+ WHERE `+l.only+` AND o.`+l.atColumn+` >= $2
    AND EXISTS (
      SELECT 1 FROM activity_link sal
       WHERE sal.id = (SELECT low.id FROM activity_link low
                        WHERE low.activity_id = o.activity_id AND low.entity_type = 'contact'
                        ORDER BY low.contact_id LIMIT 1)
-        AND ` + visible + `
-        AND EXISTS (SELECT 1 FROM contact c WHERE c.id = sal.contact_id AND c.owner_id = $` + me + `))`, nil
+        AND `+visible+`
+        AND EXISTS (SELECT 1 FROM contact c WHERE c.id = sal.contact_id AND c.owner_id = $1))
+   AND o.user_id IN (SELECT s.id FROM app_user s WHERE `+leftSeatSQL()+`)`, args...)
+	if err != nil {
+		return nil, err
+	}
+	activityOf := map[ids.UUID]ids.UUID{}
+	var send, activity ids.UUID
+	if _, err := pgx.ForEachRow(rows, []any{&send, &activity}, func() error {
+		activityOf[send] = activity
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	readable, err := auth.ActivityContentSubset(ctx, tx, slices.Collect(maps.Values(activityOf)), false)
+	if err != nil {
+		return nil, err
+	}
+	maps.DeleteFunc(activityOf, func(_, activity ids.UUID) bool { return !readable[activity] })
+	return slices.Collect(maps.Keys(activityOf)), nil
 }
 
 // read answers the calling contact's own sends on this lane since `since`,
@@ -252,35 +266,47 @@ func (s *Store) readSendLane(ctx context.Context, lane sendLane, what string, si
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var args []any
-	statement, err := lane.statement(ctx, actor.UserID, since, limit, &args)
-	if err != nil {
-		return nil, err
-	}
 	var sends []laneSend
-	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
-		rows, txErr := tx.Query(ctx, statement, args...)
-		if txErr != nil {
-			return txErr
-		}
-		defer rows.Close()
-		sends = []laneSend{}
-		for rows.Next() {
-			var send laneSend
-			var contact *ids.UUID
-			if scanErr := rows.Scan(&send.ID, &send.Subject, &send.Reason, &send.At, &contact,
-				&send.Recipient, &send.Channel, &send.ChannelRecipient); scanErr != nil {
-				return scanErr
-			}
-			if contact != nil {
-				send.ContactID = *contact
-			}
-			sends = append(sends, send)
-		}
-		return rows.Err()
+	// One snapshot, so the sends a successor may see and the sends read agree.
+	err := database.WithSnapshot(ctx, s.db.Pool(), func(ctx context.Context) error {
+		return s.db.Tx(ctx, func(tx pgx.Tx) (err error) {
+			sends, err = lane.readIn(ctx, tx, actor.UserID, since, limit)
+			return err
+		})
 	})
 	if err != nil {
 		return nil, fmt.Errorf("comms: listing %s: %w", what, err)
 	}
 	return sends, nil
+}
+
+func (l sendLane) readIn(ctx context.Context, tx pgx.Tx, userID ids.UUID, since time.Time, limit int) ([]laneSend, error) {
+	takenOver, err := l.takenOver(ctx, tx, userID, since)
+	if err != nil {
+		return nil, err
+	}
+	var args []any
+	statement, err := l.statement(ctx, userID, takenOver, since, limit, &args)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, statement, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	sends := []laneSend{}
+	for rows.Next() {
+		var send laneSend
+		var contact *ids.UUID
+		if err := rows.Scan(&send.ID, &send.Subject, &send.Reason, &send.At, &contact,
+			&send.Recipient, &send.Channel, &send.ChannelRecipient); err != nil {
+			return nil, err
+		}
+		if contact != nil {
+			send.ContactID = *contact
+		}
+		sends = append(sends, send)
+	}
+	return sends, rows.Err()
 }

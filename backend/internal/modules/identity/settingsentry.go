@@ -369,6 +369,12 @@ func timezoneOf(ctx context.Context, tx pgx.Tx) (string, error) {
 	return storekit.EffectiveZone(ctx, stored), nil
 }
 
+// BaseCurrencyShownTx is BaseCurrencyOf for a read that only shows amounts in
+// it. Nothing is written against it, so it does not hold the row.
+func BaseCurrencyShownTx(ctx context.Context, tx pgx.Tx) (string, error) {
+	return settings.RequireTx(ctx, tx, BaseCurrency)
+}
+
 // BaseCurrencyAppliedTx resolves the base currency for a read that only
 // orders by it. It skips the installation_settings.read gate and the lock
 // BaseCurrencyOf takes, because nothing is frozen or written against it.
@@ -489,10 +495,6 @@ func CountryOf(ctx context.Context, tx pgx.Tx) (jurisdiction.Code, error) {
 // Nothing is widened. The value is the installation's own label, chosen by an
 // administrator and shown on a settings screen; it is not tenant data, and the
 // language a message is written in is not a fact about its recipient.
-//
-// An absent row reads as the registered default, which is English — the same
-// answer mailcopy falls back to, so an installation that has never chosen gets
-// what it got before this existed.
 func LanguageOf(ctx context.Context, tx pgx.Tx) (string, error) {
 	return config.StoredApplyTx(ctx, tx, config.Bound(ctx), BaseLanguage)
 }

@@ -62,7 +62,7 @@ var (
 type costMeter struct {
 	pool  *pgxpool.Pool
 	trips *atomic.Int64
-	sql   *sqlRecorder
+	sql   *testdb.StatementRecorder
 }
 
 // costResult is the timings and the cost of one part for one seller.
@@ -169,8 +169,7 @@ func newCostMeter(t *testing.T, e *apptest.AppEnv) *costMeter {
 	cfg.ConnConfig.TLSConfig = nil
 	cfg.ConnConfig.Fallbacks = nil
 	trips := testdb.CountRoundTrips(t, cfg)
-	rec := &sqlRecorder{inner: cfg.ConnConfig.Tracer}
-	cfg.ConnConfig.Tracer = rec
+	rec := testdb.RecordStatements(cfg)
 	pool, err := testdb.OwnPoolFromConfig(context.Background(), cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -299,6 +298,7 @@ func measureSeller(t *testing.T, e *apptest.AppEnv, m *costMeter, s costSeller) 
 	lanes, right, whole := measureHomeLanes(ctx, t, m, home)
 	results["seller lanes"], results["right column"], results["whole read today"] = lanes, right, whole
 	maps.Copy(results, measureHomeDeals(ctx, t, m))
+	logFirstHomeRead(ctx, t, m)
 	return results
 }
 

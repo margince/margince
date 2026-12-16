@@ -151,3 +151,9 @@
   background: var(--bgInset);
   box-shadow: inset 3px 0 var(--textPrimary);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .emailentry--open {
+    transition: none;
+  }
+}
