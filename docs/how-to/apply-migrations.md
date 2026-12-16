@@ -25,7 +25,7 @@ password removed (`postgres://***@localhost:15432/margince`), so `migrate-down` 
 
 ## Retire the old Home sentence workers
 
-Before applying [the Home sentence migration](../../backend/migrations/core/1797414031_retire_home_sentences.up.sql),
+Before applying [the Home sentence migration](../../backend/migrations/core/1797417733_retire_home_sentences.up.sql),
 stop the older workers and let running jobs finish. The migration empties the sentence cache and
 removes unfinished jobs for the retired writers. It keeps the table for pending language conversions.
 Rolling back cannot restore the generated text. Deals and source messages stay intact.

@@ -426,5 +426,5 @@
 1797333300_a_member_knows_a_contact_personally.down.sql | consent_qualifying_event | runs only on a rollback and deletes the known-personally marks; a mark is one row per member and contact, set by hand, so the set is small
 1797413331_personal_inbox_version.up.sql | * | installs triggers to raise one reader's day version on future writes and changes no existing rows
 1797414010_forget_private_reviews.up.sql | * | installs triggers that discard published reviews on future access changes or erasure and changes no existing rows
-1797414031_retire_home_sentences.up.sql | * | TRUNCATE discards a derived cache without rewriting rows. Only two retired kinds in the live River queue are removed, leaving all history.
-1797414031_retire_home_sentences.down.sql | * | the down migration is a single SELECT 1 that changes nothing
+1797417733_retire_home_sentences.up.sql | * | TRUNCATE discards a derived cache without rewriting rows. Only two retired kinds in the live River queue are removed, leaving all history.
+1797417733_retire_home_sentences.down.sql | * | the down migration is a single SELECT 1 that changes nothing
