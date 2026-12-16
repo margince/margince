@@ -760,8 +760,11 @@ fe-unit:
 ## and parses frontend/src, frontend/scripts and every extension frontend layer
 ## once, then runs each rule in frontend/census/rules/ as its own named case.
 ## fe-unit excludes census/, so each census runs once, on one parse.
+## The shared type-checked program outgrows the 4 GB heap Node gives a thread by
+## default. A thread past its heap dies as "Worker exited unexpectedly", naming no rule.
 fe-census:
-	cd frontend && pnpm install --frozen-lockfile && pnpm exec vitest run \
+	cd frontend && pnpm install --frozen-lockfile && \
+		NODE_OPTIONS="$${NODE_OPTIONS:-} --max-old-space-size=6144" pnpm exec vitest run \
 		-c vitest.census.config.ts
 
 ## fe-unit-merge — one measurement out of the shards' blob reports. CI only:

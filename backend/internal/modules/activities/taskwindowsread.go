@@ -205,7 +205,7 @@ func taskWindowsStatement(ctx context.Context, asked TaskWindowsAsked) (string, 
 	open := asked.Tasks
 	later := asked.Tasks
 	later.OpenAndDueBy, later.OpenAndDueAfter = &asked.LaterBy, until
-	reminded := "false"
+	reminded := sqlFalse
 	if asked.Reminders {
 		reminded = dueReminderClause("a", sprintf("$%d", arg(ReminderReader(ctx))), reminderClockOf(shared), arg)
 	}

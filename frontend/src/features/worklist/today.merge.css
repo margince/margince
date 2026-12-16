@@ -126,3 +126,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .merge-side {
+    transition: none;
+  }
+}

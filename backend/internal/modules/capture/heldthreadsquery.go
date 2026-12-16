@@ -117,7 +117,7 @@ func (q HeldThreadQuery) filters(after heldCursor, arg func(any) int) string {
 
 // heldThreadCountsTx counts the seat's whole list, whatever a page narrows to.
 func heldThreadCountsTx(ctx context.Context, tx pgx.Tx, seat ids.UUID) (HeldThreadCounts, error) {
-	args := []any{seat, PendingMaxAttempts}
+	args := []any{seat, ThreadVerdictMaxAttempts}
 	bind := func(value any) int { args = append(args, value); return len(args) }
 	content, err := auth.ActivityContentClause(ctx, "held_message", bind)
 	if err != nil {

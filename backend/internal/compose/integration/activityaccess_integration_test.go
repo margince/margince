@@ -264,15 +264,13 @@ func TestTheTaskWindowsAnswerWhatEachWindowAloneAnswers(t *testing.T) {
 }
 
 // sellerTask files one open task of the seller's with a due time.
-func (h *homeFixture) sellerTask(t *testing.T, subject string, due time.Time) ids.UUID {
+func (h *homeFixture) sellerTask(t *testing.T, subject string, due time.Time) {
 	t.Helper()
 	seller := ids.From[ids.UserKind](h.e.Rep1)
-	task, _, err := h.e.Activities.LogActivity(h.e.As(h.e.Rep1, []ids.UUID{h.e.Team1}, integration.AccountRepPerms),
-		activities.LogActivityInput{Kind: "task", Subject: &subject, DueAt: &due, AssigneeID: &seller, Source: "manual"})
-	if err != nil {
+	if _, _, err := h.e.Activities.LogActivity(h.e.As(h.e.Rep1, []ids.UUID{h.e.Team1}, integration.AccountRepPerms),
+		activities.LogActivityInput{Kind: "task", Subject: &subject, DueAt: &due, AssigneeID: &seller, Source: "manual"}); err != nil {
 		t.Fatal(err)
 	}
-	return ids.UUID(task.Id)
 }
 
 // strangersTask files one open task of Rep3's on a contact only Rep3 sees.

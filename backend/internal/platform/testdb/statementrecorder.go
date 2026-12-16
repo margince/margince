@@ -14,9 +14,22 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// poolTracer is every call the tracer of a test pool answers.
+type poolTracer interface {
+	pgx.QueryTracer
+	pgx.BatchTracer
+	pgx.PrepareTracer
+	pgx.CopyFromTracer
+	pgxpool.AcquireTracer
+}
+
 // RecordStatements puts a recorder in front of the tracer cfg has.
 func RecordStatements(cfg *pgxpool.Config) *StatementRecorder {
-	rec := &StatementRecorder{inner: cfg.ConnConfig.Tracer}
+	inner, ok := cfg.ConnConfig.Tracer.(poolTracer)
+	if !ok {
+		panic("testdb: RecordStatements needs the config of a pool this package opened, whose tracer counts statements")
+	}
+	rec := &StatementRecorder{poolTracer: inner}
 	cfg.ConnConfig.Tracer = rec
 	return rec
 }
@@ -25,12 +38,12 @@ func RecordStatements(cfg *pgxpool.Config) *StatementRecorder {
 // while on. It passes every call to the tracer the pool had, so the statement
 // counter keeps counting.
 type StatementRecorder struct {
-	inner any
-	mu    sync.Mutex
-	on    bool
-	sqls  []string
-	at    []time.Time
-	end   map[int]time.Time
+	poolTracer
+	mu   sync.Mutex
+	on   bool
+	sqls []string
+	at   []time.Time
+	end  map[int]time.Time
 }
 
 type recorderIndex struct{}
@@ -90,62 +103,25 @@ func (r *StatementRecorder) noted(ctx context.Context) {
 	}
 }
 
+// TraceQueryStart notes the statement and passes the call on.
 func (r *StatementRecorder) TraceQueryStart(ctx context.Context, c *pgx.Conn, d pgx.TraceQueryStartData) context.Context {
 	if i := r.note(d.SQL); i >= 0 {
 		ctx = context.WithValue(ctx, recorderIndex{}, i)
 	}
-	return r.inner.(pgx.QueryTracer).TraceQueryStart(ctx, c, d)
+	return r.poolTracer.TraceQueryStart(ctx, c, d)
 }
 
+// TraceQueryEnd notes when the statement's rows closed and passes the call on.
 func (r *StatementRecorder) TraceQueryEnd(ctx context.Context, c *pgx.Conn, d pgx.TraceQueryEndData) {
 	r.noted(ctx)
-	r.inner.(pgx.QueryTracer).TraceQueryEnd(ctx, c, d)
+	r.poolTracer.TraceQueryEnd(ctx, c, d)
 }
 
-func (r *StatementRecorder) TraceBatchStart(ctx context.Context, c *pgx.Conn, d pgx.TraceBatchStartData) context.Context {
-	return r.inner.(pgx.BatchTracer).TraceBatchStart(ctx, c, d)
-}
-
+// TraceBatchQuery notes a batched statement and passes the call on.
 func (r *StatementRecorder) TraceBatchQuery(ctx context.Context, c *pgx.Conn, d pgx.TraceBatchQueryData) {
 	r.note(d.SQL)
-	r.inner.(pgx.BatchTracer).TraceBatchQuery(ctx, c, d)
+	r.poolTracer.TraceBatchQuery(ctx, c, d)
 }
-
-func (r *StatementRecorder) TraceBatchEnd(ctx context.Context, c *pgx.Conn, d pgx.TraceBatchEndData) {
-	r.inner.(pgx.BatchTracer).TraceBatchEnd(ctx, c, d)
-}
-
-func (r *StatementRecorder) TracePrepareStart(ctx context.Context, c *pgx.Conn, d pgx.TracePrepareStartData) context.Context {
-	return r.inner.(pgx.PrepareTracer).TracePrepareStart(ctx, c, d)
-}
-
-func (r *StatementRecorder) TracePrepareEnd(ctx context.Context, c *pgx.Conn, d pgx.TracePrepareEndData) {
-	r.inner.(pgx.PrepareTracer).TracePrepareEnd(ctx, c, d)
-}
-
-func (r *StatementRecorder) TraceCopyFromStart(ctx context.Context, c *pgx.Conn, d pgx.TraceCopyFromStartData) context.Context {
-	return r.inner.(pgx.CopyFromTracer).TraceCopyFromStart(ctx, c, d)
-}
-
-func (r *StatementRecorder) TraceCopyFromEnd(ctx context.Context, c *pgx.Conn, d pgx.TraceCopyFromEndData) {
-	r.inner.(pgx.CopyFromTracer).TraceCopyFromEnd(ctx, c, d)
-}
-
-func (r *StatementRecorder) TraceAcquireStart(ctx context.Context, p *pgxpool.Pool, d pgxpool.TraceAcquireStartData) context.Context {
-	return r.inner.(pgxpool.AcquireTracer).TraceAcquireStart(ctx, p, d)
-}
-
-func (r *StatementRecorder) TraceAcquireEnd(ctx context.Context, p *pgxpool.Pool, d pgxpool.TraceAcquireEndData) {
-	r.inner.(pgxpool.AcquireTracer).TraceAcquireEnd(ctx, p, d)
-}
-
-var (
-	_ pgx.QueryTracer       = (*StatementRecorder)(nil)
-	_ pgx.BatchTracer       = (*StatementRecorder)(nil)
-	_ pgx.PrepareTracer     = (*StatementRecorder)(nil)
-	_ pgx.CopyFromTracer    = (*StatementRecorder)(nil)
-	_ pgxpool.AcquireTracer = (*StatementRecorder)(nil)
-)
 
 // largeStatement is the size in bytes above which a statement counts as large.
 const largeStatement = 8 << 10

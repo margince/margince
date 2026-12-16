@@ -85,7 +85,8 @@ const (
 	// Raised by 1 for the leads a morning mail names, which its send basis holds.
 	// Raised by 1 for the seam that binds the overruled-note read to the timeline.
 	// Raised by 1 for the seam that reads the sender's booking link for the drafters' envelope.
-	composeRootProductionFiles = 1_435
+	// Raised by 1 for the notice a mailbox owner gets when a thread check ran out of tries.
+	composeRootProductionFiles = 1_436
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -147,7 +148,8 @@ const (
 	// Raised by 1 for the stand-in scope, agent and retirement cases.
 	// Raised by 1 for the overruled-note cases, which drive the verdict pass and the timeline lists.
 	// Raised by 1 for the cases of the invented-link refusal on every drafting surface, which drive the unexported reply drafter.
-	composeRootTestFiles = 1_977
+	// Raised by 2 for the retry schedule and failure-cause cases of the thread check.
+	composeRootTestFiles = 1_979
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -362,7 +364,8 @@ const (
 	// Raised by 3 for the shown state handed to the Home sort and the colleague touch that skips a buyer's message.
 	// Raised by 92 for the seam that reads the sender's booking link, and the reply drafter's supplied links.
 	// Raised by 19 for the two helpers that keep a thread decision under the complexity limits.
-	composeRootProductionLines = 238_459
+	// Raised by 148 for the notice a mailbox owner gets when a thread check ran out of tries.
+	composeRootProductionLines = 238_607
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -502,8 +505,9 @@ const (
 	// Raised by 226 for the stand-in scope, agent and retirement cases.
 	// Raised by 152 for the overruled-note cases, which drive the verdict pass and the timeline lists.
 	// Raised by 135 for the invented-link cases of the reply drafter and the per-surface refusal census.
+	// Raised by 308 for the retry schedule and failure-cause cases of the thread check.
 	// Raised by 9 for the task counts read through the windows the Worklist reads.
-	composeRootTestLines = 375_601
+	composeRootTestLines = 375_909
 )
 
 // A read under these floors stopped early or read the wrong place, and would
@@ -536,14 +540,22 @@ var composeRootMeasures = []struct {
 	ceiling        int
 	of             func(composeRootSize) int
 }{
-	{"production files", "composeRootProductionFiles", composeRootProductionFiles,
-		func(size composeRootSize) int { return size.productionFiles }},
-	{"test files", "composeRootTestFiles", composeRootTestFiles,
-		func(size composeRootSize) int { return size.testFiles }},
-	{"production lines", "composeRootProductionLines", composeRootProductionLines,
-		func(size composeRootSize) int { return size.productionLines }},
-	{"test lines", "composeRootTestLines", composeRootTestLines,
-		func(size composeRootSize) int { return size.testLines }},
+	{
+		"production files", "composeRootProductionFiles", composeRootProductionFiles,
+		func(size composeRootSize) int { return size.productionFiles },
+	},
+	{
+		"test files", "composeRootTestFiles", composeRootTestFiles,
+		func(size composeRootSize) int { return size.testFiles },
+	},
+	{
+		"production lines", "composeRootProductionLines", composeRootProductionLines,
+		func(size composeRootSize) int { return size.productionLines },
+	},
+	{
+		"test lines", "composeRootTestLines", composeRootTestLines,
+		func(size composeRootSize) int { return size.testLines },
+	},
 }
 
 func TestTheRootComposePackageDoesNotGrow(t *testing.T) {

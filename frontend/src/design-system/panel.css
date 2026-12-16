@@ -406,6 +406,14 @@
 .panel-row-opens {
   cursor: pointer;
 }
+/* A hover fill that is still fading when a dialog opens leaves a blended
+ * colour behind the scrim; under reduced motion the fill lands at once. */
+@media (prefers-reduced-motion: reduce) {
+  .panel-row-interactive,
+  .panel-row-record {
+    transition: none;
+  }
+}
 
 /* The footer band — the card's own chrome, so edge to edge like the header. */
 .panel-foot {

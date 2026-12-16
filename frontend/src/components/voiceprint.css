@@ -91,3 +91,9 @@
   font-weight: var(--fontWeightBold);
   font-variant-numeric: tabular-nums;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .voiceprint-fill {
+    transition: none;
+  }
+}
