@@ -309,7 +309,23 @@ describe("a mark the copied markup writes twice", () => {
     ],
     [
       '<em>A<span style="font-style:normal">P</span>B<span style="font-style:normal">Q</span>C</em>',
-      "_A_P_B_Q_C_",
+      "*A*P*B*Q*C*",
+    ],
+    ['<em>A<span style="font-style:normal">p</span>5*3</em>', "*A*p5\\*3"],
+    ["<strong>A<br><br>B</strong>", "**A**\n\n**B**"],
+    [
+      '<strong>A<span style="font-weight:inherit">P</span>B</strong>',
+      "**APB**",
+    ],
+    ['<strong>A<span style="font-weight:unset">P</span>B</strong>', "**APB**"],
+    ['<b style="font-weight:inherit">Who:</b>', "**Who:**"],
+    [
+      '<strong><div>A <span style="font-weight:normal">P</span> B</div></strong>',
+      "**A** P **B**",
+    ],
+    [
+      '<strong><p>A <span style="font-weight:normal">P</span></p><p>B</p></strong>',
+      "**A** P\n\n**B**",
     ],
     [
       '<p>start<strong><br><span style="font-weight:normal">P</span>X</strong>end</p>',
@@ -317,6 +333,7 @@ describe("a mark the copied markup writes twice", () => {
     ],
   ])("writes %s as %s", (html, markdown) => {
     expect(pasted(html)).toBe(markdown);
+    expect(markdownOf(editorOf(markdown))).toBe(markdown);
   });
 
   // Upper-case letters sit in the mark, lower-case ones in a plain run, and `|`
@@ -362,6 +379,14 @@ describe("a mark the copied markup writes twice", () => {
           const text = expected.replaceAll("|", "\n");
           const markup = pastedMarkup(html, text);
           expect(partsOf(markup, selector), html).toBe(expected);
+          const pastedBody = document.createElement("div");
+          pastedBody.innerHTML = markup;
+          const read = editorOf(markdownOf(pastedBody));
+          const letters = expected.replaceAll("|", "");
+          expect(
+            partsOf(read.innerHTML, selector).replaceAll("|", ""),
+            html,
+          ).toBe(letters);
         }
       },
     );

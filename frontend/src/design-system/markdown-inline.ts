@@ -18,7 +18,7 @@ const EM = /^(\*)([^\s*_][\s\S]*?)\1/;
 // A letter or digit in any script. An underscore inside a word is literal, never
 // emphasis (CommonMark's flanking rule for `_`). So customer_id, a_b_c,
 // utm_source and a file or URL path keep theirs.
-const WORD_CHAR = /[\p{L}\p{N}]/u;
+export const WORD_CHAR = /[\p{L}\p{N}]/u;
 const ESCAPABLE = /^[\\`*_{}[\]()#+\-.!|>~]$/;
 
 export function parseInline(text: string): Inline[] {
