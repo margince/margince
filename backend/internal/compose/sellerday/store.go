@@ -103,15 +103,9 @@ func (r Read) Result() (homereview.Result, bool, error) {
 	return result, true, nil
 }
 
-// HomeReviewTx returns only the acting seller's current result. A false
-// presence flag leaves the caller's ordinary work available.
-func HomeReviewTx(ctx context.Context, tx pgx.Tx, now time.Time) (homereview.Result, string, time.Time, bool, error) {
+func HomeReviewTx(ctx context.Context, tx pgx.Tx, now time.Time) (Read, error) {
 	stamp, body, err := readReviewStamp(ctx, tx, now, true)
-	if err != nil {
-		return homereview.Result{}, "", time.Time{}, false, err
-	}
-	result, found, err := (Read{stamp, body}).Result()
-	return result, result.Revision, result.At, found, err
+	return Read{stamp, body}, err
 }
 
 func (s reviewStamp) check(ctx context.Context, tx pgx.Tx, now time.Time) error {

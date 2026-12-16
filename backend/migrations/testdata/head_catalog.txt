@@ -6323,6 +6323,7 @@ public.deal_stage_history.deal_stage_history_win_probability_at_change_check CHE
 public.deal_stage_history.from_position_at_change integer gen=- def=-
 public.deal_stage_history.from_stage_id uuid gen=- def=-
 public.deal_stage_history.fx_date_at_change date gen=- def=-
+public.deal_stage_history.home_day_version_stage_history CREATE TRIGGER home_day_version_stage_history AFTER INSERT OR DELETE OR UPDATE ON public.deal_stage_history FOR EACH ROW EXECUTE FUNCTION home_day_version_stage_history()
 public.deal_stage_history.id uuid NOT NULL gen=- def=uuidv7()
 public.deal_stage_history.import_run_id uuid gen=- def=-
 public.deal_stage_history.lost_reason_code_at_change text gen=- def=-
@@ -7394,6 +7395,14 @@ public.home_day_version_sdr_seats() secdef=false cfg=- acl=-
 public.home_day_version_self() secdef=false cfg=- acl=- 
 BEGIN
     PERFORM bump_home_day_version(ARRAY[NEW.id]);
+    RETURN NULL;
+END 
+public.home_day_version_stage_history() secdef=false cfg=- acl=- 
+BEGIN
+    PERFORM bump_home_day_version(home_day_version_owners_of_deal(COALESCE(NEW.deal_id, OLD.deal_id)));
+    IF TG_OP = 'UPDATE' AND OLD.deal_id IS DISTINCT FROM NEW.deal_id THEN
+        PERFORM bump_home_day_version(home_day_version_owners_of_deal(OLD.deal_id));
+    END IF;
     RETURN NULL;
 END 
 public.home_read_cache acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false

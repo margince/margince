@@ -6,6 +6,7 @@
 package integration
 
 import (
+	"maps"
 	"testing"
 	"time"
 
@@ -80,4 +81,23 @@ func TestHomeReportsOnlyRecordedMilestonesOfTheReaderWithoutGrantingAI(t *testin
 	if again := progress(e.Rep1); len(again) != 1 || again[0].Kind != crmcontracts.HomeMilestoneKindWon {
 		t.Fatalf("another reader received lead credit: %+v", again)
 	}
+	perms := AdminPerms
+	perms.Objects = maps.Clone(AdminPerms.Objects)
+	delete(perms.Objects, "deal")
+	restricted := func() []crmcontracts.HomeMilestone {
+		t.Helper()
+		out, err := svc.HomeDeals(e.As(e.Rep2, []ids.UUID{e.Team1}, perms))
+		if err != nil || len(out.Deals) != 0 || out.Progress == nil {
+			t.Fatalf("lead reader got %d deals and progress %+v: %v", len(out.Deals), out.Progress, err)
+		}
+		return *out.Progress
+	}
+	if events := restricted(); len(events) != 1 || events[0].EventId != got[0].EventId {
+		t.Fatalf("lead-only reader lost qualification: %+v", events)
+	}
+	delete(perms.Objects, "lead")
+	if events := restricted(); len(events) != 0 {
+		t.Fatalf("milestones without either grant: %+v", events)
+	}
+
 }

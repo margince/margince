@@ -50,8 +50,11 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 		var got homereview.Result
 		var found bool
 		err := database.WithTx(ctx, re.pool, func(tx pgx.Tx) error {
-			var err error
-			got, _, _, found, err = sellerday.HomeReviewTx(ctx, tx, now)
+			review, err := sellerday.HomeReviewTx(ctx, tx, now)
+			if err != nil {
+				return err
+			}
+			got, found, err = review.Result()
 			return err
 		})
 		if err != nil || found != want {
