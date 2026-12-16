@@ -364,7 +364,8 @@ const (
 	// Raised by 92 for the seam that reads the sender's booking link, and the reply drafter's supplied links.
 	// Raised by 19 for the two helpers that keep a thread decision under the complexity limits.
 	// Raised by 6 for the draft calendar that reads the stored grant when none is configured.
-	composeRootProductionLines = 238_468
+	// Raised by 7 for the settlement refusal that names the verdicts still open to a retry.
+	composeRootProductionLines = 238_475
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -505,7 +506,8 @@ const (
 	// Raised by 152 for the overruled-note cases, which drive the verdict pass and the timeline lists.
 	// Raised by 135 for the invented-link cases of the reply drafter and the per-surface refusal census.
 	// Raised by 13 for the case of a draft calendar read without a configured calendar.
-	composeRootTestLines = 375_605
+	// Raised by 30 for the case of a settlement quote taken from a later message.
+	composeRootTestLines = 375_635
 )
 
 // A read under these floors stopped early or read the wrong place, and would
