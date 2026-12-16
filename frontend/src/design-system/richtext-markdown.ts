@@ -319,8 +319,16 @@ function italicMarks(markdown: string): string {
   });
 }
 
+// Each line is a span of its own, so a mark or link written once per line
+// never splits a span's backticks across two lines.
 function codeSpan(code: string): string {
-  const text = withoutPlaceholders(code);
+  return withoutPlaceholders(code)
+    .split("\n")
+    .map((line) => (line === "" ? line : codeLine(line)))
+    .join("\n");
+}
+
+function codeLine(text: string): string {
   const longest = Math.max(
     0,
     ...(text.match(/`+/g) ?? []).map((run) => run.length),
