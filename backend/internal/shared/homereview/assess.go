@@ -13,6 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptref"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -158,7 +159,7 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 		return r.Empty(), errors.New("first must be empty or the leading act or check")
 	}
 	for _, f := range r.input.Facts {
-		if due, err := time.Parse(time.RFC3339, f.Due); err == nil && due.After(r.now) && due.Before(out.Next) {
+		if due, err := time.Parse(time.RFC3339, f.Due); err == nil && !deadline.Arrived(&due, r.now) && deadline.Passed(&due, out.Next) {
 			out.Next = due
 		}
 		if !seen[f.ID] {
@@ -252,11 +253,17 @@ func (r *Review) Include(kind, record string) error {
 	if err != nil {
 		return err
 	}
-	if r.input.Subjects == nil {
-		r.input.Subjects = &model.Subjects{}
+	return r.input.IncludeSubject(kind, id)
+}
+
+func (in *Input) IncludeSubject(kind string, id ids.UUID) error {
+	if in.Subjects == nil {
+		in.Subjects = &model.Subjects{}
 	}
-	s := r.input.Subjects
+	s := in.Subjects
 	switch kind {
+	case "project":
+		s.Projects = append(s.Projects, id)
 	case "deal":
 		s.Deals = append(s.Deals, id)
 	case "lead":

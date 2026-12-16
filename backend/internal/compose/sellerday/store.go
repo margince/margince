@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package compose
+package sellerday
 
 import (
 	"bytes"
@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
@@ -45,18 +46,18 @@ const reviewStampSQL = `
  AND p.revoked_at IS NULL AND p.expires_at>greatest($3,clock_timestamp())
  AND 'read'=ANY(p.scopes)`
 
-type reviewRead struct {
+type Read struct {
 	stamp reviewStamp
 	body  []byte
 }
 
-func (r *reviewRead) queue(ctx context.Context, batch *pgx.Batch, now time.Time, withResult bool) {
+func (r *Read) Queue(ctx context.Context, batch *pgx.Batch, now time.Time, withResult bool) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() || !actor.HumanOrItsAgent() || actor.Areas.Limited ||
 		(actor.ActsAsItsUser() && !actor.Scopes.Has(principal.ScopeRead)) {
 		return
 	}
-	batch.Queue(reviewStampSQL, actor.UserID, homeReviewSpec().Name, now, actor.TeamIDs, withResult).QueryRow(func(row pgx.Row) error {
+	batch.Queue(reviewStampSQL, actor.UserID, runner.HomeReviewSpec().Name, now, actor.TeamIDs, withResult).QueryRow(func(row pgx.Row) error {
 		var cursor []byte
 		var counter int64
 		var until time.Time
@@ -77,8 +78,8 @@ func (r *reviewRead) queue(ctx context.Context, batch *pgx.Batch, now time.Time,
 
 func readReviewStamp(ctx context.Context, tx pgx.Tx, now time.Time, withResult bool) (reviewStamp, []byte, error) {
 	var batch pgx.Batch
-	var read reviewRead
-	read.queue(ctx, &batch, now, withResult)
+	var read Read
+	read.Queue(ctx, &batch, now, withResult)
 	if batch.Len() == 0 {
 		return reviewStamp{}, nil, nil
 	}
@@ -86,7 +87,9 @@ func readReviewStamp(ctx context.Context, tx pgx.Tx, now time.Time, withResult b
 	return read.stamp, read.body, err
 }
 
-func (r reviewRead) result() (homereview.Result, bool, error) {
+func (r Read) Granted() bool { return !r.stamp.passport.IsZero() }
+
+func (r Read) Result() (homereview.Result, bool, error) {
 	if !r.stamp.valid {
 		return homereview.Result{}, false, nil
 	}
@@ -107,7 +110,7 @@ func HomeReviewTx(ctx context.Context, tx pgx.Tx, now time.Time) (homereview.Res
 	if err != nil {
 		return homereview.Result{}, "", time.Time{}, false, err
 	}
-	result, found, err := (reviewRead{stamp, body}).result()
+	result, found, err := (Read{stamp, body}).Result()
 	return result, result.Revision, result.At, found, err
 }
 

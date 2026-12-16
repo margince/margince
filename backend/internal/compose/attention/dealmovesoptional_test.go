@@ -65,7 +65,7 @@ func TestADealRefusalCostsTheStepAndNotTheQueue(t *testing.T) {
 		move: crmcontracts.DealStatusCardMove{Action: "draft_email", Reason: "they are waiting on a reply"},
 	})
 	queue := row()
-	if err := svc.nameTheStep(context.Background(), queue); err != nil {
+	if err := svc.readingDealMoves(context.Background(), queue); err != nil {
 		t.Fatalf("the answering reader failed the queue: %v", err)
 	}
 	if queue[0].Move == nil {
@@ -85,7 +85,7 @@ func TestADealRefusalCostsTheStepAndNotTheQueue(t *testing.T) {
 
 	// A real fault is not absorbed.
 	svc = (&Service{}).WithDealMoves(refusingMoves{err: errors.New("connection reset")})
-	if err := svc.nameTheStep(context.Background(), row()); err == nil {
+	if note := svc.readingDealMoves(t.Context(), row()); note == nil || note.Reason != crmcontracts.WorklistSourceUnavailableReasonFailed || note.Source != sourceDealAdvice || note.ContributesRows == nil || *note.ContributesRows {
 		t.Error("a database fault was swallowed — a queue whose rows have no step must not " +
 			"be how a broken read looks")
 	}

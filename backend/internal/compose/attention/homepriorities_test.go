@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package attention
+
+import (
+	"testing"
+	"time"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/homereview"
+)
+
+func TestPersonalReviewNeverConvertsAnInternalCheckIntoBuyerOutreach(t *testing.T) {
+	t.Parallel()
+	check := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, CountsForToday: true, Action: &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindEmail}, Contact: &crmcontracts.HomeDealContact{}}
+	first := reviewKey(check)
+	input := homereview.Result{At: signalsNow, First: first, Revision: "revision", Partial: true, Decisions: []homereview.Decision{{ID: first, Action: "check", Why: "Check with the owner first."}}}
+	priorities := PersonalPriorities(input, true)
+	priorities.Describe(&check)
+	if check.CountsForToday || check.Contact != nil || check.Action != nil || check.Sentence.Text != input.Decisions[0].Why {
+		t.Fatalf("internal check offered the wrong contact: %+v", check)
+	}
+	if priorities.Review.First == nil || *priorities.Review.First != first || priorities.Review.Coverage != crmcontracts.HomeReviewCoveragePartial {
+		t.Fatalf("first action or coverage was lost: %+v", priorities.Review)
+	}
+	rows := []crmcontracts.HomeDealRow{{Id: openapi_types.UUID{2}}, check}
+	priorities.Order(rows)
+	if rows[0].Id != check.Id || rows[1].Rank != 1 {
+		t.Fatal("unassessed work hid the priority")
+	}
+	unavailable := PersonalPriorities(input, false).Review
+	if unavailable.First != nil || len(unavailable.Decisions) > 0 || unavailable.Coverage != crmcontracts.HomeReviewCoverageUnavailable {
+		t.Fatalf("missing access revived old advice: %+v", unavailable)
+	}
+}
+
+func TestPersonalReviewPreservesIndependentTaskAndHonoursPause(t *testing.T) {
+	t.Parallel()
+	row := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, CountsForToday: true}
+	input := homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: "wait", Why: "The buyer asked to wait."}}}
+	priorities := PersonalPriorities(input, true)
+	task := row
+	task.Action = &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindOpenTask, TaskId: &openapi_types.UUID{2}}
+	priorities.Describe(&task)
+	if !task.CountsForToday || task.Action == nil || task.Sentence.Text != "" {
+		t.Fatal("waiting on a deal suppressed or rewrote a different obligation")
+	}
+	priorities.Describe(&row)
+	if row.CountsForToday || row.State != crmcontracts.HomeDealRowStateWaiting {
+		t.Fatal("waiting work is still active")
+	}
+	row.PauseEndsAt = &signalsNow
+	row.Sentence.Text = "Paused"
+	priorities.Describe(&row)
+	if row.Sentence.Text != "Paused" {
+		t.Fatal("personal review replaced a pause")
+	}
+}
+
+func TestPersonalReviewCannotDismissAReplyOrAnOverduePromise(t *testing.T) {
+	t.Parallel()
+	for _, action := range []string{"wait", "check", "skip"} {
+		for _, row := range []crmcontracts.HomeDealRow{
+			{State: crmcontracts.HomeDealRowStateActNow},
+			{Source: crmcontracts.HomeDealSource{Kind: crmcontracts.HomeDealSourceKindRequest}},
+			{Due: &crmcontracts.HomeDealDue{At: signalsNow, Owner: crmcontracts.HomeDealDueOwnerSeller}},
+		} {
+			row.Action = &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindEmail}
+			row.CountsForToday = true
+			p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: action, Why: "No action."}}}, true)
+			p.Describe(&row)
+			if !row.CountsForToday || row.Action == nil || row.Sentence.Text != "" {
+				t.Fatalf("%s hid the outstanding work: %+v", action, row)
+			}
+		}
+	}
+}
+
+func TestOnlyActivePrioritiesCanOutrankUnassessedWork(t *testing.T) {
+	t.Parallel()
+	urgent := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, State: crmcontracts.HomeDealRowStateActNow}
+	other := crmcontracts.HomeDealRow{Id: openapi_types.UUID{2}}
+	for _, action := range []string{"skip", "wait", "routine", "unknown", "act", "check"} {
+		p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(other), Action: action}}}, true)
+		rows := []crmcontracts.HomeDealRow{urgent, other}
+		p.Order(rows)
+		if moved := rows[0].Id == other.Id; moved != (action == "act" || action == "check") {
+			t.Errorf("%s moved ahead of the unassessed request: %v", action, moved)
+		}
+	}
+}
+
+var signalsNow = time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
+
+func workNextRow(state crmcontracts.HomeDealRowState) crmcontracts.HomeDealRow {
+	return crmcontracts.HomeDealRow{
+		State: state, ReaderRole: crmcontracts.HomeDealRowReaderRoleDealOwner, CountsForToday: true,
+	}
+}
+
+// workNextAgo is when the deal's newest exchange happened, that many days back.
+func workNextAgo(days int) time.Time { return signalsNow.Add(-time.Duration(days) * 24 * time.Hour) }
+
+func TestADealContactedYesterdayIsNotProposedWhateverItsSourceSays(t *testing.T) {
+	t.Parallel()
+	old := workNextAgo(30)
+	row := workNextRow(crmcontracts.HomeDealRowStateWaiting)
+	row.Source.At = &old
+	if workNextEligible(row, workNextAgo(1), signalsNow) {
+		t.Error("the reader wrote to the buyer yesterday, so the deal is not quiet")
+	}
+	if !workNextEligible(row, time.Time{}, signalsNow) {
+		t.Error("a deal with no exchange at all is quiet")
+	}
+}
+
+func TestOnlyAQuietOwnDealOfTheRightStateIsProposedToWorkNext(t *testing.T) {
+	t.Parallel()
+	if !workNextEligible(workNextRow(crmcontracts.HomeDealRowStateWaiting), workNextAgo(10), signalsNow) {
+		t.Error("a deal quiet for ten days is proposed")
+	}
+	if workNextEligible(workNextRow(crmcontracts.HomeDealRowStateWaiting), workNextAgo(2), signalsNow) {
+		t.Error("a deal the buyer was written to two days ago waits for the buyer")
+	}
+	if workNextEligible(workNextRow(crmcontracts.HomeDealRowStateSuggested), workNextAgo(10), signalsNow) {
+		t.Error("a Suggested deal is a full row, never a proposal")
+	}
+	planned := workNextRow(crmcontracts.HomeDealRowStateScheduled)
+	planned.Due = &crmcontracts.HomeDealDue{At: signalsNow.Add(5 * time.Hour)}
+	if workNextEligible(planned, workNextAgo(10), signalsNow) {
+		t.Error("a deal already planned for today is not proposed")
+	}
+	refused := workNextRow(crmcontracts.HomeDealRowStateWaiting)
+	refused.NotRight = &crmcontracts.HomeDealNotRight{}
+	if workNextEligible(refused, workNextAgo(10), signalsNow) {
+		t.Error("a deal the seller refused is not proposed")
+	}
+	colleague := workNextRow(crmcontracts.HomeDealRowStateWaiting)
+	colleague.ReaderRole = crmcontracts.HomeDealRowReaderRoleAccountOwner
+	if workNextEligible(colleague, workNextAgo(10), signalsNow) {
+		t.Error("a deal a colleague owns is not the reader's to work")
+	}
+}
+
+func TestAnyBuyerSignalThatCountsEmptiesTheWorkNextList(t *testing.T) {
+	t.Parallel()
+	if !needsReaderNow(workNextRow(crmcontracts.HomeDealRowStateSuggested)) {
+		t.Error("a Suggested row is a buyer signal")
+	}
+	unreachable := workNextRow(crmcontracts.HomeDealRowStateActNow)
+	unreachable.CountsForToday = false
+	if needsReaderNow(unreachable) {
+		t.Error("a row whose contact may not be reached counts for nothing today")
+	}
+	if needsReaderNow(workNextRow(crmcontracts.HomeDealRowStateWaiting)) {
+		t.Error("a waiting row is no signal")
+	}
+}

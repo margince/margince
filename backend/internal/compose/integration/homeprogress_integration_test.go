@@ -12,13 +12,15 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
-func TestHomeReportsOnlyRecordedWinsOfTheReaderWithoutGrantingAI(t *testing.T) {
+func TestHomeReportsOnlyRecordedMilestonesOfTheReaderWithoutGrantingAI(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	deal, contract, _, won := dealWithSignedDraft(t, e)
@@ -47,7 +49,7 @@ func TestHomeReportsOnlyRecordedWinsOfTheReaderWithoutGrantingAI(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := progress(e.Rep1)
-	if len(got) != 1 || ids.UUID(got[0].DealId) != deal || got[0].Kind != crmcontracts.HomeMilestoneKindWon {
+	if len(got) != 1 || ids.UUID(got[0].RecordId) != deal || got[0].RecordType != "deal" || got[0].Kind != crmcontracts.HomeMilestoneKindWon {
 		t.Fatalf("win missing: %+v", got)
 	}
 	if len(progress(e.Rep2)) != 0 {
@@ -56,5 +58,26 @@ func TestHomeReportsOnlyRecordedWinsOfTheReaderWithoutGrantingAI(t *testing.T) {
 	again := progress(e.Rep1)
 	if len(again) != 1 || again[0].EventId != got[0].EventId {
 		t.Fatal("a page refresh minted a different event")
+	}
+
+	lead, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{
+		Source: "manual", OwnerID: userIDPtr(&e.Rep2), FullName: new("Ari"), CompanyName: new("Buyer"), Email: new("ari@buyer.test"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := progress(e.Rep2); len(got) != 0 {
+		t.Fatalf("creating a lead is not a qualification: %+v", got)
+	}
+	choice := datasource.PromotionDealChoice{CreateCompany: true, Deal: &datasource.PromotionNewDeal{Name: "Service renewal"}}
+	if _, _, err := compose.NewProvider(e.Pool).PromoteLead(e.Admin(), ids.UUID(lead.Id), "human_qualify", nil, nil, choice); err != nil {
+		t.Fatal(err)
+	}
+	got = progress(e.Rep2)
+	if len(got) != 1 || got[0].RecordType != "lead" || ids.UUID(got[0].RecordId) != ids.UUID(lead.Id) || got[0].Kind != crmcontracts.HomeMilestoneKindQualified {
+		t.Fatalf("qualification missing: %+v", got)
+	}
+	if again := progress(e.Rep1); len(again) != 1 || again[0].Kind != crmcontracts.HomeMilestoneKindWon {
+		t.Fatalf("another reader received lead credit: %+v", again)
 	}
 }

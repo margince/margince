@@ -8,8 +8,6 @@ package jobfanout
 import (
 	"context"
 	"encoding/json"
-	"github.com/margince/margince/backend/internal/compose/attention"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -18,8 +16,11 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/homereview"
@@ -50,7 +51,7 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 		var found bool
 		err := database.WithTx(ctx, re.pool, func(tx pgx.Tx) error {
 			var err error
-			got, _, _, found, err = compose.HomeReviewTx(ctx, tx, now)
+			got, _, _, found, err = sellerday.HomeReviewTx(ctx, tx, now)
 			return err
 		})
 		if err != nil || found != want {

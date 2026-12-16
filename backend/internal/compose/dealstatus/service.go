@@ -359,59 +359,19 @@ func (s *Service) gatherSnapshot(ctx context.Context, dealID ids.DealID) (facts,
 		return facts{}, fmt.Errorf("deal status: reading the deal's timeline: %w", err)
 	}
 	f.timeline = timeline
-	if err := s.gatherLastExchange(ctx, dealID, &f); err != nil {
-		return facts{}, err
-	}
-	requestKind := string(crmcontracts.ActivityKindEmail)
-	f.currentRequests, _, err = s.activities.ListActivities(ctx, activities.ListActivitiesInput{
-		EntityType: &entityType, EntityID: &dealID.UUID, Limit: &limit,
-		RequestCurrentAsOf: &f.now, Kind: &requestKind, ReadableOnly: true, CollapseSeatCopies: true, FactsOnly: true,
+	err = database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
+		current := map[ids.UUID]facts{dealID.UUID: f}
+		if err := configureFacts(ctx, tx, current); err != nil {
+			return err
+		}
+		if err := s.moveActivities(ctx, tx, []ids.UUID{dealID.UUID}, current, f.now, &dealID.UUID); err != nil {
+			return err
+		}
+		f = current[dealID.UUID]
+		return nil
 	})
 	if err != nil {
-		return facts{}, fmt.Errorf("deal status: reading current requests: %w", err)
-	}
-	f.requests, _, err = s.activities.ListActivities(ctx, activities.ListActivitiesInput{
-		EntityType: &entityType, EntityID: &dealID.UUID, Limit: &limit,
-		RequestReviewAsOf: &f.now, Kind: &requestKind, ReadableOnly: true, CollapseSeatCopies: true, FactsOnly: true,
-	})
-	if err != nil {
-		return facts{}, fmt.Errorf("deal status: reading outstanding requests: %w", err)
-	}
-	// System-minted work is excluded because the card reads an open task as the
-	// next step somebody AGREED. A forecast-assurance review or a check-in
-	// reminder is the product filing work about the deal, and reading one as an
-	// agreed step let housekeeping outrank the advice this card exists to give:
-	// a deal three weeks silent was told to go tick off a forecast input. The
-	// exclusion is the module's own SQL predicate, so the answer is
-	// authoritative rather than a page filtered after it was read.
-	owner := ownerOf(f)
-	open, more, err := s.activities.ListOpenTasks(ctx, activities.ListOpenTasksInput{
-		AsOf:       f.now,
-		EntityType: &entityType, EntityID: &dealID.UUID, Limit: timelineWindow,
-		ExcludeSystemMinted: true, AssignedToOrNobody: &owner,
-	})
-	if err != nil {
-		return facts{}, fmt.Errorf("deal status: reading the deal's open tasks: %w", err)
-	}
-	f.openTasks, f.moreTasks = open, more
-	if err := s.readReviews(ctx, dealID, &f); err != nil {
-		return facts{}, err
-	}
-	// Asked of the database rather than read off the timeline page above: that
-	// page holds 25 rows newest-first, so a busy deal hides its own booked
-	// meeting behind newer notes, and the card would tell a rep to arrange what
-	// they have already arranged.
-	meeting, booked, err := s.activities.NextBookedMeeting(ctx, activities.NextBookedMeetingInput{
-		EntityType: entityType, EntityID: dealID.UUID, After: f.now,
-	})
-	if err != nil {
-		return facts{}, fmt.Errorf("deal status: reading the deal's next booked meeting: %w", err)
-	}
-	if booked {
-		f.nextMeeting = &meeting
-	}
-	if f.followUps, err = s.activities.NextMeetingFollowUpOnDeal(ctx, f.now, dealID.UUID); err != nil {
-		return facts{}, fmt.Errorf("deal status: reading the meetings owed a follow-up: %w", err)
+		return facts{}, fmt.Errorf("deal status: reading the deal's commitments: %w", err)
 	}
 	s.gatherMailCoverage(ctx, &f)
 	if err := s.gatherRoom(ctx, dealID, &f); err != nil {
@@ -423,9 +383,6 @@ func (s *Service) gatherSnapshot(ctx context.Context, dealID ids.DealID) (facts,
 			return facts{}, fmt.Errorf("deal status: reading who is on the deal: %w", err)
 		}
 		f.seats, f.coverageRisks = committee.Seats, committee.Risks
-	}
-	if err = s.gatherInstallation(ctx, &f); err != nil {
-		return facts{}, err
 	}
 	return f, nil
 }
@@ -465,31 +422,4 @@ func actingUser(ctx context.Context) (ids.UserID, error) {
 			apperrors.ErrPermissionDenied)
 	}
 	return ids.From[ids.UserKind](p.UserID), nil
-}
-
-func (s *Service) gatherLastExchange(ctx context.Context, dealID ids.DealID, f *facts) error {
-	entityType := "deal"
-	one := 1
-	contactRows, _, err := s.activities.ListActivities(ctx, activities.ListActivitiesInput{
-		EntityType: &entityType, EntityID: &dealID.UUID, Limit: &one, InteractionsAsOf: &f.now, CollapseSeatCopies: true, FactsOnly: true,
-	})
-	if err != nil {
-		return fmt.Errorf("deal status: reading the last recorded exchange: %w", err)
-	}
-	f.contactChecked = true
-	if len(contactRows) > 0 {
-		f.lastExchange = &contactRows[0]
-	}
-	meeting := string(crmcontracts.ActivityKindMeeting)
-	heldRows, _, err := s.activities.ListActivities(ctx, activities.ListActivitiesInput{
-		EntityType: &entityType, EntityID: &dealID.UUID, Kind: &meeting, Limit: &one,
-		InteractionsAsOf: &f.now, CollapseSeatCopies: true, FactsOnly: true,
-	})
-	if err != nil {
-		return fmt.Errorf("deal status: reading the last held meeting: %w", err)
-	}
-	if len(heldRows) > 0 {
-		f.lastHeld = &heldRows[0]
-	}
-	return nil
 }

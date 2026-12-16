@@ -67533,12 +67533,14 @@ export interface components {
         HomeMilestone: {
             /** Format: uuid */
             event_id: string;
+            /** @enum {string} */
+            record_type: "deal" | "lead";
             /** Format: uuid */
-            deal_id: string;
+            record_id: string;
             /** Format: date-time */
             occurred_at: string;
             /** @enum {string} */
-            kind: "advanced" | "won";
+            kind: "advanced" | "won" | "qualified";
         };
         /**
          * @description The first paint of Home: the reader's deals as finished rows, the other work, today's

@@ -7,12 +7,20 @@ package attention
 
 import (
 	"context"
+	"errors"
+	"log/slog"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
+)
+
+const (
+	sourceDealAdvice       = "deal_advice"
+	sourceContactEmployers = "contact_employers"
 )
 
 // DealMoves checks the same deterministic rules as the record, over batched current facts.
@@ -21,13 +29,9 @@ type DealMoves interface {
 	CurrentMoves(ctx context.Context, dealIDs []ids.UUID) (map[ids.UUID]crmcontracts.DealStatusCardMove, error)
 }
 
-// nameTheStep puts each deal row's already-decided next step onto it.
-//
-// A row that already carries a move keeps it. classifyWaiting names the message
-// a reply would answer, from the row's own id, and that is the more specific
-// answer: it knows WHICH mail is waiting, where the card reasons about the deal
-// as a whole.
-func (s *Service) nameTheStep(ctx context.Context, queue []crmcontracts.WorklistItem) error {
+// A waiting message has a more specific step than the deal as a whole.
+func (s *Service) readingDealMoves(ctx context.Context, queue []crmcontracts.WorklistItem) *crmcontracts.WorklistSourceUnavailable {
+	defer timeStage(ctx, "deal_moves")()
 	if s.dealMoves == nil {
 		return nil
 	}
@@ -51,7 +55,16 @@ func (s *Service) nameTheStep(ctx context.Context, queue []crmcontracts.Worklist
 		return err
 	})
 	if err != nil {
-		return err
+		reason := crmcontracts.WorklistSourceUnavailableReasonFailed
+		if errors.Is(err, apperrors.ErrPermissionDenied) {
+			reason = crmcontracts.WorklistSourceUnavailableReasonWithheld
+		}
+		rowless := false
+		note := &crmcontracts.WorklistSourceUnavailable{Source: sourceDealAdvice, Reason: reason, ContributesRows: &rowless}
+		if reason == crmcontracts.WorklistSourceUnavailableReasonFailed {
+			slog.Log(ctx, laneFailureLevel(ctx), "current deal advice could not be checked", "error", err)
+		}
+		return note
 	}
 	for i := range queue {
 		id, ok := needsDealMove(queue[i])

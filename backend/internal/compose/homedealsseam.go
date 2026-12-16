@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/dayrule"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/mailcoverage"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/consent"
@@ -63,7 +64,7 @@ func newHomeDealSource(pool *pgxpool.Pool, now func() time.Time) homeDealSource 
 
 // homeFacts is everything the rows are built from, read before any row is made.
 type homeFacts struct {
-	priorities homePriorities
+	priorities attention.HomePriorities
 	progress   *[]crmcontracts.HomeMilestone
 	reader     ids.UUID
 	now        time.Time
@@ -99,58 +100,40 @@ type homeFacts struct {
 
 // HomeDeals reads every open deal the reader owns or whose account they own.
 func (h homeDealSource) HomeDeals(ctx context.Context) (attention.HomeDealsRead, error) {
+	return h.readerDeals(ctx, nil)
+}
+
+func (h homeDealSource) readerDeals(ctx context.Context, only []ids.UUID) (attention.HomeDealsRead, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() {
 		return attention.HomeDealsRead{}, auth.RequireMember(ctx)
 	}
+	// A nil filter asks for the reader's portfolio. An empty filter asks for nothing.
+	if only != nil && len(only) == 0 {
+		return attention.HomeDealsRead{Rows: []crmcontracts.HomeDealRow{}}, nil
+	}
 	var out attention.HomeDealsRead
 	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
 		var err error
-		out, err = h.read(ctx, tx, actor.UserID, nil)
+		out, err = h.read(ctx, tx, actor.UserID, only)
 		return err
 	})
 	return out, err
 }
 
-// HomeRow is the row Home shows for one deal, built by the same code as every
-// row of HomeDeals. It is for any reader who may read the deal. The reader who
-// does not own the deal sees who answers it and gets no action. A deal that is
-// not open, or that the reader may not read, answers nil.
 func (h homeDealSource) HomeRow(ctx context.Context, dealID ids.UUID) (*crmcontracts.HomeDealRow, error) {
-	actor, ok := principal.Actor(ctx)
-	if !ok || actor.UserID.IsZero() {
-		return nil, auth.RequireMember(ctx)
-	}
-	var out attention.HomeDealsRead
-	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
-		var err error
-		out, err = h.read(ctx, tx, actor.UserID, []ids.UUID{dealID})
-		return err
-	})
-	if err != nil || len(out.Rows) == 0 {
+	rows, err := h.HomeRows(ctx, []ids.UUID{dealID})
+	if err != nil || len(rows) == 0 {
 		return nil, err
 	}
-	return &out.Rows[0], nil
+	return &rows[0], nil
 }
 
-// HomeRows is the Home row of each open deal named in dealIDs that the reader
-// may read. The same code builds it as every row of HomeDeals. The statements
-// it costs do not depend on how many deals are named. A deal the reader may not
-// read is left out. A masked amount stays masked, as on Home.
 func (h homeDealSource) HomeRows(ctx context.Context, dealIDs []ids.UUID) ([]crmcontracts.HomeDealRow, error) {
-	actor, ok := principal.Actor(ctx)
-	if !ok || actor.UserID.IsZero() {
-		return nil, auth.RequireMember(ctx)
+	if dealIDs == nil {
+		dealIDs = []ids.UUID{}
 	}
-	if len(dealIDs) == 0 {
-		return []crmcontracts.HomeDealRow{}, nil
-	}
-	var out attention.HomeDealsRead
-	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
-		var err error
-		out, err = h.read(ctx, tx, actor.UserID, dealIDs)
-		return err
-	})
+	out, err := h.readerDeals(ctx, dealIDs)
 	return out.Rows, err
 }
 
@@ -163,10 +146,10 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 	rows, total, masked, unpriced := buildHomeRows(f)
 	var workNext []crmcontracts.HomeWorkNext
 	if only == nil {
-		workNext = workNextDeals(f, rows)
+		workNext = f.priorities.WorkNext(rows, f.lastExchange, f.now)
 	}
 	return attention.HomeDealsRead{
-		Review: &f.priorities.review, Progress: f.progress, Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
+		Review: &f.priorities.Review, Progress: f.progress, Rows: rows, Currency: base, TotalMinor: total, MaskedLeftOut: masked, Unpriced: unpriced,
 		BriefGeneratedAt: f.brief, Failed: failed, WorkNext: workNext,
 	}, nil
 }
@@ -237,7 +220,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 			*failed = append(*failed, name)
 		}
 	}
-	f.priorities = personalPriorities(homereview.Result{}, false)
+	f.priorities = attention.PersonalPriorities(homereview.Result{}, false)
 	err := database.WithDegradableRead(ctx, homeOptionalBudget, func(context.Context) error { return f.readPriorities(ctx, tx, lean, full) })
 	if err != nil {
 		slog.WarnContext(ctx, "retrying the Home reads separately", "error", err)
@@ -253,7 +236,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 			part("progress", func() error {
 				var events []crmcontracts.HomeMilestone
 				var batch pgx.Batch
-				if err := deals.QueueHomeMilestones(ctx, &batch, f.now, &events); err != nil {
+				if err := queueHomeMilestones(ctx, tx, &batch, f.now, &events); err != nil {
 					return err
 				}
 				if err := tx.SendBatch(ctx, &batch).Close(); err != nil {
@@ -392,11 +375,11 @@ func isTaskSource(s dealstatus.Source) bool {
 func (h homeDealSource) PersonalReview(ctx context.Context) (crmcontracts.HomeReview, error) {
 	var out crmcontracts.HomeReview
 	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
-		result, _, _, found, err := HomeReviewTx(ctx, tx, h.now())
+		result, _, _, found, err := sellerday.HomeReviewTx(ctx, tx, h.now())
 		if err != nil {
 			return err
 		}
-		out = personalPriorities(result, found).review
+		out = attention.PersonalPriorities(result, found).Review
 		return nil
 	})
 	return out, err
@@ -405,14 +388,14 @@ func (h homeDealSource) PersonalReview(ctx context.Context) (crmcontracts.HomeRe
 func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, lean, full bool) error {
 	var batch pgx.Batch
 	var brief briefs.HomeBrief
-	var review reviewRead
+	var review sellerday.Read
 	var events []crmcontracts.HomeMilestone
 	if !lean {
 		brief.Queue(&batch, f.reader, f.now)
 	}
-	review.queue(ctx, &batch, f.now, true)
+	review.Queue(ctx, &batch, f.now, true)
 	if full {
-		if err := deals.QueueHomeMilestones(ctx, &batch, f.now, &events); err != nil {
+		if err := queueHomeMilestones(ctx, tx, &batch, f.now, &events); err != nil {
 			return err
 		}
 	}
@@ -426,12 +409,16 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, lean, full bo
 	if full {
 		f.progress = &events
 	}
-	result, found, err := review.result()
-	if err == nil && !found && !review.stamp.passport.IsZero() {
-		f.priorities.review.Coverage = crmcontracts.HomeReviewCoveragePending
+	result, found, err := review.Result()
+	if err == nil && !found && review.Granted() {
+		f.priorities.Review.Coverage = crmcontracts.HomeReviewCoveragePending
 	}
 	if err == nil && found && result.Reader == f.reader.String() {
-		f.priorities = personalPriorities(result, true)
+		f.priorities = attention.PersonalPriorities(result, true)
 	}
 	return err
+}
+
+func (h homeDealSource) HomeVersion(ctx context.Context) (string, error) {
+	return sellerday.HomeVersion(ctx, h.pool, h.now())
 }

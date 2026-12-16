@@ -55,8 +55,12 @@ func setupBrief(t *testing.T) *briefEnv {
 	pipeline, _, _ := integration.DealFixture(t, e)
 
 	// Three open stages with the worked examples' win probabilities.
-	stages, err := collectIDList(owner.Query(context.Background(), `
-		SELECT id FROM stage WHERE pipeline_id = $1 AND semantic = 'open' ORDER BY position`, pipeline))
+	rows, err := owner.Query(context.Background(), `
+		SELECT id FROM stage WHERE pipeline_id = $1 AND semantic = 'open' ORDER BY position`, pipeline)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stages, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 	if err != nil {
 		t.Fatal(err)
 	}
