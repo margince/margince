@@ -111,7 +111,7 @@ The email for such a request names the deal or company and the mail or meeting i
 Also called: commitment, promise task, promised by, who owns this promise, take over a promise.
 
 ### How do I ask a colleague for edit access to their record?
-To change a contact, company, lead, deal or project a colleague owns, press **Ask … for edit access**, which names the owner. It is in the **View only** chip under the record's name, and under **Access** in the record's **Ownership** details.
+To change a contact, company, lead, deal or project a colleague owns, press **Ask … for edit access**, which names the owner. It is in the **View only** chip under the record's name.
 The request waits on the owner's **Worklist** for 7 days. Only the owner can answer it, and their agent can decline it but not accept it.
 
 If the owner approves, the record is shared with you for writing, and the owner stays its owner. A notice tells you when the owner approves or declines and when the request runs out. After a decline the same owner is not asked again; if the record changes owner, you can ask the new one. **Withdraw edit access request** in the same place takes it back.
