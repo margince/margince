@@ -4377,6 +4377,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // says: the reader is scanning for an event, not a sentence.
   "timeline.group.newsletters_other": "{count} bản tin",
   "timeline.group.newsletters_one": "{count} bản tin",
+  "timeline.group.withheld_other": "{count} email không được chia sẻ với bạn",
+  "timeline.group.withheld_one": "{count} email không được chia sẻ với bạn",
   "timeline.group.thread_other": "{count} tin nhắn",
   "timeline.group.thread_one": "{count} tin nhắn",
   "timeline.group.sides": "{theirs} từ phía họ, {ours} từ nhóm của bạn",
@@ -8552,6 +8554,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tệp sẽ bị gỡ khỏi deal này và bên mua sẽ không còn thấy tệp trong bất kỳ Deal Room nào. Mục trong Deal Room vẫn còn cho đến khi bạn gỡ nó.",
   "files.edit": "Chỉnh sửa",
   "files.editTitle": "Chỉnh sửa {name}",
+  "files.changeCategory": "Đổi danh mục",
+  "files.changeCategoryTitle": "Đổi danh mục của {name}",
   "files.editState": "Trạng thái",
   "files.save": "Lưu",
   "files.deleteBodyRecord": "Tệp sẽ bị gỡ khỏi tài liệu của hồ sơ này.",

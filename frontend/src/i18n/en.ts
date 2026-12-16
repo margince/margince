@@ -4428,6 +4428,8 @@ export const en = {
   // says: the reader is scanning for an event, not a sentence.
   "timeline.group.newsletters_other": "{count} newsletters",
   "timeline.group.newsletters_one": "{count} newsletter",
+  "timeline.group.withheld_other": "{count} emails not shared with you",
+  "timeline.group.withheld_one": "{count} email not shared with you",
   "timeline.group.thread_other": "{count} messages",
   "timeline.group.thread_one": "{count} message",
   "timeline.group.sides": "{theirs} from them, {ours} from your team",
@@ -8737,6 +8739,8 @@ export const en = {
     "The file is removed from this deal, and buyers no longer see it in any Deal Room. The room entry stays until you remove it from the room.",
   "files.edit": "Edit",
   "files.editTitle": "Edit {name}",
+  "files.changeCategory": "Change category",
+  "files.changeCategoryTitle": "Change category of {name}",
   "files.editState": "State",
   "files.save": "Save",
   "files.deleteBodyRecord": "The file is removed from this record’s documents.",

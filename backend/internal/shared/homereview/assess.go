@@ -183,7 +183,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []Decisio
 		if i == 0 && d.ID == first && (d.Action == actNow || d.Action == checkFirst) {
 			out.First = id
 		}
-		if f.Kind == "deal" && f.Owner == "me" && (d.Action == "skip" || d.Action == "unknown") {
+		if f.Kind == "deal" && f.Owner == "me" && (d.Action == "skip" || d.Action == "unknown") { //nolint:goconst // the wire value; a constant here would restamp AI output checks
 			out.Partial = true
 			seen[id] = true
 			continue

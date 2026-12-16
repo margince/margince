@@ -11,7 +11,7 @@ import {
   within,
 } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { RichText } from "./richtext";
 import {
   editorHTMLFromMarkdown,
@@ -309,7 +309,23 @@ describe("a mark the copied markup writes twice", () => {
     ],
     [
       '<em>A<span style="font-style:normal">P</span>B<span style="font-style:normal">Q</span>C</em>',
-      "_A_P_B_Q_C_",
+      "*A*P*B*Q*C*",
+    ],
+    ['<em>A<span style="font-style:normal">p</span>5*3</em>', "*A*p5\\*3"],
+    ["<strong>A<br><br>B</strong>", "**A**\n\n**B**"],
+    [
+      '<strong>A<span style="font-weight:inherit">P</span>B</strong>',
+      "**APB**",
+    ],
+    ['<strong>A<span style="font-weight:unset">P</span>B</strong>', "**APB**"],
+    ['<b style="font-weight:inherit">Who:</b>', "**Who:**"],
+    [
+      '<strong><div>A <span style="font-weight:normal">P</span> B</div></strong>',
+      "**A** P **B**",
+    ],
+    [
+      '<strong><p>A <span style="font-weight:normal">P</span></p><p>B</p></strong>',
+      "**A** P\n\n**B**",
     ],
     [
       '<p>start<strong><br><span style="font-weight:normal">P</span>X</strong>end</p>',
@@ -317,6 +333,7 @@ describe("a mark the copied markup writes twice", () => {
     ],
   ])("writes %s as %s", (html, markdown) => {
     expect(pasted(html)).toBe(markdown);
+    expect(markdownOf(editorOf(markdown))).toBe(markdown);
   });
 
   // Upper-case letters sit in the mark, lower-case ones in a plain run, and `|`
@@ -362,9 +379,62 @@ describe("a mark the copied markup writes twice", () => {
           const text = expected.replaceAll("|", "\n");
           const markup = pastedMarkup(html, text);
           expect(partsOf(markup, selector), html).toBe(expected);
+          const pastedBody = document.createElement("div");
+          pastedBody.innerHTML = markup;
+          const read = editorOf(markdownOf(pastedBody));
+          const letters = expected.replaceAll("|", "");
+          expect(
+            partsOf(read.innerHTML, selector).replaceAll("|", ""),
+            html,
+          ).toBe(letters);
         }
       },
     );
+  });
+
+  // Every mix of inline and block levels, up to three deep, between a bold
+  // mark and a plain run. A step budget turns a loop that never ends into a failure.
+  it("ends and keeps every letter under any nesting of blocks and inline elements", () => {
+    const levels = ["span", "div", "strong", "u", "p", "section", "em"];
+    let nestings: string[][] = [[]];
+    for (let depth = 0; depth < 3; depth++) {
+      nestings = [
+        ...nestings,
+        ...nestings
+          .filter((nesting) => nesting.length === depth)
+          .flatMap((nesting) => levels.map((level) => [...nesting, level])),
+      ];
+    }
+    const original = Element.prototype.replaceWith;
+    let steps = 0;
+    const budget = vi
+      .spyOn(Element.prototype, "replaceWith")
+      .mockImplementation(function (this: Element, ...nodes) {
+        steps += 1;
+        if (steps > 10_000) throw new Error("the split never ends");
+        original.apply(this, nodes);
+      });
+    try {
+      for (const nesting of nestings) {
+        let body = '<span style="font-weight:400">p</span>';
+        const letters = nesting.map((_, at) => "ABC"[at]);
+        nesting.forEach((level, at) => {
+          body = `<${level}>${letters[at]}${body}</${level}>`;
+        });
+        const html = `<strong>X${body}</strong>`;
+        steps = 0;
+        const markup = pastedMarkup(html, "");
+        const expected = `X${letters.reverse().join("")}p`;
+        expect(partsOf(markup, "b, strong"), html).toBe(expected);
+        const pastedBody = document.createElement("div");
+        pastedBody.innerHTML = markup;
+        const read = editorOf(markdownOf(pastedBody));
+        const readBack = partsOf(read.innerHTML, "b, strong");
+        expect(readBack.replaceAll("|", ""), html).toBe(expected);
+      }
+    } finally {
+      budget.mockRestore();
+    }
   });
 
   it("writes the same text again after a read", () => {
@@ -385,5 +455,56 @@ describe("a mark the copied markup writes twice", () => {
     });
 
     expect(stored()).toBe("**Who:** A");
+  });
+});
+
+// A line break inside a link must not cut the link apart when a mark around it
+// is written once per line.
+describe("a link whose words span a line break", () => {
+  const href = "https://example.com/";
+  it.each([
+    ["no mark", `<a href="${href}">first<br>second</a>`, ""],
+    [
+      "bold",
+      `<strong><a href="${href}">first<br>second</a></strong>`,
+      "strong",
+    ],
+    ["italic", `<em><a href="${href}">first<br>second</a></em>`, "em"],
+    [
+      "bold italic",
+      `<strong><em><a href="${href}">first<br>second</a></em></strong>`,
+      "strong em",
+    ],
+    [
+      "a blank line",
+      `<strong><a href="${href}">first<br><br>second</a></strong>`,
+      "strong",
+    ],
+    [
+      "italic in a word",
+      `pre<em><a href="${href}">first<br>second</a></em>post`,
+      "em",
+    ],
+    [
+      "marks inside",
+      `<a href="${href}"><strong>first</strong><br><em>second</em></a>`,
+      "",
+    ],
+  ])("keeps every word linked under %s", (_, html, marks) => {
+    const root = document.createElement("div");
+    root.innerHTML = html;
+    const markdown = markdownOf(root);
+    const read = editorOf(markdown);
+
+    expect(read.textContent, markdown).not.toContain("](");
+    const links = Array.from(read.querySelectorAll("a"));
+    expect(links.map((link) => link.textContent).join("|"), markdown).toBe(
+      "first|second",
+    );
+    for (const link of links) {
+      expect(link.getAttribute("href")).toBe(href);
+      if (marks !== "") expect(link.closest(marks), markdown).not.toBeNull();
+    }
+    expect(markdownOf(read)).toBe(markdown);
   });
 });

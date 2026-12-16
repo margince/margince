@@ -52927,7 +52927,7 @@ type DealAdviceEvidence struct {
 	// NextSteps Open tasks that a colleague set or the buyer agreed, soonest first.
 	NextSteps *[]DealAdviceTask `json:"next_steps,omitempty"`
 
-	// Proposals Files the seller sent by mail on this deal that the reader may see, newest first.
+	// Proposals Proposals the seller emailed on this deal that the reader may see, newest first, and at most the 25 newest; there is no next page. A file marked Proposal/Offer counts whatever its name and type. A file that still carries the capture's Email attachment mark counts when it is a PDF or office document and its name says proposal, offer or quote, unless the name also says invoice, receipt, newsletter or the like. Any other mark set by hand keeps it off, and so does a name that says only contract.
 	Proposals *[]DealAdviceProposal `json:"proposals,omitempty"`
 
 	// Review The open review the product filed on this deal. The advice opens or updates it and

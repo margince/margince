@@ -4520,6 +4520,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Ein Verlauf als ein Ereignis sagt zuerst, WAS er ist.
   "timeline.group.newsletters_other": "{count} Newsletter",
   "timeline.group.newsletters_one": "{count} Newsletter",
+  "timeline.group.withheld_other":
+    "{count} E-Mails, die nicht mit dir geteilt sind",
+  "timeline.group.withheld_one":
+    "{count} E-Mail, die nicht mit dir geteilt ist",
   "timeline.group.thread_other": "{count} Nachrichten",
   "timeline.group.thread_one": "{count} Nachricht",
   "timeline.group.sides": "{theirs} von der Gegenseite, {ours} von deinem Team",
@@ -8778,6 +8782,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Datei wird aus diesem Deal entfernt, und die Käuferseite sieht sie in keinem Deal Room mehr. Der Eintrag im Raum bleibt, bis du ihn entfernst.",
   "files.edit": "Bearbeiten",
   "files.editTitle": "{name} bearbeiten",
+  "files.changeCategory": "Kategorie ändern",
+  "files.changeCategoryTitle": "Kategorie von {name} ändern",
   "files.editState": "Status",
   "files.save": "Speichern",
   "files.deleteBodyRecord":
