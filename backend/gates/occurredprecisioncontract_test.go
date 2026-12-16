@@ -53,6 +53,7 @@ const storedClock = "stored clock without a precision column, issue #8910"
 // census prints it.
 var precisionlessTimes = gatekit.Waive(map[string]string{
 	"api/crm.yaml HomeDealRow.pause_ends_at":                              "the instant the deal pause expires, set on the deal independently of any activity time",
+	"api/crm.yaml HomeMilestone.occurred_at":                              "the server instant when a stage change or lead qualification was recorded, independent of any activity date",
 	"api/crm.yaml HomeSystemIssue.occurred_at":                            "when a health condition began to fail or last failed, a server instant and not an activity time",
 	"api/crm.yaml HomeLeadWaiting.replied_at":                             "when the newest outgoing email left, read from email activities only, which a day entry never is",
 	"api/crm.yaml HomeDeals.brief_generated_at":                           "when the reader's newest brief run was generated, a server instant and not an activity time",
