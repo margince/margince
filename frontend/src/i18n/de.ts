@@ -18416,8 +18416,29 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "users.handover.heldMail_other":
     "{name} hält außerdem {count} geschäftliche Threads vor dem Team zurück. Wer die Arbeit übernimmt, kann sie lesen und entscheiden, ob sie geteilt werden.",
   "users.handover.nothingMoved": "Es war nichts mehr zu übergeben.",
-  "users.handover.left":
-    "Noch bei {name}: {records}. Diese darfst du nicht ändern.",
+  "users.handover.left": "Noch bei {name}: {records}.",
+  "users.handover.stayedTitle": "Diese Datensätze sind bei {name} geblieben:",
+  "users.handover.stayedUnseen_one":
+    "{count} Datensatz ist bei {name} geblieben.",
+  "users.handover.stayedUnseen_other":
+    "{count} Datensätze sind bei {name} geblieben.",
+  "users.handover.stayedRole": "{role} ist bei {name} geblieben.",
+  "users.handover.stayedOwner": "Der Datensatz ist bei {name} geblieben.",
+  "users.handover.stayedMore_one": "Und {count} weiterer Datensatz.",
+  "users.handover.stayedMore_other": "Und {count} weitere Datensätze.",
+  "users.handover.kind.lead": "Lead",
+  "users.handover.kind.contact": "Kontakt",
+  "users.handover.kind.company": "Unternehmen",
+  "users.handover.kind.deal": "Deal",
+  "users.handover.kind.project": "Projekt",
+  "users.handover.reason.receiver_cannot_edit":
+    "{receiver} darf diesen Eintrag ({kind}) nicht bearbeiten. Teile ihn mit {receiver} mit Bearbeitungsrechten oder wähle jemand anderen.",
+  "users.handover.reason.caller_cannot_edit":
+    "Du darfst diesen Eintrag ({kind}) nicht bearbeiten. Frage den Verantwortlichen oder einen Admin.",
+  "users.handover.reason.role_unavailable":
+    "Die Rolle {role} kann nicht mehr vergeben werden. Entferne sie vom Datensatz oder schalte die Rolle wieder ein.",
+  "users.handover.reason.other":
+    "Dieser Eintrag ({kind}) hat die Änderung abgelehnt. Öffne ihn, um den Grund zu sehen.",
   "users.handover.leads_one": "{count} Lead",
   "users.handover.leads_other": "{count} Leads",
   "users.handover.contacts_one": "{count} Kontakt",

@@ -57,10 +57,10 @@ func namedDocumentSQL(filename, contentType string, arg func(any) int, named []s
 	bareType := `lower(btrim(split_part(coalesce(` + contentType + `, ''), ';', 1)))`
 	ext := `lower(coalesce(substring(` + filename + ` from '\.[^./]*$'), ''))`
 	outranking := slices.Concat(billingWords, marketingWords)
-	return fmt.Sprintf(`((%[1]s = ANY($%[3]d) OR (%[1]s = '' AND %[2]s = ANY($%[4]d)))
+	return fmt.Sprintf(`((%[1]s = ANY($%[3]d) OR (%[1]s = ANY($%[8]d) AND %[2]s = ANY($%[4]d)))
 	   AND %[5]s LIKE ANY($%[6]d) AND NOT %[5]s LIKE ANY($%[7]d))`,
 		bareType, ext, arg(doctext.OfficeTypes), arg(doctext.OfficeExtensions),
-		words, arg(likeWords(named)), arg(likeWords(outranking)))
+		words, arg(likeWords(named)), arg(likeWords(outranking)), arg(doctext.SniffedOfficeTypes))
 }
 
 // likeWords frames each vocabulary entry as a whole-word LIKE pattern.

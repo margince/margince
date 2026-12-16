@@ -88,7 +88,8 @@ const (
 	// Raised by 1 for the notice a mailbox owner gets when a thread check ran out of tries.
 	// Raised by 2 for the personal Home runner and its certification case.
 	// Raised by 1 for the seam that runs a holder's approved share inside the approval's transaction.
-	composeRootProductionFiles = 1_439
+	// Raised by 1 for the file that names the records a handover left behind.
+	composeRootProductionFiles = 1_440
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -153,7 +154,8 @@ const (
 	// Raised by 2 for the retry schedule and failure-cause cases of the thread check.
 	// Raised by 1 for the personal Home replay.
 	// Raised by 2 for the mail share cases: the ask, the answer, and the evidence an approval stands on.
-	composeRootTestFiles = 1_982
+	// Raised by 1 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
+	composeRootTestFiles = 1_983
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -377,8 +379,11 @@ const (
 	// Raised by 172 for the personal Home runner and its certification case.
 	// Raised by 29 for the seam that runs a holder's approved share inside the approval's transaction.
 	// Raised by 4 for the retention kinds that wait on no pause.
+	// Raised by 48 for the replay filter that names the handover's records again and the cap after it.
+	// Raised by 13 for the header and imports of the handover's stayed-record file and its route.
 	// Raised by 19 to check records opened by the Home reviewer and drop a superseded first choice.
-	composeRootProductionLines = 238_885
+	composeRootProductionLines = 239_017
+	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -528,8 +533,10 @@ const (
 	// Raised by 607 for the mail share cases: the ask, the answer, and the evidence an approval stands on.
 	// Raised by 53 for the mail share cases on an archived email and an archived named record.
 	// Raised by 31 for the retention kinds that run under a full lock.
+	// Raised by 166 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
+	// Raised by 74 for the replay, cap and unreadable-record cases of the handover list.
 	// Raised by 10 for reuse and rejection of saved Home reads.
-	composeRootTestLines = 376_802
+	composeRootTestLines = 377_042
 )
 
 // A read under these floors stopped early or read the wrong place, and would

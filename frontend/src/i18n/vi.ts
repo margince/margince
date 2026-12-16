@@ -17910,8 +17910,27 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "users.handover.heldMail_other":
     "{name} cũng đang giữ lại {count} cuộc trao đổi kinh doanh khỏi nhóm. Đồng nghiệp bạn chọn có thể đọc và quyết định có chia sẻ hay không.",
   "users.handover.nothingMoved": "Không còn gì để bàn giao.",
-  "users.handover.left":
-    "Vẫn ở chỗ {name}: {records}. Bạn không được thay đổi những hồ sơ này.",
+  "users.handover.left": "Vẫn ở chỗ {name}: {records}.",
+  "users.handover.stayedTitle": "Những hồ sơ này vẫn ở chỗ {name}:",
+  "users.handover.stayedUnseen_one": "{count} hồ sơ vẫn ở chỗ {name}.",
+  "users.handover.stayedUnseen_other": "{count} hồ sơ vẫn ở chỗ {name}.",
+  "users.handover.stayedRole": "{role} vẫn ở chỗ {name}.",
+  "users.handover.stayedOwner": "Hồ sơ vẫn ở chỗ {name}.",
+  "users.handover.stayedMore_one": "Và {count} hồ sơ nữa.",
+  "users.handover.stayedMore_other": "Và {count} hồ sơ nữa.",
+  "users.handover.kind.lead": "lead này",
+  "users.handover.kind.contact": "liên hệ này",
+  "users.handover.kind.company": "công ty này",
+  "users.handover.kind.deal": "deal này",
+  "users.handover.kind.project": "dự án này",
+  "users.handover.reason.receiver_cannot_edit":
+    "{receiver} không được sửa {kind}. Hãy chia sẻ nó cho {receiver} với quyền sửa, hoặc chọn đồng nghiệp khác.",
+  "users.handover.reason.caller_cannot_edit":
+    "Bạn không được sửa {kind}. Hãy hỏi chủ sở hữu hoặc quản trị viên.",
+  "users.handover.reason.role_unavailable":
+    "Không thể giao vai trò {role} nữa. Hãy gỡ nó khỏi hồ sơ, hoặc bật lại vai trò.",
+  "users.handover.reason.other":
+    "{kind} đã từ chối thay đổi. Hãy mở nó để xem lý do.",
   "users.handover.leads_one": "{count} lead",
   "users.handover.leads_other": "{count} lead",
   "users.handover.contacts_one": "{count} liên hệ",

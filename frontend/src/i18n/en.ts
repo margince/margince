@@ -18202,8 +18202,27 @@ export const en = {
   "users.handover.heldMail_other":
     "{name} also holds {count} business conversations back from the team. The colleague you choose can read them and decide whether to share them.",
   "users.handover.nothingMoved": "Nothing was left to hand over.",
-  "users.handover.left":
-    "Still with {name}: {records}. You may not change these.",
+  "users.handover.left": "Still with {name}: {records}.",
+  "users.handover.stayedTitle": "These records stayed with {name}:",
+  "users.handover.stayedUnseen_one": "{count} record stayed with {name}.",
+  "users.handover.stayedUnseen_other": "{count} records stayed with {name}.",
+  "users.handover.stayedRole": "{role} stayed with {name}.",
+  "users.handover.stayedOwner": "The record stayed with {name}.",
+  "users.handover.stayedMore_one": "And {count} more record.",
+  "users.handover.stayedMore_other": "And {count} more records.",
+  "users.handover.kind.lead": "lead",
+  "users.handover.kind.contact": "contact",
+  "users.handover.kind.company": "company",
+  "users.handover.kind.deal": "deal",
+  "users.handover.kind.project": "project",
+  "users.handover.reason.receiver_cannot_edit":
+    "{receiver} cannot edit this {kind}. Share it with {receiver} with edit rights, or pick someone else.",
+  "users.handover.reason.caller_cannot_edit":
+    "You cannot edit this {kind}. Ask its owner or an admin.",
+  "users.handover.reason.role_unavailable":
+    "The role {role} can no longer be given. Remove it from the record, or turn the role on again.",
+  "users.handover.reason.other":
+    "This {kind} refused the change. Open it to see why.",
   "users.handover.leads_one": "{count} lead",
   "users.handover.leads_other": "{count} leads",
   "users.handover.contacts_one": "{count} contact",
