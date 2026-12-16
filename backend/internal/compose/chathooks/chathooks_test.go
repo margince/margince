@@ -106,3 +106,29 @@ func TestAnActiveHookIsReportedActive(t *testing.T) {
 		t.Fatal("a unit with a chat hook must report the hook active")
 	}
 }
+
+func TestAHoldAnswerWithADeclaredReasonHoldsAndLinksOnly(t *testing.T) {
+	hold := func(_ context.Context, _ extension.ChatView, w extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+		w.Hold, w.Reason = true, "declared"
+		return w, nil
+	}
+	out, changes := New(serve(unit(hold))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{DisplayName: "Ann"})
+	if !out.Hold || !out.LinkOnly || len(changes) != 1 || changes[0].Result != capture.HookChanged {
+		t.Fatalf("out = %+v, changes = %+v", out, changes)
+	}
+	out, changes = New(serve(unit(hold))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{Hold: true})
+	if !out.Hold || len(changes) != 0 {
+		t.Errorf("an already held message records no change: out = %+v, changes = %+v", out, changes)
+	}
+}
+
+func TestAHoldAnswerWithoutADeclaredReasonIsIgnored(t *testing.T) {
+	hold := func(_ context.Context, _ extension.ChatView, w extension.ChatCounterparty) (extension.ChatCounterparty, error) {
+		w.Hold, w.Reason = true, "made_up"
+		return w, nil
+	}
+	out, changes := New(serve(unit(hold))).Counterparty(context.Background(), capture.ChatView{}, capture.ChatCounterparty{})
+	if out.Hold || out.LinkOnly || len(changes) != 1 || changes[0].Result != capture.HookIgnored {
+		t.Fatalf("out = %+v, changes = %+v", out, changes)
+	}
+}

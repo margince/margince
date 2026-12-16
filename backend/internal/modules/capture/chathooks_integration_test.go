@@ -145,3 +145,49 @@ func TestAChatHookSeesTextOnlyWhereTheWorkspaceMayRead(t *testing.T) {
 		})
 	}
 }
+
+// A hook's hold files the message as a held verdict would. It is closed to its
+// participants and in the held list, and the owner's decision opens it again.
+func TestAChatHookHoldClosesTheMessageAndLeavesItRecoverable(t *testing.T) {
+	t.Parallel()
+	ctx, pool := meetingTenureEnv(t)
+	if err := database.WithTx(ctx, pool, func(tx pgx.Tx) error {
+		seat, chat := ids.NewV7(), ids.NewV7()
+		if _, err := tx.Exec(ctx, `INSERT INTO app_user (id, email, display_name, status)
+			VALUES ($1, $2, 'Seat', 'active')`, seat, seat.String()+"@seat.example"); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO activity (id, kind, subject, body, direction, source_system, source_id, source, captured_by, thread_key)
+			VALUES ($1, 'message', 's', 'hello', 'inbound', 'telegram', $2, 'telegram:'||$2, 'connector:telegram', 'telegram:scope:room')`,
+			chat, "hold-"+chat.String()); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO capture_import (activity_id, user_id) VALUES ($1, $2)`, chat, seat); err != nil {
+			return err
+		}
+		if err := holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: chat}); err != nil {
+			return err
+		}
+		var audience, status, why string
+		if err := tx.QueryRow(ctx, `SELECT audience, coalesce(audience_reason, '') FROM activity WHERE id = $1`, chat).Scan(&audience, &why); err != nil {
+			return err
+		}
+		if audience != audienceParticipants || why != audienceReasonVerdict {
+			t.Errorf("audience = %q (%q), want a hold to participants", audience, why)
+		}
+		if err := tx.QueryRow(ctx, `
+			SELECT v.status FROM capture_import i
+			  JOIN capture_thread_verdict v ON v.user_id = i.user_id AND v.thread_key = `+threadverdict.BurstKeySQL("i.burst_id")+`
+			 WHERE i.activity_id = $1`, chat).Scan(&status); err != nil {
+			return err
+		}
+		if status != VerdictHeld {
+			t.Errorf("burst status = %q, want held", status)
+		}
+		// A second hold changes nothing and still holds.
+		return holdChatMessageTx(ctx, tx, ids.ActivityID{UUID: chat})
+	}); err != nil {
+		t.Fatal(err)
+	}
+}

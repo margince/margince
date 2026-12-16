@@ -48,6 +48,10 @@ type ChatCounterparty struct {
 	// LinkOnly files the message under a contact the sender already has and
 	// creates none. A hook may set it and never clear it.
 	LinkOnly bool
+	// Hold files the message held: only its participants read it until its owner
+	// opens it, and the contact is filed link-only. It is never a drop or a
+	// delete. A hook may set it and never clear it.
+	Hold bool
 	// Reason is one of the unit's declared ChatHooks.Reasons. A hook that
 	// changes the result must name one, or core ignores the change.
 	Reason string
@@ -57,12 +61,19 @@ type ChatCounterparty struct {
 // nil. A hook writes nothing and reads only its ChatView. Hooks run in
 // unit-name order, each seeing the previous result. A hook that fails, panics
 // or runs over its limit decides nothing, and core files the message as it
-// would without it. A change that names no declared reason is ignored.
+// would without it. A change that names no declared reason is ignored. A hook
+// may hold a message, never drop it.
 type ChatHooks struct {
 	// Counterparty adjusts how core files a captured chat message under its
 	// sender. It runs after the message is stored and before the contact is
 	// ensured, and it cannot stop the capture: the message is filed either way.
 	Counterparty func(ctx context.Context, chat ChatView, who ChatCounterparty) (ChatCounterparty, error)
+	// RecapInput may add facts to what the chat_summary model reads about a
+	// channel's record, before the model is asked. See RecapFacts.
+	RecapInput func(ctx context.Context, recap RecapView, facts RecapFacts) (RecapFacts, error)
+	// RecapOutput may adjust the recap note's words after the model answered and
+	// before the note is written. See RecapNote. It never sees the messages.
+	RecapOutput func(ctx context.Context, recap RecapView, note RecapNote) (RecapNote, error)
 	// Reasons are the keys the unit's answers may give, lower snake case.
 	Reasons []string
 }
@@ -76,7 +87,7 @@ var chatReasonGrammar = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 // case of at most 40 characters and unique, and a unit with a hook declares at
 // least one.
 func (h ChatHooks) Validate() error {
-	if h.Counterparty != nil && len(h.Reasons) == 0 {
+	if (h.Counterparty != nil || h.RecapInput != nil || h.RecapOutput != nil) && len(h.Reasons) == 0 {
 		return errors.New("a chat hook needs at least one declared reason, or every change it makes is ignored")
 	}
 	if len(h.Reasons) > chatReasonLimit {

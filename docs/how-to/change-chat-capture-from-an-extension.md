@@ -1,6 +1,6 @@
 # Change chat capture from an extension
 
-An extension can narrow how core files a captured chat message under the contact who sent it. This page is for an extension author. The types are in `backend/pkg/extension/chathooks.go`.
+An extension can narrow how core files a captured chat message under the contact who sent it, hold the message, and adjust the recap note of a linked channel. This page is for an extension author. The types are in `backend/pkg/extension/chathooks.go` and `backend/pkg/extension/chatrecap.go`.
 
 Core never waits on a unit to save a record. The one narrow exception runs after the save: once a chat message is stored and committed, core asks the hook before it ensures the sender's contact.
 
@@ -21,12 +21,21 @@ ChatHooks: extension.ChatHooks{
 
 `Text` is empty unless every colleague may read the message. A held or private chat, a restricted or archived message, a confidential marker or a verdict still pending all leave it empty. Core reads the stored, redacted text, never the raw record.
 
-A hook may do two things, and it may only narrow:
+A hook may do three things, and it may only narrow:
 
 - Set `LinkOnly`, so the message is filed under a contact the sender already has and none is created. A hook cannot clear it.
 - Replace `DisplayName`, the name a new contact is created with. An empty answer keeps core's name.
+- Set `Hold`, which files the message held. Only its participants read it, it shows in the owner's held list, and the owner opens it with the same decision as any held chat. A held message also files link-only. A hook cannot clear `Hold`. A message no seat imported has no held list to go to, so core keeps it as it was.
 
-There is no way to drop a message or stop its capture. The message is filed either way.
+There is no way to drop or delete a message or stop its capture. The message is filed either way.
+
+## Adjust a channel recap
+
+`RecapInput` runs before the `chat_summary` model reads a stretch of talk. It sees a `RecapView` (provider, channel name and record) and may return `RecapFacts.Add`, up to `extension.RecapFactLines` lines of at most `extension.RecapFactCharacters` characters each. Core appends them to the facts the model reads.
+
+`RecapOutput` runs after the model answered and before the note is written, only for a recap that matters. It reads the title, summary, decisions and open questions, never a chat message. It returns the note it wants. Core ignores the whole answer when a title or summary is blank or a field is over `RecapTitleCharacters`, `RecapTextCharacters`, `RecapListItems` or `RecapItemCharacters`. A recap hook cannot hold a note: a recap has no sender whose message could be held.
+
+Both hooks need a declared reason when they change something, run in unit-name order and fail the same way as the counterparty hook. They run for Slack, Teams and Dispact channels, in the pull and when a member files a message.
 
 ## Declare your reasons
 
@@ -40,4 +49,4 @@ There is no way to drop a message or stop its capture. The message is filed eith
 
 ## What the operator sees
 
-The unit's `manifest.generated.json` names the hook under `chat_hooks`: that it is set, what it reads, the number of characters of text and the declared reasons. `make gen` refuses reasons the server would refuse at start.
+The unit's `manifest.generated.json` names the hooks under `chat_hooks`: which are set, what each reads, the number of characters of text and the declared reasons. `make gen` refuses reasons the server would refuse at start.

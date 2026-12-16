@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
+	"github.com/margince/margince/backend/internal/compose/chathooks"
 	"github.com/margince/margince/backend/internal/compose/chatsync"
 	"github.com/margince/margince/backend/internal/compose/dispactapp"
 	"github.com/margince/margince/backend/internal/compose/messengeraccounts"
@@ -84,6 +85,7 @@ func WithChatLinks(inserter *jobs.Runner, private bool, lane ai.Completer) Optio
 	return func(s *Server, pool *pgxpool.Pool) {
 		store, chats := chatLinks(pool, func() keyvault.Vault { return s.vault }, inserter, 0, private)
 		chats.App = s.messagingAppCredentials
+		chats.Recap = chathooks.NewRecap(installedUnits)
 		chats.Profiles = store.WorkspaceHistoryProfile
 		if s.extensions != nil {
 			s.extensions.BindChats(chats.OpenProvider)
@@ -170,6 +172,7 @@ func registerChatLinkFlush(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerCo
 		chats.App = func(ctx context.Context, provider string) (capture.ConnectorApp, error) {
 			return resolveMessagingApp(ctx, provider, cfg.MessagingGraph, apps)
 		}
+		chats.Recap = chathooks.NewRecap(installedUnits)
 		flusher := chatsync.NewFlusher(pool, installedRbacObjects(), chats, store, cfg.SendOrigin.PublicBaseURL, log)
 		flusher.Lane = cfg.ChatSummaryBrain
 		addDeclaredWorker[ChatLinkFlushArgs](reg, &chatsync.Worker[ChatLinkFlushArgs]{

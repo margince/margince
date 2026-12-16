@@ -59,6 +59,8 @@ type LiveChats struct {
 	HTTP        dispact.HTTPDoer
 	// Rbac is the vocabulary a summary's readers are judged under.
 	Rbac identity.RbacObjects
+	// Recap is the extension hooks over a recap note, handed to the pull and the filer.
+	Recap RecapHooks
 }
 
 // Open implements chatlinks.Chats.
