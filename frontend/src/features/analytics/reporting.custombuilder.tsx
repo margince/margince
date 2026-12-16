@@ -10,6 +10,7 @@ import {
   Textarea,
   TextInput,
 } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import {
   DrawerBody,
   DrawerFoot,
@@ -304,9 +305,9 @@ export function CustomReportDrawer({
         </div>
       </DrawerBody>
       <DrawerFoot>
-        <Button variant="ghost" onClick={onClose}>
+        <DialogCancel variant="ghost" onClose={onClose}>
           {t("reporting.cancel")}
-        </Button>
+        </DialogCancel>
         <Button variant="primary" disabled={incomplete} onClick={preview}>
           {t("reporting.previewReport")}
         </Button>

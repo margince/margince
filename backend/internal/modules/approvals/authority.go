@@ -371,7 +371,7 @@ var targetResolvedGrants = map[string]principal.Action{
 	"change_record_parts": principal.ActionUpdate,
 	// Accepting a transfer changes the record's owner. Approving edit access
 	// shares the record, which takes its update grant as Share does.
-	approvalsubject.KindOwnershipTransfer: principal.ActionUpdate, approvalsubject.KindEditAccess: principal.ActionUpdate,
+	approvalsubject.KindOwnershipTransfer: principal.ActionUpdate, approvalsubject.KindEditAccess: principal.ActionUpdate, approvalsubject.KindMailShare: principal.ActionUpdate,
 }
 
 // PendingDecidableBy rechecks current state and authority because a notification event may be stale.

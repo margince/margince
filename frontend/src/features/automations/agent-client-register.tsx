@@ -9,6 +9,7 @@ import {
   CopyableRow,
   useClipboardCopy,
 } from "../../design-system/clipboardcopy";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { TokenInput, type TokenParse } from "../../design-system/tokeninput";
@@ -198,9 +199,9 @@ function RegisterForm({
         <ErrorLine error={otherProblem} />
       </form>
       <div className="actions">
-        <Button onClick={onClose} disabled={register.isPending}>
+        <DialogCancel onClose={onClose} disabled={register.isPending}>
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           type="submit"
           form={formId}

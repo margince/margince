@@ -6,6 +6,7 @@ import {
   SegmentedControl,
   Textarea,
 } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { useFieldFaults } from "../../design-system/savepage";
@@ -177,9 +178,13 @@ export function ProjectHealthModal({
         <ErrorLine error={write.error} />
       </div>
       <div className="actions">
-        <Button variant="ghost" onClick={onClose} disabled={write.isPending}>
+        <DialogCancel
+          variant="ghost"
+          onClose={onClose}
+          disabled={write.isPending}
+        >
           {t("deals.cancel")}
-        </Button>
+        </DialogCancel>
         <Button onClick={() => void submit()} disabled={write.isPending}>
           {correcting
             ? t("projectHealth.saveCorrection")

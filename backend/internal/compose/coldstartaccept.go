@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/duequestion"
 	"github.com/margince/margince/backend/internal/compose/editaccess"
 	"github.com/margince/margince/backend/internal/compose/employerchange"
+	"github.com/margince/margince/backend/internal/compose/mailshare"
 	"github.com/margince/margince/backend/internal/compose/proposalstage"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -81,6 +82,7 @@ func approvalsServiceTelling(pool *pgxpool.Pool, notices *siteLeadNoticeLane, qu
 		newContactsStore(InstallationDB(pool)).WithShareRequests(contactShareRequests(pool))))
 	svc.WithEffect(contactShareKind, contactShareAcceptEffect(svc, identityServiceFor(InstallationDB(pool))))
 	editaccess.Register(svc, InstallationDB(pool), identityServiceFor(InstallationDB(pool)))
+	mailshare.Register(svc, InstallationDB(pool), shareThreadWith(pool, queues))
 	// Both halves: the colleague who asked is told how their request ended.
 	transfers := newOwnershipTransfers(pool)
 	svc.WithEffect(ownershipTransferKind, ownershipTransferAcceptEffect(svc, transfers))
@@ -119,8 +121,8 @@ func approvalsServiceTelling(pool *pgxpool.Pool, notices *siteLeadNoticeLane, qu
 // sweep is a worker job — and a hook registered only on the deciding one
 // would be absent exactly where the expiry happens.
 func expiringApprovalsService(pool *pgxpool.Pool) *approvals.Service {
-	return editaccess.RegisterExpiry(NewApprovalsService(InstallationDB(pool)).
-		WithExpiredEffect(ownershipTransferKind, expireTransferEffect()))
+	return mailshare.RegisterExpiry(editaccess.RegisterExpiry(NewApprovalsService(InstallationDB(pool)).
+		WithExpiredEffect(ownershipTransferKind, expireTransferEffect())))
 }
 
 // coldstartAcceptEffect builds the approvals.ApprovedEffect compose

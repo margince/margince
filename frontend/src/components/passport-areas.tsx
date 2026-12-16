@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import { api } from "../api/client";
 import { Button, Modal } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
+import { DialogCancel } from "../design-system/dialogcancel";
 import {
   DrawerBody,
   DrawerFoot,
@@ -169,9 +170,9 @@ export function PassportAreasDrawer({
         <WriteRefused titleKey="passportAreas.failed" error={save.error} />
       </DrawerBody>
       <DrawerFoot className="actions">
-        <Button onClick={onClose} disabled={save.isPending}>
+        <DialogCancel onClose={onClose} disabled={save.isPending}>
           {t("passportAreas.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           variant="primary"
           reason={save.isPending ? undefined : reason}

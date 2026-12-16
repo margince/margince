@@ -7,6 +7,7 @@ import { ActionRow } from "../../design-system/actionrow";
 import { Button, Modal } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { type Choice, ChoiceList } from "../../design-system/choicelist";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { usePanelFocusAfterWrite } from "../../design-system/panel";
@@ -390,7 +391,7 @@ function ChannelChoice({
           </Button>
         }
       >
-        <Button onClick={onCancel}>{t("create.cancel")}</Button>
+        <DialogCancel onClose={onCancel}>{t("create.cancel")}</DialogCancel>
       </ActionRow>
     </>
   );

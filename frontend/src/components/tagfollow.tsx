@@ -3,11 +3,11 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
-
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { Button, Checkbox, Modal, PendingBody } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
+import { DialogCancel } from "../design-system/dialogcancel";
 import { ErrorLine } from "../design-system/errorline";
 import { Heading } from "../design-system/heading";
 import { useToast } from "../design-system/toast";
@@ -258,7 +258,7 @@ function ChooseContactsDialog({
       </Heading>
       <div className="form-stack">{body}</div>
       <div className="actions">
-        <Button onClick={onClose}>{t("create.cancel")}</Button>
+        <DialogCancel onClose={onClose}>{t("create.cancel")}</DialogCancel>
         <Button
           variant="primary"
           disabled={chosen.length === 0}

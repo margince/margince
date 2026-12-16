@@ -2157,6 +2157,7 @@
   "meetingChange.line.removed": "Đã bỏ {names}",
   "meetingChange.line.details": "Người tổ chức đã đổi chi tiết",
   "aiTask.name.reader_rendering": "Hiển thị tin nhắn bằng ngôn ngữ của bạn",
+  "approval.kind.mail_share": "Chia sẻ cuộc trao đổi email",
   "email.detail.filedUnder": "Xếp vào",
   "activity.dayHoldsHostSlot": "Cuộc họp này đã được đặt trong lịch, nên cần có giờ chứ không chỉ có ngày.",
   "meeting.attendeesMore_one": "và {count} khách khác",

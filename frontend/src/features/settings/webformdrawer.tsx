@@ -13,6 +13,7 @@ import {
   Textarea,
   TextInput,
 } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import {
   DrawerBody,
   DrawerFoot,
@@ -463,9 +464,9 @@ export function WebFormDrawer({
         <WriteRefused titleKey="webForms.notSaved" message={generalError} />
       </DrawerBody>
       <DrawerFoot className="actions">
-        <Button onClick={onClose} disabled={save.isPending}>
+        <DialogCancel onClose={onClose} disabled={save.isPending}>
           {t("webForms.drawer.cancel")}
-        </Button>
+        </DialogCancel>
         <Button
           variant="primary"
           data-testid="save-web-form"
