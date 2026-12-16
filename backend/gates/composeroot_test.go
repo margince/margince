@@ -378,8 +378,8 @@ const (
 	// Raised by 172 for the personal Home runner and its certification case.
 	// Raised by 29 for the seam that runs a holder's approved share inside the approval's transaction.
 	// Raised by 4 for the retention kinds that wait on no pause.
-	// Raised by 113 for the Home certification case's prior order and action rules.
-	composeRootProductionLines = 238_979
+	// Raised by 114 for the Home certification case's prior order and action rules.
+	composeRootProductionLines = 238_980
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
