@@ -77,12 +77,16 @@ function topLevelList(value: string): string[] {
 }
 
 /** What the rule starts beyond a fade: movement or a colour change. */
-function motionKinds(rule: CssRule, css: string): ("transition" | "animation")[] {
+function motionKinds(
+  rule: CssRule,
+  css: string,
+): ("transition" | "animation")[] {
   const kinds: ("transition" | "animation")[] = [];
   for (const value of declared(rule.body, "transition")) {
     for (const item of topLevelList(value)) {
       const property = item.split(/\s+/)[0];
-      if (property !== "none" && property !== "opacity") kinds.push("transition");
+      if (property !== "none" && property !== "opacity")
+        kinds.push("transition");
     }
   }
   for (const value of declared(rule.body, "animation")) {
@@ -122,7 +126,9 @@ const KEYWORDS = new Set([
 const isReduce = (rule: CssRule) =>
   rule.conditions.some((c) => /prefers-reduced-motion:\s*reduce/.test(c));
 const isNoPreference = (rule: CssRule) =>
-  rule.conditions.some((c) => /prefers-reduced-motion:\s*no-preference/.test(c));
+  rule.conditions.some((c) =>
+    /prefers-reduced-motion:\s*no-preference/.test(c),
+  );
 
 /** One entry per alternative, with `:is(a, b)` spelled out as two selectors. */
 function expandIs(selector: string): string[] {
@@ -154,10 +160,13 @@ function unguarded(
   for (const rule of rules) {
     if (isReduce(rule) || isNoPreference(rule)) continue;
     if (rule.selector.includes(SCRIPT_GATED)) continue;
-    const kinds = [...new Set(motionKinds(rule, withoutComments(css)))].join("+");
+    const kinds = [...new Set(motionKinds(rule, withoutComments(css)))].join(
+      "+",
+    );
     if (!kinds) continue;
     for (const selector of selectorsOf(rule)) {
-      if (!guarded.has(selector)) out.push({ selector, line: rule.line, kinds });
+      if (!guarded.has(selector))
+        out.push({ selector, line: rule.line, kinds });
     }
   }
   return out;
@@ -170,7 +179,9 @@ describe("reduced motion", () => {
     const missing = sheets.flatMap((path) => {
       const name = path.slice(SRC.length + 1);
       if (name in WAIVED_SHEETS) return [];
-      return unguarded(readFileSync(path, "utf8")).map(({ selector, line, kinds }) => `${name}:${line} ${kinds} ${selector}`);
+      return unguarded(readFileSync(path, "utf8")).map(
+        ({ selector, line, kinds }) => `${name}:${line} ${kinds} ${selector}`,
+      );
     });
     expect(
       missing,
