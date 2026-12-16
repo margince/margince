@@ -11,11 +11,13 @@ import (
 	"github.com/margince/margince/backend/internal/shared/homereview"
 )
 
+// HomePriorities keeps the review and the deal rows in the same order.
 type HomePriorities struct {
 	Review   crmcontracts.HomeReview
 	position map[string]int
 }
 
+// PersonalPriorities leaves unassessed work visible when a review is missing or partial.
 func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 	p := HomePriorities{Review: crmcontracts.HomeReview{Coverage: crmcontracts.HomeReviewCoverageUnavailable, Decisions: []crmcontracts.HomeDecision{}}}
 	if !found {
@@ -53,6 +55,7 @@ func reviewKey(row crmcontracts.HomeDealRow) string {
 	return "deal:" + row.Id.String()
 }
 
+// Order reserves the first rows for actionable decisions and preserves ties.
 func (p HomePriorities) Order(rows []crmcontracts.HomeDealRow) {
 	ranks := ReviewedRanks(&p.Review)
 	if len(ranks) == 0 {
@@ -66,7 +69,13 @@ func (p HomePriorities) Order(rows []crmcontracts.HomeDealRow) {
 	}
 }
 
-// Advice is display text. Only the record's own permitted task can supply a task button.
+func sellerOwesAction(row *crmcontracts.HomeDealRow) bool {
+	task := row.Action != nil && row.Action.Kind == crmcontracts.HomeDealActionKindOpenTask
+	return task || row.State == crmcontracts.HomeDealRowStateActNow || row.Source.Kind == crmcontracts.HomeDealSourceKindRequest ||
+		row.Source.Kind == crmcontracts.HomeDealSourceKindTask || row.Due != nil && row.Due.Owner == crmcontracts.HomeDealDueOwnerSeller
+}
+
+// Describe may explain a task, but cannot replace or dismiss a recorded obligation.
 func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow) {
 	if row.NotRight != nil || row.PauseEndsAt != nil || row.Source.DeliveryIssue != nil {
 		return
@@ -79,18 +88,15 @@ func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow) {
 	if d.Action == crmcontracts.HomeDecisionActionUnknown {
 		return
 	}
-	task := row.Action != nil && row.Action.Kind == crmcontracts.HomeDealActionKindOpenTask
-	owed := task || row.State == crmcontracts.HomeDealRowStateActNow || row.Source.Kind == crmcontracts.HomeDealSourceKindRequest ||
-		row.Source.Kind == crmcontracts.HomeDealSourceKindTask || row.Due != nil && row.Due.Owner == crmcontracts.HomeDealDueOwnerSeller
-	if owed && d.Action != crmcontracts.HomeDecisionActionAct && d.Action != crmcontracts.HomeDecisionActionRoutine {
+	if sellerOwesAction(row) && d.Action != crmcontracts.HomeDecisionActionAct && d.Action != crmcontracts.HomeDecisionActionRoutine {
 		return
 	}
-	if !task && (d.Action == crmcontracts.HomeDecisionActionWait || d.Action == crmcontracts.HomeDecisionActionSkip) {
+	switch d.Action {
+	case crmcontracts.HomeDecisionActionWait, crmcontracts.HomeDecisionActionSkip:
 		row.State = crmcontracts.HomeDealRowStateWaiting
 		row.Action = nil
 		row.CountsForToday = false
-	}
-	if !task && d.Action == crmcontracts.HomeDecisionActionCheck {
+	case crmcontracts.HomeDecisionActionCheck:
 		row.Contact = nil
 		row.Action = nil
 		row.CountsForToday = false

@@ -51,6 +51,7 @@ func workNextEligible(row crmcontracts.HomeDealRow, lastExchange time.Time, now 
 	return row.Due == nil || row.Due.At.Sub(now) > workNextPlanned
 }
 
+// WorkNext offers routine work only when no buyer needs an answer today.
 func (p HomePriorities) WorkNext(rows []crmcontracts.HomeDealRow, lastExchange map[ids.UUID]time.Time, now time.Time) []crmcontracts.HomeWorkNext {
 	if len(p.position) == 0 || lastExchange == nil || slices.ContainsFunc(rows, needsReaderNow) {
 		return nil
