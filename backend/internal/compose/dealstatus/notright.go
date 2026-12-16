@@ -46,8 +46,7 @@ type SetAsideMark struct {
 	Reason      string
 }
 
-// The answer survives a declined or expired grant. Losing the review must
-// never resurrect automatic outreach from a stale card or standing.
+// MovePreferencesTx keeps the answer after a grant ends so stale cards cannot revive outreach.
 func MovePreferencesTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.UUID]SetAsideMark, bool, error) {
 	out := map[ids.UUID]SetAsideMark{}
 	if len(dealIDs) == 0 {

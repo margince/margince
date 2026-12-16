@@ -124,19 +124,22 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 		f.followUps = followUps[id]
 		f.currentRequests, f.requests = current[id].Activities, review[id].Activities
 		f.openTasks, f.moreTasks = open[id].Tasks, open[id].Truncated
-		if rows := exchanges[id].Activities; len(rows) > 0 {
-			f.lastExchange = &rows[0]
-		}
+		f.lastExchange = latestInteraction(exchanges[id].Activities)
 		if meeting, ok := meetings[id]; ok {
 			f.nextMeeting = &meeting
 		}
 		f.reviews = reviewsOf(reviews[id].Tasks)
-		if rows := held[id].Activities; len(rows) > 0 {
-			f.lastHeld = &rows[0]
-		}
+		f.lastHeld = latestInteraction(held[id].Activities)
 		out[id] = f
 	}
 	return nil
+}
+
+func latestInteraction(rows []crmcontracts.Activity) *crmcontracts.Activity {
+	if len(rows) == 0 {
+		return nil
+	}
+	return &rows[0]
 }
 
 func configureFacts(ctx context.Context, tx pgx.Tx, current map[ids.UUID]facts) error {
