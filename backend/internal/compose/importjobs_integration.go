@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 )
 
@@ -123,7 +124,7 @@ func WithRouteChecksRecordedForTest(sink func(method, path string, call auth.Rec
 	return func(s *Server, _ *pgxpool.Pool) {
 		s.routesForTest = func(next http.Handler) http.Handler {
 			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				ctx, checks := auth.RecordChecksForTest(r.Context())
+				ctx, checks := httpserver.RecordRequestChecksForTest(r.Context())
 				next.ServeHTTP(w, r.WithContext(ctx))
 				sink(r.Method, r.URL.Path, checks())
 			})
