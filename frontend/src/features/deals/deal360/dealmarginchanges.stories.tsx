@@ -11,8 +11,8 @@ import {
 } from "../../../testing/story-utils";
 import { DealMarginceChangesCard } from "./dealmarginchanges";
 
-// The deal's "Changes by Margince" card: each row is a sentence Margince wrote
-// about a change it made, set in its voice, with the Undo beside it.
+// The deal's "Changes by Margince" card. Each row is Margince's own sentence
+// about a change it made, with the Undo beside it.
 
 type Changes = components["schemas"]["DealMarginceChanges"];
 
