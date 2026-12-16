@@ -82,6 +82,7 @@ func versionedTables(t *testing.T) map[string]bool {
 // an entry without one is a finding, and one matching no function is
 // stale and fails.
 var unguardedByIDUpdates = gatekit.Waive(map[string]string{
+	"internal/modules/capture:narrowHeldChatTx":             "reads the activity FOR NO KEY UPDATE in the same transaction and only narrows the audience of a row that still reads workspace",
 	"internal/modules/contacts:writeClaimStatus":            "every caller holds the claim's row lock and has read its status under it, so no other writer can move the row between the read and this write",
 	"internal/modules/capture:upsertConnection":             "priorGrantTx holds the connection FOR UPDATE in the same transaction before the grant writes it",
 	"internal/modules/chatlinks:SetCard":                    "the card columns are sync state the chat_link version trigger leaves out, and the one writer is the link's flush, which River runs once per link at a time",

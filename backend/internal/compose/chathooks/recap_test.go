@@ -108,7 +108,9 @@ func TestARecapNoteOutsideTheBoundsOrReasonsIsKept(t *testing.T) {
 }
 
 func TestAnUnchangedOrFailingRecapNoteDecidesNothing(t *testing.T) {
-	keep := func(_ context.Context, _ extension.RecapView, n extension.RecapNote) (extension.RecapNote, error) { return n, nil }
+	keep := func(_ context.Context, _ extension.RecapView, n extension.RecapNote) (extension.RecapNote, error) {
+		return n, nil
+	}
 	fail := func(context.Context, extension.RecapView, extension.RecapNote) (extension.RecapNote, error) {
 		return extension.RecapNote{}, errors.New("boom")
 	}
