@@ -312,8 +312,8 @@ func (h Handlers) ReadProviderHealth(ctx context.Context) (crmcontracts.AiProvid
 	return out, nil
 }
 
-// PassIfAnswered marks the System health source as passing when a model the
-// lanes bind now has answered recently, and leaves it as it is when none has.
+// PassIfAnswered marks the System health source as passing when a model bound
+// now has answered recently. Otherwise it leaves the source as it is.
 func (h Handlers) PassIfAnswered(ctx context.Context, source *crmcontracts.HealthSource) error {
 	if h.meter == nil || h.boundModels == nil {
 		return nil
