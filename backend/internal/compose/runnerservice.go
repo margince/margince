@@ -258,7 +258,7 @@ func (s *RunnerService) Tick(ctx context.Context, now time.Time) error {
 	// every tick, for as long as the fault lasts. The pass still reports the
 	// failure at the end, on its own job row, which is where an operator reads
 	// it.
-	var seeding []error
+	seeding := []error{s.seedHomeReviews(ctx, now)}
 	for _, spec := range mustScheduledAgents() {
 		if due := spec.DueAt(now); !now.Before(due) {
 			if err := s.seedSeats(ctx, spec, now, due); err != nil {
@@ -271,7 +271,7 @@ func (s *RunnerService) Tick(ctx context.Context, now time.Time) error {
 		return errors.Join(append(seeding, err)...)
 	}
 	for _, job := range jobs {
-		s.executeJob(ctx, job)
+		s.executeJob(ctx, job, now)
 	}
 	return errors.Join(seeding...)
 }
@@ -392,8 +392,11 @@ func (s *RunnerService) reapAbandonedRuns(ctx context.Context) {
 
 // executeJob runs one claimed job to its outcome. Failures land on the
 // job row — a brief that never ran must say why, not vanish.
-func (s *RunnerService) executeJob(ctx context.Context, job runner.QueuedJob) {
+func (s *RunnerService) executeJob(ctx context.Context, job runner.QueuedJob, now time.Time) {
 	spec, known := s.specByName(job.SpecName)
+	if job.SpecName == homeReviewSpec().Name {
+		spec, known = homeReviewSpec(), true
+	}
 	if !known {
 		s.finishJob(ctx, job.ID, nil, fmt.Sprintf("agent spec %q is not in the catalog", job.SpecName))
 		return
@@ -436,6 +439,19 @@ func (s *RunnerService) executeJob(ctx context.Context, job runner.QueuedJob) {
 	// trace that ties a routed model call back to the Surface-B run it
 	// served.
 	runCtx = principal.WithAgentRunID(runCtx, runID)
+	if spec.Name == homeReviewSpec().Name {
+		bounded, cancel := context.WithTimeout(runCtx, RunWallClock)
+		defer cancel()
+		err := s.runReview(bounded, job.TriggerRef, now)
+		failed := ""
+		if err != nil {
+			failed = string(runner.FailureRunFaulted)
+			err = errors.New("personal review could not be published")
+		}
+		s.landOutcome(runCtx, runID, job.TriggerRef, runner.Result{Outcome: runner.OutcomeCompleted, Steps: []runner.Step{}}, err)
+		s.finishJob(ctx, job.ID, &runID, failed)
+		return
+	}
 	if closed, ok := s.closeWhenNothingSlips(runCtx, spec, runID); ok {
 		s.landOutcome(runCtx, runID, job.TriggerRef, closed, nil)
 		s.finishJob(ctx, job.ID, &runID, "")
