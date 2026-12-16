@@ -508,9 +508,9 @@ const (
 	// Raised by 226 for the stand-in scope, agent and retirement cases.
 	// Raised by 152 for the overruled-note cases, which drive the verdict pass and the timeline lists.
 	// Raised by 135 for the invented-link cases of the reply drafter and the per-surface refusal census.
+	// Raised by 13 for the case of a draft calendar read without a configured calendar.
 	// Raised by 308 for the retry schedule and failure-cause cases of the thread check.
 	// Raised by 9 for the task counts read through the windows the Worklist reads.
-	// Raised by 13 for the case of a draft calendar read without a configured calendar.
 	composeRootTestLines = 375_922
 )
 
