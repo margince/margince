@@ -150,13 +150,23 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homerevie
 }
 
 func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time) homereview.Fact {
-	return homereview.Fact{
+	f := homereview.Fact{
 		ID: "lead:" + l.ID.String(), Kind: "lead", Record: l.ID.String(), Owner: reviewOwner(l.OwnerID, reader),
 		Due: reviewInstant(l.Deadline), Obligation: l.OwesReply && l.OwnerID != nil && *l.OwnerID == reader,
-		Summary: fmt.Sprintf("%s %s (%s) status %s; inbound %s; outbound %s; owes reply %t; next task %s due %s",
+		Summary: fmt.Sprintf("%s %s (%s) status %s; inbound %s; outbound %s; owes reply %t",
 			l.Name, derefString(l.Company), l.Source, l.Status, reviewInstant(l.LastInboundAt), reviewInstant(l.LastOutboundAt),
-			l.OwesReply, derefString(l.NextTaskSubject), taskDue(l.NextTaskDueAt, l.NextTaskHasTime, now)),
+			l.OwesReply),
 	}
+	if l.NextTaskSubject != nil || l.NextTaskDueAt != nil {
+		f.Summary += "; next task " + derefString(l.NextTaskSubject)
+		if due := taskDue(l.NextTaskDueAt, l.NextTaskHasTime, now); due != "" {
+			f.Summary += " due " + due
+			if f.Due == "" {
+				f.Due = due
+			}
+		}
+	}
+	return f
 }
 
 func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity) homereview.Fact {

@@ -92,7 +92,7 @@ func TestFoldedLeadsDoNotCrowdOutTodaysReview(t *testing.T) {
 	if len(in.Facts) != 4 || len(in.Subjects.Leads) != 4 || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
 		t.Fatalf("review has %d facts and %d contacts", len(in.Facts), len(in.Subjects.Contacts))
 	}
-	if !strings.Contains(in.Facts[1].Summary, "due 2026-01-05") {
+	if strings.Contains(in.Facts[0].Summary, "next task") || in.Facts[1].Due != "2026-01-05" || !strings.Contains(in.Facts[1].Summary, "due 2026-01-05") {
 		t.Fatal(in.Facts[1].Summary)
 	}
 	for i, f := range in.Facts {
