@@ -1,16 +1,16 @@
 /* The outbox clock beside the bell. The trigger is a bare design-system Button
-   and owns its own geometry; this only centres the count on its top-right
-   corner, so a wider count grows to both sides instead of over the glyph. */
+   and owns its own geometry; this only places the count. */
 .outbox {
   position: relative;
   display: flex;
   align-items: center;
 }
 
+/* Placed as the bell's count is: a wider count grows leftward over the clock,
+   never toward the bell. */
 .outbox-count {
   position: absolute;
   top: calc(var(--space-2) * -1);
-  left: calc(50% + var(--controlIcon) / 2);
-  transform: translateX(-50%);
+  right: 0;
   pointer-events: none;
 }
