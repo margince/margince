@@ -178,3 +178,9 @@
 .token-remove {
   transition: color var(--dur-state) var(--ease-out);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .token-remove {
+    transition: none;
+  }
+}

@@ -380,3 +380,11 @@
   outline-offset: -2px;
   border-radius: var(--r-sm);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .recordtabs-tab,
+  .recordtabs-more .overflow-menu-labelled,
+  .recordtabs-strip::after {
+    transition: none;
+  }
+}

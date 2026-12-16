@@ -325,3 +325,9 @@
 .choicelist-cards > .choicelist-detail {
   grid-column: 1 / -1;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .choicelist-cards .choicelist-choice {
+    transition: none;
+  }
+}
