@@ -92,7 +92,6 @@ func (m reviewMorning) seedRelatedWork(t *testing.T, account string) {
 	m.activity(t, "deal", bid, "Prepare drainage presentation", -104, AnyMap{"kind": "task"})
 	m.activity(t, "deal", bid, "Drainage presentation with external bid partner Pax Wood and client", -96, AnyMap{"kind": "meeting", "meeting_status": "held", "body": "Pax leads the bid and will send the workshop proposal."})
 	m.activity(t, "contact", partner, "East Fen drainage workshop", -95, AnyMap{"kind": "email", "direction": "inbound", "body": "From Pax to the East Fen team, copied to seller. Thanks for the meeting. Would a workshop help?"})
-
 }
 
 func newReviewMorning(t *testing.T) reviewMorning {

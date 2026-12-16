@@ -18,7 +18,7 @@ import (
 )
 
 type reviewMeter struct {
-	sql  sqlRecorder
+	sql  *testdb.StatementRecorder
 	wire *testdb.RoundTripMeter
 }
 
@@ -26,8 +26,7 @@ func (m *reviewMeter) attach(t *testing.T) func(*pgxpool.Config) {
 	return func(cfg *pgxpool.Config) {
 		cfg.ConnConfig.TLSConfig, cfg.ConnConfig.Fallbacks = nil, nil
 		m.wire = testdb.MeterRoundTrips(t, cfg, 0)
-		m.sql.inner = cfg.ConnConfig.Tracer
-		cfg.ConnConfig.Tracer = &m.sql
+		m.sql = testdb.RecordStatements(cfg)
 	}
 }
 
@@ -35,11 +34,9 @@ func (m *reviewMeter) sample(t *testing.T, label string, work func()) time.Durat
 	t.Helper()
 	sent := m.wire.Sent.Load()
 	bytes, rows, trips, db := m.wire.Received.Load(), m.wire.Rows.Load(), m.wire.Trips.Load(), m.wire.ServerTime()
-	m.sql.start()
-	start := time.Now()
-	work()
-	elapsed := time.Since(start)
-	statements, _, _ := m.sql.recorded()
+	m.sql.Start()
+	elapsed := timed(work)
+	statements, _, _ := m.sql.Recorded()
 	seen := map[string]bool{}
 	size, repeated := 0, 0
 	for _, sql := range statements {
