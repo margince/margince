@@ -112,6 +112,8 @@ export function GroupedTimelineList({
             onOpenThread={onOpenThread}
             anchorPrefix={anchorPrefix}
           />
+        ) : group.kind === "withheld" ? (
+          <WithheldRunRow key={group.id} group={group} zone={zone} />
         ) : (
           <BulkGroupRow key={group.id} group={group} zone={zone} />
         ),
@@ -194,6 +196,66 @@ function BulkGroupRow({
         {/* The newest copy's verbs stand for the send: Relink on it offers to
             move the rest, so a mis-filed send is fixed from its summary row. */}
         {newest.actions && <span className="tl-actions">{newest.actions}</span>}
+      </div>
+    </li>
+  );
+}
+
+// WithheldRunRow is a run of emails the reader may not open, on one line. It
+// prints the count and the newest time and nothing of the messages. Opened,
+// each email draws through the ordinary row, with its holders and its ask.
+function WithheldRunRow({
+  group,
+  zone,
+}: Readonly<{ group: TimelineGroup; zone: string }>) {
+  const { locale } = useLocale();
+  const t = useT();
+  const linked = useHistoryEntry();
+  const named = group.entries.some((entry) => entry.id === linked);
+  const [open, setOpen] = useState(named);
+  // The address may name an email only after mount, or a later page may merge
+  // it into this group. Opening on that change leaves a hand-closed group shut.
+  const [wasNamed, setWasNamed] = useState(named);
+  if (named !== wasNamed) {
+    setWasNamed(named);
+    if (named) {
+      setOpen(true);
+    }
+  }
+  const [newest] = group.entries;
+  if (newest === undefined) {
+    return null;
+  }
+  const label = groupCountLabel(group, locale);
+  return (
+    <li>
+      <TimelineWhen entry={newest} zone={zone} />
+      <span className="tl-rail" aria-hidden="true">
+        <span className="tl-icon">
+          <Lock aria-hidden />
+        </span>
+      </span>
+      <div className="tl-body">
+        <span className="tl-title tl-withheld">
+          <Lock aria-hidden />
+          {label}
+        </span>
+        <Button
+          variant="link"
+          className="tl-expander"
+          aria-label={label}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? t("timeline.group.collapse") : t("timeline.group.expand")}
+        </Button>
+        {open && (
+          <ul className="timeline tl-group-members">
+            {group.entries.map((entry) => (
+              <TimelineRow key={entry.id} entry={entry} zone={zone} />
+            ))}
+          </ul>
+        )}
       </div>
     </li>
   );
