@@ -15,7 +15,7 @@ make migrate  # apply everything pending
 This keeps the password off the command line. The target shows the database without its password before a rollback.
 
 Before [the Home migration](../../backend/migrations/core/1797417733_retire_home_sentences.up.sql), stop old workers and let running jobs finish.
-It clears cached sentences and pending jobs. A rollback cannot restore the text. Source messages and deals remain.
+It clears cached sentences and pending jobs. A rollback cannot restore the text. This leaves source messages and deals in place.
 Remove only the old group with `XGROUP DESTROY <stream> cg:home-advice` where it exists on
 `gw:events:crm:activity`, `gw:events:crm:company` and `gw:events:crm:deal`.
 
