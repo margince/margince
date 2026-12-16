@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
-import { StoryProviders } from "../../testing/story-utils";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { WorklistRow } from "./worklist.row";
 import "./worklist.css";
 
@@ -26,25 +30,28 @@ const meta: Meta<typeof WorklistRow> = {
   parameters: { layout: "padded" },
   args: { item: incident, position: 1, owner: "" },
   decorators: [
-    (Story, context) => (
-      <StoryProviders
-        locale={
-          context.globals.locale === "de"
-            ? "de"
-            : context.globals.locale === "vi"
-              ? "vi"
-              : "en"
-        }
-      >
-        <Panel title="AI">
-          <ol className="worklist-list">
-            <li>
-              <Story />
-            </li>
-          </ol>
-        </Panel>
-      </StoryProviders>
-    ),
+    (Story, context) => {
+      installFetchStub({ "GET /me": meRoute({}, { roles: ["rep"] }) });
+      return (
+        <StoryProviders
+          locale={
+            context.globals.locale === "de"
+              ? "de"
+              : context.globals.locale === "vi"
+                ? "vi"
+                : "en"
+          }
+        >
+          <Panel title="AI">
+            <ol className="worklist-list">
+              <li>
+                <Story />
+              </li>
+            </ol>
+          </Panel>
+        </StoryProviders>
+      );
+    },
   ],
 };
 export default meta;

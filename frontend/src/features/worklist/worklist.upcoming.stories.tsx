@@ -7,6 +7,7 @@ import { en } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
+  meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
 import { NO_PICKS } from "./worklist.bulkdone";
@@ -79,6 +80,7 @@ const rows: RowContext = {
 function frame(upcoming: WorklistItem[]) {
   return () => {
     installFetchStub({
+      "GET /me": meRoute({}, { roles: ["rep"] }),
       "GET /worklist": () => jsonResponse(day(upcoming, upcoming.length)),
     });
     return (
