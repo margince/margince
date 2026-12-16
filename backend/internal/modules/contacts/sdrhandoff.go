@@ -3,30 +3,9 @@
 
 package contacts
 
-// The SDR-to-AE handoff: a prospect qualified by one seat and passed to another.
-//
-// NOT the delivery briefing the agent surface calls a handoff. prepare_handoff
-// there tells a delivery team what was sold on a project that closed; this is a
-// SALES handoff of a prospect that has not closed and may never. The two share a
-// word and nothing else, which is why this one is spelled sdr_handoff wherever
-// it appears.
-//
-// WHY IT LIVES IN contacts. The subject is a lead or a contact, both of which this
-// module owns; the deal an acceptance produces is an OUTCOME, and a module never
-// imports a sibling. The acceptance therefore takes a deal id rather than
-// creating a deal — compose wires the caller that does both, the way it wires
-// every other edge between two modules.
-//
-// The rejection reason is ADMINISTERED, not free text: a reason nobody can count
-// is a reason nobody acts on. sdr_handoff_reason is the same shape
-// lead_disqualify_reason already has, so an operator configuring one has learned
-// the other.
-//
-// Visibility follows the standing rule — everyone reads everything except
-// correspondence — so an SDR sees a colleague's rejected handoff and a manager
-// sees all of them. That is the decided behaviour, and it is what makes
-// "why were my handoffs rejected" answerable across a team rather than one seat
-// at a time.
+// Contacts owns the lead or contact that sales hands over. Acceptance takes
+// a deal ID because compose coordinates deal creation across modules.
+// A shared list of rejection reasons lets the team compare handoffs.
 
 import (
 	"context"

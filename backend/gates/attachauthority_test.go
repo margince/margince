@@ -5,21 +5,9 @@
 
 package gates
 
-// A path that hangs a child row onto a record (an activity, a note, a task, a
-// file) must ask auth.EnsureAttachTarget. That probe needs write authority over
-// the record. Each caller of a visibility probe must say why seeing the
-// record is enough, even when it only holds an anchor for a read.
-//
-// The reasons fall in four groups, and each entry starts with its group:
-//
-//   - reference: the shared record is a value in a row the caller writes and
-//     is gated on (a company named on a new deal). Nothing on it changes.
-//   - capture: automatic filing of mail and meetings the mailbox owner took
-//     part in. The record gains the correspondence whoever owns it.
-//   - carried: a link the continued activity already holds, so the record
-//     already shows that conversation.
-//   - read: the function writes nothing on the record; it reads, locks, or
-//     pairs the probe with a write probe of its own.
+// Attaching a child requires write authority through auth.EnsureAttachTarget.
+// Each visibility-only caller must justify its use as a reference, automatic
+// capture, a link carried from an earlier activity, or a read.
 
 import (
 	"go/ast"
