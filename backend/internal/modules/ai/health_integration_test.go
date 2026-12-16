@@ -261,6 +261,7 @@ func TestLastAnswerCountsOnlyABoundModelThatStillAnswers(t *testing.T) {
 		"an answer eight days ago":     {calls: [][]Call{madeBy(TierPremium, "gemini", "gemini-3.5-flash", "")}, age: 8 * 24 * time.Hour},
 		"only failures":                {calls: [][]Call{madeBy(TierPremium, "gemini", "gemini-3.5-flash", "provider_error")}},
 		"only a model no longer bound": {calls: [][]Call{madeBy(TierPremium, "openai", "retired", "")}},
+		"only a tier since removed":    {calls: [][]Call{madeBy(TierLocalSmall, "ollama", "retired-model", "")}},
 		"one tier fails, one answers": {calls: [][]Call{
 			madeBy(TierPremium, "gemini", "gemini-3.5-flash", "provider_error"),
 			madeBy(TierCheapCloud, "test", "test-model", ""),

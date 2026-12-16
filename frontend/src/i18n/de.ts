@@ -26363,11 +26363,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Hinterlege unter KI-Modelle einen Schlüssel für einen Anbieter und sende dann einen Testaufruf.",
   "health.setup.providersMissing.action": "Anbieterschlüssel hinzufügen",
   "health.setup.providersSilent.happened":
-    "Ein Anbieter ist eingerichtet, aber in den letzten 7 Tagen hat keiner auf eine Anfrage geantwortet.",
+    "Ein Anbieter ist eingerichtet, aber keine KI-Aufgabe der letzten 7 Tage zeigt, dass ein genutztes Modell antwortet.",
   "health.setup.providersSilent.matters":
     "Bis einer antwortet, zeigt nichts, dass KI-Arbeit ein Modell erreicht.",
   "health.setup.providersSilent.todo":
-    "Sende unter KI-Modelle einen Testaufruf oder warte auf die nächste KI-Aufgabe.",
+    "Teste den Anbieterschlüssel unter KI-Modelle. Die Prüfung besteht, sobald die nächste KI-Aufgabe eine Antwort erhält.",
   "health.setup.providersSilent.action": "KI-Modelle öffnen",
   "health.setup.search.happened":
     "Die Suche hat kein Embedding-Modell und findet daher nur exakte Wörter.",

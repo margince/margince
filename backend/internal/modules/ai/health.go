@@ -93,8 +93,8 @@ func (m *Meter) RungHealthReport(ctx context.Context, bound map[Tier]ModelRef) (
 const answerWindow = 7 * 24 * time.Hour
 
 // LastAnswer is when a model bound now last answered, and zero when none has in
-// answerWindow. A tier counts only while its latest attempt answered, so a tier
-// that has failed since adds nothing.
+// answerWindow. A tier counts only while it is bound and its latest attempt
+// answered, so a removed tier or one that has failed since adds nothing.
 func (m *Meter) LastAnswer(ctx context.Context, bound map[Tier]ModelRef) (time.Time, error) {
 	rungs, err := m.rungHealthOver(ctx, bound, answerWindow)
 	if err != nil {
@@ -102,6 +102,9 @@ func (m *Meter) LastAnswer(ctx context.Context, bound map[Tier]ModelRef) (time.T
 	}
 	var last time.Time
 	for _, rung := range rungs {
+		if _, inUse := bound[Tier(rung.Tier)]; !inUse {
+			continue
+		}
 		if rung.Healthy() && rung.LastCallAt != nil && rung.LastCallAt.After(last) {
 			last = *rung.LastCallAt
 		}
