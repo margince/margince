@@ -5,7 +5,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
-import { emptyListAnswer, StoryProviders } from "../../testing/story-utils";
+import {
+  emptyListAnswer,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { WorklistRow } from "./worklist.row";
 // The row's own layout, imported as every surface that mounts these rows does,
 // so the story draws the screen and not bare markup.
@@ -44,6 +48,9 @@ function noticeItem(): WorklistItem {
 function stubRow(readPending: boolean) {
   globalThis.fetch = (async (input: RequestInfo | URL): Promise<Response> => {
     const url = String(input instanceof Request ? input.url : input);
+    if (new URL(url, "https://storybook.local").pathname.endsWith("/me")) {
+      return meRoute({ activity: ["read", "update"] })();
+    }
     if (url.includes("/notices/n1/read")) {
       return readPending
         ? new Promise(() => {})
@@ -57,6 +64,10 @@ const meta: Meta<typeof WorklistRow> = {
   title: "Records/Worklist/Row",
   component: WorklistRow,
   parameters: { layout: "padded" },
+  render: (args) => {
+    stubRow(false);
+    return <WorklistRow {...args} />;
+  },
   decorators: [
     (Story) => (
       <StoryProviders>
