@@ -233,6 +233,8 @@ export const en = {
     "Check the channel before retrying. A previous post may still arrive.",
   "channelDelivery.linkChanged":
     "The linked channel changed. Close this review and open it again.",
+  "channelDelivery.linkChangedWhileOpen":
+    "The channel link changed while this was open. Check the updated preview, then click Enable CRM updates again.",
   "channelDelivery.reviewFirst":
     "Review the uncertain deliveries before creating another overview card.",
   "channelDelivery.none": "No deliveries need review.",

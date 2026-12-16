@@ -86,8 +86,8 @@ const (
 	// Raised by 1 for the seam that binds the overruled-note read to the timeline.
 	// Raised by 1 for the seam that reads the sender's booking link for the drafters' envelope.
 	// Raised by 1 for the notice a mailbox owner gets when a thread check ran out of tries.
-	// Raised by 2 for the personal Home runner and its certification case.
 	// Raised by 1 for the seam that runs a holder's approved share inside the approval's transaction.
+	// Raised by 2 for the personal Home runner and its certification case.
 	composeRootProductionFiles = 1_439
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
@@ -151,8 +151,8 @@ const (
 	// Raised by 1 for the overruled-note cases, which drive the verdict pass and the timeline lists.
 	// Raised by 1 for the cases of the invented-link refusal on every drafting surface, which drive the unexported reply drafter.
 	// Raised by 2 for the retry schedule and failure-cause cases of the thread check.
-	// Raised by 1 for the personal Home replay.
 	// Raised by 2 for the mail share cases: the ask, the answer, and the evidence an approval stands on.
+	// Raised by 1 for the personal Home replay.
 	composeRootTestFiles = 1_982
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
@@ -372,10 +372,10 @@ const (
 	// Raised by 148 for the notice a mailbox owner gets when a thread check ran out of tries.
 	// Raised by 6 for the draft calendar that reads the stored grant when none is configured.
 	// Raised by 3 for the compose lines both sides of this sync add together.
+	// Raised by 29 for the seam that runs a holder's approved share inside the approval's transaction.
 	// Raised by 7 for the settlement refusal that names the verdicts still open to a retry.
 	// Raised by 35 for the question and suggested company a company question's mail line names.
 	// Raised by 172 for the personal Home runner and its certification case.
-	// Raised by 29 for the seam that runs a holder's approved share inside the approval's transaction.
 	composeRootProductionLines = 238_862
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that

@@ -243,6 +243,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Kiểm tra kênh trước khi thử lại. Bài đăng trước đó vẫn có thể xuất hiện.",
   "channelDelivery.linkChanged":
     "Kênh được liên kết đã thay đổi. Đóng phần kiểm tra này rồi mở lại.",
+  "channelDelivery.linkChangedWhileOpen":
+    "Liên kết kênh đã thay đổi trong lúc cửa sổ này đang mở. Hãy xem lại bản xem trước đã cập nhật, rồi bấm Bật cập nhật CRM một lần nữa.",
   "channelDelivery.reviewFirst":
     "Kiểm tra các lần gửi chưa được xác nhận trước khi tạo thẻ tổng quan khác.",
   "channelDelivery.none": "Không có lượt gửi nào cần kiểm tra.",
