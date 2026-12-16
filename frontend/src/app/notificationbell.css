@@ -8,19 +8,12 @@
   align-items: center;
 }
 
-/* Keeps a count disc clear of the avatar beside the bell. */
-.notifbell:has(.notifbell-count) {
-  margin-inline-end: var(--space-2);
-}
-
-/* Centred on the glyph's top-right corner, as the outbox count beside it, so a
-   wider count grows to both sides. `pointer-events: none` keeps the figure part
-   of the bell's target. */
+/* Anchored by its right edge so a wider count grows leftward, never toward the
+   avatar. `pointer-events: none` keeps the figure part of the bell's target. */
 .notifbell-count {
   position: absolute;
   top: calc(var(--space-2) * -1);
-  left: calc(50% + var(--controlIcon) / 2);
-  translate: -50% 0;
+  right: 0;
   pointer-events: none;
   animation: notifbell-count-in var(--dur-state) var(--ease-spring) both;
 }
