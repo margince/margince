@@ -12,6 +12,7 @@ package integration
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"testing"
 	"time"
 
@@ -24,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -55,6 +57,45 @@ func storeCostStandings(t *testing.T, e *apptest.AppEnv) {
 // stageTook is the time a stage held: its pgx time, its pool wait and its own work.
 func stageTook(c attention.StageCost) time.Duration {
 	return time.Duration((c.DB.Sum() + c.PoolWait.Sum() + c.App.Sum()) * float64(time.Second))
+}
+
+// firstReadSamples is how many new connections the first read is timed on.
+const firstReadSamples = 5
+
+// logFirstHomeRead times GET /home/deals as the first read of a new
+// connection, which plans every statement, and sizes the SQL it plans.
+func logFirstHomeRead(ctx context.Context, t *testing.T, m *costMeter) {
+	t.Helper()
+	cfg := m.pool.Config()
+	sent := testdb.RecordStatements(cfg)
+	pool, err := testdb.OwnPoolFromConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	at := clocktest.Now(t).UTC()
+	svc := compose.NewAttentionService(pool, approvals.NewService(compose.InstallationDB(pool)), func() time.Time { return at })
+	var texts []string
+	times := make([]time.Duration, 0, firstReadSamples)
+	for i := range firstReadSamples + 1 {
+		pool.Reset()
+		sent.Start()
+		began := time.Now()
+		if _, err := svc.HomeDeals(ctx); err != nil {
+			t.Fatalf("GET /home/deals on a new connection failed: %v", err)
+		}
+		took := time.Since(began)
+		// The first one also fills the process's own stores.
+		if i == 0 {
+			continue
+		}
+		times = append(times, took)
+		texts, _, _ = sent.Recorded()
+	}
+	slices.Sort(times)
+	size, large := testdb.DistinctSQL(texts)
+	t.Logf("home-read-cost: first home deals read on a new connection: median %s of %d, %d KB of distinct SQL, %d statements over 8 KB",
+		times[len(times)/2].Round(time.Millisecond), len(times), size/1000, large)
 }
 
 // measureHomeDeals runs GET /home/deals warm and answers the whole read and its

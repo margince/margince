@@ -334,3 +334,9 @@
   outline-offset: -2px;
   clip-path: inset(0 2px 0 0);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .table-scroll-fold > .table > tbody > tr {
+    transition: none;
+  }
+}

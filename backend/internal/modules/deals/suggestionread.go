@@ -11,12 +11,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -216,25 +219,28 @@ func (s *Store) ListSuggestions(ctx context.Context, in SuggestionQuery) ([]Sugg
 	case in.Limit > suggestionMaxLimit:
 		in.Limit = suggestionMaxLimit
 	}
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	where, err := openSuggestionWhere(ctx, in, arg)
-	if err != nil {
-		return nil, "", err
-	}
-	query := `SELECT ` + suggestionColumns + ` FROM deal_suggestion s JOIN company c ON c.id = s.company_id
-	 WHERE ` + where
+	var after *suggestionCursor
 	if in.Cursor != "" {
 		cur, err := storekit.DecodeOpaque[suggestionCursor](in.Cursor)
 		if err != nil || cur.ID.IsZero() {
 			return nil, "", &storekit.MalformedCursorError{}
 		}
-		query += fmt.Sprintf(" AND (s.created_at, s.id) < ($%d, $%d)", arg(cur.CreatedAt), arg(cur.ID))
+		after = &cur
 	}
-	query += fmt.Sprintf(" ORDER BY s.created_at DESC, s.id DESC LIMIT $%d", arg(in.Limit+1))
 
 	var out []Suggestion
-	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		where, args, err := openSuggestionWhere(ctx, tx, in)
+		if err != nil {
+			return err
+		}
+		arg := func(v any) int { args = append(args, v); return len(args) }
+		query := `SELECT ` + suggestionColumns + ` FROM deal_suggestion s JOIN company c ON c.id = s.company_id
+	 WHERE ` + where
+		if after != nil {
+			query += fmt.Sprintf(" AND (s.created_at, s.id) < ($%d, $%d)", arg(after.CreatedAt), arg(after.ID))
+		}
+		query += fmt.Sprintf(" ORDER BY s.created_at DESC, s.id DESC LIMIT $%d", arg(in.Limit+1))
 		rows, err := tx.Query(ctx, query, args...)
 		if err != nil {
 			return err
@@ -265,14 +271,12 @@ func (s *Store) CountOpenSuggestions(ctx context.Context, in SuggestionQuery) (i
 	if err := requireSuggestionRead(ctx); err != nil {
 		return 0, err
 	}
-	var args []any
-	where, err := openSuggestionWhere(ctx, in,
-		func(v any) int { args = append(args, v); return len(args) })
-	if err != nil {
-		return 0, err
-	}
 	var open int
-	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		where, args, err := openSuggestionWhere(ctx, tx, in)
+		if err != nil {
+			return err
+		}
 		return tx.QueryRow(ctx,
 			`SELECT count(*) FROM deal_suggestion s JOIN company c ON c.id = s.company_id WHERE `+where, args...).Scan(&open)
 	})
@@ -284,13 +288,63 @@ func (s *Store) CountOpenSuggestions(ctx context.Context, in SuggestionQuery) (i
 
 // openSuggestionWhere is the one filter the list and the count share, so a
 // count is never of rows the list would not show. Every caller joins company c.
-func openSuggestionWhere(ctx context.Context, in SuggestionQuery, arg func(any) int) (string, error) {
-	visible, err := suggestionVisibleClause(ctx, "s", arg, "")
+func openSuggestionWhere(ctx context.Context, tx pgx.Tx, in SuggestionQuery) (string, []any, error) {
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	asked, err := suggestionFilter(in, arg)
+	if err != nil {
+		return "", nil, err
+	}
+	visible, err := suggestionVisibleOnce(ctx, tx, arg,
+		`SELECT s.id::text FROM deal_suggestion s JOIN company c ON c.id = s.company_id WHERE `+asked, slices.Clone(args))
+	return asked + " AND " + visible, args, err
+}
+
+// suggestionVisibleOnce is suggestionVisibleClause over row s. In a snapshot the
+// shared check answers for the evidence of suggestions, which is over args.
+// Elsewhere the clause keeps the gate, so it and the read see one state.
+func suggestionVisibleOnce(ctx context.Context, tx pgx.Tx, arg func(any) int, suggestions string, args []any) (string, error) {
+	if !snapshotreads.Active(ctx, tx) {
+		return suggestionVisibleClause(ctx, "s", arg, "")
+	}
+	readable, err := readableSuggestionEvidence(ctx, tx, suggestions, args)
 	if err != nil {
 		return "", err
 	}
+	return suggestionVisibleClause(ctx, "s", arg, namedActivitiesSQL(arg(readable)))
+}
+
+// readableSuggestionEvidence is which activities the suggestions rest on that
+// the reader may open. suggestions is SuggestionEvidenceActivitiesSQL's, over
+// args. suggestionVisibleClause decides from it which of them the reader sees.
+func readableSuggestionEvidence(ctx context.Context, tx pgx.Tx, suggestions string, args []any) ([]ids.UUID, error) {
+	rows, err := tx.Query(ctx, SuggestionEvidenceActivitiesSQL(suggestions), args...)
+	if err != nil {
+		return nil, fmt.Errorf("deals: reading what suggestions rest on: %w", err)
+	}
+	cited, err := pgx.CollectRows(rows, pgx.RowTo[*ids.UUID])
+	if err != nil {
+		return nil, fmt.Errorf("deals: reading what suggestions rest on: %w", err)
+	}
+	named := make([]ids.UUID, 0, len(cited))
+	for _, id := range cited {
+		if id != nil {
+			named = append(named, *id)
+		}
+	}
+	readable, err := auth.ActivityContentSubset(ctx, tx, named, true)
+	return slices.AppendSeq(make([]ids.UUID, 0, len(readable)), maps.Keys(readable)), err
+}
+
+// namedActivitiesSQL is the activity ids in one argument, as a relation.
+func namedActivitiesSQL(position int) string {
+	return fmt.Sprintf("(SELECT unnest($%d::uuid[]) AS id)", position)
+}
+
+// suggestionFilter is what the caller asked for, before who may see it.
+func suggestionFilter(in SuggestionQuery, arg func(any) int) (string, error) {
 	var where strings.Builder
-	where.WriteString("s.state = 'open' AND " + visible)
+	where.WriteString("s.state = 'open'")
 	for _, filter := range []struct {
 		column string
 		value  *ids.UUID
@@ -371,8 +425,8 @@ func attachEvidence(ctx context.Context, tx pgx.Tx, list []Suggestion) error {
 		suggestionIDs = append(suggestionIDs, s.ID)
 	}
 	args := []any{suggestionIDs}
-	visible, err := suggestionVisibleClause(ctx, "s",
-		func(v any) int { args = append(args, v); return len(args) }, "")
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	visible, err := suggestionVisibleOnce(ctx, tx, arg, `SELECT unnest($1::uuid[])::text`, slices.Clone(args))
 	if err != nil {
 		return err
 	}

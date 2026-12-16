@@ -497,3 +497,11 @@
     text-align: start;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline > li,
+  .timeline .tl-dot,
+  .timeline .tl-icon {
+    transition: none;
+  }
+}

@@ -2776,3 +2776,14 @@ span.error-line {
     inset-inline: 0;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .input,
+  .field-shell,
+  .textarea,
+  .segmented button,
+  .disclosure-summary,
+  .table > tbody > tr > td {
+    transition: none;
+  }
+}

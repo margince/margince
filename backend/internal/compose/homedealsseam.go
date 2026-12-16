@@ -186,7 +186,7 @@ func (h homeDealSource) RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.U
 // or only those named. Lean leaves out the parts RowTx does not show.
 func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, only []ids.UUID, lean bool) (homeFacts, string, []string, error) {
 	f := homeFacts{reader: reader, now: h.now().UTC()}
-	base, err := identity.BaseCurrencyOf(ctx, tx)
+	base, err := identity.BaseCurrencyShownTx(ctx, tx)
 	if err != nil {
 		return f, "", nil, err
 	}

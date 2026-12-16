@@ -727,3 +727,9 @@
     white-space: normal;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-stage-dashes span {
+    transition: none;
+  }
+}

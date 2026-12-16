@@ -538,3 +538,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-strip > button > .stat-card {
+    transition: none;
+  }
+}

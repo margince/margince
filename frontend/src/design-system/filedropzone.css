@@ -141,3 +141,9 @@
 .fdz:has(:disabled):hover {
   border-color: var(--borderSubtle);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .fdz {
+    transition: none;
+  }
+}

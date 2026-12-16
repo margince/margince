@@ -214,3 +214,9 @@
   overflow-y: auto;
   min-block-size: 0;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .select-option {
+    transition: none;
+  }
+}

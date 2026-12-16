@@ -179,9 +179,8 @@ func reopenClearedThreadTx(ctx context.Context, tx pgx.Tx, threadKey string) err
 	// rather than being judged on an empty prompt.
 	if _, err := tx.Exec(ctx, `
 		UPDATE capture_thread_verdict
-		   SET status = 'pending', kind = NULL, confidence = NULL,
-		       first_activity_id = NULL, seen_addresses = '{}',
-		       resolved_at = NULL, next_attempt_at = now(), updated_at = now()
+		   SET `+threadReopenSQL("now()")+`,
+		       first_activity_id = NULL, seen_addresses = '{}', updated_at = now()
 		 WHERE thread_key = $1 AND user_id = $2
 		   AND status IN ('cleared', 'shared_by_owner')`,
 		threadKey, user); err != nil {

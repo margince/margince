@@ -157,11 +157,6 @@ type Tasks interface {
 	// PlannedForViewer answers the planned lane's reads under one narrowing,
 	// with each task enriched once across them.
 	PlannedForViewer(ctx context.Context, ask PlannedAsk) (PlannedTasks, error)
-	// CountOpenForViewer answers how many there ARE under the same narrowing,
-	// which is not the page length: the lane is capped at a dozen, so a badge
-	// showing the cap tells a reader with thirteen that they have twelve, and
-	// there is no second page to reach the thirteenth by.
-	CountOpenForViewer(ctx context.Context, asOf, until time.Time, scope TaskScope, zone string, owner ids.UUID, team []ids.UUID) (int, error)
 }
 
 // PlannedAsk is the planned lane's question. The day's work is due by
@@ -179,6 +174,8 @@ type PlannedAsk struct {
 // PlannedTasks answers a PlannedAsk, one list per read.
 type PlannedTasks struct {
 	Open, Upcoming, Reminders []Task
+	// OpenTotal counts the day's work and the due reminders, past the limit.
+	OpenTotal int
 }
 
 // Task is one piece of agreed work.
