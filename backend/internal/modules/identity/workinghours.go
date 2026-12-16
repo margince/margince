@@ -132,8 +132,8 @@ func OwnerZonesOf(ctx context.Context, tx pgx.Tx, users []ids.UUID) (map[ids.UUI
 }
 
 // OwnerHoursAndAbsenceOf is WorkingHoursOf for the owner of a record, whatever
-// their status, with whether the owner no longer signs in: suspended, deactivated or archived, and not removed. A deal's
-// standing reads both for each owner, so one statement answers both.
+// their status. The flag says the owner no longer signs in: suspended,
+// deactivated or archived, and not removed.
 func OwnerHoursAndAbsenceOf(ctx context.Context, tx pgx.Tx, user ids.UserID) (WorkingHours, bool, error) {
 	hours, _, away, err := readWorkingHours(ctx, tx, user, "NOT is_agent")
 	return hours, away, err

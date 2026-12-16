@@ -33,8 +33,8 @@ type ActivityAccess struct {
 // ActivityAccessOf answers both activity gates for rowIDs in one statement.
 // Inside a snapshotreads memo it asks only about the ids the same caller has
 // not asked about yet. An id absent from the answer is the zero ActivityAccess.
-// Outside a snapshot the check and the read that follows are two statements, so
-// a change committed between them shows on the next read.
+// Outside a snapshot a caller reads its rows first and asks here after, so a
+// grant taken back in between still hides the row.
 func ActivityAccessOf(ctx context.Context, tx pgx.Tx, rowIDs []ids.UUID) (map[ids.UUID]ActivityAccess, error) {
 	p, err := rbacActor(ctx)
 	if err != nil || len(rowIDs) == 0 {

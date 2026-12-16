@@ -25,14 +25,8 @@ import (
 // longer open. Answering that needs a question about the ROW — is it still
 // there — and nothing about its content.
 //
-// The gate is the discover gate, deliberately, and this is the whole
-// reason the probe is separate from EmailSummariesByIDBatch. That reader is
-// narrower twice over: it admits only `kind = 'email'`, and it takes the
-// content gate because it prints a subject and a body preview. A
-// caller asking "does this row still stand" through it would read a live
-// MEETING as gone, and a live email whose CONTENT this reader may not see as
-// gone too — retracting advice that is perfectly valid. Existence is the
-// discover question, so it takes the discover gate.
+// It takes the discover gate. EmailSummariesByIDBatch takes only mail and the
+// content gate, so through it a live meeting or a withheld mail would look gone.
 func StandingActivities(
 	ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID,
 ) (map[ids.UUID]bool, error) {

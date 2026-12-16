@@ -147,9 +147,9 @@ func judgeModuleRowScans(sources []rowScanSource) (findings []string, scanners i
 	return findings, scanners
 }
 
-// moduleRowScans names ScanActivityRow, the function it calls, and every
-// function that calls one of those without finishing and leaves the rows to its
-// caller: it takes a pgx row, or it is a helper that the module calls.
+// moduleRowScans names ScanActivityRow and the function it calls. It adds every
+// function that calls one of those and leaves the finish to its caller. Such a
+// function takes a pgx row, or is a helper that the module calls.
 func moduleRowScans(funcs []*ast.FuncDecl) map[string]bool {
 	scans := map[string]bool{exportedRowScan: true}
 	called := map[string]bool{}

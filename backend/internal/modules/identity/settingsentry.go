@@ -495,10 +495,6 @@ func CountryOf(ctx context.Context, tx pgx.Tx) (jurisdiction.Code, error) {
 // Nothing is widened. The value is the installation's own label, chosen by an
 // administrator and shown on a settings screen; it is not tenant data, and the
 // language a message is written in is not a fact about its recipient.
-//
-// An absent row reads as the registered default, which is English — the same
-// answer mailcopy falls back to, so an installation that has never chosen gets
-// what it got before this existed.
 func LanguageOf(ctx context.Context, tx pgx.Tx) (string, error) {
 	return config.StoredApplyTx(ctx, tx, config.Bound(ctx), BaseLanguage)
 }

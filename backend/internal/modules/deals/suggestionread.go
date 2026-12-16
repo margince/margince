@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -294,13 +295,23 @@ func openSuggestionWhere(ctx context.Context, tx pgx.Tx, in SuggestionQuery) (st
 	if err != nil {
 		return "", nil, err
 	}
-	readable, err := readableSuggestionEvidence(ctx, tx,
-		`SELECT s.id::text FROM deal_suggestion s JOIN company c ON c.id = s.company_id WHERE `+asked, args)
-	if err != nil {
-		return "", nil, err
-	}
-	visible, err := suggestionVisibleClause(ctx, "s", arg, namedActivitiesSQL(arg(readable)))
+	visible, err := suggestionVisibleOnce(ctx, tx, arg,
+		`SELECT s.id::text FROM deal_suggestion s JOIN company c ON c.id = s.company_id WHERE `+asked, slices.Clone(args))
 	return asked + " AND " + visible, args, err
+}
+
+// suggestionVisibleOnce is suggestionVisibleClause over row s. In a snapshot the
+// shared check answers for the evidence of suggestions, which is over args.
+// Elsewhere the clause keeps the gate, so it and the read see one state.
+func suggestionVisibleOnce(ctx context.Context, tx pgx.Tx, arg func(any) int, suggestions string, args []any) (string, error) {
+	if !snapshotreads.Active(ctx, tx) {
+		return suggestionVisibleClause(ctx, "s", arg, "")
+	}
+	readable, err := readableSuggestionEvidence(ctx, tx, suggestions, args)
+	if err != nil {
+		return "", err
+	}
+	return suggestionVisibleClause(ctx, "s", arg, namedActivitiesSQL(arg(readable)))
 }
 
 // readableSuggestionEvidence is which activities the suggestions rest on that
@@ -415,11 +426,7 @@ func attachEvidence(ctx context.Context, tx pgx.Tx, list []Suggestion) error {
 	}
 	args := []any{suggestionIDs}
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	readable, err := readableSuggestionEvidence(ctx, tx, `SELECT unnest($1::uuid[])::text`, args)
-	if err != nil {
-		return err
-	}
-	visible, err := suggestionVisibleClause(ctx, "s", arg, namedActivitiesSQL(arg(readable)))
+	visible, err := suggestionVisibleOnce(ctx, tx, arg, `SELECT unnest($1::uuid[])::text`, slices.Clone(args))
 	if err != nil {
 		return err
 	}

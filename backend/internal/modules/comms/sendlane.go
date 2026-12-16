@@ -28,6 +28,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -266,38 +267,46 @@ func (s *Store) readSendLane(ctx context.Context, lane sendLane, what string, si
 		return nil, err
 	}
 	var sends []laneSend
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		takenOver, txErr := lane.takenOver(ctx, tx, actor.UserID, since)
-		if txErr != nil {
-			return txErr
-		}
-		var args []any
-		statement, txErr := lane.statement(ctx, actor.UserID, takenOver, since, limit, &args)
-		if txErr != nil {
-			return txErr
-		}
-		rows, txErr := tx.Query(ctx, statement, args...)
-		if txErr != nil {
-			return txErr
-		}
-		defer rows.Close()
-		sends = []laneSend{}
-		for rows.Next() {
-			var send laneSend
-			var contact *ids.UUID
-			if scanErr := rows.Scan(&send.ID, &send.Subject, &send.Reason, &send.At, &contact,
-				&send.Recipient, &send.Channel, &send.ChannelRecipient); scanErr != nil {
-				return scanErr
-			}
-			if contact != nil {
-				send.ContactID = *contact
-			}
-			sends = append(sends, send)
-		}
-		return rows.Err()
+	// One snapshot, so the sends a successor may see and the sends read agree.
+	err := database.WithSnapshot(ctx, s.db.Pool(), func(ctx context.Context) error {
+		return s.db.Tx(ctx, func(tx pgx.Tx) (err error) {
+			sends, err = lane.readIn(ctx, tx, actor.UserID, since, limit)
+			return err
+		})
 	})
 	if err != nil {
 		return nil, fmt.Errorf("comms: listing %s: %w", what, err)
 	}
 	return sends, nil
+}
+
+func (l sendLane) readIn(ctx context.Context, tx pgx.Tx, userID ids.UUID, since time.Time, limit int) ([]laneSend, error) {
+	takenOver, err := l.takenOver(ctx, tx, userID, since)
+	if err != nil {
+		return nil, err
+	}
+	var args []any
+	statement, err := l.statement(ctx, userID, takenOver, since, limit, &args)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, statement, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	sends := []laneSend{}
+	for rows.Next() {
+		var send laneSend
+		var contact *ids.UUID
+		if err := rows.Scan(&send.ID, &send.Subject, &send.Reason, &send.At, &contact,
+			&send.Recipient, &send.Channel, &send.ChannelRecipient); err != nil {
+			return nil, err
+		}
+		if contact != nil {
+			send.ContactID = *contact
+		}
+		sends = append(sends, send)
+	}
+	return sends, rows.Err()
 }

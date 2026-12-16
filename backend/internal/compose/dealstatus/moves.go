@@ -37,9 +37,9 @@ func namedActivities(moves map[ids.UUID]crmcontracts.DealStatusCardMove) []ids.U
 }
 
 // everyNamedContactStillFileable reports whether this reader may still file work
-// against every contact the move names. One unreadable contact drops the move whole, for the reason
-// an unreadable activity drops one: a move stripped of the contact it is about
-// still says somebody is there.
+// against every contact the move names. One unreadable contact drops the move
+// whole, as an unreadable activity does. A move stripped of its contact still
+// says somebody is there.
 func everyNamedContactStillFileable(move crmcontracts.DealStatusCardMove, fileable map[ids.UUID]bool) bool {
 	for _, id := range NamedContacts(move) {
 		if !fileable[id] {
@@ -56,7 +56,7 @@ func everyNamedContactStillFileable(move crmcontracts.DealStatusCardMove, fileab
 // its subject AND links the task to them. Both are a disclosure: the move is
 // stored per reader and served again later, so a reader who has since lost that
 // contact must not be handed either. The activity ids beside it are judged the
-// same way and for the same reason — see activities.CitedActivityContent.
+// same way, by activities.CitedActivityContent.
 //
 // A malformed link is skipped rather than failing the page: the queue drops a
 // move it cannot read whole, which is the existing posture for a stale payload.

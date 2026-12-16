@@ -9,8 +9,6 @@ package activities
 import (
 	"context"
 	"fmt"
-	"maps"
-	"slices"
 	"strings"
 	"time"
 
@@ -59,10 +57,6 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	readable, err := auth.ActivityContentSubset(ctx, tx, activityIDs, true)
-	if err != nil || len(readable) == 0 {
-		return out, err
-	}
 	rows, err := tx.Query(ctx, `SELECT a.id, a.kind, a.occurred_at, COALESCE(a.direction = 'inbound', false), a.source_author_id,
             CASE WHEN a.kind = 'email' AND a.direction = 'outbound' THEN (`+deliveryIssueSQL("a", confirmedPark)+`) END,
             CASE WHEN a.kind = 'email' AND a.direction = 'inbound' THEN left(a.body, 2048) END,
@@ -74,7 +68,7 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 			(a.kind = 'meeting' AND a.captured_by = '`+publicBookingActor+`'), a.created_at,
 			(a.kind IN ('email', 'message') AND COALESCE(a.direction, '') = 'inbound'
 			  AND EXISTS (SELECT 1 FROM activity o WHERE `+answersOurMailSQL("a", "o")+`))
-		FROM activity a WHERE a.id = ANY($1) AND `+activityLive+` AND `+auth.ActivityAvailableClause("a"), slices.Collect(maps.Keys(readable)))
+		FROM activity a WHERE a.id = ANY($1) AND `+activityLive+` AND `+auth.ActivityAvailableClause("a"), activityIDs)
 	if err != nil {
 		return nil, fmt.Errorf("read the outline of the activities a row cites: %w", err)
 	}
@@ -89,7 +83,10 @@ func HomeSourcesTx(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[
 		s.EmailExcerpt = homeEmailExcerpt(body, subject, completeness)
 		out[s.ID] = s
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return out, keepReadable(ctx, tx, out)
 }
 
 // Keep the sender's own text. A forwarded message or quoted history alone

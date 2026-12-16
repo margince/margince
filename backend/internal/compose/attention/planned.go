@@ -47,7 +47,7 @@ func (s *Service) planned(
 		}
 		return overdue(items[i]) && !overdue(items[j])
 	})
-	// How many there ARE, beside the page. The lane is capped at a dozen, so a
+	// How many there are, beside the page. The lane is capped at a dozen, so a
 	// badge of len(items) tells a reader with thirteen that they have twelve.
 	return items, read.OpenTotal, nil
 }

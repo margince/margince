@@ -31,9 +31,9 @@ import (
 // briefActivityClause renders the predicate an activity row under alias must
 // pass before a brief may count it, cite it, or date a line by it.
 //
-// BOTH halves, for the reason activities.CitedActivityContent gives: the object
-// grant says whether this seat reads activities at all, and the content clause
-// says which — its audience arm is what a discover-only clause would miss. A
+// It asks both halves, as activities.CitedActivityContent does. The object
+// grant says whether this seat reads activities at all. The content clause says
+// which, with the audience arm that a discover clause lacks. A
 // seat refused the grant gets FALSE rather than an error: its brief still ranks
 // its deals, it simply rests on none of their activity.
 func briefActivityClause(ctx context.Context, alias string, arg func(any) int) (string, error) {

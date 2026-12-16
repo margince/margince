@@ -39,8 +39,8 @@ const (
 )
 
 // The ceilings of the first read on a new connection, which plans every
-// statement text it sends. The planner's time follows the size of those texts,
-// and unlike a time the size does not depend on the machine.
+// statement text it sends. The planner's time follows the size of those texts.
+// That size is the same on every machine.
 const (
 	homeFirstReadSQLCeilingKB    = 360
 	homeFirstReadLargeStatements = 10
@@ -56,8 +56,8 @@ type homeDealsCost struct {
 	rows int
 }
 
-// homeMeter runs GET /home/deals as the fixture's seller on a pool of its own
-// that counts protocol round trips and notes the text of each statement.
+// homeMeter runs GET /home/deals as the fixture's seller on a pool of its own.
+// The pool counts protocol round trips and notes the text of each statement.
 type homeMeter struct {
 	pool  *pgxpool.Pool
 	trips *atomic.Int64

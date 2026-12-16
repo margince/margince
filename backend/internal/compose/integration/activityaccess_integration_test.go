@@ -16,6 +16,8 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -27,6 +29,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -95,6 +98,8 @@ func (h *homeFixture) inSnapshot(ctx context.Context, t *testing.T, shared bool,
 }
 
 // asJSON is a read's answer as it compares: every field, in order.
+//
+//craft:ignore naked-any every answer shape is compared as its JSON
 func asJSON(t *testing.T, answer any) string {
 	t.Helper()
 	raw, err := json.MarshalIndent(answer, "", " ")
@@ -234,14 +239,15 @@ func TestTheTaskWindowsAnswerWhatEachWindowAloneAnswers(t *testing.T) {
 			t.Fatal(err)
 		}
 		for window, rows := range map[string]struct {
-			in  activities.ListActivitiesInput
-			got any
-		}{"open": {open, got.Open}, "later": {after, got.Later}} {
+			in   activities.ListActivitiesInput
+			got  any
+			held int
+		}{"open": {open, got.Open, len(got.Open)}, "later": {after, got.Later, len(got.Later)}} {
 			want, _, err := store.ListActivities(reader, rows.in)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if a, b := asJSON(t, want), asJSON(t, rows.got); a != b && len(want) > 0 {
+			if a, b := asJSON(t, want), asJSON(t, rows.got); a != b && len(want)+rows.held > 0 {
 				t.Errorf("%s, %s window:\nalone: %s\ntogether: %s", name, window, a, b)
 			}
 		}
@@ -370,8 +376,8 @@ func TestADealsListRefillsPastItsHiddenRows(t *testing.T) {
 	})
 }
 
-// A row the reader may find and not read is listed without its words, and a
-// row restricted or archived after one read is gone from the next.
+// A row the reader may find and not read is listed without its words. A row
+// restricted or archived after one read is gone from the next.
 func TestAWithheldRowKeepsItsPlaceAndAClosedOneLeavesOnTheNextRead(t *testing.T) {
 	t.Parallel()
 	h := buildHomeFixture(t, "en", smallMail)
@@ -413,6 +419,78 @@ func TestAWithheldRowKeepsItsPlaceAndAClosedOneLeavesOnTheNextRead(t *testing.T)
 	h.e.RestrictActivity(t, id)
 	if found, _ := newest(); found {
 		t.Error("a restricted call is still listed")
+	}
+}
+
+// takesBack is a tracer that runs revoke once, after the first statement over
+// activity rows has been read.
+type takesBack struct {
+	revoke func()
+	once   sync.Once
+}
+
+type readsActivity struct{}
+
+func (b *takesBack) TraceQueryStart(ctx context.Context, _ *pgx.Conn, q pgx.TraceQueryStartData) context.Context {
+	return context.WithValue(ctx, readsActivity{}, strings.Contains(q.SQL, "FROM activity a"))
+}
+
+func (b *takesBack) TraceQueryEnd(ctx context.Context, _ *pgx.Conn, _ pgx.TraceQueryEndData) {
+	if reads, ok := ctx.Value(readsActivity{}).(bool); ok && reads {
+		b.once.Do(b.revoke)
+	}
+}
+
+// Outside a snapshot the rows and the check are two statements. Access taken
+// back between them hides the row from the same read.
+func TestAccessTakenBackBetweenTheReadAndTheCheckHidesTheRow(t *testing.T) {
+	t.Parallel()
+	h := buildHomeFixture(t, "en", smallMail)
+	subject, at := "Terms of the offer", homeNow.Add(-time.Minute)
+	logged, _, err := h.e.Activities.LogActivity(h.e.Admin(), activities.LogActivityInput{
+		Kind: "call", Subject: &subject, OccurredAt: &at, Source: "manual",
+		Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: h.deal["quiet 1"]}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	call := []ids.UUID{ids.UUID(logged.Id)}
+	reader := h.e.As(h.e.Rep2, []ids.UUID{h.e.Team1}, integration.AccountRepPerms)
+	for name, read := range map[string]func(*activities.Store, *database.DB) (int, error){
+		"labels": func(store *activities.Store, _ *database.DB) (int, error) {
+			found, err := store.ActivityLabels(reader, call)
+			return len(found), err
+		},
+		"moments": func(store *activities.Store, _ *database.DB) (int, error) {
+			found, err := store.ActivityOccurredAt(reader, call)
+			return len(found), err
+		},
+		"home sources": func(_ *activities.Store, db *database.DB) (found int, err error) {
+			err = db.Tx(reader, func(tx pgx.Tx) error {
+				sources, err := activities.HomeSourcesTx(reader, tx, call)
+				found = len(sources)
+				return err
+			})
+			return found, err
+		},
+	} {
+		for audience, want := range map[string]int{"workspace": 1, "participants": 0} {
+			h.e.WsExec(t, `UPDATE activity SET audience = 'workspace' WHERE id = $1`, call[0])
+			cfg := h.e.Pool.Config()
+			cfg.ConnConfig.Tracer = &takesBack{revoke: func() {
+				h.e.WsExec(t, `UPDATE activity SET audience = $2 WHERE id = $1`, call[0], audience)
+			}}
+			pool, err := testdb.OwnPoolFromConfig(reader, cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			db := database.BindTo(pool, ids.From[ids.WorkspaceKind](h.e.WS))
+			found, err := read(activities.NewStore(db), db)
+			pool.Close()
+			if err != nil || found != want {
+				t.Errorf("%s, audience turned to %s in the middle: %d rows (%v), want %d", name, audience, found, err, want)
+			}
+		}
 	}
 }
 
