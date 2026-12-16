@@ -241,7 +241,7 @@ Turn the group on under **Official Account API** and wait for Zalo to approve it
 Also called: Zalo contact with no name, Zalo customer ID as name.
 
 ### Where do I see customer messaging IDs?
-Customer messaging IDs show under **Reach** on the customer's contact, one row for each handle. A row shows the handle the app sent, such as `@name`, or else the ID, with a + before a WhatsApp number. A WhatsApp ID without a scope is the customer's phone number, so it shows only if you may see phone numbers. An ID that holds only inside one business account cannot be dialled or searched, so its row names only the app.
+Customer messaging IDs show under **Reach** on the customer's contact, one row for each handle. A row shows the handle the app sent, such as `@name`, or else the ID, with a + before a WhatsApp number. A WhatsApp ID without a scope is the customer's phone number, so it shows only if you may see phone numbers. An ID that holds only inside one business account cannot be dialled or searched, so it gets no row of its own. Only an app with no other row gets one row that names the app.
 
 When a new sender has the same name as an existing contact, review the proposed duplicate before merging. While it waits for review, the new sender has their own contact and History.
 

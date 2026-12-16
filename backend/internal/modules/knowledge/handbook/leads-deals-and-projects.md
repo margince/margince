@@ -185,7 +185,7 @@ Also called: opportunity.
 
 ### How do I edit a deal?
 To edit a deal in Margince, open it from **Deals** and press **Edit** in a section of the details under its name. The sections are **About**, **People** and **More details**. Each **Edit** opens a dialog with only the fields of its section. **More actions** → **Edit details** opens every field in one place.
-1. **More details** is folded, and its **Edit** is on its head.
+1. **More details** is folded, and its **Edit** is on its head. When it holds more than one group, open it and use that group's **Edit**.
 2. Press **Edit** in the section, change the fields in the dialog, and press **Save**. Nothing in the dialog is stored until **Save**; **Cancel** or Esc closes without saving. To rename the deal, press the name at the top.
 
 **About** holds **Total we bill over the whole contract**, **Currency**, **Expected close**, **Probability**, **Priority**, **Commercial motion**, **Wait until** and **Work starts on**. A closed deal offers neither **Expected close** nor **Probability**. **People** holds **Owner**, **Referring partner** and **Partner attribution**; **More details** holds **Acquisition source**, **Expected ARR** and **Tags**. In the dialog, **Change Tags** closes it and opens the tags in a panel of their own, where a change saves at once. **Company**, **Project** and custom fields change only in **Edit details**, where you press a value; the stage moves on the **Stage** ladder.
