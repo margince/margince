@@ -9,7 +9,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -122,13 +121,7 @@ func WithToolChecksRecordedForTest(sink func(verb string, call auth.RecordedCall
 // or anonymous, its method and path and what the gates noted of its caller.
 func WithRouteChecksRecordedForTest(sink func(method, path string, call auth.RecordedCall)) Option {
 	return func(s *Server, _ *pgxpool.Pool) {
-		s.routesForTest = func(next http.Handler) http.Handler {
-			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				ctx, checks := httpserver.RecordRequestChecksForTest(r.Context())
-				next.ServeHTTP(w, r.WithContext(ctx))
-				sink(r.Method, r.URL.Path, checks())
-			})
-		}
+		s.routesForTest = httpserver.RecordRouteChecksForTest(sink)
 	}
 }
 

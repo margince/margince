@@ -17,6 +17,7 @@ import (
 )
 
 func TestRequestChecksIncludeTheDetachedMailOutcome(t *testing.T) {
+	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
 		actor := principal.Principal{Type: principal.PrincipalHuman, ID: "human:sender"}
 		ctx, checks := RecordRequestChecksForTest(principal.WithActor(t.Context(), actor))
