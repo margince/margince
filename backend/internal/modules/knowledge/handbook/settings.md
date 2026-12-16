@@ -336,7 +336,7 @@ A canceled run is not a failed run. Deleted runs do not prove the work is done. 
 - **Search index**: building the index again, behind search and behind what the AI finds.
 - **Data updates**: progress and controls for background changes. Work that needs review waits until an authorized user starts it. A step marked **Done, action needed** finished but left records for someone. It says why, what to do and how many records are left. Once that is done, choose **Retry** on the step to handle the records again.
 - **Background jobs**: jobs that wait to run, and jobs that failed, by owner. Admin and Ops.
-- **AI provider status**: recorded provider problems. An empty list does not prove that a provider recently answered. The **AI availability** check passes when no provider is blocked and a model you use now answered its last call, made in the last 7 days. See [AI providers](ai-providers.md).
+- **AI provider status**: recorded provider problems. An empty list does not prove that a provider recently answered. The **AI availability** check passes when no provider is blocked and at least one model tier in use answered its last call, made in the last 7 days. See [AI providers](ai-providers.md).
 - **Mail capture checks**: connections that need attention, with the member, mailbox, condition and last good sync. Admin and Ops see no messages here.
   It also shows when each background pass last worked, contacts and threads waiting in each mailbox, and meetings held back.
   Counts are shown to the same readers as Background jobs; contacts, threads and messages stay with their mailbox owner.
