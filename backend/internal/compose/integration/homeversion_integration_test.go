@@ -343,10 +343,15 @@ func TestAnIdleHomeAnswers304FromOneStatementAndACapturedMailChangesTheTag(t *te
 	if cost := meter.Cost(); cost.Statements != 1 {
 		t.Fatalf("an idle Home cost %d statements, want 1", cost.Statements)
 	}
+	versions := dayVersions{e: e, seats: map[string]ids.UUID{"rep1": e.Rep1, "rep2": e.Rep2}}
+	before := versions.read(t)
 	if err := e.DB().Tx(reader, func(tx pgx.Tx) error {
 		return runner.RecordDecisionTx(reader, tx, runner.HomeReviewSpec().Name, runner.GrantStateDeclined, nil)
 	}); err != nil {
 		t.Fatal(err)
+	}
+	if got := moved(before, versions.read(t)); !slices.Equal(got, []string{"rep1"}) {
+		t.Fatalf("declining the review moved %v, want only rep1", got)
 	}
 	changed := get(reader, tag)
 	if changed.Code != http.StatusOK || changed.Header().Get("ETag") == tag {

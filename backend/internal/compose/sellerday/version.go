@@ -41,7 +41,6 @@ const homeDayCounterSQL = `(SELECT COALESCE(sum(v.version), 0) FROM home_day_ver
 // seconds, $3 the instant of the read, $4 the reader's teams.
 const homeVersionSQL = `
 SELECT concat_ws('-', '2', $1::uuid::text,
-    (SELECT state FROM agent_standing_grant WHERE user_id=$1::uuid AND agent_spec='home_review'),
     ` + homeDayCounterSQL + `,
     (SELECT concat_ws('-', 'active', r.revision,encode(r.cursor_hash,'hex'),extract(epoch FROM r.next_at))
        FROM agent_standing_grant g
