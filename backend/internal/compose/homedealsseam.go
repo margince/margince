@@ -10,6 +10,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -30,6 +31,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -199,6 +201,11 @@ func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, o
 	}
 	f.language = string(identity.ReaderLanguageForRecord(ctx, tx))
 	if f.deals, err = h.listHomeDeals(ctx, tx, reader, base, only); err != nil {
+		if only == nil && errors.Is(err, apperrors.ErrPermissionDenied) {
+			failed := []string{"deals"}
+			h.readOptional(ctx, tx, nil, &f, &failed, homeReadParts{progress: true})
+			return f, base, failed, nil
+		}
 		return f, "", nil, err
 	}
 	dealIDs := make([]ids.UUID, 0, len(f.deals))
@@ -216,7 +223,7 @@ func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, o
 		}
 	}
 	var failed []string
-	h.readOptional(ctx, tx, dealIDs, &f, &failed, lean, only == nil)
+	h.readOptional(ctx, tx, dealIDs, &f, &failed, homeReadParts{details: !lean, progress: only == nil})
 	return f, base, failed, nil
 }
 
@@ -227,9 +234,11 @@ func (h homeDealSource) listHomeDeals(ctx context.Context, tx pgx.Tx, reader ids
 	return h.deals.HomeDealsByIDTx(ctx, tx, reader, base, only)
 }
 
+type homeReadParts struct{ details, progress bool }
+
 // readOptional reads what makes a row richer. Each part runs in its own
 // savepoint, so one that fails costs its own fields and no deal row.
-func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, f *homeFacts, failed *[]string, lean, full bool) {
+func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, f *homeFacts, failed *[]string, parts homeReadParts) {
 	part := func(name string, fn func() error) {
 		err := database.WithDegradableRead(ctx, homeOptionalBudget, func(context.Context) error { return fn() })
 		if err != nil {
@@ -238,18 +247,18 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		}
 	}
 	f.priorities = attention.PersonalPriorities(homereview.Result{}, false)
-	err := database.WithDegradableRead(ctx, homeOptionalBudget, func(context.Context) error { return f.readPriorities(ctx, tx, lean, full) })
+	err := database.WithDegradableRead(ctx, homeOptionalBudget, func(context.Context) error { return f.readPriorities(ctx, tx, parts) })
 	if err != nil {
 		slog.WarnContext(ctx, "retrying the Home reads separately", "error", err)
-		part("review", func() error { return f.readPriorities(ctx, tx, true, false) })
-		if !lean {
+		part("review", func() error { return f.readPriorities(ctx, tx, homeReadParts{}) })
+		if parts.details {
 			part("brief", func() error {
 				brief, err := briefs.HomeBriefTx(ctx, tx, f.reader, f.now)
 				f.brief, f.sent = brief.GeneratedAt, brief.Sent
 				return err
 			})
 		}
-		if full {
+		if parts.progress {
 			part("progress", func() error {
 				var events []crmcontracts.HomeMilestone
 				var batch pgx.Batch
@@ -264,7 +273,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 			})
 		}
 	}
-	if !lean {
+	if parts.details {
 		part("mail_coverage", func() error {
 			state := mailcoverage.Read(ctx, h.coverage, nil, f.now).State
 			f.partial = state == crmcontracts.MailCaptureCoverageStatePartial ||
@@ -289,7 +298,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		f.marks, err = dealstatus.SetAsideMarksTx(ctx, tx, dealIDs)
 		return err
 	})
-	if !lean {
+	if parts.details {
 		part("colleague_contact", func() (err error) {
 			f.touches, f.lastExchange, err = h.colleagueTouches(ctx, tx, dealIDs, f.now, f.reader)
 			return err
@@ -391,26 +400,27 @@ func isTaskSource(s dealstatus.Source) bool {
 func (h homeDealSource) PersonalReview(ctx context.Context) (crmcontracts.HomeReview, error) {
 	var out crmcontracts.HomeReview
 	err := database.WithTx(ctx, h.pool, func(tx pgx.Tx) error {
-		result, _, _, found, err := sellerday.HomeReviewTx(ctx, tx, h.now())
+		review, err := sellerday.HomeReviewTx(ctx, tx, h.now())
 		if err != nil {
 			return err
 		}
-		out = attention.PersonalPriorities(result, found).Review
-		return nil
+		priorities, err := homePrioritiesFor(review)
+		out = priorities.Review
+		return err
 	})
 	return out, err
 }
 
-func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, lean, full bool) error {
+func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeReadParts) error {
 	var batch pgx.Batch
 	var brief briefs.HomeBrief
 	var review sellerday.Read
 	var events []crmcontracts.HomeMilestone
-	if !lean {
+	if parts.details {
 		brief.Queue(&batch, f.reader, f.now)
 	}
 	review.Queue(ctx, &batch, f.now, true)
-	if full {
+	if parts.progress {
 		if err := queueHomeMilestones(ctx, tx, &batch, f.now, &events); err != nil {
 			return err
 		}
@@ -422,17 +432,23 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, lean, full bo
 		return err
 	}
 	f.brief, f.sent = brief.GeneratedAt, brief.Sent
-	if full {
+	if parts.progress {
 		f.progress = &events
 	}
-	result, found, err := review.Result()
-	if err == nil && !found && review.Granted() {
-		f.priorities.Review.Coverage = crmcontracts.HomeReviewCoveragePending
-	}
-	if err == nil && found && result.Reader == f.reader.String() {
-		f.priorities = attention.PersonalPriorities(result, true)
+	priorities, err := homePrioritiesFor(review)
+	if err == nil {
+		f.priorities = priorities
 	}
 	return err
+}
+
+func homePrioritiesFor(review sellerday.Read) (attention.HomePriorities, error) {
+	result, found, err := review.Result()
+	priorities := attention.PersonalPriorities(result, found)
+	if err == nil && !found && review.Granted() {
+		priorities.Review.Coverage = crmcontracts.HomeReviewCoveragePending
+	}
+	return priorities, err
 }
 
 func (h homeDealSource) HomeVersion(ctx context.Context) (string, error) {
