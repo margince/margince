@@ -129,6 +129,7 @@ func buildHomeRows(f homeFacts) (rows []crmcontracts.HomeDealRow, total int64, m
 		row.Rank = i
 		rows = append(rows, row)
 	}
+	f.priorities.order(rows)
 	return rows, total, masked, unpriced
 }
 
@@ -153,6 +154,7 @@ func homeRowFor(f homeFacts, d deals.HomeDeal) (crmcontracts.HomeDealRow, dealst
 		}
 		row.RecommendationId = &id
 	}
+	f.priorities.describe(&row)
 	row.UnchangedSinceBrief = new(homeUnchanged(f, row))
 	return row, shown, read
 }
@@ -184,9 +186,6 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	row.Source = homeSourceOf(f, shown)
 	if !held && read.WithheldSource == nil {
 		dealstatus.DescribeHomeMail(&row, f.sources[shown.Source.ActivityID], f.lastExchange[d.ID], f.language)
-	}
-	if stored {
-		read.ApplyHomeAdvice(&row, shown, f.language, f.now)
 	}
 	if shown.DueAt != nil {
 		row.Due = &crmcontracts.HomeDealDue{At: *shown.DueAt, HasTime: shown.DueHasTime, Owner: crmcontracts.HomeDealDueOwner(shown.Owner)}

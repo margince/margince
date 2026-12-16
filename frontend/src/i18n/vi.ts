@@ -10494,6 +10494,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "agent.activity.weeklyLearnings.degraded":
     "Đã tính số liệu tuần nhưng không tìm thấy nhận xét nào",
   "agent.activity.weeklyLearnings.failed": "Không thể rút ra nhận xét tuần",
+  "agent.activity.homeReview.queued": "Đã lên lịch xem xét ưu tiên",
+  "agent.activity.homeReview.running": "Đang xem xét các ưu tiên của bạn…",
+  "agent.activity.homeReview.done": "Ưu tiên trên Trang chủ đã sẵn sàng",
+  "agent.activity.homeReview.degraded": "Việc xem xét ưu tiên đã bị gián đoạn",
+  "agent.activity.homeReview.failed": "Không thể xem xét các ưu tiên của bạn",
+  "agent.activity.homeReview.stalled":
+    "Việc xem xét mất nhiều thời gian hơn bình thường",
   "agent.activity.morningBrief.queued": "Đang chờ tạo Bản tin sáng",
   "agent.activity.morningBrief.running": "Đang chuẩn bị Bản tin sáng…",
   "agent.activity.morningBrief.done": "Bản tin sáng đã sẵn sàng",
@@ -13383,6 +13390,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.title": "Email và lịch",
   // Quyền thường trực cho công việc ban đêm — một câu hỏi, được hỏi khi kết
   // nối hộp thư trong onboarding và một lần nữa trong phần cài đặt.
+  "homeReview.label": "Chuẩn bị các ưu tiên trên Trang chủ",
+  "homeReview.help":
+    "Cho phép AI đọc các cơ hội, khách hàng tiềm năng và nhiệm vụ của tôi mỗi sáng và khi có thay đổi. AI không thể gửi tin nhắn hay sửa hồ sơ.",
+  "homeReview.renew":
+    "Quyền truy cập đã hết hạn hoặc thay đổi. Tắt rồi bật lại để gia hạn quyền đọc.",
+  "homeReview.unavailable":
+    "Chưa có ưu tiên cá nhân. Kiểm tra quyền truy cập trong cài đặt tài khoản.",
+  "homeReview.partial": "Một số ưu tiên chưa được xem xét.",
   "overnightGrant.title": "Chuẩn bị qua đêm",
   "overnightGrant.label": "Chuẩn bị sẵn Bản tin sáng trong đêm",
   "overnightGrant.help":

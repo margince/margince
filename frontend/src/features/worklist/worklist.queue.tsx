@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { Badge } from "../../design-system/atoms";
 import { Panel } from "../../design-system/panel";
 import { useT } from "../../i18n";
+import { rowIdentity } from "../../lib/worklistrouting";
 import type { WorklistView } from "../../lib/worklistviews";
 import {
   bandSections,
@@ -15,7 +16,6 @@ import { hasPane } from "./worklist.pane";
 import type { Worklist, WorklistItem } from "./worklist.queries";
 import { QueueBand } from "./worklist.queuebands";
 import { WorklistRow } from "./worklist.row";
-import { rowIdentity } from "./worklist.rowidentity";
 
 /**
  * The reader has put every row down.

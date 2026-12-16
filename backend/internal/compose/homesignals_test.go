@@ -16,7 +16,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
 var signalsNow = time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
@@ -198,24 +197,6 @@ func TestADealContactedYesterdayIsNotProposedWhateverItsSourceSays(t *testing.T)
 	}
 }
 
-func TestABriefFromBeforeThePreviousWorkingDayGivesNoReasons(t *testing.T) {
-	t.Parallel()
-	monday := time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)
-	for name, tc := range map[string]struct {
-		made time.Time
-		want bool
-	}{
-		"this morning":           {monday.Add(-3 * time.Hour), true},
-		"on the Friday before":   {time.Date(2026, 12, 11, 6, 0, 0, 0, time.UTC), true},
-		"on the Thursday before": {time.Date(2026, 12, 10, 6, 0, 0, 0, time.UTC), false},
-		"never made":             {time.Time{}, false},
-	} {
-		if got := workNextBriefFresh(tc.made, monday, time.UTC); got != tc.want {
-			t.Errorf("a brief made %s is fresh = %t, want %t", name, got, tc.want)
-		}
-	}
-}
-
 func TestOnlyAQuietOwnDealOfTheRightStateIsProposedToWorkNext(t *testing.T) {
 	t.Parallel()
 	if !workNextEligible(workNextRow(crmcontracts.HomeDealRowStateWaiting), workNextAgo(10), signalsNow) {
@@ -257,11 +238,6 @@ func TestAnyBuyerSignalThatCountsEmptiesTheWorkNextList(t *testing.T) {
 	if needsReaderNow(workNextRow(crmcontracts.HomeDealRowStateWaiting)) {
 		t.Error("a waiting row is no signal")
 	}
-}
-
-func TestTheWorkNextReasonsSpeakEveryShippedLanguage(t *testing.T) {
-	t.Parallel()
-	langcopytest.Census(t, workNextWords)
 }
 
 func TestAHeldMarkEndsWhenTheReadinessKindChanges(t *testing.T) {

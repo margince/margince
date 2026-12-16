@@ -1418,6 +1418,7 @@ const (
 	AiActivityKindEnrich                        AiActivityKind = "enrich"
 	AiActivityKindExtensionTask                 AiActivityKind = "extension_task"
 	AiActivityKindGrowthFit                     AiActivityKind = "growth_fit"
+	AiActivityKindHomeReview                    AiActivityKind = "home_review"
 	AiActivityKindMorningBrief                  AiActivityKind = "morning_brief"
 	AiActivityKindNlSearch                      AiActivityKind = "nl_search"
 	AiActivityKindOfferDraft                    AiActivityKind = "offer_draft"
@@ -1481,6 +1482,8 @@ func (e AiActivityKind) Valid() bool {
 	case AiActivityKindExtensionTask:
 		return true
 	case AiActivityKindGrowthFit:
+		return true
+	case AiActivityKindHomeReview:
 		return true
 	case AiActivityKindMorningBrief:
 		return true
@@ -16090,6 +16093,36 @@ func (e HomeDealSourceKind) Valid() bool {
 	}
 }
 
+// Defines values for HomeDecisionAction.
+const (
+	HomeDecisionActionAct     HomeDecisionAction = "act"
+	HomeDecisionActionCheck   HomeDecisionAction = "check"
+	HomeDecisionActionRoutine HomeDecisionAction = "routine"
+	HomeDecisionActionSkip    HomeDecisionAction = "skip"
+	HomeDecisionActionUnknown HomeDecisionAction = "unknown"
+	HomeDecisionActionWait    HomeDecisionAction = "wait"
+)
+
+// Valid indicates whether the value is a known member of the HomeDecisionAction enum.
+func (e HomeDecisionAction) Valid() bool {
+	switch e {
+	case HomeDecisionActionAct:
+		return true
+	case HomeDecisionActionCheck:
+		return true
+	case HomeDecisionActionRoutine:
+		return true
+	case HomeDecisionActionSkip:
+		return true
+	case HomeDecisionActionUnknown:
+		return true
+	case HomeDecisionActionWait:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeDoneDealKinds.
 const (
 	HomeDoneDealKindsCloseLost       HomeDoneDealKinds = "close_lost"
@@ -16180,6 +16213,24 @@ func (e HomeLeadRowState) Valid() bool {
 	case HomeLeadRowStateAttemptDue:
 		return true
 	case HomeLeadRowStateReplyDue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeMilestoneKind.
+const (
+	HomeMilestoneKindAdvanced HomeMilestoneKind = "advanced"
+	HomeMilestoneKindWon      HomeMilestoneKind = "won"
+)
+
+// Valid indicates whether the value is a known member of the HomeMilestoneKind enum.
+func (e HomeMilestoneKind) Valid() bool {
+	switch e {
+	case HomeMilestoneKindAdvanced:
+		return true
+	case HomeMilestoneKindWon:
 		return true
 	default:
 		return false
@@ -16279,6 +16330,27 @@ func (e HomeRepairTaskSource) Valid() bool {
 	case HomeRepairTaskSourceTask:
 		return true
 	case HomeRepairTaskSourceVerdict:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HomeReviewCoverage.
+const (
+	HomeReviewCoverageComplete    HomeReviewCoverage = "complete"
+	HomeReviewCoveragePartial     HomeReviewCoverage = "partial"
+	HomeReviewCoverageUnavailable HomeReviewCoverage = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the HomeReviewCoverage enum.
+func (e HomeReviewCoverage) Valid() bool {
+	switch e {
+	case HomeReviewCoverageComplete:
+		return true
+	case HomeReviewCoveragePartial:
+		return true
+	case HomeReviewCoverageUnavailable:
 		return true
 	default:
 		return false
@@ -25356,6 +25428,7 @@ func (e SaveMyTimezoneRequestSource) Valid() bool {
 
 // Defines values for ScheduledAgentName.
 const (
+	ScheduledAgentNameHomeReview           ScheduledAgentName = "home_review"
 	ScheduledAgentNameMorningBrief         ScheduledAgentName = "morning_brief"
 	ScheduledAgentNameOvernightAtRiskSweep ScheduledAgentName = "overnight_at_risk_sweep"
 )
@@ -25363,6 +25436,8 @@ const (
 // Valid indicates whether the value is a known member of the ScheduledAgentName enum.
 func (e ScheduledAgentName) Valid() bool {
 	switch e {
+	case ScheduledAgentNameHomeReview:
+		return true
 	case ScheduledAgentNameMorningBrief:
 		return true
 	case ScheduledAgentNameOvernightAtRiskSweep:
@@ -58077,8 +58152,14 @@ type HomeDeals struct {
 	Meetings []WorklistItem `json:"meetings"`
 
 	// OtherWork Tasks and meetings that owe an outcome and belong to no open deal of the reader, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too.
-	OtherWork []WorklistItem    `json:"other_work"`
-	Sections  HomeDealsSections `json:"sections"`
+	OtherWork []WorklistItem `json:"other_work"`
+
+	// Progress Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list.
+	Progress *[]HomeMilestone `json:"progress,omitempty"`
+
+	// Review Personal priorities for the signed-in reader. An unavailable assessment carries no advice. Work remains available independently.
+	Review   *HomeReview       `json:"review,omitempty"`
+	Sections HomeDealsSections `json:"sections"`
 
 	// System What stopped working, for the System tab of the Worklist drawer. Every reader gets the
 	// capture and booking issues of their own connections and pages. A reader who holds
@@ -58149,6 +58230,18 @@ type HomeDealsStateCounts struct {
 	Suggested int `json:"suggested" minimum:"0"`
 	Waiting   int `json:"waiting" minimum:"0"`
 }
+
+// HomeDecision The record and reason to review, in priority order. The reason never supplies executable arguments.
+type HomeDecision struct {
+	Action HomeDecisionAction `json:"action"`
+
+	// Obligation Stable record kind and UUID separated by a colon.
+	Obligation string `json:"obligation"`
+	Why        string `json:"why"`
+}
+
+// HomeDecisionAction defines model for HomeDecision.Action.
+type HomeDecisionAction string
 
 // HomeDone What Margince did for the reader: the changes to the reader's own deals first, every
 // other change as one count.
@@ -58328,6 +58421,17 @@ type HomeLeadsFolded struct {
 	NextDueAt *time.Time `json:"next_due_at,omitempty"`
 }
 
+// HomeMilestone defines model for HomeMilestone.
+type HomeMilestone struct {
+	DealId     openapi_types.UUID `json:"deal_id"`
+	EventId    openapi_types.UUID `json:"event_id"`
+	Kind       HomeMilestoneKind  `json:"kind"`
+	OccurredAt time.Time          `json:"occurred_at"`
+}
+
+// HomeMilestoneKind defines model for HomeMilestone.Kind.
+type HomeMilestoneKind string
+
 // HomeRepairCounts defines model for HomeRepairCounts.
 type HomeRepairCounts struct {
 	Archive int `json:"archive" minimum:"0"`
@@ -58383,6 +58487,21 @@ type HomeRepairTaskBeforeVerdict string
 
 // HomeRepairTaskSource defines model for HomeRepairTask.Source.
 type HomeRepairTaskSource string
+
+// HomeReview Personal priorities for the signed-in reader. An unavailable assessment carries no advice. Work remains available independently.
+type HomeReview struct {
+	AsOf      *time.Time         `json:"as_of,omitempty"`
+	Coverage  HomeReviewCoverage `json:"coverage"`
+	Decisions []HomeDecision     `json:"decisions"`
+
+	// First The highlighted obligation, absent on a quiet day.
+	First      *string    `json:"first,omitempty"`
+	NextReview *time.Time `json:"next_review,omitempty"`
+	Revision   *string    `json:"revision,omitempty"`
+}
+
+// HomeReviewCoverage defines model for HomeReview.Coverage.
+type HomeReviewCoverage string
 
 // HomeSectionState defines model for HomeSectionState.
 type HomeSectionState struct {

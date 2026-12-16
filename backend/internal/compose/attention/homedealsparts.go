@@ -69,12 +69,12 @@ func dealOnly(source crmcontracts.WorklistItemSource) bool {
 }
 
 // sortHomeDay splits the ranked day into Home's three places, in rank order.
-// Other work holds the rows linked to no deal of Deals and no lead. Meetings
+// Other work keeps distinct tasks even when they share a deal. Meetings
 // holds the day's meetings. System health rows are handed back apart; they are
 // no row on Home (homesystem.go). Meetings that owe an outcome sit inside their
 // deal row or in Other work.
 func sortHomeDay(
-	queue []crmcontracts.WorklistItem, owned map[ids.UUID]bool,
+	queue []crmcontracts.WorklistItem, owned map[ids.UUID]bool, represented map[string]bool,
 ) (other, meetings, system []crmcontracts.WorklistItem) {
 	for _, item := range queue {
 		if isSystemRow(item) {
@@ -83,6 +83,12 @@ func sortHomeDay(
 		}
 		if item.Source == crmcontracts.WorklistItemSourceMeeting {
 			meetings = append(meetings, item)
+			continue
+		}
+		if item.Source == sourceTask && item.Subject != nil && item.Subject.Type == subjectDeal {
+			if !represented[item.Id] {
+				other = append(other, item)
+			}
 			continue
 		}
 		if ownedByDealRow(item, owned) {

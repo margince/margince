@@ -49,6 +49,7 @@ export const SETTINGS_SECTIONS = {
     "account.singleKeyShortcuts",
     "overnightGrant.title",
     "overnightGrant.label",
+    "homeReview.label",
   ],
   meetings: {
     links: [

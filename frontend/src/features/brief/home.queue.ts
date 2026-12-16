@@ -86,7 +86,23 @@ export function buildQueue(
       item,
       at: item.due_at ?? undefined,
     }));
-  return byDeadline([...deals, ...leads, ...others]);
+  const queue = byDeadline([...deals, ...leads, ...others]);
+  const review = data.review;
+  if (!review?.decisions.length) return queue;
+  const ranks = new Map<string, number>();
+  for (const decision of review.decisions) {
+    if (decision.action === "act" || decision.action === "check")
+      ranks.set(decision.obligation, ranks.size + 1);
+  }
+  if (review.first) ranks.set(review.first, 0);
+  const rank = (entry: QueueEntry) => {
+    if (entry.kind === "other" && entry.item.source === "task")
+      return ranks.get(`activity:${entry.item.id}`) ?? Infinity;
+    if (entry.kind === "deal" && entry.deal.action?.task_id)
+      return ranks.get(`activity:${entry.deal.action.task_id}`) ?? Infinity;
+    return ranks.get(entry.key) ?? Infinity;
+  };
+  return queue.sort((a, b) => rank(a) - rank(b));
 }
 
 function byDeadline(all: readonly QueueEntry[]): QueueEntry[] {
