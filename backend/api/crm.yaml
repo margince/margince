@@ -77393,7 +77393,7 @@ components:
             `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`.
             Agent tools that only read answer, and every other tool call is refused with
             `license_lapsed`. Mail and calendar capture keep running, and so do the jobs that only
-            delete or erase data past its retention window; every other background job waits, so nothing sends mail or changes data outside Margince. A refused
+            delete or erase data past its retention window; every other background job waits, so nothing sends mail. Outside Margince, only the retention jobs delete files that nothing uses from the object store. A refused
             license has no such period. Every seat gets it.
         reader_rendering_available:
           type: boolean

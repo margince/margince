@@ -289,8 +289,9 @@ A license past its end date first leaves the installation read-only for 10 days,
   sync, its dispatcher, the push watches and the import of past mail. The retention sweeps run
   too, as under every lock. One of them deletes a held message after 7 days, and Margince keeps no
   other copy. Read-only refuses the change that files it on a record, so file it before the license
-  ends. Every other job, the event lanes and the outbox relay wait, so nothing sends mail or
-  changes data outside Margince;
+  ends. Every other job, the event lanes and the outbox relay wait, so nothing sends mail.
+  Outside Margince, only the retention sweeps change data: they delete files that nothing uses
+  from the object store;
 - `/me` answers `license_lapsed: true` and `license_read_only_until`, the first moment of the
   lock. The app opens for every seat with a banner that names that day, and a change control says
   why it is refused.
