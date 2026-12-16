@@ -87,6 +87,8 @@ var scopeSpellingTable = map[string]scopeSpelling{
 	"EnsureActivityContentVisible":     {table: "activity"},
 	"EnsureActivityContentVisibleLive": {table: "activity"},
 	"ActivityContentSubset":            {table: "activity"},
+	"ActivityDiscoverSubset":           {table: "activity"},
+	"ActivityAccessOf":                 {table: "activity"},
 
 	// A child record seen when its deal is: the clause renders the deal scope.
 	"DealChildScopeClause": {table: "deal"},
@@ -369,8 +371,8 @@ const (
 	// The waivers name functions, and one function can hold several unscoped
 	// statements. This counts statements, so a new one inside a waived function
 	// still fails. It may only fall. Raised by 1 for spokenBuyerContactSQL, the buyer lookup of a call request.
-	// Raised by 6 for Home's reads: HomeSourcesTx, HomeWithheldSourcesTx, HomeReviewHoldersTx and the three statements of queueQualifyingEvents.
-	modulesTierUnscopedCeiling = 184
+	// Raised by 5 for Home's reads: HomeSourcesTx, HomeWithheldSourcesTx and the three statements of queueQualifyingEvents.
+	modulesTierUnscopedCeiling = 183
 )
 
 // modulesTierUnscopedReads names, per function, what bounds a module read that
@@ -382,7 +384,6 @@ const (
 var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 	"internal/modules/activities:DeliveryReportsTx":          "the delivery-report repair pages imported mail under auth.RequireSystem over the whole workspace; each lead id goes only to contacts.ReDeriveLeadFromRemainingTouchesTx, which probes writability",
 	"internal/modules/activities:LockBusinessReplyTx":        "a conversation plan's hand-out runs on the engine's system principal; the contact id goes only to contacts.LockContactOwnerTx and OwnUnownedContactTx, which gate the contact themselves, and no caller is shown it",
-	"internal/modules/activities:HomeReviewHoldersTx":        "answers only for the deal ids it is handed, which compose took from the deals HomeDealsTx listed under the reader's deal scope; the deal ids it returns are those inputs",
 	"internal/modules/activities:HomeSourcesTx":              "the contact id is the first contact an activity the reader may open is filed under; it reaches a reader only through contacts.HomeContactsTx, which applies ScopeClauseFor for contact, and a contact it does not return is never named",
 	"internal/modules/activities:HomeWithheldSourcesTx":      "answers only for the deal ids it is handed, which compose took from the deals HomeDealsTx listed under the reader's deal scope; it returns those inputs with a time and reads no other deal",
 	"internal/modules/activities:HeldMeetingCounterparties":  "a derived-table body Deal Scout composes under its system principal; the company goes to deals.RecordSuggestionTx, and a rep sees a suggestion only through deals' visibility clause with the company row scope",

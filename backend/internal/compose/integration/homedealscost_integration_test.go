@@ -15,6 +15,7 @@ import (
 	"maps"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -33,45 +34,83 @@ import (
 // any added statement or round trip fails. Lower them in the diff that removes
 // a statement or a round trip. One of each reads the deal owners' zones.
 const (
-	homeDealsStatementCeiling = 122
-	homeDealsRoundTripCeiling = 65
+	homeDealsStatementCeiling = 121
+	homeDealsRoundTripCeiling = 64
+)
+
+// The ceilings of the first read on a new connection, which plans every
+// statement text it sends. The planner's time follows the size of those texts.
+// That size is the same on every machine.
+const (
+	homeFirstReadSQLCeilingKB    = 360
+	homeFirstReadLargeStatements = 10
 )
 
 // homeDealsCost is what one read of GET /home/deals cost.
 type homeDealsCost struct {
 	statements, exchanges, roundTrips int64
 	stages                            map[attention.StageKey]attention.StageCost
+	// sql is the text of every statement sent, in order.
+	sql  []string
+	took time.Duration
+	rows int
 }
 
-// meteredHomeDeals reads GET /home/deals as the fixture's seller on a pool of
-// its own that counts protocol round trips. The first read warms the stores.
-func (h *homeFixture) meteredHomeDeals(t *testing.T) homeDealsCost {
+// homeMeter runs GET /home/deals as the fixture's seller on a pool of its own.
+// The pool counts protocol round trips and notes the text of each statement.
+type homeMeter struct {
+	pool  *pgxpool.Pool
+	trips *atomic.Int64
+	sql   *testdb.StatementRecorder
+	svc   *attention.Service
+	ctx   context.Context
+}
+
+func (h *homeFixture) homeMeter(t *testing.T) *homeMeter {
 	t.Helper()
 	cfg := h.e.Pool.Config()
 	cfg.ShouldPing = func(context.Context, pgxpool.ShouldPingParams) bool { return false }
 	cfg.MaxConnLifetime, cfg.MaxConnIdleTime, cfg.HealthCheckPeriod = 0, time.Hour, time.Hour
 	// Framing is counted only on this isolated local test connection.
 	cfg.ConnConfig.TLSConfig, cfg.ConnConfig.Fallbacks = nil, nil
-	trips := testdb.CountRoundTrips(t, cfg)
+	m := &homeMeter{trips: testdb.CountRoundTrips(t, cfg), sql: testdb.RecordStatements(cfg), ctx: h.maskedReader()}
 	pool, err := testdb.OwnPoolFromConfig(h.e.Admin(), cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	svc := compose.NewAttentionService(pool, approvals.NewService(database.BindTo(pool, ids.From[ids.WorkspaceKind](h.e.WS))), func() time.Time { return homeNow })
-	ctx := h.maskedReader()
-	if _, err := svc.HomeDeals(ctx); err != nil {
-		t.Fatal(err)
-	}
-	database.ForgetInstallationProof(pool)
-	ctx, meter := database.WithStatementMeter(ctx)
+	m.pool = pool
+	m.svc = compose.NewAttentionService(pool, approvals.NewService(database.BindTo(pool, ids.From[ids.WorkspaceKind](h.e.WS))), func() time.Time { return homeNow })
+	return m
+}
+
+// read runs the read once and answers what it cost.
+func (m *homeMeter) read(t *testing.T) homeDealsCost {
+	t.Helper()
+	database.ForgetInstallationProof(m.pool)
+	ctx, meter := database.WithStatementMeter(m.ctx)
 	ctx, log := attention.WithStageCostLog(ctx)
-	before := trips.Load()
-	if _, err := svc.HomeDeals(ctx); err != nil {
+	before, began := m.trips.Load(), time.Now()
+	m.sql.Start()
+	home, err := m.svc.HomeDeals(ctx)
+	if err != nil {
 		t.Fatal(err)
 	}
+	took := time.Since(began)
+	sent, _, _ := m.sql.Recorded()
 	cost := meter.Cost()
-	return homeDealsCost{statements: cost.Statements, exchanges: cost.Exchanges, roundTrips: trips.Load() - before, stages: log.Costs()}
+	return homeDealsCost{
+		statements: cost.Statements, exchanges: cost.Exchanges, roundTrips: m.trips.Load() - before,
+		stages: log.Costs(), sql: sent, took: took, rows: len(home.Deals),
+	}
+}
+
+// meteredHomeDeals is the cost of the read on a connection that served it before.
+func (h *homeFixture) meteredHomeDeals(t *testing.T) homeDealsCost {
+	t.Helper()
+	m := h.homeMeter(t)
+	m.read(t)
+	return m.read(t)
 }
 
 // logStages prints the stages of one read, the busiest first.
@@ -160,3 +199,59 @@ func TestHomeDealsStaysWithinItsStatementAndRoundTripCeilings(t *testing.T) {
 }
 
 var homeCostsMu sync.Mutex
+
+// A connection that has not served Home plans each distinct statement text, so
+// the texts stay inside their ceilings. The time is logged and gates nothing.
+func TestTheFirstHomeReadOnANewConnectionPlansABoundedAmountOfSQL(t *testing.T) {
+	t.Parallel()
+	h := buildHomeFixture(t, "en", smallMail)
+	newStoredEnv(t, h.e, homeNow).recompute(t, slices.Collect(maps.Values(h.deal)))
+	m := h.homeMeter(t)
+	// The first read fills the process's own stores. The reset then closes the
+	// connection, so the next read plans everything again.
+	m.read(t)
+	m.pool.Reset()
+	first := m.read(t)
+	later := m.read(t)
+	size, large := testdb.DistinctSQL(first.sql)
+	t.Logf("first read on a new connection: %s, %d KB of distinct SQL, %d statements over 8 KB, %d round trips; the next read: %s",
+		first.took.Round(time.Millisecond), size/1000, large, first.roundTrips, later.took.Round(time.Millisecond))
+	first.logStages(t, "first read")
+	if size > homeFirstReadSQLCeilingKB*1000 {
+		t.Errorf("the first read sends %d bytes of distinct SQL, ceiling %d KB", size, homeFirstReadSQLCeilingKB)
+	}
+	if large > homeFirstReadLargeStatements {
+		t.Errorf("the first read sends %d statements over 8 KB, ceiling %d", large, homeFirstReadLargeStatements)
+	}
+}
+
+// Every deal is on the seller's account. Its owner's zone is read with all the
+// others', so more owners cost no more statements.
+func TestHomeDealsCostTheSameForOneFiveAndThirtyOwners(t *testing.T) {
+	t.Parallel()
+	h := plainHomeSeller(t, 30)
+	account := h.e.SeedCompany(t, "Shared account", &h.e.Rep1)
+	h.e.WsExec(t, `UPDATE deal SET company_id = $1`, account)
+	m := h.homeMeter(t)
+	want := int64(0)
+	for _, owners := range []int{1, 5, 30} {
+		h.e.WsExec(t, `WITH seat AS (
+			INSERT INTO app_user (id, email, display_name, email_domain_folded, timezone)
+			SELECT gen_random_uuid(), 'owner' || g || 'of' || $1::int || '@authz.test', 'Owner', 'authz.test', 'Asia/Tokyo'
+			  FROM generate_series(1, $1::int) g RETURNING id),
+			placed AS (SELECT id, row_number() OVER () - 1 AS n FROM seat),
+			owned AS (SELECT id, row_number() OVER (ORDER BY id) - 1 AS n FROM deal)
+			UPDATE deal SET owner_id = placed.id FROM owned JOIN placed ON placed.n = owned.n % $1::int WHERE deal.id = owned.id`, owners)
+		m.read(t)
+		cost := m.read(t)
+		if cost.rows != 30 {
+			t.Fatalf("%d owners: Home lists %d deals, want 30", owners, cost.rows)
+		}
+		if want == 0 {
+			want = cost.statements
+		}
+		if cost.statements != want {
+			t.Errorf("%d owners: %d statements, want the %d one owner costs", owners, cost.statements, want)
+		}
+	}
+}

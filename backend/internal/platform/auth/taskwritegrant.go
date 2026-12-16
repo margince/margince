@@ -22,6 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -128,11 +129,14 @@ func readWorkGivers(ctx context.Context, tx pgx.Tx, p principal.Principal, table
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	query := fmt.Sprintf(`SELECT DISTINCT tgl.work_given_by %s LIMIT $%d`,
 		handedTaskLinksSQL(p, linkedRows(column, arg), arg), arg(maxWorkGivers+1))
-	rows, err := tx.Query(ctx, query, args...)
-	if err != nil {
-		return none, fmt.Errorf("auth: reading who gave the caller their tasks: %w", err)
-	}
-	users, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+	// Several lanes of one composed read ask for the same table's givers.
+	users, err := snapshotreads.Read(ctx, tx, accessMemoKey{statement: query, values: fmt.Sprint(args)}, func() ([]ids.UUID, error) {
+		rows, err := tx.Query(ctx, query, args...)
+		if err != nil {
+			return nil, err
+		}
+		return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+	})
 	if err != nil {
 		return none, fmt.Errorf("auth: reading who gave the caller their tasks: %w", err)
 	}

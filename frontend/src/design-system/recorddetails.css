@@ -245,3 +245,9 @@
     opacity: 0;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .recorddetails-fold .disclosure-summary > .expander-chevron {
+    transition: none;
+  }
+}

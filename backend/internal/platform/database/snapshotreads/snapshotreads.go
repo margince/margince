@@ -63,6 +63,28 @@ func Open(ctx context.Context, tx pgx.Tx) (context.Context, func()) {
 	}
 }
 
+// OpenAt is Open for a caller that opened tx at this isolation itself, so no
+// statement has to ask the server for it.
+func OpenAt(ctx context.Context, tx pgx.Tx, isolation pgx.TxIsoLevel) (context.Context, func()) {
+	ctx, release := Open(ctx, tx)
+	if m, ok := ctx.Value(memoKey{}).(*memo); ok && !m.checked {
+		m.decide(isolation)
+	}
+	return ctx, release
+}
+
+// Active reports whether Read would remember on tx. A memo that has not asked
+// for its isolation yet counts as inactive.
+func Active(ctx context.Context, tx pgx.Tx) bool {
+	m, ok := ctx.Value(memoKey{}).(*memo)
+	return ok && m.usableOn(tx) && m.checked && m.snapshot
+}
+
+func (m *memo) decide(isolation pgx.TxIsoLevel) {
+	m.snapshot = isolation == pgx.RepeatableRead || isolation == pgx.Serializable
+	m.checked = true
+}
+
 func (m *memo) usableOn(tx pgx.Tx) bool {
 	return !m.closed && m.root != nil && tx != nil && m.root.Conn() == tx.Conn()
 }
@@ -80,8 +102,7 @@ func Read[K comparable, V any](ctx context.Context, tx pgx.Tx, key K, read func(
 			var zero V
 			return zero, fmt.Errorf("snapshotreads: reading the transaction isolation: %w", err)
 		}
-		m.snapshot = isolation == "repeatable read" || isolation == "serializable"
-		m.checked = true
+		m.decide(pgx.TxIsoLevel(isolation))
 	}
 	if !m.snapshot {
 		return read()

@@ -386,3 +386,9 @@
 .setup-reminder .badge {
   flex: 0 0 auto;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .topbar-search {
+    transition: none;
+  }
+}

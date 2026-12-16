@@ -850,3 +850,16 @@ kbd {
   color: inherit;
   background: none;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn-with-reason:not(.modal .btn-with-reason) > .btn-reason {
+    transition: none;
+  }
+  .iconbtn {
+    transition: none;
+  }
+  .btn.btn-bare {
+    transition: none;
+  }
+}

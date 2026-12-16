@@ -30,12 +30,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-// ThreadVerdictMaxAttempts bounds the retries on one thread. It matches the
-// sender ledger's bound deliberately: both are "a model was asked and could not
-// answer", and two different ceilings would be two different stories about the
-// same kind of giving up.
-const ThreadVerdictMaxAttempts = PendingMaxAttempts
-
 // ReasonThreadUnreadable retires a question whose message nothing can read —
 // erased while the question stood, or placed under a statutory hold since. It
 // is not an exhaustion: such a row can have spent no attempts at all.
@@ -74,6 +68,8 @@ type PendingThread struct {
 	// The verdict covers these messages only (see chatburst.go).
 	BurstMembers []ids.UUID
 	ChatThread   string
+	// Attempts counts the tries made, this one included.
+	Attempts int
 	// Claim is the lease token this row was taken under. Every write back to
 	// the row carries it, so a worker that outran its lease cannot overwrite an
 	// answer the row's new holder has since written.
@@ -82,7 +78,9 @@ type PendingThread struct {
 
 // ThreadVerdictStore is the ledger's write side.
 type ThreadVerdictStore struct {
-	db *database.DB
+	db   *database.DB
+	tell ExhaustedTeller
+	now  func() time.Time
 }
 
 // NewThreadVerdictStore builds the store over the pool.
@@ -172,6 +170,7 @@ func (s *ThreadVerdictStore) bindTriggerTx(
 // step retires instead of being re-claimed at every lease expiry forever.
 func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]PendingThread, error) {
 	claim := ids.NewV7()
+	at := s.clock()
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	p := func(v any) string { return "$" + strconv.Itoa(arg(v)) }
@@ -183,20 +182,20 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 			WITH picked AS MATERIALIZED (
 			   SELECT id FROM capture_thread_verdict
 			    WHERE `+threadOwedAnswerSQL+`
-			      AND next_attempt_at <= now()
+			      AND next_attempt_at <= `+p(at)+`
 			      AND (capture_thread_verdict.first_activity_id IS NULL
 			           OR NOT `+auth.ActivityRestrictedSQL("capture_thread_verdict.first_activity_id")+`)
-			      AND (claimed_until IS NULL OR claimed_until <= now())
+			      AND (claimed_until IS NULL OR claimed_until <= `+p(at)+`)
 			    ORDER BY next_attempt_at
 			    LIMIT `+p(limit)+`
 			    FOR UPDATE SKIP LOCKED)
 			UPDATE capture_thread_verdict v
 			   SET attempts = v.attempts + 1,
-			       claimed_until = now() + make_interval(secs => `+p(threadVerdictLease.Seconds())+`),
+			       claimed_until = `+p(at)+`::timestamptz + make_interval(secs => `+p(threadVerdictLease.Seconds())+`),
 			       claimed_by = `+p(claim)+`,
 			       updated_at = now()
 			 WHERE v.id IN (SELECT id FROM picked)
-			RETURNING v.id, v.thread_key, v.user_id, v.first_activity_id,
+			RETURNING v.id, v.thread_key, v.user_id, v.first_activity_id, v.attempts,
 			          coalesce(left((SELECT a.subject FROM activity a
 			                          WHERE a.id = v.first_activity_id AND a.restricted_at IS NULL), `+p(MaxCapturedSubjectChars)+`), ''),
 			          coalesce(left((SELECT a.body FROM activity a
@@ -217,7 +216,7 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 			t := PendingThread{Claim: claim}
 			var activity *ids.UUID
 			var files []ThreadDocument
-			if err := rows.Scan(&t.ID, &t.ThreadKey, &t.UserID, &activity,
+			if err := rows.Scan(&t.ID, &t.ThreadKey, &t.UserID, &activity, &t.Attempts,
 				&t.Subject, &t.Body, &t.Attachments, &files); err != nil {
 				return err
 			}
@@ -292,11 +291,11 @@ func (s *ThreadVerdictStore) Defer(
 		_, err := tx.Exec(ctx, `
 			UPDATE capture_thread_verdict
 			   SET attempts = CASE WHEN $4 THEN greatest(attempts - 1, 0) ELSE attempts END,
-			       next_attempt_at = now() + make_interval(secs => $2),
+			       next_attempt_at = $6::timestamptz + make_interval(secs => $2),
 			       disposition_reason = NULLIF($3, ''),
 			       claimed_until = NULL, claimed_by = NULL, updated_at = now()
 			 WHERE id = $1 AND status = 'pending' AND claimed_by = $5`,
-			t.ID, backoff.Seconds(), reason, refundAttempt, t.Claim)
+			t.ID, backoff.Seconds(), reason, refundAttempt, t.Claim, s.clock())
 		return err
 	})
 	if err != nil {
@@ -327,7 +326,8 @@ func (s *ThreadVerdictStore) Defer(
 func (s *ThreadVerdictStore) RetireExhausted(ctx context.Context, reason string) (int64, error) {
 	var retired int64
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `
+		rows, err := tx.Query(ctx, `
+			WITH retired AS (
 			UPDATE capture_thread_verdict
 			   SET status = 'unsure',
 			       disposition_reason = CASE
@@ -347,13 +347,34 @@ func (s *ThreadVerdictStore) RetireExhausted(ctx context.Context, reason string)
 			   AND (attempts >= $2 OR NOT EXISTS (
 			         SELECT 1 FROM activity a
 			          WHERE a.id = capture_thread_verdict.first_activity_id
-			            AND a.restricted_at IS NULL))`,
+			            AND a.restricted_at IS NULL))
+			RETURNING user_id, attempts >= $2 AS exhausted)
+			SELECT user_id, count(*) FILTER (WHERE exhausted), count(*) FROM retired GROUP BY user_id`,
 			reason, ThreadVerdictMaxAttempts, ReasonThreadUnreadable)
 		if err != nil {
 			return err
 		}
-		retired = tag.RowsAffected()
-		return nil
+		defer rows.Close()
+		var owners []ExhaustedOwner
+		for rows.Next() {
+			var owner ExhaustedOwner
+			var all int64
+			if err := rows.Scan(&owner.User, &owner.Threads, &all); err != nil {
+				return err
+			}
+			retired += all
+			if owner.Threads > 0 {
+				owners = append(owners, owner)
+			}
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		if s.tell == nil || len(owners) == 0 {
+			return nil
+		}
+		return s.tell(ctx, tx, owners)
 	})
 	if err != nil {
 		return 0, fmt.Errorf("capture: retiring threads that exhausted their verdict attempts: %w", err)

@@ -5,12 +5,12 @@ package activities
 
 import (
 	"context"
-	"fmt"
-	"strings"
+	"errors"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -25,19 +25,12 @@ import (
 // longer open. Answering that needs a question about the ROW — is it still
 // there — and nothing about its content.
 //
-// The gate is auth.ActivityDiscoverClause, deliberately, and this is the whole
-// reason the probe is separate from EmailSummariesByIDBatch. That reader is
-// narrower twice over: it admits only `kind = 'email'`, and it gates on
-// ActivityContentClause because it prints a subject and a body preview. A
-// caller asking "does this row still stand" through it would read a live
-// MEETING as gone, and a live email whose CONTENT this reader may not see as
-// gone too — retracting advice that is perfectly valid. Existence is the
-// discover question, so it takes the discover gate.
+// It takes the discover gate. EmailSummariesByIDBatch takes only mail and the
+// content gate, so through it a live meeting or a withheld mail would look gone.
 func StandingActivities(
 	ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID,
 ) (map[ids.UUID]bool, error) {
-	return citedActivitiesAdmittedBy(
-		ctx, tx, activityIDs, auth.ActivityDiscoverClause, "which cited activities still stand")
+	return citedActivitiesAdmittedBy(ctx, tx, activityIDs, true, auth.ActivityDiscoverSubset)
 }
 
 // ReadableActivityContent answers which of these activities THIS caller may
@@ -58,68 +51,28 @@ func StandingActivities(
 func ReadableActivityContent(
 	ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID,
 ) (map[ids.UUID]bool, error) {
-	return citedActivitiesAdmittedBy(
-		ctx, tx, activityIDs, auth.ActivityContentClause, "whose words a citation may still quote")
+	return citedActivitiesAdmittedBy(ctx, tx, activityIDs, true, auth.ActivityContentSubset)
 }
 
-// activityScopeClause is the shape both gates share: render this caller's row
-// predicate over the activity aliased `a`, or empty for an unbounded one.
-type activityScopeClause func(context.Context, string, func(any) int) (string, error)
+// CitedActivityContent is ReadableActivityContent with archived activities
+// included: a stored card may go on naming one that the reader can still open.
+func CitedActivityContent(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) (map[ids.UUID]bool, error) {
+	return citedActivitiesAdmittedBy(ctx, tx, activityIDs, false, auth.ActivityContentSubset)
+}
 
-// citedActivitiesAdmittedBy is the ONE walk behind the probes above: the same
-// id set, the same liveness term, the same silent narrowing — and one gate,
-// supplied by the caller, which is the entire difference between the questions
-// they ask.
-//
-// Shared rather than spelled twice because two copies of a scoped read drift in
-// the half nobody is looking at: the liveness term, or the denied-permission
-// branch. `asking` names the question in the caller's own words, so a failure
-// says which probe could not answer rather than naming this helper.
-//
-// Never an error for an id the caller may not reach: the same rule
-// EmailSummariesByIDBatch follows, because a page enriching or rechecking many
-// rows must not fail over one the reader was never entitled to.
+// citedActivitiesAdmittedBy asks one access question about a cited list. An id
+// the caller may not reach is absent and never an error. A seat with no
+// activity.read reaches none of them, and the caller's page still renders.
 func citedActivitiesAdmittedBy(
-	ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID,
-	scopeFor activityScopeClause, asking string,
+	ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, live bool,
+	admitted func(context.Context, pgx.Tx, []ids.UUID, bool) (map[ids.UUID]bool, error),
 ) (map[ids.UUID]bool, error) {
-	admitted := map[ids.UUID]bool{}
-	if len(activityIDs) == 0 {
-		return admitted, nil
+	err := auth.Require(ctx, "activity", principal.ActionRead)
+	if errors.Is(err, apperrors.ErrPermissionDenied) {
+		return map[ids.UUID]bool{}, nil
 	}
-	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
-		// A seat with no activity.read reaches no activity, and the caller's
-		// page still renders. Same silent narrowing the summary batch gives a
-		// denied branch.
-		return admitted, nil
-	}
-	args := []any{}
-	arg := func(v any) int { args = append(args, v); return len(args) }
-
-	scope, err := scopeFor(ctx, "a", arg)
 	if err != nil {
 		return nil, err
 	}
-	where := []string{fmt.Sprintf("a.id = ANY($%d)", arg(activityIDs)), activityLive}
-	if scope != "" {
-		where = append(where, scope)
-	}
-
-	rows, err := tx.Query(ctx,
-		"SELECT a.id FROM activity a WHERE "+strings.Join(where, " AND "), args...)
-	if err != nil {
-		return nil, fmt.Errorf("activities: reading %s: %w", asking, err)
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id ids.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("activities: scanning a row for %s: %w", asking, err)
-		}
-		admitted[id] = true
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("activities: reading %s: %w", asking, err)
-	}
-	return admitted, nil
+	return admitted(ctx, tx, activityIDs, live)
 }

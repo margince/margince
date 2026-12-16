@@ -147,9 +147,9 @@ func logCurrentMovesCallees(t *testing.T, e *apptest.AppEnv, s costSeller) {
 	}
 	database.ForgetInstallationProof(m.pool)
 	mctx, stmts := database.WithStatementMeter(ctx)
-	m.sql.start()
+	m.sql.Start()
 	moves, err := status.CurrentMoves(mctx, dealIDs)
-	noted, own, gaps := m.sql.recorded()
+	noted, own, gaps := m.sql.Recorded()
 	if err != nil {
 		t.Fatalf("CurrentMoves: %v", err)
 	}
@@ -201,7 +201,7 @@ var calleePhases = []struct{ callee, marker string }{
 	{"NextMeetingFollowUpsByDealTx", "select value from setting"},
 	{"seat batch", "select r.deal_id, r.contact_id"},
 	{"withManagerMoves", "select distinct u.id from team_membership"},
-	{"readableActivities", "a.restricted_at is null"},
+	{"CitedActivityContent", "select a.id, a.archived_at is null"},
 	{"MovesSetAside", "deal_move_dismissal"},
 	{"transaction commit", "commit"},
 	{"refreshMoveCoverage", ""},

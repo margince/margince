@@ -13,6 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dayrule"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/snapshotreads"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
 
@@ -31,6 +32,11 @@ func (a attentionSnapshots) InSnapshot(ctx context.Context, read string, fn func
 }
 
 func (a attentionSnapshots) readSnapshot(ctx context.Context, read string, fn func(context.Context) error) error {
+	// A transaction this read joins was opened at an isolation it cannot know.
+	isolation := pgx.RepeatableRead
+	if database.InTransaction(ctx) {
+		isolation = ""
+	}
 	return database.WithSnapshot(ctx, a.pool, func(ctx context.Context) error {
 		if read == attention.ReadWorklist || read == attention.ReadWorklistDone || read == attention.ReadHomeDeals {
 			return database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
@@ -39,7 +45,9 @@ func (a attentionSnapshots) readSnapshot(ctx context.Context, read string, fn fu
 					if err != nil {
 						return err
 					}
-					return fn(prepared)
+					remembering, release := snapshotreads.OpenAt(prepared, tx, isolation)
+					defer release()
+					return fn(remembering)
 				})
 			})
 		}

@@ -6,6 +6,7 @@ package contacts
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -49,14 +50,37 @@ func (s *Store) readTaskClaims(ctx context.Context, named []ids.UUID, identity s
 			err := row.Scan(&claim.ID, &claim.Contact, &claim.Source, &claim.Task, &claim.DisplayName, &claim.Status, &claim.Locator)
 			return claim, err
 		})
+		if err != nil {
+			return fmt.Errorf("read task recipient claims: %w", err)
+		}
+		out, err = claimsWithReadableActivities(ctx, tx, out)
 		return err
 	})
 	return out, err
 }
 
+// claimsWithReadableActivities keeps the claims whose source, and whose task if
+// they have one, are live activities the reader may open.
+func claimsWithReadableActivities(ctx context.Context, tx pgx.Tx, claims []TaskClaim) ([]TaskClaim, error) {
+	named := make([]ids.UUID, 0, 2*len(claims))
+	for _, claim := range claims {
+		named = append(named, claim.Source)
+		if claim.Task != nil {
+			named = append(named, *claim.Task)
+		}
+	}
+	readable, err := auth.ActivityContentSubset(ctx, tx, named, true)
+	if err != nil {
+		return nil, fmt.Errorf("read task recipient claims: %w", err)
+	}
+	return slices.DeleteFunc(claims, func(claim TaskClaim) bool {
+		return !readable[claim.Source] || claim.Task != nil && !readable[*claim.Task]
+	}), nil
+}
+
 // taskClaimsStatement reads the claims whose identity column holds one of the
-// named ids, inside the reader's contact, evidence and task visibility. The
-// content gate runs once, over the claims' sources and tasks together.
+// named ids, inside the reader's contact scope. Whether the reader may open
+// their activities is claimsWithReadableActivities' to answer.
 func taskClaimsStatement(ctx context.Context, named []ids.UUID, identity string) (string, []any, error) {
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
 		return "", nil, err
@@ -77,25 +101,15 @@ func taskClaimsStatement(ctx context.Context, named []ids.UUID, identity string)
 	if scope == "" {
 		scope = sqlAlwaysVisible
 	}
-	readable, err := auth.ContentReadableActivitiesSQL(ctx, `SELECT c.source_activity_id FROM task_claims c
- UNION ALL SELECT c.task_activity_id FROM task_claims c WHERE c.task_activity_id IS NOT NULL`, arg)
-	if err != nil {
-		return "", nil, err
-	}
 	renewal, err := auth.CommitmentEvidenceClause(ctx, "c.source_activity_id", "c.evidence_fingerprint", arg)
 	if err != nil {
 		return "", nil, err
 	}
 	return fmt.Sprintf(`
- WITH task_claims AS MATERIALIZED (
-   SELECT c.* FROM conversation_claim c WHERE %s = ANY($%d)),
- readable_claim_activity AS MATERIALIZED (%s)
  SELECT c.id, c.contact_id, c.source_activity_id, c.task_activity_id, pr.full_name, c.status, c.evidence_fingerprint
- FROM task_claims c
+ FROM conversation_claim c
  JOIN contact pr ON pr.id = c.contact_id AND pr.archived_at IS NULL
  JOIN activity a ON a.id = c.source_activity_id AND a.archived_at IS NULL
- LEFT JOIN activity task ON task.id = c.task_activity_id AND task.archived_at IS NULL
- WHERE (%s) AND a.id IN (SELECT id FROM readable_claim_activity) AND (%s)
- AND (c.task_activity_id IS NULL OR task.id IN (SELECT id FROM readable_claim_activity))
- ORDER BY c.task_activity_id, pr.full_name, c.id`, identity, taskPos, readable, scope, renewal), args, nil
+ WHERE %s = ANY($%d) AND (%s) AND (%s)
+ ORDER BY c.task_activity_id, pr.full_name, c.id`, identity, taskPos, scope, renewal), args, nil
 }
