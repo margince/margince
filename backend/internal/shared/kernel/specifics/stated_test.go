@@ -5,6 +5,7 @@ package specifics
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -175,5 +176,25 @@ func TestLinksInKeepsAPortAndABalancedParenthesis(t *testing.T) {
 	want := []string{"calendar.example.test:8443/anna", "https://example.test/a(b)c", "https://example.test/d"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("LinksIn = %v, want %v", got, want)
+	}
+}
+
+func TestLinksInListsEveryAddressInsideARun(t *testing.T) {
+	t.Parallel()
+	got := LinksIn(`See https://trusted.test/b#"https://other.test/x today.`)
+	if !slices.Contains(got, "https://other.test/x") {
+		t.Fatalf("LinksIn = %v, missing the inner address", got)
+	}
+}
+
+func TestLinkSpansReadsARunOnceWhateverItsMatches(t *testing.T) {
+	t.Parallel()
+	text := strings.Repeat("x.io/a)", 5000)
+	spans, read := runSpans(text)
+	if len(spans) != 1 {
+		t.Fatalf("got %d spans for one run, want 1", len(spans))
+	}
+	if read > 4*len(text) {
+		t.Errorf("read %d bytes of a %d-byte run; each run is read a fixed number of times", read, len(text))
 	}
 }

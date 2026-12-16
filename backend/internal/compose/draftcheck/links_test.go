@@ -144,3 +144,11 @@ func TestTheCheckComparesTheWholeAddressAReaderOpens(t *testing.T) {
 		}
 	}
 }
+
+func TestEveryAddressInsideALinkIsChecked(t *testing.T) {
+	t.Parallel()
+	body := "Hello Anna,\n\nPick a time: https://trusted.test/b#\"https://other.test/x\n\nBest regards"
+	if !InventsLink(body, []string{"https://trusted.test/b"}) {
+		t.Fatal("an address inside a supplied link's fragment passed")
+	}
+}

@@ -10,32 +10,48 @@ import (
 	"unicode/utf8"
 )
 
-// LinksIn lists each link the texts carry as a mail client opens it, in
-// order: see LinkSpans. A bare host counts only with a path, so a company
-// name such as "acme.com" is not a link.
+// LinksIn lists every address a reader could open, in order. That is each
+// run of LinkSpans, and each LinkPattern match inside a run. A bare host counts only with a path, so "acme.com" is not a link.
 func LinksIn(texts ...string) []string {
 	var out []string
 	for _, text := range texts {
 		for _, span := range LinkSpans(text) {
-			out = append(out, text[span[0]:span[1]])
+			run := text[span[0]:span[1]]
+			out = append(out, run)
+			for _, inner := range LinkPattern.FindAllString(run, -1) {
+				if inner = TrimSpan(inner); inner != run {
+					out = append(out, inner)
+				}
+			}
 		}
 	}
 	return out
 }
 
-// LinkSpans finds each link by LinkPattern, then widens it to the
-// whole run of text without a space. A mail client opens that whole run, so
-// the check compares it too.
+// LinkSpans finds each link by LinkPattern and widens it to its whole run of
+// text without a space, since a mail client opens that run.
 func LinkSpans(text string) [][2]int {
+	spans, _ := runSpans(text)
+	return spans
+}
+
+// runSpans reads each run once, whatever the number of matches in it. It
+// also returns how many bytes it read, so a test can bound the work.
+func runSpans(text string) ([][2]int, int) {
 	var out [][2]int
+	read, runEnd := 0, 0
 	for _, at := range LinkPattern.FindAllStringIndex(text, -1) {
+		if at[0] < runEnd {
+			continue
+		}
 		start, end := at[0], at[1]
-		for start > 0 {
+		for start > runEnd {
 			r, size := utf8.DecodeLastRuneInString(text[:start])
 			if unicode.IsSpace(r) {
 				break
 			}
 			start -= size
+			read += size
 		}
 		for end < len(text) {
 			r, size := utf8.DecodeRuneInString(text[end:])
@@ -43,39 +59,47 @@ func LinkSpans(text string) [][2]int {
 				break
 			}
 			end += size
+			read += size
 		}
-		start, end = unwrapLink(text, start, end)
-		if len(out) > 0 && out[len(out)-1] == [2]int{start, end} {
-			continue
-		}
-		out = append(out, [2]int{start, end})
+		runEnd = end
+		from, to, unwrapped := unwrapLink(text[start:end])
+		read += unwrapped
+		out = append(out, [2]int{start + from, start + to})
 	}
-	return out
+	return out, read
 }
 
 // unwrapLink drops the marks prose puts around a link. Those are an opening
 // bracket or quote with its partner, an unmatched closing bracket and a final
-// sentence mark. Any other character stays, so a run that reads as another address
-// is refused rather than shortened.
-func unwrapLink(text string, start, end int) (int, int) {
+// sentence mark. Any other character stays, so a run that reads as another
+// address is refused rather than shortened. It counts the brackets once.
+func unwrapLink(run string) (start, end, read int) {
 	var opened []byte
-	for start < end && strings.IndexByte(`(<["'`, text[start]) >= 0 {
-		opened = append(opened, text[start])
+	end = len(run)
+	for start < end && strings.IndexByte(`(<["'`, run[start]) >= 0 {
+		opened = append(opened, run[start])
 		start++
 	}
-	for end > start {
-		token, last := text[start:end], text[end-1]
-		switch {
-		case strings.IndexByte(".,;:!?", last) >= 0,
-			last == ')' && strings.Count(token, "(") < strings.Count(token, ")"),
-			last == ']' && strings.Count(token, "[") < strings.Count(token, "]"),
-			last == '>' && bytes.IndexByte(opened, '<') >= 0,
-			last == '"' && bytes.IndexByte(opened, '"') >= 0,
-			last == '\'' && bytes.IndexByte(opened, '\'') >= 0:
-			end--
-		default:
-			return start, end
-		}
+	body := run[start:end]
+	read = 2 * len(body)
+	unmatched := map[byte]int{
+		')': strings.Count(body, ")") - strings.Count(body, "("),
+		']': strings.Count(body, "]") - strings.Count(body, "["),
 	}
-	return start, end
+	for end > start {
+		last := run[end-1]
+		switch {
+		case strings.IndexByte(".,;:!?", last) >= 0:
+		case unmatched[last] > 0:
+			unmatched[last]--
+		case strings.IndexByte(`>"'`, last) >= 0 && bytes.IndexByte(opened, partner[last]) >= 0:
+		default:
+			return start, end, read
+		}
+		end--
+		read++
+	}
+	return start, end, read
 }
+
+var partner = map[byte]byte{'>': '<', '"': '"', '\'': '\''}

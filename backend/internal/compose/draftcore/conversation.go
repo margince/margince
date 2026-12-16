@@ -6,6 +6,8 @@ package draftcore
 import (
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -49,16 +51,20 @@ func TurnText(body string) string {
 
 // Opening is textlang.MessageOpening, cut before a link the bound would split.
 // A cut link names another address, and the link check would accept it as ours.
+// Only the run the bound splits is read.
 func Opening(body string, maxRunes int) string {
 	opening := textlang.MessageOpening(body, maxRunes)
-	whole := textlang.OwnWords(body)
-	if opening == whole {
+	rest := strings.TrimPrefix(textlang.OwnWords(body), opening)
+	if next, _ := utf8.DecodeRuneInString(rest); rest == "" || unicode.IsSpace(next) {
 		return opening
 	}
-	for _, at := range specifics.LinkSpans(whole) {
-		if at[0] < len(opening) && at[1] > len(opening) {
-			return strings.TrimSpace(whole[:at[0]])
-		}
+	runStart := 0
+	if at := strings.LastIndexFunc(opening, unicode.IsSpace); at >= 0 {
+		_, size := utf8.DecodeRuneInString(opening[at:])
+		runStart = at + size
+	}
+	if specifics.LinkPattern.MatchString(opening[runStart:]) {
+		return strings.TrimSpace(opening[:runStart])
 	}
 	return opening
 }
