@@ -277,13 +277,11 @@ func reopenAtSiblingTx(
 ) error {
 	_, err := tx.Exec(ctx, `
 		UPDATE capture_thread_verdict
-		   SET status = $4, first_activity_id = $3,
-		       kind = NULL, confidence = NULL, disposition_reason = NULL,
-		       resolved_at = NULL, next_attempt_at = now() + interval '1 minute',
-		       claimed_until = NULL, claimed_by = NULL, updated_at = now()
+		   SET `+threadReopenSQL("now() + interval '1 minute'")+`,
+		       first_activity_id = $3, updated_at = now()
 		 WHERE thread_key = $1 AND user_id = $2
-		   AND status = $5`,
-		threadKey, user, at, VerdictPending, VerdictCleared)
+		   AND status = $4`,
+		threadKey, user, at, VerdictCleared)
 	if err != nil {
 		return fmt.Errorf("capture: re-opening a thread for the message its verdict did not read: %w", err)
 	}

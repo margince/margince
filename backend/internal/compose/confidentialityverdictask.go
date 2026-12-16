@@ -144,10 +144,13 @@ func (e *ConfidentialityVerdictEngine) ask(ctx context.Context, row capture.Pend
 	}
 	var payload confidentialityPayload
 	if err := json.Unmarshal([]byte(ai.Unfence(out.Response.Text)), &payload); err != nil {
-		return nil, fmt.Errorf("confidentiality: unparseable model output: %w", err)
+		return nil, &confidentialityFault{
+			cause: capture.CauseWrongShape,
+			err:   fmt.Errorf("confidentiality: unparseable model output: %w", err),
+		}
 	}
-	if msg := validateConfidentialityPayload(payload, row); msg != "" {
-		return nil, fmt.Errorf("confidentiality: %s", msg)
+	if fault := checkConfidentialityPayload(payload, row); fault != nil {
+		return nil, fault
 	}
 	return resolveBatchRefs(payload.Results, threadRefs(row)), nil
 }
@@ -160,18 +163,55 @@ func confidentialityShapeValid(row capture.PendingThread) ai.Validator {
 	return func(text string) error {
 		var payload confidentialityPayload
 		if err := json.Unmarshal([]byte(ai.Unfence(text)), &payload); err != nil {
-			return fmt.Errorf("output is not the required JSON shape: %w", err)
+			return &confidentialityFault{
+				cause: capture.CauseWrongShape,
+				err:   fmt.Errorf("output is not the required JSON shape: %w", err),
+			}
 		}
-		if msg := validateConfidentialityPayload(payload, row); msg != "" {
-			return errors.New(msg)
+		if fault := checkConfidentialityPayload(payload, row); fault != nil {
+			return fault
 		}
 		return nil
 	}
 }
 
+// confidentialityFault is a model answer the check refused, with the cause it
+// is counted under. The cause comes from the closed list in capture, never from
+// the answer's text.
+type confidentialityFault struct {
+	cause string
+	err   error
+}
+
+func (f *confidentialityFault) Error() string { return f.err.Error() }
+func (f *confidentialityFault) Unwrap() error { return f.err }
+
+// confidentialityFailureCause is the closed-list cause a failed check is stored
+// under.
+func confidentialityFailureCause(err error) string {
+	if fault, ok := errors.AsType[*confidentialityFault](err); ok {
+		return fault.cause
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return capture.CauseTimeout
+	}
+	return capture.CauseOther
+}
+
 // validateConfidentialityPayload names the first fidelity violation, or "" when
 // the payload is exact.
 func validateConfidentialityPayload(payload confidentialityPayload, row capture.PendingThread) string {
+	if fault := checkConfidentialityPayload(payload, row); fault != nil {
+		return fault.Error()
+	}
+	return ""
+}
+
+// checkConfidentialityPayload is the validator itself.
+func checkConfidentialityPayload(payload confidentialityPayload, row capture.PendingThread) *confidentialityFault {
+	fault := func(cause, format string, args ...any) *confidentialityFault {
+		return &confidentialityFault{cause: cause, err: fmt.Errorf(format, args...)}
+	}
 	want := map[string]bool{threadRefs(row).For(row.ID.String()): true}
 	seen := map[string]bool{}
 	for _, r := range payload.Results {
@@ -179,24 +219,24 @@ func validateConfidentialityPayload(payload confidentialityPayload, row capture.
 		// obey can choose it, so it is bounded before it reaches an error string
 		// an operator will read from a log.
 		if !want[r.ID] {
-			return fmt.Sprintf("result id %q was not requested", clampToken(r.ID))
+			return fault(capture.CauseWrongID, "result id %q was not requested", clampToken(r.ID))
 		}
 		if seen[r.ID] {
-			return fmt.Sprintf("result id %q appears twice", clampToken(r.ID))
+			return fault(capture.CauseWrongID, "result id %q appears twice", clampToken(r.ID))
 		}
 		seen[r.ID] = true
 		if _, known := statusForConfidentiality(r.Verdict); !known {
-			return fmt.Sprintf("kind %q is not one of %s",
+			return fault(capture.CauseUnknownKind, "kind %q is not one of %s",
 				clampToken(r.Verdict), strings.Join(confidentialityKindNames(), "|"))
 		}
 		if r.Confidence < 0 || r.Confidence > 1 {
-			return fmt.Sprintf("confidence %v is outside [0,1]", r.Confidence)
+			return fault(capture.CauseWrongShape, "confidence %v is outside [0,1]", r.Confidence)
 		}
 	}
 	for id := range want {
 		if !seen[id] {
-			return fmt.Sprintf("no answer for thread %q", clampToken(id))
+			return fault(capture.CauseWrongID, "no answer for thread %q", clampToken(id))
 		}
 	}
-	return ""
+	return nil
 }

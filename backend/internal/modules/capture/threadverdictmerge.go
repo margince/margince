@@ -172,7 +172,7 @@ func foldVerdictPairs(ctx context.Context, tx pgx.Tx, from, to string) error {
 func reopenMergedVerdict(ctx context.Context, tx pgx.Tx, verdictID ids.UUID, from, to string) error {
 	if _, err := tx.Exec(ctx, `
 		UPDATE capture_thread_verdict v
-		   SET status = 'pending', kind = NULL, confidence = NULL,
+		   SET `+threadReopenSQL("now()")+`,
 		       first_activity_id = (
 		           SELECT ci.activity_id
 		             FROM capture_import ci
@@ -181,8 +181,7 @@ func reopenMergedVerdict(ctx context.Context, tx pgx.Tx, verdictID ids.UUID, fro
 		              AND a.thread_key IN ($2, $3) AND a.archived_at IS NULL
 		            ORDER BY a.occurred_at DESC, a.id DESC
 		            LIMIT 1),
-		       seen_addresses = '{}',
-		       resolved_at = NULL, next_attempt_at = now(), updated_at = now()
+		       seen_addresses = '{}', updated_at = now()
 		 WHERE v.id = $1`, verdictID, from, to); err != nil {
 		return fmt.Errorf("capture: re-opening a merged thread's verdict: %w", err)
 	}
