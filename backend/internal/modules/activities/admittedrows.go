@@ -61,7 +61,7 @@ func readAdmittedPage(ctx context.Context, tx pgx.Tx, in ListActivitiesInput, li
 		return nil, nil, err
 	}
 	var page []candidateRow
-	access := map[ids.UUID]auth.ActivityAccess{}
+	var access map[ids.UUID]auth.ActivityAccess
 	for read := limit + 1; ; read *= refillFactor {
 		rows, err := tx.Query(ctx, `SELECT a.id`+sorted.CursorKeySuffix()+` FROM activity a WHERE `+
 			strings.Join(where, " AND ")+sorted.OrderBy()+fmt.Sprintf(" LIMIT %d", read), listPlanArgs(ctx, in, args)...)

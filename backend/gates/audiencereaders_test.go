@@ -68,6 +68,8 @@ var audienceScopeMarkers = []string{
 	// The same gate asked of a page of ids in its own statement;
 	// TestTheSharedCheckAnswersWhatEachGateAnswers compares it with the clause.
 	"ActivityContentSubset", "ActivityAccessOf",
+	// Either of the two above or the clause itself, one hop below attachEvidence.
+	"suggestionVisibleOnce",
 	// Gates mails and their threads through ContentReadableActivitiesSQL;
 	// TestAMailThreadSetCarriesOneContentGate in activities holds it.
 	"MailThreadReadableSQL",
