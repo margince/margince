@@ -7,8 +7,8 @@ package integration
 
 // The archived answers a census of the contract cannot reach. A take queues
 // behind an archive, a removal repeats after its room closed, and a company
-// ends a program it never had. TestEveryWriteOnAnArchivedRecordAnswersArchived
-// holds every other write on an archived record.
+// ends a program it never had. TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice1
+// and its sibling slices hold every other write on an archived record.
 
 import (
 	"context"

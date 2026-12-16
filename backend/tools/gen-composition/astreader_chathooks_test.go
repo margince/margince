@@ -36,3 +36,35 @@ func TestAChatHookWithoutReasonsIsRefused(t *testing.T) {
 		t.Fatal("a chat hook that declares no reason must fail the manifest")
 	}
 }
+
+func TestRecapHooksDeriveIntoTheManifest(t *testing.T) {
+	derived, err := deriveSynthetic(t, "x", chatHooksUnitSource(`extension.ChatHooks{RecapInput: tidy, RecapOutput: tidy, Reasons: []string{"vip"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m struct {
+		ChatHooks *declaredChatHooks `json:"chat_hooks"`
+	}
+	if err := json.Unmarshal(derived, &m); err != nil {
+		t.Fatal(err)
+	}
+	got := m.ChatHooks
+	if got == nil || got.Counterparty || !got.RecapInput || !got.RecapOutput || len(got.Reads) != 0 ||
+		!slices.Equal(got.RecapReads, []string{"provider", "channel", "record", "title", "summary", "decisions", "open_questions"}) {
+		t.Fatalf("manifest = %+v, want the two recap hooks and what they read", got)
+	}
+}
+
+func TestARecapInputHookReadsNoNote(t *testing.T) {
+	derived, err := deriveSynthetic(t, "x", chatHooksUnitSource(`extension.ChatHooks{RecapInput: tidy, Reasons: []string{"vip"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(derived), `"recap_reads": [
+      "provider",
+      "channel",
+      "record"
+    ]`) {
+		t.Fatalf("manifest = %s", derived)
+	}
+}

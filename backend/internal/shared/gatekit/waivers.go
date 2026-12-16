@@ -173,6 +173,14 @@ func (w *Waivers[K]) Reasons() map[K]string {
 // that enumerates the full subject set.
 func (w *Waivers[K]) AssertAllMatched(t testing.TB) {
 	t.Helper()
+	w.AssertMatchedWhere(t, func(K) bool { return true })
+}
+
+// AssertMatchedWhere reports every entry owns claims that no subject reached,
+// for subjects dealt over several tests. Each test asserts the share it owns,
+// so owns must give each entry to one of them and no other.
+func (w *Waivers[K]) AssertMatchedWhere(t testing.TB, owns func(K) bool) {
+	t.Helper()
 	if w == nil {
 		return
 	}
@@ -180,7 +188,7 @@ func (w *Waivers[K]) AssertAllMatched(t testing.TB) {
 	defer w.mu.Unlock()
 	stale := make([]string, 0, len(w.reasons))
 	for subject := range w.reasons {
-		if !w.matched[subject] {
+		if owns(subject) && !w.matched[subject] {
 			stale = append(stale, string(subject))
 		}
 	}

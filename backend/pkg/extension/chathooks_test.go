@@ -45,3 +45,19 @@ func TestChatViewReadsNameTheFourParts(t *testing.T) {
 		t.Errorf("reads = %v", got)
 	}
 }
+
+func TestChatHooksValidateRequiresAReasonForARecapHook(t *testing.T) {
+	recap := func(context.Context, RecapView, RecapNote) (RecapNote, error) { return RecapNote{}, nil }
+	if err := (ChatHooks{RecapOutput: recap}).Validate(); err == nil {
+		t.Error("a recap hook with no declared reason must fail")
+	}
+	if err := (ChatHooks{RecapOutput: recap, Reasons: []string{"vip"}}).Validate(); err != nil {
+		t.Errorf("a declared recap hook: %v", err)
+	}
+	if got := RecapViewReads(); !slices.Equal(got, []string{"provider", "channel", "record"}) {
+		t.Errorf("reads = %v", got)
+	}
+	if got := RecapNoteReads(); len(got) != 4 {
+		t.Errorf("note reads = %v", got)
+	}
+}

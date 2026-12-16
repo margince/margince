@@ -35,6 +35,8 @@ type ChatView struct {
 type ChatCounterparty struct {
 	DisplayName string
 	LinkOnly    bool
+	// Hold files the message held, as a seat's own hold does.
+	Hold bool
 }
 
 // ChatHooks is the one hook point. A nil function is no hook, and a hook that
@@ -53,10 +55,12 @@ func (s *Sink) WithChatHooks(h ChatHooks) *Sink {
 
 // adjustChatCounterparty runs the hook over the request core is about to make.
 // Changes accepted before a later hook failed stay, and none clears LinkOnly.
-func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.NormalizedRecord, ref ids.UUID, req EnsureChannelRequest) EnsureChannelRequest {
+// hold is true when a hook asked to hold the message; it also forces LinkOnly,
+// so a held message never creates a contact.
+func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.NormalizedRecord, ref ids.UUID, req EnsureChannelRequest) (_ EnsureChannelRequest, hold bool) {
 	h := s.chatHooks
 	if h.Counterparty == nil || h.Active == nil || !h.Active() {
-		return req
+		return req, false
 	}
 	view := ChatView{
 		Provider: req.Identity.Provider, Channel: rec.ThreadKey, Sender: req.DisplayName,
@@ -68,13 +72,13 @@ func (s *Sink) adjustChatCounterparty(ctx context.Context, rec connector.Normali
 			"unit", c.Unit, "hook", c.Hook, "reason", c.Reason, "declared", c.Declared, "result", c.Result)
 	}
 	if len(hookChanges(changes)) == 0 {
-		return req
+		return req, false
 	}
-	req.LinkOnly = req.LinkOnly || out.LinkOnly
+	req.LinkOnly = req.LinkOnly || out.LinkOnly || out.Hold
 	if name := strings.TrimSpace(out.DisplayName); name != "" {
 		req.DisplayName = name
 	}
-	return req
+	return req, out.Hold
 }
 
 // chatTextSQL reads the stored, already redacted body of a message that is open

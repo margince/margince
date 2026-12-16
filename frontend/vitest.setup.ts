@@ -26,6 +26,13 @@ beforeEach(() => {
   removeStored(STORAGE_KEYS.locale);
 });
 
+// Each case starts on an empty performance timeline, as a new page does. A
+// worker has one timeline, and the vm pool runs many files in that worker.
+// jsdom's `performance` keeps no timeline, so it has nothing to clear.
+beforeEach(() => {
+  if (typeof performance.clearMarks === "function") performance.clearMarks();
+});
+
 // A test renders one surface at a time; none waits on Home's first paint.
 settleFirstScreen();
 

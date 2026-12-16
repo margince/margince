@@ -359,7 +359,8 @@ const (
 	// Raised by 15 for the seam that binds the overruled-note read to the timeline.
 	// Raised by 3 for the shown state handed to the Home sort and the colleague touch that skips a buyer's message.
 	// Raised by 16 for the two helpers that keep a thread decision under the complexity limits.
-	composeRootProductionLines = 238_364
+	// Raised by 3 for the recap hooks handed to the chat pull and the channel filer.
+	composeRootProductionLines = 238_367
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
