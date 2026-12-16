@@ -42549,7 +42549,9 @@ paths:
             `supersedes_cycle` when the pointer would close a loop; `unknown_category` for a
             value outside the closed vocabulary; `category_not_assertable` when the patch
             claims a provenance category (`email_attachment`, `message_attachment`) on an
-            uploaded file, which has no arrival to claim.
+            uploaded file, which has no arrival to claim; `file_belongs_to_message` when a patch on
+            a file of an email or chat message carries any field besides `category`, even one that
+            repeats the stored value, so such a patch sends `category` alone.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -62274,9 +62276,11 @@ components:
           type: array
           items: { $ref: '#/components/schemas/DealAdviceProposal' }
           description: >-
-            Proposals the seller emailed on this deal that the reader may see, newest first. A file counts
-            when someone marked it Proposal/Offer, or when it still carries the capture's Email attachment
-            mark and its name says proposal, offer or quote. Any other mark set by hand keeps it off,
+            Proposals the seller emailed on this deal that the reader may see, newest first, and at most
+            the 25 newest; there is no next page. A file marked Proposal/Offer counts whatever its name
+            and type. A file that still carries the capture's Email attachment mark counts when it is a
+            PDF or office document and its name says proposal, offer or quote, unless the name also
+            says invoice, receipt, newsletter or the like. Any other mark set by hand keeps it off,
             and so does a name that says only contract.
       additionalProperties: false
 

@@ -457,3 +457,74 @@ describe("a mark the copied markup writes twice", () => {
     expect(stored()).toBe("**Who:** A");
   });
 });
+
+// A line break inside a link must not cut the link apart when a mark around it
+// is written once per line.
+describe("a link whose words span a line break", () => {
+  const href = "https://example.com/";
+  it.each([
+    ["no mark", `<a href="${href}">first<br>second</a>`, ""],
+    [
+      "bold",
+      `<strong><a href="${href}">first<br>second</a></strong>`,
+      "strong",
+    ],
+    ["italic", `<em><a href="${href}">first<br>second</a></em>`, "em"],
+    [
+      "bold italic",
+      `<strong><em><a href="${href}">first<br>second</a></em></strong>`,
+      "strong em",
+    ],
+    [
+      "a blank line",
+      `<strong><a href="${href}">first<br><br>second</a></strong>`,
+      "strong",
+    ],
+    [
+      "italic in a word",
+      `pre<em><a href="${href}">first<br>second</a></em>post`,
+      "em",
+    ],
+    [
+      "marks inside",
+      `<a href="${href}"><strong>first</strong><br><em>second</em></a>`,
+      "",
+    ],
+  ])("keeps every word linked under %s", (_, html, marks) => {
+    const root = document.createElement("div");
+    root.innerHTML = html;
+    const markdown = markdownOf(root);
+    const read = editorOf(markdown);
+
+    expect(read.textContent, markdown).not.toContain("](");
+    const links = Array.from(read.querySelectorAll("a"));
+    expect(links.map((link) => link.textContent).join("|"), markdown).toBe(
+      "first|second",
+    );
+    for (const link of links) {
+      expect(link.getAttribute("href")).toBe(href);
+      if (marks !== "") expect(link.closest(marks), markdown).not.toBeNull();
+    }
+    expect(markdownOf(read)).toBe(markdown);
+  });
+});
+
+// Stored code may hold a line break; under a mark or link written once per
+// line, each line must stay code.
+describe("code whose text spans a line break", () => {
+  it.each([
+    ["no mark", "`one\ntwo`", "code"],
+    ["a link", "[`one\ntwo`](https://example.com/)", "a code"],
+    ["bold", "**`one\ntwo`**", "strong code"],
+  ])("keeps every line code under %s", (_, stored, inside) => {
+    const markdown = markdownOf(editorOf(stored));
+    const read = editorOf(markdown);
+
+    expect(read.textContent, markdown).not.toContain("`");
+    const spans = Array.from(read.querySelectorAll(inside));
+    expect(spans.map((span) => span.textContent).join("|"), markdown).toBe(
+      "one|two",
+    );
+    expect(markdownOf(read)).toBe(markdown);
+  });
+});

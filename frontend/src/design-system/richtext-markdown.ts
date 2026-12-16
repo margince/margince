@@ -238,11 +238,12 @@ function inlineNode(node: Node, marks: Marks): string {
     case "CODE":
       return codeSpan(node.textContent ?? "");
     case "A": {
+      // One link per line, so a mark written once per line never cuts one.
       const label = inner();
       const href = safeHref(node.getAttribute("href"));
       return href === "" || label.trim() === ""
         ? label
-        : `[${label}](${href.replaceAll(" ", "%20")})`;
+        : wrap("[", label, `](${href.replaceAll(" ", "%20")})`);
     }
     default:
       // A block inside a line (a div a browser put in a list item) breaks it.
@@ -318,8 +319,16 @@ function italicMarks(markdown: string): string {
   });
 }
 
+// Each line is a span of its own, so a mark or link written once per line
+// never splits a span's backticks across two lines.
 function codeSpan(code: string): string {
-  const text = withoutPlaceholders(code);
+  return withoutPlaceholders(code)
+    .split("\n")
+    .map((line) => (line === "" ? line : codeLine(line)))
+    .join("\n");
+}
+
+function codeLine(text: string): string {
   const longest = Math.max(
     0,
     ...(text.match(/`+/g) ?? []).map((run) => run.length),
