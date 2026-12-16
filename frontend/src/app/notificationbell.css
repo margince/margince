@@ -2,11 +2,14 @@
  * The bell and the panel behind it. The panel is portalled to the body, so it
  * is no descendant of the bar and is styled here rather than in topbar.css. */
 
-/* The end margin keeps a "99+" disc clear of the avatar beside the bell. */
 .notifbell {
   position: relative;
   display: flex;
   align-items: center;
+}
+
+/* Keeps a count disc clear of the avatar beside the bell. */
+.notifbell:has(.notifbell-count) {
   margin-inline-end: var(--space-2);
 }
 
