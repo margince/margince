@@ -200,6 +200,7 @@ function FilesGrid({
                 <FileVerbs
                   file={doc.attachment}
                   focusLanding={focusLanding}
+                  changeCategory
                   extra={<HideItems dealId={dealId} doc={doc} />}
                 />
               )

@@ -8552,6 +8552,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tệp sẽ bị gỡ khỏi deal này và bên mua sẽ không còn thấy tệp trong bất kỳ Deal Room nào. Mục trong Deal Room vẫn còn cho đến khi bạn gỡ nó.",
   "files.edit": "Chỉnh sửa",
   "files.editTitle": "Chỉnh sửa {name}",
+  "files.changeCategory": "Đổi danh mục",
+  "files.changeCategoryTitle": "Đổi danh mục của {name}",
   "files.editState": "Trạng thái",
   "files.save": "Lưu",
   "files.deleteBodyRecord": "Tệp sẽ bị gỡ khỏi tài liệu của hồ sơ này.",

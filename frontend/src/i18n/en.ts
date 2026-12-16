@@ -8737,6 +8737,8 @@ export const en = {
     "The file is removed from this deal, and buyers no longer see it in any Deal Room. The room entry stays until you remove it from the room.",
   "files.edit": "Edit",
   "files.editTitle": "Edit {name}",
+  "files.changeCategory": "Change category",
+  "files.changeCategoryTitle": "Change category of {name}",
   "files.editState": "State",
   "files.save": "Save",
   "files.deleteBodyRecord": "The file is removed from this record’s documents.",
