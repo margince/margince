@@ -135,7 +135,7 @@ func (s *Store) SubmitHandoff(ctx context.Context, in NewSDRHandoff) (ids.UUID, 
 		// from the outcome that the id exists — and the handoff it wrote would
 		// then point at a record its own author cannot open. ErrNotFound for an
 		// id out of scope, the same answer an id that does not exist gets.
-		if err := ensureHandoffTargetsVisible(ctx, tx, in); err != nil {
+		if err := ensureHandoffTargetsVisible(ctx, tx, in, auth.EnsureLinkTarget); err != nil {
 			return err
 		}
 		if err := requireHandoffAssignee(ctx, tx, in.AssignedTo); err != nil {
@@ -335,13 +335,11 @@ var (
 		"a refused handoff carries no deal: attaching one would credit the submitter for work their handoff was refused for")
 )
 
-// ensureHandoffTargetsVisible puts every record a submitted handoff NAMES
-// through the target probe, in the transaction that is about to reference it.
-//
-// All three arrive from the request body. The subject — a lead or a contact,
-// exactly one — is what the handoff is about, and the company is the
-// company it is filed under; a reference to any of them is a read of it.
-func ensureHandoffTargetsVisible(ctx context.Context, tx pgx.Tx, in NewSDRHandoff) error {
+// A merge preview reads the same endpoints as a submission, but an
+// archived endpoint is absent from the preview.
+func ensureHandoffTargetsVisible(ctx context.Context, tx pgx.Tx, in NewSDRHandoff,
+	probe func(context.Context, pgx.Tx, string, ids.UUID) error,
+) error {
 	targets := []struct {
 		table string
 		id    *ids.UUID
@@ -354,7 +352,7 @@ func ensureHandoffTargetsVisible(ctx context.Context, tx pgx.Tx, in NewSDRHandof
 		if t.id == nil {
 			continue
 		}
-		if err := auth.EnsureLinkTarget(ctx, tx, t.table, *t.id); err != nil {
+		if err := probe(ctx, tx, t.table, *t.id); err != nil {
 			return err
 		}
 	}

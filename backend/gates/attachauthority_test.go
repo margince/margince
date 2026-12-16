@@ -7,9 +7,8 @@ package gates
 
 // A path that hangs a child row onto a record (an activity, a note, a task, a
 // file) must ask auth.EnsureAttachTarget. That probe needs write authority over
-// the record. auth.EnsureLinkTarget and auth.EnsureReferenceTarget ask only whether
-// the caller can SEE it. So every function that calls one of the two read
-// probes says here why seeing is enough, and a new caller fails until it does.
+// the record. Each caller of a visibility probe must say why seeing the
+// record is enough, even when it only holds an anchor for a read.
 //
 // The reasons fall in four groups, and each entry starts with its group:
 //
@@ -57,7 +56,7 @@ var readProbeCallers = gatekit.Waive(map[string]string{
 	"contacts.AttachCompanyToProjectTx":       "reference: the project is the row written, behind its own write probe; the company is its value",
 	"contacts.currentEmployerID":              "read: reads which employer of a contact the caller may see",
 	"contacts.employmentImportItem":           "read: an import preview names the company a row would match",
-	"contacts.ensureHandoffTargetsVisible":    "reference: a handoff names the deal and records it hands over",
+	"contacts.Store.SubmitHandoff":            "reference: a handoff names the deal and records it hands over",
 	"contacts.ensureLeadPartner":              "reference: a lead names its partner company",
 	"contacts.ensureLinkableCompany":          "reference: a lead names its company; the lead is the row written",
 	"contacts.ensureRelationshipEndpoints":    "reference: the far endpoints of an edge; the anchor takes ensureRelationshipAnchorWritable",
@@ -110,7 +109,7 @@ var readProbeCallers = gatekit.Waive(map[string]string{
 })
 
 // readProbes are the platform/auth functions that ask about sight alone.
-var readProbes = map[string]bool{"EnsureLinkTarget": true, "EnsureReferenceTarget": true}
+var readProbes = map[string]bool{"HoldLiveAnchor": true, "EnsureLinkTarget": true, "EnsureReferenceTarget": true}
 
 // readProbeGroups are the prefixes an entry's reason starts with.
 var readProbeGroups = []string{"reference: ", "capture: ", "carried: ", "read: "}

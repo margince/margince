@@ -121,6 +121,11 @@ info:
     The V1 core CRM contract: contacts, companies, deals, pipelines, activities
     and leads, with the agent and AI surface beside them.
 
+    A new link to an archived contact, company, deal, lead or project that
+    the caller can change answers `409 record_archived`. The problem carries
+    `details.restorable`. Reading a list under an archived anchor answers
+    `404`. A record outside the caller's scope still reads as missing.
+
     Every component schema mirrors a table, and the Postgres schema those
     tables come from is `backend/migrations/core/` in this repository. The
     agent MCP tool surface maps onto these same REST operations through
@@ -8860,6 +8865,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /projects/{id}/stakeholders/{contact_id}:
@@ -8914,6 +8920,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /projects/{id}/companies/{company_id}:
@@ -10965,6 +10972,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /record-links/{id}:
@@ -11579,6 +11587,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /recipient-countries:
@@ -16186,6 +16195,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /lists/{id}/members/restore:

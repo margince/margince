@@ -139,13 +139,18 @@ func linkTargetArm(alias, column, table, probe, predicate string) string {
 		alias, column, table, probe, predicate)
 }
 
-// EnsureLinkTarget verifies a link's target exists, is live and is visible to
-// the caller. The foreign key carries no row scope, so a guessed id would
-// otherwise persist a link to a record the caller may not read.
-//
-// It takes FOR SHARE so an archive cannot commit between probe and insert.
-// Share conflicts with the archive but not with another reference.
+// EnsureLinkTarget gives a link write the same archive refusal as an edit.
+// A read of the same anchor must still answer not found.
 func EnsureLinkTarget(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) error {
+	if err := HoldLiveAnchor(ctx, tx, table, id); err != nil {
+		return ArchivedOrHidden(ctx, tx, table, id, err)
+	}
+	return nil
+}
+
+// HoldLiveAnchor hides archived and out-of-scope rows alike. FOR SHARE keeps
+// the anchor live until the caller finishes reading or linking it.
+func HoldLiveAnchor(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) error {
 	if recordkinds.IsExtensionName(table) {
 		return ensureExtensionRecord(ctx, tx, table, id, true)
 	}

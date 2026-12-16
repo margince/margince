@@ -263,6 +263,24 @@ func TestEveryArchivedRecordAnswersTheSameWay(t *testing.T) {
 	}
 }
 
+func TestArchivedLinkAnchorsStayHiddenOnReads(t *testing.T) {
+	t.Parallel()
+	run := newCensusContract(t).newRun(t)
+	for _, tc := range []struct{ archive, child string }{
+		{"archiveCompany", "contracts"},
+		{"archiveDeal", "stakeholders"},
+		{"archiveProject", "stakeholders"},
+	} {
+		t.Run(tc.archive, func(t *testing.T) {
+			subject := archiveFixtures[tc.archive](t, run.e)
+			path := "/v1" + fillPath(run.doors[tc.archive].record, subject.params) + "/" + tc.child
+			mustCall(t, run.e, http.MethodGet, path, nil, http.StatusOK, nil)
+			run.archive(t, tc.archive, subject)
+			mustCall(t, run.e, http.MethodGet, path, nil, http.StatusNotFound, nil)
+		})
+	}
+}
+
 func assertEditAnswer(t *testing.T, e *apptest.AppEnv, op string, door archiveDoor, path string, subject archivedSubject, restorable bool) {
 	t.Helper()
 	var problem struct {

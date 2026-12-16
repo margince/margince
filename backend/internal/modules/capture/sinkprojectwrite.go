@@ -58,7 +58,7 @@ func linkActivityToProject(ctx context.Context, tx pgx.Tx, activityID ids.Activi
 	if err := storekit.LockLastActivityTargets(ctx, tx, storekit.LastActivityTargets{Projects: []ids.UUID{projectID}}); err != nil {
 		return fmt.Errorf("capture: %w", err)
 	}
-	if err := auth.EnsureLinkTarget(ctx, tx, string(datasource.EntityProject), projectID); err != nil {
+	if err := auth.HoldLiveAnchor(ctx, tx, string(datasource.EntityProject), projectID); err != nil {
 		if errors.Is(err, apperrors.ErrNotFound) {
 			return nil
 		}
@@ -128,7 +128,7 @@ func stampTheProjectOnTheRow(
 	// Bounded like any other project this file touches. A project the capture
 	// principal may not reach is one it does not file under either, which is the
 	// rule the insert arm already applies.
-	if err := auth.EnsureLinkTarget(ctx, tx, string(datasource.EntityProject), *linked); err != nil {
+	if err := auth.HoldLiveAnchor(ctx, tx, string(datasource.EntityProject), *linked); err != nil {
 		if errors.Is(err, apperrors.ErrNotFound) {
 			return nil
 		}

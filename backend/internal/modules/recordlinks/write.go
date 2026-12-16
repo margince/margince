@@ -117,7 +117,7 @@ func lockEnds(ctx context.Context, tx pgx.Tx, in NewLink) error {
 	})
 	for _, end := range ends {
 		if err := auth.LockSubjectLive(ctx, tx, end.kind, end.id); err != nil {
-			return err
+			return auth.ArchivedOrHidden(ctx, tx, end.kind, end.id, err)
 		}
 	}
 	return nil
