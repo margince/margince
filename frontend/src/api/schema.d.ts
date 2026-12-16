@@ -41291,8 +41291,8 @@ export interface components {
             deal_id: string;
             name: string;
             /**
-             * @description Always `open` in the 360's `deals.data`: closed deals are reported by
-             *     `won_lifetime` and `lost_count`, not listed. The full vocabulary is declared
+             * @description Always `open` in the 360's `deals.data` and always `won` in `deals.won`. Lost
+             *     deals are reported by `lost_count`, not listed. The full vocabulary is declared
              *     because this is the deal's own status field, not a filter echo.
              * @enum {string}
              */
@@ -41303,6 +41303,11 @@ export interface components {
             amount?: components["schemas"]["Money"];
             /** Format: date */
             expected_close_date?: string | null;
+            /**
+             * Format: date-time
+             * @description When the deal was closed. Set on the rows of `deals.won`, null on an open deal.
+             */
+            closed_at?: string | null;
             /** @description No linked activity inside the 60-day stall window, and no booked meeting ahead. */
             stalled: boolean;
             attention?: components["schemas"]["Company360WorkAttention"];
@@ -41335,10 +41340,15 @@ export interface components {
             /** @description Present on the company record page, which decorates the row from the account's own tasks and captured commitments. The contact page carries the same project row without it: the question "why does this need a contact" is asked of an account, not of a contact. */
             attention?: components["schemas"]["Company360WorkAttention"];
         };
-        /** @description The account's open deals plus the two lifetime figures the header needs. */
+        /** @description The account's open deals, its won deals, and the two lifetime figures the header needs. */
         Company360Deals: {
             data: components["schemas"]["Company360Deal"][];
             page: components["schemas"]["PageInfo"];
+            /** @description The account's won deals, newest close first, under the same row scope and money masks as `data`. Absent on a server that predates this field. */
+            won?: components["schemas"]["Company360Deal"][];
+            won_page?: components["schemas"]["PageInfo"];
+            /** @description Whether the deals list accepts a filter by this company for the reader. A role that masks `company_id` on some deals is refused that filter, so the page draws no link to it. Absent on a server that predates this field. */
+            list_openable?: boolean;
             /** @description Every won deal on this account, converted at each deal's frozen close-time rate. Never a live re-conversion. */
             won_lifetime: components["schemas"]["Money"];
             lost_count: number;
