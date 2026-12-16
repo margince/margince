@@ -241,7 +241,7 @@ Turn the group on under **Official Account API** and wait for Zalo to approve it
 Also called: Zalo contact with no name, Zalo customer ID as name.
 
 ### Where do I see customer messaging IDs?
-Open **Details** on the customer's contact. Telegram shows the user ID and any handle it sent. WhatsApp shows each ID and its business account scope if the provider sent it. A WhatsApp ID without a scope is the customer's phone number, so it shows only if you may see phone numbers. Zalo shows the user ID and the receiving OA. Each ID stays as the provider sent it.
+Customer messaging IDs show under **Reach** on the customer's contact, one row for each handle. A row shows the handle the app sent, such as `@name`, or else the ID, with a + before a WhatsApp number. A WhatsApp ID without a scope is the customer's phone number, so it shows only if you may see phone numbers. An ID that holds only inside one business account cannot be dialled or searched, so its row names only the app.
 
 When a new sender has the same name as an existing contact, review the proposed duplicate before merging. While it waits for review, the new sender has their own contact and History.
 
