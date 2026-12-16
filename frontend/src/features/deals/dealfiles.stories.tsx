@@ -73,6 +73,14 @@ const CAPTURED = {
     source: "gmail",
     captured_by: "human:u1",
     created_at: "2026-08-21T09:00:00Z",
+    origin: {
+      activity_id: "act-1",
+      kind: "email",
+      subject: "Re: MSA",
+      occurred_at: "2026-08-21T08:55:00Z",
+      occurred_precision: "instant",
+      sender: { address: "laura@buyer.example" },
+    },
   },
   origin: {
     activity_id: "act-1",
@@ -180,7 +188,7 @@ export const ChangeCategoryOfEmailedFile: Story = {
     );
     const dialog = await within(document.body).findByRole("dialog");
     await expect(within(dialog).queryByRole("textbox")).toBeNull();
-    await expect(within(dialog).getByRole("combobox")).toBeVisible();
+    await within(dialog).findByRole("combobox");
   },
 };
 
