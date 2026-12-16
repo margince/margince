@@ -203,12 +203,35 @@ func (r *tsReader) mark(form string) {
 
 // patternValues is what a destructuring pattern gives a name: the value at its
 // keys in what a declaration assigns or a for-of walks. A parameter's pattern
-// holds what its callers pass, which no pattern here names.
+// takes it from what each caller of its function hands that parameter.
 func (r *tsReader) patternValues(file string, binder jsBinder, depth int) []pathValue {
-	if binder.source.to <= binder.source.from {
+	if binder.source.to > binder.source.from {
+		return r.spanValues(file, binder.source, binder.keys, depth)
+	}
+	function, ok := r.files[file].calledAs(binder.at)
+	if !ok {
 		return nil
 	}
-	return r.spanValues(file, binder.source, binder.keys, depth)
+	var out []pathValue
+	for _, argument := range r.passedArguments(file, function, binder.position) {
+		out = append(out, r.spanValues(argument.file, argument.span, binder.keys, depth+1)...)
+	}
+	return out[:min(len(out), maxPathValues)]
+}
+
+// calledAs is the name a function binder's callers use: a function's own, or
+// the name an arrow is declared as.
+func (f *jsFile) calledAs(at int) (string, bool) {
+	tr := f.tree
+	if tr.word(at) == "function" && tr.word(at+1) != "" && tr.is(at+2, "(") {
+		return tr.word(at + 1), true
+	}
+	if !tr.is(at, "=>") {
+		return "", false
+	}
+	open, _ := f.arrowParams(at)
+	name, _ := f.arrowName(open)
+	return name, name != ""
 }
 
 // spanValues follows keys into the literal a span holds, through the names that

@@ -10685,6 +10685,12 @@ export const en = {
   "agent.activity.weeklyLearnings.degraded":
     "Week measured, but no observations found",
   "agent.activity.weeklyLearnings.failed": "Weekly observations failed",
+  "agent.activity.homeReview.queued": "Home review queued",
+  "agent.activity.homeReview.running": "Reviewing your priorities…",
+  "agent.activity.homeReview.done": "Home priorities ready",
+  "agent.activity.homeReview.degraded": "Review stopped partway",
+  "agent.activity.homeReview.failed": "Could not review your priorities",
+  "agent.activity.homeReview.stalled": "The review is taking longer than usual",
   "agent.activity.morningBrief.queued": "Morning brief queued",
   "agent.activity.morningBrief.running": "Preparing Morning brief…",
   "agent.activity.morningBrief.done": "Morning brief ready",
@@ -13633,6 +13639,15 @@ export const en = {
   // mailbox connect in onboarding and again in Settings. The danger line names
   // the features that go empty, because "some things stop working" is not
   // something a rep can weigh.
+  "homeReview.label": "Prepare my priorities on Home",
+  "homeReview.help":
+    "Let AI read my deals, leads, tasks and excerpts from emails and other activities each morning and when my work changes. It cannot send messages or edit records.",
+  "homeReview.renew":
+    "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
+  "homeReview.unavailable": "No current priority review.",
+  "homeReview.pending": "The priority review is pending.",
+  "homeReview.access": "Review access",
+  "homeReview.partial": "Some priorities could not be reviewed.",
   "overnightGrant.title": "Overnight preparation",
   "overnightGrant.label": "Prepare my Morning brief overnight",
   "overnightGrant.help":
@@ -25319,6 +25334,7 @@ export const en = {
     "This pack was made before agreements, contact and tasks were included.",
   "legalReview.packBinding": "Other offers sent to the buyer",
   "aiTask.name.account_scan": "Reading what a company needs",
+  "aiTask.name.home_review": "Personal Home review",
   "aiTask.name.agent_loop": "Agent reasoning loop",
   "aiTask.name.brief_ranking": "Morning brief ranking",
   "aiTask.name.capture_classify": "Message classification",

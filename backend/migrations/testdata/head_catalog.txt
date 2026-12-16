@@ -591,6 +591,7 @@ public.activity_participant.domain_evidence_precision text gen=- def=-
 public.activity_participant.domain_evidence_visible boolean gen=- def=-
 public.activity_participant.home_day_version_fence_participant CREATE TRIGGER home_day_version_fence_participant AFTER UPDATE ON public.activity_participant FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION home_day_version_everyone()
 public.activity_participant.home_day_version_fence_participant_removed CREATE TRIGGER home_day_version_fence_participant_removed AFTER DELETE ON public.activity_participant FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION home_day_version_everyone()
+public.activity_participant.home_day_version_recipient CREATE TRIGGER home_day_version_recipient AFTER INSERT ON public.activity_participant FOR EACH ROW WHEN ((new.user_id IS NOT NULL)) EXECUTE FUNCTION home_day_version_dismissal()
 public.activity_participant.home_read_fence_participant CREATE TRIGGER home_read_fence_participant AFTER UPDATE ON public.activity_participant FOR EACH ROW WHEN (((old.user_id IS NOT NULL) AND ((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR ((old.address IS NOT NULL) AND (new.address IS NULL)) OR ((old.contact_id IS NOT NULL) AND (new.contact_id IS NULL)) OR ((old.channel_user_id IS NOT NULL) AND (new.channel_user_id IS NULL))))) EXECUTE FUNCTION advance_home_read_fence()
 public.activity_participant.home_read_fence_participant_removed CREATE TRIGGER home_read_fence_participant_removed AFTER DELETE ON public.activity_participant FOR EACH ROW WHEN ((old.user_id IS NOT NULL)) EXECUTE FUNCTION advance_home_read_fence()
 public.activity_participant.id uuid NOT NULL gen=- def=uuidv7()
@@ -629,6 +630,7 @@ public.activity_reader_state.activity_reader_state_reader_id_fkey FOREIGN KEY (r
 public.activity_reader_state.activity_reader_state_reopen_known CHECK (((reopen_on IS NULL) OR (reopen_on = ANY (ARRAY['time'::text, 'reply'::text, 'meeting'::text]))))
 public.activity_reader_state.activity_reader_state_reopen_ref_shaped CHECK ((NOT ((reopen_ref IS NOT NULL) IS DISTINCT FROM (NOT (reopen_on IS DISTINCT FROM 'meeting'::text)))))
 public.activity_reader_state.activity_reader_state_shaped CHECK ((((state = 'snoozed'::text) AND (reopen_on IS NOT NULL) AND (NOT ((snoozed_until IS NOT NULL) IS DISTINCT FROM (reopen_on = 'time'::text)))) OR ((state = ANY (ARRAY['not_mine'::text, 'handled'::text])) AND (snoozed_until IS NULL) AND (reopen_on IS NULL) AND (reopen_ref IS NULL))))
+public.activity_reader_state.home_day_version_reader_state CREATE TRIGGER home_day_version_reader_state AFTER INSERT OR DELETE OR UPDATE ON public.activity_reader_state FOR EACH ROW EXECUTE FUNCTION home_day_version_reader_state()
 public.activity_reader_state.reader_id uuid NOT NULL gen=- def=-
 public.activity_reader_state.reopen_on text gen=- def=-
 public.activity_reader_state.reopen_ref uuid gen=- def=-
@@ -1146,6 +1148,7 @@ public.agent_standing_grant.agent_standing_grant_pkey PRIMARY KEY (id)
 public.agent_standing_grant.agent_standing_grant_state_check CHECK ((state = ANY (ARRAY['granted'::text, 'declined'::text])))
 public.agent_standing_grant.agent_standing_grant_user_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
 public.agent_standing_grant.decided_at timestamp with time zone NOT NULL gen=- def=now()
+public.agent_standing_grant.forget_home_on_withdrawal CREATE TRIGGER forget_home_on_withdrawal AFTER UPDATE ON public.agent_standing_grant FOR EACH ROW WHEN (((old.agent_spec = 'home_review'::text) AND (old.passport_id IS DISTINCT FROM new.passport_id))) EXECUTE FUNCTION forget_home_reviews()
 public.agent_standing_grant.id uuid NOT NULL gen=- def=uuidv7()
 public.agent_standing_grant.passport_id uuid gen=- def=-
 public.agent_standing_grant.state text NOT NULL gen=- def='granted'::text
@@ -2039,6 +2042,7 @@ public.audit_log.before jsonb gen=- def=-
 public.audit_log.entity_id uuid NOT NULL gen=- def=-
 public.audit_log.entity_type text NOT NULL gen=- def=-
 public.audit_log.evidence jsonb gen=- def=-
+public.audit_log.forget_home_on_scrub CREATE TRIGGER forget_home_on_scrub AFTER INSERT ON public.audit_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase'::text, 'anonymize'::text, 'restrict'::text]))) EXECUTE FUNCTION forget_home_reviews()
 public.audit_log.home_day_version_fence_scrub CREATE TRIGGER home_day_version_fence_scrub AFTER INSERT ON public.audit_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase'::text, 'anonymize'::text, 'restrict'::text]))) EXECUTE FUNCTION home_day_version_everyone()
 public.audit_log.home_read_fence_scrub CREATE TRIGGER home_read_fence_scrub AFTER INSERT ON public.audit_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase'::text, 'anonymize'::text, 'restrict'::text]))) EXECUTE FUNCTION advance_home_read_fence()
 public.audit_log.id uuid NOT NULL gen=- def=uuidv7()
@@ -2670,6 +2674,7 @@ public.capture_import.connection_id uuid gen=- def=-
 public.capture_import.delivered_by text[] NOT NULL gen=- def='{}'::text[]
 public.capture_import.home_day_version_fence_capture_import CREATE TRIGGER home_day_version_fence_capture_import AFTER UPDATE ON public.capture_import FOR EACH ROW WHEN (((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR (old.connection_id IS DISTINCT FROM new.connection_id))) EXECUTE FUNCTION home_day_version_everyone()
 public.capture_import.home_day_version_fence_capture_import_removed CREATE TRIGGER home_day_version_fence_capture_import_removed AFTER DELETE ON public.capture_import FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
+public.capture_import.home_day_version_import CREATE TRIGGER home_day_version_import AFTER INSERT ON public.capture_import FOR EACH ROW WHEN ((new.user_id IS NOT NULL)) EXECUTE FUNCTION home_day_version_dismissal()
 public.capture_import.home_read_fence_capture_import CREATE TRIGGER home_read_fence_capture_import AFTER UPDATE ON public.capture_import FOR EACH ROW WHEN (((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR (old.connection_id IS DISTINCT FROM new.connection_id))) EXECUTE FUNCTION advance_home_read_fence()
 public.capture_import.home_read_fence_capture_import_removed CREATE TRIGGER home_read_fence_capture_import_removed AFTER DELETE ON public.capture_import FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.capture_import.id uuid NOT NULL gen=- def=uuidv7()
@@ -6318,6 +6323,7 @@ public.deal_stage_history.deal_stage_history_win_probability_at_change_check CHE
 public.deal_stage_history.from_position_at_change integer gen=- def=-
 public.deal_stage_history.from_stage_id uuid gen=- def=-
 public.deal_stage_history.fx_date_at_change date gen=- def=-
+public.deal_stage_history.home_day_version_stage_history CREATE TRIGGER home_day_version_stage_history AFTER INSERT OR DELETE OR UPDATE ON public.deal_stage_history FOR EACH ROW EXECUTE FUNCTION home_day_version_stage_history()
 public.deal_stage_history.id uuid NOT NULL gen=- def=uuidv7()
 public.deal_stage_history.import_run_id uuid gen=- def=-
 public.deal_stage_history.lost_reason_code_at_change text gen=- def=-
@@ -7069,6 +7075,17 @@ BEGIN
 END
 
 public.forecast_snapshot_pkey CREATE UNIQUE INDEX forecast_snapshot_pkey ON public.forecast_snapshot USING btree (id)
+public.forget_home_reviews() secdef=false cfg=- acl=- BEGIN
+    IF TG_TABLE_NAME = 'passport' THEN
+        DELETE FROM home_review WHERE user_id = OLD.on_behalf_of AND passport_id = OLD.id;
+    ELSIF TG_TABLE_NAME = 'agent_standing_grant' THEN
+        DELETE FROM home_review WHERE user_id = OLD.user_id AND passport_id = OLD.passport_id;
+    ELSE
+        LOCK TABLE home_review IN SHARE ROW EXCLUSIVE MODE;
+        DELETE FROM home_review;
+    END IF;
+    RETURN NULL;
+END
 public.fx_rate acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.fx_rate.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.fx_rate.from_currency currency_code NOT NULL gen=- def=-
@@ -7364,6 +7381,11 @@ public.home_day_version_owners_of_deal(deal uuid) secdef=false cfg=- acl=-
     ) s
 
 public.home_day_version_pkey CREATE UNIQUE INDEX home_day_version_pkey ON public.home_day_version USING btree (seller_id, backend)
+public.home_day_version_reader_state() secdef=false cfg=- acl=- 
+BEGIN
+    PERFORM bump_home_day_version(ARRAY[COALESCE(NEW.reader_id, OLD.reader_id)]);
+    RETURN NULL;
+END 
 public.home_day_version_sdr_seats() secdef=false cfg=- acl=- 
     SELECT COALESCE(array_agg(DISTINCT tm.user_id), '{}')
       FROM team_membership tm
@@ -7373,6 +7395,14 @@ public.home_day_version_sdr_seats() secdef=false cfg=- acl=-
 public.home_day_version_self() secdef=false cfg=- acl=- 
 BEGIN
     PERFORM bump_home_day_version(ARRAY[NEW.id]);
+    RETURN NULL;
+END 
+public.home_day_version_stage_history() secdef=false cfg=- acl=- 
+BEGIN
+    PERFORM bump_home_day_version(home_day_version_owners_of_deal(COALESCE(NEW.deal_id, OLD.deal_id)));
+    IF TG_OP = 'UPDATE' AND OLD.deal_id IS DISTINCT FROM NEW.deal_id THEN
+        PERFORM bump_home_day_version(home_day_version_owners_of_deal(OLD.deal_id));
+    END IF;
     RETURN NULL;
 END 
 public.home_read_cache acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
@@ -7413,6 +7443,18 @@ public.home_read_forgotten.home_read_forgotten_pkey PRIMARY KEY (reader_id)
 public.home_read_forgotten.home_read_forgotten_reader_id_fkey FOREIGN KEY (reader_id) REFERENCES app_user(id) ON DELETE CASCADE
 public.home_read_forgotten.reader_id uuid NOT NULL gen=- def=-
 public.home_read_forgotten_pkey CREATE UNIQUE INDEX home_read_forgotten_pkey ON public.home_read_forgotten USING btree (reader_id)
+public.home_review acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.home_review.cursor_hash bytea NOT NULL gen=- def=-
+public.home_review.home_review_passport_id_fkey FOREIGN KEY (passport_id) REFERENCES passport(id) ON DELETE CASCADE
+public.home_review.home_review_pkey PRIMARY KEY (user_id)
+public.home_review.home_review_user_id_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
+public.home_review.next_at timestamp with time zone NOT NULL gen=- def=-
+public.home_review.passport_id uuid NOT NULL gen=- def=-
+public.home_review.result jsonb NOT NULL gen=- def=-
+public.home_review.reviewed_at timestamp with time zone NOT NULL gen=- def=-
+public.home_review.revision uuid NOT NULL gen=- def=-
+public.home_review.user_id uuid NOT NULL gen=- def=-
+public.home_review_pkey CREATE UNIQUE INDEX home_review_pkey ON public.home_review USING btree (user_id)
 public.idempotency_key acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.idempotency_key storage=autovacuum_vacuum_scale_factor=0.02,autovacuum_analyze_scale_factor=0.02 toast=autovacuum_vacuum_scale_factor=0.02
 public.idempotency_key.attempt_id uuid NOT NULL gen=- def=uuidv7()
@@ -9594,6 +9636,7 @@ public.passport.app_issuer text gen=- def=-
 public.passport.app_subject text gen=- def=-
 public.passport.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.passport.expires_at timestamp with time zone NOT NULL gen=- def=-
+public.passport.forget_home_on_revocation CREATE TRIGGER forget_home_on_revocation AFTER UPDATE OF revoked_at, expires_at ON public.passport FOR EACH ROW WHEN (((new.revoked_at IS NOT NULL) OR (new.expires_at <= now()))) EXECUTE FUNCTION forget_home_reviews()
 public.passport.granted_by uuid NOT NULL gen=- def=-
 public.passport.id uuid NOT NULL gen=- def=uuidv7()
 public.passport.label text gen=- def=-
@@ -10712,6 +10755,7 @@ public.report_execution_pending CREATE INDEX report_execution_pending ON public.
 public.report_execution_pkey CREATE UNIQUE INDEX report_execution_pkey ON public.report_execution USING btree (id)
 public.report_execution_report_history CREATE INDEX report_execution_report_history ON public.report_execution USING btree (report_id, id DESC)
 public.report_projection_fence acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.report_projection_fence.forget_home_on_authority CREATE TRIGGER forget_home_on_authority AFTER UPDATE ON public.report_projection_fence FOR EACH ROW EXECUTE FUNCTION forget_home_reviews()
 public.report_projection_fence.generation bigint NOT NULL gen=- def=0
 public.report_projection_fence.home_day_version_fence_authority CREATE TRIGGER home_day_version_fence_authority AFTER UPDATE ON public.report_projection_fence FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
 public.report_projection_fence.home_read_fence_authority CREATE TRIGGER home_read_fence_authority AFTER UPDATE ON public.report_projection_fence FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()

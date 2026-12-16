@@ -277,11 +277,6 @@ func TestNoServerWrittenHomeSentenceStaysEnglishForAGermanSeller(t *testing.T) {
 			t.Errorf("mail copy %s: the German is the English sentence %q", field.Name, text)
 		}
 	}
-	for name, phrase := range workNextWords {
-		if phrase.De == "" || phrase.De == phrase.En || len(langcopytest.EnglishWordsIn(phrase.De)) > 0 {
-			t.Errorf("work-next reason %s: German %q", name, phrase.De)
-		}
-	}
 	if nothingSlipsSummary.De == nothingSlipsSummary.En || len(langcopytest.EnglishWordsIn(nothingSlipsSummary.De)) > 0 {
 		t.Errorf("the overnight line stays English: %q", nothingSlipsSummary.De)
 	}

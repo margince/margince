@@ -71,6 +71,11 @@ func ListActivitiesTx(ctx context.Context, tx pgx.Tx, in ListActivitiesInput) ([
 // finishListedRows fills a page with the facts its list asked for.
 func finishListedRows(ctx context.Context, tx pgx.Tx, in ListActivitiesInput, activities []crmcontracts.Activity) error {
 	switch {
+	case in.AuthorsOnly:
+		if err := withCorrespondents(ctx, tx, activities); err != nil {
+			return err
+		}
+		return WithCreators(ctx, tx, activities)
 	case in.FactsOnly:
 		return WithEmailRowFacts(ctx, tx, activities, listClock(in))
 	case in.LinkedFactsOnly:

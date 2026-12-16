@@ -8,10 +8,10 @@ import { Panel, PanelBody } from "../../design-system/panel";
 import { useT } from "../../i18n";
 import { worklistKey } from "../../lib/workkeys";
 import { readRelationships } from "../../lib/worklistday";
+import { rowIdentity } from "../../lib/worklistrouting";
 import { QuietDismissAll } from "./worklist.dismissall";
 import type { Worklist, WorklistScope } from "./worklist.queries";
 import { WorklistRow } from "./worklist.row";
-import { rowIdentity } from "./worklist.rowidentity";
 
 type Choices = Pick<
   Worklist,

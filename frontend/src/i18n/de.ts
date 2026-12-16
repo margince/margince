@@ -10797,6 +10797,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Woche wurde ausgewertet, aber es wurden keine Erkenntnisse gefunden.",
   "agent.activity.weeklyLearnings.failed":
     "Wöchentliche Erkenntnisse fehlgeschlagen",
+  "agent.activity.homeReview.queued": "Prüfung der Prioritäten geplant",
+  "agent.activity.homeReview.running": "Deine Prioritäten werden geprüft…",
+  "agent.activity.homeReview.done": "Prioritäten für die Startseite bereit",
+  "agent.activity.homeReview.degraded": "Prüfung der Prioritäten unterbrochen",
+  "agent.activity.homeReview.failed":
+    "Prioritäten konnten nicht geprüft werden",
+  "agent.activity.homeReview.stalled": "Die Prüfung dauert länger als üblich",
   "agent.activity.morningBrief.queued": "Morgenbericht geplant",
   "agent.activity.morningBrief.running": "Der Morgenbericht wird vorbereitet…",
   "agent.activity.morningBrief.done": "Morgenbericht bereit",
@@ -13765,6 +13772,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.title": "E-Mail und Kalender",
   // Die dauerhafte Nacht-Vollmacht der Nutzerin — eine Frage, gestellt beim
   // Postfach-Verbinden im Onboarding und noch einmal in den Einstellungen.
+  "homeReview.label": "Prioritäten auf der Startseite vorbereiten",
+  "homeReview.help":
+    "Die KI darf meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten morgens und bei Änderungen lesen. Dabei kann die KI weder Nachrichten senden noch Einträge ändern.",
+  "homeReview.renew":
+    "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
+  "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
+  "homeReview.pending": "Die Einschätzung der Prioritäten steht noch aus.",
+  "homeReview.access": "Zugriff prüfen",
+  "homeReview.partial": "Einige Prioritäten konnten nicht geprüft werden.",
   "overnightGrant.title": "Vorbereitung über Nacht",
   "overnightGrant.label": "Meinen Morgenbericht über Nacht vorbereiten",
   "overnightGrant.help":
@@ -25776,6 +25792,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieses Paket entstand, bevor Verträge, Kontakte und Aufgaben dazugehörten.",
   "legalReview.packBinding": "Weitere an die Käuferseite gesendete Angebote",
   "aiTask.name.account_scan": "Analyse des Kundenbedarfs",
+  "aiTask.name.home_review": "Persönlicher Tagesüberblick",
   "aiTask.name.agent_loop": "Agentensteuerung",
   "aiTask.name.brief_ranking": "Priorisierung der Morgenübersicht",
   "aiTask.name.capture_classify": "Nachrichtenklassifizierung",

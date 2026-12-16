@@ -10,7 +10,6 @@ import (
 	"maps"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -54,7 +53,27 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 	if err != nil {
 		return nil, err
 	}
-	return finishDealActivityLists(ctx, tx, found, in, limit)
+	// A message filed on several deals only needs its author and facts once.
+	positions := make(map[ids.UUID]int, len(found.rows))
+	unique := make([]crmcontracts.Activity, 0, len(found.rows))
+	for id, row := range found.rows {
+		positions[id] = len(unique)
+		unique = append(unique, row)
+	}
+	if err := finishListedRows(ctx, tx, in, unique); err != nil {
+		return nil, err
+	}
+	out := make(map[ids.UUID]DealActivityList, len(found.byDeal))
+	for dealID, wanted := range found.byDeal {
+		page := DealActivityList{Truncated: len(wanted) > limit}
+		for _, id := range wanted[:min(len(wanted), limit)] {
+			if at, read := positions[id]; read {
+				page.Activities = append(page.Activities, unique[at])
+			}
+		}
+		out[dealID] = page
+	}
+	return out, nil
 }
 
 // dealRows is each deal's activities in the list's order, and every named row
@@ -188,46 +207,6 @@ func readableDealBatchSQL(ctx context.Context, dealIDs []ids.UUID, arg func(any)
 		where += " AND " + scope
 	}
 	return where, err
-}
-
-// finishDealActivityLists fills the rows once and deals them out, each deal cut
-// to limit.
-func finishDealActivityLists(ctx context.Context, tx pgx.Tx, found dealRows, in ListActivitiesInput, limit int) (map[ids.UUID]DealActivityList, error) {
-	positions := make(map[ids.UUID]int, len(found.rows))
-	unique := make([]crmcontracts.Activity, 0, len(found.rows))
-	for id, row := range found.rows {
-		positions[id] = len(unique)
-		unique = append(unique, row)
-	}
-	var err error
-	if in.FactsAndCreatorsOnly {
-		err = finishCreatedFacts(ctx, tx, unique, listClock(in))
-	} else {
-		err = FinishActivityRows(ctx, tx, in.Columns, unique, listClock(in))
-	}
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[ids.UUID]DealActivityList, len(found.byDeal))
-	for dealID, wanted := range found.byDeal {
-		page := DealActivityList{Truncated: len(wanted) > limit}
-		for _, id := range wanted[:min(len(wanted), limit)] {
-			if at, read := positions[id]; read {
-				page.Activities = append(page.Activities, unique[at])
-			}
-		}
-		out[dealID] = page
-	}
-	return out, nil
-}
-
-// finishCreatedFacts fills rows with the mail facts and the creators and
-// nothing else, for a reader that decides from who wrote a row.
-func finishCreatedFacts(ctx context.Context, tx pgx.Tx, rows []crmcontracts.Activity, asOf time.Time) error {
-	if err := WithEmailRowFacts(ctx, tx, rows, asOf); err != nil {
-		return err
-	}
-	return WithCreators(ctx, tx, rows)
 }
 
 // LockDealActivitiesTx holds every activity linked to the deal until tx ends.

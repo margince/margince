@@ -72,5 +72,5 @@ func grantableAgentNames() []string {
 	for _, spec := range specs {
 		names = append(names, spec.Name)
 	}
-	return names
+	return append(names, homeReviewSpec().Name)
 }

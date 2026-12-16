@@ -10494,6 +10494,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "agent.activity.weeklyLearnings.degraded":
     "Đã tính số liệu tuần nhưng không tìm thấy nhận xét nào",
   "agent.activity.weeklyLearnings.failed": "Không thể rút ra nhận xét tuần",
+  "agent.activity.homeReview.queued": "Đã lên lịch xem xét ưu tiên",
+  "agent.activity.homeReview.running": "Đang xem xét các ưu tiên của bạn…",
+  "agent.activity.homeReview.done": "Ưu tiên trên Trang chủ đã sẵn sàng",
+  "agent.activity.homeReview.degraded": "Việc xem xét ưu tiên đã bị gián đoạn",
+  "agent.activity.homeReview.failed": "Không thể xem xét các ưu tiên của bạn",
+  "agent.activity.homeReview.stalled":
+    "Việc xem xét mất nhiều thời gian hơn bình thường",
   "agent.activity.morningBrief.queued": "Đang chờ tạo Bản tin sáng",
   "agent.activity.morningBrief.running": "Đang chuẩn bị Bản tin sáng…",
   "agent.activity.morningBrief.done": "Bản tin sáng đã sẵn sàng",
@@ -13383,6 +13390,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.title": "Email và lịch",
   // Quyền thường trực cho công việc ban đêm — một câu hỏi, được hỏi khi kết
   // nối hộp thư trong onboarding và một lần nữa trong phần cài đặt.
+  "homeReview.label": "Chuẩn bị các ưu tiên trên Trang chủ",
+  "homeReview.help":
+    "Cho phép AI đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác của tôi mỗi sáng và khi có thay đổi. AI không thể gửi tin nhắn hay sửa hồ sơ.",
+  "homeReview.renew":
+    "Quyền truy cập đã hết hạn hoặc thay đổi. Tắt rồi bật lại để cấp lại quyền đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác.",
+  "homeReview.unavailable": "Chưa có đánh giá mới về các ưu tiên.",
+  "homeReview.pending": "Đang chờ đánh giá các ưu tiên.",
+  "homeReview.access": "Xem quyền truy cập",
+  "homeReview.partial": "Một số ưu tiên chưa được xem xét.",
   "overnightGrant.title": "Chuẩn bị qua đêm",
   "overnightGrant.label": "Chuẩn bị sẵn Bản tin sáng trong đêm",
   "overnightGrant.help":
@@ -25099,6 +25115,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Gói này được tạo trước khi gói có phần hợp đồng, liên hệ gần nhất và việc đang mở.",
   "legalReview.packBinding": "Các báo giá khác đã gửi cho khách hàng",
   "aiTask.name.account_scan": "Phân tích nhu cầu khách hàng",
+  "aiTask.name.home_review": "Tổng quan cá nhân trên trang chủ",
   "aiTask.name.agent_loop": "Điều phối tác nhân AI",
   "aiTask.name.brief_ranking": "Sắp xếp ưu tiên cho Bản tin sáng",
   "aiTask.name.capture_classify": "Phân loại tin nhắn",
