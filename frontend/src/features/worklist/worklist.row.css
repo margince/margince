@@ -410,3 +410,9 @@
   font: var(--fontBody);
   color: var(--textSecondary);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .worklist-list > li > .worklist-row {
+    transition: none;
+  }
+}

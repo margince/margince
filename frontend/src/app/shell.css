@@ -1810,3 +1810,9 @@
   padding: 0;
   list-style: none;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .settingssearch input {
+    transition: none;
+  }
+}

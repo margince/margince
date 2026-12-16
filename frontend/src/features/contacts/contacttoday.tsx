@@ -22,7 +22,7 @@ import { colleagueWork } from "../../lib/colleaguework";
 import { latePromise } from "../../lib/latepromise";
 import { useSourceOpener } from "../../lib/opensource";
 import { tasksPeek } from "../../lib/standingpeeks";
-import { displayedSubject } from "../../lib/systemdisplay";
+import { displayedSubject, subjectByMargince } from "../../lib/systemdisplay";
 import { taskDetail } from "../../lib/taskdetail";
 import { momentVerbWrites } from "../../lib/writeverbs";
 import { MoveButton } from "../records/movebutton";
@@ -256,6 +256,7 @@ function momentStep(
     title: headline ?? reason,
     late: late ? { label: late.badge, tone: "danger" } : undefined,
     sub: headline && reason,
+    voice: { title: true, sub: true },
     insight: basisAddsARecord(moment) ? (
       <MomentSource moment={moment} view={view} onOpenEmail={onOpenEmail} />
     ) : undefined,
@@ -397,6 +398,7 @@ function taskStep(task: Activity, view: Contact360, words: Words): FocusStep {
     key: `task-${task.id}`,
     kind: late ? "urgent" : "task",
     title: displayedSubject(task) ?? t("task.untitled"),
+    voice: { title: subjectByMargince(task) },
     late: late ? { label: late.badge, tone: "danger" } : undefined,
     detail: taskDetail(task),
     sub: <TaskTerms task={task} />,
@@ -455,6 +457,7 @@ function answer(
           kind: "task",
           title: freshHeadline(moment, t) ?? moment.why_now,
           sub: t("contact.overview.coverage"),
+          voice: { title: true },
           open: writes ? undefined : verb,
           action: writes ? verb : undefined,
         },

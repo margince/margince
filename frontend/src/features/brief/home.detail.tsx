@@ -97,7 +97,7 @@ export function HomeDealDetail({
         </Heading>
       </div>
       {dealSentence(row, t) && (
-        <p className="home-detail-say">{dealSentence(row, t)}</p>
+        <p className="home-detail-say t-voice-lead">{dealSentence(row, t)}</p>
       )}
       {refused && <p className="home-held-note">{refused}</p>}
       <div className="form-actions">

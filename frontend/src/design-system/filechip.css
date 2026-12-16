@@ -81,3 +81,10 @@
   white-space: normal;
   font-style: italic;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .file-chip,
+  .file-chip svg {
+    transition: none;
+  }
+}

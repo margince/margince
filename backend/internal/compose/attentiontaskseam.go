@@ -96,28 +96,22 @@ func openTasksDueBy(
 // qualify, because the store answers "open and due by then" itself.
 func (t attentionTasks) PlannedForViewer(ctx context.Context, ask attention.PlannedAsk) (attention.PlannedTasks, error) {
 	w := ask.Window
-	var day, upcoming, reminders []crmcontracts.Activity
-	if in, ok := openTasksDueBy(ctx, w.AsOf, w.Until, w.Scope, w.Zone, w.Owner, w.Team); ok {
-		in.Limit = &ask.DayLimit
-		var err error
-		if day, err = t.listOpenTasks(ctx, in); err != nil {
-			return attention.PlannedTasks{}, err
-		}
+	in, ok := openTasksDueBy(ctx, w.AsOf, w.Until, w.Scope, w.Zone, w.Owner, w.Team)
+	if !ok {
+		return attention.PlannedTasks{}, nil
 	}
-	if in, ok := openTasksDueBy(ctx, w.AsOf, ask.Horizon, w.Scope, w.Zone, w.Owner, w.Team); ok {
-		in.OpenAndDueAfter, in.Limit = &w.Until, &ask.UpcomingLimit
-		var err error
-		if upcoming, err = t.listOpenTasks(ctx, in); err != nil {
-			return attention.PlannedTasks{}, err
-		}
+	in.Limit = &ask.DayLimit
+	var read activities.TaskWindows
+	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) (err error) {
+		read, err = t.store.ListTaskWindows(ctx, activities.TaskWindowsAsked{
+			Tasks: in, LaterBy: ask.Horizon, LaterLimit: ask.UpcomingLimit, Reminders: ask.Reminders,
+		})
+		return err
+	})
+	if err != nil {
+		return attention.PlannedTasks{}, err
 	}
-	if ask.Reminders {
-		var err error
-		if reminders, err = t.dueReminders(ctx, w.AsOf); err != nil {
-			return attention.PlannedTasks{}, err
-		}
-	}
-	enriched, err := t.asTasks(ctx, distinctActivities(day, upcoming, reminders), w.Scope, w.AsOf)
+	enriched, err := t.asTasks(ctx, distinctActivities(read.Open, read.Later, read.Reminders), w.Scope, w.AsOf)
 	if err != nil {
 		return attention.PlannedTasks{}, err
 	}
@@ -134,7 +128,9 @@ func (t attentionTasks) PlannedForViewer(ctx context.Context, ask attention.Plan
 		}
 		return tasks
 	}
-	return attention.PlannedTasks{Open: pick(day), Upcoming: pick(upcoming), Reminders: pick(reminders)}, nil
+	return attention.PlannedTasks{
+		Open: pick(read.Open), Upcoming: pick(read.Later), Reminders: pick(read.Reminders), OpenTotal: read.OpenTotal,
+	}, nil
 }
 
 // distinctActivities lists each activity of the windows once, in order.
@@ -197,20 +193,6 @@ func (t attentionTasks) taskRows(
 		tasks = append(tasks, task)
 	}
 	return tasks, nil
-}
-
-// listOpenTasks reads one window of open tasks with each statement's generic
-// plan reused (database.ReuseGenericPlans). The window spells its partial-index
-// predicate as literals and caps with a literal LIMIT. The uncapped count beside
-// it does not opt in: its row count follows the assignee it is bound to.
-func (t attentionTasks) listOpenTasks(ctx context.Context, in activities.ListActivitiesInput) ([]crmcontracts.Activity, error) {
-	var rows []crmcontracts.Activity
-	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
-		var err error
-		rows, _, err = t.store.ListActivities(ctx, in)
-		return err
-	})
-	return rows, err
 }
 
 // CountTasks counts a later task window whole, under the lane's own
@@ -311,7 +293,7 @@ func (t attentionTasks) everyTask(
 	if !ok {
 		return nil, nil
 	}
-	page := reminderPage
+	page := taskPage
 	in.IDs, in.LinkedToDeals, in.Limit = among.IDs, among.LinkedToDeals, &page
 	var tasks []attention.Task
 	for {
@@ -331,31 +313,10 @@ func (t attentionTasks) everyTask(
 	}
 }
 
-// dueReminders reads every due reminder of the reader's through the store's
-// reminder_due filter, the same read GET /v1/activities?reminder_due=true makes,
-// following its cursor. All of them, because the badge counts all.
-func (t attentionTasks) dueReminders(ctx context.Context, asOf time.Time) ([]crmcontracts.Activity, error) {
-	if activities.ReminderReader(ctx).IsZero() {
-		return nil, nil
-	}
-	var due []crmcontracts.Activity
-	page := reminderPage
-	in := activities.ListActivitiesInput{RemindersDue: true, AsOf: &asOf, Limit: &page, ReadableOnly: true, LinkedFactsOnly: true}
-	for {
-		rows, next, err := t.listTaskPage(ctx, in)
-		if err != nil {
-			return nil, err
-		}
-		due = append(due, rows...)
-		if !next.HasMore {
-			return due, nil
-		}
-		in.Cursor = &next.NextCursor
-	}
-}
-
-// listTaskPage reads one page of tasks reusing its generic plan, as
-// listOpenTasks does, and answers where the next page starts.
+// listTaskPage reads one page of open tasks with each statement's generic plan
+// reused (database.ReuseGenericPlans), and answers where the next page starts.
+// The window spells its partial-index predicate as literals and caps with a
+// literal LIMIT.
 func (t attentionTasks) listTaskPage(
 	ctx context.Context, in activities.ListActivitiesInput,
 ) ([]crmcontracts.Activity, storekit.Page, error) {
@@ -369,9 +330,8 @@ func (t attentionTasks) listTaskPage(
 	return rows, next, err
 }
 
-// reminderPage is the store's largest page, so a reader's reminders are
-// usually one read.
-const reminderPage = 200
+// taskPage is the store's largest page, so a whole window is usually one read.
+const taskPage = 200
 
 // reminderReaderFor is whose reminders a scope's rows may carry: the reader's
 // on their own queue, and nobody's on any other.

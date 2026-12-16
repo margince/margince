@@ -568,3 +568,10 @@
   align-items: center;
   gap: var(--gapActions);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-gate-field,
+  .ob-gate-submit {
+    transition: none;
+  }
+}

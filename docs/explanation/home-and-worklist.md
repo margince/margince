@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/internal/compose/homeoutcome backend/internal/compose/calloutcome backend/internal/compose/suggestionlanes backend/internal/compose/magic/completed.go backend/internal/compose/completedchanges/reader.go backend/internal/platform/database/readadmission.go backend/internal/platform/database/db.go backend/internal/compose/dealstatus backend/internal/platform/database/storekit/leadengagement.go backend/internal/compose/leadworktasks.go backend/internal/compose/attention backend/internal/compose/dayrule backend/internal/compose/attentionseam.go backend/internal/compose/attentionsnapshotseam.go backend/internal/compose/worklistmetrics.go backend/internal/platform/database/statementmeter.go backend/internal/platform/database/planreuse.go backend/internal/modules/activities/waitingsql.go backend/internal/modules/activities/replysettled.go backend/internal/modules/activities/followupsetting.go backend/internal/platform/settings/memo.go backend/internal/platform/database/txmemo.go backend/internal/platform/database/savepoint.go backend/internal/platform/database/degradableread.go backend/internal/compose/integration/worklistcost_integration_test.go backend/internal/platform/testdb/roundtrips.go backend/internal/modules/consent/noticecase.go backend/internal/compose/commitmentdispatch.go backend/internal/compose/commitmentsettle.go backend/internal/compose/weekly backend/internal/compose/weeklyjobs.go backend/internal/modules/deals/closedate.go backend/internal/modules/deals/changeacceptance.go frontend/src/features/brief/brief.queue.tsx backend/internal/compose/slipping.go backend/internal/compose/attentionriskseam.go backend/internal/modules/deals/deal_read.go backend/internal/modules/deals/atrisklist.go -->
+<!-- describes: backend/internal/compose/homeoutcome backend/internal/platform/auth/activityaccess.go backend/internal/platform/database/snapshotreads backend/internal/modules/activities/admittedrows.go backend/internal/modules/activities/taskwindowsread.go backend/internal/modules/activities/dealactivitylists.go backend/internal/compose/calloutcome backend/internal/compose/suggestionlanes backend/internal/compose/magic/completed.go backend/internal/compose/completedchanges/reader.go backend/internal/platform/database/readadmission.go backend/internal/platform/database/db.go backend/internal/compose/dealstatus backend/internal/platform/database/storekit/leadengagement.go backend/internal/compose/leadworktasks.go backend/internal/compose/attention backend/internal/compose/dayrule backend/internal/compose/attentionseam.go backend/internal/compose/attentionsnapshotseam.go backend/internal/compose/worklistmetrics.go backend/internal/platform/database/statementmeter.go backend/internal/platform/database/planreuse.go backend/internal/modules/activities/waitingsql.go backend/internal/modules/activities/replysettled.go backend/internal/modules/activities/followupsetting.go backend/internal/platform/settings/memo.go backend/internal/platform/database/txmemo.go backend/internal/platform/database/savepoint.go backend/internal/platform/database/degradableread.go backend/internal/compose/integration/worklistcost_integration_test.go backend/internal/platform/testdb/roundtrips.go backend/internal/modules/consent/noticecase.go backend/internal/compose/commitmentdispatch.go backend/internal/compose/commitmentsettle.go backend/internal/compose/weekly backend/internal/compose/weeklyjobs.go backend/internal/modules/deals/closedate.go backend/internal/modules/deals/changeacceptance.go frontend/src/features/brief/brief.queue.tsx backend/internal/compose/slipping.go backend/internal/compose/attentionriskseam.go backend/internal/modules/deals/deal_read.go backend/internal/modules/deals/atrisklist.go -->
 # Home and the Worklist: how the day is ranked
 
 Home has one ranking engine behind three views: the Worklist, the **Needs you** section on Home, and the
@@ -32,39 +32,17 @@ the queue's. It then carries only the day's meeting rows, and skips the page cut
 below the cut. Home reads `GET /home/deals`, which keeps no answer between reads.
 The Worklist drawer reads the queue itself when it opens.
 
-Worklist snapshots and ranked search queries share the pool's read allowance in
-`database/readadmission.go`. They wait for that allowance before they use a connection.
-The `database.read_concurrency` boot setting sizes that allowance, bounded by half the pool
-with at least one slot. This leaves room for short transactions such as the signed-in user's profile.
-The wait ends when the caller leaves or the queue deadline expires.
+Worklist snapshots and ranked search queries share the pool's read allowance in `database/readadmission.go`. They wait for that allowance before they use a connection. The `database.read_concurrency` boot setting sizes that allowance, bounded by half the pool with at least one slot. This leaves room for short transactions such as the signed-in user's profile. The wait ends when the caller leaves or the queue deadline expires.
 
-Joining a snapshot shares its allowance and keeps its isolation and access checks.
-A single-connection pool can still run one large read. Ordinary snapshots and writes use the pool directly.
-Statement costs, process metrics and the morning load test count admission wait apart from pool checkout.
+Joining a snapshot shares its allowance and keeps its isolation and access checks. A single-connection pool can still run one large read. Ordinary snapshots and writes use the pool directly. Statement costs, process metrics and the morning load test count admission wait apart from pool checkout.
 
-The Worklist assembles its lanes in one database snapshot and reuses plans for that read.
-The waiting queue binds its scan cap so its statement text stays stable across pages, and it keeps
-named plans inside the snapshot. Outside that read, the waiting walk plans with each set of bound
-values so it can stop at the cap. The privacy notice queue uses a custom plan because its bound state list
-must be visible to the partial-index planner. The plan-mode scopes restore the mode they found
-before the next read.
+The Worklist assembles its lanes in one database snapshot and reuses plans for that read. The waiting queue binds its scan cap so its statement text stays stable across pages, and it keeps named plans inside the snapshot. Outside that read, the waiting walk plans with each set of bound values so it can stop at the cap. The privacy notice queue uses a custom plan because its bound state list must be visible to the partial-index planner. The plan-mode scopes restore the mode they found before the next read.
 
-An inbound message keeps `reply_settled_at`: when a newer message on its thread, or our reply that
-reached its sender, settled it. The owed check reads it before its full clause, so a settled message
-skips the costly thread and answer reads. Only the `reply_settled_stamp` job writes it, through the
-same SQL the full clause uses. Triggers on `activity`, `activity_participant` and `contact_email`
-clear it when a write can change it, so a missing or cleared stamp only costs time.
+An inbound message keeps `reply_settled_at`: when a newer message on its thread, or our reply that reached its sender, settled it. The owed check reads it before its full clause, so a settled message skips the costly thread and answer reads. Only the `reply_settled_stamp` job writes it, through the same SQL the full clause uses. Triggers on `activity`, `activity_participant` and `contact_email` clear it when a write can change it, so a missing or cleared stamp only costs time.
 
-The stage metrics count database calls as well as statements, with a batch counted as one exchange.
-Internal plan lookups can cost another protocol round trip. The Worklist integration read holds a
-limit on calls and protocol round trips for a seeded open-task day, held by
-`worklistcost_integration_test.go`. Its local test pool counts Query and Sync messages,
-including plan lookups, without keeping SQL or values.
+The stage metrics count database calls as well as statements, with a batch counted as one exchange. Internal plan lookups can cost another protocol round trip. The Worklist integration read holds a limit on calls and protocol round trips for a seeded open-task day, held by `worklistcost_integration_test.go`. Its local test pool counts Query and Sync messages, including plan lookups, without keeping SQL or values.
 
-The snapshot sets its plan mode once;
-task windows share mail identities, and follow-up sources share their setting read in that
-transaction. A read on another connection loads the setting again. Setting writes clear the saved value,
-and a savepoint rollback clears the transaction's saved reads.
+The snapshot sets its plan mode once; task windows share mail identities, and follow-up sources share their setting read in that transaction. A read on another connection loads the setting again. Setting writes clear the saved value, and a savepoint rollback clears the transaction's saved reads.
 
 ## How a row is ranked
 
@@ -514,6 +492,14 @@ Quiet relationships use the same scoped read and row renderer in a separate opti
 list. They join the work queue and Focus only when the reader pins them. A pin
 keeps the routine meaning and names the reader's choice; it adds no deadline or
 deal dependency. Existing tasks and waiting replies remove duplicate suggestions.
+
+### One check of which activities the reader may see
+
+Home shows activities in many lists. Each list first finds the ids it can show, then asks `auth.ActivityAccessOf` which of them the reader may see, and only then reads the rows. Postgres plans the long access rule once for each connection, which keeps the first read on a new connection short.
+
+- The rule stays in `platform/auth`. The answer says two things apart: the reader may know that the activity exists, and the reader may read its words. A row with only the first is listed without its words.
+- A page limit counts only rows the reader may see. When hidden rows fill a page, the list reads further. A count checks every id. An id that fails the check goes into no answer, count, log line or error.
+- The answers are kept for one database snapshot and one reader (`snapshotreads`). The next read asks again, so a restricted or archived activity is gone from it.
 
 ## The new Home screen
 

@@ -378,3 +378,9 @@
     align-items: flex-start;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel > .settinglist-records > .settingrow {
+    transition: none;
+  }
+}

@@ -45,6 +45,8 @@ const meetingStep: FocusStep = {
   kind: "urgent",
   title: "Book a meeting with Annabelle Malherbe, the champion",
   sub: "The last recorded exchange was 19 days ago and no meeting is recorded.",
+  // Margince's rules wrote the move and its reason, so both read in its voice.
+  voice: { title: true, sub: true },
   action: (
     <Button variant="primary" onClick={noop}>
       Create follow-up

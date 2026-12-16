@@ -12,6 +12,7 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import { dueToday } from "../../lib/homerows";
 import { navigate } from "../../lib/router";
 import { useMe } from "../../lib/session";
+import { subjectByMargince } from "../../lib/systemdisplay";
 import { itemTitle } from "../../lib/worklistcopy";
 import { noticeDetail } from "../../lib/worklistreader";
 import { worklistLaneTarget } from "../../lib/worklistrouting";
@@ -47,6 +48,7 @@ function OtherRow({
     <HomeRow
       mark="other"
       title={itemTitle(item, t, locale)}
+      titleVoice={item.source === "task" && subjectByMargince(item)}
       onTitle={show}
       context={t(kindWord(item))}
       sentence={noticeDetail(item, viewer, t) ?? item.why?.text}

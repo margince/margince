@@ -117,7 +117,7 @@ export function WeekActivity({
         </ul>
       </div>
       {busiest !== undefined && dayTotal(busiest) > 0 && (
-        <p className="t-caption">
+        <p className="t-voice">
           {t("brief.weekly.activity.busiest", {
             day: formatDayLong(busiest.day, locale, zone),
           })}

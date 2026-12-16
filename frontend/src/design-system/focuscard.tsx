@@ -215,7 +215,7 @@ function StatusLine({
               <span className="focus-card-sep" aria-hidden="true">
                 ·
               </span>
-              <span className="focus-card-driver">{status.driver}</span>
+              <span className="focus-card-driver t-voice">{status.driver}</span>
             </>
           ) : null}
         </Heading>
@@ -350,7 +350,7 @@ function StepBody({
     <div className={lead ? "focus-card-move-body" : "focus-card-row"}>
       <div className="focus-card-move-text">
         <p className={lead ? "focus-card-move" : "focus-card-row-title"}>
-          <span>{step.title}</span>
+          <span className={titleVoice(step, lead)}>{step.title}</span>
           {step.late && (
             <Badge job="status" tone={badgeTone(step.late.tone)}>
               {step.late.label}
@@ -367,7 +367,11 @@ function StepBody({
         )}
         {(step.sub || step.insight) && (
           <span className="focus-card-sub">
-            {step.sub}
+            {lead && step.voice?.sub ? (
+              <span className="t-voice">{step.sub}</span>
+            ) : (
+              step.sub
+            )}
             {step.insight && (
               <span className="focus-card-insight">
                 {step.sub ? (
@@ -389,6 +393,12 @@ function StepBody({
       />
     </div>
   );
+}
+
+// The lead step's title is the card's one lead sentence; a row's is body size.
+function titleVoice(step: FocusStep, lead?: boolean): string | undefined {
+  if (!step.voice?.title) return undefined;
+  return lead ? "t-voice-lead" : "t-voice";
 }
 
 // A reader who may not take the verbs gets the statement in their place. The

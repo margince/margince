@@ -457,6 +457,10 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     await expect(
       page.getByRole("button", { name: de["vcardImport.action"] }),
     ).toBeVisible();
+    // Off the trigger first. The pointer resting on ⋯ raises its name tip on
+    // a hover-intent timer. That can mount the tip after the settle has run.
+    await page.mouse.move(0, 0);
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
     await expectNoAaViolations(page, "contacts (folded header)");
   });
 

@@ -54,6 +54,9 @@ export type FocusStep = Readonly<{
   detail?: string;
   // Why it is next.
   sub?: ReactNode;
+  // Which of the step's words Margince wrote, so they read in its voice. A
+  // task title the reader typed and a line of facts stay in the sans.
+  voice?: Readonly<{ title?: boolean; sub?: boolean }>;
   // A link to what the step was read from.
   insight?: ReactNode;
   // The rows that link names; the card drops it when its evidence quotes them.

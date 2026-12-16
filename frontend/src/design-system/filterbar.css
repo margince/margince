@@ -157,3 +157,9 @@
     flex: 1 1 9rem;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .filter-bar[data-labels="inside"] .field {
+    transition: none;
+  }
+}

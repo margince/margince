@@ -772,6 +772,29 @@ a:not([class]):focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+/* The VOICE: what Margince wrote itself, by a model or by a fixed rule, in the
+   serif. A sentence wears `t-voice`; the one sentence a screen leads with wears
+   `t-voice-lead`; Home's greeting wears `t-voice-greeting`. A name, a figure, a
+   label, the buyer's own words and anything the user wrote stay in the sans.
+   These rules are the only reads of the voice tokens outside tokens.css
+   (census/rules/voice.census.ts), so a sentence changes face in one place. */
+.t-voice {
+  font: var(--fontVoice);
+}
+.t-voice-lead {
+  font: var(--fontVoiceLead);
+}
+/* A Heading sizes itself on `[data-size]`, which outweighs a bare class. */
+.t-voice-greeting,
+.heading[data-size].t-voice-greeting {
+  font: var(--fontVoiceGreeting);
+}
+/* A name, a link or a chip inside a sentence is not Margince's prose: it keeps
+   the face of the screen around the sentence. */
+:is(.t-voice, .t-voice-lead) :is(a, .entity-link, .co-brief-cite) {
+  font-family: var(--fontFamilyBody);
+}
+
 /* Mono is for code, and only for code: an element that IS code — `<code>`,
    `<pre>`, `<samp>` — or the `.code-block` below. Everything else, an id, a key
    or a figure included, reads in the body face; a figure aligns through `.t-num`
@@ -849,4 +872,17 @@ kbd {
   overflow: visible;
   color: inherit;
   background: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btn-with-reason:not(.modal .btn-with-reason) > .btn-reason {
+    transition: none;
+  }
+  .iconbtn {
+    transition: none;
+  }
+  .btn.btn-bare {
+    transition: none;
+  }
 }
