@@ -376,7 +376,8 @@ const (
 	// Raised by 35 for the question and suggested company a company question's mail line names.
 	// Raised by 172 for the personal Home runner and its certification case.
 	// Raised by 29 for the seam that runs a holder's approved share inside the approval's transaction.
-	composeRootProductionLines = 238_862
+	// Raised by 4 for the retention kinds that wait on no pause.
+	composeRootProductionLines = 238_866
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -525,7 +526,8 @@ const (
 	// Raised by 13 for the case of a draft calendar read without a configured calendar.
 	// Raised by 607 for the mail share cases: the ask, the answer, and the evidence an approval stands on.
 	// Raised by 53 for the mail share cases on an archived email and an archived named record.
-	composeRootTestLines = 376_761
+	// Raised by 31 for the retention kinds that run under a full lock.
+	composeRootTestLines = 376_792
 )
 
 // A read under these floors stopped early or read the wrong place, and would
