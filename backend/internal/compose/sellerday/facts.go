@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -51,13 +52,25 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 	if err != nil {
 		return in, err
 	}
-	for _, lead := range leads {
-		in.Subjects.Leads = append(in.Subjects.Leads, lead.ID)
-		in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
-		in.Facts = append(in.Facts, reviewLead(lead, reader))
-	}
+	includeLeads(&in, leads, reader, now)
 	err = s.includeDeals(ctx, tx, reader, now, &in)
 	return in, err
+}
+
+func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UUID, now time.Time) {
+	taskLeads := in.Subjects.Leads
+	for _, lead := range leads {
+		state, visible := attention.ReviewLead(lead, now)
+		if !visible {
+			if slices.Contains(taskLeads, lead.ID) {
+				in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
+			}
+			continue
+		}
+		in.Subjects.Leads = append(in.Subjects.Leads, lead.ID)
+		in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
+		in.Facts = append(in.Facts, reviewLead(lead, reader, now, state))
+	}
 }
 
 func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, in *homereview.Input) error {
@@ -118,13 +131,17 @@ func reviewInstant(at *time.Time) string {
 	return at.Format(time.RFC3339)
 }
 
+func taskDue(at *time.Time, timed bool, now time.Time) string {
+	if at != nil && !timed {
+		return at.In(now.Location()).Format(time.DateOnly)
+	}
+	return reviewInstant(at)
+}
+
 func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homereview.Fact {
 	f := homereview.Fact{
 		ID: "activity:" + t.ID.String(), Kind: "task", Owner: reviewOwner(t.AssigneeID, reader),
-		Summary: t.Subject, Due: reviewInstant(t.DueAt), Obligation: true,
-	}
-	if t.DueAt != nil && !t.DueHasTime {
-		f.Due = t.DueAt.In(now.Location()).Format(time.DateOnly)
+		Summary: t.Subject, Due: taskDue(t.DueAt, t.DueHasTime, now), Obligation: true,
 	}
 	if t.SourceActivityID != nil {
 		f.SourceActivity = t.SourceActivityID.String()
@@ -138,14 +155,29 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homerevie
 	return f
 }
 
-func reviewLead(l contacts.HomeLead, reader ids.UUID) homereview.Fact {
-	return homereview.Fact{
-		ID: "lead:" + l.ID.String(), Kind: "lead", Record: l.ID.String(), Owner: reviewOwner(l.OwnerID, reader),
-		Due: reviewInstant(l.Deadline), Obligation: l.OwesReply && l.OwnerID != nil && *l.OwnerID == reader,
-		Summary: fmt.Sprintf("%s %s (%s) status %s; inbound %s; outbound %s; owes reply %t; next task %s",
-			l.Name, derefString(l.Company), l.Source, l.Status, reviewInstant(l.LastInboundAt), reviewInstant(l.LastOutboundAt),
-			l.OwesReply, derefString(l.NextTaskSubject)),
+func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, state crmcontracts.HomeLeadRowState) homereview.Fact {
+	needsReview := l.OwesReply || state == crmcontracts.HomeLeadRowStateAnswered
+	detail := string(state)
+	if state == "" {
+		detail = "replied today, no action due"
 	}
+	f := homereview.Fact{
+		ID: "lead:" + l.ID.String(), Kind: "lead", Record: l.ID.String(), Owner: reviewOwner(l.OwnerID, reader),
+		Due: reviewInstant(l.Deadline), Obligation: needsReview && l.OwnerID != nil && *l.OwnerID == reader,
+		Summary: fmt.Sprintf("%s %s (%s) status %s; inbound %s; outbound %s; first reply pending %t; Home state %s",
+			l.Name, derefString(l.Company), l.Source, l.Status, reviewInstant(l.LastInboundAt), reviewInstant(l.LastOutboundAt),
+			l.OwesReply, detail),
+	}
+	if l.NextTaskSubject != nil || l.NextTaskDueAt != nil {
+		f.Summary += "; linked task (assignee unverified) " + derefString(l.NextTaskSubject)
+		if due := taskDue(l.NextTaskDueAt, l.NextTaskHasTime, now); due != "" {
+			f.Summary += " due " + due
+			if state == crmcontracts.HomeLeadRowStateAttemptDue {
+				f.Due = due
+			}
+		}
+	}
+	return f
 }
 
 func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity) homereview.Fact {

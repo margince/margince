@@ -103,6 +103,13 @@ type homeLeadEntry struct {
 	state crmcontracts.HomeLeadRowState
 }
 
+// ReviewLead keeps today's replies for context even when no action is due.
+func ReviewLead(lead contacts.HomeLead, now time.Time) (crmcontracts.HomeLeadRowState, bool) {
+	day := homeLeadDay{asOf: now, loc: now.Location()}
+	state, due := homeLeadState(lead, day)
+	return state, due || repliedToday(lead, day)
+}
+
 // homeLeadState says whether the lead owes an action today, and which one.
 // A lead that was answered, whose attempt is not due, is folded.
 func homeLeadState(lead contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLeadRowState, bool) {
