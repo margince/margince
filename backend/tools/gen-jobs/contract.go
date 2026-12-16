@@ -227,8 +227,7 @@ type kindDef struct {
 	// keeps running through a lapsed license's read-only period.
 	InboundCapture bool `yaml:"inbound_capture"`
 	// Retention marks a kind that only deletes or erases data past its retention window.
-	// It runs under every lock. A pointer, because a cadenced kind must say
-	// which it is: either default breaks a promise, a retention window or a lock.
+	// A pointer, because a cadenced kind must say which: neither default is safe.
 	Retention *bool `yaml:"retention"`
 }
 

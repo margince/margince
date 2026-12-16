@@ -48,12 +48,11 @@
 # changes data outside Margince. Omitted is the strict posture: the kind waits.
 # A dispatcher and the kind it fans out to declare the same value.
 #
-# retention: is required on every kind with a cadence, because every sweep has
-# one. true marks a kind that only deletes or erases data past its retention
-# window and changes nothing else, such as the capture traces after 24 hours. It runs under every lock, the read-only
-# period and a full lock alike, so no window grows while nobody can use
-# Margince. false is every other kind on a clock. An omission has no safe
-# default: waiting breaks a retention window, and running breaks a lock.
+# retention: true marks a kind that only deletes or erases data past its
+# window. It runs under every lock, so no window grows while Margince is locked.
+
+# Every kind with a cadence declares retention, since neither default is safe:
+# waiting breaks a retention window, and running breaks a lock.
 #
 # fault: and args: are both declared by EXCEPTION, and both are read that way
 # on purpose — an omission is the strict posture, never a licence.
