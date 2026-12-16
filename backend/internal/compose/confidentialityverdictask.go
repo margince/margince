@@ -168,10 +168,7 @@ func confidentialityShapeValid(row capture.PendingThread) ai.Validator {
 				err:   fmt.Errorf("output is not the required JSON shape: %w", err),
 			}
 		}
-		if fault := checkConfidentialityPayload(payload, row); fault != nil {
-			return fault
-		}
-		return nil
+		return checkConfidentialityPayload(payload, row)
 	}
 }
 
@@ -208,7 +205,7 @@ func validateConfidentialityPayload(payload confidentialityPayload, row capture.
 }
 
 // checkConfidentialityPayload is the validator itself.
-func checkConfidentialityPayload(payload confidentialityPayload, row capture.PendingThread) *confidentialityFault {
+func checkConfidentialityPayload(payload confidentialityPayload, row capture.PendingThread) error {
 	fault := func(cause, format string, args ...any) *confidentialityFault {
 		return &confidentialityFault{cause: cause, err: fmt.Errorf(format, args...)}
 	}
