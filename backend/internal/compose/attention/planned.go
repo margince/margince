@@ -38,14 +38,6 @@ func (s *Service) planned(
 		return nil, 0, err
 	}
 	open := remindersFirst(read.Reminders, append(read.Open, laterWindow(read.Upcoming)...))
-	// How many there ARE, beside the page. The lane is capped at a dozen, so a
-	// badge of len(items) tells a reader with thirteen that they have twelve —
-	// and there is no second page on this lane to find the thirteenth by. The
-	// same reading needs_you has always had.
-	total, err := s.tasks.CountOpenForViewer(ctx, asOf, until, scope, dayZoneOf(scope, loc), s.taskOwner, team)
-	if err != nil {
-		return nil, 0, err
-	}
 	items := plannedItems(open, asOf, until, loc)
 	// Due reminders first, then overdue. A promise already broken outranks one
 	// merely due. The server decides both, so every surface agrees.
@@ -55,7 +47,9 @@ func (s *Service) planned(
 		}
 		return overdue(items[i]) && !overdue(items[j])
 	})
-	return items, total, nil
+	// How many there are, beside the page. The lane is capped at a dozen, so a
+	// badge of len(items) tells a reader with thirteen that they have twelve.
+	return items, read.OpenTotal, nil
 }
 
 // plannedItems draws tasks as the planned lane's items. The backlog tail

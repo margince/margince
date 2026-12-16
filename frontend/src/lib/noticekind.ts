@@ -37,6 +37,7 @@ const FAMILY_BY_KIND: Readonly<Record<string, NoticeFamily>> = {
   booking_canceled: "booking",
   project_health_ai: "projectHealth",
   capture_backlog_stalled: "mailCapture",
+  capture_threads_unchecked: "mailCapture",
   buyer_activity: "dealNews",
   privacy_review_required: "privacy",
   optout_receipt_missed: "privacy",

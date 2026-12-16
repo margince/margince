@@ -70,22 +70,6 @@ func PassingSubset(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.UU
 	return idsWhere(ctx, tx, table, "id", terms, args)
 }
 
-// ActivityContentSubset is EnsureActivityContentVisible, or its Live twin, over
-// many activities.
-func ActivityContentSubset(ctx context.Context, tx pgx.Tx, rowIDs []ids.UUID, live bool) (map[ids.UUID]bool, error) {
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	terms := []string{fmt.Sprintf("a.id = ANY($%d)", arg(rowIDs))}
-	clause, err := ActivityContentClause(ctx, "a", arg)
-	if err != nil {
-		return nil, err
-	}
-	if live {
-		terms = append(terms, "a.archived_at IS NULL")
-	}
-	return idsWhere(ctx, tx, "activity a", "a.id", append(terms, clause), args)
-}
-
 // SignalVisibleLiveSubset is EnsureSignalVisibleLive over many signals.
 func SignalVisibleLiveSubset(ctx context.Context, tx pgx.Tx, rowIDs []ids.UUID) (map[ids.UUID]bool, error) {
 	var args []any

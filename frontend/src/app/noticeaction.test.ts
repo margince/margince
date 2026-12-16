@@ -74,6 +74,11 @@ describe("notices about no record", () => {
       label: "scheduling.settings",
     });
   });
+  it("sends the owner of unchecked conversations to the held mail list", () => {
+    const action = noticeKindAction("capture_threads_unchecked");
+    expect(action?.label).toBe("heldThreads.title");
+    expect(action?.href).toContain("review=held");
+  });
   it("offers nothing for a kind with no screen to answer it", () => {
     expect(noticeKindAction("capture_backlog_stalled")).toBeUndefined();
   });

@@ -190,18 +190,6 @@ type stubTasks struct {
 	remindersAsked bool
 }
 
-func (s *stubTasks) CountOpenForViewer(
-	_ context.Context, _, _ time.Time, _ TaskScope, _ string, _ ids.UUID, _ []ids.UUID,
-) (int, error) {
-	if s.countErr != nil {
-		return 0, s.countErr
-	}
-	if s.total > 0 {
-		return s.total, nil
-	}
-	return len(s.rows), nil
-}
-
 // PlannedForViewer answers the day's rows, the upcoming rows and the reminders.
 // Each window is recorded on its own, so a test can prove the reads are bounded
 // apart rather than sharing one allocation.
@@ -209,10 +197,10 @@ func (s *stubTasks) PlannedForViewer(_ context.Context, ask PlannedAsk) (Planned
 	s.until, s.scope, s.owner = &ask.Window.Until, ask.Window.Scope, ask.Window.Owner
 	s.upcomingFrom, s.upcomingUntil, s.upcomingLimit = &ask.Window.Until, &ask.Horizon, ask.UpcomingLimit
 	s.remindersAsked = ask.Reminders
-	if err := errors.Join(s.err, s.upcomingErr); err != nil {
+	if err := errors.Join(s.err, s.upcomingErr, s.countErr); err != nil {
 		return PlannedTasks{}, err
 	}
-	read := PlannedTasks{Open: s.rows, Upcoming: s.upcoming}
+	read := PlannedTasks{Open: s.rows, Upcoming: s.upcoming, OpenTotal: max(s.total, len(s.rows))}
 	if ask.Reminders {
 		read.Reminders = s.reminders
 	}

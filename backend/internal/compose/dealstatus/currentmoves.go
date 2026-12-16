@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -109,7 +110,7 @@ func chooseMoves(current map[ids.UUID]facts, extras map[ids.UUID]standingExtras,
 }
 
 func admitCurrentMoves(ctx context.Context, tx pgx.Tx, moves map[ids.UUID]crmcontracts.DealStatusCardMove) error {
-	readable, err := readableActivities(ctx, tx, namedActivities(moves))
+	readable, err := activities.CitedActivityContent(ctx, tx, namedActivities(moves))
 	if err != nil {
 		return err
 	}

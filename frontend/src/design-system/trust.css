@@ -263,3 +263,10 @@ button.evidence-chip:hover:where(:not(:disabled, [aria-disabled="true"])) {
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .evidence-chip,
+  .evidence-chip-toggle {
+    transition: none;
+  }
+}

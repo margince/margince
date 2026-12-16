@@ -4,8 +4,11 @@
 package activities
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -41,7 +44,111 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 			return nil, err
 		}
 	}
+	limit := storekit.ClampLimit(in.Limit)
+	var found dealRows
+	if gatesApart(ctx, tx, in) {
+		found, err = readAdmittedDealRows(ctx, tx, dealIDs, in, limit+1)
+	} else {
+		found, err = readDealRowsInOneStatement(ctx, tx, dealIDs, in, limit+1)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return finishDealActivityLists(ctx, tx, found, in, limit)
+}
+
+// dealRows is each deal's activities in the list's order, and every named row
+// once.
+type dealRows struct {
+	byDeal map[ids.UUID][]ids.UUID
+	rows   map[ids.UUID]crmcontracts.Activity
+}
+
+// readDealRowsInOneStatement reads the first limit rows of each deal, with the
+// access gate in the statement.
+func readDealRowsInOneStatement(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, in ListActivitiesInput, limit int) (dealRows, error) {
 	where, content, sorted, args, err := listActivitiesFilter(ctx, in)
+	if err != nil {
+		return dealRows{}, err
+	}
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	deals, err := readableDealBatchSQL(ctx, dealIDs, arg)
+	if err != nil {
+		return dealRows{}, err
+	}
+	order := sorted.OrderBy()
+	if in.RequestReviewAsOf != nil || in.RequestCurrentAsOf != nil {
+		order = requestPriorityOrder
+	}
+	from := `deal d CROSS JOIN LATERAL (SELECT a.id FROM activity a
+		WHERE ` + strings.Join(append(where, onDealSQL), " AND ") + order + fmt.Sprintf(" LIMIT %d", limit) +
+		`) selected JOIN activity a ON a.id = selected.id`
+	from, content = ActivityContentFrom(from, content)
+	columns, err := activityColumns(ctx, content, arg)
+	if err != nil {
+		return dealRows{}, err
+	}
+	rows, err := tx.Query(ctx, `SELECT `+columns+`, d.id AS linked_deal_id
+		FROM `+from+` WHERE `+deals+` ORDER BY d.id, `+strings.TrimPrefix(order, " ORDER BY "), listPlanArgs(ctx, in, args)...)
+	if err != nil {
+		return dealRows{}, err
+	}
+	defer rows.Close()
+	out := dealRows{byDeal: map[ids.UUID][]ids.UUID{}, rows: map[ids.UUID]crmcontracts.Activity{}}
+	for rows.Next() {
+		var dealID ids.UUID
+		activity, err := scanActivity(ctx, storekit.TrailingColumns{Row: rows, Dest: []any{&dealID}})
+		if err != nil {
+			return dealRows{}, err
+		}
+		id := ids.UUID(activity.Id)
+		out.byDeal[dealID] = append(out.byDeal[dealID], id)
+		out.rows[id] = activity
+	}
+	return out, rows.Err()
+}
+
+// readAdmittedDealRows reads the first limit rows of each deal that the reader
+// may see. A deal whose candidates were mostly refused is read further, alone.
+func readAdmittedDealRows(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, in ListActivitiesInput, limit int) (dealRows, error) {
+	in.gatedApart = true
+	out := dealRows{byDeal: map[ids.UUID][]ids.UUID{}}
+	access := map[ids.UUID]auth.ActivityAccess{}
+	var named []ids.UUID
+	for read, pending := limit, dealIDs; len(pending) > 0; read *= refillFactor {
+		candidates, err := readDealCandidates(ctx, tx, pending, in, read)
+		if err != nil {
+			return dealRows{}, err
+		}
+		judged, err := auth.ActivityAccessOf(ctx, tx, slices.Concat(slices.Collect(maps.Values(candidates))...))
+		if err != nil {
+			return dealRows{}, err
+		}
+		maps.Copy(access, judged)
+		pending = nil
+		for deal, found := range candidates {
+			complete := len(found) < read
+			found = slices.DeleteFunc(found, func(id ids.UUID) bool { return !in.admits(access[id]) })
+			if !complete && len(found) < limit {
+				pending = append(pending, deal)
+				continue
+			}
+			if len(found) > 0 {
+				out.byDeal[deal] = found[:min(len(found), limit)]
+				named = append(named, out.byDeal[deal]...)
+			}
+		}
+	}
+	slices.SortFunc(named, func(a, b ids.UUID) int { return bytes.Compare(a[:], b[:]) })
+	var err error
+	out.rows, err = readAdmittedRows(ctx, tx, in, slices.Compact(named), access)
+	return out, err
+}
+
+// readDealCandidates reads the first limit unchecked rows of each deal the
+// reader may see, in the list's order.
+func readDealCandidates(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, in ListActivitiesInput, limit int) (map[ids.UUID][]ids.UUID, error) {
+	where, _, sorted, args, err := listActivitiesFilter(ctx, in)
 	if err != nil {
 		return nil, err
 	}
@@ -50,28 +157,27 @@ func ListActivitiesByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, 
 	if err != nil {
 		return nil, err
 	}
-	where = append(where, `EXISTS (SELECT 1 FROM activity_link on_deal
-		WHERE on_deal.activity_id = a.id AND on_deal.deal_id = d.id)`)
-	order := sorted.OrderBy()
-	if in.RequestReviewAsOf != nil || in.RequestCurrentAsOf != nil {
-		order = requestPriorityOrder
-	}
-	limit := storekit.ClampLimit(in.Limit)
-	from := `deal d CROSS JOIN LATERAL (SELECT a.id FROM activity a
-		WHERE ` + strings.Join(where, " AND ") + order + fmt.Sprintf(" LIMIT %d", limit+1) +
-		`) selected JOIN activity a ON a.id = selected.id`
-	from, content = ActivityContentFrom(from, content)
-	columns, err := activityColumns(ctx, content, arg)
+	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT d.id, picked.id FROM deal d CROSS JOIN LATERAL (
+		SELECT a.id, row_number() OVER (%[1]s) AS place FROM activity a WHERE %[2]s %[1]s LIMIT %[3]d) picked
+		WHERE %[4]s ORDER BY d.id, picked.place`,
+		sorted.OrderBy(), strings.Join(append(where, onDealSQL), " AND "), limit, deals), listPlanArgs(ctx, in, args)...)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("activities: reading the candidates on each deal: %w", err)
 	}
-	rows, err := tx.Query(ctx, `SELECT `+columns+`, d.id AS linked_deal_id
-		FROM `+from+` WHERE `+deals+` ORDER BY d.id, `+strings.TrimPrefix(order, " ORDER BY "), listPlanArgs(ctx, in, args)...)
-	if err != nil {
-		return nil, err
+	out := map[ids.UUID][]ids.UUID{}
+	var deal, id ids.UUID
+	if _, err := pgx.ForEachRow(rows, []any{&deal, &id}, func() error {
+		out[deal] = append(out[deal], id)
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("activities: reading the candidates on each deal: %w", err)
 	}
-	return collectDealActivityLists(ctx, tx, rows, in, limit)
+	return out, nil
 }
+
+// onDealSQL keeps the activities of the deal in the outer row.
+const onDealSQL = `EXISTS (SELECT 1 FROM activity_link on_deal
+		WHERE on_deal.activity_id = a.id AND on_deal.deal_id = d.id)`
 
 const batchDealOwnerSQL = "d.owner_id"
 
@@ -84,28 +190,15 @@ func readableDealBatchSQL(ctx context.Context, dealIDs []ids.UUID, arg func(any)
 	return where, err
 }
 
-func collectDealActivityLists(ctx context.Context, tx pgx.Tx, rows pgx.Rows, in ListActivitiesInput, limit int) (map[ids.UUID]DealActivityList, error) {
-	defer rows.Close()
-	byDeal := map[ids.UUID][]ids.UUID{}
-	positions := map[ids.UUID]int{}
-	var unique []crmcontracts.Activity
-	for rows.Next() {
-		var dealID ids.UUID
-		activity, err := scanActivity(ctx, storekit.TrailingColumns{Row: rows, Dest: []any{&dealID}})
-		if err != nil {
-			return nil, err
-		}
-		id := ids.UUID(activity.Id)
-		byDeal[dealID] = append(byDeal[dealID], id)
-		if _, seen := positions[id]; !seen {
-			positions[id] = len(unique)
-			unique = append(unique, activity)
-		}
+// finishDealActivityLists fills the rows once and deals them out, each deal cut
+// to limit.
+func finishDealActivityLists(ctx context.Context, tx pgx.Tx, found dealRows, in ListActivitiesInput, limit int) (map[ids.UUID]DealActivityList, error) {
+	positions := make(map[ids.UUID]int, len(found.rows))
+	unique := make([]crmcontracts.Activity, 0, len(found.rows))
+	for id, row := range found.rows {
+		positions[id] = len(unique)
+		unique = append(unique, row)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	rows.Close()
 	var err error
 	if in.FactsAndCreatorsOnly {
 		err = finishCreatedFacts(ctx, tx, unique, listClock(in))
@@ -115,11 +208,13 @@ func collectDealActivityLists(ctx context.Context, tx pgx.Tx, rows pgx.Rows, in 
 	if err != nil {
 		return nil, err
 	}
-	out := make(map[ids.UUID]DealActivityList, len(byDeal))
-	for dealID, wanted := range byDeal {
+	out := make(map[ids.UUID]DealActivityList, len(found.byDeal))
+	for dealID, wanted := range found.byDeal {
 		page := DealActivityList{Truncated: len(wanted) > limit}
 		for _, id := range wanted[:min(len(wanted), limit)] {
-			page.Activities = append(page.Activities, unique[positions[id]])
+			if at, read := positions[id]; read {
+				page.Activities = append(page.Activities, unique[at])
+			}
 		}
 		out[dealID] = page
 	}

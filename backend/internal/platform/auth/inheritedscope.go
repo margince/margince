@@ -214,11 +214,16 @@ func activityMembershipForMemberSQL(alias, members string) string {
 }
 
 func contentGateFor(p principal.Principal, alias string, arg func(any) int) string {
-	discover := discoverGateFor(p, alias, arg)
+	return discoverGateFor(p, alias, arg) + " AND " + contentPastDiscover(p, alias, arg)
+}
+
+// contentPastDiscover is what the content gate asks of a row that passed the
+// discover gate.
+func contentPastDiscover(p principal.Principal, alias string, arg func(any) int) string {
 	if p.Type == principal.PrincipalSystem {
-		return discover + " AND " + CommitmentContentRetainedClause(alias)
+		return CommitmentContentRetainedClause(alias)
 	}
-	return discover + " AND " + contentAudienceArm(p, alias, arg, activityAudienceMembership)
+	return contentAudienceArm(p, alias, arg, activityAudienceMembership)
 }
 
 // activityContentAudienceArm is the content gate's audience half for a reader

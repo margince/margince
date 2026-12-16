@@ -65,6 +65,11 @@ var audienceScopeMarkers = []string{
 	// Gates a statement's activities once; TestEveryContentGateRendersItsMarkOnce
 	// in platform/auth holds that it renders the content gate.
 	"ContentReadableActivitiesSQL",
+	// The same gate asked of a page of ids in its own statement;
+	// TestTheSharedCheckAnswersWhatEachGateAnswers compares it with the clause.
+	"ActivityContentSubset", "ActivityAccessOf",
+	// Either of the two above or the clause itself, one hop below attachEvidence.
+	"suggestionVisibleOnce",
 	// Gates mails and their threads through ContentReadableActivitiesSQL;
 	// TestAMailThreadSetCarriesOneContentGate in activities holds it.
 	"MailThreadReadableSQL",

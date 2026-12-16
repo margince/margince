@@ -187,7 +187,7 @@ func TestTheTaskCountCountsEachDueReminderOnce(t *testing.T) {
 
 	tasks := attentionTasks{store: e.Activities}
 	until := r.now.Add(time.Hour)
-	total, err := tasks.CountOpenForViewer(r.rep1, r.now, until, attention.TasksMine, "", ids.Nil, nil)
+	total, err := plannedTotal(r.rep1, tasks, r.now, until, attention.TasksMine)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -228,17 +228,17 @@ func TestEveryDueReminderReachesTheWorklist(t *testing.T) {
 			t.Error("the task lane says more are available when it lists every reminder")
 		}
 	}
-	total, err := attentionTasks{store: r.e.Activities}.CountOpenForViewer(r.rep1, r.now, r.now.Add(time.Hour), attention.TasksMine, "", ids.Nil, nil)
+	total, err := plannedTotal(r.rep1, attentionTasks{store: r.e.Activities}, r.now, r.now.Add(time.Hour), attention.TasksMine)
 	if err != nil || total != len(want) {
 		t.Errorf("the lane counts %d (err %v), want the %d it lists", total, err, len(want))
 	}
 }
 
-// The reminder read follows the store's cursor past its largest page.
-func TestTheReminderReadFollowsItsCursor(t *testing.T) {
+// The reminder read has no cap: it reaches past the store's largest page.
+func TestTheReminderReadReachesPastTheLargestPage(t *testing.T) {
 	t.Parallel()
 	r := setupReminders(t)
-	for range reminderPage + 1 {
+	for range taskPage + 1 {
 		r.task(t, "Reminded", r.now.AddDate(0, 0, 7), new(r.now.Add(-time.Minute)), &r.e.Rep1)
 	}
 	read, err := plannedRead(r.rep1, attentionTasks{store: r.e.Activities}, r.now, r.now, true)
@@ -249,8 +249,8 @@ func TestTheReminderReadFollowsItsCursor(t *testing.T) {
 	for _, task := range read.Reminders {
 		seen[task.ID] = true
 	}
-	if len(seen) != reminderPage+1 {
-		t.Errorf("the reminder read reached %d distinct tasks, want %d", len(seen), reminderPage+1)
+	if len(seen) != taskPage+1 {
+		t.Errorf("the reminder read reached %d distinct tasks, want %d", len(seen), taskPage+1)
 	}
 }
 
@@ -379,4 +379,13 @@ func plannedRead(ctx context.Context, tasks attentionTasks, asOf, until time.Tim
 		Window:  attention.TaskWindow{AsOf: asOf, Until: until, Scope: attention.TasksMine},
 		Horizon: until, DayLimit: 100, UpcomingLimit: 1, Reminders: reminders,
 	})
+}
+
+// plannedTotal is the count beside the planned lane for one scope.
+func plannedTotal(ctx context.Context, tasks attentionTasks, asOf, until time.Time, scope attention.TaskScope) (int, error) {
+	read, err := tasks.PlannedForViewer(ctx, attention.PlannedAsk{
+		Window:  attention.TaskWindow{AsOf: asOf, Until: until, Scope: scope},
+		Horizon: until, DayLimit: 1, UpcomingLimit: 1, Reminders: scope == attention.TasksMine,
+	})
+	return read.OpenTotal, err
 }
