@@ -9,10 +9,12 @@ import (
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 func TestHomeReviewRunsInsideLocalWorkingHoursAcrossDaylightChange(t *testing.T) {
@@ -65,5 +67,33 @@ func TestDealReviewDoesNotMistakeAColleagueForABuyerReply(t *testing.T) {
 	fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail})
 	if !strings.Contains(fact.Summary, "outbound by Sam (colleague, seller=false)") || strings.Contains(fact.Summary, "inbound") {
 		t.Fatalf("internal reply attributed to a customer: %q", fact.Summary)
+	}
+}
+
+func TestFoldedLeadsDoNotCrowdOutTodaysReview(t *testing.T) {
+	now := time.Date(2026, 1, 6, 1, 0, 0, 0, time.FixedZone("local", 7*3600))
+	sent, received := now.Add(-30*time.Minute), now.Add(-2*time.Hour)
+	tomorrow := now.AddDate(0, 0, 1)
+	reader, contact := ids.NewV7(), ids.NewV7()
+	backlog := make([]contacts.HomeLead, 1200)
+	for i := range backlog {
+		backlog[i] = contacts.HomeLead{ID: ids.NewV7(), OwnerID: &reader, ContactIDs: []ids.UUID{ids.NewV7()}}
+	}
+	leads := append(backlog,
+		contacts.HomeLead{ID: ids.NewV7(), NextTaskDueAt: &tomorrow},
+		contacts.HomeLead{ID: ids.NewV7(), Name: "inquiry", OwnerID: &reader, OwesReply: true, ContactIDs: []ids.UUID{contact}},
+		contacts.HomeLead{ID: ids.NewV7(), Name: "due", NextTaskDueAt: &received},
+		contacts.HomeLead{ID: ids.NewV7(), Name: "waiting", LastInboundAt: &received, LastOutboundAt: &sent},
+		contacts.HomeLead{ID: ids.NewV7(), Name: "follow-up", LastInboundAt: &sent, LastOutboundAt: &received})
+	in := homereview.Input{Subjects: &model.Subjects{}}
+	includeLeads(&in, leads, reader, now)
+	if len(in.Facts) != 4 || len(in.Subjects.Leads) != 4 || !in.Facts[0].Obligation || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
+		t.Fatalf("review has %d facts and %d contacts", len(in.Facts), len(in.Subjects.Contacts))
+	}
+	for i, f := range in.Facts {
+		want := leads[len(leads)-4+i].ID
+		if f.Record != want.String() || in.Subjects.Leads[i] != want {
+			t.Fatalf("review source %d does not match the visible lead", i)
+		}
 	}
 }

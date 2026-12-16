@@ -51,13 +51,20 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 	if err != nil {
 		return in, err
 	}
+	includeLeads(&in, leads, reader, now)
+	err = s.includeDeals(ctx, tx, reader, now, &in)
+	return in, err
+}
+
+func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UUID, now time.Time) {
 	for _, lead := range leads {
+		if !attention.LeadNeedsReview(lead, now) {
+			continue
+		}
 		in.Subjects.Leads = append(in.Subjects.Leads, lead.ID)
 		in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
 		in.Facts = append(in.Facts, reviewLead(lead, reader))
 	}
-	err = s.includeDeals(ctx, tx, reader, now, &in)
-	return in, err
 }
 
 func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, in *homereview.Input) error {
