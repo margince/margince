@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/worklist frontend/src/features/brief frontend/src/app/installhint.tsx frontend/src/lib/installhint.ts backend/internal/compose/attention backend/internal/compose/briefs backend/internal/compose/worklistsnap backend/internal/compose/morningmailview.go backend/internal/compose/homeadvice backend/internal/compose/sellerday/version.go -->
+<!-- describes: frontend/src/features/worklist frontend/src/features/brief frontend/src/app/installhint.tsx frontend/src/lib/installhint.ts backend/internal/compose/attention backend/internal/compose/briefs backend/internal/compose/worklistsnap backend/internal/compose/morningmailview.go backend/internal/compose/sellerday/version.go -->
 # Your day
 
 **Home** is where a day starts in Margince. It has two views, **Today** and **Weekly**. The week, its review and its plan are in [Your week](your-week.md). For overdue invoices on Home, see [Customer payments](customer-payments.md).

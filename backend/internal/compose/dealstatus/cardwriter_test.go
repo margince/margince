@@ -37,3 +37,45 @@ func TestTheCardIsWrittenUnderTheLaneRuleEveryReadShares(t *testing.T) {
 		})
 	}
 }
+
+func TestReaderWithoutAnIdentityCannotBypassMovePreferences(t *testing.T) {
+	for _, actor := range []principal.Principal{
+		{Type: principal.PrincipalHuman},
+		{Type: principal.PrincipalAgent, PassportID: ids.NewV7(), OnBehalfOf: ids.NewV7()},
+	} {
+		ctx := principal.WithActor(t.Context(), actor)
+		if _, suppressed, err := MovePreferencesTx(ctx, nil, []ids.UUID{ids.NewV7()}); err == nil || !suppressed {
+			t.Fatalf("missing user on %s: suppressed %t, err %v", actor.Type, suppressed, err)
+		}
+	}
+}
+
+func TestBackgroundWorkHasNoReaderPreferences(t *testing.T) {
+	ctx := principal.SystemActing(t.Context(), "system:deal-standing")
+	marks, answered, err := MovePreferencesTx(ctx, nil, []ids.UUID{ids.NewV7()})
+	if err != nil || answered || len(marks) > 0 {
+		t.Fatalf("system preferences = %v, answered %t, err %v", marks, answered, err)
+	}
+}
+
+func TestReviewReplacesCommercialMovesAndKeepsConcreteObligations(t *testing.T) {
+	for _, c := range []struct {
+		action, operand string
+		commercial      bool
+	}{
+		{ActionDraftEmail, "", true},
+		{ActionDraftEmail, argActivityID, false},
+		{ActionDraftEmail, argRequestActivityID, false},
+		{ActionCreateTask, "", true},
+		{ActionCreateTask, argRequestActivityID, false},
+		{ActionOpenMeetingBrief, argActivityID, false},
+		{ActionBringInManager, "", true},
+		{ActionOpenTask, argActivityID, false},
+		{ActionNone, "", false},
+	} {
+		args := map[string]any{c.operand: ids.NewV7().String()}
+		if CommercialMove(c.action, &args) != c.commercial {
+			t.Errorf("action %s with %q: want commercial=%t", c.action, c.operand, c.commercial)
+		}
+	}
+}

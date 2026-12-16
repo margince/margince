@@ -2772,7 +2772,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.stage_evidence_read": "Auswertung der Phasenbelege",
   "systemJob.stage_evidence_reread": "Erneute Auswertung der Phasenbelege",
   "systemJob.standing_line": "Prüfung von „Wie es steht“",
-  "systemJob.home_advice": "Satz auf der Startseite",
   "systemJob.suppression_journal_worker": "Export des Löschjournals",
   "systemJob.stored_object_reap_worker": "Bereinigung des Dateispeichers",
   "systemJob.technical_backfill": "Nachholen der technischen Abfrage",
@@ -12231,9 +12230,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "jobs.kind.deal_standing_due_sweep": "Zeitprüfung der Dealstände",
   "jobs.kind.deal_standing_backfill": "Nachtrag der Dealstände",
   "jobs.kind.standing_line_check": "Prüfung von „Wie es steht“",
-  "jobs.kind.home_advice_rewrite": "Neuschreiben des Satzes auf der Startseite",
-  "jobs.kind.home_advice_catchup":
-    "Nächtlicher Abgleich der Sätze auf der Startseite",
   "jobs.kind.home_day_version_compact": "Aufräumen der Zähler der Startseite",
   "jobs.kind.stored_object_reap": "Bereinigung des Dateispeichers",
   "jobs.kind.suppression_journal_export": "Export des Löschjournals",
@@ -13774,7 +13770,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Postfach-Verbinden im Onboarding und noch einmal in den Einstellungen.
   "homeReview.label": "Prioritäten auf der Startseite vorbereiten",
   "homeReview.help":
-    "Die KI darf meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten morgens und bei Änderungen lesen. Dabei kann die KI weder Nachrichten senden noch Einträge ändern.",
+    "Die KI darf meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten morgens und bei Änderungen lesen. Dabei kann die KI weder Nachrichten senden noch Einträge ändern. Wenn du die Funktion ausschaltest, entfallen Kontaktvorschläge. Deine Aufgaben und manuellen Aktionen bleiben verfügbar.",
   "homeReview.renew":
     "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
   "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",

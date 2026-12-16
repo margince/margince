@@ -1149,6 +1149,9 @@ public.agent_standing_grant.agent_standing_grant_state_check CHECK ((state = ANY
 public.agent_standing_grant.agent_standing_grant_user_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
 public.agent_standing_grant.decided_at timestamp with time zone NOT NULL gen=- def=now()
 public.agent_standing_grant.forget_home_on_withdrawal CREATE TRIGGER forget_home_on_withdrawal AFTER UPDATE ON public.agent_standing_grant FOR EACH ROW WHEN (((old.agent_spec = 'home_review'::text) AND (old.passport_id IS DISTINCT FROM new.passport_id))) EXECUTE FUNCTION forget_home_reviews()
+public.agent_standing_grant.home_day_version_review_answer CREATE TRIGGER home_day_version_review_answer AFTER INSERT ON public.agent_standing_grant FOR EACH ROW WHEN ((new.agent_spec = 'home_review'::text)) EXECUTE FUNCTION home_day_version_dismissal()
+public.agent_standing_grant.home_day_version_review_change CREATE TRIGGER home_day_version_review_change AFTER UPDATE OF state, passport_id ON public.agent_standing_grant FOR EACH ROW WHEN (((new.agent_spec = 'home_review'::text) AND ((new.state IS DISTINCT FROM old.state) OR (new.passport_id IS DISTINCT FROM old.passport_id)))) EXECUTE FUNCTION home_day_version_dismissal()
+public.agent_standing_grant.home_day_version_review_removed CREATE TRIGGER home_day_version_review_removed AFTER DELETE ON public.agent_standing_grant FOR EACH ROW WHEN ((old.agent_spec = 'home_review'::text)) EXECUTE FUNCTION home_day_version_dismissal()
 public.agent_standing_grant.id uuid NOT NULL gen=- def=uuidv7()
 public.agent_standing_grant.passport_id uuid gen=- def=-
 public.agent_standing_grant.state text NOT NULL gen=- def='granted'::text

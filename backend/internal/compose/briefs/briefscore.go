@@ -59,29 +59,6 @@ const (
 	briefTimingLateAbandoned = 0.1 // more than 60 days late
 )
 
-// Score bands: the composite runs 0..1 and maps to a bar count. The band
-// floors live here and nowhere else; the frontend receives the bar count.
-// These are starting values, to be confirmed by the maintainer before the mark ships.
-const (
-	ScoreBandThreeBars = 0.7
-	ScoreBandTwoBars   = 0.5
-	ScoreBandOneBar    = 0.3
-)
-
-// ScoreBars maps a composite score to 0..3 bars using the band floors.
-func ScoreBars(composite float64) int {
-	switch {
-	case composite >= ScoreBandThreeBars:
-		return 3
-	case composite >= ScoreBandTwoBars:
-		return 2
-	case composite >= ScoreBandOneBar:
-		return 1
-	default:
-		return 0
-	}
-}
-
 // BriefFeatureVector is the §10.1 factor decomposition, each 0..1 — the
 // per-item "no mystery number" breakdown the composite reconciles to.
 type BriefFeatureVector struct {
@@ -232,12 +209,7 @@ func briefTimingScore(expectedClose *time.Time, today time.Time) float64 {
 	}
 }
 
-// briefCandidateOrder applies the honest-short cutoff and the §10.1
-// stable order — composite desc, ties by higher base_value, then sooner
-// expected close, then lowest deal id — and returns the FULL ordered
-// candidate set (every deal clearing the bar), the deterministic floor
-// the L2 ranker (B-E05.2) re-orders within. The queue is the top
-// briefQueueTarget of it; the count is len().
+// The ranker can reorder deals above this threshold, never revive one below it.
 func briefCandidateOrder(scored []BriefQueueItem, facts map[ids.UUID]briefDealFacts) []BriefQueueItem {
 	candidates := make([]BriefQueueItem, 0, len(scored))
 	for _, item := range scored {
@@ -251,78 +223,45 @@ func briefCandidateOrder(scored []BriefQueueItem, facts map[ids.UUID]briefDealFa
 			return a.Composite > b.Composite
 		}
 		av, bv := facts[a.DealID].baseValueMinor, facts[b.DealID].baseValueMinor
-		if !int64PtrEqual(av, bv) {
-			// Higher base value wins; a deal with no amount sorts below any
-			// valued one.
-			switch {
-			case av == nil:
-				return false
-			case bv == nil:
-				return true
-			default:
-				return *av > *bv
+		if av == nil || bv == nil {
+			if av != bv {
+				return av != nil
 			}
+		} else if *av != *bv {
+			return *av > *bv
 		}
 		ac, bc := facts[a.DealID].expectedClose, facts[b.DealID].expectedClose
-		if !timePtrEqual(ac, bc) {
-			// Sooner close wins; no date sorts after any dated deal.
-			switch {
-			case ac == nil:
-				return false
-			case bc == nil:
-				return true
-			default:
-				return ac.Before(*bc)
+		if ac == nil || bc == nil {
+			if ac != bc {
+				return ac != nil
 			}
+		} else if !ac.Equal(*bc) {
+			return ac.Before(*bc)
 		}
 		return bytes.Compare(a.DealID[:], b.DealID[:]) < 0
 	})
 	return candidates
 }
 
-// briefQueue is the deterministic queue: the top briefQueueTarget of the
-// ordered candidate set, genuinely shorter when fewer clear the bar
-// (padding with stale deals is a test failure). It is the AI-off
-// fallback rank — the same order the L2 path yields when the model layer
-// is unavailable.
-func briefQueue(scored []BriefQueueItem, facts map[ids.UUID]briefDealFacts) (queue []BriefQueueItem, candidateCount int) {
-	candidates := briefCandidateOrder(scored, facts)
-	if len(candidates) > briefQueueTarget {
-		return candidates[:briefQueueTarget], len(candidates)
-	}
-	return candidates, len(candidates)
+func briefQueue(ordered []BriefQueueItem) []BriefQueueItem {
+	return ordered[:min(len(ordered), briefQueueTarget)]
 }
 
-func int64PtrEqual(a, b *int64) bool {
-	if a == nil || b == nil {
-		return a == b
+func validateBriefItem(item BriefQueueItem) error {
+	if len(item.EvidenceIDs) == 0 {
+		return fmt.Errorf("brief: deal %s has no evidence", item.DealID)
 	}
-	return *a == *b
+	if item.Composite < briefCandidateMinScore {
+		return fmt.Errorf("brief: deal %s scores %.3f below %.2f", item.DealID, item.Composite, briefCandidateMinScore)
+	}
+	return nil
 }
 
-func timePtrEqual(a, b *time.Time) bool {
-	if a == nil || b == nil {
-		return a == b
-	}
-	return a.Equal(*b)
-}
-
-// validateBriefCandidates gates the deterministic floor before the L2
-// layer re-orders it (B-E05.1/.12): every candidate carries at least one
-// resolvable source id (evidence-or-omit), clears the honest-short bar,
-// and the set is in the deterministic composite-descending order. A
-// violation means the deterministic ranker itself is broken, so the run
-// fails rather than handing the L2 layer — or the rep — a padded or
-// unevidenced claim. It does NOT cap the length: this is the full
-// candidate set, which may exceed the queue target.
 func validateBriefCandidates(candidates []BriefQueueItem) error {
 	prevComposite := math.Inf(1)
 	for i, item := range candidates {
-		if len(item.EvidenceIDs) == 0 {
-			return fmt.Errorf("brief: candidate %d (deal %s) carries no evidence — evidence-or-omit forbids shipping it", i+1, item.DealID)
-		}
-		if item.Composite < briefCandidateMinScore {
-			return fmt.Errorf("brief: candidate %d (deal %s) scores %.3f below the %.2f bar — the set must never be padded", i+1, item.DealID, item.Composite, briefCandidateMinScore)
+		if err := validateBriefItem(item); err != nil {
+			return err
 		}
 		if item.Composite > prevComposite {
 			return fmt.Errorf("brief: candidate %d outranks candidate %d despite a higher composite — the deterministic order was lost", i+1, i)
@@ -348,11 +287,8 @@ func validateBriefQueue(queue, candidates []BriefQueueItem) error {
 		inCandidateSet[c.DealID] = true
 	}
 	for i, item := range queue {
-		if len(item.EvidenceIDs) == 0 {
-			return fmt.Errorf("brief: item %d (deal %s) carries no evidence — evidence-or-omit forbids shipping it", i+1, item.DealID)
-		}
-		if item.Composite < briefCandidateMinScore {
-			return fmt.Errorf("brief: item %d (deal %s) scores %.3f below the %.2f bar — the queue must never be padded", i+1, item.DealID, item.Composite, briefCandidateMinScore)
+		if err := validateBriefItem(item); err != nil {
+			return err
 		}
 		if !inCandidateSet[item.DealID] {
 			return fmt.Errorf("brief: item %d (deal %s) is not in the deterministic candidate set — the L2 layer breached the §10 cutoff", i+1, item.DealID)

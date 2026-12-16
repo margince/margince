@@ -85,13 +85,6 @@ func (t *Trigger) HandleEvent(ctx context.Context, env events.Envelope) error {
 	})
 }
 
-// DealsOf names the open deals an event moves, in the caller's transaction, for
-// a consumer of its own that reacts to the same changes. It decides nothing
-// about whether the type counts.
-func (t *Trigger) DealsOf(ctx context.Context, tx pgx.Tx, env events.Envelope) ([]ids.UUID, error) {
-	return t.dealsOf(principal.SystemActing(ctx, actor), tx, env)
-}
-
 // dealsOf names the deals an event moves, by the family its type belongs to.
 // A deal event names its own deal even when the deal has closed, because the
 // recompute then clears the stored standing.

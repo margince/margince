@@ -124,6 +124,7 @@ func (m reviewMorning) snapshot(t *testing.T, first string, size int) {
 
 //testdb:serial concurrent fixtures distort cold and warm database timings
 func TestHomeReviewBaseline(t *testing.T) {
+	var active int
 	for _, size := range []int{2, 6, 30} {
 		t.Run(fmt.Sprint(size), func(t *testing.T) {
 			m := newReviewMorning(t)
@@ -145,7 +146,13 @@ func TestHomeReviewBaseline(t *testing.T) {
 			if len(dealIDs) != size || !dealIDs[first] || rest.NextCursor != "" || len(rest.Records) != size-1 {
 				t.Fatal("continuation lost or duplicated a deal at the same account")
 			}
-			measureReviewHome(t, m.doors.E)
+			calls := measureReviewHome(t, m.doors.E)
+			if size == 6 {
+				active = calls
+			}
+			if size == 30 && active > 0 && calls > active+1 {
+				t.Errorf("adding quiet deals grew warm read statements from %d to %d", active, calls)
+			}
 			ctx, passes := costStandingPasses(t, worker)
 			meter.sample(t, "daily-sweep", func() {
 				if err := passes.Sweep(ctx, false); err != nil {

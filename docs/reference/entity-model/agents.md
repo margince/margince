@@ -88,6 +88,9 @@ The 3 tables owned by `agents`, as the migrations build them. [Back to the entit
 **Triggers**
 
 - `forget_home_on_withdrawal`: `AFTER UPDATE FOR EACH ROW WHEN (((old.agent_spec = 'home_review') AND (old.passport_id IS DISTINCT FROM new.passport_id))) EXECUTE FUNCTION forget_home_reviews()`
+- `home_day_version_review_answer`: `AFTER INSERT FOR EACH ROW WHEN ((new.agent_spec = 'home_review')) EXECUTE FUNCTION home_day_version_dismissal()`
+- `home_day_version_review_change`: `AFTER UPDATE OF state, passport_id FOR EACH ROW WHEN (((new.agent_spec = 'home_review') AND ((new.state IS DISTINCT FROM old.state) OR (new.passport_id IS DISTINCT FROM old.passport_id)))) EXECUTE FUNCTION home_day_version_dismissal()`
+- `home_day_version_review_removed`: `AFTER DELETE FOR EACH ROW WHEN ((old.agent_spec = 'home_review')) EXECUTE FUNCTION home_day_version_dismissal()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"state": 20000, "agent_spec": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"agent_spec":20000,"state":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"state": 20000, "agent_spec": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"agent_spec":20000,"state":20000}')`
 
