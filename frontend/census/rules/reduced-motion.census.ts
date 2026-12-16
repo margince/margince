@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// A transition or animation of more than opacity runs under
-// `prefers-reduced-motion` unless the same stylesheet switches it off there.
-// The reader of a page, and the axe pass in the browser specs, both see a
-// background still fading or a panel still sliding when it should have landed.
+// Under `prefers-reduced-motion`, a transition or animation of more than opacity
+// must be switched off in the same stylesheet. Otherwise a background still
+// fades or a panel still slides, and the axe pass in the browser specs reads
+// a frame mid-flight.
 
 import { type CssRule, rulesIn, withoutComments } from "../../src/testing/css";
 import type { CensusFile, CensusRule } from "../tree";
