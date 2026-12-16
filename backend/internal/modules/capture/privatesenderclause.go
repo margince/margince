@@ -12,11 +12,9 @@ package capture
 
 import "github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 
-// The clause itself is threadverdict.BusinessSenderSQL, which the stand-in
-// predicate also renders.
-//
 // PrivateSenderClause excludes a contact THIS reader's own sender verdict called
-// anything but a business counterparty.
+// anything but a business counterparty. The clause itself is
+// threadverdict.BusinessSenderSQL, which the stand-in predicate also renders.
 //
 // A reconnect lane is the case it exists for. `personal` and `advisor` are the
 // mailbox owner's own life — a doctor, a lawyer, a school — and `newsletter`,

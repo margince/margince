@@ -17,7 +17,7 @@ import (
 
 // noteOverruled reads the deal's History as ctx and answers the
 // change_overruled flag of the note the verdict pass wrote.
-func (v *dealVerdictEnv) noteOverruled(t *testing.T, ctx context.Context) bool {
+func (v *dealVerdictEnv) noteOverruled(ctx context.Context, t *testing.T) bool {
 	t.Helper()
 	entity := "deal"
 	rows, _, err := v.Activities.ListActivities(ctx, activities.ListActivitiesInput{EntityType: &entity, EntityID: &v.deal})
@@ -44,7 +44,7 @@ func TestANoteWhoseChangesStandIsNotFlaggedAndAnAcceptedOneStill(t *testing.T) {
 	t.Parallel()
 	v := setupDealVerdict(t)
 	v.run(t)
-	if v.noteOverruled(t, v.Admin()) {
+	if v.noteOverruled(v.Admin(), t) {
 		t.Fatal("a note whose changes all stand was flagged overruled")
 	}
 	change, err := ids.Parse(v.WsScalar(t, `SELECT audit_log_id::text FROM deal_correction WHERE deal_id = $1 AND correction = $2`,
@@ -59,7 +59,7 @@ func TestANoteWhoseChangesStandIsNotFlaggedAndAnAcceptedOneStill(t *testing.T) {
 	if err := v.Deals.AcceptAppliedChange(v.Admin(), ids.From[ids.DealKind](v.deal), change, review.Version); err != nil {
 		t.Fatal(err)
 	}
-	if v.noteOverruled(t, v.Admin()) {
+	if v.noteOverruled(v.Admin(), t) {
 		t.Fatal("a note whose change was only accepted was flagged overruled")
 	}
 }
@@ -69,7 +69,7 @@ func TestANoteIsFlaggedWhenOneOfItsChangesIsUndone(t *testing.T) {
 	v := setupDealVerdict(t)
 	v.run(t)
 	v.undo(t, deals.VerdictProbabilityCorrection)
-	if !v.noteOverruled(t, v.Admin()) {
+	if !v.noteOverruled(v.Admin(), t) {
 		t.Fatal("a note reporting an undone change was not flagged")
 	}
 }
@@ -79,7 +79,7 @@ func TestANoteIsFlaggedWhenAnyoneWritesOneOfItsFieldsLater(t *testing.T) {
 	v := setupDealVerdict(t)
 	v.run(t)
 	v.setAmount(t, 3_000_000)
-	if !v.noteOverruled(t, v.Admin()) {
+	if !v.noteOverruled(v.Admin(), t) {
 		t.Fatal("a note whose amount was changed afterwards was not flagged")
 	}
 }
@@ -93,7 +93,7 @@ func TestANoteIsFlaggedWhenAFieldIsEditedAwayAndBack(t *testing.T) {
 	if got := v.field(t, "amount_minor"); got != "4500000" {
 		t.Fatalf("amount = %s, want it back at Margince's value", got)
 	}
-	if !v.noteOverruled(t, v.Admin()) {
+	if !v.noteOverruled(v.Admin(), t) {
 		t.Fatal("a field written away and back left the note unflagged")
 	}
 }
@@ -107,7 +107,7 @@ func TestAReaderWhoMayNotEditTheDealSeesTheSameFlag(t *testing.T) {
 		RoleKeys: []string{"viewer"}, RowScope: principal.RowScopeAll,
 		Objects: map[string]principal.ObjectGrant{"deal": {Read: true}, "activity": {Read: true}},
 	})
-	if !v.noteOverruled(t, reader) {
+	if !v.noteOverruled(reader, t) {
 		t.Fatal("a read-only colleague saw a different answer than the owner")
 	}
 }
@@ -120,7 +120,7 @@ func TestANoteIsFlaggedWhenTheCurrencyItReportedIsRestated(t *testing.T) {
 	if _, err := v.Deals.UpdateDeal(v.Admin(), ids.From[ids.DealKind](v.deal), deals.UpdateDealInput{Currency: &usd, AmountMinor: &same}); err != nil {
 		t.Fatal(err)
 	}
-	if !v.noteOverruled(t, v.Admin()) {
+	if !v.noteOverruled(v.Admin(), t) {
 		t.Fatal("the note still stands though the deal now says 45,000 USD")
 	}
 }
