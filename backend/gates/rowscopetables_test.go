@@ -67,6 +67,7 @@ var scopeSpellingTable = map[string]scopeSpelling{
 	"HoldWritableLive":   {argument: 2},
 	"EnsureReadable":     {argument: 2},
 	"EnsureChangeable":   {argument: 2},
+	"HoldLiveAnchor":     {argument: 2},
 	"EnsureLinkTarget":   {argument: 2},
 	// The attach direction's probe opens with EnsureLinkTarget and adds write
 	// authority, so it bounds a reference at least as tightly.

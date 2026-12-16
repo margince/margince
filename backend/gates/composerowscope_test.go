@@ -207,7 +207,7 @@ var rowScopeSpellings = map[string]bool{
 	"ScopeClause": true, "ScopeClauseFor": true,
 	"OwnerPredicate": true, "VisiblePredicate": true,
 	"EnsureVisible": true, "EnsureVisibleLive": true, "EnsureVisibleExisting": true, "EnsureVisibleForSubjectRights": true,
-	"EnsureLinkTarget": true, "EnsureAttachTarget": true,
+	"HoldLiveAnchor": true, "EnsureLinkTarget": true, "EnsureAttachTarget": true,
 	"VisibleTo": true, "LinkTargetVisibleClause": true, "LinkTargetReadableClause": true,
 	"ActivityDiscoverClause": true, "ActivityContentClause": true, "ActivityMessageContentClause": true,
 	"EnsureActivityVisible": true, "EnsureActivityVisibleLive": true,

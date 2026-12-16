@@ -56,7 +56,7 @@ var readProbeCallers = gatekit.Waive(map[string]string{
 	"contacts.AttachCompanyToProjectTx":       "reference: the project is the row written, behind its own write probe; the company is its value",
 	"contacts.currentEmployerID":              "read: reads which employer of a contact the caller may see",
 	"contacts.employmentImportItem":           "read: an import preview names the company a row would match",
-	"contacts.Store.SubmitHandoff":            "reference: a handoff names the deal and records it hands over",
+	"contacts.ensureHandoffTargetsVisible":    "reference: a handoff names the records it hands over",
 	"contacts.ensureLeadPartner":              "reference: a lead names its partner company",
 	"contacts.ensureLinkableCompany":          "reference: a lead names its company; the lead is the row written",
 	"contacts.ensureRelationshipEndpoints":    "reference: the far endpoints of an edge; the anchor takes ensureRelationshipAnchorWritable",

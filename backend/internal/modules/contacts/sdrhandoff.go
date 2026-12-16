@@ -135,7 +135,7 @@ func (s *Store) SubmitHandoff(ctx context.Context, in NewSDRHandoff) (ids.UUID, 
 		// from the outcome that the id exists — and the handoff it wrote would
 		// then point at a record its own author cannot open. ErrNotFound for an
 		// id out of scope, the same answer an id that does not exist gets.
-		if err := ensureHandoffTargetsVisible(ctx, tx, in, auth.EnsureLinkTarget); err != nil {
+		if err := ensureHandoffTargetsVisible(ctx, tx, in, principal.ActionCreate); err != nil {
 			return err
 		}
 		if err := requireHandoffAssignee(ctx, tx, in.AssignedTo); err != nil {
@@ -337,9 +337,7 @@ var (
 
 // A merge preview reads the same endpoints as a submission, but an
 // archived endpoint is absent from the preview.
-func ensureHandoffTargetsVisible(ctx context.Context, tx pgx.Tx, in NewSDRHandoff,
-	probe func(context.Context, pgx.Tx, string, ids.UUID) error,
-) error {
+func ensureHandoffTargetsVisible(ctx context.Context, tx pgx.Tx, in NewSDRHandoff, action principal.Action) error {
 	targets := []struct {
 		table string
 		id    *ids.UUID
@@ -352,7 +350,13 @@ func ensureHandoffTargetsVisible(ctx context.Context, tx pgx.Tx, in NewSDRHandof
 		if t.id == nil {
 			continue
 		}
-		if err := probe(ctx, tx, t.table, *t.id); err != nil {
+		var err error
+		if action == principal.ActionRead {
+			err = auth.HoldLiveAnchor(ctx, tx, t.table, *t.id)
+		} else {
+			err = auth.EnsureLinkTarget(ctx, tx, t.table, *t.id)
+		}
+		if err != nil {
 			return err
 		}
 	}

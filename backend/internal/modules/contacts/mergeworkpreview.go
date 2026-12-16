@@ -64,7 +64,7 @@ func previewMergeHandoffs(ctx context.Context, tx pgx.Tx, kind string, source id
 	}
 	for _, handoff := range handoffs {
 		targets := NewSDRHandoff{LeadID: handoff.LeadID, ContactID: handoff.ContactID, CompanyID: handoff.CompanyID}
-		if err := ensureHandoffTargetsVisible(ctx, tx, targets, auth.HoldLiveAnchor); err != nil {
+		if err := ensureHandoffTargetsVisible(ctx, tx, targets, principal.ActionRead); err != nil {
 			return nil, err
 		}
 		if handoff.DealID != nil {
