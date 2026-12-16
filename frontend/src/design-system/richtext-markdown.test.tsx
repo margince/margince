@@ -13,7 +13,11 @@ import {
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { RichText } from "./richtext";
-import { editorHTMLFromMarkdown, markdownOf } from "./richtext-markdown";
+import {
+  editorHTMLFromMarkdown,
+  markdownOf,
+  pastedMarkup,
+} from "./richtext-markdown";
 
 afterEach(cleanup);
 
@@ -211,5 +215,78 @@ describe("the toolbar per mode", () => {
     expect(
       within(activity).getByRole("button", { name: "Heading" }),
     ).toBeTruthy();
+  });
+});
+
+describe("a mark the copied markup writes twice", () => {
+  const pasted = (html: string) => {
+    const root = document.createElement("div");
+    root.innerHTML = pastedMarkup(html, "");
+    return markdownOf(root);
+  };
+  const BOLD = 'style="font-weight:700"';
+  const ITALIC = 'style="font-style:italic"';
+
+  it.each([
+    ["<strong>Who:</strong>", "**Who:**"],
+    [`<strong><span ${BOLD}>Who:</span></strong>`, "**Who:**"],
+    [`<span ${BOLD}><strong>Who:</strong></span>`, "**Who:**"],
+    ["<b><strong>Who:</strong></b>", "**Who:**"],
+    ["<strong><b>Who:</b></strong>", "**Who:**"],
+    ['<strong style="font-weight:bold">Who:</strong>', "**Who:**"],
+    [`<b><span ${BOLD}>Who:</span></b>`, "**Who:**"],
+    ["<b>one <strong>two</strong> three</b>", "**one two three**"],
+    [`<em><span ${ITALIC}>Who:</span></em>`, "_Who:_"],
+    ["<i><em>Who:</em></i>", "_Who:_"],
+    [`<span ${ITALIC}><em>Who:</em></span>`, "_Who:_"],
+    ["<strong><em><strong>x</strong></em></strong>", "**_x_**"],
+    ["<em><strong><em>x</em></strong></em>", "**_x_**"],
+    [`<em><span ${BOLD}>x</span></em>`, "**_x_**"],
+    ["<em><strong>x</strong></em>", "**_x_**"],
+    ['<span style="font-weight:600">Who:</span>', "**Who:**"],
+    ['<span style="font-weight:bolder">Who:</span>', "**Who:**"],
+    ['<strong style="font-weight:bolder">Who:</strong>', "**Who:**"],
+    [
+      '<strong>bold <span style="font-weight:400">plain</span> bold</strong>',
+      "**bold** plain **bold**",
+    ],
+    [
+      '<strong>bold <span style="font-weight:normal">plain</span></strong>',
+      "**bold** plain",
+    ],
+    [
+      `<span ${BOLD}>bold <span style="font-weight:400">plain</span> bold</span>`,
+      "**bold** plain **bold**",
+    ],
+    [
+      '<em>ital <span style="font-style:normal">plain</span> ital</em>',
+      "_ital_ plain _ital_",
+    ],
+    [
+      '<b style="font-weight:normal" id="docs-internal-guid-1"><span style="font-weight:400">plain </span><span style="font-weight:700">bold</span></b>',
+      "plain **bold**",
+    ],
+  ])("writes %s as %s", (html, markdown) => {
+    expect(pasted(html)).toBe(markdown);
+  });
+
+  it("writes the same text again after a read", () => {
+    const first = pasted(`<strong><span ${BOLD}>Who:</span></strong> A`);
+    expect(markdownOf(editorOf(first))).toBe(first);
+  });
+
+  it("stores a doubled bold once from a paste", () => {
+    render(<Body />);
+
+    fireEvent.paste(surface(), {
+      clipboardData: {
+        getData: (type: string) =>
+          type === "text/html"
+            ? `<p><b><strong>Who:</strong></b> A</p>`
+            : "Who: A",
+      },
+    });
+
+    expect(stored()).toBe("**Who:** A");
   });
 });

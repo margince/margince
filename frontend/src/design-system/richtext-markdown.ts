@@ -202,25 +202,35 @@ function isList(element: HTMLElement): boolean {
   return element.tagName === "UL" || element.tagName === "OL";
 }
 
-function inlineOf(nodes: readonly Node[]): string {
-  return nodes.map(inlineNode).join("");
+// Which marks the text being written already sits inside, so a doubled
+// element (`<b><strong>`, a bold span in a strong) writes each mark once.
+interface Marks {
+  readonly bold: boolean;
+  readonly italic: boolean;
 }
 
-function inlineNode(node: Node): string {
+const NO_MARKS: Marks = { bold: false, italic: false };
+
+function inlineOf(nodes: readonly Node[], marks: Marks = NO_MARKS): string {
+  return nodes.map((node) => inlineNode(node, marks)).join("");
+}
+
+function inlineNode(node: Node, marks: Marks): string {
   if (node.nodeType === Node.TEXT_NODE) {
     return escapeMarkdown(node.textContent ?? "");
   }
   if (!(node instanceof HTMLElement)) return "";
-  const inner = () => inlineOf(Array.from(node.childNodes));
+  const inner = (next: Marks = marks) =>
+    inlineOf(Array.from(node.childNodes), next);
   switch (node.tagName) {
     case "BR":
       return "\n";
     case "B":
     case "STRONG":
-      return wrap("**", inner());
+      return marks.bold ? inner() : wrap("**", inner({ ...marks, bold: true }));
     case "I":
     case "EM":
-      return emphasis(node, inner);
+      return emphasis(node, marks);
     case "CODE":
       return codeSpan(node.textContent ?? "");
     case "A": {
@@ -238,15 +248,27 @@ function inlineNode(node: Node): string {
 
 // Italic is `_` and bold `**`. Italic around bold is written as bold around
 // italic, because the reader cannot read `_**x**_` or `***x***`.
-function emphasis(node: HTMLElement, inner: () => string): string {
-  const only = node.childNodes.length === 1 ? node.firstChild : null;
-  if (
-    only instanceof HTMLElement &&
-    (only.tagName === "B" || only.tagName === "STRONG")
-  ) {
-    return wrap("**", wrap("_", inlineOf(Array.from(only.childNodes))));
+function emphasis(node: HTMLElement, marks: Marks): string {
+  const children = Array.from(node.childNodes);
+  if (marks.italic) return inlineOf(children, marks);
+  const bold = marks.bold ? null : soleBold(node);
+  if (bold) {
+    const both = { bold: true, italic: true };
+    return wrap("**", wrap("_", inlineOf(Array.from(bold.childNodes), both)));
   }
-  return wrap("_", inner());
+  return wrap("_", inlineOf(children, { ...marks, italic: true }));
+}
+
+// The bold element that is all an element holds, looking through the spans a
+// word processor leaves around it.
+function soleBold(element: HTMLElement): HTMLElement | null {
+  const only =
+    element.childNodes.length === 1 ? element.firstElementChild : null;
+  if (!only) return null;
+  if (only.tagName === "B" || only.tagName === "STRONG") {
+    return only as HTMLElement;
+  }
+  return only.tagName === "SPAN" ? soleBold(only as HTMLElement) : null;
 }
 
 // The mark hugs the words: `** bold**` is not bold to the reader, so the
@@ -320,11 +342,10 @@ export function pastedMarkup(html: string, text: string): string {
 // wraps a whole copy in a `<b style="font-weight:normal">`. Both are turned
 // into the elements they mean before the allowlist reads the tree.
 function markStyledRuns(root: HTMLElement): void {
-  for (const element of Array.from(
-    root.querySelectorAll<HTMLElement>("[style]"),
-  )) {
+  const styled = Array.from(root.querySelectorAll<HTMLElement>("[style]"));
+  for (const element of styled) {
     const weight = element.style.fontWeight;
-    const bold = weight === "bold" || Number(weight) >= 600;
+    const bold = isBoldWeight(weight);
     const italic = element.style.fontStyle === "italic";
     if (
       (element.tagName === "B" || element.tagName === "STRONG") &&
@@ -339,6 +360,80 @@ function markStyledRuns(root: HTMLElement): void {
     if (bold) inner = wrapChildren(inner, "strong");
     if (italic) wrapChildren(inner, "em");
   }
+  for (const element of styled) endMarksAtPlainRun(root, element);
+}
+
+// A plain run inside a bold or italic one ends that mark for its words.
+function endMarksAtPlainRun(root: HTMLElement, element: HTMLElement): void {
+  if (!root.contains(element) || element.tagName !== "SPAN") return;
+  const weight = element.style.fontWeight;
+  if (weight !== "" && !isBoldWeight(weight)) {
+    liftOutOfMarks(root, element, "b, strong");
+  }
+  if (element.style.fontStyle === "normal") {
+    liftOutOfMarks(root, element, "i, em");
+  }
+}
+
+function isBoldWeight(weight: string): boolean {
+  return weight === "bold" || weight === "bolder" || Number(weight) >= 600;
+}
+
+// Splits each enclosing mark around the run, so the words before and after
+// keep the mark and the run itself does not.
+function liftOutOfMarks(
+  root: HTMLElement,
+  run: HTMLElement,
+  marks: string,
+): void {
+  for (
+    let mark = run.parentElement?.closest<HTMLElement>(marks);
+    mark && root.contains(mark) && mark !== root;
+    mark = run.parentElement?.closest<HTMLElement>(marks)
+  ) {
+    const path = pathBetween(mark, run);
+    let middle: Node = run;
+    for (let up = run.parentElement; up && up !== mark; up = up.parentElement) {
+      const level = up.cloneNode(false);
+      level.appendChild(middle);
+      middle = level;
+    }
+    const before = cutAt(mark, path, "before");
+    const after = cutAt(mark, path, "after");
+    mark.replaceWith(...before, middle, ...after);
+  }
+}
+
+// The child index at each level from the mark down to the run.
+function pathBetween(mark: HTMLElement, run: HTMLElement): number[] {
+  const path: number[] = [];
+  for (let node: Node = run; node !== mark; ) {
+    const parent = node.parentNode as Node;
+    path.unshift(Array.from(parent.childNodes).indexOf(node as ChildNode));
+    node = parent;
+  }
+  return path;
+}
+
+// A copy of the mark that keeps only what lies on one side of the run.
+function cutAt(
+  mark: HTMLElement,
+  path: readonly number[],
+  side: "before" | "after",
+): Node[] {
+  const copy = mark.cloneNode(true);
+  let level: Node = copy;
+  path.forEach((index, depth) => {
+    const children = Array.from(level.childNodes);
+    const keep = children[index];
+    if (!keep) return;
+    for (const [at, child] of children.entries()) {
+      const drop = side === "before" ? at > index : at < index;
+      if (drop || (at === index && depth === path.length - 1)) child.remove();
+    }
+    level = keep;
+  });
+  return (copy.textContent ?? "") === "" ? [] : [copy];
 }
 
 function wrapChildren(element: HTMLElement, tag: "strong" | "em"): HTMLElement {
