@@ -5,7 +5,7 @@ import { translatePlural, useLocale, useT } from "../i18n";
 import type { MoneyCoverage } from "../lib/moneycoverage";
 import { AnsweredSearch } from "./answeredsearch";
 import { Button, OptionCount } from "./atoms";
-import { ColumnHead, StageChance } from "./boardcolumnhead";
+import { ColumnHead, StageChance, StageMark } from "./boardcolumnhead";
 import { useMoves } from "./boardmoves";
 import { BoardRates, bandsHaveNotes, ColumnTotals } from "./boardtotals";
 import { Callout } from "./callout";
@@ -338,13 +338,6 @@ function BoardLayout<Record extends BoardRecord>({
               // biome-ignore lint/a11y/noNoninteractiveTabindex: the scrollable region itself needs the keyboard stop; see the comment above.
               tabIndex={0}
             >
-              {/* The stage and how much is in it, on one line and stuck to the
-                top of the column. A board is scrolled, and a reader halfway
-                down a long stage had nothing on screen saying which stage they
-                were in. The head is the only thing that says it, so it holds
-                its place. The count moved up here with it: it is the figure a
-                reader compares across the board, and under the money totals it
-                was the third figure on a two-line sub. */}
               {/* A button only where there is something to press, and that is
                 per column rather than per board. A column says it can fold by
                 carrying `collapsed` at all; one that never folds keeps the
@@ -352,9 +345,14 @@ function BoardLayout<Record extends BoardRecord>({
                 foldable column beside it. A control that does nothing is worse
                 than no control, and a lead board would otherwise have made its
                 three open stages focusable to no effect. */}
-              <ColumnHead label={column.label} fold={foldProps(column)}>
-                <span className="stage">{column.label}</span>
-                {/* Its own node, not one composed string. The name is data of
+              {/* The head and the stage's money stay stuck to the column's top
+                together, so a reader halfway down a long stage still sees which
+                stage it is and what it holds. */}
+              <div className="board-col-top">
+                <ColumnHead label={column.label} fold={foldProps(column)}>
+                  {money && <StageMark money={money} />}
+                  <span className="stage">{column.label}</span>
+                  {/* Its own node, not one composed string. The name is data of
                   unbounded length and truncates; the count is three characters
                   and must not. Written as "{label}: {count}" into the
                   truncating span, a long stage name ellipsised the figure away.
@@ -366,35 +364,36 @@ function BoardLayout<Record extends BoardRecord>({
                   deals" below, with the unit a bare figure leaves out. So the
                   whole chip, separator included, stays out of the accessible
                   tree rather than announcing the number twice. */}
-                <span
-                  className="board-col-count"
-                  aria-hidden="true"
-                  hidden={countHidden}
-                >
-                  <OptionCount count={dealCount} />
-                </span>
-                {money && !money.closed && (
-                  <StageChance percent={money.probabilityPct} />
-                )}
-              </ColumnHead>
-              {/* The stage's money leads the sub. The count is in the head;
-                  a screen reader gets it here with its unit, as "12 deals". */}
-              <div className="board-col-sub">
-                {money && !column.sumHidden && (
-                  <ColumnTotals
-                    money={money}
-                    label={valueLabel ?? t("board.openValue")}
-                    notesRow={notesRow}
-                  />
-                )}
-                <span className="sr-only" hidden={countHidden}>
-                  {spokenCount(dealCount)}
-                </span>
-                {column.sumHidden && (countHidden || dealCount > 0) && (
-                  <span className="board-col-refusal">
-                    {column.sumHiddenReason}
+                  <span
+                    className="board-col-count"
+                    aria-hidden="true"
+                    hidden={countHidden}
+                  >
+                    <OptionCount count={dealCount} />
                   </span>
-                )}
+                  {money && !money.closed && (
+                    <StageChance percent={money.probabilityPct} />
+                  )}
+                </ColumnHead>
+                {/* The stage's money leads the sub. The count is in the head;
+                  a screen reader gets it here with its unit, as "12 deals". */}
+                <div className="board-col-sub">
+                  {money && !column.sumHidden && (
+                    <ColumnTotals
+                      money={money}
+                      label={valueLabel ?? t("board.openValue")}
+                      notesRow={notesRow}
+                    />
+                  )}
+                  <span className="sr-only" hidden={countHidden}>
+                    {spokenCount(dealCount)}
+                  </span>
+                  {column.sumHidden && (countHidden || dealCount > 0) && (
+                    <span className="board-col-refusal">
+                      {column.sumHiddenReason}
+                    </span>
+                  )}
+                </div>
               </div>
               {!column.collapsed &&
                 column.deals.map((record) => (

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { CircleCheck, CircleX } from "lucide-react";
 import type { HTMLAttributes, ReactNode } from "react";
 import { formatPercent } from "../format/format";
 import { useLocale, useT } from "../i18n";
+import { ProbabilityRing } from "./probabilityring";
 import { useTooltip, useTruncationTooltip } from "./tooltip";
 
 // The stage's usual chance, at the head's far edge. It is the stage's default
@@ -18,6 +20,26 @@ export function StageChance({ percent }: Readonly<{ percent: number }>) {
     <span className="prob" ref={ref} {...trigger}>
       {t("board.chance", { percent: formatPercent(percent / 100, locale) })}
       {tip}
+    </span>
+  );
+}
+
+// The glyph before a stage's name: its usual chance as a ring, or what a closed
+// stage holds. The head's far edge states the percent, so the glyph is silent.
+export function StageMark({
+  money,
+}: Readonly<{ money: { probabilityPct: number; closed?: "won" | "lost" } }>) {
+  if (money.closed) {
+    const Glyph = money.closed === "won" ? CircleCheck : CircleX;
+    return (
+      <span className="board-col-mark" data-closed={money.closed}>
+        <Glyph aria-hidden="true" />
+      </span>
+    );
+  }
+  return (
+    <span className="board-col-mark">
+      <ProbabilityRing percent={money.probabilityPct} glyph />
     </span>
   );
 }

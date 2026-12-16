@@ -1,11 +1,28 @@
 /* A pipeline card's recommendation, from Home's row of the deal. Tokens only. */
 
+/* The card's foot, under a hairline: Margince's sentence, then the state and
+   its facts as one line of small print. */
 .deal-card .deal-home {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-1);
   min-width: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--groundSeam);
+}
+
+.deal-card .deal-home-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  min-width: 0;
+}
+
+.deal-card .deal-home-meta > * + *::before {
+  content: "·";
+  margin-inline-end: var(--space-1);
+  color: var(--textSecondary);
 }
 
 .deal-card .deal-home-state {

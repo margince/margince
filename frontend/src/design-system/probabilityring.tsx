@@ -21,11 +21,14 @@ const CIRCLE = {
  * percent, then the percent. The figure is the fact, so the ring stays out of
  * the accessible tree and the word for it is spoken, not drawn. `value` sets
  * the figure in the type and ink of the row it stands in, as a details row.
+ * `glyph` draws the ring alone, hidden from the accessible tree, for a line
+ * that states the percent elsewhere.
  */
 export function ProbabilityRing({
   percent,
   value = false,
-}: Readonly<{ percent: number; value?: boolean }>) {
+  glyph = false,
+}: Readonly<{ percent: number; value?: boolean; glyph?: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
   const fraction = Math.min(Math.max(percent, 0), 100) / 100;
@@ -34,6 +37,7 @@ export function ProbabilityRing({
       className={
         value ? "probability-ring probability-ring-value" : "probability-ring"
       }
+      aria-hidden={glyph || undefined}
     >
       <svg viewBox={`0 0 ${MINI.size} ${MINI.size}`} aria-hidden="true">
         <circle className="probability-ring-track" {...CIRCLE} />
@@ -45,8 +49,12 @@ export function ProbabilityRing({
           />
         )}
       </svg>
-      <span className="sr-only">{t("deal.winProbability")}: </span>
-      {formatPercent(fraction, locale)}
+      {!glyph && (
+        <>
+          <span className="sr-only">{t("deal.winProbability")}: </span>
+          {formatPercent(fraction, locale)}
+        </>
+      )}
     </span>
   );
 }
