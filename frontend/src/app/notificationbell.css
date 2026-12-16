@@ -2,22 +2,19 @@
  * The bell and the panel behind it. The panel is portalled to the body, so it
  * is no descendant of the bar and is styled here rather than in topbar.css. */
 
-/* The end margin keeps a "99+" disc clear of the avatar beside the bell. */
 .notifbell {
   position: relative;
   display: flex;
   align-items: center;
-  margin-inline-end: var(--space-2);
 }
 
-/* Centred on the glyph's top-right corner, as the outbox count beside it, so a
-   wider count grows to both sides. `pointer-events: none` keeps the figure part
-   of the bell's target. */
+/* A wider count grows leftward over the glyph, never toward the avatar.
+   `pointer-events: none` keeps the figure part of the bell's target. */
 .notifbell-count {
   position: absolute;
   top: calc(var(--space-2) * -1);
-  left: calc(50% + var(--controlIcon) / 2);
-  translate: -50% 0;
+  right: 0;
+  transform-origin: 100% 50%;
   pointer-events: none;
   animation: notifbell-count-in var(--dur-state) var(--ease-spring) both;
 }
