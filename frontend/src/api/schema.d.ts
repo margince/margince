@@ -31712,7 +31712,8 @@ export interface components {
          *     license is configured, every agent tool call is refused with `trial_ended`, and so is
          *     every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
          *     request routes, and a seat's own credential routes. Background jobs wait instead of
-         *     running; they do not fail. A license that was refused, or is past its expiry, locks the
+         *     running; they do not fail. The jobs that only delete data past its retention window keep
+         *     running. A license that was refused, or is past its expiry, locks the
          *     installation the same way with `license_lapsed`. For a license past its expiry, a
          *     read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
          *     describes.
@@ -56006,7 +56007,7 @@ export interface components {
             license_lapsed?: boolean;
             /**
              * Format: date-time
-             * @description Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so does the sweep that deletes expired capture traces and held messages; every other background job waits, so nothing sends mail or changes data outside Margince. A refused license has no such period. Every seat gets it.
+             * @description Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so do the jobs that only delete data past its retention window; every other background job waits, so nothing sends mail or changes data outside Margince. A refused license has no such period. Every seat gets it.
              */
             license_read_only_until?: string;
             /** @description Whether this human caller may use the configured activity reader-rendering lane. Absent or false keeps generated text original until an explicit request. */

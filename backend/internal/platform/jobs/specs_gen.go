@@ -11,7 +11,7 @@ import "time"
 // would believe. It says nothing about the file on disk — a pair
 // regenerated TOGETHER from a stale contract matches here, and the drift
 // gate is what catches that.
-const JobContractHash = "de8e8be6883a8f66d6791b4cdeb38637aabceac003db4a913b54c0c3c291fba5"
+const JobContractHash = "805f674519e68e6a51ee91f110cdf2746f2f6923e232eaaec7b80c037600136f"
 
 // specs is every declared kind. A kind absent from this table is a kind
 // nobody declared, and MustBeTotal is what names them: the runner calls it
@@ -54,6 +54,7 @@ var specs = map[string]Spec{
 		Kind:        "agent_task_retention",
 		GoType:      "AgentTaskRetentionArgs",
 		Role:        Worker,
+		Retention:   true,
 		Queue:       "default",
 		Timeout:     TimeoutPolicy{Fixed: 5 * time.Minute},
 		MaxAttempts: 3,
@@ -74,6 +75,7 @@ var specs = map[string]Spec{
 		Kind:        "ai_activity_retention",
 		GoType:      "AIActivityRetentionArgs",
 		Role:        Worker,
+		Retention:   true,
 		Queue:       "default",
 		Timeout:     TimeoutPolicy{Fixed: 5 * time.Minute},
 		MaxAttempts: 3,
@@ -288,15 +290,15 @@ var specs = map[string]Spec{
 		Args:           []ArgField{{Name: "ConnectionID"}, {Name: "Provider", Scalar: true, Reason: "the connector family the connection belongs to (gmail, gcal). It selects the sync path before any row is read, so the job cannot resolve it from the connection it names without first knowing which connector owns that row. A member of a fixed set this build compiles, and a fact about a code path rather than about anyone."}},
 	},
 	"capture_trace_sweep": {
-		Kind:           "capture_trace_sweep",
-		GoType:         "CaptureTraceSweepArgs",
-		Role:           Worker,
-		Fleet:          true,
-		InboundCapture: true,
-		Queue:          "default",
-		Timeout:        TimeoutPolicy{Fixed: 5 * time.Minute},
-		OptsOwner:      OptsCaller,
-		Cadence:        Cadence{Fixed: 1 * time.Hour},
+		Kind:      "capture_trace_sweep",
+		GoType:    "CaptureTraceSweepArgs",
+		Role:      Worker,
+		Fleet:     true,
+		Retention: true,
+		Queue:     "default",
+		Timeout:   TimeoutPolicy{Fixed: 5 * time.Minute},
+		OptsOwner: OptsCaller,
+		Cadence:   Cadence{Fixed: 1 * time.Hour},
 	},
 	"captured_deal_refile": {
 		Kind:        "captured_deal_refile",
@@ -325,6 +327,7 @@ var specs = map[string]Spec{
 		GoType:       "ChannelCredentialReapArgs",
 		Role:         Worker,
 		Fleet:        true,
+		Retention:    true,
 		Queue:        "default",
 		Timeout:      TimeoutPolicy{Fixed: 15 * time.Minute},
 		OptsOwner:    OptsCaller,
@@ -409,6 +412,7 @@ var specs = map[string]Spec{
 		Kind:      "comms_controller_payload_sweep",
 		GoType:    "ControllerPayloadSweepArgs",
 		Role:      Worker,
+		Retention: true,
 		Queue:     "default",
 		Timeout:   TimeoutPolicy{Fixed: 2 * time.Minute},
 		OptsOwner: OptsCaller,
@@ -765,6 +769,7 @@ var specs = map[string]Spec{
 		GoType:    "IdempotencyRetentionArgs",
 		Role:      Worker,
 		Fleet:     true,
+		Retention: true,
 		Queue:     "default",
 		Timeout:   TimeoutPolicy{Fixed: 5 * time.Minute},
 		OptsOwner: OptsCaller,
@@ -873,6 +878,7 @@ var specs = map[string]Spec{
 		Kind:        "mail_draft_retention",
 		GoType:      "MailDraftRetentionArgs",
 		Role:        Worker,
+		Retention:   true,
 		Queue:       "default",
 		Timeout:     TimeoutPolicy{Fixed: 5 * time.Minute},
 		MaxAttempts: 3,
@@ -934,6 +940,7 @@ var specs = map[string]Spec{
 		Kind:        "oauth_client_unused_sweep",
 		GoType:      "OAuthClientUnusedSweepArgs",
 		Role:        Worker,
+		Retention:   true,
 		Queue:       "default",
 		Timeout:     TimeoutPolicy{Fixed: 2 * time.Minute},
 		MaxAttempts: 3,
@@ -975,6 +982,7 @@ var specs = map[string]Spec{
 		Kind:        "privacy_request_proof_expiry",
 		GoType:      "RequestProofExpiryArgs",
 		Role:        Worker,
+		Retention:   true,
 		Queue:       "default",
 		Timeout:     TimeoutPolicy{Fixed: 5 * time.Minute},
 		MaxAttempts: 3,
@@ -985,6 +993,7 @@ var specs = map[string]Spec{
 		Kind:        "privacy_retention",
 		GoType:      "PrivacyRetentionArgs",
 		Role:        Worker,
+		Retention:   true,
 		Queue:       "privacy_retention",
 		Timeout:     TimeoutPolicy{Fixed: 505 * time.Minute, DerivedFrom: "privacyRetentionPassTimeout"},
 		MaxAttempts: 3,
@@ -1129,6 +1138,7 @@ var specs = map[string]Spec{
 		GoType:       "StoredObjectReapArgs",
 		Role:         Worker,
 		Fleet:        true,
+		Retention:    true,
 		Queue:        "default",
 		Timeout:      TimeoutPolicy{Fixed: 5 * time.Minute},
 		OptsOwner:    OptsCaller,
