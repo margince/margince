@@ -237,7 +237,9 @@ Their **Deals** tab still lists the deal, marked **No longer on this deal**. Wit
 Also called: add a stakeholder, add a decision maker, link a contact to an opportunity.
 
 ### Why did Margince add someone to my deal?
-Margince adds a contact or a colleague to an open deal when the deal's own records name them. That is a contact at the deal's company on a filed call, meeting or mail, or one its description or 100 newest activities name in full. A colleague who took part in, is assigned or is named in such an activity, even a chat summary, gets the **On the deal** responsibility. Anyone Margince added has a ✦ in the **Committee** card; the ✕ on their row removes only what Margince added, and it never comes back. It never creates a contact, never guesses between two contacts with the same name, and leaves private activities out.
+Margince adds a contact or a colleague to an open deal when the deal's own records name them. That is a contact at the deal's company on a filed call, meeting or mail, or one its description or 100 newest activities name in full. A colleague who took part in, is assigned or is named in such an activity, even a chat summary, gets the **On the deal** responsibility. Anyone Margince added has a ✦ in the **Committee** card; the ✕ on their row removes only what Margince added, and it never comes back.
+
+It never creates a contact, never guesses between two contacts with the same name, and leaves private activities out. When you hand over a colleague who left, their label ends and the box lists each record that could not move.
 Also called: auto-added stakeholder, who added this contact, contacts added automatically.
 
 ### Can I move a deal to another pipeline?
@@ -314,7 +316,6 @@ To move a project in Margince, open it and click the phase you need on its **Pha
 In **Move to {phase}**, add a **Reason** and choose **Move**. In **Close project** the button is **Close project**, and the reason is required: "A closed project needs a reason."
 Click another phase on a closed project to reopen it.
 Also called: close a project, finish delivery, reopen a project.
-
 
 ### How do I start delivery when a deal is won?
 To start delivery on a won deal in Margince, open the deal and press **Start delivery** in the box on its page.
