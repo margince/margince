@@ -13699,6 +13699,66 @@ func (e EmailDraftLanguage) Valid() bool {
 	}
 }
 
+// Defines values for EmailHolderAskGoesTo.
+const (
+	EmailHolderAskGoesToHolder  EmailHolderAskGoesTo = "holder"
+	EmailHolderAskGoesToNobody  EmailHolderAskGoesTo = "nobody"
+	EmailHolderAskGoesToStandIn EmailHolderAskGoesTo = "stand_in"
+)
+
+// Valid indicates whether the value is a known member of the EmailHolderAskGoesTo enum.
+func (e EmailHolderAskGoesTo) Valid() bool {
+	switch e {
+	case EmailHolderAskGoesToHolder:
+		return true
+	case EmailHolderAskGoesToNobody:
+		return true
+	case EmailHolderAskGoesToStandIn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EmailHolderKind.
+const (
+	EmailHolderKindMember        EmailHolderKind = "member"
+	EmailHolderKindSharedMailbox EmailHolderKind = "shared_mailbox"
+)
+
+// Valid indicates whether the value is a known member of the EmailHolderKind enum.
+func (e EmailHolderKind) Valid() bool {
+	switch e {
+	case EmailHolderKindMember:
+		return true
+	case EmailHolderKindSharedMailbox:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EmailHolderRequest.
+const (
+	EmailHolderRequestAsked    EmailHolderRequest = "asked"
+	EmailHolderRequestDeclined EmailHolderRequest = "declined"
+	EmailHolderRequestNone     EmailHolderRequest = "none"
+)
+
+// Valid indicates whether the value is a known member of the EmailHolderRequest enum.
+func (e EmailHolderRequest) Valid() bool {
+	switch e {
+	case EmailHolderRequestAsked:
+		return true
+	case EmailHolderRequestDeclined:
+		return true
+	case EmailHolderRequestNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EmailPresentationLanguage.
 const (
 	EmailPresentationLanguageDe EmailPresentationLanguage = "de"
@@ -19423,6 +19483,33 @@ func (e MailLanguage) Valid() bool {
 	case MailLanguageEn:
 		return true
 	case MailLanguageVi:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailShareRequestInputRecordType.
+const (
+	MailShareRequestInputRecordTypeCompany MailShareRequestInputRecordType = "company"
+	MailShareRequestInputRecordTypeContact MailShareRequestInputRecordType = "contact"
+	MailShareRequestInputRecordTypeDeal    MailShareRequestInputRecordType = "deal"
+	MailShareRequestInputRecordTypeLead    MailShareRequestInputRecordType = "lead"
+	MailShareRequestInputRecordTypeProject MailShareRequestInputRecordType = "project"
+)
+
+// Valid indicates whether the value is a known member of the MailShareRequestInputRecordType enum.
+func (e MailShareRequestInputRecordType) Valid() bool {
+	switch e {
+	case MailShareRequestInputRecordTypeCompany:
+		return true
+	case MailShareRequestInputRecordTypeContact:
+		return true
+	case MailShareRequestInputRecordTypeDeal:
+		return true
+	case MailShareRequestInputRecordTypeLead:
+		return true
+	case MailShareRequestInputRecordTypeProject:
 		return true
 	default:
 		return false
@@ -54816,6 +54903,13 @@ type EmailAccess struct {
 	// is withheld: the reason describes the message.
 	Explanation *string `json:"explanation,omitempty"`
 
+	// Holders Present only while the content is withheld: each mailbox that holds the message back,
+	// named, so the reader knows whom to ask. It never says why the message is held, and
+	// it names nobody a reader who may not discover the row could find. Empty when no
+	// mailbox holds it (a company-wide setting does). `POST /activities/{id}/mail-share-request`
+	// asks every holder at once.
+	Holders *[]EmailHolder `json:"holders,omitempty"`
+
 	// SelectedMembers Who is named on a `selected` audience. Returned only to a caller who may both read
 	// the content and change it: a reader with no standing to edit the set has no
 	// standing to enumerate it either.
@@ -55072,6 +55166,46 @@ type EmailDraft struct {
 
 // EmailDraftLanguage The language this draft is written in: the `language` the request named, else the one the server resolved from the correspondence. The model draft and the deterministic fallback report it alike. A client shows it as the composer's current choice and names it again on a rewrite that must keep it.
 type EmailDraftLanguage string
+
+// EmailHolder One mailbox holding a withheld message, and where the caller's request to it stands.
+type EmailHolder struct {
+	// AskGoesTo Who answers a request. `stand_in` is the colleague who took over a member who left.
+	// `nobody` for a shared mailbox, whose readers an administrator sets, for a member who
+	// left with nobody taking over, and for a member whose copy no colleague may open.
+	AskGoesTo EmailHolderAskGoesTo `json:"ask_goes_to"`
+
+	// AskedAt When the caller asked. Present with `asked` as the request state.
+	AskedAt *time.Time `json:"asked_at,omitempty"`
+
+	// CanAsk Whether `POST /activities/{id}/mail-share-request` would ask this holder for the caller.
+	// True only for a seat that can edit, and only where `ask_goes_to` is not `nobody` and
+	// `request` is `none`.
+	CanAsk bool            `json:"can_ask"`
+	Kind   EmailHolderKind `json:"kind"`
+
+	// Left The member has left the company. Always false for a shared mailbox.
+	Left bool `json:"left"`
+
+	// Name The member's display name, or a shared mailbox's address. Null for a member whose seat
+	// was archived: the reader is then told only that a colleague held it.
+	Name *string `json:"name,omitempty"`
+
+	// Request `asked` when the caller has an open request here. `declined` when this holder declined
+	// this conversation, for every colleague: it is final until the holder shares it by themselves.
+	Request EmailHolderRequest `json:"request"`
+}
+
+// EmailHolderAskGoesTo Who answers a request. `stand_in` is the colleague who took over a member who left.
+// `nobody` for a shared mailbox, whose readers an administrator sets, for a member who
+// left with nobody taking over, and for a member whose copy no colleague may open.
+type EmailHolderAskGoesTo string
+
+// EmailHolderKind defines model for EmailHolder.Kind.
+type EmailHolderKind string
+
+// EmailHolderRequest `asked` when the caller has an open request here. `declined` when this holder declined
+// this conversation, for every colleague: it is final until the holder shares it by themselves.
+type EmailHolderRequest string
 
 // EmailParty One address on a message, resolved to a contact or a seat when it is one.
 type EmailParty struct {
@@ -63328,6 +63462,20 @@ type MailHistoryNarrowingPosture string
 
 // MailLanguage A language this build writes the installation's own mail in.
 type MailLanguage string
+
+// MailShareRequestInput Where the caller is asking from, so the holder's request can name the record.
+type MailShareRequestInput struct {
+	RecordId   *openapi_types.UUID              `json:"record_id,omitempty"`
+	RecordType *MailShareRequestInputRecordType `json:"record_type,omitempty"`
+}
+
+// MailShareRequestInputRecordType defines model for MailShareRequestInput.RecordType.
+type MailShareRequestInputRecordType string
+
+// MailShareRequestResult defines model for MailShareRequestResult.
+type MailShareRequestResult struct {
+	Holders []EmailHolder `json:"holders"`
+}
 
 // MarginceChangeBundle Every open change Margince made to one deal. Its Undo takes them all back.
 type MarginceChangeBundle struct {
@@ -82786,6 +82934,35 @@ type AssignWebsiteInquiryParams struct {
 	IfMatch *IfMatch `json:"If-Match,omitempty"`
 }
 
+// RequestMailShareParams defines parameters for RequestMailShare.
+type RequestMailShareParams struct {
+	// IdempotencyKey Client-supplied key making a mutation safe to retry: an update exactly as much as a
+	// create (API-CC-6). **Scope:** the key is unique within
+	// `(workspace_id, principal, request-path)` and retained **24h**; a replay within that window
+	// returns the original status + body. A connected agent's principal is its connection, so a
+	// retry on a refreshed token replays too. An agent tool that runs this route takes the same
+	// key as its `idempotency_key`. Reusing the same key with a *different* request body
+	// returns `409 code: idempotency_key_conflict` (never a silent replay of mismatched intent;
+	// do not retry). Two more `409` codes tell a client what to do: `idempotency_key_in_progress`
+	// means the first request under the key is still running and carries `Retry-After`;
+	// resend the same request after that wait, and repeat until it answers with the recorded result; `idempotency_key_failed` means an earlier
+	// request under the key failed after it had started, so check whether it took effect before
+	// retrying under a new key.
+	// A request the server stopped for time answers `503 code: request_timed_out` with
+	// `Retry-After`. If it saved nothing, the key is free again: resend the same request after that wait.
+	// If it saved before it was stopped, a retry answers `409 idempotency_key_failed`.
+	// **On an update behind `If-Match`** the key is what separates "not applied" from "applied,
+	// answer lost": without it the blind retry answers `409 version_skew`, because the first
+	// attempt already bumped the version.
+	// **Precedence vs natural keys:** on `logActivity`/`createLead`, the Idempotency-Key (transport
+	// retry-safety) is checked first; if absent, the `(source_system, source_id)` natural key
+	// (data-model dedupe) governs. The two never both create a row. **Declaring this parameter is
+	// what makes an operation replay-safe**: an operation that omits it ignores the header rather
+	// than half-honoring it, so read this contract, not the client, to know which calls are safe
+	// to retry blind.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
 // GetMeetingBriefParams defines parameters for GetMeetingBrief.
 type GetMeetingBriefParams struct {
 	// WithoutModel `true` answers with the brief the records alone write, without waiting for a model, and `generated_by` says `deterministic`. A surface shows it at once and replaces it with the default answer when that arrives.
@@ -92599,6 +92776,9 @@ type AssignWebsiteInquiryJSONRequestBody = WebsiteInquiryAssignmentRequest
 
 // PreviewWebsiteInquiryAssignmentJSONRequestBody defines body for PreviewWebsiteInquiryAssignment for application/json ContentType.
 type PreviewWebsiteInquiryAssignmentJSONRequestBody = WebsiteInquiryAssignmentRequest
+
+// RequestMailShareJSONRequestBody defines body for RequestMailShare for application/json ContentType.
+type RequestMailShareJSONRequestBody = MailShareRequestInput
 
 // UndoActivityProjectFilingJSONRequestBody defines body for UndoActivityProjectFiling for application/json ContentType.
 type UndoActivityProjectFilingJSONRequestBody = RetentionOverrideRequest
@@ -108556,6 +108736,12 @@ type ServerInterface interface {
 	// Show the inquiry task and record ownership before taking or assigning it.
 	// (POST /activities/{id}/inquiry-assignment/preview)
 	PreviewWebsiteInquiryAssignment(w http.ResponseWriter, r *http.Request, id Id)
+	// Take the caller's request for this email's conversation back.
+	// (DELETE /activities/{id}/mail-share-request)
+	WithdrawMailShareRequest(w http.ResponseWriter, r *http.Request, id Id)
+	// Ask the mailbox owners holding a withheld email to share its conversation.
+	// (POST /activities/{id}/mail-share-request)
+	RequestMailShare(w http.ResponseWriter, r *http.Request, id Id, params RequestMailShareParams)
 	// The pre-meeting brief for one booked meeting: goal, commitments, where the deal stands.
 	// (GET /activities/{id}/meeting-brief)
 	GetMeetingBrief(w http.ResponseWriter, r *http.Request, id Id, params GetMeetingBriefParams)
@@ -112390,6 +112576,18 @@ func (_ Unimplemented) AssignWebsiteInquiry(w http.ResponseWriter, r *http.Reque
 // Show the inquiry task and record ownership before taking or assigning it.
 // (POST /activities/{id}/inquiry-assignment/preview)
 func (_ Unimplemented) PreviewWebsiteInquiryAssignment(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Take the caller's request for this email's conversation back.
+// (DELETE /activities/{id}/mail-share-request)
+func (_ Unimplemented) WithdrawMailShareRequest(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Ask the mailbox owners holding a withheld email to share its conversation.
+// (POST /activities/{id}/mail-share-request)
+func (_ Unimplemented) RequestMailShare(w http.ResponseWriter, r *http.Request, id Id, params RequestMailShareParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -121146,6 +121344,94 @@ func (siw *ServerInterfaceWrapper) PreviewWebsiteInquiryAssignment(w http.Respon
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewWebsiteInquiryAssignment(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WithdrawMailShareRequest operation middleware
+func (siw *ServerInterfaceWrapper) WithdrawMailShareRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WithdrawMailShareRequest(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RequestMailShare operation middleware
+func (siw *ServerInterfaceWrapper) RequestMailShare(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RequestMailShareParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RequestMailShare(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -174716,6 +175002,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/activities/{id}/inquiry-assignment/preview", wrapper.PreviewWebsiteInquiryAssignment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/activities/{id}/mail-share-request", wrapper.WithdrawMailShareRequest)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/activities/{id}/mail-share-request", wrapper.RequestMailShare)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/activities/{id}/meeting-brief", wrapper.GetMeetingBrief)

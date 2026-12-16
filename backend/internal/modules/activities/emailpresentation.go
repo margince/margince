@@ -62,6 +62,18 @@ func (s *Store) GetEmailPresentation(ctx context.Context, id ids.ActivityID, thr
 	return out, err
 }
 
+// withheldWithHolders is the presentation of mail the caller may discover and
+// not read, with the mailboxes holding it.
+func withheldWithHolders(ctx context.Context, tx pgx.Tx, id ids.ActivityID, out crmcontracts.EmailPresentation, activity crmcontracts.Activity) (crmcontracts.EmailPresentation, error) {
+	held, err := readHeldHolders(ctx, tx, id.UUID)
+	if err != nil {
+		return crmcontracts.EmailPresentation{}, err
+	}
+	out = withheldPresentation(out, activity)
+	out.Access.Holders = new(HolderViews(ctx, held))
+	return out, nil
+}
+
 func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, threadCursor *string, asOf time.Time) (crmcontracts.EmailPresentation, error) {
 	// The same discover gate and per-row audience test every activity read
 	// carries: a caller who may know the row exists reads it, and the audience
@@ -95,7 +107,7 @@ func readEmailPresentation(ctx context.Context, tx pgx.Tx, id ids.ActivityID, th
 	out.Links = []crmcontracts.ActivityLink{}
 
 	if withheld {
-		return withheldPresentation(out, activity), nil
+		return withheldWithHolders(ctx, tx, id, out, activity)
 	}
 	out.BodyCompleteness = activity.BodyCompleteness
 	if activity.Language != nil {

@@ -5817,6 +5817,26 @@ export const en = {
   "readerRendering.tooLong":
     "This text is too long to translate in one go. Read the original.",
   "email.detail.withheldReason": "This message is not shared with you",
+  "email.withheld.holder": "Held in {name}'s mailbox",
+  "email.withheld.holderLeft": "Held in {name}'s mailbox (left)",
+  "email.withheld.holderUnnamed": "Held in a colleague’s mailbox",
+  "email.withheld.holderUnnamedLeft":
+    "Held in the mailbox of a colleague who left",
+  "email.withheld.holderShared": "Held in the shared mailbox {name}",
+  "email.withheld.aColleague": "a colleague",
+  "email.withheld.ask": "Ask {names} to share",
+  "email.withheld.askStandIn": "Ask for it to be shared",
+  "email.withheld.asked": "Asked on {date}",
+  "email.withheld.withdraw": "Withdraw request",
+  "email.withheld.declined": "{name} declined to share this",
+  "email.withheld.nobodyTookOver":
+    "Nobody took over this mailbox. Ask an administrator to hand over the work.",
+  "email.withheld.standIn": "Your request goes to the colleague who took over.",
+  "email.withheld.sharedMailboxNoAsk":
+    "Its readers are set by an administrator.",
+  "email.withheld.sent": "Request sent",
+  "email.withheld.withdrawn": "Request withdrawn",
+  "approval.kind.mail_share": "Share an email conversation",
   "email.detail.from": "From",
   "email.detail.to": "To",
   "email.detail.cc": "Cc",

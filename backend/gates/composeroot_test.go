@@ -86,7 +86,8 @@ const (
 	// Raised by 1 for the seam that binds the overruled-note read to the timeline.
 	// Raised by 1 for the seam that reads the sender's booking link for the drafters' envelope.
 	// Raised by 1 for the notice a mailbox owner gets when a thread check ran out of tries.
-	composeRootProductionFiles = 1_436
+	// Raised by 1 for the seam that runs a holder's approved share inside the approval's transaction.
+	composeRootProductionFiles = 1_437
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -149,7 +150,8 @@ const (
 	// Raised by 1 for the overruled-note cases, which drive the verdict pass and the timeline lists.
 	// Raised by 1 for the cases of the invented-link refusal on every drafting surface, which drive the unexported reply drafter.
 	// Raised by 2 for the retry schedule and failure-cause cases of the thread check.
-	composeRootTestFiles = 1_979
+	// Raised by 2 for the mail share cases: the ask, the answer, and the evidence an approval stands on.
+	composeRootTestFiles = 1_981
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -368,7 +370,8 @@ const (
 	// Raised by 148 for the notice a mailbox owner gets when a thread check ran out of tries.
 	// Raised by 6 for the draft calendar that reads the stored grant when none is configured.
 	// Raised by 3 for the compose lines both sides of this sync add together.
-	composeRootProductionLines = 238_619
+	// Raised by 29 for the seam that runs a holder's approved share inside the approval's transaction.
+	composeRootProductionLines = 238_648
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -511,7 +514,8 @@ const (
 	// Raised by 308 for the retry schedule and failure-cause cases of the thread check.
 	// Raised by 9 for the task counts read through the windows the Worklist reads.
 	// Raised by 13 for the case of a draft calendar read without a configured calendar.
-	composeRootTestLines = 375_922
+	// Raised by 607 for the mail share cases: the ask, the answer, and the evidence an approval stands on.
+	composeRootTestLines = 376_529
 )
 
 // A read under these floors stopped early or read the wrong place, and would
