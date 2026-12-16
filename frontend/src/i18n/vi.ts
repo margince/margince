@@ -2692,7 +2692,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.stage_evidence_read": "Đọc bằng chứng giai đoạn deal",
   "systemJob.stage_evidence_reread": "Đọc lại bằng chứng giai đoạn deal",
   "systemJob.standing_line": "Kiểm tra tình hình",
-  "systemJob.home_advice": "Câu trên Trang chủ",
   "systemJob.suppression_journal_worker": "Xuất sổ ghi xóa dữ liệu",
   "systemJob.stored_object_reap_worker": "Dọn dẹp kho tệp",
   "systemJob.technical_backfill": "Tra cứu kỹ thuật còn tồn đọng",

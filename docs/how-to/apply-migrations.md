@@ -1,10 +1,8 @@
 <!-- prose:plain -->
 # Apply migrations
 
-Schema changes ship as SQL migrations built into the binary, in two folders. `backend/migrations/core/` is
-owned by the main project. `backend/migrations/custom/` is owned by a fork, and the main project never
-writes there. `cmd/migrate` applies both, in order, with the **owner role** DSN.
-The role the app runs as never owns the schema.
+The binary holds SQL from `backend/migrations/core/` and `backend/migrations/custom/`.
+Only the fork writes to the second folder. `cmd/migrate` applies both with the owner role, separate from the app role.
 
 ## The main path
 
@@ -13,27 +11,13 @@ make db-up    # once: start the dev Postgres and create the app role
 make migrate  # apply everything pending
 ```
 
-`make migrate` runs:
+`make migrate` runs `go run ./cmd/migrate up` with `MARGINCE_OWNER_DSN` in the environment.
+This keeps the password off the command line. The target shows the database without its password before a rollback.
 
-```sh
-MARGINCE_OWNER_DSN="<the owner DSN>" go run ./cmd/migrate up
-```
-
-The DSN reaches the command through the environment instead of the command line. It holds a password, and
-any user on the machine can read a command line. The `make` target names its target database with the
-password removed (`postgres://***@localhost:15432/margince`), so `migrate-down` says which database it is about to roll back.
-
-## Retire the old Home sentence workers
-
-Before applying [the Home sentence migration](../../backend/migrations/core/1797417733_retire_home_sentences.up.sql),
-stop the older workers and let running jobs finish. The migration empties the sentence cache and
-removes unfinished jobs for the retired writers. It keeps the table for pending language conversions.
-Rolling back cannot restore the generated text. Deals and source messages stay intact.
-
-Once all older workers have stopped, remove their Redis consumer group with
-`XGROUP DESTROY <stream> cg:home-advice` on each of `gw:events:crm:activity`,
-`gw:events:crm:company` and `gw:events:crm:deal` where the group exists.
-Other consumers still need the streams.
+Before [the Home migration](../../backend/migrations/core/1797417733_retire_home_sentences.up.sql), stop old workers and let running jobs finish.
+It clears cached sentences and pending jobs. A rollback cannot restore the text. Source messages and deals remain.
+Remove only the old group with `XGROUP DESTROY <stream> cg:home-advice` where it exists on
+`gw:events:crm:activity`, `gw:events:crm:company` and `gw:events:crm:deal`.
 
 ## Run the command by hand
 
