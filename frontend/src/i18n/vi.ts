@@ -13390,11 +13390,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // nối hộp thư trong onboarding và một lần nữa trong phần cài đặt.
   "homeReview.label": "Chuẩn bị các ưu tiên trên Trang chủ",
   "homeReview.help":
-    "Cho phép AI đọc các cơ hội, khách hàng tiềm năng và nhiệm vụ của tôi mỗi sáng và khi có thay đổi. AI không thể gửi tin nhắn hay sửa hồ sơ.",
+    "Cho phép AI đọc các cơ hội, khách hàng tiềm năng, nhiệm vụ và trích đoạn email và các hoạt động khác của tôi mỗi sáng và khi có thay đổi. AI không thể gửi tin nhắn hay sửa hồ sơ.",
   "homeReview.renew":
-    "Quyền truy cập đã hết hạn hoặc thay đổi. Tắt rồi bật lại để gia hạn quyền đọc.",
-  "homeReview.unavailable":
-    "Chưa có ưu tiên cá nhân. Kiểm tra quyền truy cập trong cài đặt tài khoản.",
+    "Quyền truy cập đã hết hạn hoặc thay đổi. Tắt rồi bật lại để cấp lại quyền đọc cơ hội, khách hàng tiềm năng, nhiệm vụ và trích đoạn email và các hoạt động khác.",
+  "homeReview.unavailable": "Chưa có đánh giá mới về các ưu tiên.",
+  "homeReview.pending": "Đang chờ đánh giá các ưu tiên.",
+  "homeReview.access": "Xem quyền truy cập",
   "homeReview.partial": "Một số ưu tiên chưa được xem xét.",
   "overnightGrant.title": "Chuẩn bị qua đêm",
   "overnightGrant.label": "Chuẩn bị sẵn Bản tin sáng trong đêm",

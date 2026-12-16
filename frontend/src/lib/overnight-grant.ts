@@ -94,7 +94,7 @@ export function useSetAgentGrant() {
     // before the second failed. The card must show the grants as they stand.
     onSettled: async (_data, _error, choice) => {
       if (typeof choice !== "boolean") {
-        await queryClient.invalidateQueries({ queryKey: worklistKey });
+        await queryClient.resetQueries({ queryKey: worklistKey });
       }
       await queryClient.invalidateQueries({ queryKey: GRANTS_KEY });
     },

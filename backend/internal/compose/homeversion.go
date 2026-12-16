@@ -41,12 +41,12 @@ const homeVersionSQL = `
 SELECT concat_ws('-', '2', $1::uuid::text,
     (SELECT state FROM agent_standing_grant WHERE user_id=$1::uuid AND agent_spec='home_review'),
     ` + homeDayCounterSQL + `,
-    (SELECT r.revision FROM home_review r
-       JOIN agent_standing_grant g ON g.user_id = r.user_id AND g.passport_id = r.passport_id
-       JOIN passport p ON p.id = r.passport_id
-      WHERE r.user_id = $1::uuid AND r.next_at > $3::timestamptz
-        AND g.agent_spec = 'home_review' AND g.state = 'granted'
-        AND p.revoked_at IS NULL AND p.expires_at > $3::timestamptz),
+    (SELECT concat_ws('-', 'active', r.revision,encode(r.cursor_hash,'hex'),extract(epoch FROM r.next_at))
+       FROM agent_standing_grant g
+       JOIN passport p ON p.id=g.passport_id AND p.on_behalf_of=g.user_id
+       LEFT JOIN home_review r ON r.user_id=g.user_id AND r.passport_id=g.passport_id AND r.next_at>$3::timestamptz
+      WHERE g.user_id=$1::uuid AND g.agent_spec='home_review' AND g.state='granted'
+        AND p.revoked_at IS NULL AND p.expires_at>greatest($3,clock_timestamp()) AND 'read'=ANY(p.scopes)),
 	COALESCE((SELECT floor(extract(epoch FROM min(g.expires_at)))::bigint
 	            FROM record_grant g
 	           WHERE g.expires_at > $3::timestamptz

@@ -16340,6 +16340,7 @@ func (e HomeRepairTaskSource) Valid() bool {
 const (
 	HomeReviewCoverageComplete    HomeReviewCoverage = "complete"
 	HomeReviewCoveragePartial     HomeReviewCoverage = "partial"
+	HomeReviewCoveragePending     HomeReviewCoverage = "pending"
 	HomeReviewCoverageUnavailable HomeReviewCoverage = "unavailable"
 )
 
@@ -16349,6 +16350,8 @@ func (e HomeReviewCoverage) Valid() bool {
 	case HomeReviewCoverageComplete:
 		return true
 	case HomeReviewCoveragePartial:
+		return true
+	case HomeReviewCoveragePending:
 		return true
 	case HomeReviewCoverageUnavailable:
 		return true
@@ -58151,7 +58154,7 @@ type HomeDeals struct {
 	// Meetings The meetings of the reader's day, for the right column, as Worklist rows.
 	Meetings []WorklistItem `json:"meetings"`
 
-	// OtherWork Tasks and meetings that owe an outcome and belong to no open deal of the reader, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too.
+	// OtherWork Tasks without a matching deal action, meetings that owe an outcome outside the reader’s open deals, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too.
 	OtherWork []WorklistItem `json:"other_work"`
 
 	// Progress Recent verified sales milestones, separate from operational receipts. No acknowledgement is implied by reading this list.

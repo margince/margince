@@ -67512,7 +67512,7 @@ export interface components {
         /** @description Personal priorities for the signed-in reader. An unavailable assessment carries no advice. Work remains available independently. */
         HomeReview: {
             /** @enum {string} */
-            coverage: "complete" | "partial" | "unavailable";
+            coverage: "complete" | "partial" | "unavailable" | "pending";
             revision?: string;
             /** Format: date-time */
             as_of?: string;
@@ -67563,7 +67563,7 @@ export interface components {
             /** @description Every open deal of the reader, in the order Home shows them. No row is cut. */
             deals: components["schemas"]["HomeDealRow"][];
             leads: components["schemas"]["HomeLeads"];
-            /** @description Tasks and meetings that owe an outcome and belong to no open deal of the reader, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too. */
+            /** @description Tasks without a matching deal action, meetings that owe an outcome outside the reader’s open deals, and every decision waiting on the reader, as Worklist rows. A deal row has no place for a decision, so one about the reader's deal is here too. */
             other_work: components["schemas"]["WorklistItem"][];
             /** @description The meetings of the reader's day, for the right column, as Worklist rows. */
             meetings: components["schemas"]["WorklistItem"][];
