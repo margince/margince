@@ -370,7 +370,8 @@ const (
 	// Raised by 3 for the compose lines both sides of this sync add together.
 	// Raised by 7 for the settlement refusal that names the verdicts still open to a retry.
 	// Raised by 35 for the question and suggested company a company question's mail line names.
-	composeRootProductionLines = 238_661
+	// Raised by 4 for the retention kinds that wait on no pause.
+	composeRootProductionLines = 238_665
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -515,7 +516,8 @@ const (
 	// Raised by 9 for the task counts read through the windows the Worklist reads.
 	// Raised by 30 for the case of a settlement quote taken from a later message.
 	// Raised by 24 for the mail case of a company question with and without a visible sender.
-	composeRootTestLines = 375_976
+	// Raised by 31 for the retention kinds that run under a full lock.
+	composeRootTestLines = 376_007
 )
 
 // A read under these floors stopped early or read the wrong place, and would
