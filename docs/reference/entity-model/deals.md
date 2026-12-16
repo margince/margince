@@ -690,6 +690,7 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 **Triggers**
 
+- `home_day_version_stage_history`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION home_day_version_stage_history()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"changed_by": 20000, "provenance": 20000, "semantic_at_change": 20000, "valuation_provenance": 20000, "lost_reason_code_at_change": 2000}')) EXECUTE FUNCTION refuse_oversized_text('{"changed_by":20000,"lost_reason_code_at_change":2000,"provenance":20000,"semantic_at_change":20000,"valuation_provenance":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"changed_by": 20000, "provenance": 20000, "semantic_at_change": 20000, "valuation_provenance": 20000, "lost_reason_code_at_change": 2000}')) EXECUTE FUNCTION refuse_oversized_text('{"changed_by":20000,"lost_reason_code_at_change":2000,"provenance":20000,"semantic_at_change":20000,"valuation_provenance":20000}')`
 

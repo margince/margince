@@ -16,7 +16,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/buyerreadiness"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
 var signalsNow = time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
@@ -174,94 +173,6 @@ func TestAContactInOneZoneCountryHasAZoneAndOtherCountriesHaveNone(t *testing.T)
 			t.Errorf("%q has the zone %v, want %s", country, got, want)
 		}
 	}
-}
-
-func workNextRow(state crmcontracts.HomeDealRowState) crmcontracts.HomeDealRow {
-	return crmcontracts.HomeDealRow{
-		State: state, ReaderRole: crmcontracts.HomeDealRowReaderRoleDealOwner, CountsForToday: true,
-	}
-}
-
-// workNextAgo is when the deal's newest exchange happened, that many days back.
-func workNextAgo(days int) time.Time { return signalsNow.Add(-time.Duration(days) * 24 * time.Hour) }
-
-func TestADealContactedYesterdayIsNotProposedWhateverItsSourceSays(t *testing.T) {
-	t.Parallel()
-	old := workNextAgo(30)
-	row := workNextRow(crmcontracts.HomeDealRowStateWaiting)
-	row.Source.At = &old
-	if workNextEligible(row, workNextAgo(1), signalsNow) {
-		t.Error("the reader wrote to the buyer yesterday, so the deal is not quiet")
-	}
-	if !workNextEligible(row, time.Time{}, signalsNow) {
-		t.Error("a deal with no exchange at all is quiet")
-	}
-}
-
-func TestABriefFromBeforeThePreviousWorkingDayGivesNoReasons(t *testing.T) {
-	t.Parallel()
-	monday := time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)
-	for name, tc := range map[string]struct {
-		made time.Time
-		want bool
-	}{
-		"this morning":           {monday.Add(-3 * time.Hour), true},
-		"on the Friday before":   {time.Date(2026, 12, 11, 6, 0, 0, 0, time.UTC), true},
-		"on the Thursday before": {time.Date(2026, 12, 10, 6, 0, 0, 0, time.UTC), false},
-		"never made":             {time.Time{}, false},
-	} {
-		if got := workNextBriefFresh(tc.made, monday, time.UTC); got != tc.want {
-			t.Errorf("a brief made %s is fresh = %t, want %t", name, got, tc.want)
-		}
-	}
-}
-
-func TestOnlyAQuietOwnDealOfTheRightStateIsProposedToWorkNext(t *testing.T) {
-	t.Parallel()
-	if !workNextEligible(workNextRow(crmcontracts.HomeDealRowStateWaiting), workNextAgo(10), signalsNow) {
-		t.Error("a deal quiet for ten days is proposed")
-	}
-	if workNextEligible(workNextRow(crmcontracts.HomeDealRowStateWaiting), workNextAgo(2), signalsNow) {
-		t.Error("a deal the buyer was written to two days ago waits for the buyer")
-	}
-	if workNextEligible(workNextRow(crmcontracts.HomeDealRowStateSuggested), workNextAgo(10), signalsNow) {
-		t.Error("a Suggested deal is a full row, never a proposal")
-	}
-	planned := workNextRow(crmcontracts.HomeDealRowStateScheduled)
-	planned.Due = &crmcontracts.HomeDealDue{At: signalsNow.Add(5 * time.Hour)}
-	if workNextEligible(planned, workNextAgo(10), signalsNow) {
-		t.Error("a deal already planned for today is not proposed")
-	}
-	refused := workNextRow(crmcontracts.HomeDealRowStateWaiting)
-	refused.NotRight = &crmcontracts.HomeDealNotRight{}
-	if workNextEligible(refused, workNextAgo(10), signalsNow) {
-		t.Error("a deal the seller refused is not proposed")
-	}
-	colleague := workNextRow(crmcontracts.HomeDealRowStateWaiting)
-	colleague.ReaderRole = crmcontracts.HomeDealRowReaderRoleAccountOwner
-	if workNextEligible(colleague, workNextAgo(10), signalsNow) {
-		t.Error("a deal a colleague owns is not the reader's to work")
-	}
-}
-
-func TestAnyBuyerSignalThatCountsEmptiesTheWorkNextList(t *testing.T) {
-	t.Parallel()
-	if !needsReaderNow(workNextRow(crmcontracts.HomeDealRowStateSuggested)) {
-		t.Error("a Suggested row is a buyer signal")
-	}
-	unreachable := workNextRow(crmcontracts.HomeDealRowStateActNow)
-	unreachable.CountsForToday = false
-	if needsReaderNow(unreachable) {
-		t.Error("a row whose contact may not be reached counts for nothing today")
-	}
-	if needsReaderNow(workNextRow(crmcontracts.HomeDealRowStateWaiting)) {
-		t.Error("a waiting row is no signal")
-	}
-}
-
-func TestTheWorkNextReasonsSpeakEveryShippedLanguage(t *testing.T) {
-	t.Parallel()
-	langcopytest.Census(t, workNextWords)
 }
 
 func TestAHeldMarkEndsWhenTheReadinessKindChanges(t *testing.T) {

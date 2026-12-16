@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package compose
+package sellerday
 
 // The version of a reader's Home, in one statement.
 //
@@ -15,6 +15,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -27,6 +29,9 @@ import (
 // an idle tab costs one build in this time and one statement a minute.
 const homeVersionBackstop = 10 * time.Minute
 
+const homeDayCounterSQL = `(SELECT COALESCE(sum(v.version), 0) FROM home_day_version v WHERE v.seller_id = $1::uuid)
+	  + (SELECT COALESCE(sum(e.version), 0) FROM home_day_version_everyone e)`
+
 // homeVersionSQL reads the reader's day version: the counter the triggers of
 // migration 1797205200 raise in the transaction of every write that can change
 // that reader's Home. A reader with no row has version 0.
@@ -36,8 +41,13 @@ const homeVersionBackstop = 10 * time.Minute
 // seconds, $3 the instant of the read, $4 the reader's teams.
 const homeVersionSQL = `
 SELECT concat_ws('-', $1::uuid::text,
-	(SELECT COALESCE(sum(v.version), 0) FROM home_day_version v WHERE v.seller_id = $1::uuid)
-	  + (SELECT COALESCE(sum(e.version), 0) FROM home_day_version_everyone e),
+    ` + homeDayCounterSQL + `,
+    (SELECT concat_ws('-', 'active', r.revision,encode(r.cursor_hash,'hex'),extract(epoch FROM r.next_at))
+       FROM agent_standing_grant g
+       JOIN passport p ON p.id=g.passport_id AND p.on_behalf_of=g.user_id
+       LEFT JOIN home_review r ON r.user_id=g.user_id AND r.passport_id=g.passport_id AND r.next_at>$3::timestamptz
+      WHERE g.user_id=$1::uuid AND g.agent_spec='home_review' AND g.state='granted'
+        AND p.revoked_at IS NULL AND p.expires_at>greatest($3,clock_timestamp()) AND 'read'=ANY(p.scopes)),
 	COALESCE((SELECT floor(extract(epoch FROM min(g.expires_at)))::bigint
 	            FROM record_grant g
 	           WHERE g.expires_at > $3::timestamptz
@@ -47,7 +57,7 @@ SELECT concat_ws('-', $1::uuid::text,
 
 // HomeVersion is the version of the reader's Home as of now: equal for two
 // reads when nothing it lists changed in between.
-func (h homeDealSource) HomeVersion(ctx context.Context) (string, error) {
+func HomeVersion(ctx context.Context, pool *pgxpool.Pool, now time.Time) (string, error) {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() {
 		return "", auth.RequireMember(ctx)
@@ -61,7 +71,7 @@ func (h homeDealSource) HomeVersion(ctx context.Context) (string, error) {
 	}
 	var version string
 	// pool-exempt: one read of the reader's own counter row, so a minute's poll costs one statement and no transaction. No row is written and no audit row describes it.
-	err := h.pool.QueryRow(ctx, homeVersionSQL, actor.UserID,
-		int64(homeVersionBackstop/time.Second), h.now().UTC(), teams).Scan(&version)
+	err := pool.QueryRow(ctx, homeVersionSQL, actor.UserID,
+		int64(homeVersionBackstop/time.Second), now.UTC(), teams).Scan(&version)
 	return version, err
 }

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/homereview"
@@ -81,4 +82,14 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	out, err := review.Accept(res.Final)
 	out.UsedTools = len(res.Steps) > 0
 	return out, err
+}
+
+func (s *RunnerService) sellerDay() sellerday.Scheduler {
+	db := InstallationDB(s.pool)
+	waiting := newAttentionWaiting(db)
+	return sellerday.Scheduler{
+		DB: db, Store: s.store, Identity: s.identity, Seeded: &s.seeded, Grace: stuckRunGrace,
+		Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
+		Review: s.reviewHome, Mail: waiting.unansweredMail,
+	}
 }

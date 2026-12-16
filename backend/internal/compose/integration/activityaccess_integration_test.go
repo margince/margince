@@ -197,7 +197,7 @@ func TestAListAnswersTheSameWithItsGateApart(t *testing.T) {
 		},
 		"exchanges of each deal": func(ctx context.Context, tx pgx.Tx) (any, error) {
 			return activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
-				Kinds: []string{"call", "email", "meeting", "message"}, InteractionsAsOf: new(homeNow), Limit: &three, FactsAndCreatorsOnly: true,
+				Kinds: []string{"call", "email", "meeting", "message"}, InteractionsAsOf: new(homeNow), Limit: &three, AuthorsOnly: true,
 			})
 		},
 	}
@@ -362,7 +362,7 @@ func TestADealsListRefillsPastItsHiddenRows(t *testing.T) {
 	two := 2
 	h.inSnapshot(reader, t, true, func(ctx context.Context, tx pgx.Tx) error {
 		lists, err := activities.ListActivitiesByDealTx(ctx, tx, []ids.UUID{deal, other}, activities.ListActivitiesInput{
-			Kinds: []string{"call"}, InteractionsAsOf: new(homeNow), ReadableOnly: true, Limit: &two, FactsAndCreatorsOnly: true,
+			Kinds: []string{"call"}, InteractionsAsOf: new(homeNow), ReadableOnly: true, Limit: &two, AuthorsOnly: true,
 		})
 		if got := subjectsOf(lists[deal].Activities); !slices.Equal(got, []string{"Call 40", "Call 41"}) || !lists[deal].Truncated {
 			t.Errorf("the deal lists %v (truncated %t), want Call 40 and Call 41 and more", got, lists[deal].Truncated)

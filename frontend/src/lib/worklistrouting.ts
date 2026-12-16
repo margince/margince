@@ -57,3 +57,19 @@ export function worklistHistoryHref() {
     ]),
   );
 }
+
+/** Worklist lanes can use the same underlying record ID. */
+export function rowIdentity(
+  item: Pick<components["schemas"]["WorklistItem"], "source" | "id">,
+): string {
+  return `${item.source}-${item.id}`;
+}
+
+export function waitingMessageHref(id: string) {
+  const target = worklistLaneTarget("customer_waiting");
+  target.params.set(
+    "selected",
+    rowIdentity({ source: "customer_waiting", id }),
+  );
+  return hashWithParams(routeHash(target.route), target.params);
+}

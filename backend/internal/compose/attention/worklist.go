@@ -332,6 +332,7 @@ func (s *Service) worklistFrom(
 	// turn several rows into one, and a group is one thing to read rather than
 	// the three it was assembled from.
 	rows = markCrowding(rows)
+	s.rankReviewedWork(ctx, scope, rows)
 	sortByRank(rows)
 	shown, more, reached, walk, rest, tailFailed := s.cut(ctx, rows, limit, cursor, scope, filter, day, bounded, missing)
 	// A walk this reader named and cannot continue — expired, somebody else's,

@@ -348,6 +348,7 @@ const homeDayVersionRaise = "raises the Home day version counters in the deletin
 
 var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
 	"activity home_day_version_activity":                                     homeDayVersionRaise,
+	"activity_reader_state home_day_version_reader_state":                    homeDayVersionRaise,
 	"activity_audience_member home_day_version_fence_audience_member":        homeDayVersionRaise,
 	"activity_link home_day_version_fence_link_removed":                      homeDayVersionRaise,
 	"activity_link home_day_version_link":                                    homeDayVersionRaise,
