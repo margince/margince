@@ -123,3 +123,19 @@ export function EmailVerb({
     />
   );
 }
+
+/** Call, refused, on a reach out whose contact has no number. A task that
+ *  says "call" and offers only a draft reads as if the call were impossible;
+ *  saying the number is missing tells the writer what to add. */
+export function NoNumberCall() {
+  const t = useT();
+  const reasonId = useId();
+  return (
+    <>
+      <Button reasonId={reasonId}>{t("record.verb.call")}</Button>
+      <p id={reasonId} className="t-caption task-next-reason">
+        {t("task.next.noNumber")}
+      </p>
+    </>
+  );
+}

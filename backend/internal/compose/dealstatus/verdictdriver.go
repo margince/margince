@@ -65,6 +65,15 @@ func floorVerdict(f facts) *crmcontracts.DealStatusCardVerdict {
 		return verdict(standingDrifting, risk)
 	}
 	step, agreed := agreedStep(f)
+	if young(f) {
+		// Too new to have missed anything: a deal opened today has had no time
+		// for an exchange, an agreed step or a second contact. The page then
+		// says it is not assessed yet instead of calling it slipping.
+		if agreed {
+			return verdict(standingLive, step)
+		}
+		return nil
+	}
 	if !agreed {
 		return verdict(standingDrifting, nothingAgreed(f))
 	}
@@ -228,8 +237,23 @@ func overdueTasks(f facts) (call, bool) {
 	}, true
 }
 
+// youngDealDays is how long a new deal goes before a missing exchange, next
+// step or second contact counts against it. Reps open a deal on the day they
+// hear of it, so a call of drifting in its first days is a call on nothing and
+// teaches them to read past the word.
+const youngDealDays = 3
+
+// young says the deal was opened in the last youngDealDays calendar days. A
+// deal without a creation time reads as old, so nothing is spared by mistake.
+func young(f facts) bool {
+	if f.deal.CreatedAt.IsZero() {
+		return false
+	}
+	return elapsed.Days(f.deal.CreatedAt, f.now, f.loc) < youngDealDays
+}
+
 func noActivity(f facts) (call, bool) {
-	if f.health.Evidence.LastActivityAt != nil {
+	if f.health.Evidence.LastActivityAt != nil || young(f) {
 		return call{}, false
 	}
 	return call{

@@ -13,7 +13,7 @@ A lead needs no origin. Email and LinkedIn address are the fields used to find c
 ### How do I create a lead?
 To create a lead in Margince, open **Leads** in the sidebar and choose **New lead**.
 1. Enter the **Full name** (required).
-2. You may fill **Email**, **LinkedIn URL**, **Title**, **Company** and **Industry**. The company is free text.
+2. You may fill **Email**, **Phone**, **LinkedIn URL**, **Title**, **Company** and **Industry**. The company is free text.
 3. Pick the **Owner** (required; **Unassigned** is one of the choices).
 4. Pick the **Origin** if you know it: where the lead came from, such as a referral or an event. You may add an **Origin note**, such as the event name. Only the origin counts for the score, and a lead with none gets no points for it.
 5. Pick **Referred by partner** if a partner sent the lead. The choice shows once a company is a partner, and only to a role that may see companies and partners.
@@ -38,16 +38,16 @@ A lead has five statuses. The first three are open, the last two are final.
 
 Captured activity sets Contacted and Engaged automatically. An imported reply already older than 30 days, or a meeting the lead declined, does not set Engaged. You can also set them by hand; the record tells you which. You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Press the status under the lead's name to open it. Margince itself only ever moves it forward.
 
-A lead's **Overview** opens on one card, whose first line says how long the lead has waited for a first touch, or what engaged it. A lead marked **Engaged** with no reply or meeting on record reads **Not confirmed**. The step under it is **Ready to qualify**, the next open task, or **Make the first touch**, each with its buttons. If you may only read the lead, the card says why in place of the buttons. Its figures are **First touch**, **Score** with the factor that adds the most, **Source**, and **Company** while no company is linked. **Details** holds the score's **Fit** and **Engagement** and the full figures, and the dated timeline opens the **History** tab.
+A lead's **Overview** opens on one card, whose first line says how long the lead has waited for a first touch, or what engaged it. A lead marked **Engaged** with no reply or meeting on record reads **Not confirmed**. The step under it is **Ready to qualify**, the next open task, or **Make the first touch**, each with its buttons. If you may only read the lead, the card says why in place of the buttons. Its figures are **First touch**, **Score** with its top factor and **Source**, plus **Company** on an open lead with no linked company. **Details** holds the score's **Fit** and **Engagement** and the full figures, and the dated timeline opens the **History** tab.
 
 On the leads board, the **Qualified** and **Disqualified** columns follow the board's filters, both their counts and their cards. When a filter cannot be counted, such as a search or tags, the count is withheld and the column says why. An open column lists a page of matching leads, and **Load more** at its foot adds the next page. If the owner filter names someone whose figures you may not see, it says "No count for this owner’s leads. Only an administrator can let you measure them." If the counts or the leads fail to load, the board offers **Retry**.
 
 ### How do I qualify a lead or convert it into a deal?
 To qualify a lead in Margince, open the lead and choose **Qualify**. The dialog offers deal choices.
 1. Check the **Contact** preview: "Qualifying creates a new contact." or "Qualifying merges into the existing contact". A lead linked to a company you can open gives that contact a job link there. If that company has no industry, it gets the **Industry** typed on the lead. A company the qualifying creates gets that **Industry** too, and a new contact gets the lead's **LinkedIn URL**.
-2. Pick **Add to an existing deal** to join an open deal at the employer. Pick **Open a new deal** for a new one. A new deal asks for **Pipeline**, **Stage**, **Deal name** and, if you like, **Amount**.
+2. Pick **Add to an existing deal** to join an open deal at the employer. Pick **Open a new deal** for a new one. A new deal asks for **Pipeline**, **Stage**, **Deal name** and, if you like, **Amount**. The deal name starts as the company's name.
 3. Read **Why** and add an **Evidence note (optional)**.
-4. Choose **Qualify**, **Qualify and add to deal**, or **Qualify and open deal**.
+4. Choose **Qualify**, **Qualify and add to deal**, or **Qualify and open deal**. **Qualify and open deal** takes you to the new deal.
 **Qualify** is turned off until the lead has an email address and an open status.
 
 Qualifying a lead records what started it: a reply that came in, a meeting booked, a meeting held, or your own call. A synced meeting nobody marked counts as booked. A reply or meeting counts only within the last 30 days, or the shorter time your team's reply speed sets. The **Why** line in the dialog is filled from that activity, or reads "Reason: qualified by you." when there is none. Mail you sent that had no reply **does not count**. A lead qualifies when they engage with you; importing it or writing to it is not enough.
@@ -169,8 +169,9 @@ To create a deal in Margince, open **Deals** in the sidebar and choose **New dea
 1. Enter a **Deal name** (required).
 2. Pick a **Currency** (required) and a **Stage** (required; only open stages are offered).
    The form opens on your base currency. Type a code or a name, such as "dong", to find another.
+   **Expected close** sits beside them: the forecast counts a deal only once it has one.
 3. You may fill **Total we bill over the whole contract**, **Company** and **Project** (offered once a company is chosen).
-   You may also set the **Owner** (you by default), **Acquisition source**, partner details, **Expected close** and custom fields.
+   You may also set the **Owner** (you by default), **Acquisition source** and custom fields. Partner details show once a company is a partner.
 4. Choose **Create**. If a required field is empty, Create says so under it and takes you to the first one.
 The currency is saved only when you also enter a value.
 Also called: new opportunity, add a deal, open a deal.

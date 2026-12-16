@@ -62,6 +62,9 @@ export const LEAD_IDENTITY_CREATE_FIELDS: readonly CreateField[] = [
     maxLength: TEXT_LIMITS.label,
   },
   { key: "email", label: "create.email", type: "email" },
+  // Plain text, as on the edit form: the server normalises to E.164. A lead
+  // that came in by phone has no other way to reach them.
+  { key: "phone", label: "create.phone" },
   { key: "linkedin_url", label: "create.linkedinUrl" },
   { key: "title", label: "create.contactTitle", maxLength: TEXT_LIMITS.label },
   {
