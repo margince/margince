@@ -21,6 +21,18 @@ export function displayedTitle<
 >(record: T): string | null | undefined {
   return matching(record)?.subject ?? record.title;
 }
+/**
+ * Whether Margince wrote the subject shown: a sentence of its own, or prose its
+ * model wrote. The server sends neither for a subject someone typed or renamed,
+ * or for one quoted from a message, so those stay the author's words.
+ */
+export function subjectByMargince(record: Presentable): boolean {
+  const display = record.system_display;
+  return Boolean(
+    display?.subject || display?.generated_parts?.includes("subject"),
+  );
+}
+
 function matching(record: Presentable): Display | undefined {
   const display = record.system_display;
   return display?.locale === effectiveDisplayLocale() ? display : undefined;

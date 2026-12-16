@@ -29,14 +29,8 @@
   font: var(--fontBodySmall);
 }
 
-.heading.home-hello[data-size] {
-  margin: 0;
-  font: var(--fontVoiceGreeting);
-}
-
 .home-count {
   margin: var(--space-1) 0 0;
-  font: var(--fontVoiceLead);
   color: var(--textPrimary);
 }
 
@@ -330,7 +324,6 @@ div.home-main,
 
 .home-row-say {
   margin: 0;
-  font: var(--fontVoice);
   overflow-wrap: anywhere;
 }
 
@@ -476,7 +469,6 @@ div.home-main,
 
 .home-detail-say {
   margin: 0;
-  font: var(--fontVoiceLead);
 }
 
 .home-detail-facts {

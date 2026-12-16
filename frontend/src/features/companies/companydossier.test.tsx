@@ -105,7 +105,7 @@ describe("what this company is", () => {
     const lead = await screen.findByText(
       /What they offer: load-shifting software/,
     );
-    expect(lead.className).toContain("co-brief-lead");
+    expect(lead.closest(".co-brief-lead")).not.toBeNull();
     // The sentences, not every row: the card renders one collected sources row
     // underneath them, which is a receipt rather than a claim.
     const sentences = screen

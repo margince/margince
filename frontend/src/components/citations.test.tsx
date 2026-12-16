@@ -309,7 +309,7 @@ describe("SentenceList leading claim", () => {
       sentence("Call them this week.", "recommendation"),
     ]);
     const lead = screen.getByText(/The account is drifting/);
-    expect(lead.className).toContain("co-brief-lead");
+    expect(lead.closest(".co-brief-lead")).not.toBeNull();
     // Promoted, never duplicated: the list under it holds the other two.
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
@@ -321,9 +321,9 @@ describe("SentenceList leading claim", () => {
       sentence("Two deals are open.", "fact"),
       sentence("They pay on time.", "fact"),
     ]);
-    expect(screen.getByText(/Two deals are open/).className).toContain(
-      "co-brief-lead",
-    );
+    expect(
+      screen.getByText(/Two deals are open/).closest(".co-brief-lead"),
+    ).not.toBeNull();
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
   });
 });
@@ -413,9 +413,11 @@ describe("SentenceList sources", () => {
       </LocaleProvider>,
     );
     expect(chipsUnder("Kickoff in 1 hour.")).toHaveLength(0);
-    const lead = screen.getByText(/The account is drifting/);
+    const lead = screen
+      .getByText(/The account is drifting/)
+      .closest(".co-brief-lead");
     expect(
-      lead.querySelectorAll(".co-brief-cite, .co-brief-cite-flat"),
+      lead?.querySelectorAll(".co-brief-cite, .co-brief-cite-flat"),
     ).toHaveLength(1);
   });
 });
@@ -566,5 +568,35 @@ describe("a cited email known only by its day", () => {
     });
     expect(chip.textContent).toContain("2026");
     expect(chip.textContent).not.toMatch(/\d{1,2}:\d{2}/);
+  });
+});
+
+// Margince wrote every sentence a list holds, so each reads in its voice; a
+// list that heads its screen spends the lead size on its first sentence.
+describe("SentenceList voice", () => {
+  const line = (text: string): BriefSentence => ({
+    text,
+    nature: "fact",
+    evidence: [],
+  });
+  it("sets each sentence in the voice and the headline's first at lead size", () => {
+    const { rerender } = render(
+      <LocaleProvider initial="en">
+        <SentenceList
+          sentences={[line("Win the pilot."), line("Bring the CFO.")]}
+        />
+      </LocaleProvider>,
+    );
+    expect(screen.getByText("Win the pilot.").className).toBe("t-voice");
+    rerender(
+      <LocaleProvider initial="en">
+        <SentenceList
+          headline
+          sentences={[line("Win the pilot."), line("Bring the CFO.")]}
+        />
+      </LocaleProvider>,
+    );
+    expect(screen.getByText("Win the pilot.").className).toBe("t-voice-lead");
+    expect(screen.getByText("Bring the CFO.").className).toBe("t-voice");
   });
 });

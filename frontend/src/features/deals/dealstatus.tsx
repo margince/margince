@@ -422,6 +422,7 @@ function useDealMoveFocus(
       kind: "urgent",
       title: words.title,
       sub: words.why,
+      voice: { title: true, sub: true },
       ...(move.blocked_reason ? {} : dealMoveVerbs(dealId, card, move)),
       snooze: setAsideSnooze(snooze, setAside),
     },

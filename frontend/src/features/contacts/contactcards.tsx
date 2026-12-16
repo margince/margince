@@ -19,7 +19,7 @@ import { useCompanyZone } from "../../lib/companyzone";
 import { useHiddenCoreFeatures } from "../../lib/corefeatures";
 import { useSourceOpener } from "../../lib/opensource";
 import { navigate } from "../../lib/router";
-import { displayedSubject } from "../../lib/systemdisplay";
+import { displayedSubject, subjectByMargince } from "../../lib/systemdisplay";
 import { useViewerZone } from "../../lib/viewerzone";
 import { worklistKey } from "../../lib/workkeys";
 import { AutoKeptLine, LooksKeptLine } from "./claimlookskept";
@@ -111,7 +111,13 @@ export function ContactCommitmentsCard({
                         className="pe-card-open"
                         onClick={() => setOpenTask(task)}
                       >
-                        {displayedSubject(task) ?? t("task.untitled")}
+                        <span
+                          className={
+                            subjectByMargince(task) ? "t-voice" : undefined
+                          }
+                        >
+                          {displayedSubject(task) ?? t("task.untitled")}
+                        </span>
                       </Button>
                     }
                     note={taskNote(claims, task.id, t)}

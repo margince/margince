@@ -125,6 +125,13 @@ The rule for each role sits on top of the root, with its own gate.
 - `t-name`: the name of a group (a settings row, the legend of a fieldset), at medium weight and at
   the size of what it heads. The label of a field is quieter than its input. The name of a row is
   not quieter than its row.
+- `t-voice`, `t-voice-lead`, `t-voice-greeting`: what Margince wrote itself, in the serif. A
+  sentence wears `t-voice`; the one sentence a screen leads with wears `t-voice-lead`; Home's
+  greeting wears `t-voice-greeting`. A name, link or citation chip inside keeps the sans. Put the
+  role on the element that holds only Margince's words, never on a row that also holds a name or
+  a figure. `SentenceList` voices its sentences itself (`headline` gives the first one the lead
+  size). A task title takes the role when `subjectByMargince` (`lib/systemdisplay.ts`) says so.
+  These are the only reads of the voice tokens; `census/rules/voice.census.ts` fails any other.
 - `.t-danger` is declared after the roles. It weighs what a role weighs, so it has to be the later
   rule to win when used on top of one.
 
