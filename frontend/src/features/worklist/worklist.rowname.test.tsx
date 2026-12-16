@@ -75,8 +75,11 @@ it("retains the linked record's name beside a translated task title", async () =
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  expect(
-    await screen.findByText("Review the contract · Example Contact"),
-  ).toBeTruthy();
-  expect(screen.queryByText("Den Vertrag prüfen · Example Contact")).toBeNull();
+  // Margince wrote the subject, so it reads in its voice; the name stays sans.
+  const subject = await screen.findByText("Review the contract");
+  expect(subject.className).toBe("t-voice");
+  expect(subject.parentElement?.textContent).toContain(
+    "Review the contract · Example Contact",
+  );
+  expect(screen.queryByText("Den Vertrag prüfen")).toBeNull();
 });

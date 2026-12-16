@@ -245,7 +245,7 @@ function DealEvidence({
     : undefined;
   return (
     <>
-      {sentence && <p className="home-focus-say">{sentence}</p>}
+      {sentence && <p className="home-focus-say t-voice-lead">{sentence}</p>}
       {source && (
         <p className="home-focus-source t-caption">
           {cited ? <AppLink href={cited}>{source}</AppLink> : source}

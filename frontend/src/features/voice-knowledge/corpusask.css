@@ -100,7 +100,6 @@
  * one. */
 .ask-summary {
   margin: 0;
-  font: var(--fontBody);
 }
 
 .ask-bare-claims {

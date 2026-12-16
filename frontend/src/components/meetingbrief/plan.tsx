@@ -32,13 +32,15 @@ function Claim({
   sentence,
   onOpenRecord,
   onOpenEmail,
-}: Opens & Readonly<{ sentence: BriefSentence }>) {
+  headline,
+}: Opens & Readonly<{ sentence: BriefSentence; headline?: boolean }>) {
   return (
     <SentenceList
       sentences={[sentence]}
       onOpenRecord={onOpenRecord}
       onOpenEmail={onOpenEmail}
       natures={false}
+      headline={headline}
     />
   );
 }
@@ -86,9 +88,12 @@ export function Headline({
             sentence={objective.sentence}
             onOpenRecord={onOpenRecord}
             onOpenEmail={onOpenEmail}
+            headline
           />
         </div>
-        <p className="mb-sub">{objective.caveat}</p>
+        <p className="mb-sub">
+          <span className="t-voice">{objective.caveat}</span>
+        </p>
       </section>
     );
   }
@@ -109,6 +114,7 @@ export function Headline({
           onOpenRecord={onOpenRecord}
           onOpenEmail={onOpenEmail}
           leadWithJudgement
+          headline
         />
       </div>
     </section>
@@ -226,7 +232,7 @@ export function PlanRun({
               />
               <p className="mb-sub">
                 <em>{t("contact.meeting.question.listenFor")}</em>{" "}
-                {question.listen_for}
+                <span className="t-voice">{question.listen_for}</span>
               </p>
             </div>
           </li>
@@ -314,7 +320,9 @@ export function LikelyAsks({
               onOpenRecord={onOpenRecord}
               onOpenEmail={onOpenEmail}
             />
-            <p className="mb-sub">{ask.prepare}</p>
+            <p className="mb-sub">
+              <span className="t-voice">{ask.prepare}</span>
+            </p>
           </li>
         ))}
       </ul>
