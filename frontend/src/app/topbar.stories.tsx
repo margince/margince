@@ -354,7 +354,7 @@ export const PhoneWithCount: Story = {
       throw new Error("the top bar is missing");
     }
     const disc = await within(bar).findByText("99+");
-    const chip = [...bar.querySelectorAll(".topbar-trail button")].at(-1);
+    const chip = bar.querySelector<HTMLElement>(".account-trigger");
     if (!chip) {
       throw new Error("the account chip is missing");
     }

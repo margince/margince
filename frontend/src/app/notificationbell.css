@@ -8,12 +8,13 @@
   align-items: center;
 }
 
-/* Anchored by its right edge so a wider count grows leftward, never toward the
-   avatar. `pointer-events: none` keeps the figure part of the bell's target. */
+/* A wider count grows leftward over the glyph, never toward the avatar.
+   `pointer-events: none` keeps the figure part of the bell's target. */
 .notifbell-count {
   position: absolute;
   top: calc(var(--space-2) * -1);
   right: 0;
+  transform-origin: 100% 50%;
   pointer-events: none;
   animation: notifbell-count-in var(--dur-state) var(--ease-spring) both;
 }
