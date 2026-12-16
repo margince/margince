@@ -149,7 +149,7 @@ func (s *Service) setAside(ctx context.Context, dealID ids.DealID, fingerprint, 
 var moveFingerprintPattern = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // withSetAside drops the card's move when this reader set that very move
-// aside. It asks MovesSetAside, the question the Worklist's deal rows ask.
+// aside. It asks withheldMoves, the question the Worklist's deal rows ask.
 func (s *Service) withSetAside(
 	ctx context.Context, dealID ids.DealID, card crmcontracts.DealStatusCard,
 ) (crmcontracts.DealStatusCard, error) {
@@ -166,7 +166,7 @@ func (s *Service) withSetAside(
 	var setAside map[ids.UUID]bool
 	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
-		setAside, err = MovesSetAside(ctx, tx, map[ids.UUID]crmcontracts.DealStatusCardMove{dealID.UUID: next})
+		setAside, err = withheldMoves(ctx, tx, map[ids.UUID]crmcontracts.DealStatusCardMove{dealID.UUID: next})
 		return err
 	})
 	if err != nil {
@@ -178,13 +178,9 @@ func (s *Service) withSetAside(
 	return card, nil
 }
 
-// MovesSetAside reports which of these deals' moves the reader this context
-// authenticates has set aside, keyed by deal id. A move counts only while its
-// fingerprint matches the one stored, so a different move on the deal shows.
-//
-// The set-aside of a user or their agent applies, as on the contact page.
-// Passportless work has none, so for it the answer is empty.
-func MovesSetAside(
+// withheldMoves runs on cache hits, batch reads and inside the task writer.
+// Manual task creation has no recommendation and does not go through this path.
+func withheldMoves(
 	ctx context.Context, tx pgx.Tx, moves map[ids.UUID]crmcontracts.DealStatusCardMove,
 ) (map[ids.UUID]bool, error) {
 	out := map[ids.UUID]bool{}
@@ -192,15 +188,18 @@ func MovesSetAside(
 		return out, nil
 	}
 	dealIDs := make([]ids.UUID, 0, len(moves))
-	for dealID := range moves {
-		dealIDs = append(dealIDs, dealID)
+	for id := range moves {
+		dealIDs = append(dealIDs, id)
 	}
-	marks, err := SetAsideMarksTx(ctx, tx, dealIDs)
+	marks, reviewed, err := MovePreferencesTx(ctx, tx, dealIDs)
 	if err != nil {
 		return nil, err
 	}
-	for dealID, mark := range marks {
-		out[dealID] = mark.Fingerprint == fingerprintOf(moves[dealID])
+	for id, move := range moves {
+		mark, held := marks[id]
+		if reviewed && commercialMove(move) || held && mark.Fingerprint == fingerprintOf(move) {
+			out[id] = true
+		}
 	}
 	return out, nil
 }
@@ -245,4 +244,8 @@ func stamped(move crmcontracts.DealStatusCardMove, extra ...owedwork.Mark) crmco
 	digest := moveFingerprint(move, extra...)
 	move.Fingerprint = &digest
 	return move
+}
+
+func commercialMove(move crmcontracts.DealStatusCardMove) bool {
+	return offersManager(move) || move.Action == ActionBringInManager
 }

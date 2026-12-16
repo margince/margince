@@ -76,9 +76,8 @@ func TestADealRefusalCostsTheStepAndNotTheQueue(t *testing.T) {
 	// A refusal: the page survives, without the step.
 	svc = (&Service{}).WithDealMoves(refusingMoves{err: apperrors.ErrPermissionDenied})
 	queue = row()
-	if err := svc.nameTheStep(context.Background(), queue); err != nil {
-		t.Errorf("a member holding no deal grant lost the whole queue → %v — the step is "+
-			"one column of a row they are entitled to see", err)
+	if unavailable := svc.readingDealMoves(context.Background(), queue); unavailable == nil || unavailable.Reason != "withheld" {
+		t.Fatal("permission loss must report withheld advice")
 	}
 	if queue[0].Move != nil {
 		t.Errorf("a refused reader was given a step: %+v", queue[0].Move)

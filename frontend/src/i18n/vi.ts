@@ -11871,8 +11871,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Kiểm tra mốc thời gian của tình trạng deal",
   "jobs.kind.deal_standing_backfill": "Bổ sung tình trạng deal",
   "jobs.kind.standing_line_check": "Kiểm tra tình hình",
-  "jobs.kind.home_advice_rewrite": "Viết lại câu trên Trang chủ",
-  "jobs.kind.home_advice_catchup": "Đối chiếu hằng đêm các câu trên Trang chủ",
   "jobs.kind.home_day_version_compact": "Dọn các bộ đếm của Trang chủ",
   "jobs.kind.stored_object_reap": "Dọn dẹp kho tệp",
   "jobs.kind.suppression_journal_export": "Xuất sổ ghi xóa dữ liệu",

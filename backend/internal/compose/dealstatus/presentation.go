@@ -19,7 +19,10 @@ func presentMove(ctx context.Context, f facts, card crmcontracts.DealStatusCard)
 	if systemtext.HasLocale(ctx) || f.say == "" {
 		f.say = string(systemtext.Locale(ctx))
 	}
-	rendered := decideMove(f)
+	if f.say == f.lang {
+		return card
+	}
+	rendered := nextMove(f)
 	next := *card.Next
 	next.Reason = rendered.Reason
 	if rendered.Arguments != nil {

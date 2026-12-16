@@ -185,9 +185,6 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	if !held && read.WithheldSource == nil {
 		dealstatus.DescribeHomeMail(&row, f.sources[shown.Source.ActivityID], f.lastExchange[d.ID], f.language)
 	}
-	if stored {
-		read.ApplyHomeAdvice(&row, shown, f.language, f.now)
-	}
 	if shown.DueAt != nil {
 		row.Due = &crmcontracts.HomeDealDue{At: *shown.DueAt, HasTime: shown.DueHasTime, Owner: crmcontracts.HomeDealDueOwner(shown.Owner)}
 		if dealstatus.WindowPassed(shown, f.now) {
@@ -297,6 +294,12 @@ func homeActionOf(f homeFacts, read dealstatus.StoredRead, shown dealstatus.Show
 	}
 	if shown.State == dealstatus.StateWaiting || shown.State == dealstatus.StateScheduled {
 		return contact, nil
+	}
+	if f.reviewed {
+		switch shown.Source.Kind {
+		case dealstatus.SourceNone, dealstatus.SourceExchange, dealstatus.SourceReadiness:
+			return contact, nil
+		}
 	}
 	if shown.State == dealstatus.StateSuggested {
 		if contact == nil {

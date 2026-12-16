@@ -89,8 +89,9 @@ type homeFacts struct {
 	// named for each deal. Nil when there was none.
 	sent *briefs.SubmittedMail
 	// marks are the reader's set-asides by deal, which hold a "Not right".
-	marks   map[ids.UUID]dealstatus.SetAsideMark
-	partial bool
+	marks    map[ids.UUID]dealstatus.SetAsideMark
+	reviewed bool
+	partial  bool
 }
 
 // HomeDeals reads every open deal the reader owns or whose account they own.
@@ -254,6 +255,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		f.sources, err = activities.HomeSourcesTx(ctx, tx, homeCited(*f))
 		return err
 	})
+	f.reviewed = true
 	part("holders", func() (err error) {
 		if f.withheld, err = activities.HomeWithheldSourcesTx(ctx, tx, homeWithheld(*f)); err != nil {
 			return err
@@ -261,7 +263,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		if f.asked, err = activities.HomeReviewHoldersTx(ctx, tx, dealIDs, f.reader); err != nil {
 			return err
 		}
-		f.marks, err = dealstatus.SetAsideMarksTx(ctx, tx, dealIDs)
+		f.marks, f.reviewed, err = dealstatus.MovePreferencesTx(ctx, tx, dealIDs)
 		return err
 	})
 	if !lean {

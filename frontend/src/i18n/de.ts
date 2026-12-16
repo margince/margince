@@ -12224,9 +12224,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "jobs.kind.deal_standing_due_sweep": "Zeitprüfung der Dealstände",
   "jobs.kind.deal_standing_backfill": "Nachtrag der Dealstände",
   "jobs.kind.standing_line_check": "Prüfung von „Wie es steht“",
-  "jobs.kind.home_advice_rewrite": "Neuschreiben des Satzes auf der Startseite",
-  "jobs.kind.home_advice_catchup":
-    "Nächtlicher Abgleich der Sätze auf der Startseite",
   "jobs.kind.home_day_version_compact": "Aufräumen der Zähler der Startseite",
   "jobs.kind.stored_object_reap": "Bereinigung des Dateispeichers",
   "jobs.kind.suppression_journal_export": "Export des Löschjournals",

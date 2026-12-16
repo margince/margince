@@ -42,10 +42,6 @@ const timelineWindow = 25
 // which is describing the deal as it was before the thing that just happened.
 const modelCallFloor = 5 * time.Minute
 
-// ModelCallFloor is modelCallFloor for the Home sentence, which shares it: one
-// deal costs one model call in the window whichever writer asks.
-const ModelCallFloor = modelCallFloor
-
 // laneDeadline caps the model call. The card is read inline on the deal page
 // and the API's write window is 30s, so the lane must give up early enough
 // that the deterministic floor still answers within it.

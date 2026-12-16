@@ -137,13 +137,14 @@ func homeDealsGet(ctx context.Context, handlers attention.Handlers, held string)
 
 func TestTwoSellersWithIdenticalDataGetDifferentHomeTagsAndAPermissionChangeMovesThem(t *testing.T) {
 	t.Parallel()
-	w := newHomeSentenceWorld(t)
-	handlers := attention.NewHandlers(compose.NewAttentionService(w.e.Pool, approvals.NewService(w.e.DB()), func() time.Time { return w.now }))
+	e := integration.Setup(t)
+	now := clocktest.Now(t)
+	handlers := attention.NewHandlers(compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now }))
 	get := func(ctx context.Context, held string) *httptest.ResponseRecorder {
 		return homeDealsGet(ctx, handlers, held)
 	}
-	one := w.e.As(w.e.Rep1, []ids.UUID{w.e.Team1}, w.x.perms)
-	two := w.e.As(w.e.Rep2, []ids.UUID{w.e.Team1}, w.x.perms)
+	one := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	two := e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AccountRepPerms)
 	a, b := get(one, ""), get(two, "")
 	if a.Header().Get("ETag") == "" || a.Header().Get("ETag") == b.Header().Get("ETag") {
 		t.Fatalf("two sellers hold the tags %q and %q, want two different ones", a.Header().Get("ETag"), b.Header().Get("ETag"))
@@ -153,7 +154,7 @@ func TestTwoSellersWithIdenticalDataGetDifferentHomeTagsAndAPermissionChangeMove
 			t.Fatalf("the answer %d carries Cache-Control %q and Vary %q", rec.Code, rec.Header().Get("Cache-Control"), rec.Header().Get("Vary"))
 		}
 	}
-	w.e.WsExec(t, `UPDATE role_assignment SET user_id = user_id WHERE false`)
+	e.WsExec(t, `UPDATE role_assignment SET user_id = user_id WHERE false`)
 	if after := get(one, a.Header().Get("ETag")); after.Code != http.StatusOK || after.Header().Get("ETag") == a.Header().Get("ETag") {
 		t.Fatalf("after a permission change Home answered %d with the tag it already held", after.Code)
 	}

@@ -12123,8 +12123,6 @@ export const en = {
   "jobs.kind.deal_standing_due_sweep": "Deal standing clock check",
   "jobs.kind.deal_standing_backfill": "Deal standing backfill",
   "jobs.kind.standing_line_check": "How it stands check",
-  "jobs.kind.home_advice_rewrite": "Home sentence rewrite",
-  "jobs.kind.home_advice_catchup": "Home sentence catch-up",
   "jobs.kind.home_day_version_compact": "Home counter cleanup",
   "jobs.kind.stored_object_reap": "File storage cleanup",
   "jobs.kind.suppression_journal_export": "Erasure journal export",

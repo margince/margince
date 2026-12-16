@@ -7,12 +7,10 @@ package attention
 
 import (
 	"context"
-	"errors"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/owedwork"
 )
@@ -47,19 +45,11 @@ func (s *Service) nameTheStep(ctx context.Context, queue []crmcontracts.Worklist
 		return nil
 	}
 	var moves map[ids.UUID]crmcontracts.DealStatusCardMove
-	var err error
-	if s.currentDealMoves != nil {
-		moves = s.currentDealMoves.moves
-	} else {
+	err := s.degradable(ctx, sourceDealAdvice, laneBudget, func(ctx context.Context) error {
+		var err error
 		moves, err = s.dealMoves.CurrentMoves(ctx, wanted)
-	}
-	// A suggested move is an ENRICHMENT of a queue row: a reader who may not
-	// read deals loses the suggestion and keeps the row, which is the answer
-	// this function's own doc already gives for a move naming a record they
-	// may no longer read. Propagating it would fail the whole page instead.
-	if errors.Is(err, apperrors.ErrPermissionDenied) {
-		return nil
-	}
+		return err
+	})
 	if err != nil {
 		return err
 	}
