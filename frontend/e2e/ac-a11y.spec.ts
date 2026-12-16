@@ -13,6 +13,7 @@ import {
 } from "./screens";
 import { mockApi } from "./seed";
 import { openSharedLinks } from "./sharedlinks";
+import { completeCopyLoaded } from "./waits";
 
 test.beforeAll(async () => {
   await loadLocale("de");
@@ -253,6 +254,7 @@ test.describe("WCAG 2.2 AA (axe)", () => {
     await page.goto("/#/home");
     await page.waitForLoadState("networkidle");
     await expectShellRendered(page);
+    await completeCopyLoaded(page);
     await page.keyboard.press("ControlOrMeta+k");
     await expect(
       page.getByRole("dialog", { name: "Befehlspalette" }),
