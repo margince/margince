@@ -281,6 +281,7 @@ function momentStep(
     // A company moment is an owed promise or a meeting today. Both outrank a new mail.
     kind: "urgent",
     title: task?.subject ?? moment.headline,
+    voice: { title: !task },
     late,
     detail: task && taskDetail(task),
     sub: heldBy(sentence ?? moment.why_now),

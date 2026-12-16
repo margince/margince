@@ -242,9 +242,8 @@
   inline-size: var(--space-3);
   block-size: var(--space-3);
 }
-/* The outlook's first sentence is its verdict, set a step above the prose. */
+/* The outlook's first sentence is its verdict, at the voice's lead size. */
 .analytics-outlook-lead {
-  font: var(--fontBodyLarge);
   color: var(--textPrimary);
   text-wrap: pretty;
 }

@@ -6,7 +6,7 @@ import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { GeneratedText } from "../../design-system/generatedtext";
 import { useT } from "../../i18n";
-import { displayedTitle } from "../../lib/systemdisplay";
+import { displayedTitle, subjectByMargince } from "../../lib/systemdisplay";
 
 export function RowName({
   title,
@@ -23,6 +23,18 @@ export function RowName({
 }>) {
   const t = useT();
   const original = item && displayedTitle(item);
+  // The task's own words and the record after them ("Send the offer · Alice").
+  // Margince's subject reads in its voice; the record's name stays a name.
+  const voiced = Boolean(item && subjectByMargince(item));
+  const said = (subject: string, rest: string) =>
+    voiced ? (
+      <>
+        <span className="t-voice">{subject}</span>
+        {rest}
+      </>
+    ) : (
+      subject + rest
+    );
   const text =
     item?.source === "task" ? (
       <GeneratedText
@@ -31,11 +43,13 @@ export function RowName({
         inline
         renderText={(translated) =>
           original && title.startsWith(original)
-            ? translated + title.slice(original.length)
+            ? said(translated, title.slice(original.length))
             : title
         }
       >
-        {title}
+        {original && title.startsWith(original)
+          ? said(original, title.slice(original.length))
+          : title}
       </GeneratedText>
     ) : (
       title
