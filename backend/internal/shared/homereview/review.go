@@ -52,7 +52,7 @@ type ReadProof struct {
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
 	UsedTools             bool
-	Reads                 []ReadProof `json:",omitempty"`
+	Reads                 []ReadProof `json:"reads,omitempty"`
 	Reader, Day, Revision string
 	At, Next              time.Time
 	First                 string

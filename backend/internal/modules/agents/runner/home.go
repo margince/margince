@@ -117,7 +117,6 @@ func (r *Runner) VerifyHomeReads(ctx context.Context, job Job, reads []homerevie
 		}
 		out, err := r.invokePermitted(ctx, job, step.Tool, step.Args)
 		if err != nil || len(out) > 16000 {
-
 			return false
 		}
 		job.Home.Observation(step.Args, out)
