@@ -10,13 +10,15 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 )
 
 type homeTestFixture struct {
-	Clock string            `json:"clock"`
-	Prior []string          `json:"prior,omitempty"`
-	Facts []homereview.Fact `json:"facts"`
+	Clock     string            `json:"clock"`
+	Prior     []string          `json:"prior,omitempty"`
+	Dismissed map[string]string `json:"dismissed,omitempty"`
+	Facts     []homereview.Fact `json:"facts"`
 }
 
 // homeFixture is a buyer question, a deal where a partner wrote to that buyer,
@@ -106,6 +108,25 @@ func TestHomeCaseSendsThePriorOrderOnlyForAnUpdate(t *testing.T) {
 	}
 }
 
+// A "Not right" answer reaches the model in the words the scheduler writes.
+func TestHomeCaseCarriesTheReadersDismissalOnItsDeal(t *testing.T) {
+	fixture := homeFixture()
+	fixture.Dismissed = map[string]string{"northwind": "too_early"}
+	right := homeReply(t, "f1", [2]string{"f1", "act"}, [2]string{"f2", "check"}, [2]string{"f3", "routine"})
+	outcome, script := runHomeScript(t, fixture, homeWant, right)
+	if outcome.Result != aitasks.OutcomeAccepted {
+		t.Fatalf("Result = %q (%s), want accepted", outcome.Result, outcome.Detail)
+	}
+	body, err := json.Marshal(script.requests[0].Messages)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := fixture.Facts[1].Summary + sellerday.DismissedNote("too_early")
+	if !strings.Contains(strings.ReplaceAll(string(body), `\"`, `"`), want) {
+		t.Errorf("the first request does not carry %q", want)
+	}
+}
+
 // The validator decides invalid; the expectation decides wrong_answer, and the
 // detail names each rule the reply broke so a prompt change can be aimed.
 func TestHomeCaseGradesTheFirstActionAndEachActionRule(t *testing.T) {
@@ -158,6 +179,8 @@ func TestHomeCaseRefusesAnUnreachableExpectation(t *testing.T) {
 		"action outside schema":   {fixture: homeFixture(), want: `{"first":"timing","require":{"northwind":["call"]}}`, detail: `"call" is not a Home action`},
 		"required and forbidden":  {fixture: homeFixture(), want: `{"first":"timing","require":{"northwind":["check"]},"forbid":{"northwind":["check"]}}`, detail: "both required and forbidden"},
 		"unknown expectation key": {fixture: homeFixture(), want: `{"first":"timing","order":["timing"]}`, detail: "supply the expected first fact"},
+		"dismissal on a task":     {fixture: dismissed("renewal", "too_early"), want: `{"first":"timing"}`, detail: `"renewal", which is not a deal fact`},
+		"dismissal reason":        {fixture: dismissed("northwind", "busy"), want: `{"first":"timing"}`, detail: `"busy" is not a Not right reason`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := homeCases{}.Prepare(fixtureJSON(t, tc.fixture), json.RawMessage(tc.want))
@@ -166,4 +189,10 @@ func TestHomeCaseRefusesAnUnreachableExpectation(t *testing.T) {
 			}
 		})
 	}
+}
+
+func dismissed(id, reason string) homeTestFixture {
+	fixture := homeFixture()
+	fixture.Dismissed = map[string]string{id: reason}
+	return fixture
 }

@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/aitasks"
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/homereview"
@@ -37,15 +39,17 @@ func (homeCases) Site() aitasks.Site {
 
 // Prepare builds the review the scheduler would send. A fixture with prior is
 // an incremental update. The earlier order reaches the model as PriorOrder, as
-// a later slot of the same day sends it.
+// a later slot of the same day sends it. Dismissed holds the reader's "Not
+// right" answers by deal fact: the one memory that outlives the day.
 //
 //nolint:ireturn // The certification harness runs each site through PreparedCase.
 func (homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCase, error) {
 	var f struct {
-		Clock time.Time             `json:"clock"`
-		Facts []homereview.Fact     `json:"facts"`
-		Prior []string              `json:"prior"`
-		Tools []agentLoopToolAnswer `json:"tools"`
+		Clock     time.Time             `json:"clock"`
+		Facts     []homereview.Fact     `json:"facts"`
+		Prior     []string              `json:"prior"`
+		Dismissed map[string]string     `json:"dismissed"`
+		Tools     []agentLoopToolAnswer `json:"tools"`
 	}
 	if json.Unmarshal(fixture, &f) != nil || f.Clock.IsZero() || len(f.Facts) == 0 {
 		return nil, errors.New("supply a clock and facts")
@@ -67,6 +71,9 @@ func (homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCas
 	if err := want.reachable(known, actions, f.Prior); err != nil {
 		return nil, err
 	}
+	if err := dismiss(f.Facts, f.Dismissed); err != nil {
+		return nil, err
+	}
 	in := homereview.Input{Reader: "seller", Day: f.Clock.Format(time.DateOnly), Revision: "fixture", Facts: f.Facts, Check: func(ctx context.Context) error { return ctx.Err() }}
 	if len(f.Prior) > 0 {
 		in.Prior = &homereview.Result{Reader: in.Reader, Day: in.Day, Revision: "prior"}
@@ -79,6 +86,21 @@ func (homeCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCas
 		return nil, err
 	}
 	return &agentLoopCase{job: homeJob(review, "en"), tools: agentLoopToolSurface{answers: f.Tools}, home: want}, nil
+}
+
+// dismiss appends each answer as the scheduler's fact reader does.
+func dismiss(facts []homereview.Fact, answers map[string]string) error {
+	for id, reason := range answers {
+		at := slices.IndexFunc(facts, func(f homereview.Fact) bool { return f.ID == id })
+		if at < 0 || facts[at].Kind != string(recordTypeDeal) {
+			return fmt.Errorf("dismissed names %q, which is not a deal fact", id)
+		}
+		if !dealstatus.ValidNotRightReason(reason) {
+			return fmt.Errorf("%s: %q is not a Not right reason", id, reason)
+		}
+		facts[at].Summary += sellerday.DismissedNote(reason)
+	}
+	return nil
 }
 
 // reachable refuses an expectation naming a fact the fixture lacks or an action

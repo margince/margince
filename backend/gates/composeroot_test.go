@@ -378,8 +378,8 @@ const (
 	// Raised by 172 for the personal Home runner and its certification case.
 	// Raised by 29 for the seam that runs a holder's approved share inside the approval's transaction.
 	// Raised by 4 for the retention kinds that wait on no pause.
-	// Raised by 114 for the Home certification case's prior order and action rules.
-	composeRootProductionLines = 238_980
+	// Raised by 136 for the Home certification case's prior order, dismissals and action rules.
+	composeRootProductionLines = 239_002
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -529,8 +529,8 @@ const (
 	// Raised by 607 for the mail share cases: the ask, the answer, and the evidence an approval stands on.
 	// Raised by 53 for the mail share cases on an archived email and an archived named record.
 	// Raised by 31 for the retention kinds that run under a full lock.
-	// Raised by 169 for the Home certification case's update and action-rule cases.
-	composeRootTestLines = 376_961
+	// Raised by 198 for the Home certification case's update, dismissal and action-rule cases.
+	composeRootTestLines = 376_990
 )
 
 // A read under these floors stopped early or read the wrong place, and would
