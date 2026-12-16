@@ -6,6 +6,7 @@ package attention
 import (
 	"cmp"
 	"slices"
+	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/homereview"
@@ -79,7 +80,7 @@ func sellerOwesAction(row *crmcontracts.HomeDealRow) bool {
 }
 
 // Describe may explain a task, but cannot replace or dismiss a recorded obligation.
-func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow) {
+func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow, received time.Time) {
 	if row.NotRight != nil || row.PauseEndsAt != nil || row.Source.DeliveryIssue != nil {
 		return
 	}
@@ -94,23 +95,33 @@ func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow) {
 	if sellerOwesAction(row) && d.Action != crmcontracts.HomeDecisionActionAct && d.Action != crmcontracts.HomeDecisionActionRoutine {
 		return
 	}
-	switch d.Action {
-	case crmcontracts.HomeDecisionActionRoutine:
-		if !sellerOwesAction(row) && row.Due == nil {
+	// Mail can arrive after the review even when the sender wrote it before.
+	pending := p.Review.Coverage == crmcontracts.HomeReviewCoveragePending
+	newer := pending && (received.After(*p.Review.AsOf) || row.Source.At != nil && row.Source.At.After(*p.Review.AsOf))
+	if newer && row.Sentence.Text != "" {
+		p.Review.Decisions[at-1].Action = crmcontracts.HomeDecisionActionUnknown
+		p.Review.Decisions[at-1].Why = ""
+		return
+	}
+	if !pending || !newer && row.Source.At != nil {
+		switch d.Action {
+		case crmcontracts.HomeDecisionActionRoutine:
+			if !sellerOwesAction(row) && row.Due == nil {
+				row.CountsForToday = false
+			}
+		case crmcontracts.HomeDecisionActionWait, crmcontracts.HomeDecisionActionSkip:
+			if d.Action == crmcontracts.HomeDecisionActionSkip {
+				row.Sentence.Text = ""
+				row.AssessmentPending = nil
+			}
+			row.State = crmcontracts.HomeDealRowStateWaiting
+			row.Action = nil
+			row.CountsForToday = false
+		case crmcontracts.HomeDecisionActionCheck:
+			row.Contact = nil
+			row.Action = nil
 			row.CountsForToday = false
 		}
-	case crmcontracts.HomeDecisionActionWait, crmcontracts.HomeDecisionActionSkip:
-		if d.Action == crmcontracts.HomeDecisionActionSkip {
-			row.Sentence.Text = ""
-			row.AssessmentPending = nil
-		}
-		row.State = crmcontracts.HomeDealRowStateWaiting
-		row.Action = nil
-		row.CountsForToday = false
-	case crmcontracts.HomeDecisionActionCheck:
-		row.Contact = nil
-		row.Action = nil
-		row.CountsForToday = false
 	}
 	if d.Why != "" {
 		row.Sentence = crmcontracts.HomeDealSentence{Text: d.Why, MadeBy: crmcontracts.HomeDealSentenceMadeByModel, MadeAt: *p.Review.AsOf}

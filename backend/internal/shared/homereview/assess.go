@@ -7,8 +7,10 @@ package homereview
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -33,6 +35,7 @@ type Review struct {
 	ids      *promptref.Refs
 	records  *promptref.Refs
 	Evidence string
+	Reads    []ReadProof
 }
 
 // Prepare rejects ambiguous sources before sending anything to a model.
@@ -115,11 +118,16 @@ func (r *Review) Record(ref string) (string, bool) {
 	return r.records.ID(ref)
 }
 
-// Unchanged excludes tool reads that the snapshot alone cannot verify.
-func (in Input) Unchanged(now time.Time) bool {
+// Unchanged also checks records that were opened outside the initial portfolio.
+func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
 	p := in.Prior
-	return p != nil && !p.UsedTools && !p.Partial && !in.Partial && p.Reader == in.Reader && p.Day == in.Day &&
-		p.Revision == in.Revision && !p.At.After(now) && p.Next.After(now)
+	if p == nil || p.Partial || in.Partial || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) || !p.Next.After(now) {
+		return false
+	}
+	if !p.UsedTools {
+		return len(p.Reads) == 0
+	}
+	return len(p.Reads) > 0 && verify != nil && verify(p.Reads)
 }
 
 // Empty keeps all sources outstanding when a run fails.
@@ -265,7 +273,17 @@ func (r *Review) Check(ctx context.Context) error {
 }
 
 // Observation extends the alias set without sending raw identifiers.
-func (r *Review) Observation(raw string) string {
+func (r *Review) Observation(args json.RawMessage, raw string) string {
+	var request struct {
+		ID   string
+		Kind string `json:"record_type"`
+	}
+	if r.records != nil && json.Unmarshal(args, &request) == nil {
+		if ref, ok := r.records.RefOf(request.ID); ok {
+			digest := sha256.Sum256(fmt.Appendf(nil, "%s\x00%s", args, stableObservation(raw)))
+			r.Reads = append(r.Reads, ReadProof{Ref: ref, Kind: request.Kind, Digest: fmt.Sprintf("%x", digest)})
+		}
+	}
 	if r.records == nil {
 		r.records = promptref.New("r")
 	}
@@ -320,4 +338,28 @@ func (in *Input) IncludeSubject(kind string, id ids.UUID) error {
 		return errors.New("unsupported review record")
 	}
 	return nil
+}
+
+// Each lookup has its own trace and read time. Keep the authority flag and all record fields.
+func stableObservation(raw string) string {
+	var envelope map[string]json.RawMessage
+	if json.Unmarshal([]byte(raw), &envelope) != nil || envelope["schema_version"] == nil || envelope["data"] == nil {
+		return raw
+	}
+	var freshness map[string]json.RawMessage
+	if json.Unmarshal(envelope["freshness"], &freshness) != nil {
+		return raw
+	}
+	delete(envelope, "trace_id")
+	delete(freshness, "last_synced_at")
+	stable, err := json.Marshal(freshness)
+	if err != nil {
+		return raw
+	}
+	envelope["freshness"] = stable
+	body, err := json.Marshal(envelope)
+	if err != nil {
+		return raw
+	}
+	return string(body)
 }

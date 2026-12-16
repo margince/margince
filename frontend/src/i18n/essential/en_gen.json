@@ -3079,6 +3079,7 @@
   "backfill.pstError.folderUnknown": "A chosen folder is not in the file. Upload the file again.",
   "extUnits.openNamed": "Settings for {name}",
   "homeReview.unavailable": "No current priority review.",
+  "homeReview.previous": "Last reviewed {when}. New activity will be considered at the next review.",
   "homeReview.pending": "The priority review is pending.",
   "homeReview.access": "Review access",
   "homeReview.more": "Other priorities",

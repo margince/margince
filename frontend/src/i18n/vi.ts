@@ -13422,6 +13422,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "homeReview.renew":
     "Quyền truy cập đã hết hạn hoặc thay đổi. Tắt rồi bật lại để cấp lại quyền đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác.",
   "homeReview.unavailable": "Chưa có đánh giá mới về các ưu tiên.",
+  "homeReview.previous":
+    "Lần đánh giá gần nhất vào {when}. Hoạt động mới sẽ được xem xét trong lần đánh giá tiếp theo.",
   "homeReview.pending": "Đang chờ đánh giá các ưu tiên.",
   "homeReview.access": "Xem quyền truy cập",
   "homeReview.more": "Các ưu tiên khác",

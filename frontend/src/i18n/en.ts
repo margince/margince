@@ -13670,6 +13670,8 @@ export const en = {
   "homeReview.renew":
     "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
   "homeReview.unavailable": "No current priority review.",
+  "homeReview.previous":
+    "Last reviewed {when}. New activity will be considered at the next review.",
   "homeReview.pending": "The priority review is pending.",
   "homeReview.access": "Review access",
   "homeReview.more": "Other priorities",

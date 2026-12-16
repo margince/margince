@@ -364,7 +364,7 @@ func (r *Runner) applyStep(ctx context.Context, job Job, win *window, acc Result
 		if len(out) > 16000 || requestTokens(win.system, win.schema, win.msgs)+len(out)/4+256 > HomeInputLimit {
 			out = json.RawMessage(`{"omitted":"record too large to inspect, treat as unknown"}`)
 		}
-		out = json.RawMessage(job.Home.Observation(string(out)))
+		out = json.RawMessage(job.Home.Observation(step.Args, string(out)))
 	}
 	if staged, ok := errors.AsType[*workflow.StagedApprovalError](err); ok {
 		if !staged.AlreadyApproved {

@@ -333,8 +333,11 @@ function PersonalPriority({
   onOpenEmail: ((id: string) => void) | null;
 }>) {
   const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
   const incomplete = review.coverage === "partial";
-  if (review.coverage === "pending")
+  const pending = review.coverage === "pending";
+  if (pending && !review.as_of)
     return <p className="t-caption">{t("homeReview.pending")}</p>;
   if (review.coverage === "unavailable")
     return <p className="t-caption">{t("homeReview.unavailable")}</p>;
@@ -348,6 +351,13 @@ function PersonalPriority({
   const rest = active.filter((item) => item !== first);
   return (
     <>
+      {pending && review.as_of && (
+        <p className="t-caption">
+          {t("homeReview.previous", {
+            when: formatDateTime(review.as_of, locale, zone),
+          })}
+        </p>
+      )}
       {first && (
         <p className="home-count t-voice-lead">
           {badge} {first.why} {first.control}

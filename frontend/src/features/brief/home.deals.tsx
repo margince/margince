@@ -8,7 +8,11 @@ import { FilterPills } from "../../design-system/filterpills";
 import { Heading } from "../../design-system/heading";
 import { Panel } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { formatMoneyWhole, formatNumber } from "../../format/format";
+import {
+  formatDateTime,
+  formatMoneyWhole,
+  formatNumber,
+} from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { BOARD_STATE_PARAM } from "../../lib/deals.queries";
@@ -96,11 +100,13 @@ function quietFacts(row: HomeDealRow, words: RowWords) {
 
 function DealRow({
   row,
+  previous,
   fresh,
   selected,
   onOpen,
 }: Readonly<{
   row: HomeDealRow;
+  previous: boolean;
   fresh: boolean;
   selected: boolean;
   onOpen: (id: string) => void;
@@ -120,7 +126,7 @@ function DealRow({
     amount,
     selected,
   } as const;
-  if (!isFullRow(displayState(row))) {
+  if (!readersOwn(row) && !isFullRow(displayState(row))) {
     return (
       <HomeRow
         {...common}
@@ -142,6 +148,7 @@ function DealRow({
   const action = (
     <>
       <DealAction
+        fallback={readersOwn(row) && !row.action}
         row={row}
         onOpen={() => onOpen(row.id)}
         onOpenTask={(id) => openQueue(`task:${id}`)}
@@ -173,7 +180,15 @@ function DealRow({
             : undefined
       }
       fresh={fresh}
-      flag={row.unchanged_since_brief ? t("home.row.unchanged") : undefined}
+      flag={
+        previous && row.sentence.made_by === "model"
+          ? t("worklist.verdict.earlierOn", {
+              date: formatDateTime(row.sentence.made_at, locale, zone),
+            })
+          : row.unchanged_since_brief
+            ? t("home.row.unchanged")
+            : undefined
+      }
     />
   );
 }
@@ -325,6 +340,10 @@ export function DealsSection({
                   <DealRow
                     key={row.id}
                     row={row}
+                    previous={
+                      data?.review?.coverage === "pending" &&
+                      row.sentence.made_at === data.review.as_of
+                    }
                     fresh={row.new_since_brief && !opened.has(row.id)}
                     selected={row.id === selected}
                     onOpen={open}
