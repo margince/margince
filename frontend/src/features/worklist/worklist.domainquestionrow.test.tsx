@@ -3,13 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
@@ -20,6 +14,7 @@ import { en as englishCopy } from "../../i18n/en";
 import { ConnectivityError } from "../../lib/connectivity";
 import { eyebrowKeyFor } from "../../lib/worklisteyebrow";
 import { meFixture } from "../../testing/mefixture";
+import { steppedClock } from "../../testing/steppedclock";
 import {
   DomainQuestionAnswer,
   DomainQuestionMenu,
@@ -122,7 +117,6 @@ function mount(node: ReactNode) {
 
 afterEach(() => {
   cleanup();
-  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -184,19 +178,17 @@ it("confirms the suggested company by sending its id", async () => {
   });
 });
 
-// The clock stops before the click, so the toast's own deadline cannot pass
-// while the failed write settles, however slow the run.
+// The clock stops before the click, and only the wait moves it, a step at a
+// time, so the toast's own deadline cannot pass before it is read.
 async function answerToast(): Promise<HTMLElement> {
   const confirm = await screen.findByRole("button", {
     name: "Confirm Example Company",
   });
-  vi.useFakeTimers();
-  fireEvent.click(confirm);
-  await vi.advanceTimersByTimeAsync(TOAST_SETTLE_MS);
-  return screen.getByRole("status");
+  const user = steppedClock();
+  await user.click(confirm);
+  return vi.waitFor(() => screen.getByRole("status"));
 }
 
-const TOAST_SETTLE_MS = 100;
 const notLinked = englishCopy["worklist.domainQuestion.confirmFailed"];
 
 it.each([
