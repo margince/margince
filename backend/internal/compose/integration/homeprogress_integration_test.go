@@ -12,6 +12,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -59,20 +60,21 @@ func TestHomeReportsOnlyRecordedMilestonesOfTheReaderWithoutGrantingAI(t *testin
 		t.Fatal("a page refresh minted a different event")
 	}
 
-	lead := seedLead(t, e, "Ari", "ari@buyer.test", &e.Rep2)
-	company := e.SeedCompany(t, "Buyer", &e.Rep2)
-	if _, err := e.Contacts.LinkLeadCompany(e.Admin(), lead, ids.From[ids.CompanyKind](company)); err != nil {
+	lead, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{
+		Source: "manual", OwnerID: userIDPtr(&e.Rep2), FullName: new("Ari"), CompanyName: new("Buyer"), Email: new("ari@buyer.test"),
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
 	if got := progress(e.Rep2); len(got) != 0 {
-		t.Fatalf("company link is not a qualification: %+v", got)
+		t.Fatalf("creating a lead is not a qualification: %+v", got)
 	}
-	choice := datasource.PromotionDealChoice{Deal: &datasource.PromotionNewDeal{Name: "Service renewal"}}
-	if _, _, err := compose.NewProvider(e.Pool).PromoteLead(e.Admin(), lead.UUID, "human_qualify", nil, nil, choice); err != nil {
+	choice := datasource.PromotionDealChoice{CreateCompany: true, Deal: &datasource.PromotionNewDeal{Name: "Service renewal"}}
+	if _, _, err := compose.NewProvider(e.Pool).PromoteLead(e.Admin(), ids.UUID(lead.Id), "human_qualify", nil, nil, choice); err != nil {
 		t.Fatal(err)
 	}
 	got = progress(e.Rep2)
-	if len(got) != 1 || got[0].RecordType != "lead" || ids.UUID(got[0].RecordId) != lead.UUID || got[0].Kind != crmcontracts.HomeMilestoneKindQualified {
+	if len(got) != 1 || got[0].RecordType != "lead" || ids.UUID(got[0].RecordId) != ids.UUID(lead.Id) || got[0].Kind != crmcontracts.HomeMilestoneKindQualified {
 		t.Fatalf("qualification missing: %+v", got)
 	}
 	if again := progress(e.Rep1); len(again) != 1 || again[0].Kind != crmcontracts.HomeMilestoneKindWon {
