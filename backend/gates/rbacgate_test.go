@@ -759,15 +759,8 @@ func isAuthDecision(name string) bool {
 
 var authDecisionVerbs = []string{"Require", "Ensure", "Admit", "Hold"}
 
-// gatekit:fixture the exported auth names that read like a refusal and are not
-// one, each with what it actually does — a classification of the package, not a
-// cost this gate is paying.
-//
-// authNotDecisions are exported names that READ like a refusal and are not one.
-// Stated rather than left implicit, because the census below cannot tell them
-// apart: each returns ErrNotFound or ErrPermissionDenied for a reason that is
-// about the ROW rather than about the caller, so the sentinel heuristic would
-// keep proposing them.
+// gatekit:fixture The census sees a refusal even when a function only
+// relays one. Each entry explains who makes the decision.
 var authNotDecisions = map[string]string{
 	"MasksAnyRowOf":            "answers a BOOLEAN about the caller's role and returns no error of its own. The refusal is the caller's: deals turns it into a parse error on a sort over a withheld column",
 	"VisibleSubset":            "OMITS the rows the caller may not see rather than refusing, and answers an empty map for a caller holding no read at all. Its callers use the set to withhold a reference, which is a projection decision made above it",
