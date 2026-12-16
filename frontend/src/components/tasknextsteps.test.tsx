@@ -87,3 +87,12 @@ it("a task to do has no step: Done is the whole of it", async () => {
   expect(screen.queryByRole("button")).toBeNull();
   expect(screen.queryByRole("link")).toBeNull();
 });
+
+it("a reach out to a contact with no number says why it cannot call", async () => {
+  show({ ...TASK, subject: "Call Alice back", task_type: "reach_out" }, {});
+
+  expect(await screen.findByText(en["task.next.noNumber"])).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: en["record.verb.call"] }),
+  ).toBeTruthy();
+});

@@ -643,7 +643,7 @@ describe("the deal form's partner fields", () => {
       }),
   };
 
-  it("says there is no partner yet when no company is a partner", async () => {
+  it("leaves the partner out of a new deal while no company is a partner", async () => {
     // Every unstubbed route answers an empty page, so /partners says none.
     stubApi({
       "GET /pipelines": () =>
@@ -652,12 +652,7 @@ describe("the deal form's partner fields", () => {
     render(<DealsScreen startCreating />);
     await waitFor(() => expect(screen.getByLabelText("Stage *")).toBeTruthy());
 
-    await userEvent
-      .setup()
-      .click(inForm().getByLabelText(en["deal.partnerCompany"]));
-    expect(
-      await screen.findByRole("option", { name: en["deal.partnerNoneYet"] }),
-    ).toBeTruthy();
+    expect(inForm().queryByLabelText(en["deal.partnerCompany"])).toBeNull();
     expect(inForm().queryByLabelText(en["deal.partnerAttribution"])).toBeNull();
   });
 

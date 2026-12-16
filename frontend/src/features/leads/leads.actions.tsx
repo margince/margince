@@ -297,7 +297,8 @@ export function LeadDialogs({
   lead: Lead;
   dialog: "qualify" | "disqualify" | null;
   onClose: () => void;
-  onQualified: (done: ReactNode) => void;
+  // The sentence for the page, and the deal it opened when it opened one.
+  onQualified: (done: ReactNode, dealId?: string) => void;
 }>) {
   const t = useT();
   if (dialog === "qualify") {
@@ -321,6 +322,7 @@ export function LeadDialogs({
                 </>
               )}
             </span>,
+            result.deal_id ?? undefined,
           )
         }
       />

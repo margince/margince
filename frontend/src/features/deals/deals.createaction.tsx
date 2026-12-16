@@ -126,6 +126,14 @@ export function DealCreateAction({
           },
         ),
         currencyField(leading, locale),
+        // Beside the amount: the forecast counts a deal only once it has both,
+        // and a close date at the bottom of a long form was the field that got
+        // skipped, leaving new deals out of every period.
+        {
+          key: "expected_close_date",
+          label: "create.expectedClose",
+          type: "date",
+        },
         {
           key: "stage_id",
           label: "create.stage",
@@ -157,11 +165,6 @@ export function DealCreateAction({
         ),
         ...optionalFields,
         { key: "work_starts_on", label: "deals.workStarts", type: "date" },
-        {
-          key: "expected_close_date",
-          label: "create.expectedClose",
-          type: "date",
-        },
         ...cf.formFields,
       ]}
     />

@@ -255,3 +255,32 @@ func TestTheCacheKeyMovesWhenACoverageFindingOpens(t *testing.T) {
 func closeDate(at time.Time) *openapi_types.Date {
 	return &openapi_types.Date{Time: time.Date(at.Year(), at.Month(), at.Day(), 0, 0, 0, 0, time.UTC)}
 }
+
+// A deal opened today has had no time for an exchange, a next step or a second
+// contact, so none of those calls it drifting. Once it is a few days old they do.
+func TestANewDealIsNotCalledDriftingForWhatItHasHadNoTimeToDo(t *testing.T) {
+	bare := func(created time.Time) facts {
+		f := healthyFacts()
+		f.deal.CreatedAt = created
+		f.nextMeeting = nil
+		f.health.Evidence.LastActivityAt = nil
+		f.coverageRisks = []CoverageRisk{{Kind: "single_threaded_theirs", Summary: "The deal rests on one relationship."}}
+		return f
+	}
+	if got := floorCall(t, bare(testNow.Add(-time.Hour))); got != nil {
+		t.Fatalf("verdict on a deal opened an hour ago = %+v, want no call yet", got)
+	}
+	agreed := bare(testNow.Add(-time.Hour))
+	agreed.openTasks = []activities.OpenTask{{ID: ids.NewV7(), Subject: "Send pilot pricing"}}
+	if got := floorCall(t, agreed); got == nil || got.Standing != standingLive {
+		t.Fatalf("verdict on a new deal with a step agreed = %+v, want live", got)
+	}
+	late := bare(testNow.Add(-time.Hour))
+	late.openTasks = []activities.OpenTask{{ID: ids.NewV7(), Subject: "Send the offer", Overdue: true}}
+	if got := floorCall(t, late); got == nil || driverKind(got) != crmcontracts.DealVerdictDriverKindOverdueTask {
+		t.Fatalf("verdict on a new deal with an overdue task = %+v, want drifting on the task", got)
+	}
+	if got := floorCall(t, bare(testNow.AddDate(0, 0, -youngDealDays))); got == nil || got.Standing != standingDrifting {
+		t.Fatalf("verdict on a deal %d days old = %+v, want drifting", youngDealDays, got)
+	}
+}

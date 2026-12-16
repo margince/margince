@@ -258,6 +258,22 @@ export function LogActivityForm({
   const setField = (patch: Partial<ActivityDraft>) =>
     setDraft((current) => ({ ...current, ...patch }));
 
+  const followUpUnnamed =
+    draft.kind !== "task" &&
+    draft.followUp !== undefined &&
+    !draft.followUp.subject.trim();
+  const noAttendee = needsAttendee && attendees.contacts.length === 0;
+  // What still stops the save, said beside the button once the writer has
+  // started. A greyed-out Log with no word on why was where the walkthrough
+  // stalled most. An untouched form needs no sentence: it is plainly empty.
+  const missingReason = (() => {
+    if (log.isPending || logged || !draftHoldsWork(draft)) return undefined;
+    if (!draftSaysSomething(draft)) return t("log.reason.subject");
+    if (followUpUnnamed) return t("log.reason.followUp");
+    if (noAttendee) return t("log.reason.attendee");
+    if (messageChannel.missing) return t("log.reason.channel");
+    return undefined;
+  })();
   const submit = (
     <Button
       variant="primary"
@@ -268,13 +284,11 @@ export function LogActivityForm({
         !logged &&
         (dealFiling.blocked ||
           !draftSaysSomething(draft) ||
-          (draft.kind !== "task" &&
-            draft.followUp !== undefined &&
-            !draft.followUp.subject.trim()) ||
-          (needsAttendee && attendees.contacts.length === 0) ||
+          followUpUnnamed ||
+          noAttendee ||
           messageChannel.missing)
       }
-      reason={dealFiling.reason}
+      reason={dealFiling.reason ?? missingReason}
       pending={log.isPending}
       busyLabel={t("log.saving")}
     >

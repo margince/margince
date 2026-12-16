@@ -123,6 +123,13 @@ export function ForecastAnswer({
     );
   const call = readings.current_call;
   const sentence = answerSentence(readings, money, t);
+  // A scope with deals and nothing due in the period reads €0 everywhere. The
+  // usual cause is open deals with no expected close date, which no period
+  // counts, so the page says so instead of leaving a manager with a bare zero.
+  const nothingDue =
+    readings.scope_holds_deals === true && readings.eligible_count === 0 ? (
+      <p className="t-caption">{t("forecast.nothingDue")}</p>
+    ) : null;
   // The call and the supported figure, and the gap between them. A reader
   // shown only one of the two has no way to tell which is ahead. The bar is the
   // same answer as one shape; won and Likely are disjoint, so they lie end to end.
@@ -184,6 +191,7 @@ export function ForecastAnswer({
           </span>
         </p>
         <p className="analytics-lead-aside t-caption">{sentence}</p>
+        {nothingDue}
         {answer}
       </>
     );
@@ -195,6 +203,7 @@ export function ForecastAnswer({
       <Panel title={t("forecast.question")}>
         <PanelBody>
           <p>{sentence}</p>
+          {nothingDue}
           {answer}
         </PanelBody>
       </Panel>
