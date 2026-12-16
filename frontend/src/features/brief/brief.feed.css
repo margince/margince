@@ -543,3 +543,10 @@
   font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .brief-task-tick svg,
+  .brief-task-title {
+    transition: none;
+  }
+}

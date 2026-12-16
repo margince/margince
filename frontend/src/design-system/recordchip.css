@@ -87,3 +87,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .record-chip {
+    transition: none;
+  }
+}
