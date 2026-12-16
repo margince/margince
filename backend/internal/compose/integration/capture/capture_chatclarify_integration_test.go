@@ -956,13 +956,17 @@ func TestARateLimitedQuestionWaitsAsLongAsTheProviderSaid(t *testing.T) {
 	}
 	a := c.forward("f1", "price?")
 	c.settle(a)
+	// The refusal is settled on the database clock between these two reads,
+	// so its next try is bracketed by them whatever the sweeps cost.
+	before := wsScalar(t, e, `SELECT now()::text`)
 	c.sweep()
 	c.sweep()
 	if calls := n.provider2.callCount(); calls != 1 {
 		t.Fatalf("provider calls = %d, want one while the provider says to wait", calls)
 	}
-	if got := wsScalar(t, e, `SELECT (ask_next_at > now() + interval '290 seconds')::text || '/' || ask_attempts FROM raw_capture WHERE ask_batch_id IS NOT NULL`); got != "true/1" {
-		t.Fatalf("next try later than the provider said and attempts = %s, want true/1", got)
+	if got := wsScalar(t, e, `SELECT (ask_next_at BETWEEN $1::timestamptz + interval '300 seconds' AND now() + interval '300 seconds')::text
+		|| '/' || ask_attempts FROM raw_capture WHERE ask_batch_id IS NOT NULL`, before); got != "true/1" {
+		t.Fatalf("next try exactly as late as the provider said and attempts = %s, want true/1", got)
 	}
 	if failing := filingFailedAccounts(t, e); failing != 0 {
 		t.Fatalf("filing_failed = %d while the question is still retried by itself, want none", failing)

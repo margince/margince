@@ -15,7 +15,6 @@ import (
 	"log/slog"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -779,6 +778,7 @@ func TestAMessageWhoseCallKeepsFailingWaitsAndTheRestAreLabelled(t *testing.T) {
 	others := []ids.UUID{seedUnlabeledEmail(t, e, "first ordinary mail"), seedUnlabeledEmail(t, e, "second ordinary mail")}
 	brain := &faultOnSubjectBrain{poison: "poison subject"}
 	classifier := NewCaptureClassifier(e.Pool, brain, slog.New(slog.DiscardHandler))
+	before := e.WsScalar(t, `SELECT now()::text`)
 
 	if err := classifier.RunWorkspace(asClassifyPass(e), 0); err != nil {
 		t.Fatalf("a fault on one message failed the whole pass: %v", err)
@@ -792,8 +792,9 @@ func TestAMessageWhoseCallKeepsFailingWaitsAndTheRestAreLabelled(t *testing.T) {
 		t.Fatal("the failing message was labelled")
 	}
 	waiting := e.WsCount(t, `SELECT count(*) FROM activity
-		WHERE id = $1 AND capture_label_retry_at > now() + make_interval(secs => $2)`,
-		poison, (verdictRetryBackoff - 5*time.Second).Seconds())
+		WHERE id = $1 AND capture_label_retry_at
+		      BETWEEN $2::timestamptz + make_interval(secs => $3) AND now() + make_interval(secs => $3)`,
+		poison, before, verdictRetryBackoff.Seconds())
 	if waiting != 1 {
 		t.Fatalf("the failing message waits %d times, want one wait of the %s backoff", waiting, verdictRetryBackoff)
 	}
