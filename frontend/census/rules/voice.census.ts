@@ -3,11 +3,8 @@
 
 // Margince speaks in one voice, from one place.
 //
-// What Margince wrote itself reads in the serif. The face and its three sizes
-// are tokens in tokens.css, and the `.t-voice` roles in base.css are the only
-// rules that read them. A feature puts a sentence in the voice by wearing a
-// role, never by reading a token itself. A copy in a feature's sheet renders
-// the same today and drifts the day the voice changes.
+// The `.t-voice` roles in base.css are the only rules that read the voice
+// tokens. A copy in a feature's sheet drifts the day the voice changes.
 //
 // Two spellings bring a copy back:
 //  (a) a read of a `--fontVoice*` token, or of `--fontFamilySerif`, in any

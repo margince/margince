@@ -571,8 +571,8 @@ describe("a cited email known only by its day", () => {
   });
 });
 
-// Margince wrote every sentence a list holds, so each reads in its voice; a
-// list that heads its screen spends the lead size on its first sentence.
+// Margince wrote every sentence a list holds, so each reads in its voice.
+// A list that heads its screen spends the lead size on its first sentence.
 describe("SentenceList voice", () => {
   const line = (text: string): BriefSentence => ({
     text,
