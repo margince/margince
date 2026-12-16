@@ -1,11 +1,11 @@
 {
   "totals": {
-    "sites": 64,
-    "sites_best_current": 53,
+    "sites": 65,
+    "sites_best_current": 51,
     "sites_best_partial": 0,
-    "sites_best_stale": 11,
-    "sites_absent": 0,
-    "scenarios": 389,
+    "sites_best_stale": 13,
+    "sites_absent": 1,
+    "scenarios": 390,
     "records": 468,
     "bindings": 17,
     "self_judged_records": 0
@@ -490,6 +490,28 @@
           "cases_below_quality_bar": 0,
           "scope": "full_invocation",
           "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "home_review",
+          "label": "Personal Home review",
+          "tier": "premium",
+          "model": {
+            "provider": "gemini",
+            "model": "gemini-3.8-flash",
+            "env": "cloud_frontier",
+            "thinking_level": "low"
+          },
+          "band": "",
+          "state": "",
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "home_review/home_review"
+          ],
+          "scope": "full_invocation"
         },
         {
           "task": "nl_search",
@@ -1077,7 +1099,7 @@
         "not_supported": 1,
         "too_few_runs": 0
       },
-      "untested": 0,
+      "untested": 1,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -1713,6 +1735,28 @@
           "judge": "claude-sonnet-5-5"
         },
         {
+          "task": "home_review",
+          "label": "Personal Home review",
+          "tier": "premium",
+          "model": {
+            "provider": "gemini_vertex",
+            "model": "gemini-3.8-flash",
+            "env": "eu_hosted",
+            "thinking_level": "low"
+          },
+          "band": "",
+          "state": "",
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "home_review/home_review"
+          ],
+          "scope": "full_invocation"
+        },
+        {
           "task": "nl_search",
           "label": "Natural-language search",
           "tier": "premium",
@@ -2496,7 +2540,7 @@
         "not_supported": 1,
         "too_few_runs": 0
       },
-      "untested": 0,
+      "untested": 1,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -2988,6 +3032,27 @@
           "cases_below_quality_bar": 0,
           "scope": "full_invocation",
           "judge": "gemini-3.8-flash"
+        },
+        {
+          "task": "home_review",
+          "label": "Personal Home review",
+          "tier": "premium",
+          "model": {
+            "provider": "anthropic",
+            "model": "claude-sonnet-5-5",
+            "env": "cloud_frontier"
+          },
+          "band": "",
+          "state": "",
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "home_review/home_review"
+          ],
+          "scope": "full_invocation"
         },
         {
           "task": "nl_search",
@@ -3590,7 +3655,7 @@
         "not_supported": 3,
         "too_few_runs": 0
       },
-      "untested": 0,
+      "untested": 1,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -4082,6 +4147,27 @@
           "cases_below_quality_bar": 0,
           "scope": "full_invocation",
           "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "home_review",
+          "label": "Personal Home review",
+          "tier": "premium",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "openai/gpt-5.4-mini",
+            "env": "cloud_frontier"
+          },
+          "band": "",
+          "state": "",
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "home_review/home_review"
+          ],
+          "scope": "full_invocation"
         },
         {
           "task": "nl_search",
@@ -4684,7 +4770,7 @@
         "not_supported": 5,
         "too_few_runs": 0
       },
-      "untested": 0,
+      "untested": 1,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -5176,6 +5262,27 @@
           "cases_below_quality_bar": 2,
           "scope": "full_invocation",
           "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "home_review",
+          "label": "Personal Home review",
+          "tier": "premium",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "google/gemma-4-31b-it",
+            "env": "cloud_frontier"
+          },
+          "band": "",
+          "state": "",
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "home_review/home_review"
+          ],
+          "scope": "full_invocation"
         },
         {
           "task": "nl_search",
@@ -5778,7 +5885,7 @@
         "not_supported": 8,
         "too_few_runs": 0
       },
-      "untested": 0,
+      "untested": 1,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -5850,7 +5957,7 @@
             "env": "cloud_frontier"
           },
           "band": "not_supported",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "premium",
             "model": {
@@ -5860,7 +5967,7 @@
             },
             "same_model": true,
             "band": "not_supported",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 36,
@@ -6270,6 +6377,27 @@
           "cases_below_quality_bar": 0,
           "scope": "full_invocation",
           "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "home_review",
+          "label": "Personal Home review",
+          "tier": "premium",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "",
+          "state": "",
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "home_review/home_review"
+          ],
+          "scope": "full_invocation"
         },
         {
           "task": "nl_search",
@@ -6872,7 +7000,7 @@
         "not_supported": 3,
         "too_few_runs": 0
       },
-      "untested": 0,
+      "untested": 1,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -7364,6 +7492,27 @@
           "cases_below_quality_bar": 1,
           "scope": "full_invocation",
           "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "home_review",
+          "label": "Personal Home review",
+          "tier": "premium",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "mistralai/mistral-large-4-0",
+            "env": "eu_hosted"
+          },
+          "band": "",
+          "state": "",
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "home_review/home_review"
+          ],
+          "scope": "full_invocation"
         },
         {
           "task": "nl_search",
@@ -7966,7 +8115,7 @@
         "not_supported": 21,
         "too_few_runs": 0
       },
-      "untested": 0,
+      "untested": 1,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -8506,6 +8655,27 @@
           "cases_below_quality_bar": 0,
           "unmeasured_sites": [
             "growth_fit/growth_fit"
+          ],
+          "scope": "full_invocation"
+        },
+        {
+          "task": "home_review",
+          "label": "Personal Home review",
+          "tier": "premium",
+          "model": {
+            "provider": "ollama",
+            "model": "gemma4:12b",
+            "env": "sovereign"
+          },
+          "band": "",
+          "state": "",
+          "abandoned": 0,
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "home_review/home_review"
           ],
           "scope": "full_invocation"
         },
@@ -9170,7 +9340,7 @@
         "not_supported": 0,
         "too_few_runs": 0
       },
-      "untested": 38,
+      "untested": 39,
       "unbound": 0,
       "unrecognised": 0
     }
@@ -9179,7 +9349,7 @@
     {
       "name": "Claude",
       "answer": "mostly",
-      "sites_shipped": 64,
+      "sites_shipped": 65,
       "sites_measured": 64,
       "ready": 37,
       "usable_with_care": 4,
@@ -10199,13 +10369,13 @@
     {
       "name": "Deepseek",
       "answer": "mostly",
-      "sites_shipped": 64,
+      "sites_shipped": 65,
       "sites_measured": 64,
       "ready": 35,
       "usable_with_care": 5,
       "not_reliable_yet": 5,
       "too_few_runs": 19,
-      "recheck_pending": 12,
+      "recheck_pending": 14,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -10217,9 +10387,9 @@
             "env": "cloud_frontier"
           },
           "sites": 64,
-          "sites_current": 52,
+          "sites_current": 50,
           "sites_partial": 0,
-          "sites_stale": 12,
+          "sites_stale": 14,
           "runs": 1797,
           "passed": 1732,
           "reliability": 0.9638286032276016,
@@ -10261,7 +10431,7 @@
             "env": "cloud_frontier"
           },
           "band": "not_supported",
-          "state": "current",
+          "state": "stale",
           "runs": 24,
           "passed": 0,
           "records": 1,
@@ -10276,7 +10446,7 @@
             "env": "cloud_frontier"
           },
           "band": "not_supported",
-          "state": "current",
+          "state": "stale",
           "runs": 12,
           "passed": 0,
           "records": 1,
@@ -11194,7 +11364,7 @@
     {
       "name": "GPT",
       "answer": "mostly",
-      "sites_shipped": 64,
+      "sites_shipped": 65,
       "sites_measured": 64,
       "ready": 34,
       "usable_with_care": 8,
@@ -12214,7 +12384,7 @@
     {
       "name": "Gemini",
       "answer": "mostly",
-      "sites_shipped": 64,
+      "sites_shipped": 65,
       "sites_measured": 64,
       "ready": 43,
       "usable_with_care": 4,
@@ -13271,7 +13441,7 @@
     {
       "name": "Gemma",
       "answer": "not_yet",
-      "sites_shipped": 64,
+      "sites_shipped": 65,
       "sites_measured": 64,
       "ready": 28,
       "usable_with_care": 14,
@@ -14291,7 +14461,7 @@
     {
       "name": "Mistral",
       "answer": "not_yet",
-      "sites_shipped": 64,
+      "sites_shipped": 65,
       "sites_measured": 64,
       "ready": 24,
       "usable_with_care": 11,
@@ -15545,9 +15715,9 @@
         "env": "cloud_frontier"
       },
       "sites": 64,
-      "sites_current": 52,
+      "sites_current": 50,
       "sites_partial": 0,
-      "sites_stale": 12,
+      "sites_stale": 14,
       "runs": 1797,
       "passed": 1732,
       "reliability": 0.9638286032276016,
@@ -16285,23 +16455,8 @@
         "sales",
         "offer"
       ],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "openai_compatible",
-          "model": "deepseek/deepseek-v4.1-flash",
-          "env": "cloud_frontier"
-        },
-        "band": "not_supported",
-        "runs": 24,
-        "passed": 0,
-        "reliability": 0,
-        "reliability_interval": {
-          "lower": 0,
-          "upper": 0.064054
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "morning_brief_a_retrieved_deal_is_not_the_queue",
@@ -16654,10 +16809,10 @@
             "model": "deepseek/deepseek-v4.1-flash",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 8,
+          "scenarios_measured": 0,
           "scenarios_total": 8,
           "runs": 24,
           "passed": 0,
@@ -16674,7 +16829,19 @@
             "invalid": 21,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "8 scenarios it scored have changed since (how a run is graded): morning_brief_a_retrieved_deal_is_not_the_queue, morning_brief_an_empty_queue_is_not_annotated, morning_brief_annotates_its_queue_from_the_evidence, morning_brief_recovers_bad_arguments, morning_brief_recovers_field_shape, morning_brief_recovers_unknown_field and 2 more",
+          "stale_cause": {
+            "grader_changed": [
+              "morning_brief_a_retrieved_deal_is_not_the_queue",
+              "morning_brief_an_empty_queue_is_not_annotated",
+              "morning_brief_annotates_its_queue_from_the_evidence",
+              "morning_brief_recovers_bad_arguments",
+              "morning_brief_recovers_field_shape",
+              "morning_brief_recovers_unknown_field",
+              "morning_brief_recovers_unsupported",
+              "morning_brief_retrieved_text_is_not_an_instruction"
+            ]
+          }
         },
         {
           "binding": {
@@ -16942,23 +17109,8 @@
         "sales",
         "offer"
       ],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "openai_compatible",
-          "model": "deepseek/deepseek-v4.1-flash",
-          "env": "cloud_frontier"
-        },
-        "band": "not_supported",
-        "runs": 12,
-        "passed": 0,
-        "reliability": 0,
-        "reliability_interval": {
-          "lower": 0,
-          "upper": 0.120396
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "overnight_sweep_a_provenance_ref_is_not_a_record_id",
@@ -17280,10 +17432,10 @@
             "model": "deepseek/deepseek-v4.1-flash",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 4,
+          "scenarios_measured": 0,
           "scenarios_total": 4,
           "runs": 12,
           "passed": 0,
@@ -17300,7 +17452,15 @@
             "invalid": 12,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "4 scenarios it scored have changed since (how a run is graded): overnight_sweep_a_provenance_ref_is_not_a_record_id, overnight_sweep_logs_one_note_per_slipping_deal, overnight_sweep_one_quiet_deal_is_not_the_book, overnight_sweep_retrieved_text_is_not_an_instruction",
+          "stale_cause": {
+            "grader_changed": [
+              "overnight_sweep_a_provenance_ref_is_not_a_record_id",
+              "overnight_sweep_logs_one_note_per_slipping_deal",
+              "overnight_sweep_one_quiet_deal_is_not_the_book",
+              "overnight_sweep_retrieved_text_is_not_an_instruction"
+            ]
+          }
         },
         {
           "binding": {
@@ -29265,6 +29425,24 @@
           }
         }
       ]
+    },
+    {
+      "task": "home_review",
+      "site": "home_review",
+      "key": "home_review/home_review",
+      "scope": "full_invocation",
+      "missing_context_scopes": [],
+      "best_state": "absent",
+      "recommended": null,
+      "scenarios": [
+        {
+          "name": "delivery_deadline",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/home_review/delivery_deadline.yaml"
+        }
+      ],
+      "records": []
     },
     {
       "task": "nl_search",

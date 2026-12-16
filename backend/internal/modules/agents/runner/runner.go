@@ -307,12 +307,18 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 		acc.StepsUsed++
 
 		callCap := min(budget.MaxOutputTokens-acc.OutputTokens, retry.ceiling)
+		if job.Home != nil && acc.StepsUsed == budget.MaxSteps {
+			callCap = budget.MaxOutputTokens - acc.OutputTokens
+		}
 		req, err := job.request(ctx, win, callCap, r.brain.PromptWindow(), acc.StepsUsed)
 		if err != nil {
 			return Result{}, err
 		}
 		resp, meta, err := r.brain.Complete(ctx, req)
 		if err != nil {
+			if job.Home != nil {
+				return Result{}, fmt.Errorf("review provider: %w", err)
+			}
 			return r.degradeFromCause(acc, job, modelCallReason(err), err), nil
 		}
 		acc.OutputTokens += resp.OutputTokens
@@ -344,6 +350,9 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 
 		out, err := r.invokePermitted(ctx, job, step.Tool, step.Args)
 		if job.Home != nil && err == nil {
+			if len(out) > 16000 || requestTokens(win.system, win.schema, win.msgs)+len(out)/4+256 > HomeInputLimit {
+				out = json.RawMessage(`{"omitted":"record too large to inspect, treat as unknown"}`)
+			}
 			out = json.RawMessage(job.Home.Observation(string(out)))
 		}
 		var staged *workflow.StagedApprovalError

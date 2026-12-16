@@ -457,3 +457,13 @@ func (s *Store) FinishJob(ctx context.Context, jobID ids.UUID, runID *ids.UUID, 
 		return announceActivity(ctx, tx, o)
 	})
 }
+
+// Each running row reserves one complete review across workers. Read these
+// before metered spend, which is recorded before its row leaves running.
+func (s *Store) RunningReviews(ctx context.Context) (int64, error) {
+	var count int64
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT count(*) FROM agent_run WHERE status='running' AND agent_spec=$1`, HomeReviewSpec().Name).Scan(&count)
+	})
+	return count, err
+}
