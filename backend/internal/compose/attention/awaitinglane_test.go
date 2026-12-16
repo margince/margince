@@ -305,8 +305,13 @@ func TestHomeQueuesOnlyReviewedOffersStillWaitingForAReply(t *testing.T) {
 		{Obligation: "sent:" + sent.String(), Action: crmcontracts.HomeDecisionActionAct},
 		{Obligation: "sent:" + replied.String(), Action: crmcontracts.HomeDecisionActionAct},
 	}}
+	first := review.Decisions[1].Obligation
+	review.First = &first
 	day.Queue = []crmcontracts.WorklistItem{{Id: "task", Source: sourceTask}}
 	s.addReviewedOffers(t.Context(), &day, &review, at, time.UTC)
+	if review.First != nil || len(review.Decisions) != 1 || review.Coverage != crmcontracts.HomeReviewCoveragePartial {
+		t.Fatalf("stale offer remained: %+v", review)
+	}
 	ReviewedRanks(&review).orderWork(day.Queue)
 	if len(day.Queue) != 2 || day.Queue[0].Id != sent.String() || day.Queue[0].Source != sourceAwaitingReply {
 		t.Fatalf("unexpected follow-ups: %+v", day.Queue)

@@ -93,7 +93,7 @@ func (ranks reviewRanks) orderWork(rows []crmcontracts.WorklistItem) {
 // A reviewed offer can live on a contact alone. Check it is still unanswered
 // before adding it to the same queue as deal work.
 func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Worklist, review *crmcontracts.HomeReview, at time.Time, loc *time.Location) {
-	if s.awaiting == nil {
+	if s.awaiting == nil || review == nil {
 		return
 	}
 	wanted := map[string]bool{}
@@ -108,10 +108,9 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 	if len(wanted) == 0 {
 		return
 	}
-	rows, cut, missing := s.readFollowUps(ctx, sourceAwaitingReply, at, s.awaiting.ReviewFollowUps)
+	rows, _, missing := s.readFollowUps(ctx, sourceAwaitingReply, at, s.awaiting.ReviewFollowUps)
 	if missing != nil {
 		day.SourcesUnavailable = append(day.SourcesUnavailable, *missing)
-		return
 	}
 	for _, row := range rows {
 		id := row.ActivityID.String()
@@ -120,7 +119,14 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 			delete(wanted, id)
 		}
 	}
-	if cut && len(wanted) > 0 && review != nil {
+	if len(wanted) > 0 {
+		review.Decisions = slices.DeleteFunc(review.Decisions, func(d crmcontracts.HomeDecision) bool {
+			id, sent := strings.CutPrefix(d.Obligation, "sent:")
+			return sent && wanted[id]
+		})
+		if review.First != nil && wanted[strings.TrimPrefix(*review.First, "sent:")] {
+			review.First = nil
+		}
 		review.Coverage = crmcontracts.HomeReviewCoveragePartial
 	}
 }

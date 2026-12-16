@@ -1003,7 +1003,7 @@ it("keeps the dated exchange without filling a quiet deal with prose", async () 
   expect(await screen.findByText(/Exchange with Sam Example/)).toBeTruthy();
 });
 
-it("keeps a generated task without repeating the invitation and its email address", async () => {
+it("keeps a generated task without repeating an invitation address", async () => {
   const label = "Invitation: pricing call (sam@example.test)";
   answer(
     homeDeals(
@@ -1013,7 +1013,7 @@ it("keeps a generated task without repeating the invitation and its email addres
           ...taskRow("call", "Call Sam"),
           system_display: { locale: "en", generated_parts: ["subject"] },
           source_record: { id: "invitation", type: "activity", label },
-          why: { text: "Promised in " + label },
+          why: { text: "Promised in " + label + ". Buyer needs it Friday." },
         },
       ],
     ),
@@ -1021,4 +1021,5 @@ it("keeps a generated task without repeating the invitation and its email addres
   renderHome();
   expect(await screen.findByText("Call Sam")).toBeTruthy();
   expect(document.body.textContent).not.toContain("sam@example.test");
+  expect(document.body.textContent).toContain("Buyer needs it Friday.");
 });

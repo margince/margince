@@ -81,8 +81,8 @@ func TestOwnedDealNeedsAdviceEvenWhenNothingIsUrgent(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, action := range []string{"skip", "unknown"} {
-		if _, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"` + action + `","why":"No news.","review":""}]}`)); err == nil {
-			t.Fatalf("owned deal lost its advice to %s", action)
+		if out, err := review.Accept(json.RawMessage(`{"first":"f2","decisions":[{"id":"f2","action":"check","why":"Ask Sam about pricing.","review":""},{"id":"f1","action":"` + action + `","why":"No news.","review":""}]}`)); err != nil || !out.Partial || out.First != "other" || len(out.Decisions) != 1 || len(out.Unassessed) != 0 {
+			t.Fatalf("%s lost the rest of the review: %+v %v", action, out, err)
 		}
 	}
 	result, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"Check which price the buyer received before calling.","review":""},{"id":"f2","action":"skip","why":"","review":""}]}`))

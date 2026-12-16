@@ -46,7 +46,11 @@ function OtherRow({
   const viewer = useMe(false).data?.user;
   const generated = item.source === "task" && subjectByMargince(item);
   const mail = item.source_record?.label;
-  const repeatsSource = generated && mail && item.why?.text?.includes(mail);
+  const why = item.why?.text;
+  const detail =
+    generated && mail?.includes("@")
+      ? why?.replace(mail, mail.replace(/\s*\([^()\s]+@[^()\s]+\)/gu, ""))
+      : why;
   return (
     <HomeRow
       mark="other"
@@ -54,10 +58,7 @@ function OtherRow({
       titleVoice={generated}
       onTitle={show}
       context={t(kindWord(item))}
-      sentence={
-        noticeDetail(item, viewer, t) ??
-        (repeatsSource ? undefined : item.why?.text)
-      }
+      sentence={noticeDetail(item, viewer, t) ?? detail}
       due={due}
       urgent={item.overdue}
       action={action}

@@ -222,7 +222,7 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 			fmt.Fprintf(&b, " by %s (%s, seller=%t)", derefString(author.DisplayName), author.Kind, author.IsReader)
 		}
 		detail := derefString(a.Body)
-		if mail := a.EmailSummary; mail != nil {
+		if mail := a.EmailSummary; mail != nil && mail.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
 			if detail == "" {
 				detail = derefString(mail.Preview)
 			}

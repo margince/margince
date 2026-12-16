@@ -183,6 +183,11 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []Decisio
 		if i == 0 && d.ID == first && (d.Action == actNow || d.Action == checkFirst) {
 			out.First = id
 		}
+		if f.Kind == "deal" && f.Owner == "me" && (d.Action == "skip" || d.Action == "unknown") {
+			out.Partial = true
+			seen[id] = true
+			continue
+		}
 		d.ID = id
 		seen[id] = true
 		out.Decisions = append(out.Decisions, d)
@@ -242,9 +247,6 @@ func checkAction(d Decision, f Fact) error {
 			return errors.New("keep pending obligations visible and date any wait")
 		}
 	case "skip", "unknown":
-		if f.Kind == "deal" && f.Owner == "me" {
-			return errors.New("give each deal you own a specific next step, using routine when it can wait")
-		}
 		if f.Obligation {
 			return errors.New("never suppress a personal obligation")
 		}
