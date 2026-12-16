@@ -44,21 +44,21 @@ The stage metrics count database calls as well as statements, with a batch count
 
 The snapshot sets its plan mode once; task windows share mail identities, and follow-up sources share their setting read in that transaction. A read on another connection loads the setting again. Setting writes clear the saved value, and a savepoint rollback clears the transaction's saved reads.
 
-## The seller’s review
+## The personal review
 
 A seller who grants the read-only Home review gets a plan during their working hours.
-The scheduler checks the seller’s local day and the same counters that tell an open Home
+The scheduler checks the local day and the same counters that tell an open Home
 when to refresh. A burst of changes before a tick costs one review. A failed run can retry
-once after a delay. A new day or a change to the evidence starts a new review.
+once after a short wait. A new day or a change to the evidence starts a new review.
 
-The reviewer reads the seller’s open tasks, leads, deals and waiting mail. A task on a
-colleague’s deal stays a separate obligation. A message may belong to a contact alone.
-The Worklist’s own mail reader checks responsibility and leaves snoozed work out.
+The reviewer reads open tasks, leads, deals and waiting mail. A task on a
+colleague’s deal stays a separate task. A message may belong to a contact alone.
+The Worklist’s own mail reader checks who owes a reply and leaves snoozed work out.
 
 Home reads the saved plan without calling a model. The reader, passport, source counters
-and grant expiry must still match. A reply or a change in access can hide the old plan
+and grant end time must still match. A reply or a change in access can hide the old plan
 before the worker gets to it. Other work stays available while the next review runs.
-A review can reuse the previous order only for items the reader can still see.
+A review can reuse the last order only for items the reader can still see.
 
 ## How a row is ranked
 
