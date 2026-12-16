@@ -63,7 +63,7 @@ function LeadRow({ row }: Readonly<{ row: HomeLeadRow }>) {
 }
 
 /** The one folded line: how many leads owe nothing today, and when the next is due. */
-function FoldedLine({
+export function FoldedLine({
   folded,
 }: Readonly<{ folded: NonNullable<HomeDeals["leads"]["folded"]> }>) {
   const t = useT();
@@ -86,7 +86,7 @@ function FoldedLine({
 }
 
 /** The leads the seller answered today that have not written back. They owe nothing. */
-function WaitingLines({
+export function WaitingLines({
   waiting,
 }: Readonly<{ waiting: NonNullable<HomeDeals["leads"]["waiting"]> }>) {
   const t = useT();

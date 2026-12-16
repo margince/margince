@@ -25,6 +25,7 @@ export function FocusPane({
   now,
   onBack,
   onOpenTask,
+  onStartDraft,
 }: Readonly<{
   panel: PinnedPanel;
   held: Pinned | null;
@@ -39,6 +40,8 @@ export function FocusPane({
   queue: readonly QueueEntry[];
   now: number;
   onBack: () => void;
+  /** The Daily drawer's own start of a mail; without it a mail row drafts on selection. */
+  onStartDraft?: (generate: boolean) => void;
 }>) {
   // Rows passed with the arrow keys ask the model for nothing.
   const mailReady = useSettledValue(held?.key) === held?.key;
@@ -62,6 +65,7 @@ export function FocusPane({
       now={now}
       onBack={onBack}
       onOpenTask={onOpenTask}
+      onStartDraft={onStartDraft}
     />
   );
 }
@@ -77,6 +81,7 @@ type WorkProps = Readonly<{
   queue: readonly QueueEntry[];
   now: number;
   onBack: () => void;
+  onStartDraft?: (generate: boolean) => void;
 }>;
 
 /** What a held panel has to say about its row: nothing while the request still stands. */
@@ -101,6 +106,7 @@ function WorkPane({
   now,
   onBack,
   onOpenTask,
+  onStartDraft,
 }: WorkProps & Readonly<{ mailReady: boolean }>) {
   const live = held ? liveEntry(data, held.key) : undefined;
   const entry = held ? live : selected;
@@ -127,6 +133,8 @@ function WorkPane({
       settled={settledOf(data, held)}
       target={held && !panel.mail ? held.target : undefined}
       mail={held && mailReady ? panel.mail : undefined}
+      generate={panel.generates}
+      onStartDraft={onStartDraft}
       answered={entry !== undefined && panel.isAnswered(entry)}
       onDial={() => {
         if (entry && entry.kind !== "other") panel.startCall(entry);

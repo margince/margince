@@ -29,7 +29,7 @@ type WorklistItem = components["schemas"]["WorklistItem"];
  * A row of Other work: its title, its sentence and the verbs it shares with the
  * queue drawer's panel (home.otherverbs.tsx).
  */
-function OtherRow({
+export function OtherRow({
   item,
   onHold,
 }: Readonly<{
@@ -72,7 +72,7 @@ function OtherRow({
  * longer lists. A row whose write has not answered stays mounted, because the
  * receipt and the Undo belong to the press that is still waiting.
  */
-function withHeld(
+export function withHeld(
   rows: readonly WorklistItem[],
   held: ReadonlyMap<string, Readonly<{ item: WorklistItem; at: number }>>,
 ): WorklistItem[] {

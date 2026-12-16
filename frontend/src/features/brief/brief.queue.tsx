@@ -68,7 +68,7 @@ const DeferredTabs = lazy(
 );
 
 const DeferredBody = lazy<{
-  view: "today" | "decisions" | "system";
+  view: import("./home.drawer").DrawerView;
 }>(
   async () => ({ default: (await loadHomeDrawer()).HomeDrawerBody }),
   "complete",
@@ -130,7 +130,7 @@ export function closeQueue(): void {
  * it is now: a second press before the first has drawn adds no second entry.
  * With the drawer already open, an item still selects it.
  */
-export function openQueue(item?: string): void {
+export function openQueue(item?: string, view?: "focus"): void {
   const next = new Map(currentParams());
   if (drawerOpen(next)) {
     // An open drawer stays as it is, and shows the item a link names.
@@ -143,6 +143,8 @@ export function openQueue(item?: string): void {
   for (const dial of DRAWER_DIALS) next.delete(dial);
   next.set("queue", "1");
   if (item) next.set(QUEUE_ITEM_PARAM, item);
+  // The Daily edition opens on the reader's round, its Focus tab.
+  if (view) next.set(WORKLIST_VIEW_PARAM, view);
   navigate({ screen: "home" }, next);
 }
 
@@ -172,6 +174,10 @@ export function HomeListReturnScope({
   );
 }
 
+// The drawer's own lists. Focus, Deals and Leads are drawn by the Daily
+// edition's drawer alone; the classic one shows Today in their place.
+const LIST_VIEWS = ["focus", "today", "deals", "leads", "decisions"] as const;
+
 // The reader's own Today, Decisions and System are the new drawer. Someone
 // else's work (team, owner) keeps the Worklist screen.
 function drawerKind(params: ReadonlyMap<string, string>) {
@@ -186,11 +192,12 @@ function drawerKind(params: ReadonlyMap<string, string>) {
     (params.get(WORKLIST_VIEW_PARAM) === "system" || filter === "system") &&
     (!scope || scope === "mine") &&
     !owner;
-  const view: "system" | "decisions" | "today" = system
+  const asked = params.get(WORKLIST_VIEW_PARAM);
+  const view: import("./home.drawer").DrawerView = system
     ? "system"
-    : params.get(WORKLIST_VIEW_PARAM) === "decisions" || filter === "decisions"
+    : filter === "decisions"
       ? "decisions"
-      : "today";
+      : (LIST_VIEWS.find((list) => list === asked) ?? "today");
   return { view, ownDay: system || (!scope && !owner && drawerFilter) };
 }
 

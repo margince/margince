@@ -1,0 +1,277 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { RecordTabs } from "../../design-system/recordtabs";
+import { formatDayLong } from "../../format/format";
+import { useNow } from "../../format/now";
+import { useLocale, useT } from "../../i18n";
+import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
+import { markJourney } from "../../lib/journeymarks";
+import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
+import { useViewerZone } from "../../lib/viewerzone";
+import { CustomerPaymentsCard } from "./brief.payments";
+import { openQueue } from "./brief.queue";
+import { DailyDeals } from "./daily.deals";
+import { DailyLeads } from "./daily.leads";
+import { dailyFront } from "./daily.model";
+import { DailyOther } from "./daily.other";
+import { DailyPriority } from "./daily.priority";
+import { DailyWeek } from "./daily.week";
+import { DailyWin } from "./daily.win";
+import { DailyWordmark } from "./daily.wordmark";
+import { HomeMeetings } from "./home.meetings";
+import { buildQueue } from "./home.queue";
+import "./daily.css";
+
+/** The address dial that names the open section of the paper. */
+export const DAILY_PAGE_PARAM = "daily";
+
+const PAGES = ["front", "deals", "leads", "meetings"] as const;
+type DailyPage = (typeof PAGES)[number];
+
+const pageOf = (value: string | undefined): DailyPage =>
+  PAGES.find((page) => page === value) ?? "front";
+
+/**
+ * Whether the browser has had a quiet moment after the first paint. The blocks
+ * that wait on it start their own reads then, so they never compete with the
+ * paint the screen is measured on.
+ */
+function useAfterFirstPaint(painted: boolean): boolean {
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    if (!painted) return;
+    const run = () => setIdle(true);
+    if (typeof requestIdleCallback === "function") {
+      const id = requestIdleCallback(run, { timeout: 2_000 });
+      return () => cancelIdleCallback(id);
+    }
+    const id = setTimeout(run, 0);
+    return () => clearTimeout(id);
+  }, [painted]);
+  return idle;
+}
+
+type SectionRead = Readonly<{
+  pending: boolean;
+  refreshFailed: boolean;
+  answeredAt?: number;
+  onRetry: () => void;
+}>;
+
+/**
+ * The reader's morning as a paper: the nameplate, the sections, and under the
+ * front page's lead the deals, leads and other work Home already reads. Every
+ * figure comes from the one Home read; the blocks after the fold start their
+ * own reads once the first paint has settled.
+ */
+export function DailyEdition({
+  dials,
+  firstName,
+  doneForYou,
+  onOpenMeeting,
+}: Readonly<{
+  /** The Today and Weekly switch. */
+  dials: ReactNode;
+  firstName: string | null;
+  /** The "Done for you" block, mounted after the first paint. */
+  doneForYou: ReactNode;
+  onOpenMeeting: (activityId: string) => void;
+}>) {
+  const query = useHomeDeals();
+  const { data } = query;
+  const idle = useAfterFirstPaint(!query.isPending);
+  useEffect(() => {
+    if (data) markJourney("home:useful");
+    else if (query.isError) markJourney("home:failed");
+  }, [data, query.isError]);
+  useEffect(() => {
+    if (data && idle) markJourney("home:complete");
+  }, [data, idle]);
+  const [params] = useUrlParams();
+  const page = pageOf(params.get(DAILY_PAGE_PARAM));
+  const read: SectionRead = {
+    pending: query.isPending,
+    refreshFailed: query.isRefetchError,
+    answeredAt: query.dataUpdatedAt,
+    onRetry: () => void query.refetch(),
+  };
+  return (
+    <div className="daily" data-surface="daily" data-page={page}>
+      <DailyHead page={page} firstName={firstName} dials={dials} />
+      <div className="daily-page" key={page}>
+        {page === "front" && (
+          <FrontPage
+            data={data}
+            read={read}
+            idle={idle}
+            doneForYou={doneForYou}
+            onOpenMeeting={onOpenMeeting}
+          />
+        )}
+        {page === "deals" && (
+          <DailyDeals data={data} read={read} idle={idle} full />
+        )}
+        {page === "leads" && <DailyLeads data={data} read={read} full />}
+        {page === "meetings" && (
+          <div className="daily-meetings">
+            <HomeMeetings
+              items={data?.meetings ?? []}
+              section={data?.sections.meetings}
+              read={read}
+              onOpenMeeting={onOpenMeeting}
+            />
+          </div>
+        )}
+      </div>
+      <DailyColophon firstName={firstName} />
+    </div>
+  );
+}
+
+function FrontPage({
+  data,
+  read,
+  idle,
+  doneForYou,
+  onOpenMeeting,
+}: Readonly<{
+  data: HomeDeals | undefined;
+  read: SectionRead;
+  idle: boolean;
+  doneForYou: ReactNode;
+  onOpenMeeting: (activityId: string) => void;
+}>) {
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  const queue = useMemo(
+    () => buildQueue(data, now, locale, zone),
+    [data, now, locale, zone],
+  );
+  const front = dailyFront(data, queue);
+  return (
+    <>
+      <DailyWeek meetings={data?.meetings} onOpenMeeting={onOpenMeeting} />
+      {idle && <DailyWin data={data} />}
+      <DailyPriority data={data} front={front} pending={read.pending} />
+      <DailyDeals
+        data={data}
+        read={read}
+        idle={idle}
+        aside={
+          idle && (
+            <>
+              <CustomerPaymentsCard />
+              {doneForYou}
+            </>
+          )
+        }
+      />
+      <DailyLeads data={data} read={read} />
+      <DailyOther data={data} />
+    </>
+  );
+}
+
+/**
+ * The nameplate, the dateline and the section tabs. On a section page the
+ * nameplate shrinks and the dateline folds away; the front page brings both
+ * back.
+ */
+function DailyHead({
+  page,
+  firstName,
+  dials,
+}: Readonly<{
+  page: DailyPage;
+  firstName: string | null;
+  dials: ReactNode;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  const { replaceDial } = useAddressWriters();
+  return (
+    <header className="daily-head" data-compact={page !== "front" || undefined}>
+      <h1 className="daily-plate-name">
+        <span className="sr-only">{t("daily.name")}</span>
+        <DailyWordmark />
+      </h1>
+      <div className="daily-dateline" inert={page !== "front"}>
+        <div className="daily-dateline-row">
+          <span className="daily-date t-voice">
+            {formatDayLong(new Date(now).toISOString(), locale, zone)}
+          </span>
+          <span className="daily-dials">{dials}</span>
+          <span className="daily-edition t-voice">
+            {firstName
+              ? t("daily.edition", { name: firstName })
+              : t("daily.editionYours")}
+          </span>
+        </div>
+      </div>
+      <div className="daily-tabs">
+        <RecordTabs
+          align="center"
+          label={t("daily.sections")}
+          options={PAGES}
+          value={page}
+          onChange={(next) =>
+            replaceDial(DAILY_PAGE_PARAM, next === "front" ? undefined : next)
+          }
+          labels={{
+            front: t("daily.page.front"),
+            deals: t("daily.page.deals"),
+            leads: t("daily.page.leads"),
+            meetings: t("daily.page.meetings"),
+          }}
+        />
+      </div>
+    </header>
+  );
+}
+
+/** The foot of the paper: the edition's end, and the ways on from it. */
+function DailyColophon({ firstName }: Readonly<{ firstName: string | null }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  return (
+    <footer className="daily-colophon">
+      <h2 className="daily-colophon-title t-voice-lead">
+        {t("daily.end.title")}
+      </h2>
+      <p className="daily-colophon-meta">
+        {firstName
+          ? t("daily.edition", { name: firstName })
+          : t("daily.editionYours")}
+        {" · "}
+        {formatDayLong(new Date(now).toISOString(), locale, zone)}
+      </p>
+      <p className="daily-colophon-links">
+        <button
+          type="button"
+          className="link-button"
+          onClick={() =>
+            document
+              .querySelector(".daily-head")
+              ?.scrollIntoView({ behavior: "smooth", block: "start" })
+          }
+        >
+          {t("daily.end.top")}
+        </button>
+        <button
+          type="button"
+          className="link-button"
+          onClick={() => openQueue(undefined, "focus")}
+        >
+          {t("daily.end.worklist")}
+        </button>
+      </p>
+    </footer>
+  );
+}

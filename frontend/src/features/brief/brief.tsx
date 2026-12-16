@@ -28,6 +28,8 @@ import {
 import { taskName } from "./brief.taskcard";
 import { shownAddress } from "./brief.teamselect";
 import { addressFrom, paramsFor } from "./brief.view";
+import { DailyEdition } from "./daily";
+import { DailyEditionContext, useEditionChoice } from "./daily.edition";
 import { HomeScreen } from "./home";
 import { useLinkedFocus } from "./home.focuslink";
 import { rowKey } from "./home.otherdue";
@@ -46,6 +48,7 @@ export function BriefScreen() {
   const review = useWeeklyReview(address.week, address.view === "weekly");
   const firstName = greetingNameOf(me.data?.user);
   const morning = address.view === "morning";
+  const daily = useEditionChoice();
   const dials = (
     <BriefDials
       address={address}
@@ -58,7 +61,7 @@ export function BriefScreen() {
       <LinkedApprovalDrawer />
       <div className="brief-frame arrive-stack">
         {morning ? (
-          <HomeMorning dials={dials} firstName={firstName} />
+          <HomeMorning dials={dials} firstName={firstName} daily={daily} />
         ) : (
           <>
             <BriefGlance
@@ -73,7 +76,9 @@ export function BriefScreen() {
           </>
         )}
       </div>
-      <BriefQueue />
+      <DailyEditionContext value={morning && daily}>
+        <BriefQueue />
+      </DailyEditionContext>
       {item && <FocusDetails item={item} onClose={() => setItem(null)} />}
     </div>
   );
@@ -91,9 +96,12 @@ function DoneBlock() {
 function HomeMorning({
   dials,
   firstName,
+  daily,
 }: Readonly<{
   dials: ReactNode;
   firstName: string | null;
+  /** The morning reads as the Daily edition rather than the classic Home. */
+  daily: boolean;
 }>) {
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [params] = useUrlParams();
@@ -114,12 +122,21 @@ function HomeMorning({
   }, []);
   return (
     <>
-      <HomeScreen
-        dials={dials}
-        firstName={firstName}
-        doneForYou={<DoneBlock />}
-        onOpenMeeting={setMeetingId}
-      />
+      {daily ? (
+        <DailyEdition
+          dials={dials}
+          firstName={firstName}
+          doneForYou={<DoneBlock />}
+          onOpenMeeting={setMeetingId}
+        />
+      ) : (
+        <HomeScreen
+          dials={dials}
+          firstName={firstName}
+          doneForYou={<DoneBlock />}
+          onOpenMeeting={setMeetingId}
+        />
+      )}
       {meetingId && (
         <ActivityDetailModal
           activityId={meetingId}

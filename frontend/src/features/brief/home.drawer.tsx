@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Button } from "../../design-system/atoms";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
@@ -31,6 +32,8 @@ import {
   QUEUE_ITEM_PARAM,
   WORKLIST_VIEW_PARAM,
 } from "../../lib/worklistrouting";
+import { useDailyEdition } from "./daily.edition";
+import { dailyFront } from "./daily.model";
 import { useAnnounceOutcome } from "./home.outcome.announce";
 import { HomeOutcomeLog } from "./home.outcome.receipt";
 import { useLeaveCall } from "./home.pinned";
@@ -41,13 +44,63 @@ import { HomeSystem } from "./home.system";
 import { FocusPane } from "./home.workpane";
 import "./home.drawer.css";
 
-export type DrawerView = "today" | "decisions" | "system";
+export type DrawerView =
+  | "focus"
+  | "today"
+  | "deals"
+  | "leads"
+  | "decisions"
+  | "system";
+
+const VIEWS: readonly DrawerView[] = [
+  "focus",
+  "today",
+  "deals",
+  "leads",
+  "decisions",
+  "system",
+];
+
+/** The tabs only the Daily edition's drawer has. */
+const DAILY_VIEWS: ReadonlySet<DrawerView> = new Set([
+  "focus",
+  "deals",
+  "leads",
+]);
 
 /** The tab the address names; anything else is Today. */
 export function drawerViewOf(params: ReadonlyMap<string, string>): DrawerView {
   const asked = params.get(WORKLIST_VIEW_PARAM);
   if (params.get("filter") === "system") return "system";
-  return asked === "decisions" || asked === "system" ? asked : "today";
+  return VIEWS.find((view) => view === asked) ?? "today";
+}
+
+/** The tab drawn: a Daily tab is Today in the classic drawer. */
+export function useShownView(view: DrawerView): DrawerView {
+  const daily = useDailyEdition();
+  return !daily && DAILY_VIEWS.has(view) ? "today" : view;
+}
+
+/** The rows a tab lists, from the one queue. */
+function rowsOf(
+  view: Exclude<DrawerView, "system">,
+  queue: readonly QueueEntry[],
+  data: HomeDeals | undefined,
+): readonly QueueEntry[] {
+  switch (view) {
+    case "focus": {
+      const round = new Set(dailyFront(data, queue).round);
+      return queue.filter((entry) => round.has(entry.key));
+    }
+    case "deals":
+      return queue.filter((entry) => entry.kind === "deal");
+    case "leads":
+      return queue.filter((entry) => entry.kind === "lead");
+    case "decisions":
+      return queue.filter(isDecision);
+    default:
+      return queue;
+  }
 }
 
 /** The queue as the drawer holds it, from Home's own read: opening it asks for nothing. */
@@ -72,15 +125,17 @@ export function HomeDrawerTabs() {
   const t = useT();
   const [params] = useUrlParams();
   const { data, queue } = useQueue();
-  const view = drawerViewOf(params);
+  const daily = useDailyEdition();
+  const view = useShownView(drawerViewOf(params));
   const leaveCall = useLeaveCall();
   const issues = data?.system.issues.length ?? 0;
   // A System read that did not answer in full keeps its tab, so it is not
   // taken for a clear one.
-  const options: readonly DrawerView[] =
-    issues > 0 || (data && data.system.state.state !== "loaded")
-      ? ["today", "decisions", "system"]
-      : ["today", "decisions"];
+  const system = issues > 0 || (data && data.system.state.state !== "loaded");
+  const lists: readonly DrawerView[] = daily
+    ? ["focus", "today", "deals", "leads", "decisions"]
+    : ["today", "decisions"];
+  const options = system ? [...lists, "system" as const] : lists;
   return (
     <RecordTabs
       options={options}
@@ -91,12 +146,18 @@ export function HomeDrawerTabs() {
       }}
       label={t("worklist.view.label")}
       labels={{
+        focus: t("daily.drawer.focus"),
         today: t("worklist.view.today"),
+        deals: t("daily.drawer.deals"),
+        leads: t("daily.drawer.leads"),
         decisions: t("worklist.view.decisions"),
         system: t("worklist.view.system"),
       }}
       counts={{
+        focus: rowsOf("focus", queue, data).length,
         today: queue.length,
+        deals: rowsOf("deals", queue, data).length,
+        leads: rowsOf("leads", queue, data).length,
         decisions: queue.filter(isDecision).length,
         system: issues,
       }}
@@ -131,8 +192,9 @@ export function HomeDrawerBody({
 }: Readonly<{
   view: DrawerView;
 }>) {
-  if (view === "system") return <HomeSystem />;
-  return <HomeQueue view={view} />;
+  const shown = useShownView(view);
+  if (shown === "system") return <HomeSystem />;
+  return <HomeQueue view={shown} />;
 }
 
 /**
@@ -261,6 +323,44 @@ function firstState(asked: string | null, inQueue: boolean) {
   };
 }
 
+/** The Daily drawer's draft starts on the reader's press, for the row it shows. */
+function startOn(
+  daily: boolean,
+  panel: ReturnType<typeof usePinnedPanel>,
+  selected: QueueEntry | undefined,
+) {
+  if (!daily) return undefined;
+  return (generate: boolean) => {
+    if (selected) panel.startDraft(selected, generate);
+  };
+}
+
+/** Skip leaves the row as it is and moves on; nothing is marked done. */
+function DrawerSkip({
+  shown,
+  next,
+  onSkip,
+}: Readonly<{
+  shown: boolean;
+  next: QueueEntry | undefined;
+  onSkip: (next: QueueEntry) => void;
+}>) {
+  const t = useT();
+  if (!shown) return null;
+  return (
+    <div className="home-drawer-skip">
+      <Button
+        variant="ghost"
+        disabled={!next}
+        onClick={() => next && onSkip(next)}
+      >
+        {t("daily.drawer.skip")}
+      </Button>
+      <span className="t-caption">{t("daily.drawer.keys")}</span>
+    </div>
+  );
+}
+
 function HomeQueue({
   view,
 }: Readonly<{
@@ -270,7 +370,8 @@ function HomeQueue({
   const plural = usePlural();
   const { locale } = useLocale();
   const { data, queue, now, staleSince } = useQueue();
-  const shown = view === "decisions" ? queue.filter(isDecision) : queue;
+  const daily = useDailyEdition();
+  const shown = rowsOf(view, queue, data);
   const { asked, live, inQueue } = useAskedEntry(shown);
   const first = firstState(asked, inQueue);
   const [picked, setPicked] = useState<string | null>(first.picked);
@@ -314,7 +415,9 @@ function HomeQueue({
     setPicked,
   );
   const selected = asking ? undefined : chosen;
-  if (!held && !viewing && selected) panel.startDraft(selected);
+  // The Daily drawer drafts only on the reader's own press, never on a row
+  // being chosen, so no model request runs for a row merely passed.
+  if (!daily && !held && !viewing && selected) panel.startDraft(selected);
   // The drawer is drawn: the benchmark reads how long that took from the press.
   useLayoutEffect(() => {
     const frame = requestAnimationFrame(() => markJourney("home:drawer"));
@@ -392,8 +495,18 @@ function HomeQueue({
           now={now}
           onBack={back}
           onOpenTask={showTask}
+          onStartDraft={startOn(daily, panel, selected)}
         />
         <HomeOutcomeLog />
+        <DrawerSkip
+          shown={daily && selected !== undefined}
+          next={beside(1)}
+          onSkip={(next) => {
+            leave();
+            setViewKey(null);
+            setPicked(next.key);
+          }}
+        />
         <p className="home-drawer-foot t-caption">
           <span>
             {plural("home.drawer.left", queue.length, {
