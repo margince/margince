@@ -9,6 +9,7 @@ type WorklistItem = components["schemas"]["WorklistItem"];
 
 const KIND_WORD: Partial<Record<WorklistItem["source"], MessageKey>> = {
   task: "home.kind.task",
+  awaiting_reply: "worklist.source.awaiting_reply",
   approval: "home.kind.decision",
   meeting: "home.kind.meeting",
   meeting_outcome: "home.kind.meeting",

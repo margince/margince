@@ -43,13 +43,15 @@ func TestTheMeetingFollowUpTestsOnlyEachMeetingsOwnLinksWhenLinksLookEmpty(t *te
 
 func TestTheAwaitingReplyTestsOnlyEachMailsOwnLinksWhenLinksLookEmpty(t *testing.T) {
 	t.Parallel()
-	plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, _ pgx.Tx, asOf time.Time) (string, []any, error) {
-		return awaitingRepliesStatement(e.as(), asOf, 3, nil)
-	})
-	if plan.ActualRows != armSentMail {
-		t.Fatalf("the read answered %.0f messages, want %d", plan.ActualRows, armSentMail)
+	for _, includeCommitments := range []bool{false, true} {
+		plan := explainWithLinksLookingEmpty(t, func(e *promiseEnv, _ pgx.Tx, asOf time.Time) (string, []any, error) {
+			return awaitingRepliesStatement(e.as(), asOf, 3, nil, includeCommitments)
+		})
+		if plan.ActualRows != armSentMail {
+			t.Fatalf("the read answered %.0f messages, want %d", plan.ActualRows, armSentMail)
+		}
+		assertStepsRunPerCandidate(t, plan, armSentMail, openDealArm)
 	}
-	assertStepsRunPerCandidate(t, plan, armSentMail, openDealArm)
 }
 
 func TestTheCustomerMeetingListTestsOnlyEachMeetingsOwnLinksWhenLinksLookEmpty(t *testing.T) {

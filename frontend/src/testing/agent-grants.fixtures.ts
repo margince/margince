@@ -11,6 +11,7 @@ export function grantsResponse(
   // and put the scope-renewal notice on every granted story in this file. A
   // story about anything else shows a covered credential.
   credentialFundsAgent = true,
+  homeDefault = false,
 ) {
   return jsonResponse({
     data: [...OVERNIGHT_AGENTS, "home_review"].map((spec) => ({
@@ -18,7 +19,9 @@ export function grantsResponse(
       state,
       credential_usable: credentialUsable,
       credential_funds_agent: credentialFundsAgent,
-      decided_at: "2026-08-20T06:00:00Z",
+      ...(spec === "home_review" && homeDefault
+        ? { defaulted: true }
+        : { decided_at: "2026-08-20T06:00:00Z" }),
     })),
   });
 }

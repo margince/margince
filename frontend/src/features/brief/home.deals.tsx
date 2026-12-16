@@ -80,8 +80,16 @@ function DealBar({
 }
 
 function quietFacts(row: HomeDealRow, words: RowWords) {
+  const source =
+    row.source.email_excerpt || (!row.sentence.text && row.source.at)
+      ? sourceText(row, words)
+      : undefined;
   return {
-    source: row.source.email_excerpt ? sourceText(row, words) : undefined,
+    source,
+    notes:
+      !row.sentence.text && !source
+        ? exchangeNotes(row, words).slice(0, 1)
+        : undefined,
     due: row.due ? whenText(row.due.at, row.due.has_time, words) : undefined,
   };
 }
@@ -125,7 +133,9 @@ function DealRow({
   // A row without a proposed action can still open its tasks in the drawer.
   // A blocked contact keeps the direct link to the deal.
   const inQueue = row.counts_for_today;
-  const opensDrawer = readersOwn(row) && (inQueue || !row.action);
+  const opensDrawer =
+    readersOwn(row) &&
+    (inQueue || !row.action || row.action.kind === "create_task");
   const checking = mails.get(row.id) === "checking";
   const task = row.action?.kind === "open_task" ? row.action.task_id : null;
   const show = () => openQueue(task ? `task:${task}` : `deal:${row.id}`);
@@ -293,9 +303,10 @@ export function DealsSection({
             })}
           </p>
         )}
-        {!deals.some((row) => row.counts_for_today && readersOwn(row)) && (
-          <HomeWorkNext items={data?.work_next} />
-        )}
+        {!data?.review?.first &&
+          !deals.some((row) => row.counts_for_today && readersOwn(row)) && (
+            <HomeWorkNext items={data?.work_next} />
+          )}
         {groups.map(
           ({ label, rows }, index) =>
             (rows.length > 0 ||

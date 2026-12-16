@@ -27,10 +27,14 @@ type attentionAwaiting struct {
 func (w attentionAwaiting) AwaitingReplies(
 	ctx context.Context, asOf time.Time,
 ) ([]attention.AwaitedReply, bool, error) {
+	return w.sent(ctx, asOf, w.store.AwaitingReplies)
+}
+
+func (w attentionAwaiting) sent(ctx context.Context, asOf time.Time, read func(context.Context, time.Time) ([]activities.AwaitingReply, int, error)) ([]attention.AwaitedReply, bool, error) {
 	var rows []activities.AwaitingReply
 	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
 		var err error
-		rows, _, err = w.store.AwaitingReplies(ctx, asOf)
+		rows, _, err = read(ctx, asOf)
 		return err
 	})
 	if err != nil {
@@ -49,7 +53,7 @@ func (w attentionAwaiting) AwaitingReplies(
 	out := make([]attention.AwaitedReply, 0, len(rows))
 	for _, row := range rows {
 		awaited := attention.AwaitedReply{
-			ActivityID: row.ActivityID, Subject: row.Subject, SentAt: row.SentAt,
+			ActivityID: row.ActivityID, Subject: row.Subject, SentAt: row.SentAt, ThreadKey: row.ThreadKey,
 			ContactID: row.ContactID, CompanyID: row.CompanyID, DealID: row.DealID,
 			Precision: crmcontracts.OccurredPrecision(row.Precision),
 		}
@@ -82,4 +86,8 @@ func (w attentionAwaiting) MeetingFollowUps(
 		})
 	}
 	return out, len(rows) >= activities.AwaitingReplyScanCap, nil
+}
+
+func (w attentionAwaiting) ReviewFollowUps(ctx context.Context, at time.Time) ([]attention.AwaitedReply, bool, error) {
+	return w.sent(ctx, at, w.store.ReviewFollowUps)
 }

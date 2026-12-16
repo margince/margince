@@ -307,7 +307,9 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 		acc.StepsUsed++
 
 		callCap := min(budget.MaxOutputTokens-acc.OutputTokens, retry.ceiling)
-		if job.Home != nil && acc.StepsUsed == budget.MaxSteps {
+		// Home can return the entire portfolio on any turn. A short tool
+		// ceiling would discard that answer and bill for the same prompt again.
+		if job.Home != nil {
 			callCap = budget.MaxOutputTokens - acc.OutputTokens
 		}
 		req, err := job.request(ctx, win, callCap, r.brain.PromptWindow(), acc.StepsUsed)

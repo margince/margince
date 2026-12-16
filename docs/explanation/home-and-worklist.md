@@ -46,11 +46,16 @@ The snapshot sets its plan mode once; task windows share mail identities, and fo
 
 ## The personal review
 
-With permission, the worker reviews their day during local working hours.
-It checks the date and the same counters that refresh Home. Changes between ticks
-share a review. A failed run can retry once after a short wait.
+The app requests a read-only Home grant for eligible signed-in members by default.
+If a member says no or turns it off, the app leaves it off. This does not enable other agents.
 
-The reviewer reads tasks, leads, deals and waiting mail. A task on a colleague’s deal
+The worker has one slot at the start of each reader's local day. If the first tick
+falls in working hours, it uses the first of up to 8 working hours slots.
+These run at least an hour apart. A failed job consumes its slot.
+The worker checks the same counters as Home and reuses a saved review
+only while the evidence and access still match.
+
+The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal
 stays separate. The Worklist mail reader checks who owes a reply, includes messages
 filed on a contact alone and leaves snoozed work out.
 

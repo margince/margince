@@ -288,3 +288,32 @@ func TestADayMeetingFollowUpCountsFromItsDate(t *testing.T) {
 		t.Errorf("a day email ranks on %d days, want 1", got)
 	}
 }
+
+func (c *countingAwaiting) ReviewFollowUps(ctx context.Context, at time.Time) ([]AwaitedReply, bool, error) {
+	return c.AwaitingReplies(ctx, at)
+}
+
+func TestHomeQueuesOnlyReviewedOffersStillWaitingForAReply(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 9, 6, 9, 0, 0, 0, time.UTC)
+	sent, quiet, replied := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	offer := AwaitedReply{ActivityID: sent, SentAt: at, EmailSummary: &crmcontracts.EmailSummary{}}
+	reader := &countingAwaiting{rows: []AwaitedReply{offer, offer, {ActivityID: quiet, SentAt: at, EmailSummary: &crmcontracts.EmailSummary{}}}}
+	s := Service{awaiting: reader}
+	day := crmcontracts.Worklist{}
+	review := crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
+		{Obligation: "sent:" + sent.String(), Action: crmcontracts.HomeDecisionActionAct},
+		{Obligation: "sent:" + replied.String(), Action: crmcontracts.HomeDecisionActionAct},
+	}}
+	first := review.Decisions[1].Obligation
+	review.First = &first
+	day.Queue = []crmcontracts.WorklistItem{{Id: "task", Source: sourceTask}}
+	s.addReviewedOffers(t.Context(), &day, &review, at, time.UTC)
+	if review.First != nil || len(review.Decisions) != 1 || review.Coverage != crmcontracts.HomeReviewCoveragePartial {
+		t.Fatalf("stale offer remained: %+v", review)
+	}
+	ReviewedRanks(&review).orderWork(day.Queue)
+	if len(day.Queue) != 2 || day.Queue[0].Id != sent.String() || day.Queue[0].Source != sourceAwaitingReply {
+		t.Fatalf("unexpected follow-ups: %+v", day.Queue)
+	}
+}
