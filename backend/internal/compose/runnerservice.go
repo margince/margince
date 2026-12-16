@@ -3,11 +3,6 @@
 
 package compose
 
-// The Surface-B runner, assembled: catalog seeding, job claiming, run
-// execution and approval-decision resume — composed here because the
-// pieces span three modules (agents/runner drives, identity resolves
-// the passport, ai routes the brain) that never import each other.
-
 import (
 	"context"
 	"errors"
@@ -18,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/promptlang"
-	"github.com/margince/margince/backend/internal/compose/sellerday"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -27,19 +21,11 @@ import (
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/corefeatures"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
-	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/internal/shared/ports/retrieval"
 )
-
-func homeJob(review *homereview.Review, language string) runner.Job {
-	spec := homeReviewSpec()
-	return runner.Job{Goal: spec.Goal, Tools: spec.Tools, Budget: spec.Budget, Home: review,
-		TriggerRef: spec.Name, LanguageRule: promptlang.Rule(language),
-		Grounding: []runner.Grounding{retrievedSeed("portfolio", review.Evidence)}}
-}
 
 // RunWallClock is the §4 wall-clock guarantee (RATIFY default 15 min):
 // the third bound alongside steps and output tokens.
@@ -509,14 +495,4 @@ func (b agentBrain) Complete(ctx context.Context, req model.Request) (model.Resp
 // then seen by the next step, not at the next restart.
 func (b agentBrain) PromptWindow() int {
 	return b.router.PromptWindow(b.route())
-}
-
-func (s *RunnerService) sellerDay() sellerday.Scheduler {
-	db := InstallationDB(s.pool)
-	waiting := newAttentionWaiting(db)
-	return sellerday.Scheduler{
-		DB: db, Store: s.store, Identity: s.identity, Seeded: &s.seeded, Grace: stuckRunGrace,
-		Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
-		Review: s.reviewHome, Mail: waiting.unansweredMail,
-	}
 }

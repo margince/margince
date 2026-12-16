@@ -249,6 +249,10 @@ func (r *Review) Observation(raw string) string {
 func (r *Review) Subjects() *model.Subjects { return r.input.Subjects }
 
 func (r *Review) Include(kind, record string) error {
+	// A linked project is a privacy subject, but not a record the model can open.
+	if kind == "project" {
+		return errors.New("cannot open projects in a Home review")
+	}
 	id, err := ids.Parse(record)
 	if err != nil {
 		return err

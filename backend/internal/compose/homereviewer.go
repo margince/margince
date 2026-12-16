@@ -6,6 +6,8 @@ package compose
 import (
 	"context"
 	"errors"
+	"github.com/margince/margince/backend/internal/compose/promptlang"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
@@ -80,4 +82,21 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	out, err := review.Accept(res.Final)
 	out.UsedTools = len(res.Steps) > 0
 	return out, err
+}
+
+func homeJob(review *homereview.Review, language string) runner.Job {
+	spec := homeReviewSpec()
+	return runner.Job{Goal: spec.Goal, Tools: spec.Tools, Budget: spec.Budget, Home: review,
+		TriggerRef: spec.Name, LanguageRule: promptlang.Rule(language),
+		Grounding: []runner.Grounding{retrievedSeed("portfolio", review.Evidence)}}
+}
+
+func (s *RunnerService) sellerDay() sellerday.Scheduler {
+	db := InstallationDB(s.pool)
+	waiting := newAttentionWaiting(db)
+	return sellerday.Scheduler{
+		DB: db, Store: s.store, Identity: s.identity, Seeded: &s.seeded, Grace: stuckRunGrace,
+		Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
+		Review: s.reviewHome, Mail: waiting.unansweredMail,
+	}
 }

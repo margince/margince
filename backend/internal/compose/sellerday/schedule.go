@@ -83,7 +83,7 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.Ag
 		var retry bool
 		err = tx.QueryRow(runCtx, `SELECT EXISTS (
     SELECT 1 FROM runner_job WHERE agent_spec=$1 AND trigger_ref=$2 AND passport_id=$3
-     AND ((status='failed' AND due_at <= $4) OR (status='running' AND due_at <= $5)))`,
+     AND ((status='failed' AND due_at < $4) OR (status='running' AND due_at < $5)))`,
 			spec.Name, trigger, passport, now.Add(-reviewRetryDelay), now.Add(-s.Grace)).Scan(&retry)
 		if retry {
 			trigger += reviewRetrySuffix

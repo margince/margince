@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+// Package sellerday prepares and publishes a private review for each reader.
 package sellerday
 
 import (
@@ -21,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -177,7 +179,7 @@ func bindReview(in *homereview.Input, passport ids.UUID, local time.Time, prior 
 	}
 	crossed := 0
 	for _, fact := range in.Facts {
-		if due, err := time.Parse(time.RFC3339, fact.Due); err == nil && !local.Before(due) {
+		if due, err := time.Parse(time.RFC3339, fact.Due); err == nil && deadline.Arrived(&due, local) {
 			crossed++
 		}
 	}
@@ -186,13 +188,7 @@ func bindReview(in *homereview.Input, passport ids.UUID, local time.Time, prior 
 	if len(prior) == 0 {
 		return nil
 	}
-	if err := json.Unmarshal(prior, &in.Prior); err != nil {
-		return err
-	}
-	if in.Prior != nil && in.Prior.UsedTools {
-		in.Prior.Revision = ""
-	}
-	return nil
+	return json.Unmarshal(prior, &in.Prior)
 }
 
 func derefString(s *string) string {
