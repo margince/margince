@@ -84,7 +84,9 @@ export type MarkdownDocument = {
   outcome: MarkdownHighlightOutcome;
 };
 
-const FENCE = /^ {0,3}(```|~~~)/;
+// As in CommonMark, a backtick fence's info string holds no backtick, so a line
+// that opens with a code span such as ```a``b``` stays inline.
+const FENCE = /^ {0,3}(`{3,}[^`]*$|~~~)/;
 const HEADING = /^ {0,3}(#{1,6})[ \t]+(.*)$/;
 const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const QUOTE = /^ {0,3}>[ \t]?/;
@@ -174,9 +176,9 @@ function startsBlock(lines: string[], i: number): boolean {
 }
 
 function takeFence(lines: string[], i: number, first: number): Taken {
-  const open = lineAt(lines, i).trim().slice(0, 3);
+  const open = /[`~]+/.exec(lineAt(lines, i))?.[0] ?? "```";
   let j = i + 1;
-  while (j < lines.length && lineAt(lines, j).trim() !== open) j++;
+  while (j < lines.length && !closesFence(lineAt(lines, j), open)) j++;
   const body = lines.slice(i + 1, j).join("\n");
   // An unclosed fence ends at the document's end rather than swallowing the
   // rest as a paragraph: a truncated upload is a corpus document too.
@@ -190,6 +192,15 @@ function takeFence(lines: string[], i: number, first: number): Taken {
     },
     next: j + 1,
   };
+}
+
+// As in CommonMark, a fence closes on a line that is only a run of its own
+// character. That run is at least as long as the one that opened the fence.
+function closesFence(line: string, open: string): boolean {
+  const run = line.trim();
+  return (
+    /^(`+|~+)$/.test(run) && run[0] === open[0] && run.length >= open.length
+  );
 }
 
 function takeHeading(lines: string[], i: number, first: number): Taken {

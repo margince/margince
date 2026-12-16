@@ -68,13 +68,13 @@ A file is listed when the email is filed on the deal, your side sent it, and one
 - Someone marked the file **Proposal/Offer**.
 - The file still has the mark **Email attachment** and is a PDF or an office document. Its name also says proposal, offer or quote: `Proposal.pdf`, `Angebot_v2.pdf` or `Báo giá.pdf`. An image such as `Proposal.png` is not listed this way.
 
-A mark you set always wins. A file you marked **Proposal/Offer** is listed whatever its name and file type. A file you marked **Other** or as a contract is not listed, whatever its name. A name that says only contract or agreement does not list the file. A name that also says invoice, receipt or newsletter does not list it either, so `Invoice_offer.pdf` stays off. Those files stay under **Documents**.
+A mark you set always wins. A file you marked **Proposal/Offer** is listed whatever its name and file type. A file you marked **Other** or as a contract is not listed, whatever its name. Without your mark, a name that says only contract or agreement keeps the file off the card. So does a name that also says invoice, receipt or newsletter: `Invoice_offer.pdf` stays off until you mark it. Those files stay under **Documents**.
 
 The card lists the 25 newest of these files. An older one stays under **Documents**.
 
-To list a file with another name, open **Documents** on the deal. If you may edit emails, open the **⋯** menu on the file, choose **Change category** and pick **Proposal/Offer**. To take a wrongly listed file off, pick **Other**. The **Offers** card updates when you save.
+To list a file with another name, open **Documents** on the deal. If you may edit emails and change the deal, open the **⋯** menu on the file, choose **Change category** and pick **Proposal/Offer**. To take a wrongly listed file off, pick **Other**. The **Offers** card updates when you save.
 
-If you may not edit emails, the menu has no **Change category**; ask a colleague who may. A file in an email you may not open does not show.
+If you may not edit emails, the menu has no **Change category**. If you may not change the deal, the file has no menu at all. Ask a colleague who may do both. A file in an email you may not open does not show.
 Also called: quote I sent by email, proposal PDF on the deal, why is my proposal missing from the offers.
 
 ### How do I send a quote to a customer?

@@ -64,6 +64,28 @@ describe("the syntax the shipped handbook uses", () => {
     expect(pre?.querySelector("strong")).toBeNull();
   });
 
+  it("reads a line opening with a code span as prose, not a fence", () => {
+    const { container } = render(
+      <Markdown source={"```a``b``` after\n\nKeep this.\n\n```sh\nx\n```"} />,
+    );
+    expect(container.querySelector("p code")?.textContent).toBe("a``b");
+    expect(container.querySelectorAll("p")[1]).toHaveTextContent("Keep this.");
+    expect(container.querySelector("pre")?.textContent).toBe("x");
+  });
+
+  it.each([
+    ["backticks", "````sh\nx\n```\n````\nafter", "x\n```"],
+    ["tildes", "~~~~\nx\n~~~\n~~~~~\nafter", "x\n~~~"],
+    ["the other character", "~~~\nx\n```\n~~~\nafter", "x\n```"],
+  ])(
+    "closes a fence of %s only on a run as long as its opener",
+    (_, source, code) => {
+      const { container } = render(<Markdown source={source} />);
+      expect(container.querySelector("pre")?.textContent).toBe(code);
+      expect(container.querySelector("p")).toHaveTextContent("after");
+    },
+  );
+
   it("renders unordered and ordered lists as their own kind", () => {
     const { container } = render(
       <Markdown source={"- a name\n- a position\n\n1. first\n2. second"} />,
