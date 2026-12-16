@@ -368,8 +368,9 @@ const (
 	// Raised by 148 for the notice a mailbox owner gets when a thread check ran out of tries.
 	// Raised by 6 for the draft calendar that reads the stored grant when none is configured.
 	// Raised by 3 for the compose lines both sides of this sync add together.
+	// Raised by 7 for the settlement refusal that names the verdicts still open to a retry.
 	// Raised by 8 for the passing state of the AI availability check.
-	composeRootProductionLines = 238_627
+	composeRootProductionLines = 238_634
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -512,8 +513,9 @@ const (
 	// Raised by 13 for the case of a draft calendar read without a configured calendar.
 	// Raised by 308 for the retry schedule and failure-cause cases of the thread check.
 	// Raised by 9 for the task counts read through the windows the Worklist reads.
+	// Raised by 30 for the case of a settlement quote taken from a later message.
 	// Raised by 16 for the answered case of the AI availability check, which now reads the database.
-	composeRootTestLines = 375_938
+	composeRootTestLines = 375_968
 )
 
 // A read under these floors stopped early or read the wrong place, and would
