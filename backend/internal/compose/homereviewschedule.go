@@ -105,7 +105,7 @@ func inReviewWindow(hours identity.WorkingHours, now time.Time) (time.Time, bool
 // Include the previous publication so a clock-only change gets its own job.
 // A burst between ticks produces just the latest cursor.
 func (s reviewStamp) trigger(local time.Time) string {
-	return fmt.Sprintf("%s:%s:%x:%s", homeReviewSpec().Name, local.Format(time.DateOnly), s.cursor, s.revision)
+	return fmt.Sprintf("%s:%s:%x:%s:%d", homeReviewSpec().Name, local.Format(time.DateOnly), s.cursor, s.revision, s.next)
 }
 
 func (s *RunnerService) runReview(ctx context.Context, trigger string, now time.Time) error {
@@ -153,8 +153,8 @@ func (s *RunnerService) runReview(ctx context.Context, trigger string, now time.
 	if err != nil {
 		return err
 	}
-	if result.Partial || result.Revision != input.Revision || result.Day != input.Day {
-		return apperrors.ErrConflict
+	if len(result.Unassessed) > 0 || result.Revision != input.Revision || result.Day != input.Day {
+		return errors.New("review did not cover the submitted work")
 	}
 	next := time.Date(local.Year(), local.Month(), local.Day()+1, 0, 0, 0, 0, local.Location())
 	if result.Next.After(now) && result.Next.Before(next) {

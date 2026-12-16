@@ -26,6 +26,7 @@ type reviewStamp struct {
 	reader, passport, revision ids.UUID
 	cursor                     [sha256.Size]byte
 	valid                      bool
+	next                       int64
 }
 
 // The counter is raised inside the source transaction. Delivery lag on an
@@ -36,7 +37,7 @@ const reviewStampSQL = `
       AND ((subject_type='user' AND subject_id=$1) OR
            (subject_type='team' AND subject_id=ANY($4::uuid[])))), 'epoch'),
     COALESCE(r.revision,'00000000-0000-0000-0000-000000000000'),
-    r.cursor_hash, coalesce(r.next_at > $3,false), CASE WHEN $5 THEN r.result END
+    COALESCE((extract(epoch FROM r.next_at)*1000000)::bigint,0), r.cursor_hash, coalesce(r.next_at > $3,false), CASE WHEN $5 THEN r.result END
  FROM agent_standing_grant g
  JOIN passport p ON p.id=g.passport_id AND p.on_behalf_of=g.user_id
  LEFT JOIN home_review r ON r.user_id=g.user_id
@@ -60,7 +61,7 @@ func (r *reviewRead) queue(ctx context.Context, batch *pgx.Batch, now time.Time,
 		var counter int64
 		var until time.Time
 		stamp := reviewStamp{reader: actor.UserID}
-		err := row.Scan(&stamp.passport, &counter, &until, &stamp.revision, &cursor, &stamp.valid, &r.body)
+		err := row.Scan(&stamp.passport, &counter, &until, &stamp.revision, &stamp.next, &cursor, &stamp.valid, &r.body)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -126,6 +127,14 @@ func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.R
 	if !ok || !actor.ActsAsItsUser() || actor.PassportID != s.passport || actor.UserID != s.reader ||
 		result.Reader != s.reader.String() {
 		return apperrors.ErrPermissionDenied
+	}
+	// Serialise only publication against erasure. The counter must be
+	// checked after waiting for an in-flight scrub or grant withdrawal.
+	if _, err := tx.Exec(ctx, `SELECT id FROM passport WHERE id=$1 FOR SHARE`, s.passport); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `LOCK TABLE home_review IN ROW EXCLUSIVE MODE`); err != nil {
+		return err
 	}
 	if err := s.check(ctx, tx, now); err != nil {
 		return err

@@ -21,16 +21,17 @@ type Input struct {
 }
 
 type Fact struct {
-	ID           string `json:"id"`
-	Kind         string `json:"kind"`
-	Record       string `json:"record,omitempty"`
-	Summary      string `json:"summary"`
-	Owner        string `json:"owner,omitempty"`
-	Recipient    string `json:"recipient,omitempty"`
-	Thread       string `json:"thread,omitempty"`
-	Due          string `json:"due,omitempty"`
-	Obligation   bool   `json:"obligation,omitempty"`
-	WaitingUntil string `json:"waiting_until,omitempty"`
+	ID             string `json:"id"`
+	Kind           string `json:"kind"`
+	Record         string `json:"record,omitempty"`
+	Summary        string `json:"summary"`
+	Owner          string `json:"owner,omitempty"`
+	Recipient      string `json:"recipient,omitempty"`
+	SourceActivity string `json:"source_activity,omitempty"`
+	Thread         string `json:"thread,omitempty"`
+	Due            string `json:"due,omitempty"`
+	Obligation     bool   `json:"obligation,omitempty"`
+	WaitingUntil   string `json:"waiting_until,omitempty"`
 }
 
 type Decision struct {

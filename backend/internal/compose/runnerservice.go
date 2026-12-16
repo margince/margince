@@ -389,9 +389,11 @@ func (s *RunnerService) executeJob(ctx context.Context, job runner.QueuedJob, no
 		defer cancel()
 		err := s.runReview(bounded, job.TriggerRef, now)
 		failed := ""
-		if err != nil {
+		if errors.Is(err, apperrors.ErrConflict) {
+			s.log.Info("runner: personal review superseded", "job", job.ID, "run", runID)
+			err = nil
+		} else if err != nil {
 			failed = string(runner.FailureRunFaulted)
-			err = errors.New("personal review could not be published")
 		}
 		s.landOutcome(runCtx, runID, job.TriggerRef, runner.Result{Outcome: runner.OutcomeCompleted, Steps: []runner.Step{}}, err)
 		s.finishJob(ctx, job.ID, &runID, failed)

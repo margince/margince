@@ -1148,6 +1148,7 @@ public.agent_standing_grant.agent_standing_grant_pkey PRIMARY KEY (id)
 public.agent_standing_grant.agent_standing_grant_state_check CHECK ((state = ANY (ARRAY['granted'::text, 'declined'::text])))
 public.agent_standing_grant.agent_standing_grant_user_fkey FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
 public.agent_standing_grant.decided_at timestamp with time zone NOT NULL gen=- def=now()
+public.agent_standing_grant.forget_home_on_withdrawal CREATE TRIGGER forget_home_on_withdrawal AFTER UPDATE ON public.agent_standing_grant FOR EACH ROW WHEN (((old.agent_spec = 'home_review'::text) AND (old.passport_id IS DISTINCT FROM new.passport_id))) EXECUTE FUNCTION forget_home_reviews()
 public.agent_standing_grant.id uuid NOT NULL gen=- def=uuidv7()
 public.agent_standing_grant.passport_id uuid gen=- def=-
 public.agent_standing_grant.state text NOT NULL gen=- def='granted'::text
@@ -2041,6 +2042,7 @@ public.audit_log.before jsonb gen=- def=-
 public.audit_log.entity_id uuid NOT NULL gen=- def=-
 public.audit_log.entity_type text NOT NULL gen=- def=-
 public.audit_log.evidence jsonb gen=- def=-
+public.audit_log.forget_home_on_scrub CREATE TRIGGER forget_home_on_scrub AFTER INSERT ON public.audit_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase'::text, 'anonymize'::text, 'restrict'::text]))) EXECUTE FUNCTION forget_home_reviews()
 public.audit_log.home_day_version_fence_scrub CREATE TRIGGER home_day_version_fence_scrub AFTER INSERT ON public.audit_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase'::text, 'anonymize'::text, 'restrict'::text]))) EXECUTE FUNCTION home_day_version_everyone()
 public.audit_log.home_read_fence_scrub CREATE TRIGGER home_read_fence_scrub AFTER INSERT ON public.audit_log FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase'::text, 'anonymize'::text, 'restrict'::text]))) EXECUTE FUNCTION advance_home_read_fence()
 public.audit_log.id uuid NOT NULL gen=- def=uuidv7()
@@ -7072,6 +7074,17 @@ BEGIN
 END
 
 public.forecast_snapshot_pkey CREATE UNIQUE INDEX forecast_snapshot_pkey ON public.forecast_snapshot USING btree (id)
+public.forget_home_reviews() secdef=false cfg=- acl=- BEGIN
+    IF TG_TABLE_NAME = 'passport' THEN
+        DELETE FROM home_review WHERE user_id = OLD.on_behalf_of AND passport_id = OLD.id;
+    ELSIF TG_TABLE_NAME = 'agent_standing_grant' THEN
+        DELETE FROM home_review WHERE user_id = OLD.user_id AND passport_id = OLD.passport_id;
+    ELSE
+        LOCK TABLE home_review IN SHARE ROW EXCLUSIVE MODE;
+        DELETE FROM home_review;
+    END IF;
+    RETURN NULL;
+END
 public.fx_rate acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.fx_rate.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.fx_rate.from_currency currency_code NOT NULL gen=- def=-
@@ -9614,6 +9627,7 @@ public.passport.app_issuer text gen=- def=-
 public.passport.app_subject text gen=- def=-
 public.passport.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.passport.expires_at timestamp with time zone NOT NULL gen=- def=-
+public.passport.forget_home_on_revocation CREATE TRIGGER forget_home_on_revocation AFTER UPDATE OF revoked_at, expires_at ON public.passport FOR EACH ROW WHEN (((new.revoked_at IS NOT NULL) OR (new.expires_at <= now()))) EXECUTE FUNCTION forget_home_reviews()
 public.passport.granted_by uuid NOT NULL gen=- def=-
 public.passport.id uuid NOT NULL gen=- def=uuidv7()
 public.passport.label text gen=- def=-
@@ -10732,6 +10746,7 @@ public.report_execution_pending CREATE INDEX report_execution_pending ON public.
 public.report_execution_pkey CREATE UNIQUE INDEX report_execution_pkey ON public.report_execution USING btree (id)
 public.report_execution_report_history CREATE INDEX report_execution_report_history ON public.report_execution USING btree (report_id, id DESC)
 public.report_projection_fence acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.report_projection_fence.forget_home_on_authority CREATE TRIGGER forget_home_on_authority AFTER UPDATE ON public.report_projection_fence FOR EACH ROW EXECUTE FUNCTION forget_home_reviews()
 public.report_projection_fence.generation bigint NOT NULL gen=- def=0
 public.report_projection_fence.home_day_version_fence_authority CREATE TRIGGER home_day_version_fence_authority AFTER UPDATE ON public.report_projection_fence FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
 public.report_projection_fence.home_read_fence_authority CREATE TRIGGER home_read_fence_authority AFTER UPDATE ON public.report_projection_fence FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
