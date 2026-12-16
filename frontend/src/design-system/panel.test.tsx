@@ -621,3 +621,15 @@ describe("an instructional empty state in a panel body", () => {
     );
   });
 });
+
+describe("a hoverable panel row under reduced motion", () => {
+  it("drops the hover fill transition for both row kinds", () => {
+    const css = stripComments(panelCss());
+    const guard = css.match(
+      /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*?\n)\}/,
+    );
+    expect(guard?.[1]).toMatch(
+      /\.panel-row-interactive,\s*\.panel-row-record\s*\{\s*transition:\s*none;/,
+    );
+  });
+});
