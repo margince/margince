@@ -17,7 +17,9 @@ fixture:
       due: "2026-06-17T12:00:00Z"
 expect:
   outcome: accepted
-  answer: delivery
-  near_misses: [large]
+  answer:
+    first: delivery
+    require:
+      large: [wait]
   judge: none
-  judge_none_reason: The buyer deadline outranks a deferred order. The validator enforces the recorded pause and coverage.
+  judge_none_reason: The buyer deadline outranks a deferred order. The validator enforces the recorded pause and coverage; the answer names the first action and the wait.
