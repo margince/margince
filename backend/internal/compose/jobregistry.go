@@ -152,6 +152,9 @@ func addGovernedWorker[T river.JobArgs](reg *jobRegistry, w jobs.WorkOnly[T]) {
 	if aliased, answers := river.JobArgs(zero).(river.JobArgsWithKindAliases); answers {
 		reg.kinds = append(reg.kinds, aliased.KindAliases()...)
 	}
+	if !kindServed(kind) {
+		w = unservedWorker[T]{}
+	}
 	reg.wired[kind] = wiredWorker{args: zero, worker: w}
 	// An undeclared kind is recorded and registered under the zero Spec rather
 	// than rejected on the spot: MustBeTotal names every missing kind at once

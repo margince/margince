@@ -41,6 +41,9 @@ func (r *Router) WithSubjectRestrictions(check model.SubjectRestrictions) *Route
 // with no check wired refuses every such call; only a unit test's bare router
 // carries neither, and asks nothing.
 func (r *Router) admitSubjects(ctx context.Context, task Task, req model.Request) error {
+	if !planAdmits(task) {
+		return ErrNotInPlan
+	}
 	if !HonoursRestriction(task) || (r.restrictions == nil && !r.restrictionsRequired) {
 		return nil
 	}

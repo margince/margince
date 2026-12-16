@@ -105,6 +105,9 @@ func startupDelay(kind string, interval, spread time.Duration) time.Duration {
 func (b *ScheduleBook) periodicJob(
 	kind, id string, every river.PeriodicSchedule, ctor river.PeriodicJobConstructor,
 ) (*river.PeriodicJob, *catchUpSchedule) {
+	if !kindServed(kind) {
+		return river.NewPeriodicJob(neverSchedule{}, ctor, &river.PeriodicJobOpts{ID: id}), nil
+	}
 	if b.lastRuns == nil && !runsAtClockTimes(every) {
 		return river.NewPeriodicJob(every, ctor, &river.PeriodicJobOpts{ID: id, RunOnStart: true}), nil
 	}
