@@ -25892,7 +25892,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "health.code.providers_blocked":
     "Nhà cung cấp AI đã ghi nhận vấn đề khả dụng",
   "health.code.search_unverified": "Chưa kiểm tra độ đầy đủ của chỉ mục",
-  "health.code.search_checked": "Chỉ mục tìm kiếm khớp mô hình đã cấu hình",
+  "health.code.search_checked":
+    "Chỉ mục tìm kiếm đầy đủ ở lần kiểm tra hằng ngày gần nhất",
   "health.code.search_processing": "Đang lập chỉ mục tìm kiếm",
   "health.code.search_reindex": "Tìm kiếm cần cập nhật chỉ mục",
   "health.code.search_not_configured":

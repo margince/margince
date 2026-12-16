@@ -26583,7 +26583,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Bei einem KI-Anbieter sind Verfügbarkeitsprobleme erfasst",
   "health.code.search_unverified":
     "Vollständigkeit des Index wurde nicht geprüft",
-  "health.code.search_checked": "Der Suchindex passt zum konfigurierten Modell",
+  "health.code.search_checked":
+    "Der Suchindex war bei der letzten täglichen Prüfung vollständig",
   "health.code.search_processing": "Sucheinträge werden indexiert",
   "health.code.search_reindex": "Die Suche braucht eine Indexaktualisierung",
   "health.code.search_not_configured":

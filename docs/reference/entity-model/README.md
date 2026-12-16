@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 372 |
-| Columns | 4570 |
+| Columns | 4571 |
 | Foreign keys | 661 |
 | Owning areas | 40 |
 
@@ -313,7 +313,7 @@ erDiagram
 | [`dedupe_candidate`](contacts.md#dedupe_candidate) | contacts | 19 | 0 |
 | [`dedupe_scan_state`](contacts.md#dedupe_scan_state) | contacts | 3 | 0 |
 | [`email_signature`](contacts.md#email_signature) | contacts | 10 | 0 |
-| [`embed_store_binding`](search.md#embed_store_binding) | search | 6 | 0 |
+| [`embed_store_binding`](search.md#embed_store_binding) | search | 7 | 0 |
 | [`embedding`](search.md#embedding) | search | 8 | 0 |
 | [`erasure_suppression`](privacy.md#erasure_suppression) | privacy | 7 | 0 |
 | [`event_outbox`](platform.md#event_outbox) | platform | 7 | 0 |
