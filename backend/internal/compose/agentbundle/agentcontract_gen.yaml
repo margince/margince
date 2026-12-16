@@ -15575,6 +15575,14 @@ paths:
                 share:
                   type: boolean
                   description: True to share the thread with your company, false to keep it private.
+                on_behalf_of:
+                  type: string
+                  format: uuid
+                  description: |-
+                    A deactivated colleague whose held mail you stand in for after a handover of their
+                    work. The decision is theirs, recorded as made by you for them: it releases or keeps
+                    only their hold. Omit it to decide about your own mail. A thread you may not open
+                    for them answers 404.
       responses:
         '200':
           description: What the decision reached.
@@ -30101,6 +30109,19 @@ components:
           description: |-
             How many times a result has been asked for. This is the outage signal: a pending row
             whose attempts stop climbing is a model that stopped answering.
+        on_behalf_of:
+          allOf: [{$ref: '#/components/schemas/HeldThreadStandIn'}]
+          description: |-
+            Present when the thread is a deactivated colleague's, which you stand in for after a
+            handover of their work. Send its `user_id` as `on_behalf_of` to share or keep the thread
+            on their behalf. Absent for your own threads.
+    HeldThreadStandIn:
+      type: object
+      description: The deactivated colleague a held thread belongs to.
+      required: [user_id, display_name]
+      properties:
+        user_id: {type: string, format: uuid}
+        display_name: {type: string}
     HeldThreadParticipant:
       type: object
       description: One address outside your company on a held thread's opening message.
@@ -38222,8 +38243,8 @@ components:
         surface:
           type: string
           description: >-
-            `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the open tasks of the record named by entity_type and entity_id, each with who holds it.
-          enum: [composer, meeting_brief, research, record, task, activity_log, booking, privacy_notice, task_list]
+            `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the open tasks of the record named by entity_type and entity_id, each with who holds it. `meeting_list`: the meetings of the record named by entity_type and entity_id.
+          enum: [composer, meeting_brief, research, record, task, activity_log, booking, privacy_notice, task_list, meeting_list]
         entity_type:
           type: [string, 'null']
           enum: [contact, company, deal, activity, null]
@@ -42088,7 +42109,7 @@ components:
     HandoverCounts:
       type: object
       description: Live records per kind.
-      required: [lead, contact, company, deal, project, task, webhook, list, sdr_handoff, record_assignment, mail_draft]
+      required: [lead, contact, company, deal, project, task, webhook, list, sdr_handoff, record_assignment, mail_draft, held_mail]
       properties:
         lead: {type: integer, minimum: 0}
         contact: {type: integer, minimum: 0}
@@ -42101,6 +42122,7 @@ components:
         sdr_handoff: {type: integer, minimum: 0, description: Waiting prospect handoffs assigned to the member.}
         record_assignment: {type: integer, minimum: 0, description: Current user responsibilities on records.}
         mail_draft: {type: integer, minimum: 0, description: 'Unsent messages the member saved in the composer. Only the count is shown; the words stay readable by the author alone until a handover moves them.'}
+        held_mail: {type: integer, minimum: 0, description: "Held business conversations of a deactivated member that the colleague taking over can read and share after a handover. Only the count is shown. It stays out of `left`, because a handover grants these and moves nothing, and it is zero for a member who is not deactivated."}
     UserHandover:
       type: object
       required: [owned]
@@ -43126,6 +43148,11 @@ components:
           type: boolean
           readOnly: true
           description: Whether the thread audience write acts on this row for the caller.
+        change_overruled:
+          type: boolean
+          readOnly: true
+          description: >-
+            True on a note that reports a change Margince made to a deal when any such change was undone or a later write touched a field it set. A change that was only accepted still stands. A client does not quote the note as the newest word on a record. Absent when the note's changes stand, on other kinds, and on a row whose content is withheld.
         writable:
           type: boolean
           readOnly: true

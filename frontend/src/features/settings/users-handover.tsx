@@ -68,6 +68,19 @@ function useMemberHandover(memberId: string, enabled: boolean) {
   });
 }
 
+/** The held conversations a handover lets the receiver read, as a count only. */
+function useHeldMailLine(member: User) {
+  const plural = usePlural();
+  const { locale } = useLocale();
+  return (counts: HandoverCounts) =>
+    counts.held_mail > 0
+      ? plural("users.handover.heldMail", counts.held_mail, {
+          count: formatNumber(counts.held_mail, locale),
+          name: member.display_name,
+        })
+      : "";
+}
+
 /** What the member still owns, said where they are about to be deactivated. */
 export function HandoverSummary({
   member,
@@ -75,19 +88,26 @@ export function HandoverSummary({
 }: Readonly<{ member: User; enabled: boolean }>) {
   const t = useT();
   const phrase = useRecordsPhrase();
+  const heldMail = useHeldMailLine(member);
   const owned = useMemberHandover(member.id, enabled);
   if (owned.isError) {
     return <ErrorLine error={owned.error} />;
   }
   const records = owned.data ? phrase(owned.data) : "";
-  if (!records) {
+  const held = owned.data ? heldMail(owned.data) : "";
+  if (!records && !held) {
     return null;
   }
   return (
-    <p>
-      {t("users.handover.owns", { name: member.display_name, records })}{" "}
-      {t("users.handover.deactivateNote")}
-    </p>
+    <>
+      {records && (
+        <p>
+          {t("users.handover.owns", { name: member.display_name, records })}{" "}
+          {t("users.handover.deactivateNote")}
+        </p>
+      )}
+      {held && <p>{held}</p>}
+    </>
   );
 }
 
@@ -107,6 +127,7 @@ export function HandoverModal({
   const toast = useToast();
   const queryClient = useQueryClient();
   const phrase = useRecordsPhrase();
+  const heldMail = useHeldMailLine(member);
   const plural = usePlural();
   const { locale } = useLocale();
   const [receiver, setReceiver] = useState("");
@@ -164,6 +185,7 @@ export function HandoverModal({
   });
 
   const records = owned.data ? phrase(owned.data) : "";
+  const held = owned.data ? heldMail(owned.data) : "";
   return (
     <ConfirmModal
       open={open}
@@ -177,13 +199,14 @@ export function HandoverModal({
       returnFocusTo={returnFocusTo}
     >
       <p>{t("users.handover.body", { name: member.display_name })}</p>
-      {owned.data && (
+      {owned.data && (records || !held) && (
         <p>
           {records
             ? t("users.handover.owns", { name: member.display_name, records })
             : t("users.handover.ownsNothing", { name: member.display_name })}
         </p>
       )}
+      {held && <p>{held}</p>}
       {owned.data && owned.data.mail_draft > 0 && (
         <p>{t("users.handover.draftsNote", { name: member.display_name })}</p>
       )}

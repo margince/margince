@@ -12,6 +12,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // SetThreadAudience records what this owner concluded about a thread and
@@ -30,7 +31,11 @@ func (s Server) SetThreadAudience(w http.ResponseWriter, r *http.Request, thread
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	outcome, err := s.threadAudience.Decide(r.Context(), threadKey, req.Share)
+	var seat ids.UUID
+	if req.OnBehalfOf != nil {
+		seat = ids.UUID(*req.OnBehalfOf)
+	}
+	outcome, err := s.threadAudience.DecideFor(r.Context(), threadKey, req.Share, seat)
 	if err != nil {
 		httperr.Write(w, r, err)
 		return

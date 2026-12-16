@@ -152,4 +152,89 @@ describe("handing over a member's work", () => {
       }),
     ).toBeTruthy();
   });
+
+  it("says how many held conversations the receiver will read, and names none", async () => {
+    const user = userEvent.setup();
+    const kit = backend([]);
+    const nothing = { ...HANDOVER_OWNED, deal: 0, lead: 0, webhook: 0 };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const req =
+          input instanceof Request ? input : new Request(String(input), init);
+        if (req.url.includes("/handover") && req.method === "GET") {
+          return Response.json({
+            owned: {
+              ...nothing,
+              sdr_handoff: 0,
+              record_assignment: 0,
+              held_mail: 3,
+            },
+          });
+        }
+        return kit(input, init);
+      }),
+    );
+    render(<UsersAdminCard />);
+    await waitFor(() => expect(screen.getByText("Otto Off")).toBeTruthy());
+    await user.click(
+      (await rowMenu(user, "Otto Off")).getByText(
+        englishCopy["users.handover.action"],
+      ),
+    );
+    const dialog = await screen.findByRole("dialog");
+
+    await waitFor(() =>
+      expect(
+        within(dialog).getByText(
+          /Otto Off also holds 3 business conversations back from the team\./,
+        ),
+      ).toBeTruthy(),
+    );
+    expect(within(dialog).queryByText(/owns no records/)).toBeNull();
+  });
+
+  it("offers the handover in the deactivate dialog when only held mail is left", async () => {
+    const user = userEvent.setup();
+    const kit = backend([]);
+    const nothing = { ...HANDOVER_OWNED, deal: 0, lead: 0, webhook: 0 };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const req =
+          input instanceof Request ? input : new Request(String(input), init);
+        if (req.url.includes("/handover") && req.method === "GET") {
+          return Response.json({
+            owned: {
+              ...nothing,
+              sdr_handoff: 0,
+              record_assignment: 0,
+              held_mail: 1,
+            },
+          });
+        }
+        return kit(input, init);
+      }),
+    );
+    render(<UsersAdminCard />);
+    await waitFor(() => expect(screen.getByText("Ada Active")).toBeTruthy());
+
+    await user.click(
+      (await rowMenu(user, "Ada Active")).getByText("Deactivate"),
+    );
+    const dialog = await screen.findByRole("dialog");
+
+    await waitFor(() =>
+      expect(
+        within(dialog).getByText(
+          /Ada Active also holds 1 business conversation back from the team\./,
+        ),
+      ).toBeTruthy(),
+    );
+    expect(
+      within(dialog).getByRole("button", {
+        name: englishCopy["users.handover.action"],
+      }),
+    ).toBeTruthy();
+  });
 });

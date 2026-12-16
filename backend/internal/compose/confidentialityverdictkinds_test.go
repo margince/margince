@@ -12,9 +12,11 @@ package compose
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 )
 
 // verdictClearedStatus names the one ledger status that makes a thread readable.
@@ -88,5 +90,16 @@ func TestBothLanesSpellThePersonalKindTheSameWay(t *testing.T) {
 	if confidentialityPersonal != capture.ThreadKindPersonal {
 		t.Fatalf("the classifier answers %q and the ladder acts on %q — a thread judged personal "+
 			"would still mint its author as a contact", confidentialityPersonal, capture.ThreadKindPersonal)
+	}
+}
+
+// A kind the classifier learns stays closed to a departed member's stand-in
+// until someone lists it. The kinds a stand-in may open and the kinds that stay
+// closed together name every kind the classifier answers.
+func TestEveryConfidentialityKindIsDecidedForTheStandIn(t *testing.T) {
+	decided := slices.Concat(threadverdict.StandInReadableKinds(), threadverdict.StandInClosedKinds())
+	slices.Sort(decided)
+	if want := confidentialityKindNames(); !slices.Equal(decided, want) {
+		t.Fatalf("the stand-in decides %v, but the classifier answers %v: list each new kind as readable or closed", decided, want)
 	}
 }

@@ -168,6 +168,7 @@ describe("a related record opened from a record that came from the Worklist", ()
     setDrawer: vi.fn(),
     openBrief: vi.fn(),
     openTasks: vi.fn(),
+    openMeetings: vi.fn(),
     nextMeetingId: null,
   };
   const t = (key: Parameters<typeof translate>[1]) => translate("en", key);

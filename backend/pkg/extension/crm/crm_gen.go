@@ -2063,6 +2063,9 @@ type Activity struct {
 	// CapturedBy Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.
 	CapturedBy *string `json:"captured_by,omitempty"`
 
+	// ChangeOverruled True on a note that reports a change Margince made to a deal when any such change was undone or a later write touched a field it set. A change that was only accepted still stands. A client does not quote the note as the newest word on a record. Absent when the note's changes stand, on other kinds, and on a row whose content is withheld.
+	ChangeOverruled *bool `json:"change_overruled,omitempty"`
+
 	// ChannelProvider Which transport carried this message: set on every `kind=message` row, null on every other kind.
 	// The kind says what sort of interaction happened; this says what carried it. They
 	// are separate axes, and reading one off the other is what ADR-0107 retired.
@@ -4289,6 +4292,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "captured_by")
 	}
 
+	if raw, found := object["change_overruled"]; found {
+		err = json.Unmarshal(raw, &a.ChangeOverruled)
+		if err != nil {
+			return fmt.Errorf("error reading 'change_overruled': %w", err)
+		}
+		delete(object, "change_overruled")
+	}
+
 	if raw, found := object["channel_provider"]; found {
 		err = json.Unmarshal(raw, &a.ChannelProvider)
 		if err != nil {
@@ -4917,6 +4928,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 	object["captured_by"], err = json.Marshal(a.CapturedBy)
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling 'captured_by': %w", err)
+	}
+
+	if a.ChangeOverruled != nil {
+		object["change_overruled"], err = json.Marshal(a.ChangeOverruled)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'change_overruled': %w", err)
+		}
 	}
 
 	if a.ChannelProvider != nil {

@@ -479,6 +479,9 @@ describe("ProgressScreen", () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByLabelText(englishCopy["progress.scope"])).toBeNull();
+    // Won value is not invoiced revenue, and a full year needs all 12 months.
+    expect(screen.getByText(englishCopy["progress.definition"])).toBeTruthy();
+    expect(englishCopy["progress.definition"]).not.toMatch(/Analytics/);
     // A link, so the reader can open Analytics in a new tab.
     const analytics = screen.getByRole("link", {
       name: englishCopy["palette.openAnalytics"],

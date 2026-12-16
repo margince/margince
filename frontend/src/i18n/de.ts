@@ -68,6 +68,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.chat_source_changed": "Gesprächsquelle geändert",
   "history.field.chat_source_deleted": "Gesprächsquelle entfernt",
   "history.field.kind": "Art",
+  "history.field.thread_decision": "Entscheidung zum Gespräch",
   "history.field.email_security": "E-Mail-Sicherheit",
   "history.field.employee_range": "Spanne der Mitarbeiterzahl",
   "history.field.founded_year": "Gründungsjahr",
@@ -6885,7 +6886,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "pipeline.billingStage": "Ab dieser Phase nach Beginn und Abrechnung fragen",
   "pipeline.billingAtWin": "Erst beim Gewinn",
   "pipeline.billingHint":
-    "In dieser und späteren offenen Phasen nach fehlendem Beginn und Abrechnung fragen. Die Angaben lassen sich vorerst überspringen.",
+    "Ab dieser Phase fragt Margince bei offenen Deals nach fehlendem Startdatum und fehlenden Abrechnungsangaben. Du kannst die Abfrage überspringen.",
   "deals.billingOptional":
     "Beide Felder leer lassen, um die Abrechnung später zu ergänzen.",
   "deals.billingConfirm": "Gerundeten Vertragsumsatz bestätigen",
@@ -10270,7 +10271,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.share.kindLegend": "Was der Link zeigt",
   "analytics.share.liveLabel": "Live-Ansicht",
   "analytics.share.liveHelp":
-    "Wird bei jedem Öffnen neu berechnet, begrenzt auf das, was die Lesenden sehen dürfen. Die Zahlen ändern sich mit den Deals.",
+    "Die Zahlen werden bei jedem Öffnen aktualisiert. Jede Person sieht nur die für sie freigegebenen Daten.",
   "analytics.share.snapshotLabel": "Snapshot",
   "analytics.share.snapshotHelp":
     "Die Zahlen zum Zeitpunkt des Snapshots. Die Zahlen ändern sich nicht, und der Link nennt den Zeitpunkt der Aufnahme.",
@@ -10476,7 +10477,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "forecast.callAmountNeeded": "Gib zuerst die erwartete Summe ein.",
   "forecast.callAmountNegative": "Gib einen Betrag ab null ein.",
   "analytics.scopeLabel": "Auswahl der Datensätze",
-  "analytics.scopeFixed": "Diese Zahlen umfassen {scope}.",
+  "analytics.scopeFixed": "Bereich · {scope}",
   "forecast.period": "Zeitraum",
   "forecast.period.quarter": "Quartal",
   "forecast.period.month": "Monat",
@@ -13806,6 +13807,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "heldThreads.from": "Von Datum",
   "heldThreads.to": "Bis Datum",
   "heldThreads.browse": "Neueste Unterhaltungen ansehen",
+  "heldThreads.standInFor": "Für {name}",
+  "heldThreads.standInShare": "Mit dem Team teilen",
+  "heldThreads.standInKeep": "Privat halten",
+  "heldThreads.standInNotSaved": "Deine Entscheidung wurde nicht gespeichert",
   "heldThreads.preview": "Ansehen und festlegen, mit wem geteilt wird",
   "heldThreads.loadMore": "Mehr laden",
   "senders.search": "Adresse, Name oder Domain suchen",
@@ -16072,7 +16077,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "buyer.poweredBy": "Betrieben mit",
   "buyer.poweredByMargince": "Betrieben mit Margince",
   "roomtab.noneReadOnly":
-    "Dieser Deal hat keinen offenen Deal Room. Frage ein Teammitglied, das den Deal bearbeiten darf, ob es einen eröffnet.",
+    "Dieser Deal hat keinen offenen Deal Room. Frage ein Teammitglied, das für diesen Deal einen eröffnen darf.",
   "roomtab.documents": "Dokumente",
   "roomtab.setup.title": "Raum vorbereiten",
   "roomtab.setup.text": "Begrüßung schreiben",
@@ -17649,7 +17654,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Volle Plätze, die nicht deaktiviert oder gesperrt sind. Agenten und Leseplätze zählen nicht mit.",
   "settings.rates.fxTitle": "Wechselkurse",
   "settings.rates.fxIntro":
-    "Wechselkurse, die Beträge in Fremdwährung in die Basiswährung umrechnen. Neue Kurse gelten ab heute oder später. Ein früheres Datum geht nur vor dem ersten Kurs der Währung. Ein Kurs, der schon gilt, ändert sich nie.",
+    "Wähle heute, einen späteren Tag oder ein Datum vor dem ersten Kurs dieser Währung. Kurse ab heute lassen sich ersetzen; frühere Kurse lassen sich nicht ändern.",
   "settings.rates.fxWithheld":
     "Nur Admins und Operations sehen Wechselkurse. Jede Gesamtsumme in der Installation wird damit umgerechnet.",
   "settings.rates.readOnly":
@@ -18361,6 +18366,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} gespeicherter E-Mail-Entwurf wurde gelöscht, weil {name} an derselben Stelle schon einen Entwurf hatte.",
   "users.handover.draftsDiscarded_other":
     "{count} gespeicherte E-Mail-Entwürfe wurden gelöscht, weil {name} an derselben Stelle schon einen Entwurf hatte.",
+  "users.handover.heldMail_one":
+    "{name} hält außerdem {count} geschäftlichen Thread vor dem Team zurück. Wer die Arbeit übernimmt, kann ihn lesen und entscheiden, ob er geteilt wird.",
+  "users.handover.heldMail_other":
+    "{name} hält außerdem {count} geschäftliche Threads vor dem Team zurück. Wer die Arbeit übernimmt, kann sie lesen und entscheiden, ob sie geteilt werden.",
   "users.handover.nothingMoved": "Es war nichts mehr zu übergeben.",
   "users.handover.left":
     "Noch bei {name}: {records}. Diese darfst du nicht ändern.",
@@ -19706,7 +19715,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reviewTemplates.saveQuestions": "Fragen speichern",
   "reviewTemplates.add": "Vorlage hinzufügen",
   "reviewTemplates.intro":
-    "Ein abgeschlossener Deal fragt die aktive Vorlage für sein Ergebnis ab. Fügst du eine Vorlage hinzu oder schaltest eine ein, wird die bisherige stillgelegt. Ohne aktive Vorlage gibt es für dieses Ergebnis keinen Rückblick. Bereits geschriebene Rückblicke behalten ihre Fragen.",
+    "Wenn du eine Vorlage hinzufügst oder aktivierst, ersetzt sie die bisherige für dieses Ergebnis. Ohne aktive Vorlage entfällt der Rückblick. Frühere Rückblicke behalten ihre Fragen.",
   "reviewTemplates.activeFor": "{label} beim Abschluss eines Deals abfragen",
   "reviewTemplates.newTitle": "Neue Vorlage für Rückblicke",
   "reviewTemplates.name": "Name",
@@ -20668,7 +20677,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "https://www.example.com/datenschutz",
   "webForms.field.product": "Produkt",
   "webForms.field.productHint":
-    "Jeder neue Lead aus diesem Formular fragt nach diesem Produkt, und Produktberichte zählen ihn dort. Ein bestehender Lead behält sein Produkt. Leer lassen, wenn das Formular nicht zu einem Produkt gehört.",
+    "Neue Leads werden diesem Produkt zugeordnet und in den Berichten dafür gezählt. Bei bestehenden Leads bleibt die Zuordnung erhalten. Für allgemeine Formulare das Feld frei lassen.",
   "webForms.field.productClear": "Leads ohne Produkt erfassen",
   "webForms.field.productLoading": "Produkt wird geladen…",
   "webForms.field.owner": "Verantwortlich für neue Leads",
@@ -26726,7 +26735,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Einige Mitglieder sind ausgeblendet, darum ist auch das Teamziel ausgeblendet.",
   "progress.months": "Monate {year}",
   "progress.definition":
-    "Gewonnener Umsatz ist der Wert der im Zeitraum gewonnenen Deals, dieselbe Zahl wie in Analytics. Das Ziel ist die Summe der veröffentlichten monatlichen Umsatzziele im Zeitraum. Ein Jahresziel braucht alle zwölf Monate.",
+    "Der Umsatz entspricht dem Wert der in diesem Zeitraum gewonnenen Deals. Das Ziel ist die Summe der veröffentlichten Monatsziele. Für das Jahresziel müssen alle zwölf vorliegen.",
   "progress.work": "Aktuelle Arbeit",
   "progress.work.leads": "Leads",
   "progress.work.deals": "Deals",

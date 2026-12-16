@@ -60,14 +60,7 @@ import (
 // ruleVersion stamps the ladder that selected a moment. It changes whenever a
 // rung's condition or order changes, so the same evidence rendering differently
 // across two clients is visible rather than silent.
-const ruleVersion = "contact-moment-ladder-v12"
-
-// meetingHorizonHours is how far ahead a meeting is worth preparing for
-// (ADR-0096 D2 rung 1). Three days, not the week the earlier ladder used: a
-// meeting on Friday is not what a reader should be told to do about on Monday,
-// and the prep moment is worth something only while there is still time to act
-// on it.
-const meetingHorizonHours = 72
+const ruleVersion = "contact-moment-ladder-v13"
 
 // reEngagedQuietDays is the silence a new inbound has to break before its
 // arrival is a moment rather than ordinary correspondence.
@@ -78,9 +71,7 @@ const reEngagedQuietDays = 14
 // text, so the reader can see what verdict they are being shown.
 const goneQuietAfterDays = 7
 
-// prefillIntent is the prefill key a composer reads to know what it is opening
-// for. One spelling, because a typo here is a silently empty drawer.
-const prefillIntent = "intent"
+const prefillIntent = momentaction.PrefillIntent
 
 // deliverCommitmentIntent opens the composer to keep a promise the contact was made.
 const deliverCommitmentIntent = "deliver_commitment"
@@ -109,6 +100,9 @@ func (s *Service) momentsSection(ctx context.Context, tx pgx.Tx, contactID ids.C
 	said := momentCopyFor(string(identity.ReaderLanguageForRecord(ctx, tx)))
 	said.zone = zone
 	said.whose = momentaction.WhoseFor(ctx, out.Contact.OwnerId)
+	if said.meetings, err = s.cardMeetings(ctx, tx, contactID, now, opts); err != nil {
+		return err
+	}
 	if said.lastMailAwaitsNothing, err = lastMailAwaitsNothing(ctx, tx, out, contactID); err != nil {
 		return err
 	}
@@ -118,10 +112,7 @@ func (s *Service) momentsSection(ctx context.Context, tx pgx.Tx, contactID ids.C
 	}
 	moment := said.deriveMomentPast(ctx, now, out, dismissed, said.proposer(out, asks, dismissed))
 	if moment.Rule == crmcontracts.ContactMomentRuleNothingNeeded {
-		_, theirs := said.whose.Split(owedPromises(out, zone))
-		err = momentaction.ColleagueWork(ctx, tx, said.Spoken, theirs,
-			crmcontracts.ContactMomentDestinationEntityTypeContact, openapi_types.UUID(contactID.UUID), &moment)
-		if err != nil {
+		if err := said.colleagueLine(ctx, tx, now, contactID, out, &moment); err != nil {
 			return err
 		}
 	}
@@ -129,6 +120,22 @@ func (s *Service) momentsSection(ctx context.Context, tx pgx.Tx, contactID ids.C
 	offerDone(&moment, ourLast, out)
 	out.Moment = &moment
 	return nil
+}
+
+// colleagueLine fills the quiet card with what colleagues hold here. A meeting
+// goes before their open tasks.
+func (said momentCopy) colleagueLine(
+	ctx context.Context, tx pgx.Tx, now time.Time, contactID ids.ContactID, out *crmcontracts.Contact360, moment *crmcontracts.ContactMoment,
+) error {
+	record, recordID := crmcontracts.ContactMomentDestinationEntityTypeContact, openapi_types.UUID(contactID.UUID)
+	if theirs := said.meetings.Theirs; theirs != nil {
+		named, err := momentaction.ColleagueMeeting(ctx, tx, said.Spoken, said.zone, now, *theirs, record, recordID, moment)
+		if err != nil || named {
+			return err
+		}
+	}
+	_, theirs := said.whose.Split(owedPromises(out, said.zone))
+	return momentaction.ColleagueWork(ctx, tx, said.Spoken, theirs, record, recordID, moment)
 }
 
 // momentDismissals reads the moments this viewer has put away on this contact,
@@ -256,58 +263,14 @@ var momentLadderNames = []string{
 	"thin_relationship",
 }
 
-// meetingPrepMoment: a meeting is close enough that preparing for it is the
-// most valuable thing the reader could do.
-func (said momentCopy) meetingPrepMoment(_ context.Context, now time.Time, page *crmcontracts.Contact360) (crmcontracts.ContactMoment, bool) {
-	if page.NextMeeting == nil {
+// meetingPrepMoment: the reader sits in a meeting close enough that preparing
+// for it is the most valuable thing they could do. A meeting only colleagues
+// attend is not theirs to prepare for; the quiet card names it instead.
+func (said momentCopy) meetingPrepMoment(_ context.Context, _ time.Time, _ *crmcontracts.Contact360) (crmcontracts.ContactMoment, bool) {
+	if said.meetings.Mine == nil {
 		return crmcontracts.ContactMoment{}, false
 	}
-	meeting := *page.NextMeeting
-	if !meeting.StartsAt.After(now) || meeting.StartsAt.After(now.Add(meetingHorizonHours*time.Hour)) {
-		return crmcontracts.ContactMoment{}, false
-	}
-	label := said.Say(momentWords.Meeting)
-	if meeting.Subject != nil && *meeting.Subject != "" {
-		label = *meeting.Subject
-	}
-	id := meeting.ActivityId
-	evidence := []crmcontracts.ContactMomentEvidence{{
-		Type:              crmcontracts.ContactMomentEvidenceTypeActivity,
-		Id:                &id,
-		Label:             label,
-		ObservedAt:        &meeting.StartsAt,
-		ObservedPrecision: &meeting.OccurredPrecision,
-	}}
-	return crmcontracts.ContactMoment{
-		ClaimKey:            "moment:meeting_prep",
-		Rule:                crmcontracts.ContactMomentRuleMeetingPrep,
-		RuleVersion:         new(ruleVersion),
-		EvidenceFingerprint: fingerprintOf(evidence),
-		Headline:            fmt.Sprintf(said.Say(momentWords.Prepare), label),
-		WhyNow:              said.Say(momentWords.PrepareWhy),
-		Confidence:          crmcontracts.ContactMomentConfidenceObservedFact,
-		Evidence:            evidence,
-		FreshnessAt:         &meeting.StartsAt,
-		RecommendedAction: crmcontracts.ContactMomentAction{
-			Kind:  crmcontracts.ContactMomentActionKindOpenMeetingBrief,
-			Label: said.Say(momentWords.Brief),
-			State: crmcontracts.ContactMomentActionStateAvailable,
-			Destination: &crmcontracts.ContactMomentDestination{
-				Surface:    crmcontracts.ContactMomentDestinationSurfaceMeetingBrief,
-				EntityType: new(crmcontracts.ContactMomentDestinationEntityTypeActivity),
-				EntityId:   &id,
-			},
-		},
-		SecondaryActions: &[]crmcontracts.ContactMomentAction{{
-			Kind:  crmcontracts.ContactMomentActionKindDraftReply,
-			Label: said.Say(momentWords.Agenda),
-			State: crmcontracts.ContactMomentActionStateWillConfirm,
-			Destination: &crmcontracts.ContactMomentDestination{
-				Surface: crmcontracts.ContactMomentDestinationSurfaceComposer,
-				Prefill: new(map[string]string{prefillIntent: "agenda"}),
-			},
-		}},
-	}, true
+	return momentaction.MeetingPrepStep(said.Spoken, ruleVersion, said.meetings.Mine.BookedMeeting), true
 }
 
 // reEngagedMoment: they came back. The strongest reason captured data alone can

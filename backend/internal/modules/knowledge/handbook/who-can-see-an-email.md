@@ -280,7 +280,7 @@ To share an email thread in Margince, open the captured message from a timeline 
 3. To go back, press **Make private**.
 
 Or choose **Preview and change sharing** on the thread under **Mail not shared with the team**, in Settings → **Connections** → **Activity**. It opens the email.
-Only the mailbox owner can share. If a colleague also holds it, you see how many other seats still do.
+Only the mailbox owner can share, or the colleague who took over after the owner left: see [The held mail of a colleague who left](mail-of-a-colleague-who-left.md). If a colleague also holds it, you see how many other seats still do.
 Also called: release an email, unhide a thread, make an email public.
 
 ### How do I find a contact's mail that is not shared with the team?

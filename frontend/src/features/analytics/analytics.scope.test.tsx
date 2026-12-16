@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
 import { de } from "../../i18n/de";
+import { en } from "../../i18n/en";
 import { scopeKey, scopeQuery, writableScope } from "./analytics.context";
 import { AnalyticsScopePicker } from "./analytics.scope";
 
@@ -97,7 +98,11 @@ describe("the population control", () => {
     );
 
     expect(screen.queryByRole("combobox")).toBeNull();
-    expect(screen.getByText(/Lena Fischer/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        en["analytics.scopeFixed"].replace("{scope}", "Lena Fischer"),
+      ),
+    ).toBeTruthy();
   });
 
   // The server labels the whole company in English for every reader. The

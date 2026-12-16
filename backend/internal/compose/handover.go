@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/assignments"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -103,7 +104,10 @@ func (s handoverSeam) Owned(ctx context.Context, member ids.UUID) (crmcontracts.
 			return err
 		}
 		var err error
-		counts, err = s.countOwned(ctx, tx, member)
+		if counts, err = s.countOwned(ctx, tx, member); err != nil {
+			return err
+		}
+		counts.HeldMail, err = capture.StandInHeldConversationsTx(ctx, tx, member)
 		return err
 	})
 	return counts, err
@@ -261,6 +265,15 @@ func (s handoverSeam) handOverInTx(
 		return crmcontracts.UserHandoverResult{}, err
 	}
 	moved.MailDraft = drafts.Moved
+	// The receiver stands in for a deactivated member's held mail, and for the
+	// mail of a stand-in this member was. A repeat of the handover grants again
+	// and writes nothing, which is why it needs no record to move.
+	if err := identity.NameMailStandInTx(ctx, tx, ids.From[ids.UserKind](member), receiver); err != nil {
+		return crmcontracts.UserHandoverResult{}, err
+	}
+	if moved.HeldMail, err = capture.StandInHeldConversationsTx(ctx, tx, member); err != nil {
+		return crmcontracts.UserHandoverResult{}, err
+	}
 	// Either failure aborts the transaction, so both are reported together.
 	var taskErr error
 	moved.Task, taskErr = s.tasks.HandOverOpenTasksTx(ctx, tx, ids.From[ids.UserKind](member), receiver)

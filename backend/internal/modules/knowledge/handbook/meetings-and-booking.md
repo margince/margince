@@ -78,6 +78,16 @@ Also called: mark a meeting held, meeting outcome, no-show, meeting happened.
 Margince links the notes and transcript that Google Meet adds to a calendar event to that meeting in Margince. Google adds them after the call, so they appear after the next calendar sync. A file someone attached to the event by hand is not linked. This works the same for a meeting a guest booked on your booking page. The history of the meeting shows **Meeting notes linked from the calendar**.
 Also called: Gemini notes, meeting recording, Meet transcript, call notes.
 
+### What does the top card say about a meeting?
+On a contact or company, a meeting you are invited to in the next 3 days leads the top card, before any task or promise. The card offers **Open meeting brief**. A meeting dated with no time counts through the end of that day.
+
+**Not now** puts that meeting off for you alone. You are in a meeting when you host it or are on its guest list. Owning the calendar it sits on does not count, and your agent counts as you.
+
+A meeting only colleagues are invited to never asks you to prepare. When nothing else is yours, the card says who has it, as in "Dana has a meeting here today". With more than one, it counts them: "2 colleagues have a meeting here tomorrow". A colleague you may not see shows as "A colleague".
+
+**Open the meetings** opens the record's **Meetings** tab. That line comes before the line about colleagues' open tasks.
+Also called: prepare for a meeting, who has a meeting.
+
 ### How do I see every meeting with a company?
 To see a company's meetings in Margince, open the company's **Meetings** tab. It lists every meeting filed under the company, its deals or the contacts who work there.
 The next meeting leads, with who is in it and **Prepare brief**. **Upcoming** lists the meetings after it, and **Held** the ones already past, newest first. To book a meeting, open the contact on the **Contacts** tab and use their **Meetings** tab.

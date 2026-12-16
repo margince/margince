@@ -10,14 +10,11 @@
 
 package capture
 
-import (
-	"fmt"
-
-	"github.com/margince/margince/backend/internal/shared/kernel/relationshipmark"
-)
+import "github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
 
 // PrivateSenderClause excludes a contact THIS reader's own sender verdict called
-// anything but a business counterparty.
+// anything but a business counterparty. The clause itself is
+// threadverdict.BusinessSenderSQL, which the stand-in predicate also renders.
 //
 // A reconnect lane is the case it exists for. `personal` and `advisor` are the
 // mailbox owner's own life — a doctor, a lawyer, a school — and `newsletter`,
@@ -53,18 +50,5 @@ import (
 // the seat's own `business` answer. That is the one thing that shows the
 // sender again here and in the sender list.
 func PrivateSenderClause(alias, readerPos string) string {
-	return fmt.Sprintf(`(NOT EXISTS (
-		SELECT 1 FROM contact_email pe
-		  LEFT JOIN capture_pending_counterparty cp
-		         ON cp.email = pe.email AND cp.owner_id = %[2]s
-		  LEFT JOIN capture_sender_override so
-		         ON so.address = pe.email AND so.user_id = %[2]s
-		 WHERE pe.contact_id = %[1]s.contact_id
-		   AND pe.archived_at IS NULL
-		   AND (so.decision IN ('%[4]s', '%[6]s')
-		     OR (so.decision IS DISTINCT FROM '%[3]s'
-		         AND cp.kind IN ('personal', 'advisor', 'newsletter', 'transactional', 'spam'))))
-	  AND NOT EXISTS (SELECT 1 FROM contact mk
-	                   WHERE mk.id = %[1]s.contact_id AND NOT (%[5]s)))`,
-		alias, readerPos, OverrideBusiness, OverrideKeepOut, relationshipmark.NotMarkedSQL("mk"), OverridePersonal)
+	return threadverdict.BusinessSenderSQL(alias, readerPos)
 }

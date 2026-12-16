@@ -3,6 +3,8 @@
 
 package activities
 
+import "github.com/margince/margince/backend/internal/shared/kernel/threadverdict"
+
 // The closed vocabulary of audience_reason: the words the derivation writes
 // into the column, and the list of them every reader needs.
 //
@@ -59,7 +61,7 @@ const (
 	// owner's own. Written by the capture ladder rather than derived here, and
 	// carried through every recompute: a link arriving later says nothing about
 	// a judgement that was never about the filing.
-	ReasonNoRecord = "no_record"
+	ReasonNoRecord = threadverdict.NoRecordReason
 	// ReasonNoCounterparty: the message named nobody a record could be created
 	// FOR. The calendar case — attendance is a list, so the mapper leaves the
 	// counterparty unset and the ladder concludes it named nobody. No judgement

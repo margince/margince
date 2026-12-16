@@ -61,6 +61,7 @@ export const en = {
   "history.field.chat_source_changed": "Conversation source changed",
   "history.field.chat_source_deleted": "Conversation source removed",
   "history.field.kind": "Kind",
+  "history.field.thread_decision": "Decision about the conversation",
   "history.field.email_security": "Email security",
   "history.field.employee_range": "Employee count range",
   "history.field.founded_year": "Year founded",
@@ -6775,7 +6776,7 @@ export const en = {
   "pipeline.billingStage": "Ask for start date and billing from this stage",
   "pipeline.billingAtWin": "Only at win",
   "pipeline.billingHint":
-    "Ask for any missing start date and billing at this stage and later open stages. The seller can skip for now.",
+    "From this stage on, open deals prompt sellers for missing start dates and billing details. Sellers can skip this step.",
   "deals.billingOptional": "Leave both blank to fill in billing later.",
   "deals.billingConfirm": "Accept the rounded contract total",
   "deals.billingTotalNeeded":
@@ -10175,7 +10176,7 @@ export const en = {
   "analytics.share.kindLegend": "What the link shows",
   "analytics.share.liveLabel": "Live view",
   "analytics.share.liveHelp":
-    "Recalculated on each open, limited to what the reader may see. Figures change as deals change.",
+    "Figures refresh on opening. Each person sees only the data they can access.",
   "analytics.share.snapshotLabel": "Snapshot",
   "analytics.share.snapshotHelp":
     "Figures as they stood when the snapshot was taken. They do not change, and the link names the time it was taken.",
@@ -10374,7 +10375,7 @@ export const en = {
   "forecast.callAmountNeeded": "Type the expected total first.",
   "forecast.callAmountNegative": "Enter an amount of zero or more.",
   "analytics.scopeLabel": "Record scope",
-  "analytics.scopeFixed": "These numbers cover {scope}.",
+  "analytics.scopeFixed": "Scope · {scope}",
   "forecast.period": "Period",
   "forecast.period.quarter": "Quarter",
   "forecast.period.month": "Month",
@@ -13674,6 +13675,10 @@ export const en = {
   "heldThreads.from": "From date",
   "heldThreads.to": "To date",
   "heldThreads.browse": "Browse recent conversations",
+  "heldThreads.standInFor": "For {name}",
+  "heldThreads.standInShare": "Share with the team",
+  "heldThreads.standInKeep": "Keep private",
+  "heldThreads.standInNotSaved": "Your decision was not saved",
   "heldThreads.preview": "Preview and change sharing",
   "heldThreads.loadMore": "Load more",
   "senders.search": "Search by address, name or domain",
@@ -15939,7 +15944,7 @@ export const en = {
   "buyer.poweredBy": "Powered by",
   "buyer.poweredByMargince": "Powered by Margince",
   "roomtab.noneReadOnly":
-    "This deal has no open Deal Room. Ask a colleague who can edit the deal to open one.",
+    "This deal has no open Deal Room. Ask a colleague who may open one for this deal.",
   "roomtab.documents": "Documents",
   "roomtab.setup.title": "Get the room ready",
   "roomtab.setup.text": "Write a welcome",
@@ -17457,7 +17462,7 @@ export const en = {
     "Full seats that are not deactivated or suspended. Agents and read-only seats are not counted.",
   "settings.rates.fxTitle": "Currency rates",
   "settings.rates.fxIntro":
-    "Exchange rates that convert foreign-currency amounts to the base currency. New rates take effect today or later. A past date works only before the currency’s first rate. A rate already in force never changes.",
+    "Use today or a future date, or a past date before this currency’s first rate. Rates dated today or later can be replaced; earlier rates cannot be changed.",
   "settings.rates.fxWithheld":
     "Only an administrator or operations user can see currency rates. Every roll-up in the installation is converted with them.",
   "settings.rates.readOnly": "Read-only. Your role cannot change rates.",
@@ -18147,6 +18152,10 @@ export const en = {
     "{count} saved email draft was deleted, because {name} already had a draft in the same place.",
   "users.handover.draftsDiscarded_other":
     "{count} saved email drafts were deleted, because {name} already had a draft in the same place.",
+  "users.handover.heldMail_one":
+    "{name} also holds {count} business conversation back from the team. The colleague you choose can read it and decide whether to share it.",
+  "users.handover.heldMail_other":
+    "{name} also holds {count} business conversations back from the team. The colleague you choose can read them and decide whether to share them.",
   "users.handover.nothingMoved": "Nothing was left to hand over.",
   "users.handover.left":
     "Still with {name}: {records}. You may not change these.",
@@ -19444,7 +19453,7 @@ export const en = {
   "reviewTemplates.saveQuestions": "Save questions",
   "reviewTemplates.add": "Add template",
   "reviewTemplates.intro":
-    "A closed deal is asked the active template for its outcome. Adding a template, or turning one on, retires the one asked before. With no active template, that outcome asks no review. Reviews already written keep their questions.",
+    "Adding or activating a template replaces the active one for that outcome. With none active, no review is requested. Earlier reviews keep their questions.",
   "reviewTemplates.activeFor": "Ask {label} when a deal closes",
   "reviewTemplates.newTitle": "New review template",
   "reviewTemplates.name": "Name",
@@ -20379,7 +20388,7 @@ export const en = {
     "https://www.example.com/privacy",
   "webForms.field.product": "Product",
   "webForms.field.productHint":
-    "Every new lead this form captures asks about this product, and product reports count it there. A lead that already exists keeps its own product. Leave it empty when the form is not about one product.",
+    "New leads are assigned to this product and counted in its reports. Existing leads keep their product. Leave blank for a general form.",
   "webForms.field.productClear": "Capture leads with no product",
   "webForms.field.productLoading": "Reading the product…",
   "webForms.field.owner": "Owner of new leads",
@@ -26232,7 +26241,7 @@ export const en = {
     "Some members are hidden, so the team goal is hidden too.",
   "progress.months": "Months of {year}",
   "progress.definition":
-    "Sales won is the value of deals won in the period, the same figure Analytics shows. The goal is the sum of the published monthly sales goals for the period. A yearly goal needs all twelve months.",
+    "Sales are the value of deals won in this period. The goal adds up published monthly targets. A full year requires all 12.",
   "progress.work": "Work in progress now",
   "progress.work.leads": "Leads",
   "progress.work.deals": "Deals",

@@ -255,6 +255,7 @@ func audienceArmCases(teamOne ids.UUID) []armCase {
 			`UPDATE app_user SET status = 'invited' WHERE id = $2 AND $1::uuid IS NOT NULL`, false),
 		sharedMailboxArm("a shared mailbox admits no suspended member of its reader team",
 			`UPDATE app_user SET status = 'suspended' WHERE id = $2 AND $1::uuid IS NOT NULL`, false),
+		standInArmCase(),
 		{
 			name:     "no arm at all admits nobody",
 			audience: "participants",
@@ -264,6 +265,33 @@ func audienceArmCases(teamOne ids.UUID) []armCase {
 			name:     "a selected audience naming nobody admits nobody",
 			audience: "selected",
 			arrange:  func(_ *testing.T, _ *Env, _ pgx.Tx, _ ids.UUID) ids.UUID { return ids.Nil },
+		},
+	}
+}
+
+// standInArmCase is a deactivated member's import, which admits the colleague
+// the member's work was handed to.
+func standInArmCase() armCase {
+	return armCase{
+		name:     "a deactivated member's import admits the colleague standing in for them",
+		audience: "participants",
+		arrange: func(t *testing.T, e *Env, tx pgx.Tx, id ids.UUID) ids.UUID {
+			t.Helper()
+			contact := e.SeedContact(t, "Kunde", &e.Rep2)
+			for _, step := range []struct {
+				sql  string
+				args []any
+			}{
+				{`UPDATE activity SET kind = 'email', channel_provider = NULL, thread_key = 'standin-thread' WHERE id = $1`, []any{id}},
+				{`INSERT INTO activity_link (activity_id, entity_type, contact_id) VALUES ($1, 'contact', $2)`, []any{id, contact}},
+				{`INSERT INTO capture_import (activity_id, user_id) VALUES ($1, $2)`, []any{id, e.Rep1}},
+				{`UPDATE app_user SET status = 'deactivated', mail_standin_user_id = $2 WHERE id = $1`, []any{e.Rep1, e.Rep2}},
+			} {
+				if _, err := tx.Exec(context.Background(), step.sql, step.args...); err != nil {
+					t.Fatalf("arranging the stand-in arm with %q: %v", step.sql, err)
+				}
+			}
+			return e.Rep2
 		},
 	}
 }

@@ -216,7 +216,7 @@ describe("mail sharing corrections", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(JUDGED.subject ?? "")).toBeNull();
     expect(
-      screen.queryByRole("button", { name: /share with the team/i }),
+      screen.queryByRole("button", { name: en["heldThreads.standInShare"] }),
     ).toBeNull();
     expect(screen.getAllByText(en["heldThreads.sub"]).length).toBeGreaterThan(
       0,
@@ -229,7 +229,7 @@ describe("mail sharing corrections", () => {
       screen.getAllByRole("button", { name: en["heldThreads.preview"] }),
     ).toHaveLength(2);
     expect(
-      screen.queryByRole("button", { name: /share with the team/i }),
+      screen.queryByRole("button", { name: en["heldThreads.standInShare"] }),
     ).toBeNull();
   });
   it("omits retained holds without a readable message", async () => {

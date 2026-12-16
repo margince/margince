@@ -15516,6 +15516,11 @@ export interface paths {
          *     `attempts` stop climbing is a model that stopped answering rather than a thread that is
          *     merely slow.
          *
+         *     After a handover of a deactivated colleague's work, the list also holds that colleague's held
+         *     business conversations you may open, each marked with `on_behalf_of`. The ones that stay
+         *     closed to you are personal or staff mail, mail they chose to keep private, mail filed under
+         *     no record and mail still waiting for its check.
+         *
          *     Release one with `POST /activities/threads/{thread_key}/audience`, which is the same door a
          *     record's timeline uses. This endpoint only answers the question that page cannot: what is the caller
          *     holding, across every contact at once.
@@ -15524,9 +15529,10 @@ export interface paths {
          *     `unsure` included: a thread the model could not judge withholds exactly like one it judged
          *     legal, and an owner who is not shown it cannot release it.
          *
-         *     Your own mailbox and nobody else's. What a contact is holding is the most private thing this
-         *     module knows (the list names threads judged legal, personnel or personal), so there is no
-         *     id here that reaches a colleague's list and no admin view of one.
+         *     Your own mailbox, plus a deactivated colleague's that you stand in for, and nobody else's.
+         *     What a contact is holding is the most private thing this module knows (the list names
+         *     threads judged legal, personnel or personal), so there is no id here that reaches an active
+         *     colleague's list and no admin view of one.
          *
          *     A page at a time, pending first and then newest. `q` matches the opening message's subject
          *     and a party's address or name, within what the reader may read. A thread whose message
@@ -33533,6 +33539,18 @@ export interface components {
              *     whose attempts stop climbing is a model that stopped answering.
              */
             attempts: number;
+            /**
+             * @description Present when the thread is a deactivated colleague's, which you stand in for after a
+             *     handover of their work. Send its `user_id` as `on_behalf_of` to share or keep the thread
+             *     on their behalf. Absent for your own threads.
+             */
+            on_behalf_of?: components["schemas"]["HeldThreadStandIn"];
+        };
+        /** @description The deactivated colleague a held thread belongs to. */
+        HeldThreadStandIn: {
+            /** Format: uuid */
+            user_id: string;
+            display_name: string;
         };
         /** @description One address outside your company on a held thread's opening message. */
         HeldThreadParticipant: {
@@ -43222,10 +43240,10 @@ export interface components {
          */
         ContactMomentDestination: {
             /**
-             * @description `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the open tasks of the record named by entity_type and entity_id, each with who holds it.
+             * @description `composer`: the outbound draft drawer. `meeting_brief`: the pre-meeting dossier. `research`: the deep-research drawer. `record`: another record page. `task`: the task sheet. `activity_log`: the log-activity form, for writing down a note or a meeting that happened off-system. `booking`: arrange a calendar invitation with this contact. `privacy_notice`: open the disclosure case named by entity_id directly. `task_list`: the open tasks of the record named by entity_type and entity_id, each with who holds it. `meeting_list`: the meetings of the record named by entity_type and entity_id.
              * @enum {string}
              */
-            surface: "composer" | "meeting_brief" | "research" | "record" | "task" | "activity_log" | "booking" | "privacy_notice" | "task_list";
+            surface: "composer" | "meeting_brief" | "research" | "record" | "task" | "activity_log" | "booking" | "privacy_notice" | "task_list" | "meeting_list";
             /** @enum {string|null} */
             entity_type?: "contact" | "company" | "deal" | "activity" | null;
             /** Format: uuid */
@@ -47449,6 +47467,8 @@ export interface components {
             record_assignment: number;
             /** @description Unsent messages the member saved in the composer. Only the count is shown; the words stay readable by the author alone until a handover moves them. */
             mail_draft: number;
+            /** @description Held business conversations of a deactivated member that the colleague taking over can read and share after a handover. Only the count is shown. It stays out of `left`, because a handover grants these and moves nothing, and it is zero for a member who is not deactivated. */
+            held_mail: number;
         };
         UserHandover: {
             owned: components["schemas"]["HandoverCounts"];
@@ -48707,6 +48727,8 @@ export interface components {
             readonly mailbox_imported?: boolean;
             /** @description Whether the thread audience write acts on this row for the caller. */
             readonly thread_audience_yours?: boolean;
+            /** @description True on a note that reports a change Margince made to a deal when any such change was undone or a later write touched a field it set. A change that was only accepted still stands. A client does not quote the note as the newest word on a record. Absent when the note's changes stand, on other kinds, and on a row whose content is withheld. */
+            readonly change_overruled?: boolean;
             /** @description Whether THIS caller may change THIS activity: the same question the server's write gate answers on a mutation (an `activity:update` grant, plus authorship, assignment or a linked record the caller may change, or an unbounded seat). Server-computed per row, per caller. It is a UX signal, never the enforcement. A client uses it to draw or withhold edit affordances so a reader is not offered a control the save would refuse; the server refuses an unauthorized write with 403 whatever this said. Absent means NOT writable, so a client reading a response from a server too old to send it fails closed. */
             readonly writable?: boolean;
             /** @description Whether THIS caller may archive THIS activity: the row write gate `writable` asks, plus the `activity:delete` grant, or `activity:update` on a note, task, call or meeting the caller logged by hand (under their own stamp or through an agent acting for them) that no provider import backs. Sent and captured correspondence, a calendar-synced meeting and a colleague's entry need the delete grant. A meeting a live invitation holds is never archivable. Server-computed per row, per caller. A UX signal, never the enforcement, exactly like `writable`; absent means NOT archivable. */
@@ -97669,6 +97691,14 @@ export interface operations {
                 "application/json": {
                     /** @description True to share the thread with your company, false to keep it private. */
                     share: boolean;
+                    /**
+                     * Format: uuid
+                     * @description A deactivated colleague whose held mail you stand in for after a handover of their
+                     *     work. The decision is theirs, recorded as made by you for them: it releases or keeps
+                     *     only their hold. Omit it to decide about your own mail. A thread you may not open
+                     *     for them answers 404.
+                     */
+                    on_behalf_of?: string;
                 };
             };
         };

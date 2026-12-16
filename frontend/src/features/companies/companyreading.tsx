@@ -22,6 +22,8 @@ export type CompanyOverviewProps = Readonly<{
   onOpenRecord: (entityType: string, entityId: string) => void;
   onOpenEmail: (activityId: string) => void;
   onOpenTasks: () => void;
+  // The brief of the meeting the card leads with.
+  onPrepareMeeting?: (activityId: string) => void;
   // The step's own fallback verbs: a named task's detail modal, and the
   // header's Log-activity drawer.
   onOpenTask: (activityId: string) => void;
@@ -44,6 +46,7 @@ export function CompanyReading({
   onOpenRecord,
   onOpenEmail,
   onOpenTasks,
+  onPrepareMeeting,
   onOpenTask,
   onLogActivity,
   onDraftTo,
@@ -62,6 +65,7 @@ export function CompanyReading({
         onOpenRecord={onOpenRecord}
         onOpenTask={onOpenTask}
         onOpenTasks={onOpenTasks}
+        onPrepareMeeting={onPrepareMeeting}
         onDraftTo={onDraftTo}
         onLogActivity={onLogActivity}
         onOpenEmail={onOpenEmail}

@@ -18,12 +18,11 @@ package company360
 // screens answering "what do we owe them?" differently was the defect this
 // closes.
 //
-// ONE CARD, NOT A LADDER. The contact page walks eight rungs; this fires on
-// one thing and says "nothing needed" otherwise. That is deliberate: a rung
-// earns its place by being actionable on THIS record, and the account-level
-// answers to "they went quiet" or "a role changed" are the contact page's to
-// give. When a second account-level reason appears, it joins here in a fixed
-// order the way the contact ladder is ordered.
+// One card, not a ladder: two reasons in a fixed order. A meeting the reader
+// attends within the prep horizon comes first (momentmeeting.go). Owed
+// promises come second. A reason joins here only when it is actionable on this
+// record. A meeting only colleagues attend never leads; the quiet card names
+// who has it.
 
 import (
 	"context"
@@ -35,6 +34,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/momentaction"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -49,7 +49,7 @@ const sectionMoments = crmcontracts.Company360SectionsOmitted("moments")
 
 // momentRuleVersion stamps which spelling of the rule produced a card, so a
 // stored dismissal can be told apart from one made against an older reading.
-const momentRuleVersion = "company-moment-owed-v1"
+const momentRuleVersion = "company-moment-owed-v2"
 
 // readMoment selects the card and hangs it on the page.
 //
@@ -88,20 +88,46 @@ func (a *assembly) readMoment() error {
 	if said.zone, err = a.zone(); err != nil {
 		return err
 	}
-	moment, err := askDone(a.ctx, a.tx, a.now, said, mine, said.momentOf(a.now, mine))
+	meetings, err := a.svc.cardMeetings(a.ctx, a.tx, a.companyID, a.now, a.opts)
 	if err != nil {
 		return err
 	}
-	if moment.Rule == crmcontracts.ContactMomentRuleNothingNeeded {
-		err = momentaction.ColleagueWork(a.ctx, a.tx, said.Spoken, theirs,
-			crmcontracts.ContactMomentDestinationEntityTypeCompany, openapi_types.UUID(a.companyID.UUID), &moment)
+	moment, led, err := a.svc.readerMeetingCard(a.ctx, a.tx, a.companyID, said.Spoken, meetings.Mine)
+	if err != nil {
+		return err
+	}
+	if !led {
+		moment, err = askDone(a.ctx, a.tx, a.now, said, mine, said.momentOf(a.now, mine))
 		if err != nil {
 			return err
 		}
-		said.openColleagueCommitments(a.now, theirs, &moment)
+		if moment.Rule == crmcontracts.ContactMomentRuleNothingNeeded {
+			if err := a.colleagueLine(said, meetings.Theirs, theirs, &moment); err != nil {
+				return err
+			}
+		}
 	}
 	momentaction.Withhold(a.ctx, string(said.Lang()), "company", &moment)
 	a.out.Moment = &moment
+	return nil
+}
+
+// colleagueLine fills the quiet card with what colleagues hold here. A meeting
+// goes before their open work.
+func (a *assembly) colleagueLine(
+	said momentCopy, meeting *activities.CardMeeting, theirs owedwork.Colleagues, moment *crmcontracts.ContactMoment,
+) error {
+	record, recordID := crmcontracts.ContactMomentDestinationEntityTypeCompany, openapi_types.UUID(a.companyID.UUID)
+	if meeting != nil {
+		named, err := momentaction.ColleagueMeeting(a.ctx, a.tx, said.Spoken, said.zone, a.now, *meeting, record, recordID, moment)
+		if err != nil || named {
+			return err
+		}
+	}
+	if err := momentaction.ColleagueWork(a.ctx, a.tx, said.Spoken, theirs, record, recordID, moment); err != nil {
+		return err
+	}
+	said.openColleagueCommitments(a.now, theirs, moment)
 	return nil
 }
 

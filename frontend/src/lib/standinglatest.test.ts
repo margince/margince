@@ -5,7 +5,13 @@ import { describe, expect, it } from "vitest";
 import type { components } from "../api/schema";
 import { UTC_ZONE } from "../format/timezone";
 import { en } from "../i18n/en";
-import { heardRows, latestEvidence, latestWord } from "./standinglatest";
+import {
+  heardRows,
+  latestEvidence,
+  latestWord,
+  rowEvidence,
+  saidEvidence,
+} from "./standinglatest";
 
 type Activity = components["schemas"]["Activity"];
 
@@ -46,6 +52,44 @@ const theirMail = row({
     direction: "inbound",
     preview: "We would like to start with parts 1 and 2a.",
   } as Activity["email_summary"],
+});
+
+describe("a note whose change was overruled", () => {
+  const overruled = { ...margincesNote, change_overruled: true };
+
+  it("is skipped, so the card quotes the next newest thing said", () => {
+    expect(latestWord([theirMail, overruled], words)).toMatchObject({
+      id: "mail",
+      byMargince: false,
+    });
+  });
+
+  it("leaves the card with no quote when nothing else is said", () => {
+    expect(latestWord([overruled], words)).toBeUndefined();
+  });
+
+  it("still quotes a note whose change stands", () => {
+    expect(
+      latestWord(
+        [theirMail, { ...margincesNote, change_overruled: false }],
+        words,
+      ),
+    ).toMatchObject({ id: "note" });
+  });
+
+  it("is no evidence when a card's advice names it", () => {
+    expect(rowEvidence(overruled, words)).toBeUndefined();
+    expect(rowEvidence(margincesNote, words)).toBeDefined();
+  });
+
+  it("is skipped by the contact and company card's quote", () => {
+    const quoted = saidEvidence(
+      [theirMail, overruled],
+      { as_of: words.asOf, last_inbound_at: "2026-08-05T10:00:00Z" },
+      words,
+    );
+    expect(quoted?.activityId).toBe("mail");
+  });
 });
 
 describe("latestWord", () => {

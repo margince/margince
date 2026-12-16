@@ -104,9 +104,10 @@ func (s *Service) ReactivateUser(ctx context.Context, actor Identity, userID ids
 			return err
 		}
 		var status, seat string
+		var standIn *ids.UUID
 		err := tx.QueryRow(ctx,
-			`SELECT status, seat_type FROM app_user WHERE id = $1 AND archived_at IS NULL AND removed_at IS NULL FOR UPDATE`,
-			userID).Scan(&status, &seat)
+			`SELECT status, seat_type, mail_standin_user_id FROM app_user WHERE id = $1 AND archived_at IS NULL AND removed_at IS NULL FOR UPDATE`,
+			userID).Scan(&status, &seat, &standIn)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperrors.ErrNotFound
 		}
@@ -152,9 +153,15 @@ func (s *Service) ReactivateUser(ctx context.Context, actor Identity, userID ids
 		if err := tx.QueryRow(ctx,
 			`UPDATE app_user
 			    SET status = CASE WHEN password_hash IS NULL AND NOT is_agent
-			                      THEN 'invited' ELSE 'active' END
+			                      THEN 'invited' ELSE 'active' END,
+			        mail_standin_user_id = NULL
 			 WHERE id = $1 RETURNING status`, userID).Scan(&restored); err != nil {
 			return err
+		}
+		if standIn != nil {
+			if err := recordMailStandIn(ctx, tx, userID.UUID, standIn, nil, actor.UserID.UUID); err != nil {
+				return err
+			}
 		}
 		if err := storekit.CaptureFactsChanged(ctx, tx); err != nil {
 			return err

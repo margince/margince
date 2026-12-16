@@ -64,11 +64,19 @@ export function useThreadAudience(options: {
     // Both the thread and the decision arrive as variables, so the press
     // belongs to the render the reader saw rather than to whatever the
     // component last held (frontend/AGENTS.md, mutation-variable-coverage).
-    mutationFn: async (variables: { threadKey: string; share: boolean }) => {
+    mutationFn: async (variables: {
+      threadKey: string;
+      share: boolean;
+      /** A deactivated colleague whose held mail the caller stands in for. */
+      onBehalfOf?: string;
+    }) => {
       const data = unwrap(
         await api.POST("/activities/threads/{thread_key}/audience", {
           params: { path: { thread_key: variables.threadKey } },
-          body: { share: variables.share },
+          body: {
+            share: variables.share,
+            ...(variables.onBehalfOf && { on_behalf_of: variables.onBehalfOf }),
+          },
         }),
       );
       return { threadKey: variables.threadKey, outcome: data ?? null };
