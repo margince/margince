@@ -80,19 +80,19 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 	one := 1
 	mail := string(crmcontracts.ActivityKindEmail)
 	current, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
-		Kind: &mail, Limit: &one, RequestCurrentAsOf: &now, ReadableOnly: true,
+		FactsOnly: true, Kind: &mail, Limit: &one, RequestCurrentAsOf: &now, ReadableOnly: true,
 	})
 	if err != nil {
 		return err
 	}
 	review, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
-		Kind: &mail, Limit: &one, RequestReviewAsOf: &now, ReadableOnly: true,
+		FactsOnly: true, Kind: &mail, Limit: &one, RequestReviewAsOf: &now, ReadableOnly: true,
 	})
 	if err != nil {
 		return err
 	}
 	exchanges, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
-		Limit: &one, InteractionsAsOf: &now,
+		FactsOnly: true, Limit: &one, InteractionsAsOf: &now,
 	})
 	if err != nil {
 		return err
@@ -116,7 +116,7 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 	}
 	meeting := string(crmcontracts.ActivityKindMeeting)
 	held, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
-		Kind: &meeting, Limit: &one, InteractionsAsOf: &now,
+		FactsOnly: true, Kind: &meeting, Limit: &one, InteractionsAsOf: &now,
 	})
 	if err != nil {
 		return err

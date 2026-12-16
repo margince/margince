@@ -10,7 +10,6 @@ import (
 	"maps"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -199,13 +198,7 @@ func finishDealActivityLists(ctx context.Context, tx pgx.Tx, found dealRows, in 
 		positions[id] = len(unique)
 		unique = append(unique, row)
 	}
-	var err error
-	if in.FactsAndCreatorsOnly {
-		err = finishCreatedFacts(ctx, tx, unique, listClock(in))
-	} else {
-		err = FinishActivityRows(ctx, tx, in.Columns, unique, listClock(in))
-	}
-	if err != nil {
+	if err := finishListedRows(ctx, tx, in, unique); err != nil {
 		return nil, err
 	}
 	out := make(map[ids.UUID]DealActivityList, len(found.byDeal))
@@ -219,15 +212,6 @@ func finishDealActivityLists(ctx context.Context, tx pgx.Tx, found dealRows, in 
 		out[dealID] = page
 	}
 	return out, nil
-}
-
-// finishCreatedFacts fills rows with the mail facts and the creators and
-// nothing else, for a reader that decides from who wrote a row.
-func finishCreatedFacts(ctx context.Context, tx pgx.Tx, rows []crmcontracts.Activity, asOf time.Time) error {
-	if err := WithEmailRowFacts(ctx, tx, rows, asOf); err != nil {
-		return err
-	}
-	return WithCreators(ctx, tx, rows)
 }
 
 // LockDealActivitiesTx holds every activity linked to the deal until tx ends.

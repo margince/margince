@@ -188,7 +188,7 @@ func (s *Service) readCard(ctx context.Context, dealID ids.DealID, policy cardRe
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
 		return crmcontracts.DealStatusCard{}, err
 	}
-	card, timeline, err := s.cardAndTimeline(ctx, dealID, policy)
+	card, f, err := s.cardAndFacts(ctx, dealID, policy)
 	if err != nil {
 		return crmcontracts.DealStatusCard{}, err
 	}
@@ -199,14 +199,14 @@ func (s *Service) readCard(ctx context.Context, dealID ids.DealID, policy cardRe
 	// access to every later reader. The timeline was gathered under this
 	// caller's own scope moments ago and carries the canonical summary they are
 	// entitled to, so opening the cited messages costs no further read.
-	if err := briefevidence.Attach(ctx, briefevidence.FromActivities(timeline), cardEvidence(&card)); err != nil {
+	if err := briefevidence.Attach(ctx, briefevidence.FromActivities(factActivities(f)), cardEvidence(&card)); err != nil {
 		return crmcontracts.DealStatusCard{}, err
 	}
 	card, err = s.withSetAside(ctx, dealID, card)
 	if err != nil {
 		return crmcontracts.DealStatusCard{}, err
 	}
-	return withRefusedMove(ctx, s.withAdviceEvidence(ctx, dealID, card)), nil
+	return withRefusedMove(ctx, s.withAdviceEvidence(ctx, dealID, f, card)), nil
 }
 
 // cardEvidence collects the card's citations that could name a message: the
