@@ -280,6 +280,12 @@
   /* The Act now mark is a shape, so it is held to 3:1, not the 4.5:1 of letters. */
   --actNowMark: var(--warning);
 
+  /* Home's drawn marks (marker.tsx): the highlighter a soft marigold beside the
+     Act now amber, the pen the brand's green ink, 4.7:1 on the sheet. */
+  --markHighlight: oklch(0.86 0.12 80 / 0.5);
+  --markPen: oklch(0.52 0.075 168);
+  --markPenHot: oklch(0.38 0.08 172);
+
   --danger: #ff383c;
   --dangerText: #c2001a;
   --dangerSurface: color-mix(in srgb, var(--danger) 10%, var(--bgElevated));
@@ -1017,6 +1023,9 @@
   --warning: #f7b750;
   --warningText: var(--warning);
   --actNowMark: var(--warning);
+  --markHighlight: oklch(0.75 0.12 75 / 0.3);
+  --markPen: oklch(0.68 0.085 170);
+  --markPenHot: oklch(0.82 0.08 170);
   --danger: #db3b3e;
   --dangerText: #ff817a;
   --dangerBg: color-mix(in srgb, var(--danger) 16%, transparent);
@@ -1151,6 +1160,9 @@
     --warning: #f7b750;
     --warningText: var(--warning);
     --actNowMark: var(--warning);
+    --markHighlight: oklch(0.75 0.12 75 / 0.3);
+    --markPen: oklch(0.68 0.085 170);
+    --markPenHot: oklch(0.82 0.08 170);
     --danger: #db3b3e;
     --dangerText: #ff817a;
     --dangerBg: color-mix(in srgb, var(--danger) 16%, transparent);

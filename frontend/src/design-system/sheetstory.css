@@ -131,10 +131,11 @@
   justify-items: start;
 }
 
+/* A wrapped line leaves room for a name's drawn circle or box (marker.tsx). */
 .sheet-story-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-2);
+  gap: var(--space-1) var(--space-2);
   margin: 0;
   font: var(--fontBodySmall);
   color: var(--textSecondary);
@@ -146,13 +147,10 @@
   margin-inline-start: var(--space-2);
 }
 
-/* A party's name links in the line's own type, its hairline the cue that is
-   not a colour. */
+/* A party's name links in the line's own type; the story's drawn mark is the
+   cue that is not a colour (marker.css). */
 .sheet-story-line :is(a, .link-button) {
   font: inherit;
-  text-decoration: underline 1px;
-  text-decoration-color: color-mix(in oklch, currentColor 40%, transparent);
-  text-underline-offset: 0.2em;
 }
 
 .sheet-story-late {
@@ -197,6 +195,9 @@
   }
 }
 
+/* The verb closes the story at its end edge, where the eye leaves it. */
 .sheet-story-action {
+  justify-self: end;
   font: var(--fontBodySmall);
+  text-align: end;
 }

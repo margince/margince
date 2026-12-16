@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import { Heading } from "./heading";
+import { useMarker } from "./marker";
 import "./masthead.css";
 
 /** The head of a front page. The nameplate is the page's h1, folded into the
@@ -31,6 +32,9 @@ export function Masthead({
   compact?: boolean;
 }>) {
   const hasFoot = index !== undefined || actions !== undefined;
+  const subMarks = useMarker();
+  const indexMarks = useMarker();
+  const stopMarks = useMarker();
   const nameplate = (
     <Heading size="xxlarge" as="h1" className="masthead-name">
       {name}
@@ -50,16 +54,31 @@ export function Masthead({
         </div>
       )}
       {!compact && <div className="masthead-plate">{nameplate}</div>}
-      {sub !== undefined && <p className="masthead-sub">{sub}</p>}
+      {sub !== undefined && (
+        <p className="masthead-sub marker" ref={subMarks.ref}>
+          {sub}
+          {subMarks.layers}
+        </p>
+      )}
       {hasFoot && (
         <div className="masthead-foot">
-          {index !== undefined && <div className="masthead-index">{index}</div>}
+          {index !== undefined && (
+            <div className="masthead-index marker" ref={indexMarks.ref}>
+              {index}
+              {indexMarks.layers}
+            </div>
+          )}
           {actions !== undefined && (
             <div className="masthead-actions">{actions}</div>
           )}
         </div>
       )}
-      {stopPress && <div className="masthead-stop">{stopPress}</div>}
+      {stopPress && (
+        <div className="masthead-stop marker" ref={stopMarks.ref}>
+          {stopPress}
+          {stopMarks.layers}
+        </div>
+      )}
     </header>
   );
 }

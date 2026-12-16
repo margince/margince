@@ -939,7 +939,7 @@ and verbs with the more button. It has five readings where the page has figures,
 
 Home is the front page of a paper: *The Margince Daily*, and *The Margince Weekly* for the week. Each
 edition is one sheet on the content card, the first rung of the ladder. Rules and white space part
-its sections. A 2px rule runs over the nameplate and a hairline under it. A thin rule runs under
+its sections. A 1px ink rule runs over the nameplate and another under it. A thin rule runs under
 each section head, and hairlines in `--groundEdge` run between the columns.
 
 No section is a box. Your day, Day by day in the Weekly and Payments are sections with a head and
@@ -992,8 +992,16 @@ late part never breaks.
 story's state: ■ act now (amber), ◆ review (the accent), * suggested (indigo), □ scheduled and ◇
 waiting (the secondary ink). A filled mark needs the reader, and an open one waits.
 
-A verb that leads on closes on ▸. Parts of a line are parted by a middle dot. The lead ends on a
-tombstone ■. A link keeps a hairline underline at 40% of its ink, a sign that is not a colour.
+A verb that leads on closes on ▸ and stands at the story's end edge. Parts of a line are parted by
+a middle dot. The lead ends on a tombstone ■.
+
+**Drawn marks.** A link is marked by hand, the sign that is not a colour: a pen in the green ink
+draws an underline, a circle or a box round it. Its words and its place pick the shape, so a
+re-render never deals a new one, and two neighbours never share one. Only a short link takes a
+circle or a box, and it then keeps to one line. A marigold highlighter lies under the one count in
+the sub-line the reader acts on first, and the words on it take the ink. The marks draw once, on
+first view, in reading order and within 1.5 seconds. Until its mark lands a link keeps a hairline.
+Under reduced motion every mark stands drawn at once. A hover deepens the pen and never moves it.
 
 Four inks: the ink, the secondary ink, the danger ink and the accent. The danger ink is for the
 late part alone ("1 day late"), never the date before it. The accent is for links.

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useCallback, useRef } from "react";
 import type { HomeMark } from "../lib/homedealrow";
 import { Eyebrow } from "./eyebrow";
 import { Heading } from "./heading";
+import { useMarker } from "./marker";
 import { usePresence } from "./presence";
 import { StateGlyph } from "./statedot";
 import "./sheetstory.css";
@@ -54,11 +55,20 @@ export function SheetStory(
   const { size, finished = false } = props;
   const root = useRef<HTMLElement>(null);
   const { mounted, state } = usePresence({ open: !finished, element: root });
+  const marks = useMarker();
+  const markRoot = marks.ref;
+  const place = useCallback(
+    (article: HTMLElement | null) => {
+      root.current = article;
+      markRoot(article);
+    },
+    [markRoot],
+  );
   if (!mounted) return null;
   return (
     <article
-      ref={root}
-      className="sheet-story"
+      ref={place}
+      className="sheet-story marker"
       data-size={size}
       data-state={state}
       inert={state === "closing"}
@@ -66,6 +76,7 @@ export function SheetStory(
       <div className="sheet-story-inner">
         <StoryText {...props} />
       </div>
+      {marks.layers}
     </article>
   );
 }

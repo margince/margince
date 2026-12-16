@@ -31,11 +31,11 @@
   justify-self: end;
 }
 
-/* Centred between a heavy rule and a hairline, as a paper's nameplate is:
-   the front page's exception to "never centre a title" (DESIGN.md). */
+/* Centred between two ink rules, as a paper's nameplate is: the front page's
+   exception to "never centre a title" (DESIGN.md). */
 .masthead-plate {
   padding-block: var(--space-3);
-  border-block-start: 2px solid var(--textPrimary);
+  border-block-start: 1px solid var(--textPrimary);
   border-block-end: 1px solid var(--textPrimary);
 }
 
@@ -53,7 +53,7 @@
 /* The folio: the paper's name opens the ear line, between the same rules. */
 .masthead[data-compact] > .masthead-ear {
   padding-block: var(--space-2);
-  border-block-start: 2px solid var(--textPrimary);
+  border-block-start: 1px solid var(--textPrimary);
   border-block-end: 1px solid var(--textPrimary);
 }
 

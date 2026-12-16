@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { CSSProperties, ReactNode } from "react";
+import { useMarker } from "./marker";
 import "./sheetcolumns.css";
 
 type SheetColumn = "left" | "centre" | "right";
@@ -83,6 +84,7 @@ export function SheetColumns({
     ...right.map((piece) => ({ ...piece, column: "right" as const })),
   ].sort((a, b) => a.phoneOrder - b.phoneOrder);
   const runs = runsOf(pieces);
+  const footMarks = useMarker();
   const sides = new Set(
     pieces.map((piece) => piece.column).filter((column) => column !== "centre"),
   ).size;
@@ -115,7 +117,12 @@ export function SheetColumns({
             ))}
           </div>
         ))}
-        {foot !== undefined && <div className="sheet-foot">{foot}</div>}
+        {foot !== undefined && (
+          <div className="sheet-foot marker" ref={footMarks.ref}>
+            {foot}
+            {footMarks.layers}
+          </div>
+        )}
       </div>
     </div>
   );

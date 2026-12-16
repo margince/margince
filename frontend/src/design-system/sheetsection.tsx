@@ -3,6 +3,7 @@
 
 import { type ReactNode, useId } from "react";
 import { Eyebrow } from "./eyebrow";
+import { useMarker } from "./marker";
 import "./sheetsection.css";
 
 /** A section of a front page, parted by a rule and not a box: stories, a strip
@@ -18,8 +19,13 @@ export function SheetSection({
   children: ReactNode;
 }>) {
   const titleId = useId();
+  const marks = useMarker();
   return (
-    <section className="sheet-section" aria-labelledby={titleId}>
+    <section
+      ref={marks.ref}
+      className="sheet-section marker"
+      aria-labelledby={titleId}
+    >
       <div className="sheet-section-head">
         <Eyebrow
           as="h2"
@@ -31,6 +37,7 @@ export function SheetSection({
         </Eyebrow>
       </div>
       <div className="sheet-section-body">{children}</div>
+      {marks.layers}
     </section>
   );
 }

@@ -1,0 +1,65 @@
+/* A root holds its strokes: the highlight under its words, the pen over them. */
+.marker {
+  position: relative;
+  isolation: isolate;
+}
+
+.marker-layer {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.marker-layer[data-under] {
+  z-index: -1;
+}
+
+.marker-ink {
+  fill: var(--markPen);
+}
+
+.marker-layer[data-under] .marker-ink {
+  fill: var(--markHighlight);
+}
+
+.marker-ink[data-hot] {
+  fill: var(--markPenHot);
+}
+
+/* The highlighted words take the ink, so they hold 4.5:1 on the stroke. */
+.marker-mark[data-mark="highlight"] {
+  color: var(--textPrimary);
+}
+
+/* A circle or a box cannot follow a wrap. */
+.marker :is([data-mark="circle"], [data-mark="box"]) {
+  white-space: nowrap;
+}
+
+/* Until its mark lands a link keeps a hairline, the cue that is not a colour. */
+.marker :is(a, button)[data-mark] {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in oklch, var(--markPen) 55%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.marker :is(a, button)[data-mark][data-mark-landed] {
+  text-decoration-color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marker :is(a, button)[data-mark][data-mark-landed] {
+    transition: text-decoration-color var(--dur-state) var(--ease-out)
+      var(--mark-land, 0ms);
+  }
+}
+
+/* The mark deepens on hover; the wash a quiet link takes elsewhere would sit
+   on top of the drawing. */
+.marker .quiet-link[data-mark]:hover:not(:disabled, [aria-disabled="true"]) {
+  background: none;
+}

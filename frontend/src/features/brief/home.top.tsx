@@ -5,6 +5,7 @@ import { ListChecks } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "../../design-system/atoms";
 import { type IndexEntry, IndexLine } from "../../design-system/indexline";
+import { Mark } from "../../design-system/marker";
 import { Masthead } from "../../design-system/masthead";
 import {
   calendarDaysBetween,
@@ -145,17 +146,22 @@ export function CountSentence({
   const suggestion = useSuggestion(data, suggested);
   const stale = staleAsOf !== undefined;
   const empty = useEmptySentence(data, suggested, stale);
-  const owed =
-    parts.length === 0
-      ? empty
-      : `${listFormat(locale, { type: "conjunction" }).format(parts)} ${plural("home.sentence.needYou", deals + leads + others)}.`;
-  return [
-    owed,
-    suggestion,
-    stale ? t("state.staleAsOf", { when: staleAsOf }) : "",
-  ]
+  const after = [suggestion, stale ? t("state.staleAsOf", { when: staleAsOf }) : ""]
     .filter(Boolean)
     .join(" ");
+  if (parts.length === 0) return [empty, after].filter(Boolean).join(" ");
+  const listed = listFormat(locale, { type: "conjunction" }).formatToParts(parts);
+  const first = listed.findIndex((piece) => piece.type === "element");
+  // One stroke, on the count the reader acts on first: deals, then leads, then the rest.
+  return (
+    <>
+      {listed.map((piece, at) =>
+        at === first ? <Mark key="first">{piece.value}</Mark> : piece.value,
+      )}{" "}
+      {plural("home.sentence.needYou", deals + leads + others)}.
+      {after && ` ${after}`}
+    </>
+  );
 }
 
 function WorkThrough({ total }: Readonly<{ total: number }>) {
