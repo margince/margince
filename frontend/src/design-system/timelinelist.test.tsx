@@ -167,6 +167,29 @@ describe("a run of withheld emails", () => {
     expect(screen.getAllByText(/Ask to share/)).toHaveLength(3);
   });
 
+  it("opens again when the address moves to another email of a closed run", async () => {
+    const user = userEvent.setup();
+    const first = "44444444-4444-4444-8444-444444444444";
+    const second = "55555555-5555-4555-8555-555555555555";
+    const point = (id: string) =>
+      act(() => {
+        window.history.replaceState(null, "", `#/companies/c1?entry=${id}`);
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+      });
+    window.history.replaceState(null, "", `#/companies/c1?entry=${first}`);
+    runOf([held(first, 20), held(second, 19)]);
+    const expander = screen.getByRole("button", {
+      name: "2 emails not shared with you",
+    });
+    await user.click(expander);
+    expect(expander).toHaveAttribute("aria-expanded", "false");
+    point(first);
+    expect(expander).toHaveAttribute("aria-expanded", "false");
+    point(second);
+    window.history.replaceState(null, "", "#/");
+    expect(expander).toHaveAttribute("aria-expanded", "true");
+  });
+
   it("gives each run its own name on its expander", async () => {
     const user = userEvent.setup();
     runOf([

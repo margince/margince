@@ -303,7 +303,7 @@ func (s *Store) writeAttachmentMetadata(
 			return err
 		}
 		if byUser {
-			if err := refuseMessageFileEdit(entityType, in); err != nil {
+			if err := refuseMessageFileEdit(ctx, tx, id, entityType, in); err != nil {
 				return err
 			}
 		}

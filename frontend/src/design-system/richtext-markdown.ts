@@ -238,11 +238,12 @@ function inlineNode(node: Node, marks: Marks): string {
     case "CODE":
       return codeSpan(node.textContent ?? "");
     case "A": {
+      // One link per line, so a mark written once per line never cuts one.
       const label = inner();
       const href = safeHref(node.getAttribute("href"));
       return href === "" || label.trim() === ""
         ? label
-        : `[${label}](${href.replaceAll(" ", "%20")})`;
+        : wrap("[", label, `](${href.replaceAll(" ", "%20")})`);
     }
     default:
       // A block inside a line (a div a browser put in a list item) breaks it.

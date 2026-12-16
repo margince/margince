@@ -43717,7 +43717,7 @@ export interface components {
             next_meeting?: components["schemas"]["DealAdviceMeeting"];
             /** @description The newest exchange that counts as contact, and which side wrote it. */
             last_exchange?: components["schemas"]["DealAdviceExchange"];
-            /** @description Proposals the seller emailed on this deal that the reader may see, newest first. A file counts when someone marked it Proposal/Offer, or when it still carries the capture's Email attachment mark and its name says proposal, offer or quote. Any other mark set by hand keeps it off, and so does a name that says only contract. */
+            /** @description Proposals the seller emailed on this deal that the reader may see, newest first, and at most the 25 newest; there is no next page. A file marked Proposal/Offer counts whatever its name and type. A file that still carries the capture's Email attachment mark counts when it is a PDF or office document and its name says proposal, offer or quote, unless the name also says invoice, receipt, newsletter or the like. Any other mark set by hand keeps it off, and so does a name that says only contract. */
             proposals?: components["schemas"]["DealAdviceProposal"][];
         };
         DealAdviceTask: {
@@ -116296,7 +116296,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            /** @description `supersedes_cycle` when the pointer would close a loop; `unknown_category` for a value outside the closed vocabulary; `category_not_assertable` when the patch claims a provenance category (`email_attachment`, `message_attachment`) on an uploaded file, which has no arrival to claim. */
+            /** @description `supersedes_cycle` when the pointer would close a loop; `unknown_category` for a value outside the closed vocabulary; `category_not_assertable` when the patch claims a provenance category (`email_attachment`, `message_attachment`) on an uploaded file, which has no arrival to claim; `file_belongs_to_message` when the patch changes more than the category of a file on an email or chat message. */
             422: {
                 headers: {
                     [name: string]: unknown;

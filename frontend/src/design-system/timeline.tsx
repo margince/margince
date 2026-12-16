@@ -211,14 +211,16 @@ function WithheldRunRow({
   const { locale } = useLocale();
   const t = useT();
   const linked = useHistoryEntry();
-  const named = group.entries.some((entry) => entry.id === linked);
-  const [open, setOpen] = useState(named);
-  // The address may name an email only after mount, or a later page may merge
-  // it into this group. Opening on that change leaves a hand-closed group shut.
-  const [wasNamed, setWasNamed] = useState(named);
-  if (named !== wasNamed) {
-    setWasNamed(named);
-    if (named) {
+  const target = group.entries.some((entry) => entry.id === linked)
+    ? linked
+    : undefined;
+  const [open, setOpen] = useState(target !== undefined);
+  // The address may name an email only after mount, name another one, or a
+  // later page may merge it in. A hand-closed group stays shut on the same one.
+  const [shownTarget, setShownTarget] = useState(target);
+  if (target !== shownTarget) {
+    setShownTarget(target);
+    if (target !== undefined) {
       setOpen(true);
     }
   }
