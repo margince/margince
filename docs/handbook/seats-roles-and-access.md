@@ -78,7 +78,7 @@ When a colleague leaves and you deactivate them in Margince, they stay the owner
 2. Open the **Actions for {name}** menu on their row and choose **Hand over work**.
 3. The box says what they still own. Pick the colleague under **Give it to** and press **Hand over**.
 
-Every lead, contact, company, deal, project and open task you may change moves to that colleague, and so does every live webhook they own. Pending sales handoffs and record responsibilities move when both you and the receiver can work the record. Anything that cannot move is reported as work left behind. Accepted handoffs keep their original credit.
+Every lead, contact, company, deal, project and open task you may change moves to that colleague, and so does every live webhook they own. Pending sales handoffs and record responsibilities move when both you and the receiver can work the record. The **On the deal** label that Margince adds is not work: a handover of a deactivated colleague ends it, and it never blocks a removal. A record that cannot move stays in the box, with a link, what stayed and why. The box says what to do: share the record with the receiver, ask its owner or an admin, or turn the role on again. Accepted handoffs keep their original credit.
 
 On a waiting handoff in your prospecting panel, choose **Reassign handoff** to change its receiver. You need write access to the prospect; the receiver needs it too. This also works for a private prospect without giving an administrator access to it.
 

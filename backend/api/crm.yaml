@@ -66578,11 +66578,39 @@ components:
 
     UserHandoverResult:
       type: object
-      required: [moved, left, mail_draft_discarded]
+      required: [moved, left, mail_draft_discarded, left_records, left_records_more]
       properties:
         moved: { $ref: '#/components/schemas/HandoverCounts' }
         left: { $ref: '#/components/schemas/HandoverCounts' }
         mail_draft_discarded: { type: integer, minimum: 0, description: "The member's saved drafts deleted because the receiver already had a draft in the same place." }
+        left_records:
+          type: array
+          maxItems: 50
+          description: |
+            Records the handover could not move, each with what stayed and why. Only records the
+            caller may read are named. Leads, contacts, companies, deals and responsibilities on
+            companies, deals and projects are listed; the other kinds show in `left` alone.
+          items: { $ref: '#/components/schemas/UserHandoverStayed' }
+        left_records_more: { type: integer, minimum: 0, description: 'How many more records stayed beyond the ones in `left_records`.' }
+
+    UserHandoverStayed:
+      type: object
+      required: [record_type, record_id, name, reason]
+      properties:
+        record_type: { type: string, enum: [lead, contact, company, deal, project], x-extensible-enum: true }
+        record_id: { type: string, format: uuid }
+        name: { type: string, description: The record's own name. }
+        stayed: { type: string, description: 'The responsibility that stayed, such as its role label. Absent when the record itself stayed with the member.' }
+        reason:
+          type: string
+          enum: [receiver_cannot_edit, caller_cannot_edit, role_unavailable, other]
+          x-extensible-enum: true
+          description: |
+            `receiver_cannot_edit`: the receiving colleague may not edit the record.
+            `caller_cannot_edit`: the admin handing over may not edit it.
+            `role_unavailable`: the responsibility's role is turned off or no longer fits the record.
+            `other`: any other refusal; `message` holds the record's own text when there is one.
+        message: { type: string }
 
     BulkRecordType:
       type: string

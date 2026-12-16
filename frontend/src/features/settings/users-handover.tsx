@@ -7,6 +7,7 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { useRecordOwnerOptions } from "../../components/assigneepicker";
 import { useRosterHint, useRosterPartial } from "../../components/entityref";
+import { AppLink } from "../../design-system/applink";
 import { Field } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
@@ -15,6 +16,8 @@ import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { listFormat } from "../../format/formatters";
 import { useLocale, usePlural, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
+import { labelFor, valueFor } from "../../lib/labelfor";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import type { User } from "./users-members";
 
@@ -22,6 +25,106 @@ import type { User } from "./users-members";
 // handed to a colleague here: before they leave, or afterwards.
 
 type HandoverCounts = components["schemas"]["HandoverCounts"];
+type HandoverResult = components["schemas"]["UserHandoverResult"];
+type Stayed = components["schemas"]["UserHandoverStayed"];
+
+const KIND_ROUTE: Record<Stayed["record_type"], string> = {
+  lead: "leads",
+  contact: "contacts",
+  company: "companies",
+  deal: "deals",
+  project: "projects",
+};
+
+const KIND_LABEL: Record<Stayed["record_type"], MessageKey> = {
+  lead: "users.handover.kind.lead",
+  contact: "users.handover.kind.contact",
+  company: "users.handover.kind.company",
+  deal: "users.handover.kind.deal",
+  project: "users.handover.kind.project",
+};
+
+const REASON_LABEL: Record<Stayed["reason"], MessageKey> = {
+  receiver_cannot_edit: "users.handover.reason.receiver_cannot_edit",
+  caller_cannot_edit: "users.handover.reason.caller_cannot_edit",
+  role_unavailable: "users.handover.reason.role_unavailable",
+  other: "users.handover.reason.other",
+};
+
+/** One record that stayed: its name as a link, what stayed, and the true reason. */
+function StayedLine({
+  entry,
+  member,
+  receiver,
+}: Readonly<{ entry: Stayed; member: string; receiver: string }>) {
+  const t = useT();
+  const kind = t(labelFor(KIND_LABEL, entry.record_type));
+  const what = entry.stayed
+    ? t("users.handover.stayedRole", { role: entry.stayed, name: member })
+    : t("users.handover.stayedOwner", { name: member });
+  const why =
+    entry.reason === "other" && entry.message
+      ? entry.message
+      : t(labelFor(REASON_LABEL, entry.reason), {
+          kind,
+          receiver,
+          role: entry.stayed ?? "",
+        });
+  const route = valueFor(KIND_ROUTE, entry.record_type, undefined);
+  return (
+    <li>
+      {route ? (
+        <AppLink href={`#/${route}/${entry.record_id}`}>{entry.name}</AppLink>
+      ) : (
+        entry.name
+      )}
+      {": "}
+      {what} {why}
+    </li>
+  );
+}
+
+/** The records a handover could not move, so the admin sees which and what to do. */
+function StayedList({
+  result,
+  member,
+  receiver,
+}: Readonly<{ result: HandoverResult; member: string; receiver: string }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  return (
+    <div role="alert">
+      {result.left_records.length > 0 ? (
+        <p>{t("users.handover.stayedTitle", { name: member })}</p>
+      ) : (
+        <p>
+          {plural("users.handover.stayedUnseen", result.left_records_more, {
+            count: formatNumber(result.left_records_more, locale),
+            name: member,
+          })}
+        </p>
+      )}
+      <ul>
+        {result.left_records.map((entry) => (
+          <StayedLine
+            key={`${entry.record_type}:${entry.record_id}:${entry.stayed ?? ""}`}
+            entry={entry}
+            member={member}
+            receiver={receiver}
+          />
+        ))}
+      </ul>
+      {result.left_records.length > 0 && result.left_records_more > 0 && (
+        <p>
+          {plural("users.handover.stayedMore", result.left_records_more, {
+            count: formatNumber(result.left_records_more, locale),
+          })}
+        </p>
+      )}
+    </div>
+  );
+}
 
 const COUNTED = [
   ["deal", "users.handover.deals"],
@@ -132,7 +235,10 @@ export function HandoverModal({
   const { locale } = useLocale();
   const [receiver, setReceiver] = useState("");
   // One key per opening, so a retried Hand over replays the first answer.
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey, setIdempotencyKey] = useState(() =>
+    crypto.randomUUID(),
+  );
+  const [stayed, setStayed] = useState<HandoverResult | null>(null);
   const owned = useMemberHandover(member.id, open);
   const owners = useRecordOwnerOptions(open);
   const options = owners.options.filter((option) => option.value !== member.id);
@@ -159,6 +265,13 @@ export function HandoverModal({
     onSuccess: async (result) => {
       // Records of every kind changed owner, so every list and page reads anew.
       await queryClient.invalidateQueries();
+      if (result.left_records.length > 0 || result.left_records_more > 0) {
+        // The dialog stays open on the records that stayed; a second try is a
+        // new request, so it needs a new key.
+        setStayed(result);
+        setIdempotencyKey(crypto.randomUUID());
+        return;
+      }
       onClose();
       // One message each way: a second toast would replace the first unread.
       const discarded =
@@ -209,6 +322,13 @@ export function HandoverModal({
       {held && <p>{held}</p>}
       {owned.data && owned.data.mail_draft > 0 && (
         <p>{t("users.handover.draftsNote", { name: member.display_name })}</p>
+      )}
+      {stayed && (
+        <StayedList
+          result={stayed}
+          member={member.display_name}
+          receiver={receiverName}
+        />
       )}
       {owned.isError && <ErrorLine error={owned.error} />}
       <Field label={t("users.handover.receiver")} hint={rosterHint}>

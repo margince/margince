@@ -122,6 +122,9 @@ const (
 // one key. It is the full create's own endpoint, so it names no other route's claims.
 const contactCreateScope = "POST /v1/contacts"
 
+// handoverRoute is the handover operation, whose replayed body handoverReplayRestore re-names.
+const handoverRoute = "POST /v1/users/{id}/handover"
+
 var replayableOperations = map[string]replayTarget{
 	"POST /v1/users/{id}/merge":                   {object: replayMemberAdminObject, rowNote: "the response is only a boolean acknowledgment; it contains no member record or private content"},
 	"POST /v1/scheduling/invitations":             {object: tableActivity, table: tableActivity, idPath: "id"},
@@ -213,7 +216,7 @@ var replayableOperations = map[string]replayTarget{
 		objectNote:  "one route over three record types: the undo was gated per record on the caller's grant and write authority when it ran",
 		moduleProbe: probeBulkBatch, idPath: "batch_id",
 	},
-	"POST /v1/users/{id}/handover":         {object: replayMemberAdminObject, rowNote: "the response is counts, not a record: each moved row was gated on the caller's write authority when it ran, and a replay hands back the numbers alone"},
+	handoverRoute:                          {object: replayMemberAdminObject, rowNote: "the counts were gated when it ran; the records it lists are named again under the caller's grants on replay by handoverReplayRestore"},
 	"POST /v1/projects/transfer-ownership": {object: tableProject, rowNote: "the response is a count, not a record: the handover's rows were each gated on the caller's write authority when it ran, and a replay hands back the number alone"},
 	"POST /v1/leads":                       {object: tableLead, table: tableLead, idPath: "id"},
 	"PATCH /v1/leads/{id}":                 {object: tableLead, table: tableLead, idPath: "id"},
