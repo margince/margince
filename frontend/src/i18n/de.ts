@@ -23453,6 +23453,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieser Deal ist mit {project} verknüpft, aber das Projekt ist noch nicht in Umsetzung. Jetzt verschieben?",
   "deal.startDeliveryBody":
     "Dieser Deal ist gewonnen und nennt kein Projekt. Mit {project} verknüpfen und das Projekt in die Umsetzung verschieben?",
+  "deal.startDeliveryNoProject":
+    "Dieser Deal ist gewonnen, und das Unternehmen hat noch kein Projekt. Starte die Umsetzung mit einem neuen Projekt für diesen Deal.",
+  "deal.startDeliveryNoRight":
+    "Dieser Deal ist gewonnen, und das Unternehmen hat noch kein Projekt. Wer Projekte erstellen darf, kann die Umsetzung starten.",
+  "deal.startDeliveryChoose":
+    "Dieser Deal ist gewonnen und nennt kein Projekt. Wähle das Projekt für die Umsetzung oder starte ein neues.",
+  "deal.startDeliveryPick": "Projekt",
+  "deal.startDeliveryPickPlaceholder": "Projekt wählen",
+  "deal.startDeliveryNew": "Neues Projekt",
+  "deal.startDeliveryNewTitle": "Umsetzung mit einem neuen Projekt starten",
   "deal.offers.rowTitle": "{number} · Version {revision}",
   "deal.offers.rowSub": "Erstellt am {date} · netto {net}",
   "deal.committee.seatSub": "{role} · {engagement}",

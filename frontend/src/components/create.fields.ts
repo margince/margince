@@ -75,6 +75,9 @@ export type CreateField = BoxHints & {
     | "repeatable"
     | "textarea";
   required?: boolean;
+  // What a new form holds in this field, for a caller that opens it filled
+  // from a record the reader is already on.
+  initial?: string;
   options?: CreateFieldOption[];
   multiselectEncoding?: "json";
   placeholder?: string;
@@ -206,7 +209,9 @@ export function createDefaults(
 ): Record<string, string> {
   const defaults: Record<string, string> = {};
   for (const field of fields) {
-    if (field.type === "select" && field.required) {
+    if (field.initial !== undefined) {
+      defaults[field.key] = field.initial;
+    } else if (field.type === "select" && field.required) {
       defaults[field.key] = field.options?.[0]?.value ?? "";
     }
   }

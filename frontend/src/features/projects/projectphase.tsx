@@ -5,6 +5,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
 import { ifMatch, requireVersion } from "../../api/version";
+import {
+  PHASE_LABEL,
+  PROJECT_PHASES,
+  type ProjectPhase,
+} from "../../components/projectform";
 import { Field, Textarea } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { useFieldFaults } from "../../design-system/savepage";
@@ -13,11 +18,6 @@ import { useLocale, useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
 import { blankRequired, problemMessageOf, unwrap } from "../../lib/problem";
 import { project360Key } from "./project360.key";
-import {
-  PHASE_LABEL,
-  PROJECT_PHASES,
-  type ProjectPhase,
-} from "./projects.form";
 
 // The project's phase: where it is, and the one dialog that moves it.
 //

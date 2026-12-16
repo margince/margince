@@ -395,3 +395,24 @@ func TestTwoImportsUsingOneRowRefDoNotCollide(t *testing.T) {
 		t.Fatalf("projects = %v, want one from each import", projects)
 	}
 }
+
+// An import keeps to open deals. A row naming a won deal is refused in the test
+// run and in the commit, though a create from the app admits that deal.
+func TestAProjectRowNamingAWonDealIsRefusedByTheImport(t *testing.T) {
+	t.Parallel()
+	e := setupImportApp(t)
+	w := newProjectWorld(t, e)
+	stages := apptest.DiscoverSeededPipeline(t, e)
+	if status := e.Call(t, http.MethodPost, "/v1/deals/"+w.acmeDeal+"/advance",
+		AnyMap{"to_stage_id": stages.Won, "won_without_contract_reason": "verbal"}, nil, nil); status != http.StatusOK {
+		t.Fatalf("winning the deal → %d", status)
+	}
+	runID, preview := stageFile(t, e, "project", importProjectHeader+"\nP-1,After the win,"+w.acme+","+w.acmeDeal+",,,,\n")
+	if preview.Disposition.Skipped != 1 || len(preview.Issues) != 1 || preview.Issues[0].ReasonCode != "project_deal_refused" {
+		t.Fatalf("test run = %+v issues %+v, want the row refused as project_deal_refused", preview.Disposition, preview.Issues)
+	}
+	wantSameAnswers(t, preview, commitFile(t, e, runID))
+	if _, made := importedProjects(t, e)["After the win"]; made {
+		t.Fatal("the import created a project from a won deal")
+	}
+}

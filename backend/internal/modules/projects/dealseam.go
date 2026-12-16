@@ -19,22 +19,25 @@ import (
 
 // CheckDeal refuses a deal a project on company could not be created from,
 // and writes nothing. The approval preview runs it; AttachDeal runs it too.
-type CheckDeal func(ctx context.Context, tx pgx.Tx, dealID ids.DealID, company ids.CompanyID) error
+// dealStatuses says which deal statuses are admitted.
+type CheckDeal func(ctx context.Context, tx pgx.Tx, dealID ids.DealID, company ids.CompanyID, dealStatuses DealStatuses) error
 
 // AttachDeal points a deal at a project inside the caller's transaction, under
 // the same write check and audit a deal-side link takes.
-type AttachDeal func(ctx context.Context, tx pgx.Tx, dealID ids.DealID, projectID ids.ProjectID, company ids.CompanyID) error
+type AttachDeal func(ctx context.Context, tx pgx.Tx, dealID ids.DealID, projectID ids.ProjectID, company ids.CompanyID, dealStatuses DealStatuses) error
 
 // errDealSeamUnwired is what an un-injected seam answers: a create naming a
 // deal fails rather than committing a project the deal does not point at.
 var errDealSeamUnwired = errors.New("projects: the deal link seam was not injected; build this store with WithDealLink")
 
 func refusingCheckDeal() CheckDeal {
-	return func(context.Context, pgx.Tx, ids.DealID, ids.CompanyID) error { return errDealSeamUnwired }
+	return func(context.Context, pgx.Tx, ids.DealID, ids.CompanyID, DealStatuses) error {
+		return errDealSeamUnwired
+	}
 }
 
 func refusingAttachDeal() AttachDeal {
-	return func(context.Context, pgx.Tx, ids.DealID, ids.ProjectID, ids.CompanyID) error {
+	return func(context.Context, pgx.Tx, ids.DealID, ids.ProjectID, ids.CompanyID, DealStatuses) error {
 		return errDealSeamUnwired
 	}
 }
@@ -66,23 +69,38 @@ func (e *DealNotLinkableError) FieldFault() (field, code, message string) {
 	return "deal_id", e.Code, e.Message
 }
 
-// RefuseDealForNewProject admits only an open deal that names no project. A
-// withheld project pointer counts as named, so a create never moves a deal
-// off a project its caller cannot see.
-func RefuseDealForNewProject(status string, namesProject bool, masked *[]string) error {
+// DealHasProjectError is the refusal of a deal that already names a project.
+func DealHasProjectError() *DealNotLinkableError {
+	return &DealNotLinkableError{
+		Code:    "deal_has_project",
+		Message: "the deal already belongs to a project; change its project on the deal instead",
+	}
+}
+
+// DealStatuses says which deal statuses a project may be created from.
+type DealStatuses uint8
+
+const (
+	// OpenOrWonDeals is what a create from the app or a tool takes.
+	OpenOrWonDeals DealStatuses = iota
+	// OpenDealsOnly keeps an import's rows to the deals they always took.
+	OpenDealsOnly
+)
+
+// RefuseDealForNewProject admits an open or won deal that names no project, or
+// only an open one for OpenDealsOnly. A withheld project pointer counts as
+// named, so a create never moves a deal off a project its caller cannot see.
+func RefuseDealForNewProject(status string, namesProject bool, masked *[]string, allowed DealStatuses) error {
 	if namesProject || (masked != nil && slices.Contains(*masked, "project_id")) {
-		return &DealNotLinkableError{
-			Code:    "deal_has_project",
-			Message: "the deal already belongs to a project; change its project on the deal instead",
-		}
+		return DealHasProjectError()
 	}
-	if status != "open" {
-		return &DealNotLinkableError{
-			Code:    "deal_not_open",
-			Message: "only an open deal can start a project here; create the project, then attach the deal on the deal page",
-		}
+	if status == "open" || (status == "won" && allowed == OpenOrWonDeals) {
+		return nil
 	}
-	return nil
+	return &DealNotLinkableError{
+		Code:    "deal_not_open",
+		Message: "only an open or won deal can start a project here; create the project, then attach the deal on the deal page",
+	}
 }
 
 // createSeams are the cross-module edges a create runs inside its transaction.

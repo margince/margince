@@ -2,17 +2,17 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
+import {
+  isProjectPhase,
+  PHASE_LABEL,
+  type ProjectPhase,
+} from "../../components/projectform";
 import { StageChip } from "../../components/stagechip";
 import { formatNumber } from "../../format/format";
 import { PROJECT_PHASES } from "../../format/projectphase";
 import { type Locale, useLocale, usePlural, useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
 import { PhaseStepper } from "./projectphase";
-import {
-  isProjectPhase,
-  PHASE_LABEL,
-  type ProjectPhase,
-} from "./projects.form";
 import type { Project360 } from "./projectsections";
 import { phaseTimes } from "./projectstanding";
 

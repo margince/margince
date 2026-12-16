@@ -19,7 +19,7 @@ import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { jsonResponse } from "../../testing/company.fixtures";
 import { companyNamesAnswer } from "../../testing/companynames.testkit";
-import { meFixture } from "../../testing/mefixture";
+import { type GrantSpec, meFixture } from "../../testing/mefixture";
 import { project } from "../../testing/projects.fixtures";
 import { steppedClock } from "../../testing/steppedclock";
 import { dealProjectFields } from "./dealproject";
@@ -134,6 +134,12 @@ function dealBackend(opts: {
   // What the deal reads back as once a PATCH has landed.
   afterPatch?: (row: Deal) => Deal;
   users?: { id: string; display_name: string; is_agent: boolean }[];
+  // The project list's answer when it is not the rows: it fails, or never ends.
+  projectsRead?: "fails" | "hangs";
+  // The list says it cut the page short.
+  projectsHasMore?: boolean;
+  // The grants /me carries; the default may create and update deals and projects.
+  allow?: GrantSpec;
 }): Call[] {
   const writes: Call[] = [];
   let current: Deal = opts.deals?.[0] ?? deal();
@@ -226,7 +232,7 @@ function dealBackend(opts: {
       if (pathname.endsWith("/me")) {
         return jsonResponse(
           meFixture({
-            allow: {
+            allow: opts.allow ?? {
               deal: ["read", "create", "update"],
               project: ["read", "create", "update"],
             },
@@ -264,6 +270,12 @@ function dealBackend(opts: {
       if (pathname.endsWith("/companies/o-1")) {
         return jsonResponse({ id: "o-1", display_name: "Brandt Automotive" });
       }
+      if (pathname.endsWith("/projects") && opts.projectsRead === "fails") {
+        return jsonResponse({ title: "unavailable" }, 500);
+      }
+      if (pathname.endsWith("/projects") && opts.projectsRead === "hangs") {
+        return new Promise<Response>(() => undefined);
+      }
       if (pathname.endsWith("/projects")) {
         // The list endpoint answers about ONE company when asked, which is what
         // both deal forms now do. It matches ANY of a project's companies, not
@@ -271,7 +283,11 @@ function dealBackend(opts: {
         // the browser — so a fixture may name the others through
         // `projectCompanies`, and falls back to the anchor when it does not.
         const asked = new URL(url).searchParams.get("company_id");
+        const phase = new URL(url).searchParams.get("phase");
         const rows = (opts.projects ?? []).filter((row) => {
+          if (phase && row.phase !== phase) {
+            return false;
+          }
           if (!asked) {
             return true;
           }
@@ -280,7 +296,10 @@ function dealBackend(opts: {
         });
         return jsonResponse({
           data: rows,
-          page: { next_cursor: null, has_more: false },
+          page: {
+            next_cursor: null,
+            has_more: opts.projectsHasMore ?? false,
+          },
         });
       }
       if (/\/projects\/[^/]+$/.test(pathname)) {
@@ -639,7 +658,81 @@ describe("the deal page", () => {
     );
   });
 
-  it("makes no offer when the company has two open projects", async () => {
+  it("asks which of the company's several projects the deal belongs to", async () => {
+    const user = userEvent.setup();
+    const writes = dealBackend({
+      deals: [deal({ status: "won", stage_id: "s3", project_id: null })],
+      projects: [
+        project({ id: "pr-1", name: "One", version: 3 }),
+        project({ id: "pr-2", name: "Two", version: 4 }),
+      ],
+    });
+    render(<DealScreen id="d1" />);
+    await overviewDrawn();
+    expect(
+      await screen.findByText(/Pick the project to deliver it in/),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("deal-start-delivery")).toBeNull();
+    await pickOption(
+      user,
+      await screen.findByRole("combobox", { name: "Project" }),
+      "Two",
+    );
+    await user.click(await screen.findByTestId("deal-start-delivery"));
+    await confirmDelivery(user);
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(writes[0]).toMatchObject({ body: { project_id: "pr-2" } });
+    expect(writes[1].url.endsWith("/projects/pr-2/advance")).toBe(true);
+  });
+
+  it("starts a new project for the deal when the company has none", async () => {
+    const user = userEvent.setup();
+    const writes = dealBackend({
+      deals: [
+        deal({
+          status: "won",
+          stage_id: "s3",
+          project_id: null,
+          owner_id: "u-other",
+        }),
+      ],
+      projects: [],
+      users: [
+        { id: "u-me", display_name: "Rita Rep", is_agent: false },
+        { id: "u-other", display_name: "Olaf Owner", is_agent: false },
+      ],
+    });
+    render(<DealScreen id="d1" />);
+    await overviewDrawn();
+    expect(await screen.findByText(/company has no project yet/)).toBeTruthy();
+    await user.click(await screen.findByTestId("deal-start-delivery"));
+    await screen.findByRole("dialog");
+    const dialog = inForm();
+    expect(
+      (
+        dialog.getByRole("textbox", {
+          name: new RegExp(englishCopy["project.name"]),
+        }) as HTMLInputElement
+      ).value,
+    ).toBe("Fleet retrofit");
+    await user.click(dialog.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0].method).toBe("POST");
+    expect(writes[0].url.endsWith("/projects")).toBe(true);
+    expect(writes[0].body).toMatchObject({
+      name: "Fleet retrofit",
+      company_id: "o-1",
+      owner_id: "u-other",
+      phase: "delivering",
+      deal_id: "d1",
+    });
+    await waitFor(() =>
+      expect(window.location.hash).toBe("#/projects/pr-born"),
+    );
+  });
+
+  it("starts a new project from the several-projects choice", async () => {
+    const user = userEvent.setup();
     dealBackend({
       deals: [deal({ status: "won", stage_id: "s3", project_id: null })],
       projects: [
@@ -649,6 +742,131 @@ describe("the deal page", () => {
     });
     render(<DealScreen id="d1" />);
     await overviewDrawn();
+    await screen.findByText(/Pick the project to deliver it in/);
+    await pickOption(
+      user,
+      await screen.findByRole("combobox", { name: "Project" }),
+      "New project",
+    );
+    await user.click(await screen.findByTestId("deal-start-delivery"));
+    await screen.findByRole("dialog");
+    expect(
+      (
+        inForm().getByRole("textbox", {
+          name: new RegExp(englishCopy["project.name"]),
+        }) as HTMLInputElement
+      ).value,
+    ).toBe("Fleet retrofit");
+  });
+
+  it("makes no offer while the project list was cut short, even with closed projects first", async () => {
+    dealBackend({
+      deals: [deal({ status: "won", stage_id: "s3", project_id: null })],
+      projects: [project({ id: "pr-old", name: "Old", phase: "closed" })],
+      projectsHasMore: true,
+    });
+    render(<DealScreen id="d1" />);
+    await overviewDrawn();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText(/company has no project yet/)).toBeNull();
+    expect(screen.queryByTestId("deal-start-delivery")).toBeNull();
+  });
+
+  it("offers nothing over a readable project the reader may not write", async () => {
+    dealBackend({
+      deals: [deal({ status: "won", stage_id: "s3", project_id: null })],
+      projects: [project({ id: "pr-1", name: "Locked", writable: false })],
+    });
+    render(<DealScreen id="d1" />);
+    await overviewDrawn();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByTestId("deal-start-delivery")).toBeNull();
+    expect(screen.queryByText(/company has no project yet/)).toBeNull();
+  });
+
+  it("lists only the writable projects among several", async () => {
+    const user = userEvent.setup();
+    dealBackend({
+      deals: [deal({ status: "won", stage_id: "s3", project_id: null })],
+      projects: [
+        project({ id: "pr-1", name: "Locked", writable: false }),
+        project({ id: "pr-2", name: "Mine" }),
+        project({ id: "pr-3", name: "Also mine" }),
+      ],
+    });
+    render(<DealScreen id="d1" />);
+    await overviewDrawn();
+    await user.click(await screen.findByRole("combobox", { name: "Project" }));
+    const names = (await screen.findAllByRole("option")).map(
+      (option) => option.textContent,
+    );
+    expect(names).toEqual(["Mine", "Also mine", "New project"]);
+  });
+
+  it("does not shortcut to the one writable project when others are readable", async () => {
+    dealBackend({
+      deals: [deal({ status: "won", stage_id: "s3", project_id: null })],
+      projects: [
+        project({ id: "pr-1", name: "Locked", writable: false }),
+        project({ id: "pr-2", name: "Mine" }),
+      ],
+    });
+    render(<DealScreen id="d1" />);
+    await overviewDrawn();
+    expect(
+      await screen.findByText(/Pick the project to deliver it in/),
+    ).toBeTruthy();
+  });
+
+  it("names who can start delivery when the reader may not create projects", async () => {
+    dealBackend({
+      deals: [deal({ status: "won", stage_id: "s3", project_id: null })],
+      projects: [],
+      allow: { deal: ["read", "update"], project: ["read"] },
+    });
+    render(<DealScreen id="d1" />);
+    await overviewDrawn();
+    expect(
+      await screen.findByText(/Someone who may create projects/),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("deal-start-delivery")).toBeNull();
+  });
+
+  it("makes no offer to a reader who may not edit the deal", async () => {
+    dealBackend({
+      deals: [
+        deal({
+          status: "won",
+          stage_id: "s3",
+          project_id: null,
+          writable: false,
+        }),
+      ],
+      projects: [],
+    });
+    render(<DealScreen id="d1" />);
+    await overviewDrawn();
+    expect(screen.queryByText(/company has no project yet/)).toBeNull();
+    expect(screen.queryByTestId("deal-start-delivery")).toBeNull();
+  });
+
+  it("says nothing about projects while the read is in flight or after it failed", async () => {
+    dealBackend({
+      deals: [deal({ status: "won", stage_id: "s3", project_id: null })],
+      projectsRead: "hangs",
+    });
+    render(<DealScreen id="d1" />);
+    await overviewDrawn();
+    expect(screen.queryByText(/company has no project yet/)).toBeNull();
+    cleanup();
+
+    dealBackend({
+      deals: [deal({ status: "won", stage_id: "s3", project_id: null })],
+      projectsRead: "fails",
+    });
+    render(<DealScreen id="d1" />);
+    await overviewDrawn();
+    expect(screen.queryByText(/company has no project yet/)).toBeNull();
     expect(screen.queryByTestId("deal-start-delivery")).toBeNull();
   });
 

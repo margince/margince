@@ -23107,6 +23107,16 @@ export const en = {
     "This deal is attached to {project}, but the project is not in delivery yet. Move it now?",
   "deal.startDeliveryBody":
     "This deal is won and names no project. Attach it to {project} and move the project into delivery?",
+  "deal.startDeliveryNoProject":
+    "This deal is won and its company has no project yet. Start delivery with a new project for this deal.",
+  "deal.startDeliveryNoRight":
+    "This deal is won and its company has no project yet. Someone who may create projects can start delivery.",
+  "deal.startDeliveryChoose":
+    "This deal is won and names no project. Pick the project to deliver it in, or start a new one.",
+  "deal.startDeliveryPick": "Project",
+  "deal.startDeliveryPickPlaceholder": "Choose a project",
+  "deal.startDeliveryNew": "New project",
+  "deal.startDeliveryNewTitle": "Start delivery with a new project",
 
   // The Worklist's own words: the ranked queue, its dials, and the phrase
   // for every fact the server sends as a closed vocabulary.
