@@ -36,8 +36,8 @@ vi.mock("./brief.deferred", async (importOriginal) => ({
   warmWhenIdle: () => {},
 }));
 
-// The task pane's chunks load here, so a case waits on its render and not on a
-// cold import of the pane on a slow runner.
+// The task pane's chunks load once, here. A case then waits on its render, not
+// on a cold import on a slow runner.
 beforeAll(async () => {
   await import("./home.drawer");
   await import("../worklist/taskdetailmodal");
