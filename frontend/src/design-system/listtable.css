@@ -309,10 +309,6 @@
   flex: 0 1 auto;
   min-inline-size: 0;
 }
-/* "+N" is a count, as wide as its figure. */
-.lt-fmore.btn {
-  min-inline-size: 0;
-}
 .lt-tools-drawer .lt-frow {
   flex-wrap: nowrap;
   white-space: nowrap;

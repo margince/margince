@@ -27,8 +27,6 @@ export const VIEW_MENU = "view";
 // Under a tablet's 768px the Table and Board switch sits in View.
 const LAYOUT_IN_PANEL_MAX_WIDTH = 767;
 
-const ROWS_BESIDE_SEARCH = 1;
-
 const toolsClass = (drawer: FilterDrawerSpec | undefined) =>
   drawer ? "lt-tools lt-tools-drawer" : "lt-tools";
 
@@ -101,9 +99,11 @@ export function Toolbar({
   const applied = every.filter((chip) => held[chip.key]);
   // A pinned filter names its value on its own button, so no row repeats it.
   const unpinned = applied.filter((chip) => !pinned.includes(chip.key));
-  const allRows = drawnRows(unpinned, held, stated, archived, t);
-  // The toolbar's line has room for one row; the drawer holds them all.
-  const drawn = allRows.slice(0, filterDrawer ? ROWS_BESIDE_SEARCH : undefined);
+  // Beside the search there is room for one row; Filters counts them all.
+  const drawn = drawnRows(unpinned, held, stated, archived, t).slice(
+    0,
+    filterDrawer ? 1 : undefined,
+  );
   const panelLayout = layoutInRow ? undefined : layout;
   // The label a searched value was picked under, kept only while that value is
   // still the one applied. A saved view, Clear filters, or the reader deleting
@@ -220,7 +220,6 @@ export function Toolbar({
               onPick={applyFilter}
               onDelete={deleteFilter}
               search={search}
-              moreRows={allRows.length - drawn.length}
               openMenu={openMenu}
               setOpenMenu={setOpenMenu}
             >
@@ -281,12 +280,9 @@ function withOwnFilters(
     own?.chips.some((chip) => chip.key === key)
       ? own.onChange(key, value)
       : onChipChange?.(key, value);
-  // The drawer heads a group where its first chip is, so these go in whole.
-  const lastOfGroup = chips.findLastIndex((chip) => chip.group === own?.after);
-  const at = lastOfGroup < 0 ? chips.length : lastOfGroup + 1;
   return own
     ? {
-        every: [...chips.slice(0, at), ...own.chips, ...chips.slice(at)],
+        every: [...chips, ...own.chips],
         held: { ...chosen, ...own.chosen },
         change,
       }

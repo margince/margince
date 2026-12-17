@@ -125,7 +125,6 @@ export function useHomeCutFilters(t: Translator): OwnFilters {
     chosen: { [STATE_CUT]: narrow.state, [NEXT_CUT]: narrow.next },
     onChange: (key, value) =>
       key === STATE_CUT ? setState(value) : setNext(value),
-    after: t("deals.filterGroupPipeline"),
   };
 }
 

@@ -2,16 +2,17 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ListFilter } from "lucide-react";
-import { type ReactNode, useState } from "react";
-import { formatNumber } from "../format/format";
-import { useLocale, usePlural, useT } from "../i18n";
+import { type ReactNode, useId, useState } from "react";
+import { useT } from "../i18n";
 import { OptionCount } from "./atoms";
 import { Button } from "./button";
-import type { QuickFilter } from "./filterpills";
-import { PinnedFilter } from "./listfilter";
-import { FilterDrawer } from "./listfilterdrawer";
+import { DrawerBody, DrawerFoot, DrawerHead } from "./drawerbands";
+import { type QuickFilter, QuickFilters } from "./filterpills";
+import { Heading } from "./heading";
+import { FilterStep, PinnedFilter } from "./listfilter";
 import type { ListSearchControl } from "./listsearch";
 import type { ListChip } from "./listsurface.dials";
+import { Modal } from "./modal";
 
 /**
  * The toolbar's filter controls when a list keeps its filters in a drawer:
@@ -27,7 +28,6 @@ export function FilterDials({
   onPick,
   onDelete,
   search,
-  moreRows = 0,
   openMenu,
   setOpenMenu,
   children,
@@ -41,104 +41,96 @@ export function FilterDials({
   onDelete: (key: string) => void;
   /** The toolbar's search, which Clear empties too. */
   search?: ListSearchControl;
-  /** Applied rows the toolbar has no room for; a "+N" opens the drawer. */
-  moreRows?: number;
   openMenu: string | null;
   setOpenMenu: (next: string | null) => void;
   children?: ReactNode;
 }>) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
+  const titleId = useId();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const applied = chips.filter((chip) => chosen[chip.key]);
-  const inDrawer = applied.filter((chip) => !pinned.includes(chip.key));
-  const clearFilters = () => {
-    for (const chip of applied) {
-      onDelete(chip.key);
-    }
-  };
-  const count = inDrawer.length;
-  const openDrawer = () => {
-    setOpenMenu(null);
-    setDrawerOpen(true);
-  };
-  const typed = Boolean(search?.value);
+  const unpinned = chips.filter((chip) => !pinned.includes(chip.key));
+  const count = unpinned.filter((chip) => chosen[chip.key]).length;
   return (
     <>
       {pinned.map((key) => {
         const chip = chips.find((candidate) => candidate.key === key);
-        if (!chip) {
-          return null;
-        }
-        const value = chosen[key] ?? "";
         const menu = `pin:${key}`;
         return (
-          <PinnedFilter
-            key={key}
-            chip={chip}
-            value={value}
-            pickedLabel={labelFor(key, value)}
-            open={openMenu === menu}
-            onOpenChange={(next) => setOpenMenu(next ? menu : null)}
-            onPick={(picked, label) => onPick(key, picked, label)}
-          />
+          chip && (
+            <PinnedFilter
+              key={key}
+              chip={chip}
+              value={chosen[key] ?? ""}
+              pickedLabel={labelFor(key, chosen[key] ?? "")}
+              open={openMenu === menu}
+              onOpenChange={(next) => setOpenMenu(next ? menu : null)}
+              onPick={(picked, label) => onPick(key, picked, label)}
+            />
+          )
         );
       })}
       <Button
         variant="ghost"
         className={count > 0 ? "lt-ftrigger on" : "lt-ftrigger"}
         aria-haspopup="dialog"
-        onClick={openDrawer}
+        onClick={() => {
+          setOpenMenu(null);
+          setDrawerOpen(true);
+        }}
       >
         <ListFilter strokeWidth={1.5} aria-hidden="true" />
-        <span className="lt-vface" aria-hidden="true">
-          {t("table.filters")}
-          {count > 0 && <OptionCount count={count} />}
-        </span>
-        <span className="sr-only">
-          {count > 0
-            ? `${t("table.filters")}, ${plural("list.viewMenuFilters", count, {
-                count: formatNumber(count, locale),
-              })}`
-            : t("table.filters")}
-        </span>
+        {t("table.filters")}
+        {count > 0 && <OptionCount count={count} />}
       </Button>
       {children}
-      {moreRows > 0 && (
-        <Button variant="ghost" className="lt-fmore" onClick={openDrawer}>
-          <span aria-hidden="true">+{formatNumber(moreRows, locale)}</span>
-          <span className="sr-only">
-            {plural("list.viewMenuFilters", moreRows, {
-              count: formatNumber(moreRows, locale),
-            })}
-          </span>
-        </Button>
-      )}
-      {(applied.length > 0 || typed) && (
+      {(applied.length > 0 || search?.value) && (
         <Button
           variant="link"
           onClick={() => {
-            clearFilters();
-            if (typed) {
-              search?.onChange("");
+            for (const chip of applied) {
+              onDelete(chip.key);
+            }
+            if (search?.value) {
+              search.onChange("");
             }
           }}
         >
           {t("list.clear")}
         </Button>
       )}
-      <FilterDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        chips={chips.filter((chip) => !pinned.includes(chip.key))}
-        chosen={chosen}
-        quick={quick}
-        labelFor={labelFor}
-        onPick={onPick}
-        onDelete={onDelete}
-        onClearAll={applied.length > 0 ? clearFilters : undefined}
-      />
+      {/* Mounted only while open: a closed drawer costs no render. */}
+      {drawerOpen && (
+        <Modal
+          open
+          onClose={() => setDrawerOpen(false)}
+          labelledBy={titleId}
+          intent="drawer"
+        >
+          <DrawerHead>
+            <Heading size="large" id={titleId} className="t-h2 modal-title">
+              {t("table.filters")}
+            </Heading>
+          </DrawerHead>
+          <DrawerBody className="lt-fdrawer">
+            {quick.length > 0 && (
+              <QuickFilters filters={quick} label={t("list.quickFilters")} />
+            )}
+            <FilterStep
+              chips={unpinned}
+              chosen={chosen}
+              labelFor={labelFor}
+              onPick={onPick}
+              onDelete={onDelete}
+            />
+          </DrawerBody>
+          <DrawerFoot>
+            <Button variant="primary" onClick={() => setDrawerOpen(false)}>
+              {t("table.filtersDone")}
+            </Button>
+          </DrawerFoot>
+        </Modal>
+      )}
     </>
   );
 }

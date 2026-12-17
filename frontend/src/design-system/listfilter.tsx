@@ -35,8 +35,7 @@ export function FilterStep({
   labelFor: (key: string, value: string) => string | undefined;
   onPick: (key: string, value: string, label: string) => void;
   onDelete: (key: string) => void;
-  /** The way back to the View panel; absent where the step is the whole
-   *  drawer, which names itself. */
+  /** Absent where the step is a drawer's whole body. */
   back?: () => void;
 }>) {
   const t = useT();
@@ -82,55 +81,45 @@ export function FilterStep({
       </div>
     );
   }
-  const attributes = (
-    <>
-      <label className="lt-fsearch">
-        <span className="sr-only">{t("table.filterSearch")}</span>
-        <input
-          type="search"
-          className="lt-fsearch-input"
-          value={query}
-          placeholder={t("table.filterSearch")}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </label>
-      {narrowed.map((chip, index) => {
-        const value = chosen[chip.key] ?? "";
-        const heading =
-          chip.group !== undefined && chip.group !== narrowed[index - 1]?.group;
-        return (
-          <Fragment key={chip.key}>
-            {heading && <p className="lt-fgroup t-caption">{chip.group}</p>}
-            <ValueRow
-              label={chip.label}
-              value={
-                value
-                  ? appliedLabel(chip, value, labelFor(chip.key, value))
-                  : undefined
-              }
-              changed={value !== ""}
-              data-filter-row={chip.key}
-              onClick={() => enter(chip.key)}
-            />
-          </Fragment>
-        );
-      })}
-    </>
-  );
   return (
     <div ref={wrap}>
-      {back ? (
-        <ViewStep
-          head={t("table.filters")}
-          back={{ label: t("list.viewMenuBack"), onBack: back }}
-        >
-          {attributes}
-        </ViewStep>
-      ) : (
-        <fieldset className="lt-vstep" aria-label={t("table.filters")}>
-          {attributes}
-        </fieldset>
-      )}
+      <ViewStep
+        head={t("table.filters")}
+        back={back && { label: t("list.viewMenuBack"), onBack: back }}
+      >
+        <label className="lt-fsearch">
+          <span className="sr-only">{t("table.filterSearch")}</span>
+          <input
+            type="search"
+            className="lt-fsearch-input"
+            value={query}
+            placeholder={t("table.filterSearch")}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+        {narrowed.map((chip, index) => {
+          const value = chosen[chip.key] ?? "";
+          const heading =
+            chip.group !== undefined &&
+            chip.group !== narrowed[index - 1]?.group;
+          return (
+            <Fragment key={chip.key}>
+              {heading && <p className="lt-fgroup t-caption">{chip.group}</p>}
+              <ValueRow
+                label={chip.label}
+                value={
+                  value
+                    ? appliedLabel(chip, value, labelFor(chip.key, value))
+                    : undefined
+                }
+                changed={value !== ""}
+                data-filter-row={chip.key}
+                onClick={() => enter(chip.key)}
+              />
+            </Fragment>
+          );
+        })}
+      </ViewStep>
     </div>
   );
 }

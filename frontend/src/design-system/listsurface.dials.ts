@@ -208,8 +208,6 @@ export type OwnFilters = Readonly<{
   chips: readonly ListChip[];
   chosen: Readonly<Record<string, string>>;
   onChange: (key: string, value: string) => void;
-  /** The group these follow in the drawer; absent, they come last. */
-  after?: string;
 }>;
 
 /**

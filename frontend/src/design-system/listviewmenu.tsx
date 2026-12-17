@@ -197,12 +197,13 @@ export function ViewStep({
   children,
 }: Readonly<{
   head: string;
-  back: { label: string; onBack: () => void };
+  /** Absent where the step is a drawer's whole body, which names itself. */
+  back?: { label: string; onBack: () => void };
   children: ReactNode;
 }>) {
   return (
     <fieldset className="lt-vstep" aria-label={head}>
-      <MenuHead head={head} back={back} />
+      {back && <MenuHead head={head} back={back} />}
       {children}
     </fieldset>
   );
