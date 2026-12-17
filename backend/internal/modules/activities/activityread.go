@@ -169,13 +169,8 @@ func (s *Store) ListActivities(ctx context.Context, in ListActivitiesInput) ([]c
 	if in.AsOf == nil {
 		in.AsOf = new(s.now())
 	}
-	if in.MyMeetings {
-		actor, ok := principal.Actor(ctx)
-		if !ok || actor.UserID.IsZero() {
-			return nil, storekit.Page{}, apperrors.ErrPermissionDenied
-		}
-		reader := ids.From[ids.UserKind](actor.UserID)
-		in.OnMeetingOf, in.ReadableOnly = &reader, true
+	if err := in.scopeToMyMeetings(ctx); err != nil {
+		return nil, storekit.Page{}, err
 	}
 	asReminderQueue(ctx, &in)
 	var activities []crmcontracts.Activity
