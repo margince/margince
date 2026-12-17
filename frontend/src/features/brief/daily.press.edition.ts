@@ -8,9 +8,8 @@ import { amountOf, dealStateWord } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { itemTitle } from "../../lib/worklistcopy";
 import { byStart, started } from "./brief.schedule";
-import type { DailyAdvice, DailyFront } from "./daily.model";
+import { type DailyAdvice, type DailyFront, quietWords } from "./daily.model";
 import { conciseDealName } from "./daily.pipeline";
-import { everySourceAnswered } from "./home.model";
 import { foldedLeadText, leadsInHomeOrder } from "./homeleadrow";
 
 type Section = HomeDeals["sections"]["deals"];
@@ -83,21 +82,6 @@ function table(
 /** A section that did not answer whole is never printed as empty. */
 const answered = (section: Section) => section.state === "loaded";
 
-/**
- * What stands in the lead's place with no first recommendation. Only a whole,
- * current review may say there is nothing to do; any other state says what it is.
- */
-function quietHeadline(
-  advice: DailyAdvice,
-  data: HomeDeals,
-  t: Translator,
-): string {
-  if (!everySourceAnswered(data.sections)) return t("home.sentence.unread");
-  if (advice.state === "pending") return t("homeReview.pending");
-  if (advice.state !== "reviewed") return t("homeReview.unavailable");
-  return advice.stale ? t("home.sentence.unread") : t("daily.priority.quiet");
-}
-
 /** The review's caveat under the lead, when it could not read everything. */
 const reviewNote = (advice: DailyAdvice, t: Translator) =>
   advice.state === "reviewed" && advice.partial
@@ -142,7 +126,7 @@ export function pressEdition(
   front: DailyFront,
   words: PressWords,
 ): PressEdition {
-  const { t, locale, zone, now } = words;
+  const { t, plural, locale, zone, now } = words;
   const { advice } = front;
   const first = advice.state === "reviewed" ? advice.first : undefined;
   const upNext = advice.state === "reviewed" ? advice.upNext : [];
@@ -187,7 +171,8 @@ export function pressEdition(
           amountText(first.deal, locale),
         )
       : (first?.lead?.name ?? ""),
-    headline: first?.title ?? quietHeadline(advice, data, t),
+    headline:
+      first?.title ?? quietWords(t, plural, locale, data, advice, false),
     dek: [first?.more, reviewNote(advice, t)].filter(Boolean).join(" "),
     feature: next
       ? {
@@ -199,7 +184,7 @@ export function pressEdition(
     columns: [
       {
         title: t("daily.upNext"),
-        empty: quietHeadline(advice, data, t),
+        empty: quietWords(t, plural, locale, data, advice, false),
         rows: upNext.map((rec) => [
           rec.title,
           rec.deal?.name ?? rec.lead?.name ?? "",

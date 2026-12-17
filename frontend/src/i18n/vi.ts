@@ -27152,6 +27152,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.week.count_one": "{count} cuộc họp",
   "daily.week.count_other": "{count} cuộc họp",
   "daily.week.overlap": "Trùng giờ",
+  "daily.week.notConnected":
+    "Lịch của bạn chưa được kết nối, nên chỉ hiển thị các cuộc họp đã lưu trong Margince.",
+  "daily.week.unread":
+    "Không đọc được lịch của bạn, nên ngày trống không được hiển thị.",
   "daily.week.all": "Tất cả cuộc họp",
   "daily.calendar.range": "Cuộc họp gần đây và sắp tới",
   "daily.calendar.partial": "Chỉ hiển thị một phần lịch.",
@@ -27168,7 +27172,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.win.close": "Đóng cột mốc",
   "daily.win.stages": "{from} sang {to}",
   "daily.win.trail": "Xem hoạt động",
-  "daily.win.trailTitle": "Diễn biến",
+  "daily.win.trailTitle": "Những gì Margince ghi nhận",
   "daily.priority.followUp": "Xem việc theo dõi",
   "daily.priority.enquiry": "Xem yêu cầu",
   "daily.check.private": "Trao đổi riêng",

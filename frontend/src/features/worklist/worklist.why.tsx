@@ -116,11 +116,14 @@ function TaskWhy({
  * Home's fold under a task: what the story above it left unsaid, why it is
  * due now, and the request the reader checks for themselves.
  */
-export function TaskWhyFolded({ item }: Readonly<{ item: WorklistItem }>) {
+export function TaskWhyFolded({
+  item,
+  factsOnly,
+}: Readonly<{ item: WorklistItem; factsOnly: boolean }>) {
   const t = useT();
   const clock = useHappenedClock();
   const explanation = useTaskExplanation(item.id);
-  const { rest } = storyParts(explanation.data?.sentences ?? []);
+  const { rest } = storyParts(explanation.data?.sentences ?? [], factsOnly);
   const reasons = whyReasons(item, false, t, clock.locale, clock.zone);
   const request = item.request_check ? todoLine(item, t, false) : null;
   return (
@@ -128,9 +131,7 @@ export function TaskWhyFolded({ item }: Readonly<{ item: WorklistItem }>) {
       {item.website_inquiry && (
         <WebsiteInquiryFacts facts={item.website_inquiry} />
       )}
-      {rest.length > 0 && (
-        <SentenceList sentences={rest} natures={false} citations="none" />
-      )}
+      {rest.length > 0 && <SentenceList sentences={rest} natures={false} />}
       <WhyNow reasons={reasons} level="h3" />
       {saysOpen(item) && request && <p>{request}</p>}
       <OurLastReply item={item} />

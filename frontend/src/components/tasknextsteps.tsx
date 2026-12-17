@@ -76,25 +76,6 @@ export function TaskNextSteps({
   return className ? <div className={className}>{all}</div> : all;
 }
 
-/**
- * The steps a task's detail offers, as its host allows its contact to be
- * reached: "none" for an internal check, "menu" for a promise, its ways in More.
- */
-export function useTaskDetailSteps(
-  task: Activity,
-  contactMode: TaskContactMode | undefined,
-): Steps {
-  return useTaskNextSteps(
-    contactMode === "none" ? undefined : task,
-    false,
-    true,
-    contactMode === "menu",
-  );
-}
-
-/** How a host lets a task's contact be reached from its detail. */
-export type TaskContactMode = "menu" | "none";
-
 /** The type's step, and whether it is a filled button, so Done can step back
  *  and the card keeps one filled verb. While `pending`, that is not known yet.
  *  `folded` keeps the type's one way in view and hands every other way, and
@@ -235,7 +216,7 @@ const CONTACT_STEPS: ReadonlySet<TaskType> = new Set([
   "meet",
 ]);
 
-type Steps = Readonly<{
+export type Steps = Readonly<{
   steps: ReactNode;
   fills: boolean;
   /** A read that decides `fills` is still out, so Done holds its place. */

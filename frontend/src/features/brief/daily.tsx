@@ -14,6 +14,7 @@ import {
 } from "react";
 import { Heading } from "../../design-system/heading";
 import { RecordTabs } from "../../design-system/recordtabs";
+import { calendarDay } from "../../format/calendarday";
 import { formatDayLong, formatNumber } from "../../format/format";
 import { formatTimeOfDay } from "../../format/format.dates";
 import { useNow } from "../../format/now";
@@ -35,6 +36,7 @@ import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
 import { DailyWeek } from "./daily.week";
+import { diaryNote, useCalendarRange } from "./daily.week.range";
 import { DailyMoved, DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
 import { useSectionView } from "./home.currency";
@@ -218,11 +220,23 @@ function MeetingsPage({
   const { replaceDial } = useAddressWriters();
   const meetings = data?.meetings ?? [];
   const view = useSectionView(data?.sections.meetings, meetings.length, read);
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  const range = useCalendarRange(
+    calendarDay(new Date(now), zone),
+    zone,
+    data !== undefined,
+  );
+  // The calendar is clear only when the reader's own calendar says so.
+  const clear =
+    range !== "failed" && range?.diary === "connected"
+      ? t("daily.empty.meetingsNote")
+      : diaryNote(range, t);
   if (view.currency === "confirmed_empty")
     return (
       <DailyStrip
         title={t("daily.empty.meetings")}
-        note={t("daily.empty.meetingsNote")}
+        note={clear}
         action={
           <button
             type="button"

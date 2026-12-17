@@ -6,8 +6,9 @@ import {
   type CalendarMeeting,
   calendarDays,
   calendarSpan,
+  nextMeeting,
   overlapping,
-} from "./daily.week";
+} from "./daily.week.range";
 
 const ZONE = "Europe/Berlin";
 
@@ -47,6 +48,7 @@ describe("calendarDays", () => {
   it("groups by the viewer's day and shows a weekend only when it holds one", () => {
     const days = calendarDays("2026-12-16", ZONE, [], {
       cut: false,
+      diary: "connected",
       meetings: [
         // 23:30 UTC on the 14th is already the 15th in Berlin.
         meeting("late", "2026-12-14T23:30:00Z"),
@@ -64,11 +66,57 @@ describe("calendarDays", () => {
   it("does not count the days a cut page did not finish", () => {
     const days = calendarDays("2026-12-16", ZONE, [], {
       cut: true,
+      diary: "connected",
       meetings: [meeting("a", "2026-12-17T09:00:00Z")],
     });
     expect(days.find((day) => day.day === "2026-12-16")?.meetings).toEqual([]);
     expect(days.find((day) => day.day === "2026-12-17")?.meetings).toBeNull();
     expect(days.find((day) => day.day === "2026-12-22")?.meetings).toBeNull();
+  });
+
+  it("reads an empty day as unknown when no calendar feeds the list", () => {
+    const days = calendarDays("2026-12-16", ZONE, undefined, {
+      cut: false,
+      diary: "not_connected",
+      meetings: [meeting("saved", "2026-12-17T09:00:00Z")],
+    });
+    expect(days.find((day) => day.day === "2026-12-15")?.meetings).toBeNull();
+    expect(
+      days.find((day) => day.day === "2026-12-17")?.meetings?.[0]?.id,
+    ).toBe("saved");
+  });
+});
+
+describe("nextMeeting", () => {
+  const dayOnly = (id: string, day: string): CalendarMeeting => ({
+    id,
+    at: `${day}T00:00:00Z`,
+    precision: "day",
+    title: id,
+    minutes: null,
+  });
+  const now = Date.parse("2026-12-16T12:00:00Z");
+
+  it("never picks a dated meeting of today or a day gone by", () => {
+    const days = calendarDays("2026-12-16", ZONE, [], {
+      cut: false,
+      diary: "connected",
+      meetings: [
+        dayOnly("offsite", "2026-12-15"),
+        dayOnly("holiday", "2026-12-16"),
+        meeting("call", "2026-12-17T09:00:00Z"),
+      ],
+    });
+    expect(nextMeeting(days, "2026-12-16", now)?.id).toBe("call");
+  });
+
+  it("picks a dated meeting from tomorrow on", () => {
+    const days = calendarDays("2026-12-16", ZONE, [], {
+      cut: false,
+      diary: "connected",
+      meetings: [dayOnly("fair", "2026-12-17")],
+    });
+    expect(nextMeeting(days, "2026-12-16", now)?.id).toBe("fair");
   });
 });
 

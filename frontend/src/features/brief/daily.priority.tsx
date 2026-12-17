@@ -11,14 +11,7 @@ import { ProvenanceTag } from "../../design-system/provenance";
 import { formatNumber } from "../../format/format";
 import { formatDateTime } from "../../format/format.dates";
 import { useNow } from "../../format/now";
-import {
-  type Locale,
-  type PluralTranslator,
-  type Translator,
-  useLocale,
-  usePlural,
-  useT,
-} from "../../i18n";
+import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import {
   amountOf,
   dealHref,
@@ -36,12 +29,16 @@ import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
 import { DailyStrip } from "./daily.empty";
 import { Kicker } from "./daily.kicker";
-import type { DailyAdvice, DailyFront, Recommendation } from "./daily.model";
+import {
+  type DailyAdvice,
+  type DailyFront,
+  quietWords,
+  type Recommendation,
+} from "./daily.model";
 import { UpNext } from "./daily.upnext";
 import { HOME_DAY_TIMING } from "./elementtiming";
 import { checkLabel } from "./home.check";
 import { HomeForecast } from "./home.forecast";
-import { everySourceAnswered } from "./home.model";
 import type { QueueEntry } from "./home.queue";
 import { leadHref } from "./homeleadrow";
 
@@ -211,29 +208,6 @@ function LeadStory({ rec }: Readonly<{ rec: Recommendation }>) {
       {deal && <LeadFacts deal={deal} />}
     </article>
   );
-}
-
-/** The quiet lead's title: why nothing is marked first, in the order that matters. */
-function quietWords(
-  t: Translator,
-  plural: PluralTranslator,
-  locale: Locale,
-  data: HomeDeals | undefined,
-  advice: DailyAdvice,
-  stale: boolean,
-): string {
-  if (stale || !data || !everySourceAnswered(data.sections))
-    return t("home.sentence.unread");
-  if (advice.state === "pending") return t("homeReview.pending");
-  if (advice.state === "unavailable") return t("homeReview.unavailable");
-  const unassessed = data.deals.filter((row) => row.assessment_pending).length;
-  if (unassessed > 0)
-    return plural("daily.priority.unassessed", unassessed, {
-      count: formatNumber(unassessed, locale),
-    });
-  const bounced = data.deals.find((row) => row.source.delivery_issue);
-  if (bounced) return t("daily.priority.undelivered", { name: bounced.name });
-  return t("daily.priority.quiet");
 }
 
 /** What stands in the lead's place when no recommendation leads, with the way to the list. */

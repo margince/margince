@@ -9,7 +9,7 @@ import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import { SectionHead } from "./daily.section";
-import { useCalendarRange } from "./daily.week";
+import { useCalendarRange } from "./daily.week.range";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 

@@ -24,6 +24,16 @@ describe("storyParts", () => {
     expect(parts.rest).toEqual([first, stakes, later]);
   });
 
+  it("leads an internal check with the fact alone, its step in the fold", () => {
+    const latest = said("fact", "The close date passed on Friday.");
+    const step = said("recommendation", "Write to the buyer today.");
+
+    const parts = storyParts([latest, step], true);
+
+    expect(parts.story).toEqual([latest]);
+    expect(parts.rest).toEqual([step]);
+  });
+
   it("reads a sentence with no nature as a fact", () => {
     const plain: BriefSentence = { text: "A reply came in.", evidence: [] };
     expect(storyParts([plain]).story).toEqual([plain]);

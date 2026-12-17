@@ -48,11 +48,8 @@ import { CallLogInline, useCallLogFor } from "./calllog.host";
 import { useCompleteTask } from "./taskcomplete";
 import { MeetingBriefLink, TaskDetailFootnote } from "./taskdetailfoot";
 import { TaskDetailMeta } from "./taskdetailmeta";
-import {
-  type TaskContactMode,
-  TaskNextStepsPending,
-  useTaskDetailSteps,
-} from "./tasknextsteps";
+import { type TaskContactMode, useTaskDetailSteps } from "./taskdetailsteps";
+import { TaskNextStepsPending } from "./tasknextsteps";
 import { taskOriginKey } from "./taskorigin";
 import { TaskOutcomeForm } from "./taskoutcome";
 import { TaskQuickActions } from "./taskquickactions";
@@ -446,8 +443,9 @@ function TaskHomeFolds({
           />
         )}
         <MeetingBriefLink task={task} />
-        <TaskDetailFootnote task={task} />
       </Disclosure>
+      {/* Who holds the task stays in sight: a colleague's task shows no verbs. */}
+      <TaskDetailFootnote task={task} />
     </div>
   );
 }

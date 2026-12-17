@@ -116,12 +116,14 @@ export type TaskStoryParts = Readonly<{
 /**
  * Home's split of the explanation. The latest fact and the first next step
  * lead, or the stakes when neither was said. The rest waits under a fold.
+ * An internal check leads with the fact alone: its next step is not the reader's to take.
  */
 export function storyParts(
   sentences: readonly BriefSentence[],
+  factsOnly = false,
 ): TaskStoryParts {
   const { happened, stakes, next } = explanationParts(sentences);
-  const lead = [happened[happened.length - 1], next[0]].filter(
+  const lead = [happened.at(-1), factsOnly ? undefined : next[0]].filter(
     (sentence): sentence is BriefSentence => sentence !== undefined,
   );
   const story = lead.length > 0 ? lead : stakes.slice(0, 1);
@@ -132,13 +134,16 @@ export function storyParts(
 }
 
 /** The story under Home's task title, from the cached explanation. */
-export function TaskStory({ taskId }: Readonly<{ taskId: string }>) {
+export function TaskStory({
+  taskId,
+  factsOnly,
+}: Readonly<{ taskId: string; factsOnly: boolean }>) {
   const t = useT();
   const explanation = useTaskExplanation(taskId);
   if (explanation.isPending) {
     return <AiPending label={t("worklist.why.writing")} lines={2} />;
   }
-  const { story } = storyParts(explanation.data?.sentences ?? []);
+  const { story } = storyParts(explanation.data?.sentences ?? [], factsOnly);
   if (story.length === 0) return null;
   const text = story.map((sentence) => sentence.text).join(" ");
   return (

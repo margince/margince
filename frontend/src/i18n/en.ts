@@ -27350,6 +27350,10 @@ export const en = {
   "daily.week.count_one": "{count} meeting",
   "daily.week.count_other": "{count} meetings",
   "daily.week.overlap": "Overlap",
+  "daily.week.notConnected":
+    "Your calendar is not connected, so only meetings saved in Margince show here.",
+  "daily.week.unread":
+    "Your calendar could not be read, so free days are not shown.",
   "daily.week.all": "All meetings",
   "daily.calendar.range": "Recent and upcoming meetings",
   "daily.calendar.partial": "Only part of the calendar is shown.",
@@ -27366,7 +27370,7 @@ export const en = {
   "daily.win.close": "Close milestone",
   "daily.win.stages": "{from} to {to}",
   "daily.win.trail": "View activity",
-  "daily.win.trailTitle": "How it happened",
+  "daily.win.trailTitle": "What Margince recorded",
   "daily.priority.followUp": "Review follow-up",
   "daily.priority.enquiry": "Review enquiry",
   "daily.check.private": "Check privately",

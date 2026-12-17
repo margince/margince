@@ -1,198 +1,33 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Popover } from "../../design-system/popover";
-import { activityDate, activityTimeOfDay } from "../../format/activitywhen";
-import { calendarDay, shiftCalendarDay } from "../../format/calendarday";
+import { activityTimeOfDay } from "../../format/activitywhen";
+import { calendarDay } from "../../format/calendarday";
 import type { ISODate } from "../../format/datepattern";
 import { dateTileParts } from "../../format/datetile";
 import { formatDayLong, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
-import { startOfDayInZone } from "../../format/timezone";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { unwrap } from "../../lib/problem";
-import { useViewerId } from "../../lib/session";
 import { replaceDial } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
+import {
+  type CalendarDay,
+  type CalendarMeeting,
+  calendarDays,
+  diaryNote,
+  nextMeeting,
+  overlapping,
+  startOf,
+  useCalendarRange,
+} from "./daily.week.range";
 import { useSectionView } from "./home.currency";
 import "./daily.week.css";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
-type Activity = components["schemas"]["Activity"];
-type Precision = components["schemas"]["OccurredPrecision"];
-
-/** Working days the strip shows before and after today. */
-const BACK = 2;
-const AHEAD = 4;
-/** Above this many the server's page is cut, and the days it cut are unread. */
-const RANGE_LIMIT = 200;
-
-export type CalendarMeeting = Readonly<{
-  id: string;
-  at: string;
-  precision: Precision;
-  title: string;
-  minutes: number | null;
-}>;
-
-/** A day on the strip; `meetings` is null when the day was not read. */
-export type CalendarDay = Readonly<{
-  day: ISODate;
-  meetings: readonly CalendarMeeting[] | null;
-}>;
-
-const weekend = (day: ISODate) => {
-  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
-  return weekday === 0 || weekday === 6;
-};
-
-function workdayFrom(day: ISODate, steps: number): ISODate {
-  let at = day;
-  for (let left = Math.abs(steps); left > 0; ) {
-    at = shiftCalendarDay(at, Math.sign(steps));
-    if (!weekend(at)) left -= 1;
-  }
-  return at;
-}
-
-/** The first and last day the one range read covers. */
-export function calendarSpan(today: ISODate) {
-  return { first: workdayFrom(today, -BACK), last: workdayFrom(today, AHEAD) };
-}
-
-const startOf = (meeting: CalendarMeeting) =>
-  meeting.precision === "day"
-    ? Number.POSITIVE_INFINITY
-    : Date.parse(meeting.at);
-
-type RangeRead = Readonly<{
-  meetings: readonly CalendarMeeting[];
-  cut: boolean;
-}>;
-
-/** The meetings the range read holds for a day, or null for a day it did not
- *  reach: a cut page leaves its last day and those after it uncounted. */
-function rangeLookup(range: RangeRead, zone: string) {
-  const dayOf = (meeting: CalendarMeeting) =>
-    activityDate(meeting.at, meeting.precision, zone);
-  const byDay = new Map<string, CalendarMeeting[]>();
-  for (const meeting of range.meetings) {
-    byDay.set(dayOf(meeting), [...(byDay.get(dayOf(meeting)) ?? []), meeting]);
-  }
-  const lastRead = range.meetings.at(-1);
-  const cutFrom = range.cut && lastRead ? dayOf(lastRead) : undefined;
-  return (day: ISODate): CalendarMeeting[] | null =>
-    cutFrom !== undefined && day >= cutFrom ? null : (byDay.get(day) ?? []);
-}
-
-/**
- * The strip's days from one range read. A weekend shows only when it holds a
- * meeting, and today always. Once Home answered, today is Home's own list,
- * with each meeting's length from the range. Before the read answers, every
- * other day is unread.
- */
-export function calendarDays(
-  today: ISODate,
-  zone: string,
-  home: readonly CalendarMeeting[] | undefined,
-  range: RangeRead | undefined,
-): readonly CalendarDay[] {
-  const { first, last } = calendarSpan(today);
-  const lookup = range ? rangeLookup(range, zone) : () => null;
-  const minutes = new Map(range?.meetings.map((m) => [m.id, m.minutes]));
-  const homeToday = home?.map((m) => ({
-    ...m,
-    minutes: minutes.get(m.id) ?? null,
-  }));
-  const days: CalendarDay[] = [];
-  for (let day = first; day <= last; day = shiftCalendarDay(day, 1)) {
-    const meetings = (day === today ? homeToday : undefined) ?? lookup(day);
-    if (weekend(day) && day !== today && !meetings?.length) continue;
-    days.push({
-      day,
-      meetings:
-        meetings && [...meetings].sort((a, b) => startOf(a) - startOf(b)),
-    });
-  }
-  return days;
-}
-
-/** Meetings that start before an earlier one of the day has ended. */
-export function overlapping(meetings: readonly CalendarMeeting[]): Set<string> {
-  const clash = new Set<string>();
-  let endsAt = Number.NEGATIVE_INFINITY;
-  for (const meeting of meetings) {
-    if (meeting.precision === "day") continue;
-    const start = Date.parse(meeting.at);
-    if (start < endsAt) clash.add(meeting.id);
-    if (meeting.minutes !== null) {
-      endsAt = Math.max(endsAt, start + meeting.minutes * 60_000);
-    }
-  }
-  return clash;
-}
-
-function fromActivity(activity: Activity, fallback: string): CalendarMeeting {
-  return {
-    id: activity.id,
-    at: activity.occurred_at,
-    precision: activity.occurred_precision,
-    title: activity.subject?.trim() || fallback,
-    minutes:
-      activity.duration_seconds == null
-        ? null
-        : Math.round(activity.duration_seconds / 60),
-  };
-}
-
-/**
- * One read of the reader's meetings over the strip's days, after Home has
- * answered, cached by reader and dates. Canceled and withheld meetings are left out.
- */
-export function useCalendarRange(
-  today: ISODate,
-  zone: string,
-  enabled: boolean,
-): RangeRead | "failed" | undefined {
-  const t = useT();
-  const reader = useViewerId();
-  const { first, last } = calendarSpan(today);
-  const query = useQuery({
-    queryKey: ["daily", "calendar", reader, first, last, zone],
-    enabled: enabled && reader !== undefined,
-    staleTime: 5 * 60_000,
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/activities", {
-          params: {
-            query: {
-              my_meetings: true,
-              kind: ["meeting"],
-              occurred_after: startOfDayInZone(first, zone),
-              occurred_before: startOfDayInZone(last, zone, 1),
-              sort: "occurred_at",
-              limit: RANGE_LIMIT,
-            },
-          },
-        }),
-      ),
-  });
-  if (!query.data) return query.isError ? "failed" : undefined;
-  const meetings = query.data.data
-    .filter(
-      (row) =>
-        !row.meeting_canceled_by &&
-        row.meeting_status !== "canceled" &&
-        row.content_state !== "withheld",
-    )
-    .map((row) => fromActivity(row, t("timeline.kind.meeting")));
-  return { meetings, cut: query.data.page.has_more };
-}
 
 /**
  * The reader's meetings over seven working days, one line under the tabs. A
@@ -237,9 +72,8 @@ export function DailyWeek({
     answered ? home : undefined,
     range === "failed" ? undefined : range,
   );
-  const next = days
-    .flatMap((day) => day.meetings ?? [])
-    .find((meeting) => startOf(meeting) > now);
+  const next = nextMeeting(days, today, now);
+  const note = diaryNote(range, t);
   // A narrow strip opens on today, the way the paper's reader looks first.
   const strip = useRef<HTMLElement>(null);
   const shownDays = days.length;
@@ -266,6 +100,7 @@ export function DailyWeek({
           />
         ))}
       </ol>
+      {note && <p className="daily-cal-note">{note}</p>}
     </nav>
   );
 }

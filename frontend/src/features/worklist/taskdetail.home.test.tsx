@@ -192,8 +192,9 @@ test("the reasons and sources are folded, and each sentence is said once", async
 
   const why = await screen.findByText(en["worklist.why.title"]);
   expect(why.closest("details")?.hasAttribute("open")).toBe(false);
-  expect(await screen.findByText("Revised plan sent")).toBeTruthy();
-  expect(screen.getByText("Promise to send the plan")).toBeTruthy();
+  // The source shows in the Sources fold and beside the sentence it backs.
+  expect(await screen.findAllByText("Revised plan sent")).toHaveLength(2);
+  expect(screen.getAllByText("Promise to send the plan")).toHaveLength(2);
   // The story's two sentences stand above; the fold keeps the other two.
   expect(screen.getByText("The plan was promised for Monday.")).toBeTruthy();
   expect(screen.getByText("Acceptance is not confirmed yet.")).toBeTruthy();

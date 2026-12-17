@@ -29,7 +29,6 @@ import {
   stubWithMeetingRead,
 } from "../../testing/meetingoutcome.testkit";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
-import { recordNamesRoutes } from "../../testing/recordnames.testkit";
 import { BriefScreen } from "./brief";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
@@ -796,7 +795,7 @@ function stubReachOut(mode: "check" | "promise" | "plain") {
     "GET /me": () =>
       jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),
     "GET /installation/settings": () => jsonResponse(emptyPage),
-    ...recordNamesRoutes({ contact: { [CONTACT_ID]: "Alice Brandt" } }),
+    "GET /records/references": () => jsonResponse({ data: [] }),
     "GET /home/deals": () =>
       jsonResponse(
         homeDeals([], [row], {

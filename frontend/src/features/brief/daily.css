@@ -263,9 +263,11 @@
   color: var(--textSecondary);
   cursor: pointer;
 }
-.daily-icon-button:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--bgHover);
-  color: var(--textPrimary);
+@media (hover: hover) {
+  .daily-icon-button:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--bgHover);
+    color: var(--textPrimary);
+  }
 }
 .daily-icon-button svg {
   inline-size: 1rem;
@@ -448,8 +450,11 @@
   text-align: start;
   cursor: pointer;
 }
-.daily-next-row:hover:not(:disabled, [aria-disabled="true"]) .daily-entry-name {
-  color: var(--accent);
+@media (hover: hover) {
+  .daily-next-row:hover:not(:disabled, [aria-disabled="true"])
+    .daily-entry-name {
+    color: var(--accent);
+  }
 }
 /* One entry's line, on the front page and in the Daily Worklist alike. */
 .daily-entry-name:not(.t-voice, .t-voice-row) {
@@ -614,12 +619,17 @@
   position: relative;
   z-index: 1;
 }
-.daily-deal:hover,
 .daily-deal:has(.daily-deal-name :focus-visible) {
   background: var(--daily-wash);
 }
-.daily-deal:hover .daily-deal-name {
-  color: var(--accent);
+/* A tap leaves no hover behind: only a pointer that hovers lights the row. */
+@media (hover: hover) {
+  .daily-deal:hover {
+    background: var(--daily-wash);
+  }
+  .daily-deal:hover .daily-deal-name {
+    color: var(--accent);
+  }
 }
 .daily-deals-more {
   display: flex;
@@ -894,12 +904,15 @@
     background-color var(--dur-state) var(--ease-out),
     border-color var(--dur-state) var(--ease-out);
 }
-.daily-lead-card:hover:not(:disabled, [aria-disabled="true"]) {
-  border-color: var(--accent);
-  background: var(--daily-wash);
-}
-.daily-lead-card:hover:not(:disabled, [aria-disabled="true"]) .daily-lead-name {
-  color: var(--accent);
+@media (hover: hover) {
+  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: var(--accent);
+    background: var(--daily-wash);
+  }
+  .daily-lead-card:hover:not(:disabled, [aria-disabled="true"])
+    .daily-lead-name {
+    color: var(--accent);
+  }
 }
 .daily-lead-card-top,
 .daily-lead-foot {

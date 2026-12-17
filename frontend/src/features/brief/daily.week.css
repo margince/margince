@@ -24,6 +24,16 @@
   color: var(--textSecondary);
   font: var(--fontBodySmall);
 }
+/* Said once under the days when an empty day cannot be read as free. */
+.daily-cal-note {
+  position: sticky;
+  inset-inline-start: 0;
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  color: var(--textSecondary);
+  font: var(--fontDailyMeta);
+  text-align: center;
+}
 .daily-cal-day[data-busy] {
   flex: 1.65 0 13.5rem;
 }
@@ -118,9 +128,11 @@
   background: var(--infoSurface);
   box-shadow: inset 0 -1px var(--info);
 }
-.daily-cal-days
-  button.daily-cal-chip:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--bgHover);
+@media (hover: hover) {
+  .daily-cal-days
+    button.daily-cal-chip:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--bgHover);
+  }
 }
 /* The pointer's reach is the whole line, not only the drawn chip. */
 .daily-cal-chip::after {
@@ -202,9 +214,11 @@
   overflow-wrap: anywhere;
   cursor: pointer;
 }
-.daily-cal-peek-open:hover:not(:disabled, [aria-disabled="true"]) {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) {
+  .daily-cal-peek-open:hover:not(:disabled, [aria-disabled="true"]) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .daily-cal-clash {
   flex: none;

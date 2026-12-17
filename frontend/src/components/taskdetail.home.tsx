@@ -14,13 +14,10 @@ import { taskTypeLabel, taskTypeOf } from "../lib/tasktype";
 import { isWebsiteInquiryTask } from "../lib/websiteinquiries";
 import { mostSpecificFirst, RecordLinkChips } from "./recordlinks";
 import { useTaskDueWords } from "./taskdetailmeta";
+import { type TaskContactMode, useTaskDetailSteps } from "./taskdetailsteps";
 import { TaskDetailTitle } from "./taskdetailtext";
 import { TaskDueDatePick } from "./taskduedatepick";
-import {
-  type TaskContactMode,
-  TaskNextStepsPending,
-  useTaskDetailSteps,
-} from "./tasknextsteps";
+import { TaskNextStepsPending } from "./tasknextsteps";
 import { TaskQuickActions } from "./taskquickactions";
 import { TaskReminderLines, useRemindsReader } from "./taskreminder";
 import type { useTaskUpdate } from "./taskwrite";

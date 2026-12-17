@@ -54,12 +54,16 @@
   white-space: nowrap;
 }
 
-.home-q:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--groundHover);
+@media (hover: hover) {
+  .home-q:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--groundHover);
+  }
 }
 
-.home-q:hover:not(:disabled, [aria-disabled="true"]) .daily-entry-name {
-  color: var(--accentText);
+@media (hover: hover) {
+  .home-q:hover:not(:disabled, [aria-disabled="true"]) .daily-entry-name {
+    color: var(--accentText);
+  }
 }
 
 .home-q[aria-current="true"] {

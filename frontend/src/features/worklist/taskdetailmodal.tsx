@@ -76,13 +76,14 @@ function HomeTaskDetail({
   }>) {
   const own = useActivity(props.activityId).data?.source_activity_id;
   const sourceCount = useTaskSourceCount(item.id, own);
+  const factsOnly = props.contactMode === "none";
   return (
     <TaskDetailPanel
       {...props}
       home={{
         ...home,
-        story: <TaskStory taskId={item.id} />,
-        why: <TaskWhyFolded item={item} />,
+        story: <TaskStory taskId={item.id} factsOnly={factsOnly} />,
+        why: <TaskWhyFolded item={item} factsOnly={factsOnly} />,
         sources: <TaskSources taskId={item.id} own={own} />,
         sourceCount,
       }}
