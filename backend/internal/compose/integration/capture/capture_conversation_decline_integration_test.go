@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -20,7 +20,7 @@ import (
 
 // askTheHolder opens the question about the mail's conversation for the
 // colleague of the deal world, the way the standing recompute does.
-func askTheHolder(t *testing.T, e *integration.SearchEnv, w dealWorld, mail, deal ids.UUID) {
+func askTheHolder(t *testing.T, e *testworkspace.TwoTeams, w dealWorld, mail, deal ids.UUID) {
 	t.Helper()
 	actor, _ := principal.Actor(w.ctx)
 	system := principal.SystemActing(w.ctx, "system:deal-standing")
