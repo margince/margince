@@ -112,11 +112,25 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 	if missing != nil {
 		day.SourcesUnavailable = append(day.SourcesUnavailable, *missing)
 	}
+	start := len(day.Queue)
 	for _, row := range rows {
 		id := row.ActivityID.String()
 		if wanted[id] && row.EmailSummary != nil && row.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
 			day.Queue = append(day.Queue, classifyAwaiting(row, at, loc).item)
 			delete(wanted, id)
+		}
+	}
+	// Offers added after the normal worklist pass still need the same scoped account labels.
+	if start < len(day.Queue) {
+		added := day.Queue[start:]
+		const contactNames = "contact_names"
+		err := s.degradable(ctx, contactNames, laneBudget, func(ctx context.Context) error { return s.labelContacts(ctx, added, contactsOn(added)) })
+		if err != nil {
+			slog.WarnContext(ctx, "reading reviewed offer contacts", "error", err)
+			day.SourcesUnavailable = append(day.SourcesUnavailable, crmcontracts.WorklistSourceUnavailable{Source: contactNames, Reason: crmcontracts.WorklistSourceUnavailableReasonFailed, ContributesRows: new(false)})
+		}
+		if issue := s.nameTheEmployers(ctx, added); issue != nil {
+			day.SourcesUnavailable = append(day.SourcesUnavailable, *issue)
 		}
 	}
 	if len(wanted) > 0 {

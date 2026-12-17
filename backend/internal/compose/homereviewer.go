@@ -92,7 +92,7 @@ func (s *RunnerService) sellerDay() sellerday.Scheduler {
 	waiting := newAttentionWaiting(db)
 	return sellerday.Scheduler{
 		DB: db, Store: s.store, Identity: s.identity, Seeded: &s.seeded,
-		Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
+		Forecast: chances.WinChances, Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
 		Reusable: s.canReuseHome, Review: s.reviewHome, Mail: waiting.unansweredMail,
 		Sent: attentionAwaiting{store: waiting.store}.ReviewFollowUps,
 	}

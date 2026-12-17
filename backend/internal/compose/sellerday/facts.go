@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -250,7 +251,7 @@ func bindReview(in *homereview.Input, passport ids.UUID, local time.Time, prior 
 			crossed++
 		}
 	}
-	digest := sha256.Sum256(fmt.Appendf(body, "/%s/%d", passport, crossed))
+	digest := sha256.Sum256(fmt.Appendf(body, "/%s/%d/%s", passport, crossed, runner.HomeReviewSpec().Goal))
 	in.Revision = ids.UUID(digest[:16]).String()
 	if len(prior) == 0 {
 		return nil

@@ -84,6 +84,9 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 		if (result.Review.AsOf != nil) != want || (result.Review.First != nil) != want {
 			t.Fatalf("Home review %+v, want first %t", result.Review, want)
 		}
+		if want && (len(result.Deals) != 1 || result.Deals[0].WinProbability == nil || result.Review.Decisions[0].Headline == nil || *result.Review.Decisions[0].Headline != "Check on the next call.") {
+			t.Fatalf("missing reviewed facts: %+v", result.Review)
+		}
 		return w.Header().Get("ETag")
 	}
 	tick()
@@ -96,7 +99,7 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 	}
 	deal := apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
 	read(seller, false)
-	const answer = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Check on the next call.","review":""}]}}`
+	const answer = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Check on the next call.\nConfirm the date internally.","review":""}]}}`
 	now = now.Add(5*time.Hour + 29*time.Minute)
 	tick()
 	read(seller, false)

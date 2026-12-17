@@ -50,7 +50,7 @@ func TestHomeReportsOnlyRecordedMilestonesOfTheReaderWithoutGrantingAI(t *testin
 		t.Fatal(err)
 	}
 	got := progress(e.Rep1)
-	if len(got) != 1 || ids.UUID(got[0].RecordId) != deal || got[0].RecordType != "deal" || got[0].Kind != crmcontracts.HomeMilestoneKindWon {
+	if len(got) != 1 || ids.UUID(got[0].RecordId) != deal || got[0].RecordName == nil || *got[0].RecordName == "" || got[0].RecordType != "deal" || got[0].Kind != crmcontracts.HomeMilestoneKindWon {
 		t.Fatalf("win missing: %+v", got)
 	}
 	if len(progress(e.Rep2)) != 0 {
@@ -75,7 +75,7 @@ func TestHomeReportsOnlyRecordedMilestonesOfTheReaderWithoutGrantingAI(t *testin
 		t.Fatal(err)
 	}
 	got = progress(e.Rep2)
-	if len(got) != 1 || got[0].RecordType != "lead" || ids.UUID(got[0].RecordId) != ids.UUID(lead.Id) || got[0].Kind != crmcontracts.HomeMilestoneKindQualified {
+	if len(got) != 1 || got[0].RecordName == nil || *got[0].RecordName != "Ari" || got[0].RecordType != "lead" || ids.UUID(got[0].RecordId) != ids.UUID(lead.Id) || got[0].Kind != crmcontracts.HomeMilestoneKindQualified {
 		t.Fatalf("qualification missing: %+v", got)
 	}
 	if again := progress(e.Rep1); len(again) != 1 || again[0].Kind != crmcontracts.HomeMilestoneKindWon {
