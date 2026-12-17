@@ -5494,6 +5494,7 @@ export const en = {
   "co.suggest.commitment.openAtLeast": "{count}+ open",
   "co.deals.title": "Deals",
   "co.deals.empty": "No open or won deals for this company.",
+  "co.deals.emptyOpen": "No open deals for this company.",
   "co.deals.wonLifetime": "Won to date",
   "co.deals.lost": "Lost",
   "co.deals.moreWon": "More won deals of this company",
@@ -22938,6 +22939,7 @@ export const en = {
   "projectCompanies.detachTitle": "Remove company from project?",
   "projectCompanies.detachConfirm": "Remove company",
   "projectCompanies.searchLabel": "Search companies by name",
+  "projectCompanies.empty": "No companies to show",
   "projectRole.customer": "Customer",
   "projectRole.partner": "Partner",
   "projectRole.subcontractor": "Subcontractor",
@@ -23110,11 +23112,13 @@ export const en = {
   "deal.startDeliveryBody":
     "This deal is won and names no project. Attach it to {project} and move the project into delivery?",
   "deal.startDeliveryNoProject":
-    "This deal is won and its company has no project yet. Start delivery with a new project for this deal.",
+    "This deal is won and its company has no live project. Start delivery with a new project for this deal.",
   "deal.startDeliveryNoRight":
-    "This deal is won and its company has no project yet. Someone who may create projects can start delivery.",
+    "This deal is won and its company has no live project. Someone who may create projects can start delivery.",
   "deal.startDeliveryChoose":
     "This deal is won and names no project. Pick the project to deliver it in, or start a new one.",
+  "deal.startDeliveryChooseNoRight":
+    "This deal is won and names no project. Pick the project to deliver it in.",
   "deal.startDeliveryPick": "Project",
   "deal.startDeliveryPickPlaceholder": "Choose a project",
   "deal.startDeliveryNew": "New project",

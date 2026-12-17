@@ -5584,6 +5584,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.deals.title": "Deals",
   "co.deals.empty":
     "Keine offenen oder gewonnenen Deals zu diesem Unternehmen.",
+  "co.deals.emptyOpen": "Keine offenen Deals zu diesem Unternehmen.",
   "co.deals.wonLifetime": "Bisher gewonnen",
   "co.deals.lost": "Verloren",
   "co.deals.moreWon": "Weitere gewonnene Deals dieses Unternehmens",
@@ -23276,6 +23277,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "projectCompanies.detachTitle": "Unternehmen aus dem Projekt entfernen?",
   "projectCompanies.detachConfirm": "Unternehmen entfernen",
   "projectCompanies.searchLabel": "Unternehmen nach Name suchen",
+  "projectCompanies.empty": "Keine Unternehmen zum Anzeigen",
   "projectRole.customer": "Kunde",
   "projectRole.partner": "Partner",
   "projectRole.subcontractor": "Subunternehmen",
@@ -23456,11 +23458,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.startDeliveryBody":
     "Dieser Deal ist gewonnen und nennt kein Projekt. Mit {project} verknüpfen und das Projekt in die Umsetzung verschieben?",
   "deal.startDeliveryNoProject":
-    "Dieser Deal ist gewonnen, und das Unternehmen hat noch kein Projekt. Starte die Umsetzung mit einem neuen Projekt für diesen Deal.",
+    "Dieser Deal ist gewonnen, und das Unternehmen hat kein laufendes Projekt. Starte die Umsetzung mit einem neuen Projekt für diesen Deal.",
   "deal.startDeliveryNoRight":
-    "Dieser Deal ist gewonnen, und das Unternehmen hat noch kein Projekt. Wer Projekte erstellen darf, kann die Umsetzung starten.",
+    "Dieser Deal ist gewonnen, und das Unternehmen hat kein laufendes Projekt. Wer Projekte erstellen darf, kann die Umsetzung starten.",
   "deal.startDeliveryChoose":
     "Dieser Deal ist gewonnen und nennt kein Projekt. Wähle das Projekt für die Umsetzung oder starte ein neues.",
+  "deal.startDeliveryChooseNoRight":
+    "Dieser Deal ist gewonnen und nennt kein Projekt. Wähle das Projekt für die Umsetzung.",
   "deal.startDeliveryPick": "Projekt",
   "deal.startDeliveryPickPlaceholder": "Projekt wählen",
   "deal.startDeliveryNew": "Neues Projekt",

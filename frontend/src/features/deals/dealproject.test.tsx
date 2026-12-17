@@ -4,6 +4,7 @@
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   render as rtlRender,
   screen,
@@ -43,11 +44,25 @@ function render(ui: ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return rtlRender(
+  const drawn = rtlRender(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">{ui}</LocaleProvider>
     </QueryClientProvider>,
   );
+  return { ...drawn, client };
+}
+
+// Absence means something only once the company's project list has answered
+// and the page has drawn that answer.
+async function projectsReadSettled(client: QueryClient) {
+  await waitFor(() => {
+    const status = client
+      .getQueryCache()
+      .find({ queryKey: ["projects", "open", "o-1"], exact: false })
+      ?.state.status;
+    expect(status === "success" || status === "error").toBe(true);
+  });
+  await act(async () => {});
 }
 
 /**
@@ -685,6 +700,48 @@ describe("the deal page", () => {
     expect(writes[1].url.endsWith("/projects/pr-2/advance")).toBe(true);
   });
 
+  it("keeps the project picker after a pick, so the reader can change it", async () => {
+    const user = userEvent.setup();
+    const writes = dealBackend({
+      deals: [deal({ status: "won", stage_id: "s3", project_id: null })],
+      projects: [
+        project({ id: "pr-1", name: "One", version: 3 }),
+        project({ id: "pr-2", name: "Two", version: 4 }),
+      ],
+    });
+    render(<DealScreen id="d1" />);
+    await overviewDrawn();
+    const picker = await screen.findByRole("combobox", { name: "Project" });
+    await pickOption(user, picker, "One");
+    await screen.findByText(/Attach it to One/);
+    await pickOption(
+      user,
+      screen.getByRole("combobox", { name: "Project" }),
+      "Two",
+    );
+    await user.click(await screen.findByTestId("deal-start-delivery"));
+    await confirmDelivery(user);
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(writes[0]).toMatchObject({ body: { project_id: "pr-2" } });
+  });
+
+  it("offers no new project in the choice when the reader may not create one", async () => {
+    dealBackend({
+      deals: [deal({ status: "won", stage_id: "s3", project_id: null })],
+      projects: [
+        project({ id: "pr-1", name: "One" }),
+        project({ id: "pr-2", name: "Two" }),
+      ],
+      allow: { deal: ["read", "update"], project: ["read", "update"] },
+    });
+    render(<DealScreen id="d1" />);
+    await overviewDrawn();
+    expect(
+      await screen.findByText(englishCopy["deal.startDeliveryChooseNoRight"]),
+    ).toBeTruthy();
+    expect(screen.queryByText(/or start a new one/)).toBeNull();
+  });
+
   it("starts a new project for the deal when the company has none", async () => {
     const user = userEvent.setup();
     const writes = dealBackend({
@@ -704,7 +761,7 @@ describe("the deal page", () => {
     });
     render(<DealScreen id="d1" />);
     await overviewDrawn();
-    expect(await screen.findByText(/company has no project yet/)).toBeTruthy();
+    expect(await screen.findByText(/company has no live project/)).toBeTruthy();
     await user.click(await screen.findByTestId("deal-start-delivery"));
     await screen.findByRole("dialog");
     const dialog = inForm();
@@ -765,10 +822,10 @@ describe("the deal page", () => {
       projects: [project({ id: "pr-old", name: "Old", phase: "closed" })],
       projectsHasMore: true,
     });
-    render(<DealScreen id="d1" />);
+    const { client } = render(<DealScreen id="d1" />);
     await overviewDrawn();
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.queryByText(/company has no project yet/)).toBeNull();
+    await projectsReadSettled(client);
+    expect(screen.queryByText(/company has no live project/)).toBeNull();
     expect(screen.queryByTestId("deal-start-delivery")).toBeNull();
   });
 
@@ -777,11 +834,11 @@ describe("the deal page", () => {
       deals: [deal({ status: "won", stage_id: "s3", project_id: null })],
       projects: [project({ id: "pr-1", name: "Locked", writable: false })],
     });
-    render(<DealScreen id="d1" />);
+    const { client } = render(<DealScreen id="d1" />);
     await overviewDrawn();
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await projectsReadSettled(client);
     expect(screen.queryByTestId("deal-start-delivery")).toBeNull();
-    expect(screen.queryByText(/company has no project yet/)).toBeNull();
+    expect(screen.queryByText(/company has no live project/)).toBeNull();
   });
 
   it("lists only the writable projects among several", async () => {
@@ -846,7 +903,7 @@ describe("the deal page", () => {
     });
     render(<DealScreen id="d1" />);
     await overviewDrawn();
-    expect(screen.queryByText(/company has no project yet/)).toBeNull();
+    expect(screen.queryByText(/company has no live project/)).toBeNull();
     expect(screen.queryByTestId("deal-start-delivery")).toBeNull();
   });
 
@@ -857,16 +914,17 @@ describe("the deal page", () => {
     });
     render(<DealScreen id="d1" />);
     await overviewDrawn();
-    expect(screen.queryByText(/company has no project yet/)).toBeNull();
+    expect(screen.queryByText(/company has no live project/)).toBeNull();
     cleanup();
 
     dealBackend({
       deals: [deal({ status: "won", stage_id: "s3", project_id: null })],
       projectsRead: "fails",
     });
-    render(<DealScreen id="d1" />);
+    const { client } = render(<DealScreen id="d1" />);
     await overviewDrawn();
-    expect(screen.queryByText(/company has no project yet/)).toBeNull();
+    await projectsReadSettled(client);
+    expect(screen.queryByText(/company has no live project/)).toBeNull();
     expect(screen.queryByTestId("deal-start-delivery")).toBeNull();
   });
 

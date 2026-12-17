@@ -225,6 +225,32 @@ export function StartDeliveryPrompt({ deal }: Readonly<{ deal: Deal }>) {
   );
 }
 
+// The offer's sentence, by what the company holds and what the reader may do.
+function offerBody(
+  t: ReturnType<typeof useT>,
+  deal: Deal,
+  project: Project | undefined,
+  noneAtAll: boolean,
+  canCreate: boolean,
+): string {
+  if (project) {
+    return t(
+      deal.project_id === project.id
+        ? "deal.startDeliveryAttached"
+        : "deal.startDeliveryBody",
+      { project: project.name },
+    );
+  }
+  if (noneAtAll) {
+    return t(
+      canCreate ? "deal.startDeliveryNoProject" : "deal.startDeliveryNoRight",
+    );
+  }
+  return t(
+    canCreate ? "deal.startDeliveryChoose" : "deal.startDeliveryChooseNoRight",
+  );
+}
+
 function DeliveryOffer({
   deal,
   projects,
@@ -243,19 +269,17 @@ function DeliveryOffer({
   const [chosen, setChosen] = useState("");
   const canCreate = useCanWrite("project", "create");
   const attach = useAttachAndAdvance(deal, () => setReview(null));
+  // With several projects the picker stays up after a pick. The reader may
+  // still change it before pressing Start delivery.
+  const choosing = !named && !onlyOne && !noneAtAll;
   const project =
     named ??
     (onlyOne ? projects[0] : undefined) ??
     projects.find((one) => one.id === chosen);
-  let body: ReactNode;
-  let actions: ReactNode;
+  let start: ReactNode = null;
   if (project) {
     const attached = deal.project_id === project.id;
-    body = t(
-      attached ? "deal.startDeliveryAttached" : "deal.startDeliveryBody",
-      { project: project.name },
-    );
-    actions = (
+    start = (
       <Button
         variant="primary"
         disabled={attach.isPending}
@@ -272,25 +296,23 @@ function DeliveryOffer({
         {t("deal.startDelivery")}
       </Button>
     );
-  } else if (noneAtAll) {
-    body = t(
-      canCreate ? "deal.startDeliveryNoProject" : "deal.startDeliveryNoRight",
-    );
-    actions = canCreate ? <StartWithNewProject deal={deal} /> : null;
-  } else {
-    body = t("deal.startDeliveryChoose");
-    actions = (
-      <>
-        <ProjectChoice
-          projects={projects}
-          canCreate={canCreate}
-          chosen={chosen}
-          onChoose={setChosen}
-        />
-        {chosen === NEW_PROJECT_CHOICE && <StartWithNewProject deal={deal} />}
-      </>
-    );
+  } else if (noneAtAll ? canCreate : chosen === NEW_PROJECT_CHOICE) {
+    start = <StartWithNewProject deal={deal} />;
   }
+  const body = offerBody(t, deal, project, noneAtAll, canCreate);
+  const actions = choosing ? (
+    <>
+      <ProjectChoice
+        projects={projects}
+        canCreate={canCreate}
+        chosen={chosen}
+        onChoose={setChosen}
+      />
+      {start}
+    </>
+  ) : (
+    start
+  );
   return (
     <>
       <OfferBox body={body} actions={actions} />

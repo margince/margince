@@ -60,6 +60,9 @@ export function DealsCard({
     loading,
   );
   const present = state === "ready" || state === "empty";
+  // An older server sends no won list, so its empty card may speak only for
+  // the open deals it did send.
+  const empty = t(deals?.won ? "co.deals.empty" : "co.deals.emptyOpen");
   return (
     <Panel
       title={t("co.deals.title")}
@@ -106,7 +109,7 @@ export function DealsCard({
         )}
       {state === "empty" && (
         <PanelBody>
-          <p className="surfacestate-empty">{t("co.deals.empty")}</p>
+          <p className="surfacestate-empty">{empty}</p>
         </PanelBody>
       )}
       {present && extra}
@@ -114,7 +117,7 @@ export function DealsCard({
         <PanelBody>
           <SurfaceState
             state={state}
-            emptyLabel={t("co.deals.empty")}
+            emptyLabel={empty}
             loadingLabel={t("co.deals.title")}
           >
             {null}

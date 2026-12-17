@@ -121,10 +121,17 @@ describe("DealsCard: the account's deals as one table", () => {
   });
 
   it("draws no table for an account with no deals", () => {
-    renderCard([]);
+    renderCard([], "en", []);
 
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByText(englishCopy["co.deals.empty"])).toBeTruthy();
+  });
+
+  it("speaks only for open deals when the server sends no won list", () => {
+    renderCard([]);
+
+    expect(screen.getByText(englishCopy["co.deals.emptyOpen"])).toBeTruthy();
+    expect(screen.queryByText(englishCopy["co.deals.empty"])).toBeNull();
   });
 
   it("lists won deals after the open ones, with the day they closed", () => {

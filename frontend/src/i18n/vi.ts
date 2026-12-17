@@ -5430,6 +5430,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.suggest.commitment.openAtLeast": "{count}+ đang mở",
   "co.deals.title": "Deal",
   "co.deals.empty": "Công ty này không có deal nào đang mở hoặc đã chốt.",
+  "co.deals.emptyOpen": "Công ty này không có deal nào đang mở.",
   "co.deals.wonLifetime": "Đã chốt đến nay",
   "co.deals.lost": "Deal thua",
   "co.deals.moreWon": "Xem thêm deal đã chốt của công ty này",
@@ -22669,6 +22670,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "projectCompanies.detachTitle": "Gỡ công ty khỏi dự án?",
   "projectCompanies.detachConfirm": "Gỡ công ty",
   "projectCompanies.searchLabel": "Tìm công ty theo tên",
+  "projectCompanies.empty": "Không có công ty nào để hiển thị",
   "projectRole.customer": "Khách hàng",
   "projectRole.partner": "Đối tác",
   "projectRole.subcontractor": "Nhà thầu phụ",
@@ -22844,11 +22846,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.startDeliveryBody":
     "Deal này đã chốt và chưa gắn dự án. Gắn vào {project} và chuyển dự án sang triển khai?",
   "deal.startDeliveryNoProject":
-    "Deal này đã chốt và công ty chưa có dự án nào. Hãy bắt đầu triển khai bằng một dự án mới cho deal này.",
+    "Deal này đã chốt và công ty không có dự án nào đang hoạt động. Hãy bắt đầu triển khai bằng một dự án mới cho deal này.",
   "deal.startDeliveryNoRight":
-    "Deal này đã chốt và công ty chưa có dự án nào. Ai có quyền tạo dự án thì có thể bắt đầu triển khai.",
+    "Deal này đã chốt và công ty không có dự án nào đang hoạt động. Ai có quyền tạo dự án thì có thể bắt đầu triển khai.",
   "deal.startDeliveryChoose":
     "Deal này đã chốt và chưa thuộc dự án nào. Chọn dự án để triển khai hoặc bắt đầu một dự án mới.",
+  "deal.startDeliveryChooseNoRight":
+    "Deal này đã chốt và chưa thuộc dự án nào. Chọn dự án để triển khai.",
   "deal.startDeliveryPick": "Dự án",
   "deal.startDeliveryPickPlaceholder": "Chọn một dự án",
   "deal.startDeliveryNew": "Dự án mới",
