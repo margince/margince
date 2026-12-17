@@ -97,7 +97,8 @@ func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string
 	citations := "NULL::uuid[],NULL::uuid[],NULL::uuid"
 	upcoming := "FALSE"
 	if home {
-		upcoming = "a.kind='meeting' AND " + relstrength.MeetingAheadSQL("a", asOf) + " AND a.occurred_at <= " + asOf + " + interval '60 days' AND NOT " + leadDeclinedSQL("lead.id", "a")
+		upcoming = "a.kind='meeting' AND " + relstrength.MeetingAheadSQL("a", asOf) + " AND " +
+			occurredday.BeforeSQL("a", "("+asOf+" + interval '60 days')") + " AND NOT " + leadDeclinedSQL("lead.id", "a")
 		citations = `(array_agg(id ORDER BY occurred_at DESC,id DESC) FILTER (WHERE elapsed AND kind IN ('note','email','meeting','call','message')))[1:3],
         (array_agg(id ORDER BY occurred_at DESC,id DESC) FILTER (WHERE mark='inbound'))[1:2], (array_agg(id ORDER BY occurred_at,id) FILTER (WHERE upcoming))[1]`
 	}

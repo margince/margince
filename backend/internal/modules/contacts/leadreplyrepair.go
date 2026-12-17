@@ -19,10 +19,10 @@ var invalidReplySQL = "((" + relstrength.InboundMessageSQL("a") + " AND NOT " + 
 var staleReplyFactorSQL = `SELECT COALESCE((
  SELECT EXISTS(SELECT 1 FROM activity_link l JOIN activity a ON a.id=l.activity_id
  WHERE l.lead_id=h.lead_id AND ` + invalidReplySQL + `
- AND EXISTS (SELECT 1 FROM jsonb_array_elements(h.factors) f
- WHERE f->'source_activity_ids' @> jsonb_build_array(a.id)
- AND CASE WHEN a.kind='meeting' THEN f->>'factor' IN ('meeting_held','meeting_booked')
- ELSE f->>'factor'='reply' END))
+ AND EXISTS (SELECT 1 FROM jsonb_array_elements(h.factors) score_factor
+ WHERE score_factor->'source_activity_ids' @> jsonb_build_array(a.id)
+ AND CASE WHEN a.kind='meeting' THEN score_factor->>'factor' IN ('meeting_held','meeting_booked')
+ ELSE score_factor->>'factor'='reply' END))
  FROM lead_score_history h WHERE h.lead_id=@lead ORDER BY computed_at DESC,id DESC LIMIT 1
 ),true)`
 
