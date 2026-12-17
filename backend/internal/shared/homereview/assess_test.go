@@ -22,7 +22,7 @@ func TestOnlyCurrentEvidenceCanAppearInAnUpdate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if in.Unchanged(now) || strings.Contains(review.Evidence, "private") || strings.Contains(review.Evidence, record) || !strings.Contains(review.Evidence, `"PriorOrder":["f1"]`) {
+	if in.Unchanged(now, nil) || strings.Contains(review.Evidence, "private") || strings.Contains(review.Evidence, record) || !strings.Contains(review.Evidence, `"PriorOrder":["f1"]`) {
 		t.Fatal(review.Evidence)
 	}
 	for _, bad := range []string{
@@ -88,5 +88,18 @@ func TestOwnedDealNeedsAdviceEvenWhenNothingIsUrgent(t *testing.T) {
 	result, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"Check which price the buyer received before calling.","review":""},{"id":"f2","action":"skip","why":"","review":""}]}`))
 	if err != nil || result.Partial || result.First != "" || len(result.Decisions) != 2 || result.Decisions[0].Why == "" {
 		t.Fatalf("routine advice: %+v %v", result, err)
+	}
+}
+
+func TestReadProofIgnoresOnlyRequestMetadata(t *testing.T) {
+	const original = `{"schema_version":"1","trace_id":"first","freshness":{"last_synced_at":"yesterday","authoritative":true},"warnings":[],"data":{"trace_id":"record","status":"open"}}`
+	changed := strings.NewReplacer("first", "next", "yesterday", "today").Replace(original)
+	if stableObservation([]byte(original)) != stableObservation([]byte(changed)) {
+		t.Fatal("request metadata changed the record")
+	}
+	for _, pair := range [][2]string{{"open", "closed"}, {"true", "false"}, {"[]", `["limited"]`}, {"record", "private"}} {
+		if stableObservation([]byte(original)) == stableObservation([]byte(strings.ReplaceAll(changed, pair[0], pair[1]))) {
+			t.Errorf("missed a change to %s", pair[0])
+		}
 	}
 }

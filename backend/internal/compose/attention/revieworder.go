@@ -134,5 +134,7 @@ func dropUnseenOffers(review *crmcontracts.HomeReview, unseen map[string]bool) {
 	if review.First != nil && unseen[strings.TrimPrefix(*review.First, "sent:")] {
 		review.First = nil
 	}
-	review.Coverage = crmcontracts.HomeReviewCoveragePartial
+	if review.Coverage != crmcontracts.HomeReviewCoveragePending {
+		review.Coverage = crmcontracts.HomeReviewCoveragePartial
+	}
 }

@@ -154,7 +154,7 @@ func homeRowFor(f homeFacts, d deals.HomeDeal) (crmcontracts.HomeDealRow, dealst
 		}
 		row.RecommendationId = &id
 	}
-	f.priorities.Describe(&row)
+	f.priorities.Describe(&row, f.sources[shown.Source.ActivityID].CreatedAt)
 	row.UnchangedSinceBrief = new(homeUnchanged(f, row))
 	return row, shown, read
 }
