@@ -9,6 +9,8 @@ import { mockApi, servePrincipal } from "./seed";
 
 // The suggestions and View write the same address and request parameters.
 test.use({ locale: "en-GB" });
+// The owner it searches for lives in the mock fixtures, not on a live stack.
+test.skip(Boolean(process.env.BASE_URL), "reads the mock API fixtures");
 for (const screen of ["contacts", "companies", "deals", "leads"]) {
   for (const width of [390, 1440]) {
     for (const colorScheme of ["light", "dark"] satisfies (

@@ -19,6 +19,8 @@ export function SegmentedControl<Option extends string>({
   busy,
   refused,
   reasonId,
+  describedBy,
+  invalid,
 }: Readonly<{
   options: readonly Option[];
   value: Option;
@@ -47,6 +49,10 @@ export function SegmentedControl<Option extends string>({
   // The id of the one sentence that says why, which every refused option
   // points at. The caller prints it once, under the strip.
   reasonId?: string;
+  // A form field's hint and refusal, which every option carries, so focus on
+  // any option hears them and a refusal's focus lands on the first one.
+  describedBy?: string;
+  invalid?: boolean;
 }>) {
   const strip = useRef<HTMLFieldSetElement>(null);
   const wrapped = useWrapped(strip);
@@ -69,7 +75,12 @@ export function SegmentedControl<Option extends string>({
             aria-busy={option === busy || undefined}
             disabled={barred}
             data-refused={barred || undefined}
-            aria-describedby={barred ? reasonId : undefined}
+            aria-describedby={
+              [barred ? reasonId : undefined, describedBy]
+                .filter(Boolean)
+                .join(" ") || undefined
+            }
+            aria-invalid={invalid || undefined}
             onClick={() => onChange(option)}
           >
             {icons?.[option]}

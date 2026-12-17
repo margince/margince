@@ -289,7 +289,14 @@ describe("a New deal amount typed in German", () => {
 });
 
 describe("the New deal stage and close", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("says what the stage's chance makes of the amount, and a quick pick sends a month's end", async () => {
+    // Only Date is faked, so user-event's own timers still run.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-15T12:00:00Z"));
     const posted: unknown[] = [];
     stubApi(posted);
     renderDeals();
@@ -298,6 +305,12 @@ describe("the New deal stage and close", () => {
     expect(
       await dialog.findByText("Qualify carries a usual 20% chance."),
     ).toBeTruthy();
+    // Every stage option carries the hint, so focus on one hears the chance.
+    for (const option of within(
+      dialog.getByRole("group", { name: "Stage" }),
+    ).getAllByRole("button")) {
+      expect(option.getAttribute("aria-describedby")).toBeTruthy();
+    }
     await user.type(dialog.getByLabelText("Deal name *"), "Fjord rollout");
     await user.type(dialog.getByLabelText(englishCopy["deals.amount"]), "480");
     expect(
@@ -311,7 +324,7 @@ describe("the New deal stage and close", () => {
     await user.click(dialog.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toMatchObject({
-      expected_close_date: expect.stringMatching(/^\d{4}-\d{2}-(28|29|30|31)$/),
+      expected_close_date: "2027-01-31",
     });
   });
 });

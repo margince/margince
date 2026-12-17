@@ -130,7 +130,7 @@ function selectControl(
   values: Record<string, string>,
 ): ReactNode {
   if ("segments" in field && field.segments) {
-    return segmentsControl(field, field.segments, value, setValue, t);
+    return segmentsControl(field, field.segments, control, value, setValue, t);
   }
   // Optional fields can be cleared; preserve a caller's existing empty choice.
   const options =
@@ -159,6 +159,7 @@ function selectControl(
 function segmentsControl(
   field: CreateField,
   segments: NonNullable<CreateField["segments"]>,
+  control: FieldControl,
   value: string,
   setValue: (next: string) => void,
   t: (key: MessageKey) => string,
@@ -172,6 +173,8 @@ function segmentsControl(
         options.map((option) => [option.value, option.label]),
       )}
       icons={segments.icons}
+      describedBy={control["aria-describedby"]}
+      invalid={control["aria-invalid"]}
       value={value}
       onChange={setValue}
     />
