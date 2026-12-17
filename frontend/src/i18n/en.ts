@@ -7877,8 +7877,12 @@ export const en = {
   // frozen with. Result first, then what carried — the outcome before the debt.
   "brief.week.won_one": "You won {count} deal.",
   "brief.week.won_other": "You won {count} deals.",
-  "brief.week.moved_one": "You moved {count} deal forward.",
-  "brief.week.moved_other": "You moved {count} deals forward.",
+  "brief.week.wonNamed": "You won {name}.",
+  "brief.week.kept_one": "You kept {count} commitment.",
+  "brief.week.kept_other": "You kept {count} commitments.",
+  "brief.week.movedNamed": "{name} ended the week in {stage}.",
+  "brief.week.moved_one": "{count} deal changed stage.",
+  "brief.week.moved_other": "{count} deals changed stage.",
   "brief.week.met_one": "You held {count} meeting.",
   "brief.week.met_other": "You held {count} meetings.",
   "brief.week.carryPromises_one": "{count} commitment carried over.",
@@ -27430,7 +27434,7 @@ export const en = {
   "daily.round.caption": "Today’s priorities across your lists.",
   "daily.round.done": "Round done",
   "daily.round.doneBody":
-    "{cleared} of {total} cleared. Skipped work stays on your list.",
+    "Nice work. {cleared} of {total} cleared. Skipped work stays on your list.",
   "daily.round.next_one": "Start the next round ({count})",
   "daily.round.next_other": "Start the next round ({count})",
   "daily.drawer.left.title": "No longer on your list",
