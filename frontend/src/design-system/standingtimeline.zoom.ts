@@ -87,3 +87,20 @@ export function sameWindows(
   });
   return same;
 }
+
+// A pane narrower than this has too little room for chips to stand apart on a
+// wide zoom.
+const NARROW_PX = 480;
+
+/** The zoom a pane `panePx` wide opens on: `narrow` when the pane is narrow
+ *  and it is tighter than the `opening` one, else `opening`, never widened. */
+export function narrowOpening(
+  opening: TimelineZoom,
+  narrow: TimelineZoom | undefined,
+  panePx: number,
+): TimelineZoom {
+  const tighter =
+    narrow !== undefined &&
+    TIMELINE_ZOOMS.indexOf(narrow) < TIMELINE_ZOOMS.indexOf(opening);
+  return tighter && panePx < NARROW_PX ? narrow : opening;
+}

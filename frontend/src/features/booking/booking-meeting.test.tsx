@@ -70,7 +70,7 @@ it("names the meeting in its heading, with its delivery as a badge and its time 
     await screen.findByRole("heading", { level: 1, name: "Project discovery" }),
   ).toBeTruthy();
   expect(screen.getByRole("status").textContent).toBe(
-    englishCopy["scheduling.confirmed"],
+    englishCopy["scheduling.badge.confirmed"],
   );
   const zone = browserZone();
   expect(
@@ -192,7 +192,7 @@ it("reads the invitation each second while the calendar works, and stops once it
       await vi.advanceTimersByTimeAsync(2_100);
     });
     expect(screen.getByRole("status").textContent).toBe(
-      englishCopy["scheduling.confirmed"],
+      englishCopy["scheduling.badge.confirmed"],
     );
     await act(async () => {
       await vi.advanceTimersByTimeAsync(10_000);

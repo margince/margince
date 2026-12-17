@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -46,7 +46,7 @@ func withArrays(t *testing.T) upgrade {
 	if at < 0 {
 		t.Fatalf("no core migration is named %s", arraysDropped)
 	}
-	u := upgrade{owner: integration.FreshOwnerConn(t), core: core}
+	u := upgrade{owner: testworkspace.FreshOwnerConn(t), core: core}
 	ctx := context.Background()
 	if err := pgx.BeginFunc(ctx, u.owner, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, core.Migrations[at].DownSQL); err != nil {
@@ -88,7 +88,7 @@ func (u upgrade) arraysPresent(t *testing.T) int {
 }
 
 // readLists reads both reads' proposal lists through the module readers.
-func readLists(t *testing.T, e *integration.Env, site, transcript ids.UUID) (siteList, transcriptList []ids.UUID) {
+func readLists(t *testing.T, e *testworkspace.Fixture, site, transcript ids.UUID) (siteList, transcriptList []ids.UUID) {
 	t.Helper()
 	ctx := e.Admin()
 	read, err := contacts.NewStore(e.DB()).GetOnboardingSiteRead(ctx, site)
@@ -110,7 +110,7 @@ func readLists(t *testing.T, e *integration.Env, site, transcript ids.UUID) (sit
 
 // finishRunning starts a site read and a transcript read and finishes each
 // through its module writer, staging list.
-func finishRunning(t *testing.T, e *integration.Env, list []ids.UUID) (site, transcript ids.UUID) {
+func finishRunning(t *testing.T, e *testworkspace.Fixture, list []ids.UUID) (site, transcript ids.UUID) {
 	t.Helper()
 	ctx := e.Admin()
 	site = ids.NewV7()
@@ -141,7 +141,7 @@ func finishRunning(t *testing.T, e *integration.Env, list []ids.UUID) (site, tra
 // Once the arrays are gone the keyed rows serve, and the copy still runs.
 func TestTheArraysGoOnlyAfterTheTaskAndTheCodeRunsOnBothSchemas(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	u := withArrays(t)
 	first, second := approval(t, e), approval(t, e)
 	olderSite, olderTranscript := u.olderSiteRead(t, e, first, second), u.olderTranscriptRead(t, e, second, first)

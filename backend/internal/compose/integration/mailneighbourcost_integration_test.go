@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -61,7 +61,7 @@ func (p *neighbourPlanTx) Query(ctx context.Context, sql string, args ...any) (p
 
 func TestMailNeighboursSeekPastUnrelatedHistory(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	// A stale all-null thread statistic must not send point lookups through the partial thread index.
 	if _, err := e.Owner.Exec(e.Admin(), `INSERT INTO activity (kind,source,captured_by)
  SELECT 'email','manual','test:neighbour-index' FROM generate_series(1,10000)`); err != nil {
@@ -125,7 +125,7 @@ func TestMailNeighboursSeekPastUnrelatedHistory(t *testing.T) {
 	}
 }
 
-func checkNeighbourPlan(t *testing.T, e *integration.SearchEnv, tx pgx.Tx, candidates []ids.ActivityID, statistics string) error {
+func checkNeighbourPlan(t *testing.T, e *testworkspace.TwoTeams, tx pgx.Tx, candidates []ids.ActivityID, statistics string) error {
 	t.Helper()
 	measured := &neighbourPlanTx{Tx: tx}
 	got, err := activities.MailNeighboursTx(e.Admin(), measured, candidates[3], "own@neighbour.test", []string{"target@neighbour.test", "archived-source", "unthreaded-source"})

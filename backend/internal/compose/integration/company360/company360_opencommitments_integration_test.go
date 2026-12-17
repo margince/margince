@@ -15,14 +15,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func seedAccountClaim(t *testing.T, e *integration.Env, contact ids.UUID, kind, body string, due *time.Time) crmcontracts.ConversationClaim {
+func seedAccountClaim(t *testing.T, e *recordfixture.Env, contact ids.UUID, kind, body string, due *time.Time) crmcontracts.ConversationClaim {
 	t.Helper()
 	ctx := e.Admin()
 	subject, direction, at := "Re: "+body, "outbound", company360Clock.Add(-72*time.Hour)
@@ -44,7 +45,7 @@ func seedAccountClaim(t *testing.T, e *integration.Env, contact ids.UUID, kind, 
 
 func TestTheCompanyPageListsBothSidesOfTheOpenCommitmentsAndTheCardReadsTheSameRow(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	contact := e.SeedContact(t, "Carol", &e.Rep1)
@@ -54,7 +55,7 @@ func TestTheCompanyPageListsBothSidesOfTheOpenCommitmentsAndTheCardReadsTheSameR
 	theirs := seedAccountClaim(t, e, contact, "commitment_theirs", "Pay the deposit", &late)
 
 	// The account's owner reads: nobody took our promise on, so it is theirs to draw.
-	owner := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
+	owner := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AdminPerms)
 	page, err := svc.Assemble(owner, ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatal(err)
@@ -82,10 +83,10 @@ func TestTheCompanyPageListsBothSidesOfTheOpenCommitmentsAndTheCardReadsTheSameR
 
 func TestACallerWithoutTheActivityGrantIsToldCommitmentsAreWithheld(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
-	perms := integration.AccountRepPerms
+	perms := testworkspace.AccountRepPerms
 	perms.Objects = maps.Clone(perms.Objects)
 	delete(perms.Objects, "activity")
 	page, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, perms), ids.From[ids.CompanyKind](company))
@@ -102,7 +103,7 @@ func TestACallerWithoutTheActivityGrantIsToldCommitmentsAreWithheld(t *testing.T
 
 func TestATaskNamesItsLiveAssigneeInTheNextSteps(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	subject, assignee := "Call the CFO", ids.From[ids.UserKind](e.Rep1)

@@ -22,6 +22,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/capture/graph"
 	"github.com/margince/margince/backend/internal/modules/capture/graphconn"
 	"github.com/margince/margince/backend/internal/modules/capture/oauthflow"
@@ -163,7 +164,7 @@ func (g *listedGraph) delta(w http.ResponseWriter, r *http.Request, folder, filt
 // capture registry and the real Graph connector, over the stub.
 func newGraphRecoveryEnv(t *testing.T, connected time.Time) (recoveryEnv, *listedGraph) {
 	t.Helper()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	mailbox := &listedGraph{}
 	srv := httptest.NewServer(http.HandlerFunc(mailbox.serve))

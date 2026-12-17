@@ -243,6 +243,7 @@ export function LogActivityForm({
         onLoggedOnly?.();
         return;
       }
+      original.current = undefined;
       setDraft(freshDraft(input.zone, onlyTasks ? "task" : undefined));
       setAttendees(NO_ATTENDEES);
       setFiles([]);
@@ -254,7 +255,11 @@ export function LogActivityForm({
     },
   });
 
-  useUnsavedGuard(draftHoldsWork(draft));
+  const original = useRef(initialDraft ? draft : undefined);
+  const dirty = original.current
+    ? original.current !== draft
+    : draftHoldsWork(draft);
+  useUnsavedGuard(files.length > 0 || dirty || custom.dirty);
 
   // Enter in a field submits past the Save button, so the form is latched too.
   const singlePress = useSinglePress(log.isPending);

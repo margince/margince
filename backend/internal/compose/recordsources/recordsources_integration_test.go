@@ -12,15 +12,17 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func systemCtx(e *integration.Env) context.Context {
+func systemCtx(e *recordfixture.Env) context.Context {
 	return principal.SystemActing(e.Admin(), "system:datatask-test")
 }
 
@@ -28,7 +30,7 @@ func systemCtx(e *integration.Env) context.Context {
 // source checks existed.
 type older struct {
 	t        *testing.T
-	e        *integration.Env
+	e        *recordfixture.Env
 	owner    *pgx.Conn
 	pipeline ids.PipelineID
 	stage    ids.StageID
@@ -36,28 +38,28 @@ type older struct {
 
 func seedOlder(t *testing.T) older {
 	t.Helper()
-	e := integration.Setup(t)
-	pipeline, open, _ := integration.DealFixture(t, e)
-	return older{t: t, e: e, owner: integration.OwnerConn(t), pipeline: pipeline, stage: open}
+	e := recordfixture.Setup(t)
+	pipeline, open, _ := recordfixture.DealFixture(t, e)
+	return older{t: t, e: e, owner: testworkspace.OwnerConn(t), pipeline: pipeline, stage: open}
 }
 
 func (o older) deal(source string) ids.UUID {
 	o.t.Helper()
-	return integration.SeedBeforeSourceCheck(o.t, o.owner, "deal",
+	return testdb.SeedBeforeSourceCheck(o.t, o.owner, "deal",
 		`INSERT INTO deal (id, name, status, pipeline_id, stage_id, source, captured_by)
 		 VALUES ($1, 'Older deal', 'open', $2, $3, $4, 'human:x')`, o.pipeline, o.stage, source)
 }
 
 func (o older) offer(deal ids.UUID, number, source string) ids.UUID {
 	o.t.Helper()
-	return integration.SeedBeforeSourceCheck(o.t, o.owner, "offer",
+	return testdb.SeedBeforeSourceCheck(o.t, o.owner, "offer",
 		`INSERT INTO offer (id, deal_id, offer_number, revision, status, currency, source, captured_by)
 		 VALUES ($1, $2, $3, 1, 'draft', 'EUR', $4, 'human:x')`, deal, number, source)
 }
 
 func (o older) project(key, source string) ids.UUID {
 	o.t.Helper()
-	return integration.SeedBeforeSourceCheck(o.t, o.owner, "project",
+	return testdb.SeedBeforeSourceCheck(o.t, o.owner, "project",
 		`INSERT INTO project (id, name, key, phase, source, captured_by)
 		 VALUES ($1, 'Older project', $2, 'delivering', $3, 'human:x')`, key, source)
 }
@@ -254,7 +256,7 @@ func TestARevisionOfAnOlderOfferTakesItsChannel(t *testing.T) {
 	t.Parallel()
 	o := seedOlder(t)
 	deal := o.e.SeedDeal(t, "Quoted deal", o.pipeline, o.stage, nil)
-	sent := integration.SeedBeforeSourceCheck(t, o.owner, "offer",
+	sent := testdb.SeedBeforeSourceCheck(t, o.owner, "offer",
 		`INSERT INTO offer (id, deal_id, offer_number, revision, status, currency, source, captured_by)
 		 VALUES ($1, $2, 'A-9', 1, 'sent', 'EUR', 'mirror:csv:offer:9', 'human:x')`, deal)
 

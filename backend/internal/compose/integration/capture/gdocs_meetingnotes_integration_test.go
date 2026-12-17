@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/gdocs"
@@ -152,7 +153,7 @@ func notesURL(fileID string) string {
 }
 
 // notesTranscripts counts the transcripts landed from the meeting's notes Doc.
-func notesTranscripts(t *testing.T, e *integration.SearchEnv) int {
+func notesTranscripts(t *testing.T, e *testworkspace.TwoTeams) int {
 	t.Helper()
 	return countRows(t, e, `SELECT count(*) FROM activity WHERE source_system = 'transcript' AND source_id = '`+notesURL(notesFileID)+`'`)
 }
@@ -340,7 +341,7 @@ func TestNotesLandOnlyOnEvidenceStillTrueAtTheWrite(t *testing.T) {
 
 // landAs lands the notes Doc of meeting for user, through the store, in its
 // own transaction.
-func landAs(t *testing.T, e *integration.SearchEnv, store *activities.Store, user ids.UUID, meeting ids.UUID, domain string) (bool, error) {
+func landAs(t *testing.T, e *testworkspace.TwoTeams, store *activities.Store, user ids.UUID, meeting ids.UUID, domain string) (bool, error) {
 	var landed bool
 	ctx := notesWriter(t, e, user)
 	err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
@@ -403,7 +404,7 @@ func TestNotesAreNotReadOnceTheOrganizersDomainIsNoLongerOurs(t *testing.T) {
 }
 
 // readsActivity reports whether user may read the activity's content.
-func readsActivity(t *testing.T, e *integration.SearchEnv, user, activity ids.UUID) bool {
+func readsActivity(t *testing.T, e *testworkspace.TwoTeams, user, activity ids.UUID) bool {
 	t.Helper()
 	ctx := principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user, SeatType: principal.SeatFull,
@@ -451,7 +452,7 @@ func TestATranscriptIsReadByWhoeverReadsItsMeeting(t *testing.T) {
 	}
 }
 
-func seatOf(t *testing.T, e *integration.SearchEnv, address string) ids.UUID {
+func seatOf(t *testing.T, e *testworkspace.TwoTeams, address string) ids.UUID {
 	t.Helper()
 	var id ids.UUID
 	if err := e.Owner.QueryRow(context.Background(), `SELECT id FROM app_user WHERE email = $1`, address).Scan(&id); err != nil {
@@ -460,7 +461,7 @@ func seatOf(t *testing.T, e *integration.SearchEnv, address string) ids.UUID {
 	return id
 }
 
-func transcriptID(t *testing.T, e *integration.SearchEnv, fileID string) ids.UUID {
+func transcriptID(t *testing.T, e *testworkspace.TwoTeams, fileID string) ids.UUID {
 	t.Helper()
 	var id ids.UUID
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -550,7 +551,7 @@ func TestTwoSyncsLandingOneDocAtOnceLandItOnce(t *testing.T) {
 
 // waitForALockWait returns once some session of this database waits on a
 // lock, which is the second landing blocked behind the first.
-func waitForALockWait(t *testing.T, e *integration.SearchEnv) {
+func waitForALockWait(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -592,7 +593,7 @@ func TestNotesKeepAnExistingMeetingOutcome(t *testing.T) {
 	}
 }
 
-func notesWriter(t *testing.T, e *integration.SearchEnv, user ids.UUID) context.Context {
+func notesWriter(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID) context.Context {
 	t.Helper()
 	ctx := humanWithScopes(e, user, []principal.Scope{principal.ScopeRead, principal.ScopeWrite})
 	actor, ok := principal.Actor(ctx)

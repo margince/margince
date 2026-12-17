@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/dayrule"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -24,7 +24,7 @@ import (
 
 func TestThePersonalSurfaceFollowsTheMemberAndTheCombinedOneTheInstallation(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	e.WsExec(t, `UPDATE setting SET value = '"Europe/Berlin"'::jsonb WHERE key = 'installation.timezone'`)
 	e.WsExec(t, `UPDATE app_user SET timezone = 'Asia/Ho_Chi_Minh' WHERE id = $1`, e.Rep1)
 	e.WsExec(t, `UPDATE app_user SET timezone = NULL WHERE id = $1`, e.Rep2)
@@ -72,13 +72,13 @@ func TestThePersonalSurfaceFollowsTheMemberAndTheCombinedOneTheInstallation(t *t
 
 func TestTheActingReadersZoneIsTheirOwnWithTheInstallationAsFallback(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	e.WsExec(t, `UPDATE setting SET value = '"Europe/Berlin"'::jsonb WHERE key = 'installation.timezone'`)
 	e.WsExec(t, `UPDATE app_user SET timezone = 'Asia/Ho_Chi_Minh' WHERE id = $1`, e.Rep1)
 	e.WsExec(t, `UPDATE app_user SET timezone = NULL WHERE id = $1`, e.Rep2)
 	zoneOf := dayrule.ActingReaderZone(e.Pool)
 	for user, want := range map[ids.UUID]string{e.Rep1: "Asia/Ho_Chi_Minh", e.Rep2: "Europe/Berlin"} {
-		ctx := e.As(user, nil, integration.RepPerms)
+		ctx := e.As(user, nil, testworkspace.RepPerms)
 		loc, err := zoneOf(ctx)
 		if err != nil {
 			t.Fatal(err)
@@ -91,10 +91,10 @@ func TestTheActingReadersZoneIsTheirOwnWithTheInstallationAsFallback(t *testing.
 
 func TestForAssigneeFollowsWhoseRecordsTheReadIsAbout(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	e.WsExec(t, `UPDATE setting SET value = '"Europe/Berlin"'::jsonb WHERE key = 'installation.timezone'`)
 	e.WsExec(t, `UPDATE app_user SET timezone = 'Asia/Ho_Chi_Minh' WHERE id = $1`, e.Rep1)
-	reader := e.As(e.Rep1, nil, integration.RepPerms)
+	reader := e.As(e.Rep1, nil, testworkspace.RepPerms)
 	for name, c := range map[string]struct {
 		assignee *ids.UUID
 		zone     string
@@ -119,9 +119,9 @@ func TestForAssigneeFollowsWhoseRecordsTheReadIsAbout(t *testing.T) {
 // asks every time.
 func TestOneReadResolvesEachZoneOnce(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	e.WsExec(t, `UPDATE app_user SET timezone = 'Asia/Ho_Chi_Minh' WHERE id = $1`, e.Rep1)
-	reader := e.As(e.Rep1, nil, integration.RepPerms)
+	reader := e.As(e.Rep1, nil, testworkspace.RepPerms)
 	ask := func(ctx context.Context) int64 {
 		t.Helper()
 		metered, meter := database.WithStatementMeter(ctx)

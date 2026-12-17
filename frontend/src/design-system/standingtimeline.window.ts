@@ -12,7 +12,7 @@ import type {
   TimelineMark,
 } from "./standingtimeline";
 import { axisOf, instant } from "./standingtimeline.layout";
-import type { markerSpots } from "./standingtimeline.marks";
+import type { ChipSpot, markerSpots } from "./standingtimeline.marks";
 import { type TimelineZoom, zoomStart } from "./standingtimeline.zoom";
 
 /** Where an event or mark stands on the axis: an instant at its time, a day
@@ -122,4 +122,35 @@ export function lineWindow(
       ? "older"
       : `${axis.range.start}:${axis.range.end}:${axis.far}:${shown.length}:${lane.length}`;
   return { from, shown, lane, axis, reach };
+}
+
+// Where a named event's leader lands: on the chip that holds its logged items.
+// That chip stands at its group's oldest day, not the event's own.
+export function chipAnchors(
+  shown: readonly TimelineEvent[],
+  lane: readonly TimelineMark[],
+  chips: readonly ChipSpot[],
+): ReadonlyMap<string, number> {
+  const pxOfMark = new Map<string, number>();
+  for (const chip of chips) {
+    for (const index of chip.members) {
+      const mark = lane[index];
+      if (mark) {
+        pxOfMark.set(mark.key, chip.px);
+      }
+    }
+  }
+  const anchors = new Map<string, number>();
+  // An event drawn as a marker stands at its own day, whatever chip holds
+  // some of its logged items.
+  const markers = new Set(unchipped(shown, lane));
+  for (const event of shown.filter((one) => !markers.has(one))) {
+    const px = event.activityIds
+      ?.map((id) => pxOfMark.get(id))
+      .find((at) => at !== undefined);
+    if (px !== undefined) {
+      anchors.set(event.key, px);
+    }
+  }
+  return anchors;
 }

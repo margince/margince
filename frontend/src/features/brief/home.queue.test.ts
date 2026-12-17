@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { stable } from "../../format/collate";
 import { browserZone } from "../../format/timezone";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
-import { buildQueue } from "./home.queue";
+import { buildQueue, taskContactMode } from "./home.queue";
 
 it("moves the reviewed task ahead without losing a second task on the same day", () => {
   const home = homeDeals(
@@ -74,4 +74,41 @@ it("respects a pause even when the previous review proposed a check", () => {
     },
   });
   expect(buildQueue(day, 0, "en", browserZone())).toEqual([]);
+});
+
+it("keeps contact optional for a promise and out of a private check", () => {
+  const home = homeDeals(
+    [],
+    [
+      {
+        ...taskRow("a", "Share scope"),
+        promise_recipients: [
+          {
+            claim_id: "claim",
+            contact_id: "buyer",
+            display_name: "Jo",
+            status: "open",
+          },
+        ],
+      },
+      taskRow("b", "Verify delivery"),
+      taskRow("c", "Call buyer"),
+    ],
+    {
+      review: {
+        coverage: "complete",
+        first: "activity:b",
+        decisions: [
+          {
+            obligation: "activity:b",
+            action: "check",
+            why: "Ask inside the team.",
+          },
+        ],
+      },
+    },
+  );
+  expect(taskContactMode(home, "a")).toBe("menu");
+  expect(taskContactMode(home, "b")).toBe("none");
+  expect(taskContactMode(home, "c")).toBeUndefined();
 });

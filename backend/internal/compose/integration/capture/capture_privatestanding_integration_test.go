@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -55,7 +55,7 @@ func (v kindVerdict) Complete(_ context.Context, req model.Request) (model.Respo
 	return model.Response{Text: string(payload)}, nil
 }
 
-func answerEverySenderAs(t *testing.T, e *integration.SearchEnv, kind string) {
+func answerEverySenderAs(t *testing.T, e *testworkspace.TwoTeams, kind string) {
 	t.Helper()
 	engine := compose.NewCounterpartyVerdictEngine(e.Pool, kindVerdict{kind: kind}, compose.CaptureConfig{}, quietLog())
 	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
@@ -74,13 +74,13 @@ func afterTheRetraction(t *testing.T, raw []byte) []byte {
 }
 
 // liveContactsFor counts the contacts a seat could see for the address.
-func liveContactsFor(t *testing.T, e *integration.SearchEnv, address string) int {
+func liveContactsFor(t *testing.T, e *testworkspace.TwoTeams, address string) int {
 	t.Helper()
 	return countRows(t, e, `SELECT count(*) FROM contact p JOIN contact_email pe ON pe.contact_id = p.id
 		WHERE pe.email = '`+address+`' AND p.archived_at IS NULL`)
 }
 
-func standingCount(t *testing.T, e *integration.SearchEnv, user ids.UUID) int {
+func standingCount(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID) int {
 	t.Helper()
 	return countRows(t, e, `SELECT count(*) FROM capture_sender_override
 		WHERE user_id = '`+user.String()+`' AND address = '`+privateCorrespondent+`' AND decision = 'personal'`)
@@ -257,7 +257,7 @@ func TestLiftingTheStandingDecisionLetsCorrespondenceMakeTheContact(t *testing.T
 }
 
 // agentOf is the classifier's agent acting for the seat on its passport.
-func agentOf(e *integration.SearchEnv) context.Context {
+func agentOf(e *testworkspace.TwoTeams) context.Context {
 	return principal.WithActor(ownerDeskCtx(e), principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:counterparty-verdict", UserID: e.Rep1,
 		PassportID: ids.NewV7(), OnBehalfOf: e.Rep1, SeatType: principal.SeatFull,
@@ -505,7 +505,7 @@ func TestAStandingIsKeyedOnTheIdentityLayersSpelling(t *testing.T) {
 
 // reconnectLaneRows counts the rows the reconnect lane's private-sender clause
 // lets through for the seat's contact at the private correspondent's address.
-func reconnectLaneRows(t *testing.T, e *integration.SearchEnv) int {
+func reconnectLaneRows(t *testing.T, e *testworkspace.TwoTeams) int {
 	t.Helper()
 	var shown int
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

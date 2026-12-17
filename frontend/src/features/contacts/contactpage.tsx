@@ -12,7 +12,11 @@ import {
   LatestInboundLine,
   useLatestInbound,
 } from "../../components/latestinbound";
-import { MeetingBriefDrawer } from "../../components/meetingbrief";
+import {
+  type BriefMeeting,
+  MeetingBriefDrawer,
+  useBriefFacts,
+} from "../../components/meetingbrief";
 import { useRailRename } from "../../components/railfield";
 import { liveProjects } from "../../design-system/projectpicker";
 import {
@@ -130,7 +134,12 @@ export function ContactPageV2({
   // record would each claim to be the thing the reader is doing.
   const [drawer, setDrawer] = useState<Drawer>(null);
   const openCallLog = useCallback(() => setDrawer("activity_call"), []);
-  const [briefedMeeting, openBrief] = useBriefedMeeting();
+  const [briefedMeeting, openBriefAddress] = useBriefedMeeting();
+  const brief = useBriefFacts(briefedMeeting, view.data?.next_meeting);
+  const openBrief: BriefMeeting = (activityId, meeting) => {
+    brief.keep(activityId, meeting);
+    openBriefAddress(activityId);
+  };
   // What the action that opened the composer wanted written. A rung knows WHY
   // it fired and says so in its prefill; before this the client dropped that
   // on the floor and opened the same empty composer as the generic button, so
@@ -225,7 +234,7 @@ export function ContactPageV2({
       contactId: id,
       openComposer,
       setDrawer,
-      openBrief,
+      openBrief: openBriefAddress,
       openTasks: () => showOpenWork(view.data),
       openMeetings: () => openTab("meetings"),
       nextMeetingId: view.data.next_meeting?.activity_id ?? null,
@@ -390,8 +399,13 @@ export function ContactPageV2({
             <MeetingBriefDrawer
               activityId={briefedMeeting}
               open={briefedMeeting !== null}
-              onClose={() => openBrief(null)}
+              onClose={() => openBriefAddress(null)}
               projects={liveProjects(view.data.projects)}
+              meeting={brief.meeting}
+              preparedFor={{
+                name: contact.full_name,
+                identity: contact.id,
+              }}
               onOpenEmail={setOpenEmail}
             />
             <ContactActivityDrawer

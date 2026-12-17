@@ -12,7 +12,8 @@ import (
 	"testing"
 
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -28,9 +29,9 @@ import (
 // read which paged in id order would bury them on the final page.
 func TestContactPageWalksTheWholeAccountInRankedOrder(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
@@ -41,10 +42,10 @@ func TestContactPageWalksTheWholeAccountInRankedOrder(t *testing.T) {
 		employ(t, e, contact, company, "Fleet")
 		waiting = contact
 	}
-	mail := integration.AccountMailDirectedAt(t, owner, e.WS, "Re: your proposal",
+	mail := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "Re: your proposal",
 		"inbound", company360Clock.AddDate(0, 0, -3))
-	integration.LinkActivity(t, owner, mail, "contact", waiting)
-	integration.LinkActivitySender(t, owner, mail, waiting)
+	recordfixture.LinkActivity(t, owner, mail, "contact", waiting)
+	recordfixture.LinkActivitySender(t, owner, mail, waiting)
 
 	limit := 10
 	seen := map[ids.UUID]bool{}
@@ -88,9 +89,9 @@ func TestContactPageWalksTheWholeAccountInRankedOrder(t *testing.T) {
 // waiting case, and a fixture that stopped there would prove the old rule.
 func TestContactPageNarrowsByEngagement(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
@@ -101,25 +102,25 @@ func TestContactPageNarrowsByEngagement(t *testing.T) {
 	for _, p := range []ids.UUID{waiting, answered, silent, untried} {
 		employ(t, e, p, company, "Fleet")
 	}
-	unanswered := integration.AccountMailDirectedAt(t, owner, e.WS, "Question", "inbound",
+	unanswered := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "Question", "inbound",
 		company360Clock.AddDate(0, 0, -4))
-	integration.LinkActivity(t, owner, unanswered, "contact", waiting)
-	integration.LinkActivitySender(t, owner, unanswered, waiting)
-	in := integration.AccountMailDirectedAt(t, owner, e.WS, "Re: proposal", "inbound",
+	recordfixture.LinkActivity(t, owner, unanswered, "contact", waiting)
+	recordfixture.LinkActivitySender(t, owner, unanswered, waiting)
+	in := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "Re: proposal", "inbound",
 		company360Clock.AddDate(0, 0, -3))
-	integration.LinkActivity(t, owner, in, "contact", answered)
-	integration.LinkActivitySender(t, owner, in, answered)
-	reply := integration.AccountMailDirectedAt(t, owner, e.WS, "Re: Re: proposal", "outbound",
+	recordfixture.LinkActivity(t, owner, in, "contact", answered)
+	recordfixture.LinkActivitySender(t, owner, in, answered)
+	reply := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "Re: Re: proposal", "outbound",
 		company360Clock.AddDate(0, 0, -2))
-	integration.LinkActivity(t, owner, reply, "contact", answered)
+	recordfixture.LinkActivity(t, owner, reply, "contact", answered)
 	// One thread, so the reply answers their mail as the History badge reads it.
 	if _, err := owner.Exec(context.Background(),
 		`UPDATE activity SET thread_key = 'proposal-thread' WHERE id = ANY($1)`, []ids.UUID{in, reply}); err != nil {
 		t.Fatalf("threading the reply: %v", err)
 	}
-	out := integration.AccountMailDirectedAt(t, owner, e.WS, "Introduction", "outbound",
+	out := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "Introduction", "outbound",
 		company360Clock.AddDate(0, 0, -10))
-	integration.LinkActivity(t, owner, out, "contact", silent)
+	recordfixture.LinkActivity(t, owner, out, "contact", silent)
 
 	for _, tc := range []struct {
 		state contacts.Engagement
@@ -152,7 +153,7 @@ func TestContactPageNarrowsByEngagement(t *testing.T) {
 // A search matches the name or the title, and drops everyone else.
 func TestContactPageSearchesNameAndTitle(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
@@ -196,7 +197,7 @@ func TestContactPageSearchesNameAndTitle(t *testing.T) {
 // place and skip contacts silently. Refusing is the only honest answer.
 func TestContactPageRefusesACursorFromAnotherOrder(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
@@ -230,7 +231,7 @@ func TestContactPageRefusesACursorFromAnotherOrder(t *testing.T) {
 // already owns.
 func TestContactPageHidesAnAccountItCannotRead(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 
 	_, err := svc.ContactPage(e.Admin(), ids.CompanyID{UUID: ids.NewV7()},
@@ -249,7 +250,7 @@ func TestContactPageHidesAnAccountItCannotRead(t *testing.T) {
 // already using was refused for a difference it could not see.
 func TestContactPageTreatsAnOmittedSortAsRecommended(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
@@ -282,7 +283,7 @@ func TestContactPageTreatsAnOmittedSortAsRecommended(t *testing.T) {
 // press. Both spellings are declared, and both have to sort.
 func TestContactPageSortsEachColumnBothWays(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 
@@ -338,7 +339,7 @@ func TestContactPageSortsEachColumnBothWays(t *testing.T) {
 // the gate moved below the draft, this panics instead of passing.
 func TestTheIntroDraftIsRefusedWithoutTheContactGrant(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
 	contact := e.SeedContact(t, "Ana Roth", nil)
@@ -374,7 +375,7 @@ func TestTheIntroDraftIsRefusedWithoutTheContactGrant(t *testing.T) {
 // above admits a granted caller rather than refusing everyone.
 func TestTheIntroDraftAdmitsASeatHoldingTheContactGrant(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
 	contact := e.SeedContact(t, "Ana Roth", nil)

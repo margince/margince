@@ -13,8 +13,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/qualifytasks"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -27,7 +28,8 @@ import (
 
 func TestLeadReplyEvidenceCorrectsTheScoreAndItsSourcesTogether(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
+	e.Contacts.WithLeadReview(sellerday.LeadReviewTx)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	now := clocktest.Now(t)
 	task := qualifytasks.LeadReplyEvidenceDataTask(func() time.Time { return now })
@@ -96,7 +98,7 @@ func TestLeadReplyEvidenceCorrectsTheScoreAndItsSourcesTogether(t *testing.T) {
 	}
 }
 
-func legacyReply(ctx context.Context, t *testing.T, e *integration.Env, now time.Time, name, subject string) ids.LeadID {
+func legacyReply(ctx context.Context, t *testing.T, e *contactenv.Env, now time.Time, name, subject string) ids.LeadID {
 	t.Helper()
 	email := name + "@buyer.test"
 	row, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{FullName: &name, Email: &email, Status: "new", Source: "manual"})
