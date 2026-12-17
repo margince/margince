@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -89,7 +90,9 @@ func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string
 	if !auth.ReadGranted(ctx, "activity") {
 		return `ROW(NULL::boolean,FALSE,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::uuid[])`
 	}
-	asOf := storekit.SQLf("$%d::timestamptz", arg(slaNow(ctx)))
+	// A day entry counts from the start of its date, and a day meeting once that
+	// date is over. The contact and company last-touch clocks read them so too.
+	happened := occurredday.HappenedSQL("a", storekit.SQLf("$%d::timestamptz", arg(slaNow(ctx))))
 	citations := "NULL::uuid[]"
 	if home {
 		citations = `(array_agg(id ORDER BY occurred_at DESC,id DESC) FILTER (WHERE elapsed AND kind IN ('note','email','meeting','call','message')))[1:3]`
@@ -97,8 +100,8 @@ func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string
 	return `(SELECT ROW((` + cleanLead + `),` + importedLead + `,max(created_at),max(occurred_at) FILTER (WHERE elapsed),
         max(occurred_at) FILTER (WHERE mark='inbound'), max(occurred_at) FILTER (WHERE mark='outbound'),
         max(occurred_at) FILTER (WHERE mark='failed'),max(occurred_at) FILTER (WHERE mark='automatic'),` + citations + `)
-        FROM (SELECT a.id,a.kind,a.created_at,a.occurred_at,a.occurred_at<=` + asOf + ` AS elapsed,CASE
-        WHEN a.occurred_at>` + asOf + ` THEN NULL
+        FROM (SELECT a.id,a.kind,a.created_at,a.occurred_at,` + happened + ` AS elapsed,CASE
+        WHEN NOT ` + happened + ` THEN NULL
         WHEN ` + auth.WebFormInquirySQL("a") + ` THEN 'inbound'
         WHEN NOT ` + relstrength.LeadMessageSQL("a") + ` THEN NULL
         WHEN ` + relstrength.DeliveryFailureSQL("a") + ` THEN 'failed'
