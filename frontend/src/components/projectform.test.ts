@@ -2,12 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import { TEXT_LIMITS } from "../../lib/textlimits_gen";
+import { TEXT_LIMITS } from "../lib/textlimits_gen";
 import {
   mapProjectCreate,
   mapProjectUpdate,
   projectFields,
-} from "./projects.form";
+} from "./projectform";
 
 // The project form's pure half: the key rule the contract states as a
 // pattern, and the two bodies the dialogs build from their values.

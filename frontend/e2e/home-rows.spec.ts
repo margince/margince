@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { HomeDealRow } from "../src/lib/homedeals";
 import { callDeals, mockCallHome, type TaskFixture } from "./homeoutcomes";
 import { homeWalkDeals } from "./mockapi/home";
 
@@ -191,14 +192,23 @@ test.describe("a task", () => {
   });
 });
 
-test("a short waiting reason shares the title line when the panel has space", async ({
+test("a short waiting reason on a colleague's deal shares the title line when the panel has space", async ({
   page,
 }) => {
+  const shared: HomeDealRow = {
+    ...waiting,
+    id: "shared-waiting",
+    name: "Halden",
+    reader_role: "account_owner",
+    colleague: { answering: { id: "u-team", name: "Robin Adler" } },
+  };
+  await mockCallHome(page, { deals: [...callDeals, shared] });
+  await page.goto("/");
   for (const width of [1360, 1361, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     const row = page
       .locator(".home-row-quiet")
-      .filter({ hasText: waiting.name });
+      .filter({ hasText: shared.name });
     const title = row.locator(".home-row-title");
     const sentence = row.locator(".home-row-say-inline");
     await expect(sentence).toBeVisible();

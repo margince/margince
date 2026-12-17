@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Project } from "../../components/projectform";
 import { UTC_ZONE } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
@@ -10,7 +11,6 @@ import { CompanyZoneProvider } from "../../lib/companyzone";
 import { project, project360 } from "../../testing/projects.fixtures";
 import { pretendReaderZone } from "../../testing/readerzone.testkit";
 import { ProjectDetails, ProjectSubtitle } from "./projectdetails";
-import type { Project } from "./projects.form";
 
 // The screen reads the browser's zone here, so the suite names it.
 beforeEach(() => pretendReaderZone(UTC_ZONE));

@@ -79,6 +79,8 @@ export const company360: Company360 = {
   contacts: emptySection,
   deals: {
     ...emptySection,
+    won: [],
+    won_page: emptySection.page,
     won_lifetime: { amount_minor: 0, currency: "EUR" },
     lost_count: 0,
   },

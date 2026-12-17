@@ -5582,9 +5582,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.suggest.commitment.overdueAtLeast": "{count}+ überfällig",
   "co.suggest.commitment.openAtLeast": "{count}+ offen",
   "co.deals.title": "Deals",
-  "co.deals.empty": "Keine offenen Deals zu diesem Unternehmen.",
+  "co.deals.empty":
+    "Keine offenen oder gewonnenen Deals zu diesem Unternehmen.",
+  "co.deals.emptyOpen": "Keine offenen Deals zu diesem Unternehmen.",
   "co.deals.wonLifetime": "Bisher gewonnen",
   "co.deals.lost": "Verloren",
+  "co.deals.moreWon": "Weitere gewonnene Deals dieses Unternehmens",
   "co.deals.noStage": "Keine Phase",
   "co.deals.col.deal": "Deal",
   "co.deals.col.stage": "Phase",
@@ -23317,6 +23320,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "projectCompanies.detachTitle": "Unternehmen aus dem Projekt entfernen?",
   "projectCompanies.detachConfirm": "Unternehmen entfernen",
   "projectCompanies.searchLabel": "Unternehmen nach Name suchen",
+  "projectCompanies.empty": "Keine Unternehmen zum Anzeigen",
   "projectRole.customer": "Kunde",
   "projectRole.partner": "Partner",
   "projectRole.subcontractor": "Subunternehmen",
@@ -23496,6 +23500,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieser Deal ist mit {project} verknüpft, aber das Projekt ist noch nicht in Umsetzung. Jetzt verschieben?",
   "deal.startDeliveryBody":
     "Dieser Deal ist gewonnen und nennt kein Projekt. Mit {project} verknüpfen und das Projekt in die Umsetzung verschieben?",
+  "deal.startDeliveryNoProject":
+    "Dieser Deal ist gewonnen, und das Unternehmen hat kein laufendes Projekt. Starte die Umsetzung mit einem neuen Projekt für diesen Deal.",
+  "deal.startDeliveryNoRight":
+    "Dieser Deal ist gewonnen, und das Unternehmen hat kein laufendes Projekt. Wer Projekte erstellen darf, kann die Umsetzung starten.",
+  "deal.startDeliveryChoose":
+    "Dieser Deal ist gewonnen und nennt kein Projekt. Wähle das Projekt für die Umsetzung oder starte ein neues.",
+  "deal.startDeliveryChooseNoRight":
+    "Dieser Deal ist gewonnen und nennt kein Projekt. Wähle das Projekt für die Umsetzung.",
+  "deal.startDeliveryPick": "Projekt",
+  "deal.startDeliveryPickPlaceholder": "Projekt wählen",
+  "deal.startDeliveryNew": "Neues Projekt",
+  "deal.startDeliveryNewTitle": "Umsetzung mit einem neuen Projekt starten",
   "deal.offers.rowTitle": "{number} · Version {revision}",
   "deal.offers.rowSub": "Erstellt am {date} · netto {net}",
   "deal.committee.seatSub": "{role} · {engagement}",
