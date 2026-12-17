@@ -8,6 +8,7 @@ import type { components } from "../api/schema";
 import { ifMatch, requireVersion } from "../api/version";
 import { useT } from "../i18n";
 import { CLAIM_SETTLED_KEYS } from "../lib/activitykeys";
+import type { AttendeePatch } from "../lib/attendeeedit";
 import { isVersionSkewOf, unwrap } from "../lib/problem";
 
 // useNoticeRead settles one notice, which is all the acknowledge verb means.
@@ -121,6 +122,8 @@ export type MeetingOutcomeWrite = {
   }>;
   // The custom-field values the writer changes, by their cf_ keys.
   custom?: Record<string, unknown>;
+  // The contacts and colleagues who took part, when the writer changed them.
+  attendees?: AttendeePatch;
 };
 
 /**
@@ -150,7 +153,29 @@ export async function writeMeetingOutcome(
         ...(input.aiAssisted ? { ai_assisted: true } : {}),
         ...input.start,
         ...input.custom,
+        ...input.attendees,
       },
+    }),
+    t,
+  );
+}
+
+/** Who took part in a logged meeting or call, changed on its own. */
+export async function writeMeetingAttendees(
+  input: Readonly<{
+    id: string;
+    version: number | undefined;
+    attendees: AttendeePatch;
+  }>,
+  t: ReturnType<typeof useT>,
+): Promise<components["schemas"]["Activity"]> {
+  return unwrap(
+    await api.PATCH("/activities/{id}", {
+      params: {
+        path: { id: input.id },
+        ...ifMatch(requireVersion(input.version)),
+      },
+      body: input.attendees,
     }),
     t,
   );

@@ -1654,6 +1654,8 @@
   "history.field.task_type": "Aufgabentyp",
   "history.field.ai_assisted": "KI-gestützt",
   "history.field.call_outcome": "Ergebnis des Anrufs",
+  "history.field.attendee_contact_ids": "Teilnehmende Kontakte",
+  "history.field.attendee_user_ids": "Teilnehmende aus dem Team",
   "history.field.remind_at": "Erinnerung",
   "history.field.remind_intent": "Erinnerung (Ortszeit)",
   "history.field.resolved_category": "Nachrichtenkategorie",

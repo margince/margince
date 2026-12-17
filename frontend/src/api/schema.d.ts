@@ -49889,6 +49889,10 @@ export interface components {
              * @enum {string|null}
              */
             meeting_status?: null | "booked" | "held" | "no_show" | "canceled" | "rescheduled";
+            /** @description Meeting or call logged by hand: the whole new list of contacts who took part. Each added contact is linked to the activity and recorded as a participant, so the entry shows in their History and their company's. A contact left out is unlinked and removed as a participant, but only if you may see it; a contact you may not see stays. A list that is not sent changes nothing. A change that would leave the activity filed under no record returns `422 code: would_leave_unfiled`. A meeting or call that a calendar captured or manages returns `422 code: calendar_managed`. Any other kind returns `422 code: field_not_valid_for_kind`, and more than 25 ids return `422 code: too_many_attendees`. */
+            attendee_contact_ids?: string[];
+            /** @description Meeting or call logged by hand: the whole new list of colleagues who attended besides the one who logged it, who always stays. A colleague who is added must be an active member of your company (`422 code: not_a_colleague` otherwise); one who has left stays listed until a list leaves them out. A list that is not sent changes nothing, and an empty list removes every attending colleague. The refusals of `attendee_contact_ids` apply here too. */
+            attendee_user_ids?: string[];
         } & {
             [key: string]: unknown;
         };

@@ -3147,6 +3147,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.task_type": "Aufgabentyp",
   "history.field.ai_assisted": "KI-gestützt",
   "history.field.call_outcome": "Ergebnis des Anrufs",
+  "history.field.attendee_contact_ids": "Teilnehmende Kontakte",
+  "history.field.attendee_user_ids": "Teilnehmende aus dem Team",
   "history.field.remind_at": "Erinnerung",
   "history.field.remind_intent": "Erinnerung (Ortszeit)",
   "history.field.resolved_category": "Nachrichtenkategorie",
@@ -24413,6 +24415,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "meeting.transcriptFileRetry":
     "Das Transkript ist gespeichert. Die Originaldatei wurde nicht angehängt. Speichere erneut, um den Upload zu wiederholen.",
   "meeting.internalNotes": "Interne Notizen zum Termin",
+  "meeting.editAttendees": "Teilnehmende bearbeiten",
+  "meeting.attendeesSaved": "Teilnehmende gespeichert.",
   "meeting.internalNotesHelp":
     "Wer den Inhalt dieses Termins lesen darf, kann diese Notizen sehen. Die Notizen stehen nicht in der Kalendereinladung.",
   "worklist.verb.meetingCalendarManaged":

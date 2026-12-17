@@ -59,6 +59,10 @@ type UpdateActivityInput struct {
 	// A patch cannot change kind, so MeetingStatus is checked against the stored kind.
 	MeetingStatus     *string
 	MeetingCanceledBy *string
+	// AttendeeContactIDs and AttendeeUserIDs are the whole new lists of contacts and
+	// colleagues who took part; nil leaves that list alone (participantedit.go).
+	AttendeeContactIDs *[]ids.UUID
+	AttendeeUserIDs    *[]ids.UserID
 	// CallOutcome is how a call ended; refused on another kind, like
 	// MeetingStatus, against the kind the row carries.
 	CallOutcome *string

@@ -271,3 +271,43 @@ func TestAnEndedSeatIsNotBroughtBackByANewActivity(t *testing.T) {
 	_, colleagues = w.seats(t)
 	none(t, "colleagues after the seat ended and a new note named them", colleagues)
 }
+
+// A colleague added to a logged call afterwards is seated as if named at
+// logging. A seat that was ended stays ended when the list is saved again.
+func TestAColleagueAddedToALoggedCallIsSeated(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, "")
+	subject := "Call with Daniel"
+	logged, _, err := w.Activities.LogActivity(w.Admin(), activities.LogActivityInput{
+		Kind: string(crmcontracts.ActivityKindCall), Subject: &subject, Source: "manual",
+		Links: []activities.ActivityLinkInput{
+			{EntityType: "deal", EntityID: w.deal}, {EntityType: "contact", EntityID: w.daniel},
+		},
+	})
+	if err != nil {
+		t.Fatalf("logging the call: %v", err)
+	}
+	call := ids.UUID(logged.Id)
+	w.handle(t, "activity.captured", "activity", call, crmcontracts.PublicEventActivityCaptured{Kind: "call"})
+	_, colleagues := w.seats(t)
+	none(t, "colleagues before anyone is added", colleagues)
+
+	attendees := []ids.UserID{ids.From[ids.UserKind](w.colleague)}
+	if _, err := w.Activities.UpdateActivity(w.Admin(), ids.From[ids.ActivityKind](call), activities.UpdateActivityInput{AttendeeUserIDs: &attendees}); err != nil {
+		t.Fatalf("adding the colleague: %v", err)
+	}
+	changed := crmcontracts.PublicEventActivityUpdated{ChangedFields: crmcontracts.PublicEventActivityChangedFields{ParticipantsChanged: new(true)}}
+	w.handle(t, "activity.updated", "activity", call, changed)
+	_, colleagues = w.seats(t)
+	only(t, "colleagues after the colleague is added to the call", colleagues, w.colleague)
+
+	err = database.WithTx(w.Admin(), w.Pool, func(tx pgx.Tx) error {
+		return assignments.EndAutomaticMemberAssignmentsOnRemovalTx(w.Admin(), tx, w.colleague)
+	})
+	if err != nil {
+		t.Fatalf("ending the seat: %v", err)
+	}
+	w.handle(t, "activity.updated", "activity", call, changed)
+	_, colleagues = w.seats(t)
+	none(t, "colleagues after the seat ended and the call was saved again", colleagues)
+}
