@@ -213,11 +213,36 @@ export function Card({
 export function Skeleton({
   width,
   height = 14,
+  inline = false,
+  label,
 }: Readonly<{
   width: number | string;
   height?: number | string;
+  /** Sits in a line of text, such as a table cell's value. */
+  inline?: boolean;
+  /** What the bar waits for, spoken to a screen reader while it is busy. */
+  label?: string;
 }>) {
-  return <div className="skeleton" style={{ width, height }} />;
+  const bar = inline ? (
+    <span className="skeleton skeleton-inline" style={{ width, height }} />
+  ) : (
+    <div className="skeleton" style={{ width, height }} />
+  );
+  if (label === undefined) {
+    return bar;
+  }
+  const spoken = <span className="sr-only">{label}</span>;
+  return inline ? (
+    <span aria-busy="true">
+      {bar}
+      {spoken}
+    </span>
+  ) : (
+    <div aria-busy="true">
+      {bar}
+      {spoken}
+    </div>
+  );
 }
 
 // The placeholder lines, named rather than counted: a line's identity IS its

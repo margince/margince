@@ -14,19 +14,23 @@ import { AppLink } from "./applink";
 import { Checkbox, type useScrollRegion } from "./atoms";
 import type { ListColumn, ListSelection } from "./listcolumn";
 import { useListFocusHandoff } from "./listfocus";
+import { type CellPlace, cellShows } from "./listgrid.marks";
 import {
   asElement,
   cellClass,
   type PhoneCell,
   phoneCells,
-  phoneContent,
 } from "./listgrid.phone";
 import "./listgrid.css";
 import { type RowFocusProps, useRowFocus } from "./listgrid.rowfocus";
 import { HeaderCell, useSortStop } from "./listheader";
 import { PageSelectBox, type SelectAll } from "./listselection";
 import type { SortControl } from "./listsurface";
-import { CELL_GLOSS_CLASS, CELL_STRIP_CLASS } from "./listtable.floors";
+import {
+  CELL_ASIDE_CLASS,
+  CELL_GLOSS_CLASS,
+  CELL_STRIP_CLASS,
+} from "./listtable.floors";
 import {
   type ColumnLayout,
   type ColumnResize,
@@ -148,6 +152,14 @@ export function CellGloss({
   );
 }
 
+/**
+ * Beside a figure on its line, such as the faces a count is about. It sets no
+ * floor, so the figure alone decides the column's width.
+ */
+export function CellAside({ children }: Readonly<{ children: ReactNode }>) {
+  return <span className={CELL_ASIDE_CLASS}>{children}</span>;
+}
+
 /** Placeholder rows while the first page loads: enough to read as a list. */
 const PLACEHOLDER_ROWS = [0, 1, 2, 3, 4];
 
@@ -248,6 +260,8 @@ type RowProps<Row> = Readonly<{
   selection?: ListSelection<Row>;
   /** Phone rows: `shown` is the phone row's columns, and a cell says what `folded` gives. */
   phone: boolean;
+  /** The window is narrow enough that a row folds into a labelled card. */
+  folded: boolean;
 }>;
 
 /** The body's rows: placeholders while loading, then the page, the problem or the empty line. */
@@ -353,7 +367,9 @@ function DataRow<Row>({
   rowHref,
   selection,
   phone,
+  folded,
 }: RowProps<Row> & Readonly<{ row: Row; focus?: RowFocusProps }>) {
+  const place: CellPlace = phone ? "phone" : folded ? "card" : "table";
   const identity = (column: ListColumn<Row>) => (
     <td key={column.key} role="cell" className={cellClass(column)}>
       <IdentityCell
@@ -362,7 +378,9 @@ function DataRow<Row>({
         rowHref={rowHref}
         selection={selection}
       >
-        {phone ? asElement(phoneContent(column, row)) : column.cell(row)}
+        {phone
+          ? asElement(cellShows(column, row, place))
+          : cellShows(column, row, place)}
       </IdentityCell>
     </td>
   );
@@ -394,7 +412,7 @@ function DataRow<Row>({
                 // A card on a phone has no header row, so each value carries its own label.
                 data-label={column.header}
               >
-                {column.cell(row)}
+                {cellShows(column, row, place)}
               </td>
             ),
           )}

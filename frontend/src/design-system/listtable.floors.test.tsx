@@ -13,7 +13,16 @@ import { StrictMode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { stubFontSet } from "./fontsloaded-testing";
-import { CellGloss, CellStrip, type ListColumn, ListTable } from "./listtable";
+import {
+  AbsentCell,
+  CellAside,
+  CellGloss,
+  CellStrip,
+  type ListColumn,
+  ListTable,
+  PendingCell,
+  WithheldCell,
+} from "./listtable";
 import { columns, type Row, testRows } from "./listtable.testkit";
 
 afterEach(() => {
@@ -162,6 +171,54 @@ describe("a numeric column's floor", () => {
     };
     const { container } = render(table(testRows(3), [name, glossed]));
     // "€9,000" inks 60px, under the 110px default; the gloss would ink 220px.
+    await waitFor(() => expect(widthOfColumn(container, 1)).toBe("110px"));
+  });
+
+  it("takes its floor from the figure and not from what stands beside it", async () => {
+    laidOutText((text) => text.length * PER_CHARACTER);
+    const counted: ListColumn<Row> = {
+      key: "value",
+      header: "Value",
+      numeric: true,
+      cell: () => (
+        <>
+          <span>12</span>
+          <CellAside>
+            <span>Rep One, Rep Two and Rep Three</span>
+          </CellAside>
+        </>
+      ),
+    };
+    const name: ListColumn<Row> = {
+      key: "name",
+      header: "Name",
+      fixed: true,
+      cell: (row) => row.name,
+    };
+    const { container } = render(table(testRows(3), [name, counted]));
+    // The aside would ink 300px; "12" inks 20px, under the 110px default.
+    await waitFor(() => expect(widthOfColumn(container, 1)).toBe("110px"));
+  });
+
+  it("sets no floor from an empty, withheld or pending value", async () => {
+    laidOutText(() => 400);
+    const marks = [AbsentCell, WithheldCell, PendingCell];
+    const marked: ListColumn<Row> = {
+      key: "value",
+      header: "Value",
+      numeric: true,
+      cell: (row) => {
+        const Mark = marks[(row.value - 1) % marks.length];
+        return Mark && <Mark />;
+      },
+    };
+    const name: ListColumn<Row> = {
+      key: "name",
+      header: "Name",
+      fixed: true,
+      cell: (row) => row.name,
+    };
+    const { container } = render(table(testRows(3), [name, marked]));
     await waitFor(() => expect(widthOfColumn(container, 1)).toBe("110px"));
   });
 });

@@ -42,14 +42,24 @@ export function widthWorthAdopting(
  * A column's size, raised to its floor: the widest figure a numeric column
  * holds, or its header's label. No figure or label is cut to fit a share.
  */
-function boundsOf(column: SizedColumn, floors: Widths): ColumnSize {
-  const size = sizeOf(column);
-  const floor = floors[column.key] ?? 0;
+function boundsOf(column: SizedColumn, floors: ColumnFloors): ColumnSize {
+  const size = fittedSize(sizeOf(column), floors.fit?.[column.key]);
+  const floor = floors.held[column.key] ?? 0;
   return {
     ...size,
     min: Math.max(size.min, floor),
     max: size.max === undefined ? undefined : Math.max(size.max, floor),
   };
+}
+
+function fittedSize(size: ColumnSize, widest: number | undefined): ColumnSize {
+  if (!size.fitsContent || widest === undefined) {
+    return size;
+  }
+  const fit = Math.max(size.min, widest);
+  const least = (bound: number | undefined) =>
+    bound === undefined ? fit : Math.min(bound, fit);
+  return { ...size, max: least(size.max), first: least(size.first) };
 }
 
 /**
@@ -97,6 +107,7 @@ function floorsIn(value: unknown): ColumnFloors {
   return {
     held: widthsIn(Reflect.get(value, "held")) ?? {},
     onScreen: widthsIn(Reflect.get(value, "onScreen")) ?? {},
+    fit: widthsIn(Reflect.get(value, "fit")) ?? {},
   };
 }
 
@@ -117,7 +128,12 @@ type Widths = Readonly<Record<string, number>>;
  * header, and each numeric column's widest figure on screen now. A dragged
  * width answers only to the figures on screen.
  */
-export type ColumnFloors = Readonly<{ held: Widths; onScreen: Widths }>;
+export type ColumnFloors = Readonly<{
+  held: Widths;
+  onScreen: Widths;
+  /** The widest value each column that fits its content has drawn. */
+  fit?: Widths;
+}>;
 
 const NO_FLOORS: ColumnFloors = { held: {}, onScreen: {} };
 
@@ -143,7 +159,7 @@ export function columnLayout(
   available: number,
   floors: ColumnFloors = NO_FLOORS,
 ): ColumnLayout {
-  const boundsAt = (column: SizedColumn) => boundsOf(column, floors.held);
+  const boundsAt = (column: SizedColumn) => boundsOf(column, floors);
   const fixedWidth = (column: SizedColumn) => {
     const resized = widths[column.key];
     // A width the reader set is theirs. A figure on screen raises it, since a
@@ -348,6 +364,14 @@ export function useColumnWidths(
   return { ...columnLayout(shown, widths, available, floors), ...resize };
 }
 
+/** Whether columns wait past the scroller's visible end, a pixel's rounding aside. */
+export function columnsPastEnd(
+  scroller: Pick<HTMLElement, "scrollWidth" | "clientWidth" | "scrollLeft">,
+): boolean {
+  const left = Math.abs(scroller.scrollLeft);
+  return scroller.scrollWidth - scroller.clientWidth - left > 1;
+}
+
 /**
  * The frozen identity column's edge. It casts a shadow only once columns have
  * slid under it, since a shadow over open space reads as a seam. CSS cannot
@@ -376,8 +400,10 @@ export function useFrozenEdge(
       // The rows' height, not the box's: the shade stops where the rows do.
       const rows = table ? table.getBoundingClientRect().height : 0;
       const height = Math.min(body.clientHeight, rows);
+      const more = columnsPastEnd(body);
       edge?.style.setProperty("--lt-freeze", `${Math.round(width)}px`);
       edge?.style.setProperty("--lt-body", `${height}px`);
+      edge?.style.setProperty("--lt-more", more ? "1" : "0");
     };
     measure();
     // Without an observer the numbers stay right for this render and stop
@@ -399,7 +425,12 @@ export function useFrozenEdge(
   return {
     shifted,
     onScroll: (event: UIEvent<HTMLDivElement>) => {
-      const next = event.currentTarget.scrollLeft > 0;
+      const scroller = event.currentTarget;
+      const next = scroller.scrollLeft > 0;
+      const more = columnsPastEnd(scroller);
+      scroller
+        .querySelector<HTMLElement>(":scope > .lt-freeze")
+        ?.style.setProperty("--lt-more", more ? "1" : "0");
       if (next !== shifted) {
         setShifted(next);
       }

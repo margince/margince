@@ -8,6 +8,7 @@ import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { onFontsLoaded } from "./fontsloaded";
 import type { ColumnFloors, SizedColumn } from "./listtable.layout";
+import { sizeOf } from "./listtable.sizes";
 
 /**
  * The class of `CellStrip`. A strip ends in an ellipsis by design, so a cell
@@ -21,8 +22,21 @@ export const CELL_STRIP_CLASS = "lt-strip";
  */
 export const CELL_GLOSS_CLASS = "lt-gloss";
 
-const outsideGloss: NodeFilter = (text) =>
-  text.parentElement?.closest(`.${CELL_GLOSS_CLASS}`)
+/**
+ * The class of `CellAside`. An aside sits after the figure on its line and is
+ * cut at the column's edge, so only the figure decides the column's width.
+ */
+export const CELL_ASIDE_CLASS = "lt-aside";
+
+/** The class of the marks for an empty, withheld or pending value: none is a figure. */
+export const CELL_MARK_CLASS = "lt-mark";
+
+const NOT_INK = [CELL_GLOSS_CLASS, CELL_ASIDE_CLASS, CELL_MARK_CLASS, "sr-only"]
+  .map((name) => `.${name}`)
+  .join(", ");
+
+const inkOnly: NodeFilter = (text) =>
+  text.parentElement?.closest(NOT_INK)
     ? NodeFilter.FILTER_REJECT
     : NodeFilter.FILTER_ACCEPT;
 
@@ -31,22 +45,24 @@ const outsideGloss: NodeFilter = (text) =>
  * gives way to its cell reports the cell's width back. The floor would then
  * hold the column where it already stands.
  */
-function inkWidth(cell: HTMLTableCellElement): number {
-  const walker = document.createTreeWalker(
-    cell,
-    NodeFilter.SHOW_TEXT,
-    outsideGloss,
-  );
+function inkWidth(
+  cell: HTMLTableCellElement,
+  drawn: readonly Element[] = [],
+): number {
+  const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT, inkOnly);
   const range = document.createRange();
-  let left = Number.POSITIVE_INFINITY;
-  let right = Number.NEGATIVE_INFINITY;
+  const boxes: DOMRect[] = drawn.map((element) =>
+    element.getBoundingClientRect(),
+  );
   for (let text = walker.nextNode(); text; text = walker.nextNode()) {
     range.selectNodeContents(text);
-    const box = range.getBoundingClientRect();
-    if (box.width > 0) {
-      left = Math.min(left, box.left);
-      right = Math.max(right, box.right);
-    }
+    boxes.push(range.getBoundingClientRect());
+  }
+  let left = Number.POSITIVE_INFINITY;
+  let right = Number.NEGATIVE_INFINITY;
+  for (const box of boxes.filter((one) => one.width > 0)) {
+    left = Math.min(left, box.left);
+    right = Math.max(right, box.right);
   }
   if (right <= left) {
     return 0;
@@ -116,8 +132,8 @@ function eachPlace(places: string): [number, string][] {
 // header is never drawn.
 const headed = (column: SizedColumn) => !column.fixed && !column.verbs;
 
-/** Which columns are measured: numeric ones for figures, the rest for headers. */
-type Places = Readonly<{ numeric: string; headed: string }>;
+/** Which columns are measured: numeric ones for figures, the rest for headers, fitted ones for their widest value. */
+type Places = Readonly<{ numeric: string; headed: string; fitted: string }>;
 
 /**
  * The widest figure each numeric column holds on screen now. It raises `held`,
@@ -145,6 +161,37 @@ function readFigures(
     held[key] = Math.max(held[key] ?? 0, onScreen[key] ?? 0);
   }
   return onScreen;
+}
+
+// A glyph or a badge draws past its text. A badge in a strip gives way only
+// once the words beside it have, so its box is its own width.
+const DRAWN = "svg, img, .badge";
+
+/**
+ * Raises `held` to the widest value each fitted column draws on screen now:
+ * its text with the glyphs and badges around it.
+ */
+function readFits(
+  table: HTMLTableElement,
+  places: string,
+  held: Record<string, number>,
+) {
+  const rows = table.tBodies[0]?.rows;
+  if (!rows || typeof Range.prototype.getBoundingClientRect !== "function") {
+    return;
+  }
+  for (const [index, key] of eachPlace(places)) {
+    for (const row of rows) {
+      const cell = row.cells[index];
+      if (!cell) {
+        continue;
+      }
+      const drawn = Array.from(cell.querySelectorAll(DRAWN)).filter(
+        (element) => element.closest(NOT_INK) === null,
+      );
+      held[key] = Math.max(held[key] ?? 0, inkWidth(cell, drawn));
+    }
+  }
 }
 
 /**
@@ -182,13 +229,15 @@ function watchFloors(
   publish: (floors: string) => void,
 ): () => void {
   const figures: Record<string, number> = {};
+  const fit: Record<string, number> = {};
   const read = () => {
     const onScreen = readFigures(table, places.numeric, figures);
     // Headers start over on each read, so a shorter language lets go of the
     // longer one's words; only figures keep what earlier pages held.
     const held = { ...figures };
     readHeaders(table, places.headed, held);
-    return JSON.stringify({ held, onScreen } satisfies ColumnFloors);
+    readFits(table, places.fitted, fit);
+    return JSON.stringify({ held, onScreen, fit } satisfies ColumnFloors);
   };
   publish(read());
   // Renders before the frame paints, so new rows show no figure cut short. A
@@ -234,8 +283,9 @@ export function useColumnFloors(
   const places: Places = {
     numeric: placesOf(shown, (column) => column.numeric === true),
     headed: placesOf(shown, headed),
+    fitted: placesOf(shown, (column) => sizeOf(column).fitsContent === true),
   };
-  const key = `${places.numeric}|${places.headed}`;
+  const key = `${places.numeric}|${places.headed}|${places.fitted}`;
   const [floors, setFloors] = useState(NO_FLOORS);
   const watched = useRef<Watch | null>(null);
   // Every render, since the table comes and goes with the empty state. The
@@ -248,7 +298,7 @@ export function useColumnFloors(
     }
     current?.stop();
     watched.current =
-      table && key !== "|"
+      table && key !== "||"
         ? { table, places: key, stop: watchFloors(table, places, setFloors) }
         : null;
     if (!watched.current) {
@@ -270,4 +320,5 @@ export function useColumnFloors(
 const NO_FLOORS = JSON.stringify({
   held: {},
   onScreen: {},
+  fit: {},
 } satisfies ColumnFloors);

@@ -3949,6 +3949,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filePreview.failedTitle": "Không thể xem trước tệp",
   "filePreview.failed": "Tải tệp xuống để mở bằng ứng dụng khác.",
 
+  "list.cell.pending": "Đang tải",
   "list.headActions": "Thao tác khác",
   "list.search": "Tìm kiếm",
   "list.searchUnit": "Tìm {unit}",

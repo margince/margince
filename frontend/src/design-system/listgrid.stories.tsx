@@ -5,13 +5,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Badge } from "./atoms";
+import { AvatarStack } from "./avatarstack";
 import { CellStack } from "./cellstack";
-import { CellGloss, CellStrip } from "./listgrid";
+import { CellAside, CellGloss, CellStrip } from "./listgrid";
 import { type ListColumn, ListTable } from "./listtable";
 
 // The grid a list table draws, through the parts a column renderer takes from
 // it. `CellStrip` puts a cell's values on one line; `CellGloss` is a caption
-// under a figure.
+// under a figure; `CellAside` stands beside one.
 const meta: Meta = {
   title: "Components/Text and data display/List grid",
   parameters: { layout: "padded" },
@@ -131,6 +132,79 @@ export const GlossUnderAFigure: Story = {
     await waitFor(() =>
       expect(gloss.getBoundingClientRect().right).toBeLessThanOrEqual(
         (cell?.getBoundingClientRect().right ?? 0) + 0.5,
+      ),
+    );
+  },
+};
+
+type Counted = {
+  id: string;
+  name: string;
+  contacts: string;
+  holders: { name: string; identity: string }[];
+};
+
+const counted: Counted[] = [
+  {
+    id: "c1",
+    name: "Zentrum für Robotik Aachen",
+    contacts: "12",
+    holders: [
+      { name: "Rep One", identity: "u1" },
+      { name: "Rep Two", identity: "u2" },
+      { name: "Lars Weber", identity: "u3" },
+    ],
+  },
+  { id: "c2", name: "Nordlicht Logistik GmbH", contacts: "3", holders: [] },
+];
+
+/**
+ * A count with the faces of the people it is about beside it. The figure sets
+ * the column's width; the faces are cut at its edge.
+ */
+export const AsideBesideAFigure: Story = {
+  name: "Aside beside a figure",
+  render: () => (
+    <LocaleProvider initial="en">
+      <div style={{ maxWidth: "420px" }}>
+        <ListTable
+          rows={counted}
+          columns={[
+            {
+              key: "name",
+              header: "Company",
+              fixed: true,
+              cell: (company) => company.name,
+            },
+            {
+              key: "contacts",
+              header: "Contacts",
+              numeric: true,
+              cell: (company) => (
+                <>
+                  <span>{company.contacts}</span>
+                  {company.holders.length > 0 && (
+                    <CellAside>
+                      <AvatarStack contacts={company.holders} max={2} />
+                    </CellAside>
+                  )}
+                </>
+              ),
+            },
+          ]}
+          rowKey={(company) => company.id}
+          unit="companies"
+        />
+      </div>
+    </LocaleProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the figure keeps the column's width and stays whole
+    const figure = await within(canvasElement).findByText("12");
+    const cell = figure.closest("td");
+    await waitFor(() =>
+      expect(figure.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+        cell?.getBoundingClientRect().left ?? 0,
       ),
     );
   },

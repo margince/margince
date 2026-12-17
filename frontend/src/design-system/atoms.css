@@ -137,6 +137,10 @@
   border-radius: var(--r-sm);
   animation: ds-pulse 1.4s var(--ease-in-out) infinite;
 }
+.skeleton-inline {
+  display: inline-block;
+  vertical-align: middle;
+}
 @keyframes ds-pulse {
   0%,
   100% {

@@ -4080,6 +4080,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filePreview.failed":
     "Lade die Datei herunter, um sie in einer anderen Anwendung zu öffnen.",
 
+  "list.cell.pending": "Wird geladen",
   "list.headActions": "Weitere Aktionen",
   "list.search": "Suchen",
   "list.searchUnit": "{unit} suchen",

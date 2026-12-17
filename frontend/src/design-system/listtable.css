@@ -886,6 +886,32 @@
   white-space: normal;
 }
 
+/* What stands beside a figure keeps to the figure's line and is cut at the
+ * column's edge, since only the figure sets the column's floor. */
+.lt-aside {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-inline-start: var(--space-2);
+}
+
+/* An empty, withheld or pending value is quiet, so it never reads as data. */
+.lt-mark {
+  color: var(--textSecondary);
+}
+.lt-withheld,
+.lt-pending {
+  display: inline-flex;
+  vertical-align: middle;
+}
+.lt-withheld {
+  cursor: help;
+}
+.lt-withheld > svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
 /* `CellStrip` — several pills in one cell, on one line. A strip that grew a
  * second line would push every row below it down; clipped at the column edge
  * the reader widens the column instead, which is the answer this table already
@@ -1160,8 +1186,27 @@
   opacity: 1;
 }
 
+/* The end edge shades the same way while columns wait past it, so a reader
+ * sees that the row goes on. The box spans the visible width, so it ends there. */
+.lt-freeze::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: var(--lt-body, 0);
+  opacity: var(--lt-more, 0);
+  transition: opacity var(--dur-state) var(--ease-in-out);
+  background: linear-gradient(
+    to left,
+    color-mix(in srgb, var(--overlayScrim) 30%, transparent),
+    transparent
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .lt-freeze::after {
+  .lt-freeze::after,
+  .lt-freeze::before {
     transition: none;
   }
 }

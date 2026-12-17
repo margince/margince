@@ -3985,6 +3985,7 @@ export const en = {
   "filePreview.failedTitle": "File cannot be previewed",
   "filePreview.failed": "Download the file to open it in another application.",
 
+  "list.cell.pending": "Loading",
   "list.headActions": "More actions",
   "list.search": "Search",
   "list.searchUnit": "Search {unit}",
