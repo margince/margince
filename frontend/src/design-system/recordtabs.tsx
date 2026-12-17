@@ -67,6 +67,9 @@ type RecordTabsCommon<Option extends string> = Readonly<{
   // stands BESIDE the body the tabs choose, and a control for the page's
   // columns belongs in the page, not among the record's verbs.
   trailing?: ReactNode;
+  // Where the tabs stand in their row. A record's strip starts at the column
+  // edge; a page that names its sections under a centred title centres them.
+  align?: "start" | "center";
 }>;
 
 // A record read in more than one body: each tab is a button, and the strip has
@@ -116,6 +119,7 @@ export function RecordTabs<Option extends string>({
   label,
   trailing,
   keepPlace,
+  align = "start",
 }: RecordTabsCommon<Option> &
   (RecordTabsChoice<Option> | RecordTabsLone<Option>)) {
   const t = useT();
@@ -184,7 +188,10 @@ export function RecordTabs<Option extends string>({
   };
 
   return (
-    <div className="recordtabs">
+    <div
+      className="recordtabs"
+      data-align={align === "center" ? "center" : undefined}
+    >
       <div className="recordtabs-row" ref={rowRef}>
         {/* A fieldset, like every other group of controls here: a tablist
             would promise arrow-key navigation between the tabs and panels
