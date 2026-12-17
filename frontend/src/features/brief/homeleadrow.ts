@@ -171,12 +171,12 @@ export function foldedLeadText(
   return [
     next || missing + outside < folded.count ? later : undefined,
     missing
-      ? words.t("daily.leads.missingCount", {
+      ? words.plural("daily.leads.missingCount", missing, {
           count: formatNumber(missing, words.locale),
         })
       : undefined,
     outside
-      ? words.t("daily.leads.outsideCount", {
+      ? words.plural("daily.leads.outsideCount", outside, {
           count: formatNumber(outside, words.locale),
         })
       : undefined,

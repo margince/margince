@@ -234,7 +234,7 @@ function DealGroup({
           {value && <span className="daily-count t-num">{value}</span>}
           {!!past && (
             <span className="daily-count t-num">
-              {kit.words.t("daily.deals.pastCount", {
+              {plural("daily.deals.pastCount", past, {
                 count: formatNumber(past, locale),
               })}
             </span>
