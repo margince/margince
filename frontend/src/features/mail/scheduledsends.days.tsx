@@ -9,13 +9,17 @@ import { formatDayLong, formatDayMonthNearYear } from "../../format/format";
 import { weekStart } from "../../format/weekstart";
 import { useLocale, useT } from "../../i18n";
 import type { ScheduledSend } from "./scheduledqueue";
+import { VerbFaces } from "./scheduledsends.verbs";
 import { type Day, relativeDay, relativeWeek } from "./scheduledtimeline";
 
 // Not role="list" on the rows: PanelRow passes no role through.
 export function DaySurface({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <Panel className="scheduledsends-surface">
-      <ul className="scheduledsends-list">{children}</ul>
+      <ul className="scheduledsends-list">
+        {children}
+        <VerbFaces />
+      </ul>
     </Panel>
   );
 }

@@ -337,6 +337,18 @@ export const FullQueueGerman: Story = {
   },
 };
 
+// Vietnamese words run short but carry tone marks above and below the line.
+export const FullQueueVietnamese: Story = {
+  render: () => {
+    stubQueue([held, waiting, laterThisWeek, crossZone]);
+    return (
+      <StoryProviders locale="vi">
+        <ScheduledSendsScreen />
+      </StoryProviders>
+    );
+  },
+};
+
 // The Needs you tab: held messages and deliveries that gave up.
 export const NeedsAttention: Story = {
   render: () => {

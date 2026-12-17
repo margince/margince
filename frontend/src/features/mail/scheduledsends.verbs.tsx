@@ -109,6 +109,28 @@ function WaitingMenu({
 }
 
 /**
+ * Every face a row's leading verb can take, drawn unseen in each panel's grid.
+ * The verb column then fits the widest face, so every panel matches.
+ */
+export function VerbFaces() {
+  const t = useT();
+  return (
+    <li className="scheduledsends-sizer" aria-hidden="true" inert>
+      <QuietVerbs>
+        <Button variant="primary" tabIndex={-1}>
+          {t("sched.retryNow")}
+        </Button>
+        <Button variant="primary" tabIndex={-1}>
+          {t("sched.sendAgain")}
+        </Button>
+        <Button tabIndex={-1}>{t("sched.move")}</Button>
+        <Button reason={t("sched.moveRefused")}>{t("sched.move")}</Button>
+      </QuietVerbs>
+    </li>
+  );
+}
+
+/**
  * The verbs a row offers: its one likely verb in view, the rest behind the
  * row's menu, and what removes a message always last there.
  */

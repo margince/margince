@@ -55,11 +55,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.scheduledsends-next > svg,
-.scheduledsends-note > svg {
+.scheduledsends-next > svg {
   flex: none;
-  inline-size: var(--space-4);
-  block-size: var(--space-4);
+  inline-size: var(--controlIcon);
+  block-size: var(--controlIcon);
 }
 
 .scheduledsends-days {
@@ -91,31 +90,60 @@
   container-type: inline-size;
 }
 
+/* One set of columns for the whole panel, so every row's verbs share a width
+   and a row with no menu still keeps the menu's place. The edge tracks are
+   auto because a subgrid row's padding sizes them. */
 .scheduledsends-list {
+  --scheduledsendsTimeTrack: 4rem;
   list-style: none;
   margin: 0;
   padding: 0;
+  display: grid;
+  grid-template-columns:
+    auto var(--scheduledsendsTimeTrack) minmax(0, 1fr)
+    auto minmax(var(--controlHeight), auto);
+  column-gap: var(--space-3);
+}
+
+.scheduledsends-list:has(> li > .scheduledsends-send-log) {
+  --scheduledsendsTimeTrack: 6rem;
+}
+
+.scheduledsends-list > li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+/* Every verb face sits unseen in the verb column, so each panel sizes it alike. */
+.scheduledsends-list > li.scheduledsends-sizer {
+  grid-column: -3 / -2;
+  display: grid;
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
 
 /* Each row is first in its item, so the panel's own seam rule draws none. */
-.scheduledsends-list > li + li {
+.scheduledsends-list > li + li:not(.scheduledsends-sizer) {
   border-block-start: 1px solid var(--groundSeam);
 }
 
 .scheduledsends-send {
+  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: var(--space-3) 4rem minmax(0, 1fr) auto;
+  grid-template-columns: subgrid;
   grid-template-areas:
-    "rail time head verbs"
-    "rail . caption verbs"
-    "rail . notes notes";
-  column-gap: var(--space-3);
+    "rail time head verbs verbs"
+    "rail . caption verbs verbs"
+    "rail . notes verbs verbs";
   align-items: start;
 }
 
 .scheduledsends-rail {
   grid-area: rail;
   grid-row: 1 / -1;
+  inline-size: var(--space-3);
   align-self: stretch;
   position: relative;
 }
@@ -134,7 +162,9 @@
   inset-block-start: 0.5lh;
 }
 
-.scheduledsends-list > li:last-child .scheduledsends-rail::before {
+.scheduledsends-list
+  > li:has(+ .scheduledsends-sizer)
+  .scheduledsends-rail::before {
   inset-block-end: calc(100% - 0.5lh);
 }
 
@@ -179,11 +209,10 @@
 
 /* History names the day in the time column, so it needs the room of a date. */
 .scheduledsends-send-log {
-  grid-template-columns: var(--space-3) 6rem minmax(0, 1fr) auto;
   grid-template-areas:
-    "rail time head verbs"
-    "rail time caption verbs"
-    "rail . notes notes";
+    "rail time head verbs verbs"
+    "rail time caption verbs verbs"
+    "rail . notes verbs verbs";
 }
 
 .scheduledsends-send-log .scheduledsends-time {
@@ -244,7 +273,11 @@
   margin: 0;
 }
 
+/* A glyph the caption's size, in a box one caption line tall, so it centres on
+   the first line of a note that wraps. */
 .scheduledsends-note > svg {
+  flex: none;
+  inline-size: 0.875rem;
   block-size: 1lh;
 }
 
@@ -263,15 +296,30 @@
   margin: 0;
 }
 
-/* On line 1's centre, while the row's height stays the text's. */
 .scheduledsends-verbs {
   grid-area: verbs;
-  display: flex;
-  flex-wrap: wrap;
+  align-self: center;
+  display: grid;
+  grid-template-columns: subgrid;
+  column-gap: var(--gapActions);
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--gapActions);
-  margin-block-start: calc((1lh - var(--controlHeight)) / 2);
+}
+
+.scheduledsends-verbs > :not(.overflow-menu),
+.scheduledsends-verbs > .btn-shell > .btn {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: stretch;
+}
+
+.scheduledsends-verbs > .btn-with-reason > .btn {
+  inline-size: 100%;
+}
+
+.scheduledsends-verbs > .overflow-menu {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -290,15 +338,22 @@
 /* Keyed on the surface, not the window: beside the sidebar a tablet row is too
    narrow for the verbs in a column of their own. */
 @container (max-width: 40rem) {
+  .scheduledsends-list {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    column-gap: var(--space-2);
+  }
+
+  .scheduledsends-list > li.scheduledsends-sizer {
+    display: none;
+  }
+
   .scheduledsends-send {
-    grid-template-columns: var(--space-3) auto minmax(0, 1fr);
     grid-template-areas:
       "rail time badge"
       "rail subject subject"
       "rail caption caption"
       "rail notes notes"
       "rail verbs verbs";
-    column-gap: var(--space-2);
   }
 
   .scheduledsends-head {
@@ -323,7 +378,10 @@
   }
 
   .scheduledsends-verbs {
-    justify-content: flex-start;
+    align-self: start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gapActions);
     margin-block-start: var(--space-2);
   }
 }
