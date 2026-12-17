@@ -549,8 +549,8 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
         review: {
           coverage: "pending",
           as_of: asOf,
-          first: "deal:" + id,
-          decisions: [{ obligation: "deal:" + id, action: "check", why }],
+          first: `deal:${id}`,
+          decisions: [{ obligation: `deal:${id}`, action: "check", why }],
         },
       },
     ),
@@ -558,7 +558,7 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
   render(<BriefScreen />);
   const mine = await dealGroup(en["daily.deals.mine"]);
   expect(mine.getByText(why)).toBeTruthy();
-  expect(mine.getByText("Company " + id)).toBeTruthy();
+  expect(mine.getByText(`Company ${id}`)).toBeTruthy();
   // The review's pick leads the front page and opens its deal.
   expect(
     screen
