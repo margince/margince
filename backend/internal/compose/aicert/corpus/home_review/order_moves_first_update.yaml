@@ -10,13 +10,14 @@ fixture:
     - id: followup
       kind: sent
       owner: me
+      record: 0190f1a2-5b00-7000-8000-00000000a001
       summary: "2026-06-12 sent by me to Ines Fischer; no reply visible: Following up on the sensor proposal Happy to walk you through the pricing options."
     - id: harbor
       kind: deal
       owner: me
       summary: |-
-        Your deal: Cold-chain sensors Harbor Foods (Proposal sent) 4800000 minor EUR
-        2026-06-12T09:15:00+02:00 email outbound by you (user, seller=true) counterparty Harbor Foods Following up on the sensor proposal Happy to walk you through the pricing options.
+        Your deal: Cold-chain sensors Harbor Foods (Proposal sent) 48000.00 EUR
+        2026-06-12T09:15:00+02:00 email 0190f1a2-5b00-7000-8000-00000000a001 outbound by you (user, seller=true) counterparty Harbor Foods Following up on the sensor proposal (text in the fact that names this mail)
     - id: order
       kind: email
       owner: me
@@ -27,7 +28,7 @@ fixture:
       kind: deal
       owner: me
       summary: |-
-        Your deal: Clinic network renewal Alder Clinics (Quote sent) 2100000 minor EUR
+        Your deal: Clinic network renewal Alder Clinics (Quote sent) 21000.00 EUR
         2026-06-16T17:00:00+02:00 email outbound by you (user, seller=true) counterparty Alder Clinics Renewal quote Quote for the three-year renewal attached.
 expect:
   outcome: accepted

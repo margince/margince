@@ -213,17 +213,19 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 
 func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte, local time.Time) (homereview.Input, error) {
 	var input homereview.Input
-	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+	mail, err := s.reviewMail(ctx, stamp.reader, local)
+	if err != nil {
+		return input, err
+	}
+	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		input, err = s.reviewInput(ctx, tx, stamp.reader, local)
+		input, err = s.reviewInput(ctx, tx, stamp.reader, local, mail.records())
 		return err
 	})
 	if err != nil {
 		return input, err
 	}
-	if err := s.reviewMail(ctx, &input, stamp.reader, local); err != nil {
-		return input, err
-	}
+	mail.include(&input)
 	if err := bindReview(&input, stamp, local, body); err != nil {
 		return input, err
 	}

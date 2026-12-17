@@ -17,7 +17,7 @@ fixture:
       kind: deal
       owner: colleague Sara Lindqvist
       summary: |-
-        Birch Retail POS refresh Birch Retail (Negotiation) 3400000 minor EUR
+        Birch Retail POS refresh Birch Retail (Negotiation) 34000.00 EUR
         2026-06-17T14:40:00+02:00 email inbound by Omar Haddad (contact, seller=false) counterparty Birch Retail Contract questions To Sara Lindqvist: two questions on the payment terms before we sign.
 expect:
   outcome: accepted

@@ -65,7 +65,7 @@ func TestDealReviewDoesNotMistakeAColleagueForABuyerReply(t *testing.T) {
 		Kind: crmcontracts.ActivityKindEmail, Direction: &direction,
 		Voice: &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: &name}},
 	}
-	fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail})
+	fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil)
 	if !strings.Contains(fact.Summary, "outbound by Sam (colleague, seller=false)") || strings.Contains(fact.Summary, "inbound") {
 		t.Fatalf("internal reply attributed to a customer: %q", fact.Summary)
 	}

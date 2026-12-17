@@ -131,11 +131,17 @@ func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow, received time.Ti
 	}
 }
 
+// canDescribe lets a check explain owed work: applyReviewAction keeps that work
+// on the row, so the advice sits next to it instead of replacing it.
 func canDescribe(row *crmcontracts.HomeDealRow, action crmcontracts.HomeDecisionAction) bool {
-	if action == crmcontracts.HomeDecisionActionUnknown {
+	switch action {
+	case crmcontracts.HomeDecisionActionUnknown:
 		return false
+	case crmcontracts.HomeDecisionActionAct, crmcontracts.HomeDecisionActionRoutine, crmcontracts.HomeDecisionActionCheck:
+		return true
+	default:
+		return !sellerOwesAction(row)
 	}
-	return !sellerOwesAction(row) || action == crmcontracts.HomeDecisionActionAct || action == crmcontracts.HomeDecisionActionRoutine
 }
 
 func applyReviewAction(row *crmcontracts.HomeDealRow, action crmcontracts.HomeDecisionAction) {
@@ -153,6 +159,9 @@ func applyReviewAction(row *crmcontracts.HomeDealRow, action crmcontracts.HomeDe
 		row.Action = nil
 		row.CountsForToday = false
 	case crmcontracts.HomeDecisionActionCheck:
+		if sellerOwesAction(row) {
+			return
+		}
 		row.Contact = nil
 		row.Action = nil
 		row.CountsForToday = false

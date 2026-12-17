@@ -59,10 +59,29 @@ var signOffExact = map[string]bool{
 	"thank you": true, "danke": true, "gruß": true, "grüße": true, "bg": true,
 }
 
-// trailingScanLines is how far up from the end a sign-off is looked for. The
-// same words in an opening paragraph are prose, and scanning the whole body
-// folds the message away on the strength of one line.
-const trailingScanLines = 15
+// trailingScanLines is how many written lines up from the end of the sender's
+// own text a sign-off is looked for. The same words in an opening paragraph
+// are prose, and scanning the whole body folds the message away on the
+// strength of one line. A German business footer alone runs to about fifteen
+// lines (name, title, contact lines, address, managing director, register).
+const trailingScanLines = 20
+
+// signOffFloor is the first line of the trailing region: the last
+// trailingScanLines non-blank lines above end. Counting blank lines, or the
+// quoted mail below end, put the sign-off of a long footer out of reach.
+func signOffFloor(lines []string, end int) int {
+	written := 0
+	for i := end - 1; i >= 0; i-- {
+		if strings.TrimSpace(lines[i]) == "" {
+			continue
+		}
+		written++
+		if written == trailingScanLines {
+			return i
+		}
+	}
+	return 0
+}
 
 // EmailBodyTail says what the trimmed part of a body starts with.
 //
@@ -124,7 +143,7 @@ func isSignOff(line string) bool {
 // body is the message. A sign-off counts only above the quoted earlier mail.
 func boundaryIndex(lines []string, subject string) (int, EmailBodyTail) {
 	quote := mailquote.OwnTextEnd(lines, subject)
-	signOffFloor := max(0, len(lines)-trailingScanLines)
+	floor := signOffFloor(lines, quote)
 	// A sign-off above a forwarded mail closes the note, not the message.
 	start := mailquote.ForwardedBlockEnd(lines, subject)
 	if blocks := mailquote.ForwardedBlocks(lines, subject); len(blocks) > 0 {
@@ -132,7 +151,7 @@ func boundaryIndex(lines []string, subject string) (int, EmailBodyTail) {
 	}
 	for i := start; i < quote; i++ {
 		line := lines[i]
-		if signatureDelimiter.MatchString(line) || (i >= signOffFloor && isSignOff(line)) {
+		if signatureDelimiter.MatchString(line) || (i >= floor && isSignOff(line)) {
 			return i, TailSignature
 		}
 	}

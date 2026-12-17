@@ -61,6 +61,7 @@ filed on a contact alone and leaves snoozed work out.
 
 When work changes, Home shows the last advice and its time until the next review.
 An earlier decision to wait cannot hide new work.
+A check on a reply or promise you owe shows its advice beside that work and leaves the work on the row.
 A change to access, including a grant expiring, hides the saved advice. Your own
 deals keep the full row even while waiting. A deal with no action has a link to open it.
 

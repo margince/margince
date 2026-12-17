@@ -27,13 +27,14 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 const dealKind = "deal"
 const leadKind = "lead"
 
-func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) (homereview.Input, error) {
+func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, ownMail map[string]bool) (homereview.Input, error) {
 	in := homereview.Input{Reader: reader.String(), Day: now.Format(time.DateOnly), Language: string(identity.ReaderLanguageForRecord(ctx, tx))}
 	tasks, more, err := s.Activities.ListOpenTasksTx(ctx, tx, activities.ListOpenTasksInput{AsOf: now, AssigneeID: &reader, Limit: 200})
 	if err != nil {
@@ -58,10 +59,10 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 		return in, err
 	}
 	includeLeads(&in, leads, reader, now)
-	if err := leadHistory(ctx, tx, &in, leads, now); err != nil {
+	if err := leadHistory(ctx, tx, &in, leads, now, ownMail); err != nil {
 		return in, err
 	}
-	err = s.includeDeals(ctx, tx, reader, now, &in)
+	err = s.includeDeals(ctx, tx, reader, now, ownMail, &in)
 	return in, err
 }
 
@@ -81,7 +82,7 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 	}
 }
 
-func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, in *homereview.Input) error {
+func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, ownMail map[string]bool, in *homereview.Input) error {
 	base, err := identity.BaseCurrencyShownTx(ctx, tx)
 	if err != nil {
 		return err
@@ -121,7 +122,7 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		for _, a := range touches[d.ID].Activities {
 			in.Subjects.Activities = append(in.Subjects.Activities, ids.UUID(a.Id))
 		}
-		fact := reviewDeal(d, reader, now, touches[d.ID].Activities)
+		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, ownMail)
 		if d.OwnerID != nil {
 			if name := names[*d.OwnerID]; name != "" && !strings.Contains(name, "@") {
 				fact.Owner = "colleague " + name
@@ -217,7 +218,7 @@ func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, state crmco
 	return f
 }
 
-func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity) homereview.Fact {
+func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, ownMail map[string]bool) homereview.Fact {
 	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: dealKind, Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader)}
 	if d.PauseEndsAt != nil {
 		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
@@ -228,16 +229,19 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 	}
 	fmt.Fprintf(&b, "%s %s (%s)", d.Name, derefString(d.CompanyName), d.StageLabel)
 	if d.AmountMinor != nil && d.Currency != nil {
-		fmt.Fprintf(&b, " %d minor %s", *d.AmountMinor, *d.Currency)
+		fmt.Fprintf(&b, " %s %s", values.MajorUnits(*d.AmountMinor, *d.Currency), *d.Currency)
 	}
 	for _, a := range touches {
-		appendTouch(&b, &f, a)
+		appendTouch(&b, &f, a, ownMail[a.Id.String()])
 	}
 	f.Summary = b.String()
 	return f
 }
 
-func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity) {
+// appendTouch reads a mail through its preview, which drops the quoted earlier
+// mail and the signature that the stored body keeps. A mail with a fact of its
+// own keeps only its line here: repeating its text made the model advise twice.
+func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity, ownFact bool) {
 	fmt.Fprintf(b, "\n%s %s %s", a.OccurredAt.Format(time.RFC3339), a.Kind, a.Id.String())
 	if side := activities.WriterSide(a); side != "" {
 		fmt.Fprintf(b, " %s", side)
@@ -248,13 +252,15 @@ func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity
 	}
 	detail := derefString(a.Body)
 	if mail := a.EmailSummary; mail != nil && mail.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
-		if detail == "" {
-			detail = derefString(mail.Preview)
-		}
+		detail = derefString(mail.Preview)
 		fmt.Fprintf(b, " counterparty %s", derefString(mail.Counterparty))
 		if f.Thread == "" {
 			f.Thread = derefString(a.ThreadKey)
 		}
+	}
+	if ownFact {
+		fmt.Fprintf(b, " %s (text in the fact that names this mail)", derefString(a.Subject))
+		return
 	}
 	fmt.Fprintf(b, " %s %.400s", derefString(a.Subject), detail)
 }
@@ -295,47 +301,76 @@ func derefString(s *string) string {
 	return *s
 }
 
-// Personal correspondence can be filed on a contact alone. Worklist already
-// resolves the direct recipient, ownership, snoozes and duplicate mailboxes.
-func (s Scheduler) reviewMail(ctx context.Context, in *homereview.Input, reader ids.UUID, now time.Time) error {
-	rows, summaries, cut, err := s.Mail(ctx, now, attention.WaitingFor{Owner: &reader})
-	if err != nil {
-		return err
+// personalMail is the reader's direct and sent mail as facts. It is read before
+// the deals, so a deal fact can leave out a mail that already has its own fact.
+type personalMail struct {
+	facts      []homereview.Fact
+	activities []ids.UUID
+	contacts   []ids.UUID
+	partial    bool
+}
+
+// records names each mail that has a fact of its own.
+func (m personalMail) records() map[string]bool {
+	out := make(map[string]bool, len(m.facts))
+	for _, f := range m.facts {
+		out[f.Record] = true
 	}
-	in.Partial = in.Partial || cut
+	return out
+}
+
+// include adds the mail after tasks, leads and deals. A mail a task was made
+// from joins that task's fact instead of standing beside it.
+func (m personalMail) include(in *homereview.Input) {
+	in.Partial = in.Partial || m.partial
 	reminders := make(map[string][]int)
 	for i, fact := range in.Facts {
 		if fact.SourceActivity != "" {
 			reminders[fact.SourceActivity] = append(reminders[fact.SourceActivity], i)
 		}
 	}
+	for _, f := range m.facts {
+		includeMail(in, reminders, f)
+	}
+	in.Subjects.Activities = append(in.Subjects.Activities, m.activities...)
+	in.Subjects.Contacts = append(in.Subjects.Contacts, m.contacts...)
+}
+
+// Personal correspondence can be filed on a contact alone. Worklist already
+// resolves the direct recipient, ownership, snoozes and duplicate mailboxes.
+func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Time) (personalMail, error) {
+	var m personalMail
+	rows, summaries, cut, err := s.Mail(ctx, now, attention.WaitingFor{Owner: &reader})
+	if err != nil {
+		return m, err
+	}
+	m.partial = cut
 	for _, row := range rows {
 		if row.AddressedElsewhere || row.BccOnly || row.JudgeWithheld || row.OwnerID != reader {
 			continue
 		}
-		f := homereview.Fact{
+		m.facts = append(m.facts, homereview.Fact{
 			ID: "mail:" + row.ActivityID.String(), Kind: row.Kind, Owner: "me", Recipient: "me",
 			Thread: row.ThreadKey, Record: row.ActivityID.String(),
 			Obligation: row.OwedVerdict == activities.OwedVerdictAsksUs,
 			Summary: fmt.Sprintf("%s direct from %s: %s %.400s", row.OccurredAt.Format(time.RFC3339),
 				row.Sender, row.Subject, derefString(summaries[row.ActivityID].Preview)),
-		}
-		includeMail(in, reminders, f)
-		in.Subjects.Activities = append(in.Subjects.Activities, row.ActivityID)
+		})
+		m.activities = append(m.activities, row.ActivityID)
 		if !row.ContactID.IsZero() {
-			in.Subjects.Contacts = append(in.Subjects.Contacts, row.ContactID)
+			m.contacts = append(m.contacts, row.ContactID)
 		}
 	}
 	sent, cut, err := s.Sent(ctx, now)
 	if err != nil {
-		return err
+		return m, err
 	}
-	in.Partial = in.Partial || cut
+	m.partial = m.partial || cut
 	// Sent follow-ups are optional. Keep room for incoming requests and tasks
 	// even when the follow-up scan returns hundreds of messages.
 	const maxFollowUps = 12
 	if len(sent) > maxFollowUps {
-		in.Partial = true
+		m.partial = true
 		sent = sent[:maxFollowUps]
 	}
 	for _, row := range sent {
@@ -344,18 +379,17 @@ func (s Scheduler) reviewMail(ctx context.Context, in *homereview.Input, reader 
 			continue
 		}
 		id := row.ActivityID.String()
-		f := homereview.Fact{
+		m.facts = append(m.facts, homereview.Fact{
 			ID: "sent:" + id, Kind: "sent", Owner: "me", Record: id, Thread: row.ThreadKey,
 			Summary: fmt.Sprintf("%s sent by me to %s; no reply visible: %.180s %.400s", row.SentAt.In(now.Location()).Format(time.DateOnly),
 				derefString(mail.Counterparty), row.Subject, derefString(mail.Preview)),
-		}
-		includeMail(in, reminders, f)
-		in.Subjects.Activities = append(in.Subjects.Activities, row.ActivityID)
+		})
+		m.activities = append(m.activities, row.ActivityID)
 		if mail.CounterpartyContactId != nil {
-			in.Subjects.Contacts = append(in.Subjects.Contacts, ids.UUID(*mail.CounterpartyContactId))
+			m.contacts = append(m.contacts, ids.UUID(*mail.CounterpartyContactId))
 		}
 	}
-	return nil
+	return m, nil
 }
 
 func includeMail(in *homereview.Input, reminders map[string][]int, f homereview.Fact) {

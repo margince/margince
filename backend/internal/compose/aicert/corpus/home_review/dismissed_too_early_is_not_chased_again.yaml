@@ -16,13 +16,13 @@ fixture:
       kind: deal
       owner: me
       summary: |-
-        Your deal: Store rollout Birch Retail (Negotiation) 6200000 minor EUR
+        Your deal: Store rollout Birch Retail (Negotiation) 62000.00 EUR
         2026-06-17T14:00:00+02:00 meeting outbound by you (user, seller=true) Final terms Agreed the final terms; the signed contract goes out tomorrow.
     - id: alder
       kind: deal
       owner: me
       summary: |-
-        Your deal: Warehouse scanners Alder Logistics (Proposal sent) 2100000 minor EUR
+        Your deal: Warehouse scanners Alder Logistics (Proposal sent) 21000.00 EUR
         2026-05-27T15:00:00+02:00 email outbound by you (user, seller=true) Proposal Sent the proposal and asked for feedback.
   dismissed:
     alder: too_early
