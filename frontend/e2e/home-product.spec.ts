@@ -249,6 +249,10 @@ for (const locale of homeLocales) {
     };
 
     test.beforeEach(async ({ page }) => {
+      test.skip(
+        Boolean(process.env.BASE_URL),
+        "The Home walk reads fixture deals that only the isolated mock API serves.",
+      );
       await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
       await mockApi(page, { homeWalk: true, homeWalkLocale: locale });
     });
