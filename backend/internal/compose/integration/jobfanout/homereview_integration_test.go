@@ -370,7 +370,7 @@ func TestHomeReviewReadsMailBetweenColleaguesAsInternal(t *testing.T) {
 	}
 }
 
-// A task about a deal the seller lost says so, so the review never sends the
+// A task about a deal the seller lost says so. The review then never sends the
 // seller to prepare work for a buyer who said no.
 func TestHomeReviewTellsATaskItsDealWasLost(t *testing.T) {
 	t.Parallel()

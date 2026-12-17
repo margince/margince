@@ -179,8 +179,8 @@ func taskDeals(tasks []activities.OpenTask) []ids.UUID {
 	return out
 }
 
-// reviewTask states a task, and the closed status of a deal it is about, so a
-// task for a lost buyer is not read as work still to do.
+// reviewTask states a task and the closed status of a deal it is about. A task
+// for a lost buyer is then not read as work still to do.
 func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time, record *time.Location, closed map[ids.UUID]string) homereview.Fact {
 	f := homereview.Fact{
 		ID: "activity:" + t.ID.String(), Kind: "task", Owner: reviewOwner(t.AssigneeID, reader),

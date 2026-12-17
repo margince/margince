@@ -32,7 +32,7 @@ func ClosedAmongTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.
 		return nil, err
 	}
 	if scope == "" {
-		scope = "true"
+		scope = predicateAlways
 	}
 	rows, err := tx.Query(ctx, `
 		SELECT d.id, d.status FROM deal d

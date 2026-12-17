@@ -85,8 +85,8 @@ func TestAMailJoinedToItsTaskKeepsItsText(t *testing.T) {
 	}
 }
 
-// A mail filed on a deal the reader called not right carries the deal's note,
-// whether it stands as its own fact or joins the task made from it.
+// A mail filed on a deal the reader called not right carries the deal's note.
+// It does so as its own fact and when it joins the task made from it.
 func TestAMailOnADealCalledNotRightCarriesItsNote(t *testing.T) {
 	t.Parallel()
 	sent, asked, other := storedMail("Offer", "Here is the offer."), storedMail("Form", "Send the form."), storedMail("Other", "Hello.")

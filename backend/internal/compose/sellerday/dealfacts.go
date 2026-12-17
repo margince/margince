@@ -44,11 +44,9 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	if err != nil {
 		return nil, err
 	}
-	notRight := map[ids.UUID]string{}
-	if s.NotRight != nil {
-		if notRight, err = s.NotRight(ctx, tx, reader, now, keys); err != nil {
-			return nil, err
-		}
+	notRight, err := s.notRightOf(ctx, tx, reader, now, keys)
+	if err != nil {
+		return nil, err
 	}
 	// The delivery facts say which of our mail never left.
 	limit := historyDepth
@@ -83,6 +81,15 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		markFiledMail(marked, touches[d.ID].Activities, note)
 	}
 	return marked, nil
+}
+
+// notRightOf reads the reader's "Not right" reasons by deal, when a reader of
+// them is wired.
+func (s Scheduler) notRightOf(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, keys []ids.UUID) (map[ids.UUID]string, error) {
+	if s.NotRight == nil {
+		return map[ids.UUID]string{}, nil
+	}
+	return s.NotRight(ctx, tx, reader, now, keys)
 }
 
 // markFiledMail gives each mail filed on a deal the deal's "Not right" note. A
