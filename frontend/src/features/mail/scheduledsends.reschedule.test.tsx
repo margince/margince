@@ -159,6 +159,8 @@ it("tells the reader to read the list again when the row is not the row on the s
   expect(screen.queryByText(/is not the current version/)).toBeNull();
 });
 
+const pad = (part: number) => String(part).padStart(2, "0");
+
 // The three moments a rep most often wants are one press, and each is written
 // as the instant it names in the reader's own zone.
 it("moves a message to tomorrow morning in one press", async () => {
@@ -178,7 +180,10 @@ it("moves a message to tomorrow morning in one press", async () => {
   expect(patch?.body).toEqual({
     scheduled_at: expected.toISOString(),
     scheduled_tz: readerZone,
-    scheduled_intent: { wall_clock: "2026-09-01T08:00", timezone: readerZone },
+    scheduled_intent: {
+      wall_clock: `${expected.getFullYear()}-${pad(expected.getMonth() + 1)}-${pad(expected.getDate())}T08:00`,
+      timezone: readerZone,
+    },
   });
 });
 
