@@ -16,6 +16,7 @@ import {
 import { dealRow } from "../../testing/home.fixtures";
 import { jsonResponse, StoryProviders } from "../../testing/story-utils";
 import { HomeDraft } from "./home.draft";
+import { DraftStart, SoftSignalLine } from "./home.draftstart";
 import "./home.drawer.css";
 
 // The mail of a Worklist row whose next step is an email. The drawer's focus
@@ -101,6 +102,27 @@ export const MessageUnreadable: Story = {
       expect(
         screen.queryByRole("region", { name: en["home.draft.title"] }),
       ).toBeNull(),
+    );
+  },
+};
+
+/** Before a mail exists: whom it goes to, the two ways to begin, and the buyer's softer signal. */
+export const BeforeTheDraft: Story = {
+  render: () => {
+    const deal: HomeDealRow = {
+      ...ANSWERS_A_MAIL,
+      soft_signal: {
+        kind: "invoice_address_asked",
+        ref: { type: "activity", id: PANE_MESSAGE },
+      },
+    };
+    return (
+      <StoryProviders>
+        <div className="home-focus">
+          <SoftSignalLine row={deal} />
+          <DraftStart deal={deal} onStart={() => {}} />
+        </div>
+      </StoryProviders>
     );
   },
 };
