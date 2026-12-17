@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/capture/gmail"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -83,7 +84,7 @@ func (g *stalledGmail) serve(t *testing.T, owner string) *httptest.Server {
 }
 
 // unreadPeriod is the span the connection records as read by no sync.
-func unreadPeriod(t *testing.T, e *integration.SearchEnv, connection ids.UUID) (from, to *time.Time) {
+func unreadPeriod(t *testing.T, e *testworkspace.TwoTeams, connection ids.UUID) (from, to *time.Time) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(),
@@ -114,7 +115,7 @@ func TestAGmailSyncThatLostItsCursorRecordsTheMailItLeftOut(t *testing.T) {
 		"the round lists everything that arrived": {newest: 3, oldest: dayBefore},
 	} {
 		t.Run(name, func(t *testing.T) {
-			e := integration.SetupSearch(t)
+			e := testworkspace.SetupTwoTeams(t)
 			mailbox := &stalledGmail{}
 			mailbox.holds(connected.Add(-time.Hour), 1)
 			stub := mailbox.serve(t, owner)

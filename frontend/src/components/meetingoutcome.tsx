@@ -83,20 +83,34 @@ function MeetingOutcomeControls({
   );
 }
 
-/**
- * "Add notes" or "Edit notes" on a held meeting, so what was discussed can be
- * written the day after without changing its calendar invitation.
- */
-function HeldMeetingNotes({
+// A row's door names the notes it opens, or the act of starting them; the
+// menu's verb names the act either way.
+function notesLabelKey(door: boolean | undefined, edits: boolean) {
+  if (door)
+    return edits
+      ? "worklist.verb.meetingNotes"
+      : "worklist.verb.meetingAddNotes";
+  return edits
+    ? "worklist.verb.meetingEditNotes"
+    : "worklist.verb.meetingAddNotes";
+}
+
+/** A held meeting's notes, written later without changing its invitation. As a
+ *  `door` it is a record row's one verb: "Notes", or "Add notes" before any. */
+export function HeldMeetingNotes({
   activity,
   invalidateKeys,
+  door = false,
 }: Readonly<{
   activity: Activity;
   invalidateKeys: readonly QueryKey[];
+  door?: boolean;
 }>) {
   const t = useT();
   const [open, setOpen] = useState(false);
+  const writable = useCanWriteRecord("activity", activity);
   if (
+    (door && !writable) ||
     activity.kind !== "meeting" ||
     activity.meeting_status !== "held" ||
     activity.content_state === "withheld"
@@ -105,26 +119,18 @@ function HeldMeetingNotes({
   }
   const title = activity.subject ?? undefined;
   const edits = Boolean(meetingNotesText(activity).trim());
+  const name = title
+    ? t(
+        edits
+          ? "worklist.verb.meetingEditNotesFor"
+          : "worklist.verb.meetingAddNotesFor",
+        { subject: title },
+      )
+    : undefined;
   return (
     <>
-      <Button
-        aria-label={
-          title
-            ? t(
-                edits
-                  ? "worklist.verb.meetingEditNotesFor"
-                  : "worklist.verb.meetingAddNotesFor",
-                { subject: title },
-              )
-            : undefined
-        }
-        onClick={() => setOpen(true)}
-      >
-        {t(
-          edits
-            ? "worklist.verb.meetingEditNotes"
-            : "worklist.verb.meetingAddNotes",
-        )}
+      <Button aria-label={name} onClick={() => setOpen(true)}>
+        {t(notesLabelKey(door, edits))}
       </Button>
       {open && (
         <MeetingOutcomeDialog
@@ -145,6 +151,7 @@ export function MeetingOutcome({
   version,
   title,
   invalidateKeys,
+  onAnswered,
 }: Readonly<{
   id: string;
   version: number | undefined;
@@ -152,6 +159,9 @@ export function MeetingOutcome({
   invalidateKeys: readonly QueryKey[];
   // The row's own heading for the meeting, so the dialog is titled before its read answers.
   title: string | undefined;
+  // A surface whose row stays after the answer asks what comes next on that
+  // row and confirms it itself; without one, the toast asks.
+  onAnswered?: (saved: Activity, status: "no_show" | "canceled") => void;
 }>) {
   const t = useT();
   const toast = useToast();
@@ -167,6 +177,10 @@ export function MeetingOutcome({
             void openRescheduledMeeting(saved, writeTo, t).catch(() =>
               toast.show(t("meeting.nextStepFailed"), { tone: "danger" }),
             );
+            return;
+          }
+          if (onAnswered) {
+            onAnswered(saved, status);
             return;
           }
           toast.show(
@@ -242,7 +256,9 @@ export function EditHeldMeeting({
     return null;
   return (
     <>
-      <Button onClick={() => setOpen(true)}>{t("record.edit")}</Button>
+      <Button action="edit" onClick={() => setOpen(true)}>
+        {t("record.edit")}
+      </Button>
       {open && (
         <MeetingOutcomeDialog
           id={activity.id}

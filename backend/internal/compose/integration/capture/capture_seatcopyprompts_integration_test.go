@@ -21,7 +21,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/installseam"
-	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/meetingbrief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -61,7 +60,7 @@ func TestTheDealStatusCardHandsTheModelTheMailOnce(t *testing.T) {
 		now := func() time.Time { return captureNow.Add(24 * time.Hour) }
 		svc := dealstatus.NewService(s.e.Pool, deals.NewStore(s.e.DB(), installseam.Deals()), activities.NewStore(s.e.DB()),
 			dealrooms.NewStore(s.e.DB()), now).WithLane(lane, func() string { return "seat-copies" })
-		if _, err := svc.Get(briefReader(s.e, reader), deal, true); err != nil {
+		if _, err := svc.Get(briefReader(reader), deal, true); err != nil {
 			t.Fatalf("reading the deal card as %s: %v", reader, err)
 		}
 		assertPromptHoldsTheMailOnce(t, "deal card", lane, reader)
@@ -114,7 +113,7 @@ func briefPrompt(t *testing.T, s seatCopyEnv, reader, meeting ids.UUID) *promptL
 	lane := &promptLane{}
 	svc := meetingbrief.NewService(s.e.Pool, contactPage(s.e), contacts.NewStore(s.e.DB()),
 		func() time.Time { return captureNow.Add(24 * time.Hour) }).WithLane(lane)
-	if _, err := svc.Get(briefReader(s.e, reader), meeting); err != nil {
+	if _, err := svc.Get(briefReader(reader), meeting); err != nil {
 		t.Fatalf("reading the meeting brief as %s: %v", reader, err)
 	}
 	return lane
@@ -151,7 +150,7 @@ func TestTheContextGraphWalksEveryReadableCopy(t *testing.T) {
 			deal := seedDeals(t, s, "Hangar booking")[0]
 			fileCopyUnder(t, s, s.e.Rep1, rows[0].ID, "contact", s.contact.UUID)
 			fileCopyUnder(t, s, s.e.Rep3, rows[1].ID, "deal", deal.UUID)
-			picture, err := search.NewRetriever(s.e.Store, nil).AssembleContext(briefReader(s.e, c.reader(s)),
+			picture, err := search.NewRetriever(search.NewStore(s.e.DB()), nil).AssembleContext(briefReader(c.reader(s)),
 				datasource.EntityRef{Type: datasource.EntityContact, ID: s.contact.UUID}, retrieval.AssembleOptions{MaxItems: 10})
 			if err != nil {
 				t.Fatalf("assembling the sender's context: %v", err)
@@ -190,7 +189,7 @@ func TestAThreadReadThroughTheDatasourceShowsOneCopy(t *testing.T) {
 				if thread == "" {
 					t.Fatalf("the captured mail carries no thread for %s", reader)
 				}
-				found, _, _, err := activities.NewProvider(s.e.DB()).SearchEntity(readerCtx(s.e, reader),
+				found, _, _, err := activities.NewProvider(s.e.DB()).SearchEntity(readerCtx(reader),
 					datasource.EntityActivity, nil, 10, nil, map[string]string{"thread_key": thread})
 				if err != nil {
 					t.Fatalf("reading the thread as %s: %v", reader, err)
@@ -288,7 +287,7 @@ func seedDeals(t *testing.T, s seatCopyEnv, names ...string) []ids.DealID {
 }
 
 // briefReader is a seat that may read what a meeting brief reads.
-func briefReader(e *integration.SearchEnv, user ids.UUID) context.Context {
+func briefReader(user ids.UUID) context.Context {
 	read := principal.ObjectGrant{Read: true}
 	return principal.WithActor(principal.WithCorrelationID(context.Background(), ids.NewV7()),
 		principal.Principal{

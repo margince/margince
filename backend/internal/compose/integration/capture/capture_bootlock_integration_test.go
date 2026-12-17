@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -25,7 +25,7 @@ func TestBootSetMailPosturesWinInsideTheMailboxGateAndTheSink(t *testing.T) {
 		"MARGINCE_CAPTURE_SHARED_POSTURE_ALLOWED=true",
 		"MARGINCE_CAPTURE_MAIL_SHARING=false",
 	})
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	if _, err := e.Owner.Exec(context.Background(), `
 		INSERT INTO setting (key, value) VALUES ($1, 'false'::jsonb), ($2, 'true'::jsonb)
 		ON CONFLICT (key) DO UPDATE SET value = excluded.value`,

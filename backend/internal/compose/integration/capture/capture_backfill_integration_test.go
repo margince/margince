@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -90,7 +90,7 @@ func (p *pagedConnector) BackfillPage(_ context.Context, _ connector.Auth, _ tim
 // their run by hand. Run and job still commit together — there is just no job.
 func enqueueNothing(context.Context, pgx.Tx, ids.UUID) error { return nil }
 
-func readBackfillRow(t *testing.T, e *integration.SearchEnv, id ids.UUID) (status string, scanned, captured int, cursor []byte) {
+func readBackfillRow(t *testing.T, e *testworkspace.TwoTeams, id ids.UUID) (status string, scanned, captured int, cursor []byte) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(context.Background(), `
@@ -105,7 +105,7 @@ func readBackfillRow(t *testing.T, e *integration.SearchEnv, id ids.UUID) (statu
 
 func TestBackfillLifecycle(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	prov := &pagedConnector{messages: 25, pageSize: 10}
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	now := time.Date(2026, time.March, 31, 12, 0, 0, 0, time.UTC)
@@ -265,7 +265,7 @@ func TestBackfillLifecycle(t *testing.T) {
 // error) and a readable cursor the provider then rejects (page error).
 func TestBackfillStepFaultsAreTerminal(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	registry.Register(&pagedConnector{messages: 25, pageSize: 10})
 	grantCtx := humanWithScopes(e, e.Rep1, []principal.Scope{principal.ScopeRead})
@@ -344,7 +344,7 @@ func TestBackfillStepFaultsAreTerminal(t *testing.T) {
 // So the run and the job that claims it commit together or not at all.
 func TestStartBackfillRollsBackWhenTheJobCannotBeScheduled(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	registry.Register(&pagedConnector{messages: 25, pageSize: 10})
 	grantCtx := humanWithScopes(e, e.Rep1, []principal.Scope{principal.ScopeRead})

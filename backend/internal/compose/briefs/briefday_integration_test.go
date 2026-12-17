@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -95,7 +95,7 @@ func TestTwoBriefAssembliesOnOneMorningProduceOneRun(t *testing.T) {
 	}
 
 	var stored int
-	if err := integration.OwnerConn(t).QueryRow(context.Background(),
+	if err := testworkspace.OwnerConn(t).QueryRow(context.Background(),
 		`SELECT count(*) FROM brief_run WHERE user_id = $1 AND local_day = $2`,
 		b.Rep1, briefClock.Format(time.DateOnly)).Scan(&stored); err != nil {
 		t.Fatal(err)
@@ -116,7 +116,7 @@ func TestAnotherRepsRunIsNeverServedAsMine(t *testing.T) {
 	if _, err := b.engine.SnapshotRun(b.repCtx, briefClock); err != nil {
 		t.Fatal(err)
 	}
-	other := b.As(b.Rep2, []ids.UUID{b.Team1}, integration.RepPerms)
+	other := b.As(b.Rep2, []ids.UUID{b.Team1}, testworkspace.RepPerms)
 	if _, err := b.engine.LatestRun(other, briefClock); !apperrorsIsNotFound(err) {
 		t.Fatalf("another rep's read of a run they do not own = %v, want not-found", err)
 	}

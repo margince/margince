@@ -169,7 +169,7 @@ func TestAIPriceSyncSetByEnvIsLockedAgainstAChange(t *testing.T) {
 // binding an admin saved before the operator set one.
 func TestABootSetBindingIsTheOneAnInstallationServes(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := ai.NewRoutingStore(compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 	if _, err := store.Replace(e.adminRoutingCtx(), parsedRouting(t, "fake-stored")); err != nil {
 		t.Fatalf("storing the binding: %v", err)

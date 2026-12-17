@@ -49,7 +49,7 @@ import (
 
 // installationSettingsCtx builds a human principal in the env workspace with a
 // specific installation_settings grant.
-func (e *SearchEnv) installationSettingsCtx(grant principal.ObjectGrant) context.Context {
+func (e *teamEnv) installationSettingsCtx(grant principal.ObjectGrant) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -61,7 +61,7 @@ func (e *SearchEnv) installationSettingsCtx(grant principal.ObjectGrant) context
 	})
 }
 
-func installationAuditCount(t *testing.T, e *SearchEnv) int {
+func installationAuditCount(t *testing.T, e *teamEnv) int {
 	t.Helper()
 	var n int
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -75,7 +75,7 @@ func installationAuditCount(t *testing.T, e *SearchEnv) int {
 
 func TestInstallationSettingsReadWriteAndGate(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 
 	admin := e.installationSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
@@ -145,7 +145,7 @@ func TestInstallationSettingsReadWriteAndGate(t *testing.T) {
 
 func TestInstallationSettingsRefuseValuesTheOwningModuleRejects(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 	admin := e.installationSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
 
@@ -211,7 +211,7 @@ func TestInstallationSettingsRefuseValuesTheOwningModuleRejects(t *testing.T) {
 // rather than accidentally string-shaped.
 func TestInstallationSettingsRoundTripTheFiscalYearStart(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 	admin := e.installationSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
 
@@ -267,7 +267,7 @@ func TestInstallationSettingsRoundTripTheFiscalYearStart(t *testing.T) {
 // from patch to entry is part of what passes.
 func TestOidcGroupRoleMapRoundTripAndValidation(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 	// Writing the map is granting roles, so it takes authentication_policy/update
 	// (admin), NOT the installation_settings/update that renames the company.
@@ -352,7 +352,7 @@ func TestOidcGroupRoleMapRoundTripAndValidation(t *testing.T) {
 // working guard from an absent one.
 func TestBaseCurrencyFreezesOnceADealHasConvertedAgainstIt(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 	admin := e.installationSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
 
@@ -456,7 +456,7 @@ func TestBaseCurrencyFreezesOnceADealHasConvertedAgainstIt(t *testing.T) {
 // one of them — the freeze looked correct and was half-blind.
 func TestBaseCurrencyFreezesOnASentOfferWithNoClosedDeal(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 	admin := e.installationSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
 
@@ -508,7 +508,7 @@ func TestBaseCurrencyFreezesOnASentOfferWithNoClosedDeal(t *testing.T) {
 // Unlike a frozen rate this is repairable, and the reason has to say so.
 func TestBaseCurrencyWillNotMoveOutFromUnderAPricedRateSheet(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 	admin := e.installationSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
 
@@ -665,7 +665,7 @@ func convertADeal(t *testing.T, e *apptest.AppEnv, _ string) {
 // shown. The number names all that changing the base would re-mean.
 func TestTheFrozenRateCountSumsEveryKindOfRecord(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 	admin := e.installationSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
 
@@ -742,7 +742,7 @@ func withoutBreakdown(lock currencylock.Lock) currencylock.Lock {
 // base unnamed, not the default the read falls back to.
 func TestARateSheetWithNoStoredBaseLocksWithoutNamingOne(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 	admin := e.installationSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
 

@@ -207,7 +207,7 @@ func TestAMachineAddressIsNeverClaimedAsTheSeatsOwn(t *testing.T) {
 	if _, claimed := ownAddresses(t, env, env.e.Rep1)[service]; claimed {
 		t.Errorf("%s was claimed as the seat's own address", service)
 	}
-	listed, err := capturemod.NewOwnerIdentityStore(env.e.DB()).List(seatContext(env.e, env.e.Rep1))
+	listed, err := capturemod.NewOwnerIdentityStore(env.e.DB()).List(seatContext(env.e.Rep1))
 	if err != nil {
 		t.Fatalf("listing the seat's own addresses: %v", err)
 	}

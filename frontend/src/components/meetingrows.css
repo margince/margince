@@ -1,121 +1,137 @@
-/* A record's Meetings tab: a head of figures, then panels of meetings as
-   rows. The tab is the container its rows measure, so a narrow work column
-   folds a row's verbs under its text whatever the viewport around it. */
+/* A record's Meetings tab: panels of meetings as rows. The tab is the container
+   its rows measure, so a narrow work column folds a row's faces and verb under
+   its text whatever the viewport around it. */
 .meetingrows-tab {
   container-type: inline-size;
 }
 
-/* The tab's head: its figures, then any ways to start a meeting, above the
-   panels rather than in one, so a booking verb is not a second filled button
-   beside the next meeting's brief. */
-.meetingrows-head {
-  display: grid;
-  gap: var(--space-4);
-  padding-block: var(--space-4) var(--space-2);
-}
-/* On a phone the record sheet's own inset and stack gap space the head. */
-@media (max-width: 700px) {
-  .meetingrows-head {
-    gap: var(--space-3);
-    padding-block: 0;
-  }
-}
-
 /* One meeting: its day as a small calendar page, what it is and when beside
-   it, and its verbs at the far end. Every panel on the tab draws its meetings
-   this one way, so a reader learns the row once. */
+   it, then who was there, its one verb and its menu at the far end. A line
+   that asks something of the reader runs under the text at its full width, so
+   the text never gives up its column to it. */
 .meetingrows-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-}
-
-/* The next meeting leads, on an inset plate: a larger page in the accent
-   tint, what it is beside it, and its verbs at the far end. */
-.meetingrows-lead {
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "tile body end"
+    "tile below below";
   align-items: start;
-  padding: var(--space-4);
-  border: 1px solid var(--groundEdge);
-  border-radius: var(--r-md);
+  column-gap: var(--space-4);
 }
-.meetingrows-lead .meetingrows-actions {
-  justify-content: flex-end;
+/* A row with nothing at its end keeps no empty track, whose gap would pad it. */
+.meetingrows-row:not(:has(> .meetingrows-end)) {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "tile body"
+    "tile below";
 }
-
-/* Weekday over day over month, centred rather than left-set: a date read as a
-   small calendar page rather than three lines of running text. */
-.meetingrows-date {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-width: 3.25rem;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--borderSubtle);
-  border-radius: var(--r-sm);
-  background: var(--bgField);
-  text-align: center;
+.meetingrows-row > .datetile {
+  grid-area: tile;
 }
-.meetingrows-date-edge {
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
-}
-.meetingrows-day {
-  font: var(--fontHeadingSmall);
-}
-.meetingrows-lead .meetingrows-date {
-  min-width: 4rem;
-  padding: var(--space-2) var(--space-3);
-  border-color: transparent;
-  background: var(--accentLight);
-}
-.meetingrows-lead .meetingrows-date,
-.meetingrows-lead .meetingrows-date-edge {
-  color: var(--accentText);
-}
-.meetingrows-lead .meetingrows-day {
-  font: var(--fontHeadingMedium);
-}
-
 .meetingrows-body {
+  grid-area: body;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
 }
-.meetingrows-lead .meetingrows-body {
-  gap: var(--space-2);
+.meetingrows-end {
+  grid-area: end;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
-
-/* The subject with whatever became of the meeting beside it. */
-.meetingrows-headline {
+.meetingrows-side {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+/* Past rows: faces then verb in two fixed tracks, so the faces sit at one x
+   whether a row's verb is "Notes" or "Notizen hinzufügen", or it has none. */
+.meetingrows-side-tracked {
+  display: grid;
+  grid-template-columns: 6.5rem 11rem;
+}
+.meetingrows-side-tracked > .meetingrows-faces {
+  grid-column: 1;
+}
+.meetingrows-side-tracked > :not(.meetingrows-faces) {
+  grid-column: 2;
+  justify-self: end;
+}
+.meetingrows-below {
+  grid-area: below;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--gapActions);
+  margin-top: var(--space-2);
   min-width: 0;
 }
 
-.meetingrows-title {
+/* What comes after an answer, asked in the same line the question stood in. */
+.meetingrows-followup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gapActions);
+}
+
+.meetingrows-next .meetingrows-body {
+  gap: var(--space-2);
+}
+
+/* The subject, then whatever became of the meeting on the same line. */
+.meetingrows-headline {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
   min-width: 0;
+}
+.meetingrows-badges {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-2);
+}
+.meetingrows-badges:empty {
+  display: none;
+}
+
+.meetingrows-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  overflow: hidden;
   font-weight: var(--fontWeightMedium);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .meetingrows-title-lead {
   font: var(--fontHeadingSmall);
 }
 /* A title that opens the meeting's page reads as a title first, in ink like
    the ones that open nothing, and shows it is a way in when pointed at. */
-.meetingrows-row .entity-link.meetingrows-title {
+.meetingrows-title .entity-link {
   color: var(--textPrimary);
 }
-.meetingrows-row
-  .entity-link.meetingrows-title:hover:where(
-    :not(:disabled, [aria-disabled="true"])
-  ) {
+.meetingrows-title
+  .entity-link:hover:where(:not(:disabled, [aria-disabled="true"])) {
   color: var(--accentText);
+}
+
+.meetingrows-meta {
+  margin: 0;
+}
+/* The first line of what a held meeting settled, cut to the one line. */
+.meetingrows-excerpt {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meetingrows-faces {
+  display: inline-flex;
 }
 
 /* When, where and how to join, each beside its own glyph. */
@@ -127,21 +143,21 @@
   padding: 0;
   list-style: none;
 }
+.meetingrows-facts:empty {
+  display: none;
+}
 .meetingrows-facts > li {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
-.meetingrows-facts svg {
+.meetingrows-facts svg,
+.meetingrows-agent svg {
   inline-size: var(--controlIcon);
   block-size: var(--controlIcon);
   flex: none;
   color: var(--textSecondary);
-}
-
-.meetingrows-meta {
-  margin: 0;
 }
 
 /* Who is in the room: their faces, then their names. */
@@ -152,70 +168,76 @@
   min-width: 0;
 }
 
-/* The prep chip: Margince's own line about why this meeting is worth reading
-   ahead of, in the indigo the product reserves for its own work rather than
-   the reader's. */
-.meetingrows-note {
+/* Margince's own line about why this meeting is worth reading ahead of: the
+   agent's row, tinted in the indigo the product keeps for its own work. */
+.meetingrows-agent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
   margin: 0;
-  background: var(--aiLight);
-  border-radius: var(--r-sm);
   padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  background: var(--aiLight);
 }
-
-.meetingrows-note-by {
+.meetingrows-agent svg {
+  margin-top: var(--space-1);
+  color: var(--aiText);
+}
+.meetingrows-agent-by {
   color: var(--aiText);
   font-weight: var(--fontWeightMedium);
 }
 
-.meetingrows-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gapActions);
+/* A month's meetings under its name. The name labels the rows, so the first
+   row under it keeps the list's own interval and draws no rule. */
+.meetingrows-month > .panel-grouphead + .panel-row {
+  padding-top: var(--space-1); /* ds:ignore the month names these rows */
+}
+.meetingrows-month > .panel-grouphead + .panel-row::before {
+  content: none;
 }
 
-/* A row's verbs, at its far end. A row the reader may do nothing with keeps
-   no empty cell. */
-.meetingrows-verbs {
+/* While the rows load: a date tile and two lines, the shape that arrives. */
+.meetingrows-pending-row {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--gapActions);
+  align-items: center;
+  gap: var(--space-4);
 }
-.meetingrows-verbs:empty {
-  display: none;
-}
-/* Nor its track, whose column gap would otherwise pad the row's far edge. */
-.meetingrows-row:has(> .meetingrows-verbs:empty) {
-  grid-template-columns: auto minmax(0, 1fr);
+.meetingrows-pending-lines {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
 }
 
-/* A phone's width: every row keeps its date beside its text and takes its
-   verbs under it; the next meeting stacks, its date a chip over the title so
-   the text runs the panel's full width. */
+/* A phone's width: every row keeps its date beside its text and its menu at
+   its end; the faces and the verb go under the text. */
 @container (max-width: 34rem) {
   .meetingrows-row {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "tile body menu"
+      "tile side side"
+      "tile below below";
   }
-  .meetingrows-verbs {
-    grid-column: 2;
-    justify-content: flex-start;
+  .meetingrows-side-tracked {
+    display: flex;
   }
-  .meetingrows-lead {
-    grid-template-columns: minmax(0, 1fr);
+  .meetingrows-side:empty {
+    display: none;
   }
-  .meetingrows-lead .meetingrows-actions {
-    justify-content: flex-start;
+  .meetingrows-end {
+    display: contents;
   }
-  .meetingrows-lead .meetingrows-date {
-    flex-direction: row;
-    align-items: baseline;
-    justify-self: start;
-    gap: var(--space-1);
-    min-width: 0;
-    padding: var(--space-1) var(--space-3);
+  .meetingrows-side {
+    grid-area: side;
+    margin-top: var(--space-2);
   }
-  .meetingrows-lead .meetingrows-day {
-    font: var(--fontBodySmall);
-    font-weight: var(--fontWeightBold);
+  .meetingrows-menu {
+    grid-area: menu;
+  }
+  /* The title keeps the narrow column whole; what became of it goes under. */
+  .meetingrows-headline {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
   }
 }
