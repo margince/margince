@@ -7,7 +7,6 @@ import type { components } from "../../api/schema";
 import { DealAction } from "../../components/homedealaction";
 import { useTaskUpdate } from "../../components/taskactions";
 import { AppLink } from "../../design-system/applink";
-import { Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
@@ -37,6 +36,7 @@ import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
 import { HomeDealDetail, SentenceMadeBy } from "./home.detail";
 import { HomeDial } from "./home.dial";
 import { HomeDraft } from "./home.draft";
+import { DraftStart, SoftSignalLine } from "./home.draftstart";
 import { HomeForecast } from "./home.forecast";
 import { kindWord } from "./home.kind";
 import { LeadFocus } from "./home.leadfocus";
@@ -384,49 +384,6 @@ function DealFocus({
         <SentenceMadeBy row={deal} />
       </div>
     </>
-  );
-}
-
-/**
- * Before a mail exists: whom it goes to, and the two ways to begin it. Only
- * "Draft email" asks the model for a text; "Write it myself" opens it empty.
- */
-function DraftStart({
-  deal,
-  onStart,
-}: Readonly<{ deal: HomeDealRow; onStart: (generate: boolean) => void }>) {
-  const t = useT();
-  const name = deal.contact?.name;
-  return (
-    <div className="home-draft-start">
-      {name && (
-        <p className="home-draft-to t-caption">
-          {t("daily.draft.to", { name })}
-        </p>
-      )}
-      <div className="home-draft-go">
-        <Button variant="primary" onClick={() => onStart(true)}>
-          {t("daily.draft.start")}
-        </Button>
-        <Button variant="ghost" onClick={() => onStart(false)}>
-          {t("daily.draft.self")}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-/** The softer signal the buyer gave, said once and linked to its message. */
-function SoftSignalLine({ row }: Readonly<{ row: HomeDealRow }>) {
-  const t = useT();
-  const soft = row.soft_signal;
-  if (!soft) return null;
-  const text = t(`home.soft.${soft.kind}`);
-  const href = subjectHref({ subject: soft.ref });
-  return (
-    <p className="home-focus-source t-caption">
-      {href ? <AppLink href={href}>{text}</AppLink> : text}
-    </p>
   );
 }
 

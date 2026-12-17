@@ -2,15 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Popover } from "../../design-system/popover";
-import {
-  activityDate,
-  activityTimeOfDay,
-  formatActivityWhen,
-} from "../../format/activitywhen";
+import { activityDate, activityTimeOfDay } from "../../format/activitywhen";
 import { calendarDay, shiftCalendarDay } from "../../format/calendarday";
 import type { ISODate } from "../../format/datepattern";
 import { dateTileParts } from "../../format/datetile";
@@ -23,7 +19,6 @@ import { useViewerId } from "../../lib/session";
 import { replaceDial } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
-import { SectionHead } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import "./daily.week.css";
 
@@ -159,7 +154,7 @@ function fromActivity(activity: Activity, fallback: string): CalendarMeeting {
  * One read of the reader's meetings over the strip's days, after Home has
  * answered, cached by reader and dates. Canceled and withheld meetings are left out.
  */
-function useCalendarRange(
+export function useCalendarRange(
   today: ISODate,
   zone: string,
   enabled: boolean,
@@ -486,50 +481,5 @@ function DayPeek({
         </div>
       )}
     </>
-  );
-}
-
-// The Meetings page lists the strip's other days from the same range read,
-// so opening it sends no second request.
-export function DailyCalendar({
-  meetings,
-  onOpenMeeting,
-}: Readonly<{
-  meetings: readonly WorklistItem[];
-  onOpenMeeting: (id: string) => void;
-}>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const range = useCalendarRange(calendarDay(new Date(now), zone), zone, true);
-  const title = useId();
-  if (range === "failed")
-    return <p className="daily-foot">{t("common.error")}</p>;
-  if (!range) return <p className="daily-foot">{t("common.loading")}</p>;
-  const shown = new Set(meetings.map((m) => m.id));
-  const rows = range.meetings.filter((row) => !shown.has(row.id));
-  if (!rows.length && !range.cut) return null;
-  return (
-    <section className="daily-section" aria-labelledby={title}>
-      <SectionHead id={title} title={t("daily.calendar.range")} />
-      <ul className="daily-next-list">
-        {rows.map((row) => (
-          <li key={row.id}>
-            <button
-              type="button"
-              className="daily-next-row"
-              onClick={() => onOpenMeeting(row.id)}
-            >
-              <span className="daily-entry-name">{row.title}</span>
-              <span className="daily-entry-due t-num">
-                {formatActivityWhen(row.at, row.precision, locale, zone)}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {range.cut && <p className="daily-foot">{t("daily.calendar.partial")}</p>}
-    </section>
   );
 }

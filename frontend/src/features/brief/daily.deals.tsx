@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowRight, Minus, Plus } from "lucide-react";
-import { type ReactNode, useEffect, useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { calendarDay } from "../../format/calendarday";
-import { formatDate, formatMoney, formatNumber } from "../../format/format";
+import { formatDate, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
@@ -33,17 +33,14 @@ import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
+import { Pipeline, useShownDeals } from "./daily.deals.shown";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { dealGroups, dealSaid } from "./daily.model";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
-import { useLinkedDeal } from "./home.focuslink";
 import { HomeForecast } from "./home.forecast";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
-
-/** How many deals the front page lists, the reader's own first, before "See all". */
-const DEALS_ON_FRONT = 5;
 
 /** A reason longer than this shows its first lines, and Details opens the rest. */
 const SHORT_REASON = 140;
@@ -344,70 +341,6 @@ function useRowKit(rows: readonly HomeDealRow[], linked: string | undefined) {
     allOpen,
     toggleAll: () => setOpened(new Set(allOpen ? [] : expandable)),
   };
-}
-
-/** The front page's few rows, plus the row a mailed link names when it is further down. */
-function withLinked(
-  shown: readonly HomeDealRow[],
-  all: readonly HomeDealRow[],
-  linked: string | undefined,
-): readonly HomeDealRow[] {
-  const row = linked ? all.find((deal) => deal.id === linked) : undefined;
-  return row && !shown.includes(row) ? [...shown, row] : shown;
-}
-
-function Pipeline({ data }: Readonly<{ data: HomeDeals }>) {
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const { header, deals } = data;
-  if (
-    !header ||
-    header.masked_amounts_left_out ||
-    deals.some((row) => row.amount_masked) ||
-    header.open_deals !== deals.length
-  )
-    return null;
-  const priced =
-    deals.filter((row) => row.amount != null).length - header.unpriced_deals;
-  if (priced <= 0 || !header.currency) return null;
-  return (
-    <span className="daily-foot t-num">
-      {plural("daily.deals.total", header.open_deals, {
-        priced: formatNumber(priced, locale),
-        count: formatNumber(header.open_deals, locale),
-        amount: formatMoney(header.amount_total_minor, header.currency, locale),
-      })}
-    </span>
-  );
-}
-
-/**
- * The rows each group shows. The Deals page shows all, the front page the
- * first few. A deal a link points at joins them and scrolls into view.
- */
-function useShownDeals(
-  mine: readonly HomeDealRow[],
-  others: readonly HomeDealRow[],
-  full: boolean,
-) {
-  const linked = useLinkedDeal();
-  const shownMine = full
-    ? mine
-    : withLinked(mine.slice(0, DEALS_ON_FRONT), mine, linked);
-  const shownOthers = full
-    ? others
-    : withLinked(
-        others.slice(0, Math.max(0, DEALS_ON_FRONT - shownMine.length)),
-        others,
-        linked,
-      );
-  useEffect(() => {
-    if (!linked) return;
-    document
-      .querySelector('.daily-deal[aria-current="true"]')
-      ?.scrollIntoView?.({ block: "center" });
-  }, [linked]);
-  return { linked, shownMine, shownOthers };
 }
 
 /**
