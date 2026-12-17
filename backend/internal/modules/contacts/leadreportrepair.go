@@ -45,15 +45,8 @@ func repairLeadTouchesTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now 
 	if err != nil {
 		return err
 	}
-	var stale bool
-	if err := tx.QueryRow(ctx, staleReplyFactorSQL, pgx.NamedArgs{"lead": leadID}).Scan(&stale); err != nil {
+	if err := repairReplyScoreTx(ctx, tx, leadID, now, noticesOnly); err != nil {
 		return err
-	}
-	// Replaying the notice scan must not decay unrelated buyer replies.
-	if stale || !noticesOnly {
-		if err := writeLeadScoreTx(ctx, tx, leadID, now, stale); err != nil {
-			return err
-		}
 	}
 	touches, err := leadTouchesFor(ctx, tx, leadID, endOfTime)
 	if err != nil {

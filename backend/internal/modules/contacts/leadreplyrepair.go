@@ -34,7 +34,7 @@ func RepairLeadRepliesTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit i
  SELECT 1 FROM activity_link l JOIN activity a ON a.id=l.activity_id
  WHERE l.lead_id=lead.id AND `+invalidReplySQL+`)
  FROM lead WHERE id>@after AND archived_at IS NULL AND status=ANY(@open)
- ORDER BY id LIMIT @limit`, pgx.NamedArgs{afterCursorArg: after, "open": openLeadStatusNames(), "limit": limit})
+ ORDER BY id LIMIT @page_size`, pgx.NamedArgs{afterCursorArg: after, "open": openLeadStatusNames(), "page_size": limit})
 	if err != nil {
 		return nil, 0, err
 	}
@@ -66,4 +66,16 @@ func RepairLeadRepliesTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit i
 		}
 	}
 	return scanned, changed, nil
+}
+
+func repairReplyScoreTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now time.Time, noticesOnly bool) error {
+	var stale bool
+	if err := tx.QueryRow(ctx, staleReplyFactorSQL, pgx.NamedArgs{leadEntity: leadID}).Scan(&stale); err != nil {
+		return err
+	}
+	// Replaying the notice scan must not decay unrelated buyer replies.
+	if noticesOnly && !stale {
+		return nil
+	}
+	return writeLeadScoreTx(ctx, tx, leadID, now, stale)
 }
