@@ -11,9 +11,9 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 )
 
-// The Home review's worst case is admitted as reviewHome admits it. It fits the
-// cost ceiling on every seeded frontier rate up to $20 per million output
-// tokens and $5 per million written to the cache.
+// The Home review's worst case is admitted as reviewHome admits it. Every
+// seeded frontier rate up to $20 per million output tokens and $5 per million
+// written to the cache leaves the review at least its output floor.
 func TestTheHomeBudgetAdmitsEveryFrontierRateTheSeedPrices(t *testing.T) {
 	const outputCeiling, cacheWriteCeiling = 20_000_000, 5_000_000
 	budget := runner.HomeReviewSpec().Budget
@@ -23,8 +23,8 @@ func TestTheHomeBudgetAdmitsEveryFrontierRateTheSeedPrices(t *testing.T) {
 			continue
 		}
 		checked++
-		if err := ai.AdmitReviewRate(rate, runner.HomeBilledInput(budget.MaxSteps), budget.MaxOutputTokens); err != nil {
-			t.Errorf("%s %s: %v", rate.Provider, rate.ModelID, err)
+		if room := ai.ReviewOutputRoom(rate, runner.HomeBilledInput(budget.MaxSteps), budget.MaxOutputTokens); room < runner.HomeOutputFloor {
+			t.Errorf("%s %s leaves %d output tokens, under the floor of %d", rate.Provider, rate.ModelID, room, runner.HomeOutputFloor)
 		}
 	}
 	if checked == 0 {

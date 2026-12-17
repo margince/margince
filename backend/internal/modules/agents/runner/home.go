@@ -25,11 +25,16 @@ func HomeBilledInput(steps int) int {
 	return HomeInputLimit * estimatedBytesPerToken / billedBytesPerToken * steps
 }
 
+// HomeOutputFloor is the least output a review is admitted with. Every whole
+// day measured on a frontier model was written within it, except on a model
+// cheap enough to be given the spec's whole budget.
+const HomeOutputFloor = 13000
+
 // HomeReviewSpec leaves a final answer turn after two record reads. Its output
-// budget is about three times the most a full day was measured to write. It
-// keeps a frontier model's worst case under the review's cost ceiling.
+// budget holds the longest whole day measured on any model. Admission lowers it
+// per installation to keep the worst case under the review's cost ceiling.
 func HomeReviewSpec() AgentSpec {
-	return AgentSpec{Name: "home_review", Budget: Budget{MaxSteps: 3, MaxOutputTokens: 13000}, Goal: `Review one seller's whole day. Rank all visible facts together. The clock is local.
+	return AgentSpec{Name: "home_review", Budget: Budget{MaxSteps: 3, MaxOutputTokens: 16384}, Goal: `Review one seller's whole day. Rank all visible facts together. The clock is local.
 Rank by what the seller can change today. A buyer deadline or personal promise due today leads. Then consider an unanswered offer ready for follow-up, an active buyer request, or a teammate who needs help. For comparable offers, prioritize the one where a yes lets work start over a request for general feedback. An undated internal handoff belongs below live buyer decisions. A task's recorded date is not a due date. An old task or idle deal alone is not urgent. Reconsider the previous order against the evidence. Partial true means quiet facts were left out for size: rank what is shown and guess nothing about the rest.
 Prefer an open personal commitment over administrative checks with no deadline. When a later meeting names the same contact, check its outcome before relying on older email. Never assume that meeting concerned the deal. Flag past non-provisional forecasts to their owner for review, never as buyer deadlines.
 Distinguish a missed personal call from a calendar notice about a meeting whose date passed. Keep stale invitations, reminders and duplicate tasks as routine. One matter can stand in several facts, such as a mail, its deal and a task. When they lead to the same person, give act or check to the one that says most, keep the others routine and let them point to it. Contact with another person is its own item. Never assume a meeting happened or was missed.

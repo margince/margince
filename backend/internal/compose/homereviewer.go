@@ -55,6 +55,7 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	if s.home == nil {
 		return review.Empty(), errors.New("personal review is unavailable")
 	}
+	job := homeJob(review, input.Language)
 	if s.homeBrain != nil {
 		brain, ok := s.homeBrain.(agentBrain)
 		if !ok {
@@ -64,12 +65,14 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 		if err != nil {
 			return review.Empty(), err
 		}
-		budget := runner.HomeReviewSpec().Budget
-		if err := brain.router.AdmitHomeReview(ctx, ai.NewRateStore(InstallationDB(s.pool)), running, runner.HomeBilledInput(budget.MaxSteps), budget.MaxOutputTokens); err != nil {
+		room, err := brain.router.AdmitHomeReview(ctx, ai.NewRateStore(InstallationDB(s.pool)), running,
+			runner.HomeBilledInput(job.Budget.MaxSteps), runner.HomeOutputFloor, job.Budget.MaxOutputTokens)
+		if err != nil {
 			return review.Empty(), err
 		}
+		job.Budget.MaxOutputTokens = room
 	}
-	res, err := s.home.Run(ctx, homeJob(review, input.Language))
+	res, err := s.home.Run(ctx, job)
 	if err != nil {
 		return review.Empty(), err
 	}
