@@ -54115,6 +54115,9 @@ components:
           enum: [queued, running, stalled, done, degraded, failed]
           description: |-
             `done` is a clean finish; `degraded` kept partial state and MUST NOT read as done.
+        recovered:
+          type: boolean
+          description: True on a fault when a later successful Home review replaced it for this caller.
         started_at:
           type: string
           format: date-time
