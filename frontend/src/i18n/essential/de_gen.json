@@ -4800,6 +4800,8 @@
   "daily.deals.past": "Geplanter Abschluss verstrichen · {date}",
   "daily.leads.context_one": "Nichts fällig · {shown} von {count}",
   "daily.leads.context_other": "Nichts fällig · {shown} von {count}",
+  "daily.leads.missingCount": "Ohne Einschätzung: {count}",
+  "daily.leads.outsideCount": "Kein Vertrieb: {count}",
   "daily.leads.unassessed": "Keine Einschätzung gespeichert",
   "daily.leads.score": "Lead-Score",
   "daily.leads.seeAll": "Alle Leads",

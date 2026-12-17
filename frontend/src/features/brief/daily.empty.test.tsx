@@ -110,3 +110,38 @@ it("shows why a contact is non-sales and distinguishes a lead with no saved asse
     en["daily.leads.unassessed"],
   );
 });
+
+it("summarizes quiet leads without featuring non-buyers or inventing assessments", async () => {
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 2,
+          entries: [
+            {
+              id: "a",
+              name: "Guest host",
+              score: 50,
+              assessment_status: "review",
+              lead_intent: "non_sales",
+              assessment_reason: "An invitation to speak.",
+            },
+            {
+              id: "b",
+              name: "Imported",
+              score: 15,
+              assessment_status: "review",
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  expect(
+    await screen.findByText(/Without assessment: 1 · Outside sales: 1/),
+  ).toBeTruthy();
+  expect(screen.queryByText("Guest host")).toBeNull();
+  expect(screen.queryByText("Imported")).toBeNull();
+});
