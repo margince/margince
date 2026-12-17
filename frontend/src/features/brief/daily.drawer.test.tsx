@@ -543,7 +543,7 @@ it("credits a verified sent attachment once and leaves out unsupported activity"
     },
   } as const;
   const day = homeDeals([], [sent, sent]);
-  const { rerender } = render(<DailyMoved data={day} reads={false} />);
+  const { rerender } = render(<DailyMoved data={day} />);
   expect(screen.getAllByText("Service quote")).toHaveLength(1);
   expect(
     screen
@@ -563,7 +563,6 @@ it("credits a verified sent attachment once and leaves out unsupported activity"
           [],
           [{ ...sent, email_summary: { ...sent.email_summary, ...mail } }],
         )}
-        reads={false}
       />,
     );
     expect(screen.queryByText("Service quote")).toBeNull();

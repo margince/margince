@@ -6,15 +6,17 @@ import {
   TaskDetailDialog,
   TaskDetailPanel,
 } from "../../components/taskactions";
+import { useActivity } from "../../lib/activityread";
 import { useSourceOpener } from "../../lib/opensource";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
   ActivityDetailPane,
   OpenActivityDrawer,
 } from "../voice-knowledge/activitydrawer";
+import { TaskSources, TaskStory, useTaskSourceCount } from "./taskexplanation";
 import { WorklistPane } from "./worklist.pane";
 import type { WorklistItem } from "./worklist.queries";
-import { WorklistWhy } from "./worklist.why";
+import { TaskWhyFolded, WorklistWhy } from "./worklist.why";
 
 /** A task opened where it was listed, with its source one click away. */
 export function TaskDetailModal({
@@ -40,14 +42,51 @@ export function TaskDetailModal({
 export function TaskDetailPane({
   item,
   ...props
-}: Omit<ComponentProps<typeof TaskDetailPanel>, "openerFor" | "why"> &
-  Readonly<{ item?: WorklistItem }>) {
+}: PaneProps & Readonly<{ item?: WorklistItem }>) {
   const openerFor = useSourceOpener();
+  if (props.home && item) {
+    return <HomeTaskDetail {...props} item={item} openerFor={openerFor} />;
+  }
   return (
     <TaskDetailPanel
       {...props}
       openerFor={openerFor}
       why={item && <WorklistWhy item={item} groundsShown plain />}
+    />
+  );
+}
+
+type PaneProps = Omit<
+  ComponentProps<typeof TaskDetailPanel>,
+  "openerFor" | "why"
+>;
+
+/**
+ * A queue task on Home. Its explanation splits into the story under the title
+ * and the fold under the verbs, both read from the one cached explanation.
+ */
+function HomeTaskDetail({
+  item,
+  home,
+  ...props
+}: PaneProps &
+  Readonly<{
+    item: WorklistItem;
+    openerFor: ComponentProps<typeof TaskDetailPanel>["openerFor"];
+  }>) {
+  const own = useActivity(props.activityId).data?.source_activity_id;
+  const sourceCount = useTaskSourceCount(item.id, own);
+  const factsOnly = props.contactMode === "none";
+  return (
+    <TaskDetailPanel
+      {...props}
+      home={{
+        ...home,
+        story: <TaskStory taskId={item.id} factsOnly={factsOnly} />,
+        why: <TaskWhyFolded item={item} factsOnly={factsOnly} />,
+        sources: <TaskSources taskId={item.id} own={own} />,
+        sourceCount,
+      }}
     />
   );
 }

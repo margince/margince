@@ -100,6 +100,13 @@ const DEFAULTS: Routes = {
   // empty page carries no `readings` and no `counts`, and a screen reading a
   // required field off it fails in a way no server could produce.
   "GET /worklist": () => jsonResponse(readingsDay({}, [])),
+  // The calendar strip's one range read: a connected calendar with no meetings.
+  "GET /activities": () =>
+    jsonResponse({
+      data: [],
+      page: { has_more: false },
+      calendar: "connected",
+    }),
   // Home's one read; a case that cares about a row answers it itself.
   "GET /home/deals": () => jsonResponse(homeDeals()),
   // Done for you: a quiet night has no changes.

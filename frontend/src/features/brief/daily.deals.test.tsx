@@ -171,8 +171,8 @@ it("draws neither the milestone nor the recap on a day without progress", () => 
   const day: HomeDeals = homeDeals([bare("a")], [], { progress: [] });
   const { container } = render(
     <>
-      <DailyWin data={day} reads={false} />
-      <DailyMoved data={day} reads={false} />
+      <DailyWin data={day} />
+      <DailyMoved data={day} />
     </>,
   );
   expect(container.innerHTML).toBe("");
@@ -180,7 +180,7 @@ it("draws neither the milestone nor the recap on a day without progress", () => 
 
 it("titles the recap by what the reader moved forward", () => {
   const day = homeDeals([], [], { progress: [milestone] });
-  render(<DailyMoved data={day} reads={false} />);
+  render(<DailyMoved data={day} />);
   const recap = screen.getByRole("region", {
     name: en["daily.moved.title"],
   });
@@ -289,7 +289,7 @@ it("places a colleague check first and keeps background advice in the full secti
 it("celebrates once, then lets the reader reopen or dismiss the story without losing history", async () => {
   const user = userEvent.setup();
   const day = homeDeals([], [], { progress: [milestone] });
-  const story = <DailyWin data={day} reads={false} />;
+  const story = <DailyWin data={day} />;
   const button = (name: string) => screen.getByRole("button", { name });
   removeStored(STORAGE_KEYS.dailyMilestones);
   try {
@@ -304,7 +304,7 @@ it("celebrates once, then lets the reader reopen or dismiss the story without lo
     render(
       <>
         {story}
-        <DailyMoved data={day} reads={false} />
+        <DailyMoved data={day} />
       </>,
     );
     expect(
@@ -327,10 +327,7 @@ it("leads with a win once and keeps a later step available after dismissal", asy
     occurred_at: "2026-08-31T02:00:00Z",
   };
   render(
-    <DailyWin
-      data={homeDeals([], [], { progress: [step, milestone] })}
-      reads={false}
-    />,
+    <DailyWin data={homeDeals([], [], { progress: [step, milestone] })} />,
   );
   expect(screen.getByText(/Fleet renewal/)).toBeTruthy();
   await user.click(screen.getByRole("button", { name: en["daily.win.fold"] }));
