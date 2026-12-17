@@ -23,6 +23,9 @@ func TestAGreetingUsesTheChosenNameElseTheFirstWord(t *testing.T) {
 	for _, tc := range []struct {
 		name, greeting, display, want string
 	}{
+		{"address in greeting", "ava@example.test", "Ava Rivers", "Ava"},
+		{"only an address", "", "ava@example.test", ""},
+		{"trailing address", "", "Nguyen Van An <an@example.test>", "An"},
 		{"chosen name wins", "Sofia", "Dr. Sofia Meier", "Sofia"},
 		{"family name first", "Lan", "Nguyễn Thị Lan", "Lan"},
 		{"nothing chosen", "", "Dr. Sofia Meier", "Dr."},

@@ -29,12 +29,10 @@ import {
   formatNumber,
 } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { useCanWrite } from "../../lib/capability";
 import { companyTabRoute } from "../../lib/companytab";
 import { financeProvenance } from "../../lib/financeprovenance";
 import { problemCodeOf } from "../../lib/problem";
 import { routeHash } from "../../lib/router";
-import { settingsHref } from "../../lib/settingsrouting";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useCustomerPayments } from "./brief.payments.queries";
 import "./brief.payments.css";
@@ -73,7 +71,6 @@ export function CustomerPaymentsCard({
   enabled = true,
 }: Readonly<{ enabled?: boolean }>) {
   const payments = useCustomerPayments(enabled);
-  const canConnect = useCanWrite("integrations", "create");
   const { query, allowed, latest: summary } = payments;
   if (
     !enabled ||
@@ -82,27 +79,12 @@ export function CustomerPaymentsCard({
     problemCodeOf(query.error) === "permission_denied"
   )
     return null;
-  if (summary.state === "no_connection")
-    return canConnect ? <PaymentSetup /> : null;
+  if (summary.state === "no_connection") return null;
   // A failed "Load more" keeps the pages already read, so only a failed first
   // read or refetch takes the card and its drawer down.
   const failed = query.isError && !query.isFetchNextPageError;
   if (!failed && quietOnHome(summary)) return null;
   return <PaymentsCard payments={payments} summary={summary} failed={failed} />;
-}
-
-// Only readers who can change settings can connect a source.
-
-function PaymentSetup() {
-  const t = useT();
-  return (
-    <OverviewCard title={t("payments.title")}>
-      <OverviewText>{t("payments.setupLead")}</OverviewText>
-      <AppLink href={routeHash(settingsHref("integrations", "accounting"))}>
-        {t("payments.setup")}
-      </AppLink>
-    </OverviewCard>
-  );
 }
 
 function PaymentsCard({
