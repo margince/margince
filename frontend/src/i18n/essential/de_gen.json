@@ -4817,5 +4817,7 @@
   "daily.end.title": "Ende dieser Ausgabe",
   "daily.end.top": "Nach oben",
   "daily.end.worklist": "Worklist öffnen",
-  "daily.press.open": "Zeitung als PDF"
+  "daily.press.open": "Zeitung als PDF",
+  "daily.round.title": "Fokusliste",
+  "daily.round.cleared": "{cleared} von {total} erledigt"
 }

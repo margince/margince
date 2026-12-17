@@ -4817,5 +4817,7 @@
   "daily.end.title": "Hết số báo này",
   "daily.end.top": "Lên đầu trang",
   "daily.end.worklist": "Mở danh sách công việc",
-  "daily.press.open": "Tải báo PDF"
+  "daily.press.open": "Tải báo PDF",
+  "daily.round.title": "Danh sách trọng tâm",
+  "daily.round.cleared": "Đã xong {cleared}/{total}"
 }
