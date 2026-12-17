@@ -36,6 +36,8 @@ An import over 60 days old with no activity can show **Dormant** without changin
 | **Qualified** | A contact now exists for this lead |
 | **Disqualified** | Closed, with a reason |
 
+Delivery failures and out-of-office messages stay on the timeline. They earn no reply points. Home shows a failed delivery so you can check the address. An automatic reply leaves your own tasks in place.
+
 Captured activity sets Contacted and Engaged automatically. An imported reply already older than 30 days, or a meeting the lead declined, does not set Engaged. You can also set them by hand; the record tells you which. You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Press the status under the lead's name to open it. Margince itself only ever moves it forward.
 
 **Overview** shows the next step, first touch, score, source and company. **Details** shows fit and engagement. **History** opens the timeline. An **Engaged** lead with no reply or meeting reads **Not confirmed**. Your review shows whether the writer is a buyer or wants to sell or apply for a job. Choose **Review for a deal** to check a buyer’s request and decide whether to create a deal.
@@ -150,6 +152,13 @@ it. A lead without one, or one from a data import, gets no deadline. Mail from a
 does not count.
 
 ## Deals
+
+### What does Home tell me about a deal?
+
+Home reviews your open deals and the deals at companies you own. A note about a colleague’s deal can explain what the buyer is waiting for. Check with the owner before you write to the buyer. Your own tasks stay on Home even when the deal is on hold.
+
+Open the percentage beside a deal to see where it came from at the last review. The deal page shows the current forecast. A later edit can change it.
+
 
 A deal is created on **Deals**, on a company page, on a project page, from the
 command palette, or by qualifying a lead. How a deal then moves through stages,

@@ -42,8 +42,28 @@ export default meta;
 type Story = StoryObj;
 
 const rows = [
-  dealRow("a", "act_now", { name: "Pilot rollout" }),
-  dealRow("b", "review", { name: "Quarterly audit", rank: 2 }),
+  dealRow("a", "act_now", {
+    name: "Pilot rollout",
+    win_probability: 25,
+    win_probability_source: "stage",
+    win_chance: {
+      typed: 60,
+      in_use: 50,
+      evidence_n: 40,
+      won_share: 45,
+      self_correcting: true,
+      effect_signal: "quiet",
+      effect_days: 12,
+      effect_learned: false,
+      explanation: "",
+    },
+  }),
+  dealRow("b", "review", {
+    name: "Quarterly audit",
+    rank: 2,
+    win_probability: 70,
+    win_probability_source: "human",
+  }),
   dealRow("c", "waiting", { name: "Framework agreement", rank: 3 }),
 ];
 const work = [taskRow("t1", "Send the signed order form")];

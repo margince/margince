@@ -10,7 +10,9 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
@@ -28,6 +30,16 @@ func (h Handlers) ListActivities(w http.ResponseWriter, r *http.Request, params 
 		OccurredAfter:    params.OccurredAfter,
 		OccurredBefore:   params.OccurredBefore,
 		CustomFilters:    httperr.CustomFieldFilters(r),
+	}
+	if params.MyMeetings != nil && *params.MyMeetings {
+		actor, ok := principal.Actor(r.Context())
+		if !ok || actor.UserID.IsZero() {
+			writeStoreErr(w, r, apperrors.ErrPermissionDenied)
+			return
+		}
+		reader := ids.From[ids.UserKind](actor.UserID)
+		in.OnMeetingOf = &reader
+		in.ReadableOnly = true
 	}
 	if params.Kind != nil {
 		for _, kind := range *params.Kind {

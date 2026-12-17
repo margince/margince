@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
@@ -46,12 +47,18 @@ func TestHomeReportsOnlyRecordedMilestonesOfTheReaderWithoutGrantingAI(t *testin
 	if len(progress(e.Rep1)) != 0 {
 		t.Fatal("signing a document alone is not a win")
 	}
+	if _, err := e.Deals.UpdateDeal(e.Admin(), ids.From[ids.DealKind](deal), deals.UpdateDealInput{AmountMinor: new(int64(725000)), Currency: new("EUR")}); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := e.Deals.AdvanceDeal(e.Admin(), ids.From[ids.DealKind](deal), deals.AdvanceDealInput{ToStageID: won}); err != nil {
 		t.Fatal(err)
 	}
 	got := progress(e.Rep1)
 	if len(got) != 1 || ids.UUID(got[0].RecordId) != deal || got[0].RecordName == nil || *got[0].RecordName == "" || got[0].RecordType != "deal" || got[0].Kind != crmcontracts.HomeMilestoneKindWon {
 		t.Fatalf("win missing: %+v", got)
+	}
+	if got[0].AmountMinor == nil || *got[0].AmountMinor != 725000 || got[0].Currency == nil || *got[0].Currency != "EUR" || got[0].FromStage == nil || got[0].ToStage == nil || *got[0].FromStage == *got[0].ToStage {
+		t.Fatalf("win lacks recorded value or stages: %+v", got)
 	}
 	if len(progress(e.Rep2)) != 0 {
 		t.Fatal("another reader received personal credit")
@@ -78,6 +85,9 @@ func TestHomeReportsOnlyRecordedMilestonesOfTheReaderWithoutGrantingAI(t *testin
 	if len(got) != 1 || got[0].RecordName == nil || *got[0].RecordName != "Ari" || got[0].RecordType != "lead" || ids.UUID(got[0].RecordId) != ids.UUID(lead.Id) || got[0].Kind != crmcontracts.HomeMilestoneKindQualified {
 		t.Fatalf("qualification missing: %+v", got)
 	}
+	if got[0].FromStage != nil || got[0].ToStage != nil || got[0].AmountMinor != nil || got[0].Currency != nil {
+		t.Fatal("a lead qualification exposed deal information")
+	}
 	if again := progress(e.Rep1); len(again) != 1 || again[0].Kind != crmcontracts.HomeMilestoneKindWon {
 		t.Fatalf("another reader received lead credit: %+v", again)
 	}
@@ -95,8 +105,98 @@ func TestHomeReportsOnlyRecordedMilestonesOfTheReaderWithoutGrantingAI(t *testin
 	if events := restricted(); len(events) != 1 || events[0].EventId != got[0].EventId {
 		t.Fatalf("lead-only reader lost qualification: %+v", events)
 	}
+	companyOnly, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{
+		Source: "manual", OwnerID: userIDPtr(&e.Rep1), CompanyName: new("West Workshops"), Email: new("owner@workshops.test"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := compose.NewProvider(e.Pool).PromoteLead(e.Admin(), ids.UUID(companyOnly.Id), "human_qualify", nil, nil, choice); err != nil {
+		t.Fatal(err)
+	}
+	recap := progress(e.Rep1)
+	if len(recap) != 2 || recap[0].Kind != crmcontracts.HomeMilestoneKindWon || recap[1].Kind != crmcontracts.HomeMilestoneKindQualified || recap[1].RecordName == nil || *recap[1].RecordName != "West Workshops" {
+		t.Fatalf("win must stay above a more recent qualification, named after the company when the lead has no name: %+v", recap)
+	}
 	delete(perms.Objects, "lead")
 	if events := restricted(); len(events) != 0 {
 		t.Fatalf("milestones without either grant: %+v", events)
+	}
+}
+
+func TestHomeProgressKeepsTheRecordedSellerAndPriceWhileTheEventIsVisible(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	pipeline, first, _ := DealFixture(t, e)
+	p, err := e.Deals.DefaultPipeline(e.Admin())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var open []crmcontracts.Stage
+	for _, stage := range *p.Stages {
+		if stage.Semantic == "open" {
+			open = append(open, stage)
+		}
+	}
+	if len(open) < 2 {
+		t.Fatal("expected two open stages")
+	}
+	id := ids.From[ids.DealKind](e.SeedDeal(t, "Workshop", pipeline, first, &e.Rep1))
+	edit := func(in deals.UpdateDealInput) {
+		t.Helper()
+		if _, err := e.Deals.UpdateDeal(e.Admin(), id, in); err != nil {
+			t.Fatal(err)
+		}
+	}
+	edit(deals.UpdateDealInput{AmountMinor: new(int64(450000)), Currency: new("EUR")})
+	if _, err := e.Deals.AdvanceDeal(e.Admin(), id, deals.AdvanceDealInput{ToStageID: ids.From[ids.StageKind](ids.UUID(open[1].Id))}); err != nil {
+		t.Fatal(err)
+	}
+	now := clocktest.Now(t).Add(time.Hour)
+	svc := compose.NewAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return now })
+	progress := func(user ids.UUID, perms principal.Permissions) []crmcontracts.HomeMilestone {
+		t.Helper()
+		out, err := svc.HomeDeals(e.As(user, []ids.UUID{e.Team1}, perms))
+		if err != nil || out.Progress == nil {
+			t.Fatalf("missing recap %v, %v", out.Sections, err)
+		}
+		return *out.Progress
+	}
+	edit(deals.UpdateDealInput{AmountMinor: new(int64(999999)), OwnerID: userIDPtr(&e.Rep2)})
+	got := progress(e.Rep1, AdminPerms)
+	if len(got) != 1 || got[0].Kind != crmcontracts.HomeMilestoneKindAdvanced || got[0].AmountMinor == nil || *got[0].AmountMinor != 450000 || got[0].FromStage == nil || *got[0].FromStage != open[0].Name || got[0].ToStage == nil || *got[0].ToStage != open[1].Name {
+		t.Fatalf("advance must preserve event owner and value: %+v", got)
+	}
+	if got := progress(e.Rep2, AdminPerms); len(got) != 0 {
+		t.Fatalf("reassignment manufactured a milestone: %+v", got)
+	}
+	for _, field := range []string{"amount_minor", "currency", "stage_id"} {
+		masked := RepPerms
+		masked.FieldMasks = []principal.FieldMask{{Object: "deal", Field: field, Condition: principal.MaskAlways}}
+		got := progress(e.Rep1, masked)
+		if field == "stage_id" {
+			if len(got) > 0 {
+				t.Fatalf("revealed a masked stage: %+v", got)
+			}
+		} else if len(got) != 1 || got[0].AmountMinor != nil || got[0].Currency != nil {
+			t.Fatalf("%s mask did not protect the amount and currency together: %+v", field, got)
+		}
+	}
+	own := RepPerms
+	own.RowScope = principal.RowScopeOwn
+	own.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority}}
+	if got := progress(e.Rep1, own); len(got) != 1 || got[0].AmountMinor != nil || got[0].Currency != nil {
+		t.Fatalf("a reassignment out of write scope must remove conditional access to the recorded amount: %+v", got)
+	}
+	now = now.AddDate(0, 0, 7)
+	if got := progress(e.Rep1, AdminPerms); len(got) != 0 {
+		t.Fatalf("previous week's movement returned again: %+v", got)
+	}
+	now = now.AddDate(0, 0, -7)
+	if _, err := e.Deals.AdvanceDeal(e.Admin(), id, deals.AdvanceDealInput{ToStageID: first}); err != nil {
+		t.Fatal(err)
+	}
+	if len(progress(e.Rep1, AdminPerms)) > 0 || len(progress(e.Rep2, AdminPerms)) > 0 {
+		t.Fatal("a backward move cannot sustain or create a milestone")
 	}
 }

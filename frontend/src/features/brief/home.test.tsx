@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { readFileSync } from "node:fs";
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
@@ -679,4 +679,78 @@ it("keeps a generated task without repeating an invitation address", async () =>
   expect(await screen.findByText("Call Sam")).toBeTruthy();
   expect(document.body.textContent).not.toContain("sam@example.test");
   expect(document.body.textContent).toContain("Buyer needs it Friday.");
+});
+
+it("keeps a colleague's waiting assessment and explains the reviewed probability without fetching the deal", async () => {
+  const text =
+    "Mira owns the proposal. Wait for her call before contacting the buyer.";
+  answer(
+    homeDeals([
+      dealRow("w", "waiting", {
+        reader_role: "account_owner",
+        sentence: { made_by: "model", text, made_at: "2026-08-31T05:00:00Z" },
+        win_probability: 25,
+        win_probability_source: "stage",
+        win_chance: {
+          typed: 60,
+          in_use: 50,
+          evidence_n: 40,
+          won_share: 45,
+          self_correcting: true,
+          effect_signal: "quiet",
+          effect_days: 12,
+          effect_learned: false,
+          explanation: "English-only fallback",
+        },
+      }),
+    ]),
+  );
+  renderHome();
+  const sentence = await screen.findByText(text);
+  expect(sentence.classList.contains("home-row-say-inline")).toBe(false);
+  const why = await screen.findByRole("button", {
+    name: en["deal.winProbability.why"],
+  });
+  act(() => why.focus());
+  const tip = await screen.findByRole("tooltip");
+  expect(tip.textContent).toContain(en["deal.winChance.atReview"]);
+  expect(tip.textContent).toMatch(/60%.*Proposal.*40.*45%.*50%.*12.*25%/);
+  expect(tip.textContent).not.toContain("English-only fallback");
+});
+
+it("keeps a reviewed zero distinct from missing data and makes no claim about its source", async () => {
+  answer(
+    homeDeals([
+      dealRow("a", "act_now", { win_probability: 0 }),
+      dealRow("b", "review"),
+    ]),
+  );
+  renderHome();
+  const why = await screen.findByRole("button", {
+    name: en["deal.winProbability.why"],
+  });
+  expect(why.parentElement?.textContent).toContain("0%");
+  act(() => why.focus());
+  expect((await screen.findByRole("tooltip")).textContent).toContain(
+    en["deal.winChance.unavailable"],
+  );
+});
+
+it("reports a manual forecast without guessing that a colleague set it", async () => {
+  answer(
+    homeDeals([
+      dealRow("manual", "review", {
+        win_probability: 70,
+        win_probability_source: "human",
+      }),
+    ]),
+  );
+  renderHome();
+  const why = await screen.findByRole("button", {
+    name: en["deal.winProbability.why"],
+  });
+  act(() => why.focus());
+  const tip = await screen.findByRole("tooltip");
+  expect(tip.textContent).toContain(en["deal.winProbability.reason.human"]);
+  expect(tip.textContent).not.toMatch(/colleague|you set/i);
 });

@@ -153,6 +153,13 @@ does not count.
 
 ## Deals
 
+### What does Home tell me about a deal?
+
+Home reviews your open deals and the deals at companies you own. A note about a colleague’s deal can explain what the buyer is waiting for. Check with the owner before you write to the buyer. Your own tasks stay on Home even when the deal is on hold.
+
+Open the percentage beside a deal to see where it came from at the last review. The deal page shows the current forecast. A later edit can change it.
+
+
 A deal is created on **Deals**, on a company page, on a project page, from the
 command palette, or by qualifying a lead. How a deal then moves through stages,
 closes and reopens is on [The pipeline: how a deal moves](the-pipeline.md).
