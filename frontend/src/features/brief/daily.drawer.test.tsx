@@ -143,7 +143,11 @@ async function openPriority() {
   await user.click(
     await screen.findByRole("button", { name: en["daily.priority.followUp"] }),
   );
-  expect(await screen.findByRole("heading", { name: "Deal a" })).not.toBeNull();
+  // The Daily's own row behind the drawer carries the same name.
+  const drawer = await screen.findByRole("dialog");
+  expect(
+    await within(drawer).findByRole("heading", { name: "Deal a" }),
+  ).not.toBeNull();
   return user;
 }
 
