@@ -10,6 +10,22 @@ export function reviewView(item: WorklistItem): WorklistView {
   return viewOfCategory(item.category);
 }
 
+/** What Review opens on a group: the domain list, or the Worklist view that holds the members. */
+export type BatchReview =
+  | { kind: "domains" }
+  | { kind: "view"; view: WorklistView };
+
+export function batchReview(item: WorklistItem): BatchReview {
+  return item.batch?.key === "domain_questions"
+    ? { kind: "domains" }
+    : { kind: "view", view: reviewView(item) };
+}
+
+// Preserve server order while naming each group member once.
+export function namedMembers(item: WorklistItem): string[] {
+  return [...new Set(item.batch?.sample ?? [])];
+}
+
 export type RoutedVerb = {
   action: WorklistItem["actions"][number];
   destination: string;

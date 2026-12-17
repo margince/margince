@@ -574,7 +574,7 @@ it("shows the empty state in the queue step on a phone", async () => {
   ).toBe("detail");
 });
 
-it("draws the reader's own System view from Home's read, with or without queue_scope=mine", async () => {
+it("draws the reader's own System tab from Home's read, and the Worklist's System view once queue_scope asks for it", async () => {
   const calls = answer(
     homeDeals([], [], {
       system: {
@@ -593,11 +593,15 @@ it("draws the reader's own System view from Home's read, with or without queue_s
     }),
   );
   render(<BriefScreen />);
-  window.location.hash = "#/home?queue=1&queue_scope=mine&queue_view=system";
+  window.location.hash = "#/home?queue=1&queue_view=system";
   expect(
     await screen.findByText("Discovery calls failed 2 times"),
   ).toBeTruthy();
   expect(calls.some((call) => call.path === "/worklist")).toBe(false);
+  window.location.hash = "#/home?queue=1&queue_scope=mine&queue_view=system";
+  await waitFor(() =>
+    expect(calls.some((call) => call.path === "/worklist")).toBe(true),
+  );
 });
 
 it("selects the row of the deal a link names, also when the queue is read after the link opens", async () => {
