@@ -5,7 +5,7 @@
     "sites_best_partial": 0,
     "sites_best_stale": 13,
     "sites_absent": 1,
-    "scenarios": 399,
+    "scenarios": 400,
     "records": 468,
     "bindings": 17,
     "self_judged_records": 0
@@ -29452,6 +29452,12 @@
           "expects": "accepted",
           "graded_by": "mechanical",
           "file": "backend/internal/compose/aicert/corpus/home_review/morning_buyer_request_outranks_stale_prep.yaml"
+        },
+        {
+          "name": "morning_full_portfolio_ranks_the_quote_first",
+          "expects": "accepted",
+          "graded_by": "mechanical",
+          "file": "backend/internal/compose/aicert/corpus/home_review/morning_full_portfolio_ranks_the_quote_first.yaml"
         },
         {
           "name": "morning_mail_for_colleague_is_not_mine",
