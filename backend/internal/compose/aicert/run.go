@@ -293,17 +293,6 @@ func scoreAnswer(ctx context.Context, prepared aitasks.PreparedCase, scope strin
 	return scored, nil
 }
 
-// judgedOutput is what a case shows its judge. A case whose output also records
-// replies the validator refused narrows it to the answer that was accepted.
-func judgedOutput(prepared aitasks.PreparedCase, output string) (string, error) {
-	if narrowing, ok := prepared.(interface {
-		JudgedOutput(output string) (string, error)
-	}); ok {
-		return narrowing.JudgedOutput(output)
-	}
-	return output, nil
-}
-
 // validation is what the site's own validator and the scenario's caps made of
 // a run's reply.
 type validation struct {

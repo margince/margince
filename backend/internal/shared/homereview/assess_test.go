@@ -596,8 +596,10 @@ func TestAReasonNamingAThreadLabelIsRefused(t *testing.T) {
 
 func TestAnUnchangedPartialReviewIsReused(t *testing.T) {
 	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
-	prior := Result{At: now, Next: now.Add(time.Hour), Reader: "rep", Revision: "1", Day: "2026-06-17", Partial: true,
-		Decisions: []Decision{{ID: "open", Action: actNow, Why: "Reply today."}}, Unassessed: []string{"quiet"}}
+	prior := Result{
+		At: now, Next: now.Add(time.Hour), Reader: "rep", Revision: "1", Day: "2026-06-17", Partial: true,
+		Decisions: []Decision{{ID: "open", Action: actNow, Why: "Reply today."}}, Unassessed: []string{"quiet"},
+	}
 	in := Input{Reader: "rep", Revision: "1", Day: prior.Day, Prior: &prior, Partial: true}
 	if !in.Unchanged(now, nil) {
 		t.Fatal("a partial review of the same input was not reused, so every slot pays for the same cut again")

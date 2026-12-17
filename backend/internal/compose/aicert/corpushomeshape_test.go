@@ -14,10 +14,10 @@ import (
 	"github.com/margince/margince/backend/internal/shared/homereview"
 )
 
-// A Home case is written by hand, not read from the builder, so this holds the
+// A Home case is written by hand, not read from the builder. This holds the
 // shape the builder gives every fact: one summary line, history in entries, a
-// mail's words in an entry and a named owner. A case of another shape measures
-// a prompt production never sends.
+// mail's words in an entry and a named owner. Any other shape measures a prompt
+// production never sends.
 func TestEveryHomeCaseGivesItsFactsTheShapeProductionSends(t *testing.T) {
 	census, err := compose.NewTaskCensus()
 	if err != nil {

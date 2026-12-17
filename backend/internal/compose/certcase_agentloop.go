@@ -386,11 +386,11 @@ func (c *agentLoopCase) SizeOutput(room func(input, want int) int) {
 }
 
 // JudgedOutput is the run as its judge reads it: the steps and the final
-// answer the loop accepted. A reply the validator refused never reached the
-// seller, so it is replayed by Evaluate and kept from the judge.
-func (c *agentLoopCase) JudgedOutput(output string) (string, error) {
+// answer the loop accepted. It reads the record Run wrote, never a model's
+// reply. A refused reply never reached the seller, so the judge never sees it.
+func (c *agentLoopCase) JudgedOutput(run string) (string, error) {
 	var recorded agentLoopRun
-	if err := json.Unmarshal([]byte(output), &recorded); err != nil {
+	if err := json.Unmarshal([]byte(run), &recorded); err != nil {
 		return "", fmt.Errorf("%s: the run was not recorded: %w", agentLoopSite, err)
 	}
 	judged, err := json.Marshal(struct {

@@ -17,8 +17,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// A temporary table shadows the real one for this session only, so one Home
-// read fails inside the review's transaction and no other test sees it.
+// A temporary table shadows the real one for this session only. One Home read
+// then fails inside the review's transaction, and no other test sees it.
 func TestAFailedHomeReadStopsTheNotRightMatchAndLeavesTheReviewTransactionUsable(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct{ shadowed, part string }{

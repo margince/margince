@@ -170,8 +170,8 @@ func (r *Review) Record(ref string) (string, bool) {
 }
 
 // Unchanged also checks records that were opened outside the initial portfolio.
-// A partial review is reused too: the same revision is the same input, so a new
-// run would be cut the same way, and only a published review is ever a prior.
+// A partial review is reused too. The same revision is the same input, so a new
+// run would be cut the same way. Only a published review is ever a prior.
 func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
 	p := in.Prior
 	if p == nil || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) || !p.Next.After(now) {
