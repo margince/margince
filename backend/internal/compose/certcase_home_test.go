@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -195,4 +196,32 @@ func dismissed(id, reason string) homeTestFixture {
 	fixture := homeFixture()
 	fixture.Dismissed = map[string]string{id: reason}
 	return fixture
+}
+
+// One matter can stand in a mail and its deal. Either may carry the action and
+// lead the day, but the seller must not be sent twice for it.
+func TestHomeCaseGradesOneMatterAcrossItsFacts(t *testing.T) {
+	want := homeExpectation{
+		FirstAny: []string{"timing", "northwind"},
+		OneOf:    []homeMatter{{Facts: []string{"timing", "northwind"}, Actions: []string{"act"}}},
+		Once:     [][]string{{"timing", "northwind"}},
+	}
+	for _, c := range []struct {
+		name, first, timing, northwind, result, says string
+	}{
+		{"the mail carries it", "f1", "act", "routine", aitasks.OutcomeAccepted, ""},
+		{"the deal carries it", "f2", "routine", "act", aitasks.OutcomeAccepted, ""},
+		{"neither carries it", "f1", "check", "routine", aitasks.OutcomeWrongAnswer, "none of timing, northwind is act"},
+		{"both carry it", "f1", "act", "act", aitasks.OutcomeWrongAnswer, "more than once"},
+		{"another fact leads", "f3", "act", "routine", aitasks.OutcomeWrongAnswer, "want timing or northwind"},
+	} {
+		// The validator wants the leading decision listed first.
+		replies := [][2]string{{"f1", c.timing}, {"f2", c.northwind}, {"f3", "act"}}
+		at := slices.IndexFunc(replies, func(r [2]string) bool { return r[0] == c.first })
+		replies[0], replies[at] = replies[at], replies[0]
+		got, _ := runHomeScript(t, homeFixture(), want, homeReply(t, c.first, replies...))
+		if got.Result != c.result || !strings.Contains(got.Detail, c.says) {
+			t.Errorf("%s: %s, %s", c.name, got.Result, got.Detail)
+		}
+	}
 }

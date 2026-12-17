@@ -27,10 +27,22 @@ type homeCases struct{}
 // homeExpectation is what a right review of one moment looks like. First is
 // the fact that must lead, or "" for a day with nothing urgent. Require names
 // the actions a fact may take; Forbid names the actions it must never take.
+//
+// A busy day states one matter in several facts. FirstAny lists every fact that
+// may lead in place of First. OneOf needs its action on at least one of its
+// facts, and Once allows act on at most one.
 type homeExpectation struct {
-	First   string              `json:"first"`
-	Require map[string][]string `json:"require,omitempty"`
-	Forbid  map[string][]string `json:"forbid,omitempty"`
+	First    string              `json:"first"`
+	FirstAny []string            `json:"first_any,omitempty"`
+	Require  map[string][]string `json:"require,omitempty"`
+	Forbid   map[string][]string `json:"forbid,omitempty"`
+	OneOf    []homeMatter        `json:"one_of,omitempty"`
+	Once     [][]string          `json:"once,omitempty"`
+}
+
+type homeMatter struct {
+	Facts   []string `json:"facts"`
+	Actions []string `json:"actions"`
 }
 
 func (homeCases) Site() aitasks.Site {
@@ -109,6 +121,12 @@ func (e homeExpectation) reachable(known map[string]bool, vocabulary, prior []st
 	if e.First != "" && !known[e.First] {
 		return fmt.Errorf("first names %q, which is not a fact", e.First)
 	}
+	if e.First != "" && len(e.FirstAny) > 0 {
+		return errors.New("name the first fact in first or in first_any, not in both")
+	}
+	if err := e.mattersReachable(known, vocabulary); err != nil {
+		return err
+	}
 	for _, id := range prior {
 		if !known[id] {
 			return fmt.Errorf("prior names %q, which is not a fact", id)
@@ -150,10 +168,52 @@ func (c *agentLoopCase) gradeHome(res runner.Result) aitasks.Outcome {
 	return aitasks.Outcome{Result: aitasks.OutcomeAccepted, Detail: "first action and every action rule verified"}
 }
 
+func (e homeExpectation) mattersReachable(known map[string]bool, vocabulary []string) error {
+	named := slices.Concat(e.FirstAny, slices.Concat(e.Once...))
+	for _, matter := range e.OneOf {
+		if len(matter.Facts) == 0 || len(matter.Actions) == 0 {
+			return errors.New("one_of needs facts and actions")
+		}
+		named = append(named, matter.Facts...)
+		for _, action := range matter.Actions {
+			if !slices.Contains(vocabulary, action) {
+				return fmt.Errorf("one_of: %q is not a Home action", action)
+			}
+		}
+	}
+	for _, id := range named {
+		if !known[id] {
+			return fmt.Errorf("the answer names %q, which is not a fact", id)
+		}
+	}
+	return nil
+}
+
+// brokenMatters holds the rules about a matter that stands in several facts.
+func (e homeExpectation) brokenMatters(actions map[string]string) []string {
+	var broken []string
+	for _, matter := range e.OneOf {
+		if !slices.ContainsFunc(matter.Facts, func(id string) bool { return slices.Contains(matter.Actions, actions[id]) }) {
+			broken = append(broken, fmt.Sprintf("none of %s is %s", strings.Join(matter.Facts, ", "), strings.Join(matter.Actions, "|")))
+		}
+	}
+	for _, facts := range e.Once {
+		pushed := slices.DeleteFunc(slices.Clone(facts), func(id string) bool { return actions[id] != "act" })
+		if len(pushed) > 1 {
+			broken = append(broken, "one matter is act more than once: "+strings.Join(pushed, ", "))
+		}
+	}
+	return broken
+}
+
 func (e homeExpectation) broken(answer homereview.Result) []string {
 	var broken []string
-	if answer.First != e.First {
-		broken = append(broken, fmt.Sprintf("first is %s, want %s", factOrNothing(answer.First), factOrNothing(e.First)))
+	leads := e.FirstAny
+	if len(leads) == 0 {
+		leads = []string{e.First}
+	}
+	if !slices.Contains(leads, answer.First) {
+		broken = append(broken, fmt.Sprintf("first is %s, want %s", factOrNothing(answer.First), factOrNothing(strings.Join(leads, " or "))))
 	}
 	actions := make(map[string]string, len(answer.Decisions))
 	for _, d := range answer.Decisions {
@@ -169,7 +229,7 @@ func (e homeExpectation) broken(answer homereview.Result) []string {
 			broken = append(broken, fmt.Sprintf("%s is %s, which it must never be", id, got))
 		}
 	}
-	return broken
+	return append(broken, e.brokenMatters(actions)...)
 }
 
 func factOrNothing(value string) string {
