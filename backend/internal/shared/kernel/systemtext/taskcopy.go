@@ -15,9 +15,13 @@ var definitions = map[string]Definition{
 		Vi: "Trả lời tin nhắn của khách hàng",
 	}},
 	"task.review_held_mail": {Words: langcopy.Phrase{
-		En: "Share a mail with its deal, or say it is not about the deal",
-		De: "Eine Mail mit dem Deal teilen oder sagen, dass sie nicht zum Deal gehört",
-		Vi: "Chia sẻ một thư với deal, hoặc cho biết thư không thuộc deal",
+		En: "Decide who can read a conversation on this deal",
+		De: "Entscheide, wer eine Unterhaltung zu diesem Deal lesen darf",
+		Vi: "Quyết định ai được đọc một cuộc trao đổi của deal này",
+	}, Retired: wordings{
+		textlang.English:    {"Share a mail with its deal, or say it is not about the deal"},
+		textlang.German:     {"Eine Mail mit dem Deal teilen oder sagen, dass sie nicht zum Deal gehört"},
+		textlang.Vietnamese: {"Chia sẻ một thư với deal, hoặc cho biết thư không thuộc deal"},
 	}},
 	"capture.which_deal_subject": {Words: langcopy.Phrase{
 		En: "Which deal is this about?",

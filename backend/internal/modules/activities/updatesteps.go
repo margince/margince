@@ -24,6 +24,9 @@ func (in *UpdateActivityInput) admitWithAttendees(
 	}
 	current, held, err := admitActivityPatch(ctx, tx, id, in)
 	if err == nil {
+		err = refuseUnansweredHolderReview(current, *in)
+	}
+	if err == nil {
 		err = checkActivityPatchValues(current, *in)
 	}
 	if err == nil {

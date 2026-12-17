@@ -477,4 +477,8 @@ const VERB_LABEL: Record<
   // this label is never the one a reader sees: the map is total.
   undo: (t) => t("history.undo.action"),
   send_again: (t) => t("worklist.verb.sendAgain"),
+  // HeldConversationAnswers draws these in place, from the task's own answers.
+  share: (t) => t("task.held.share"),
+  keep_private: (t) => t("task.held.keepPrivate"),
+  not_about_deal: (t) => t("task.held.notThisDeal"),
 };

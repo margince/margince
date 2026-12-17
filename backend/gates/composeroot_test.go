@@ -381,7 +381,8 @@ const (
 	// Raised by 4 for the retention kinds that wait on no pause.
 	// Raised by 48 for the replay filter that names the handover's records again and the cap after it.
 	// Raised by 13 for the header and imports of the handover's stayed-record file and its route.
-	composeRootProductionLines = 238_998
+	// Raised by 6 for the held-conversation answers on the task seam and the question's close in the thread-audience decision.
+	composeRootProductionLines = 239_004
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that

@@ -18,6 +18,7 @@ import { type Route, routeHash } from "../lib/router";
 import { useTaskContact } from "../lib/taskcontact";
 import { type TaskType, taskTypeOf } from "../lib/tasktype";
 import { useWriteTo } from "../lib/writeto";
+import { HOLDER_REVIEW, heldConversationParts } from "./heldconversation";
 import { mostSpecificFirst } from "./recordlinks";
 import "./tasknextsteps.css";
 import {
@@ -88,6 +89,9 @@ export function useTaskNextSteps(
   const { contact, pending } = useTaskContact(task);
   const writeTo = useWriteTo();
   if (!task || task.source_system === "business_chat_reply") return NO_STEP;
+  if (task.source_system === HOLDER_REVIEW) {
+    return { ...heldConversationParts(task), fills: true, pending: false };
+  }
   const ways = taskWays(task, {
     contact,
     pending,
