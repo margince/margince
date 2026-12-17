@@ -47,18 +47,6 @@ func seedEmployerOnDomain(t *testing.T, e *Env, name, domain string) ids.UUID {
 	return ids.UUID(company.Id)
 }
 
-// seedMailFrom logs one captured message sent from address at a stated time,
-// with the participant row capture writes for it.
-func seedMailFrom(t *testing.T, address string, at time.Time) ids.UUID {
-	t.Helper()
-	owner := OwnerConn(t)
-	id := SeedIDRow(t, owner, `INSERT INTO activity (id, kind, direction, subject, occurred_at, source, captured_by)
-		VALUES ($1, 'email', 'inbound', 'hello', $2, 'gmail', 'connector:gmail')`, at)
-	SeedIDRow(t, owner, `INSERT INTO activity_participant (id, activity_id, role, address)
-		VALUES ($1, $2, 'from', $3)`, id, address)
-	return id
-}
-
 // captureSender runs capture's ensure on one message, which links it to the
 // sender and plants their employment edge.
 func captureSender(t *testing.T, e *Env, activity ids.UUID, address, domain string) ids.UUID {
@@ -79,7 +67,7 @@ func captureSender(t *testing.T, e *Env, activity ids.UUID, address, domain stri
 func seedOldJobMail(t *testing.T, contact ids.UUID) ids.UUID {
 	t.Helper()
 	owner := OwnerConn(t)
-	id := seedMailFrom(t, "ann@oldco.test", mailAtTheOldJob)
+	id := SeedMailFrom(t, "ann@oldco.test", mailAtTheOldJob)
 	LinkActivity(t, owner, id, "contact", contact)
 	LinkActivitySender(t, owner, id, contact)
 	return id
@@ -113,7 +101,7 @@ func TestMailFromBeforeAnEdgeWasFirstObservedDoesNotReachTheEmployer(t *testing.
 	t.Parallel()
 	e := Setup(t)
 	newco := seedEmployerOnDomain(t, e, "Newco", "newco.test")
-	newJob := seedMailFrom(t, "ann@newco.test", mailAtTheNewJob)
+	newJob := SeedMailFrom(t, "ann@newco.test", mailAtTheNewJob)
 	ann := captureSender(t, e, newJob, "ann@newco.test", "newco.test")
 	oldJob := seedOldJobMail(t, ann)
 
@@ -149,7 +137,7 @@ func TestAStartDateAUserSuppliedWinsOverTheFirstObservation(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	newco := seedEmployerOnDomain(t, e, "Newco", "newco.test")
-	newJob := seedMailFrom(t, "ann@newco.test", mailAtTheNewJob)
+	newJob := SeedMailFrom(t, "ann@newco.test", mailAtTheNewJob)
 	ann := captureSender(t, e, newJob, "ann@newco.test", "newco.test")
 	oldJob := seedOldJobMail(t, ann)
 
@@ -215,7 +203,7 @@ func TestTheCompanyClockIgnoresMailFromBeforeTheFirstObservation(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
 	newco := seedEmployerOnDomain(t, e, "Newco", "newco.test")
-	newJob := seedMailFrom(t, "ann@newco.test", mailAtTheNewJob)
+	newJob := SeedMailFrom(t, "ann@newco.test", mailAtTheNewJob)
 	ann := captureSender(t, e, newJob, "ann@newco.test", "newco.test")
 	seedOldJobMail(t, ann)
 	if got := companyClock(t, e, newco); got == nil || !got.Equal(mailAtTheNewJob) {
@@ -247,7 +235,7 @@ func TestAStartDateBoundsTheSameInEverySessionZone(t *testing.T) {
 		t.Fatalf("recording the employment: %v", err)
 	}
 	firstMorning := started.Add(30 * time.Minute)
-	mail := seedMailFrom(t, "ann@newco.test", firstMorning)
+	mail := SeedMailFrom(t, "ann@newco.test", firstMorning)
 	owner := OwnerConn(t)
 	LinkActivity(t, owner, mail, "contact", ann)
 	LinkActivitySender(t, owner, mail, ann)

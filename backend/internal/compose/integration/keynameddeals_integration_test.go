@@ -33,7 +33,7 @@ type keyNamedFixture struct {
 func newKeyNamedFixture(t *testing.T) keyNamedFixture {
 	t.Helper()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	return keyNamedFixture{e: e, pipeline: pipeline, open: open}
 }
 

@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,7 +22,7 @@ import (
 func (s *standingEnv) typedTask(t *testing.T, taskType crmcontracts.TaskType, link activities.ActivityLinkInput) ids.UUID {
 	t.Helper()
 	subject := "Call Carol back about the delivery date"
-	logged, _, err := s.Activities.LogActivity(s.As(s.Rep1, []ids.UUID{s.Team1}, activityLifecyclePerms),
+	logged, _, err := s.Activities.LogActivity(s.As(s.Rep1, []ids.UUID{s.Team1}, testworkspace.ActivityLifecyclePerms),
 		activities.LogActivityInput{Kind: "task", Subject: &subject, TaskType: &taskType, Links: []activities.ActivityLinkInput{link}})
 	if err != nil {
 		t.Fatalf("logging the %s task: %v", taskType, err)
@@ -101,7 +102,7 @@ func TestAnUntypedTaskReadsTheTypeOfWhatMadeIt(t *testing.T) {
 func TestAPatchRetypesATaskAndATypeOnAnotherKindIsRefused(t *testing.T) {
 	t.Parallel()
 	s := setupStanding(t)
-	ctx := s.As(s.Rep1, []ids.UUID{s.Team1}, activityLifecyclePerms)
+	ctx := s.As(s.Rep1, []ids.UUID{s.Team1}, testworkspace.ActivityLifecyclePerms)
 	row := s.typedTask(t, crmcontracts.TaskTypeReachOut, s.contactAt(t, "Emil Roth", "emil@buyer.test"))
 	meet := crmcontracts.TaskTypeMeet
 	if _, err := s.Activities.UpdateActivity(ctx, ids.From[ids.ActivityKind](row), activities.UpdateActivityInput{TaskType: &meet}); err != nil {

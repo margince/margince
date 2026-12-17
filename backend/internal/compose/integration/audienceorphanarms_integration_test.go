@@ -39,6 +39,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -96,7 +97,7 @@ func TestAnAudienceLimitedToOneOwnerExcludesEveryOtherReader(t *testing.T) {
 	check(true)
 	party(t, id, "attendee", &e.Rep2, nil)
 	check(false)
-	if !readsContent(e.As(e.Rep2, []ids.UUID{e.Team1}, activityLifecyclePerms), t, e, id) {
+	if !readsContent(e.As(e.Rep2, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms), t, e, id) {
 		t.Fatal("the additional reader does not exercise the content gate")
 	}
 }
@@ -352,14 +353,14 @@ func TestTheOrphanRefusalAgreesWithTheAudienceGateArmForArm(t *testing.T) {
 			// And what the READ CLAUSE believes, over the same row: the parity
 			// is only worth something if the human the arm names really does
 			// get in, and if nobody at all gets into the arm-less row.
-			if wantReader && !readsContent(e.As(admits, tc.teams, activityLifecyclePerms), t, e, id) {
+			if wantReader && !readsContent(e.As(admits, tc.teams, testworkspace.ActivityLifecyclePerms), t, e, id) {
 				t.Fatal("the arm's own user cannot read the row it admits them to — " +
 					"ActivityHasAReaderTx said somebody could, and the read clause disagrees")
 			}
 			// Rep3 carries the case's own teams too: a row that admits NOBODY
 			// must admit nobody even to a reader holding every grant the
 			// admitted case would have had.
-			if !wantReader && readsContent(e.As(e.Rep3, tc.teams, activityLifecyclePerms), t, e, id) {
+			if !wantReader && readsContent(e.As(e.Rep3, tc.teams, testworkspace.ActivityLifecyclePerms), t, e, id) {
 				t.Fatal("a row with no arm was readable anyway — the read clause is not filtering, " +
 					"so every agreement above is vacuous")
 			}

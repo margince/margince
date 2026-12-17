@@ -17,6 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -52,7 +53,7 @@ func hitFor(page search.Page, id ids.UUID) *search.Hit {
 func TestAnEmailSearchHitCarriesTheCanonicalRow(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 
 	subject, body := "Rennsteig renewal terms", "The quote is attached, and it holds until Friday."
@@ -110,8 +111,8 @@ func TestAnEmailSearchHitCarriesTheCanonicalRow(t *testing.T) {
 func TestAWithheldEmailProducesNoSearchHit(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
-	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
+	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 
 	subject, body := "Rennsteig severance package", "the agreed figure is confidential"
@@ -180,7 +181,7 @@ func TestAWithheldEmailProducesNoSearchHit(t *testing.T) {
 func TestANonEmailActivityHitKeepsItsGenericTreatment(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 	store := searchEmailStore(t, e)
 
@@ -218,7 +219,7 @@ func TestANonEmailActivityHitKeepsItsGenericTreatment(t *testing.T) {
 func TestEveryEmailOnAFullPageCarriesItsRow(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 
 	const mails = 12
@@ -259,8 +260,8 @@ func TestEveryEmailOnAFullPageCarriesItsRow(t *testing.T) {
 func TestTheEmailSummaryBatchRefusesAWithheldRowOnItsOwn(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
-	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
+	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 
 	subject, body := "Severance figures", "the agreed figure is confidential"
@@ -311,9 +312,9 @@ func TestTheEmailSummaryBatchRefusesAWithheldRowOnItsOwn(t *testing.T) {
 func TestASelectedMemberReadsTheLimitedMailsSummaryInFull(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
-	member := e.As(e.Rep3, []ids.UUID{e.Team2}, activityLifecyclePerms)
-	teammate := e.As(e.Rep2, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
+	member := e.As(e.Rep3, []ids.UUID{e.Team2}, testworkspace.ActivityLifecyclePerms)
+	teammate := e.As(e.Rep2, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 
 	subject, body := "Board seat terms", "the board seat comes with the second tranche"

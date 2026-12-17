@@ -25,6 +25,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
@@ -35,7 +37,7 @@ import (
 func TestBothOpenPipelineReadsAgreeOnAYenDeal(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	companyID := e.SeedCompany(t, "Yen Pipeline KK", nil)
 
 	// ¥5,000,000 — five million yen, since JPY has no minor unit — at
@@ -67,7 +69,7 @@ func TestBothOpenPipelineReadsAgreeOnAYenDeal(t *testing.T) {
 	}
 
 	// The Go side, as the company page publishes it.
-	page, err := companySurfaceService(e).Assemble(e.Admin(), companyIDOf(companyID))
+	page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(e.Admin(), companyIDOf(companyID))
 	if err != nil {
 		t.Fatalf("assembling the company page: %v", err)
 	}
@@ -101,8 +103,8 @@ func TestBothOpenPipelineReadsAgreeOnAYenDeal(t *testing.T) {
 func TestBothOpenPipelineReadsAgreeAfterASameDayRateCorrection(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	e.Deals.SetClock(func() time.Time { return roomFixedNow })
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	e.Deals.SetClock(func() time.Time { return viewfixture.FixedNow })
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	companyID := e.SeedCompany(t, "Corrected Yen KK", nil)
 	if _, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Osaka renewal", AmountMinor: new(int64(5_000_000)), Currency: new("JPY"),
@@ -125,7 +127,7 @@ func TestBothOpenPipelineReadsAgreeAfterASameDayRateCorrection(t *testing.T) {
 	if record.ValueMinor == nil || *record.ValueMinor != wantMinorBase {
 		t.Errorf("the company RECORD says %v, want %d at the corrected rate", record.ValueMinor, wantMinorBase)
 	}
-	page, err := companySurfaceService(e).Assemble(e.Admin(), companyIDOf(companyID))
+	page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(e.Admin(), companyIDOf(companyID))
 	if err != nil {
 		t.Fatalf("assembling the company page: %v", err)
 	}

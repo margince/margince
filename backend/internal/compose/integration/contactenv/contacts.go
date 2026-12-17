@@ -57,3 +57,31 @@ func (e *Env) ConnectorOwnerCtx(owner ids.UUID, connectorName string) context.Co
 		},
 	})
 }
+
+// PartnerSeat needs a partner grant in addition to the company update.
+func (e *Env) PartnerSeat() context.Context {
+	return e.As(e.AdminUser, nil, principal.Permissions{
+		RoleKeys: []string{"admin"},
+		Objects: map[string]principal.ObjectGrant{
+			"partner": {Create: true, Read: true, Update: true},
+			// Becoming a partner also stamps the company's relationship
+			// types, so the seat needs the company as well as the programme.
+			"company": {Read: true, Update: true},
+		},
+		RowScope: principal.RowScopeAll,
+	})
+}
+
+// SeedPartnerCompany leaves the margin unset when the partner has no agreed tier.
+func (e *Env) SeedPartnerCompany(t *testing.T, name string, tier *string, owner *ids.UUID) ids.UUID {
+	t.Helper()
+	company := e.SeedCompany(t, name, owner)
+	if _, err := e.Contacts.UpsertPartner(e.PartnerSeat(), contacts.UpsertPartnerInput{
+		CompanyID:   ids.From[ids.CompanyKind](company),
+		PartnerRole: "consulting",
+		MarginTier:  tier,
+	}); err != nil {
+		t.Fatalf("giving %s a partner programme: %v", name, err)
+	}
+	return company
+}

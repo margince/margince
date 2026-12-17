@@ -6,10 +6,12 @@
 package integration
 
 import (
+	"context"
 	"testing"
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -61,30 +63,6 @@ func (e *Env) SeedEmployedAccount(t *testing.T, contact, owner ids.UUID, pipelin
 		activities.ActivityLinkInput{EntityType: objCompany, EntityID: company})
 	if _, _, err := e.Activities.LogActivity(e.Admin(), mail); err != nil {
 		t.Fatalf("logging the account's mail: %v", err)
-	}
-	return company
-}
-
-// SeedPartnerCompany creates a company and gives it a partner programme, so
-// a deal may name it.
-//
-// A deal's partner must BE a partner (the store refuses any other company,
-// because commission prices from the margin tier on that row). A fixture that
-// pointed a deal at a plain company was writing a row the product itself
-// will not write, which is the shape of test that proves nothing.
-//
-// The tier is optional: a partner with none is a real and common state — the
-// arrangement exists, the rate has not been agreed — and accrual treats it as
-// earning nothing rather than as an error.
-func (e *Env) SeedPartnerCompany(t *testing.T, name string, tier *string, owner *ids.UUID) ids.UUID {
-	t.Helper()
-	company := e.SeedCompany(t, name, owner)
-	if _, err := e.Contacts.UpsertPartner(e.PartnerSeat(), contacts.UpsertPartnerInput{
-		CompanyID:   ids.From[ids.CompanyKind](company),
-		PartnerRole: "consulting",
-		MarginTier:  tier,
-	}); err != nil {
-		t.Fatalf("giving %s a partner programme: %v", name, err)
 	}
 	return company
 }
@@ -153,4 +131,43 @@ var OfferDeskPerms = principal.Permissions{
 		"installation_settings": {Read: true},
 	},
 	RowScope: principal.RowScopeAll,
+}
+
+// ShareCompanyEmployee links the employee to the company for the chosen employment period.
+func ShareCompanyEmployee(t *testing.T, e *Env, company ids.CompanyID, contact ids.UUID, ended bool) {
+	t.Helper()
+	in := contacts.CreateRelationshipInput{
+		Kind: "employment", CompanyID: &company, ContactID: new(ContactIDOf(contact)), Source: "manual",
+	}
+	if ended {
+		in.StartedAt = new(time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC))
+		in.EndedAt = new(time.Date(2021, 1, 1, 0, 0, 0, 0, time.UTC))
+	}
+	if _, err := e.Contacts.CreateRelationship(e.Admin(), in); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// EmployContact makes an open employment the primary one.
+func EmployContact(t *testing.T, e *Env, contact, company ids.UUID, ended *time.Time) {
+	t.Helper()
+	contactID := ids.From[ids.ContactKind](contact)
+	companyID := ids.From[ids.CompanyKind](company)
+	if _, err := e.Contacts.CreateRelationship(e.Admin(), contacts.CreateRelationshipInput{
+		Kind:             "employment",
+		ContactID:        &contactID,
+		CompanyID:        &companyID,
+		IsCurrentPrimary: new(ended == nil),
+		EndedAt:          ended,
+		Source:           "manual",
+	}); err != nil {
+		t.Fatalf("seeding the employment edge: %v", err)
+	}
+}
+
+// PipelineFixtureFor returns the first open stage the caller can see.
+func PipelineFixtureFor(ctx context.Context, t *testing.T, store *deals.Store) (ids.PipelineID, ids.StageID) {
+	t.Helper()
+	pipeline, open, _ := recordfixture.PipelineStages(ctx, t, store)
+	return pipeline, open
 }

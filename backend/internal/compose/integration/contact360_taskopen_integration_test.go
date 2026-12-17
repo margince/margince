@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/comms"
@@ -89,7 +90,7 @@ func TestALinkedTaskPastTheCapLeavesItsPromiseOwed(t *testing.T) {
 func TestATaskTheReaderCannotSeeLeavesNoPromiseOwed(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, activityLifecyclePerms)
+	colleague := e.As(e.Rep3, []ids.UUID{e.Team2}, testworkspace.ActivityLifecyclePerms)
 	contact := ids.From[ids.ContactKind](e.SeedContact(t, "Lena Kunde", &e.Rep3))
 	private := e.SeedContact(t, "Their Contact", &e.Rep3)
 	e.MakeCapturePrivate(t, objContact, private, e.Rep3)
@@ -112,7 +113,7 @@ func TestATaskTheReaderCannotSeeLeavesNoPromiseOwed(t *testing.T) {
 		t.Fatalf("filing the hidden task: %v", err)
 	}
 	e.LinkClaimTask(colleague, t, ids.UUID(claim.Id), ids.UUID(task.Id))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 	if _, err := e.Activities.GetActivity(rep, ids.From[ids.ActivityKind](ids.UUID(task.Id)), storekit.LiveOnly); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("the rep reads the task (%v), so the fixture does not hide it", err)
 	}

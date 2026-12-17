@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/aiactivity"
@@ -87,14 +88,6 @@ func (n attentionNoticeCases) OpenDueSoonest(ctx context.Context, limit int, sco
 	return out, nil
 }
 
-// captureHealthRegistry composes the registry a health lane reads through:
-// bare, with no sink, authority or vault, because
-// Registry.HealthConcerns stays within what Connections itself reads and
-// anything deeper would be a nil dereference on a request path.
-func captureHealthRegistry(db *database.DB) *capture.Registry {
-	return capture.NewRegistry(db, nil, nil, nil)
-}
-
 // attentionCaptureHealth binds the capture-health lane to the capture
 // module's own per-user read; the human-only arm lives there.
 type attentionCaptureHealth struct{ registry *capture.Registry }
@@ -132,7 +125,7 @@ func newAttentionBookingHealth(pool *pgxpool.Pool, db *database.DB) attentionBoo
 // bookingReadCalendar answers whether a booking page is paused from the stored
 // grant. A nil registry would read every page as paused.
 func bookingReadCalendar(pool *pgxpool.Pool, db *database.DB) bookingGrantCalendar {
-	return bookingGrantCalendar{newSchedulingCalendar(pool, captureHealthRegistry(db))}
+	return bookingGrantCalendar{newSchedulingCalendar(pool, capturehealth.Registry(db))}
 }
 
 // bookingGrantCalendar pauses the pages schedulingCalendar.Blocker pauses,

@@ -15,6 +15,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -207,13 +208,13 @@ func TestProjectSearchSnippetNamesTheCompanyOnlyToACallerWhoMayReadIt(t *testing
 		return ""
 	}
 
-	if got := snippetFor(e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)); got != key+" · Acme Tooling" {
+	if got := snippetFor(e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)); got != key+" · Acme Tooling" {
 		t.Errorf("owner's snippet = %q, want the company named", got)
 	}
-	if got := snippetFor(e.As(e.Rep3, []ids.UUID{e.Team2}, roomPerms)); got != key {
+	if got := snippetFor(e.As(e.Rep3, []ids.UUID{e.Team2}, viewfixture.TeamGrants)); got != key {
 		t.Errorf("another rep's snippet = %q, want the key alone — the company is capture-private to Rep1", got)
 	}
-	if got := snippetFor(e.As(e.Rep1, []ids.UUID{e.Team1}, withoutGrant(roomPerms, "company"))); got != key {
+	if got := snippetFor(e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.WithoutGrant(viewfixture.TeamGrants, "company"))); got != key {
 		t.Errorf("snippet without the company grant = %q, want the key alone", got)
 	}
 }
@@ -228,7 +229,7 @@ func TestALeadsSearchExcerptNamesTheCompanyOnlyToACallerWhoMayReadIt(t *testing.
 	lead := ids.NewV7()
 	e.WsExec(t, `INSERT INTO lead (id, owner_id, full_name, company_name, company_id, source, captured_by)
 		VALUES ($1, $2, 'Clara Vogt', 'Nordwind GmbH', $3, 'manual', 'human:x')`, lead, e.Rep3, company)
-	withLeads := withGrant(roomPerms, "lead", principal.ObjectGrant{Read: true})
+	withLeads := withGrant(viewfixture.TeamGrants, "lead", principal.ObjectGrant{Read: true})
 	excerptFor := func(ctx context.Context) string {
 		t.Helper()
 		page, err := search.NewStore(e.DB()).Search(ctx, search.Input{Query: "Clara Vogt", Types: []string{"lead"}})
@@ -247,7 +248,7 @@ func TestALeadsSearchExcerptNamesTheCompanyOnlyToACallerWhoMayReadIt(t *testing.
 	if got := excerptFor(e.As(e.Rep3, []ids.UUID{e.Team2}, withLeads)); got != "Nordwind Holding SE" {
 		t.Errorf("a reader of the company sees %q, want its own name", got)
 	}
-	if got := excerptFor(e.As(e.Rep3, []ids.UUID{e.Team2}, withoutGrant(withLeads, "company"))); got != "Nordwind GmbH" {
+	if got := excerptFor(e.As(e.Rep3, []ids.UUID{e.Team2}, viewfixture.WithoutGrant(withLeads, "company"))); got != "Nordwind GmbH" {
 		t.Errorf("without the company grant the excerpt reads %q, want the typed name", got)
 	}
 	e.MakeCapturePrivate(t, "company", company, e.Rep1)

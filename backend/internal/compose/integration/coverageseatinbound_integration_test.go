@@ -94,7 +94,7 @@ func readDealCoverage(
 // seatedDeal opens a deal with the contact seated on it as its champion.
 func seatedDeal(t *testing.T, e *Env, buyer ids.UUID) ids.DealID {
 	t.Helper()
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Harbour renewal", PipelineID: pipeline, StageID: open, Source: "manual",
 	})

@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -65,7 +66,7 @@ func TestQuietCountStartsFromTheOwnersLastTouchAndIgnoresAColleaguesMessage(t *t
 	owner := OwnerConn(t)
 	mine := e.SeedContact(t, "Anna Weber", &e.Rep1)
 	colleague := e.SeedContact(t, "Ben Colleague", &e.Rep1)
-	now := roomFixedNow
+	now := viewfixture.FixedNow
 
 	sent := SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by)
 		VALUES ($1, 'email', 'we wrote', '2026-04-26T09:00:00Z', 'outbound', 'manual', 'human:x')`)
@@ -78,7 +79,7 @@ func TestQuietCountStartsFromTheOwnersLastTouchAndIgnoresAColleaguesMessage(t *t
 	LinkActivity(t, owner, thread, "contact", mine)
 	LinkActivitySender(t, owner, thread, colleague)
 
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, roomPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.TeamGrants)
 	contact := ids.From[ids.ContactKind](mine)
 	var touch contact360.LastTouch
 	if err := database.WithTx(rep, e.Pool, func(tx pgx.Tx) error {
@@ -96,7 +97,7 @@ func TestQuietCountStartsFromTheOwnersLastTouchAndIgnoresAColleaguesMessage(t *t
 		t.Errorf("InboundAt = %v, want nil: the contact never wrote", touch.InboundAt)
 	}
 
-	page, err := contactRoomService(e).Assemble(rep, contact)
+	page, err := viewfixture.Contact(&e.Env).Assemble(rep, contact)
 	if err != nil {
 		t.Fatalf("Assemble: %v", err)
 	}

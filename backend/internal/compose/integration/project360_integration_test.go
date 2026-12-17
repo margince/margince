@@ -28,6 +28,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	"github.com/margince/margince/backend/internal/compose/project360"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -268,7 +269,7 @@ func TestProject360OmitsAndNamesTheSectionTheCallerMayNotRead(t *testing.T) {
 	e := Setup(t)
 	f := seedProject360(t, e)
 	svc := project360Service(e, time.Now().UTC())
-	page, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, withoutGrant(project360RepPerms, "contract")), f.project)
+	page, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.WithoutGrant(project360RepPerms, "contract")), f.project)
 	if err != nil {
 		t.Fatalf("assemble as a rep without the contract grant: %v", err)
 	}
@@ -295,7 +296,7 @@ func TestProject360RefusesACallerWithNoSightOfTheProject(t *testing.T) {
 	svc := project360Service(e, time.Now().UTC())
 	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, project360RepPerms)
 
-	_, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, withoutGrant(project360RepPerms, "project")), f.project)
+	_, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.WithoutGrant(project360RepPerms, "project")), f.project)
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("assemble without the project grant → %v, want ErrPermissionDenied", err)
 	}
@@ -351,7 +352,7 @@ func TestProject360OmitsTheCompanyForACallerWithoutThatGrant(t *testing.T) {
 	e := Setup(t)
 	f := seedProject360(t, e)
 	svc := project360Service(e, time.Now().UTC())
-	page, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, withoutGrant(project360RepPerms, "company")), f.project)
+	page, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.WithoutGrant(project360RepPerms, "company")), f.project)
 	if err != nil {
 		t.Fatalf("assemble as a rep without the company grant: %v — the page must narrow, not refuse", err)
 	}

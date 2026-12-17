@@ -20,25 +20,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// employContact records an employment edge through the writer production uses,
-// ended when a date is given. A hand-inserted row would prove nothing about the
-// rows the product makes — the current-primary flag among them.
-func employContact(t *testing.T, e *Env, contact, company ids.UUID, ended *time.Time) {
-	t.Helper()
-	contactID := ids.From[ids.ContactKind](contact)
-	companyID := ids.From[ids.CompanyKind](company)
-	if _, err := e.Contacts.CreateRelationship(e.Admin(), contacts.CreateRelationshipInput{
-		Kind:             "employment",
-		ContactID:        &contactID,
-		CompanyID:        &companyID,
-		IsCurrentPrimary: new(ended == nil),
-		EndedAt:          ended,
-		Source:           "manual",
-	}); err != nil {
-		t.Fatalf("seeding the employment edge: %v", err)
-	}
-}
-
 // listedContact is one row of the contact list, by id.
 func listedContact(ctx context.Context, t *testing.T, e *Env, contact ids.UUID) crmcontracts.Contact {
 	t.Helper()
@@ -65,8 +46,8 @@ func TestAContactNamesTheEmployerTheyHoldToday(t *testing.T) {
 	former := e.SeedCompany(t, "Former Employer", nil)
 	contact := e.SeedContact(t, "Anna Weber", nil)
 	left := time.Date(2021, 6, 30, 0, 0, 0, 0, time.UTC)
-	employContact(t, e, contact, former, &left)
-	employContact(t, e, contact, acme, nil)
+	EmployContact(t, e, contact, former, &left)
+	EmployContact(t, e, contact, acme, nil)
 
 	// Both reads, because they share one attach and a reader asking "who is
 	// this and where do they work" asks the same question on either surface.
@@ -99,7 +80,7 @@ func TestAContactWhoseOnlyEmploymentEndedNamesNoEmployer(t *testing.T) {
 	former := e.SeedCompany(t, "Former Employer", nil)
 	contact := e.SeedContact(t, "Left Last Year", nil)
 	left := time.Date(2021, 6, 30, 0, 0, 0, 0, time.UTC)
-	employContact(t, e, contact, former, &left)
+	EmployContact(t, e, contact, former, &left)
 
 	if got := listedContact(e.Admin(), t, e, contact).Employer; got != nil {
 		t.Errorf("a leaver still names %s as their employer", got.CompanyName)
@@ -117,7 +98,7 @@ func TestTheEmployerNeedsBothTheEdgeAndTheCompanyGrant(t *testing.T) {
 	e := Setup(t)
 	acme := e.SeedCompany(t, "Acme", nil)
 	contact := e.SeedContact(t, "Anna Weber", nil)
-	employContact(t, e, contact, acme, nil)
+	EmployContact(t, e, contact, acme, nil)
 
 	for missing, grants := range map[string]map[string]principal.ObjectGrant{
 		"relationship": {objContact: {Read: true}, objCompany: {Read: true}},
@@ -150,8 +131,8 @@ func TestTheEmployerCarriesTheCompanyRecordsLogo(t *testing.T) {
 	}
 	logged := e.SeedContact(t, "Anna Weber", nil)
 	unlogged := e.SeedContact(t, "Ben Plain", nil)
-	employContact(t, e, logged, acme, nil)
-	employContact(t, e, unlogged, plain, nil)
+	EmployContact(t, e, logged, acme, nil)
+	EmployContact(t, e, unlogged, plain, nil)
 
 	company, err := e.Contacts.GetCompany(ctx, acmeID, storekit.LiveOnly)
 	if err != nil {

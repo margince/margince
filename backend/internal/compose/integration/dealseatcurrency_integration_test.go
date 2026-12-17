@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	"github.com/margince/margince/backend/internal/compose/network"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -104,7 +105,7 @@ func TestADealSeatLeavesTheCommitteeOnItsEndDay(t *testing.T) {
 		t.Errorf("the deal coverage seats %v, want %v", covered, want)
 	}
 
-	room := contactRoomService(e)
+	room := viewfixture.Contact(&e.Env)
 	for contact, current := range map[ids.ContactID]bool{endsTomorrow: true, endsToday: false, endedYesterday: false} {
 		page, err := room.Assemble(ctx, contact)
 		if err != nil {

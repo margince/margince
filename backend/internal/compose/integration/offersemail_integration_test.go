@@ -18,6 +18,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/contact360"
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -27,7 +28,7 @@ import (
 const ownDomain = "ours.test"
 
 func (s *standingEnv) reader() context.Context {
-	return s.As(s.Rep1, []ids.UUID{s.Team1}, roomPerms)
+	return s.As(s.Rep1, []ids.UUID{s.Team1}, viewfixture.TeamGrants)
 }
 
 func serve(ctx context.Context, t *testing.T, call func(http.ResponseWriter, *http.Request)) (int, []byte) {
@@ -106,7 +107,7 @@ func filledTo(ctx context.Context, t *testing.T, h activities.Handlers, row ids.
 
 func (s *standingEnv) onContactPage(t *testing.T, contact, row ids.UUID) bool {
 	t.Helper()
-	h := contact360.NewHandlers(contactRoomService(s.Env))
+	h := contact360.NewHandlers(viewfixture.Contact(&s.Env.Env))
 	code, body := serve(s.reader(), t, func(w http.ResponseWriter, r *http.Request) {
 		h.GetContact360(w, r, crmcontracts.Id(contact), crmcontracts.GetContact360Params{})
 	})

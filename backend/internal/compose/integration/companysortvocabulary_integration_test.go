@@ -119,9 +119,9 @@ func TestOrderingAccountsByContactsAgreesWithTheCountTheyShow(t *testing.T) {
 	busy := e.SeedCompany(t, "Alma Werke", &e.Rep1)
 	quiet := e.SeedCompany(t, "Zeta Holding", &e.Rep1)
 	for _, name := range []string{"One", "Two", "Three"} {
-		employContact(t, e, e.SeedContact(t, name+" at Alma", &e.Rep1), busy, nil)
+		EmployContact(t, e, e.SeedContact(t, name+" at Alma", &e.Rep1), busy, nil)
 	}
-	employContact(t, e, e.SeedContact(t, "Only at Zeta", &e.Rep1), quiet, nil)
+	EmployContact(t, e, e.SeedContact(t, "Only at Zeta", &e.Rep1), quiet, nil)
 
 	// Ascending puts the quieter account first, which is the reverse of the
 	// name order the list already had.

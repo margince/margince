@@ -45,6 +45,7 @@ var writesMeetingStatusWithoutHistory = gatekit.Waive(map[string]string{
 		"which records the meeting transition in the same transaction",
 	"internal/modules/activities/mapping.go": "maps a request onto LogActivityInput and executes " +
 		"nothing; the store it hands that input to records the transition",
+	"internal/compose/integration/recordfixture/engagements.go": "the project fixture uses activities.LogActivity, which records the booked transition",
 	"internal/compose/integration/recordfixture/calendar.go": "the test harness records a meeting held through " +
 		"activities.UpdateActivity, the store that records the transition",
 })

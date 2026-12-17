@@ -85,8 +85,8 @@ func TestTheContactsListSortsByTheEmployerItDraws(t *testing.T) {
 
 	zeta := e.SeedContact(t, "Zeta Contact", &e.Rep1)
 	alma := e.SeedContact(t, "Alma Contact", &e.Rep1)
-	employContact(t, e, zeta, e.SeedCompany(t, "Alma Werke", &e.Rep1), nil)
-	employContact(t, e, alma, e.SeedCompany(t, "Zeta Holding", &e.Rep1), nil)
+	EmployContact(t, e, zeta, e.SeedCompany(t, "Alma Werke", &e.Rep1), nil)
+	EmployContact(t, e, alma, e.SeedCompany(t, "Zeta Holding", &e.Rep1), nil)
 	// A contact with no employer at all shows nothing and orders by nothing.
 	unattached := e.SeedContact(t, "Nobody's Contact", &e.Rep1)
 
@@ -131,8 +131,8 @@ func TestAnUnreadableEmployerOrdersTheContactsListByNothing(t *testing.T) {
 	hidden := e.SeedCompany(t, "Alma Werke", &e.Rep3)
 	secret := e.SeedContact(t, "Zeta Contact", &e.Rep1)
 	visible := e.SeedContact(t, "Alma Contact", &e.Rep1)
-	employContact(t, e, secret, hidden, nil)
-	employContact(t, e, visible, e.SeedCompany(t, "Mercator", &e.Rep1), nil)
+	EmployContact(t, e, secret, hidden, nil)
+	EmployContact(t, e, visible, e.SeedCompany(t, "Mercator", &e.Rep1), nil)
 	// Made private AFTER the edge is filed, which is the real sequence.
 	e.MakeCapturePrivate(t, "company", hidden, e.Rep3)
 
@@ -175,8 +175,8 @@ func TestAReaderWhoSeesNoEmployerIsOrderedByNone(t *testing.T) {
 
 	zeta := e.SeedContact(t, "Zeta Contact", &e.Rep1)
 	alma := e.SeedContact(t, "Alma Contact", &e.Rep1)
-	employContact(t, e, zeta, e.SeedCompany(t, "Alma Werke", &e.Rep1), nil)
-	employContact(t, e, alma, e.SeedCompany(t, "Zeta Holding", &e.Rep1), nil)
+	EmployContact(t, e, zeta, e.SeedCompany(t, "Alma Werke", &e.Rep1), nil)
+	EmployContact(t, e, alma, e.SeedCompany(t, "Zeta Holding", &e.Rep1), nil)
 
 	// No `relationship` grant: the edge is what an employer is read through.
 	blind := e.As(e.Rep1, []ids.UUID{e.Team1}, principal.Permissions{

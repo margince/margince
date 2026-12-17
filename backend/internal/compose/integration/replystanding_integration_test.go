@@ -15,6 +15,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/assignments"
@@ -281,7 +282,7 @@ func TestAThreadUnderNoDealNamesNoOwner(t *testing.T) {
 func (s *standingEnv) writtenAbout(t *testing.T, kind string, links ...activities.ActivityLinkInput) ids.UUID {
 	t.Helper()
 	subject := "Revised quote"
-	logged, _, err := s.Activities.LogActivity(s.As(s.Rep1, []ids.UUID{s.Team1}, activityLifecyclePerms),
+	logged, _, err := s.Activities.LogActivity(s.As(s.Rep1, []ids.UUID{s.Team1}, testworkspace.ActivityLifecyclePerms),
 		activities.LogActivityInput{Kind: kind, Subject: &subject, Links: links})
 	if err != nil {
 		t.Fatalf("logging the %s: %v", kind, err)
@@ -301,7 +302,7 @@ func (s *standingEnv) contactAt(t *testing.T, name, address string) activities.A
 
 func (s *standingEnv) offered(t *testing.T, row ids.UUID) string {
 	t.Helper()
-	ctx := s.As(s.Rep1, []ids.UUID{s.Team1}, activityLifecyclePerms)
+	ctx := s.As(s.Rep1, []ids.UUID{s.Team1}, testworkspace.ActivityLifecyclePerms)
 	rec := httptest.NewRecorder()
 	activities.NewHandlers(s.DB()).GetReplyRecipient(rec,
 		httptest.NewRequest(http.MethodGet, "/v1/activities/x/reply-recipient", nil).WithContext(ctx),

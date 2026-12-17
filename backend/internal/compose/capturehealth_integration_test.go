@@ -27,6 +27,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -313,7 +314,7 @@ func TestTheCaptureHealthSeamTellsACalendarFromAMailbox(t *testing.T) {
 		e.WsExec(t, `INSERT INTO capture_connection (provider, user_id, status)
 			VALUES ($1, $2, 'reauth_required')`, provider, e.Rep1)
 	}
-	seam := attentionCaptureHealth{registry: captureHealthRegistry(InstallationDB(e.Pool))}
+	seam := attentionCaptureHealth{registry: capturehealth.Registry(InstallationDB(e.Pool))}
 	concerns, err := seam.CaptureConcerns(e.As(e.Rep1, nil, principal.Permissions{}))
 	if err != nil {
 		t.Fatalf("reading capture concerns: %v", err)
