@@ -176,6 +176,12 @@ export const ListRoute: Story = {
   render: () => <BarStory route={{ screen: "deals" }} />,
 };
 
+/** Home: the quiet Worklist entry leads the end controls and opens the drawer on Focus. */
+export const HomeWithWorklistEntry: Story = {
+  name: "Home, the Worklist entry before the end controls",
+  render: () => <BarStory route={{ screen: "home" }} />,
+};
+
 /** The same route with the sidebar at 56px; the search moves with the card. */
 export const ListRouteCollapsed: Story = {
   name: "a list route, sidebar collapsed",

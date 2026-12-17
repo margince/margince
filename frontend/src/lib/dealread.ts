@@ -13,8 +13,9 @@ import { unwrap } from "./problem";
  * all of them (FE-PARAM-5, app/queryclient.ts). The cadence itself is the
  * client's, keyed on the read: nothing is spread in here to forget.
  */
-export function useDeal(id: string) {
+export function useDeal(id: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["deal", id],
     queryFn: async ({ signal }) => {
       return unwrap(

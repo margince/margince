@@ -346,13 +346,6 @@ export function writeRoutes(calls: readonly Call[]): string[] {
   return writes(calls).map((call) => `${call.method} ${call.path}`);
 }
 
-/** Brief's two work sections, in the order the document holds them. */
-export function workOrder(): string[] {
-  return [...document.querySelectorAll("#brief-decisions, #brief-today")].map(
-    (section) => section.id,
-  );
-}
-
 export const fleetDeal: Deal = {
   id: "d-1",
   name: "Fleet retrofit",
