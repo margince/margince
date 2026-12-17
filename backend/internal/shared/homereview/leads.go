@@ -57,11 +57,14 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 	return true
 }
 
-const unclearIntent = "unclear"
+const (
+	unclearIntent = "unclear"
+	buyerIntent   = "buyer"
+)
 
 // LeadIntents supplies both the constrained answer schema and its reader.
 func LeadIntents() []string {
-	return []string{"buyer", "vendor", "recruitment", "spam", "prospect", unclearIntent}
+	return []string{buyerIntent, "vendor", "recruitment", "spam", "prospect", unclearIntent}
 }
 
 // The quotation is needed only while validating the model response.
@@ -72,19 +75,19 @@ type modelDecision struct {
 
 func (m modelDecision) grounded(f Fact) Decision {
 	d := m.Decision
-	if f.Kind != "lead" {
+	if f.Kind != leadKind {
 		d.LeadIntent, d.SuggestDeal = "", false
 		return d
 	}
 	if d.LeadIntent != "" && !slices.Contains(LeadIntents(), d.LeadIntent) {
 		d.LeadIntent = unclearIntent
 	}
-	if d.LeadIntent == "buyer" && !slices.ContainsFunc(f.BuyerEvidence, func(s string) bool { return strings.TrimSpace(s) != "" }) {
+	if d.LeadIntent == buyerIntent && !slices.ContainsFunc(f.BuyerEvidence, func(s string) bool { return strings.TrimSpace(s) != "" }) {
 		d.LeadIntent = unclearIntent
 	}
 	// A seller's own offer, another lead's request or a stray word cannot
 	// support a deal. Keep the underlying action even if the citation fails.
-	d.SuggestDeal = d.SuggestDeal && d.LeadIntent == "buyer" && d.Action != skipAction && d.Action != unknownAction &&
+	d.SuggestDeal = d.SuggestDeal && d.LeadIntent == buyerIntent && d.hasAdvice() &&
 		utf8.RuneCountInString(values.CollapseSpace(m.DealQuote)) >= 8 && slices.ContainsFunc(f.BuyerEvidence, func(message string) bool { return values.Quoted(message, m.DealQuote) })
 	return d
 }

@@ -23,6 +23,7 @@ import (
 )
 
 const (
+	leadKind      = "lead"
 	actNow        = "act"
 	checkFirst    = "check"
 	waitAction    = "wait"
@@ -79,7 +80,7 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 			}
 		}
 		r.facts[f.ID] = f
-		if f.Kind == "lead" {
+		if f.Kind == leadKind {
 			if r.reuseLead(f, prior) {
 				r.input.Facts = append(r.input.Facts, f)
 				continue
@@ -187,7 +188,7 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	for _, d := range r.reused {
 		seen[d.ID] = true
 		out.Decisions = append(out.Decisions, d)
-		if out.First == "" && (d.Action == actNow || d.Action == checkFirst) {
+		if out.First == "" && d.priority() {
 			out.First = d.ID
 		}
 	}
@@ -206,6 +207,10 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	return out, nil
 }
 
+func (d Decision) priority() bool { return d.Action == actNow || d.Action == checkFirst }
+
+func (d Decision) hasAdvice() bool { return d.Action != skipAction && d.Action != unknownAction }
+
 func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDecision) (map[string]bool, error) {
 	seen := make(map[string]bool)
 	for i, answer := range decisions {
@@ -221,10 +226,10 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 		if first == "" && d.Action == actNow {
 			return nil, errors.New("place the urgent action first")
 		}
-		if i == 0 && d.ID == first && (d.Action == actNow || d.Action == checkFirst) {
+		if i == 0 && d.ID == first && d.priority() {
 			out.First = id
 		}
-		if f.Kind == "deal" && f.Owner == "me" && (d.Action == skipAction || d.Action == unknownAction) {
+		if f.Kind == "deal" && f.Owner == "me" && !d.hasAdvice() {
 			out.Partial = true
 			seen[id] = true
 			continue
@@ -365,7 +370,7 @@ func (in *Input) IncludeSubject(kind string, id ids.UUID) error {
 		s.Projects = append(s.Projects, id)
 	case "deal":
 		s.Deals = append(s.Deals, id)
-	case "lead":
+	case leadKind:
 		s.Leads = append(s.Leads, id)
 	case "activity":
 		s.Activities = append(s.Activities, id)
