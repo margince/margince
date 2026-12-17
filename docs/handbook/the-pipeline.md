@@ -51,7 +51,7 @@ On **Board**, dragging a won or lost card onto an open column opens the same dia
 
 ### How do I bring back a deal that went cold?
 A deal that went cold is still open unless someone closed it. Margince marks an open deal **stalled** after more than 60 days with no activity, and real activity brings it back. A meeting booked for later keeps the deal off stalled until it starts or is called off.
-1. On **Deals**, press the **Stalled** quick filter to find them.
+1. On **Deals**, open **Filters** and press the **Stalled** quick filter to find them.
 2. Open the deal and send a mail, or use **Log activity** for a call, meeting or note.
 3. If the buyer asked you to wait, edit the deal and set **Wait until** to a later date. The mark stays hidden until then.
 
