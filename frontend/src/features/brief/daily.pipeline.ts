@@ -30,6 +30,7 @@ export function pipelineValue(
   const totals: string[] = [];
   const groups = new Map<string, typeof amounts>();
   for (const a of amounts) {
+    if (!a.currency) return undefined;
     const group = groups.get(a.currency) ?? [];
     group.push(a);
     groups.set(a.currency, group);
