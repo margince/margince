@@ -248,11 +248,12 @@ func (s *Store) settleInvitation(ctx context.Context, tx pgx.Tx, row invitationR
 		return err
 	}
 
-	if row.Receipt != nil && row.Receipt.UID != "" {
-		_, err := ClaimIdentity(ctx, tx, id, IdentityKindMeeting, MeetingIdentityKey(row.Receipt.UID, row.Appointment.Start.Format(time.RFC3339Nano)), "calendar_booking")
-		if err != nil {
+	if key := deliveredMeetingKey(row); key != "" {
+		held, err := ClaimIdentity(ctx, tx, id, IdentityKindMeeting, key, "calendar_booking")
+		if err != nil || held {
 			return err
 		}
+		return s.foldCalendarCopyOfBooking(ctx, tx, id, key)
 	}
 	return nil
 }

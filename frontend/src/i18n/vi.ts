@@ -2925,6 +2925,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.guest_links_added": "Khách được liên kết từ lịch",
   "history.field.meeting_documents_added":
     "Ghi chú cuộc họp được liên kết từ lịch",
+  "history.field.meeting_work_carried": "Công việc được chuyển từ bản sao lịch",
   "history.field.guests_retired": "Khách bị lịch xóa",
   "history.field.meeting_guests_removed": "Khách được trả về cuộc họp của họ",
   "history.field.guest_answers_changed":
@@ -3047,6 +3048,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.task_type": "Loại việc",
   "history.field.ai_assisted": "Có AI hỗ trợ",
   "history.field.call_outcome": "Kết quả cuộc gọi",
+  "history.field.attendee_contact_ids": "Liên hệ đã tham dự",
+  "history.field.attendee_user_ids": "Đồng nghiệp đã tham dự",
   "history.field.remind_at": "Lời nhắc",
   "history.field.remind_intent": "Lời nhắc (giờ địa phương)",
   "history.field.resolved_category": "Loại tin nhắn",
@@ -8408,6 +8411,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "task.next.copyNumberRemedy": "Chọn số điện thoại để sao chép.",
   "task.next.reviewLead": "Xem lại lead",
   "task.next.reviewDeal": "Xem lại deal",
+  "task.held.share": "Chia sẻ với công ty",
+  "task.held.notThisDeal": "Không thuộc deal này",
+  "task.held.keepPrivate": "Giữ riêng tư",
+  "task.held.reason":
+    "{owner} không đọc được cuộc trao đổi này vì nó riêng tư trong hộp thư của bạn. Một câu trả lời áp dụng cho mọi thư trong cuộc trao đổi.",
+  "task.held.ownerFallback": "Chủ deal",
+  "task.held.answered": "Đã trả lời. Cả cuộc trao đổi theo lựa chọn của bạn.",
+  "task.held.stillClosed":
+    "Bạn đã chia sẻ. Một hộp thư khác vẫn giữ cuộc trao đổi ở trạng thái đóng.",
+  "task.held.declined": "Cuộc trao đổi đã được gỡ khỏi deal này.",
   "task.next.reviewProject": "Xem lại dự án",
   "task.next.reviewContact": "Xem lại liên hệ",
   "task.next.reviewCompany": "Xem lại công ty",
@@ -9503,7 +9516,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "tasks.origin.first_meeting_prep":
     "Việc này được tạo vì một khách đã đặt cuộc họp đầu tiên qua một trang đặt lịch: Margince chưa ghi nhận cuộc họp nào trước đó với họ mà vẫn còn hiệu lực. Hãy tìm hiểu về họ trước khi bắt đầu. Dời cuộc họp sẽ dời việc này khi việc còn mở, và hủy cuộc họp sẽ đóng việc này.",
   "tasks.origin.holder_review":
-    "Việc này được tạo vì một thư gắn với deal nằm trong hộp thư của bạn và chủ deal không mở được thư đó. Hãy chia sẻ thư với deal, hoặc cho biết thư không liên quan đến deal.",
+    "Việc này được tạo vì một cuộc trao đổi gắn với deal đang riêng tư trong hộp thư của bạn nên chủ deal không đọc được. Hãy chia sẻ với công ty, cho biết cuộc trao đổi không thuộc deal này, hoặc giữ riêng tư. Một câu trả lời áp dụng cho mọi thư trong cuộc trao đổi.",
   "tasks.origin.lead_replied":
     "Việc này được tạo vì lead này đã gửi thư hoặc đặt lịch hẹn. Một câu trả lời không tự chuyển đổi ai: hãy xác nhận lead đủ điều kiện khi họ sẵn sàng.",
   "tasks.origin.assurance":
@@ -23092,6 +23105,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.why.sources": "Nguồn",
   "worklist.why.detail": "Chi tiết",
   "worklist.why.happened": "Điều đã xảy ra",
+  "worklist.why.batch_members": "Trong nhóm này",
+  "worklist.why.batch_more_one": "và {count} mục khác",
+  "worklist.why.batch_more_other": "và {count} mục khác",
   "worklist.why.now": "Vì sao là bây giờ",
   "worklist.why.consequence": "Nếu không làm gì",
   "worklist.why.todo": "Việc cần làm",
@@ -23884,6 +23900,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "meeting.transcriptFileRetry":
     "Đã lưu bản chép lời nhưng chưa đính kèm tệp gốc. Lưu lại để thử tải tệp lên lần nữa.",
   "meeting.internalNotes": "Ghi chú nội bộ của cuộc họp",
+  "meeting.editAttendees": "Chỉnh sửa danh sách tham dự",
+  "meeting.attendeesSaved": "Đã lưu danh sách tham dự.",
   "meeting.internalNotesHelp":
     "Bạn có thể xem ghi chú này khi có quyền đọc nội dung cuộc họp. Ghi chú không được thêm vào thư mời trên lịch.",
   "worklist.verb.meetingCalendarManaged":

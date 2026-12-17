@@ -2,19 +2,24 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "../../api/client";
-import type { components } from "../../api/schema";
-import { useT } from "../../i18n";
-import { isTimelineRead, TASK_QUEUE_KEY } from "../../lib/activitykeys";
-import { unwrap } from "../../lib/problem";
-import { recordWriteKeys } from "../../lib/recordwritekeys";
-import { worklistKey } from "../../lib/workkeys";
+import { api } from "../api/client";
+import type { components } from "../api/schema";
+import { useT } from "../i18n";
+import { isTimelineRead, TASK_QUEUE_KEY } from "./activitykeys";
+import { unwrap } from "./problem";
+import { recordWriteKeys } from "./recordwritekeys";
+import { worklistKey } from "./workkeys";
 
 type DealDecline = components["schemas"]["ActivityDealDecline"];
 
 /** What a decline names: the message, and the deal it is not about. No deal
  *  answers "none of them" to the message's open deal question. */
-export type DealDeclineInput = { activityId: string; dealId?: string };
+export type DealDeclineInput = {
+  activityId: string;
+  dealId?: string;
+  /** The whole conversation of the message is not about the deal. */
+  conversation?: boolean;
+};
 
 /**
  * The colleague's "not about this deal". The server takes the link off and
@@ -34,7 +39,12 @@ export function useDealDecline(
       unwrap(
         await api.POST("/activities/{id}/deal-decline", {
           params: { path: { id: input.activityId } },
-          body: input.dealId ? { deal_id: input.dealId } : {},
+          body: input.dealId
+            ? {
+                deal_id: input.dealId,
+                ...(input.conversation && { conversation: true }),
+              }
+            : {},
         }),
         t,
       ),

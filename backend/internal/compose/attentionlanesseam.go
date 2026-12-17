@@ -330,6 +330,10 @@ func taskFromActivity(row crmcontracts.Activity, reader ids.UUID, asOf time.Time
 	}
 	if row.SourceSystem != nil && row.SourceId != nil {
 		task.WebsiteInquiry = provenance.IsWebsiteInquiryTask(*row.SourceSystem, *row.SourceId)
+		task.HolderReview = *row.SourceSystem == provenance.HolderReviewTaskSource
+		if row.HeldConversationAnswers != nil {
+			task.HeldAnswers = *row.HeldConversationAnswers
+		}
 	}
 	if contentReadable(row) {
 		task.Why = attention.TaskGrounds(row)

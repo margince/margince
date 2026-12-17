@@ -145,6 +145,10 @@ var openTaskReadersElsewhere = map[string]string{
 
 	"modules/activities/holderreview.go:OpenHolderReviewsOfDealsTx": "Lists the open review tasks of held deal mail, current or not, so the pass that keeps them true can settle the ones nothing calls for. It surfaces no work.",
 	"modules/activities/homesources.go:openHolderReviews":           "Names who a deal's hidden mail is waiting on, from the open review task. The task asks about one mail and ends with that mail, so no commitment evidence applies. It lists no work for the assignee.",
+	"modules/activities/holderreview.go:OpenHolderReviewTx":         "Finds the open question of one deal, conversation and holder, so new hidden mail joins it instead of opening a second. It lists no work.",
+	"modules/activities/holderreview.go:CompleteHolderReviewsTx":    "Closes the open questions of a conversation the holder answered, whatever their state. It surfaces no open work.",
+	"modules/activities/holderreview.go:HolderQuestionOpenTx":       "Asks whether the holder still has an open question about a deal's conversation, before a decline is accepted. It lists no work.",
+	"modules/activities/holderreview.go:AnsweredThroughTx":          "Reads the finished questions of one conversation to find the mail they covered. It reads no open task and surfaces no work.",
 	"modules/activities/holderreview.go:HolderReviewCounts":         "Counts the review tasks by state for the metrics page. It lists and assigns no work.",
 
 	"modules/activities/taskanswered.go:answeredTaskSQL":                  "The answered-task rule: completes every existing open task for the sender and addressed contact, including dormant automatic tasks. It creates and surfaces no open work.",

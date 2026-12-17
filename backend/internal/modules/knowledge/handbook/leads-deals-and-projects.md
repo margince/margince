@@ -226,7 +226,7 @@ An archived deal cannot be edited: "This deal is archived and takes no changes."
 Also called: change a won deal, fix a lost deal.
 
 ### How do I add a contact to a deal?
-To add a contact to a deal in Margince as a stakeholder, open the deal. Choose **Add stakeholder** in its **Committee** card on the **Overview** tab.
+To add a contact to a deal in Margince as a stakeholder, open the deal. Choose **Add stakeholder** in its **Committee** card on the **Contacts** tab.
 1. Search for and pick the **Contact** (required). It must already exist.
 2. You may type a **Role**, such as economic buyer, and a **Started** date.
 3. Choose **Create**.

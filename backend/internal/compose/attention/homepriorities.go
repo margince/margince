@@ -146,16 +146,7 @@ func sellerOwesAction(row *crmcontracts.HomeDealRow) bool {
 
 // Describe may explain a task, but cannot replace or dismiss a recorded obligation.
 func (p *HomePriorities) Describe(row *crmcontracts.HomeDealRow, received time.Time) (usedDealAdvice bool) {
-	if chance, ok := p.chances[row.Id.String()]; ok {
-		row.WinProbability = &chance.Percent
-		source := crmcontracts.HomeDealRowWinProbabilitySource(chance.Source)
-		if source.Valid() {
-			row.WinProbabilitySource = &source
-			row.WinChance = deals.WireWinChance(chance)
-		}
-	} else if percent, ok := p.probabilities[row.Id.String()]; ok {
-		row.WinProbability = &percent
-	}
+	p.describeChance(row)
 	if row.PauseEndsAt != nil {
 		// A separate task stays available in the worklist during a deal pause.
 		row.PrivateCheck, row.CountsForToday = nil, false
@@ -167,20 +158,46 @@ func (p *HomePriorities) Describe(row *crmcontracts.HomeDealRow, received time.T
 	if row.NotRight != nil || row.Source.DeliveryIssue != nil {
 		return
 	}
-	at := p.position[reviewKey(*row)]
-	// A task keeps its action. If the review only covered the deal, its
-	// context may explain the next step without dismissing that task.
-	contextOnly := at == 0 && row.Action != nil && row.Action.TaskId != nil && row.Sentence.Text == ""
+	return p.describeDecision(row, received)
+}
+
+func (p HomePriorities) describeChance(row *crmcontracts.HomeDealRow) {
+	if chance, ok := p.chances[row.Id.String()]; ok {
+		row.WinProbability = &chance.Percent
+		source := crmcontracts.HomeDealRowWinProbabilitySource(chance.Source)
+		if source.Valid() {
+			row.WinProbabilitySource = &source
+			row.WinChance = deals.WireWinChance(chance)
+		}
+	} else if percent, ok := p.probabilities[row.Id.String()]; ok {
+		row.WinProbability = &percent
+	}
+}
+
+// A task keeps its action. If the review only covered the deal, its
+// context may explain the next step without dismissing that task.
+func (p HomePriorities) decisionPosition(row *crmcontracts.HomeDealRow) (at int, contextOnly bool) {
+	at = p.position[reviewKey(*row)]
+	contextOnly = at == 0 && row.Action != nil && row.Action.TaskId != nil && row.Sentence.Text == ""
 	if contextOnly {
 		at = p.position["deal:"+row.Id.String()]
 	}
+	return at, contextOnly
+}
+
+// Mail can arrive after the review even when the sender wrote it before.
+func (p HomePriorities) arrivedAfterReview(row *crmcontracts.HomeDealRow, received time.Time) bool {
+	return received.After(*p.Review.AsOf) || row.Source.At != nil && row.Source.At.After(*p.Review.AsOf)
+}
+
+func (p *HomePriorities) describeDecision(row *crmcontracts.HomeDealRow, received time.Time) (usedDealAdvice bool) {
+	at, contextOnly := p.decisionPosition(row)
 	if at == 0 {
 		return
 	}
 	d := p.Review.Decisions[at-1]
-	// Mail can arrive after the review even when the sender wrote it before.
 	pending := p.Review.Coverage == crmcontracts.HomeReviewCoveragePending
-	newer := pending && (received.After(*p.Review.AsOf) || row.Source.At != nil && row.Source.At.After(*p.Review.AsOf))
+	newer := pending && p.arrivedAfterReview(row, received)
 	if newer && (row.Sentence.Text != "" || contextOnly) {
 		p.retire(&p.Review.Decisions[at-1])
 		return

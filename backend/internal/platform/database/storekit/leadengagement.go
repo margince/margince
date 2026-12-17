@@ -45,6 +45,8 @@ func humanSetDueSQL(alias string) string {
  AND ` + AuditNotFromAnImport("dated") + `)`
 }
 
+// LeadNoticeTaskSQL holds for a task raised by an invitation, automatic reply or bounce.
+// Such a task asks for no reply, so the lead task repair may retire it.
 func LeadNoticeTaskSQL(alias string) string {
 	return leadTaskSourceSQL(alias, " AND ")
 }

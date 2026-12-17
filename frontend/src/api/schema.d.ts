@@ -7405,6 +7405,10 @@ export interface paths {
          *     of the conversation, and the suggestions are rejected. A message with no open question for
          *     the caller answers 422.
          *
+         *     With `deal_id` and `conversation: true`, the decline reaches every message of the
+         *     message's conversation, as one answer: each is marked or declined as above, and a later
+         *     reply in the conversation is not filed on the deal.
+         *
          *     Declining a deal already declined is the same success and writes nothing. With `deal_id`,
          *     the caller needs the right to change the deal too, as for `setActivityDealRelevance`.
          */
@@ -49050,6 +49054,15 @@ export interface components {
              */
             readonly reply_channel?: "email" | "call" | "message" | null;
             email_target?: components["schemas"]["ActivityEmailTarget"];
+            /**
+             * @description On an open question to its holder about who may read a conversation filed on a deal, the
+             *     answers this caller may give. `share` shares the conversation and `keep_private` keeps it
+             *     closed, both through `setThreadAudience`; each needs a mailbox of the caller's own that
+             *     imported the conversation. `not_about_deal` is `declineActivityDeal` with `conversation: true`
+             *     on `source_activity_id` and the deal the task is filed on; it needs the right to change the deal.
+             *     Absent on every other row and for everyone but the holder.
+             */
+            readonly held_conversation_answers?: ("share" | "keep_private" | "not_about_deal")[];
             business_reply?: components["schemas"]["ActivityBusinessReply"];
             /** @description The channel the row arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. `manual` is anything typed, by a member or by an assistant working for one, so it never says who typed it: `captured_by` and `recorded_by_agent` do. `source_system` names the connector or the product's own writer when there is one. An older row can show another value until the background correction reaches it. */
             source: string;
@@ -49733,6 +49746,13 @@ export interface components {
              * @description The deal the message is not about. Leave it out to answer "none of them".
              */
             deal_id?: string;
+            /**
+             * @description With `deal_id`, the whole conversation of the message is not about the deal. Every
+             *     message of it is declined there, a later reply is not filed on the deal by an automatic
+             *     pass, and the caller's open question about who may read the conversation closes. Needs
+             *     `deal_id`.
+             */
+            conversation?: boolean;
         };
         SetActivityDealRelevanceRequest: {
             /**
@@ -49889,6 +49909,10 @@ export interface components {
              * @enum {string|null}
              */
             meeting_status?: null | "booked" | "held" | "no_show" | "canceled" | "rescheduled";
+            /** @description Meeting or call logged by hand: the whole new list of contacts who took part. Each added contact is linked to the activity and recorded as a participant, so the entry shows in their History and their company's. A contact left out is unlinked and removed as a participant, but only if you may see it; a contact you may not see stays. A list that is not sent changes nothing. A change that would leave the activity filed under no record returns `422 code: would_leave_unfiled`. A meeting or call that a calendar captured or manages returns `422 code: calendar_managed`. Any other kind returns `422 code: field_not_valid_for_kind`, and more than 25 ids return `422 code: too_many_attendees`. */
+            attendee_contact_ids?: string[];
+            /** @description Meeting or call logged by hand: the whole new list of colleagues who attended besides the one who logged it, who always stays. A colleague who is added must be an active member of your company (`422 code: not_a_colleague` otherwise); one who has left stays listed until a list leaves them out. A list that is not sent changes nothing, and an empty list removes every attending colleague. The refusals of `attendee_contact_ids` apply here too. */
+            attendee_user_ids?: string[];
         } & {
             [key: string]: unknown;
         };
@@ -67408,6 +67432,9 @@ export interface components {
              *     `take` is offered on a task nobody holds that the caller may change. It sets
              *     `assignee_id` to the caller through `PATCH /activities/{id}`, pinned with `If-Match`.
              *
+             *     `share`, `keep_private` and `not_about_deal` are the answers to a holder's question about who
+             *     may read a conversation on a deal, as `Activity.held_conversation_answers` names them.
+             *
              *     `cancel` is offered on a meeting owed an outcome that no live calendar invitation
              *     holds. It sets `meeting_status` to `canceled` through `PATCH /activities/{id}`, pinned
              *     with `If-Match`. A meeting an invitation holds is canceled through the invitation.
@@ -67430,7 +67457,7 @@ export interface components {
              *     suggestion until later in the day. One word for both would make a client that
              *     handles `snooze` generically write the wrong endpoint.
              */
-            actions: ("decide" | "merge" | "complete" | "snooze" | "open" | "act" | "dismiss" | "set_aside" | "acknowledge" | "retry" | "reply" | "undo" | "keep" | "keep_as_vendor" | "discard" | "reopen" | "take" | "cancel" | "send_again")[];
+            actions: ("decide" | "merge" | "complete" | "snooze" | "open" | "act" | "dismiss" | "set_aside" | "acknowledge" | "retry" | "reply" | "undo" | "keep" | "keep_as_vendor" | "discard" | "reopen" | "take" | "cancel" | "send_again" | "share" | "keep_private" | "not_about_deal")[];
         };
         BounceSendAgainRequest: {
             /**
@@ -69839,7 +69866,7 @@ export interface components {
              */
             undo?: components["schemas"]["AppliedUndo"];
             /** @description What this item offers, routed to the endpoint that owns the verb. */
-            actions: ("decide" | "merge" | "complete" | "snooze" | "open" | "act" | "dismiss" | "set_aside" | "acknowledge" | "retry" | "reply" | "undo" | "keep" | "keep_as_vendor" | "discard" | "reopen" | "take" | "cancel" | "send_again")[];
+            actions: ("decide" | "merge" | "complete" | "snooze" | "open" | "act" | "dismiss" | "set_aside" | "acknowledge" | "retry" | "reply" | "undo" | "keep" | "keep_as_vendor" | "discard" | "reopen" | "take" | "cancel" | "send_again" | "share" | "keep_private" | "not_about_deal")[];
             /**
              * @description The heading this row sits under, as an OUTCOME rather than a priority number.
              *
