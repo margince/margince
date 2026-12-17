@@ -24509,6 +24509,7 @@ export const en = {
     "No contact is created now. When you qualify this lead, it becomes a contact at {name}.",
   "lead.company.matchedByDomain": "Same website domain",
   "lead.company.matchedByName": "Same company name",
+  "lead.company.noneVisible": "No company you can see",
   "lead.company.linkWhyDomain": "{name} uses the website domain on this lead.",
   "lead.company.linkWhyName": "{name} has the company name on this lead.",
   "lead.company.nameFollowsLink":

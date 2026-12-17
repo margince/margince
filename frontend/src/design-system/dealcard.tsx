@@ -71,17 +71,19 @@ export type DealCardHooks = Readonly<{
 function DealCardCompany({
   deal,
   onOpen,
+  dealLink,
 }: Readonly<{
   deal: BoardDeal;
   // The same press hook the deal's own link takes, so a press the caller
   // refuses opens neither the deal nor its company.
   onOpen?: (deal: BoardDeal, event: React.MouseEvent) => void;
+  dealLink: RefObject<HTMLAnchorElement | null>;
 }>) {
   const t = useT();
   if (deal.companyWithheld) {
     return (
       <span className="deal-company">
-        <WithheldMark />
+        <DealWithheld dealLink={dealLink} />
       </span>
     );
   }
@@ -292,10 +294,24 @@ function DealCardTitle({
             {deal.name}
           </span>
         </AppLink>
-        <DealCardCompany deal={deal} onOpen={onOpen} />
+        <DealCardCompany deal={deal} onOpen={onOpen} dealLink={dealLink} />
       </span>
       {nameTip}
     </>
+  );
+}
+
+/**
+ * A withheld value on the card. It rides above the stretched link so a hover
+ * reaches its tip, and hands a press on so the card still opens the deal.
+ */
+function DealWithheld({
+  dealLink,
+}: Readonly<{ dealLink: RefObject<HTMLAnchorElement | null> }>) {
+  return (
+    <span className="deal-withheld" {...handOnTo(dealLink)}>
+      <WithheldMark />
+    </span>
   );
 }
 
@@ -432,7 +448,7 @@ export function DealCard({
         <span className="deal-worth">
           <span className="deal-value">
             {deal.valueWithheld ? (
-              <WithheldMark />
+              <DealWithheld dealLink={dealLink} />
             ) : (
               listMoney(deal.valueMinor, deal.currency, locale)
             )}

@@ -163,7 +163,7 @@ export function columnLayout(
   const fixedWidth = (column: SizedColumn) => {
     const resized = widths[column.key];
     // A width the reader set is theirs. A figure on screen raises it, since a
-    // figure cut short reads as a different number.
+    // figure cut short reads as a different number; so does its aside's control.
     if (resized) {
       // A width stored before the minimum rose is clamped on every read. A verbs
       // column states its own width, so it keeps what it measured.

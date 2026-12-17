@@ -85,7 +85,11 @@ export function leadColumns(
           >
             <LeadCompanyName lead={lead} markWithheld />
           </span>
-        ) : null,
+        ) : (
+          // The wire drops a linked company the reader cannot open, so "Not
+          // set" could deny a company that is there.
+          <AbsentCell label={t("lead.company.noneVisible")} />
+        ),
       sort: "company_name",
       holds: "company",
       phone: "caption",

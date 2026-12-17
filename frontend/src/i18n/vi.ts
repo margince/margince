@@ -24293,6 +24293,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Chưa có liên hệ nào được tạo. Khi bạn xác nhận lead này đủ điều kiện, lead sẽ trở thành liên hệ tại {name}.",
   "lead.company.matchedByDomain": "Cùng tên miền trang web",
   "lead.company.matchedByName": "Cùng tên công ty",
+  "lead.company.noneVisible": "Không có công ty bạn xem được",
   "lead.company.linkWhyDomain": "{name} dùng tên miền trang web của lead này.",
   "lead.company.linkWhyName": "{name} có cùng tên công ty với lead này.",
   "lead.company.nameFollowsLink":

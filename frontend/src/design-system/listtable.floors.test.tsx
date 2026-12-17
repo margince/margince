@@ -213,7 +213,8 @@ describe("a numeric column's floor", () => {
       );
     });
 
-    it("lets a drag go under the aside but not under the figure", async () => {
+    // The aside can hold a focusable control, which a narrower drag would cut.
+    it("holds a drag at the figure and its aside, up to the cap", async () => {
       laidOutText((text) => text.length * PER_CHARACTER);
       const { container } = render(
         table(testRows(3), beside("€9,000,000", "Rep One, Rep Two")),
@@ -222,7 +223,9 @@ describe("a numeric column's floor", () => {
         expect(widthOfColumn(container, 1)).toBe(`${103 + ASIDE_FLOOR_CAP}px`),
       );
       dragValueTo(container, 60);
-      await waitFor(() => expect(widthOfColumn(container, 1)).toBe("103px"));
+      await waitFor(() =>
+        expect(widthOfColumn(container, 1)).toBe(`${103 + ASIDE_FLOOR_CAP}px`),
+      );
     });
   });
 

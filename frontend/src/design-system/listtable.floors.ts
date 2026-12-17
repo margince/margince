@@ -178,9 +178,10 @@ const headed = (column: SizedColumn) => !column.fixed && !column.verbs;
 type Places = Readonly<{ numeric: string; headed: string; fitted: string }>;
 
 /**
- * The widest figure each numeric column holds on screen now. It raises `held`,
- * with the figure's aside, and `held` never falls, so smaller figures paged in
- * never narrow an undragged column. A dragged width answers to the figure alone.
+ * The widest figure each numeric column holds on screen now, with its aside up
+ * to the cap. It raises `held`, which never falls, so smaller figures paged in
+ * never narrow an undragged column. A dragged width keeps the aside too, since
+ * it can hold a control a reader focuses.
  */
 function readFigures(
   table: HTMLTableElement,
@@ -194,16 +195,14 @@ function readFigures(
     return onScreen;
   }
   for (const [index, key] of eachPlace(places)) {
-    let widest = 0;
     for (const row of rows) {
       const cell = row.cells[index];
       if (cell && !cell.querySelector(`.${CELL_STRIP_CLASS}`)) {
-        const figure = inkWidth(cell);
-        onScreen[key] = Math.max(onScreen[key] ?? 0, figure);
-        widest = Math.max(widest, figure + asideWidth(cell));
+        const width = inkWidth(cell) + asideWidth(cell);
+        onScreen[key] = Math.max(onScreen[key] ?? 0, width);
       }
     }
-    held[key] = Math.max(held[key] ?? 0, widest);
+    held[key] = Math.max(held[key] ?? 0, onScreen[key] ?? 0);
   }
   return onScreen;
 }

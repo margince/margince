@@ -929,6 +929,10 @@ test("AC-filters-and-views-6: a new condition names no field, and each picker it
 test("AC-companies-2: the Contacts column keeps to its count at 1440, and the hidden holders’ sentence opens on a press and meets AA", async ({
   page,
 }) => {
+  test.skip(
+    Boolean(process.env.BASE_URL),
+    "The hidden holders come from a mock companies fixture.",
+  );
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route(/\/v1\/companies(\?.*)?$/, (route) =>
     route.fulfill({
