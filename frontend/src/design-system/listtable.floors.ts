@@ -29,11 +29,12 @@ export const CELL_GLOSS_CLASS = "lt-gloss";
 export const CELL_ASIDE_CLASS = "lt-aside";
 
 /**
- * The most an aside adds to its column's floor, its 8px gap included: the
- * withheld eye, three 20px faces and a "+99" take 111px. So a longer aside
- * can never widen the column past its figure by more than this.
+ * The most an aside adds to its column's floor, its 8px gap included. The
+ * withheld eye, three 20px faces and a "+99" take 111 to 113px, as browser
+ * builds draw the text a little wider or narrower, so 7px over that keeps the
+ * widest aside a count draws whole. A longer aside widens the column no more.
  */
-export const ASIDE_FLOOR_CAP = 112;
+export const ASIDE_FLOOR_CAP = 120;
 
 /** The class of the marks for an empty, withheld or pending value: none is a figure. */
 export const CELL_MARK_CLASS = "lt-mark";
