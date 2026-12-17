@@ -108,10 +108,10 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 	tick()
 	read(seller, false)
 	now = now.Add(time.Minute)
-	re.brain.Script(answer, answer)
+	re.brain.Script(`{"tool":"read_record","args":{"record_type":"deal","id":"r1"}}`, answer, answer)
 	tick()
 	current := read(seller, true)
-	if len(current.Decisions) != 1 || current.Decisions[0].ID != "deal:"+deal {
+	if len(current.Reads) != 1 || len(current.Decisions) != 1 || current.Decisions[0].ID != "deal:"+deal {
 		t.Fatalf("work after create: %+v", current)
 	}
 	read(re.asRep(re.colleague(t, "other@example.test")), false)
@@ -128,7 +128,10 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 		if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_day_version_all()`); err != nil {
 			t.Fatal(err)
 		}
-		stale := home(false, "")
+		stale := home(true, "")
+		if prior := read(seller, true); !prior.At.Equal(current.At) || prior.Decisions[0].Why != current.Decisions[0].Why {
+			t.Fatal("pending refresh lost the last advice")
+		}
 		tickReviewWorkers(t, re, other, now)
 		home(true, stale)
 		if len(re.brain.Calls()) != count || read(seller, true).Revision != current.Revision {
@@ -140,11 +143,18 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 		t.Fatalf("unrelated changes consumed review slots: jobs=%d, want kickoff, failed attempt and retry: %v", jobs, err)
 	}
 	now = now.AddDate(0, 0, 1)
-	read(seller, false)
+	if read(seller, true).Day != current.Day {
+		t.Fatal("last advice disappeared before the new day was reviewed")
+	}
 	tick()
 	if read(seller, true).Day == current.Day {
 		t.Fatal("next morning kept yesterday's result")
 	}
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE deal SET owner_id=NULL WHERE id=$1`, deal); err != nil {
+		t.Fatal(err)
+	}
+	read(seller, false)
+	home(false, "")
 	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE passport SET created_at=now()-interval '2 days',expires_at=now()-interval '1 day'
   WHERE id=(SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review')`); err != nil {
 		t.Fatal(err)

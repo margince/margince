@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 372 |
-| Columns | 4570 |
+| Columns | 4572 |
 | Foreign keys | 661 |
 | Owning areas | 40 |
 
@@ -313,7 +313,7 @@ erDiagram
 | [`dedupe_candidate`](contacts.md#dedupe_candidate) | contacts | 19 | 0 |
 | [`dedupe_scan_state`](contacts.md#dedupe_scan_state) | contacts | 3 | 0 |
 | [`email_signature`](contacts.md#email_signature) | contacts | 10 | 0 |
-| [`embed_store_binding`](search.md#embed_store_binding) | search | 6 | 0 |
+| [`embed_store_binding`](search.md#embed_store_binding) | search | 7 | 0 |
 | [`embedding`](search.md#embedding) | search | 8 | 0 |
 | [`erasure_suppression`](privacy.md#erasure_suppression) | privacy | 7 | 0 |
 | [`event_outbox`](platform.md#event_outbox) | platform | 7 | 0 |
@@ -342,7 +342,7 @@ erDiagram
 | [`graph_contact_edge`](search.md#graph_contact_edge) | search | 10 | 0 |
 | [`graph_interaction_edge`](search.md#graph_interaction_edge) | search | 18 | 0 |
 | [`home_day_version`](compose.md#home_day_version) | compose | 4 | 0 |
-| [`home_day_version_everyone`](compose.md#home_day_version_everyone) | compose | 3 | 0 |
+| [`home_day_version_everyone`](compose.md#home_day_version_everyone) | compose | 4 | 0 |
 | [`home_read_cache`](compose.md#home_read_cache) | compose | 9 | 0 |
 | [`home_read_fence`](compose.md#home_read_fence) | compose | 2 | 0 |
 | [`home_read_fence_pending`](compose.md#home_read_fence_pending) | compose | 2 | 0 |

@@ -38,6 +38,7 @@ type Scheduler struct {
 	Deals      *deals.Store
 	Activities *activities.Store
 	SDRTeam    string
+	Reusable   func(context.Context, time.Time, homereview.Input) bool
 	Review     func(context.Context, time.Time, homereview.Input) (homereview.Result, error)
 	Sent       func(context.Context, time.Time) ([]attention.AwaitedReply, bool, error)
 	Mail       func(context.Context, time.Time, attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]crmcontracts.EmailSummary, bool, error)
@@ -239,7 +240,7 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 	const memo = "home_review:checked"
 	// A real mismatch need not reload the portfolio on every tick. Check
 	// again before reserving in case the change has since been undone.
-	key := fmt.Sprintf("%s:%s:%d", stamp.passport, stamp.revision, stamp.next)
+	key := fmt.Sprintf("%s:%s:%d:%x", stamp.passport, stamp.revision, stamp.next, stamp.access)
 	if s.Seeded.Has(local, memo, key) && !due {
 		return false, nil
 	}
@@ -262,8 +263,15 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 	if err != nil {
 		return false, err
 	}
-	if !input.Unchanged(local) {
-		s.Seeded.Add(memo, key)
+	if !s.Reusable(ctx, local, input) {
+		// Another worker can finish verification while this one reopens a record.
+		if err := input.Check(ctx); err != nil {
+			return false, err
+		}
+		// A failed record read can recover before the next model slot.
+		if input.Prior == nil || !input.Prior.UsedTools || input.Revision != input.Prior.Revision {
+			s.Seeded.Add(memo, key)
+		}
 		return false, nil
 	}
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {

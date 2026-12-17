@@ -17,6 +17,7 @@ import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { fileListKeys, homeOf } from "../lib/attachmentkeys";
 import { attachmentTitle } from "../lib/attachmentlink";
+import { useCanWrite } from "../lib/capability";
 import { labelFor } from "../lib/labelfor";
 import { problemMessageOf, unwrap } from "../lib/problem";
 import { CATEGORY_KEYS, UPLOADABLE_CATEGORIES } from "./adddocument.choices";
@@ -39,17 +40,32 @@ export function isUploadedFile(file: Attachment): boolean {
   return file.entity_type !== "activity";
 }
 
+// An emailed file keeps its title, state and place. What kind of document it
+// is stays the reader's to say, because the deal's Offers card reads that mark.
+// A link a mail carried stays a link, and a chat file has no such card.
+function isEmailedFile(file: Attachment): boolean {
+  return (
+    !isUploadedFile(file) &&
+    file.origin?.kind === "email" &&
+    file.category !== "link"
+  );
+}
+
 /**
- * The row menu of a file on a record's Documents list: Edit and Delete for an
- * upload, plus whatever the page adds (the deal's Hide). The caller draws it
- * only for a reader who may write the record.
+ * The row menu of a file on a record's Documents list. An upload gets Edit and
+ * Delete; an emailed file gets Change category. The page adds its own verbs,
+ * such as the deal's Hide. The caller draws it only for a reader who may write
+ * the record.
  */
 export function FileVerbs({
   file,
   focusLanding = () => null,
   extra,
+  changeCategory = false,
 }: Readonly<{
   file: Attachment;
+  /** Offers Change category on an emailed file. The deal's page asks for it. */
+  changeCategory?: boolean;
   /** Takes focus when the row the menu stood in goes away. */
   focusLanding?: () => HTMLElement | null;
   /** Further menu items for a page's own verbs. */
@@ -57,6 +73,9 @@ export function FileVerbs({
 }>) {
   const t = useT();
   const upload = isUploadedFile(file);
+  // The server asks for the right to change the message that carried the file.
+  const mayEditMessage = useCanWrite("activity", "update");
+  const recategorize = changeCategory && mayEditMessage && isEmailedFile(file);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [editing, setEditing] = useState(false);
   const remove = useRemoveFile(file);
@@ -64,7 +83,7 @@ export function FileVerbs({
   // A ref, not state: the dialog reads it as it closes, before a re-render.
   const deleted = useRef(false);
   useFocusHandoff(side, focusLanding);
-  if (!upload && !extra) return null;
+  if (!upload && !recategorize && !extra) return null;
   return (
     <span className="cell-actions" ref={side}>
       <OverflowMenu
@@ -81,6 +100,15 @@ export function FileVerbs({
             {t("files.edit")}
           </Button>
         ) : null}
+        {recategorize ? (
+          <Button
+            action="edit"
+            variant="ghost"
+            onClick={() => setEditing(true)}
+          >
+            {t("files.changeCategory")}
+          </Button>
+        ) : null}
         {upload ? (
           <Button
             action="delete"
@@ -95,7 +123,11 @@ export function FileVerbs({
         ) : null}
       </OverflowMenu>
       {editing ? (
-        <EditFileDialog file={file} onClose={() => setEditing(false)} />
+        <EditFileDialog
+          file={file}
+          categoryOnly={recategorize}
+          onClose={() => setEditing(false)}
+        />
       ) : null}
       <ConfirmModal
         open={confirmingDelete}
@@ -172,16 +204,35 @@ function changesOf(
   return patch;
 }
 
+function capturedMark(file: Attachment): Category[] {
+  const mark = file.category;
+  if (!mark || mark === "link") return [];
+  return (UPLOADABLE_CATEGORIES as readonly string[]).includes(mark)
+    ? []
+    : [mark];
+}
+
 function EditFileDialog({
   file,
+  categoryOnly = false,
   onClose,
-}: Readonly<{ file: Attachment; onClose: () => void }>) {
+}: Readonly<{
+  file: Attachment;
+  /** A message's file: only its category is the reader's to change. */
+  categoryOnly?: boolean;
+  onClose: () => void;
+}>) {
   const t = useT();
+  const queryClient = useQueryClient();
   const refresh = useRefreshFile(file);
   // An upload filed as Other arrives with no category, so absence is choosable.
   const choosable =
+    categoryOnly ||
     !file.category ||
     (UPLOADABLE_CATEGORIES as readonly string[]).includes(file.category);
+  // The category a capture set is not a choice but is the current answer.
+  // It leads the list, and leaving it there sends nothing.
+  const kept = categoryOnly ? capturedMark(file) : [];
   const [title, setTitle] = useState(file.title ?? "");
   const [category, setCategory] = useState(
     (file.category as Category | undefined) ?? "other",
@@ -198,7 +249,11 @@ function EditFileDialog({
       );
     },
     onSuccess: async () => {
-      await refresh();
+      // The deal's Offers card is built from the category, not from a file list.
+      await Promise.all([
+        refresh(),
+        queryClient.invalidateQueries({ queryKey: ["deal-status"] }),
+      ]);
       onClose();
     },
   });
@@ -212,7 +267,9 @@ function EditFileDialog({
       open
       intent="form"
       onClose={onClose}
-      title={t("files.editTitle", { name: attachmentTitle(file) })}
+      title={t(categoryOnly ? "files.changeCategoryTitle" : "files.editTitle", {
+        name: attachmentTitle(file),
+      })}
       confirmLabel={t("files.save")}
       pending={save.isPending}
       error={save.isError ? problemMessageOf(save.error, t) : null}
@@ -220,16 +277,18 @@ function EditFileDialog({
         Object.keys(patch).length === 0 ? onClose() : save.mutate(patch)
       }
     >
-      <Field label={t("docs.add.name")} hint={t("docs.add.nameHint")}>
-        {(control) => (
-          <TextInput
-            {...control}
-            value={title}
-            maxLength={TITLE_MAX}
-            onChange={(event) => setTitle(event.target.value)}
-          />
-        )}
-      </Field>
+      {categoryOnly ? null : (
+        <Field label={t("docs.add.name")} hint={t("docs.add.nameHint")}>
+          {(control) => (
+            <TextInput
+              {...control}
+              value={title}
+              maxLength={TITLE_MAX}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          )}
+        </Field>
+      )}
       {choosable ? (
         <Field label={t("docs.add.category")}>
           {(control) => (
@@ -237,7 +296,7 @@ function EditFileDialog({
               {...control}
               value={category}
               onChange={(picked) => setCategory(picked as Category)}
-              options={UPLOADABLE_CATEGORIES.map((key) => ({
+              options={[...kept, ...UPLOADABLE_CATEGORIES].map((key) => ({
                 value: key,
                 label: t(labelFor(CATEGORY_KEYS, key)),
               }))}
@@ -245,19 +304,21 @@ function EditFileDialog({
           )}
         </Field>
       ) : null}
-      <Field label={t("files.editState")}>
-        {(control) => (
-          <Select
-            {...control}
-            value={state}
-            onChange={(picked) => setState(picked as DocState)}
-            options={(Object.keys(STATES) as DocState[]).map((key) => ({
-              value: key,
-              label: t(labelFor(STATES, key)),
-            }))}
-          />
-        )}
-      </Field>
+      {categoryOnly ? null : (
+        <Field label={t("files.editState")}>
+          {(control) => (
+            <Select
+              {...control}
+              value={state}
+              onChange={(picked) => setState(picked as DocState)}
+              options={(Object.keys(STATES) as DocState[]).map((key) => ({
+                value: key,
+                label: t(labelFor(STATES, key)),
+              }))}
+            />
+          )}
+        </Field>
+      )}
     </ConfirmModal>
   );
 }

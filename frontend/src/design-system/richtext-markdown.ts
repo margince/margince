@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { escapeHtml } from "../format/html";
+import { WORD_CHAR } from "./markdown-inline";
 import {
   type Block,
   type Inline,
@@ -9,6 +10,7 @@ import {
   readMarkdown,
 } from "./markdown-parse";
 import { cleanMarkup, DOCUMENT_TAGS, safeHref } from "./richtext-html";
+import { markStyledRuns } from "./richtext-styledruns";
 
 /**
  * The two directions of `RichText`'s markdown mode: a stored body becomes
@@ -85,10 +87,12 @@ function runPlain(run: Run): string {
 
 /** The markdown body the editor's DOM spells. */
 export function markdownOf(root: HTMLElement): string {
-  return blocksOf(root)
-    .filter((block) => block.trim() !== "")
-    .join("\n\n")
-    .trim();
+  return italicMarks(
+    blocksOf(root)
+      .filter((block) => block.trim() !== "")
+      .join("\n\n")
+      .trim(),
+  );
 }
 
 const HEADING_TAGS = ["H1", "H2", "H3", "H4", "H5", "H6"];
@@ -146,7 +150,12 @@ function blockOf(element: HTMLElement): string {
   }
   if (tag === "PRE") {
     const body = element.textContent ?? "";
-    const fence = body.includes("```") ? "~~~" : "```";
+    // A fence closes on a run of its character at least as long as its own.
+    // So it is one longer than any run of that character in the body.
+    const mark = body.includes("```") ? "~" : "`";
+    const runs = body.match(mark === "~" ? /~+/g : /`+/g) ?? [];
+    const longest = runs.reduce((most, run) => Math.max(most, run.length), 2);
+    const fence = mark.repeat(longest + 1);
     return `${fence}\n${body.replace(/\n$/, "")}\n${fence}`;
   }
   if (tag === "HR") return "---";
@@ -234,11 +243,12 @@ function inlineNode(node: Node, marks: Marks): string {
     case "CODE":
       return codeSpan(node.textContent ?? "");
     case "A": {
+      // One link per line, so a mark written once per line never cuts one.
       const label = inner();
       const href = safeHref(node.getAttribute("href"));
       return href === "" || label.trim() === ""
         ? label
-        : `[${label}](${href.replaceAll(" ", "%20")})`;
+        : wrap("[", label, `](${href.replaceAll(" ", "%20")})`);
     }
     default:
       // A block inside a line (a div a browser put in a list item) breaks it.
@@ -246,7 +256,7 @@ function inlineNode(node: Node, marks: Marks): string {
   }
 }
 
-// Italic is `_` and bold `**`. Italic around bold is written as bold around
+// Italic is `_` or `*` (see italicMarks) and bold `**`. Italic around bold is written as bold around
 // italic, because the reader cannot read `_**x**_` or `***x***`.
 function emphasis(node: HTMLElement, marks: Marks): string {
   const children = Array.from(node.childNodes);
@@ -254,9 +264,11 @@ function emphasis(node: HTMLElement, marks: Marks): string {
   const bold = marks.bold ? null : soleBold(node);
   if (bold) {
     const both = { bold: true, italic: true };
-    return wrap("**", wrap("_", inlineOf(Array.from(bold.childNodes), both)));
+    const words = inlineOf(Array.from(bold.childNodes), both);
+    return wrap("**", wrap(ITALIC_OPEN, words, ITALIC_CLOSE));
   }
-  return wrap("_", inlineOf(children, { ...marks, italic: true }));
+  const words = inlineOf(children, { ...marks, italic: true });
+  return wrap(ITALIC_OPEN, words, ITALIC_CLOSE);
 }
 
 // The bold element that is all an element holds, looking through the spans a
@@ -272,16 +284,56 @@ function soleBold(element: HTMLElement): HTMLElement | null {
 }
 
 // The mark hugs the words: `** bold**` is not bold to the reader, so the
-// spaces a selection caught stand outside it.
-function wrap(mark: string, text: string): string {
-  const core = text.trim();
-  if (core === "") return text;
-  const lead = text.slice(0, text.length - text.trimStart().length);
-  const trail = text.slice(text.trimEnd().length);
-  return `${lead}${mark}${core}${mark}${trail}`;
+// spaces a selection caught stand outside it. Each line is marked on its own.
+function wrap(open: string, text: string, close = open): string {
+  return text
+    .split("\n")
+    .map((line) => {
+      const core = line.trim();
+      if (core === "") return line;
+      const lead = line.slice(0, line.length - line.trimStart().length);
+      const trail = line.slice(core.length + lead.length);
+      return `${lead}${open}${core}${close}${trail}`;
+    })
+    .join("\n");
 }
 
-function codeSpan(text: string): string {
+// Italic is written with placeholders until its neighbours are known. They are
+// Unicode noncharacters, which no pasted text needs; withoutPlaceholders drops them.
+const ITALIC_OPEN = "\uFDD0";
+const ITALIC_CLOSE = "\uFDD1";
+const ITALIC_RUN = /\uFDD0([^\uFDD0\uFDD1]*)\uFDD1/g;
+
+function withoutPlaceholders(text: string): string {
+  return text.replace(/[\uFDD0\uFDD1]/g, "");
+}
+
+// The reader takes `_` as italic only outside a word, and `*` anywhere. Inside
+// a word, `*` closes at the next asterisk, so italic holding or touching one stays plain.
+function italicMarks(markdown: string): string {
+  const inWord = (character: string) =>
+    WORD_CHAR.test(character) ||
+    character === ITALIC_OPEN ||
+    character === ITALIC_CLOSE;
+  return markdown.replace(ITALIC_RUN, (run, words: string, at: number) => {
+    const before = markdown[at - 1] ?? "";
+    const after = markdown[at + run.length] ?? "";
+    if (!inWord(before) && !inWord(after)) return `_${words}_`;
+    const touchesAsterisk = before === "*" || after === "*";
+    return words.includes("*") || touchesAsterisk ? words : `*${words}*`;
+  });
+}
+
+// Each line is a span of its own, so a mark or link written once per line
+// never splits a span's backticks across two lines.
+function codeSpan(code: string): string {
+  return withoutPlaceholders(code)
+    .split("\n")
+    .map((line) => (line === "" ? line : codeLine(line)))
+    .join("\n");
+}
+
+function codeLine(text: string): string {
   const longest = Math.max(
     0,
     ...(text.match(/`+/g) ?? []).map((run) => run.length),
@@ -294,7 +346,10 @@ function codeSpan(text: string): string {
 // The characters the inline reader would take as syntax, so a typed `5*3` or
 // `snake_case` comes back as the text it was.
 function escapeMarkdown(text: string): string {
-  return text.replace(/[\\`*_[]/g, (character) => `\\${character}`);
+  return withoutPlaceholders(text).replace(
+    /[\\`*_[]/g,
+    (character) => `\\${character}`,
+  );
 }
 
 // A line the block reader would open a heading, list, quote, fence or rule
@@ -336,87 +391,4 @@ export function pastedMarkup(html: string, text: string): string {
     }
   }
   return editorHTMLFromMarkdown(text);
-}
-
-// A word processor marks bold and italic with inline styles on spans, and
-// wraps a whole copy in a `<b style="font-weight:normal">`. Both are turned
-// into the elements they mean before the allowlist reads the tree.
-function markStyledRuns(root: HTMLElement): void {
-  const styled = Array.from(root.querySelectorAll<HTMLElement>("[style]"));
-  for (const element of styled) {
-    const weight = element.style.fontWeight;
-    const bold = isBoldWeight(weight);
-    const italic = element.style.fontStyle === "italic";
-    if (
-      (element.tagName === "B" || element.tagName === "STRONG") &&
-      weight !== "" &&
-      !bold
-    ) {
-      element.replaceWith(...Array.from(element.childNodes));
-      continue;
-    }
-    if (element.tagName !== "SPAN") continue;
-    let inner = element;
-    if (bold) inner = wrapChildren(inner, "strong");
-    if (italic) wrapChildren(inner, "em");
-  }
-  for (const element of styled) endMarksAtPlainRun(root, element);
-}
-
-// A plain run inside a bold or italic one ends that mark for its words.
-function endMarksAtPlainRun(root: HTMLElement, element: HTMLElement): void {
-  if (!root.contains(element) || element.tagName !== "SPAN") return;
-  const weight = element.style.fontWeight;
-  if (weight !== "" && !isBoldWeight(weight)) {
-    liftOutOfMarks(root, element, "b, strong");
-  }
-  if (element.style.fontStyle === "normal") {
-    liftOutOfMarks(root, element, "i, em");
-  }
-}
-
-function isBoldWeight(weight: string): boolean {
-  return weight === "bold" || weight === "bolder" || Number(weight) >= 600;
-}
-
-// Splits each enclosing mark around the run, so the words before and after
-// keep the mark and the run itself does not.
-function liftOutOfMarks(
-  root: HTMLElement,
-  run: HTMLElement,
-  marks: string,
-): void {
-  for (
-    let mark = run.parentElement?.closest<HTMLElement>(marks);
-    mark && root.contains(mark) && mark !== root;
-    mark = run.parentElement?.closest<HTMLElement>(marks)
-  ) {
-    let child: HTMLElement = run;
-    for (let up = run.parentElement; up && child !== mark; ) {
-      splitAround(up, child);
-      child = up;
-      up = up.parentElement;
-    }
-    mark.replaceWith(...Array.from(mark.childNodes));
-  }
-}
-
-// Moves the siblings of a child into shallow copies of its parent, one on
-// each side. Moved nodes, later runs among them, stay in the live tree.
-function splitAround(parent: HTMLElement, child: HTMLElement): void {
-  const before = parent.cloneNode(false);
-  const after = parent.cloneNode(false);
-  while (child.previousSibling) {
-    before.insertBefore(child.previousSibling, before.firstChild);
-  }
-  while (child.nextSibling) after.appendChild(child.nextSibling);
-  if (before.hasChildNodes()) parent.before(before);
-  if (after.hasChildNodes()) parent.after(after);
-}
-
-function wrapChildren(element: HTMLElement, tag: "strong" | "em"): HTMLElement {
-  const mark = element.ownerDocument.createElement(tag);
-  mark.append(...Array.from(element.childNodes));
-  element.append(mark);
-  return mark;
 }

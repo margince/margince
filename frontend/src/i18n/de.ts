@@ -4520,6 +4520,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Ein Verlauf als ein Ereignis sagt zuerst, WAS er ist.
   "timeline.group.newsletters_other": "{count} Newsletter",
   "timeline.group.newsletters_one": "{count} Newsletter",
+  "timeline.group.withheld_other":
+    "{count} E-Mails, die nicht mit dir geteilt sind",
+  "timeline.group.withheld_one":
+    "{count} E-Mail, die nicht mit dir geteilt ist",
   "timeline.group.thread_other": "{count} Nachrichten",
   "timeline.group.thread_one": "{count} Nachricht",
   "timeline.group.sides": "{theirs} von der Gegenseite, {ours} von deinem Team",
@@ -8778,6 +8782,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Datei wird aus diesem Deal entfernt, und die Käuferseite sieht sie in keinem Deal Room mehr. Der Eintrag im Raum bleibt, bis du ihn entfernst.",
   "files.edit": "Bearbeiten",
   "files.editTitle": "{name} bearbeiten",
+  "files.changeCategory": "Kategorie ändern",
+  "files.changeCategoryTitle": "Kategorie von {name} ändern",
   "files.editState": "Status",
   "files.save": "Speichern",
   "files.deleteBodyRecord":
@@ -13799,6 +13805,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeReview.renew":
     "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
   "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
+  "homeReview.previous":
+    "Zuletzt geprüft am {when}. Neue Aktivitäten fließen in die nächste Prüfung ein.",
   "homeReview.pending": "Die Einschätzung der Prioritäten steht noch aus.",
   "homeReview.access": "Zugriff prüfen",
   "homeReview.more": "Weitere Prioritäten",
@@ -18408,8 +18416,29 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "users.handover.heldMail_other":
     "{name} hält außerdem {count} geschäftliche Threads vor dem Team zurück. Wer die Arbeit übernimmt, kann sie lesen und entscheiden, ob sie geteilt werden.",
   "users.handover.nothingMoved": "Es war nichts mehr zu übergeben.",
-  "users.handover.left":
-    "Noch bei {name}: {records}. Diese darfst du nicht ändern.",
+  "users.handover.left": "Noch bei {name}: {records}.",
+  "users.handover.stayedTitle": "Diese Datensätze sind bei {name} geblieben:",
+  "users.handover.stayedUnseen_one":
+    "{count} Datensatz ist bei {name} geblieben.",
+  "users.handover.stayedUnseen_other":
+    "{count} Datensätze sind bei {name} geblieben.",
+  "users.handover.stayedRole": "{role} ist bei {name} geblieben.",
+  "users.handover.stayedOwner": "Der Datensatz ist bei {name} geblieben.",
+  "users.handover.stayedMore_one": "Und {count} weiterer Datensatz.",
+  "users.handover.stayedMore_other": "Und {count} weitere Datensätze.",
+  "users.handover.kind.lead": "Lead",
+  "users.handover.kind.contact": "Kontakt",
+  "users.handover.kind.company": "Unternehmen",
+  "users.handover.kind.deal": "Deal",
+  "users.handover.kind.project": "Projekt",
+  "users.handover.reason.receiver_cannot_edit":
+    "{receiver} darf diesen Eintrag ({kind}) nicht bearbeiten. Teile ihn mit {receiver} mit Bearbeitungsrechten oder wähle jemand anderen.",
+  "users.handover.reason.caller_cannot_edit":
+    "Du darfst diesen Eintrag ({kind}) nicht bearbeiten. Frage den Verantwortlichen oder einen Admin.",
+  "users.handover.reason.role_unavailable":
+    "Die Rolle {role} kann nicht mehr vergeben werden. Entferne sie vom Datensatz oder schalte die Rolle wieder ein.",
+  "users.handover.reason.other":
+    "Dieser Eintrag ({kind}) hat die Änderung abgelehnt. Öffne ihn, um den Grund zu sehen.",
   "users.handover.leads_one": "{count} Lead",
   "users.handover.leads_other": "{count} Leads",
   "users.handover.contacts_one": "{count} Kontakt",
@@ -26583,7 +26612,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Bei einem KI-Anbieter sind Verfügbarkeitsprobleme erfasst",
   "health.code.search_unverified":
     "Vollständigkeit des Index wurde nicht geprüft",
-  "health.code.search_checked": "Der Suchindex passt zum konfigurierten Modell",
+  "health.code.search_checked":
+    "Eine vollständige Prüfung des Suchindex wurde in den letzten 48 Stunden abgeschlossen",
   "health.code.search_processing": "Sucheinträge werden indexiert",
   "health.code.search_reindex": "Die Suche braucht eine Indexaktualisierung",
   "health.code.search_not_configured":

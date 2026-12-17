@@ -4428,6 +4428,8 @@ export const en = {
   // says: the reader is scanning for an event, not a sentence.
   "timeline.group.newsletters_other": "{count} newsletters",
   "timeline.group.newsletters_one": "{count} newsletter",
+  "timeline.group.withheld_other": "{count} emails not shared with you",
+  "timeline.group.withheld_one": "{count} email not shared with you",
   "timeline.group.thread_other": "{count} messages",
   "timeline.group.thread_one": "{count} message",
   "timeline.group.sides": "{theirs} from them, {ours} from your team",
@@ -8737,6 +8739,8 @@ export const en = {
     "The file is removed from this deal, and buyers no longer see it in any Deal Room. The room entry stays until you remove it from the room.",
   "files.edit": "Edit",
   "files.editTitle": "Edit {name}",
+  "files.changeCategory": "Change category",
+  "files.changeCategoryTitle": "Change category of {name}",
   "files.editState": "State",
   "files.save": "Save",
   "files.deleteBodyRecord": "The file is removed from this record’s documents.",
@@ -13666,6 +13670,8 @@ export const en = {
   "homeReview.renew":
     "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
   "homeReview.unavailable": "No current priority review.",
+  "homeReview.previous":
+    "Last reviewed {when}. New activity will be considered at the next review.",
   "homeReview.pending": "The priority review is pending.",
   "homeReview.access": "Review access",
   "homeReview.more": "Other priorities",
@@ -18196,8 +18202,27 @@ export const en = {
   "users.handover.heldMail_other":
     "{name} also holds {count} business conversations back from the team. The colleague you choose can read them and decide whether to share them.",
   "users.handover.nothingMoved": "Nothing was left to hand over.",
-  "users.handover.left":
-    "Still with {name}: {records}. You may not change these.",
+  "users.handover.left": "Still with {name}: {records}.",
+  "users.handover.stayedTitle": "These records stayed with {name}:",
+  "users.handover.stayedUnseen_one": "{count} record stayed with {name}.",
+  "users.handover.stayedUnseen_other": "{count} records stayed with {name}.",
+  "users.handover.stayedRole": "{role} stayed with {name}.",
+  "users.handover.stayedOwner": "The record stayed with {name}.",
+  "users.handover.stayedMore_one": "And {count} more record.",
+  "users.handover.stayedMore_other": "And {count} more records.",
+  "users.handover.kind.lead": "lead",
+  "users.handover.kind.contact": "contact",
+  "users.handover.kind.company": "company",
+  "users.handover.kind.deal": "deal",
+  "users.handover.kind.project": "project",
+  "users.handover.reason.receiver_cannot_edit":
+    "{receiver} cannot edit this {kind}. Share it with {receiver} with edit rights, or pick someone else.",
+  "users.handover.reason.caller_cannot_edit":
+    "You cannot edit this {kind}. Ask its owner or an admin.",
+  "users.handover.reason.role_unavailable":
+    "The role {role} can no longer be given. Remove it from the record, or turn the role on again.",
+  "users.handover.reason.other":
+    "This {kind} refused the change. Open it to see why.",
   "users.handover.leads_one": "{count} lead",
   "users.handover.leads_other": "{count} leads",
   "users.handover.contacts_one": "{count} contact",
@@ -26100,7 +26125,8 @@ export const en = {
   "health.code.providers_blocked":
     "An AI provider has recorded availability problems",
   "health.code.search_unverified": "Index completeness has not been checked",
-  "health.code.search_checked": "The search index matches its configured model",
+  "health.code.search_checked":
+    "A full check of the search index finished in the last 48 hours",
   "health.code.search_processing": "Search records are being indexed",
   "health.code.search_reindex": "Search needs an index update",
   "health.code.search_not_configured":

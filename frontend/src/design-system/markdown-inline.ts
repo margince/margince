@@ -8,24 +8,24 @@ import type { Inline } from "./markdown-parse";
 
 // The opening run only. A backreference to the close, /^(`+)(.+?)\1/, retries
 // every prefix length at every offset when no closing run exists, which is cubic.
-// A line of 8,000 backticks took five seconds of the main thread inside render,
-// and a tenant member can put a file in a corpus. takeCode scans for the close
-// instead, which is linear.
+// A tenant member can put a file in a corpus, and this runs inside render.
+// takeCode looks the close up in CodeRuns instead.
 const CODE_OPEN = /^`+/;
+const CODE_RUN = /`+/g;
 const LINK_LABEL = /^\[([^\][]*)\]\(/;
 const STRONG = /^(\*\*)([\s\S]+?)\1/;
 const EM = /^(\*)([^\s*_][\s\S]*?)\1/;
 // A letter or digit in any script. An underscore inside a word is literal, never
 // emphasis (CommonMark's flanking rule for `_`). So customer_id, a_b_c,
 // utm_source and a file or URL path keep theirs.
-const WORD_CHAR = /[\p{L}\p{N}]/u;
+export const WORD_CHAR = /[\p{L}\p{N}]/u;
 const ESCAPABLE = /^[\\`*_{}[\]()#+\-.!|>~]$/;
 
 export function parseInline(text: string): Inline[] {
   const nodes: Inline[] = [];
-  // Where an underscore scan already found no closer, per fence (see
-  // takeUnderscored). Absolute positions in `text`.
-  const scan: UnderscoreScan = { exhausted: new Map() };
+  // The closers this call has found or ruled out (see InlineScan). Absolute
+  // positions in `text`.
+  const scan: InlineScan = { exhausted: new Map(), code: codeRuns(text) };
   let plain = "";
   const flush = (): void => {
     if (plain !== "") nodes.push({ kind: "text", text: plain });
@@ -42,8 +42,11 @@ export function parseInline(text: string): Inline[] {
     scan.at = i;
     const taken = takeInline(rest, i > 0 ? (text[i - 1] ?? "") : "", scan);
     if (taken === null) {
-      plain += text[i];
-      i++;
+      // A backtick run with no close is literal as a whole, as in CommonMark.
+      // A shorter tail of it never opens a span.
+      const literal = CODE_OPEN.exec(rest)?.[0] ?? rest.charAt(0);
+      plain += literal;
+      i += literal.length;
       continue;
     }
     flush();
@@ -57,10 +60,10 @@ export function parseInline(text: string): Inline[] {
 function takeInline(
   rest: string,
   before: string,
-  scan: UnderscoreScan,
+  scan: InlineScan,
 ): { node: Inline; length: number } | null {
   return (
-    takeCode(rest) ??
+    takeCode(rest, scan) ??
     takeLink(rest) ??
     takeWrapped(rest, STRONG, "strong") ??
     takeUnderscored(rest, before, "__", "strong", scan) ??
@@ -70,18 +73,55 @@ function takeInline(
 }
 
 /**
- * What one parseInline call has learned about underscore closers.
+ * What one parseInline call knows about closers, so no opener rescans the line.
  *
- * Whether a position can close does not depend on the opener: it asks only
- * about the characters around the closer. So once a scan from one opener finds
- * no closer, no later opener can find one either, and its scan is skipped.
- * Without this, " _a _a _a…" rescans the rest of the line at every underscore.
- * That is quadratic work on the main thread.
+ * Whether a position can close an underscore run does not depend on the
+ * opener: it asks only about the characters around the closer. So once a scan
+ * from one opener finds no closer, no later opener can find one either, and its
+ * scan is skipped. Without this, " _a _a _a…" rescans the rest of the line at
+ * every underscore. That is quadratic work on the main thread.
  */
-type UnderscoreScan = {
+type InlineScan = {
   at?: number;
   exhausted: Map<string, number>;
+  code: CodeRuns;
 };
+
+/**
+ * Every backtick run of one text, start offsets by run length. A span closes
+ * on the next run as long as its opener, and no longer.
+ *
+ * Openers come in rising order, so `next` only moves forward and the whole
+ * line costs one pass. A search per opener cost a pass per opener: a line of
+ * runs with distinct lengths took seconds.
+ */
+type CodeRuns = {
+  starts: Map<number, number[]>;
+  next: Map<number, number>;
+};
+
+function codeRuns(text: string): CodeRuns {
+  const starts = new Map<number, number[]>();
+  for (const run of text.matchAll(CODE_RUN)) {
+    const list = starts.get(run[0].length) ?? [];
+    list.push(run.index);
+    starts.set(run[0].length, list);
+  }
+  return { starts, next: new Map() };
+}
+
+/** The start of the first run of `length` backticks after `from`, if any. */
+function closingRun(
+  runs: CodeRuns,
+  length: number,
+  from: number,
+): number | undefined {
+  const list = runs.starts.get(length) ?? [];
+  let k = runs.next.get(length) ?? 0;
+  while (k < list.length && (list[k] ?? from) <= from) k++;
+  runs.next.set(length, k);
+  return list[k];
+}
 
 // takeUnderscored reads `_em_` or `__strong__` only where the underscores stand
 // outside a word. The opener has no letter or digit before it and no space after
@@ -92,7 +132,7 @@ function takeUnderscored(
   before: string,
   fence: "_" | "__",
   kind: "strong" | "em",
-  scan: UnderscoreScan,
+  scan: InlineScan,
 ): { node: Inline; length: number } | null {
   if (!opensUnderscore(rest, before, fence)) return null;
   const from = scan.at ?? 0;
@@ -126,31 +166,24 @@ function closesUnderscore(rest: string, at: number, fence: string): boolean {
   );
 }
 
-function takeCode(rest: string): { node: Inline; length: number } | null {
+function takeCode(
+  rest: string,
+  scan: InlineScan,
+): { node: Inline; length: number } | null {
   const opener = CODE_OPEN.exec(rest);
   if (opener === null) return null;
   const fence = opener[0];
-  // The closing run is the same length and no longer: scanned for, never
-  // backtracked into. A run of the wrong length is content, so the search
-  // continues past it rather than giving up on the span.
-  for (let at = fence.length; at < rest.length; ) {
-    const found = rest.indexOf(fence, at);
-    if (found < 0) return null;
-    const end = found + fence.length;
-    if (rest[end] === "`") {
-      // A longer run than the opener: not this span's close, skip the whole run.
-      at = end;
-      while (rest[at] === "`") at += 1;
-      continue;
-    }
-    // Code is a leaf. A span holds the literal characters between the backticks,
-    // emphasis and brackets included.
-    return {
-      node: { kind: "code", text: rest.slice(fence.length, found).trim() },
-      length: end,
-    };
-  }
-  return null;
+  const at = scan.at ?? 0;
+  // A run of another length is content, so only a run of the same length
+  // closes the span.
+  const close = closingRun(scan.code, fence.length, at);
+  if (close === undefined) return null;
+  // Code is a leaf. A span holds the literal characters between the backticks,
+  // emphasis and brackets included.
+  return {
+    node: { kind: "code", text: rest.slice(fence.length, close - at).trim() },
+    length: close - at + fence.length,
+  };
 }
 
 function takeWrapped(

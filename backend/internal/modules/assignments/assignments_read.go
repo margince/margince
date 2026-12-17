@@ -30,6 +30,10 @@ import (
 // itself in CreateAssignmentInput.Source.
 const sourceHuman = "human"
 
+// AutomaticSource marks a responsibility Margince added itself, such as the
+// deal-team label. It gives no work, so a handover ends it and never counts it.
+const AutomaticSource = "deal_seats"
+
 // assignmentSelect reads an assignment with the role and subject it names. The
 // subject name comes from whichever arm is populated, and COALESCE collapses
 // the two so the caller gets one column rather than a pair it has to choose
