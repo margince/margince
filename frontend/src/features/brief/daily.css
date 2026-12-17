@@ -6,6 +6,7 @@
   --daily-ink: var(--textPrimary);
   --daily-rule: var(--textSecondary);
   --daily-hair: var(--borderSubtle);
+  --daily-wash: color-mix(in srgb, var(--accentLight) 60%, transparent);
   --daily-head-move: var(--dur-enter) var(--ease-out);
   --daily-content-in: var(--dur-move);
   container: daily / inline-size;
@@ -94,8 +95,9 @@
   position: sticky;
   inset-block-start: 0;
   z-index: 2;
-  background: var(--bgPage);
+  background: var(--ground);
   border-bottom: 1px solid var(--daily-hair);
+  font: var(--fontBodyLarge);
 }
 .daily-tabs .recordtabs {
   margin: 0;
@@ -104,6 +106,9 @@
 }
 .daily-tabs .recordtabs-row {
   padding-inline: 0;
+}
+.daily-tabs .recordtabs-strip {
+  --recordtabs-face: calc(var(--controlHeight) + var(--space-2));
 }
 
 /* Narrow paper: the wordmark keeps the middle and the tools take a row of
@@ -260,7 +265,7 @@
     animation: none;
   }
 }
-.daily-plate {
+.daily-win-plate {
   display: block;
   inline-size: 100%;
   block-size: auto;
@@ -511,11 +516,6 @@
 
 /* ---- Deals ---- */
 
-.daily-deals-tools {
-  display: flex;
-  justify-content: flex-end;
-}
-
 .daily-deals-cols {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
@@ -556,17 +556,48 @@
   list-style: none;
 }
 .daily-deal {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-4);
   padding: var(--space-3) var(--space-3) var(--space-2);
   border-top: 1px solid var(--daily-hair);
+  cursor: pointer;
+  transition: background-color var(--dur-state) var(--ease-out);
 }
 .daily-deal:first-child {
   border-top: 0;
 }
-.daily-deal:hover {
-  background: var(--bgWell);
+/* The name's link covers the whole row, so the row opens where the name
+   does; the row's own controls sit above that cover. */
+.daily-deal-name :is(a, button)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.daily-deal
+  :is(
+    .daily-deal-company,
+    .daily-deal-more,
+    .daily-deal-forecast,
+    .daily-deal-side a,
+    .daily-deal-side button
+  ) {
+  position: relative;
+  z-index: 1;
+}
+.daily-deal:hover,
+.daily-deal:has(.daily-deal-name :focus-visible) {
+  background: var(--daily-wash);
+}
+.daily-deal:hover .daily-deal-name {
+  color: var(--accent);
+}
+.daily-deals-more {
+  display: flex;
+  justify-content: flex-end;
+  margin: var(--space-2) 0 0;
+  padding-inline: var(--space-3);
 }
 .daily-deal-main {
   min-inline-size: 0;
@@ -732,8 +763,17 @@
   text-align: start;
   cursor: pointer;
 }
+.daily-lead-card {
+  transition:
+    background-color var(--dur-state) var(--ease-out),
+    border-color var(--dur-state) var(--ease-out);
+}
 .daily-lead-card:hover:not(:disabled, [aria-disabled="true"]) {
   border-color: var(--accent);
+  background: var(--daily-wash);
+}
+.daily-lead-card:hover:not(:disabled, [aria-disabled="true"]) .daily-lead-name {
+  color: var(--accent);
 }
 .daily-lead-card-top,
 .daily-lead-foot {
@@ -885,7 +925,6 @@
 /* A tinted band in place of rows: what is true, the next step, the way on. */
 .daily-strip,
 .daily-clear {
-  --daily-wash: color-mix(in srgb, var(--accentLight) 60%, transparent);
   background: var(--daily-wash);
   border-radius: var(--r-xs);
 }
@@ -1067,4 +1106,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-deal,
+  .daily-lead-card {
+    transition: none;
+  }
 }

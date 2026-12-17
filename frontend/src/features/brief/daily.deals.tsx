@@ -259,11 +259,13 @@ function DealGroup({
   rows,
   total,
   kit,
+  tools,
 }: Readonly<{
   title: string;
   rows: readonly HomeDealRow[];
   total: number;
   kit: RowKit;
+  tools?: ReactNode;
 }>) {
   const plural = usePlural();
   const { locale } = useLocale();
@@ -282,6 +284,7 @@ function DealGroup({
               : formatNumber(total, locale)}
           </span>
         </Heading>
+        {tools}
       </div>
       <ul className="daily-deal-list">
         {rows.map((row) => (
@@ -424,6 +427,11 @@ export function DailyDeals({
   );
   const view = useSectionView(data?.sections.deals, deals.length, read);
   const side = !full && aside;
+  const detailsToggle = anyFacts && (
+    <button type="button" className="link-button" onClick={toggleAll}>
+      {allOpen ? t("daily.deals.hideDetails") : t("daily.deals.allDetails")}
+    </button>
+  );
   const none = view.currency === "confirmed_empty";
   if (none && full)
     return (
@@ -439,21 +447,7 @@ export function DailyDeals({
       id="home-deals"
       aria-labelledby={titleId}
     >
-      <SectionHead
-        id={titleId}
-        title={t("daily.page.deals")}
-        more={
-          !full &&
-          deals.length > 0 && (
-            <SeeSection
-              page="deals"
-              label={plural("daily.deals.seeAll", deals.length, {
-                count: formatNumber(deals.length, locale),
-              })}
-            />
-          )
-        }
-      />
+      <SectionHead id={titleId} title={t("daily.page.deals")} />
       <div className={side ? "daily-deals-cols" : undefined}>
         <div className="daily-deals-main">
           {none ? (
@@ -468,31 +462,30 @@ export function DailyDeals({
               loadingLabel={t("daily.page.deals")}
               detail={view.detail}
             >
-              {anyFacts && (
-                <div className="daily-deals-tools">
-                  <button
-                    type="button"
-                    className="link-button"
-                    onClick={toggleAll}
-                  >
-                    {allOpen
-                      ? t("daily.deals.hideDetails")
-                      : t("daily.deals.allDetails")}
-                  </button>
-                </div>
-              )}
               <DealGroup
                 title={t("daily.deals.mine")}
                 rows={shownMine}
                 total={mine.length}
                 kit={kit}
+                tools={shownMine.length > 0 && detailsToggle}
               />
               <DealGroup
                 title={t("daily.deals.others")}
                 rows={shownOthers}
                 total={others.length}
                 kit={kit}
+                tools={shownMine.length === 0 && detailsToggle}
               />
+              {!full && deals.length > 0 && (
+                <p className="daily-deals-more">
+                  <SeeSection
+                    page="deals"
+                    label={plural("daily.deals.seeAll", deals.length, {
+                      count: formatNumber(deals.length, locale),
+                    })}
+                  />
+                </p>
+              )}
             </SurfaceState>
           )}
         </div>

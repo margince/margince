@@ -124,7 +124,7 @@ export function DailyPlate({ scene }: Readonly<{ scene: Scene }>) {
   const hatch = `daily-hatch-${useId().replace(/:/g, "")}`;
   const sun = SUN[scene];
   return (
-    <svg className="daily-plate" viewBox="0 0 170 110" aria-hidden="true">
+    <svg className="daily-win-plate" viewBox="0 0 170 110" aria-hidden="true">
       <defs>
         <pattern
           id={hatch}

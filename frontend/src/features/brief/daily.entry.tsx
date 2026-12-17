@@ -69,11 +69,9 @@ export function entryAbout(entry: QueueEntry): string | undefined {
       .filter(Boolean)
       .join(" · ");
   if (entry.kind === "lead") return entry.lead.company ?? undefined;
-  return (
-    entry.item.contact?.employer?.company_name ??
-    entry.item.subject?.label ??
-    undefined
-  );
+  const { subject, contact } = entry.item;
+  const about = [subject?.label, contact?.employer?.company_name];
+  return [...new Set(about.filter(Boolean))].join(" · ") || undefined;
 }
 
 /**

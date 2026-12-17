@@ -41,6 +41,19 @@
   cursor: pointer;
 }
 
+/* One size for every step, Margince's serif or the reader's own sans, so the
+   queue keeps one rhythm whoever wrote each row. */
+.home-q .daily-entry-name:not(.t-voice) {
+  font: var(--fontBodyLarge);
+}
+
+.home-q .daily-entry-meta > :first-child {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .home-q:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--groundHover);
 }
@@ -279,6 +292,7 @@
 .daily-round-head {
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--borderSubtle);
+  background: var(--bgPage);
 }
 
 .daily-round-line {
@@ -286,12 +300,29 @@
   justify-content: space-between;
   gap: var(--space-3);
   margin: 0;
-  font: var(--fontBodySmall);
+  font: var(--fontBody);
   font-weight: var(--fontWeightMedium);
+}
+
+/* The round is the reader's own work, so its line is the accent's, without
+   the sheen that says a machine is still busy. */
+.daily-round-head .progressbar {
+  block-size: var(--space-1);
+  margin-block: var(--space-2) var(--space-1);
+  background: var(--borderStrong);
+}
+
+.daily-round-head .progressbar-fill {
+  background: var(--accent);
+}
+
+.daily-round-head .progressbar-fill::after {
+  content: none;
 }
 
 .daily-round-head > .t-caption {
   margin: 0;
+  color: var(--textSecondary);
 }
 
 .daily-drawer-note {

@@ -23226,7 +23226,6 @@ export const en = {
   "worklist.pane.openEmail": "Open email",
   "worklist.pane.deal": "Deal",
   "worklist.why.title": "Why this is on your list",
-  "worklist.why.reasons": "Reasons",
   "worklist.why.detail": "Detail",
   "worklist.why.happened": "What happened",
   "worklist.why.now": "Why now",

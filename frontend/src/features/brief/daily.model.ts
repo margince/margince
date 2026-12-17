@@ -239,8 +239,9 @@ export function entryHeadline(
       return { text: t("home.action.call", { name }), voice: true };
     return { text: lead.name, voice: false };
   }
+  // The person goes on the meta line under it, so the step stays one clause.
   return {
-    text: itemTitle(entry.item, t, locale),
+    text: itemTitle(entry.item, t, locale, true),
     voice: subjectByMargince(entry.item),
   };
 }

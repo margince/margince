@@ -23025,7 +23025,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.pane.openEmail": "Mở email",
   "worklist.pane.deal": "Deal",
   "worklist.why.title": "Vì sao việc này có trong danh sách của bạn",
-  "worklist.why.reasons": "Lý do",
   "worklist.why.detail": "Chi tiết",
   "worklist.why.happened": "Điều đã xảy ra",
   "worklist.why.now": "Vì sao là bây giờ",

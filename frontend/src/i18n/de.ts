@@ -23639,7 +23639,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.pane.openEmail": "E-Mail öffnen",
   "worklist.pane.deal": "Deal",
   "worklist.why.title": "Warum das auf deiner Liste steht",
-  "worklist.why.reasons": "Gründe",
   "worklist.why.detail": "Detail",
   "worklist.why.happened": "Was passiert ist",
   "worklist.why.now": "Warum jetzt",
