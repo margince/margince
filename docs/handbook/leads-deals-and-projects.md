@@ -36,7 +36,7 @@ An import over 60 days old with no activity can show **Dormant** without changin
 | **Qualified** | A contact now exists for this lead |
 | **Disqualified** | Closed, with a reason |
 
-Delivery failures and out-of-office messages stay on the timeline. They earn no reply points. Home shows a failed delivery so you can check the address. An automatic reply leaves your own tasks in place.
+A failed delivery or an out-of-office message stays on the timeline. Neither earns reply points. Home shows a failed delivery so you can check the address. An automatic reply leaves your own tasks in place.
 
 Captured activity sets Contacted and Engaged automatically. An imported reply already older than 30 days, or a meeting the lead declined, does not set Engaged. You can also set them by hand; the record tells you which. You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Press the status under the lead's name to open it. Margince itself only ever moves it forward.
 
@@ -65,9 +65,7 @@ The contact's company comes from the lead. Without a company link, the lead's wo
 
 A personal address such as Gmail names no company. The dialog then offers **Add … as the employer**, which links or creates the company with the typed name. Left unticked, the contact gets no job link, and its page offers the typed name to link or create.
 
-Margince does not qualify a lead on its own. Mail and chat stay on the lead, and a booking is filed there too.
-A current reply, booking or held meeting gives the lead's owner a task to review qualification.
-A lead keeps at most one open qualification task until you qualify or disqualify them.
+Margince does not qualify a lead on its own. Mail and chat stay on the lead, and a booking is filed there too. A current reply, booking or held meeting gives the lead's owner a task to review qualification. A lead keeps at most one open qualification task until you qualify or disqualify them.
 
 This advice has no automatic deadline. Old imported mail creates no new task. A reply you already answered creates no new task. An open qualification task remains after you answer its source mail.
 

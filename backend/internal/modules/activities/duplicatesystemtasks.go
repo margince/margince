@@ -36,7 +36,7 @@ func duplicateLeadTaskSQL(alias string) string {
 // LeadTaskRepair limits retirement to a known reason and an untouched task.
 type LeadTaskRepair uint8
 
-// Each repair uses the same safeguards against retiring work a person adopted.
+// Each repair uses the same safeguards against retiring work a user adopted.
 const (
 	DuplicateLeadTask LeadTaskRepair = iota
 	NoticeLeadTask
