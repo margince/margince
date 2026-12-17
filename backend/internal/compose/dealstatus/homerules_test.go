@@ -162,3 +162,15 @@ func TestOnlyAnActualPauseGivesHomeAPauseDate(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeShowsAPastForecastWithoutDisplacingARealRequest(t *testing.T) {
+	now := time.Date(2026, 1, 6, 12, 0, 0, 0, time.UTC)
+	forecast := now.AddDate(0, 0, -1)
+	evidence := HomeEvidence{Stored: true, PastForecast: &forecast}
+	if text := HomeContext("en", now, time.UTC, Shown{State: StateWaiting}, 0, evidence); !strings.Contains(text, "2026-01-05") {
+		t.Fatal(text)
+	}
+	if text := HomeContext("en", now, time.UTC, Shown{State: StateActNow, Source: Source{Kind: SourceRequest}, DueAt: &now}, 0, evidence); strings.Contains(text, "2026-01-05") {
+		t.Fatal(text)
+	}
+}

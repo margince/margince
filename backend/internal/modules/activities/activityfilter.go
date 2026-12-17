@@ -226,7 +226,7 @@ func timelineNarrowings(in ListActivitiesInput, reminders string, arg func(any) 
 		where = append(where, sprintf("a.source_system = $%d", arg(*in.SourceSystem)))
 	}
 	if in.WrittenByHuman {
-		where = append(where, relstrength.WrittenByHumanSQL("a"))
+		where = append(where, relstrength.WrittenByHumanSQL("a"), "NOT "+relstrength.AgentNoteSQL("a"))
 	}
 	if in.AnswersThem {
 		answeredAt := "now()"

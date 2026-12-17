@@ -286,6 +286,19 @@ func (f *fixture) savedListCount(percent int) int {
 	return count
 }
 
+func TestAProbabilityOverrideKeepsTheStageSetting(t *testing.T) {
+	t.Parallel()
+	f := newFixture(t)
+	id := f.deal(f.env.Rep1, 0, nil)
+	changed, err := f.store.UpdateDeal(f.writer, id, deals.UpdateDealInput{WinProbability: new(70)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if changed.WinProbability == nil || *changed.WinProbability != 70 || changed.WinChance == nil || changed.WinChance.Typed != 20 {
+		t.Fatalf("manual 70%% must keep the stage's 20%% as its basis, got %v / %+v", changed.WinProbability, changed.WinChance)
+	}
+}
+
 func TestAQuietDealIsHalvedOnEverySurfaceWhileTheHistoryIsThin(t *testing.T) {
 	t.Parallel()
 	f := newFixture(t)

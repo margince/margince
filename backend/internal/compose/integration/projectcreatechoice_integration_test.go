@@ -221,8 +221,12 @@ func TestAProjectCreatedFromADealLinksItUnderTheDealsWriteCheck(t *testing.T) {
 	if _, err := e.Deals.AdvanceDeal(e.Admin(), closed, deals.AdvanceDealInput{ToStageID: won, WonWithoutContractReason: &reason}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := create("After the win", closed, company); !errors.As(err, &notLinkable) || notLinkable.Code != "deal_not_open" {
-		t.Errorf("a won deal answered %v, want deal_not_open", err)
+	afterWin, err := create("After the win", closed, company)
+	if err != nil {
+		t.Fatalf("a won deal without a project answered %v, want it linked", err)
+	}
+	if linkedTo(closed) != afterWin.String() {
+		t.Errorf("won deal project_id = %q, want the new project %s", linkedTo(closed), afterWin)
 	}
 }
 

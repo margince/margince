@@ -16057,6 +16057,27 @@ func (e HomeDealRowState) Valid() bool {
 	}
 }
 
+// Defines values for HomeDealRowWinProbabilitySource.
+const (
+	HomeDealRowWinProbabilitySourceHuman    HomeDealRowWinProbabilitySource = "human"
+	HomeDealRowWinProbabilitySourceMargince HomeDealRowWinProbabilitySource = "margince"
+	HomeDealRowWinProbabilitySourceStage    HomeDealRowWinProbabilitySource = "stage"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealRowWinProbabilitySource enum.
+func (e HomeDealRowWinProbabilitySource) Valid() bool {
+	switch e {
+	case HomeDealRowWinProbabilitySourceHuman:
+		return true
+	case HomeDealRowWinProbabilitySourceMargince:
+		return true
+	case HomeDealRowWinProbabilitySourceStage:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeDealSentenceMadeBy.
 const (
 	HomeDealSentenceMadeByModel HomeDealSentenceMadeBy = "model"
@@ -18592,6 +18613,7 @@ func (e LeadCompanyMatchMatchedBy) Valid() bool {
 // Defines values for LeadIntent.
 const (
 	LeadIntentBuyer       LeadIntent = "buyer"
+	LeadIntentNonSales    LeadIntent = "non_sales"
 	LeadIntentProspect    LeadIntent = "prospect"
 	LeadIntentRecruitment LeadIntent = "recruitment"
 	LeadIntentSpam        LeadIntent = "spam"
@@ -18603,6 +18625,8 @@ const (
 func (e LeadIntent) Valid() bool {
 	switch e {
 	case LeadIntentBuyer:
+		return true
+	case LeadIntentNonSales:
 		return true
 	case LeadIntentProspect:
 		return true
@@ -45250,7 +45274,7 @@ type Company360 struct {
 	// ContactsHidden The account's current employees the caller may not see, by the contact row scope or by the employment tie's own read scope. Absent exactly when `contacts` is.
 	ContactsHidden *HiddenRecords `json:"contacts_hidden,omitempty"`
 
-	// Deals The account's open deals plus the two lifetime figures the header needs.
+	// Deals The account's open deals, its won deals, and the two lifetime figures the header needs.
 	Deals *Company360Deals `json:"deals,omitempty"`
 
 	// Health How the relationship stands, in the parts a reader can act on.
@@ -45512,24 +45536,27 @@ type Company360Deal struct {
 	//
 	// At most one per deal or project, in this order: an overdue task beats an overdue
 	// commitment they made to your company, which beats the newest such commitment.
-	Attention         *Company360WorkAttention `json:"attention,omitempty"`
-	DealId            openapi_types.UUID       `json:"deal_id"`
-	ExpectedCloseDate *openapi_types.Date      `json:"expected_close_date,omitempty"`
-	Name              string                   `json:"name"`
-	StageId           *openapi_types.UUID      `json:"stage_id,omitempty"`
-	StageName         *string                  `json:"stage_name,omitempty"`
+	Attention *Company360WorkAttention `json:"attention,omitempty"`
+
+	// ClosedAt When the deal was closed. Set on the rows of `deals.won`, null on an open deal.
+	ClosedAt          *time.Time          `json:"closed_at,omitempty"`
+	DealId            openapi_types.UUID  `json:"deal_id"`
+	ExpectedCloseDate *openapi_types.Date `json:"expected_close_date,omitempty"`
+	Name              string              `json:"name"`
+	StageId           *openapi_types.UUID `json:"stage_id,omitempty"`
+	StageName         *string             `json:"stage_name,omitempty"`
 
 	// Stalled No linked activity inside the 60-day stall window, and no booked meeting ahead.
 	Stalled bool `json:"stalled"`
 
-	// Status Always `open` in the 360's `deals.data`: closed deals are reported by
-	// `won_lifetime` and `lost_count`, not listed. The full vocabulary is declared
+	// Status Always `open` in the 360's `deals.data` and always `won` in `deals.won`. Lost
+	// deals are reported by `lost_count`, not listed. The full vocabulary is declared
 	// because this is the deal's own status field, not a filter echo.
 	Status Company360DealStatus `json:"status"`
 }
 
-// Company360DealStatus Always `open` in the 360's `deals.data`: closed deals are reported by
-// `won_lifetime` and `lost_count`, not listed. The full vocabulary is declared
+// Company360DealStatus Always `open` in the 360's `deals.data` and always `won` in `deals.won`. Lost
+// deals are reported by `lost_count`, not listed. The full vocabulary is declared
 // because this is the deal's own status field, not a filter echo.
 type Company360DealStatus string
 
@@ -45541,14 +45568,21 @@ type Company360DealRole struct {
 	Role string `json:"role"`
 }
 
-// Company360Deals The account's open deals plus the two lifetime figures the header needs.
+// Company360Deals The account's open deals, its won deals, and the two lifetime figures the header needs.
 type Company360Deals struct {
-	Data      []Company360Deal `json:"data"`
-	LostCount int              `json:"lost_count" minimum:"0"`
-	Page      PageInfo         `json:"page"`
+	Data []Company360Deal `json:"data"`
+
+	// ListOpenable Whether the deals list accepts a filter by this company for the reader. A role that masks `company_id` on some deals is refused that filter, so the page draws no link to it. Absent on a server that predates this field.
+	ListOpenable *bool    `json:"list_openable,omitempty"`
+	LostCount    int      `json:"lost_count" minimum:"0"`
+	Page         PageInfo `json:"page"`
+
+	// Won The account's won deals, newest close first, under the same row scope and money masks as `data`. Absent on a server that predates this field.
+	Won *[]Company360Deal `json:"won,omitempty"`
 
 	// WonLifetime Every won deal on this account, converted at each deal's frozen close-time rate. Never a live re-conversion.
-	WonLifetime Money `json:"won_lifetime"`
+	WonLifetime Money     `json:"won_lifetime"`
+	WonPage     *PageInfo `json:"won_page,omitempty"`
 }
 
 // Company360Health How the relationship stands, in the parts a reader can act on.
@@ -58324,8 +58358,14 @@ type HomeDealRow struct {
 	// UnchangedSinceBrief True when the passage this row rests on was already there at the brief before the newest one. It is never true together with `new_since_brief`.
 	UnchangedSinceBrief *bool `json:"unchanged_since_brief,omitempty"`
 
+	// WinChance The parts of one deal's win chance. `explanation` is the same fact as one English line for a tool or a brief; a screen words it from the fields.
+	WinChance *DealWinChance `json:"win_chance,omitempty"`
+
 	// WinProbability The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ.
 	WinProbability *int `json:"win_probability,omitempty" maximum:"100" minimum:"0"`
+
+	// WinProbabilitySource Source of the forecast at review time.
+	WinProbabilitySource *HomeDealRowWinProbabilitySource `json:"win_probability_source,omitempty"`
 }
 
 // HomeDealRowReaderRole `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
@@ -58336,6 +58376,9 @@ type HomeDealRowScoreBand string
 
 // HomeDealRowState defines model for HomeDealRow.State.
 type HomeDealRowState string
+
+// HomeDealRowWinProbabilitySource Source of the forecast at review time.
+type HomeDealRowWinProbabilitySource string
 
 // HomeDealRows The Home rows of the deals a reader asked for.
 type HomeDealRows struct {
@@ -58724,7 +58767,15 @@ type HomeLeadsFolded struct {
 
 // HomeMilestone defines model for HomeMilestone.
 type HomeMilestone struct {
-	EventId    openapi_types.UUID `json:"event_id"`
+	// AmountMinor Deal value in minor units at the milestone, when visible.
+	AmountMinor *int64 `json:"amount_minor,omitempty"`
+
+	// Currency Currency of the recorded deal value.
+	Currency *string            `json:"currency,omitempty"`
+	EventId  openapi_types.UUID `json:"event_id"`
+
+	// FromStage Current label of the stage the deal left.
+	FromStage  *string            `json:"from_stage,omitempty"`
 	Kind       HomeMilestoneKind  `json:"kind"`
 	OccurredAt time.Time          `json:"occurred_at"`
 	RecordId   openapi_types.UUID `json:"record_id"`
@@ -58732,6 +58783,9 @@ type HomeMilestone struct {
 	// RecordName Current name of the visible deal or lead when readable.
 	RecordName *string                 `json:"record_name,omitempty"`
 	RecordType HomeMilestoneRecordType `json:"record_type"`
+
+	// ToStage Current label of the stage the deal entered.
+	ToStage *string `json:"to_stage,omitempty"`
 }
 
 // HomeMilestoneKind defines model for HomeMilestone.Kind.
@@ -83076,6 +83130,9 @@ type ListActivitiesParams struct {
 
 	// ThreadKey One provider conversation. The company view's timeline groups by thread client-side over the page it holds, so a group cut off by that page completes itself through this rather than by widening the page for every account that has no long thread.
 	ThreadKey *string `form:"thread_key,omitempty" json:"thread_key,omitempty"`
+
+	// MyMeetings Only readable meetings on the signed-in reader's schedule, including internal meetings. Combine with occurred_after and occurred_before for a calendar window.
+	MyMeetings *bool `form:"my_meetings,omitempty" json:"my_meetings,omitempty"`
 
 	// OccurredAfter Only activities that occurred at or after this instant (inclusive). A `day` entry is placed where its date begins in the installation's time zone. Pairs with `occurred_before` for a date range; either may stand alone.
 	OccurredAfter *time.Time `form:"occurred_after,omitempty" json:"occurred_after,omitempty"`
@@ -120744,6 +120801,19 @@ func (siw *ServerInterfaceWrapper) ListActivities(w http.ResponseWriter, r *http
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "thread_key"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "thread_key", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "my_meetings" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "my_meetings", r.URL.Query(), &params.MyMeetings, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "my_meetings"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "my_meetings", Err: err})
 		}
 		return
 	}
