@@ -3016,6 +3016,8 @@ export const en = {
   "history.field.task_type": "Task type",
   "history.field.ai_assisted": "AI-assisted",
   "history.field.call_outcome": "Call outcome",
+  "history.field.attendee_contact_ids": "Contacts who took part",
+  "history.field.attendee_user_ids": "Colleagues who took part",
   "history.field.remind_at": "Reminder",
   "history.field.remind_intent": "Reminder (local time)",
   "history.field.resolved_category": "Message category",
@@ -8565,6 +8567,16 @@ export const en = {
   "task.next.copyNumberRemedy": "Select the number to copy it.",
   "task.next.reviewLead": "Review lead",
   "task.next.reviewDeal": "Review deal",
+  "task.held.share": "Share with the company",
+  "task.held.notThisDeal": "Not about this deal",
+  "task.held.keepPrivate": "Keep private",
+  "task.held.reason":
+    "{owner} cannot read this conversation, because it is private to your mailbox. One answer covers every mail of it.",
+  "task.held.ownerFallback": "The deal owner",
+  "task.held.answered": "Answered. The whole conversation follows your choice.",
+  "task.held.stillClosed":
+    "Shared by you. Another mailbox still keeps the conversation closed.",
+  "task.held.declined": "The conversation is taken off this deal.",
   "task.next.reviewProject": "Review project",
   "task.next.reviewContact": "Review contact",
   "task.next.reviewCompany": "Review company",
@@ -9669,7 +9681,7 @@ export const en = {
   "tasks.origin.first_meeting_prep":
     "Created because a guest booked a first meeting on a booking page: Margince has no earlier meeting with them on record that still stands. Read up on them before it starts. Moving the meeting moves this task while it is open, and canceling it closes the task.",
   "tasks.origin.holder_review":
-    "Created because a mail filed on a deal is held in your mailbox and the deal owner cannot open it. Share it with the deal, or say it is not about the deal.",
+    "Created because a conversation filed on a deal is private to your mailbox, so the deal owner cannot read it. Share it with the company, say it is not about this deal, or keep it private. One answer covers every mail of the conversation.",
   "tasks.origin.lead_replied":
     "Created because this lead wrote in or booked a meeting. A reply converts nobody: qualify the lead when they are ready.",
   "tasks.origin.assurance":
@@ -23241,6 +23253,9 @@ export const en = {
   "worklist.why.reasons": "Reasons",
   "worklist.why.detail": "Detail",
   "worklist.why.happened": "What happened",
+  "worklist.why.batch_members": "In this group",
+  "worklist.why.batch_more_one": "and {count} more",
+  "worklist.why.batch_more_other": "and {count} more",
   "worklist.why.now": "Why now",
   "worklist.why.consequence": "If nothing is done",
   "worklist.why.todo": "What to do",
@@ -24017,6 +24032,8 @@ export const en = {
   "meeting.transcriptFileRetry":
     "The transcript is saved. The original file was not attached. Save again to retry the file upload.",
   "meeting.internalNotes": "Internal meeting notes",
+  "meeting.editAttendees": "Edit attendees",
+  "meeting.attendeesSaved": "Attendees saved.",
   "meeting.internalNotesHelp":
     "Anyone who can read the content of this meeting can read these notes. They are not added to the calendar invitation.",
   "worklist.verb.meetingCalendarManaged":

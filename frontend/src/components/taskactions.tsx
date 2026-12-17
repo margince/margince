@@ -40,6 +40,7 @@ import { taskContactId, useTaskContact } from "../lib/taskcontact";
 import { useViewerZone } from "../lib/viewerzone";
 import { type BriefedRecord, meetingBriefHref } from "../lib/worklistcopy";
 import { CallLogInline, useCallLogFor } from "./calllog.host";
+import { HOLDER_REVIEW } from "./heldconversation";
 import { useCompleteTask } from "./taskcomplete";
 import { TaskDetailMeta } from "./taskdetailmeta";
 import { TaskNextStepsPending, useTaskNextSteps } from "./tasknextsteps";
@@ -313,7 +314,7 @@ function TaskDetailVerbs({
       {canAct && (
         <span ref={own} className="task-detail-own">
           <TaskQuickActions
-            showComplete={!next.pending}
+            showComplete={!next.pending && task.source_system !== HOLDER_REVIEW}
             completeLabel={
               isWebsiteInquiryTask(task) ? t("inquiry.markHandled") : undefined
             }

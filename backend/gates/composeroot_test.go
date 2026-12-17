@@ -385,7 +385,8 @@ const (
 	// Raised by 8 for the field masks on lead and deal names in Home milestones.
 	// Raised by 3 for the shared lead review reader on HTTP and agent surfaces.
 	// Raised by 1 so the Home day-version fold carries the access counter.
-	composeRootProductionLines = 239_029
+	// Raised by 6 for the held-conversation answers on the task seam and the question's close in the thread-audience decision.
+	composeRootProductionLines = 239_035
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that

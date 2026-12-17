@@ -3147,6 +3147,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.task_type": "Aufgabentyp",
   "history.field.ai_assisted": "KI-gestützt",
   "history.field.call_outcome": "Ergebnis des Anrufs",
+  "history.field.attendee_contact_ids": "Teilnehmende Kontakte",
+  "history.field.attendee_user_ids": "Teilnehmende aus dem Team",
   "history.field.remind_at": "Erinnerung",
   "history.field.remind_intent": "Erinnerung (Ortszeit)",
   "history.field.resolved_category": "Nachrichtenkategorie",
@@ -8602,6 +8604,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "task.next.copyNumberRemedy": "Markiere die Nummer, um sie zu kopieren.",
   "task.next.reviewLead": "Lead prüfen",
   "task.next.reviewDeal": "Deal prüfen",
+  "task.held.share": "Mit dem Unternehmen teilen",
+  "task.held.notThisDeal": "Nicht zu diesem Deal",
+  "task.held.keepPrivate": "Privat lassen",
+  "task.held.reason":
+    "{owner} kann diese Unterhaltung nicht lesen, weil sie privat in deinem Postfach liegt. Eine Antwort gilt für alle Mails der Unterhaltung.",
+  "task.held.ownerFallback": "Die Deal-Verantwortlichen",
+  "task.held.answered":
+    "Beantwortet. Die ganze Unterhaltung folgt deiner Wahl.",
+  "task.held.stillClosed":
+    "Von dir geteilt. Ein anderes Postfach hält die Unterhaltung weiterhin geschlossen.",
+  "task.held.declined": "Die Unterhaltung ist von diesem Deal entfernt.",
   "task.next.reviewProject": "Projekt prüfen",
   "task.next.reviewContact": "Kontakt prüfen",
   "task.next.reviewCompany": "Unternehmen prüfen",
@@ -9741,7 +9754,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "tasks.origin.first_meeting_prep":
     "Erstellt, weil ein Gast über eine Buchungsseite ein erstes Treffen gebucht hat: In Margince ist kein früheres, noch gültiges Treffen mit ihm erfasst. Informiere dich vor Beginn über ihn. Wird der Termin verschoben, wandert diese Aufgabe mit, solange sie offen ist, und eine Absage schließt sie.",
   "tasks.origin.holder_review":
-    "Erstellt, weil eine Mail, die an einem Deal abgelegt ist, in deinem Postfach liegt und die Deal-Verantwortlichen sie nicht öffnen können. Teile sie mit dem Deal oder sage, dass sie nichts mit dem Deal zu tun hat.",
+    "Erstellt, weil eine Unterhaltung, die an einem Deal abgelegt ist, privat in deinem Postfach liegt und die Deal-Verantwortlichen sie nicht lesen können. Teile sie mit dem Unternehmen, sage, dass sie nicht zu diesem Deal gehört, oder lass sie privat. Eine Antwort gilt für alle Mails der Unterhaltung.",
   "tasks.origin.lead_replied":
     "Erstellt, weil dieser Lead geschrieben oder einen Termin gebucht hat. Eine Antwort wandelt niemanden um: Qualifiziere den Lead, wenn er so weit ist.",
   "tasks.origin.assurance":
@@ -23655,6 +23668,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.why.reasons": "Gründe",
   "worklist.why.detail": "Detail",
   "worklist.why.happened": "Was passiert ist",
+  "worklist.why.batch_members": "In dieser Gruppe",
+  "worklist.why.batch_more_one": "und {count} weitere",
+  "worklist.why.batch_more_other": "und {count} weitere",
   "worklist.why.now": "Warum jetzt",
   "worklist.why.consequence": "Wenn nichts passiert",
   "worklist.why.todo": "Was zu tun ist",
@@ -24459,6 +24475,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "meeting.transcriptFileRetry":
     "Das Transkript ist gespeichert. Die Originaldatei wurde nicht angehängt. Speichere erneut, um den Upload zu wiederholen.",
   "meeting.internalNotes": "Interne Notizen zum Termin",
+  "meeting.editAttendees": "Teilnehmende bearbeiten",
+  "meeting.attendeesSaved": "Teilnehmende gespeichert.",
   "meeting.internalNotesHelp":
     "Wer den Inhalt dieses Termins lesen darf, kann diese Notizen sehen. Die Notizen stehen nicht in der Kalendereinladung.",
   "worklist.verb.meetingCalendarManaged":
