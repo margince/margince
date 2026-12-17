@@ -513,7 +513,9 @@ describe("LeadScreen — score explain + override (P-10)", () => {
     render(<LeadScreen id="l-1" />);
 
     await waitFor(() =>
-      expect(screen.getByText(/Strong buying signal/)).toBeTruthy(),
+      expect(
+        screen.getByText(/Human override: Strong buying signal/),
+      ).toBeTruthy(),
     );
     expect(screen.getByText(/72/)).toBeTruthy();
     const clear = screen.getByRole("button", {
