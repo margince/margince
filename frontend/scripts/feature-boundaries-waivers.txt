@@ -158,7 +158,6 @@ reach features/deals/deals.details.tsx features/records/recordlists.tsx
 reach features/deals/deals.list.tsx app/pagemeta.ts
 reach features/deals/deals.list.tsx features/lists/savedviews.tsx
 reach features/deals/deals.list.tsx features/privacy/legalreviews.tsx
-reach features/deals/deals.overview.tsx features/records/record360/index.ts
 reach features/deals/dealsignals.stories.tsx features/records/record360/index.ts
 reach features/deals/dealsignals.tsx features/records/record360/index.ts
 reach features/deals/dealstatus.tsx features/records/movebutton.tsx

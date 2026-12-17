@@ -4,8 +4,8 @@
 import type { components } from "../../../api/schema";
 import { useT } from "../../../i18n";
 import { useCanWriteRecord } from "../../../lib/capability";
+import { dealRoleLabel } from "../../../lib/recordlabels";
 import type { useDealCoverage } from "../../../lib/usedealcoverage";
-import { dealRoleLabel } from "../../records/record360";
 import { DealCommitteeCard } from "./dealcommitteecard";
 
 type Deal = components["schemas"]["Deal"];

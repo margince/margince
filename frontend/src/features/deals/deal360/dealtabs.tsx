@@ -9,6 +9,7 @@ import { useT } from "../../../i18n";
 import { DEAL_TABS, type DealTab } from "../../../lib/dealtab";
 import type { useDealCoverage } from "../../../lib/usedealcoverage";
 import { useDealTabCounts } from "./dealtabcounts";
+import "./deal360.css";
 
 type Deal = components["schemas"]["Deal"];
 
@@ -60,7 +61,7 @@ export function DealTabs({
     onFocused();
   }, [focusAfterOpen, value, onFocused]);
   return (
-    <div ref={strip} style={{ display: "contents" }}>
+    <div ref={strip} className="deal-tabs-focus">
       <RecordTabs
         options={tabsOf(deal, legalReview)}
         value={value}
