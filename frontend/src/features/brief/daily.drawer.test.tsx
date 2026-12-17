@@ -552,6 +552,7 @@ it("credits a verified sent attachment once and leaves out unsupported activity"
   ).toContain(S);
   for (const mail of [
     { attachment_count: 0 },
+    { display_status: "withheld" as const },
     { direction: "inbound" as const },
     { occurred_at: "2026-06-01T00:00:00Z" },
     { occurred_at: "2026-09-01T00:00:00Z" },

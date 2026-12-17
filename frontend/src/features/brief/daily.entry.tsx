@@ -74,9 +74,7 @@ function entryAbout(entry: QueueEntry, headline: string): string | undefined {
   if (entry.kind === "lead") return entry.lead.company ?? undefined;
   const { subject, contact } = entry.item;
   const name =
-    entry.item.source === "awaiting_reply"
-      ? entry.item.email_summary?.counterparty || contact?.label
-      : undefined;
+    entry.item.source === "awaiting_reply" ? contact?.label : undefined;
   const about = [name || subject?.label, contact?.employer?.company_name];
   return [...new Set(about.filter(Boolean))].join(" · ") || undefined;
 }

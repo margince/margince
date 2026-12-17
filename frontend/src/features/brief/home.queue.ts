@@ -217,7 +217,7 @@ export function nextCommitment(
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
 }
 
-// A promise names the person who heard it. The next action can involve someone else.
+// A promise names the contact who heard it. The next action can involve someone else.
 export function taskContactMode(data: HomeDeals | undefined, id: string) {
   if (
     activeDecisions(data?.review).some(

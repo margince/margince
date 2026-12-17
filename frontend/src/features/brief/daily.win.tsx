@@ -4,6 +4,8 @@
 import { ArrowRight, Minus, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
+import { attachmentCount } from "../../design-system/emailentry";
+import { EmailReference } from "../../design-system/emailreference";
 import { Heading } from "../../design-system/heading";
 import { formatMoneyWhole } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
@@ -296,7 +298,7 @@ function sentFiles(data: HomeDeals | undefined) {
       mail.activity_id !== item.id ||
       !item.actions.includes("open") ||
       !item.because?.some((reason) => reason.kind === "you_wrote_last") ||
-      !mail.attachment_count ||
+      attachmentCount(mail) < 1 ||
       !mail.subject?.trim() ||
       !mail.occurred_at
     )
@@ -355,7 +357,7 @@ export function DailyMoved({
                 .join(" · ")}
             </p>
             <p className="daily-moved-line">
-              <b>{file.subject}</b>
+              <EmailReference subject={file.subject} />
               <span className="daily-moved-kind">{t("daily.moved.sent")}</span>
             </p>
             <AppLink className="daily-arrow-link" href={waitingMessageHref(id)}>
