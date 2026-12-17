@@ -14,6 +14,7 @@ import {
   leadRow,
   withLeads,
 } from "../../testing/home.fixtures";
+import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
 import { buildQueue } from "./home.queue";
 
@@ -232,3 +233,97 @@ it("keeps dormant leads out of the work count and links to the seller's list", a
     ),
   ).toHaveLength(1);
 });
+
+it("offers the buyer's qualification preview only with deal rights and a usable address", async () => {
+  const me = meFixture({ allow: WRITES_RECORDS });
+  const fields = {
+    lead_intent: "buyer" as const,
+    suggest_deal: true,
+    assessment_reason: "The buyer asked for a quote.",
+  };
+  const id = "456f07ca-bbe2-47d6-98a5-6ef1fad00abc";
+  const day = homeWith(
+    leadRow(id, fields),
+    leadRow("unassigned", { ...fields, unassigned: true }),
+    leadRow("no-email", { ...fields, channels: { email: false, call: true } }),
+    leadRow("vendor", {
+      ...fields,
+      lead_intent: "vendor",
+      assessment_reason: "A supplier pitch.",
+    }),
+  );
+  day.review = {
+    coverage: "complete",
+    first: `lead:${id}`,
+    decisions: [
+      {
+        obligation: `lead:${id}`,
+        action: "check",
+        why: "Check the requested scope.",
+      },
+    ],
+  };
+  stubApi({
+    "GET /me": () => jsonResponse(me),
+    "GET /home/deals": () => jsonResponse(day),
+  });
+  render(<BriefScreen />);
+  const links = await screen.findAllByRole("link", {
+    name: en["lead.intent.reviewDeal"],
+  });
+  expect(links).toHaveLength(2);
+  for (const link of links)
+    expect(link.getAttribute("href")).toContain(
+      `leads/${id}?action=review-deal`,
+    );
+  expect(screen.getByText(en["lead.intent.vendor"])).toBeTruthy();
+});
+it("shows the buyer's reason but no deal link without permissions", async () => {
+  const reason = "The buyer requested pricing.";
+  const day = homeWith(
+    leadRow("buyer", {
+      lead_intent: "buyer",
+      suggest_deal: true,
+      assessment_reason: reason,
+    }),
+  );
+  stubApi({ "GET /home/deals": () => jsonResponse(day) });
+  render(<BriefScreen />);
+  await screen.findByText(reason);
+  expect(
+    screen.queryByRole("link", { name: en["lead.intent.reviewDeal"] }),
+  ).toBeNull();
+});
+
+it.each(["delivery_failed", "automatic_reply"] as const)(
+  "never treats %s as a buyer answer even on an old answered row",
+  async (assessment_status) => {
+    const day = homeWith(
+      leadRow("old", {
+        name: "Ali",
+        state: "answered",
+        assessment_status,
+        score: 99,
+        suggest_deal: true,
+        lead_intent: "buyer",
+        action: { kind: "email" },
+      }),
+    );
+    stubApi({
+      "GET /home/deals": () => jsonResponse(day),
+      "GET /me": () => jsonResponse(meFixture({ allow: WRITES_RECORDS })),
+    });
+    render(<BriefScreen />);
+    const label =
+      assessment_status === "delivery_failed"
+        ? en["lead.assessment.failed"]
+        : en["lead.assessment.automatic"];
+    const row = await screen.findByText(label);
+    expect(row).toBeTruthy();
+    expect(screen.queryByText(en["home.lead.sentence.answered"])).toBeNull();
+    expect(screen.queryByRole("button", { name: /Reply: Ali/ })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: en["lead.intent.reviewDeal"] }),
+    ).toBeNull();
+  },
+);

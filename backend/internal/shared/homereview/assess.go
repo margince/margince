@@ -23,6 +23,7 @@ import (
 )
 
 const (
+	leadKind      = "lead"
 	actNow        = "act"
 	checkFirst    = "check"
 	waitAction    = "wait"
@@ -84,7 +85,7 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 			}
 		}
 		r.facts[f.ID] = f
-		if f.Kind == "lead" {
+		if f.Kind == leadKind {
 			if r.reuseLead(f, prior) {
 				r.input.Facts = append(r.input.Facts, f)
 				continue
@@ -148,8 +149,12 @@ func (r *Review) fit(rows []Fact) []Fact {
 
 // factBytes is a fact's share of the evidence: its text plus the keys around it.
 func factBytes(f Fact) int {
-	return 160 + len(f.ID) + len(f.Kind) + len(f.Record) + len(f.Summary) + len(f.Owner) + len(f.Recipient) +
+	size := 160 + len(f.ID) + len(f.Kind) + len(f.Record) + len(f.Summary) + len(f.Owner) + len(f.Recipient) +
 		len(f.SourceActivity) + len(f.Thread) + len(f.Due) + len(f.WaitingUntil)
+	for _, words := range f.BuyerEvidence {
+		size += len(words) + 3
+	}
+	return size
 }
 
 // calmest is the fact a full day gives up first. That is work a colleague
@@ -171,7 +176,7 @@ func calmRank(f Fact) int {
 		return 0
 	case f.Owner != "me":
 		return 4
-	case f.Kind == "lead":
+	case f.Kind == leadKind:
 		return 3
 	case f.Kind == "sent":
 		return 2
@@ -250,8 +255,8 @@ func (r *Review) Empty() Result {
 // Accept reconciles model advice with the original commitments and pauses.
 func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	var answer struct {
-		First     *string    `json:"first"`
-		Decisions []Decision `json:"decisions"`
+		First     *string         `json:"first"`
+		Decisions []modelDecision `json:"decisions"`
 	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
@@ -271,7 +276,7 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	for _, d := range r.reused {
 		seen[d.ID] = true
 		out.Decisions = append(out.Decisions, d)
-		if out.First == "" && (d.Action == actNow || d.Action == checkFirst) {
+		if out.First == "" && d.priority() {
 			out.First = d.ID
 		}
 	}
@@ -290,24 +295,29 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	return out, nil
 }
 
-func (r *Review) resolveDecisions(out *Result, first string, decisions []Decision) (map[string]bool, error) {
+func (d Decision) priority() bool { return d.Action == actNow || d.Action == checkFirst }
+
+func (d Decision) hasAdvice() bool { return d.Action != skipAction && d.Action != unknownAction }
+
+func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDecision) (map[string]bool, error) {
 	seen := make(map[string]bool)
-	for i, d := range decisions {
-		id, ok := r.ids.ID(d.ID)
+	for i, answer := range decisions {
+		id, ok := r.ids.ID(answer.ID)
 		if !ok || seen[id] {
 			return nil, errors.New("use each visible fact label at most once")
 		}
 		f := r.facts[id]
+		d := answer.grounded(f)
 		if err := r.validateDecision(d, f); err != nil {
 			return nil, err
 		}
 		if first == "" && d.Action == actNow {
 			return nil, errors.New("place the urgent action first")
 		}
-		if i == 0 && d.ID == first && (d.Action == actNow || d.Action == checkFirst) {
+		if i == 0 && d.ID == first && d.priority() {
 			out.First = id
 		}
-		if f.Kind == "deal" && f.Owner == "me" && (d.Action == skipAction || d.Action == unknownAction) {
+		if f.Kind == "deal" && f.Owner == "me" && !d.hasAdvice() {
 			out.Partial = true
 			seen[id] = true
 			continue
@@ -437,7 +447,7 @@ func (in *Input) IncludeSubject(kind string, id ids.UUID) error {
 		s.Projects = append(s.Projects, id)
 	case "deal":
 		s.Deals = append(s.Deals, id)
-	case "lead":
+	case leadKind:
 		s.Leads = append(s.Leads, id)
 	case "activity":
 		s.Activities = append(s.Activities, id)

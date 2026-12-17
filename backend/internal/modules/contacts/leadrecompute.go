@@ -59,6 +59,12 @@ func (s *Store) RecomputeLeadScore(ctx context.Context, leadID ids.LeadID, now t
 // human's lead.score is sticky and the machine value goes to score_computed.
 // With no override, score tracks the machine value and score_computed is null.
 func recomputeLeadScoreTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now time.Time) error {
+	return writeLeadScoreTx(ctx, tx, leadID, now, false)
+}
+
+// A correction may invalidate a cited reply even when the rounded or capped
+// score stays put. The new explanation still needs its own history entry.
+func writeLeadScoreTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now time.Time, replaceEvidence bool) error {
 	var title, origin, overrideReason *string
 	var currentScore int
 	var currentComputed *int
@@ -85,6 +91,9 @@ func recomputeLeadScoreTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now
 
 	// Sticky override: the machine value moves score_computed, never score.
 	if overrideReason != nil {
+		if !replaceEvidence && currentComputed != nil && *currentComputed == machine {
+			return nil
+		}
 		return recomputeUnderOverrideTx(ctx, tx, leadID, overrideUpdate{
 			displayed: currentScore, previousComputed: currentComputed,
 			reason: overrideReason, scored: scored,
@@ -94,7 +103,7 @@ func recomputeLeadScoreTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now
 	// Unchanged score, no entry: history records the number MOVING, which is
 	// what a trend plots and what a rep asks about. Appending on every decay
 	// tick would bury that under drift nobody reads (ADR-0105 §5).
-	if machine == currentScore {
+	if !replaceEvidence && machine == currentScore {
 		return nil
 	}
 	// Same CAS, same reason: machine was computed from the score this run
@@ -161,9 +170,6 @@ type overrideUpdate struct {
 // Judgement override without disturbing the score on screen (A68/ADR-0053).
 func recomputeUnderOverrideTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, in overrideUpdate) error {
 	machine := in.scored.Score
-	if in.previousComputed != nil && *in.previousComputed == machine {
-		return nil
-	}
 	// CAS on the value this run read: the machine score was derived from a
 	// pre-read of score_computed, so a concurrent recompute that already
 	// moved it must not be overwritten with a number computed from the

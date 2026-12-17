@@ -9,7 +9,7 @@ import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { whenText } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
-import { leadAssessment } from "../../lib/leadassessment";
+import { isLeadNotice, leadAssessment } from "../../lib/leadassessment";
 import { routeHash } from "../../lib/router";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -52,7 +52,7 @@ function LeadRow({ row }: Readonly<{ row: HomeLeadRow }>) {
       source={leadSourceText(row, t)}
       due={leadDueText(row, words)}
       urgent={replyOverdue(row, now)}
-      aside={<LeadScoreMark score={row.score} />}
+      aside={!isLeadNotice(row) && <LeadScoreMark score={row.score} />}
       action={
         <>
           <LeadAction row={row} onPress={show} />

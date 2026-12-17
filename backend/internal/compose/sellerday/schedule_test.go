@@ -82,6 +82,8 @@ func TestFoldedLeadsDoNotCrowdOutTodaysReview(t *testing.T) {
 		leads[i] = contacts.HomeLead{ID: ids.NewV7(), OwnerID: &reader, ContactIDs: []ids.UUID{ids.NewV7()}}
 	}
 	leads = append(leads,
+		contacts.HomeLead{ID: ids.NewV7(), OwnerID: &reader, LastActivityAt: &sent, AssessmentStatus: "automatic_reply"},
+		contacts.HomeLead{ID: ids.NewV7(), OwnerID: &reader, LastActivityAt: &sent, AssessmentStatus: "delivery_failed"},
 		contacts.HomeLead{ID: ids.NewV7(), LastInboundAt: &previous, LastOutboundAt: &received},
 		contacts.HomeLead{ID: ids.NewV7(), NextTaskDueAt: &tomorrow},
 		contacts.HomeLead{ID: ids.NewV7(), Name: "inquiry", OwnerID: &reader, OwesReply: true, ContactIDs: []ids.UUID{contact}},
@@ -157,5 +159,47 @@ func TestNightlyAndHourlySlotsUseTheLocalDateAndElapsedTime(t *testing.T) {
 	repeated.used = reviewsPerDay
 	if repeated.nextTrigger() != "" || repeated.current(night.triggers[0]) {
 		t.Fatal("exhausted slots must reject delayed work")
+	}
+}
+
+func TestLeadReviewSeparatesBuyerWordsFromOurOutreach(t *testing.T) {
+	const request = "Please price a network audit."
+	var summary strings.Builder
+	var fact homereview.Fact
+	mail := crmcontracts.Activity{Body: new(request)}
+	appendTouch(&summary, &fact, mail, false, false, time.UTC)
+	if len(fact.BuyerEvidence) != 0 || !strings.Contains(summary.String(), request) {
+		t.Fatal("outreach became buyer evidence")
+	}
+	summary.Reset()
+	appendTouch(&summary, &fact, mail, true, false, time.UTC)
+	if len(fact.BuyerEvidence) != 1 || fact.BuyerEvidence[0] != request || strings.Contains(summary.String(), request) {
+		t.Fatal("inbound words missing or copied twice")
+	}
+	mail.Body = new("No thank you.\n\n> Please price a network audit.")
+	appendTouch(&summary, &fact, mail, true, false, time.UTC)
+	if len(fact.BuyerEvidence) != 2 || strings.Contains(fact.BuyerEvidence[1], request) {
+		t.Fatal("quoted seller words became a buyer request")
+	}
+	mail.EmailSummary = &crmcontracts.EmailSummary{DisplayStatus: crmcontracts.EmailAccessStatusWithheld}
+	fact = homereview.Fact{}
+	summary.Reset()
+	appendTouch(&summary, &fact, mail, true, false, time.UTC)
+	if len(fact.BuyerEvidence) != 0 || strings.Contains(summary.String(), request) {
+		t.Fatal("withheld mail entered the review")
+	}
+	mail.Body = nil
+	mail.EmailSummary = &crmcontracts.EmailSummary{Preview: new("No thanks. > Please price a network audit.")}
+	appendTouch(&summary, &fact, mail, true, false, time.UTC)
+	if len(fact.BuyerEvidence) != 0 || strings.Contains(summary.String(), request) {
+		t.Fatal("a flattened preview supplied a seller quotation")
+	}
+}
+
+func TestRetainsAnInquiryAfterThreeSellerUpdates(t *testing.T) {
+	request, ack := ids.NewV7(), ids.NewV7()
+	lead := contacts.HomeLead{ActivityIDs: []ids.UUID{ids.NewV7(), ids.NewV7(), ack}, InboundIDs: []ids.UUID{ack, request}}
+	if got := leadCitations(lead); len(got) != 4 || got[3] != request {
+		t.Fatalf("wrong citations: %v", got)
 	}
 }

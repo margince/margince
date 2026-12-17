@@ -28,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -79,7 +80,7 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 	taskLeads := in.Subjects.Leads
 	for _, lead := range leads {
 		state, visible := attention.ReviewLead(lead, now)
-		if !visible && !leadConversation(lead, now) {
+		if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) || (!visible && !leadConversation(lead, now)) {
 			if slices.Contains(taskLeads, lead.ID) {
 				in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
 			}
@@ -270,16 +271,17 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 		fmt.Fprintf(&b, " %s %s", values.MajorUnits(*d.AmountMinor, *d.Currency), *d.Currency)
 	}
 	for _, a := range touches {
-		appendTouch(&b, &f, a, ownFact[a.Id.String()], now.Location())
+		appendTouch(&b, &f, a, false, ownFact[a.Id.String()], now.Location())
 	}
 	f.Summary = b.String()
 	return f
 }
 
 // appendTouch reads a mail through its preview, which drops the quoted earlier
-// mail and the signature that the stored body keeps. An activity with a fact of
-// its own keeps only its line here: repeating its text made the model advise twice.
-func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity, ownFact bool, loc *time.Location) {
+// mail and the signature that the stored body keeps. A buyer's inbound words are
+// read from the body instead: a flattened preview cannot tell their quote from
+// ours. An activity with a fact of its own keeps only its line here.
+func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity, inbound, ownFact bool, loc *time.Location) {
 	fmt.Fprintf(b, "\n%s %s %s", a.OccurredAt.In(loc).Format(time.RFC3339), a.Kind, a.Id.String())
 	if side := activities.WriterSide(a); side != "" {
 		fmt.Fprintf(b, " %s", side)
@@ -292,8 +294,14 @@ func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity
 		}
 	}
 	detail := derefString(a.Body)
-	if mail := a.EmailSummary; mail != nil && mail.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
-		detail = derefString(mail.Preview)
+	if mail := a.EmailSummary; mail != nil {
+		if mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
+			b.WriteString(" withheld")
+			return
+		}
+		if preview := derefString(mail.Preview); preview != "" && !inbound {
+			detail = preview
+		}
 		fmt.Fprintf(b, " counterparty %s", derefString(mail.Counterparty))
 		if f.Thread == "" {
 			f.Thread = derefString(a.ThreadKey)
@@ -301,6 +309,14 @@ func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity
 	}
 	if ownFact {
 		fmt.Fprintf(b, " %s (listed as its own fact)", derefString(a.Subject))
+		return
+	}
+	if inbound {
+		detail = textlang.OwnWords(detail)
+	}
+	if inbound && strings.TrimSpace(detail) != "" {
+		f.BuyerEvidence = append(f.BuyerEvidence, dealstatus.Clip(detail, touchRunes))
+		fmt.Fprintf(b, " %s [buyer_evidence %d]", derefString(a.Subject), len(f.BuyerEvidence))
 		return
 	}
 	fmt.Fprintf(b, " %s %s", derefString(a.Subject), dealstatus.Clip(detail, touchRunes))
