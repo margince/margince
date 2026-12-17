@@ -145,3 +145,32 @@ func TestRelayOnlyDomainsAreMachineButTheVendorsOwnDomainIsNot(t *testing.T) {
 		}
 	}
 }
+
+func TestInboundNoticeFromABuyerDoesNotClassifyTheirNextReply(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		kind, direction, subject string
+		machine                  bool
+	}{
+		{"email", "inbound", "Automatic reply: Offer", true},
+		{"email", "inbound", "  UNDELIVERABLE: Offer", true},
+		{"email", "inbound", "Automatische Antwort: Anfrage", true},
+		{"email", "inbound", "Delivery Status Notification (Failure)", true},
+		{"email", "inbound", "Undelivered Mail Returned to Sender", true},
+		{"email", "inbound", "Mail delivery failed: returning message to sender", true},
+		{"email", "inbound", "Abwesenheitsnotiz: Anfrage", true},
+		{"email", "inbound", "Out of office: Offer", true},
+		{"email", "inbound", "Out of office until Friday", false},
+		{"email", "inbound", "Mail delivery failed: please call", false},
+		{"email", "inbound", "Re: Out of office: Offer", false},
+		{"email", "inbound", "Re: Automatic reply: Offer", false},
+		{"email", "inbound", "Fwd: Undeliverable: Offer", false},
+		{"email", "inbound", "Offer", false},
+		{"email", "outbound", "Automatic reply: Offer", false},
+		{"message", "inbound", "Undeliverable: Offer", false},
+	} {
+		if got := InboundFromSendingSystem(tc.kind, tc.direction, "buyer@example.test", tc.subject); got != tc.machine {
+			t.Errorf("%s %s %q classified as machine=%t", tc.direction, tc.kind, tc.subject, got)
+		}
+	}
+}

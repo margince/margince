@@ -49,7 +49,7 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	if s.canReuseHome(ctx, now, input) {
 		return *input.Prior, nil
 	}
-	if len(input.Facts) == 0 {
+	if !review.NeedsModel() {
 		return review.Accept([]byte(`{"first":"","decisions":[]}`))
 	}
 	if s.home == nil {
@@ -92,7 +92,7 @@ func (s *RunnerService) sellerDay() sellerday.Scheduler {
 	waiting := newAttentionWaiting(db)
 	return sellerday.Scheduler{
 		DB: db, Store: s.store, Identity: s.identity, Seeded: &s.seeded,
-		Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
+		Forecast: chances.WinChances, Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
 		Reusable: s.canReuseHome, Review: s.reviewHome, Mail: waiting.unansweredMail,
 		Sent: attentionAwaiting{store: waiting.store}.ReviewFollowUps,
 	}

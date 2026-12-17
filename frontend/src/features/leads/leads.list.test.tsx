@@ -67,16 +67,19 @@ describe("LeadsScreen — search/sort/pagination + status filter (P-14)", () => 
     );
   });
 
-  it("sends status=contacted when the status filter is set", async () => {
+  it.each([
+    ["Contacted", "contacted"],
+    ["Dormant", "dormant"],
+  ])("sends %s through the status filter", async (label, status) => {
     const user = userEvent.setup();
     const { urls } = stubFetch(async () => emptyPage());
     render(<LeadsScreen />);
     await waitFor(() => expect(urls.length).toBeGreaterThan(0));
 
-    await pickFilter(user, "Status", "Contacted");
+    await pickFilter(user, "Status", label);
 
     await waitFor(() =>
-      expect(urls.some((url) => url.includes("status=contacted"))).toBe(true),
+      expect(urls.some((url) => url.includes(`status=${status}`))).toBe(true),
     );
   });
 

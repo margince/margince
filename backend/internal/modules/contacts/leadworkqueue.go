@@ -37,6 +37,7 @@ const (
 	leadQueueRankAtRisk
 	leadQueueRankWithinTarget
 	leadQueueRankInactive
+	leadQueueRankDormant
 )
 
 // encodeLeadQueueCursor renders the queue's position, and it can genuinely
@@ -60,7 +61,7 @@ func decodeLeadQueueCursor(token string) (leadQueueCursor, error) {
 	if cursor.AsOf.IsZero() || cursor.CreatedAt.IsZero() || cursor.ID.IsZero() {
 		return leadQueueCursor{}, &storekit.MalformedCursorError{}
 	}
-	if cursor.Rank < leadQueueRankBreached || cursor.Rank > leadQueueRankInactive || cursor.Score < 0 || cursor.Score > 100 {
+	if cursor.Rank < leadQueueRankBreached || cursor.Rank > leadQueueRankDormant || cursor.Score < 0 || cursor.Score > 100 {
 		return leadQueueCursor{}, &storekit.MalformedCursorError{}
 	}
 	return cursor, nil
@@ -88,13 +89,13 @@ func (s *Store) listLeadWorkQueue(ctx context.Context, in ListLeadsInput) ([]crm
 		if err != nil {
 			return err
 		}
-		leads, page, err = readLeadWorkQueue(prepared, tx, in, active, limit, policy)
+		leads, page, err = s.readLeadWorkQueue(prepared, tx, in, active, limit, policy)
 		return err
 	})
 	return leads, page, err
 }
 
-func readLeadWorkQueue(ctx context.Context, tx pgx.Tx, in ListLeadsInput, active []fieldcatalog.Column, limit int, policy leadSLAPolicy) ([]crmcontracts.Lead, storekit.Page, error) {
+func (s *Store) readLeadWorkQueue(ctx context.Context, tx pgx.Tx, in ListLeadsInput, active []fieldcatalog.Column, limit int, policy leadSLAPolicy) ([]crmcontracts.Lead, storekit.Page, error) {
 	if err := auth.Require(ctx, leadEntity, principal.ActionRead); err != nil {
 		return nil, storekit.Page{}, err
 	}
@@ -120,6 +121,9 @@ func readLeadWorkQueue(ctx context.Context, tx pgx.Tx, in ListLeadsInput, active
 		return nil, storekit.Page{}, err
 	}
 	rank := leadQueueRank(policy, arg, asOf)
+	if auth.ReadGranted(ctx, "activity") && (in.Status == nil || *in.Status == string(LeadStatusNew)) {
+		rank = fmt.Sprintf("CASE WHEN %s THEN %d ELSE %s END", dormantLeadSQL(ctx, arg), leadQueueRankDormant, rank)
+	}
 	if cursor != nil {
 		where = append(where, storekit.SQLf("("+rank+", -score, created_at, id) > ($%d, $%d, $%d, $%d)",
 			arg(cursor.Rank), arg(-cursor.Score), arg(cursor.CreatedAt), arg(cursor.ID)))
@@ -129,9 +133,9 @@ func readLeadWorkQueue(ctx context.Context, tx pgx.Tx, in ListLeadsInput, active
 		return nil, storekit.Page{}, err
 	}
 	query := `SELECT ` + columns + storekit.SelectSuffix(active) + `, ` + rank +
-		` FROM lead WHERE ` + strings.Join(where, " AND ") +
-		` ORDER BY ` + rank + `, score DESC, created_at, id` + storekit.PageWindow(limit, offset)
-	return readLeadQueuePage(ctx, tx, leadQueueRead{
+		` AS queue_rank FROM lead WHERE ` + strings.Join(where, " AND ") +
+		` ORDER BY queue_rank, score DESC, created_at, id` + storekit.PageWindow(limit, offset)
+	return s.readLeadQueuePage(ctx, tx, leadQueueRead{
 		sql: query, args: *args, active: active, asOf: asOf,
 		total: storekit.PageCount{Cursor: in.Cursor, Offset: offset, Limit: limit, Count: func() (storekit.ListCount, error) {
 			return storekit.CountList(ctx, leadEntity, leadEntity, func(arg func(any) int) ([]string, error) {
@@ -195,7 +199,7 @@ type leadQueueRead struct {
 	total  storekit.PageCount
 }
 
-func readLeadQueuePage(ctx context.Context, tx pgx.Tx, read leadQueueRead, policy leadSLAPolicy) ([]crmcontracts.Lead, storekit.Page, error) {
+func (s *Store) readLeadQueuePage(ctx context.Context, tx pgx.Tx, read leadQueueRead, policy leadSLAPolicy) ([]crmcontracts.Lead, storekit.Page, error) {
 	limit, asOf := read.total.Limit, read.asOf
 	var leads []crmcontracts.Lead
 	var ranks []int
@@ -222,7 +226,7 @@ func readLeadQueuePage(ctx context.Context, tx pgx.Tx, read leadQueueRead, polic
 		return nil, storekit.Page{}, fmt.Errorf("count lead: %w", err)
 	}
 	// This page path must stamp writability before offering edits to colleagues’ rows.
-	if err := attachLeadRows(ctx, tx, leads); err != nil {
+	if err := s.attachLeadRows(ctx, tx, leads); err != nil {
 		return nil, storekit.Page{}, err
 	}
 	page := storekit.Page{Total: matching}

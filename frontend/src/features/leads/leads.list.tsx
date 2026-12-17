@@ -74,7 +74,10 @@ export { mapLeadBody, UNASSIGNED_OWNER } from "./leads.list.queries";
 
 export type Lead = components["schemas"]["Lead"];
 
-const leadStatusFilterOptions = LEAD_STATUS_FILTER_OPTIONS;
+const leadStatusFilterOptions = [
+  ...LEAD_STATUS_FILTER_OPTIONS,
+  { value: "dormant", label: "lead.assessment.dormant" },
+] as const;
 
 // A status is a lifecycle the Status filter and the board's columns already
 // cut by, so it is a quick filter rather than a tab. A quick filter whose dial
