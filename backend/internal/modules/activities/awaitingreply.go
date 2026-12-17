@@ -431,7 +431,7 @@ var awaitingHeardSinceSQL = followUpHeardSince + ` AS MATERIALIZED (
 	 WHERE later.id <> c.id
 	   AND later.archived_at IS NULL
 	   AND %[7]s
-	   AND %[8]s
+	   AND %[8]s AND NOT ` + membersOnlyMailSQL("later") + `
 	   AND (later.direction = 'inbound' AND NOT ` + occurredday.AnswersSQL("c", "later") + `
 	     OR later.direction IS DISTINCT FROM 'inbound'
 	       AND later.occurred_at > c.occurred_at) -- occurred_at raw: a touch of ours counts only once our mail was out, an ordering of rows

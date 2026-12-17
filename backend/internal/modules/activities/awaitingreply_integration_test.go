@@ -97,7 +97,7 @@ func (e *loadEnv) afterwards(t *testing.T, contact ids.UUID, kind, direction, th
 
 // afterwardsUnder is afterwards for a later activity filed under a record of
 // kind entity.
-func (e *loadEnv) afterwardsUnder(t *testing.T, entity string, record ids.UUID, kind, direction, thread string) {
+func (e *loadEnv) afterwardsUnder(t *testing.T, entity string, record ids.UUID, kind, direction, thread string) ids.UUID {
 	t.Helper()
 	activity := ids.NewV7()
 	e.exec(t, `INSERT INTO activity (id, kind, direction, subject, occurred_at, thread_key, source, captured_by)
@@ -105,6 +105,7 @@ func (e *loadEnv) afterwardsUnder(t *testing.T, entity string, record ids.UUID, 
 		activity, kind, direction, thread)
 	e.exec(t, `INSERT INTO activity_link (id, activity_id, entity_type, `+entity+`_id)
 		VALUES ($1, $2, $3, $4)`, ids.NewV7(), activity, entity, record)
+	return activity
 }
 
 func awaited(t *testing.T, s *Store, e *loadEnv, activity ids.UUID) bool {
@@ -234,6 +235,12 @@ func TestALeadsReplyOrCallSettlesTheFollowUp(t *testing.T) {
 	open, openThread := e.sentUnder(t, "lead", e.workingLead(t), "", 3*24*time.Hour)
 	e.afterwardsUnder(t, "lead", e.workingLead(t), "email", "inbound", openThread)
 
+	briefed := e.workingLead(t)
+	unanswered, _ := e.sentUnder(t, "lead", briefed, "", 3*24*time.Hour)
+	note := e.afterwardsUnder(t, "lead", briefed, "email", "outbound", "")
+	e.exec(t, `INSERT INTO activity_participant (id, activity_id, role, user_id) VALUES ($1, $2, 'from', $3), ($4, $2, 'to', $5)`,
+		ids.NewV7(), note, e.rep, ids.NewV7(), e.other)
+
 	if awaited(t, s, e, answered) {
 		t.Error("a lead answered our mail on its thread, yet the mail is still a follow-up")
 	}
@@ -242,6 +249,9 @@ func TestALeadsReplyOrCallSettlesTheFollowUp(t *testing.T) {
 	}
 	if !awaited(t, s, e, open) {
 		t.Error("another lead's mail on the thread settled the follow-up")
+	}
+	if !awaited(t, s, e, unanswered) {
+		t.Error("a mail to a colleague filed under the lead settled the follow-up")
 	}
 
 	tx, err := e.owner.Begin(context.Background())

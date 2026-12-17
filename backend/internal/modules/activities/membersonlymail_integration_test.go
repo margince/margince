@@ -48,6 +48,7 @@ func TestOnlyMailEveryPartyOfWhichIsASeatIsMembersOnly(t *testing.T) {
 		"to an address no seat stands for":   {e.mailWith(t, "outbound", from, participantRow{role: "to", address: &address}), false},
 		"from the buyer to the reader":       {e.mailWith(t, "inbound", participantRow{role: "from", contact: &buyer}, participantRow{role: "to", user: &e.rep}), false},
 		"to nobody":                          {e.mailWith(t, "outbound", from), false},
+		"logged with no sender":              {e.mailWith(t, "inbound", participantRow{role: "to", user: &e.rep}), false},
 	}
 	var page []crmcontracts.Activity
 	for _, c := range cases {
@@ -64,6 +65,14 @@ func TestOnlyMailEveryPartyOfWhichIsASeatIsMembersOnly(t *testing.T) {
 	for name, c := range cases {
 		if membersOnly[c.mail] != c.want {
 			t.Errorf("a mail %s: members only = %t, want %t", name, membersOnly[c.mail], c.want)
+		}
+		var bySQL bool
+		if err := e.owner.QueryRow(context.Background(),
+			`SELECT `+membersOnlyMailSQL("a")+` FROM activity a WHERE a.id = $1`, c.mail).Scan(&bySQL); err != nil {
+			t.Fatal(err)
+		}
+		if bySQL != c.want {
+			t.Errorf("a mail %s: members only in SQL = %t, want %t", name, bySQL, c.want)
 		}
 	}
 }

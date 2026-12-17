@@ -209,10 +209,11 @@ func MembersOnlyMailTx(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activ
 	return membersOnly, nil
 }
 
-// membersOnly is true when the message reached someone and every party to it
-// is a seat. A bare address, even one at our own domain, is nobody's seat.
+// membersOnly is true when a seat sent the message, it reached someone, and
+// every party to it is a seat. A bare address, even at our own domain, is
+// nobody's seat. Mail logged with no sender names nobody who wrote it.
 func (p emailParties) membersOnly() bool {
-	if len(p.to)+len(p.cc)+len(p.bcc) == 0 {
+	if len(p.from) == 0 || len(p.to)+len(p.cc)+len(p.bcc) == 0 {
 		return false
 	}
 	for _, role := range [][]crmcontracts.EmailParty{p.from, p.to, p.cc, p.bcc} {
@@ -223,6 +224,20 @@ func (p emailParties) membersOnly() bool {
 		}
 	}
 	return true
+}
+
+// membersOnlyMailSQL is membersOnly for the activity aliased row, over the same
+// stated, standing parties. The Go read also folds a header address into the
+// seat it names. This does not, so it calls fewer mails internal, never more.
+func membersOnlyMailSQL(row string) string {
+	party := func(roles string) string {
+		return `SELECT 1 FROM activity_participant mp WHERE mp.activity_id = ` + row + `.id AND mp.role IN (` + roles + `)
+		   AND NOT ` + auth.ParticipantUnstatedSQL("mp") + ` AND ` + auth.ParticipantStandsSQL("mp", row)
+	}
+	return `(` + row + `.kind IN (` + conversationKinds + `)
+	   AND EXISTS (` + party(`'from'`) + `)
+	   AND EXISTS (` + party(`'to', 'cc', 'bcc'`) + `)
+	   AND NOT EXISTS (` + party(`'from', 'to', 'cc', 'bcc'`) + ` AND mp.user_id IS NULL))`
 }
 
 // rowCounterparty is whom a message row was with: the far side of the
