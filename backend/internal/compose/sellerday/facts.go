@@ -135,7 +135,7 @@ func urgentFirst(leads []contacts.HomeLead) []contacts.HomeLead {
 
 func reviewOwner(owner *ids.UUID, reader ids.UUID) string {
 	if owner == nil {
-		return "unassigned"
+		return homereview.UnassignedOwner
 	}
 	if *owner == reader {
 		return "me"

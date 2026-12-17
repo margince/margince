@@ -33,6 +33,9 @@ const (
 	skipAction    = "skip"
 )
 
+// UnassignedOwner is a fact's owner when nobody holds its record yet.
+const UnassignedOwner = "unassigned"
+
 // Review holds the temporary aliases for one private assessment.
 type Review struct {
 	reused       []Decision

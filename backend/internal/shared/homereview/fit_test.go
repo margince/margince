@@ -23,3 +23,16 @@ func TestAMessageOnTwoDealsKeepsItsWidestRoom(t *testing.T) {
 		t.Fatalf("the copy kept %d runes, want the newest room of the second deal", kept)
 	}
 }
+
+func TestAnUnassignedEnquiryOwedAReplyOutlastsQuietWork(t *testing.T) {
+	owed := Fact{ID: "lead", Kind: leadKind, Owner: UnassignedOwner, Due: "2026-06-17T12:00:00+02:00", BuyerEvidence: []string{"Can you send a price?"}}
+	for _, quiet := range []Fact{
+		{ID: "sent", Kind: sentKind, Owner: "me"},
+		{ID: "colleague", Kind: dealKind, Owner: "colleague 0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00"},
+		{ID: "unasked", Kind: leadKind, Owner: UnassignedOwner},
+	} {
+		if calmRank(owed, false) >= calmRank(quiet, false) {
+			t.Errorf("an unassigned enquiry owed a reply is cut no later than %s", quiet.ID)
+		}
+	}
+}

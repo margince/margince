@@ -207,6 +207,10 @@ func calmRank(f Fact, beside bool) int {
 		return 0
 	case beside:
 		return 1
+	case f.Kind == leadKind && f.Owner == UnassignedOwner && (f.Due != "" || len(f.BuyerEvidence) > 0):
+		// An unassigned enquiry is the reader's own work on a team that
+		// shares its first replies, so it is no colleague's fact.
+		return 2
 	case f.Owner != "me":
 		return 5
 	case f.Kind == leadKind && f.Due == "" && len(f.BuyerEvidence) == 0:
