@@ -60,10 +60,12 @@ stays separate. The Worklist mail reader checks who owes a reply, includes messa
 filed on a contact alone and leaves snoozed work out.
 
 When work changes, Home shows the last advice and its time until the next review.
+
 If a privacy change clears the review, Home reads direct commitments again from
-visible sent mail. It leaves the advice blank until a new review arrives.
-During a burst of erasures, the worker can delay an hourly update for up to ten
-minutes. The first review of the day still runs on time.
+visible sent mail. It leaves the advice blank until the next review.
+During a burst of erasures, the worker can wait up to ten minutes
+before an hourly update. The first review of the day still runs on time.
+
 An earlier decision to wait cannot hide new work.
 A change to access, including a grant expiring, hides the saved advice. Your own
 deals keep the full row even while waiting. A deal with no action has a link to open it.

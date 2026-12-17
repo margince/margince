@@ -25,9 +25,7 @@ type attentionAwaiting struct {
 	store *activities.Store
 }
 
-func (w attentionAwaiting) AwaitingReplies(
-	ctx context.Context, asOf time.Time,
-) ([]attention.AwaitedReply, bool, error) {
+func (w attentionAwaiting) AwaitingReplies(ctx context.Context, asOf time.Time) ([]attention.AwaitedReply, bool, error) {
 	return w.sent(ctx, asOf, w.store.AwaitingReplies)
 }
 
@@ -53,11 +51,15 @@ func (w attentionAwaiting) sent(ctx context.Context, asOf time.Time, read func(c
 			return nil, false, err
 		}
 	}
+	return awaitedRows(rows, summaries), cut, nil
+}
+
+func awaitedRows(rows []activities.AwaitingReply, summaries map[ids.UUID]crmcontracts.EmailSummary) []attention.AwaitedReply {
 	out := make([]attention.AwaitedReply, 0, len(rows))
 	for _, row := range rows {
 		awaited := attention.AwaitedReply{
-			DirectCommitment: row.DirectCommitment,
-			ActivityID:       row.ActivityID, Subject: row.Subject, SentAt: row.SentAt, ThreadKey: row.ThreadKey,
+			DirectCommitment: row.DirectCommitment, Recipients: row.Recipients,
+			ActivityID: row.ActivityID, Subject: row.Subject, SentAt: row.SentAt, ThreadKey: row.ThreadKey,
 			ContactID: row.ContactID, CompanyID: row.CompanyID, DealID: row.DealID,
 			Precision: crmcontracts.OccurredPrecision(row.Precision),
 		}
@@ -66,12 +68,10 @@ func (w attentionAwaiting) sent(ctx context.Context, asOf time.Time, read func(c
 		}
 		out = append(out, awaited)
 	}
-	return out, cut, nil
+	return out
 }
 
-func (w attentionAwaiting) MeetingFollowUps(
-	ctx context.Context, asOf time.Time,
-) ([]attention.AwaitedReply, bool, error) {
+func (w attentionAwaiting) MeetingFollowUps(ctx context.Context, asOf time.Time) ([]attention.AwaitedReply, bool, error) {
 	var rows []activities.AwaitingReply
 	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
 		var err error
@@ -81,15 +81,7 @@ func (w attentionAwaiting) MeetingFollowUps(
 	if err != nil {
 		return nil, false, err
 	}
-	out := make([]attention.AwaitedReply, 0, len(rows))
-	for _, row := range rows {
-		out = append(out, attention.AwaitedReply{
-			ActivityID: row.ActivityID, Subject: row.Subject, SentAt: row.SentAt,
-			ContactID: row.ContactID, CompanyID: row.CompanyID, DealID: row.DealID,
-			Recipients: row.Recipients, Precision: crmcontracts.OccurredPrecision(row.Precision),
-		})
-	}
-	return out, len(rows) >= activities.AwaitingReplyScanCap, nil
+	return awaitedRows(rows, nil), len(rows) >= activities.AwaitingReplyScanCap, nil
 }
 
 func (w attentionAwaiting) ReviewFollowUps(ctx context.Context, at time.Time) ([]attention.AwaitedReply, bool, error) {

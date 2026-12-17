@@ -57,7 +57,7 @@ func contactMeetings(rows []crmcontracts.Activity) map[ids.UUID]crmcontracts.Act
 
 func addLaterMeeting(in *homereview.Input, f *homereview.Fact, touches []crmcontracts.Activity, meetings map[ids.UUID]crmcontracts.Activity) {
 	for _, a := range touches {
-		if a.Kind != crmcontracts.ActivityKindEmail || a.Direction == nil || *a.Direction != crmcontracts.ActivityDirectionInbound {
+		if a.Kind != crmcontracts.ActivityKindEmail || activities.WriterSide(a) != string(crmcontracts.ActivityDirectionInbound) {
 			continue
 		}
 		mail := a.EmailSummary
