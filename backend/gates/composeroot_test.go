@@ -89,7 +89,8 @@ const (
 	// Raised by 2 for the personal Home runner and its certification case.
 	// Raised by 1 for the seam that runs a holder's approved share inside the approval's transaction.
 	// Raised by 1 for the file that names the records a handover left behind.
-	composeRootProductionFiles = 1_440
+	// Raised by 1 for the data task that merges a booked meeting's calendar copies.
+	composeRootProductionFiles = 1_441
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -388,7 +389,8 @@ const (
 	// Raised by 1 so the Home day-version fold carries the access counter.
 	// Raised by 227 for the Home certification case, the reviewer's "Not right" read, the Deal Room source name and the review's priced output.
 	// Raised by 6 for the held-conversation answers on the task seam and the question's close in the thread-audience decision.
-	composeRootProductionLines = 239_262
+	// Raised by 192 for the data task that merges a booked meeting's calendar copies and the fold seam that serves it.
+	composeRootProductionLines = 239_454
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that

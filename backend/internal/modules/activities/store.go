@@ -35,6 +35,7 @@ type Store struct {
 	calendar           SchedulingCalendar
 	schedulingBrand    SchedulingBrand
 	meetingVault       keyvault.Vault
+	bookedCopyFolder   BookedCopyFolder
 
 	// db binds the workspace this store runs for (ADR-0091 §9 step 3).
 	db *database.DB

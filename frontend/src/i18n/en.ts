@@ -2899,6 +2899,7 @@ export const en = {
   "history.field.guest_links_added": "Guests linked from the calendar",
   "history.field.meeting_documents_added":
     "Meeting notes linked from the calendar",
+  "history.field.meeting_work_carried": "Work taken from a calendar copy",
   "history.field.guests_retired": "Guests removed by the calendar",
   "history.field.meeting_guests_removed":
     "Guests returned to the meeting they came from",

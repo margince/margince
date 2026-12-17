@@ -3027,6 +3027,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "history.field.guest_links_added": "Gäste aus dem Kalender verknüpft",
   "history.field.meeting_documents_added":
     "Terminnotizen aus dem Kalender verknüpft",
+  "history.field.meeting_work_carried":
+    "Arbeit aus einer Kalenderkopie übernommen",
   "history.field.guests_retired": "Gäste vom Kalender entfernt",
   "history.field.meeting_guests_removed":
     "Gäste an ihren eigenen Termin zurückgegeben",

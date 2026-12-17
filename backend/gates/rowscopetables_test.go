@@ -372,7 +372,9 @@ const (
 	// The waivers name functions, and one function can hold several unscoped
 	// statements. This counts statements, so a new one inside a waived function
 	// still fails. It may only fall. Raised by 1 for spokenBuyerContactSQL, the buyer lookup of a call request.
-	modulesTierUnscopedCeiling = 181
+	// Raised by 5 for Home's reads: HomeSourcesTx, HomeWithheldSourcesTx and the three statements of queueQualifyingEvents.
+	// Raised by 5 for carryMissingLinksTx, which copies a calendar copy's record links onto its booking.
+	modulesTierUnscopedCeiling = 186
 )
 
 // modulesTierUnscopedReads names, per function, what bounds a module read that
@@ -392,6 +394,7 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 	"internal/modules/activities:askLeadsToQualifyTx":        "files the qualify task on each lead a held meeting is filed on, inside the write that recorded it held; the lead ids feed that task writer and are returned to no caller",
 	"internal/modules/activities:attachAttendeeResponses":    "reads each meeting answer, then keeps a contact's answer only when the contact is in shownContacts, the links the reader already sees on the meeting",
 	"internal/modules/activities:backfillParticipants":       "the participant backfill is one INSERT ... SELECT over the workspace's stored mail; contact ids move between tables inside the statement and only a row count is returned",
+	"internal/modules/activities:carryMissingLinksTx":        "files a booked meeting under the records its calendar copy is filed under, inside the fold's own transaction under a system job or a calendar sync; the ids move between two link rows of one meeting and only the record types are returned",
 	"internal/modules/activities:carryMissingParticipantsTx": "copies a folded meeting copy's guests onto the meeting that stays, under a system job or a calendar sync; the contacts move between two rows of one meeting and none is returned",
 	"internal/modules/activities:copyEchoLinks":              "an echo's links are copied onto the human send that survives it, inside the fold's own transaction; the company, deal, lead and project ids move between link rows and none is returned",
 	"internal/modules/activities:lastTouchCandidateQuery":    "the quiet-account candidate scan, behind auth.RequireReadForReaders; the account arm groups by company to fold its last touch, and the reminder writer applies each record's scope before a card shows",
