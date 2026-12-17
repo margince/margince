@@ -67,6 +67,8 @@ func AdmitReviewRate(rate ModelRate, input, output int) error {
 // worst case within the ceiling on this rate. It is 0 when the input alone
 // does not fit.
 func ReviewOutputRoom(rate ModelRate, input, want int) int {
+	// The output is priced in the band the input selects, as reviewCost bills it.
+	rate = rate.forPrompt(input)
 	left := reviewCeilingMicroUSD - reviewCost(rate, input, 0)
 	if left < 0 {
 		return 0
