@@ -103,7 +103,7 @@ func TestReviewFactsStateTimesOnTheReadersClock(t *testing.T) {
 	deal := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{mail}, nil, nil, time.UTC))
 	lead := reviewLead(contacts.HomeLead{Name: "Ana", LastInboundAt: &call}, ids.NewV7(), now, time.UTC, "").Summary
 	for name, summary := range map[string]string{"deal": deal, "lead": lead} {
-		if !strings.Contains(summary, "2026-01-05T14:30:00+05:30") || strings.Contains(summary, "09:00:00Z") {
+		if !strings.Contains(summary, "2026-01-05T14:30") || strings.Contains(summary, "T09:00") {
 			t.Errorf("the %s fact states %q, want 14:30 on the reader's clock", name, summary)
 		}
 	}
@@ -134,7 +134,7 @@ func TestALeadWithNoMessagesSaysSoInsteadOfPrintingEmptyFields(t *testing.T) {
 // its closing lines must survive the cut.
 func TestALongMailIsCutVisiblyAndKeepsItsClosing(t *testing.T) {
 	t.Parallel()
-	long := storedMail("Scope", strings.Repeat("We reviewed the scope in detail. ", 30)+"Can you send the revised offer by Friday?")
+	long := storedMail("Scope", strings.Repeat("We reviewed the scope in detail. ", 120)+"Can you send the revised offer by Friday?")
 	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{long}, nil, nil, time.UTC))
 	if !strings.Contains(summary, "…") || !strings.Contains(summary, "revised offer by Friday?") {
 		t.Fatalf("the long mail reads %q", summary)

@@ -419,6 +419,42 @@ func TestADroppedMailLeavesItsTextOnTheDeal(t *testing.T) {
 	}
 }
 
+// A task names the work and its deal holds the terms. A full day that drops deals
+// keeps that one.
+func TestAFullDayKeepsTheDealBehindAnObligation(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	words := strings.Repeat("The rollout plan and its timing. ", 12)
+	facts := []Fact{{ID: "task:1", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the signed order", Record: "task-1"}}
+	for i := range 300 {
+		facts = append(facts, Fact{ID: fmt.Sprintf("deal:%d", i), Kind: "deal", Owner: "me", Summary: "Quiet. " + words})
+	}
+	facts = append(facts, Fact{ID: "deal:behind", Kind: "deal", Owner: "me", Summary: "The price holds until July.", Entries: []Entry{{Record: "task-1", Head: "TASK", Text: "Send the signed order"}, {Record: "offer", Head: "SENT", Text: "Our offer for the whole hall with its controls is attached. The rebate ends on 30 June. Please read every page."}}})
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(review.Evidence, `"Partial":true`) || !strings.Contains(review.Evidence, "price holds until July") || !strings.Contains(review.Evidence, "rebate ends on 30 June") {
+		t.Fatalf("the deal behind the task or its terms were dropped: %d bytes", len(review.Evidence))
+	}
+}
+
+// A day of nothing but long open mails has no calm fact to drop.
+func TestADayOfLongOpenMailsIsStillReviewed(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	var facts []Fact
+	for i := range 60 {
+		id := fmt.Sprintf("mail-%d", i)
+		facts = append(facts, Fact{ID: id, Kind: "email", Owner: "me", Obligation: true, Summary: "Question", Record: id, Entries: []Entry{{Record: id, Head: "RECEIVED", Text: strings.Repeat("A long question. ", 180), Open: true}}})
+	}
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(review.Evidence) > EvidenceLimit || strings.Contains(review.Evidence, `"Partial":true`) {
+		t.Fatalf("60 open mails gave %d bytes, or lost one", len(review.Evidence))
+	}
+}
+
 // A full day shortens what is old in a history before what is new in it.
 func TestAFullDayShortensOldEntriesBeforeTheNewest(t *testing.T) {
 	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)

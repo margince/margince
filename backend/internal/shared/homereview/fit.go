@@ -15,17 +15,23 @@ import (
 // answered as omitted, because a missing deal costs more than a missing detail.
 const EvidenceLimit = 76 << 10
 
-// room is how many runes one entry's text keeps: a mail still to answer, the
-// newest entries, then the rest.
+// room is how many runes one entry's text keeps: what may hold work for the
+// reader, the newest entries, then the rest.
 type room struct{ open, newest, rest int }
 
 // rooms go from a light day to a full one. Older entries shrink first, because
-// the state of a deal stands in its newest ones. A request can stand in the
-// middle of a mail still to answer, so that one shrinks last. The newest entries
-// keep 400 runes: below that a message lost too many of the facts a review needs.
+// the state of a deal stands in its newest ones. A mail still to answer and a
+// recap keep their text: the request can stand anywhere in it.
 var rooms = []room{
-	{3000, 800, 800}, {3000, 800, 400}, {3000, 800, 250}, {2000, 600, 200}, {1500, 500, 150}, {1000, 400, 120}, {800, 400, 80},
+	{3000, 800, 800}, {3000, 800, 400}, {3000, 600, 250}, {3000, 400, 120}, {3000, 400, 80}, {3000, 300, 60},
 }
+
+// lastRooms are for a day of long open mails, once nothing calm is left to drop.
+var lastRooms = []room{{2000, 300, 60}, {1000, 240, 60}, {400, 120, 60}}
+
+// termsRunes is what a recent entry of ours keeps beside an obligation: it may
+// hold the offer or the promise that work is about.
+const termsRunes = 240
 
 // newestKept is how far down a history received words and notes count as new.
 const newestKept = 3
@@ -45,12 +51,25 @@ func (r *Review) fit(rows []Fact) []Fact {
 		// another copy pointed to.
 		sized := withRoom(kept, rooms[len(rooms)-1])
 		at := calmest(kept)
-		if at < 0 || evidenceBytes(sized) <= EvidenceLimit {
+		if evidenceBytes(sized) <= EvidenceLimit {
 			return sized
+		}
+		if at < 0 {
+			return tightest(kept)
 		}
 		r.drop(kept[at].ID)
 		kept = slices.Delete(kept, at, at+1)
 	}
+}
+
+func tightest(rows []Fact) []Fact {
+	var sized []Fact
+	for _, space := range lastRooms {
+		if sized = withRoom(rows, space); evidenceBytes(sized) <= EvidenceLimit {
+			break
+		}
+	}
+	return sized
 }
 
 func evidenceBytes(rows []Fact) int {
@@ -97,7 +116,7 @@ func jsonLen(s string) int {
 // withRoom cuts each entry's text to space and gives a message its text once:
 // in its own fact, or else where it first stands.
 func withRoom(rows []Fact, space room) []Fact {
-	own, shown := map[string]bool{}, map[string]bool{}
+	own, shown, beside := map[string]bool{}, map[string]bool{}, besideWork(rows)
 	for _, f := range rows {
 		for _, e := range f.Entries {
 			own[e.Record] = own[e.Record] || (e.Record != "" && e.Record == f.Record)
@@ -114,6 +133,8 @@ func withRoom(rows []Fact, space room) []Fact {
 				limit = space.open
 			case e.Keep && j < newestKept, j == 0 && out[i].Kind != leadKind:
 				limit = space.newest
+			case beside[out[i].ID] && j < newestKept:
+				limit = max(limit, termsRunes)
 			}
 			e.Keep, e.Open = false, false
 			switch {
@@ -131,32 +152,57 @@ func withRoom(rows []Fact, space room) []Fact {
 	return out
 }
 
+// besideWork names the facts that share a record or thread with an obligation.
+// Without them the reader is told to do work whose terms nobody can see.
+func besideWork(rows []Fact) map[string]bool {
+	work := map[string]bool{}
+	for _, f := range rows {
+		if !f.Obligation {
+			continue
+		}
+		work[f.Record], work[f.Thread] = true, true
+		for _, e := range f.Entries {
+			work[e.Record] = true
+		}
+	}
+	delete(work, "")
+	beside := map[string]bool{}
+	for _, f := range rows {
+		beside[f.ID] = work[f.Record] || work[f.Thread] ||
+			slices.ContainsFunc(f.Entries, func(e Entry) bool { return work[e.Record] })
+	}
+	return beside
+}
+
 // calmest is the fact a full day gives up first. That is work a colleague
 // holds, then a quiet lead, then a sent follow-up, then the reader's own quiet
-// work, the latest listed first. A lead with a date waits for us, so it is not
-// quiet. It answers -1 when only obligations are left.
+// work, the latest listed first. A lead with a date waits for us, and one who
+// wrote to us may, so neither is quiet. What belongs to an obligation goes after
+// all of these. It answers -1 when only obligations are left.
 func calmest(rows []Fact) int {
-	at, rank := -1, 0
+	at, rank, beside := -1, 0, besideWork(rows)
 	for i, f := range slices.Backward(rows) {
-		if n := calmRank(f); n > rank {
+		if n := calmRank(f, beside[f.ID]); n > rank {
 			at, rank = i, n
 		}
 	}
 	return at
 }
 
-func calmRank(f Fact) int {
+func calmRank(f Fact, beside bool) int {
 	switch {
 	case f.Obligation:
 		return 0
+	case beside:
+		return 1
 	case f.Owner != "me":
+		return 5
+	case f.Kind == leadKind && f.Due == "" && len(f.BuyerEvidence) == 0:
 		return 4
-	case f.Kind == leadKind && f.Due == "":
-		return 3
 	case f.Kind == sentKind:
-		return 2
+		return 3
 	}
-	return 1
+	return 2
 }
 
 // drop leaves a fact out of this review and says the review is partial.

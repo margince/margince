@@ -56,8 +56,8 @@ type Entry struct {
 	Text   string `json:"text,omitempty"`
 	// Keep marks what others wrote and the notes. A full day shortens the new ones last.
 	Keep bool `json:"keep,omitempty"`
-	// Open marks a mail that may still ask the reader for something. It gets
-	// the most room.
+	// Open marks a mail that may still ask the reader for something, and a
+	// meeting just held. The request stands in their text, so they get the most room.
 	Open bool `json:"open,omitempty"`
 }
 

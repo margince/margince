@@ -37,10 +37,13 @@ const (
 	leadKind = "lead"
 )
 
-// touchRunes bounds the text of one message in a fact. A date or a missing
-// document often sits late in a note; the evidence limit drops calm facts
-// before a full day stops fitting.
-const touchRunes = 800
+const (
+	// touchRunes bounds the text of one entry. The review shortens it as the
+	// day needs, so a light day reads a long recap to its action list.
+	touchRunes = 3000
+	// buyerRunes bounds a lead's own words, which no day shortens.
+	buyerRunes = 800
+)
 
 // reviewInput reads the reader's tasks, leads and deals as facts.
 func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) (homereview.Input, error) {
@@ -305,7 +308,7 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 			Thread: row.ThreadKey, Record: row.ActivityID.String(),
 			Obligation:  row.OwedVerdict == activities.OwedVerdictAsksUs,
 			AsksNothing: row.OwedVerdict == activities.OwedVerdictInformsUs,
-			Summary:     fmt.Sprintf("%s direct from %s: %s", row.OccurredAt.In(now.Location()).Format(time.RFC3339), sender, row.Subject),
+			Summary:     fmt.Sprintf("%s direct from %s: %s", row.OccurredAt.In(now.Location()).Format(clockMinute), sender, row.Subject),
 			Entries: mailText(row.ActivityID, mail.Preview, homereview.Entry{
 				Head: entryReceived, Keep: true, Open: row.OwedVerdict != activities.OwedVerdictInformsUs,
 			}),

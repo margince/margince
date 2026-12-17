@@ -103,6 +103,7 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 					a.Body = bookingDescription(a.Body)
 				}
 				entry := touchEntry(f, a, roleIn(openTasks, a, role), now.Location())
+				entry.Open = justHeld(a, now)
 				if booking != nil && id == *booking {
 					entry.Head += ", upcoming booking only"
 				}

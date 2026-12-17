@@ -39,7 +39,7 @@ func TestADealKeepsTheLastReceivedMessageUnderOurLaterMail(t *testing.T) {
 			touchAt(crmcontracts.ActivityKindTask, out, at.Add(time.Duration(20+i)*time.Hour), "Send the plan."))
 	}
 	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, time.UTC))
-	if !strings.Contains(text, "Not before 20 January") || !strings.Contains(text, "last message received 2026-01-05T09:00:00Z") {
+	if !strings.Contains(text, "Not before 20 January") || !strings.Contains(text, "last message received 2026-01-05T09:00,") {
 		t.Errorf("the last received message was pushed out: %s", text)
 	}
 	if got := strings.Count(text, "\nSENT"); got != 3 {
@@ -104,6 +104,29 @@ func TestTheMostOverdueEnquiryIsReadFirst(t *testing.T) {
 	}
 	if got := strings.Join(order, ","); got != "overdue,later,no deadline,quiet" {
 		t.Fatalf("lead order %s", got)
+	}
+}
+
+// The steps the reader took on stand late in a recap, so a meeting just held is
+// read to them. An old or cancelled one is not, because it would fill the day.
+func TestAMeetingJustHeldIsReadToItsActionList(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 1, 8, 9, 0, 0, 0, time.UTC)
+	held, cancelled := crmcontracts.ActivityMeetingStatusHeld, crmcontracts.ActivityMeetingStatusCanceled
+	recap := strings.Repeat("They showed us how the line works today. ", 70) + "Next: you send the safety form. " + strings.Repeat("The others join later. ", 25)
+	for name, c := range map[string]struct {
+		at     time.Time
+		status crmcontracts.ActivityMeetingStatus
+		open   bool
+	}{
+		"yesterday": {now.AddDate(0, 0, -1), held, true}, "last month": {now.AddDate(0, -1, 0), held, false},
+		"cancelled": {now.AddDate(0, 0, -1), cancelled, false}, "later today": {now.Add(time.Hour), held, false},
+	} {
+		meeting := crmcontracts.Activity{Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindMeeting, OccurredAt: c.at, MeetingStatus: &c.status, Body: &recap}
+		fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{meeting}, nil, nil, time.UTC)
+		if fact.Entries[0].Open != c.open || !strings.Contains(fact.Entries[0].Text, "you send the safety form") {
+			t.Errorf("%s: open=%t, text %q", name, fact.Entries[0].Open, fact.Entries[0].Text)
+		}
 	}
 }
 

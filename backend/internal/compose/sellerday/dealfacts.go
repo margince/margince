@@ -140,16 +140,17 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 		fmt.Fprintf(&b, "; %s %s", values.MajorUnits(*d.AmountMinor, *d.Currency), *d.Currency)
 	}
 	if scope := values.CollapseSpace(derefString(d.Scope)); scope != "" {
-		fmt.Fprintf(&b, "; scope %.180s", scope)
+		fmt.Fprintf(&b, "; scope %.600s", scope)
 	}
 	b.WriteString(lastExchange(exchangeOf(touches), now.Location()))
 	f.Summary = b.String()
 	for _, a := range exchangeOf(touches) {
 		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), now.Location())
+		e.Open = justHeld(a, now)
 		if a.Kind == crmcontracts.ActivityKindTask {
 			e.Head += taskStatus(a, reader, now, record)
 		}
-		if d.OwnerID != nil && a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.UserId != nil && ids.UUID(*a.Voice.Author.UserId) == *d.OwnerID {
+		if d.OwnerID != nil && a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.UserId != nil && ids.UUID(*a.Voice.Author.UserId) == *d.OwnerID && *d.OwnerID != reader {
 			e.Head += " [author is deal owner]"
 		}
 		if filings[ids.UUID(a.Id)] > 1 {

@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -28,6 +29,11 @@ const (
 	newestShown  = 3
 	newestNotes  = 2
 	newestTasks  = 2
+	recapDays    = 7
+
+	// clockMinute is a time on the reader's clock. The review's own clock names
+	// the zone once.
+	clockMinute = "2006-01-02T15:04"
 
 	entryReceived = "RECEIVED"
 	entrySent     = "SENT"
@@ -196,7 +202,7 @@ func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc
 		detail = strings.TrimSpace(quoteMark.ReplaceAllString(detail, ""))
 	}
 	if role == touchBuyer && strings.TrimSpace(detail) != "" {
-		f.BuyerEvidence = append(f.BuyerEvidence, dealstatus.Clip(detail, touchRunes))
+		f.BuyerEvidence = append(f.BuyerEvidence, dealstatus.Clip(detail, buyerRunes))
 		e.Head += fmt.Sprintf(" [buyer_evidence %d]", len(f.BuyerEvidence))
 		e.Text = subject
 		return e
@@ -205,8 +211,23 @@ func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc
 	if subject = values.CollapseSpace(subject); subject != "" && !strings.HasPrefix(text, subject) {
 		text = dealstatus.Clip(subject, 120) + ". " + text
 	}
-	e.Text = dealstatus.Clip(text, touchRunes)
+	e.Text = textcut.HeadTail(text, touchRunes)
 	return e
+}
+
+// justHeld says a meeting or call took place in the last week. Its recap lists
+// who does what next, often after the part about the talk itself.
+func justHeld(a crmcontracts.Activity, now time.Time) bool {
+	switch a.Kind {
+	case crmcontracts.ActivityKindMeeting:
+		if a.MeetingStatus == nil || *a.MeetingStatus != crmcontracts.ActivityMeetingStatusHeld {
+			return false
+		}
+	case crmcontracts.ActivityKindCall:
+	default:
+		return false
+	}
+	return !a.OccurredAt.After(now) && now.Sub(a.OccurredAt) < recapDays*24*time.Hour
 }
 
 // entryTime states a timed touch on the reader's clock; a day entry names only
@@ -215,7 +236,7 @@ func entryTime(a crmcontracts.Activity, loc *time.Location) string {
 	if occurredday.IsDay(a.OccurredPrecision) {
 		return occurredday.When(occurredday.Moment{At: a.OccurredAt, DateOnly: true})
 	}
-	return a.OccurredAt.In(loc).Format(time.RFC3339)
+	return a.OccurredAt.In(loc).Format(clockMinute)
 }
 
 // authorName is the display name of whoever wrote the activity, if known.
