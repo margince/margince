@@ -120,7 +120,7 @@ func urgentFirst(leads []contacts.HomeLead) []contacts.HomeLead {
 			return -1
 		case a.OwesReply != b.OwesReply:
 			return 1
-		case a.OwesReply && a.Deadline != nil && b.Deadline != nil:
+		case a.OwesReply && a.Deadline != nil && b.Deadline != nil && !a.Deadline.Equal(*b.Deadline):
 			return a.Deadline.Compare(*b.Deadline)
 		case a.OwesReply && (a.Deadline == nil) != (b.Deadline == nil):
 			if a.Deadline != nil {

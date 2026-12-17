@@ -38,7 +38,8 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 		p.Review.NextReview = &result.Next
 	}
 	p.Review.Coverage = crmcontracts.HomeReviewCoverageComplete
-	if result.Partial || len(result.Unassessed) > 0 {
+	// Partial already counts every unassessed fact but a mail that asks for nothing.
+	if result.Partial {
 		p.Review.Coverage = crmcontracts.HomeReviewCoveragePartial
 	}
 	p.position = make(map[string]int, len(result.Decisions))

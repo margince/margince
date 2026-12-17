@@ -5,6 +5,8 @@ package aicert
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -80,6 +82,8 @@ func TestATaskThinkingRunIsRefusedWhereItCouldPassForAnotherSetting(t *testing.T
 	}{
 		"a level no adapter maps":  {func(c *RunnerConfig) { c.TaskThinking = "max" }, "not one of"},
 		"the committed records":    {func(c *RunnerConfig) { c.RecordDir = "records/" }, "records/"},
+		"them by absolute path":    {func(c *RunnerConfig) { c.RecordDir = absRecords(t) }, "records/"},
+		"them through a link":      {func(c *RunnerConfig) { c.RecordDir = linkToRecords(t) }, "records/"},
 		"the resume journal":       {func(c *RunnerConfig) { c.ResumeDir = t.TempDir() }, "RESUME="},
 		"skipping current records": {func(c *RunnerConfig) { c.StaleOnly = true }, "STALE_ONLY=0"},
 	}
@@ -99,4 +103,22 @@ func TestATaskThinkingRunIsRefusedWhereItCouldPassForAnotherSetting(t *testing.T
 	if err := validateTaskThinking(RunnerConfig{RecordDir: committedRecordDir, StaleOnly: true}); err != nil {
 		t.Errorf("a certification run was refused: %v", err)
 	}
+}
+
+func absRecords(t *testing.T) string {
+	t.Helper()
+	abs, err := filepath.Abs(committedRecordDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return abs
+}
+
+func linkToRecords(t *testing.T) string {
+	t.Helper()
+	link := filepath.Join(t.TempDir(), "records-link")
+	if err := os.Symlink(absRecords(t), link); err != nil {
+		t.Skipf("this file system makes no links: %v", err)
+	}
+	return link
 }

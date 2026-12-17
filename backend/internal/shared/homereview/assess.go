@@ -334,6 +334,9 @@ func (r *Review) validateDecision(d Decision, f Fact) error {
 	if _, ok := r.ids.refs.NamedIn(d.Why); ok {
 		return errors.New("keep source labels out of the reason")
 	}
+	if _, ok := r.threads.refs.NamedIn(d.Why); ok {
+		return errors.New("keep thread labels out of the reason")
+	}
 	if d.Review != "" {
 		if _, err := time.Parse(time.DateOnly, d.Review); err != nil || d.Review <= r.input.Day {
 			return errors.New("give a future review date")

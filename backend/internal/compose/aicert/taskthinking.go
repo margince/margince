@@ -28,7 +28,7 @@ func validateTaskThinking(cfg RunnerConfig) error {
 		return nil
 	case !slices.Contains(ai.TaskThinkingLevels, level):
 		return fmt.Errorf("THINKING=%q is not one of %s", level, strings.Join(ai.TaskThinkingLevels, " | "))
-	case filepath.Clean(cfg.RecordDir) == committedRecordDir:
+	case sameDir(cfg.RecordDir, committedRecordDir):
 		return errors.New("THINKING= measures a setting no binding names, so its record cannot go into records/; " +
 			"name another directory with MARGINCE_AICERT_RECORD_DIR (make e2e-ai does)")
 	case cfg.ResumeDir != "":
@@ -37,4 +37,21 @@ func validateTaskThinking(cfg RunnerConfig) error {
 		return errors.New("THINKING= with STALE_ONLY would skip on a record of another level; pass STALE_ONLY=0")
 	}
 	return nil
+}
+
+// sameDir says two paths name one directory, however each is spelled: relative
+// or absolute, with or without a link on the way.
+func sameDir(a, b string) bool {
+	return canonicalDir(a) == canonicalDir(b)
+}
+
+func canonicalDir(dir string) string {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return filepath.Clean(dir)
+	}
+	if real, err := filepath.EvalSymlinks(abs); err == nil {
+		return real
+	}
+	return abs
 }

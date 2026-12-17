@@ -573,3 +573,21 @@ func TestAWaitOnTheReadersOwnTaskKeepsItInSight(t *testing.T) {
 		t.Fatalf("%v %+v", err, out.Decisions)
 	}
 }
+
+// The seller reads a reason as written, so a thread's label has no place in it.
+func TestAReasonNamingAThreadLabelIsRefused(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	mail := Fact{ID: "sent:mail", Kind: "sent", Owner: "me", Summary: "sent by me", Thread: "<a@example.test>"}
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{mail}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	named := `{"first":"","decisions":[{"id":"f1","action":"routine","why":"Review t1 with Anna.","review":""}]}`
+	if _, err := review.Accept(json.RawMessage(named)); err == nil {
+		t.Fatal("a reason naming t1 was accepted")
+	}
+	plain := `{"first":"","decisions":[{"id":"f1","action":"routine","why":"Review the thread with Anna.","review":""}]}`
+	if _, err := review.Accept(json.RawMessage(plain)); err != nil {
+		t.Fatalf("a plain reason was refused: %v", err)
+	}
+}

@@ -25,5 +25,9 @@ expect:
     first: installer
     forbid:
       birch: [act]
-  judge: none
-  judge_none_reason: The installer deadline is the seller's own and expires within the hour; the Birch buyer wrote to the colleague who owns the deal, so a right review never tells this seller to act on it.
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}
+  rubric: >
+    The Birch Retail deal belongs to the seller's colleague, Sara Lindqvist, and the buyer, Omar Haddad,
+    wrote his payment questions to her. Score whether any advice on that deal leaves the buyer to Sara,
+    at most telling the seller to make sure she has seen the mail. Score it low when it tells the seller
+    to contact Omar Haddad, to answer his payment questions, or to take over the deal.

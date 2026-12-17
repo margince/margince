@@ -83,13 +83,15 @@ func TestAMailJoinedToItsTaskKeepsItsText(t *testing.T) {
 	}
 }
 
-func TestDealFactLeavesOutTheTextOfATaskThatHasItsOwnFact(t *testing.T) {
+func TestDealFactKeepsTheBodyOfATaskWhoseSubjectHasItsOwnFact(t *testing.T) {
 	t.Parallel()
-	task := touchAt(crmcontracts.ActivityKindTask, crmcontracts.ActivityDirectionOutbound, time.Time{}, "Ask about the pricing options.")
+	task := touchAt(crmcontracts.ActivityKindTask, crmcontracts.ActivityDirectionOutbound, time.Time{}, "Ask for approval before Friday.")
+	subject := "Call Ana"
+	task.Subject = &subject
 	own := map[string]bool{task.Id.String(): true}
 	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{task}, nil, own, time.UTC))
-	if strings.Contains(summary, "Ask about the pricing") || !strings.Contains(summary, task.Id.String()) {
-		t.Fatalf("an open task must keep its line and lose its text: %q", summary)
+	if strings.Contains(summary, "Call Ana") || !strings.Contains(summary, "Ask for approval before Friday.") {
+		t.Fatalf("the task fact holds the subject only, so the deal must keep the body: %q", summary)
 	}
 }
 

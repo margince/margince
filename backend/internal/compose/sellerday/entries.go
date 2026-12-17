@@ -37,6 +37,7 @@ const (
 
 	entryReceived = "RECEIVED"
 	entrySent     = "SENT"
+	entryByHand   = "SENT BY HAND"
 	entryNote     = "NOTE"
 	entryDealRoom = "DEAL ROOM"
 	entryTask     = "TASK"
@@ -55,10 +56,10 @@ type touchRole int
 const (
 	touchText   touchRole = iota // the touch's own words, cut to touchRunes
 	touchBuyer                   // a buyer's inbound words, kept as evidence
-	touchListed                  // an open task, which has a fact of its own
+	touchListed                  // an open task, whose subject has a fact of its own
 )
 
-// roleIn lists an open task apart, because it has a fact of its own.
+// roleIn lists an open task apart, because its subject has a fact of its own.
 func roleIn(openTasks map[string]bool, a crmcontracts.Activity, role touchRole) touchRole {
 	if openTasks[a.Id.String()] {
 		return touchListed
@@ -110,7 +111,7 @@ func sentLabel(a crmcontracts.Activity) string {
 			return "SENT, BOUNCED"
 		case crmcontracts.EmailDeliveryStateParked:
 			if derefString(delivery.ReasonCode) == deliveryreason.SentByHand {
-				return "SENT BY HAND"
+				return entryByHand
 			}
 			return "NOT SENT, STOPPED"
 		case crmcontracts.EmailDeliveryStatePending:
@@ -146,21 +147,34 @@ func exchangeOf(history []crmcontracts.Activity) []crmcontracts.Activity {
 // model need not work out from the entries. The read is bounded, so an older
 // message can exist when none is seen.
 func lastExchange(chosen []crmcontracts.Activity, loc *time.Location) string {
-	last := func(label string) string {
+	last := func(labels ...string) string {
 		for _, a := range chosen {
-			if entryLabel(a) == label {
-				return entryTime(a, loc)
+			if slices.Contains(labels, entryLabel(a)) {
+				return entryTime(sentAt(a), loc)
 			}
 		}
 		return fmt.Sprintf("none in the last %d entries", historyDepth)
 	}
-	return "; last message received " + last(entryReceived) + ", sent " + last(entrySent)
+	return "; last message received " + last(entryReceived) + ", sent " + last(entrySent, entryByHand)
+}
+
+// sentAt dates a mail its seller sent by hand at the send the delivery
+// confirmed, not at when it was staged.
+func sentAt(a crmcontracts.Activity) crmcontracts.Activity {
+	delivery := a.MessageDelivery
+	if a.EmailSummary != nil && a.EmailSummary.Delivery != nil {
+		delivery = a.EmailSummary.Delivery
+	}
+	if delivery != nil && delivery.SentByHandAt != nil {
+		a.OccurredAt = *delivery.SentByHandAt
+	}
+	return a
 }
 
 // touchEntry reads a mail through its preview, which drops the quoted earlier
 // mail and the signature that the stored body keeps. A buyer's inbound words are
 // read from the body instead: a flattened preview cannot tell their quote from
-// ours. An open task keeps only its subject here.
+// ours. An open task keeps only its body here.
 func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc *time.Location) homereview.Entry {
 	label := entryLabel(a)
 	e := homereview.Entry{
@@ -190,8 +204,9 @@ func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc
 		}
 	}
 	if role == touchListed {
-		e.Text = subject + " [text is in its own fact]"
-		return e
+		// The task's own fact states its subject and due date; only its body
+		// is left to say here.
+		subject = ""
 	}
 	switch {
 	case a.Kind == crmcontracts.ActivityKindEmail || a.Kind == crmcontracts.ActivityKindMessage:
@@ -212,6 +227,9 @@ func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc
 		text = dealstatus.Clip(subject, 120) + ". " + text
 	}
 	e.Text = textcut.HeadTail(text, touchRunes)
+	if role == touchListed {
+		e.Text = strings.TrimSpace(e.Text + " [subject is in its own fact]")
+	}
 	return e
 }
 

@@ -182,14 +182,15 @@ func (h homeDealSource) RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.U
 
 // homeNotRight reads, by deal, the reason the reader called a row's advice not
 // right, only while the row still gives that advice. The personal review then
-// keeps a "Not right" as long as the list does.
+// keeps a "Not right" as long as the list does. It reads the whole row: the
+// colleague's newest touch can change the advice, and with it the match.
 func homeNotRight(pool *pgxpool.Pool) func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]string, error) {
 	return func(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, dealIDs []ids.UUID) (map[ids.UUID]string, error) {
 		out := map[ids.UUID]string{}
 		if len(dealIDs) == 0 {
 			return out, nil
 		}
-		f, _, _, err := newHomeDealSource(pool, func() time.Time { return now }).facts(ctx, tx, reader, dealIDs, true)
+		f, _, _, err := newHomeDealSource(pool, func() time.Time { return now }).facts(ctx, tx, reader, dealIDs, false)
 		if err != nil {
 			return nil, err
 		}

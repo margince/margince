@@ -284,3 +284,16 @@ func TestDealContextNeverReplacesTheTaskButton(t *testing.T) {
 		}
 	}
 }
+
+// A calm mail the reviewer left to its deal does not make the day read partial.
+func TestACalmMailLeftOutKeepsTheReviewComplete(t *testing.T) {
+	t.Parallel()
+	review := homereview.Result{At: signalsNow, Revision: "revision", Unassessed: []string{"mail:calm"}}
+	if got := PersonalPriorities(review, true).Review.Coverage; got != crmcontracts.HomeReviewCoverageComplete {
+		t.Fatalf("coverage %s", got)
+	}
+	review.Partial = true
+	if got := PersonalPriorities(review, true).Review.Coverage; got != crmcontracts.HomeReviewCoveragePartial {
+		t.Fatalf("a partial review read %s", got)
+	}
+}

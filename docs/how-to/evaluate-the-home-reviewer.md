@@ -46,9 +46,9 @@ The outcome of each run reads as follows:
    make e2e-ai TASK=home_review MODEL=gemini:gemini-3.1-flash-lite RUNS=3
    ```
 
-3. For a Claude candidate, name a judge outside the Claude family. Every Home scenario is graded by its own
-   check (`judge: none`), so the judge is named and never called. The default `claude_cli` judge refuses a
-   Claude candidate:
+3. For a Claude candidate, name a judge outside the Claude family, because a model never grades itself. A
+   scenario with `judge: none` is graded by its own check. A scenario with a `rubric` also sends each run
+   to the judge to score:
 
    ```bash
    make e2e-ai TASK=home_review MODEL=anthropic:claude-opus-5-5 RUNS=3 JUDGE=gemini:gemini-3.1-flash-lite
@@ -75,8 +75,9 @@ make e2e-ai TASK=home_review MODEL=gemini:gemini-3.1-flash-lite RUNS=3 SCENARIO=
 make e2e-ai TASK=home_review MODEL=gemini:gemini-3.1-flash-lite RUNS=3 SCENARIO='_fresh$'
 ```
 
-A model ready for hourly updates gives the same outcome on both sides of each pair. Compare the cached and
-cache-write tokens of the two runs too: an update pays for cache writes that a first review may not.
+A model ready for hourly updates gives the same outcome on both sides of each pair. Compare only the
+outcomes: a filtered run keeps the full run's tokens and cost in the record (`mergeIntoCommitted` in
+`backend/internal/compose/aicert/subset.go`).
 
 ## Compare the cost of two settings
 

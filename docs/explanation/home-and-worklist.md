@@ -68,14 +68,14 @@ The reviewer reads every time on the reader's clock. A "Not right" on a deal rea
 the advice that was marked. `homeNotRight` in `homedealsseam.go` reads it as the row does. Later reviews the same day
 reuse each fact's short label, kept in the stored result, and the next day numbers from 1.
 
-A deal shows its newest three messages, the last one of each kind, two notes and two tasks. So our own later mail
-never hides the last message received. `entryLabel` in `sellerday/entries.go` names each one from stored fields, never
-from its words. A mail that bounced or never left says so. Leads that wait for our first reply are read first.
+A deal shows its newest three messages, the last of each kind, two notes and two tasks. In the 25 entries read
+(`historyDepth`), our later mail never hides the last one received. `entryLabel` in `sellerday/entries.go` names each
+from stored fields, not its words. A mail that bounced or never left says so. Leads owed a first reply come first.
 
-A day too full for one turn is still reviewed. `fit` in `shared/homereview` first cuts older entries, then the newest.
-A mail still to answer and a meeting held this week are cut last. Then it drops the quietest facts and marks the review
-partial, never a promise or a reply owed. A colleague's work goes first, then leads that do not wait for us, then sent
-mail. A deal behind a task or an owed mail goes last.
+A day too full for one turn is still reviewed. `fit` in `shared/homereview` first cuts older entries, then the newest. A
+mail still to answer and a meeting held this week are cut last. Then it drops the quietest facts and marks the review
+partial, never a fact marked `Obligation`, which an owed website lead is not. A colleague's work goes first, then
+leads that do not wait for us, then sent mail. A deal behind a task or an owed mail goes last.
 
 The validator cuts a reason that is too long instead of refusing the day. A `wait` on the reader's own task becomes
 `routine`, so the task stays listed. A mail that asks for nothing may be left to its deal's brief.

@@ -71,7 +71,7 @@ func TestATouchIsLabelledFromItsRecordedFields(t *testing.T) {
 	call := touchAt(crmcontracts.ActivityKindCall, crmcontracts.ActivityDirectionInbound, at, "")
 	for want, a := range map[string]crmcontracts.Activity{
 		entryNote: note, entryDealRoom: roomNote, entryReceived: formNote, entrySent: storedMail("Offer", "Here is the offer."),
-		"SENT, BOUNCED": bounced, "NOT SENT, STOPPED": parked, "NOT SENT YET": chat, "SENT BY HAND": byHand,
+		"SENT, BOUNCED": bounced, "NOT SENT, STOPPED": parked, "NOT SENT YET": chat, entryByHand: byHand,
 		"CALL, INBOUND": call,
 	} {
 		if got := entryLabel(a); got != want {
@@ -104,6 +104,34 @@ func TestTheMostOverdueEnquiryIsReadFirst(t *testing.T) {
 	}
 	if got := strings.Join(order, ","); got != "overdue,later,no deadline,quiet" {
 		t.Fatalf("lead order %s", got)
+	}
+}
+
+// Two enquiries due at once are read newest exchange first, as quiet leads are.
+func TestEnquiriesDueAtOnceAreReadNewestFirst(t *testing.T) {
+	t.Parallel()
+	due := time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC)
+	older, newer := due.Add(-72*time.Hour), due.Add(-2*time.Hour)
+	leads := []contacts.HomeLead{
+		{Name: "older", OwesReply: true, Deadline: &due, LastInboundAt: &older},
+		{Name: "newer", OwesReply: true, Deadline: &due, LastInboundAt: &newer},
+	}
+	if first := urgentFirst(leads)[0].Name; first != "newer" {
+		t.Fatalf("%s read first", first)
+	}
+}
+
+// A mail the seller sent by hand is a mail sent, dated when it left.
+func TestAMailSentByHandIsTheLastMailSent(t *testing.T) {
+	t.Parallel()
+	left := time.Date(2026, 1, 6, 14, 30, 0, 0, time.UTC)
+	byHand := storedMail("Offer", "Here is the offer.")
+	byHand.EmailSummary.Delivery = &crmcontracts.EmailDelivery{
+		State: crmcontracts.EmailDeliveryStateParked, ReasonCode: new(deliveryreason.SentByHand), SentByHandAt: &left,
+	}
+	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), left, []crmcontracts.Activity{byHand}, nil, nil, time.UTC))
+	if !strings.Contains(text, "sent 2026-01-06T14:30") {
+		t.Fatalf("the hand-sent mail is not the last sent: %s", text)
 	}
 }
 
