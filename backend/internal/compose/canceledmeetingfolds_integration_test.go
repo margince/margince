@@ -203,7 +203,7 @@ func TestACanceledMeetingIsNotTheAccountsNewestMessage(t *testing.T) {
 	chat.Capture(t, e)
 
 	asksForAReply := func() bool {
-		page := accounthealth.PageOf(t, e, ids.From[ids.CompanyKind](company), now)
+		page := accounthealth.ReadPage(t, e, ids.From[ids.CompanyKind](company), now, NewApprovalsService(InstallationDB(e.Pool)))
 		if page.Suggestions == nil {
 			t.Fatal("the account page carries no suggestions section")
 		}

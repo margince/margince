@@ -14,6 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -34,8 +35,8 @@ func SeedQuietExchangeAt(t *testing.T, e *Env, owner *pgx.Conn, sender, copied, 
 	FoldQuietExchanges(t, e, InsertQuietExchange(t, owner, sender, copied, contact, last))
 }
 
-// InsertQuietExchange writes the two mails of SeedQuietExchangeAt in one round
-// trip and returns them unfolded.
+// InsertQuietExchange leaves projection work to the caller so a large
+// candidate set can be folded together.
 func InsertQuietExchange(t *testing.T, owner *pgx.Conn, sender, copied, contact ids.UUID, last time.Time) []ids.UUID {
 	t.Helper()
 	batch := &pgx.Batch{}
@@ -59,7 +60,13 @@ func InsertQuietExchange(t *testing.T, owner *pgx.Conn, sender, copied, contact 
 		}
 		mails = append(mails, activity)
 	}
-	if err := owner.SendBatch(context.Background(), batch).Close(); err != nil {
+	ctx := t.Context()
+	if err := pgx.BeginFunc(ctx, owner, func(tx pgx.Tx) error {
+		if err := storekit.LockMeetingAttendeeWrites(ctx, tx, mails...); err != nil {
+			return err
+		}
+		return tx.SendBatch(ctx, batch).Close()
+	}); err != nil {
 		t.Fatalf("writing the exchange: %v", err)
 	}
 	return mails

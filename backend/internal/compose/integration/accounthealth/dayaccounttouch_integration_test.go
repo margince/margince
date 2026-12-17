@@ -47,7 +47,7 @@ func TestAnAccountsDirectionClocksCarryTheirPrecision(t *testing.T) {
 	logDirected(t, e, acct, "inbound", inbound, activities.PrecisionDay)
 	logDirected(t, e, acct, "outbound", outbound, activities.PrecisionInstant)
 
-	page := PageOf(t, e, acct.company, acct.now)
+	page := pageOf(t, e, acct.company, acct.now)
 	strip := page.StateStrip.Engagement
 	if strip == nil || !isDay(strip.LastInboundPrecision) || strip.LastOutboundPrecision == nil || isDay(strip.LastOutboundPrecision) {
 		t.Errorf("the state strip reads %+v, want a day inbound and an instant outbound", strip)

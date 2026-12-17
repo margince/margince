@@ -30,7 +30,7 @@ internal/compose/attentiondegradelane_integration_test.go 4
 internal/compose/attentionfeed_integration_test.go 8
 internal/compose/attentionleads_integration_test.go 5
 internal/compose/auditimagenull_integration_test.go 1
-internal/compose/correspondence/awaitingseam_integration_test.go 2
+internal/compose/correspondence/awaitingseam_integration_test.go 1
 internal/compose/bulkworklist_integration_test.go 2
 internal/compose/canceledmeetingclocks_integration_test.go 1
 internal/compose/canceledmeetingfolds_integration_test.go 6

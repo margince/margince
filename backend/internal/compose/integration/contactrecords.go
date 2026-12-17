@@ -11,8 +11,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -49,7 +51,8 @@ func SeedHistoricalLeadAtContactEmail(ctx context.Context, t *testing.T, e *Env,
 	}
 	id := ids.From[ids.LeadKind](ids.UUID(lead.Id))
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE lead SET email = lower(@email) WHERE id = @id`, pgx.StrictNamedArgs{"id": id, "email": email})
+		_, err := tx.Exec(ctx, `UPDATE lead SET email = lower(@email), email_domain_folded = @domain WHERE id = @id`,
+			pgx.StrictNamedArgs{"id": id, "email": email, "domain": owndomain.StoredOfAddress(email)})
 		return err
 	}); err != nil {
 		t.Fatalf("restoring the historical lead address: %v", err)
@@ -73,19 +76,13 @@ func EmployedAt(t *testing.T, e *Env, company ids.UUID, name string) ids.UUID {
 // SeedLinkedContact creates a workspace-visible contact that captured mail can match by address.
 func SeedLinkedContact(t *testing.T, e *Env, email string) ids.UUID {
 	t.Helper()
-	id := ids.NewV7()
-	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(context.Background(), `
-			INSERT INTO contact (id, full_name, source, captured_by, visibility)
-			VALUES ($1, 'Test Contact', 'gmail', 'connector:gmail', 'workspace')`, id); err != nil {
-			return err
-		}
-		_, err := tx.Exec(context.Background(), `
-			INSERT INTO contact_email (contact_id, email, source, captured_by)
-			VALUES ($1, $2, 'gmail', 'connector:gmail')`, id, email)
-		return err
-	}); err != nil {
+	const source = "gmail"
+	contact, err := e.Contacts.CreateContact(e.ConnectorOwnerCtx(e.AdminUser, source), contacts.CreateContactInput{
+		FullName: "Test Contact", Source: source,
+		Emails: []contacts.ContactEmailInput{{Email: email, EmailType: string(crmcontracts.ContactEmailInputEmailTypeWork), IsPrimary: true}},
+	})
+	if err != nil {
 		t.Fatalf("seeding a contact: %v", err)
 	}
-	return id
+	return ids.UUID(contact.Id)
 }

@@ -68,7 +68,7 @@ func TestLastContactCountsMeetingsAndCallsButNotNotes(t *testing.T) {
 	logWith(t, e, acct, "meeting", "canceled", acct.now.AddDate(0, 0, -3))
 	logWith(t, e, acct, "note", "", acct.now.AddDate(0, 0, -1))
 
-	page := PageOf(t, e, acct.company, acct.now)
+	page := pageOf(t, e, acct.company, acct.now)
 	got := page.LastContact
 	if got == nil {
 		t.Fatalf("an account with a held meeting and a call has no last contact")
@@ -88,7 +88,7 @@ func TestANoteAloneIsNoLastContact(t *testing.T) {
 	acct := employedAccount(t, e, "Noted GmbH")
 	logWith(t, e, acct, "note", "", acct.now.AddDate(0, 0, -1))
 
-	if got := PageOf(t, e, acct.company, acct.now).LastContact; got != nil {
+	if got := pageOf(t, e, acct.company, acct.now).LastContact; got != nil {
 		t.Fatalf("last contact = %+v for an account that only has a note", got)
 	}
 }

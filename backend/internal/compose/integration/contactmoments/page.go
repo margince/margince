@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 )
 
 // PageAsOf is the contact page service reading as of now, so emails dated
@@ -48,7 +49,8 @@ func LogEmailFor(as context.Context, t *testing.T, e *integration.Env, contact i
 	t.Helper()
 	subject := "Invoice payment instructions"
 	row, _, err := e.Activities.LogActivity(as, activities.LogActivityInput{
-		Kind: "email", Subject: &subject, Direction: &direction, OccurredAt: &occurred, Source: "manual",
+		Kind: "email", Subject: &subject, SystemText: &systemtext.Message{Subject: systemtext.Prose(systemtext.Quote, "")},
+		Direction: &direction, OccurredAt: &occurred, Source: "manual",
 		CounterpartyEmail: address, CounterpartyOutboundAttested: attested,
 		Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: contact}},
 	})

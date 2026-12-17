@@ -142,11 +142,11 @@ func TestTheNextMeetingFollowsTheDatesInTheZone(t *testing.T) {
 // owes a follow-up, its date, its attendee and whether it still owes one.
 func dayMeetingOwingAFollowUp(t *testing.T, e *integration.Env, zone *time.Location) (time.Time, ids.UUID, func() bool) {
 	t.Helper()
-	sent, met := integration.SeedFollowUps(t, e)
+	now := databaseNow(t, e)
+	sent, met := integration.SeedFollowUps(t, e, now)
 	if _, err := e.Activities.ArchiveActivity(e.Admin(), ids.From[ids.ActivityKind](sent), nil); err != nil {
 		t.Fatalf("archiving the sent mail: %v", err)
 	}
-	now := databaseNow(t, e)
 	dated, dayPrecision := occurredday.AnchorIn(now.AddDate(0, 0, -4), zone), activities.PrecisionDay
 	if _, err := e.Activities.UpdateActivity(e.Admin(), ids.From[ids.ActivityKind](met), activities.UpdateActivityInput{
 		OccurredAt: &dated, OccurredPrecision: &dayPrecision,

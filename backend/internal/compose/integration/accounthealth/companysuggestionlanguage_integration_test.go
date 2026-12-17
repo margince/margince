@@ -33,7 +33,7 @@ func TestCompanySuggestionUsesBaseLanguageWithoutChangingEvidence(t *testing.T) 
 	var baseline crmcontracts.Company360Suggestion
 	for _, language := range []string{"en", "de", "vi"} {
 		integration.SetBaseLanguage(e.Admin(), t, e.Pool, language)
-		page := PageOf(t, e, ids.From[ids.CompanyKind](company), now)
+		page := pageOf(t, e, ids.From[ids.CompanyKind](company), now)
 		if page.Suggestions == nil {
 			t.Fatal("suggestions were omitted")
 		}

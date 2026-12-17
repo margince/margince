@@ -14,15 +14,14 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
-	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// PageOf assembles a company page at the instant used to date its activity.
-func PageOf(t *testing.T, e *integration.Env, company ids.CompanyID, now time.Time) crmcontracts.Company360 {
+// ReadPage assembles a company page at the instant used to date its activity.
+func ReadPage(t *testing.T, e *integration.Env, company ids.CompanyID, now time.Time, decisions *approvals.Service) crmcontracts.Company360 {
 	t.Helper()
 	page, err := company360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects,
-		approvals.NewService(database.ForInstallation(e.Pool)), func() time.Time { return now }).
+		decisions, func() time.Time { return now }).
 		Assemble(e.Admin(), company)
 	if err != nil {
 		t.Fatalf("assembling the account page: %v", err)

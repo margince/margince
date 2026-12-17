@@ -27,10 +27,11 @@ func awaited(rows []attention.AwaitedReply, id ids.UUID) *attention.AwaitedReply
 func TestTheFollowUpSeamNamesTheSentMessageAndTheMeeting(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	sent, met := integration.SeedFollowUps(t, e)
+	now := time.Now()
+	sent, met := integration.SeedFollowUps(t, e, now)
 	seam := FollowUps{Activities: activities.NewStore(e.DB())}
 
-	replies, cut, err := seam.AwaitingReplies(e.Admin(), time.Now())
+	replies, cut, err := seam.AwaitingReplies(e.Admin(), now)
 	if err != nil || cut {
 		t.Fatalf("reading follow-ups: cut=%v err=%v", cut, err)
 	}
@@ -42,7 +43,7 @@ func TestTheFollowUpSeamNamesTheSentMessageAndTheMeeting(t *testing.T) {
 		t.Error("the follow-up carried no email summary, so the composer has nothing to draft from")
 	}
 
-	meetings, cut, err := seam.MeetingFollowUps(e.Admin(), time.Now())
+	meetings, cut, err := seam.MeetingFollowUps(e.Admin(), now)
 	if err != nil || cut {
 		t.Fatalf("reading meeting follow-ups: cut=%v err=%v", cut, err)
 	}

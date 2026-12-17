@@ -77,9 +77,14 @@ func captureMeetingWith(t *testing.T, e *integration.Env, contact ids.UUID, even
 	}
 }
 
+func pageOf(t *testing.T, e *integration.Env, company ids.CompanyID, now time.Time) crmcontracts.Company360 {
+	t.Helper()
+	return ReadPage(t, e, company, now, approvals.NewService(database.ForInstallation(e.Pool)))
+}
+
 func relationshipOf(t *testing.T, e *integration.Env, acct quietAccount) *crmcontracts.HealthDimension {
 	t.Helper()
-	page := PageOf(t, e, acct.company, acct.now)
+	page := pageOf(t, e, acct.company, acct.now)
 	if page.Health == nil || page.Health.Relationship == nil {
 		t.Fatalf("the account page carries no relationship rating: %+v", page.Health)
 	}
@@ -130,7 +135,7 @@ func TestAPastMeetingNobodyReportedKeepsTheAccountInTouch(t *testing.T) {
 	metAt := acct.now.AddDate(0, 0, -3).Truncate(time.Second)
 	captureMeetingWith(t, e, acct.contact, "evt-unreported-review", metAt)
 
-	page := PageOf(t, e, acct.company, acct.now)
+	page := pageOf(t, e, acct.company, acct.now)
 	got := page.Health.Relationship
 	if got == nil || got.ReasonCode == nil || *got.ReasonCode != crmcontracts.HealthDimensionReasonCodeLastMet {
 		t.Fatalf("relationship = %+v, want last met three days ago, not quiet from their message", got)
@@ -295,7 +300,7 @@ func TestAFutureDatedMessageHidesNotTheirLastRealOne(t *testing.T) {
 	logInbound("Re: next steps", lastReal)
 	logInbound("Scheduled: quarterly note", acct.now.AddDate(0, 0, 3))
 
-	page := PageOf(t, e, acct.company, acct.now)
+	page := pageOf(t, e, acct.company, acct.now)
 	if page.LastInboundAt == nil || page.LastInboundAt.Sub(lastReal).Abs() > time.Second {
 		t.Fatalf("last inbound = %v, want the real message at %v", page.LastInboundAt, lastReal)
 	}
