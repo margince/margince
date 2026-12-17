@@ -2234,6 +2234,7 @@
   "lead.demoteReason": "Lý do (ghi vào nhật ký hoạt động)",
   "lead.demoteContactHasDeal": "Liên hệ đang gắn với một deal, nên không thể hủy xác nhận này. Hãy gỡ họ khỏi nhóm quyết định mua của deal trước, hoặc giữ liên hệ.",
   "lead.intent.buyer": "Nhu cầu mua",
+  "lead.intent.nonSales": "Liên hệ ngoài bán hàng",
   "lead.intent.vendor": "Chào bán",
   "lead.intent.recruitment": "Tuyển dụng",
   "lead.intent.spam": "Có thể là thư rác",

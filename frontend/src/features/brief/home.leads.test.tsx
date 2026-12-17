@@ -246,6 +246,11 @@ it("offers the buyer's qualification preview only with deal rights and a usable 
     leadRow(id, fields),
     leadRow("unassigned", { ...fields, unassigned: true }),
     leadRow("no-email", { ...fields, channels: { email: false, call: true } }),
+    leadRow("host", {
+      ...fields,
+      lead_intent: "non_sales",
+      assessment_reason: "Podcast invitation.",
+    }),
     leadRow("vendor", {
       ...fields,
       lead_intent: "vendor",
@@ -276,6 +281,7 @@ it("offers the buyer's qualification preview only with deal rights and a usable 
     expect(link.getAttribute("href")).toContain(
       `leads/${id}?action=review-deal`,
     );
+  expect(screen.getByText(en["lead.intent.nonSales"])).toBeTruthy();
   expect(screen.getByText(en["lead.intent.vendor"])).toBeTruthy();
 });
 it("shows the buyer's reason but no deal link without permissions", async () => {

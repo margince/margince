@@ -242,3 +242,11 @@ func ReadInTouch(lastInbound, lastMeeting, nextMeeting *occurredday.Moment, now 
 func ExternalActivityCountsSQL(alias, now string) string {
 	return correspondence.ExternalSQL(alias) + " AND " + LastActivityCountsSQL(alias, now)
 }
+
+// GuestInvitationSQL excludes an explicit media appearance from sales proof.
+// A podcast title alone says nothing about the purpose of a meeting.
+func GuestInvitationSQL(alias string) string {
+	text := "(coalesce(" + alias + ".subject,'') || ' ' || coalesce(" + alias + ".body,''))"
+	return "(" + alias + ".kind='meeting' AND " + text + ` ~* '\m(being (a|our) guest|as (a|our) guest|guest (on|of|for))\M.{0,90}\mpodcast\M'
+ AND ` + text + ` !~* '\m(please quote|request for (a )?(quote|proposal)|send (us |me )?(a |your )?(quote|proposal|pricing))\M')`
+}
