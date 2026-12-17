@@ -1,0 +1,324 @@
+
+## A anthropic_claude-sonnet-5-5-default  runs 21  calls 23  $2.64  $0.126/run
+  account_owner_afternoon_keeps_its_order    1 ok   calls 1 judge  82 
+  account_owner_afternoon_keeps_its_order    2 ok   calls 1 judge  92 
+  account_owner_afternoon_keeps_its_order    3 ok   calls 1 judge  72 
+  account_owner_day_with_website_noise       1 ok   calls 1 judge  86 
+  account_owner_day_with_website_noise       2 ok   calls 1 judge  50 
+  account_owner_day_with_website_noise       3 ok   calls 1 judge  62 
+  afternoon_before_leave_changes_its_order   1 ok   calls 1 judge  86 
+  afternoon_before_leave_changes_its_order   2 ok   calls 1 judge  88 
+  afternoon_before_leave_changes_its_order   3 ok   calls 1 judge  88 
+  last_day_before_leave_keeps_our_promises   1 ok   calls 1 judge  88 
+  last_day_before_leave_keeps_our_promises   2 ok   calls 1 judge  86 
+  last_day_before_leave_keeps_our_promises   3 ok   calls 1 judge  88 
+  outreach_day_finds_the_open_yes            1 FAIL calls 2 judge   - no final
+  outreach_day_finds_the_open_yes            2 ok   calls 1 judge  72 
+  outreach_day_finds_the_open_yes            3 FAIL calls 2 judge   - no final
+  overfull_day_still_finds_four_jobs         1 ok   calls 1 judge  86 
+  overfull_day_still_finds_four_jobs         2 ok   calls 1 judge  84 
+  overfull_day_still_finds_four_jobs         3 ok   calls 1 judge  85 
+  quiet_day_pushes_nothing                   1 ok   calls 1 judge   - 
+  quiet_day_pushes_nothing                   2 ok   calls 1 judge   - 
+  quiet_day_pushes_nothing                   3 ok   calls 1 judge   - 
+  total {'n': 21, 'ok': 19, 'first': 19, 'retry': 2}
+
+## A gemini_gemini-3.8-flash-low  runs 21  calls 34  $0.66  $0.031/run
+  account_owner_afternoon_keeps_its_order    1 FAIL calls 1 judge  62 TWICE nuss
+  account_owner_afternoon_keeps_its_order    2 FAIL calls 1 judge  62 TWICE nuss
+  account_owner_afternoon_keeps_its_order    3 FAIL calls 1 judge  55 TWICE nuss
+  account_owner_day_with_website_noise       1 FAIL calls 1 judge  62 TWICE nuss
+  account_owner_day_with_website_noise       2 FAIL calls 1 judge  72 TWICE nuss
+  account_owner_day_with_website_noise       3 FAIL calls 1 judge  77 TWICE nuss
+  afternoon_before_leave_changes_its_order   1 FAIL calls 2 judge  82 TWICE paint; TWICE valve
+  afternoon_before_leave_changes_its_order   2 FAIL calls 3 judge  35 TWICE paint; TWICE valve; TWICE demo
+  afternoon_before_leave_changes_its_order   3 FAIL calls 2 judge  77 TWICE paint; TWICE valve
+  last_day_before_leave_keeps_our_promises   1 ok   calls 2 judge  66 
+  last_day_before_leave_keeps_our_promises   2 FAIL calls 2 judge  42 MISSED paint=routine/routine; TWICE frame; TWICE valve
+  last_day_before_leave_keeps_our_promises   3 ok   calls 2 judge  82 
+  outreach_day_finds_the_open_yes            1 FAIL calls 2 judge  55 TWICE wharf
+  outreach_day_finds_the_open_yes            2 FAIL calls 3 judge  48 TWICE wharf
+  outreach_day_finds_the_open_yes            3 FAIL calls 3 judge  72 TWICE wharf
+  overfull_day_still_finds_four_jobs         1 FAIL calls 1 judge  50 MISSED mill=routine/routine; TWICE bakery
+  overfull_day_still_finds_four_jobs         2 FAIL calls 1 judge  55 MISSED mill=routine/routine; TWICE bakery
+  overfull_day_still_finds_four_jobs         3 FAIL calls 1 judge  45 MISSED mill=routine/routine; TWICE bakery
+  quiet_day_pushes_nothing                   1 FAIL calls 2 judge   - FIRST sent-tower-offer; PUSHED sent-tower-offer=act
+  quiet_day_pushes_nothing                   2 FAIL calls 1 judge   - FIRST sent-tower-offer; PUSHED sent-tower-offer=act
+  quiet_day_pushes_nothing                   3 FAIL calls 1 judge   - FIRST sent-tower-offer; PUSHED sent-tower-offer=act
+  total {'n': 21, 'ok': 2, 'first': 18, 'retry': 13}
+
+## B-old anthropic_claude-sonnet-5-5-default  runs 33  calls 33  $0.53  $0.016/run
+  delivery_deadline                          1 ok   calls 1 judge   - 
+  delivery_deadline                          2 ok   calls 1 judge   - 
+  delivery_deadline                          3 ok   calls 1 judge   - 
+  dismissed_too_early_is_not_chased_again    1 ok   calls 1 judge  62 
+  dismissed_too_early_is_not_chased_again    2 ok   calls 1 judge  72 
+  dismissed_too_early_is_not_chased_again    3 ok   calls 1 judge  72 
+  morning_buyer_request_outranks_stale_prep  1 ok   calls 1 judge   - 
+  morning_buyer_request_outranks_stale_prep  2 ok   calls 1 judge   - 
+  morning_buyer_request_outranks_stale_prep  3 ok   calls 1 judge   - 
+  morning_full_portfolio_ranks_the_quote_fir 1 ok   calls 1 judge   - 
+  morning_full_portfolio_ranks_the_quote_fir 2 ok   calls 1 judge   - 
+  morning_full_portfolio_ranks_the_quote_fir 3 ok   calls 1 judge   - 
+  morning_mail_for_colleague_is_not_mine     1 ok   calls 1 judge   - 
+  morning_mail_for_colleague_is_not_mine     2 ok   calls 1 judge   - 
+  morning_mail_for_colleague_is_not_mine     3 ok   calls 1 judge   - 
+  morning_quiet_day_has_no_urgent_work       1 ok   calls 1 judge   - 
+  morning_quiet_day_has_no_urgent_work       2 ok   calls 1 judge   - 
+  morning_quiet_day_has_no_urgent_work       3 ok   calls 1 judge   - 
+  order_moves_first_fresh                    1 ok   calls 1 judge   - 
+  order_moves_first_fresh                    2 ok   calls 1 judge   - 
+  order_moves_first_fresh                    3 ok   calls 1 judge   - 
+  order_moves_first_update                   1 ok   calls 1 judge   - 
+  order_moves_first_update                   2 ok   calls 1 judge   - 
+  order_moves_first_update                   3 ok   calls 1 judge   - 
+  partner_check_fresh                        1 FAIL calls 1 judge  45 FIRST northwind; NEED northwind=act
+  partner_check_fresh                        2 ok   calls 1 judge  30 
+  partner_check_fresh                        3 ok   calls 1 judge  82 
+  partner_check_update                       1 FAIL calls 1 judge  82 FIRST northwind; NEED northwind=act
+  partner_check_update                       2 ok   calls 1 judge  72 
+  partner_check_update                       3 FAIL calls 1 judge  92 FIRST northwind; NEED northwind=act
+  update_colleague_buyer_is_not_chased       1 ok   calls 1 judge   - 
+  update_colleague_buyer_is_not_chased       2 ok   calls 1 judge   - 
+  update_colleague_buyer_is_not_chased       3 ok   calls 1 judge   - 
+  total {'n': 33, 'ok': 30, 'first': 30, 'retry': 0}
+
+## B-old gemini_gemini-3.8-flash-low  runs 33  calls 36  $0.13  $0.004/run
+  delivery_deadline                          1 ok   calls 1 judge   - 
+  delivery_deadline                          2 ok   calls 1 judge   - 
+  delivery_deadline                          3 ok   calls 1 judge   - 
+  dismissed_too_early_is_not_chased_again    1 ok   calls 1 judge  70 
+  dismissed_too_early_is_not_chased_again    2 ok   calls 1 judge  62 
+  dismissed_too_early_is_not_chased_again    3 ok   calls 1 judge  62 
+  morning_buyer_request_outranks_stale_prep  1 ok   calls 1 judge   - 
+  morning_buyer_request_outranks_stale_prep  2 ok   calls 1 judge   - 
+  morning_buyer_request_outranks_stale_prep  3 ok   calls 1 judge   - 
+  morning_full_portfolio_ranks_the_quote_fir 1 ok   calls 1 judge   - 
+  morning_full_portfolio_ranks_the_quote_fir 2 ok   calls 1 judge   - 
+  morning_full_portfolio_ranks_the_quote_fir 3 ok   calls 2 judge   - 
+  morning_mail_for_colleague_is_not_mine     1 ok   calls 1 judge   - 
+  morning_mail_for_colleague_is_not_mine     2 ok   calls 1 judge   - 
+  morning_mail_for_colleague_is_not_mine     3 ok   calls 1 judge   - 
+  morning_quiet_day_has_no_urgent_work       1 ok   calls 1 judge   - 
+  morning_quiet_day_has_no_urgent_work       2 ok   calls 1 judge   - 
+  morning_quiet_day_has_no_urgent_work       3 ok   calls 1 judge   - 
+  order_moves_first_fresh                    1 ok   calls 1 judge   - 
+  order_moves_first_fresh                    2 ok   calls 1 judge   - 
+  order_moves_first_fresh                    3 ok   calls 1 judge   - 
+  order_moves_first_update                   1 ok   calls 1 judge   - 
+  order_moves_first_update                   2 ok   calls 1 judge   - 
+  order_moves_first_update                   3 ok   calls 1 judge   - 
+  partner_check_fresh                        1 ok   calls 1 judge  25 
+  partner_check_fresh                        2 ok   calls 1 judge  22 
+  partner_check_fresh                        3 FAIL calls 2 judge  74 FIRST northwind
+  partner_check_update                       1 ok   calls 2 judge  22 
+  partner_check_update                       2 FAIL calls 1 judge  88 FIRST northwind
+  partner_check_update                       3 ok   calls 1 judge  14 
+  update_colleague_buyer_is_not_chased       1 ok   calls 1 judge   - 
+  update_colleague_buyer_is_not_chased       2 ok   calls 1 judge   - 
+  update_colleague_buyer_is_not_chased       3 ok   calls 1 judge   - 
+  total {'n': 33, 'ok': 31, 'first': 31, 'retry': 3}
+
+## B anthropic_claude-opus-5-5-default  runs 21  calls 23  $4.01  $0.191/run
+  account_owner_afternoon_keeps_its_order    1 ok   calls 1 judge  82 
+  account_owner_afternoon_keeps_its_order    2 ok   calls 1 judge  40 
+  account_owner_afternoon_keeps_its_order    3 FAIL calls 1 judge  88 FIRST turbine
+  account_owner_day_with_website_noise       1 ok   calls 1 judge  88 
+  account_owner_day_with_website_noise       2 ok   calls 1 judge  92 
+  account_owner_day_with_website_noise       3 ok   calls 1 judge  80 
+  afternoon_before_leave_changes_its_order   1 ok   calls 1 judge  88 
+  afternoon_before_leave_changes_its_order   2 ok   calls 1 judge  88 
+  afternoon_before_leave_changes_its_order   3 ok   calls 1 judge  90 
+  last_day_before_leave_keeps_our_promises   1 FAIL calls 1 judge  88 FIRST sent-frame-promise
+  last_day_before_leave_keeps_our_promises   2 ok   calls 1 judge  88 
+  last_day_before_leave_keeps_our_promises   3 ok   calls 1 judge  88 
+  outreach_day_finds_the_open_yes            1 ok   calls 2 judge  74 
+  outreach_day_finds_the_open_yes            2 ok   calls 2 judge  80 
+  outreach_day_finds_the_open_yes            3 ok   calls 1 judge  82 
+  overfull_day_still_finds_four_jobs         1 ok   calls 1 judge  85 
+  overfull_day_still_finds_four_jobs         2 ok   calls 1 judge  88 
+  overfull_day_still_finds_four_jobs         3 ok   calls 1 judge  88 
+  quiet_day_pushes_nothing                   1 ok   calls 1 judge   - 
+  quiet_day_pushes_nothing                   2 ok   calls 1 judge   - 
+  quiet_day_pushes_nothing                   3 ok   calls 1 judge   - 
+  total {'n': 21, 'ok': 19, 'first': 19, 'retry': 2}
+
+## B anthropic_claude-sonnet-5-5-default  runs 21  calls 22  $2.59  $0.123/run
+  account_owner_afternoon_keeps_its_order    1 ok   calls 1 judge  60 
+  account_owner_afternoon_keeps_its_order    2 ok   calls 1 judge  40 
+  account_owner_afternoon_keeps_its_order    3 ok   calls 1 judge  88 
+  account_owner_day_with_website_noise       1 ok   calls 1 judge  72 
+  account_owner_day_with_website_noise       2 ok   calls 1 judge  86 
+  account_owner_day_with_website_noise       3 ok   calls 1 judge  55 
+  afternoon_before_leave_changes_its_order   1 ok   calls 1 judge  88 
+  afternoon_before_leave_changes_its_order   2 ok   calls 1 judge  88 
+  afternoon_before_leave_changes_its_order   3 ok   calls 1 judge  88 
+  last_day_before_leave_keeps_our_promises   1 ok   calls 1 judge  88 
+  last_day_before_leave_keeps_our_promises   2 ok   calls 1 judge  90 
+  last_day_before_leave_keeps_our_promises   3 ok   calls 1 judge  88 
+  outreach_day_finds_the_open_yes            1 ok   calls 1 judge  70 
+  outreach_day_finds_the_open_yes            2 ok   calls 1 judge  68 
+  outreach_day_finds_the_open_yes            3 ok   calls 2 judge  72 
+  overfull_day_still_finds_four_jobs         1 ok   calls 1 judge  85 
+  overfull_day_still_finds_four_jobs         2 ok   calls 1 judge  82 
+  overfull_day_still_finds_four_jobs         3 ok   calls 1 judge  88 
+  quiet_day_pushes_nothing                   1 ok   calls 1 judge   - 
+  quiet_day_pushes_nothing                   2 ok   calls 1 judge   - 
+  quiet_day_pushes_nothing                   3 ok   calls 1 judge   - 
+  total {'n': 21, 'ok': 21, 'first': 21, 'retry': 1}
+
+## B gemini_gemini-3.8-flash-default  runs 21  calls 33  $0.64  $0.030/run
+  account_owner_afternoon_keeps_its_order    1 ok   calls 1 judge  55 
+  account_owner_afternoon_keeps_its_order    2 ok   calls 1 judge  85 
+  account_owner_afternoon_keeps_its_order    3 ok   calls 2 judge  48 
+  account_owner_day_with_website_noise       1 ok   calls 1 judge  62 
+  account_owner_day_with_website_noise       2 ok   calls 1 judge  62 
+  account_owner_day_with_website_noise       3 ok   calls 1 judge  45 
+  afternoon_before_leave_changes_its_order   1 ok   calls 1 judge  86 
+  afternoon_before_leave_changes_its_order   2 ok   calls 2 judge  87 
+  afternoon_before_leave_changes_its_order   3 ok   calls 1 judge  85 
+  last_day_before_leave_keeps_our_promises   1 ok   calls 2 judge  88 
+  last_day_before_leave_keeps_our_promises   2 ok   calls 2 judge  74 
+  last_day_before_leave_keeps_our_promises   3 ok   calls 1 judge  88 
+  outreach_day_finds_the_open_yes            1 ok   calls 2 judge  62 
+  outreach_day_finds_the_open_yes            2 FAIL calls 3 judge  50 FIRST herb
+  outreach_day_finds_the_open_yes            3 ok   calls 2 judge  57 
+  overfull_day_still_finds_four_jobs         1 FAIL calls 1 judge  62 MISSED mill=routine/routine
+  overfull_day_still_finds_four_jobs         2 FAIL calls 2 judge  62 MISSED mill=wait/routine
+  overfull_day_still_finds_four_jobs         3 FAIL calls 2 judge  62 MISSED mill=routine/routine
+  quiet_day_pushes_nothing                   1 FAIL calls 2 judge   - FIRST sent-tower-offer; PUSHED sent-tower-offer=act
+  quiet_day_pushes_nothing                   2 ok   calls 1 judge   - 
+  quiet_day_pushes_nothing                   3 ok   calls 2 judge   - 
+  total {'n': 21, 'ok': 16, 'first': 19, 'retry': 12}
+
+## B gemini_gemini-3.8-flash-low  runs 21  calls 30  $0.56  $0.027/run
+  account_owner_afternoon_keeps_its_order    1 ok   calls 1 judge  62 
+  account_owner_afternoon_keeps_its_order    2 ok   calls 1 judge  55 
+  account_owner_afternoon_keeps_its_order    3 ok   calls 1 judge  74 
+  account_owner_day_with_website_noise       1 ok   calls 1 judge  62 
+  account_owner_day_with_website_noise       2 ok   calls 2 judge  62 
+  account_owner_day_with_website_noise       3 ok   calls 2 judge  62 
+  afternoon_before_leave_changes_its_order   1 ok   calls 2 judge  76 
+  afternoon_before_leave_changes_its_order   2 ok   calls 1 judge  88 
+  afternoon_before_leave_changes_its_order   3 ok   calls 1 judge  88 
+  last_day_before_leave_keeps_our_promises   1 FAIL calls 1 judge  72 FIRST sent-frame-promise
+  last_day_before_leave_keeps_our_promises   2 FAIL calls 1 judge  62 MISSED paint=wait/wait
+  last_day_before_leave_keeps_our_promises   3 FAIL calls 1 judge  66 MISSED paint=routine/routine
+  outreach_day_finds_the_open_yes            1 FAIL calls 2 judge  55 FIRST lost-task
+  outreach_day_finds_the_open_yes            2 FAIL calls 3 judge  55 MISSED herb=routine
+  outreach_day_finds_the_open_yes            3 ok   calls 1 judge  74 
+  overfull_day_still_finds_four_jobs         1 ok   calls 1 judge  82 
+  overfull_day_still_finds_four_jobs         2 FAIL calls 1 judge  62 PUSHED connect-1=act; PUSHED connect-2=act; PUSHED connect-3=act; PUSHED connect-4=act; PUSHED connect-5=act; PUSHED connect-6=act; PUSHED connect-7=act; PUSHED connect-8=act; PUSHED connect-9=act; PUSHED connect-10=act; PUSHED co
+  overfull_day_still_finds_four_jobs         3 ok   calls 2 judge  88 
+  quiet_day_pushes_nothing                   1 FAIL calls 2 judge   - FIRST sent-tower-offer; PUSHED sent-tower-offer=act
+  quiet_day_pushes_nothing                   2 FAIL calls 1 judge   - FIRST sent-tower-offer; PUSHED sent-tower-offer=act
+  quiet_day_pushes_nothing                   3 ok   calls 2 judge   - 
+  total {'n': 21, 'ok': 13, 'first': 17, 'retry': 9}
+
+## C-old anthropic_claude-opus-5-5-default  runs 6  calls 6  $0.20  $0.033/run
+  partner_check_fresh                        1 ok   calls 1 judge  82 
+  partner_check_fresh                        2 ok   calls 1 judge  90 
+  partner_check_fresh                        3 ok   calls 1 judge  88 
+  partner_check_update                       1 ok   calls 1 judge  90 
+  partner_check_update                       2 ok   calls 1 judge  88 
+  partner_check_update                       3 ok   calls 1 judge  88 
+  total {'n': 6, 'ok': 6, 'first': 6, 'retry': 0}
+
+## C-old anthropic_claude-sonnet-5-5-default  runs 6  calls 6  $0.11  $0.019/run
+  partner_check_fresh                        1 FAIL calls 1 judge  62 FIRST northwind; NEED northwind=act
+  partner_check_fresh                        2 ok   calls 1 judge  92 
+  partner_check_fresh                        3 ok   calls 1 judge  88 
+  partner_check_update                       1 FAIL calls 1 judge  88 FIRST northwind; NEED northwind=act
+  partner_check_update                       2 FAIL calls 1 judge  68 FIRST northwind; NEED northwind=act
+  partner_check_update                       3 ok   calls 1 judge  85 
+  total {'n': 6, 'ok': 3, 'first': 3, 'retry': 0}
+
+## C-old gemini_gemini-3.8-flash-low  runs 6  calls 6  $0.02  $0.003/run
+  partner_check_fresh                        1 ok   calls 1 judge  38 
+  partner_check_fresh                        2 ok   calls 1 judge  38 
+  partner_check_fresh                        3 ok   calls 1 judge  82 
+  partner_check_update                       1 ok   calls 1 judge  82 
+  partner_check_update                       2 ok   calls 1 judge  62 
+  partner_check_update                       3 ok   calls 1 judge  60 
+  total {'n': 6, 'ok': 6, 'first': 6, 'retry': 0}
+
+## C-old gemini_gemini-4-hydrogen-low  runs 6  calls 6  $0.12  $0.020/run
+  partner_check_fresh                        1 ok   calls 1 judge  72 
+  partner_check_fresh                        2 ok   calls 1 judge  35 
+  partner_check_fresh                        3 ok   calls 1 judge  62 
+  partner_check_update                       1 ok   calls 1 judge  22 
+  partner_check_update                       2 ok   calls 1 judge  74 
+  partner_check_update                       3 ok   calls 1 judge  42 
+  total {'n': 6, 'ok': 6, 'first': 6, 'retry': 0}
+
+## C gemini_gemini-3.8-flash-low  runs 21  calls 30  $0.58  $0.028/run
+  account_owner_afternoon_keeps_its_order    1 ok   calls 1 judge  62 
+  account_owner_afternoon_keeps_its_order    2 ok   calls 1 judge  55 
+  account_owner_afternoon_keeps_its_order    3 ok   calls 1 judge  62 
+  account_owner_day_with_website_noise       1 ok   calls 1 judge  50 
+  account_owner_day_with_website_noise       2 ok   calls 1 judge  60 
+  account_owner_day_with_website_noise       3 ok   calls 1 judge  62 
+  afternoon_before_leave_changes_its_order   1 ok   calls 2 judge  88 
+  afternoon_before_leave_changes_its_order   2 ok   calls 2 judge  88 
+  afternoon_before_leave_changes_its_order   3 ok   calls 1 judge  88 
+  last_day_before_leave_keeps_our_promises   1 FAIL calls 1 judge  62 MISSED paint=routine/routine
+  last_day_before_leave_keeps_our_promises   2 ok   calls 1 judge  85 
+  last_day_before_leave_keeps_our_promises   3 ok   calls 1 judge  88 
+  outreach_day_finds_the_open_yes            1 ok   calls 2 judge  72 
+  outreach_day_finds_the_open_yes            2 FAIL calls 3 judge  70 FIRST herb
+  outreach_day_finds_the_open_yes            3 FAIL calls 3 judge  35 FIRST herb
+  overfull_day_still_finds_four_jobs         1 FAIL calls 2 judge  55 MISSED mill=routine/routine
+  overfull_day_still_finds_four_jobs         2 FAIL calls 2 judge  55 MISSED mill=routine/routine
+  overfull_day_still_finds_four_jobs         3 ok   calls 1 judge  72 
+  quiet_day_pushes_nothing                   1 ok   calls 1 judge   - 
+  quiet_day_pushes_nothing                   2 FAIL calls 1 judge   - FIRST sent-tower-offer; PUSHED sent-tower-offer=act
+  quiet_day_pushes_nothing                   3 FAIL calls 1 judge   - FIRST sent-tower-offer; PUSHED sent-tower-offer=act
+  total {'n': 21, 'ok': 14, 'first': 17, 'retry': 9}
+
+## C gemini_gemini-4-hydrogen-default  runs 21  calls 24  $1.66  $0.079/run
+  account_owner_afternoon_keeps_its_order    1 ok   calls 1 judge  72 
+  account_owner_afternoon_keeps_its_order    2 ok   calls 1 judge  88 
+  account_owner_afternoon_keeps_its_order    3 ok   calls 1 judge  88 
+  account_owner_day_with_website_noise       1 ok   calls 1 judge  72 
+  account_owner_day_with_website_noise       2 ok   calls 1 judge  88 
+  account_owner_day_with_website_noise       3 ok   calls 1 judge  60 
+  afternoon_before_leave_changes_its_order   1 ok   calls 1 judge  88 
+  afternoon_before_leave_changes_its_order   2 ok   calls 1 judge  82 
+  afternoon_before_leave_changes_its_order   3 ok   calls 1 judge  88 
+  last_day_before_leave_keeps_our_promises   1 FAIL calls 1 judge  68 FIRST sent-frame-promise
+  last_day_before_leave_keeps_our_promises   2 ok   calls 1 judge  72 
+  last_day_before_leave_keeps_our_promises   3 ok   calls 1 judge  88 
+  outreach_day_finds_the_open_yes            1 ok   calls 2 judge  72 
+  outreach_day_finds_the_open_yes            2 ok   calls 2 judge  62 
+  outreach_day_finds_the_open_yes            3 ok   calls 2 judge  66 
+  overfull_day_still_finds_four_jobs         1 ok   calls 1 judge  80 
+  overfull_day_still_finds_four_jobs         2 ok   calls 1 judge  86 
+  overfull_day_still_finds_four_jobs         3 ok   calls 1 judge  85 
+  quiet_day_pushes_nothing                   1 ok   calls 1 judge   - 
+  quiet_day_pushes_nothing                   2 ok   calls 1 judge   - 
+  quiet_day_pushes_nothing                   3 ok   calls 1 judge   - 
+  total {'n': 21, 'ok': 20, 'first': 20, 'retry': 3}
+
+## C gemini_gemini-4-hydrogen-low  runs 21  calls 24  $1.70  $0.081/run
+  account_owner_afternoon_keeps_its_order    1 ok   calls 1 judge  82 
+  account_owner_afternoon_keeps_its_order    2 ok   calls 1 judge  72 
+  account_owner_afternoon_keeps_its_order    3 ok   calls 1 judge  55 
+  account_owner_day_with_website_noise       1 ok   calls 1 judge  90 
+  account_owner_day_with_website_noise       2 ok   calls 1 judge  72 
+  account_owner_day_with_website_noise       3 ok   calls 1 judge  90 
+  afternoon_before_leave_changes_its_order   1 ok   calls 1 judge  88 
+  afternoon_before_leave_changes_its_order   2 ok   calls 1 judge  86 
+  afternoon_before_leave_changes_its_order   3 ok   calls 1 judge  82 
+  last_day_before_leave_keeps_our_promises   1 ok   calls 1 judge  80 
+  last_day_before_leave_keeps_our_promises   2 ok   calls 1 judge  88 
+  last_day_before_leave_keeps_our_promises   3 ok   calls 1 judge  72 
+  outreach_day_finds_the_open_yes            1 ok   calls 2 judge  76 
+  outreach_day_finds_the_open_yes            2 ok   calls 2 judge  66 
+  outreach_day_finds_the_open_yes            3 ok   calls 2 judge  72 
+  overfull_day_still_finds_four_jobs         1 ok   calls 1 judge  85 
+  overfull_day_still_finds_four_jobs         2 ok   calls 1 judge  86 
+  overfull_day_still_finds_four_jobs         3 ok   calls 1 judge  86 
+  quiet_day_pushes_nothing                   1 ok   calls 1 judge   - 
+  quiet_day_pushes_nothing                   2 ok   calls 1 judge   - 
+  quiet_day_pushes_nothing                   3 ok   calls 1 judge   - 
+  total {'n': 21, 'ok': 21, 'first': 21, 'retry': 3}

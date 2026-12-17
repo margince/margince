@@ -51,5 +51,5 @@ All 36 sentences reach the model.
 
 ## For the PR
 
-`../round-4/` holds four patches for `4c852921`, to apply in order with `git apply`: grader, input fix (patch 2), the seven days,
-and the five goal rules. Each one also stands alone as a commit.
+`../round-4/` holds the commits for `d9a11b30`, to apply in order with `git am`: grader, whole messages on a light day, the seven days, and the goal rules.
+Patch 2 itself is already in `d9a11b30`.

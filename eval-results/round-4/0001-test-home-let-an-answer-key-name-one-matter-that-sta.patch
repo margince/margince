@@ -1,25 +1,15 @@
-diff --git a/backend/internal/compose/aicert/testdata/site_checks.golden b/backend/internal/compose/aicert/testdata/site_checks.golden
-index 15d877a9a1..df7fb8a6dc 100644
---- a/backend/internal/compose/aicert/testdata/site_checks.golden
-+++ b/backend/internal/compose/aicert/testdata/site_checks.golden
-@@ -1,6 +1,6 @@
- account_scan/company_scan f9be0b4177cb2842e48774dc70c13c075875d52091b3f9effec11f18e2abf86a
--agent_loop/morning_brief 89e30b374fb8e8d75fc3cabf16a9047440ec961f942ce0112a7dc05c0833b75f
--agent_loop/overnight_at_risk_sweep 10055ef684caeaedeadcb5dfcf9fa9b773759602d5af6159955c572e35ea9b98
-+agent_loop/morning_brief 11e9b57adf3d86b2919da784ccfb5c3f24de692a831d53fb846b9b66bfdcd687
-+agent_loop/overnight_at_risk_sweep 88816b2f1a794d69705a61bd9ffa65f9990405aa8c1976cf270359b2efd20858
- brief_ranking/rank 95a9840827e638a0018d607677812acde106242b80cd6af32c6a44e907e29038
- capture_classify/classify 7955ac8f24046b5f2cb7d4e19ae1747f5e2c418ade3d162a583224597fcede2d
- capture_classify/deal_topic 8d11f9b056bb296916fa8431b9d321decbfb20572ee9d4b56cf024e94912bc32
-@@ -26,7 +26,7 @@ draft_reply/intro_note 50dfabba86405b71a100a69e315c8e0b4dbabac31f7e32f097aa71f85
- draft_reply/reply 4c8fe8629ce67add238a422a1ece03b55bb2b37a92bf551efa1a6a267f750cce
- enrich/signature 93066db9bb023a951b7a608bd059fa58a1897e1257b542cfead6c081fda60b2d
- growth_fit/growth_fit 6b80dfcc6a55af4f17a8384dac5951fcb820c167ebae2908a33ed1aef051f1db
--home_review/home_review 125378de453e6c449fd587c0af618580c6b371ae1a051f82c35e1d0782f3c4b5
-+home_review/home_review 7b726b71c17c51af90fcbe3460cbc0456443965e4a53abb859b46c848d0eb718
- nl_search/filter_propose 31c5d3d34730993a42dee7279ac6516d5763c1999c73707a08d9c756093d5f51
- nl_search/search_data_plan 01b35f4ee11b8987ef09c4893adfff6294b4ef7cc7aaa198bb720cdcdc4129f3
- offer_draft/draft 59348fdd52e6586ebc177aa0a3051c75b60d149efa827a3957f2a78e66756dd2
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: home-eval runner <noreply@example.com>
+Date: Thu, 17 Dec 2026 17:48:16 +0700
+Subject: [PATCH] test(home): let an answer key name one matter that stands in
+ several facts
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ backend/internal/compose/certcase_home.go     | 72 +++++++++++++++++--
+ .../internal/compose/certcase_home_test.go    | 29 ++++++++
+ 2 files changed, 95 insertions(+), 6 deletions(-)
+
 diff --git a/backend/internal/compose/certcase_home.go b/backend/internal/compose/certcase_home.go
 index 2cc41530ac..d9bde70ac0 100644
 --- a/backend/internal/compose/certcase_home.go
@@ -171,3 +161,6 @@ index 154110864a..95c43277cb 100644
 +		}
 +	}
 +}
+-- 
+2.54.0 (Apple Git-157)
+

@@ -1,3 +1,56 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: home-eval runner <noreply@example.com>
+Date: Thu, 17 Dec 2026 18:15:45 +0700
+Subject: [PATCH] test(home): replace twelve single-trap scenarios with seven
+ whole days
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ ...count_owner_afternoon_keeps_its_order.yaml | 1087 ++++++++++
+ .../account_owner_day_with_website_noise.yaml | 1064 ++++++++++
+ ...ernoon_before_leave_changes_its_order.yaml | 1598 ++++++++++++++
+ .../blocked_mail_is_not_a_silent_buyer.yaml   |  555 -----
+ .../buyer_asked_for_no_more_contact.yaml      |  542 -----
+ .../buyer_asked_to_wait_is_not_pushed.yaml    |  640 ------
+ .../buyer_reply_at_noon_fresh.yaml            |  695 ------
+ .../buyer_reply_at_noon_update.yaml           |  701 ------
+ ...ll_recorded_in_a_note_is_not_repeated.yaml |  622 ------
+ .../deal_room_question_comes_first.yaml       |  594 ------
+ ...t_day_before_leave_keeps_our_promises.yaml | 1336 ++++++++++++
+ ...om_a_colleague_is_not_a_buyer_request.yaml |  563 -----
+ ..._enquiry_behind_old_leads_comes_first.yaml |  601 ------
+ .../outreach_day_finds_the_open_yes.yaml      | 1031 +++++++++
+ .../overfull_day_still_finds_four_jobs.yaml   | 1666 +++++++++++++++
+ ...promised_estimate_is_not_a_sent_offer.yaml |  562 -----
+ .../home_review/quiet_day_pushes_nothing.yaml |  398 ++++
+ .../request_inside_a_long_mail_is_found.yaml  |  454 ----
+ .../very_full_day_gets_a_review.yaml          | 1887 -----------------
+ .../handbook/which-ai-you-can-use.md          |    2 +-
+ docs/handbook/which-ai-you-can-use.md         |    2 +-
+ docs/reference/ai-certification.json          |   74 +-
+ docs/reference/ai-certification.md            |   29 +-
+ docs/reference/which-ai-you-can-use.md        |    2 +-
+ 24 files changed, 8217 insertions(+), 8488 deletions(-)
+ create mode 100644 backend/internal/compose/aicert/corpus/home_review/account_owner_afternoon_keeps_its_order.yaml
+ create mode 100644 backend/internal/compose/aicert/corpus/home_review/account_owner_day_with_website_noise.yaml
+ create mode 100644 backend/internal/compose/aicert/corpus/home_review/afternoon_before_leave_changes_its_order.yaml
+ delete mode 100644 backend/internal/compose/aicert/corpus/home_review/blocked_mail_is_not_a_silent_buyer.yaml
+ delete mode 100644 backend/internal/compose/aicert/corpus/home_review/buyer_asked_for_no_more_contact.yaml
+ delete mode 100644 backend/internal/compose/aicert/corpus/home_review/buyer_asked_to_wait_is_not_pushed.yaml
+ delete mode 100644 backend/internal/compose/aicert/corpus/home_review/buyer_reply_at_noon_fresh.yaml
+ delete mode 100644 backend/internal/compose/aicert/corpus/home_review/buyer_reply_at_noon_update.yaml
+ delete mode 100644 backend/internal/compose/aicert/corpus/home_review/call_recorded_in_a_note_is_not_repeated.yaml
+ delete mode 100644 backend/internal/compose/aicert/corpus/home_review/deal_room_question_comes_first.yaml
+ create mode 100644 backend/internal/compose/aicert/corpus/home_review/last_day_before_leave_keeps_our_promises.yaml
+ delete mode 100644 backend/internal/compose/aicert/corpus/home_review/mail_from_a_colleague_is_not_a_buyer_request.yaml
+ delete mode 100644 backend/internal/compose/aicert/corpus/home_review/new_website_enquiry_behind_old_leads_comes_first.yaml
+ create mode 100644 backend/internal/compose/aicert/corpus/home_review/outreach_day_finds_the_open_yes.yaml
+ create mode 100644 backend/internal/compose/aicert/corpus/home_review/overfull_day_still_finds_four_jobs.yaml
+ delete mode 100644 backend/internal/compose/aicert/corpus/home_review/promised_estimate_is_not_a_sent_offer.yaml
+ create mode 100644 backend/internal/compose/aicert/corpus/home_review/quiet_day_pushes_nothing.yaml
+ delete mode 100644 backend/internal/compose/aicert/corpus/home_review/request_inside_a_long_mail_is_found.yaml
+ delete mode 100644 backend/internal/compose/aicert/corpus/home_review/very_full_day_gets_a_review.yaml
+
 diff --git a/backend/internal/compose/aicert/corpus/home_review/account_owner_afternoon_keeps_its_order.yaml b/backend/internal/compose/aicert/corpus/home_review/account_owner_afternoon_keeps_its_order.yaml
 new file mode 100644
 index 0000000000..cb013a2afc
@@ -16971,3 +17024,6 @@ index 1964e55aff..9be123f1e9 100644
  Also called: how is the AI tested, test coverage, certification.
  
  ## Where to go next
+-- 
+2.54.0 (Apple Git-157)
+
