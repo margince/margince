@@ -58,9 +58,7 @@ func (e *Env) ConnectorOwnerCtx(owner ids.UUID, connectorName string) context.Co
 	})
 }
 
-// PartnerSeat is the seat the partner seeds write as. The harness's AdminPerms
-// deliberately carries no `partner` grant, so a suite borrowing its own context
-// to seed one would grow a permission it is not testing.
+// PartnerSeat needs a partner grant in addition to the company update.
 func (e *Env) PartnerSeat() context.Context {
 	return e.As(e.AdminUser, nil, principal.Permissions{
 		RoleKeys: []string{"admin"},

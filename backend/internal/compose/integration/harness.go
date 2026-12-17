@@ -22,7 +22,9 @@ import (
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/jobs"
+	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -136,16 +138,28 @@ func withFullSignalGrant(base principal.Permissions) principal.Permissions {
 	return out
 }
 
+// SeedMailFrom records a captured message before its sender has been resolved.
 func SeedMailFrom(t *testing.T, address string, at time.Time) ids.UUID {
 	t.Helper()
 	owner := OwnerConn(t)
 	id := SeedIDRow(t, owner, `INSERT INTO activity (id, kind, direction, subject, occurred_at, source, captured_by)
 		VALUES ($1, 'email', 'inbound', 'hello', $2, 'gmail', 'connector:gmail')`, at)
-	SeedIDRow(t, owner, `INSERT INTO activity_participant (id, activity_id, role, address)
-		VALUES ($1, $2, 'from', $3)`, id, address)
+	ctx := context.Background()
+	err := pgx.BeginFunc(ctx, owner, func(tx pgx.Tx) error {
+		if err := storekit.LockMeetingAttendeeWrites(ctx, tx, id); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO activity_participant (activity_id, role, address, address_domain_folded)
+   VALUES (@activity, 'from', @address, @domain)`, pgx.StrictNamedArgs{"activity": id, "address": address, "domain": owndomain.StoredOfAddress(address)})
+		return err
+	})
+	if err != nil {
+		t.Fatalf("seeding the sender: %v", err)
+	}
 	return id
 }
 
+// SameInstant distinguishes a missing timestamp from a present one.
 func SameInstant(a, b *time.Time) bool {
 	if a == nil || b == nil {
 		return a == b

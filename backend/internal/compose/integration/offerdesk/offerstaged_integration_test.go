@@ -223,12 +223,7 @@ func TestAddStagedOfferLinesUngroundedPriceIsTheHonestZeroSentinel(t *testing.T)
 		t.Fatalf("ungrounded+nonzero price = %v, want UngroundedPriceNotZeroError", err)
 	}
 
-	// Belt to the Go guard's suspenders: the invariant is also a DB CHECK
-	// (offer_line_item_ungrounded_price_zero, migrations/core/0073), so a
-	// writer that bypasses insertStagedOfferLine entirely — the
-	// revision-copy INSERT...SELECT, a future backfill, anything raw —
-	// is still bound. Insert straight past the Go store, at the SQL
-	// layer, to prove the database itself refuses the same bogus row.
+	// Revision copies bypass the store, so the database also has to reject this price.
 	rawCtx := context.Background()
 	err = database.WithTx(rawCtx, e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(rawCtx,

@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -85,7 +85,7 @@ func (v graphSkipEnv) precisions(t *testing.T, first, second ids.ContactID) (str
 
 func TestAnEdgeReadsItsLastPrecisionFromTheRowsItCounts(t *testing.T) {
 	t.Parallel()
-	v := graphSkipEnv{e: recordfixture.Setup(t)}
+	v := graphSkipEnv{e: contactenv.Setup(t)}
 	held, canceled := "held", "canceled"
 	visit := clocktest.Now(t).UTC().AddDate(0, 0, -10).Truncate(24 * time.Hour).Add(12 * time.Hour)
 	for _, c := range []struct {

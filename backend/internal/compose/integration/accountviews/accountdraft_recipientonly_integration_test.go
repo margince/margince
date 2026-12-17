@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -138,7 +139,7 @@ func TestAnAccountDraftReadsOnlyTheRecipientsOwnConversation(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	f := seedRecipientOnlyAccount(t, e)
-	svc := viewfixture.Company(&e.Env)
+	svc := viewfixture.Company(&e.Env, approvals.NewService(e.DB()))
 	req := accountdraft.Request{ContactID: f.jana.String()}
 
 	opts, err := accountdraft.ViewOptions(req)
@@ -216,7 +217,7 @@ func TestTheModelNeverSeesAColleaguesMail(t *testing.T) {
 	e := integration.Setup(t)
 	f := seedRecipientOnlyAccount(t, e)
 	lane := &recordingDraftLane{}
-	draft := accountdraft.NewService(viewfixture.Company(&e.Env), lane)
+	draft := accountdraft.NewService(viewfixture.Company(&e.Env, approvals.NewService(e.DB())), lane)
 	// The lane answers nothing usable. Whatever the draft does next, the
 	// requests it sent are what this test reads.
 	_, _, _ = draft.Draft(e.Admin(), ids.From[ids.CompanyKind](f.company), accountdraft.Request{ContactID: f.jana.String()})
@@ -341,7 +342,7 @@ func TestTheRecipientNarrowingRunsBeforeTheCap(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the draft's read options: %v", err)
 	}
-	view, err := viewfixture.Company(&e.Env).AssembleScoped(admin, ids.From[ids.CompanyKind](company), opts)
+	view, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).AssembleScoped(admin, ids.From[ids.CompanyKind](company), opts)
 	if err != nil {
 		t.Fatalf("assembling the draft's view: %v", err)
 	}

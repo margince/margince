@@ -27,10 +27,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+// Cards loads individual committee details as well as batch advice.
 func Cards(pool *pgxpool.Pool, install deals.Installation, now func() time.Time) *dealstatus.Service {
 	return Current(pool, install, now).WithSeats(dealSeatReader(pool))
 }
 
+// Current batches seat names and access checks across candidate deals.
 func Current(pool *pgxpool.Pool, install deals.Installation, now func() time.Time) *dealstatus.Service {
 	db := database.ForInstallation(pool)
 	return dealstatus.NewService(pool, deals.NewStore(db, install),
@@ -38,17 +40,7 @@ func Current(pool *pgxpool.Pool, install deals.Installation, now func() time.Tim
 		WithSeatBatch(dealSeatBatchReader(contacts.NewStore(db))).WithMailCoverage(capturehealth.MailCoverage(db))
 }
 
-// dealSeatReader reads the deal's seats with their roles and names.
-//
-// One transaction for the coverage and the names, the way the coverage handler
-// reads them: a seat list and the names for it taken from two snapshots can
-// name somebody who is no longer on the deal.
-//
-// A reader refused the stakeholder edge gets no seats, not an error —
-// CoverageFor answers a denial with an empty stakeholder list and a named
-// omission, and the card's contract with the reader is that it says less
-// rather than failing. A reader who may see the seats but not the contacts gets
-// the seats unnamed, which is contacts.ContactNamesTx's own posture.
+// Read names and coverage in one snapshot so both describe the same seats.
 func dealSeatReader(pool *pgxpool.Pool) dealstatus.SeatReader {
 	contactsStore := contacts.NewStore(database.ForInstallation(pool))
 	return func(ctx context.Context, dealID ids.DealID, now time.Time) (dealstatus.Committee, error) {
@@ -87,20 +79,8 @@ func dealSeatReader(pool *pgxpool.Pool) dealstatus.SeatReader {
 	}
 }
 
-// seatsThisReaderMayFileAgainst answers, for every seated contact at once,
-// whether this reader may attach work to them.
-//
-// READING A CONTACT IS NOT PERMISSION TO FILE AGAINST THEM. Every seat reads
-// a contact another team owns, and a read-only share shows one too. Neither
-// lets the reader add to that contact's record, and activity_link's own writer
-// enforces that (auth.EnsureAttachTarget). A card that offered a task linked
-// to such a contact would render a button that fails only once pressed. That
-// reads to whoever pressed it as the product being broken rather than as
-// a permission they do not have. So the card asks first and offers the advice
-// without the link where the answer is no.
-//
-// It asks auth.AttachableSubset, not EnsureAttachTarget per seat. That probe
-// takes a FOR SHARE lock, and a card read has nothing to lock against.
+// Reading a contact does not grant permission to file against it.
+// Use the batch check to avoid locking rows on a read.
 func seatsThisReaderMayFileAgainst(
 	ctx context.Context, tx pgx.Tx, seats []deals.DealStakeholder,
 ) (map[ids.UUID]bool, error) {
@@ -108,10 +88,7 @@ func seatsThisReaderMayFileAgainst(
 	if len(seats) == 0 {
 		return attachable, nil
 	}
-	// The object grant, asked before any contact row is touched. A seat this
-	// reader may not read is one they certainly may not file against, and
-	// answering "none attachable" is the same posture seatNamesForCard takes
-	// when it may not name them: the card says less rather than failing.
+	// A reader without contact access cannot file against any seat.
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
 			return attachable, nil
@@ -124,9 +101,7 @@ func seatsThisReaderMayFileAgainst(
 	}
 	attachable, err := auth.AttachableSubset(ctx, tx, "contact", seated)
 	if err != nil {
-		// A reader RBAC cannot judge gets no links rather than an error: the
-		// card still has advice to give, and the only thing withheld is a
-		// convenience the reader may not have been entitled to anyway.
+		// Keep the advice when the reader cannot use its filing links.
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
 			return map[ids.UUID]bool{}, nil
 		}
@@ -135,12 +110,7 @@ func seatsThisReaderMayFileAgainst(
 	return attachable, nil
 }
 
-// seatNamesForCard names the seats, or names none of them.
-//
-// The permission-denied arm is the same one the coverage handler takes: a
-// reader holding deal:read without contact:read still gets the deal's shape —
-// how many contacts carry it, in what roles — and simply no names. The card then
-// writes "the champion" where it would have written a contact.
+// A deal reader without contact access sees roles and counts without names.
 func seatNamesForCard(
 	ctx context.Context, tx pgx.Tx, store *contacts.Store, seats []deals.DealStakeholder,
 ) (map[ids.UUID]string, error) {

@@ -25,7 +25,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,7 +33,7 @@ import (
 
 // ourSideUsers reads the colleagues the projection would put on the account
 // card for one contact set, through the same read the card performs.
-func ourSideUsers(t *testing.T, e *recordfixture.Env, contacts []ids.UUID) map[ids.UUID]bool {
+func ourSideUsers(t *testing.T, e *contactenv.Env, contacts []ids.UUID) map[ids.UUID]bool {
 	t.Helper()
 	out := map[ids.UUID]bool{}
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -53,7 +53,7 @@ func ourSideUsers(t *testing.T, e *recordfixture.Env, contacts []ids.UUID) map[i
 
 func TestConnectorCapturedMailPutsAColleagueOnTheAccount(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	owner := e.Rep1
 	now := time.Now().UTC()
 
@@ -110,7 +110,7 @@ func TestConnectorCapturedMailPutsAColleagueOnTheAccount(t *testing.T) {
 
 func TestADepartedColleagueIsNotOfferedAsAWayIn(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	now := time.Now().UTC()
 
 	var contact ids.UUID

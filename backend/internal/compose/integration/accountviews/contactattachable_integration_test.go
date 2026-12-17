@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -134,7 +135,7 @@ func TestContactAttachableFlagMatchesTheAttachGate(t *testing.T) {
 // a mail started from the account files its recipients by.
 func accountRowAttachable(reader context.Context, t *testing.T, e *integration.Env, company, contact ids.UUID) bool {
 	t.Helper()
-	page, err := viewfixture.Company(&e.Env).Assemble(reader, ids.From[ids.CompanyKind](company))
+	page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(reader, ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assembling the company page: %v", err)
 	}

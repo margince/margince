@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/webformlead"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -24,7 +24,7 @@ import (
 )
 
 // seedProduct writes one catalog product and answers its id.
-func seedProduct(t *testing.T, e *recordfixture.Env, name string) ids.UUID {
+func seedProduct(t *testing.T, e *contactenv.Env, name string) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
 	e.WsExec(t, `INSERT INTO product (id, name, unit_price_minor, currency, source, captured_by, component_kind)
@@ -44,7 +44,7 @@ func productOf(lead crmcontracts.Lead) *ids.UUID {
 // echoes it back still lands.
 func TestALeadKeepsAProductRetiredSinceItWasChosen(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	product := seedProduct(t, e, "Retiring plan")
 	name := "Asked before it retired"
 	lead, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{
@@ -70,7 +70,7 @@ func TestALeadKeepsAProductRetiredSinceItWasChosen(t *testing.T) {
 // change or clear it, and cannot name a product the catalog retired.
 func TestALeadNamesTheProductItIsInterestedIn(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	suite := seedProduct(t, e, "Suite")
 	onboarding := seedProduct(t, e, "Onboarding")
 	retired := seedProduct(t, e, "Retired plan")
@@ -121,7 +121,7 @@ func TestALeadNamesTheProductItIsInterestedIn(t *testing.T) {
 // It refuses a product the catalog retired when it is saved, not on a post.
 func TestAWebFormNamesTheProductItsLeadsAskAbout(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	suite := seedProduct(t, e, "Suite")
 	retired := seedProduct(t, e, "Retired plan")
 	e.WsExec(t, `UPDATE product SET archived_at = now() WHERE id = $1`, retired)

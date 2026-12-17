@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -31,7 +31,7 @@ var contactFilterFields = map[string]storekit.Field{
 
 func TestPredicateEngineFiltersRealRowsWithinRowScope(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	mineMatch := e.SeedContact(t, "Anna Renewal", &e.Rep1)
 	foreignMatch := e.SeedContact(t, "Bruno Renewal", &e.Rep3)
 	// A contact is readable by every seat with the grant; capture privacy
@@ -156,7 +156,7 @@ func TestPredicateEngineFiltersRealRowsWithinRowScope(t *testing.T) {
 // golden string.
 func TestNeqReturnsTheRowsWhoseColumnWasNeverSet(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	// Seeded through the real writer, then the column is nulled: CreateContact
 	// stamps the calling seat as owner when the body names none, so "seed with
 	// no owner" does NOT produce an unset column. A fixture that models the

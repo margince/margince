@@ -133,6 +133,7 @@ var OfferDeskPerms = principal.Permissions{
 	RowScope: principal.RowScopeAll,
 }
 
+// ShareCompanyEmployee links the employee to the company for the chosen employment period.
 func ShareCompanyEmployee(t *testing.T, e *Env, company ids.CompanyID, contact ids.UUID, ended bool) {
 	t.Helper()
 	in := contacts.CreateRelationshipInput{
@@ -147,6 +148,7 @@ func ShareCompanyEmployee(t *testing.T, e *Env, company ids.CompanyID, contact i
 	}
 }
 
+// EmployContact makes an open employment the primary one.
 func EmployContact(t *testing.T, e *Env, contact, company ids.UUID, ended *time.Time) {
 	t.Helper()
 	contactID := ids.From[ids.ContactKind](contact)
@@ -163,6 +165,7 @@ func EmployContact(t *testing.T, e *Env, contact, company ids.UUID, ended *time.
 	}
 }
 
+// PipelineFixtureFor returns the first open stage the caller can see.
 func PipelineFixtureFor(ctx context.Context, t *testing.T, store *deals.Store) (ids.PipelineID, ids.StageID) {
 	t.Helper()
 	pipeline, open, _ := recordfixture.PipelineStages(ctx, t, store)

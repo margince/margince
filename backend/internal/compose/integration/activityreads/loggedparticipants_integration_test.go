@@ -21,7 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -36,7 +36,7 @@ type loggedParty struct {
 }
 
 // partiesOn reads the participant rows one activity carries, in a stable order.
-func partiesOn(t *testing.T, e *recordfixture.Env, activity ids.UUID) []loggedParty {
+func partiesOn(t *testing.T, e *contactenv.Env, activity ids.UUID) []loggedParty {
 	t.Helper()
 	var out []loggedParty
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -65,7 +65,7 @@ func partiesOn(t *testing.T, e *recordfixture.Env, activity ids.UUID) []loggedPa
 // logMail records one hand-logged email against the named contacts, as the API
 // does: the request shape is the contract's, mapped through the same
 // LogActivityInputFrom every transport uses.
-func logMail(ctx context.Context, t *testing.T, e *recordfixture.Env, kind crmcontracts.CreateActivityRequestKind,
+func logMail(ctx context.Context, t *testing.T, e *contactenv.Env, kind crmcontracts.CreateActivityRequestKind,
 	direction crmcontracts.CreateActivityRequestDirection, contacts ...ids.UUID,
 ) ids.UUID {
 	t.Helper()
@@ -98,7 +98,7 @@ func logMail(ctx context.Context, t *testing.T, e *recordfixture.Env, kind crmco
 	return ids.UUID(act.Id)
 }
 
-func loggingRep(e *recordfixture.Env) context.Context {
+func loggingRep(e *contactenv.Env) context.Context {
 	return e.As(e.Rep1, []ids.UUID{e.Team1}, principal.Permissions{
 		RoleKeys: []string{"rep"},
 		Objects: map[string]principal.ObjectGrant{
@@ -115,7 +115,7 @@ func loggingRep(e *recordfixture.Env) context.Context {
 // every other surface still looked right.
 func TestAHandLoggedMailNamesTheRepAndEveryContactOnIt(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	ctx := loggingRep(e)
 	alice := e.SeedContact(t, "Alice Müller", &e.Rep1)
 	bob := e.SeedContact(t, "Bob Schmidt", &e.Rep1)
@@ -162,7 +162,7 @@ func TestAHandLoggedMailNamesTheRepAndEveryContactOnIt(t *testing.T) {
 // what the strength score's reciprocity term is computed from.
 func TestAnInboundMailPutsTheContactOnItAsTheSender(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	ctx := loggingRep(e)
 	alice := e.SeedContact(t, "Alice Müller", &e.Rep1)
 
@@ -203,7 +203,7 @@ func TestAnInboundMailPutsTheContactOnItAsTheSender(t *testing.T) {
 // is why the interaction kinds are a closed set rather than "anything linked".
 func TestANoteAboutSomebodyNamesNobodyAsHavingSpoken(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	ctx := loggingRep(e)
 	alice := e.SeedContact(t, "Alice Müller", &e.Rep1)
 

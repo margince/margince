@@ -30,7 +30,7 @@ import (
 )
 
 // seedInteraction records one captured email to hang participants off.
-func seedInteraction(t *testing.T, e *recordfixture.Env) ids.ActivityID {
+func seedInteraction(t *testing.T) ids.ActivityID {
 	t.Helper()
 	id := testworkspace.SeedIDRow(t, testworkspace.OwnerConn(t), `INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by)
 		VALUES ($1, 'email', 'Q3 terms', '2026-08-01T09:00:00Z', 'inbound', 'gmail', 'connector:gmail')`)
@@ -71,7 +71,7 @@ func TestAnUntrustedHeaderNeverBindsAColleaguesUserID(t *testing.T) {
 	t.Parallel()
 	e := recordfixture.Setup(t)
 	owner := testworkspace.OwnerConn(t)
-	activity := seedInteraction(t, e)
+	activity := seedInteraction(t)
 
 	var colleagueEmail string
 	if err := owner.QueryRow(context.Background(),
@@ -97,7 +97,7 @@ func TestAnAttestedHeaderBindsTheColleague(t *testing.T) {
 	t.Parallel()
 	e := recordfixture.Setup(t)
 	owner := testworkspace.OwnerConn(t)
-	activity := seedInteraction(t, e)
+	activity := seedInteraction(t)
 
 	var colleagueEmail string
 	if err := owner.QueryRow(context.Background(),
@@ -123,7 +123,7 @@ func TestAKnownContactResolvesFromAnUntrustedHeaderToo(t *testing.T) {
 	t.Parallel()
 	e := recordfixture.Setup(t)
 	owner := testworkspace.OwnerConn(t)
-	activity := seedInteraction(t, e)
+	activity := seedInteraction(t)
 	contact := e.SeedContact(t, "Sam Second", &e.Rep1)
 	testworkspace.SeedIDRow(t, owner, `INSERT INTO contact_email (id, contact_id, email, source, captured_by)
 		VALUES ($1, '`+contact.String()+`', 'sam@target.example', 'manual', 'human:x')`)
@@ -145,7 +145,7 @@ func TestAKnownContactResolvesFromAnUntrustedHeaderToo(t *testing.T) {
 func TestStampingTheSamePartiesTwiceAddsNothing(t *testing.T) {
 	t.Parallel()
 	e := recordfixture.Setup(t)
-	activity := seedInteraction(t, e)
+	activity := seedInteraction(t)
 	parties := []connector.MessageParticipant{
 		{Email: "sam@target.example", Role: connector.ParticipantRoleCC},
 		{Email: "kim@target.example", Role: connector.ParticipantRoleTo},

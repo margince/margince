@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -23,7 +23,7 @@ import (
 )
 
 // seatEmployee plants one contact employed by company, optionally with an email.
-func seatEmployee(t *testing.T, e *recordfixture.Env, company ids.UUID, fullName, email string) ids.UUID {
+func seatEmployee(t *testing.T, e *contactenv.Env, company ids.UUID, fullName, email string) ids.UUID {
 	t.Helper()
 	contact := ids.NewV7()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -51,7 +51,7 @@ func seatEmployee(t *testing.T, e *recordfixture.Env, company ids.UUID, fullName
 	return contact
 }
 
-func seatedTitle(t *testing.T, e *recordfixture.Env, contact ids.UUID) *string {
+func seatedTitle(t *testing.T, e *contactenv.Env, contact ids.UUID) *string {
 	t.Helper()
 	var title *string
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -66,7 +66,7 @@ func seatedTitle(t *testing.T, e *recordfixture.Env, contact ids.UUID) *string {
 
 func TestApplySiteContactFieldsMatchesAnEmployeeByName(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	store := contacts.NewStore(e.DB())
 	company := e.SeedCompany(t, "Acme", nil)
 	contact := seatEmployee(t, e, company, "Bob Builder", "")
@@ -111,7 +111,7 @@ func TestApplySiteContactFieldsMatchesAnEmployeeByName(t *testing.T) {
 
 func TestApplySiteContactFieldsRefusesToGuess(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	store := contacts.NewStore(e.DB())
 	company := e.SeedCompany(t, "Acme", nil)
 	seatEmployee(t, e, company, "Chris Taylor", "")
@@ -148,7 +148,7 @@ func TestApplySiteContactFieldsRefusesToGuess(t *testing.T) {
 
 func TestApplySiteContactFieldsStaysInsideTheCompany(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	store := contacts.NewStore(e.DB())
 	acme := e.SeedCompany(t, "Acme", nil)
 	other := e.SeedCompany(t, "Other", nil)
@@ -174,7 +174,7 @@ func TestApplySiteContactFieldsStaysInsideTheCompany(t *testing.T) {
 
 func TestApplySiteContactFieldsNeverTouchesAHumansAnswer(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	store := contacts.NewStore(e.DB())
 	company := e.SeedCompany(t, "Acme", nil)
 	contact := seatEmployee(t, e, company, "Erin Vance", "erin@acme.example")
@@ -206,7 +206,7 @@ func TestApplySiteContactFieldsNeverTouchesAHumansAnswer(t *testing.T) {
 // is what the two tests below turn on. seatEmployee leaves owner_id NULL, and an
 // unowned row is shared with everyone — so a probe against it passes for every
 // seat and would prove nothing about scope.
-func seatEmployeeOwnedBy(t *testing.T, e *recordfixture.Env, company, owner ids.UUID, fullName string) ids.UUID {
+func seatEmployeeOwnedBy(t *testing.T, e *contactenv.Env, company, owner ids.UUID, fullName string) ids.UUID {
 	t.Helper()
 	contact := seatEmployee(t, e, company, fullName, "")
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -246,7 +246,7 @@ var siteContactRepPerms = principal.Permissions{
 // are equally unable to see this.
 func TestApplySiteContactFieldsWillNotWriteAnEmployeeTheCallerCannotChange(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	store := contacts.NewStore(e.DB())
 	// The company is the other team's, shared with nobody — but every seat
 	// reads a company, so the company gate passes and the CONTACT probe is
@@ -293,7 +293,7 @@ func TestApplySiteContactFieldsWillNotWriteAnEmployeeTheCallerCannotChange(t *te
 // runs under a bounded seat to catch it.
 func TestApplySiteContactFieldsStillFillsAnEmployeeTheCallerMayChange(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	store := contacts.NewStore(e.DB())
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	mine := seatEmployeeOwnedBy(t, e, company, e.Rep1, "Bob Builder")

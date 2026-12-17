@@ -271,7 +271,11 @@ func TestContactMergeParticipantReadGrantDoesNotDependOnRosterPresence(t *testin
 	perms.Objects["custom_field"] = principal.ObjectGrant{Read: true}
 	perms.Objects["activity"] = principal.ObjectGrant{}
 	restricted := e.As(e.Rep1, nil, perms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.RepPerms)
 	for _, source := range []ids.UUID{contactIDs[0], ids.UUID(empty.Id)} {
+		if _, err := e.Contacts.PreviewMergeSurvivorship(rep, "contact", source, contactIDs[1], nil, nil); !errors.Is(err, apperrors.ErrPermissionDenied) {
+			t.Fatalf("a representative without activity access could preview a merge: %v", err)
+		}
 		if _, err := e.Contacts.PreviewMergeSurvivorship(restricted, "contact", source, contactIDs[1], nil, nil); !errors.Is(err, apperrors.ErrPermissionDenied) {
 			t.Fatalf("roster-dependent admission: %v", err)
 		}

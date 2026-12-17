@@ -18,7 +18,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -31,7 +31,7 @@ import (
 
 func TestManualMeetingClimbsTheLeadLadder(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	owner := testworkspace.OwnerConn(t)
 	lead := ids.NewV7()
 	if _, err := owner.Exec(context.Background(),
@@ -119,7 +119,7 @@ func TestManualMeetingClimbsTheLeadLadder(t *testing.T) {
 // above, because the mapping dropping any of it would strand the lead on New.
 func TestManualNoteMarksTheLeadContacted(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	owner := testworkspace.OwnerConn(t)
 	lead := ids.NewV7()
 	if _, err := owner.Exec(context.Background(),

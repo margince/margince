@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,7 +21,7 @@ import (
 // addressed by both, so the limited one's absence is the audience's doing.
 func TestALimitedWaitingMailStaysOffAColleaguesWaitingList(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	dana := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 	mail := func(thread, audience string) ids.UUID {
 		id := seedWaitingMessageLinked(t, e, thread, "inbound", "Re: renewal", waitingInstant.Add(-3*24*time.Hour), dana)

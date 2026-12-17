@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -32,7 +32,7 @@ import (
 
 // waitsFor reads the waiting lane as one contact and reports whether the subject
 // is on their day.
-func waitsFor(t *testing.T, e *recordfixture.Env, user ids.UUID, subject string) bool {
+func waitsFor(t *testing.T, e *contactenv.Env, user ids.UUID, subject string) bool {
 	t.Helper()
 	rows, err := activities.NewStore(e.DB()).WaitingReplies(
 		e.As(user, nil, testworkspace.AdminPerms), waitingInstant)
@@ -44,7 +44,7 @@ func waitsFor(t *testing.T, e *recordfixture.Env, user ids.UUID, subject string)
 
 // waitingMessageID finds the seeded message by its subject, because the seed
 // helpers mint ids they do not return.
-func waitingMessageID(t *testing.T, e *recordfixture.Env, subject string) ids.ActivityID {
+func waitingMessageID(t *testing.T, e *contactenv.Env, subject string) ids.ActivityID {
 	t.Helper()
 	rows, err := activities.NewStore(e.DB()).WaitingReplies(e.Admin(), waitingInstant)
 	if err != nil {
@@ -65,7 +65,7 @@ func waitingMessageID(t *testing.T, e *recordfixture.Env, subject string) ids.Ac
 // wall clock — so without this the suite could not set one at all, and the two
 // snooze cases would be asserting a refusal they never meant to trigger. The
 // store carries WithClock for exactly this.
-func atWaitingInstant(e *recordfixture.Env) *activities.Store {
+func atWaitingInstant(e *contactenv.Env) *activities.Store {
 	return activities.NewStore(e.DB()).WithClock(func() time.Time { return waitingInstant })
 }
 
@@ -77,7 +77,7 @@ func atWaitingInstant(e *recordfixture.Env) *activities.Store {
 // the reader, and why this test asserts BOTH halves of the same fixture.
 func TestOneRepsSnoozeDoesNotHideTheRowFromAnother(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	seedWaitingMessage(t, e, "thread-snooze-mine", "inbound", "Snoozed by one",
 		waitingInstant.Add(-3*24*time.Hour))
 	id := waitingMessageID(t, e, "Snoozed by one")
@@ -110,7 +110,7 @@ func TestOneRepsSnoozeDoesNotHideTheRowFromAnother(t *testing.T) {
 // would pass a suite that only tested snooze.
 func TestOneRepsNotMineDoesNotHideTheRowFromAnother(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	seedWaitingMessage(t, e, "thread-notmine", "inbound", "Not mine to answer",
 		waitingInstant.Add(-3*24*time.Hour))
 	id := waitingMessageID(t, e, "Not mine to answer")
@@ -140,7 +140,7 @@ func TestOneRepsNotMineDoesNotHideTheRowFromAnother(t *testing.T) {
 // cannot open would say, on their next read, that something is there.
 func TestSettingAsideAMessageTheReaderCannotSeeIsRefusedAsAbsent(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	seedWaitingMessage(t, e, "thread-unreadable", "inbound", "Held from this reader",
 		waitingInstant.Add(-3*24*time.Hour))
 	id := waitingMessageID(t, e, "Held from this reader")
@@ -193,7 +193,7 @@ func TestSettingAsideAMessageTheReaderCannotSeeIsRefusedAsAbsent(t *testing.T) {
 // are two tables rather than one with a flag.
 func TestNotSalesHidesTheThreadFromEveryone(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	seedWaitingMessage(t, e, "thread-notsales", "inbound", "Procurement newsletter",
 		waitingInstant.Add(-3*24*time.Hour))
 	id := waitingMessageID(t, e, "Procurement newsletter")
@@ -215,7 +215,7 @@ func TestNotSalesHidesTheThreadFromEveryone(t *testing.T) {
 // waiting for a wall clock to catch up.
 func TestASnoozeLiftsWhenItsMomentPasses(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	seedWaitingMessage(t, e, "thread-snooze-lifts", "inbound", "Back on Thursday",
 		waitingInstant.Add(-3*24*time.Hour))
 	id := waitingMessageID(t, e, "Back on Thursday")
@@ -251,7 +251,7 @@ func TestASnoozeLiftsWhenItsMomentPasses(t *testing.T) {
 // reader's own state without touching the thread's.
 func TestPickingUpRestoresTheRowToItsOwnReaderOnly(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	seedWaitingMessage(t, e, "thread-undo", "inbound", "Picked back up",
 		waitingInstant.Add(-3*24*time.Hour))
 	id := waitingMessageID(t, e, "Picked back up")
@@ -278,7 +278,7 @@ func TestPickingUpRestoresTheRowToItsOwnReaderOnly(t *testing.T) {
 // somebody else had already restored.
 func TestPickingUpAMessageNobodySetAsideIsTheSameSuccess(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	seedWaitingMessage(t, e, "thread-undo-noop", "inbound", "Never put down",
 		waitingInstant.Add(-3*24*time.Hour))
 	id := waitingMessageID(t, e, "Never put down")
@@ -296,7 +296,7 @@ func TestPickingUpAMessageNobodySetAsideIsTheSameSuccess(t *testing.T) {
 // a row that hides nothing, and read to the rep as a snooze that did not take.
 func TestASnoozeIntoThePastIsRefused(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	seedWaitingMessage(t, e, "thread-snooze-past", "inbound", "Already gone",
 		waitingInstant.Add(-3*24*time.Hour))
 	id := waitingMessageID(t, e, "Already gone")
@@ -323,7 +323,7 @@ func TestASnoozeIntoThePastIsRefused(t *testing.T) {
 // mean what it says.
 func TestAJudgedThreadStaysJudgedWhenTheSenderWritesAgain(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	contact := seedWaitingContact(t, e)
 	seedWaitingMessageLinked(t, e, "thread-recurring", "inbound", "Newsletter issue 41",
 		waitingInstant.Add(-5*24*time.Hour), contact)
@@ -358,7 +358,7 @@ func TestAJudgedThreadStaysJudgedWhenTheSenderWritesAgain(t *testing.T) {
 // public event, and the rows would sit in two tables no read ever consults.
 func TestOnlyAnInboundMessageCarriesADisposition(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	contact := seedWaitingContact(t, e)
 	seedWaitingMessageLinked(t, e, "thread-outbound-probe", "inbound", "A real wait",
 		waitingInstant.Add(-2*24*time.Hour), contact)

@@ -23,7 +23,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,7 +33,7 @@ import (
 // waitsForAt is waitsFor with the instant made explicit, because every
 // assertion below turns on whether the judging moment is before or after the
 // thing being waited for.
-func waitsForAt(t *testing.T, e *recordfixture.Env, user ids.UUID, subject string, at time.Time) bool {
+func waitsForAt(t *testing.T, e *contactenv.Env, user ids.UUID, subject string, at time.Time) bool {
 	t.Helper()
 	rows, err := activities.NewStore(e.DB()).WaitingReplies(e.As(user, nil, testworkspace.AdminPerms), at)
 	if err != nil {
@@ -44,7 +44,7 @@ func waitsForAt(t *testing.T, e *recordfixture.Env, user ids.UUID, subject strin
 
 func TestAMessageSnoozedUntilTheyReplyComesBackWhenTheyDo(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	const thread = "thread-reopen-reply"
 	const subject = "Waiting on their answer"
 	contact := seedWaitingContact(t, e)
@@ -92,7 +92,7 @@ func TestAMessageSnoozedUntilTheyReplyComesBackWhenTheyDo(t *testing.T) {
 // thread, and the original still hidden. Together they pin both directions.
 func TestAReplySnoozeOnAThreadThatGetsNoNewInboundStillHolds(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	const subject = "Still waiting on them"
 	contact := seedWaitingContact(t, e)
 	seedWaitingMessageLinked(t, e, "thread-reopen-quiet", "inbound", subject,
@@ -119,7 +119,7 @@ func TestAReplySnoozeOnAThreadThatGetsNoNewInboundStillHolds(t *testing.T) {
 // channel around it.
 func TestAReplyThisReaderCannotSeeDoesNotLiftTheirSnooze(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	const thread = "thread-reopen-private"
 	const subject = "Waiting on a private thread"
 	contact := seedWaitingContact(t, e)
@@ -150,7 +150,7 @@ func TestAReplyThisReaderCannotSeeDoesNotLiftTheirSnooze(t *testing.T) {
 // about something else is not the answer the rep was waiting for.
 func TestAnUnrelatedThreadIsNotTheReplyBeingWaitedFor(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	const subject = "Waiting on the contract"
 	contact := seedWaitingContact(t, e)
 	seedWaitingMessageLinked(t, e, "thread-reopen-contract", "inbound", subject,
@@ -174,7 +174,7 @@ func TestAnUnrelatedThreadIsNotTheReplyBeingWaitedFor(t *testing.T) {
 // sets a message down and then sends a chaser has not been replied to.
 func TestOurOwnReplyDoesNotLiftAMessageSnooze(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	const thread = "thread-reopen-ours"
 	const subject = "Waiting after our chaser"
 	contact := seedWaitingContact(t, e)
@@ -197,7 +197,7 @@ func TestOurOwnReplyDoesNotLiftAMessageSnooze(t *testing.T) {
 // TestAMessageSnoozedUntilAMeetingComesBackAfterIt is the second condition.
 func TestAMessageSnoozedUntilAMeetingComesBackAfterIt(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	const subject = "Answer after the demo"
 	seedWaitingMessage(t, e, "thread-reopen-meeting", "inbound", subject,
 		waitingInstant.Add(-3*24*time.Hour))
@@ -224,7 +224,7 @@ func TestAMessageSnoozedUntilAMeetingComesBackAfterIt(t *testing.T) {
 // wait forever.
 func TestACancelledMeetingReturnsTheMessage(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	const subject = "Answer after the cancelled demo"
 	seedWaitingMessage(t, e, "thread-reopen-cancelled", "inbound", subject,
 		waitingInstant.Add(-3*24*time.Hour))
@@ -257,7 +257,7 @@ func TestACancelledMeetingReturnsTheMessage(t *testing.T) {
 // their day with nothing on any screen to say who did it.
 func TestAnEventSnoozeStaysTheSnoozersOwn(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	const subject = "Mine to wait on"
 	seedWaitingMessage(t, e, "thread-reopen-mine", "inbound", subject,
 		waitingInstant.Add(-3*24*time.Hour))
@@ -284,7 +284,7 @@ func TestAnEventSnoozeStaysTheSnoozersOwn(t *testing.T) {
 // the same CHECK, and a client that learns one vocabulary must not meet another.
 func TestAMessageSnoozeShapeIsRefused(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	const subject = "Shape check"
 	seedWaitingMessage(t, e, "thread-reopen-shape", "inbound", subject,
 		waitingInstant.Add(-3*24*time.Hour))

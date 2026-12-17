@@ -11,7 +11,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -24,7 +24,7 @@ import (
 // the record is not there, and the gate notes that it hid the record.
 func TestAShortlistMemberOfAnUnreadableTypeIsAHiddenRow(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	perms := testworkspace.AdminPerms
 	perms.Objects = maps.Clone(perms.Objects)
 	perms.Objects["list"] = principal.ObjectGrant{Read: true, Create: true, Update: true, Delete: true}

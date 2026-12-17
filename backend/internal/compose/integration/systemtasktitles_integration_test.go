@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -81,7 +82,7 @@ func TestATaskMarginceWroteIsNamedInTheReadersLanguageEverywhere(t *testing.T) {
 		}
 	}
 
-	page, err := viewfixture.Company(&e.Env).Assemble(german, companyIDOf(company))
+	page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(german, companyIDOf(company))
 	if err != nil {
 		t.Fatal(err)
 	}

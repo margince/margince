@@ -17,6 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -84,7 +85,7 @@ func TestCompanyContactsStateHowManyAreHiddenAndWhoHoldsThem(t *testing.T) {
 	e.WsExec(t, `UPDATE contact SET archived_at = now() WHERE id = $1`, archived)
 
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, hiddenReaderPerms)
-	page, err := viewfixture.Company(&e.Env).Assemble(rep, ids.From[ids.CompanyKind](company))
+	page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(rep, ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -121,7 +122,7 @@ func TestAnAdminIsToldOnlyAboutTheCapturePrivateContacts(t *testing.T) {
 	seedEmployee(t, e, company, "Rep3's Shared Contact", e.Rep3, false)
 	seedEmployee(t, e, company, "Rep3's Private Contact", e.Rep3, true)
 
-	page, err := viewfixture.Company(&e.Env).Assemble(e.Admin(), ids.From[ids.CompanyKind](company))
+	page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(e.Admin(), ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -145,7 +146,7 @@ func TestHiddenBillingContactsNameTheirOwnerNotThemselves(t *testing.T) {
 	seedBillingEdge(t, theirs, company, "approver")
 
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, billingReaderPerms)
-	page, err := viewfixture.Company(&e.Env).Assemble(rep, ids.From[ids.CompanyKind](company))
+	page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(rep, ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}

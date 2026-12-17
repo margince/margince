@@ -24,7 +24,6 @@ import (
 	"context"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -33,7 +32,7 @@ func TestTheDatabaseMinorUnitTableMatchesTheGoOne(t *testing.T) {
 	t.Parallel()
 	// Setup migrates the schema this reads; the rows are installation-wide
 	// reference data, so nothing else about the fixture matters here.
-	recordfixture.Setup(t)
+	testworkspace.Setup(t)
 
 	rows, err := testworkspace.OwnerConn(t).Query(context.Background(),
 		`SELECT currency, digits FROM currency_minor_digits`)

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -21,7 +21,7 @@ import (
 // and zone it was chosen in. A reader in any zone then prints the picked day.
 func TestALeadsNextTaskCarriesItsPickedDate(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	assignee := ids.From[ids.UserKind](e.AdminUser)
 	lead, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{
 		FullName: new("Picked day prospect"), LinkedInURL: new("https://www.linkedin.com/in/picked-day-prospect"), Source: "manual",

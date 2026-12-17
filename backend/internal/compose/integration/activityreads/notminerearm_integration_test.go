@@ -21,7 +21,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -33,7 +33,7 @@ import (
 // seedOwnedContact creates a contact a message can be filed under, owned by the
 // named rep — the owner is the whole subject here, and the shared seed leaves
 // it null.
-func seedOwnedContact(t *testing.T, e *recordfixture.Env, owner ids.UUID) ids.UUID {
+func seedOwnedContact(t *testing.T, e *contactenv.Env, owner ids.UUID) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
 	if _, err := testworkspace.OwnerConn(t).Exec(context.Background(), `
@@ -47,7 +47,7 @@ func seedOwnedContact(t *testing.T, e *recordfixture.Env, owner ids.UUID) ids.UU
 
 func TestAHandOffGivesTheMessageBackToEveryoneButItsNewOwner(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	// The contact is owned by Rep2 — they are who it was just handed to.
 	contact := seedOwnedContact(t, e, e.Rep2)
 	seedWaitingMessageLinked(t, e, "thread-handoff", "inbound", "Re: the renewal",
@@ -89,7 +89,7 @@ func TestAHandOffGivesTheMessageBackToEveryoneButItsNewOwner(t *testing.T) {
 // would be work nobody asked for.
 func TestAnUnownedRecordEndsNobodysJudgement(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	contact := seedWaitingContact(t, e)
 	seedWaitingMessageLinked(t, e, "thread-unowned", "inbound", "Re: the pilot",
 		waitingInstant.Add(-3*24*time.Hour), contact)
@@ -119,7 +119,7 @@ func TestAnUnownedRecordEndsNobodysJudgement(t *testing.T) {
 // is a different judgement about a different question.
 func TestAHandOffLeavesASnoozeAlone(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	contact := seedOwnedContact(t, e, e.Rep2)
 	seedWaitingMessageLinked(t, e, "thread-handoff-snooze", "inbound", "Re: the invoice",
 		waitingInstant.Add(-3*24*time.Hour), contact)
@@ -154,7 +154,7 @@ func TestAHandOffLeavesASnoozeAlone(t *testing.T) {
 // worth a test rather than a comment.
 func TestAHumanMayNotReArmAColleaguesSetAside(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	contact := seedOwnedContact(t, e, e.Rep2)
 	seedWaitingMessageLinked(t, e, "thread-handoff-human", "inbound", "Re: the contract",
 		waitingInstant.Add(-3*24*time.Hour), contact)

@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -28,11 +29,11 @@ import (
 // any ranking statement cmd/api would cache, this connection caches too.
 func TestARepeatedSearchIsNeverGenericallyPlanned(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	ctx := context.Background()
 	admin := e.Admin()
 	if _, err := e.Contacts.CreateContact(admin, contacts.CreateContactInput{
-		FullName: "Henrike Vossberg", Source: "manual",
+		FullName: "Henrike Vossberg", OwnerID: contactenv.UserIDPtr(&e.Rep1), Source: "manual",
 	}); err != nil {
 		t.Fatalf("seeding the contact: %v", err)
 	}
@@ -50,6 +51,11 @@ func TestARepeatedSearchIsNeverGenericallyPlanned(t *testing.T) {
 	t.Cleanup(pool.Close)
 
 	store := search.NewStore(database.BindTo(pool, ids.From[ids.WorkspaceKind](e.WS)))
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.RepPerms)
+	page, err := store.Search(reader, search.Input{Query: "vossberg", Types: []string{"contact"}})
+	if err != nil || len(page.Hits) != 1 {
+		t.Fatalf("search for a representative's own contact returned %d hits: %v", len(page.Hits), err)
+	}
 	const runs = 8
 	for range runs {
 		page, err := store.Search(admin, search.Input{Query: "vossberg", Types: []string{"contact"}})

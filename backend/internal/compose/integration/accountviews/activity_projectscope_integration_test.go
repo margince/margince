@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -215,7 +216,7 @@ func TestAScopedAccountPageDerivesItsHealthFromOneEngagement(t *testing.T) {
 	erpMet := held("ERP discovery workshop", f.ERP, 6, f.Attendee)
 	held("Rack survey", f.Other, 2)
 
-	svc := viewfixture.Company(&e.Env)
+	svc := viewfixture.Company(&e.Env, approvals.NewService(e.DB()))
 
 	scoped, err := svc.AssembleScoped(e.Admin(), companyID, company360.AssembleOptions{ProjectID: &f.ERP})
 	if err != nil {
@@ -336,7 +337,7 @@ func TestAScopedAccountPageChasesOnlyTheEngagementItShows(t *testing.T) {
 	onERP := unanswered("ERP cutover plan", erp, 20)
 	onOther := unanswered("Rack decommissioning", migration, 8)
 
-	svc := viewfixture.Company(&e.Env)
+	svc := viewfixture.Company(&e.Env, approvals.NewService(e.DB()))
 	scoped, err := svc.AssembleScoped(admin, companyID, company360.AssembleOptions{ProjectID: &erp})
 	if err != nil {
 		t.Fatalf("assemble scoped: %v", err)

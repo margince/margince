@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 )
@@ -68,7 +69,7 @@ func TestBothOpenPipelineReadsAgreeOnAYenDeal(t *testing.T) {
 	}
 
 	// The Go side, as the company page publishes it.
-	page, err := viewfixture.Company(&e.Env).Assemble(e.Admin(), companyIDOf(companyID))
+	page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(e.Admin(), companyIDOf(companyID))
 	if err != nil {
 		t.Fatalf("assembling the company page: %v", err)
 	}
@@ -126,7 +127,7 @@ func TestBothOpenPipelineReadsAgreeAfterASameDayRateCorrection(t *testing.T) {
 	if record.ValueMinor == nil || *record.ValueMinor != wantMinorBase {
 		t.Errorf("the company RECORD says %v, want %d at the corrected rate", record.ValueMinor, wantMinorBase)
 	}
-	page, err := viewfixture.Company(&e.Env).Assemble(e.Admin(), companyIDOf(companyID))
+	page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(e.Admin(), companyIDOf(companyID))
 	if err != nil {
 		t.Fatalf("assembling the company page: %v", err)
 	}

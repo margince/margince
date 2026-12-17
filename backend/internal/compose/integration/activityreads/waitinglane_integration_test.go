@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -40,13 +40,13 @@ var waitingInstant = time.Date(2026, 8, 25, 9, 0, 0, 0, time.UTC)
 // Returns the activity id so a caller can link it to a further record — the
 // entity-filter tests below file the same message under a second contact or
 // deal on top of the one seeded here.
-func seedWaitingMessage(t *testing.T, e *recordfixture.Env, thread, direction, subject string, at time.Time) ids.UUID {
+func seedWaitingMessage(t *testing.T, e *contactenv.Env, thread, direction, subject string, at time.Time) ids.UUID {
 	t.Helper()
 	return seedWaitingMessageLinked(t, e, thread, direction, subject, at, seedWaitingContact(t, e))
 }
 
 // seedWaitingContact creates one contact for a message to be filed under.
-func seedWaitingContact(t *testing.T, e *recordfixture.Env) ids.UUID {
+func seedWaitingContact(t *testing.T, e *contactenv.Env) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
 	if _, err := testworkspace.OwnerConn(t).Exec(context.Background(), `
@@ -62,7 +62,7 @@ func seedWaitingContact(t *testing.T, e *recordfixture.Env) ids.UUID {
 // Pass a zero contact to seed mail linked to NOTHING, which is how the personal
 // -mail case is built.
 func seedWaitingMessageLinked(
-	t *testing.T, e *recordfixture.Env, thread, direction, subject string, at time.Time, contact ids.UUID,
+	t *testing.T, e *contactenv.Env, thread, direction, subject string, at time.Time, contact ids.UUID,
 ) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
@@ -99,7 +99,7 @@ func seedWaitingMessageLinked(
 // that answered nobody would pass every refusal test in this file.
 func TestAnUnansweredMessageReachesTheReader(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	seedWaitingMessage(t, e, "thread-waiting-admit", "inbound", "Re: pricing", waitingInstant.Add(-20*24*time.Hour))
 
 	waiting, err := activities.NewStore(e.DB()).WaitingReplies(e.Admin(), waitingInstant)
@@ -116,7 +116,7 @@ func TestAnUnansweredMessageReachesTheReader(t *testing.T) {
 // though it is a separate row in the same thread.
 func TestAnAnsweredMessageIsNotWaiting(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	seedWaitingMessage(t, e, "thread-waiting-answered", "inbound", "Re: timing", waitingInstant.Add(-10*24*time.Hour))
 	seedWaitingMessage(t, e, "thread-waiting-answered", "outbound", "Re: timing", waitingInstant.Add(-9*24*time.Hour))
 
@@ -134,7 +134,7 @@ func TestAnAnsweredMessageIsNotWaiting(t *testing.T) {
 // times is waiting once, and three rows would read as three obligations.
 func TestOnlyTheNewestInboundOfAThreadIsTheWait(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	seedWaitingMessage(t, e, "thread-waiting-many", "inbound", "First ask", waitingInstant.Add(-20*24*time.Hour))
 	seedWaitingMessage(t, e, "thread-waiting-many", "inbound", "Second ask", waitingInstant.Add(-2*24*time.Hour))
 
@@ -156,7 +156,7 @@ func TestOnlyTheNewestInboundOfAThreadIsTheWait(t *testing.T) {
 // happens rather than a thing that cannot.
 func TestAFutureDatedMessageDoesNotSuppressTheWaitingOne(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	seedWaitingMessage(t, e, "thread-waiting-future", "inbound", "Waiting now", waitingInstant.Add(-5*24*time.Hour))
 	seedWaitingMessage(t, e, "thread-waiting-future", "outbound", "Dated ahead", waitingInstant.Add(365*24*time.Hour))
 
@@ -175,7 +175,7 @@ func TestAFutureDatedMessageDoesNotSuppressTheWaitingOne(t *testing.T) {
 // a customer waiting because unanswered was the only test it applied.
 func TestMailLinkedToNothingIsNotWaitingWork(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	seedWaitingMessageLinked(t, e, "thread-personal", "inbound", "Your appointment",
 		waitingInstant.Add(-3*24*time.Hour), ids.UUID{})
 
@@ -193,7 +193,7 @@ func TestMailLinkedToNothingIsNotWaitingWork(t *testing.T) {
 // what survives; this decides what is still a wait at all.
 func TestAWaitOlderThanTheHorizonIsNotReported(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	seedWaitingMessage(t, e, "thread-ancient", "inbound", "Six months ago",
 		waitingInstant.Add(-200*24*time.Hour))
 	seedWaitingMessage(t, e, "thread-recent", "inbound", "Last week",
@@ -218,7 +218,7 @@ func TestAWaitOlderThanTheHorizonIsNotReported(t *testing.T) {
 // speaks for a deal that has gone quiet.
 func TestAnOldWaitWithAnOpenDealAgesOutLikeAnyOther(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	contact := seedWaitingContact(t, e)
 	deal := seedWaitingDeal(t, "open")
 	seedWaitingMessageLinked(t, e, "thread-old-funded", "inbound", "Still open",
@@ -242,7 +242,7 @@ func TestAnOldWaitWithAnOpenDealAgesOutLikeAnyOther(t *testing.T) {
 // that is the answer that keeps every ancient thread in the day forever.
 func TestAWaitReportsWhetherAnOpenDealIsOnIt(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	contact := seedWaitingContact(t, e)
 	deal := seedWaitingDeal(t, "open")
 	seedWaitingMessageLinked(t, e, "thread-funded", "inbound", "Funded thread",
@@ -264,7 +264,7 @@ func TestAWaitReportsWhetherAnOpenDealIsOnIt(t *testing.T) {
 // predicate every closed deal would keep its thread in the day forever.
 func TestAClosedDealIsNotAnOpenOne(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	contact := seedWaitingContact(t, e)
 	deal := seedWaitingDeal(t, "won")
 	seedWaitingMessageLinked(t, e, "thread-won", "inbound", "Won thread",
@@ -344,16 +344,16 @@ func containsSubject(rows []activities.WaitingReply, subject string) bool {
 // contact.
 func TestWaitingReplyListFilterFindsTheEntitysUnansweredThread(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	owner := testworkspace.OwnerConn(t)
 	admin := e.Admin()
 
 	dana := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 	someoneElse := e.SeedContact(t, "Someone Else", &e.Rep1)
 	theirs := seedWaitingMessage(t, e, "thread-entity-mine", "inbound", "Re: contract", waitingInstant.Add(-3*24*time.Hour))
-	recordfixture.LinkActivity(t, owner, theirs, "contact", dana)
+	testworkspace.LinkActivity(t, owner, theirs, "contact", dana)
 	notTheirs := seedWaitingMessage(t, e, "thread-entity-other", "inbound", "Re: unrelated", waitingInstant.Add(-3*24*time.Hour))
-	recordfixture.LinkActivity(t, owner, notTheirs, "contact", someoneElse)
+	testworkspace.LinkActivity(t, owner, notTheirs, "contact", someoneElse)
 
 	asOf := waitingInstant
 	et := "contact"
@@ -372,15 +372,15 @@ func TestWaitingReplyListFilterFindsTheEntitysUnansweredThread(t *testing.T) {
 // — the same rule WaitingReplies enforces workspace-wide.
 func TestWaitingReplyListFilterOmitsAnAnsweredThread(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	owner := testworkspace.OwnerConn(t)
 	admin := e.Admin()
 
 	dana := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 	inbound := seedWaitingMessage(t, e, "thread-entity-answered", "inbound", "Re: timing", waitingInstant.Add(-10*24*time.Hour))
-	recordfixture.LinkActivity(t, owner, inbound, "contact", dana)
+	testworkspace.LinkActivity(t, owner, inbound, "contact", dana)
 	outbound := seedWaitingMessage(t, e, "thread-entity-answered", "outbound", "Re: timing", waitingInstant.Add(-9*24*time.Hour))
-	recordfixture.LinkActivity(t, owner, outbound, "contact", dana)
+	testworkspace.LinkActivity(t, owner, outbound, "contact", dana)
 
 	asOf := waitingInstant
 	et := "contact"
@@ -401,7 +401,7 @@ func TestWaitingReplyListFilterOmitsAnAnsweredThread(t *testing.T) {
 // waiting_reply=true instead of the plain list.
 func TestWaitingReplyListFilterDropsRowsOutOfCallersScope(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	owner := testworkspace.OwnerConn(t)
 
 	theirPrivate := e.SeedContact(t, "Their Private Contact", &e.Rep3)
@@ -411,7 +411,7 @@ func TestWaitingReplyListFilterDropsRowsOutOfCallersScope(t *testing.T) {
 	// through a public link and this would test nothing.
 	hidden := seedWaitingMessageLinked(t, e, "thread-entity-private", "inbound", "Re: private deal",
 		waitingInstant.Add(-3*24*time.Hour), ids.UUID{})
-	recordfixture.LinkActivity(t, owner, hidden, "contact", theirPrivate)
+	testworkspace.LinkActivity(t, owner, hidden, "contact", theirPrivate)
 
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLinkRepPerms)
 	asOf := waitingInstant
@@ -431,7 +431,7 @@ func TestWaitingReplyListFilterDropsRowsOutOfCallersScope(t *testing.T) {
 // existence-hiding gate that runs before any SQL is built.
 func TestWaitingReplyListFilterRefusesAnOutOfScopeEntity(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 
 	theirPrivate := e.SeedContact(t, "Their Private Contact", &e.Rep3)
 	e.MakeCapturePrivate(t, "contact", theirPrivate, e.Rep3)
@@ -458,7 +458,7 @@ func TestWaitingReplyListFilterRefusesAnOutOfScopeEntity(t *testing.T) {
 // rather than leaving it to be re-derived.
 func TestAMessageFiledUnderTwoRecordsIsOneWaitingRowCarryingItsKind(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	first := seedWaitingContact(t, e)
 	id := seedWaitingMessageLinked(t, e, "thread-two-links", "inbound", "Filed twice",
 		waitingInstant.Add(-3*24*time.Hour), first)

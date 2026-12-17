@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -43,7 +43,7 @@ func leadTaskCardOf(t *testing.T, lead crmcontracts.Lead) leadTaskCard {
 }
 
 type leadTaskFixture struct {
-	e     *recordfixture.Env
+	e     *contactenv.Env
 	now   time.Time
 	names map[crmcontracts.Id]string
 }
@@ -91,7 +91,7 @@ func (f *leadTaskFixture) limit(t *testing.T, task ids.ActivityID) {
 // read the lead list offers.
 func TestALeadCardCountsItsOpenTasksAndNamesTheNextReadableOne(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	f := &leadTaskFixture{e: e, now: clocktest.Now(t), names: map[crmcontracts.Id]string{}}
 	day := func(n int) *time.Time { return new(f.now.AddDate(0, 0, n)) }
 

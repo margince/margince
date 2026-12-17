@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/settings"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -50,7 +50,7 @@ func (c *cacheClock) advance(d time.Duration) {
 // store clears it at once.
 func TestAPooledSettingReadIsCachedAndItsWriterClearsIt(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := testworkspace.Setup(t)
 	clock := &cacheClock{now: time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)}
 	settings.EnableCacheAt(e.Pool, settings.CacheLifetime, clock.Now)
 	store := settings.New(e.Pool, settings.NewRegistry(cachedProbe))
@@ -96,7 +96,7 @@ func TestAPooledSettingReadIsCachedAndItsWriterClearsIt(t *testing.T) {
 
 func TestASettingThatIsNotDeclaredCacheableIsAlwaysReadFromTheDatabase(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := testworkspace.Setup(t)
 	clock := &cacheClock{now: time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)}
 	settings.EnableCacheAt(e.Pool, settings.CacheLifetime, clock.Now)
 	store := settings.New(e.Pool, settings.NewRegistry(uncachedProbe))
@@ -125,7 +125,7 @@ func TestASettingThatIsNotDeclaredCacheableIsAlwaysReadFromTheDatabase(t *testin
 // is cached or not.
 func TestACachedSettingReadWithNoLiveCompanyIsRefusedLikeAMiss(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := testworkspace.Setup(t)
 	clock := &cacheClock{now: time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)}
 	settings.EnableCacheAt(e.Pool, settings.CacheLifetime, clock.Now)
 	store := settings.New(e.Pool, settings.NewRegistry(cachedProbe))
@@ -155,7 +155,7 @@ func TestACachedSettingReadWithNoLiveCompanyIsRefusedLikeAMiss(t *testing.T) {
 // leaves the next read after the commit seeing the new value.
 func TestAReaderDuringALongWriteTransactionDoesNotKeepTheOldValue(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := testworkspace.Setup(t)
 	clock := &cacheClock{now: time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)}
 	settings.EnableCacheAt(e.Pool, settings.CacheLifetime, clock.Now)
 	store := settings.New(e.Pool, settings.NewRegistry(cachedProbe))

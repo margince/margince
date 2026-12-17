@@ -21,7 +21,7 @@ package listaccess
 import (
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -29,7 +29,7 @@ import (
 
 func TestADomainFilterAnswersTheSameAccountOnBothSurfaces(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	admin := e.Admin()
 	lists := collections.NewStore(e.DB())
 
@@ -77,7 +77,7 @@ func TestADomainFilterAnswersTheSameAccountOnBothSurfaces(t *testing.T) {
 // domain nobody uses — and in a saved view the mistake would stay invisible.
 func TestASegmentRefusesAValueThatIsNotADomain(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	lists := collections.NewStore(e.DB())
 
 	_, err := lists.CreateList(e.Admin(), collections.CreateListInput{
@@ -94,7 +94,7 @@ func TestASegmentRefusesAValueThatIsNotADomain(t *testing.T) {
 // writer — the column the leaf reads is written by CreateCompany's own
 // domain path, and a fixture inserting the row itself would prove nothing about
 // the form that path stores.
-func seedCompanyWithDomain(t *testing.T, e *recordfixture.Env, name, domain string) ids.UUID {
+func seedCompanyWithDomain(t *testing.T, e *contactenv.Env, name, domain string) ids.UUID {
 	t.Helper()
 	company, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{
 		DisplayName: name,
@@ -111,7 +111,7 @@ func seedCompanyWithDomain(t *testing.T, e *recordfixture.Env, name, domain stri
 // list and on a saved view. A `neq` leaf leaves it out.
 func TestALegacyUnicodeDomainRowIsFoundAndExcludedOnBothSurfaces(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	admin := e.Admin()
 	lists := collections.NewStore(e.DB())
 
@@ -159,7 +159,7 @@ func TestALegacyUnicodeDomainRowIsFoundAndExcludedOnBothSurfaces(t *testing.T) {
 // written folded or, before keys were folded, in Unicode. A slug matches as typed.
 func TestALeadCompanyKeyFilterMatchesBothSpellings(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	admin := e.Admin()
 	lists := collections.NewStore(e.DB())
 

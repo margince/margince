@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -33,7 +33,7 @@ const cohortGuest = "guest@cohort.test"
 // is a contact. It is connector-captured, the attendee is an address on a
 // participant row, and nothing links it. With no counterparty, capture holds
 // it for its participants until a link files it.
-func syncedMeeting(t *testing.T, e *recordfixture.Env) ids.UUID {
+func syncedMeeting(t *testing.T, e *contactenv.Env) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
 	e.WsExec(t, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by, source_system, source_id, audience, audience_reason)
@@ -46,7 +46,7 @@ func syncedMeeting(t *testing.T, e *recordfixture.Env) ids.UUID {
 
 // cohortContact is a contact created after the meeting synced, at the address
 // the meeting names.
-func cohortContact(t *testing.T, e *recordfixture.Env, name, address string) ids.ContactID {
+func cohortContact(t *testing.T, e *contactenv.Env, name, address string) ids.ContactID {
 	t.Helper()
 	row, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{
 		FullName: name, Source: "manual", OwnerID: new(ids.From[ids.UserKind](e.Rep1)),
@@ -58,7 +58,7 @@ func cohortContact(t *testing.T, e *recordfixture.Env, name, address string) ids
 	return ids.From[ids.ContactKind](ids.UUID(row.Id))
 }
 
-func repairCohort(t *testing.T, e *recordfixture.Env, contact ids.ContactID) {
+func repairCohort(t *testing.T, e *contactenv.Env, contact ids.ContactID) {
 	t.Helper()
 	// The store as the reconciliation worker builds it, re-deriving the
 	// audience of what it files (cohortpromotegen.go).
@@ -68,12 +68,12 @@ func repairCohort(t *testing.T, e *recordfixture.Env, contact ids.ContactID) {
 	}
 }
 
-func meetingFiledUnder(t *testing.T, e *recordfixture.Env, meeting ids.UUID, contact ids.ContactID) bool {
+func meetingFiledUnder(t *testing.T, e *contactenv.Env, meeting ids.UUID, contact ids.ContactID) bool {
 	t.Helper()
 	return e.WsCount(t, `SELECT count(*) FROM activity_link WHERE activity_id = $1 AND contact_id = $2`, meeting, contact.UUID) == 1
 }
 
-func owedRepair(t *testing.T, e *recordfixture.Env, contact ids.ContactID) bool {
+func owedRepair(t *testing.T, e *contactenv.Env, contact ids.ContactID) bool {
 	t.Helper()
 	owed, err := e.Contacts.ContactsOwedACohortRepair(e.Admin(), 200)
 	if err != nil {
@@ -84,7 +84,7 @@ func owedRepair(t *testing.T, e *recordfixture.Env, contact ids.ContactID) bool 
 
 func TestTheCohortRepairLeavesAMeetingAMemberRefiledElsewhere(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	meeting := syncedMeeting(t, e)
 	guest := cohortContact(t, e, "Guest Attendee", cohortGuest)
 	other := cohortContact(t, e, "Other Contact", "other@cohort.test")
@@ -122,7 +122,7 @@ func TestTheCohortRepairLeavesAMeetingAMemberRefiledElsewhere(t *testing.T) {
 
 func TestTheCohortRepairLeavesArchivedAndFullMeetingsAlone(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	archived := syncedMeeting(t, e)
 	e.WsExec(t, `UPDATE activity SET archived_at = now() WHERE id = $1`, archived)
 	full := syncedMeeting(t, e)
@@ -145,7 +145,7 @@ func TestTheCohortRepairLeavesArchivedAndFullMeetingsAlone(t *testing.T) {
 
 func TestARepairedMeetingReadsAsItsAudienceSays(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	meeting := syncedMeeting(t, e)
 	colleague := e.As(e.Rep2, []ids.UUID{e.Team2}, principal.Permissions{
 		RoleKeys: []string{"rep"},

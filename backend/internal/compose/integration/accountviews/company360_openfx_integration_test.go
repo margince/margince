@@ -25,6 +25,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -69,7 +70,7 @@ func TestAnOpenDealInAnotherCurrencyIsPricedAtTheLatestRate(t *testing.T) {
 	e.WsExec(t, `INSERT INTO fx_rate (from_currency, to_currency, rate, rate_date)
 		VALUES ('USD', 'EUR', 0.9, DATE '2020-01-01')`)
 
-	page, err := viewfixture.Company(&e.Env).Assemble(e.Admin(), ids.From[ids.CompanyKind](company))
+	page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(e.Admin(), ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -110,7 +111,7 @@ func TestAnOpenDealInACurrencyWithNoRateStaysCountedAndUnpriced(t *testing.T) {
 	seedOpenFXDeal(t, e, st, company, 10_000, "EUR")
 	seedOpenFXDeal(t, e, st, company, 5_000_000, "JPY")
 
-	page, err := viewfixture.Company(&e.Env).Assemble(e.Admin(), ids.From[ids.CompanyKind](company))
+	page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(e.Admin(), ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -150,7 +151,7 @@ func TestTheLatestRateOnOrBeforeTheAsOfDayIsTheOneUsed(t *testing.T) {
 		('USD', 'EUR', 0.9, DATE '2020-06-01'),
 		('USD', 'EUR', 0.2, DATE '2099-01-01')`)
 
-	page, err := viewfixture.Company(&e.Env).Assemble(e.Admin(), ids.From[ids.CompanyKind](company))
+	page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(e.Admin(), ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -194,7 +195,7 @@ func TestAStaleRateDateOnAnOpenDealDoesNotBecomeTheAsOf(t *testing.T) {
 	e.WsExec(t, `INSERT INTO fx_rate (from_currency, to_currency, rate, rate_date)
 		VALUES ('USD', 'EUR', 0.9, DATE '2020-06-01')`)
 
-	page, err := viewfixture.Company(&e.Env).Assemble(e.Admin(), ids.From[ids.CompanyKind](company))
+	page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(e.Admin(), ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}

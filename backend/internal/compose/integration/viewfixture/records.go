@@ -3,6 +3,7 @@
 
 //go:build integration
 
+// Package viewfixture binds contact and company reads to one fixture clock.
 package viewfixture
 
 import (
@@ -23,13 +24,9 @@ import (
 // seeding and reading.
 var FixedNow = time.Date(2026, 8, 4, 12, 0, 0, 0, time.UTC)
 
-// Ago and Tomorrow place a fixture's timestamp against the SAME clock the
-// services under test are given.
 func Ago(d time.Duration) time.Time { return FixedNow.Add(-d) }
 
-// Tomorrow is a day after the frozen now: comfortably inside the 72-hour
-// horizon the meeting-prep rung applies, and stated as a value because every
-// fixture that wants a booked meeting wants the same one.
+// Tomorrow falls within the meeting preparation window.
 var Tomorrow = FixedNow.Add(24 * time.Hour)
 
 // TeamGrants grants every section with team scope, so row-scope clauses remain exercised.
@@ -48,9 +45,7 @@ var TeamGrants = principal.Permissions{
 	RowScope: principal.RowScopeTeam,
 }
 
-// WithoutGrant is perms minus one object's grant, as a DEEP copy: a plain
-// struct copy shares the Objects map, and deleting from it would strip the
-// grant from every test that reads TeamGrants after this one.
+// Clone the grant map so a denial cannot strip access from another test.
 func WithoutGrant(perms principal.Permissions, object string) principal.Permissions {
 	objects := make(map[string]principal.ObjectGrant, len(perms.Objects))
 	for name, grant := range perms.Objects {
@@ -62,12 +57,14 @@ func WithoutGrant(perms principal.Permissions, object string) principal.Permissi
 	return perms
 }
 
+// Contact builds a contact view that shares its clock with the account.
 func Contact(e *recordfixture.Env) *contact360.Service {
 	return contact360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects, consent.NewStore(e.DB()),
-		comms.NewStore(e.DB(), time.Now, activities.NewStore(e.DB())), ai.NewFeedbackStore(e.DB()), func() time.Time { return FixedNow })
+		comms.NewStore(e.DB(), func() time.Time { return FixedNow }, activities.NewStore(e.DB())), ai.NewFeedbackStore(e.DB()), func() time.Time { return FixedNow })
 }
 
-func Company(e *recordfixture.Env) *company360.Service {
-	return company360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects, approvals.NewService(e.DB()),
+// Company builds the account view over the same stores as the contact view.
+func Company(e *recordfixture.Env, decisions *approvals.Service) *company360.Service {
+	return company360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects, decisions,
 		func() time.Time { return FixedNow })
 }

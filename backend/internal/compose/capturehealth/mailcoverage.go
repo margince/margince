@@ -13,11 +13,12 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 )
 
-// Health reads only inspect connections. They need no capture or credential writers.
+// Registry supplies connection health reads without a capture sink or vault.
 func Registry(db *database.DB) *capture.Registry {
 	return capture.NewRegistry(db, nil, nil, nil)
 }
 
+// MailCoverage reads the providers registered for email capture.
 func MailCoverage(db *database.DB) mailcoverage.Reader {
 	registry := Registry(db)
 	return func(ctx context.Context, from *time.Time, at time.Time) (crmcontracts.MailCaptureCoverage, error) {

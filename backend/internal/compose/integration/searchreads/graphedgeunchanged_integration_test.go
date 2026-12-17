@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -30,7 +30,7 @@ type storedEdge struct {
 	total int
 }
 
-type graphSkipEnv struct{ e *recordfixture.Env }
+type graphSkipEnv struct{ e *contactenv.Env }
 
 func (v graphSkipEnv) inTx(t *testing.T, run func(tx pgx.Tx) error) {
 	t.Helper()
@@ -139,7 +139,7 @@ func (v graphSkipEnv) handle(t *testing.T, env kevents.Envelope) {
 
 func TestAnUpdateTheFoldCannotSeeLeavesTheEdgeAlone(t *testing.T) {
 	t.Parallel()
-	v := graphSkipEnv{recordfixture.Setup(t)}
+	v := graphSkipEnv{contactenv.Setup(t)}
 	contact := v.contact(t, "Classified Contact")
 	activity := v.interaction(t, v.e.Rep1, contact, clocktest.Now(t).AddDate(0, 0, -2), "inbound")
 	v.recompute(t, activity)
@@ -170,7 +170,7 @@ func TestAnUpdateTheFoldCannotSeeLeavesTheEdgeAlone(t *testing.T) {
 
 func TestARefoldThatFindsTheSameFactsWritesNothing(t *testing.T) {
 	t.Parallel()
-	v := graphSkipEnv{recordfixture.Setup(t)}
+	v := graphSkipEnv{contactenv.Setup(t)}
 	contact := v.contact(t, "Steady Contact")
 	activity := v.interaction(t, v.e.Rep1, contact, clocktest.Now(t).AddDate(0, 0, -2), "inbound")
 	v.recompute(t, activity)
@@ -197,7 +197,7 @@ func TestARefoldThatFindsTheSameFactsWritesNothing(t *testing.T) {
 
 func TestARealChangeStillUpdatesTheEdgeAndTheRebuildAgrees(t *testing.T) {
 	t.Parallel()
-	v := graphSkipEnv{recordfixture.Setup(t)}
+	v := graphSkipEnv{contactenv.Setup(t)}
 	now := clocktest.Now(t)
 	contact := v.contact(t, "Moving Contact")
 	other := v.contact(t, "Other Contact")
@@ -254,7 +254,7 @@ func TestARealChangeStillUpdatesTheEdgeAndTheRebuildAgrees(t *testing.T) {
 
 func TestAChangeThatOnlyMovesTheSentCountRewritesTheEdge(t *testing.T) {
 	t.Parallel()
-	v := graphSkipEnv{recordfixture.Setup(t)}
+	v := graphSkipEnv{contactenv.Setup(t)}
 	contact := v.contact(t, "Sent Count Contact")
 	activity := v.interaction(t, v.e.Rep1, contact, clocktest.Now(t).AddDate(0, 0, -2), "outbound")
 	v.e.WsExec(t, `UPDATE activity_participant SET role = 'cc' WHERE activity_id = $1 AND user_id = $2`, activity, v.e.Rep1)

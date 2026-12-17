@@ -38,7 +38,7 @@ func seedMail(
 
 // planFor reads the brief and returns its plan, failing when there is none.
 func planFor(
-	t *testing.T, ctx context.Context, e *integration.Env, meeting ids.UUID,
+	ctx context.Context, t *testing.T, e *integration.Env, meeting ids.UUID,
 ) crmcontracts.MeetingPlan {
 	t.Helper()
 	brief, err := meetingBriefService(e).Get(ctx, meeting)
@@ -97,7 +97,7 @@ func TestTheMeetingPlanRecognisesWhatTheAccountAskedFor(t *testing.T) {
 	integration.LinkActivity(t, owner, meeting, "contact", attendee)
 	seatInRoom(t, owner, e.WS, meeting, attendee)
 
-	plan := planFor(t, ctx, e, meeting)
+	plan := planFor(ctx, t, e, meeting)
 
 	// The arc found the two moments that matter and did not spend its five
 	// slots on the newsletters.
@@ -149,7 +149,7 @@ func TestTheArcReadsPastTheNewestPage(t *testing.T) {
 	integration.LinkActivity(t, owner, meeting, "contact", attendee)
 	seatInRoom(t, owner, e.WS, meeting, attendee)
 
-	plan := planFor(t, ctx, e, meeting)
+	plan := planFor(ctx, t, e, meeting)
 	for _, moment := range plan.CompanyArc {
 		for _, evidence := range moment.Summary.Evidence {
 			if ids.UUID(evidence.EntityId) == old {
@@ -240,7 +240,7 @@ func TestAPricingMeetingWithNoDealAsksWhatIsFunded(t *testing.T) {
 	integration.LinkActivity(t, owner, meeting, "contact", attendee)
 	seatInRoom(t, owner, e.WS, meeting, attendee)
 
-	plan := planFor(t, ctx, e, meeting)
+	plan := planFor(ctx, t, e, meeting)
 	found := false
 	for _, question := range plan.Questions {
 		if strings.Contains(question.Ask, "funded") {

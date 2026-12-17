@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/modules/search"
@@ -72,7 +73,7 @@ func TestCompany360ListsTheAccountsLiveProjectsWorkInMotionFirst(t *testing.T) {
 		t.Fatalf("advancing the ERP project: %v", err)
 	}
 
-	page, err := viewfixture.Company(&e.Env).Assemble(e.Admin(), ids.From[ids.CompanyKind](f.Company))
+	page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(e.Admin(), ids.From[ids.CompanyKind](f.Company))
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -108,7 +109,7 @@ func TestBothPagesNameTheProjectsSectionWhenTheCallerLacksTheGrant(t *testing.T)
 	employAtAccount(t, e, f)
 	noProjectGrant := e.As(e.Rep1, []ids.UUID{e.Team1}, viewfixture.WithoutGrant(viewfixture.TeamGrants, "project"))
 
-	companyPage, err := viewfixture.Company(&e.Env).Assemble(noProjectGrant, ids.From[ids.CompanyKind](f.Company))
+	companyPage, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(noProjectGrant, ids.From[ids.CompanyKind](f.Company))
 	if err != nil {
 		t.Fatalf("assemble company page: %v", err)
 	}
@@ -195,7 +196,7 @@ func TestAccountDraftScopedToAProjectGroundsOnItAndNotTheOther(t *testing.T) {
 	e := integration.Setup(t)
 	f := recordfixture.SeedTwoEngagements(t, &e.Env, viewfixture.FixedNow)
 	employAtAccount(t, e, f)
-	svc := viewfixture.Company(&e.Env)
+	svc := viewfixture.Company(&e.Env, approvals.NewService(e.DB()))
 	req := accountdraft.Request{ContactID: f.Contact.String(), ProjectID: &f.ERP}
 
 	scoped, err := svc.AssembleScoped(e.Admin(), ids.From[ids.CompanyKind](f.Company), company360.AssembleOptions{ProjectID: &f.ERP})

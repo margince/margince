@@ -21,7 +21,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/collections"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -45,7 +45,7 @@ func boundedTagAuthor() principal.Permissions {
 
 func TestABoundedSeatCannotAuthorTheVocabulary(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	store := collections.NewStore(e.DB())
 
 	word, err := store.CreateTag(e.Admin(), "BoundedScopeWord", nil, nil)
@@ -90,7 +90,7 @@ func TestABoundedSeatCannotAuthorTheVocabulary(t *testing.T) {
 // object check would have passed all of them.
 func TestASeatWithoutTheGrantCannotAuthorTheVocabulary(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	store := collections.NewStore(e.DB())
 
 	word, err := store.CreateTag(e.Admin(), "NoGrantWord", nil, nil)
@@ -119,7 +119,7 @@ func TestASeatWithoutTheGrantCannotAuthorTheVocabulary(t *testing.T) {
 // everybody would pass the case above perfectly.
 func TestAnUnboundedSeatStillAuthorsTheVocabulary(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	store := collections.NewStore(e.DB())
 
 	word, err := store.CreateTag(e.Admin(), "UnboundedScopeWord", nil, nil)
@@ -141,7 +141,7 @@ func TestAnUnboundedSeatStillAuthorsTheVocabulary(t *testing.T) {
 // (#3755) — and a bounded seat's own records are within their honest reach.
 func TestABoundedSeatStillTagsItsOwnRecords(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	store := collections.NewStore(e.DB())
 
 	word, err := store.CreateTag(e.Admin(), "BoundedScopeApplies", nil, nil)

@@ -339,9 +339,7 @@ func TestTheProjectEvidenceColumnsAreFrozenAtTheDatabase(t *testing.T) {
 	}
 }
 
-// The composer's send path files a message under a contact AND a project in
-// one create, and the retention evidence that makes it business
-// correspondence lands in the same transaction.
+// The activity links and their retention evidence must land together.
 func TestLoggingAnActivityWithAContactAndAProjectLinkWritesBothAndTheEvidence(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)

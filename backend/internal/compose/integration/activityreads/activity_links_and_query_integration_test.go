@@ -15,7 +15,7 @@ package activityreads
 import (
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -25,7 +25,7 @@ import (
 
 func TestListActivitiesCarriesItsLinks(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	owner := testworkspace.OwnerConn(t)
 	admin := e.Admin()
 
@@ -37,7 +37,7 @@ func TestListActivitiesCarriesItsLinks(t *testing.T) {
 	// LinkActivity, whose column map covers contact and deal only.
 	e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, company_id)
 		VALUES ($1, 'company', $2)`, activity, company)
-	recordfixture.LinkActivity(t, owner, activity, "contact", contact)
+	testworkspace.LinkActivity(t, owner, activity, "contact", contact)
 
 	got, _, err := e.Activities.ListActivities(admin, activities.ListActivitiesInput{})
 	if err != nil {
@@ -79,7 +79,7 @@ func TestListActivitiesCarriesItsLinks(t *testing.T) {
 // its owner may read it.
 func TestListActivitiesDropsLinksToRecordsOutOfRowScope(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	owner := testworkspace.OwnerConn(t)
 
 	mine := e.SeedContact(t, "My Contact", &e.Rep1)
@@ -87,8 +87,8 @@ func TestListActivitiesDropsLinksToRecordsOutOfRowScope(t *testing.T) {
 	e.MakeCapturePrivate(t, "contact", theirPrivate, e.Rep3)
 	activity := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 		VALUES ($1, 'meeting', 'Joint call', now(), 'manual', 'human:x')`)
-	recordfixture.LinkActivity(t, owner, activity, "contact", mine)
-	recordfixture.LinkActivity(t, owner, activity, "contact", theirPrivate)
+	testworkspace.LinkActivity(t, owner, activity, "contact", mine)
+	testworkspace.LinkActivity(t, owner, activity, "contact", theirPrivate)
 
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLinkRepPerms)
 	got, _, err := e.Activities.ListActivities(rep, activities.ListActivitiesInput{})
@@ -128,7 +128,7 @@ var activityLinkRepPerms = principal.Permissions{
 
 func TestListActivitiesAppliesTheDeclaredQueryFilter(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	owner := testworkspace.OwnerConn(t)
 	admin := e.Admin()
 

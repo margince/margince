@@ -54,12 +54,15 @@ func (e *Env) bindStores(t testing.TB, db *database.DB, data extprivacy.Registry
 	e.Contracts = ContractsStore(db, e.Deals)
 }
 
+// Teammates adapts typed identity reads for both brief and merge checks.
 type Teammates struct{ Service *identity.Service }
 
+// SharesLiveTeamWithCaller answers the coaching check for one seat.
 func (t Teammates) SharesLiveTeamWithCaller(ctx context.Context, other ids.UUID) (bool, error) {
 	return t.Service.SharesLiveTeamWithCaller(ctx, ids.From[ids.UserKind](other))
 }
 
+// SharesLiveTeamWithCallerAmong checks several seats in one read.
 func (t Teammates) SharesLiveTeamWithCallerAmong(ctx context.Context, others []ids.UUID) ([]ids.UUID, error) {
 	return t.Service.SharesLiveTeamWithCallerAmong(ctx, others)
 }

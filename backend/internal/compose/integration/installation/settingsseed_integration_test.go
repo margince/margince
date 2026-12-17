@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -31,7 +31,7 @@ import (
 // against code that also overwrote. Only the pair says what happened.
 func TestASecondSeedKeepsTheStoredValueAndSaysItDiscardedTheNewOne(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := testworkspace.Setup(t)
 	ctx := e.Admin()
 
 	const first, second = "The First Installation", "The Second Installation"

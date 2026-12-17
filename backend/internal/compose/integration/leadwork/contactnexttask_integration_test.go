@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -26,7 +26,7 @@ type contactTaskCard struct {
 	subject string
 }
 
-func logContactTask(t *testing.T, e *recordfixture.Env, contact ids.UUID, subject string, due *time.Time) ids.ActivityID {
+func logContactTask(t *testing.T, e *contactenv.Env, contact ids.UUID, subject string, due *time.Time) ids.ActivityID {
 	t.Helper()
 	task, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 		Kind: "task", Subject: &subject, DueAt: due, Source: "manual",
@@ -42,7 +42,7 @@ func logContactTask(t *testing.T, e *recordfixture.Env, contact ids.UUID, subjec
 // order. One reader's row names a task that the other cannot open.
 func TestAContactRowNamesOnlyTheNextTaskItsReaderMayOpen(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	now := clocktest.Now(t)
 	day := func(n int) *time.Time { return new(now.AddDate(0, 0, n)) }
 
@@ -110,7 +110,7 @@ func TestAContactRowNamesOnlyTheNextTaskItsReaderMayOpen(t *testing.T) {
 // system reader has no contact scope clause and can sort too.
 func TestTheNextTaskSortPagesAndServesAnUnboundedReader(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	later, sooner, idle := e.SeedContact(t, "Later", nil), e.SeedContact(t, "Sooner", nil), e.SeedContact(t, "Idle", nil)
 	logContactTask(t, e, later, "Send the offer", new(clocktest.Now(t).AddDate(0, 0, 2)))
 	logContactTask(t, e, sooner, "Call back", new(clocktest.Now(t).AddDate(0, 0, 1)))
@@ -166,7 +166,7 @@ func cardOf(row crmcontracts.Contact) contactTaskCard {
 
 func TestAContactRowCarriesNoTaskFieldsWithoutTheActivityGrant(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	contact := e.SeedContact(t, "Has a task", nil)
 	logContactTask(t, e, contact, "Call back", new(clocktest.Now(t).AddDate(0, 0, 1)))
 	limited := logContactTask(t, e, contact, "Private pricing", new(clocktest.Now(t)))

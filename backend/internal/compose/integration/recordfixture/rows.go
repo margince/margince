@@ -83,22 +83,10 @@ func SeedStakeholder(t *testing.T, e *Env, owner *pgx.Conn, deal ids.UUID, direc
 	return contact
 }
 
-// LinkActivity attaches an activity to a contact or deal through the
-// polymorphic link table.
+// LinkActivity shares the workspace link writer with suites that skip the deal store.
 func LinkActivity(t *testing.T, owner *pgx.Conn, activity ids.UUID, entityType string, entity ids.UUID) {
 	t.Helper()
-	column := "deal_id"
-	switch entityType {
-	case objContact:
-		column = "contact_id"
-	case "company":
-		column = "company_id"
-	}
-	if _, err := owner.Exec(context.Background(),
-		`INSERT INTO activity_link (activity_id, entity_type, `+column+`) VALUES ($1, $2, $3)`,
-		activity, entityType, entity); err != nil {
-		t.Fatal(err)
-	}
+	testworkspace.LinkActivity(t, owner, activity, entityType, entity)
 }
 
 // LinkActivitySender names who sent an activity. LinkActivity only says the

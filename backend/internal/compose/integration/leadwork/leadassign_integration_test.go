@@ -11,7 +11,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -50,7 +50,7 @@ func leadManagerPerms() principal.Permissions {
 // owner, which is the state an inbound capture or a departed rep leaves
 // behind. Seeded through CreateLead rather than an INSERT so the row carries
 // everything the production writer puts on it.
-func seedOwnerlessLead(t *testing.T, e *recordfixture.Env, name string) ids.LeadID {
+func seedOwnerlessLead(t *testing.T, e *contactenv.Env, name string) ids.LeadID {
 	t.Helper()
 	lead, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{
 		FullName: &name,
@@ -64,7 +64,7 @@ func seedOwnerlessLead(t *testing.T, e *recordfixture.Env, name string) ids.Lead
 	return id
 }
 
-func assignLead(actor context.Context, e *recordfixture.Env, id ids.LeadID, dest ids.UUID) error {
+func assignLead(actor context.Context, e *contactenv.Env, id ids.LeadID, dest ids.UUID) error {
 	owner := ids.From[ids.UserKind](dest)
 	_, err := e.Contacts.UpdateLead(actor, id, contacts.UpdateLeadInput{OwnerID: &owner})
 	return err
@@ -75,7 +75,7 @@ func assignLead(actor context.Context, e *recordfixture.Env, id ids.LeadID, dest
 // colleague. A lead the caller may not change stays with its owner.
 func TestALeadTheCallerMayChangeIsAssignableToAnyColleague(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, leadRepPerms())
 	manager := e.As(e.Rep2, []ids.UUID{e.Team1}, leadManagerPerms())
 
@@ -122,7 +122,7 @@ func TestALeadTheCallerMayChangeIsAssignableToAnyColleague(t *testing.T) {
 	})
 }
 
-func mustBeOwnedBy(reader context.Context, t *testing.T, e *recordfixture.Env, id ids.LeadID, want ids.UUID) {
+func mustBeOwnedBy(reader context.Context, t *testing.T, e *contactenv.Env, id ids.LeadID, want ids.UUID) {
 	t.Helper()
 	got, err := e.Contacts.GetLead(reader, id, 0)
 	if err != nil {
@@ -138,7 +138,7 @@ func mustBeOwnedBy(reader context.Context, t *testing.T, e *recordfixture.Env, i
 // do lead work, so handing them a lead files it where nobody will answer it.
 func TestALeadIsNeverAssignedToASeatThatCannotWorkIt(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	admin := e.Admin()
 
 	cases := []struct {
@@ -184,7 +184,7 @@ func TestALeadIsNeverAssignedToASeatThatCannotWorkIt(t *testing.T) {
 // the owner and rewrite a record it has no authority over.
 func TestTheOwnerlessDoorCarriesOwnershipAndNoOtherField(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	manager := e.As(e.Rep2, []ids.UUID{e.Team1}, leadManagerPerms())
 	id := seedOwnerlessLead(t, e, "Mixed Patch")
 
@@ -208,7 +208,7 @@ func TestTheOwnerlessDoorCarriesOwnershipAndNoOtherField(t *testing.T) {
 // nothing else: a stranger's lead answers the same refusal it always did.
 func TestAnotherSeatsLeadIsStillNotAssignableByAStranger(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	stranger := e.As(e.Rep3, []ids.UUID{e.Team2}, leadRepPerms())
 
 	name := "Owned By Rep1"
@@ -238,7 +238,7 @@ func TestAnotherSeatsLeadIsStillNotAssignableByAStranger(t *testing.T) {
 // imports reach the same body through CreateLeadTx.
 func TestACreatedLeadCannotNameAnIneligibleOwner(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	e.WsExec(t, `UPDATE app_user SET status = 'suspended' WHERE id = $1`, e.Rep3)
 	defer e.WsExec(t, `UPDATE app_user SET status = 'active' WHERE id = $1`, e.Rep3)
 
@@ -261,7 +261,7 @@ func TestACreatedLeadCannotNameAnIneligibleOwner(t *testing.T) {
 // still asks for an active seat.
 func TestACreatedLeadMayNameAnInvitedColleague(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	e.WsExec(t, `UPDATE app_user SET status = 'invited' WHERE id = $1`, e.Rep3)
 	defer e.WsExec(t, `UPDATE app_user SET status = 'active' WHERE id = $1`, e.Rep3)
 
@@ -283,7 +283,7 @@ func TestACreatedLeadMayNameAnInvitedColleague(t *testing.T) {
 	}
 }
 
-func mustStayUnowned(t *testing.T, e *recordfixture.Env, id ids.LeadID) {
+func mustStayUnowned(t *testing.T, e *contactenv.Env, id ids.LeadID) {
 	t.Helper()
 	if n := e.WsCount(t, `SELECT count(*) FROM lead WHERE id = $1 AND owner_id IS NULL`, id.UUID); n != 1 {
 		t.Errorf("the lead did not stay unowned after a refused assignment")
@@ -299,7 +299,7 @@ func mustStayUnowned(t *testing.T, e *recordfixture.Env, id ids.LeadID) {
 // record the loser could not otherwise have touched at all.
 func TestTwoSeatsRacingForOneOwnerlessLeadDoNotBothWin(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	id := seedOwnerlessLead(t, e, "Contested")
 	first := e.As(e.Rep1, []ids.UUID{e.Team1}, leadRepPerms())
 	second := e.As(e.Rep3, []ids.UUID{e.Team2}, leadRepPerms())
@@ -346,7 +346,7 @@ func TestTwoSeatsRacingForOneOwnerlessLeadDoNotBothWin(t *testing.T) {
 // because its rows belong together; these do not.
 func TestBulkAssignAnswersForEachLeadSeparately(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	manager := e.As(e.Rep2, []ids.UUID{e.Team1}, leadManagerPerms())
 
 	movable := seedOwnerlessLead(t, e, "Bulk Movable")
@@ -410,7 +410,7 @@ func TestBulkAssignAnswersForEachLeadSeparately(t *testing.T) {
 // row thirty would leave the reader twenty-nine writes to undo by hand.
 func TestBulkAssignRefusesAnIneligibleOwnerBeforeWritingAnything(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	first := seedOwnerlessLead(t, e, "Bulk Untouched One")
 	second := seedOwnerlessLead(t, e, "Bulk Untouched Two")
 	e.WsExec(t, `UPDATE app_user SET status = 'suspended' WHERE id = $1`, e.Rep3)
@@ -433,7 +433,7 @@ func TestBulkAssignRefusesAnIneligibleOwnerBeforeWritingAnything(t *testing.T) {
 // writer runs.
 func TestBulkAssignHoldsTheSameRuleAsTheSingleWrite(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, leadRepPerms())
 	ownerless := seedOwnerlessLead(t, e, "Bulk Rep Hands On")
 	theirs := seedOwnerlessLead(t, e, "Bulk Rep Reach")
@@ -466,7 +466,7 @@ func TestBulkAssignHoldsTheSameRuleAsTheSingleWrite(t *testing.T) {
 // single clear's: a rep clears their own lead and not a colleague's.
 func TestBulkAssignToNobodyReturnsTheLeadsToTheQueue(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, leadRepPerms())
 	mine := seedOwnerlessLead(t, e, "Bulk Back To Queue")
 	theirs := seedOwnerlessLead(t, e, "Bulk Not Mine To Drop")
@@ -499,7 +499,7 @@ func TestBulkAssignToNobodyReturnsTheLeadsToTheQueue(t *testing.T) {
 // declared in the schema alone is a cap on nothing.
 func TestBulkAssignEnforcesItsOwnSizeCap(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	owner := new(ids.From[ids.UserKind](e.Rep1))
 
 	if _, err := e.Contacts.AssignLeads(e.Admin(), contacts.AssignLeadsInput{
@@ -521,7 +521,7 @@ func TestBulkAssignEnforcesItsOwnSizeCap(t *testing.T) {
 
 func TestAssigningALeadToItsCurrentOwnerWritesNothing(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	admin := e.Admin()
 	id := seedOwnerlessLead(t, e, "Already Theirs")
 	if err := assignLead(admin, e, id, e.Rep1); err != nil {

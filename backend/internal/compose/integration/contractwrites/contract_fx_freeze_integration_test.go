@@ -31,15 +31,15 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// seedRate loads a published rate the freeze can find.
-func seedRate(t *testing.T, e *integration.Env, from, to string, rate string, on time.Time) {
+// seedEuroRate loads a published rate the freeze can find.
+func seedEuroRate(t *testing.T, e *integration.Env, from, rate string, on time.Time) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
 			`INSERT INTO fx_rate (from_currency, to_currency, rate, rate_date)
 			 VALUES ($1, $2, $3::numeric, $4)
 			 ON CONFLICT (from_currency, to_currency, rate_date) WHERE superseded_at IS NULL DO UPDATE SET rate = EXCLUDED.rate`,
-			from, to, rate, on.UTC().Truncate(24*time.Hour))
+			from, "EUR", rate, on.UTC().Truncate(24*time.Hour))
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -74,7 +74,7 @@ func TestActivationFreezesTheContractsConversion(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	company := e.SeedCompany(t, "Acme", nil)
-	seedRate(t, e, "USD", "EUR", "0.9", time.Now())
+	seedEuroRate(t, e, "USD", "0.9", time.Now())
 
 	id := draftInCurrency(t, e, company, "USD")
 	activated, err := e.Contracts.ChangeStatus(e.Admin(), id, contracts.StatusActive, nil)
@@ -111,7 +111,7 @@ func TestReActivationDoesNotRePriceTheAgreement(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	company := e.SeedCompany(t, "Acme", nil)
-	seedRate(t, e, "USD", "EUR", "0.9", time.Now())
+	seedEuroRate(t, e, "USD", "0.9", time.Now())
 
 	id := draftInCurrency(t, e, company, "USD")
 	first, err := e.Contracts.ChangeStatus(e.Admin(), id, contracts.StatusActive, nil)
@@ -120,7 +120,7 @@ func TestReActivationDoesNotRePriceTheAgreement(t *testing.T) {
 	}
 
 	// The market moves.
-	seedRate(t, e, "USD", "EUR", "0.5", time.Now())
+	seedEuroRate(t, e, "USD", "0.5", time.Now())
 
 	again, err := e.Contracts.ChangeStatus(e.Admin(), id, contracts.StatusActive, nil)
 	if err != nil {
@@ -140,7 +140,7 @@ func TestAnActivatedContractKeepsTheCurrencyItsRateWasFrozenFor(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	company := e.SeedCompany(t, "Acme", nil)
-	seedRate(t, e, "USD", "EUR", "0.9", time.Now())
+	seedEuroRate(t, e, "USD", "0.9", time.Now())
 
 	id := draftInCurrency(t, e, company, "USD")
 	if _, err := e.Contracts.ChangeStatus(e.Admin(), id, contracts.StatusActive, nil); err != nil {
@@ -243,8 +243,8 @@ func TestReturningAContractToDraftClearsTheFrozenConversion(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	company := e.SeedCompany(t, "Acme", nil)
-	seedRate(t, e, "USD", "EUR", "0.9", time.Now())
-	seedRate(t, e, "JPY", "EUR", "0.006", time.Now())
+	seedEuroRate(t, e, "USD", "0.9", time.Now())
+	seedEuroRate(t, e, "JPY", "0.006", time.Now())
 
 	id := draftInCurrency(t, e, company, "USD")
 	activated, err := e.Contracts.ChangeStatus(e.Admin(), id, contracts.StatusActive, nil)

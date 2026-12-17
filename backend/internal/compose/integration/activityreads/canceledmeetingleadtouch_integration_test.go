@@ -13,14 +13,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-func logTouchMeeting(t *testing.T, e *recordfixture.Env, on activities.ActivityLinkInput, status string, at time.Time) ids.ActivityID {
+func logTouchMeeting(t *testing.T, e *contactenv.Env, on activities.ActivityLinkInput, status string, at time.Time) ids.ActivityID {
 	t.Helper()
 	subject := "Touch meeting"
 	logged, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
@@ -33,7 +33,7 @@ func logTouchMeeting(t *testing.T, e *recordfixture.Env, on activities.ActivityL
 	return ids.From[ids.ActivityKind](ids.UUID(logged.Id))
 }
 
-func callOff(t *testing.T, e *recordfixture.Env, meeting ids.ActivityID, status string) {
+func callOff(t *testing.T, e *contactenv.Env, meeting ids.ActivityID, status string) {
 	t.Helper()
 	if _, err := e.Activities.UpdateActivity(e.Admin(), meeting, activities.UpdateActivityInput{MeetingStatus: &status}); err != nil {
 		t.Fatalf("marking the meeting %s: %v", status, err)
@@ -42,7 +42,7 @@ func callOff(t *testing.T, e *recordfixture.Env, meeting ids.ActivityID, status 
 
 func TestANoShowIsNotALeadsLastActivity(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := contactenv.Setup(t)
 	now := time.Now().UTC().Truncate(time.Second)
 	name := "Touch Lead"
 	created, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{FullName: &name, Source: "manual"})

@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/convstate"
@@ -49,7 +50,7 @@ func newAccountFixture(t *testing.T) accountFixture {
 
 func (f accountFixture) accountPage(reader context.Context, t *testing.T) crmcontracts.Company360 {
 	t.Helper()
-	page, err := viewfixture.Company(&f.e.Env).Assemble(reader, ids.From[ids.CompanyKind](f.account))
+	page, err := viewfixture.Company(&f.e.Env, approvals.NewService(f.e.DB())).Assemble(reader, ids.From[ids.CompanyKind](f.account))
 	if err != nil {
 		t.Fatalf("assembling the account page: %v", err)
 	}

@@ -26,7 +26,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/companydossier"
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -48,7 +47,7 @@ import (
 // transaction, identity.BaseLanguageOf, and promptlang.Rule.
 func TestTheBaseLanguageSetOnTheInstallationReachesThePrompt(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := testworkspace.Setup(t)
 	ctx := e.Admin()
 
 	testworkspace.SetBaseLanguage(ctx, t, e.Pool, "de")
@@ -80,7 +79,7 @@ func TestTheBaseLanguageSetOnTheInstallationReachesThePrompt(t *testing.T) {
 // installation stops generating briefs.
 func TestAnInstallationThatNeverNamedALanguageStillGetsAPrompt(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := testworkspace.Setup(t)
 	ctx := e.Admin()
 
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
@@ -105,7 +104,7 @@ func TestAnInstallationThatNeverNamedALanguageStillGetsAPrompt(t *testing.T) {
 // transaction — which is what this reads back.
 func TestTheDossierAndGrowthFitPromptsCarryTheReadersLanguage(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := testworkspace.Setup(t)
 	ctx := e.Admin()
 
 	testworkspace.SetBaseLanguage(ctx, t, e.Pool, "vi")

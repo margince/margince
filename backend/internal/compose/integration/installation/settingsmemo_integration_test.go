@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/settings"
@@ -22,7 +22,7 @@ import (
 // through the settings store makes the next read see the new value.
 func TestASettingIsReadOncePerTransactionAndAgainAfterItsWriter(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := testworkspace.Setup(t)
 	store := settings.New(e.Pool, settings.NewRegistry(identity.Timezone))
 	ctx := e.As(e.AdminUser, nil, principal.Permissions{
 		Objects:  map[string]principal.ObjectGrant{"installation_settings": {Read: true, Update: true}},
@@ -59,7 +59,7 @@ func TestASettingIsReadOncePerTransactionAndAgainAfterItsWriter(t *testing.T) {
 // remembered from before another writer's commit is not what it writes over.
 func TestASettingWriteIsNotFooledByWhatItsTransactionReadBeforeTheLock(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := testworkspace.Setup(t)
 	store := settings.New(e.Pool, settings.NewRegistry(identity.Timezone))
 	ctx := e.As(e.AdminUser, nil, principal.Permissions{
 		Objects:  map[string]principal.ObjectGrant{"installation_settings": {Read: true, Update: true}},

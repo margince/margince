@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
@@ -24,7 +24,7 @@ import (
 // that does not exist.
 func TestTheSQLDayStartIsTheFirstInstantOfTheDay(t *testing.T) {
 	t.Parallel()
-	e := recordfixture.Setup(t)
+	e := testworkspace.Setup(t)
 	for _, tc := range []struct{ zone, day string }{
 		{"America/Havana", "2026-11-01"},
 		{"America/Havana", "2026-03-08"},

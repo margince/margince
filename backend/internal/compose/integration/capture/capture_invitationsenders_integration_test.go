@@ -136,8 +136,9 @@ func olderInvitations(t *testing.T, env captureEnv) {
 	held := activityIDOf(t, e, "old-held@search.test")
 	wsExec(t, e, `INSERT INTO activity_retention_evidence (activity_id, basis, qualified_at, decided_by_name, reason)
 		VALUES ($1, 'controller_pin', now(), 'Datenschutz', 'litigation hold')`, held)
-	wsExec(t, e, `UPDATE activity SET restricted_at = now(), archived_at = coalesce(archived_at, now()), restricted_reason = 'litigation hold',
-		restricted_until = now() + interval '1 year', retention_class = 'commercial_correspondence', retention_class_at = now() WHERE id = $1`, held)
+	wsExec(t, e, `UPDATE activity SET restricted_at = @heldAt, archived_at = coalesce(archived_at, @heldAt), restricted_reason = 'litigation hold',
+  restricted_until = @heldAt::timestamptz + interval '1 year', retention_class = 'commercial_correspondence', retention_class_at = @heldAt WHERE id = @id`,
+		pgx.StrictNamedArgs{"heldAt": captureNow, "id": held})
 	ownerExec(t, e, `UPDATE app_user SET status = 'deactivated', removed_at = now() WHERE id = $1`, gone)
 	ownerExec(t, e, `INSERT INTO audit_log (actor_type, actor_id, action, entity_type, entity_id, before, after, occurred_at)
 		VALUES ('human', 'human:test', 'update', 'user', $1, '{"email":"earlier@search.test"}', '{"email":"renamed@search.test"}', $2)`,

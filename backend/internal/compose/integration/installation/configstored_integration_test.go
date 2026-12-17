@@ -17,11 +17,12 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/settings"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -38,9 +39,9 @@ var lockCap = config.DefineStored(config.Spec[int]{
 
 // storedFixture binds a principal holding the setting's object and a real store
 // whose registry is the one the config derives.
-func storedFixture(t *testing.T, environ ...string) (context.Context, *recordfixture.Env, *config.Config) {
+func storedFixture(t *testing.T, environ ...string) (context.Context, *testworkspace.Fixture, *config.Config) {
 	t.Helper()
-	e := recordfixture.Setup(t)
+	e := testworkspace.Setup(t)
 	reg, err := config.NewRegistry([]config.Any{lockCap})
 	if err != nil {
 		t.Fatal(err)
@@ -63,7 +64,7 @@ func storedFixture(t *testing.T, environ ...string) (context.Context, *recordfix
 
 // unlocked is the same registry with no boot source. Through it the test
 // writes and reads the row that a locked config never touches.
-func unlocked(t *testing.T, locked *config.Config, e *recordfixture.Env) *config.Config {
+func unlocked(t *testing.T, locked *config.Config, e *testworkspace.Fixture) *config.Config {
 	t.Helper()
 	cfg, err := config.Load(locked.Registry(), config.Sources{
 		Args: []string{"--config", filepath.Join(t.TempDir(), "margince.yaml")},
@@ -140,6 +141,10 @@ func TestConfigStored_TheGrantDecidesBeforeTheLock(t *testing.T) {
 	t.Parallel()
 	for _, environ := range [][]string{nil, {lockCapEnv + "=900"}} {
 		_, e, cfg := storedFixture(t, environ...)
+		reader := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.RepPerms)
+		if err := config.Save(reader, cfg, lockCap, 901); !errors.Is(err, apperrors.ErrPermissionDenied) {
+			t.Fatalf("read-only representative changed a setting (%v): %v", environ, err)
+		}
 		none := e.As(e.AdminUser, nil, principal.Permissions{RowScope: principal.RowScopeAll})
 		if _, err := cfg.StoredEntries(none); !errors.Is(err, apperrors.ErrPermissionDenied) {
 			t.Fatalf("StoredEntries without the object grant (%v) = %v, want ErrPermissionDenied", environ, err)

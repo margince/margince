@@ -112,7 +112,7 @@ func seedAttributionProject(t *testing.T, e *recordfixture.Env, key string) ids.
 }
 
 // mailboxContext is the connector principal a mail sync captures under.
-func mailboxContext(e *recordfixture.Env, scope principal.RowScope) context.Context {
+func mailboxContext(scope principal.RowScope) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalConnector, ID: "connector:gmail", UserID: ids.NewV7(), SeatType: principal.SeatFull,
@@ -164,7 +164,7 @@ func TestAFailedAttributionIsRetriedByTheNextCapture(t *testing.T) {
 	e := recordfixture.Setup(t)
 	matcher := &failingOnceMatcher{project: seedAttributionProject(t, e, "retry")}
 	sink := attributionSinkOn(e, matcher)
-	record, ctx := projectMail("retry-1", "[retry] the rollout plan"), mailboxContext(e, principal.RowScopeAll)
+	record, ctx := projectMail("retry-1", "[retry] the rollout plan"), mailboxContext(principal.RowScopeAll)
 
 	if _, err := sink.Upsert(ctx, record); err != nil {
 		t.Fatalf("the first capture failed, and the attribution ladder may never fail one: %v", err)
@@ -203,7 +203,7 @@ func TestACaptureOfAnAlreadyFiledActivityStillStamps(t *testing.T) {
 		},
 		File: activities.FileOnProjectTx,
 	})
-	record, ctx := projectMail("retry-1", "[retry] the rollout plan"), mailboxContext(e, principal.RowScopeAll)
+	record, ctx := projectMail("retry-1", "[retry] the rollout plan"), mailboxContext(principal.RowScopeAll)
 	if _, err := sink.Upsert(ctx, record); err != nil {
 		t.Fatalf("the first capture failed: %v", err)
 	}
@@ -228,7 +228,7 @@ func TestARetriedAttributionAnnouncesItsLinkOnce(t *testing.T) {
 	e := recordfixture.Setup(t)
 	project := seedAttributionProject(t, e, "retry")
 	sink := attributionSinkOn(e, &failingOnceMatcher{project: project})
-	record, ctx := projectMail("retry-1", "[retry] the rollout plan"), mailboxContext(e, principal.RowScopeAll)
+	record, ctx := projectMail("retry-1", "[retry] the rollout plan"), mailboxContext(principal.RowScopeAll)
 	for pass, want := range []int{0, 1, 1} {
 		if _, err := sink.Upsert(ctx, record); err != nil {
 			t.Fatalf("capture pass %d failed: %v", pass+1, err)
@@ -249,7 +249,7 @@ func TestAnActivityAlreadyFiledIsNotRefiledByTheLadder(t *testing.T) {
 	e := recordfixture.Setup(t)
 	mine, other := seedAttributionProject(t, e, "mine"), seedAttributionProject(t, e, "other")
 	sink := attributionSinkOn(e, &failingOnceMatcher{project: other, calls: 1})
-	ctx := mailboxContext(e, principal.RowScopeAll)
+	ctx := mailboxContext(principal.RowScopeAll)
 	if _, err := sink.Upsert(ctx, projectMail("retry-1", "the rollout plan")); err != nil {
 		t.Fatalf("the first capture failed: %v", err)
 	}
@@ -281,7 +281,7 @@ func TestAMailboxWithoutAuthorityOverTheActivityFilesNothing(t *testing.T) {
 	e.WsExec(t, `WITH c AS (INSERT INTO contact (full_name, visibility, source, captured_by)
 		VALUES ('Alice Demo', 'workspace', 'manual', 'human:colleague') RETURNING id)
 		INSERT INTO activity_link (activity_id, entity_type, contact_id) SELECT $1, 'contact', c.id FROM c`, activity)
-	mailbox := mailboxContext(e, principal.RowScopeOwn)
+	mailbox := mailboxContext(principal.RowScopeOwn)
 
 	var landed bool
 	err := database.WithTx(mailbox, e.Pool, func(tx pgx.Tx) error {
@@ -308,7 +308,7 @@ func TestAProjectTheMailboxCannotReachIsNotFiled(t *testing.T) {
 	project := seedAttributionProject(t, e, "retry")
 	e.WsExec(t, `UPDATE project SET archived_at = now() WHERE id = $1`, project)
 	sink := attributionSinkOn(e, &failingOnceMatcher{project: project, calls: 1})
-	if _, err := sink.Upsert(mailboxContext(e, principal.RowScopeAll), projectMail("retry-1", "[retry] plan")); err != nil {
+	if _, err := sink.Upsert(mailboxContext(principal.RowScopeAll), projectMail("retry-1", "[retry] plan")); err != nil {
 		t.Fatalf("the capture failed: %v", err)
 	}
 	if linked := projectLinksOf(t, e, "retry-1"); linked != 0 {
@@ -327,7 +327,7 @@ func TestTwoCapturesNamingOneProjectAtOnceBothFileWithoutALockCycle(t *testing.T
 	matcher := &meetingMatcher{arrived: make(chan struct{}, 2), both: make(chan struct{}), ctx: ctx}
 	matcher.project = seedAttributionProject(t, e, "lock")
 	sink := attributionSinkOn(e, matcher)
-	mailbox := mailboxContext(e, principal.RowScopeAll)
+	mailbox := mailboxContext(principal.RowScopeAll)
 
 	sources := []string{"lock-a", "lock-b"}
 	errs := make([]error, len(sources))
@@ -352,7 +352,7 @@ func TestALockCycleInTheLadderRerunsTheCapture(t *testing.T) {
 	e := recordfixture.Setup(t)
 	matcher := &cycleOnceMatcher{project: seedAttributionProject(t, e, "cycle")}
 	sink := attributionSinkOn(e, matcher)
-	if _, err := sink.Upsert(mailboxContext(e, principal.RowScopeAll), projectMail("cycle-1", "[cycle] plan")); err != nil {
+	if _, err := sink.Upsert(mailboxContext(principal.RowScopeAll), projectMail("cycle-1", "[cycle] plan")); err != nil {
 		t.Fatalf("the capture failed: %v", err)
 	}
 	if n := projectLinksOf(t, e, "cycle-1"); n != 1 {

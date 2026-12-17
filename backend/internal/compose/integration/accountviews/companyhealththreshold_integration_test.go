@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -40,7 +41,7 @@ func TestTheCompanyPageFollowsThePublishedThreadingThreshold(t *testing.T) {
 	}
 	health := func() *crmcontracts.Company360Health {
 		t.Helper()
-		page, err := viewfixture.Company(&e.Env).AssembleScoped(e.Admin(), companyID, company360.AssembleOptions{})
+		page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).AssembleScoped(e.Admin(), companyID, company360.AssembleOptions{})
 		if err != nil || page.Health == nil || page.Health.ActiveContacts == nil || page.Health.SingleThreaded == nil {
 			t.Fatalf("assembling the company page: %v, health %+v", err, page.Health)
 		}

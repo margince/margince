@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/customfields"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -69,7 +70,7 @@ func TestTheCompanyPageAndTheMoveConfirmationNameStagesInTheReadersLanguage(t *t
 	}
 	stageOf := func(locale string) string {
 		t.Helper()
-		page, err := viewfixture.Company(&e.Env).Assemble(reading(e.Admin(), t, locale), companyIDOf(company))
+		page, err := viewfixture.Company(&e.Env, approvals.NewService(e.DB())).Assemble(reading(e.Admin(), t, locale), companyIDOf(company))
 		if err != nil {
 			t.Fatal(err)
 		}
