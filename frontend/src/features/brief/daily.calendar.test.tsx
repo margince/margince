@@ -44,3 +44,29 @@ it("says the calendar is not refreshed even when it has no other meeting to list
   await act(() => client.refetchQueries({ queryKey: ["activities"] }));
   expect(await screen.findByText(en["state.stale"])).toBeTruthy();
 });
+
+it("keeps the partial line beside the stale one when a cut page has no other meeting", async () => {
+  let failing = false;
+  stubApi({
+    "GET /activities": () =>
+      failing
+        ? jsonResponse({ title: "unavailable", status: 503 }, 503)
+        : jsonResponse({
+            data: [],
+            page: { has_more: true },
+            calendar: "connected",
+          }),
+  });
+  const client = storyQueryClient();
+  render(
+    <StoryProviders client={client}>
+      <DailyCalendar meetings={[]} onOpenMeeting={() => {}} />
+    </StoryProviders>,
+  );
+  expect(await screen.findByText(en["daily.calendar.partial"])).toBeTruthy();
+
+  failing = true;
+  await act(() => client.refetchQueries({ queryKey: ["activities"] }));
+  expect(await screen.findByText(en["state.stale"])).toBeTruthy();
+  expect(screen.getByText(en["daily.calendar.partial"])).toBeTruthy();
+});

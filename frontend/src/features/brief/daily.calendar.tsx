@@ -33,9 +33,10 @@ export function DailyCalendar({
   if (!range) return <p className="daily-foot">{t("common.loading")}</p>;
   const shown = new Set(meetings.map((m) => m.id));
   const rows = range.meetings.filter((row) => !shown.has(row.id));
-  if (range.stale && !rows.length)
-    return <p className="daily-foot">{t("state.stale")}</p>;
-  if (!rows.length && range.cutAt === undefined) return null;
+  if (!rows.length && range.cutAt === undefined)
+    return range.stale ? (
+      <p className="daily-foot">{t("state.stale")}</p>
+    ) : null;
   return (
     <section className="daily-section" aria-labelledby={title}>
       <SectionHead id={title} title={t("daily.calendar.range")} />
