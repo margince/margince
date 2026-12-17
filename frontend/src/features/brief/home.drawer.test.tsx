@@ -11,7 +11,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
 import type { HomeDealRow } from "../../lib/homedeals";
 import { hideHomeRows } from "../../lib/homerows";
@@ -35,6 +35,13 @@ vi.mock("./brief.deferred", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./brief.deferred")>()),
   warmWhenIdle: () => {},
 }));
+
+// The task pane's chunks load here, so a case waits on its render and not on a
+// cold import of the pane on a slow runner.
+beforeAll(async () => {
+  await import("./home.drawer");
+  await import("../worklist/taskdetailmodal");
+});
 
 afterEach(() => {
   cleanup();
