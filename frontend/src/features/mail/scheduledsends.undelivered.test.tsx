@@ -194,7 +194,11 @@ it("stops the delivery from the queue row and says the message is back in drafts
       }),
   });
   mountWith(<ScheduledSendsScreen />);
-  await user.click(await screen.findByRole("button", ROW_MENU));
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Actions for The renewal quote",
+    }),
+  );
   await user.click(
     await screen.findByRole("button", {
       name: new RegExp(en["sched.cancelSending"]),
@@ -226,7 +230,11 @@ it("shows the server's sentence when the message is already on its way", async (
       ),
   });
   mountWith(<ScheduledSendsScreen />);
-  await user.click(await screen.findByRole("button", ROW_MENU));
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Actions for The renewal quote",
+    }),
+  );
   await user.click(
     await screen.findByRole("button", {
       name: new RegExp(en["sched.cancelSending"]),
@@ -277,7 +285,11 @@ it("stops the delivery from the thread's origin line", async () => {
       }),
   });
   mountWith(<ScheduledOrigin activityId={COPY} />);
-  await user.click(await screen.findByRole("button", ROW_MENU));
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Actions for The renewal quote",
+    }),
+  );
   await user.click(
     await screen.findByRole("button", {
       name: new RegExp(en["sched.cancelSending"]),
@@ -319,7 +331,11 @@ it("reads the stopped message's body again, so an open drawer drops the archived
   });
   client.setQueryData(emailPresentationKey(COPY), { body: "archived" });
   mountWith(<ScheduledOrigin activityId={COPY} />, client);
-  await user.click(await screen.findByRole("button", ROW_MENU));
+  await user.click(
+    await screen.findByRole("button", {
+      name: "Actions for The renewal quote",
+    }),
+  );
   await user.click(
     await screen.findByRole("button", {
       name: new RegExp(en["sched.cancelSending"]),

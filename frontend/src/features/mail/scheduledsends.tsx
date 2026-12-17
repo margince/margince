@@ -278,7 +278,7 @@ function rowMenuTrigger(
 }
 
 // The queue behind "send later": without it, "send later" is a one-way door.
-// It lists only what the caller scheduled (ADR-0104/A155), since an unsent body
+// It lists only what the caller scheduled, since an unsent body
 // is not workspace-readable, so it has no owner column and no sharing control.
 export function ScheduledSendsScreen() {
   const t = useT();
