@@ -21,7 +21,7 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-it.each<[Parameters<typeof worklistViewTarget>[0], string]>([
+it.each<["system" | "decisions", string]>([
   ["system", "Cron failed"],
   ["decisions", "Pair one"],
 ])(
