@@ -13,6 +13,7 @@ import { useT } from "../../i18n";
 import { useClaimRecord } from "../../lib/claimrecord";
 import { homeDealsKey } from "../../lib/homedeals";
 import { labelFor } from "../../lib/labelfor";
+import { isLeadNotice } from "../../lib/leadassessment";
 import { leadKey } from "../../lib/leadkeys";
 import { ACTION_PARAM, CALL_ACTION } from "../../lib/leads.address";
 import { problemCodeOf, unwrap } from "../../lib/problem";
@@ -78,8 +79,15 @@ export function LeadAction({
   const reply = useReply(row.id);
   const [lost, setLost] = useState(false);
   const owner = useOwnerName(row.id, lost);
-  const kind = row.action.kind;
-  const go = () => (kind === "call" ? callLead(row.id) : reply());
+  const kind =
+    row.action.kind === "email" && isLeadNotice(row)
+      ? "open_lead"
+      : row.action.kind;
+  const go = () => {
+    if (kind === "call") callLead(row.id);
+    else if (kind === "open_lead") navigate({ screen: "leads", id: row.id });
+    else reply();
+  };
   const take = useMutation({
     mutationFn: () => claim(row.version),
     onSuccess: go,
@@ -105,7 +113,6 @@ export function LeadAction({
   const press = () => {
     if (onPress) onPress();
     else if (row.unassigned) take.mutate();
-    else if (kind === "open_lead") navigate({ screen: "leads", id: row.id });
     else go();
   };
   return (

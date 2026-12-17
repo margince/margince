@@ -16,7 +16,11 @@ import { StatusBadge } from "../../design-system/statusbadge";
 import { formatNumber } from "../../format/format";
 import { isOpenStatus } from "../../format/leadstatus";
 import { translatePlural, useLocale, useT } from "../../i18n";
-import { allowsReplyClock, leadAssessment } from "../../lib/leadassessment";
+import {
+  allowsReplyClock,
+  leadAssessment,
+  unconfirmedReplyScore,
+} from "../../lib/leadassessment";
 import { leadWriteKeys } from "../../lib/leadkeys";
 import { leadIdentityName } from "../../lib/leadname";
 import { originLabelFor, useLeadOrigins } from "../../lib/leadorigins";
@@ -150,10 +154,12 @@ function LeadCard({
         </span>
       )}
       <span className="deal-flags">
-        <span>
-          <span className="sr-only">{t("lead.score")} </span>
-          <LeadScore score={lead.score} />
-        </span>
+        {(!unconfirmedReplyScore(lead) || lead.score_override_reason) && (
+          <span>
+            <span className="sr-only">{t("lead.score")} </span>
+            <LeadScore score={lead.score} />
+          </span>
+        )}
         {assessment && (
           <StatusBadge
             kind={assessment.tone === "danger" ? "failure" : "neutral"}

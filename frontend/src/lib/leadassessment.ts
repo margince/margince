@@ -21,6 +21,26 @@ const intentLabels = {
   unclear: "lead.intent.unclear",
 } as const satisfies Record<components["schemas"]["LeadIntent"], MessageKey>;
 
+export function isLeadNotice(lead: Assessed) {
+  return (
+    lead.assessment_status === "automatic_reply" ||
+    lead.assessment_status === "delivery_failed"
+  );
+}
+
+// A saved score can still credit a reply after the live evidence has ruled it out.
+export function unconfirmedReplyScore(
+  lead: components["schemas"]["Lead"],
+  factors?: readonly components["schemas"]["LeadScoreFactor"][],
+) {
+  return (
+    isLeadNotice(lead) &&
+    !lead.qualification_evidence &&
+    (lead.score_reason === "reply" ||
+      factors?.some((f) => f.factor === "reply"))
+  );
+}
+
 export function nonBuyer(lead: Assessed) {
   return (
     lead.lead_intent === "vendor" ||
@@ -43,7 +63,9 @@ const copy = {
 
 export function leadAssessment(lead: Assessed, t: Translator) {
   const intent =
-    lead.lead_intent && valueFor(intentLabels, lead.lead_intent, undefined);
+    !isLeadNotice(lead) &&
+    lead.lead_intent &&
+    valueFor(intentLabels, lead.lead_intent, undefined);
   const status = lead.assessment_status ?? (intent ? "review" : undefined);
   const words = status && valueFor(copy, status, undefined);
   if (!words) return undefined;

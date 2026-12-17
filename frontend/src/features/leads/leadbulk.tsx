@@ -71,7 +71,6 @@ function assignOutcomeMessage(
 
 /** The sentence a run that moved rows ends with, naming how many and what. */
 export function useBulkDoneMessage() {
-  const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   return (moved: number, action: BulkAction, skipped = 0) => {
@@ -79,7 +78,7 @@ export function useBulkDoneMessage() {
     if (action.kind === "disqualify") {
       const done = plural("lead.bulkDisqualifiedDone", moved, { count });
       if (!skipped) return done;
-      const missed = t("lead.archiveSkipped", {
+      const missed = plural("lead.archiveSkipped", skipped, {
         count: formatNumber(skipped, locale),
       });
       return moved ? [done, missed].join(" ") : missed;

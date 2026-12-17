@@ -23,7 +23,7 @@ import (
 var endOfTime = time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC)
 
 // ReDeriveLeadFromRemainingTouchesTx re-derives what a lead's activity caused
-// after activity was archived out from under it: the score, the status step and
+// after a source was removed or disqualified: the score, the status step and
 // the first-response stamp. It applies the live rules to the touches that
 // remain (leadBehavioralSignals, ladderStepFor, isFirstResponseActivity).
 //
@@ -34,6 +34,10 @@ var endOfTime = time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC)
 // A first-response stamp that matches no remaining touch (a human's disposition
 // wrote it) stays.
 func ReDeriveLeadFromRemainingTouchesTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now time.Time) error {
+	return repairLeadTouchesTx(ctx, tx, leadID, now, false)
+}
+
+func repairLeadTouchesTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now time.Time, noticesOnly bool) error {
 	if err := auth.Require(ctx, "lead", principal.ActionUpdate); err != nil {
 		return err
 	}
@@ -49,8 +53,15 @@ func ReDeriveLeadFromRemainingTouchesTx(ctx context.Context, tx pgx.Tx, leadID i
 	if err != nil {
 		return err
 	}
-	if err := recomputeLeadScoreTx(ctx, tx, leadID, now); err != nil {
+	var stale bool
+	if err := tx.QueryRow(ctx, staleReplyFactorSQL, pgx.NamedArgs{"lead": leadID}).Scan(&stale); err != nil {
 		return err
+	}
+	// Replaying the notice scan must not decay unrelated buyer replies.
+	if stale || !noticesOnly {
+		if err := writeLeadScoreTx(ctx, tx, leadID, now, stale); err != nil {
+			return err
+		}
 	}
 	touches, err := leadTouchesFor(ctx, tx, leadID, endOfTime)
 	if err != nil {

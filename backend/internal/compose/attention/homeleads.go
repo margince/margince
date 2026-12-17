@@ -79,6 +79,7 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 	var shown []homeLeadEntry
 	dormant := 0
 	decisions := leadDecisions(day.review)
+	stale := make(map[string]bool)
 	var folded, waiting []contacts.HomeLead
 	for _, lead := range leads {
 		if lead.AssessmentStatus == "dormant" {
@@ -87,7 +88,9 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 		}
 		d, assessed := decisions[lead.ID.String()]
 		state, due := homeLeadState(lead, day)
-		if assessed && day.review.AsOf != nil && lead.LastCaptureAt != nil && lead.LastCaptureAt.After(*day.review.AsOf) {
+		if assessed && (contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) ||
+			(day.review.AsOf != nil && lead.LastCaptureAt != nil && lead.LastCaptureAt.After(*day.review.AsOf))) {
+			stale[lead.ID.String()] = true
 			d, assessed = crmcontracts.HomeDecision{}, false
 		}
 		if !lead.HasEmail || lead.OwnerID == nil || lead.LastInboundAt == nil || !contacts.LeadStatus(lead.Status).Open() {
@@ -119,6 +122,10 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 		}
 		folded = append(folded, lead)
 	}
+	if len(stale) > 0 {
+		dropDecisions(day.review, "lead:", stale)
+	}
+
 	slices.SortFunc(shown, compareHomeLeads)
 	out := crmcontracts.HomeLeads{
 		Rows: make([]crmcontracts.HomeLeadRow, 0, len(shown)), Folded: homeLeadFold(folded), Waiting: homeLeadWaiting(waiting),
@@ -283,7 +290,7 @@ func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) crmcontracts.Ho
 // else call, else open the lead.
 func homeLeadAction(lead contacts.HomeLead) crmcontracts.HomeLeadActionKind {
 	switch {
-	case lead.AssessmentStatus == "delivery_failed" || lead.AssessmentStatus == "automatic_reply":
+	case contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)):
 		return crmcontracts.HomeLeadActionKindOpenLead
 	case lead.HasEmail:
 		return crmcontracts.HomeLeadActionKindEmail

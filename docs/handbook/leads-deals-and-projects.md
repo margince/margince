@@ -36,6 +36,8 @@ An import over 60 days old with no activity can show **Dormant** without changin
 | **Qualified** | A contact now exists for this lead |
 | **Disqualified** | Closed, with a reason |
 
+Delivery failures and out-of-office messages stay on the timeline. They earn no reply points. Home shows a failed delivery so you can check the address. An automatic reply leaves your own tasks in place.
+
 Captured activity sets Contacted and Engaged automatically. An imported reply already older than 30 days, or a meeting the lead declined, does not set Engaged. You can also set them by hand; the record tells you which. You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Press the status under the lead's name to open it. Margince itself only ever moves it forward.
 
 **Overview** shows the next step, first touch, score, source and company. **Details** shows fit and engagement. **History** opens the timeline. An **Engaged** lead with no reply or meeting reads **Not confirmed**. Your review shows whether the writer is a buyer or wants to sell or apply for a job. Choose **Review for a deal** to check a buyer’s request and decide whether to create a deal.

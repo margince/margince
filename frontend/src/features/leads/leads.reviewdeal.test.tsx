@@ -115,3 +115,38 @@ describe("Review a buyer for a deal", () => {
     },
   );
 });
+
+it.each(["automatic_reply", "delivery_failed"] as const)(
+  "keeps an old Engaged stage and saved score from turning %s into a human reply",
+  async (assessment_status) => {
+    const me = meFixture({ allow: WRITES_RECORDS });
+    const record = {
+      ...lead,
+      ...buyerReview,
+      status: "engaged",
+      assessment_status,
+      assessment_reason: undefined,
+      score_reason: "reply",
+    };
+    stubFetch(async (url) => {
+      if (url.endsWith("/me")) return jsonResponse(me);
+      if (url.endsWith("/score"))
+        return jsonResponse({
+          explained: true,
+          current: {
+            score_computed: 45,
+            factors: [{ factor: "reply", points: 45 }],
+          },
+        });
+      return jsonResponse(record);
+    });
+    window.location.hash = "#/leads/l-1?action=review-deal";
+    render(<LeadScreen id="l-1" />);
+    expect(
+      await screen.findByText(englishCopy["lead.scoreReplyUnconfirmed"]),
+    ).toBeVisible();
+    expect(screen.queryByText(englishCopy["lead.factor.reply"])).toBeNull();
+    expect(screen.queryByRole("dialog", { name: /^Qualify / })).toBeNull();
+    expect(screen.queryByText(englishCopy["lead.next.ready"])).toBeNull();
+  },
+);

@@ -4,6 +4,7 @@
 import type { components } from "../api/schema";
 import { isOpenStatus } from "../format/leadstatus";
 import { grants, useCanMutate } from "./capability";
+import { isLeadNotice } from "./leadassessment";
 import { ACTION_PARAM, REVIEW_DEAL_ACTION } from "./leads.address";
 import { routeHash } from "./router";
 import { useMe } from "./session";
@@ -25,6 +26,7 @@ export function useDealReviewHref(lead: Lead | HomeLead) {
   const mutable = useCanMutate();
   if (
     !lead.suggest_deal ||
+    isLeadNotice(lead) ||
     lead.lead_intent !== "buyer" ||
     !lead.assessment_reason?.trim() ||
     !mutable

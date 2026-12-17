@@ -6467,16 +6467,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.bulkOwnerPick": "Chọn người chịu trách nhiệm",
   "lead.bulkAssign": "Giao",
   "lead.bulkReturn": "Trả về hàng chờ",
-  "lead.reviewArchive": "Xem l\u1ea1i tr\u01b0\u1edbc khi l\u01b0u tr\u1eef",
-  "lead.confirmArchive": "Lo\u1ea1i v\u00e0 l\u01b0u tr\u1eef",
+  "lead.reviewArchive": "Xem lại trước khi chuyển vào kho lưu trữ",
+  "lead.confirmArchive": "Loại và chuyển vào kho lưu trữ",
   "lead.archiveHint":
-    "C\u00e1c kh\u00e1ch h\u00e0ng ti\u1ec1m n\u0103ng n\u00e0y \u0111\u00e3 \u0111\u01b0\u1ee3c nh\u1eadp h\u01a1n 60 ng\u00e0y v\u00e0 ch\u01b0a c\u00f3 ho\u1ea1t \u0111\u1ed9ng n\u00e0o \u0111\u01b0\u1ee3c ghi nh\u1eadn. Ch\u1ecdn c\u00e1c m\u1ee5c c\u1ea7n xem l\u1ea1i r\u1ed3i ch\u1ecdn l\u00fd do. Kh\u00f4ng c\u00f3 m\u1ee5c n\u00e0o \u0111\u01b0\u1ee3c t\u1ef1 \u0111\u1ed9ng l\u01b0u tr\u1eef.",
+    "Những lead này đã được nhập hơn 60 ngày trước và chưa có hoạt động nào được ghi nhận. Chọn lead cần kiểm tra và lý do. Không lead nào tự động chuyển vào kho lưu trữ.",
   "lead.archiveBody":
-    "C\u00e1c m\u1ee5c \u0111\u00e3 ch\u1ecdn s\u1ebd b\u1ecb g\u1ee1 kh\u1ecfi danh s\u00e1ch \u0111ang x\u1eed l\u00fd v\u00e0 danh s\u00e1ch r\u00fat g\u1ecdn, \u0111\u1ed3ng th\u1eddi m\u1ea5t c\u00e1c th\u1ebb. B\u1ea1n c\u00f3 th\u1ec3 m\u1edf l\u1ea1i t\u1eebng m\u1ee5c. C\u00e1c m\u1ee5c kh\u00f4ng ho\u1ea1t \u0111\u1ed9ng \u0111\u00e3 thay \u0111\u1ed5i sau khi xem l\u1ea1i s\u1ebd \u0111\u01b0\u1ee3c b\u1ecf qua.",
+    "Các lead đã chọn sẽ bị gỡ khỏi danh sách công việc và danh sách chọn tay, đồng thời mất các thẻ. Bạn có thể mở lại từng lead. Những lead thay đổi sau khi xem lại sẽ được bỏ qua.",
   "lead.archiveChanged":
     "L\u1ef1a ch\u1ecdn \u0111\u00e3 thay \u0111\u1ed5i. H\u00e3y \u0111\u00f3ng c\u1eeda s\u1ed5 v\u00e0 xem l\u1ea1i c\u00e1c m\u1ee5c.",
-  "lead.archiveSkipped":
-    "\u0110\u00e3 b\u1ecf qua {count} m\u1ee5c. H\u00e3y xem l\u1ea1i c\u00e1c m\u1ee5c c\u00f2n l\u1ea1i.",
+  "lead.archiveSkipped_one":
+    "Đã bỏ qua {count} lead. Hãy kiểm tra các lead còn lại.",
+  "lead.archiveSkipped_other":
+    "Đã bỏ qua {count} lead. Hãy kiểm tra các lead còn lại.",
   "lead.bulkDisqualify": "Lo\u1ea1i",
   "lead.bulkDisqualifyTitle_one": "Loại 1 lead?",
   "lead.bulkDisqualifyTitle_other": "Loại {count} lead?",
@@ -6634,6 +6636,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.shortfall.noTitle": "Chưa ghi nhận chức danh.",
   "lead.shortfall.titleNotSenior":
     "“{title}” không phải chức danh cấp cao mà mô hình nhận ra.",
+  "lead.scoreReplyUnconfirmed":
+    "Điểm đã lưu tính cả một phản hồi chưa được xác nhận.",
   "lead.scoreNotStoredYet":
     "Chưa lưu phần phân tích của điểm này. Lần cập nhật tới sẽ hiển thị.",
   "lead.scoreLoading": "Đang tải các yếu tố tính điểm…",

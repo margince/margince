@@ -70,7 +70,7 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 	taskLeads := in.Subjects.Leads
 	for _, lead := range leads {
 		state, visible := attention.ReviewLead(lead, now)
-		if !visible && !leadConversation(lead, now) {
+		if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) || (!visible && !leadConversation(lead, now)) {
 			if slices.Contains(taskLeads, lead.ID) {
 				in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
 			}

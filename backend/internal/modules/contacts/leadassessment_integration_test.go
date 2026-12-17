@@ -178,6 +178,9 @@ func TestLeadAssessmentUsesAddressedHumanMailAndVisibleCitations(t *testing.T) {
 	check(crmcontracts.LeadAssessmentStatusDeliveryFailed)
 	reply := mail(6, "I can join on Tuesday")
 	hidden := mail(7, "Automatic reply: Tuesday")
+	if row := check(crmcontracts.LeadAssessmentStatusReview); len(row.InboundIDs) == 0 || row.InboundIDs[0] != reply {
+		t.Fatal("the later notice displaced the buyer’s reply")
+	}
 	e.mustExec(t, `UPDATE activity SET audience='participants' WHERE id=$1`, hidden)
 	final := check(crmcontracts.LeadAssessmentStatusReview)
 	if len(final.InboundIDs) == 0 || final.InboundIDs[0] != reply || !slices.Equal(final.ActivityIDs, []ids.UUID{reply, bounced, automatic}) || final.LastInboundAt == nil || final.LastActivityAt == nil || !final.LastActivityAt.Equal(*final.LastInboundAt) {

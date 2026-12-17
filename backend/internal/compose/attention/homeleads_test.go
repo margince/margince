@@ -198,3 +198,21 @@ func TestDealReviewDoesNotPromptAnotherEmailDuringAWait(t *testing.T) {
 		t.Fatal("a masked address still prompted qualification")
 	}
 }
+
+func TestNoticeCannotReviveSavedBuyerAdvice(t *testing.T) {
+	for _, status := range []string{"automatic_reply", "delivery_failed"} {
+		day := leadDay()
+		lead := dueAttempt("Call", -2, 4)
+		lead.AssessmentStatus = status
+		key := "lead:" + lead.ID.String()
+		day.review = &crmcontracts.HomeReview{First: &key, Decisions: []crmcontracts.HomeDecision{{Obligation: key, Action: crmcontracts.HomeDecisionActionAct, Why: "They replied.", SuggestDeal: new(true)}}}
+		rows := homeLeadSection([]contacts.HomeLead{lead}, day).Rows
+		if len(rows) != 1 || rows[0].NextAttempt == nil || rows[0].State != crmcontracts.HomeLeadRowStateAttemptDue || rows[0].AssessmentReason != nil || rows[0].SuggestDeal != nil || day.review.First != nil || len(day.review.Decisions) != 0 {
+			t.Fatalf("%s lost the call or retained advice: %+v", status, rows)
+		}
+		lead.NextTaskDueAt = nil
+		if got := len(homeLeadSection([]contacts.HomeLead{lead}, day).Rows); (got == 1) != (status == "delivery_failed") {
+			t.Fatalf("%s has %d actions", status, got)
+		}
+	}
+}

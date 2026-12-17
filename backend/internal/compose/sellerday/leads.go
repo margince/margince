@@ -28,7 +28,7 @@ func leadConversation(l contacts.HomeLead, now time.Time) bool {
 		return false
 	}
 	switch crmcontracts.LeadAssessmentStatus(l.AssessmentStatus) {
-	case crmcontracts.LeadAssessmentStatusWaiting, crmcontracts.LeadAssessmentStatusDeliveryFailed, crmcontracts.LeadAssessmentStatusAutomaticReply:
+	case crmcontracts.LeadAssessmentStatusWaiting:
 		return true
 	case crmcontracts.LeadAssessmentStatusReview:
 		return l.LastInboundAt != nil || l.Source != string(provenance.RecordSourceImport)
@@ -102,7 +102,7 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 func LeadReviewTx(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
 	actor, ok := principal.Actor(ctx)
 	if !ok || !slices.ContainsFunc(leads, func(l crmcontracts.Lead) bool {
-		return l.OwnerId != nil && ids.UUID(*l.OwnerId) == actor.UserID && l.AssessmentStatus != nil && *l.AssessmentStatus != crmcontracts.LeadAssessmentStatusDormant
+		return canShowLeadAdvice(&l, actor.UserID.String())
 	}) {
 		return nil
 	}
@@ -116,7 +116,7 @@ func LeadReviewTx(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) err
 }
 
 func canShowLeadAdvice(l *crmcontracts.Lead, reader string) bool {
-	return l.ArchivedAt == nil && l.OwnerId != nil && l.OwnerId.String() == reader && l.AssessmentStatus != nil && *l.AssessmentStatus != crmcontracts.LeadAssessmentStatusDormant
+	return l.ArchivedAt == nil && l.OwnerId != nil && l.OwnerId.String() == reader && l.AssessmentStatus != nil && *l.AssessmentStatus != crmcontracts.LeadAssessmentStatusDormant && !contacts.LeadNotice(*l.AssessmentStatus)
 }
 
 func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {

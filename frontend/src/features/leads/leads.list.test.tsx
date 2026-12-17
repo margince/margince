@@ -880,7 +880,11 @@ it.each([true, false])(
       await screen.findByRole("checkbox", { name: "Select Jonas Petersen" }),
     );
     expect(
-      Boolean(screen.queryByRole("button", { name: "Review archive" })),
+      Boolean(
+        screen.queryByRole("button", {
+          name: englishCopy["lead.reviewArchive"],
+        }),
+      ),
     ).toBe(writable);
   },
 );

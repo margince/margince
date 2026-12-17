@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
@@ -44,6 +45,12 @@ func humanSetDueSQL(alias string) string {
  AND ` + AuditNotFromAnImport("dated") + `)`
 }
 
+// LeadNoticeTaskSQL identifies advice that cannot supersede a genuine buyer reply.
+func LeadNoticeTaskSQL(alias string) string {
+	return "EXISTS (SELECT 1 FROM activity notice WHERE notice.id=" + provenance.TaskSourceActivitySQL(alias) +
+		" AND (" + relstrength.AutomaticReplySQL("notice") + " OR " + relstrength.DeliveryFailureSQL("notice") + "))"
+}
+
 // Later advice replaces an automatic cue even if its original source becomes current again.
 // Human adoption is admitted separately by CurrentTaskClause.
 func latestLeadAdviceSQL(alias string) string {
@@ -51,5 +58,6 @@ func latestLeadAdviceSQL(alias string) string {
  JOIN activity_link successor_link ON successor_link.activity_id = successor.id
  JOIN activity_link original_link ON original_link.lead_id = successor_link.lead_id
  WHERE original_link.activity_id = ` + alias + `.id AND successor.source_system = ` + alias + `.source_system
+ AND NOT ` + LeadNoticeTaskSQL("successor") + `
  AND (successor.created_at, successor.id) > (` + alias + `.created_at, ` + alias + `.id))`
 }

@@ -82,6 +82,8 @@ func TestFoldedLeadsDoNotCrowdOutTodaysReview(t *testing.T) {
 		leads[i] = contacts.HomeLead{ID: ids.NewV7(), OwnerID: &reader, ContactIDs: []ids.UUID{ids.NewV7()}}
 	}
 	leads = append(leads,
+		contacts.HomeLead{ID: ids.NewV7(), OwnerID: &reader, LastActivityAt: &sent, AssessmentStatus: "automatic_reply"},
+		contacts.HomeLead{ID: ids.NewV7(), OwnerID: &reader, LastActivityAt: &sent, AssessmentStatus: "delivery_failed"},
 		contacts.HomeLead{ID: ids.NewV7(), LastInboundAt: &previous, LastOutboundAt: &received},
 		contacts.HomeLead{ID: ids.NewV7(), NextTaskDueAt: &tomorrow},
 		contacts.HomeLead{ID: ids.NewV7(), Name: "inquiry", OwnerID: &reader, OwesReply: true, ContactIDs: []ids.UUID{contact}},

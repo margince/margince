@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -173,7 +174,7 @@ export const DormantReview: Story = {
       await within(document.body).findByRole("option", { name: "Not a fit" }),
     );
     await userEvent.click(
-      canvas.getByRole("button", { name: "Review archive" }),
+      canvas.getByRole("button", { name: englishCopy["lead.reviewArchive"] }),
     );
     await within(document.body).findByRole("dialog");
   },

@@ -6547,7 +6547,10 @@ export const en = {
     "This removes the selected leads from active work, tags and shortlists. You can reopen each lead separately. Dormant leads that changed since this review stay active.",
   "lead.archiveChanged":
     "The selection changed. Close this window and review the leads again.",
-  "lead.archiveSkipped": "Skipped {count}. Review the remaining leads.",
+  "lead.archiveSkipped_one":
+    "Skipped {count} lead. Review the remaining leads.",
+  "lead.archiveSkipped_other":
+    "Skipped {count} leads. Review the remaining leads.",
   "lead.bulkDisqualify": "Disqualify",
   "lead.bulkDisqualifyTitle_one": "Disqualify this lead?",
   "lead.bulkDisqualifyTitle_other": "Disqualify {count} leads?",
@@ -6705,6 +6708,8 @@ export const en = {
   "lead.shortfall.noTitle": "No job title on record.",
   "lead.shortfall.titleNotSenior":
     "“{title}” is not a senior title the model recognizes.",
+  "lead.scoreReplyUnconfirmed":
+    "The saved score counts a reply that the latest evidence does not confirm.",
   "lead.scoreNotStoredYet":
     "The breakdown for this score is not stored yet. The next update shows it.",
   "lead.scoreLoading": "Loading score factors…",

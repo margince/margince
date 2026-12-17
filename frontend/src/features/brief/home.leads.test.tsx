@@ -294,3 +294,36 @@ it("shows the buyer's reason but no deal link without permissions", async () => 
     screen.queryByRole("link", { name: en["lead.intent.reviewDeal"] }),
   ).toBeNull();
 });
+
+it.each(["delivery_failed", "automatic_reply"] as const)(
+  "never treats %s as a buyer answer even on an old answered row",
+  async (assessment_status) => {
+    const day = homeWith(
+      leadRow("old", {
+        name: "Ali",
+        state: "answered",
+        assessment_status,
+        score: 99,
+        suggest_deal: true,
+        lead_intent: "buyer",
+        action: { kind: "email" },
+      }),
+    );
+    stubApi({
+      "GET /home/deals": () => jsonResponse(day),
+      "GET /me": () => jsonResponse(meFixture({ allow: WRITES_RECORDS })),
+    });
+    render(<BriefScreen />);
+    const label =
+      assessment_status === "delivery_failed"
+        ? en["lead.assessment.failed"]
+        : en["lead.assessment.automatic"];
+    const row = await screen.findByText(label);
+    expect(row).toBeTruthy();
+    expect(screen.queryByText(en["home.lead.sentence.answered"])).toBeNull();
+    expect(screen.queryByRole("button", { name: /Reply: Ali/ })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: en["lead.intent.reviewDeal"] }),
+    ).toBeNull();
+  },
+);

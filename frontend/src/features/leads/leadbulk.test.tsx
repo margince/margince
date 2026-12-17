@@ -649,7 +649,9 @@ describe("reviewing dormant imports", () => {
       await screen.findByRole("combobox", { name: "Reason" }),
       "Not a fit",
     );
-    await user.click(screen.getByRole("button", { name: "Review archive" }));
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["lead.reviewArchive"] }),
+    );
     return within(await screen.findByRole("dialog"));
   }
   it("shows each reviewed lead, allows cancellation and sends each dormant version only on confirmation", async () => {
@@ -664,10 +666,12 @@ describe("reviewing dormant imports", () => {
     expect(dialog.getByText(/Closed with the reason/)).toBeTruthy();
     await user.keyboard("{Escape}");
     expect(deletions).toEqual([]);
-    await user.click(screen.getByRole("button", { name: "Review archive" }));
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["lead.reviewArchive"] }),
+    );
     await user.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Disqualify and archive",
+        name: englishCopy["lead.confirmArchive"],
       }),
     );
     await waitFor(() =>
@@ -696,7 +700,7 @@ describe("reviewing dormant imports", () => {
     const dialog = await review(user);
     view.rerender(bar(4));
     const confirm = dialog.getByRole("button", {
-      name: "Disqualify and archive",
+      name: englishCopy["lead.confirmArchive"],
     });
     await user.click(confirm);
     expect(deletions).toEqual([]);
@@ -711,7 +715,9 @@ describe("reviewing dormant imports", () => {
         onDone={() => undefined}
       />,
     );
-    expect(screen.queryByRole("button", { name: "Review archive" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: englishCopy["lead.reviewArchive"] }),
+    ).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Reason" })).toBeNull();
   });
 });

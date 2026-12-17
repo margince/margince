@@ -178,3 +178,8 @@ func LeadEvidenceChangedTx(ctx context.Context, tx pgx.Tx, keys []ids.UUID, sinc
 	}
 	return changed, rows.Err()
 }
+
+// LeadNotice keeps a mechanical delivery result separate from buyer intent.
+func LeadNotice(status crmcontracts.LeadAssessmentStatus) bool {
+	return status == crmcontracts.LeadAssessmentStatusAutomaticReply || status == crmcontracts.LeadAssessmentStatusDeliveryFailed
+}
