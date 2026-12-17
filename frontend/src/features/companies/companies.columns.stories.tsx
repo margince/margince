@@ -153,6 +153,23 @@ const manyHolders: Company[] = [
   },
 ];
 
+// The room the aside asks of the column's floor: its whole width, cut or not,
+// and the gap before it. Its padding is left out, as its margin gives it back.
+function asideOf(canvasElement: HTMLElement) {
+  const aside = canvasElement.querySelector(`.${CELL_ASIDE_CLASS}`);
+  const line = aside?.parentElement;
+  if (!(aside instanceof HTMLElement) || !line) {
+    throw new Error("the count draws no aside");
+  }
+  const style = getComputedStyle(aside);
+  const reach =
+    aside.scrollWidth -
+    Number.parseFloat(style.paddingLeft) -
+    Number.parseFloat(style.paddingRight) +
+    Number.parseFloat(getComputedStyle(line).columnGap);
+  return { aside, reach };
+}
+
 // The widest aside a count takes: the eye, three faces and "+99", which the
 // column's floor makes room for whole.
 export const HoldersAtTheirWidest: Story = {
@@ -161,19 +178,47 @@ export const HoldersAtTheirWidest: Story = {
     // browser: layout, the eye, three faces and "+99" fit inside ASIDE_FLOOR_CAP
     const canvas = within(canvasElement);
     await canvas.findByText("+99");
-    const aside = canvasElement.querySelector(`.${CELL_ASIDE_CLASS}`);
-    const line = aside?.parentElement;
-    if (!(aside instanceof HTMLElement) || !line) {
-      throw new Error("the count draws no aside");
-    }
-    const style = getComputedStyle(aside);
-    // Its whole width, cut or not, less the padding its margin gives back.
-    const ink =
-      aside.scrollWidth -
-      Number.parseFloat(style.paddingLeft) -
-      Number.parseFloat(style.paddingRight);
-    const gap = Number.parseFloat(getComputedStyle(line).columnGap);
-    await expect(ink + gap).toBeLessThanOrEqual(ASIDE_FLOOR_CAP);
+    const { reach } = asideOf(canvasElement);
+    await expect(reach).toBeLessThanOrEqual(ASIDE_FLOOR_CAP);
+  },
+};
+
+const crowdedHolders: Company[] = [
+  {
+    ...touched,
+    id: "crowded-holders",
+    contact_count: 1234,
+    hidden_contact_holders: Array.from({ length: 1234 }, (_, index) =>
+      holder(`u-${index}`, `Member ${index + 1}`),
+    ),
+  },
+];
+
+// Past 99 more holders the faces end in "99+", so the aside is no wider than
+// at "+99" and its focus ring stays inside the cut.
+export const HoldersPastNinetyNine: Story = {
+  render: () => <CompanyTable rows={crowdedHolders} />,
+  play: async ({ canvasElement }) => {
+    // browser: layout, "99+" keeps the aside inside ASIDE_FLOOR_CAP and its focus ring whole
+    const canvas = within(canvasElement);
+    await canvas.findByText("99+");
+    const { aside, reach } = asideOf(canvasElement);
+    await expect(reach).toBeLessThanOrEqual(ASIDE_FLOOR_CAP);
+    const press = within(aside).getByRole("button", {
+      name: "1,234 members have contacts here you cannot see",
+    });
+    press.focus();
+    const ring = getComputedStyle(press);
+    await expect(ring.outlineStyle).not.toBe("none");
+    const spread =
+      Number.parseFloat(ring.outlineOffset) +
+      Number.parseFloat(ring.outlineWidth);
+    const drawn = press.getBoundingClientRect();
+    const cut = aside.getBoundingClientRect();
+    await expect(drawn.left - spread).toBeGreaterThanOrEqual(cut.left);
+    await expect(drawn.top - spread).toBeGreaterThanOrEqual(cut.top);
+    await expect(drawn.right + spread).toBeLessThanOrEqual(cut.right);
+    await expect(drawn.bottom + spread).toBeLessThanOrEqual(cut.bottom);
   },
 };
 

@@ -339,6 +339,29 @@ describe("CompaniesScreen — how many work here, how many deals are open", () =
     expect(holders).toHaveTextContent("+2");
   });
 
+  it("stops the drawn holders at 99+ and names every one of them", async () => {
+    listOne({
+      contact_count: 2,
+      hidden_contact_holders: Array.from({ length: 1234 }, (_, index) => ({
+        user_id: `u-${index}`,
+        display_name: `Member ${index + 1}`,
+      })),
+    });
+    render(<CompaniesScreen />);
+    const holders = within(
+      cellOf(
+        await rowOf("Brandt Automotive GmbH"),
+        englishCopy["company.contactCount"],
+      ),
+    ).getByRole("button", {
+      name: "1,234 members have contacts here you cannot see",
+    });
+    expect(within(holders).getByText("99+")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
   it("closes the holders’ sentence on Escape and gives focus back to its press", async () => {
     const user = userEvent.setup();
     listOne({
