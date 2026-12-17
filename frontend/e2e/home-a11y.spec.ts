@@ -345,7 +345,16 @@ test("choosing a meeting shows the record and its outcomes in the same drawer", 
     }),
   );
   await page.goto("/");
-  await opener(page).click();
+  // A routine outcome stays out of the Focus round, so it is chosen from its
+  // fold in Other work.
+  const other = page.getByRole("region", { name: "Other work" });
+  await other.getByRole("button", { name: /^Meeting outcomes/ }).click();
+  await other
+    .getByRole("button", {
+      name: `Record the outcome of ${title}`,
+      exact: true,
+    })
+    .click();
   const panel = page.locator(".home-focus");
   await expect(
     panel.getByText("Check the renewal schedule.", { exact: false }),
