@@ -1,0 +1,17 @@
+/* Overdue money a current sync proves: the card takes the warning tone, and
+   each amount's label carries the tone's ink, so words say it as well as hue. */
+.brief-payments-warning .brief-payments-currencies .factlist-term {
+  color: var(--warningText);
+}
+
+.brief-payments-sums {
+  display: grid;
+  gap: var(--space-1);
+  padding-block-end: var(--space-3);
+}
+.brief-payments-sums > p {
+  margin: 0;
+}
+.brief-payments-currencies .factlist-value {
+  font: var(--fontPlateFigure);
+}

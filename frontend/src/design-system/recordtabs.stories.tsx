@@ -70,6 +70,21 @@ export const SelectedTabHasNoCount: Story = {
   render: () => <Live initial="brief" />,
 };
 
+// A page that names its sections under a centred title, as Home's Daily
+// edition does, centres the strip. The underline and the counts are the same.
+export const Centred: Story = {
+  render: () => (
+    <RecordTabs
+      label="Sections"
+      options={["overview", "contacts", "activity"]}
+      value="overview"
+      onChange={() => undefined}
+      labels={LABELS}
+      align="center"
+    />
+  ),
+};
+
 // A count the tab name does not explain carries a label.
 export const LabelledCounts: Story = {
   render: () => (
