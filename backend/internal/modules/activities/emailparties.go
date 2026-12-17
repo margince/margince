@@ -180,9 +180,9 @@ func receivedFromArmSQL(alias string) string {
 }
 
 // MembersOnlyMailTx names the mail and chat messages of page that only members
-// of the team took part in. Someone received it, and a seat stands for every
-// party. The audience is no test, since sharing the thread lifts its hold. A
-// withheld row is never named, because who it was with is content.
+// of the team took part in, by membersOnlyMailSQL. The audience is no test,
+// since sharing the thread lifts its hold. A withheld row is never named,
+// because who it was with is content.
 func MembersOnlyMailTx(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) (map[ids.UUID]bool, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, err
@@ -197,47 +197,40 @@ func MembersOnlyMailTx(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activ
 	if len(wanted) == 0 {
 		return membersOnly, nil
 	}
-	parties, err := readEmailPartiesOf(ctx, tx, wanted)
+	rows, err := tx.Query(ctx, `SELECT a.id FROM activity a WHERE a.id = ANY($1) AND `+membersOnlyMailSQL("a"), wanted)
 	if err != nil {
 		return nil, err
 	}
-	for id, message := range parties {
-		if message.membersOnly() {
-			membersOnly[id] = true
-		}
+	found, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range found {
+		membersOnly[id] = true
 	}
 	return membersOnly, nil
 }
 
-// membersOnly is true when a seat sent the message, it reached someone, and
-// every party to it is a seat. A bare address, even at our own domain, is
-// nobody's seat. Mail logged with no sender names nobody who wrote it.
-func (p emailParties) membersOnly() bool {
-	if len(p.from) == 0 || len(p.to)+len(p.cc)+len(p.bcc) == 0 {
-		return false
-	}
-	for _, role := range [][]crmcontracts.EmailParty{p.from, p.to, p.cc, p.bcc} {
-		for _, party := range role {
-			if party.UserId == nil {
-				return false
-			}
-		}
-	}
-	return true
-}
-
-// membersOnlyMailSQL is membersOnly for the activity aliased row, over the same
-// stated, standing parties. The Go read also folds a header address into the
-// seat it names. This does not, so it calls fewer mails internal, never more.
+// membersOnlyMailSQL holds for the message aliased row when a seat sent it to
+// someone, and every stated, standing party to it is a seat. A bare address is
+// nobody's seat. One that repeats a login or mailbox of a seat in its role is
+// that seat, as the party read folds it. Mail logged with no sender is no one's.
 func membersOnlyMailSQL(row string) string {
 	party := func(roles string) string {
 		return `SELECT 1 FROM activity_participant mp WHERE mp.activity_id = ` + row + `.id AND mp.role IN (` + roles + `)
 		   AND NOT ` + auth.ParticipantUnstatedSQL("mp") + ` AND ` + auth.ParticipantStandsSQL("mp", row)
 	}
+	mailbox := `lower(btrim(coalesce(substring(c.account_label FROM '<([^>]*)>'), c.account_label)))`
+	seatsAddress := `(mp.contact_id IS NULL AND EXISTS (
+	     SELECT 1 FROM activity_participant seat JOIN app_user u ON u.id = seat.user_id
+	      WHERE seat.activity_id = mp.activity_id AND seat.role = mp.role
+	        AND (lower(seat.address) = lower(mp.address)
+	          OR ` + storekit.SeatLoginIsSQL("u", "lower(mp.address)", "mp.address_domain_folded") + `
+	          OR EXISTS (SELECT 1 FROM capture_connection c WHERE c.user_id = u.id AND ` + mailbox + ` = lower(mp.address)))))`
 	return `(` + row + `.kind IN (` + conversationKinds + `)
 	   AND EXISTS (` + party(`'from'`) + `)
 	   AND EXISTS (` + party(`'to', 'cc', 'bcc'`) + `)
-	   AND NOT EXISTS (` + party(`'from', 'to', 'cc', 'bcc'`) + ` AND mp.user_id IS NULL))`
+	   AND NOT EXISTS (` + party(`'from', 'to', 'cc', 'bcc'`) + ` AND mp.user_id IS NULL AND NOT ` + seatsAddress + `))`
 }
 
 // rowCounterparty is whom a message row was with: the far side of the

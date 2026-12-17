@@ -29,12 +29,14 @@ func (e *loadEnv) mailWith(t *testing.T, direction string, parties ...participan
 	return mail
 }
 
-// A mail is internal when every party to it is a seat. The participant rows
-// decide, not the audience, which a share of the thread widens.
+// A mail is internal when a seat sent it and every party to it is a seat. The
+// participant rows decide, not the audience, which a share of the thread
+// widens. A header address that repeats a seat in its role is that seat.
 func TestOnlyMailEveryPartyOfWhichIsASeatIsMembersOnly(t *testing.T) {
 	t.Parallel()
 	e := setupLoad(t)
 	buyer, address := e.buyer(t), "colleague@ourco.test"
+	colleagueLogin := "rep-" + e.other.String() + "@load.test"
 	from, colleague := participantRow{role: "from", user: &e.rep}, participantRow{role: "to", user: &e.other}
 	cases := map[string]struct {
 		mail ids.UUID
@@ -49,6 +51,12 @@ func TestOnlyMailEveryPartyOfWhichIsASeatIsMembersOnly(t *testing.T) {
 		"from the buyer to the reader":       {e.mailWith(t, "inbound", participantRow{role: "from", contact: &buyer}, participantRow{role: "to", user: &e.rep}), false},
 		"to nobody":                          {e.mailWith(t, "outbound", from), false},
 		"logged with no sender":              {e.mailWith(t, "inbound", participantRow{role: "to", user: &e.rep}), false},
+		"to a colleague, header repeating the colleague's login": {
+			e.mailWith(t, "outbound", from, colleague, participantRow{role: "to", address: &colleagueLogin}), true,
+		},
+		"to a colleague, the colleague's login only in copy": {
+			e.mailWith(t, "outbound", from, colleague, participantRow{role: "cc", address: &colleagueLogin}), false,
+		},
 	}
 	var page []crmcontracts.Activity
 	for _, c := range cases {
@@ -65,14 +73,6 @@ func TestOnlyMailEveryPartyOfWhichIsASeatIsMembersOnly(t *testing.T) {
 	for name, c := range cases {
 		if membersOnly[c.mail] != c.want {
 			t.Errorf("a mail %s: members only = %t, want %t", name, membersOnly[c.mail], c.want)
-		}
-		var bySQL bool
-		if err := e.owner.QueryRow(context.Background(),
-			`SELECT `+membersOnlyMailSQL("a")+` FROM activity a WHERE a.id = $1`, c.mail).Scan(&bySQL); err != nil {
-			t.Fatal(err)
-		}
-		if bySQL != c.want {
-			t.Errorf("a mail %s: members only in SQL = %t, want %t", name, bySQL, c.want)
 		}
 	}
 }
