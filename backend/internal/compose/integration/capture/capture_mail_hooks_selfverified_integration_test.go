@@ -9,6 +9,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -60,4 +63,46 @@ func TestASelfVerifiedDealAnswerCannotNameAnArchivedDeal(t *testing.T) {
 	env.sync(t, mailFrom("alice@acme.example", "selfv3@acme.example", "", "hello"))
 	wantDeals(t, e, "selfv3@acme.example", only)
 	wantFiling(t, e, activityOf(t, e, "selfv3@acme.example"), "ignored", "own_ref")
+}
+
+// IsOpenDeal answers for the seat's own reads. An open deal is open, an archived
+// one is not, and the repair's narrowed reader answers only its one deal.
+func TestIsOpenDealAnswersForTheSeatAndTheRepairScope(t *testing.T) {
+	env := newCaptureEnv(t)
+	e := env.e
+	w := newDealWorld(t, e)
+	open := w.deal(t, "Acme open")
+	other := w.deal(t, "Acme other")
+	retired := w.deal(t, "Acme retired")
+	if _, err := w.store.ArchiveDeal(archiver(w), ids.From[ids.DealKind](retired), nil); err != nil {
+		t.Fatalf("archiving the deal: %v", err)
+	}
+	for _, c := range []struct {
+		name string
+		ask  func(pgx.Tx, ids.UUID) (bool, error)
+		deal ids.UUID
+		want bool
+	}{
+		{"an open deal", func(tx pgx.Tx, d ids.UUID) (bool, error) { return w.store.IsOpenDeal(w.ctx, tx, d) }, open, true},
+		{"an archived deal", func(tx pgx.Tx, d ids.UUID) (bool, error) { return w.store.IsOpenDeal(w.ctx, tx, d) }, retired, false},
+		{"the repair's own deal", func(tx pgx.Tx, d ids.UUID) (bool, error) {
+			return w.store.CandidatesOnly(open).IsOpenDeal(w.ctx, tx, d)
+		}, open, true},
+		{"another deal under the repair scope", func(tx pgx.Tx, d ids.UUID) (bool, error) {
+			return w.store.CandidatesOnly(open).IsOpenDeal(w.ctx, tx, d)
+		}, other, false},
+	} {
+		if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+			got, err := c.ask(tx, c.deal)
+			if err != nil {
+				return err
+			}
+			if got != c.want {
+				t.Errorf("%s: IsOpenDeal = %v, want %v", c.name, got, c.want)
+			}
+			return nil
+		}); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+	}
 }
