@@ -28,7 +28,7 @@ import (
 // StandingVersion is the rule version a stored document was written under. Raise
 // it when the document's shape or the rules behind it change, and the backfill
 // rewrites every open deal.
-const StandingVersion = 1
+const StandingVersion = 2
 
 // SeatContext binds one member's own principal onto ctx, so the reads under it
 // answer for that seat. A standing reads as the deal's owner. It reports false for a member it cannot bind.

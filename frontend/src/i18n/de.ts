@@ -5974,6 +5974,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Aus diesen Auswertungen wurden keine Aufgaben erstellt. Prüfe die Quelle und spätere Antworten, bevor du im verknüpften Datensatz eine Folgeaufgabe erstellst.",
   "commitment.review.noPromiser":
     "Niemand aus dem Team, der diese Zusage gemacht hat, kann gefragt werden. Deshalb wurde niemand gefragt.",
+  "commitment.review.calendarNotice":
+    "Eine Kalendernachricht allein belegt keine Zusage.",
   "commitment.review.historical": "Ältere Zusage ohne aktuelle Frist.",
   "commitment.review.beforeBaseline":
     "Vor dem Datum gesendet, ab dem dieses Postfach Zusagen vorschlägt.",
