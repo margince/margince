@@ -6660,6 +6660,7 @@ export const en = {
   "lead.terminalMerged": "Merged. This lead is read-only.",
   "lead.terminalArchived": "Archived. This lead is read-only.",
   "lead.intent.buyer": "Buyer enquiry",
+  "lead.intent.nonSales": "Non-sales contact",
   "lead.intent.vendor": "Vendor pitch",
   "lead.intent.recruitment": "Recruitment",
   "lead.intent.spam": "Possible spam",

@@ -37,6 +37,7 @@ type HomeLead struct {
 	Company          *string
 	Status           string
 	AssessmentStatus string
+	UpcomingMeeting  *ids.UUID
 	LastActivityAt   *time.Time
 	LastCaptureAt    *time.Time
 	ActivityIDs      []ids.UUID
@@ -200,6 +201,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	}
 	l.AssessmentStatus = string(assessment.status(l.CreatedAt, now))
 	l.LastInboundAt, l.LastOutboundAt = assessment.inbound, assessment.outbound
+	l.UpcomingMeeting = assessment.upcoming
 	l.LastActivityAt, l.ActivityIDs = assessment.last, assessment.activityIDs
 	l.LastCaptureAt = assessment.capture
 	l.InboundIDs = assessment.inboundIDs

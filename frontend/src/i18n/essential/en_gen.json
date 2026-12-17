@@ -2234,6 +2234,7 @@
   "lead.demoteReason": "Reason (recorded in the audit trail)",
   "lead.demoteContactHasDeal": "The contact is on a deal, so this qualification cannot be reversed. Remove them from the deal’s buying committee first, or keep the contact.",
   "lead.intent.buyer": "Buyer enquiry",
+  "lead.intent.nonSales": "Non-sales contact",
   "lead.intent.vendor": "Vendor pitch",
   "lead.intent.recruitment": "Recruitment",
   "lead.intent.spam": "Possible spam",

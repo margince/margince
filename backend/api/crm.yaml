@@ -71809,7 +71809,7 @@ components:
     LeadIntent:
       type: string
       x-extensible-enum: true
-      enum: [buyer, vendor, recruitment, spam, prospect, unclear]
+      enum: [buyer, vendor, recruitment, spam, prospect, non_sales, unclear]
       description: The direction and purpose of a lead conversation according to the current reader’s review.
     LeadAssessmentStatus:
       x-extensible-enum: true
