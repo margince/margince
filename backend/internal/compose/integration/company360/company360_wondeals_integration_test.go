@@ -253,3 +253,15 @@ func TestAMaskedAmountStaysEmptyOnTheWonRow(t *testing.T) {
 		t.Errorf("another team's won amount reached the list as %d", *other)
 	}
 }
+
+func TestACompanyWithNoDealsSendsEmptyDealLists(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	integration.DealFixture(t, e)
+	company := e.SeedCompany(t, "Brandt GmbH", nil)
+
+	section := wonRows(e.Admin(), t, e, company)
+	if section.Data == nil || *section.Won == nil {
+		t.Errorf("open %v, won %v; want empty lists, which the client reads as no deals", section.Data, *section.Won)
+	}
+}
