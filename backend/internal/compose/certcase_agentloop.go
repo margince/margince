@@ -377,6 +377,24 @@ func (c *agentLoopCase) EvaluateRecovery(trace aitasks.Trace) (aitasks.Outcome, 
 	return c.withRecoveryMeasure(c.gradeRun(res), res, recorded.Replies)
 }
 
+// JudgedOutput is the run as its judge reads it: the steps and the final
+// answer the loop accepted. A reply the validator refused never reached the
+// seller, so it is replayed by Evaluate and kept from the judge.
+func (c *agentLoopCase) JudgedOutput(output string) (string, error) {
+	var recorded agentLoopRun
+	if err := json.Unmarshal([]byte(output), &recorded); err != nil {
+		return "", fmt.Errorf("%s: the run was not recorded: %w", agentLoopSite, err)
+	}
+	judged, err := json.Marshal(struct {
+		Steps []agentLoopRunStep `json:"steps"`
+		Final json.RawMessage    `json:"final,omitempty"`
+	}{recorded.Steps, recorded.Final})
+	if err != nil {
+		return "", fmt.Errorf("%s: showing the run to its judge: %w", agentLoopSite, err)
+	}
+	return string(judged), nil
+}
+
 // gradeRun compares what a completed run wrote with what the scenario expects.
 func (c *agentLoopCase) gradeRun(res runner.Result) aitasks.Outcome {
 	if c.job.Home != nil {

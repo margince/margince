@@ -178,7 +178,7 @@ func runOnce(ctx context.Context, lane runLane, sc Scenario, task ai.Task, censu
 
 	graded := asGraded(sc, census)
 	judgeMark := lane.judgeRec.mark()
-	judged, err := judgeScore(ctx, lane.judge, lane.judgeRec, graded, caseTrace, scored.output, log)
+	judged, err := judgeScore(ctx, lane.judge, lane.judgeRec, graded, caseTrace, scored.graded, log)
 	if err != nil {
 		// The same debt the candidate side settles: a judge call that failed
 		// still spent. driveRun may discard this whole attempt, so the trace is
@@ -192,7 +192,7 @@ func runOnce(ctx context.Context, lane runLane, sc Scenario, task ai.Task, censu
 	}
 	traceCalls(ctx, trace, "judge", task, sc, run, attempt, judgeCalls, log)
 	if measured.evidence != nil {
-		if measured.evidence.GraderDigest, err = graderDigest(graded, caseTrace, scored.output); err != nil {
+		if measured.evidence.GraderDigest, err = graderDigest(graded, caseTrace, scored.graded); err != nil {
 			return measuredRun{}, fmt.Errorf("judge: %w", err)
 		}
 	}
@@ -232,6 +232,8 @@ type scoredAnswer struct {
 	outcome runOutcome
 	output  string
 	judged  bool
+	// graded is the output as the judge reads it (judgedOutput).
+	graded string
 }
 
 // scoreAnswer grades what the candidate answered: the site's validator, the
@@ -279,7 +281,26 @@ func scoreAnswer(ctx context.Context, prepared aitasks.PreparedCase, scope strin
 	// judge is asked and the run carries no opinion.
 	judged := entry.graded && sc.Expect.Judged()
 	outcome.Ungraded = !judged
-	return scoredAnswer{outcome: outcome, output: validated.output, judged: judged}, nil
+	scored := scoredAnswer{outcome: outcome, output: validated.output, judged: judged}
+	if judged {
+		graded, err := judgedOutput(prepared, validated.output)
+		if err != nil {
+			return scoredAnswer{}, err
+		}
+		scored.graded = graded
+	}
+	return scored, nil
+}
+
+// judgedOutput is what a case shows its judge. A case whose output also records
+// replies the validator refused narrows it to the answer that was accepted.
+func judgedOutput(prepared aitasks.PreparedCase, output string) (string, error) {
+	if narrowing, ok := prepared.(interface {
+		JudgedOutput(output string) (string, error)
+	}); ok {
+		return narrowing.JudgedOutput(output)
+	}
+	return output, nil
 }
 
 // validation is what the site's own validator and the scenario's caps made of

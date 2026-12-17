@@ -304,3 +304,26 @@ func TestAgentLoopCaseGradesTheWriteNotTheSteps(t *testing.T) {
 			"the run did not end", "I will start by reading the brief.")
 	})
 }
+
+func TestAnAgentRunShowsItsJudgeOnlyTheStepsAndTheAcceptedAnswer(t *testing.T) {
+	recorded, err := json.Marshal(agentLoopRun{
+		Steps:   []agentLoopRunStep{{Tool: "read_record", Admission: "ran", Observation: "the deal"}},
+		Final:   json.RawMessage(`{"summary":"the accepted answer"}`),
+		Replies: []string{`{"summary":"a refused reply"}`, `{"summary":"the accepted answer"}`},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	judged, err := (&agentLoopCase{}).JudgedOutput(string(recorded))
+	if err != nil {
+		t.Fatalf("JudgedOutput: %v", err)
+	}
+	if strings.Contains(judged, "a refused reply") || strings.Contains(judged, `"replies"`) {
+		t.Fatalf("the judge is shown the replies the loop read: %s", judged)
+	}
+	for _, want := range []string{"read_record", "the deal", "the accepted answer"} {
+		if !strings.Contains(judged, want) {
+			t.Fatalf("the judge is not shown %q: %s", want, judged)
+		}
+	}
+}

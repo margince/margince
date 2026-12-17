@@ -250,7 +250,7 @@ func reevaluate(ctx context.Context, census *aitasks.Registry, task ai.Task, sc 
 	if !scored.judged {
 		return scored.outcome, nil
 	}
-	digest, err := graderDigest(asGraded(sc, census), caseTrace, scored.output)
+	digest, err := graderDigest(asGraded(sc, census), caseTrace, scored.graded)
 	if err != nil {
 		return runOutcome{}, err
 	}
