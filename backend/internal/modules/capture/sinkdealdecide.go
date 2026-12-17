@@ -184,7 +184,7 @@ func undeclinedDeals(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deals 
 func declinedSQL(mail, deal string) string {
 	return `(` + provenance.DealDeclinedSQL(mail, deal) + ` OR EXISTS (
 		SELECT 1 FROM activity this JOIN activity earlier ON ` + correspondence.ConversationSQL("earlier", "this") + `
-		 WHERE this.id = ` + mail + ` AND ` + correspondence.ProvenSQL("this") + ` AND earlier.id <> this.id
+		 WHERE this.id = ` + mail + ` AND ` + correspondence.ProvenSQL("this") + ` AND earlier.id <> this.id AND earlier.restricted_at IS NULL
 		   AND ` + provenance.ConversationDeclinedSQL("earlier.id", deal) + `))`
 }
 

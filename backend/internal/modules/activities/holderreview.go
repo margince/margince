@@ -215,7 +215,7 @@ func ConversationKeptPrivateTx(ctx context.Context, tx pgx.Tx, message, holder i
 	var kept bool
 	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity m
 		  JOIN capture_thread_verdict v ON v.thread_key = m.thread_key AND v.user_id = $2
-		 WHERE m.id = $1 AND m.thread_key <> '' AND v.status = $3)`,
+		 WHERE m.id = $1 AND m.restricted_at IS NULL AND m.thread_key <> '' AND v.status = $3)`,
 		message, holder, threadverdict.HeldByOwner).Scan(&kept)
 	if err != nil {
 		return false, fmt.Errorf("activities: reading whether the holder kept a conversation private: %w", err)
@@ -308,7 +308,7 @@ func HolderQuestionOpenTx(ctx context.Context, tx pgx.Tx, message, holder, deal 
 func AnsweredThroughTx(ctx context.Context, tx pgx.Tx, held HeldConversation) (time.Time, bool, error) {
 	var through *time.Time
 	err := tx.QueryRow(ctx, `SELECT max(src.occurred_at) FROM activity t
-		  JOIN activity src ON src.id = t.source_activity_id
+		  JOIN activity src ON src.id = t.source_activity_id AND src.restricted_at IS NULL
 		 WHERE t.source_system = $1 AND t.kind = 'task' AND t.is_done AND starts_with(t.source_id, $2)`,
 		HolderReviewTaskSource, held.questionKey()).Scan(&through)
 	if err != nil {

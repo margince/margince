@@ -17,10 +17,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -257,7 +256,7 @@ func TestAnAnsweredQuestionIsNotAskedAgainWhenAnOlderHiddenMailLeavesTheEvidence
 	}
 }
 
-func (h *holderReviewEnv) answersOf(t *testing.T, reader context.Context) []crmcontracts.ActivityHeldConversationAnswers {
+func (h *holderReviewEnv) answersOf(reader context.Context, t *testing.T) []crmcontracts.ActivityHeldConversationAnswers {
 	t.Helper()
 	task, err := ids.Parse(h.e.WsScalar(t, `SELECT id::text FROM activity WHERE source_system = $1`, reviewSource))
 	if err != nil {
@@ -283,10 +282,10 @@ func TestTheHolderIsOfferedTheAnswersTheyCanGiveAndNobodyElseIs(t *testing.T) {
 		crmcontracts.ActivityHeldConversationAnswersKeepPrivate,
 		crmcontracts.ActivityHeldConversationAnswersNotAboutDeal,
 	}
-	if got := h.answersOf(t, integration.OnSeat(h.holder(), principal.SeatFull)); !slices.Equal(got, want) {
+	if got := h.answersOf(integration.OnSeat(h.holder(), principal.SeatFull), t); !slices.Equal(got, want) {
 		t.Errorf("the holder is offered %v, want %v", got, want)
 	}
-	if got := h.answersOf(t, h.e.Admin()); len(got) != 0 {
+	if got := h.answersOf(h.e.Admin(), t); len(got) != 0 {
 		t.Errorf("someone who is not the holder is offered %v, want none", got)
 	}
 }
@@ -298,7 +297,7 @@ func TestTheColleagueWhoWorksASharedMailboxIsOfferedTheDeclineAndCanGiveIt(t *te
 	mail := h.captureShared(t, "thread-shared", time.Hour, box)
 	h.recompute(t)
 	want := []crmcontracts.ActivityHeldConversationAnswers{crmcontracts.ActivityHeldConversationAnswersNotAboutDeal}
-	if got := h.answersOf(t, h.holder()); !slices.Equal(got, want) {
+	if got := h.answersOf(h.holder(), t); !slices.Equal(got, want) {
 		t.Errorf("the shared mailbox's colleague is offered %v, want %v", got, want)
 	}
 	if _, err := h.e.Activities.DeclineConversationDeal(h.holder(), mail, h.deal); err != nil {

@@ -227,8 +227,8 @@ func unfiledConversationSiblings(ctx context.Context, tx pgx.Tx, mail ids.Activi
 		 ORDER BY mail.id`, mail)
 }
 
-// conversationSiblings is every other proven live message of mail's
-// conversation, filed on a deal or not, in id order.
+// conversationSiblings lists the proven live messages of mail's conversation
+// besides mail itself, filed on a deal or not, in id order.
 func conversationSiblings(ctx context.Context, tx pgx.Tx, mail ids.ActivityID) ([]ids.UUID, error) {
 	return threadIDs(ctx, tx, siblingsSQL()+` ORDER BY mail.id`, mail)
 }

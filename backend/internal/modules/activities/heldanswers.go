@@ -5,11 +5,13 @@ package activities
 
 import (
 	"context"
+	"errors"
 
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -46,15 +48,18 @@ func heldAnswersOf(ctx context.Context, tx pgx.Tx, row crmcontracts.Activity, ac
 	if err != nil {
 		return nil, err
 	}
-	if imported && actor.SeatType.CanMutate() && auth.Require(ctx, "activity", principal.ActionUpdate) == nil {
+	if imported && actor.SeatType.CanMutate() && auth.Allows(ctx, "activity", principal.ActionUpdate) {
 		answers = append(answers, crmcontracts.ActivityHeldConversationAnswersShare, crmcontracts.ActivityHeldConversationAnswersKeepPrivate)
 	}
 	deal, found := heldDeal(row)
-	if !found || auth.Require(ctx, "activity", principal.ActionUpdate) != nil {
+	if !found || !auth.Allows(ctx, "activity", principal.ActionUpdate) {
 		return answers, nil
 	}
-	if err := auth.EnsureChangeable(ctx, tx, linkEntityDeal, deal); err == nil {
+	switch err := auth.EnsureChangeable(ctx, tx, linkEntityDeal, deal); {
+	case err == nil:
 		answers = append(answers, crmcontracts.ActivityHeldConversationAnswersNotAboutDeal)
+	case !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound):
+		return nil, err
 	}
 	return answers, nil
 }

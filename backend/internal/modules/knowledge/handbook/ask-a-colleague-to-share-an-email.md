@@ -38,8 +38,8 @@ Five mails of one conversation give one task. Answer in the task. Each answer co
 - **Not about this deal** takes the whole conversation off this deal's evidence. A later reply is not filed on the deal again. It needs the right to change the deal, so it is left out without it.
 - **Keep private** keeps the conversation closed as your own decision.
 
-If you work a shared mailbox and did not import the conversation yourself, only **Not about this deal** is offered, because sharing is a choice of the mailbox that imported it. Anyone but you who tries to answer for the conversation is refused.
+Say you work a shared mailbox and did not import the conversation yourself. Then only **Not about this deal** is offered. Sharing is up to the mailbox that imported it. Anyone but you who tries to answer for the conversation is refused.
 
-The task has no **Done**, because Done would close the question and leave the owner unable to read it. **Snooze** stays. **Open deal** is in the menu. Answering on the email itself closes the task too.
+The task has no **Done**, because Done would close the question and leave the owner without the email. **Snooze** stays. **Open deal** is in the menu. Answering on the email itself closes the task too.
 
-After you share, later replies from the same sender are readable by the deal owner and open no task. A reply from a new sender that is held back again opens one new task. After **Keep private** or **Not about this deal**, a reply opens no task.
+After you share, later replies from the same sender can be read by the deal owner and open no task. A reply from a new sender that is held back again opens one new task. After **Keep private** or **Not about this deal**, a reply opens no task.
