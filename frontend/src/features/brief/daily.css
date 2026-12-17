@@ -1109,6 +1109,23 @@
   gap: var(--space-4);
 }
 
+/* A thumb presses the Daily's text controls through an invisible 44px layer. */
+@media (pointer: coarse) {
+  .daily-page .link-button {
+    position: relative;
+  }
+  .daily-page .link-button::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+  }
+  .daily-week-meeting,
+  .daily-fold-head {
+    min-block-size: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .daily-deal,
   .daily-lead-card {

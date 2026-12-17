@@ -348,6 +348,11 @@ it("keeps the drawer and its rows when Load more fails, and retries that page", 
 
 it("starts the invoice list over when the accounting connection was replaced", async () => {
   let firstPages = 0;
+  // The fresh first page is held, so the drawer must stay open while it loads.
+  let releaseRestart = () => {};
+  const restart = new Promise<void>((release) => {
+    releaseRestart = release;
+  });
   stubApi({
     "GET /me": () => jsonResponse(allowed),
     "GET /finance/customer-payments": (_body, query) => {
@@ -370,11 +375,12 @@ it("starts the invoice list over when the accounting connection was replaced", a
           422,
         );
       firstPages++;
-      return jsonResponse(
+      const page = jsonResponse(
         customerPayments({
           page: { has_more: firstPages === 1, next_cursor: "next" },
         }),
       );
+      return firstPages === 1 ? page : restart.then(() => page);
     },
   });
   const user = userEvent.setup();
@@ -387,6 +393,7 @@ it("starts the invoice list over when the accounting connection was replaced", a
   const drawer = await screen.findByRole("dialog", {
     name: en["payments.viewInvoices"],
   });
+  releaseRestart();
   expect(await within(drawer).findByText("INV-001")).toBeTruthy();
   await waitFor(() => expect(within(drawer).queryByRole("alert")).toBeNull());
   expect(
