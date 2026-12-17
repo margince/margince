@@ -11,12 +11,15 @@ import { colleague } from "./home.check";
 import { DealTasks } from "./home.detail";
 import type { QueueEntry } from "./home.queue";
 
-function CopyCheck({ rows }: Readonly<{ rows: HomeDealRow[] }>) {
+function CopyCheck({
+  rows,
+  label,
+}: Readonly<{ rows: HomeDealRow[]; label: string }>) {
   const t = useT();
   const copy = useClipboardCopy(
     rows.map((row) => `${row.name}\n${row.sentence.text}`).join("\n\n"),
     {
-      copy: t(rows.length > 1 ? "daily.check.both" : "daily.check.copy"),
+      copy: label,
       copied: t("daily.check.copied"),
       remedy: t("daily.check.failed"),
     },
@@ -53,14 +56,16 @@ export function PrivateCheck({
     <>
       <div className="form-actions">
         <AppLink href={dealHref(row)}>{t("compose.why.openDeal")}</AppLink>
-        {row.sentence.text.trim() && <CopyCheck rows={[row]} />}
+        {row.sentence.text.trim() && (
+          <CopyCheck rows={[row]} label={t("daily.check.copy")} />
+        )}
         <DealTasks key={row.id} row={row} open={onOpenTask} check />
       </div>
       {related?.kind === "deal" && (
         <div>
           <AppLink href={dealHref(related.deal)}>{related.deal.name}</AppLink>
           <p className="t-voice-lead">{related.deal.sentence.text}</p>
-          <CopyCheck rows={[row, related.deal]} />
+          <CopyCheck rows={[row, related.deal]} label={t("daily.check.both")} />
         </div>
       )}
     </>
