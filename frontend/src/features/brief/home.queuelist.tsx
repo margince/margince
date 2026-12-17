@@ -9,6 +9,7 @@ import { useHash } from "../../lib/router";
 import { useScrollMemory } from "../../lib/scrollmemory";
 import { itemTitle } from "../../lib/worklistcopy";
 import { DailyEntryLine, useEntryWhen } from "./daily.entry";
+import { checkLabel } from "./home.check";
 import type { QueueEntry } from "./home.queue";
 
 /** An entry's name in a sentence, such as the receipt that says what comes next. */
@@ -30,6 +31,8 @@ function rowStatus(
 ): string | undefined {
   if (entry.kind !== "deal") return undefined;
   if (mails.get(entry.deal.id) === "checking") return t("compose.checkingSent");
+  if (entry.reviewAction === "check" && !entry.deal.due)
+    return checkLabel(entry.deal, t);
   return entry.deal.state === "waiting" && !entry.deal.due
     ? dealStateWord(entry.deal, t)
     : undefined;

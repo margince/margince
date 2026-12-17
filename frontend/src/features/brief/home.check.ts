@@ -3,6 +3,7 @@
 
 import type { Translator } from "../../i18n";
 import { looksLikeEmail } from "../../lib/emailshape";
+import { readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 
 // A named colleague in the evidence can disambiguate a check. Never address mail from prose.
@@ -27,6 +28,18 @@ export function colleague(row: HomeDealRow) {
   return matches.every((p) => p?.id === matches[0]?.id)
     ? matches[0]
     : undefined;
+}
+
+// A planning suggestion may accompany a private check without joining today's queue.
+export function planningCheck(row: HomeDealRow) {
+  return (
+    readersOwn(row) &&
+    !row.pause_ends_at &&
+    !row.counts_for_today &&
+    row.state === "review" &&
+    row.action?.kind === "create_task" &&
+    Boolean(colleague(row))
+  );
 }
 
 export function checkLabel(row: HomeDealRow, t: Translator) {

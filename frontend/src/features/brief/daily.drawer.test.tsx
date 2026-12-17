@@ -31,7 +31,8 @@ import {
 } from "../../testing/home.fixtures";
 import { CONNECTED_ROSTER } from "../../testing/mailroster.testkit";
 import { BriefScreen } from "./brief";
-import { focusRound } from "./daily.round";
+import { beginRound, focusRound } from "./daily.round";
+import { DailyMoved } from "./daily.win";
 // The drawer loads on first open; a module transform outlasts the fake clock's wait.
 import "./home.drawer";
 
@@ -165,6 +166,17 @@ it("opens the priority's own entry and asks for no draft on the way", async () =
   expect(
     screen.queryByRole("region", { name: en["home.draft.title"] }),
   ).toBeNull();
+});
+
+it("replaces a saved round when a new review arrives on the same day", async () => {
+  beginRound("2026-08-31", [`deal:${B}`]);
+  stubMorning();
+  await openPriority();
+  expect(
+    within(screen.getByRole("dialog"))
+      .getByRole("button", { name: new RegExp(en["daily.drawer.focus"]) })
+      .getAttribute("aria-pressed"),
+  ).toBe("true");
 });
 
 it("drafts once, and only when the reader asks for it", async () => {
@@ -467,6 +479,10 @@ it("withholds round progress while missing rows may be a read failure", () => {
 it("offers a combined private note only for checks naming the same colleague", async () => {
   const rows = [A, B].map((id, rank) =>
     dealRow(id, "review", {
+      counts_for_today: false,
+      action: rank
+        ? { kind: "create_task", label: { verb: "create_task", object: "Ana" } }
+        : undefined,
       name: rank ? "Second opportunity" : "First opportunity",
       rank,
       sentence: {
@@ -489,7 +505,7 @@ it("offers a combined private note only for checks naming the same colleague", a
         ...reviewFirst(`deal:${A}`, "check"),
         decisions: rows.map((row) => ({
           obligation: `deal:${row.id}`,
-          action: "check",
+          action: row.id === A ? "check" : "routine",
           why: row.sentence.text,
         })),
       },
@@ -507,4 +523,49 @@ it("offers a combined private note only for checks naming the same colleague", a
   expect(
     drawer.getByText("Ask Pat Reed for scope.", { selector: "p" }),
   ).toBeTruthy();
+});
+
+it("credits a verified sent attachment once and leaves out unsupported activity", () => {
+  const sent = {
+    ...sentFollowUp(),
+    email_summary: {
+      activity_id: S,
+      subject: "Service quote",
+      preview: "See attached",
+      occurred_at: "2026-08-23T06:30:00Z",
+      occurred_precision: "instant",
+      direction: "outbound",
+      counterparty: "Ana",
+      attachment_count: 1,
+      move: "waiting_for_them",
+      display_status: "team",
+      version: 1,
+    },
+  } as const;
+  const day = homeDeals([], [sent, sent]);
+  const { rerender } = render(<DailyMoved data={day} reads={false} />);
+  expect(screen.getAllByText("Service quote")).toHaveLength(1);
+  expect(
+    screen
+      .getByRole("link", { name: en["daily.moved.mail"] })
+      .getAttribute("href"),
+  ).toContain(S);
+  for (const mail of [
+    { attachment_count: 0 },
+    { display_status: "withheld" as const },
+    { direction: "inbound" as const },
+    { occurred_at: "2026-06-01T00:00:00Z" },
+    { occurred_at: "2026-09-01T00:00:00Z" },
+  ]) {
+    rerender(
+      <DailyMoved
+        data={homeDeals(
+          [],
+          [{ ...sent, email_summary: { ...sent.email_summary, ...mail } }],
+        )}
+        reads={false}
+      />,
+    );
+    expect(screen.queryByText("Service quote")).toBeNull();
+  }
 });
