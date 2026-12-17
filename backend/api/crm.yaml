@@ -68306,7 +68306,7 @@ components:
             imported the conversation. `not_about_deal` is `declineActivityDeal` with `conversation: true`
             on `source_activity_id` and the deal the task is filed on; it needs the right to change the deal.
             Absent on every other row and for everyone but the holder.
-          items: { type: string, enum: [share, keep_private, not_about_deal] }
+          items: { type: string, enum: [share, keep_private, not_about_deal], x-extensible-enum: true }
         business_reply:
           $ref: '#/components/schemas/ActivityBusinessReply'
         source:
