@@ -549,8 +549,10 @@ func TestEscapedTextStillFitsTheEvidenceLimit(t *testing.T) {
 	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
 	var facts []Fact
 	for i := range 300 {
-		facts = append(facts, Fact{ID: fmt.Sprintf("mail:%d", i), Kind: "email", Owner: "me", Summary: "Q&A",
-			Entries: []Entry{{Record: fmt.Sprintf("m%d", i), Head: "RECEIVED", Text: strings.Repeat(`Q&A: <b>yes</b> "ok" `, 20)}}})
+		facts = append(facts, Fact{
+			ID: fmt.Sprintf("mail:%d", i), Kind: "email", Owner: "me", Summary: "Q&A",
+			Entries: []Entry{{Record: fmt.Sprintf("m%d", i), Head: "RECEIVED", Text: strings.Repeat(`Q&A: <b>yes</b> "ok" `, 20)}},
+		})
 	}
 	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
 	if err != nil {

@@ -73,12 +73,26 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 	if len(keys) == 0 {
 		return nil
 	}
+	touches, err := readTouches(ctx, tx, in, keys, now)
+	if err != nil {
+		return err
+	}
+	for i := range in.Facts {
+		if f := &in.Facts[i]; f.Kind == leadKind {
+			addLeadEntries(f, links[f.Record], touches, now, openTasks)
+		}
+	}
+	return nil
+}
+
+// readTouches reads the cited touches in pages and names each as a subject.
+func readTouches(ctx context.Context, tx pgx.Tx, in *homereview.Input, keys []ids.ActivityID, now time.Time) (map[ids.UUID]crmcontracts.Activity, error) {
 	touches := make(map[ids.UUID]crmcontracts.Activity)
 	for len(keys) > 0 {
 		count := min(200, len(keys))
 		rows, _, err := activities.ListActivitiesTx(ctx, tx, activities.ListActivitiesInput{IDs: keys[:count], Limit: &count, AsOf: &now, FactsOnly: true})
 		if err != nil {
-			return err
+			return nil, err
 		}
 		for _, a := range rows {
 			id := ids.UUID(a.Id)
@@ -87,31 +101,31 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 		}
 		keys = keys[count:]
 	}
-	for i := range in.Facts {
-		f := &in.Facts[i]
-		if f.Kind != leadKind {
+	return touches, nil
+}
+
+// addLeadEntries gives a lead fact its touches, the buyer's own words as evidence.
+func addLeadEntries(f *homereview.Fact, lead contacts.HomeLead, touches map[ids.UUID]crmcontracts.Activity, now time.Time, openTasks map[string]bool) {
+	for _, id := range lead.ActivityIDs {
+		a, ok := touches[id]
+		if !ok {
 			continue
 		}
-		for _, id := range links[f.Record].ActivityIDs {
-			if a, ok := touches[id]; ok {
-				role := touchText
-				if slices.Contains(links[f.Record].InboundIDs, id) {
-					role = touchBuyer
-				}
-				booking := links[f.Record].UpcomingMeeting
-				if booking != nil && id == *booking {
-					a.Body = bookingDescription(a.Body)
-				}
-				entry := touchEntry(f, a, roleIn(openTasks, a, role), now.Location())
-				entry.Open = justHeld(a, now)
-				if booking != nil && id == *booking {
-					entry.Head += ", upcoming booking only"
-				}
-				f.Entries = append(f.Entries, entry)
-			}
+		role := touchText
+		if slices.Contains(lead.InboundIDs, id) {
+			role = touchBuyer
 		}
+		booking := lead.UpcomingMeeting != nil && id == *lead.UpcomingMeeting
+		if booking {
+			a.Body = bookingDescription(a.Body)
+		}
+		entry := touchEntry(f, a, roleIn(openTasks, a, role), now.Location())
+		entry.Open = justHeld(a, now)
+		if booking {
+			entry.Head += ", upcoming booking only"
+		}
+		f.Entries = append(f.Entries, entry)
 	}
-	return nil
 }
 
 // Calendar headers use the excerpt budget for addresses instead of the agenda.

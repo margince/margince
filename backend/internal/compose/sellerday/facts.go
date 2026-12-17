@@ -323,6 +323,12 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 		return m, err
 	}
 	m.partial = m.partial || cut
+	m.addSent(sent, now)
+	return m, nil
+}
+
+// addSent adds our mails that wait for an answer.
+func (m *personalMail) addSent(sent []attention.AwaitedReply, now time.Time) {
 	// Sent follow-ups are optional. Keep room for incoming requests and tasks
 	// even when the follow-up scan returns hundreds of messages.
 	if len(sent) > attention.ReviewFollowUpLimit {
@@ -346,7 +352,6 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 			m.contacts = append(m.contacts, ids.UUID(*mail.CounterpartyContactId))
 		}
 	}
-	return m, nil
 }
 
 // mailText is the text of a mail with a fact of its own. The review shortens it

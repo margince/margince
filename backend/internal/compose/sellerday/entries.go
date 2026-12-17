@@ -137,7 +137,7 @@ func exchangeOf(history []crmcontracts.Activity) []crmcontracts.Activity {
 			return seen[label] > newestNotes
 		case entryTask:
 			// An open task can be a colleague's promise with no fact of its own.
-			return seen[label] > newestTasks && !(a.IsDone != nil && !*a.IsDone)
+			return seen[label] > newestTasks && (a.IsDone == nil || *a.IsDone)
 		}
 		exchanges++
 		return exchanges > newestShown && seen[label] > 1
@@ -177,6 +177,36 @@ func sentAt(a crmcontracts.Activity) crmcontracts.Activity {
 // read from the body instead: a flattened preview cannot tell their quote from
 // ours. An open task keeps only its body here.
 func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc *time.Location) homereview.Entry {
+	e := entryHead(a, loc)
+	detail, subject := derefString(a.Body), derefString(a.Subject)
+	if mail := a.EmailSummary; mail != nil {
+		if mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
+			e.Text = "withheld"
+			return e
+		}
+		detail = readMail(f, &e, a, role, detail)
+	}
+	if role == touchListed {
+		// The task's own fact states its subject and due date; only its body
+		// is left to say here.
+		subject = ""
+	}
+	detail = ownWords(a, detail)
+	if role == touchBuyer && strings.TrimSpace(detail) != "" {
+		f.BuyerEvidence = append(f.BuyerEvidence, dealstatus.Clip(detail, buyerRunes))
+		e.Head += fmt.Sprintf(" [buyer_evidence %d]", len(f.BuyerEvidence))
+		e.Text = subject
+		return e
+	}
+	e.Text = entryText(detail, subject)
+	if role == touchListed {
+		e.Text = strings.TrimSpace(e.Text + " [subject is in its own fact]")
+	}
+	return e
+}
+
+// entryHead names the touch, its time, its writer and the state it was left in.
+func entryHead(a crmcontracts.Activity, loc *time.Location) homereview.Entry {
 	label := entryLabel(a)
 	e := homereview.Entry{
 		Record: a.Id.String(), Head: label + " " + entryTime(a, loc) + ", " + string(a.Kind) + writerName(a),
@@ -188,50 +218,45 @@ func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc
 	if a.CallOutcome != nil {
 		e.Head += " outcome=" + string(*a.CallOutcome)
 	}
-	detail, subject := derefString(a.Body), derefString(a.Subject)
-	if mail := a.EmailSummary; mail != nil {
-		if mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
-			e.Text = "withheld"
-			return e
-		}
-		if preview := derefString(mail.Preview); preview != "" && role != touchBuyer {
-			detail = preview
-		}
-		if counterparty := derefString(mail.Counterparty); counterparty != "" && counterparty != authorName(a) {
-			e.Head += ", counterparty " + counterparty
-		}
-		if f.Thread == "" {
-			f.Thread = derefString(a.ThreadKey)
-		}
+	return e
+}
+
+// readMail takes a mail's words from its preview, except a buyer's, names the
+// other party, and files the fact under the mail's thread.
+func readMail(f *homereview.Fact, e *homereview.Entry, a crmcontracts.Activity, role touchRole, detail string) string {
+	mail := a.EmailSummary
+	if preview := derefString(mail.Preview); preview != "" && role != touchBuyer {
+		detail = preview
 	}
-	if role == touchListed {
-		// The task's own fact states its subject and due date; only its body
-		// is left to say here.
-		subject = ""
+	if counterparty := derefString(mail.Counterparty); counterparty != "" && counterparty != authorName(a) {
+		e.Head += ", counterparty " + counterparty
 	}
+	if f.Thread == "" {
+		f.Thread = derefString(a.ThreadKey)
+	}
+	return detail
+}
+
+// ownWords drops what a message quotes from earlier ones.
+func ownWords(a crmcontracts.Activity, detail string) string {
 	switch {
 	case a.Kind == crmcontracts.ActivityKindEmail || a.Kind == crmcontracts.ActivityKindMessage:
-		detail = textlang.OwnWords(detail)
+		return textlang.OwnWords(detail)
 	case derefString(a.SourceSystem) == provenance.WebFormSource:
 		// The form marks each line of the visitor's text as quoted, so the
 		// mail reader would drop the whole enquiry.
-		detail = strings.TrimSpace(quoteMark.ReplaceAllString(detail, ""))
+		return strings.TrimSpace(quoteMark.ReplaceAllString(detail, ""))
 	}
-	if role == touchBuyer && strings.TrimSpace(detail) != "" {
-		f.BuyerEvidence = append(f.BuyerEvidence, dealstatus.Clip(detail, buyerRunes))
-		e.Head += fmt.Sprintf(" [buyer_evidence %d]", len(f.BuyerEvidence))
-		e.Text = subject
-		return e
-	}
+	return detail
+}
+
+// entryText puts the subject before the words unless they already start with it.
+func entryText(detail, subject string) string {
 	text := values.CollapseSpace(linkText.ReplaceAllString(detail, "[link]"))
 	if subject = values.CollapseSpace(subject); subject != "" && !strings.HasPrefix(text, subject) {
 		text = dealstatus.Clip(subject, 120) + ". " + text
 	}
-	e.Text = textcut.HeadTail(text, touchRunes)
-	if role == touchListed {
-		e.Text = strings.TrimSpace(e.Text + " [subject is in its own fact]")
-	}
-	return e
+	return textcut.HeadTail(text, touchRunes)
 }
 
 // justHeld says a meeting or call took place in the last week. Its recap lists

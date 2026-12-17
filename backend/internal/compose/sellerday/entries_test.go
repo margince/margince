@@ -115,8 +115,10 @@ func TestTheMostOverdueEnquiryIsReadFirst(t *testing.T) {
 	t.Parallel()
 	soon, late := time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC), time.Date(2026, 1, 8, 9, 0, 0, 0, time.UTC)
 	leads := []contacts.HomeLead{
-		{Name: "quiet"}, {Name: "later", OwesReply: true, Deadline: &late},
-		{Name: "no deadline", OwesReply: true}, {Name: "overdue", OwesReply: true, Deadline: &soon},
+		{Name: "quiet"},
+		{Name: "later", OwesReply: true, Deadline: &late},
+		{Name: "no deadline", OwesReply: true},
+		{Name: "overdue", OwesReply: true, Deadline: &soon},
 	}
 	var order []string
 	for _, l := range urgentFirst(leads) {

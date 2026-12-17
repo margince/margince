@@ -125,6 +125,34 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 	if d.PauseEndsAt != nil {
 		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
 	}
+	f.Summary = dealSummary(d, now) + lastExchange(exchangeOf(touches), now.Location())
+	for _, a := range exchangeOf(touches) {
+		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), now.Location())
+		e.Open = justHeld(a, now)
+		if a.Kind == crmcontracts.ActivityKindTask {
+			e.Head += taskStatus(a, reader, now, record)
+		}
+		if writtenByOtherOwner(a, d.OwnerID, reader) {
+			e.Head += " [author is deal owner]"
+		}
+		if filings[ids.UUID(a.Id)] > 1 {
+			e.Head += " [multiple deals]"
+		}
+		f.Entries = append(f.Entries, e)
+	}
+	return f
+}
+
+// writtenByOtherOwner says the deal's owner, who is not the reader, wrote a.
+func writtenByOtherOwner(a crmcontracts.Activity, owner *ids.UUID, reader ids.UUID) bool {
+	if owner == nil || *owner == reader || a.Voice == nil || a.Voice.Author == nil || a.Voice.Author.UserId == nil {
+		return false
+	}
+	return ids.UUID(*a.Voice.Author.UserId) == *owner
+}
+
+// dealSummary states the deal's name, stage, forecast, amount and scope.
+func dealSummary(d deals.HomeDeal, now time.Time) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%.100s %.100s; stage %.80s", d.Name, derefString(d.CompanyName), d.StageLabel)
 	if d.StageEnteredAt != nil {
@@ -142,23 +170,7 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 	if scope := values.CollapseSpace(derefString(d.Scope)); scope != "" {
 		fmt.Fprintf(&b, "; scope %.600s", scope)
 	}
-	b.WriteString(lastExchange(exchangeOf(touches), now.Location()))
-	f.Summary = b.String()
-	for _, a := range exchangeOf(touches) {
-		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), now.Location())
-		e.Open = justHeld(a, now)
-		if a.Kind == crmcontracts.ActivityKindTask {
-			e.Head += taskStatus(a, reader, now, record)
-		}
-		if d.OwnerID != nil && a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.UserId != nil && ids.UUID(*a.Voice.Author.UserId) == *d.OwnerID && *d.OwnerID != reader {
-			e.Head += " [author is deal owner]"
-		}
-		if filings[ids.UUID(a.Id)] > 1 {
-			e.Head += " [multiple deals]"
-		}
-		f.Entries = append(f.Entries, e)
-	}
-	return f
+	return b.String()
 }
 
 func taskStatus(a crmcontracts.Activity, reader ids.UUID, now time.Time, record *time.Location) string {
