@@ -9,6 +9,7 @@ import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { itemTitle } from "../../lib/worklistcopy";
 import { byStart, started } from "./brief.schedule";
 import type { DailyFront } from "./daily.model";
+import { conciseDealName } from "./daily.pipeline";
 import { foldedLeadText, leadsInHomeOrder } from "./homeleadrow";
 
 /** A row of a printed column: its name, then one line under it. */
@@ -140,7 +141,7 @@ export function pressEdition(
       : "state.partial",
   );
   const dealRows = deals.map((row) => [
-    row.name,
+    conciseDealName(row.name),
     row.company?.name ?? "",
     amountText(row, locale) ?? "–",
     dealStateWord(row, t),
@@ -152,7 +153,7 @@ export function pressEdition(
     kicker: first?.deal
       ? joined(
           first.deal.company?.name,
-          first.deal.name,
+          conciseDealName(first.deal.name),
           amountText(first.deal, locale),
         )
       : (first?.lead?.name ?? ""),
@@ -191,7 +192,7 @@ export function pressEdition(
             : "state.partial",
         ),
         rows: deals.map((row) => [
-          row.name,
+          conciseDealName(row.name),
           joined(
             row.company?.name,
             amountText(row, locale),

@@ -8,7 +8,7 @@ import { Badge } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { calendarDay } from "../../format/calendarday";
-import { formatDate, formatMoney, formatNumber } from "../../format/format";
+import { formatDate, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
@@ -34,7 +34,8 @@ import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
-import { dealGroups, dealSaid } from "./daily.model";
+import { dealGroups, dealSaid, recommendations } from "./daily.model";
+import { conciseDealName, pipelineValue } from "./daily.pipeline";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { useLinkedDeal } from "./home.focuslink";
@@ -87,6 +88,7 @@ export function dealDetails(row: HomeDealRow, words: RowWords): string[] {
  */
 type RowKit = Readonly<{
   words: RowWords;
+  background: ReadonlySet<string>;
   facts: ReadonlyMap<string, readonly string[]>;
   opened: ReadonlySet<string>;
   toggle: (id: string) => void;
@@ -96,10 +98,11 @@ type RowKit = Readonly<{
 
 function DealName({ row }: Readonly<{ row: HomeDealRow }>) {
   const go = rowGo(row);
-  if (go.href) return <AppLink href={go.href}>{row.name}</AppLink>;
+  const name = conciseDealName(row.name);
+  if (go.href) return <AppLink href={go.href}>{name}</AppLink>;
   return (
     <button type="button" className="link-button" onClick={go.press}>
-      {row.name}
+      {name}
     </button>
   );
 }
@@ -120,7 +123,10 @@ function DealGo({ row }: Readonly<{ row: HomeDealRow }>) {
     <button
       type="button"
       className="link-button daily-arrow-link"
-      aria-label={t("home.row.verbFor", { verb, title: row.name })}
+      aria-label={t("home.row.verbFor", {
+        verb,
+        title: conciseDealName(row.name),
+      })}
       onClick={go.press}
     >
       {verb}
@@ -180,7 +186,7 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
   const details = kit.facts.get(row.id) ?? [];
   const open = details.length > 0 && kit.opened.has(row.id);
   const detailsId = useId();
-  const said = dealSaid(row, t);
+  const said = kit.background.has(row.id) ? undefined : dealSaid(row, t);
   const due = dueText(row, words);
   const state = displayState(row);
   return (
@@ -245,19 +251,29 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
 function DealGroup({
   title,
   rows,
-  total,
+  group,
+  current,
   kit,
   tools,
 }: Readonly<{
   title: string;
   rows: readonly HomeDealRow[];
-  total: number;
+  group: readonly HomeDealRow[];
+  current: HomeDeals | undefined;
   kit: RowKit;
   tools?: ReactNode;
 }>) {
   const plural = usePlural();
   const { locale } = useLocale();
-  if (rows.length === 0) return null;
+  const zone = useCompanyZone();
+  if (group.length === 0) return null;
+  const total = group.length;
+  const value = current && pipelineValue(current, group, locale, plural);
+  const today = calendarDay(new Date(kit.words.now), zone);
+  const past =
+    current &&
+    group.filter((r) => r.expected_close_date && r.expected_close_date < today)
+      .length;
   return (
     <div className="daily-deal-group">
       <div className="daily-deal-group-head">
@@ -271,14 +287,24 @@ function DealGroup({
                 })
               : formatNumber(total, locale)}
           </span>
+          {value && <span className="daily-count t-num">{value}</span>}
+          {!!past && (
+            <span className="daily-count t-num">
+              {kit.words.t("daily.deals.pastCount", {
+                count: formatNumber(past, locale),
+              })}
+            </span>
+          )}
         </Heading>
         {tools}
       </div>
-      <ul className="daily-deal-list">
-        {rows.map((row) => (
-          <DealRow key={row.id} row={row} kit={kit} />
-        ))}
-      </ul>
+      {rows.length > 0 && (
+        <ul className="daily-deal-list">
+          {rows.map((row) => (
+            <DealRow key={row.id} row={row} kit={kit} />
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -287,14 +313,25 @@ function DealGroup({
  * The rows' shared reading and which of them are open. The section's command
  * opens every row that has facts, or closes every row, whatever each was.
  */
-function useRowKit(rows: readonly HomeDealRow[], linked: string | undefined) {
+function useRowKit(
+  rows: readonly HomeDealRow[],
+  linked: string | undefined,
+  background: ReadonlySet<string>,
+) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
   const words: RowWords = { t, locale, zone, now };
-  const facts = new Map(rows.map((row) => [row.id, dealDetails(row, words)]));
+  const facts = new Map(
+    rows.map((row) => {
+      const details = dealDetails(row, words);
+      const context = background.has(row.id) && dealSaid(row, t);
+      if (context) details.unshift(context.text);
+      return [row.id, details] as const;
+    }),
+  );
   const withFacts = rows
     .filter((row) => (facts.get(row.id)?.length ?? 0) > 0)
     .map((row) => row.id);
@@ -305,7 +342,7 @@ function useRowKit(rows: readonly HomeDealRow[], linked: string | undefined) {
     if (!next.delete(id)) next.add(id);
     setOpened(next);
   };
-  const kit: RowKit = { words, facts, opened, toggle, linked };
+  const kit: RowKit = { words, facts, opened, toggle, linked, background };
   return {
     kit,
     anyFacts: withFacts.length > 0,
@@ -324,29 +361,37 @@ function withLinked(
   return row && !shown.includes(row) ? [...shown, row] : shown;
 }
 
-function Pipeline({ data }: Readonly<{ data: HomeDeals }>) {
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const { header, deals } = data;
-  if (
-    !header ||
-    header.masked_amounts_left_out ||
-    deals.some((row) => row.amount_masked) ||
-    header.open_deals !== deals.length
-  )
-    return null;
-  const priced =
-    deals.filter((row) => row.amount != null).length - header.unpriced_deals;
-  if (priced <= 0 || !header.currency) return null;
-  return (
-    <span className="daily-foot t-num">
-      {plural("daily.deals.total", header.open_deals, {
-        priced: formatNumber(priced, locale),
-        count: formatNumber(header.open_deals, locale),
-        amount: formatMoney(header.amount_total_minor, header.currency, locale),
-      })}
-    </span>
+function pipelineGroups(data: HomeDeals | undefined) {
+  const { mine, others } = dealGroups(data?.deals ?? []);
+  const review = data?.review;
+  const active =
+    data && review
+      ? recommendations(data, review, []).flatMap((rec) =>
+          rec.deal ? [rec.deal.id] : [],
+        )
+      : [];
+  const priority = new Map(active.map((id, i) => [id, i]));
+  others.sort(
+    (a, b) =>
+      (priority.get(a.id) ?? Infinity) - (priority.get(b.id) ?? Infinity),
   );
+  const routine = new Set(
+    review?.decisions
+      .filter((d) => d.action === "routine")
+      .map((d) => d.obligation),
+  );
+  const background = new Set(
+    others
+      .filter(
+        (row) =>
+          !priority.has(row.id) &&
+          routine.has(`deal:${row.id}`) &&
+          !row.due &&
+          !row.source.delivery_issue,
+      )
+      .map((row) => row.id),
+  );
+  return { mine, others, background };
 }
 
 /**
@@ -371,7 +416,7 @@ export function DailyDeals({
   const { locale } = useLocale();
   const titleId = useId();
   const deals = data?.deals ?? [];
-  const { mine, others } = dealGroups(deals);
+  const { mine, others, background } = pipelineGroups(data);
   const linked = useLinkedDeal();
   const shownMine = full
     ? mine
@@ -379,7 +424,9 @@ export function DailyDeals({
   const shownOthers = full
     ? others
     : withLinked(
-        others.slice(0, Math.max(0, DEALS_ON_FRONT - shownMine.length)),
+        others
+          .filter((row) => !background.has(row.id))
+          .slice(0, Math.max(0, DEALS_ON_FRONT - shownMine.length)),
         others,
         linked,
       );
@@ -392,8 +439,10 @@ export function DailyDeals({
   const { kit, anyFacts, allOpen, toggleAll } = useRowKit(
     [...shownMine, ...shownOthers],
     linked,
+    background,
   );
   const view = useSectionView(data?.sections.deals, deals.length, read);
+  const current = view.currency === "current" ? data : undefined;
   const side = !full && aside;
   const detailsToggle = anyFacts && (
     <button type="button" className="link-button" onClick={toggleAll}>
@@ -415,15 +464,7 @@ export function DailyDeals({
       id="home-deals"
       aria-labelledby={titleId}
     >
-      <SectionHead
-        id={titleId}
-        title={t("daily.page.deals")}
-        more={
-          data &&
-          view.answered &&
-          !read.refreshFailed && <Pipeline data={data} />
-        }
-      />
+      <SectionHead id={titleId} title={t("daily.page.deals")} />
       <div className={side ? "daily-deals-cols" : undefined}>
         <div className="daily-deals-main">
           {none ? (
@@ -441,14 +482,16 @@ export function DailyDeals({
               <DealGroup
                 title={t("daily.deals.mine")}
                 rows={shownMine}
-                total={mine.length}
+                group={mine}
+                current={current}
                 kit={kit}
                 tools={shownMine.length > 0 && detailsToggle}
               />
               <DealGroup
                 title={t("daily.deals.others")}
                 rows={shownOthers}
-                total={others.length}
+                group={others}
+                current={current}
                 kit={kit}
                 tools={shownMine.length === 0 && detailsToggle}
               />
