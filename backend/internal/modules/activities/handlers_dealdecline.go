@@ -22,7 +22,18 @@ func (h Handlers) DeclineActivityDeal(w http.ResponseWriter, r *http.Request, id
 		declined := ids.UUID(*req.DealId)
 		deal = &declined
 	}
-	out, err := h.store.DeclineDeal(r.Context(), pathID[ids.ActivityKind](id), deal)
+	wholeConversation := req.Conversation != nil && *req.Conversation
+	if wholeConversation && deal == nil {
+		writeStoreErr(w, r, httperr.Validation("deal_id", codeRequired, "name the deal the conversation is not about"))
+		return
+	}
+	var out crmcontracts.ActivityDealDecline
+	var err error
+	if wholeConversation {
+		out, err = h.store.DeclineConversationDeal(r.Context(), pathID[ids.ActivityKind](id), *deal)
+	} else {
+		out, err = h.store.DeclineDeal(r.Context(), pathID[ids.ActivityKind](id), deal)
+	}
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return

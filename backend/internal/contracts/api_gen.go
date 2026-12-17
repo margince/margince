@@ -352,6 +352,27 @@ func (e ActivityDirection) Valid() bool {
 	}
 }
 
+// Defines values for ActivityHeldConversationAnswers.
+const (
+	ActivityHeldConversationAnswersKeepPrivate  ActivityHeldConversationAnswers = "keep_private"
+	ActivityHeldConversationAnswersNotAboutDeal ActivityHeldConversationAnswers = "not_about_deal"
+	ActivityHeldConversationAnswersShare        ActivityHeldConversationAnswers = "share"
+)
+
+// Valid indicates whether the value is a known member of the ActivityHeldConversationAnswers enum.
+func (e ActivityHeldConversationAnswers) Valid() bool {
+	switch e {
+	case ActivityHeldConversationAnswersKeepPrivate:
+		return true
+	case ActivityHeldConversationAnswersNotAboutDeal:
+		return true
+	case ActivityHeldConversationAnswersShare:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActivityInvitationStatus.
 const (
 	ActivityInvitationStatusCanceled       ActivityInvitationStatus = "canceled"
@@ -3411,13 +3432,16 @@ const (
 	AttentionItemActionsDismiss      AttentionItemActions = "dismiss"
 	AttentionItemActionsKeep         AttentionItemActions = "keep"
 	AttentionItemActionsKeepAsVendor AttentionItemActions = "keep_as_vendor"
+	AttentionItemActionsKeepPrivate  AttentionItemActions = "keep_private"
 	AttentionItemActionsMerge        AttentionItemActions = "merge"
+	AttentionItemActionsNotAboutDeal AttentionItemActions = "not_about_deal"
 	AttentionItemActionsOpen         AttentionItemActions = "open"
 	AttentionItemActionsReopen       AttentionItemActions = "reopen"
 	AttentionItemActionsReply        AttentionItemActions = "reply"
 	AttentionItemActionsRetry        AttentionItemActions = "retry"
 	AttentionItemActionsSendAgain    AttentionItemActions = "send_again"
 	AttentionItemActionsSetAside     AttentionItemActions = "set_aside"
+	AttentionItemActionsShare        AttentionItemActions = "share"
 	AttentionItemActionsSnooze       AttentionItemActions = "snooze"
 	AttentionItemActionsTake         AttentionItemActions = "take"
 	AttentionItemActionsUndo         AttentionItemActions = "undo"
@@ -3444,7 +3468,11 @@ func (e AttentionItemActions) Valid() bool {
 		return true
 	case AttentionItemActionsKeepAsVendor:
 		return true
+	case AttentionItemActionsKeepPrivate:
+		return true
 	case AttentionItemActionsMerge:
+		return true
+	case AttentionItemActionsNotAboutDeal:
 		return true
 	case AttentionItemActionsOpen:
 		return true
@@ -3457,6 +3485,8 @@ func (e AttentionItemActions) Valid() bool {
 	case AttentionItemActionsSendAgain:
 		return true
 	case AttentionItemActionsSetAside:
+		return true
+	case AttentionItemActionsShare:
 		return true
 	case AttentionItemActionsSnooze:
 		return true
@@ -31266,13 +31296,16 @@ const (
 	WorklistItemActionsDismiss      WorklistItemActions = "dismiss"
 	WorklistItemActionsKeep         WorklistItemActions = "keep"
 	WorklistItemActionsKeepAsVendor WorklistItemActions = "keep_as_vendor"
+	WorklistItemActionsKeepPrivate  WorklistItemActions = "keep_private"
 	WorklistItemActionsMerge        WorklistItemActions = "merge"
+	WorklistItemActionsNotAboutDeal WorklistItemActions = "not_about_deal"
 	WorklistItemActionsOpen         WorklistItemActions = "open"
 	WorklistItemActionsReopen       WorklistItemActions = "reopen"
 	WorklistItemActionsReply        WorklistItemActions = "reply"
 	WorklistItemActionsRetry        WorklistItemActions = "retry"
 	WorklistItemActionsSendAgain    WorklistItemActions = "send_again"
 	WorklistItemActionsSetAside     WorklistItemActions = "set_aside"
+	WorklistItemActionsShare        WorklistItemActions = "share"
 	WorklistItemActionsSnooze       WorklistItemActions = "snooze"
 	WorklistItemActionsTake         WorklistItemActions = "take"
 	WorklistItemActionsUndo         WorklistItemActions = "undo"
@@ -31299,7 +31332,11 @@ func (e WorklistItemActions) Valid() bool {
 		return true
 	case WorklistItemActionsKeepAsVendor:
 		return true
+	case WorklistItemActionsKeepPrivate:
+		return true
 	case WorklistItemActionsMerge:
+		return true
+	case WorklistItemActionsNotAboutDeal:
 		return true
 	case WorklistItemActionsOpen:
 		return true
@@ -31312,6 +31349,8 @@ func (e WorklistItemActions) Valid() bool {
 	case WorklistItemActionsSendAgain:
 		return true
 	case WorklistItemActionsSetAside:
+		return true
+	case WorklistItemActionsShare:
 		return true
 	case WorklistItemActionsSnooze:
 		return true
@@ -36469,6 +36508,14 @@ type Activity struct {
 	// GuestsLeftOut Meeting only: how many outside guests of a meeting past the party cap are not listed, because a crowded meeting keeps at most 200 by address. Filled and withheld like `guests`.
 	GuestsLeftOut *int `json:"guests_left_out,omitempty" minimum:"0"`
 
+	// HeldConversationAnswers On an open question to its holder about who may read a conversation filed on a deal, the
+	// answers this caller may give. `share` shares the conversation and `keep_private` keeps it
+	// closed, both through `setThreadAudience`; each needs a mailbox of the caller's own that
+	// imported the conversation. `not_about_deal` is `declineActivityDeal` with `conversation: true`
+	// on `source_activity_id` and the deal the task is filed on; it needs the right to change the deal.
+	// Absent on every other row and for everyone but the holder.
+	HeldConversationAnswers *[]ActivityHeldConversationAnswers `json:"held_conversation_answers,omitempty"`
+
 	// HostUserId Meeting only: the member of this company who held it. It is the one place an activity names your company's side of an exchange: a mail says only which contact it was with, and the mailbox behind it is not on the row. Null on every other kind, and on a meeting nobody was recorded as hosting.
 	HostUserId *openapi_types.UUID `json:"host_user_id,omitempty"`
 	Id         openapi_types.UUID  `json:"id"`
@@ -36605,6 +36652,9 @@ type ActivityContentState string
 
 // ActivityDirection inbound/outbound for email/call; null for note/task.
 type ActivityDirection string
+
+// ActivityHeldConversationAnswers defines model for Activity.HeldConversationAnswers.
+type ActivityHeldConversationAnswers string
 
 // ActivityInvitationStatus Calendar delivery state, independent of the recorded meeting outcome. Absent for meetings without a Margince invitation.
 type ActivityInvitationStatus string
@@ -41011,6 +41061,9 @@ type AttentionItem struct {
 	//
 	// `take` is offered on a task nobody holds that the caller may change. It sets
 	// `assignee_id` to the caller through `PATCH /activities/{id}`, pinned with `If-Match`.
+	//
+	// `share`, `keep_private` and `not_about_deal` are the answers to a holder's question about who
+	// may read a conversation on a deal, as `Activity.held_conversation_answers` names them.
 	//
 	// `cancel` is offered on a meeting owed an outcome that no live calendar invitation
 	// holds. It sets `meeting_status` to `canceled` through `PATCH /activities/{id}`, pinned
@@ -54499,6 +54552,12 @@ type DeclaredExtensionSettingKind string
 
 // DeclineActivityDealRequest defines model for DeclineActivityDealRequest.
 type DeclineActivityDealRequest struct {
+	// Conversation With `deal_id`, the whole conversation of the message is not about the deal. Every
+	// message of it is declined there, a later reply is not filed on the deal by an automatic
+	// pass, and the caller's open question about who may read the conversation closes. Needs
+	// `deal_id`.
+	Conversation *bool `json:"conversation,omitempty"`
+
 	// DealId The deal the message is not about. Leave it out to answer "none of them".
 	DealId *openapi_types.UUID `json:"deal_id,omitempty"`
 }
@@ -94881,6 +94940,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "guests_left_out")
 	}
 
+	if raw, found := object["held_conversation_answers"]; found {
+		err = json.Unmarshal(raw, &a.HeldConversationAnswers)
+		if err != nil {
+			return fmt.Errorf("error reading 'held_conversation_answers': %w", err)
+		}
+		delete(object, "held_conversation_answers")
+	}
+
 	if raw, found := object["host_user_id"]; found {
 		err = json.Unmarshal(raw, &a.HostUserId)
 		if err != nil {
@@ -95493,6 +95560,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["guests_left_out"], err = json.Marshal(a.GuestsLeftOut)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'guests_left_out': %w", err)
+		}
+	}
+
+	if a.HeldConversationAnswers != nil {
+		object["held_conversation_answers"], err = json.Marshal(a.HeldConversationAnswers)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'held_conversation_answers': %w", err)
 		}
 	}
 
