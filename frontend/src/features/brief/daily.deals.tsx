@@ -11,6 +11,7 @@ import { calendarDay } from "../../format/calendarday";
 import { formatDate, formatMoney, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { useCompanyZone } from "../../lib/companyzone";
 import { recordRoute } from "../../lib/entity";
 import {
   actionText,
@@ -160,13 +161,14 @@ function CloseDate({
   row,
   words,
 }: Readonly<{ row: HomeDealRow; words: RowWords }>) {
+  const companyZone = useCompanyZone();
   const close = row.expected_close_date;
   if (!close) return null;
-  const past = close < calendarDay(new Date(words.now), words.zone);
+  const past = close < calendarDay(new Date(words.now), companyZone);
   return (
     <span data-urgent={past || undefined}>
       {words.t(past ? "daily.deals.past" : "daily.deals.close", {
-        date: formatDate(close, words.locale, words.zone),
+        date: formatDate(close, words.locale, companyZone),
       })}
     </span>
   );

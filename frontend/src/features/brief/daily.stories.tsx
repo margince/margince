@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { browserZone } from "../../format/timezone";
 import type { HomeDeals } from "../../lib/homedeals";
 import {
   dailyDay,
@@ -168,7 +169,12 @@ export const NoActionDue: Story = {
 };
 
 const read = { pending: false, refreshFailed: false, onRetry: () => {} };
-const queue = buildQueue(dailyDay, Date.parse(dailyDay.as_of), "en", "UTC");
+const queue = buildQueue(
+  dailyDay,
+  Date.parse(dailyDay.as_of),
+  "en",
+  browserZone(),
+);
 
 export const PartialRefresh: Story = {
   render: ({ day }) => (
