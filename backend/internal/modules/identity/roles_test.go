@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -230,5 +231,18 @@ func TestGrantAddedIsOnlyTheVerbsTurnedOn(t *testing.T) {
 	}
 	if got := grantAdded(before, storedGrant{}); got != (storedGrant{}) {
 		t.Errorf("revoking everything added %+v", got)
+	}
+}
+
+func TestAKeyIsDerivedFromAnyName(t *testing.T) {
+	t.Parallel()
+	for name, want := range map[string]string{
+		"Đội bán hàng":                  "custom_i_b_n_h_ng",
+		"日本":                            "custom_role",
+		strings.Repeat("Regional ", 10): "custom_regional_regional_regional_regional_regi",
+	} {
+		if got := roleKeyBase(name); got != want {
+			t.Errorf("%q got key %q, want %q", name, got, want)
+		}
 	}
 }

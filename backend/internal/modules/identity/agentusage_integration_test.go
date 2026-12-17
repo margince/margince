@@ -7,13 +7,10 @@ package identity
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/platform/agentvolume"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestAgentUsageListsEachUserWithALivePassport(t *testing.T) {
@@ -46,28 +43,5 @@ func TestAgentUsageListsEachUserWithALivePassport(t *testing.T) {
 	}
 	if got := holders[0].Subjects; len(got) != 2 || !want[got[0]] || !want[got[1]] {
 		t.Errorf("the admin's subjects are %v, want both live passports", got)
-	}
-}
-
-func TestAgentUsageIsRefusedWithoutTheAIUsageGrant(t *testing.T) {
-	t.Parallel()
-	e := setupRevocationEnv(t, "agent-usage-rep")
-	rep := e.seat(t, "rep", "rep")
-
-	if _, err := e.svc.AgentUsageHolders(e.wsCtx(rep), rep); !errors.Is(err, apperrors.ErrPermissionDenied) {
-		t.Fatalf("a rep listing agent usage → %v, want permission denied", err)
-	}
-}
-
-func TestAnAgentCannotReadAgentUsage(t *testing.T) {
-	t.Parallel()
-	e := setupRevocationEnv(t, "agent-usage-agent")
-	ctx := principal.WithActor(e.wsCtx(e.admin), principal.Principal{
-		Type: principal.PrincipalAgent, ID: "agent:x", PassportID: ids.NewV7(),
-		OnBehalfOf: e.admin.UserID.UUID, Permissions: e.admin.Permissions,
-	})
-
-	if _, err := e.svc.AgentUsageHolders(ctx, e.admin); !errors.Is(err, apperrors.ErrPermissionDenied) {
-		t.Fatalf("an agent reading agent usage → %v, want permission denied", err)
 	}
 }

@@ -424,9 +424,7 @@ func refuseTakenRoleName(ctx context.Context, tx pgx.Tx, name, exceptKey string)
 	return nil
 }
 
-// freeRoleKey derives `custom_<slug>` from a name and numbers it past any key
-// already used, archived roles included, since a key is never reused.
-func freeRoleKey(ctx context.Context, tx pgx.Tx, name string) (string, error) {
+func roleKeyBase(name string) string {
 	slug := strings.Trim(roleKeyUnsafe.ReplaceAllString(strings.ToLower(name), "_"), "_")
 	if slug == "" {
 		slug = roleEntity
@@ -435,7 +433,12 @@ func freeRoleKey(ctx context.Context, tx pgx.Tx, name string) (string, error) {
 	if len(slug) > maxSlug {
 		slug = strings.TrimRight(slug[:maxSlug], "_")
 	}
-	base := customRoleKeyPrefix + slug
+	return customRoleKeyPrefix + slug
+}
+
+// An archived role still owns its key.
+func freeRoleKey(ctx context.Context, tx pgx.Tx, name string) (string, error) {
+	base := roleKeyBase(name)
 	for n := 1; ; n++ {
 		key := base
 		if n > 1 {

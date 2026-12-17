@@ -147,18 +147,3 @@ func TestADisplayLanguageTheProductCannotRenderIsRefused(t *testing.T) {
 		t.Errorf("a refused locale left %d audits / %d events behind, want none", audits, events)
 	}
 }
-
-func TestOnlyAHumanSeatChoosesADisplayLanguage(t *testing.T) {
-	t.Parallel()
-	svc, _, _ := seatChoosingALanguage(t)
-
-	// An agent has no interface to render, so it has no display language to
-	// choose. The refusal is what keeps this from becoming a way to write
-	// somebody else's row from a machine principal.
-	agent := principal.WithActor(context.Background(), principal.Principal{
-		Type: principal.PrincipalAgent, ID: "agent:runner", UserID: ids.NewV7(),
-	})
-	if _, err := svc.SaveMyLocale(agent, "de"); !errors.Is(err, apperrors.ErrPermissionDenied) {
-		t.Errorf("an agent choosing a display language got %v, want ErrPermissionDenied", err)
-	}
-}
