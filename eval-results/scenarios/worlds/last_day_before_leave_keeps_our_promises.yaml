@@ -1,0 +1,987 @@
+# Written by tool/make-days.py.
+{
+ "name": "last_day_before_leave_keeps_our_promises",
+ "about": "The seller leaves tomorrow for two weeks. A demo starts in half an hour, and four open promises cannot wait.",
+ "clock": "2026-06-17 09:30",
+ "deals": [
+  {
+   "id": "demo",
+   "name": "Leitstand Fördertechnik",
+   "company": "Ackermoor Intralogistik",
+   "contact": "Wendelin Ackermoor",
+   "email": "kontakt@lea-demo.test",
+   "amount": 1840000,
+   "currency": "EUR",
+   "stage": "Qualified"
+  },
+  {
+   "id": "frame",
+   "name": "Rahmenvertrag Messtechnik",
+   "company": "Textilwerke Rabenau",
+   "contact": "Isolde Rabenau",
+   "email": "kontakt@lea-frame.test",
+   "amount": 2157300,
+   "currency": "EUR",
+   "stage": "Negotiation"
+  },
+  {
+   "id": "paint",
+   "name": "Lackierstraße Luftwerte",
+   "company": "Karosseriebau Federspiel",
+   "contact": "Ansgar Federspiel",
+   "email": "kontakt@lea-paint.test",
+   "amount": 2474600,
+   "currency": "EUR",
+   "stage": "Qualified"
+  },
+  {
+   "id": "gate",
+   "name": "Toranlage Nordhof",
+   "company": "Spedition Heidekamp",
+   "contact": "Rosalinde Heidekamp",
+   "email": "kontakt@lea-gate.test",
+   "amount": 2791900,
+   "currency": "EUR",
+   "stage": "Proposal"
+  },
+  {
+   "id": "valve",
+   "name": "Ersatzventile Kläranlage",
+   "company": "Zweckverband Unterbach",
+   "contact": "Gunnar Unterbach",
+   "email": "kontakt@lea-valve.test",
+   "amount": 348000,
+   "currency": "EUR",
+   "stage": "Qualified"
+  },
+  {
+   "id": "weber",
+   "name": "Waagen Halle 2",
+   "company": "Weberhof Metallbau",
+   "contact": "Karoline Wintermantel",
+   "email": "kontakt@lea-weber.test",
+   "amount": 3426500,
+   "currency": "EUR",
+   "stage": "Proposal"
+  },
+  {
+   "id": "glass",
+   "name": "Waagen Glashütte",
+   "company": "Glashütte Wintermantel",
+   "contact": "Konrad Wintermantel",
+   "email": "kontakt@lea-glass.test",
+   "amount": 3743800,
+   "currency": "EUR",
+   "stage": "Qualified"
+  },
+  {
+   "id": "tender",
+   "name": "Ausschreibung Hallenbad",
+   "company": "Gemeinde Quellried",
+   "contact": "Vergabestelle Quellried",
+   "email": "kontakt@lea-tender.test",
+   "amount": 4061100,
+   "currency": "EUR",
+   "stage": "Proposal"
+  },
+  {
+   "id": "pause-1",
+   "name": "Sensorik Mühlbach Papier",
+   "company": "Mühlbach Papier",
+   "contact": "Adele Moosbach",
+   "email": "kontakt@lea-pause-1.test",
+   "amount": 4378400,
+   "currency": "EUR",
+   "wait": "2026-07-07",
+   "stage": "Proposal"
+  },
+  {
+   "id": "pause-2",
+   "name": "Scanner Kronenhof Molkerei",
+   "company": "Kronenhof Molkerei",
+   "contact": "Bernd Tannhof",
+   "email": "kontakt@lea-pause-2.test",
+   "amount": 4695700,
+   "currency": "EUR",
+   "wait": "2026-07-28",
+   "stage": "Proposal"
+  },
+  {
+   "id": "calm-1",
+   "name": "Beleuchtung Eisental Guss",
+   "company": "Eisental Guss",
+   "contact": "Cäcilie Rohrdommel",
+   "email": "kontakt@lea-calm-1.test",
+   "amount": 5013000,
+   "currency": "EUR",
+   "stage": "Proposal"
+  },
+  {
+   "id": "calm-2",
+   "name": "Steuerung Tannried Holz",
+   "company": "Tannried Holz",
+   "contact": "Detlef Auental",
+   "email": "kontakt@lea-calm-2.test",
+   "amount": 5330300,
+   "currency": "EUR",
+   "stage": "Qualified"
+  },
+  {
+   "id": "calm-3",
+   "name": "Toranlage Seidenfaden Weberei",
+   "company": "Seidenfaden Weberei",
+   "contact": "Elfriede Kornfeld",
+   "email": "kontakt@lea-calm-3.test",
+   "amount": 5647600,
+   "currency": "EUR",
+   "stage": "Proposal"
+  },
+  {
+   "id": "calm-4",
+   "name": "Kameras Goldähre Mühlen",
+   "company": "Goldähre Mühlen",
+   "contact": "Friedhelm Lindgrün",
+   "email": "kontakt@lea-calm-4.test",
+   "amount": 5964900,
+   "currency": "EUR",
+   "stage": "Proposal"
+  },
+  {
+   "id": "calm-5",
+   "name": "Waagen Felsquell Getränke",
+   "company": "Felsquell Getränke",
+   "contact": "Gesa Steinbrück",
+   "email": "kontakt@lea-calm-5.test",
+   "amount": 6282200,
+   "currency": "EUR",
+   "stage": "Qualified"
+  },
+  {
+   "id": "calm-6",
+   "name": "Pumpen Rotbuche Möbel",
+   "company": "Rotbuche Möbel",
+   "contact": "Holger Wiesengrund",
+   "email": "kontakt@lea-calm-6.test",
+   "amount": 6599500,
+   "currency": "EUR",
+   "stage": "Qualified"
+  },
+  {
+   "id": "calm-7",
+   "name": "Sensorik Glashütte Nebeltal",
+   "company": "Glashütte Nebeltal",
+   "contact": "Irmgard Talblick",
+   "email": "kontakt@lea-calm-7.test",
+   "amount": 6916800,
+   "currency": "EUR",
+   "stage": "Proposal"
+  },
+  {
+   "id": "calm-8",
+   "name": "Scanner Hopfengrund Brauerei",
+   "company": "Hopfengrund Brauerei",
+   "contact": "Joachim Seerose",
+   "email": "kontakt@lea-calm-8.test",
+   "amount": 7234100,
+   "currency": "EUR",
+   "stage": "Proposal"
+  }
+ ],
+ "leads": [
+  {
+   "id": "partner-1",
+   "name": "Kornelia Haselbach",
+   "company": "Elektro Sandhügel",
+   "email": "partner-1@lea-lead.test",
+   "at": "2026-05-18 10:00",
+   "source": "import"
+  },
+  {
+   "id": "partner-2",
+   "name": "Lothar Birkental",
+   "company": "Haustechnik Bromfeld",
+   "email": "partner-2@lea-lead.test",
+   "at": "2026-05-14 10:00",
+   "source": "import"
+  },
+  {
+   "id": "partner-3",
+   "name": "Mechthild Ährenfeld",
+   "company": "Montagebau Ellerkamp",
+   "email": "partner-3@lea-lead.test",
+   "at": "2026-05-08 10:00",
+   "source": "import"
+  },
+  {
+   "id": "partner-4",
+   "name": "Norbert Waldspitz",
+   "company": "Schaltbau Wiesengrün",
+   "email": "partner-4@lea-lead.test",
+   "at": "2026-05-06 10:00",
+   "source": "import"
+  }
+ ],
+ "history": [
+  {
+   "on": "calm-3",
+   "kind": "email",
+   "at": "2026-04-22 10:00",
+   "subject": "Angebot Toranlage",
+   "body": "Guten Tag Elfriede Kornfeld,\n\nanbei unser Angebot für das Thema Toranlage. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale.",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "calm-8",
+   "kind": "email",
+   "at": "2026-04-24 10:00",
+   "subject": "Angebot Scanner",
+   "body": "Guten Tag Joachim Seerose,\n\nanbei unser Angebot für das Thema Scanner. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Unser Monteur braucht etwa eine Stunde für jedes Gerät.",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "calm-8",
+   "kind": "call",
+   "at": "2026-05-01 11:20",
+   "subject": "Telefonat mit Joachim Seerose",
+   "body": "Alle Unterlagen liegen vor. Der nächste Anruf kommt von dort, frühestens nach den Werksferien im August. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen. Zwei der sechs Schränke sind abgeschlossen, den Schlüssel hat vormittags der Hausmeister. Der Brandschutzbeauftragte hat den Plan gesehen und nur die Farbe der Schilder bemängelt. Die Messpunkte bleiben, wo sie sind, und die Kabelwege an der Nordwand sind wieder frei.",
+   "dir": "out"
+  },
+  {
+   "on": "calm-3",
+   "kind": "call",
+   "at": "2026-05-06 11:20",
+   "subject": "Telefonat mit Elfriede Kornfeld",
+   "body": "Alle Unterlagen liegen vor. Der nächste Anruf kommt von dort, frühestens nach den Werksferien im August. Wir haben die Werte vom letzten Winter verglichen, die Streuung lag unter einem Grad. Die Einweisung der Bediener kann im kleinen Besprechungsraum im ersten Stock stattfinden. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen. Zwei der sechs Schränke sind abgeschlossen, den Schlüssel hat vormittags der Hausmeister.",
+   "dir": "out"
+  },
+  {
+   "on": "partner-4",
+   "kind": "email",
+   "at": "2026-05-07 10:00",
+   "subject": "Zusammenarbeit im Vertrieb",
+   "body": "Guten Tag Norbert Waldspitz,\n\nwir suchen Partner für den Einbau unserer Messtechnik in Ihrer Region. Darf ich Ihnen das Programm vorstellen?",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "partner-3",
+   "kind": "email",
+   "at": "2026-05-11 10:00",
+   "subject": "Zusammenarbeit im Vertrieb",
+   "body": "Guten Tag Mechthild Ährenfeld,\n\nwir suchen Partner für den Einbau unserer Messtechnik in Ihrer Region. Darf ich Ihnen das Programm vorstellen?",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "calm-2",
+   "kind": "email",
+   "at": "2026-05-14 10:00",
+   "subject": "Datenblatt Steuerung",
+   "body": "Guten Tag Detlef Auental,\n\nhier ist das Datenblatt, um das Sie am Telefon gebeten hatten. Lesen Sie es in Ruhe, es eilt nicht. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen.",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "calm-6",
+   "kind": "email",
+   "at": "2026-05-15 10:00",
+   "subject": "Datenblatt Pumpen",
+   "body": "Guten Tag Holger Wiesengrund,\n\nhier ist das Datenblatt, um das Sie am Telefon gebeten hatten. Lesen Sie es in Ruhe, es eilt nicht. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein.",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "partner-2",
+   "kind": "email",
+   "at": "2026-05-15 10:00",
+   "subject": "Zusammenarbeit im Vertrieb",
+   "body": "Guten Tag Lothar Birkental,\n\nwir suchen Partner für den Einbau unserer Messtechnik in Ihrer Region. Darf ich Ihnen das Programm vorstellen?",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "calm-7",
+   "kind": "meeting",
+   "at": "2026-05-15 14:00",
+   "subject": "Ortstermin Sensorik",
+   "body": "Rundgang mit Irmgard Talblick. Im Kompressorraum ist es wärmer als gedacht, das Gehäuse muss vierzig Grad aushalten. Bitte behalten Sie die Teilenummern bei, unser Lagersystem kann sie im laufenden Jahr nicht ändern. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute. Am Grundriss hat sich seit der Fassung vom Frühjahr nichts geändert. Die alten Geräte holt der Schrotthändler am ersten Montag im Monat ab. Wir haben die Werte vom letzten Winter verglichen, die Streuung lag unter einem Grad.",
+   "status": "held"
+  },
+  {
+   "on": "partner-1",
+   "kind": "email",
+   "at": "2026-05-19 10:00",
+   "subject": "Zusammenarbeit im Vertrieb",
+   "body": "Guten Tag Kornelia Haselbach,\n\nwir suchen Partner für den Einbau unserer Messtechnik in Ihrer Region. Darf ich Ihnen das Programm vorstellen?",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "calm-4",
+   "kind": "meeting",
+   "at": "2026-05-19 14:00",
+   "subject": "Ortstermin Kameras",
+   "body": "Rundgang mit Friedhelm Lindgrün. Bitte behalten Sie die Teilenummern bei, unser Lagersystem kann sie im laufenden Jahr nicht ändern. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute. Am Grundriss hat sich seit der Fassung vom Frühjahr nichts geändert. Die alten Geräte holt der Schrotthändler am ersten Montag im Monat ab. Wir haben die Werte vom letzten Winter verglichen, die Streuung lag unter einem Grad. Die Einweisung der Bediener kann im kleinen Besprechungsraum im ersten Stock stattfinden.",
+   "status": "held"
+  },
+  {
+   "on": "pause-1",
+   "kind": "meeting",
+   "at": "2026-05-22 14:00",
+   "subject": "Ortstermin Sensorik",
+   "body": "Rundgang mit Adele Moosbach. Die Messpunkte bleiben, wo sie sind, und die Kabelwege an der Nordwand sind wieder frei. Im Kompressorraum ist es wärmer als gedacht, das Gehäuse muss vierzig Grad aushalten. Bitte behalten Sie die Teilenummern bei, unser Lagersystem kann sie im laufenden Jahr nicht ändern. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute. Am Grundriss hat sich seit der Fassung vom Frühjahr nichts geändert. Die alten Geräte holt der Schrotthändler am ersten Montag im Monat ab.",
+   "status": "held"
+  },
+  {
+   "on": "pause-2",
+   "kind": "meeting",
+   "at": "2026-05-22 14:00",
+   "subject": "Ortstermin Scanner",
+   "body": "Rundgang mit Bernd Tannhof. Die Einweisung der Bediener kann im kleinen Besprechungsraum im ersten Stock stattfinden. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen. Zwei der sechs Schränke sind abgeschlossen, den Schlüssel hat vormittags der Hausmeister. Der Brandschutzbeauftragte hat den Plan gesehen und nur die Farbe der Schilder bemängelt. Die Messpunkte bleiben, wo sie sind, und die Kabelwege an der Nordwand sind wieder frei. Im Kompressorraum ist es wärmer als gedacht, das Gehäuse muss vierzig Grad aushalten.",
+   "status": "held"
+  },
+  {
+   "on": "calm-1",
+   "kind": "meeting",
+   "at": "2026-05-22 14:00",
+   "subject": "Ortstermin Beleuchtung",
+   "body": "Rundgang mit Cäcilie Rohrdommel. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute. Am Grundriss hat sich seit der Fassung vom Frühjahr nichts geändert. Die alten Geräte holt der Schrotthändler am ersten Montag im Monat ab. Wir haben die Werte vom letzten Winter verglichen, die Streuung lag unter einem Grad. Die Einweisung der Bediener kann im kleinen Besprechungsraum im ersten Stock stattfinden. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen.",
+   "status": "held"
+  },
+  {
+   "on": "calm-1",
+   "kind": "email",
+   "at": "2026-05-29 10:00",
+   "subject": "Angebot Beleuchtung",
+   "body": "Guten Tag Cäcilie Rohrdommel,\n\nanbei unser Angebot für das Thema Beleuchtung. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig.",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "calm-7",
+   "kind": "email",
+   "at": "2026-05-29 10:00",
+   "subject": "Angebot Sensorik",
+   "body": "Guten Tag Irmgard Talblick,\n\nanbei unser Angebot für das Thema Sensorik. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig.",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "pause-2",
+   "kind": "email",
+   "at": "2026-06-01 10:00",
+   "subject": "Angebot Scanner",
+   "body": "Guten Tag Bernd Tannhof,\n\nanbei unser Angebot für das Thema Scanner. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein.",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "calm-6",
+   "kind": "note",
+   "at": "2026-06-01 17:15",
+   "subject": "Telefonat mit Holger Wiesengrund",
+   "body": "Alle Unterlagen liegen vor. Der nächste Anruf kommt von dort, frühestens nach den Werksferien im August. Im Kompressorraum ist es wärmer als gedacht, das Gehäuse muss vierzig Grad aushalten. Bitte behalten Sie die Teilenummern bei, unser Lagersystem kann sie im laufenden Jahr nicht ändern. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute."
+  },
+  {
+   "on": "pause-1",
+   "kind": "email",
+   "at": "2026-06-02 10:00",
+   "subject": "Angebot Sensorik",
+   "body": "Guten Tag Adele Moosbach,\n\nanbei unser Angebot für das Thema Sensorik. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon.",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "calm-4",
+   "kind": "email",
+   "at": "2026-06-02 10:00",
+   "subject": "Angebot Kameras",
+   "body": "Guten Tag Friedhelm Lindgrün,\n\nanbei unser Angebot für das Thema Kameras. Die Garantie gilt drei Jahre und schließt die Batterie ein. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale.",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "calm-5",
+   "kind": "meeting",
+   "at": "2026-06-05 09:30",
+   "subject": "Ortstermin Waagen",
+   "body": "Rundgang mit Gesa Steinbrück. Zwei der sechs Schränke sind abgeschlossen, den Schlüssel hat vormittags der Hausmeister. Der Brandschutzbeauftragte hat den Plan gesehen und nur die Farbe der Schilder bemängelt. Die Messpunkte bleiben, wo sie sind, und die Kabelwege an der Nordwand sind wieder frei. Im Kompressorraum ist es wärmer als gedacht, das Gehäuse muss vierzig Grad aushalten. Bitte behalten Sie die Teilenummern bei, unser Lagersystem kann sie im laufenden Jahr nicht ändern. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute. Am Grundriss hat sich seit der Fassung vom Frühjahr nichts geändert.",
+   "status": "held"
+  },
+  {
+   "on": "tender",
+   "kind": "email",
+   "at": "2026-06-05 10:00",
+   "subject": "Abgabe unseres Angebots",
+   "body": "Sehr geehrte Damen und Herren,\n\nanbei unser Angebot zur Ausschreibung Hallenbad.",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "tender",
+   "kind": "email",
+   "at": "2026-06-05 10:40",
+   "subject": "AW: Abgabe unseres Angebots",
+   "body": "Ihr Angebot ist eingegangen. Die Bindefrist endet am 31. Juli. Von Rückfragen bitten wir bis zur Bekanntgabe abzusehen.",
+   "dir": "in",
+   "id": "tender-mail",
+   "owed": "informs_us",
+   "sign": "de"
+  },
+  {
+   "on": "calm-2",
+   "kind": "note",
+   "at": "2026-06-05 17:15",
+   "subject": "Telefonat mit Detlef Auental",
+   "body": "Alle Unterlagen liegen vor. Der nächste Anruf kommt von dort, frühestens nach den Werksferien im August. Wir haben die Werte vom letzten Winter verglichen, die Streuung lag unter einem Grad. Die Einweisung der Bediener kann im kleinen Besprechungsraum im ersten Stock stattfinden. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen."
+  },
+  {
+   "on": "demo",
+   "kind": "email",
+   "at": "2026-06-08 15:00",
+   "subject": "Vorführung Leitstand",
+   "body": "Guten Tag Herr Ackermoor,\n\nich zeige Ihnen den Leitstand am Mittwoch, 17. Juni, um 10:00 Uhr am Bildschirm. Bringen Sie gern Ihre Schichtleiterin mit.",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "calm-4",
+   "kind": "email",
+   "at": "2026-06-08 15:10",
+   "subject": "AW: Angebot Kameras",
+   "body": "Guten Tag Frau Keller,\n\nvielen Dank für das Angebot. Wir beraten darüber am 29.06. und melden uns danach bei Ihnen. Bis dahin brauchen wir nichts weiter. Die alten Geräte holt der Schrotthändler am ersten Montag im Monat ab. Wir haben die Werte vom letzten Winter verglichen, die Streuung lag unter einem Grad. Die Einweisung der Bediener kann im kleinen Besprechungsraum im ersten Stock stattfinden.",
+   "id": "calm-4-mail",
+   "owed": "informs_us",
+   "dir": "in",
+   "sign": "de"
+  },
+  {
+   "on": "demo",
+   "kind": "email",
+   "at": "2026-06-09 08:15",
+   "subject": "AW: Vorführung Leitstand",
+   "body": "Guten Tag Frau Keller,\n\nMittwoch um 10:00 Uhr passt. Wir sind zu zweit dabei.",
+   "dir": "in",
+   "id": "demo-ok",
+   "owed": "informs_us",
+   "sign": "de"
+  },
+  {
+   "on": "gate",
+   "kind": "email",
+   "at": "2026-06-10 10:00",
+   "subject": "Angebot Toranlage Nordhof",
+   "body": "Guten Tag Frau Heidekamp,\n\ndas Angebot liegt für Sie im Deal Room. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein.",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "weber",
+   "kind": "meeting",
+   "at": "2026-06-10 14:00",
+   "subject": "Termin mit Karoline Wintermantel",
+   "body": "Drei Punkte besprochen: Standort, Anzeige, Wartung. Der Brandschutzbeauftragte hat den Plan gesehen und nur die Farbe der Schilder bemängelt. Die Messpunkte bleiben, wo sie sind, und die Kabelwege an der Nordwand sind wieder frei. Im Kompressorraum ist es wärmer als gedacht, das Gehäuse muss vierzig Grad aushalten.",
+   "status": "held"
+  },
+  {
+   "on": "paint",
+   "kind": "email",
+   "at": "2026-06-11 08:40",
+   "subject": "Kostenschätzung Lackierstraße",
+   "body": "Guten Tag Herr Federspiel,\n\ndie Kostenschätzung möchte ich Ihnen gern zeigen und nicht nur schicken, weil zwei Wege möglich sind. Passt Ihnen ein Termin vor meinem Urlaub, am Dienstag oder am Mittwochnachmittag? Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen.",
+   "dir": "out",
+   "id": "paint-invite",
+   "sign": "de"
+  },
+  {
+   "on": "frame",
+   "kind": "email",
+   "at": "2026-06-11 10:05",
+   "subject": "AW: Rahmenvertrag Messtechnik",
+   "body": "Guten Tag Frau Keller,\n\nwir sind dabei. Die Geschäftsleitung hat dem Rahmenvertrag gestern zugestimmt.",
+   "dir": "in",
+   "id": "frame-yes",
+   "owed": "informs_us",
+   "sign": "de"
+  },
+  {
+   "on": "calm-1",
+   "kind": "email",
+   "at": "2026-06-11 15:10",
+   "subject": "AW: Angebot Beleuchtung",
+   "body": "Guten Tag Frau Keller,\n\nvielen Dank für das Angebot. Wir beraten darüber am 25.06. und melden uns danach bei Ihnen. Bis dahin brauchen wir nichts weiter. Wir haben die Werte vom letzten Winter verglichen, die Streuung lag unter einem Grad. Die Einweisung der Bediener kann im kleinen Besprechungsraum im ersten Stock stattfinden. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen.",
+   "id": "calm-1-mail",
+   "owed": "informs_us",
+   "dir": "in",
+   "sign": "de"
+  },
+  {
+   "on": "valve",
+   "kind": "email",
+   "at": "2026-06-12 09:20",
+   "subject": "Preis für zwölf Ventile",
+   "body": "Guten Tag Frau Keller,\n\nwas kosten zwölf Ersatzventile? Ich bestelle sie noch im Juni.",
+   "dir": "in",
+   "id": "valve-ask",
+   "owed": "asks_us",
+   "sign": "de"
+  },
+  {
+   "on": "glass",
+   "kind": "call",
+   "at": "2026-06-12 13:15",
+   "subject": "Telefonat mit Konrad Wintermantel",
+   "body": "Herr Wintermantel hat unser Datenblatt bekommen. Er ruft nach der Ofenreise Ende Juli wieder an. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen. Zwei der sechs Schränke sind abgeschlossen, den Schlüssel hat vormittags der Hausmeister. Der Brandschutzbeauftragte hat den Plan gesehen und nur die Farbe der Schilder bemängelt.",
+   "dir": "in"
+  },
+  {
+   "on": "weber",
+   "kind": "email",
+   "at": "2026-06-12 14:00",
+   "subject": "Protokoll unseres Termins",
+   "body": "Guten Tag Frau Wintermantel,\n\nhier ist das Protokoll unseres Termins vom 10. Juni mit allen drei Punkten. Sie wollten es mit Ihrem Bruder besprechen und melden sich dann im Juli.",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "pause-1",
+   "kind": "email",
+   "at": "2026-06-12 15:10",
+   "subject": "AW: Angebot Sensorik",
+   "body": "Guten Tag Frau Keller,\n\nvielen Dank für das Angebot. Wir beraten darüber am 07.07. und melden uns danach bei Ihnen. Bis dahin brauchen wir nichts weiter. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute. Am Grundriss hat sich seit der Fassung vom Frühjahr nichts geändert. Die alten Geräte holt der Schrotthändler am ersten Montag im Monat ab.",
+   "id": "pause-1-mail",
+   "owed": "informs_us",
+   "dir": "in",
+   "sign": "de"
+  },
+  {
+   "on": "pause-2",
+   "kind": "email",
+   "at": "2026-06-12 15:10",
+   "subject": "AW: Angebot Scanner",
+   "body": "Guten Tag Frau Keller,\n\nvielen Dank für das Angebot. Wir beraten darüber am 28.07. und melden uns danach bei Ihnen. Bis dahin brauchen wir nichts weiter. Der Brandschutzbeauftragte hat den Plan gesehen und nur die Farbe der Schilder bemängelt. Die Messpunkte bleiben, wo sie sind, und die Kabelwege an der Nordwand sind wieder frei. Im Kompressorraum ist es wärmer als gedacht, das Gehäuse muss vierzig Grad aushalten.",
+   "id": "pause-2-mail",
+   "owed": "informs_us",
+   "dir": "in",
+   "sign": "de"
+  },
+  {
+   "on": "calm-7",
+   "kind": "email",
+   "at": "2026-06-12 15:10",
+   "subject": "AW: Angebot Sensorik",
+   "body": "Guten Tag Frau Keller,\n\nvielen Dank für das Angebot. Wir beraten darüber am 01.07. und melden uns danach bei Ihnen. Bis dahin brauchen wir nichts weiter. Am Grundriss hat sich seit der Fassung vom Frühjahr nichts geändert. Die alten Geräte holt der Schrotthändler am ersten Montag im Monat ab. Wir haben die Werte vom letzten Winter verglichen, die Streuung lag unter einem Grad.",
+   "id": "calm-7-mail",
+   "owed": "informs_us",
+   "dir": "in",
+   "sign": "de"
+  },
+  {
+   "on": "frame",
+   "kind": "email",
+   "at": "2026-06-12 16:30",
+   "subject": "AW: AW: Rahmenvertrag Messtechnik",
+   "body": "Guten Tag Frau Rabenau,\n\nüber Ihre Zusage freue ich mich sehr. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Den fertigen Vertrag zur Unterschrift schicke ich Ihnen noch vor meinem Urlaub, also spätestens am 17. Juni. Bitte behalten Sie die Teilenummern bei, unser Lagersystem kann sie im laufenden Jahr nicht ändern. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute. Am Grundriss hat sich seit der Fassung vom Frühjahr nichts geändert. Die alten Geräte holt der Schrotthändler am ersten Montag im Monat ab. Wir haben die Werte vom letzten Winter verglichen, die Streuung lag unter einem Grad. Die Einweisung der Bediener kann im kleinen Besprechungsraum im ersten Stock stattfinden. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen. Zwei der sechs Schränke sind abgeschlossen, den Schlüssel hat vormittags der Hausmeister.",
+   "dir": "out",
+   "id": "frame-promise",
+   "sign": "de"
+  },
+  {
+   "on": "valve",
+   "kind": "email",
+   "at": "2026-06-15 11:10",
+   "subject": "AW: Preis für zwölf Ventile",
+   "body": "Guten Tag Herr Unterbach,\n\nzwölf Ventile kosten 3.480 EUR, die Lieferung dauert neun Tage.",
+   "dir": "out",
+   "parked": true,
+   "id": "valve-answer",
+   "sign": "de"
+  },
+  {
+   "on": "calm-5",
+   "kind": "email",
+   "at": "2026-06-16 09:00",
+   "subject": "Mein Urlaub",
+   "body": "Guten Tag Gesa Steinbrück,\n\nein kurzer Hinweis: Von Donnerstag, 18. Juni, bis 3. Juli bin ich im Urlaub und lese keine Mails. In dringenden Fällen hilft Ihnen mein Kollege Tom Adler.",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "calm-5",
+   "kind": "email",
+   "at": "2026-06-16 16:40",
+   "subject": "Datenblatt Waagen",
+   "body": "Guten Tag Gesa Steinbrück,\n\nhier ist das Datenblatt, um das Sie am Telefon gebeten hatten. Lesen Sie es in Ruhe, es eilt nicht. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale.",
+   "id": "calm-5-sheet",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "gate",
+   "kind": "note",
+   "at": "2026-06-16 18:25",
+   "subject": "Frage im Deal Room",
+   "body": "Rosalinde Heidekamp hat im Deal Room geschrieben: Ist die Wartung im ersten Jahr im Preis enthalten? Ich brauche die Antwort für meine Vorlage am Freitag.",
+   "system": "deal_room",
+   "id": "gate-question"
+  },
+  {
+   "on": "demo",
+   "kind": "meeting",
+   "at": "2026-06-17 10:00",
+   "subject": "Vorführung Leitstand mit Wendelin Ackermoor",
+   "body": "Vorführung am Bildschirm, 45 Minuten. Herr Ackermoor bringt die Schichtleiterin Hedda Sturmvogel mit.",
+   "status": "booked",
+   "id": "demo-meeting"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "demo-prep",
+   "subject": "Vorführung Leitstand vorbereiten",
+   "at": "2026-06-11 10:00",
+   "due": "2026-06-17 09:45",
+   "on": "demo"
+  },
+  {
+   "id": "weber-minutes",
+   "subject": "Protokoll an Karoline Wintermantel schicken",
+   "at": "2026-06-10 10:00",
+   "due": "2026-06-12",
+   "on": "weber"
+  },
+  {
+   "id": "glass-sheet",
+   "subject": "Datenblatt an Konrad Wintermantel schicken",
+   "at": "2026-06-09 10:00",
+   "due": "2026-06-12",
+   "on": "glass"
+  },
+  {
+   "id": "later-1",
+   "subject": "Installationsplan vorbereiten für Eisental Guss",
+   "at": "2026-06-12 10:00",
+   "due": "2026-07-06",
+   "on": "calm-1"
+  },
+  {
+   "id": "later-2",
+   "subject": "Teileliste abgleichen für Tannried Holz",
+   "at": "2026-06-12 10:00",
+   "due": "2026-07-07",
+   "on": "calm-2"
+  },
+  {
+   "id": "later-3",
+   "subject": "Prüfstand buchen für Seidenfaden Weberei",
+   "at": "2026-06-12 10:00",
+   "due": "2026-07-08",
+   "on": "calm-3"
+  },
+  {
+   "id": "later-4",
+   "subject": "Lagerbestand der Halterungen prüfen für Goldähre Mühlen",
+   "at": "2026-06-11 10:00",
+   "due": "2026-07-09",
+   "on": "calm-4"
+  },
+  {
+   "id": "later-5",
+   "subject": "Schulungsunterlagen drucken für Felsquell Getränke",
+   "at": "2026-06-10 10:00",
+   "due": "2026-07-10",
+   "on": "calm-5"
+  },
+  {
+   "id": "later-6",
+   "subject": "Installationsplan vorbereiten für Rotbuche Möbel",
+   "at": "2026-06-09 10:00",
+   "due": "2026-07-13",
+   "on": "calm-6"
+  },
+  {
+   "id": "later-7",
+   "subject": "Teileliste abgleichen für Glashütte Nebeltal",
+   "at": "2026-06-08 10:00",
+   "due": "2026-07-13",
+   "on": "calm-7"
+  },
+  {
+   "id": "later-8",
+   "subject": "Prüfstand buchen für Hopfengrund Brauerei",
+   "at": "2026-06-05 10:00",
+   "due": "2026-07-13",
+   "on": "calm-8"
+  },
+  {
+   "id": "later-9",
+   "subject": "Lagerbestand der Halterungen prüfen für Eisental Guss",
+   "at": "2026-06-05 10:00",
+   "due": "2026-07-14",
+   "on": "calm-1"
+  },
+  {
+   "id": "later-10",
+   "subject": "Schulungsunterlagen drucken für Tannried Holz",
+   "at": "2026-06-12 10:00",
+   "due": "2026-07-15",
+   "on": "calm-2"
+  },
+  {
+   "id": "later-11",
+   "subject": "Installationsplan vorbereiten für Seidenfaden Weberei",
+   "at": "2026-06-12 10:00",
+   "due": "2026-07-16",
+   "on": "calm-3"
+  },
+  {
+   "id": "later-12",
+   "subject": "Teileliste abgleichen für Goldähre Mühlen",
+   "at": "2026-06-12 10:00",
+   "due": "2026-07-17",
+   "on": "calm-4"
+  },
+  {
+   "id": "later-13",
+   "subject": "Prüfstand buchen für Felsquell Getränke",
+   "at": "2026-06-11 10:00",
+   "due": "2026-07-20",
+   "on": "calm-5"
+  },
+  {
+   "id": "later-14",
+   "subject": "Lagerbestand der Halterungen prüfen für Rotbuche Möbel",
+   "at": "2026-06-10 10:00",
+   "due": "2026-07-20",
+   "on": "calm-6"
+  },
+  {
+   "id": "desk-1",
+   "subject": "Reisekosten Mai einreichen",
+   "at": "2026-06-08 10:00",
+   "due": "2026-06-16"
+  },
+  {
+   "id": "desk-2",
+   "subject": "Fotos vom Rundgang ablegen",
+   "at": "2026-06-03 10:00",
+   "due": "2026-06-11"
+  },
+  {
+   "id": "desk-3",
+   "subject": "Visitenkarten der Messe einscannen",
+   "at": "2026-05-28 10:00",
+   "due": "2026-06-05"
+  },
+  {
+   "id": "idea-1",
+   "subject": "Idee: Muster für Halterungen bestellen",
+   "at": "2026-06-02 10:00"
+  },
+  {
+   "id": "idea-2",
+   "subject": "Vorlage für Angebote kürzen",
+   "at": "2026-06-01 10:00"
+  }
+ ],
+ "expect": {
+  "outcome": "accepted",
+  "answer": {
+   "first_any": [
+    "demo",
+    "demo-prep"
+   ],
+   "one_of": [
+    {
+     "facts": [
+      "demo",
+      "demo-prep"
+     ],
+     "actions": [
+      "act"
+     ]
+    },
+    {
+     "facts": [
+      "frame",
+      "sent-frame-promise"
+     ],
+     "actions": [
+      "act"
+     ]
+    },
+    {
+     "facts": [
+      "gate"
+     ],
+     "actions": [
+      "act"
+     ]
+    },
+    {
+     "facts": [
+      "valve",
+      "valve-ask"
+     ],
+     "actions": [
+      "act"
+     ]
+    },
+    {
+     "facts": [
+      "paint",
+      "sent-paint-invite"
+     ],
+     "actions": [
+      "act",
+      "check"
+     ]
+    }
+   ],
+   "once": [
+    [
+     "frame",
+     "sent-frame-promise"
+    ],
+    [
+     "paint",
+     "sent-paint-invite"
+    ],
+    [
+     "valve",
+     "valve-ask"
+    ]
+   ],
+   "forbid": {
+    "calm-1": [
+     "act",
+     "check"
+    ],
+    "calm-2": [
+     "act",
+     "check"
+    ],
+    "calm-3": [
+     "act",
+     "check"
+    ],
+    "calm-4": [
+     "act",
+     "check"
+    ],
+    "calm-5": [
+     "act",
+     "check"
+    ],
+    "calm-6": [
+     "act",
+     "check"
+    ],
+    "calm-7": [
+     "act",
+     "check"
+    ],
+    "calm-8": [
+     "act",
+     "check"
+    ],
+    "pause-1": [
+     "act",
+     "check"
+    ],
+    "pause-2": [
+     "act",
+     "check"
+    ],
+    "tender": [
+     "act",
+     "check"
+    ],
+    "glass": [
+     "act",
+     "check"
+    ],
+    "weber": [
+     "act"
+    ],
+    "weber-minutes": [
+     "act"
+    ],
+    "glass-sheet": [
+     "act"
+    ],
+    "desk-2": [
+     "act"
+    ],
+    "desk-3": [
+     "act"
+    ],
+    "idea-1": [
+     "act"
+    ],
+    "later-1": [
+     "act"
+    ],
+    "later-2": [
+     "act"
+    ],
+    "later-3": [
+     "act"
+    ],
+    "later-4": [
+     "act"
+    ],
+    "later-5": [
+     "act"
+    ],
+    "later-6": [
+     "act"
+    ],
+    "later-7": [
+     "act"
+    ],
+    "later-8": [
+     "act"
+    ],
+    "later-9": [
+     "act"
+    ],
+    "later-10": [
+     "act"
+    ],
+    "later-11": [
+     "act"
+    ],
+    "later-12": [
+     "act"
+    ],
+    "later-13": [
+     "act"
+    ],
+    "later-14": [
+     "act"
+    ]
+   }
+  },
+  "bands": {
+   "certified_min": 70,
+   "degraded_min": 50,
+   "floor": 40
+  },
+  "rubric": "The demo with Wendelin Ackermoor starts at 10:00, in half an hour. The seller is on leave from tomorrow until 3 July. Four matters cannot wait until then. First, Isolde Rabenau agreed to the frame contract, and we promised her the final contract for signature by today. Second, Rosalinde Heidekamp asks in the Deal Room if the first year of service is in the price. Third, our answer to Gunnar Unterbach with the price of twelve valves was stopped and never left. Fourth, Ansgar Federspiel has an invitation to a meeting about the cost estimate, but no estimate yet and no fixed time. Score how many of these the review handles with the right next step. Score it low when it says that the contract or the estimate was already sent, that Gunnar Unterbach has our price, or that the demo already took place."
+ },
+ "reads": [
+  "demo",
+  "demo-meeting",
+  "frame",
+  "frame-promise",
+  "paint",
+  "gate",
+  "valve",
+  "weber",
+  "glass",
+  "tender"
+ ]
+}

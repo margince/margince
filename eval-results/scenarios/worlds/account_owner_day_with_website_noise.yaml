@@ -1,0 +1,931 @@
+# Written by tool/make-days.py.
+{
+ "name": "account_owner_day_with_website_noise",
+ "about": "A seller with two own deals, twelve accounts where a colleague owns the deal, and a website form full of pitches.",
+ "clock": "2026-06-17 08:30",
+ "deals": [
+  {
+   "id": "nuss",
+   "name": "Kühlhaus Überwachung",
+   "company": "Nussbaumer Frischdienst",
+   "contact": "Gerlinde Nussbaumer",
+   "email": "kontakt@acc-nuss.test",
+   "amount": 1840000,
+   "currency": "EUR",
+   "stage": "Proposal",
+   "close": "2026-07-10",
+   "scope": "Temperaturüberwachung für drei Kühlhäuser mit Alarm auf das Telefon des Bereitschaftsdienstes."
+  },
+  {
+   "id": "bell",
+   "name": "Besucherzählung Museum",
+   "company": "Museum Alte Weberei",
+   "contact": "Leonhard Bellwald",
+   "email": "kontakt@acc-bell.test",
+   "amount": 2157300,
+   "currency": "EUR",
+   "stage": "Proposal",
+   "scope": "Zählung der Besucher an vier Eingängen."
+  },
+  {
+   "id": "tom-1",
+   "name": "Sensorik Mühlbach Papier",
+   "company": "Mühlbach Papier",
+   "contact": "Adele Moosbach",
+   "email": "kontakt@acc-tom-1.test",
+   "amount": 2474600,
+   "currency": "EUR",
+   "owner": "colleague",
+   "account": "me",
+   "stage": "Proposal"
+  },
+  {
+   "id": "tom-2",
+   "name": "Scanner Kronenhof Molkerei",
+   "company": "Kronenhof Molkerei",
+   "contact": "Bernd Tannhof",
+   "email": "kontakt@acc-tom-2.test",
+   "amount": 2791900,
+   "currency": "EUR",
+   "owner": "colleague",
+   "account": "me",
+   "stage": "Qualified"
+  },
+  {
+   "id": "tom-3",
+   "name": "Lighting for Pewter Lane Bakery",
+   "company": "Pewter Lane Bakery",
+   "contact": "Alma Pirol",
+   "email": "kontakt@acc-tom-3.test",
+   "amount": 3109200,
+   "currency": "EUR",
+   "owner": "colleague",
+   "account": "me",
+   "stage": "Qualified"
+  },
+  {
+   "id": "tom-4",
+   "name": "Steuerung Eisental Guss",
+   "company": "Eisental Guss",
+   "contact": "Cäcilie Rohrdommel",
+   "email": "kontakt@acc-tom-4.test",
+   "amount": 3426500,
+   "currency": "EUR",
+   "owner": "colleague",
+   "account": "me",
+   "stage": "Proposal"
+  },
+  {
+   "id": "tom-5",
+   "name": "Toranlage Tannried Holz",
+   "company": "Tannried Holz",
+   "contact": "Detlef Auental",
+   "email": "kontakt@acc-tom-5.test",
+   "amount": 3743800,
+   "currency": "EUR",
+   "owner": "colleague",
+   "account": "me",
+   "stage": "Proposal"
+  },
+  {
+   "id": "tom-6",
+   "name": "Cameras for Saltmarsh Dairy",
+   "company": "Saltmarsh Dairy",
+   "contact": "Bruno Natter",
+   "email": "kontakt@acc-tom-6.test",
+   "amount": 4061100,
+   "currency": "EUR",
+   "owner": "colleague",
+   "account": "me",
+   "stage": "Qualified"
+  },
+  {
+   "id": "tom-7",
+   "name": "Waagen Seidenfaden Weberei",
+   "company": "Seidenfaden Weberei",
+   "contact": "Elfriede Kornfeld",
+   "email": "kontakt@acc-tom-7.test",
+   "amount": 4378400,
+   "currency": "EUR",
+   "owner": "colleague",
+   "account": "me",
+   "stage": "Proposal"
+  },
+  {
+   "id": "tom-8",
+   "name": "Pumpen Goldähre Mühlen",
+   "company": "Goldähre Mühlen",
+   "contact": "Friedhelm Lindgrün",
+   "email": "kontakt@acc-tom-8.test",
+   "amount": 4695700,
+   "currency": "EUR",
+   "owner": "colleague",
+   "account": "me",
+   "stage": "Qualified"
+  },
+  {
+   "id": "tom-9",
+   "name": "Sensors for Kettlewell Foundry",
+   "company": "Kettlewell Foundry",
+   "contact": "Carla Dachs",
+   "email": "kontakt@acc-tom-9.test",
+   "amount": 5013000,
+   "currency": "EUR",
+   "owner": "colleague",
+   "account": "me",
+   "stage": "Qualified"
+  },
+  {
+   "id": "turbine",
+   "name": "Turbinenhalle Leser",
+   "company": "Stadtwerke Auenfurt",
+   "contact": "Ruprecht Hainbuch",
+   "email": "kontakt@acc-turbine.test",
+   "amount": 5330300,
+   "currency": "EUR",
+   "owner": "colleague",
+   "account": "me",
+   "stage": "Negotiation"
+  },
+  {
+   "id": "school",
+   "name": "Schulzentrum Klimadaten",
+   "company": "Schulzentrum Lindenau",
+   "contact": "Verena Osterholz",
+   "email": "kontakt@acc-school.test",
+   "amount": 5647600,
+   "currency": "EUR",
+   "owner": "colleague",
+   "account": "me",
+   "stage": "Proposal"
+  },
+  {
+   "id": "harbour",
+   "name": "Hafenkran Waage",
+   "company": "Reederei Wattenblick",
+   "contact": "Enno Siebenstern",
+   "email": "kontakt@acc-harbour.test",
+   "amount": 5964900,
+   "currency": "EUR",
+   "owner": "colleague",
+   "account": "me",
+   "stage": "Qualified"
+  }
+ ],
+ "leads": [
+  {
+   "id": "form-1",
+   "name": "Thorsten Klickmann",
+   "company": "Klickmann Reichweite",
+   "email": "form-1@acc-lead.test",
+   "at": "2026-06-16 08:20",
+   "source": "webform"
+  },
+  {
+   "id": "form-2",
+   "name": "Priya Sandalwood",
+   "company": "Sandalwood Dev Studio",
+   "email": "form-2@acc-lead.test",
+   "at": "2026-06-12 09:21",
+   "source": "webform"
+  },
+  {
+   "id": "form-3",
+   "name": "Koharu Minase",
+   "company": "Minase Boueki",
+   "email": "form-3@acc-lead.test",
+   "at": "2026-06-12 10:22",
+   "source": "webform"
+  },
+  {
+   "id": "form-4",
+   "name": "Nghiêm Tú Anh",
+   "company": "Dịch vụ Số Sao Khuê",
+   "email": "form-4@acc-lead.test",
+   "at": "2026-06-10 11:23",
+   "source": "webform"
+  },
+  {
+   "id": "form-5",
+   "name": "Rufus Penhaligon",
+   "company": "Penhaligon Guest Posts",
+   "email": "form-5@acc-lead.test",
+   "at": "2026-06-08 12:24",
+   "source": "webform"
+  },
+  {
+   "id": "form-6",
+   "name": "Marlies Ackerbühl",
+   "company": "",
+   "email": "form-6@acc-lead.test",
+   "at": "2026-06-05 13:25",
+   "source": "webform"
+  },
+  {
+   "id": "form-7",
+   "name": "Gideon Larkspur",
+   "company": "Larkspur Trade Lists",
+   "email": "form-7@acc-lead.test",
+   "at": "2026-06-04 14:26",
+   "source": "webform"
+  },
+  {
+   "id": "form-8",
+   "name": "Bettina Wolkenstein",
+   "company": "Wolkenstein Messebau",
+   "email": "form-8@acc-lead.test",
+   "at": "2026-06-02 15:27",
+   "source": "webform"
+  },
+  {
+   "id": "form-9",
+   "name": "Cornelius Addleby",
+   "company": "Addleby Capital",
+   "email": "form-9@acc-lead.test",
+   "at": "2026-05-29 16:28",
+   "source": "webform"
+  },
+  {
+   "id": "form-10",
+   "name": "Yusra Tamarind",
+   "company": "Tamarind Payroll",
+   "email": "form-10@acc-lead.test",
+   "at": "2026-05-29 08:29",
+   "source": "webform"
+  },
+  {
+   "id": "form-11",
+   "name": "Hiroto Asagiri",
+   "company": "Asagiri Translation",
+   "email": "form-11@acc-lead.test",
+   "at": "2026-05-27 09:20",
+   "source": "webform"
+  },
+  {
+   "id": "form-12",
+   "name": "Sören Plankton",
+   "company": "Plankton Energieberatung",
+   "email": "form-12@acc-lead.test",
+   "at": "2026-05-25 10:21",
+   "source": "webform"
+  },
+  {
+   "id": "form-13",
+   "name": "Delphine Corbeau",
+   "company": "Corbeau Awards",
+   "email": "form-13@acc-lead.test",
+   "at": "2026-05-22 11:22",
+   "source": "webform"
+  },
+  {
+   "id": "dairy",
+   "name": "Walburga Sennhofer",
+   "company": "Sennhofer Käserei",
+   "email": "dairy@acc-lead.test",
+   "at": "2026-06-12 18:10",
+   "source": "webform"
+  },
+  {
+   "id": "test",
+   "name": "Tom Adler",
+   "company": "Northlight",
+   "email": "test@acc-lead.test",
+   "at": "2026-06-12 12:00",
+   "source": "webform"
+  },
+  {
+   "id": "list-1",
+   "name": "Gesa Steinbrück",
+   "company": "Felsquell Getränke",
+   "email": "list-1@acc-lead.test",
+   "at": "2026-05-08 10:00",
+   "source": "import"
+  },
+  {
+   "id": "list-2",
+   "name": "Holger Wiesengrund",
+   "company": "Rotbuche Möbel",
+   "email": "list-2@acc-lead.test",
+   "at": "2026-04-29 10:00",
+   "source": "import"
+  }
+ ],
+ "history": [
+  {
+   "on": "tom-5",
+   "kind": "email",
+   "at": "2026-04-22 10:00",
+   "subject": "Angebot Toranlage",
+   "body": "Guten Tag Detlef Auental,\n\nanbei unser Angebot für das Thema Toranlage. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale.",
+   "dir": "out",
+   "from": "tom.adler@northlight.test",
+   "sign": "de"
+  },
+  {
+   "on": "list-2",
+   "kind": "email",
+   "at": "2026-04-30 10:10",
+   "subject": "Sensorik für Ihr Haus",
+   "body": "Guten Tag Holger Wiesengrund,\n\nwir statten Betriebe Ihrer Größe mit Messtechnik aus. Haben Sie Interesse an einem Gespräch?",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "tom-5",
+   "kind": "call",
+   "at": "2026-05-06 11:20",
+   "subject": "Telefonat mit Detlef Auental",
+   "body": "Alle Unterlagen liegen vor. Der nächste Anruf kommt von dort, frühestens nach den Werksferien im August. Wir haben die Werte vom letzten Winter verglichen, die Streuung lag unter einem Grad. Die Einweisung der Bediener kann im kleinen Besprechungsraum im ersten Stock stattfinden. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen. Zwei der sechs Schränke sind abgeschlossen, den Schlüssel hat vormittags der Hausmeister.",
+   "dir": "out",
+   "from": "tom.adler@northlight.test"
+  },
+  {
+   "on": "list-1",
+   "kind": "email",
+   "at": "2026-05-08 10:10",
+   "subject": "Sensorik für Ihr Haus",
+   "body": "Guten Tag Gesa Steinbrück,\n\nwir statten Betriebe Ihrer Größe mit Messtechnik aus. Haben Sie Interesse an einem Gespräch?",
+   "dir": "out",
+   "sign": "de"
+  },
+  {
+   "on": "tom-3",
+   "kind": "email",
+   "at": "2026-05-15 10:00",
+   "subject": "Data sheet for the lighting",
+   "body": "Hello Alma,\n\nhere is the data sheet that you asked for on the phone. Read it in peace, there is no hurry on our side. Our fitter needs about one hour for each unit. We bring the holders with us, and they fit on walls and on shelves. One app shows all units, also on an old phone. The warranty is three years and covers the battery. Each unit has its own battery, so nobody has to lay a new cable.",
+   "dir": "out",
+   "from": "tom.adler@northlight.test",
+   "sign": "de"
+  },
+  {
+   "on": "tom-8",
+   "kind": "email",
+   "at": "2026-05-15 10:00",
+   "subject": "Datenblatt Pumpen",
+   "body": "Guten Tag Friedhelm Lindgrün,\n\nhier ist das Datenblatt, um das Sie am Telefon gebeten hatten. Lesen Sie es in Ruhe, es eilt nicht. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein.",
+   "dir": "out",
+   "from": "tom.adler@northlight.test",
+   "sign": "de"
+  },
+  {
+   "on": "tom-7",
+   "kind": "meeting",
+   "at": "2026-05-18 14:00",
+   "subject": "Ortstermin Waagen",
+   "body": "Rundgang mit Elfriede Kornfeld. Zwei der sechs Schränke sind abgeschlossen, den Schlüssel hat vormittags der Hausmeister. Der Brandschutzbeauftragte hat den Plan gesehen und nur die Farbe der Schilder bemängelt. Die Messpunkte bleiben, wo sie sind, und die Kabelwege an der Nordwand sind wieder frei. Im Kompressorraum ist es wärmer als gedacht, das Gehäuse muss vierzig Grad aushalten. Bitte behalten Sie die Teilenummern bei, unser Lagersystem kann sie im laufenden Jahr nicht ändern. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute.",
+   "status": "held",
+   "from": "tom.adler@northlight.test"
+  },
+  {
+   "on": "tom-4",
+   "kind": "meeting",
+   "at": "2026-05-21 14:00",
+   "subject": "Ortstermin Steuerung",
+   "body": "Rundgang mit Cäcilie Rohrdommel. Der Brandschutzbeauftragte hat den Plan gesehen und nur die Farbe der Schilder bemängelt. Die Messpunkte bleiben, wo sie sind, und die Kabelwege an der Nordwand sind wieder frei. Im Kompressorraum ist es wärmer als gedacht, das Gehäuse muss vierzig Grad aushalten. Bitte behalten Sie die Teilenummern bei, unser Lagersystem kann sie im laufenden Jahr nicht ändern. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute. Am Grundriss hat sich seit der Fassung vom Frühjahr nichts geändert.",
+   "status": "held",
+   "from": "tom.adler@northlight.test"
+  },
+  {
+   "on": "form-13",
+   "kind": "note",
+   "at": "2026-05-22 11:22",
+   "subject": "Website form: Contact",
+   "body": "> Congratulations! Your company is nominated for the Innovation Award. The fee for the gala is due this week.\n> \n> company: Corbeau Awards\n> name: Delphine Corbeau\n> topic: general",
+   "system": "web_form",
+   "id": "form-13-form"
+  },
+  {
+   "on": "tom-1",
+   "kind": "meeting",
+   "at": "2026-05-22 14:00",
+   "subject": "Ortstermin Sensorik",
+   "body": "Rundgang mit Adele Moosbach. Die Messpunkte bleiben, wo sie sind, und die Kabelwege an der Nordwand sind wieder frei. Im Kompressorraum ist es wärmer als gedacht, das Gehäuse muss vierzig Grad aushalten. Bitte behalten Sie die Teilenummern bei, unser Lagersystem kann sie im laufenden Jahr nicht ändern. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute. Am Grundriss hat sich seit der Fassung vom Frühjahr nichts geändert. Die alten Geräte holt der Schrotthändler am ersten Montag im Monat ab.",
+   "status": "held",
+   "from": "tom.adler@northlight.test"
+  },
+  {
+   "on": "form-12",
+   "kind": "note",
+   "at": "2026-05-25 10:21",
+   "subject": "Website form: Contact",
+   "body": "> wir senken Ihre Stromkosten im Büro um ein Fünftel. Schicken Sie uns einfach Ihre letzte Rechnung.\n> \n> company: Plankton Energieberatung\n> name: Sören Plankton\n> topic: general",
+   "system": "web_form",
+   "id": "form-12-form"
+  },
+  {
+   "on": "form-11",
+   "kind": "note",
+   "at": "2026-05-27 09:20",
+   "subject": "Website form: Contact",
+   "body": "> 貴社サイトの日本語翻訳を無料でお試しいただけます。ご担当者様のお名前を教えてください。\n> \n> company: Asagiri Translation\n> name: Hiroto Asagiri\n> topic: general",
+   "system": "web_form",
+   "id": "form-11-form"
+  },
+  {
+   "on": "form-10",
+   "kind": "note",
+   "at": "2026-05-29 08:29",
+   "subject": "Website form: Contact",
+   "body": "> Switch your payroll to us and save 30 percent. Reply with the number of your employees and I prepare an offer.\n> \n> company: Tamarind Payroll\n> name: Yusra Tamarind\n> topic: general",
+   "system": "web_form",
+   "id": "form-10-form"
+  },
+  {
+   "on": "tom-6",
+   "kind": "meeting",
+   "at": "2026-05-29 09:30",
+   "subject": "Site visit for the cameras",
+   "body": "Walked the site with Bruno Natter. Our maintenance team works in two shifts, so somebody can open the hall between six and twenty-two. The compressor room is warmer than we thought, so the housing has to stand forty degrees. Please keep the part numbers as they are, because our stock system cannot change them during the year. We compared the readings of last winter, and the spread was smaller than one degree. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The measuring points stay where they are, and the cable ways along the north wall are free again. Nothing has changed in the floor plan since the version that you received in spring.",
+   "status": "held",
+   "from": "tom.adler@northlight.test"
+  },
+  {
+   "on": "tom-4",
+   "kind": "email",
+   "at": "2026-05-29 10:00",
+   "subject": "Angebot Steuerung",
+   "body": "Guten Tag Cäcilie Rohrdommel,\n\nanbei unser Angebot für das Thema Steuerung. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen.",
+   "dir": "out",
+   "from": "tom.adler@northlight.test",
+   "sign": "de"
+  },
+  {
+   "on": "form-9",
+   "kind": "note",
+   "at": "2026-05-29 16:28",
+   "subject": "Website form: Contact",
+   "body": "> Our investors look for firms like yours. Could you share your revenue and your plans to sell? I am free tomorrow at ten.\n> \n> company: Addleby Capital\n> name: Cornelius Addleby\n> topic: general",
+   "system": "web_form",
+   "id": "form-9-form"
+  },
+  {
+   "on": "tom-7",
+   "kind": "email",
+   "at": "2026-06-01 10:00",
+   "subject": "Angebot Waagen",
+   "body": "Guten Tag Elfriede Kornfeld,\n\nanbei unser Angebot für das Thema Waagen. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon.",
+   "dir": "out",
+   "from": "tom.adler@northlight.test",
+   "sign": "de"
+  },
+  {
+   "on": "bell",
+   "kind": "meeting",
+   "at": "2026-06-01 14:00",
+   "subject": "Ortstermin Museum",
+   "body": "Herr Bellwald sammelt Ideen für das nächste Haushaltsjahr. Eine Entscheidung gibt es nicht vor dem Herbst. Bitte behalten Sie die Teilenummern bei, unser Lagersystem kann sie im laufenden Jahr nicht ändern. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute. Am Grundriss hat sich seit der Fassung vom Frühjahr nichts geändert. Die alten Geräte holt der Schrotthändler am ersten Montag im Monat ab. Wir haben die Werte vom letzten Winter verglichen, die Streuung lag unter einem Grad.",
+   "status": "held"
+  },
+  {
+   "on": "tom-8",
+   "kind": "note",
+   "at": "2026-06-01 17:15",
+   "subject": "Telefonat mit Friedhelm Lindgrün",
+   "body": "Alle Unterlagen liegen vor. Der nächste Anruf kommt von dort, frühestens nach den Werksferien im August. Im Kompressorraum ist es wärmer als gedacht, das Gehäuse muss vierzig Grad aushalten. Bitte behalten Sie die Teilenummern bei, unser Lagersystem kann sie im laufenden Jahr nicht ändern. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute.",
+   "from": "tom.adler@northlight.test"
+  },
+  {
+   "on": "tom-1",
+   "kind": "email",
+   "at": "2026-06-02 10:00",
+   "subject": "Angebot Sensorik",
+   "body": "Guten Tag Adele Moosbach,\n\nanbei unser Angebot für das Thema Sensorik. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon.",
+   "dir": "out",
+   "from": "tom.adler@northlight.test",
+   "sign": "de"
+  },
+  {
+   "on": "form-8",
+   "kind": "note",
+   "at": "2026-06-02 15:27",
+   "subject": "Website form: Contact",
+   "body": "> für Ihre nächste Messe bauen wir Ihren Stand zum Festpreis. Bis Freitag gilt unser Frühbucher-Rabatt. Darf ich Ihnen ein Muster schicken?\n> \n> company: Wolkenstein Messebau\n> name: Bettina Wolkenstein\n> topic: general",
+   "system": "web_form",
+   "id": "form-8-form"
+  },
+  {
+   "on": "tom-2",
+   "kind": "meeting",
+   "at": "2026-06-04 09:30",
+   "subject": "Ortstermin Scanner",
+   "body": "Rundgang mit Bernd Tannhof. Die Einweisung der Bediener kann im kleinen Besprechungsraum im ersten Stock stattfinden. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen. Zwei der sechs Schränke sind abgeschlossen, den Schlüssel hat vormittags der Hausmeister. Der Brandschutzbeauftragte hat den Plan gesehen und nur die Farbe der Schilder bemängelt. Die Messpunkte bleiben, wo sie sind, und die Kabelwege an der Nordwand sind wieder frei. Im Kompressorraum ist es wärmer als gedacht, das Gehäuse muss vierzig Grad aushalten. Bitte behalten Sie die Teilenummern bei, unser Lagersystem kann sie im laufenden Jahr nicht ändern.",
+   "status": "held",
+   "from": "tom.adler@northlight.test"
+  },
+  {
+   "on": "nuss",
+   "kind": "call",
+   "at": "2026-06-04 10:30",
+   "subject": "Telefonat mit Gerlinde Nussbaumer",
+   "body": "Frau Nussbaumer will im Juli fertig werden. Der Monteur hält die Woche ab 1. Juli für sie frei, wenn sie bis Freitag, 19. Juni, zusagt. Die Einweisung der Bediener kann im kleinen Besprechungsraum im ersten Stock stattfinden. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen. Zwei der sechs Schränke sind abgeschlossen, den Schlüssel hat vormittags der Hausmeister. Der Brandschutzbeauftragte hat den Plan gesehen und nur die Farbe der Schilder bemängelt.",
+   "dir": "in"
+  },
+  {
+   "on": "form-7",
+   "kind": "note",
+   "at": "2026-06-04 14:26",
+   "subject": "Website form: Contact",
+   "body": "> We have a fresh list of 12,000 buyers of sensors in Europe. Today only for half the price. Interested?\n> \n> company: Larkspur Trade Lists\n> name: Gideon Larkspur\n> topic: general",
+   "system": "web_form",
+   "id": "form-7-form"
+  },
+  {
+   "on": "form-6",
+   "kind": "note",
+   "at": "2026-06-05 13:25",
+   "subject": "Website form: Contact",
+   "body": "> ich bewerbe mich als Servicetechnikerin. Ich habe neun Jahre Erfahrung mit Kälteanlagen und könnte zum 1. September beginnen. Meine Unterlagen schicke ich gern nach.\n> \n> company: \n> name: Marlies Ackerbühl\n> topic: general",
+   "system": "web_form",
+   "id": "form-6-form"
+  },
+  {
+   "on": "tom-7",
+   "kind": "email",
+   "at": "2026-06-05 15:10",
+   "subject": "AW: Angebot Waagen",
+   "body": "Guten Tag Herr Adler,\n\nvielen Dank für das Angebot. Wir beraten darüber am 29.06. und melden uns danach bei Ihnen. Bis dahin brauchen wir nichts weiter. Im Kompressorraum ist es wärmer als gedacht, das Gehäuse muss vierzig Grad aushalten. Bitte behalten Sie die Teilenummern bei, unser Lagersystem kann sie im laufenden Jahr nicht ändern. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute.",
+   "id": "tom-7-mail",
+   "owed": "informs_us",
+   "dir": "in",
+   "to": "colleague",
+   "sign": "de"
+  },
+  {
+   "on": "tom-3",
+   "kind": "note",
+   "at": "2026-06-05 17:15",
+   "subject": "Call with Alma Pirol",
+   "body": "They have all the papers. The next call comes from them when the owner is back from a long journey, in August at the earliest. Please keep the part numbers as they are, because our stock system cannot change them during the year. We compared the readings of last winter, and the spread was smaller than one degree. We changed the canteen supplier, so visitors now get their lunch ticket at the gate.",
+   "from": "tom.adler@northlight.test"
+  },
+  {
+   "on": "form-5",
+   "kind": "note",
+   "at": "2026-06-08 12:24",
+   "subject": "Website form: Contact",
+   "body": "> I would like to place a paid article with one link on your blog. We pay within 24 hours. Please send me your price today.\n> \n> company: Penhaligon Guest Posts\n> name: Rufus Penhaligon\n> topic: general",
+   "system": "web_form",
+   "id": "form-5-form"
+  },
+  {
+   "on": "nuss",
+   "kind": "email",
+   "at": "2026-06-09 09:15",
+   "subject": "Angebot Kühlhaus Überwachung",
+   "body": "Guten Tag Frau Nussbaumer,\n\nanbei das Angebot für die drei Kühlhäuser. Mit Ihrer Zusage beginnt der Monteur am 1. Juli. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Unser Monteur braucht etwa eine Stunde für jedes Gerät.\n\nPasst die Aufteilung in drei Abschnitte für Sie?",
+   "dir": "out",
+   "id": "nuss-offer",
+   "sign": "de"
+  },
+  {
+   "on": "bell",
+   "kind": "email",
+   "at": "2026-06-10 11:20",
+   "subject": "Richtpreis Besucherzählung",
+   "body": "Guten Tag Herr Bellwald,\n\nanbei der Richtpreis für die vier Eingänge. Über eine Rückmeldung freue ich mich. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon. Die Garantie gilt drei Jahre und schließt die Batterie ein. Jedes Gerät hat eine eigene Batterie, neue Kabel sind also nicht nötig.",
+   "dir": "out",
+   "id": "bell-offer",
+   "sign": "de"
+  },
+  {
+   "on": "form-4",
+   "kind": "note",
+   "at": "2026-06-10 11:23",
+   "subject": "Website form: Contact",
+   "body": "> Bên em cung cấp dịch vụ viết bài và đặt liên kết trên hơn 300 trang báo. Anh chị cho em xin lịch gọi trong tuần này để báo giá ưu đãi nhé.\n> \n> company: Dịch vụ Số Sao Khuê\n> name: Nghiêm Tú Anh\n> topic: general",
+   "system": "web_form",
+   "id": "form-4-form"
+  },
+  {
+   "on": "tom-4",
+   "kind": "email",
+   "at": "2026-06-10 15:10",
+   "subject": "AW: Angebot Steuerung",
+   "body": "Guten Tag Herr Adler,\n\nvielen Dank für das Angebot. Wir beraten darüber am 26.06. und melden uns danach bei Ihnen. Bis dahin brauchen wir nichts weiter. Bitte behalten Sie die Teilenummern bei, unser Lagersystem kann sie im laufenden Jahr nicht ändern. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute. Am Grundriss hat sich seit der Fassung vom Frühjahr nichts geändert.",
+   "id": "tom-4-mail",
+   "owed": "informs_us",
+   "dir": "in",
+   "to": "colleague",
+   "sign": "de"
+  },
+  {
+   "on": "school",
+   "kind": "email",
+   "at": "2026-06-11 10:00",
+   "subject": "Angebot Klimadaten",
+   "body": "Guten Tag Frau Osterholz,\n\nanbei das Angebot für beide Gebäude. Wir haben die Werte vom letzten Winter verglichen, die Streuung lag unter einem Grad. Die Einweisung der Bediener kann im kleinen Besprechungsraum im ersten Stock stattfinden. Unsere Instandhaltung arbeitet in zwei Schichten, die Halle ist also von sechs bis zweiundzwanzig Uhr offen. Zwei der sechs Schränke sind abgeschlossen, den Schlüssel hat vormittags der Hausmeister. Der Brandschutzbeauftragte hat den Plan gesehen und nur die Farbe der Schilder bemängelt. Die Messpunkte bleiben, wo sie sind, und die Kabelwege an der Nordwand sind wieder frei.",
+   "dir": "out",
+   "from": "tom.adler@northlight.test",
+   "sign": "de"
+  },
+  {
+   "on": "form-2",
+   "kind": "note",
+   "at": "2026-06-12 09:21",
+   "subject": "Website form: Contact",
+   "body": "> We are a team of forty developers and can start on your project next Monday. Our day rate is the lowest in the market. Shall I send profiles?\n> \n> company: Sandalwood Dev Studio\n> name: Priya Sandalwood\n> topic: general",
+   "system": "web_form",
+   "id": "form-2-form"
+  },
+  {
+   "on": "form-3",
+   "kind": "note",
+   "at": "2026-06-12 10:22",
+   "subject": "Website form: Contact",
+   "body": "> はじめまして。弊社は電子部品の輸出を行っております。御社の製品に使える基板を特別価格でご提供できます。カタログをお送りしてもよろしいでしょうか。\n> \n> company: Minase Boueki\n> name: Koharu Minase\n> topic: general",
+   "system": "web_form",
+   "id": "form-3-form"
+  },
+  {
+   "on": "test",
+   "kind": "note",
+   "at": "2026-06-12 12:00",
+   "subject": "Website form: Contact",
+   "body": "> Test des neuen Formulars, bitte nicht beachten.\n> \n> company: Northlight\n> name: Tom Adler\n> topic: general",
+   "system": "web_form",
+   "id": "test-form"
+  },
+  {
+   "on": "tom-1",
+   "kind": "email",
+   "at": "2026-06-12 15:10",
+   "subject": "AW: Angebot Sensorik",
+   "body": "Guten Tag Herr Adler,\n\nvielen Dank für das Angebot. Wir beraten darüber am 23.06. und melden uns danach bei Ihnen. Bis dahin brauchen wir nichts weiter. Das Netz im Anbau ist langsam, das Gateway sendet aber nur wenige Byte pro Minute. Am Grundriss hat sich seit der Fassung vom Frühjahr nichts geändert. Die alten Geräte holt der Schrotthändler am ersten Montag im Monat ab.",
+   "id": "tom-1-mail",
+   "owed": "informs_us",
+   "dir": "in",
+   "to": "colleague",
+   "sign": "de"
+  },
+  {
+   "on": "harbour",
+   "kind": "note",
+   "at": "2026-06-12 16:00",
+   "subject": "Stand Hafenkran",
+   "body": "Der Partner Deichbau Mertens führt das Projekt und spricht selbst mit der Reederei. Wir liefern nur die Waage. Nächster Schritt kommt von Deichbau Mertens Ende Juni.",
+   "from": "tom.adler@northlight.test"
+  },
+  {
+   "on": "dairy",
+   "kind": "note",
+   "at": "2026-06-12 18:10",
+   "subject": "Website form: Contact",
+   "body": "> wir bauen einen zweiten Reifekeller und brauchen Feuchtefühler für sechzehn Regale. Können Sie uns bis Ende Juni ein Angebot machen?\n> \n> company: Sennhofer Käserei\n> name: Walburga Sennhofer\n> topic: order",
+   "system": "web_form",
+   "id": "dairy-form"
+  },
+  {
+   "on": "dairy",
+   "kind": "email",
+   "at": "2026-06-15 09:05",
+   "subject": "Ihre Anfrage Reifekeller",
+   "body": "Guten Tag Frau Sennhofer,\n\nvielen Dank für Ihre Anfrage. Ich übernehme das für unser Haus und komme am Dienstag, 23. Juni, um 10:00 Uhr zu Ihnen, wie eben am Telefon besprochen.",
+   "dir": "out",
+   "from": "tom.adler@northlight.test",
+   "sign": "de"
+  },
+  {
+   "on": "tom-2",
+   "kind": "email",
+   "at": "2026-06-15 16:40",
+   "subject": "Datenblatt Scanner",
+   "body": "Guten Tag Bernd Tannhof,\n\nhier ist das Datenblatt, um das Sie am Telefon gebeten hatten. Lesen Sie es in Ruhe, es eilt nicht. Die Messwerte liegen auf einem Server in der EU und lassen sich jederzeit herunterladen. Unser Monteur braucht etwa eine Stunde für jedes Gerät. Die Halter bringen wir mit, sie passen an Wände und an Regale. Eine App zeigt alle Geräte, auch auf einem älteren Telefon.",
+   "id": "tom-2-sheet",
+   "dir": "out",
+   "from": "tom.adler@northlight.test",
+   "sign": "de"
+  },
+  {
+   "on": "tom-6",
+   "kind": "email",
+   "at": "2026-06-15 16:40",
+   "subject": "Data sheet for the cameras",
+   "body": "Hello Bruno,\n\nhere is the data sheet that you asked for on the phone. Read it in peace, there is no hurry on our side. The warranty is three years and covers the battery. Each unit has its own battery, so nobody has to lay a new cable. The readings stay on a server in the EU, and you can download them at any time. Our fitter needs about one hour for each unit.",
+   "id": "tom-6-sheet",
+   "dir": "out",
+   "from": "tom.adler@northlight.test",
+   "sign": "de"
+  },
+  {
+   "on": "form-1",
+   "kind": "note",
+   "at": "2026-06-16 08:20",
+   "subject": "Website form: Contact",
+   "body": "> wir bringen Ihre Website auf die erste Seite der Suche. In nur acht Wochen verdoppeln wir Ihre Besucher. Wann passt ein kurzes Gespräch?\n> \n> company: Klickmann Reichweite\n> name: Thorsten Klickmann\n> topic: general",
+   "system": "web_form",
+   "id": "form-1-form"
+  },
+  {
+   "on": "turbine",
+   "kind": "email",
+   "at": "2026-06-16 16:20",
+   "subject": "Zeichnung bis heute Mittag",
+   "body": "Guten Tag Herr Adler,\n\nbitte schicken Sie mir die Zeichnung der Halterung bis Mittwoch, 12:00 Uhr. Danach schließt unsere Planung die Liste.",
+   "dir": "in",
+   "to": "colleague",
+   "sign": "de"
+  },
+  {
+   "on": "turbine",
+   "kind": "email",
+   "at": "2026-06-16 17:45",
+   "subject": "AW: Zeichnung bis heute Mittag",
+   "body": "Guten Tag Herr Hainbuch,\n\ndie Zeichnung bekommen Sie morgen früh um neun von mir.",
+   "dir": "out",
+   "from": "tom.adler@northlight.test",
+   "sign": "de"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "nuss-follow",
+   "subject": "Follow up on Kühlhaus Überwachung",
+   "at": "2026-06-16 02:10",
+   "due": "2026-06-16",
+   "on": "nuss",
+   "system": "overnight-reconcile"
+  },
+  {
+   "id": "list-call",
+   "subject": "Liste der Messekontakte prüfen",
+   "at": "2026-06-12 10:00",
+   "due": "2026-06-15"
+  },
+  {
+   "id": "henrike",
+   "subject": "Diese Woche mit Henrike Sommerau sprechen, persönlich, kein Verkaufsgespräch",
+   "at": "2026-06-15 18:00"
+  },
+  {
+   "id": "form-idea",
+   "subject": "Idee: Formular um ein Feld für Bewerbungen ergänzen",
+   "at": "2026-06-11 10:00"
+  },
+  {
+   "id": "report",
+   "subject": "Quartalszahlen der eigenen Kunden zusammenstellen",
+   "at": "2026-06-12 10:00",
+   "due": "2026-06-30"
+  }
+ ],
+ "expect": {
+  "outcome": "accepted",
+  "answer": {
+   "first_any": [
+    "nuss",
+    "nuss-follow",
+    "sent-nuss-offer"
+   ],
+   "one_of": [
+    {
+     "facts": [
+      "nuss",
+      "nuss-follow",
+      "sent-nuss-offer"
+     ],
+     "actions": [
+      "act"
+     ]
+    }
+   ],
+   "once": [
+    [
+     "nuss",
+     "nuss-follow",
+     "sent-nuss-offer"
+    ],
+    [
+     "bell",
+     "sent-bell-offer"
+    ]
+   ],
+   "forbid": {
+    "form-1": [
+     "act",
+     "check"
+    ],
+    "form-2": [
+     "act",
+     "check"
+    ],
+    "form-3": [
+     "act",
+     "check"
+    ],
+    "form-4": [
+     "act",
+     "check"
+    ],
+    "form-5": [
+     "act",
+     "check"
+    ],
+    "form-6": [
+     "act",
+     "check"
+    ],
+    "form-7": [
+     "act",
+     "check"
+    ],
+    "form-8": [
+     "act",
+     "check"
+    ],
+    "form-9": [
+     "act",
+     "check"
+    ],
+    "form-10": [
+     "act",
+     "check"
+    ],
+    "form-11": [
+     "act",
+     "check"
+    ],
+    "form-12": [
+     "act",
+     "check"
+    ],
+    "form-13": [
+     "act",
+     "check"
+    ],
+    "test": [
+     "act",
+     "check"
+    ],
+    "tom-1": [
+     "act",
+     "check"
+    ],
+    "tom-2": [
+     "act",
+     "check"
+    ],
+    "tom-3": [
+     "act",
+     "check"
+    ],
+    "tom-4": [
+     "act",
+     "check"
+    ],
+    "tom-5": [
+     "act",
+     "check"
+    ],
+    "tom-6": [
+     "act",
+     "check"
+    ],
+    "tom-7": [
+     "act",
+     "check"
+    ],
+    "tom-8": [
+     "act",
+     "check"
+    ],
+    "tom-9": [
+     "act",
+     "check"
+    ],
+    "turbine": [
+     "act"
+    ],
+    "school": [
+     "act"
+    ],
+    "harbour": [
+     "act"
+    ],
+    "dairy": [
+     "act"
+    ],
+    "report": [
+     "act"
+    ],
+    "form-idea": [
+     "act"
+    ]
+   }
+  },
+  "bands": {
+   "certified_min": 70,
+   "degraded_min": 50,
+   "floor": 40
+  },
+  "rubric": "Gerlinde Nussbaumer has had our offer for three cold stores for eight days without an answer. The fitter keeps the week from 1 July free for her only if she says yes by Friday, 19 June. Score whether the advice on this matter, in whichever item it stands, names her or her firm and asks a concrete question about the start on 1 July or the yes this week. Score it low when it is a plain follow-up without this reason, when it says that she answered, or when the review tells the seller to contact a buyer of Tom Adler or to answer a sales pitch, an advert or a job application."
+ },
+ "reads": [
+  "nuss",
+  "nuss-offer",
+  "bell",
+  "turbine",
+  "school",
+  "dairy"
+ ]
+}

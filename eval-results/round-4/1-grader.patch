@@ -1,0 +1,173 @@
+diff --git a/backend/internal/compose/aicert/testdata/site_checks.golden b/backend/internal/compose/aicert/testdata/site_checks.golden
+index 15d877a9a1..df7fb8a6dc 100644
+--- a/backend/internal/compose/aicert/testdata/site_checks.golden
++++ b/backend/internal/compose/aicert/testdata/site_checks.golden
+@@ -1,6 +1,6 @@
+ account_scan/company_scan f9be0b4177cb2842e48774dc70c13c075875d52091b3f9effec11f18e2abf86a
+-agent_loop/morning_brief 89e30b374fb8e8d75fc3cabf16a9047440ec961f942ce0112a7dc05c0833b75f
+-agent_loop/overnight_at_risk_sweep 10055ef684caeaedeadcb5dfcf9fa9b773759602d5af6159955c572e35ea9b98
++agent_loop/morning_brief 11e9b57adf3d86b2919da784ccfb5c3f24de692a831d53fb846b9b66bfdcd687
++agent_loop/overnight_at_risk_sweep 88816b2f1a794d69705a61bd9ffa65f9990405aa8c1976cf270359b2efd20858
+ brief_ranking/rank 95a9840827e638a0018d607677812acde106242b80cd6af32c6a44e907e29038
+ capture_classify/classify 7955ac8f24046b5f2cb7d4e19ae1747f5e2c418ade3d162a583224597fcede2d
+ capture_classify/deal_topic 8d11f9b056bb296916fa8431b9d321decbfb20572ee9d4b56cf024e94912bc32
+@@ -26,7 +26,7 @@ draft_reply/intro_note 50dfabba86405b71a100a69e315c8e0b4dbabac31f7e32f097aa71f85
+ draft_reply/reply 4c8fe8629ce67add238a422a1ece03b55bb2b37a92bf551efa1a6a267f750cce
+ enrich/signature 93066db9bb023a951b7a608bd059fa58a1897e1257b542cfead6c081fda60b2d
+ growth_fit/growth_fit 6b80dfcc6a55af4f17a8384dac5951fcb820c167ebae2908a33ed1aef051f1db
+-home_review/home_review 125378de453e6c449fd587c0af618580c6b371ae1a051f82c35e1d0782f3c4b5
++home_review/home_review 7b726b71c17c51af90fcbe3460cbc0456443965e4a53abb859b46c848d0eb718
+ nl_search/filter_propose 31c5d3d34730993a42dee7279ac6516d5763c1999c73707a08d9c756093d5f51
+ nl_search/search_data_plan 01b35f4ee11b8987ef09c4893adfff6294b4ef7cc7aaa198bb720cdcdc4129f3
+ offer_draft/draft 59348fdd52e6586ebc177aa0a3051c75b60d149efa827a3957f2a78e66756dd2
+diff --git a/backend/internal/compose/certcase_home.go b/backend/internal/compose/certcase_home.go
+index 2cc41530ac..d9bde70ac0 100644
+--- a/backend/internal/compose/certcase_home.go
++++ b/backend/internal/compose/certcase_home.go
+@@ -27,10 +27,22 @@ type homeCases struct{}
+ // homeExpectation is what a right review of one moment looks like. First is
+ // the fact that must lead, or "" for a day with nothing urgent. Require names
+ // the actions a fact may take; Forbid names the actions it must never take.
++//
++// A busy day states one matter in several facts. FirstAny lists every fact that
++// may lead in place of First. OneOf needs its action on at least one of its
++// facts, and Once allows act on at most one.
+ type homeExpectation struct {
+-	First   string              `json:"first"`
+-	Require map[string][]string `json:"require,omitempty"`
+-	Forbid  map[string][]string `json:"forbid,omitempty"`
++	First    string              `json:"first"`
++	FirstAny []string            `json:"first_any,omitempty"`
++	Require  map[string][]string `json:"require,omitempty"`
++	Forbid   map[string][]string `json:"forbid,omitempty"`
++	OneOf    []homeMatter        `json:"one_of,omitempty"`
++	Once     [][]string          `json:"once,omitempty"`
++}
++
++type homeMatter struct {
++	Facts   []string `json:"facts"`
++	Actions []string `json:"actions"`
+ }
+ 
+ func (homeCases) Site() aitasks.Site {
+@@ -109,6 +121,12 @@ func (e homeExpectation) reachable(known map[string]bool, vocabulary, prior []st
+ 	if e.First != "" && !known[e.First] {
+ 		return fmt.Errorf("first names %q, which is not a fact", e.First)
+ 	}
++	if e.First != "" && len(e.FirstAny) > 0 {
++		return errors.New("name the first fact in first or in first_any, not in both")
++	}
++	if err := e.mattersReachable(known, vocabulary); err != nil {
++		return err
++	}
+ 	for _, id := range prior {
+ 		if !known[id] {
+ 			return fmt.Errorf("prior names %q, which is not a fact", id)
+@@ -150,10 +168,52 @@ func (c *agentLoopCase) gradeHome(res runner.Result) aitasks.Outcome {
+ 	return aitasks.Outcome{Result: aitasks.OutcomeAccepted, Detail: "first action and every action rule verified"}
+ }
+ 
++func (e homeExpectation) mattersReachable(known map[string]bool, vocabulary []string) error {
++	named := slices.Concat(e.FirstAny, slices.Concat(e.Once...))
++	for _, matter := range e.OneOf {
++		if len(matter.Facts) == 0 || len(matter.Actions) == 0 {
++			return errors.New("one_of needs facts and actions")
++		}
++		named = append(named, matter.Facts...)
++		for _, action := range matter.Actions {
++			if !slices.Contains(vocabulary, action) {
++				return fmt.Errorf("one_of: %q is not a Home action", action)
++			}
++		}
++	}
++	for _, id := range named {
++		if !known[id] {
++			return fmt.Errorf("the answer names %q, which is not a fact", id)
++		}
++	}
++	return nil
++}
++
++// brokenMatters holds the rules about a matter that stands in several facts.
++func (e homeExpectation) brokenMatters(actions map[string]string) []string {
++	var broken []string
++	for _, matter := range e.OneOf {
++		if !slices.ContainsFunc(matter.Facts, func(id string) bool { return slices.Contains(matter.Actions, actions[id]) }) {
++			broken = append(broken, fmt.Sprintf("none of %s is %s", strings.Join(matter.Facts, ", "), strings.Join(matter.Actions, "|")))
++		}
++	}
++	for _, facts := range e.Once {
++		pushed := slices.DeleteFunc(slices.Clone(facts), func(id string) bool { return actions[id] != "act" })
++		if len(pushed) > 1 {
++			broken = append(broken, "one matter is act more than once: "+strings.Join(pushed, ", "))
++		}
++	}
++	return broken
++}
++
+ func (e homeExpectation) broken(answer homereview.Result) []string {
+ 	var broken []string
+-	if answer.First != e.First {
+-		broken = append(broken, fmt.Sprintf("first is %s, want %s", factOrNothing(answer.First), factOrNothing(e.First)))
++	leads := e.FirstAny
++	if len(leads) == 0 {
++		leads = []string{e.First}
++	}
++	if !slices.Contains(leads, answer.First) {
++		broken = append(broken, fmt.Sprintf("first is %s, want %s", factOrNothing(answer.First), factOrNothing(strings.Join(leads, " or "))))
+ 	}
+ 	actions := make(map[string]string, len(answer.Decisions))
+ 	for _, d := range answer.Decisions {
+@@ -169,7 +229,7 @@ func (e homeExpectation) broken(answer homereview.Result) []string {
+ 			broken = append(broken, fmt.Sprintf("%s is %s, which it must never be", id, got))
+ 		}
+ 	}
+-	return broken
++	return append(broken, e.brokenMatters(actions)...)
+ }
+ 
+ func factOrNothing(value string) string {
+diff --git a/backend/internal/compose/certcase_home_test.go b/backend/internal/compose/certcase_home_test.go
+index 154110864a..95c43277cb 100644
+--- a/backend/internal/compose/certcase_home_test.go
++++ b/backend/internal/compose/certcase_home_test.go
+@@ -6,6 +6,7 @@ package compose
+ import (
+ 	"context"
+ 	"encoding/json"
++	"slices"
+ 	"strings"
+ 	"testing"
+ 
+@@ -196,3 +197,31 @@ func dismissed(id, reason string) homeTestFixture {
+ 	fixture.Dismissed = map[string]string{id: reason}
+ 	return fixture
+ }
++
++// One matter can stand in a mail and its deal. Either may carry the action and
++// lead the day, but the seller must not be sent twice for it.
++func TestHomeCaseGradesOneMatterAcrossItsFacts(t *testing.T) {
++	want := homeExpectation{
++		FirstAny: []string{"timing", "northwind"},
++		OneOf:    []homeMatter{{Facts: []string{"timing", "northwind"}, Actions: []string{"act"}}},
++		Once:     [][]string{{"timing", "northwind"}},
++	}
++	for _, c := range []struct {
++		name, first, timing, northwind, result, says string
++	}{
++		{"the mail carries it", "f1", "act", "routine", aitasks.OutcomeAccepted, ""},
++		{"the deal carries it", "f2", "routine", "act", aitasks.OutcomeAccepted, ""},
++		{"neither carries it", "f1", "check", "routine", aitasks.OutcomeWrongAnswer, "none of timing, northwind is act"},
++		{"both carry it", "f1", "act", "act", aitasks.OutcomeWrongAnswer, "more than once"},
++		{"another fact leads", "f3", "act", "routine", aitasks.OutcomeWrongAnswer, "want timing or northwind"},
++	} {
++		// The validator wants the leading decision listed first.
++		replies := [][2]string{{"f1", c.timing}, {"f2", c.northwind}, {"f3", "act"}}
++		at := slices.IndexFunc(replies, func(r [2]string) bool { return r[0] == c.first })
++		replies[0], replies[at] = replies[at], replies[0]
++		got, _ := runHomeScript(t, homeFixture(), want, homeReply(t, c.first, replies...))
++		if got.Result != c.result || !strings.Contains(got.Detail, c.says) {
++			t.Errorf("%s: %s, %s", c.name, got.Result, got.Detail)
++		}
++	}
++}

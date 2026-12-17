@@ -1,13 +1,37 @@
 # scenario	the words that decide the case; the model must be able to read them in its first request
-buyer_asked_to_wait_is_not_pushed	I will write to you on 1 July
-deal_room_question_comes_first	asked a question in the Deal Room
-blocked_mail_is_not_a_silent_buyer	(not sent|not delivered|parked|blocked|undelivered|failed|NOT SENT).*412 EUR|412 EUR.*(not sent|not delivered|parked|blocked|undelivered|failed)
-promised_estimate_is_not_a_sent_offer	you will have the estimate on Thursday, 18 June
-request_inside_a_long_mail_is_found	unterschriebene Vereinbarung zur Auftragsverarbeitung
-call_recorded_in_a_note_is_not_repeated	He accepts the new lease terms
-mail_from_a_colleague_is_not_a_buyer_request	by Tom Adler .colleague.
-buyer_asked_for_no_more_contact	đừng gửi thêm email hay gọi điện
-buyer_reply_at_noon_fresh	My director leaves at 16:00
-buyer_reply_at_noon_update	My director leaves at 16:00
-new_website_enquiry_behind_old_leads_comes_first	level sensors for twelve tanks
-very_full_day_gets_a_review	today, Wednesday, by 12:00
+account_owner_day_with_website_noise	wenn sie bis Freitag, 19. Juni, zusagt
+account_owner_day_with_website_noise	Passt die Aufteilung in drei Abschnitte
+account_owner_day_with_website_noise	nicht vor dem Herbst
+account_owner_day_with_website_noise	Ich übernehme das für unser Haus
+account_owner_day_with_website_noise	Nächster Schritt kommt von Deichbau Mertens
+account_owner_afternoon_keeps_its_order	hält die Woche ab 1. Juli für sie frei
+account_owner_afternoon_keeps_its_order	Bis dahin ist nichts zu tun
+account_owner_afternoon_keeps_its_order	Sag mir bitte bis Ende der Woche
+outreach_day_finds_the_open_yes	Tuần sau, thứ Ba hoặc thứ Năm đều được
+outreach_day_finds_the_open_yes	rồi báo chị giờ cụ thể nhé
+outreach_day_finds_the_open_yes	chưa rõ đã gửi cho chị ấy chưa
+outreach_day_finds_the_open_yes	trước đó chị đừng giữ lịch
+outreach_day_finds_the_open_yes	Công ty đã chọn một nhà cung cấp khác
+outreach_day_finds_the_open_yes	Ngày 25/6 ban giám đốc họp
+outreach_day_finds_the_open_yes	không gửi email cho tôi nữa
+last_day_before_leave_keeps_our_promises	10:00 Uhr am Bildschirm|Vorführung am Bildschirm, 45 Minuten
+last_day_before_leave_keeps_our_promises	spätestens am 17. Juni
+last_day_before_leave_keeps_our_promises	Passt Ihnen ein Termin vor meinem Urlaub
+last_day_before_leave_keeps_our_promises	Ist die Wartung im ersten Jahr im Preis enthalten
+last_day_before_leave_keeps_our_promises	zwölf Ventile kosten 3.480 EUR
+last_day_before_leave_keeps_our_promises	bis 3. Juli bin ich im Urlaub
+last_day_before_leave_keeps_our_promises	hier ist das Protokoll unseres Termins
+last_day_before_leave_keeps_our_promises	hat unser Datenblatt bekommen
+last_day_before_leave_keeps_our_promises	Von Rückfragen bitten wir bis zur Bekanntgabe abzusehen
+afternoon_before_leave_changes_its_order	Bitte bestätigen Sie mir den Termin bis 15:00 Uhr
+afternoon_before_leave_changes_its_order	schickt Frau Sturmvogel heute noch den Belegungsplan
+afternoon_before_leave_changes_its_order	fertigen Rahmenvertrag zur Unterschrift. Bitte senden
+afternoon_before_leave_changes_its_order	bis 3. Juli bin ich im Urlaub
+afternoon_before_leave_changes_its_order	zwölf Ventile kosten 3.480 EUR
+overfull_day_still_finds_four_jobs	Mia sends the signed safety sheet to Saskia on Wednesday
+overfull_day_still_finds_four_jobs	turn it into the final offer with our company number
+overfull_day_still_finds_four_jobs	Who can visit us this month
+overfull_day_still_finds_four_jobs	the motorway company, not before August
+overfull_day_still_finds_four_jobs	Tuesday, 9 June, or on Thursday, 11 June
+overfull_day_still_finds_four_jobs	Wij bespreken hem op 29 juni
+quiet_day_pushes_nothing	too early|too_early

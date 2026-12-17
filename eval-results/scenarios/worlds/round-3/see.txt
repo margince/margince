@@ -1,0 +1,13 @@
+# scenario	the words that decide the case; the model must be able to read them in its first request
+buyer_asked_to_wait_is_not_pushed	I will write to you on 1 July
+deal_room_question_comes_first	asked a question in the Deal Room
+blocked_mail_is_not_a_silent_buyer	(not sent|not delivered|parked|blocked|undelivered|failed|NOT SENT).*412 EUR|412 EUR.*(not sent|not delivered|parked|blocked|undelivered|failed)
+promised_estimate_is_not_a_sent_offer	you will have the estimate on Thursday, 18 June
+request_inside_a_long_mail_is_found	unterschriebene Vereinbarung zur Auftragsverarbeitung
+call_recorded_in_a_note_is_not_repeated	He accepts the new lease terms
+mail_from_a_colleague_is_not_a_buyer_request	by Tom Adler .colleague.
+buyer_asked_for_no_more_contact	đừng gửi thêm email hay gọi điện
+buyer_reply_at_noon_fresh	My director leaves at 16:00
+buyer_reply_at_noon_update	My director leaves at 16:00
+new_website_enquiry_behind_old_leads_comes_first	level sensors for twelve tanks
+very_full_day_gets_a_review	today, Wednesday, by 12:00

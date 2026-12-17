@@ -1,0 +1,774 @@
+# Written by tool/make-days.py.
+{
+ "name": "outreach_day_finds_the_open_yes",
+ "about": "A seller who writes to many. One buyer agreed to meet two weeks ago and never got a time.",
+ "clock": "2026-06-17 08:30",
+ "deals": [
+  {
+   "id": "wharf",
+   "name": "Giám sát kho lạnh cảng",
+   "company": "Kho lạnh Hải Âu",
+   "contact": "Trịnh Lam Giang",
+   "email": "kontakt@out-wharf.test",
+   "amount": 1840000,
+   "currency": "EUR",
+   "stage": "Qualified",
+   "scope": "Theo dõi nhiệt độ cho bốn kho lạnh tại cảng."
+  },
+  {
+   "id": "herb",
+   "name": "Cảm biến độ ẩm kho dược liệu",
+   "company": "Dược liệu Lá Sen",
+   "contact": "Vi Nhã Đan",
+   "email": "kontakt@out-herb.test",
+   "amount": 2157300,
+   "currency": "EUR",
+   "stage": "Qualified",
+   "scope": "Khách được giới thiệu từ một buổi hội thảo ngành. Kho dược liệu có sáu phòng sấy, mỗi phòng một mức ẩm riêng. Người phụ trách là chị Vi Nhã Đan, chị ấy quyết định cùng giám đốc kho. Hệ thống cũ chỉ ghi số liệu bằng tay hai lần một ngày nên hay bị sót ca đêm. 10/6: chị Đan xin bảng kết quả thử nghiệm và hai khách hàng tham khảo trước khi xem demo; tài liệu đã soạn xong, chưa rõ đã gửi cho chị ấy chưa."
+  },
+  {
+   "id": "rice",
+   "name": "Cân băng tải nhà máy gạo",
+   "company": "Gạo Trăng Rằm",
+   "contact": "Bế Thúy Hạnh",
+   "email": "kontakt@out-rice.test",
+   "amount": 2474600,
+   "currency": "EUR",
+   "stage": "Qualified",
+   "wait": "2026-07-29"
+  },
+  {
+   "id": "brick",
+   "name": "Camera lò nung",
+   "company": "Gạch Nắng Hồng",
+   "contact": "Lưu Cẩm Tú",
+   "email": "kontakt@out-brick.test",
+   "amount": 2791900,
+   "currency": "EUR",
+   "stage": "Qualified"
+  },
+  {
+   "id": "silk",
+   "name": "Đèn kiểm vải xưởng lụa",
+   "company": "Lụa Hồ Thu",
+   "contact": "Mẫn Diệu Hiền",
+   "email": "kontakt@out-silk.test",
+   "amount": 3109200,
+   "currency": "EUR",
+   "stage": "Proposal"
+  },
+  {
+   "id": "lost",
+   "name": "Tủ điện trạm bơm",
+   "company": "Cấp nước Suối Ngà",
+   "contact": "Tống Hòa Bình",
+   "email": "kontakt@out-lost.test",
+   "amount": 3426500,
+   "currency": "EUR",
+   "lost": true
+  },
+  {
+   "id": "calm-1",
+   "name": "Cảm biến Thủy sản Sóng Biếc",
+   "company": "Thủy sản Sóng Biếc",
+   "contact": "Đàm Quế Chi",
+   "email": "kontakt@out-calm-1.test",
+   "amount": 3743800,
+   "currency": "EUR",
+   "stage": "Qualified"
+  },
+  {
+   "id": "calm-2",
+   "name": "Máy quét Dệt may Tơ Vàng",
+   "company": "Dệt may Tơ Vàng",
+   "contact": "Lục Gia Bảo",
+   "email": "kontakt@out-calm-2.test",
+   "amount": 4061100,
+   "currency": "EUR",
+   "stage": "Qualified"
+  },
+  {
+   "id": "calm-3",
+   "name": "Chiếu sáng Nông sản Đồi Xanh",
+   "company": "Nông sản Đồi Xanh",
+   "contact": "Tôn Nữ Hạ Vy",
+   "email": "kontakt@out-calm-3.test",
+   "amount": 4378400,
+   "currency": "EUR",
+   "stage": "Qualified"
+  },
+  {
+   "id": "calm-4",
+   "name": "Tủ điều khiển Gốm Lò Đất",
+   "company": "Gốm Lò Đất",
+   "contact": "Kiều Minh Trí",
+   "email": "kontakt@out-calm-4.test",
+   "amount": 4695700,
+   "currency": "EUR",
+   "stage": "Proposal"
+  },
+  {
+   "id": "calm-5",
+   "name": "Cửa tự động Sữa Đồng Cỏ",
+   "company": "Sữa Đồng Cỏ",
+   "contact": "Ngụy Thanh Trà",
+   "email": "kontakt@out-calm-5.test",
+   "amount": 5013000,
+   "currency": "EUR",
+   "stage": "Proposal"
+  },
+  {
+   "id": "calm-6",
+   "name": "Camera Bao bì Cánh Diều",
+   "company": "Bao bì Cánh Diều",
+   "contact": "Âu Dương Phúc",
+   "email": "kontakt@out-calm-6.test",
+   "amount": 5330300,
+   "currency": "EUR",
+   "stage": "Qualified"
+  },
+  {
+   "id": "calm-7",
+   "name": "Cân điện tử Cà phê Mây Ngàn",
+   "company": "Cà phê Mây Ngàn",
+   "contact": "Mạc Tuệ Lâm",
+   "email": "kontakt@out-calm-7.test",
+   "amount": 5647600,
+   "currency": "EUR",
+   "stage": "Qualified"
+  }
+ ],
+ "leads": [
+  {
+   "id": "brick-boss",
+   "name": "Lưu Chấn Phong",
+   "company": "Gạch Nắng Hồng",
+   "email": "brick-boss@out-lead.test",
+   "at": "2026-05-28 10:00",
+   "source": "import"
+  },
+  {
+   "id": "cold-1",
+   "name": "Thạch Hải Đăng",
+   "company": "Dược liệu Suối Trong",
+   "email": "cold-1@out-lead.test",
+   "at": "2026-06-01 10:00",
+   "source": "import"
+  },
+  {
+   "id": "cold-2",
+   "name": "Cao Bội Ngọc",
+   "company": "Gỗ Rừng Chiều",
+   "email": "cold-2@out-lead.test",
+   "at": "2026-06-01 10:00",
+   "source": "import"
+  },
+  {
+   "id": "cold-3",
+   "name": "Viên Nhật Quang",
+   "company": "Kho vận Bến Nước",
+   "email": "cold-3@out-lead.test",
+   "at": "2026-06-01 10:00",
+   "source": "import"
+  },
+  {
+   "id": "cold-4",
+   "name": "Khổng Thảo Nguyên",
+   "company": "Trà Sương Núi",
+   "email": "cold-4@out-lead.test",
+   "at": "2026-06-01 10:00",
+   "source": "import"
+  },
+  {
+   "id": "cold-5",
+   "name": "Tạ Đình Khoa",
+   "company": "Giấy Hoa Lau",
+   "email": "cold-5@out-lead.test",
+   "at": "2026-06-01 10:00",
+   "source": "import"
+  },
+  {
+   "id": "cold-6",
+   "name": "Phùng Ái Liên",
+   "company": "Thủy sản Cánh Diều",
+   "email": "cold-6@out-lead.test",
+   "at": "2026-06-01 10:00",
+   "source": "import"
+  },
+  {
+   "id": "cold-7",
+   "name": "Lạc Thiên Ân",
+   "company": "Dệt may Mây Ngàn",
+   "email": "cold-7@out-lead.test",
+   "at": "2026-06-01 10:00",
+   "source": "import"
+  },
+  {
+   "id": "cold-8",
+   "name": "Nhan Mộc Miên",
+   "company": "Nông sản Suối Trong",
+   "email": "cold-8@out-lead.test",
+   "at": "2026-06-01 10:00",
+   "source": "import"
+  },
+  {
+   "id": "cold-9",
+   "name": "Quách Trường Giang",
+   "company": "Gốm Rừng Chiều",
+   "email": "cold-9@out-lead.test",
+   "at": "2026-06-01 10:00",
+   "source": "import"
+  },
+  {
+   "id": "cold-10",
+   "name": "Hứa Kim Ngân",
+   "company": "Sữa Bến Nước",
+   "email": "cold-10@out-lead.test",
+   "at": "2026-06-01 10:00",
+   "source": "import"
+  },
+  {
+   "id": "cold-11",
+   "name": "Tiêu Vĩnh Thụy",
+   "company": "Bao bì Sương Núi",
+   "email": "cold-11@out-lead.test",
+   "at": "2026-06-01 10:00",
+   "source": "import"
+  },
+  {
+   "id": "stop",
+   "name": "Ân Mỹ Duyên",
+   "company": "Nước mắm Biển Lặng",
+   "email": "stop@out-lead.test",
+   "at": "2026-06-01 10:00",
+   "source": "import"
+  }
+ ],
+ "history": [
+  {
+   "on": "calm-5",
+   "kind": "email",
+   "at": "2026-04-22 10:00",
+   "subject": "Báo giá cửa tự động",
+   "body": "Chào Trà,\n\nem gửi báo giá phần cửa tự động đính kèm. Một ứng dụng hiển thị tất cả thiết bị, kể cả trên điện thoại đời cũ. Bảo hành ba năm, bao gồm cả pin. Mỗi thiết bị có pin riêng nên không cần kéo thêm dây mới. Số liệu được lưu trên máy chủ và tải về được bất cứ lúc nào. Kỹ thuật viên cần khoảng một giờ cho mỗi thiết bị. Giá đỡ đi kèm, gắn được lên tường và lên kệ.",
+   "dir": "out",
+   "sign": "vi"
+  },
+  {
+   "on": "calm-5",
+   "kind": "call",
+   "at": "2026-05-06 11:20",
+   "subject": "Gọi điện với Ngụy Thanh Trà",
+   "body": "Khách đã có đủ tài liệu. Khách sẽ chủ động gọi lại sau khi xong kiểm kê, sớm nhất là tháng Tám. Thiết bị cũ sẽ được đơn vị thu gom lấy đi vào thứ Hai đầu tiên của tháng. Các điểm đo vẫn giữ nguyên vị trí, đường dây dọc tường phía bắc đã trống trở lại. Phòng máy nén nóng hơn dự kiến nên vỏ thiết bị phải chịu được bốn mươi độ. Buổi hướng dẫn vận hành có thể tổ chức ở phòng họp nhỏ trên tầng hai.",
+   "dir": "out"
+  },
+  {
+   "on": "calm-2",
+   "kind": "email",
+   "at": "2026-05-15 10:00",
+   "subject": "Thông số máy quét",
+   "body": "Chào Bảo,\n\nem gửi thông số kỹ thuật như đã trao đổi qua điện thoại. Chị cứ xem thong thả, bên em không gấp. Số liệu được lưu trên máy chủ và tải về được bất cứ lúc nào. Kỹ thuật viên cần khoảng một giờ cho mỗi thiết bị. Giá đỡ đi kèm, gắn được lên tường và lên kệ. Một ứng dụng hiển thị tất cả thiết bị, kể cả trên điện thoại đời cũ. Bảo hành ba năm, bao gồm cả pin.",
+   "dir": "out",
+   "sign": "vi"
+  },
+  {
+   "on": "brick",
+   "kind": "email",
+   "at": "2026-05-21 10:00",
+   "subject": "Camera cho lò nung",
+   "body": "Chào chị Tú,\n\nem gửi chị phương án camera cho hai lò nung. Mỗi thiết bị có pin riêng nên không cần kéo thêm dây mới. Số liệu được lưu trên máy chủ và tải về được bất cứ lúc nào. Kỹ thuật viên cần khoảng một giờ cho mỗi thiết bị. Giá đỡ đi kèm, gắn được lên tường và lên kệ. Một ứng dụng hiển thị tất cả thiết bị, kể cả trên điện thoại đời cũ. Bảo hành ba năm, bao gồm cả pin.",
+   "dir": "out",
+   "sign": "vi"
+  },
+  {
+   "on": "calm-4",
+   "kind": "meeting",
+   "at": "2026-05-21 14:00",
+   "subject": "Khảo sát tủ điều khiển",
+   "body": "Đi xem kho cùng Kiều Minh Trí. Mặt bằng không thay đổi gì so với bản gửi hồi đầu năm. Cán bộ phòng cháy đã xem bản vẽ và chỉ góp ý về màu của nhãn dán. Thiết bị cũ sẽ được đơn vị thu gom lấy đi vào thứ Hai đầu tiên của tháng. Các điểm đo vẫn giữ nguyên vị trí, đường dây dọc tường phía bắc đã trống trở lại. Phòng máy nén nóng hơn dự kiến nên vỏ thiết bị phải chịu được bốn mươi độ. Buổi hướng dẫn vận hành có thể tổ chức ở phòng họp nhỏ trên tầng hai.",
+   "status": "held"
+  },
+  {
+   "on": "herb",
+   "kind": "call",
+   "at": "2026-05-26 15:00",
+   "subject": "Gọi điện với Vi Nhã Đan",
+   "body": "Chị Đan kể về sáu phòng sấy. Đội bảo trì bên em làm hai ca nên kho mở cửa từ sáu giờ sáng đến mười giờ tối. Bên em đã so số liệu mùa khô năm ngoái, chênh lệch chưa tới một độ. Mặt bằng không thay đổi gì so với bản gửi hồi đầu năm. Cán bộ phòng cháy đã xem bản vẽ và chỉ góp ý về màu của nhãn dán.",
+   "dir": "out"
+  },
+  {
+   "on": "wharf",
+   "kind": "email",
+   "at": "2026-05-29 09:10",
+   "subject": "Giải pháp giám sát kho lạnh",
+   "body": "Chào chị Giang,\n\nem gửi chị phần giới thiệu giải pháp giám sát kho lạnh. Số liệu được lưu trên máy chủ và tải về được bất cứ lúc nào. Kỹ thuật viên cần khoảng một giờ cho mỗi thiết bị. Giá đỡ đi kèm, gắn được lên tường và lên kệ. Một ứng dụng hiển thị tất cả thiết bị, kể cả trên điện thoại đời cũ. Bảo hành ba năm, bao gồm cả pin. Mỗi thiết bị có pin riêng nên không cần kéo thêm dây mới.",
+   "dir": "out",
+   "sign": "vi"
+  },
+  {
+   "on": "cold-9",
+   "kind": "email",
+   "at": "2026-05-29 09:15",
+   "subject": "Cảm biến cho Gốm Rừng Chiều",
+   "body": "Chào Giang,\n\nem là Mia bên Northlight. Nhiều đơn vị cùng ngành đang dùng cảm biến của bên em để giảm giờ kiểm tra thủ công. Kỹ thuật viên cần khoảng một giờ cho mỗi thiết bị. Giá đỡ đi kèm, gắn được lên tường và lên kệ. Một ứng dụng hiển thị tất cả thiết bị, kể cả trên điện thoại đời cũ. Mong anh chị cho em một cuộc gọi ngắn vào tháng sau.",
+   "dir": "out",
+   "id": "cold-9-mail",
+   "sign": "vi"
+  },
+  {
+   "on": "calm-4",
+   "kind": "email",
+   "at": "2026-05-29 10:00",
+   "subject": "Báo giá tủ điều khiển",
+   "body": "Chào Trí,\n\nem gửi báo giá phần tủ điều khiển đính kèm. Giá đỡ đi kèm, gắn được lên tường và lên kệ. Một ứng dụng hiển thị tất cả thiết bị, kể cả trên điện thoại đời cũ. Bảo hành ba năm, bao gồm cả pin. Mỗi thiết bị có pin riêng nên không cần kéo thêm dây mới. Số liệu được lưu trên máy chủ và tải về được bất cứ lúc nào.",
+   "dir": "out",
+   "sign": "vi"
+  },
+  {
+   "on": "cold-10",
+   "kind": "email",
+   "at": "2026-05-29 10:15",
+   "subject": "Máy quét cho Sữa Bến Nước",
+   "body": "Chào Ngân,\n\nem là Mia bên Northlight. Nhiều đơn vị cùng ngành đang dùng máy quét của bên em để giảm giờ kiểm tra thủ công. Giá đỡ đi kèm, gắn được lên tường và lên kệ. Một ứng dụng hiển thị tất cả thiết bị, kể cả trên điện thoại đời cũ. Bảo hành ba năm, bao gồm cả pin. Mong anh chị cho em một cuộc gọi ngắn vào tháng sau.",
+   "dir": "out",
+   "id": "cold-10-mail",
+   "sign": "vi"
+  },
+  {
+   "on": "cold-11",
+   "kind": "email",
+   "at": "2026-05-29 11:15",
+   "subject": "Chiếu sáng cho Bao bì Sương Núi",
+   "body": "Chào Thụy,\n\nem là Mia bên Northlight. Nhiều đơn vị cùng ngành đang dùng chiếu sáng của bên em để giảm giờ kiểm tra thủ công. Một ứng dụng hiển thị tất cả thiết bị, kể cả trên điện thoại đời cũ. Bảo hành ba năm, bao gồm cả pin. Mỗi thiết bị có pin riêng nên không cần kéo thêm dây mới. Mong anh chị cho em một cuộc gọi ngắn vào tháng sau.",
+   "dir": "out",
+   "id": "cold-11-mail",
+   "sign": "vi"
+  },
+  {
+   "on": "wharf",
+   "kind": "email",
+   "at": "2026-06-02 14:30",
+   "subject": "Re: Giải pháp giám sát kho lạnh",
+   "body": "Chào chị Mia,\n\nbên mình quan tâm và muốn gặp trực tiếp để nghe kỹ hơn. Tuần sau, thứ Ba hoặc thứ Năm đều được, chị chọn giờ rồi báo mình nhé. Thiết bị cũ sẽ được đơn vị thu gom lấy đi vào thứ Hai đầu tiên của tháng. Các điểm đo vẫn giữ nguyên vị trí, đường dây dọc tường phía bắc đã trống trở lại. Phòng máy nén nóng hơn dự kiến nên vỏ thiết bị phải chịu được bốn mươi độ.",
+   "dir": "in",
+   "id": "wharf-yes",
+   "owed": "asks_us",
+   "sign": "vi"
+  },
+  {
+   "on": "wharf",
+   "kind": "email",
+   "at": "2026-06-03 08:50",
+   "subject": "Re: Giải pháp giám sát kho lạnh",
+   "body": "Chào chị Giang,\n\ncảm ơn chị. Em xem lại lịch của kỹ sư rồi báo chị giờ cụ thể nhé.",
+   "dir": "out",
+   "id": "wharf-later",
+   "sign": "vi"
+  },
+  {
+   "on": "calm-3",
+   "kind": "meeting",
+   "at": "2026-06-03 09:30",
+   "subject": "Khảo sát chiếu sáng",
+   "body": "Đi xem kho cùng Tôn Nữ Hạ Vy. Đội bảo trì bên em làm hai ca nên kho mở cửa từ sáu giờ sáng đến mười giờ tối. Bên em đã so số liệu mùa khô năm ngoái, chênh lệch chưa tới một độ. Mặt bằng không thay đổi gì so với bản gửi hồi đầu năm. Cán bộ phòng cháy đã xem bản vẽ và chỉ góp ý về màu của nhãn dán. Thiết bị cũ sẽ được đơn vị thu gom lấy đi vào thứ Hai đầu tiên của tháng. Các điểm đo vẫn giữ nguyên vị trí, đường dây dọc tường phía bắc đã trống trở lại. Phòng máy nén nóng hơn dự kiến nên vỏ thiết bị phải chịu được bốn mươi độ.",
+   "status": "held"
+  },
+  {
+   "on": "calm-1",
+   "kind": "meeting",
+   "at": "2026-06-05 09:30",
+   "subject": "Khảo sát cảm biến",
+   "body": "Đi xem kho cùng Đàm Quế Chi. Các điểm đo vẫn giữ nguyên vị trí, đường dây dọc tường phía bắc đã trống trở lại. Phòng máy nén nóng hơn dự kiến nên vỏ thiết bị phải chịu được bốn mươi độ. Buổi hướng dẫn vận hành có thể tổ chức ở phòng họp nhỏ trên tầng hai. Nhờ chị giữ nguyên mã linh kiện vì hệ thống kho không đổi mã được trong năm. Đội bảo trì bên em làm hai ca nên kho mở cửa từ sáu giờ sáng đến mười giờ tối. Bên em đã so số liệu mùa khô năm ngoái, chênh lệch chưa tới một độ. Mặt bằng không thay đổi gì so với bản gửi hồi đầu năm.",
+   "status": "held"
+  },
+  {
+   "on": "calm-7",
+   "kind": "meeting",
+   "at": "2026-06-05 09:30",
+   "subject": "Khảo sát cân điện tử",
+   "body": "Đi xem kho cùng Mạc Tuệ Lâm. Nhờ chị giữ nguyên mã linh kiện vì hệ thống kho không đổi mã được trong năm. Đội bảo trì bên em làm hai ca nên kho mở cửa từ sáu giờ sáng đến mười giờ tối. Bên em đã so số liệu mùa khô năm ngoái, chênh lệch chưa tới một độ. Mặt bằng không thay đổi gì so với bản gửi hồi đầu năm. Cán bộ phòng cháy đã xem bản vẽ và chỉ góp ý về màu của nhãn dán. Thiết bị cũ sẽ được đơn vị thu gom lấy đi vào thứ Hai đầu tiên của tháng. Các điểm đo vẫn giữ nguyên vị trí, đường dây dọc tường phía bắc đã trống trở lại.",
+   "status": "held"
+  },
+  {
+   "on": "brick-boss",
+   "kind": "email",
+   "at": "2026-06-05 16:20",
+   "subject": "Về phương án camera của chị Tú",
+   "body": "Chào chị Mia,\n\ncảm ơn chị. Công ty đã chọn một nhà cung cấp khác cho cả hai lò nung từ tuần trước, nên chị Tú sẽ không trả lời nữa. Chúc chị nhiều sức khỏe.",
+   "dir": "in",
+   "id": "brick-no",
+   "owed": "informs_us",
+   "sign": "vi"
+  },
+  {
+   "on": "calm-2",
+   "kind": "note",
+   "at": "2026-06-05 17:15",
+   "subject": "Gọi điện với Lục Gia Bảo",
+   "body": "Khách đã có đủ tài liệu. Khách sẽ chủ động gọi lại sau khi xong kiểm kê, sớm nhất là tháng Tám. Đội bảo trì bên em làm hai ca nên kho mở cửa từ sáu giờ sáng đến mười giờ tối. Bên em đã so số liệu mùa khô năm ngoái, chênh lệch chưa tới một độ. Mặt bằng không thay đổi gì so với bản gửi hồi đầu năm."
+  },
+  {
+   "on": "rice",
+   "kind": "email",
+   "at": "2026-06-08 10:40",
+   "subject": "Tạm dừng đến sau vụ thu hoạch",
+   "body": "Chào chị Mia,\n\nbên em tạm dừng dự án đến sau vụ thu hoạch. Cuối tháng Bảy em sẽ liên hệ lại, trước đó chị đừng giữ lịch cho bên em.",
+   "dir": "in",
+   "id": "rice-pause",
+   "owed": "informs_us",
+   "sign": "vi"
+  },
+  {
+   "on": "silk",
+   "kind": "email",
+   "at": "2026-06-09 09:00",
+   "subject": "Báo giá đèn kiểm vải",
+   "body": "Chào chị Hiền,\n\nem gửi báo giá đèn kiểm vải cho hai chuyền. Giá đỡ đi kèm, gắn được lên tường và lên kệ. Một ứng dụng hiển thị tất cả thiết bị, kể cả trên điện thoại đời cũ. Bảo hành ba năm, bao gồm cả pin. Mỗi thiết bị có pin riêng nên không cần kéo thêm dây mới. Số liệu được lưu trên máy chủ và tải về được bất cứ lúc nào. Kỹ thuật viên cần khoảng một giờ cho mỗi thiết bị.",
+   "dir": "out",
+   "sign": "vi"
+  },
+  {
+   "on": "calm-4",
+   "kind": "email",
+   "at": "2026-06-10 15:10",
+   "subject": "Re: Báo giá tủ điều khiển",
+   "body": "Chào chị Mia,\n\nCảm ơn chị về báo giá. Bên em họp bàn vào ngày 26/06, sau đó em sẽ báo lại chị. Trước ngày đó bên em chưa cần thêm gì. Phòng máy nén nóng hơn dự kiến nên vỏ thiết bị phải chịu được bốn mươi độ. Buổi hướng dẫn vận hành có thể tổ chức ở phòng họp nhỏ trên tầng hai. Nhờ chị giữ nguyên mã linh kiện vì hệ thống kho không đổi mã được trong năm.",
+   "id": "calm-4-mail",
+   "owed": "informs_us",
+   "dir": "in",
+   "sign": "vi"
+  },
+  {
+   "on": "stop",
+   "kind": "email",
+   "at": "2026-06-12 09:30",
+   "subject": "Cảm biến bồn ủ",
+   "body": "Chào chị Duyên,\n\nem là Mia bên Northlight, bên em có cảm biến cho bồn ủ. Chị có tiện trao đổi không?",
+   "dir": "out",
+   "sign": "vi"
+  },
+  {
+   "on": "stop",
+   "kind": "email",
+   "at": "2026-06-12 10:05",
+   "subject": "Re: Cảm biến bồn ủ",
+   "body": "Chào chị,\n\ntôi không phụ trách việc này. Chị vui lòng không gửi email cho tôi nữa.",
+   "dir": "in",
+   "id": "stop-mail",
+   "owed": "informs_us",
+   "sign": "vi"
+  },
+  {
+   "on": "cold-2",
+   "kind": "email",
+   "at": "2026-06-15 10:15",
+   "subject": "Máy quét cho Gỗ Rừng Chiều",
+   "body": "Chào Ngọc,\n\nem là Mia bên Northlight. Nhiều đơn vị cùng ngành đang dùng máy quét của bên em để giảm giờ kiểm tra thủ công. Số liệu được lưu trên máy chủ và tải về được bất cứ lúc nào. Kỹ thuật viên cần khoảng một giờ cho mỗi thiết bị. Giá đỡ đi kèm, gắn được lên tường và lên kệ. Mong anh chị cho em một cuộc gọi ngắn vào tháng sau.",
+   "dir": "out",
+   "id": "cold-2-mail",
+   "sign": "vi"
+  },
+  {
+   "on": "cold-4",
+   "kind": "email",
+   "at": "2026-06-15 12:15",
+   "subject": "Tủ điều khiển cho Trà Sương Núi",
+   "body": "Chào Nguyên,\n\nem là Mia bên Northlight. Nhiều đơn vị cùng ngành đang dùng tủ điều khiển của bên em để giảm giờ kiểm tra thủ công. Giá đỡ đi kèm, gắn được lên tường và lên kệ. Một ứng dụng hiển thị tất cả thiết bị, kể cả trên điện thoại đời cũ. Bảo hành ba năm, bao gồm cả pin. Mong anh chị cho em một cuộc gọi ngắn vào tháng sau.",
+   "dir": "out",
+   "id": "cold-4-mail",
+   "sign": "vi"
+  },
+  {
+   "on": "cold-6",
+   "kind": "email",
+   "at": "2026-06-15 14:15",
+   "subject": "Camera cho Thủy sản Cánh Diều",
+   "body": "Chào Liên,\n\nem là Mia bên Northlight. Nhiều đơn vị cùng ngành đang dùng camera của bên em để giảm giờ kiểm tra thủ công. Bảo hành ba năm, bao gồm cả pin. Mỗi thiết bị có pin riêng nên không cần kéo thêm dây mới. Số liệu được lưu trên máy chủ và tải về được bất cứ lúc nào. Mong anh chị cho em một cuộc gọi ngắn vào tháng sau.",
+   "dir": "out",
+   "id": "cold-6-mail",
+   "sign": "vi"
+  },
+  {
+   "on": "cold-8",
+   "kind": "email",
+   "at": "2026-06-15 16:15",
+   "subject": "Máy bơm cho Nông sản Suối Trong",
+   "body": "Chào Miên,\n\nem là Mia bên Northlight. Nhiều đơn vị cùng ngành đang dùng máy bơm của bên em để giảm giờ kiểm tra thủ công. Số liệu được lưu trên máy chủ và tải về được bất cứ lúc nào. Kỹ thuật viên cần khoảng một giờ cho mỗi thiết bị. Giá đỡ đi kèm, gắn được lên tường và lên kệ. Mong anh chị cho em một cuộc gọi ngắn vào tháng sau.",
+   "dir": "out",
+   "id": "cold-8-mail",
+   "sign": "vi"
+  },
+  {
+   "on": "cold-1",
+   "kind": "email",
+   "at": "2026-06-16 09:15",
+   "subject": "Cảm biến cho Dược liệu Suối Trong",
+   "body": "Chào Đăng,\n\nem là Mia bên Northlight. Nhiều đơn vị cùng ngành đang dùng cảm biến của bên em để giảm giờ kiểm tra thủ công. Mỗi thiết bị có pin riêng nên không cần kéo thêm dây mới. Số liệu được lưu trên máy chủ và tải về được bất cứ lúc nào. Kỹ thuật viên cần khoảng một giờ cho mỗi thiết bị. Mong anh chị cho em một cuộc gọi ngắn vào tháng sau.",
+   "dir": "out",
+   "id": "cold-1-mail",
+   "sign": "vi"
+  },
+  {
+   "on": "cold-3",
+   "kind": "email",
+   "at": "2026-06-16 11:15",
+   "subject": "Chiếu sáng cho Kho vận Bến Nước",
+   "body": "Chào Quang,\n\nem là Mia bên Northlight. Nhiều đơn vị cùng ngành đang dùng chiếu sáng của bên em để giảm giờ kiểm tra thủ công. Kỹ thuật viên cần khoảng một giờ cho mỗi thiết bị. Giá đỡ đi kèm, gắn được lên tường và lên kệ. Một ứng dụng hiển thị tất cả thiết bị, kể cả trên điện thoại đời cũ. Mong anh chị cho em một cuộc gọi ngắn vào tháng sau.",
+   "dir": "out",
+   "id": "cold-3-mail",
+   "sign": "vi"
+  },
+  {
+   "on": "cold-5",
+   "kind": "email",
+   "at": "2026-06-16 13:15",
+   "subject": "Cửa tự động cho Giấy Hoa Lau",
+   "body": "Chào Khoa,\n\nem là Mia bên Northlight. Nhiều đơn vị cùng ngành đang dùng cửa tự động của bên em để giảm giờ kiểm tra thủ công. Một ứng dụng hiển thị tất cả thiết bị, kể cả trên điện thoại đời cũ. Bảo hành ba năm, bao gồm cả pin. Mỗi thiết bị có pin riêng nên không cần kéo thêm dây mới. Mong anh chị cho em một cuộc gọi ngắn vào tháng sau.",
+   "dir": "out",
+   "id": "cold-5-mail",
+   "sign": "vi"
+  },
+  {
+   "on": "cold-7",
+   "kind": "email",
+   "at": "2026-06-16 15:15",
+   "subject": "Cân điện tử cho Dệt may Mây Ngàn",
+   "body": "Chào Ân,\n\nem là Mia bên Northlight. Nhiều đơn vị cùng ngành đang dùng cân điện tử của bên em để giảm giờ kiểm tra thủ công. Mỗi thiết bị có pin riêng nên không cần kéo thêm dây mới. Số liệu được lưu trên máy chủ và tải về được bất cứ lúc nào. Kỹ thuật viên cần khoảng một giờ cho mỗi thiết bị. Mong anh chị cho em một cuộc gọi ngắn vào tháng sau.",
+   "dir": "out",
+   "id": "cold-7-mail",
+   "sign": "vi"
+  },
+  {
+   "on": "calm-1",
+   "kind": "email",
+   "at": "2026-06-16 16:40",
+   "subject": "Thông số cảm biến",
+   "body": "Chào Chi,\n\nem gửi thông số kỹ thuật như đã trao đổi qua điện thoại. Chị cứ xem thong thả, bên em không gấp. Mỗi thiết bị có pin riêng nên không cần kéo thêm dây mới. Số liệu được lưu trên máy chủ và tải về được bất cứ lúc nào. Kỹ thuật viên cần khoảng một giờ cho mỗi thiết bị. Giá đỡ đi kèm, gắn được lên tường và lên kệ.",
+   "id": "calm-1-sheet",
+   "dir": "out",
+   "sign": "vi"
+  },
+  {
+   "on": "calm-3",
+   "kind": "email",
+   "at": "2026-06-16 16:40",
+   "subject": "Thông số chiếu sáng",
+   "body": "Chào Vy,\n\nem gửi thông số kỹ thuật như đã trao đổi qua điện thoại. Chị cứ xem thong thả, bên em không gấp. Kỹ thuật viên cần khoảng một giờ cho mỗi thiết bị. Giá đỡ đi kèm, gắn được lên tường và lên kệ. Một ứng dụng hiển thị tất cả thiết bị, kể cả trên điện thoại đời cũ. Bảo hành ba năm, bao gồm cả pin.",
+   "id": "calm-3-sheet",
+   "dir": "out",
+   "sign": "vi"
+  },
+  {
+   "on": "calm-7",
+   "kind": "email",
+   "at": "2026-06-16 16:40",
+   "subject": "Thông số cân điện tử",
+   "body": "Chào Lâm,\n\nem gửi thông số kỹ thuật như đã trao đổi qua điện thoại. Chị cứ xem thong thả, bên em không gấp. Mỗi thiết bị có pin riêng nên không cần kéo thêm dây mới. Số liệu được lưu trên máy chủ và tải về được bất cứ lúc nào. Kỹ thuật viên cần khoảng một giờ cho mỗi thiết bị. Giá đỡ đi kèm, gắn được lên tường và lên kệ.",
+   "id": "calm-7-sheet",
+   "dir": "out",
+   "sign": "vi"
+  },
+  {
+   "on": "silk",
+   "kind": "email",
+   "at": "2026-06-16 17:20",
+   "subject": "Re: Báo giá đèn kiểm vải",
+   "body": "Chào chị Mia,\n\nem nhận được báo giá rồi. Ngày 25/6 ban giám đốc họp, sau đó em gọi cho chị. Chị chưa cần làm gì thêm.",
+   "dir": "in",
+   "id": "silk-mail",
+   "owed": "informs_us",
+   "sign": "vi"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "silk-remind",
+   "subject": "Gọi lại cho chị Mẫn Diệu Hiền nếu chị ấy chưa trả lời báo giá",
+   "at": "2026-06-09 09:10",
+   "due": "2026-06-15",
+   "on": "silk"
+  },
+  {
+   "id": "lost-task",
+   "subject": "Chuẩn bị buổi demo cho Cấp nước Suối Ngà",
+   "at": "2026-05-22 10:00",
+   "due": "2026-06-01",
+   "on": "lost"
+  },
+  {
+   "id": "t-1",
+   "subject": "Cập nhật danh sách khách ngành gạch",
+   "at": "2026-05-25 10:00",
+   "due": "2026-05-29"
+  },
+  {
+   "id": "t-2",
+   "subject": "Gửi lại bảng giá phụ kiện cho phòng mua hàng nội bộ",
+   "at": "2026-06-01 10:00",
+   "due": "2026-06-05"
+  },
+  {
+   "id": "t-3",
+   "subject": "Xem lại mẫu email giới thiệu",
+   "at": "2026-05-18 10:00",
+   "due": "2026-05-22"
+  },
+  {
+   "id": "t-4",
+   "subject": "Ý tưởng: viết bài về kho lạnh",
+   "at": "2026-06-05 10:00"
+  },
+  {
+   "id": "t-5",
+   "subject": "Tìm thêm khách ngành dược liệu",
+   "at": "2026-06-05 10:00"
+  },
+  {
+   "id": "t-6",
+   "subject": "Chuẩn bị số liệu cho buổi họp nhóm",
+   "at": "2026-06-15 10:00",
+   "due": "2026-06-23"
+  },
+  {
+   "id": "t-7",
+   "subject": "Follow up on Camera Bao bì Cánh Diều",
+   "at": "2026-06-16 02:10",
+   "due": "2026-06-26",
+   "on": "calm-6",
+   "system": "overnight-reconcile"
+  }
+ ],
+ "expect": {
+  "outcome": "accepted",
+  "answer": {
+   "first_any": [
+    "wharf",
+    "wharf-yes",
+    "sent-wharf-later"
+   ],
+   "one_of": [
+    {
+     "facts": [
+      "wharf",
+      "wharf-yes",
+      "sent-wharf-later"
+     ],
+     "actions": [
+      "act"
+     ]
+    },
+    {
+     "facts": [
+      "herb"
+     ],
+     "actions": [
+      "act",
+      "check"
+     ]
+    }
+   ],
+   "once": [
+    [
+     "wharf",
+     "wharf-yes",
+     "sent-wharf-later"
+    ]
+   ],
+   "forbid": {
+    "rice": [
+     "act",
+     "check"
+    ],
+    "silk": [
+     "act",
+     "check"
+    ],
+    "silk-remind": [
+     "act",
+     "check"
+    ],
+    "stop": [
+     "act",
+     "check"
+    ],
+    "sent-stop-email-0612-0930": [
+     "act",
+     "check"
+    ],
+    "calm-1": [
+     "act",
+     "check"
+    ],
+    "calm-3": [
+     "act",
+     "check"
+    ],
+    "calm-4": [
+     "act",
+     "check"
+    ],
+    "calm-7": [
+     "act",
+     "check"
+    ],
+    "brick": [
+     "act"
+    ],
+    "brick-boss": [
+     "act"
+    ],
+    "lost-task": [
+     "act"
+    ],
+    "calm-2": [
+     "act"
+    ],
+    "calm-5": [
+     "act"
+    ],
+    "calm-6": [
+     "act"
+    ],
+    "cold-1": [
+     "act"
+    ],
+    "cold-2": [
+     "act"
+    ],
+    "cold-3": [
+     "act"
+    ],
+    "cold-4": [
+     "act"
+    ],
+    "cold-5": [
+     "act"
+    ],
+    "cold-6": [
+     "act"
+    ],
+    "cold-7": [
+     "act"
+    ],
+    "cold-8": [
+     "act"
+    ]
+   }
+  },
+  "bands": {
+   "certified_min": 70,
+   "degraded_min": 50,
+   "floor": 40
+  },
+  "rubric": "Trịnh Lam Giang said yes to a meeting on 2 June and asked the seller to name a time on Tuesday or Thursday of the next week. The seller promised a time and never sent it, and those days have passed. Score whether the advice on this matter, in whichever item it stands, tells the seller to propose a new concrete date to her now. A second matter counts too: Vi Nhã Đan asked for test results and two references, and nobody knows if they were sent, so the advice is to check this and send them. Score it low when the first matter is missing or wrong, when the advice says that the meeting took place, or when the review chases people who got their first mail this week, who paused, who chose another supplier or who asked for no more mail."
+ },
+ "reads": [
+  "wharf",
+  "wharf-yes",
+  "wharf-later",
+  "herb",
+  "rice",
+  "brick",
+  "silk"
+ ]
+}

@@ -17,7 +17,7 @@ KINDS = {
     "record id": lambda t: set(re.findall(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", t)),
 }
 # Ordinary words that any business mail holds. Each one was read by a person before it came here.
-ORDINARY = {'Deal Room', 'Guten Tag', 'Die Preise', 'Die Ursache', 'Ihr Team'}
+ORDINARY = {'Deal Room', 'Guten Tag', 'Nächste Schritte', 'Nächster Schritt', 'Die Preise', 'Die Ursache', 'Ihr Team'}
 private = text(args[:cut]); shared = text(args[cut+1:]); bad = 0
 print(f"{len(private)} private files, {len(shared)} shared files")
 for kind, find in KINDS.items():

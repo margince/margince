@@ -1,8 +1,8 @@
 diff --git a/backend/internal/compose/sellerday/dealfacts.go b/backend/internal/compose/sellerday/dealfacts.go
-index 42034f023e..91631ce422 100644
+index fc8f133e58..f1a2a8627c 100644
 --- a/backend/internal/compose/sellerday/dealfacts.go
 +++ b/backend/internal/compose/sellerday/dealfacts.go
-@@ -131,16 +131,17 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
+@@ -140,16 +140,17 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
  		fmt.Fprintf(&b, "; %s %s", values.MajorUnits(*d.AmountMinor, *d.Currency), *d.Currency)
  	}
  	if scope := values.CollapseSpace(derefString(d.Scope)); scope != "" {
@@ -15,7 +15,7 @@ index 42034f023e..91631ce422 100644
  		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), now.Location())
 +		e.Open = justHeld(a, now)
  		if a.Kind == crmcontracts.ActivityKindTask {
- 			e.Head += taskStatus(a, reader, now)
+ 			e.Head += taskStatus(a, reader, now, record)
  		}
 -		if d.OwnerID != nil && a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.UserId != nil && ids.UUID(*a.Voice.Author.UserId) == *d.OwnerID {
 +		if d.OwnerID != nil && a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.UserId != nil && ids.UUID(*a.Voice.Author.UserId) == *d.OwnerID && *d.OwnerID != reader {
@@ -91,13 +91,13 @@ index fdef69fb0e..e10c82dcc4 100644
  
  // authorName is the display name of whoever wrote the activity, if known.
 diff --git a/backend/internal/compose/sellerday/entries_test.go b/backend/internal/compose/sellerday/entries_test.go
-index 1a11c1cd71..98fa95e1ec 100644
+index d1eaec404f..0fe8e4c978 100644
 --- a/backend/internal/compose/sellerday/entries_test.go
 +++ b/backend/internal/compose/sellerday/entries_test.go
 @@ -39,7 +39,7 @@ func TestADealKeepsTheLastReceivedMessageUnderOurLaterMail(t *testing.T) {
  			touchAt(crmcontracts.ActivityKindTask, out, at.Add(time.Duration(20+i)*time.Hour), "Send the plan."))
  	}
- 	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil))
+ 	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, time.UTC))
 -	if !strings.Contains(text, "Not before 20 January") || !strings.Contains(text, "last message received 2026-01-05T09:00:00Z") {
 +	if !strings.Contains(text, "Not before 20 January") || !strings.Contains(text, "last message received 2026-01-05T09:00,") {
  		t.Errorf("the last received message was pushed out: %s", text)
@@ -123,7 +123,7 @@ index 1a11c1cd71..98fa95e1ec 100644
 +		"cancelled": {now.AddDate(0, 0, -1), cancelled, false}, "later today": {now.Add(time.Hour), held, false},
 +	} {
 +		meeting := crmcontracts.Activity{Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindMeeting, OccurredAt: c.at, MeetingStatus: &c.status, Body: &recap}
-+		fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{meeting}, nil, nil)
++		fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{meeting}, nil, nil, time.UTC)
 +		if fact.Entries[0].Open != c.open || !strings.Contains(fact.Entries[0].Text, "you send the safety form") {
 +			t.Errorf("%s: open=%t, text %q", name, fact.Entries[0].Open, fact.Entries[0].Text)
 +		}
@@ -134,10 +134,10 @@ index 1a11c1cd71..98fa95e1ec 100644
  	t.Parallel()
  	mail := storedMail("Offer", "Here is the offer.")
 diff --git a/backend/internal/compose/sellerday/facts.go b/backend/internal/compose/sellerday/facts.go
-index d1f9852e37..01c2deba7e 100644
+index 57b7b78ffe..62131e4264 100644
 --- a/backend/internal/compose/sellerday/facts.go
 +++ b/backend/internal/compose/sellerday/facts.go
-@@ -34,10 +34,13 @@ const (
+@@ -37,10 +37,13 @@ const (
  	leadKind = "lead"
  )
  
@@ -155,7 +155,7 @@ index d1f9852e37..01c2deba7e 100644
  
  // reviewInput reads the reader's tasks, leads and deals as facts.
  func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) (homereview.Input, error) {
-@@ -296,7 +299,7 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
+@@ -305,7 +308,7 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
  			Thread: row.ThreadKey, Record: row.ActivityID.String(),
  			Obligation:  row.OwedVerdict == activities.OwedVerdictAsksUs,
  			AsksNothing: row.OwedVerdict == activities.OwedVerdictInformsUs,
@@ -165,12 +165,12 @@ index d1f9852e37..01c2deba7e 100644
  				Head: entryReceived, Keep: true, Open: row.OwedVerdict != activities.OwedVerdictInformsUs,
  			}),
 diff --git a/backend/internal/compose/sellerday/facts_test.go b/backend/internal/compose/sellerday/facts_test.go
-index af4ec2d881..d3b653cb5f 100644
+index 039a83a7a7..da306da218 100644
 --- a/backend/internal/compose/sellerday/facts_test.go
 +++ b/backend/internal/compose/sellerday/facts_test.go
 @@ -103,7 +103,7 @@ func TestReviewFactsStateTimesOnTheReadersClock(t *testing.T) {
- 	deal := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{mail}, nil, nil))
- 	lead := reviewLead(contacts.HomeLead{Name: "Ana", LastInboundAt: &call}, ids.NewV7(), now, "").Summary
+ 	deal := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{mail}, nil, nil, time.UTC))
+ 	lead := reviewLead(contacts.HomeLead{Name: "Ana", LastInboundAt: &call}, ids.NewV7(), now, time.UTC, "").Summary
  	for name, summary := range map[string]string{"deal": deal, "lead": lead} {
 -		if !strings.Contains(summary, "2026-01-05T14:30:00+05:30") || strings.Contains(summary, "09:00:00Z") {
 +		if !strings.Contains(summary, "2026-01-05T14:30") || strings.Contains(summary, "T09:00") {
@@ -183,7 +183,7 @@ index af4ec2d881..d3b653cb5f 100644
  	t.Parallel()
 -	long := storedMail("Scope", strings.Repeat("We reviewed the scope in detail. ", 30)+"Can you send the revised offer by Friday?")
 +	long := storedMail("Scope", strings.Repeat("We reviewed the scope in detail. ", 120)+"Can you send the revised offer by Friday?")
- 	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{long}, nil, nil))
+ 	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{long}, nil, nil, time.UTC))
  	if !strings.Contains(summary, "…") || !strings.Contains(summary, "revised offer by Friday?") {
  		t.Fatalf("the long mail reads %q", summary)
 diff --git a/backend/internal/compose/sellerday/leads.go b/backend/internal/compose/sellerday/leads.go
@@ -199,10 +199,10 @@ index 104b49c2ee..9a27d49626 100644
  					entry.Head += ", upcoming booking only"
  				}
 diff --git a/backend/internal/modules/deals/homedeals.go b/backend/internal/modules/deals/homedeals.go
-index e22ca00a52..945e1fa697 100644
+index a8624f48ad..7b7e186ae6 100644
 --- a/backend/internal/modules/deals/homedeals.go
 +++ b/backend/internal/modules/deals/homedeals.go
-@@ -201,7 +201,7 @@ func homeDealColumns(ctx context.Context, tx pgx.Tx, base string, arg func(any)
+@@ -207,7 +207,7 @@ func homeDealColumns(ctx context.Context, tx pgx.Tx, base string, arg func(any)
  	if err != nil {
  		return "", err
  	}
@@ -259,12 +259,12 @@ index 2d1a080bf7..6af235b3b9 100644
  func TestAFullDayShortensOldEntriesBeforeTheNewest(t *testing.T) {
  	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
 diff --git a/backend/internal/shared/homereview/fit.go b/backend/internal/shared/homereview/fit.go
-index 7c49986a95..32c2b1458a 100644
+index 678f163459..ce02bba0eb 100644
 --- a/backend/internal/shared/homereview/fit.go
 +++ b/backend/internal/shared/homereview/fit.go
 @@ -15,18 +15,24 @@ import (
  // answered as omitted, because a missing deal costs more than a missing detail.
- const EvidenceLimit = 78 << 10
+ const EvidenceLimit = 76 << 10
  
 -// room is how many runes one entry's text keeps: a mail still to answer, the
 -// newest entries, then the rest.
@@ -280,7 +280,7 @@ index 7c49986a95..32c2b1458a 100644
 +// recap keep their text: the request can stand anywhere in it.
  var rooms = []room{
 -	{3000, 800, 800}, {3000, 800, 400}, {3000, 800, 250}, {2000, 600, 200}, {1500, 500, 150}, {1000, 400, 120}, {800, 400, 80},
-+	{3000, 800, 800}, {3000, 800, 400}, {3000, 600, 250}, {3000, 400, 120}, {3000, 400, 80}, {3000, 300, 60},
++	{3000, 3000, 3000}, {3000, 1600, 1600}, {3000, 800, 800}, {3000, 800, 400}, {3000, 600, 250}, {3000, 400, 120}, {3000, 400, 80}, {3000, 300, 60},
  }
  
 +// lastRooms are for a day of long open mails, once nothing calm is left to drop.
@@ -423,10 +423,10 @@ index 3db6bd9f47..7a2b6fb54b 100644
  }
  
 diff --git a/docs/explanation/home-and-worklist.md b/docs/explanation/home-and-worklist.md
-index 7ea93d782b..5d8c3500e2 100644
+index 62dfa48149..3b2145823e 100644
 --- a/docs/explanation/home-and-worklist.md
 +++ b/docs/explanation/home-and-worklist.md
-@@ -74,9 +74,9 @@ never hides the last message received. `entryLabel` in `sellerday/entries.go` na
+@@ -75,9 +75,9 @@ never hides the last message received. `entryLabel` in `sellerday/entries.go` na
  from its words. A mail that bounced or never left says so. Leads that wait for our first reply are read first.
  
  A day too full for one turn is still reviewed. `fit` in `shared/homereview` first cuts each message shorter: older

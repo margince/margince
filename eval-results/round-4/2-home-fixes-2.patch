@@ -1,0 +1,441 @@
+diff --git a/backend/internal/compose/sellerday/dealfacts.go b/backend/internal/compose/sellerday/dealfacts.go
+index fc8f133e58..f1a2a8627c 100644
+--- a/backend/internal/compose/sellerday/dealfacts.go
++++ b/backend/internal/compose/sellerday/dealfacts.go
+@@ -140,16 +140,17 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
+ 		fmt.Fprintf(&b, "; %s %s", values.MajorUnits(*d.AmountMinor, *d.Currency), *d.Currency)
+ 	}
+ 	if scope := values.CollapseSpace(derefString(d.Scope)); scope != "" {
+-		fmt.Fprintf(&b, "; scope %.180s", scope)
++		fmt.Fprintf(&b, "; scope %.600s", scope)
+ 	}
+ 	b.WriteString(lastExchange(exchangeOf(touches), now.Location()))
+ 	f.Summary = b.String()
+ 	for _, a := range exchangeOf(touches) {
+ 		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), now.Location())
++		e.Open = justHeld(a, now)
+ 		if a.Kind == crmcontracts.ActivityKindTask {
+ 			e.Head += taskStatus(a, reader, now, record)
+ 		}
+-		if d.OwnerID != nil && a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.UserId != nil && ids.UUID(*a.Voice.Author.UserId) == *d.OwnerID {
++		if d.OwnerID != nil && a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.UserId != nil && ids.UUID(*a.Voice.Author.UserId) == *d.OwnerID && *d.OwnerID != reader {
+ 			e.Head += " [author is deal owner]"
+ 		}
+ 		if filings[ids.UUID(a.Id)] > 1 {
+diff --git a/backend/internal/compose/sellerday/entries.go b/backend/internal/compose/sellerday/entries.go
+index fdef69fb0e..e10c82dcc4 100644
+--- a/backend/internal/compose/sellerday/entries.go
++++ b/backend/internal/compose/sellerday/entries.go
+@@ -17,6 +17,7 @@ import (
+ 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
+ 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+ 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
++	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
+ 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+ 	"github.com/margince/margince/backend/internal/shared/kernel/values"
+ )
+@@ -28,6 +29,11 @@ const (
+ 	newestShown  = 3
+ 	newestNotes  = 2
+ 	newestTasks  = 2
++	recapDays    = 7
++
++	// clockMinute is a time on the reader's clock. The review's own clock names
++	// the zone once.
++	clockMinute = "2006-01-02T15:04"
+ 
+ 	entryReceived = "RECEIVED"
+ 	entrySent     = "SENT"
+@@ -196,7 +202,7 @@ func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc
+ 		detail = strings.TrimSpace(quoteMark.ReplaceAllString(detail, ""))
+ 	}
+ 	if role == touchBuyer && strings.TrimSpace(detail) != "" {
+-		f.BuyerEvidence = append(f.BuyerEvidence, dealstatus.Clip(detail, touchRunes))
++		f.BuyerEvidence = append(f.BuyerEvidence, dealstatus.Clip(detail, buyerRunes))
+ 		e.Head += fmt.Sprintf(" [buyer_evidence %d]", len(f.BuyerEvidence))
+ 		e.Text = subject
+ 		return e
+@@ -205,17 +211,32 @@ func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc
+ 	if subject = values.CollapseSpace(subject); subject != "" && !strings.HasPrefix(text, subject) {
+ 		text = dealstatus.Clip(subject, 120) + ". " + text
+ 	}
+-	e.Text = dealstatus.Clip(text, touchRunes)
++	e.Text = textcut.HeadTail(text, touchRunes)
+ 	return e
+ }
+ 
++// justHeld says a meeting or call took place in the last week. Its recap lists
++// who does what next, often after the part about the talk itself.
++func justHeld(a crmcontracts.Activity, now time.Time) bool {
++	switch a.Kind {
++	case crmcontracts.ActivityKindMeeting:
++		if a.MeetingStatus == nil || *a.MeetingStatus != crmcontracts.ActivityMeetingStatusHeld {
++			return false
++		}
++	case crmcontracts.ActivityKindCall:
++	default:
++		return false
++	}
++	return !a.OccurredAt.After(now) && now.Sub(a.OccurredAt) < recapDays*24*time.Hour
++}
++
+ // entryTime states a timed touch on the reader's clock; a day entry names only
+ // its date.
+ func entryTime(a crmcontracts.Activity, loc *time.Location) string {
+ 	if occurredday.IsDay(a.OccurredPrecision) {
+ 		return occurredday.When(occurredday.Moment{At: a.OccurredAt, DateOnly: true})
+ 	}
+-	return a.OccurredAt.In(loc).Format(time.RFC3339)
++	return a.OccurredAt.In(loc).Format(clockMinute)
+ }
+ 
+ // authorName is the display name of whoever wrote the activity, if known.
+diff --git a/backend/internal/compose/sellerday/entries_test.go b/backend/internal/compose/sellerday/entries_test.go
+index d1eaec404f..0fe8e4c978 100644
+--- a/backend/internal/compose/sellerday/entries_test.go
++++ b/backend/internal/compose/sellerday/entries_test.go
+@@ -39,7 +39,7 @@ func TestADealKeepsTheLastReceivedMessageUnderOurLaterMail(t *testing.T) {
+ 			touchAt(crmcontracts.ActivityKindTask, out, at.Add(time.Duration(20+i)*time.Hour), "Send the plan."))
+ 	}
+ 	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, time.UTC))
+-	if !strings.Contains(text, "Not before 20 January") || !strings.Contains(text, "last message received 2026-01-05T09:00:00Z") {
++	if !strings.Contains(text, "Not before 20 January") || !strings.Contains(text, "last message received 2026-01-05T09:00,") {
+ 		t.Errorf("the last received message was pushed out: %s", text)
+ 	}
+ 	if got := strings.Count(text, "\nSENT"); got != 3 {
+@@ -107,6 +107,29 @@ func TestTheMostOverdueEnquiryIsReadFirst(t *testing.T) {
+ 	}
+ }
+ 
++// The steps the reader took on stand late in a recap, so a meeting just held is
++// read to them. An old or cancelled one is not, because it would fill the day.
++func TestAMeetingJustHeldIsReadToItsActionList(t *testing.T) {
++	t.Parallel()
++	now := time.Date(2026, 1, 8, 9, 0, 0, 0, time.UTC)
++	held, cancelled := crmcontracts.ActivityMeetingStatusHeld, crmcontracts.ActivityMeetingStatusCanceled
++	recap := strings.Repeat("They showed us how the line works today. ", 70) + "Next: you send the safety form. " + strings.Repeat("The others join later. ", 25)
++	for name, c := range map[string]struct {
++		at     time.Time
++		status crmcontracts.ActivityMeetingStatus
++		open   bool
++	}{
++		"yesterday": {now.AddDate(0, 0, -1), held, true}, "last month": {now.AddDate(0, -1, 0), held, false},
++		"cancelled": {now.AddDate(0, 0, -1), cancelled, false}, "later today": {now.Add(time.Hour), held, false},
++	} {
++		meeting := crmcontracts.Activity{Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindMeeting, OccurredAt: c.at, MeetingStatus: &c.status, Body: &recap}
++		fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{meeting}, nil, nil, time.UTC)
++		if fact.Entries[0].Open != c.open || !strings.Contains(fact.Entries[0].Text, "you send the safety form") {
++			t.Errorf("%s: open=%t, text %q", name, fact.Entries[0].Open, fact.Entries[0].Text)
++		}
++	}
++}
++
+ func TestAMailNamesItsWriterOnce(t *testing.T) {
+ 	t.Parallel()
+ 	mail := storedMail("Offer", "Here is the offer.")
+diff --git a/backend/internal/compose/sellerday/facts.go b/backend/internal/compose/sellerday/facts.go
+index 57b7b78ffe..62131e4264 100644
+--- a/backend/internal/compose/sellerday/facts.go
++++ b/backend/internal/compose/sellerday/facts.go
+@@ -37,10 +37,13 @@ const (
+ 	leadKind = "lead"
+ )
+ 
+-// touchRunes bounds the text of one message in a fact. A date or a missing
+-// document often sits late in a note; the evidence limit drops calm facts
+-// before a full day stops fitting.
+-const touchRunes = 800
++const (
++	// touchRunes bounds the text of one entry. The review shortens it as the
++	// day needs, so a light day reads a long recap to its action list.
++	touchRunes = 3000
++	// buyerRunes bounds a lead's own words, which no day shortens.
++	buyerRunes = 800
++)
+ 
+ // reviewInput reads the reader's tasks, leads and deals as facts.
+ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) (homereview.Input, error) {
+@@ -305,7 +308,7 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
+ 			Thread: row.ThreadKey, Record: row.ActivityID.String(),
+ 			Obligation:  row.OwedVerdict == activities.OwedVerdictAsksUs,
+ 			AsksNothing: row.OwedVerdict == activities.OwedVerdictInformsUs,
+-			Summary:     fmt.Sprintf("%s direct from %s: %s", row.OccurredAt.In(now.Location()).Format(time.RFC3339), sender, row.Subject),
++			Summary:     fmt.Sprintf("%s direct from %s: %s", row.OccurredAt.In(now.Location()).Format(clockMinute), sender, row.Subject),
+ 			Entries: mailText(row.ActivityID, mail.Preview, homereview.Entry{
+ 				Head: entryReceived, Keep: true, Open: row.OwedVerdict != activities.OwedVerdictInformsUs,
+ 			}),
+diff --git a/backend/internal/compose/sellerday/facts_test.go b/backend/internal/compose/sellerday/facts_test.go
+index 039a83a7a7..da306da218 100644
+--- a/backend/internal/compose/sellerday/facts_test.go
++++ b/backend/internal/compose/sellerday/facts_test.go
+@@ -103,7 +103,7 @@ func TestReviewFactsStateTimesOnTheReadersClock(t *testing.T) {
+ 	deal := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{mail}, nil, nil, time.UTC))
+ 	lead := reviewLead(contacts.HomeLead{Name: "Ana", LastInboundAt: &call}, ids.NewV7(), now, time.UTC, "").Summary
+ 	for name, summary := range map[string]string{"deal": deal, "lead": lead} {
+-		if !strings.Contains(summary, "2026-01-05T14:30:00+05:30") || strings.Contains(summary, "09:00:00Z") {
++		if !strings.Contains(summary, "2026-01-05T14:30") || strings.Contains(summary, "T09:00") {
+ 			t.Errorf("the %s fact states %q, want 14:30 on the reader's clock", name, summary)
+ 		}
+ 	}
+@@ -134,7 +134,7 @@ func TestALeadWithNoMessagesSaysSoInsteadOfPrintingEmptyFields(t *testing.T) {
+ // its closing lines must survive the cut.
+ func TestALongMailIsCutVisiblyAndKeepsItsClosing(t *testing.T) {
+ 	t.Parallel()
+-	long := storedMail("Scope", strings.Repeat("We reviewed the scope in detail. ", 30)+"Can you send the revised offer by Friday?")
++	long := storedMail("Scope", strings.Repeat("We reviewed the scope in detail. ", 120)+"Can you send the revised offer by Friday?")
+ 	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{long}, nil, nil, time.UTC))
+ 	if !strings.Contains(summary, "…") || !strings.Contains(summary, "revised offer by Friday?") {
+ 		t.Fatalf("the long mail reads %q", summary)
+diff --git a/backend/internal/compose/sellerday/leads.go b/backend/internal/compose/sellerday/leads.go
+index 104b49c2ee..9a27d49626 100644
+--- a/backend/internal/compose/sellerday/leads.go
++++ b/backend/internal/compose/sellerday/leads.go
+@@ -103,6 +103,7 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
+ 					a.Body = bookingDescription(a.Body)
+ 				}
+ 				entry := touchEntry(f, a, roleIn(openTasks, a, role), now.Location())
++				entry.Open = justHeld(a, now)
+ 				if booking != nil && id == *booking {
+ 					entry.Head += ", upcoming booking only"
+ 				}
+diff --git a/backend/internal/modules/deals/homedeals.go b/backend/internal/modules/deals/homedeals.go
+index a8624f48ad..7b7e186ae6 100644
+--- a/backend/internal/modules/deals/homedeals.go
++++ b/backend/internal/modules/deals/homedeals.go
+@@ -207,7 +207,7 @@ func homeDealColumns(ctx context.Context, tx pgx.Tx, base string, arg func(any)
+ 	if err != nil {
+ 		return "", err
+ 	}
+-	detail, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, "description", "d", "left(d.description,180)", arg)
++	detail, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, "description", "d", "left(d.description,600)", arg)
+ 	if err != nil {
+ 		return "", err
+ 	}
+diff --git a/backend/internal/shared/homereview/assess_test.go b/backend/internal/shared/homereview/assess_test.go
+index 2d1a080bf7..6af235b3b9 100644
+--- a/backend/internal/shared/homereview/assess_test.go
++++ b/backend/internal/shared/homereview/assess_test.go
+@@ -419,6 +419,42 @@ func TestADroppedMailLeavesItsTextOnTheDeal(t *testing.T) {
+ 	}
+ }
+ 
++// A task names the work and its deal holds the terms. A full day that drops deals
++// keeps that one.
++func TestAFullDayKeepsTheDealBehindAnObligation(t *testing.T) {
++	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
++	words := strings.Repeat("The rollout plan and its timing. ", 12)
++	facts := []Fact{{ID: "task:1", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the signed order", Record: "task-1"}}
++	for i := range 300 {
++		facts = append(facts, Fact{ID: fmt.Sprintf("deal:%d", i), Kind: "deal", Owner: "me", Summary: "Quiet. " + words})
++	}
++	facts = append(facts, Fact{ID: "deal:behind", Kind: "deal", Owner: "me", Summary: "The price holds until July.", Entries: []Entry{{Record: "task-1", Head: "TASK", Text: "Send the signed order"}, {Record: "offer", Head: "SENT", Text: "Our offer for the whole hall with its controls is attached. The rebate ends on 30 June. Please read every page."}}})
++	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if !strings.Contains(review.Evidence, `"Partial":true`) || !strings.Contains(review.Evidence, "price holds until July") || !strings.Contains(review.Evidence, "rebate ends on 30 June") {
++		t.Fatalf("the deal behind the task or its terms were dropped: %d bytes", len(review.Evidence))
++	}
++}
++
++// A day of nothing but long open mails has no calm fact to drop.
++func TestADayOfLongOpenMailsIsStillReviewed(t *testing.T) {
++	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
++	var facts []Fact
++	for i := range 60 {
++		id := fmt.Sprintf("mail-%d", i)
++		facts = append(facts, Fact{ID: id, Kind: "email", Owner: "me", Obligation: true, Summary: "Question", Record: id, Entries: []Entry{{Record: id, Head: "RECEIVED", Text: strings.Repeat("A long question. ", 180), Open: true}}})
++	}
++	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if len(review.Evidence) > EvidenceLimit || strings.Contains(review.Evidence, `"Partial":true`) {
++		t.Fatalf("60 open mails gave %d bytes, or lost one", len(review.Evidence))
++	}
++}
++
+ // A full day shortens what is old in a history before what is new in it.
+ func TestAFullDayShortensOldEntriesBeforeTheNewest(t *testing.T) {
+ 	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+diff --git a/backend/internal/shared/homereview/fit.go b/backend/internal/shared/homereview/fit.go
+index 678f163459..ce02bba0eb 100644
+--- a/backend/internal/shared/homereview/fit.go
++++ b/backend/internal/shared/homereview/fit.go
+@@ -15,18 +15,24 @@ import (
+ // answered as omitted, because a missing deal costs more than a missing detail.
+ const EvidenceLimit = 76 << 10
+ 
+-// room is how many runes one entry's text keeps: a mail still to answer, the
+-// newest entries, then the rest.
++// room is how many runes one entry's text keeps: what may hold work for the
++// reader, the newest entries, then the rest.
+ type room struct{ open, newest, rest int }
+ 
+ // rooms go from a light day to a full one. Older entries shrink first, because
+-// the state of a deal stands in its newest ones. A request can stand in the
+-// middle of a mail still to answer, so that one shrinks last. The newest entries
+-// keep 400 runes: below that a message lost too many of the facts a review needs.
++// the state of a deal stands in its newest ones. A mail still to answer and a
++// recap keep their text: the request can stand anywhere in it.
+ var rooms = []room{
+-	{3000, 800, 800}, {3000, 800, 400}, {3000, 800, 250}, {2000, 600, 200}, {1500, 500, 150}, {1000, 400, 120}, {800, 400, 80},
++	{3000, 3000, 3000}, {3000, 1600, 1600}, {3000, 800, 800}, {3000, 800, 400}, {3000, 600, 250}, {3000, 400, 120}, {3000, 400, 80}, {3000, 300, 60},
+ }
+ 
++// lastRooms are for a day of long open mails, once nothing calm is left to drop.
++var lastRooms = []room{{2000, 300, 60}, {1000, 240, 60}, {400, 120, 60}}
++
++// termsRunes is what a recent entry of ours keeps beside an obligation: it may
++// hold the offer or the promise that work is about.
++const termsRunes = 240
++
+ // newestKept is how far down a history received words and notes count as new.
+ const newestKept = 3
+ 
+@@ -45,14 +51,27 @@ func (r *Review) fit(rows []Fact) []Fact {
+ 		// another copy pointed to.
+ 		sized := withRoom(kept, rooms[len(rooms)-1])
+ 		at := calmest(kept)
+-		if at < 0 || evidenceBytes(sized) <= EvidenceLimit {
++		if evidenceBytes(sized) <= EvidenceLimit {
+ 			return sized
+ 		}
++		if at < 0 {
++			return tightest(kept)
++		}
+ 		r.drop(kept[at].ID)
+ 		kept = slices.Delete(kept, at, at+1)
+ 	}
+ }
+ 
++func tightest(rows []Fact) []Fact {
++	var sized []Fact
++	for _, space := range lastRooms {
++		if sized = withRoom(rows, space); evidenceBytes(sized) <= EvidenceLimit {
++			break
++		}
++	}
++	return sized
++}
++
+ func evidenceBytes(rows []Fact) int {
+ 	size := 0
+ 	for _, f := range rows {
+@@ -97,7 +116,7 @@ func jsonLen(s string) int {
+ // withRoom cuts each entry's text to space and gives a message its text once:
+ // in its own fact, or else where it first stands.
+ func withRoom(rows []Fact, space room) []Fact {
+-	own, shown := map[string]bool{}, map[string]bool{}
++	own, shown, beside := map[string]bool{}, map[string]bool{}, besideWork(rows)
+ 	for _, f := range rows {
+ 		for _, e := range f.Entries {
+ 			own[e.Record] = own[e.Record] || (e.Record != "" && e.Record == f.Record)
+@@ -114,6 +133,8 @@ func withRoom(rows []Fact, space room) []Fact {
+ 				limit = space.open
+ 			case e.Keep && j < newestKept, j == 0 && out[i].Kind != leadKind:
+ 				limit = space.newest
++			case beside[out[i].ID] && j < newestKept:
++				limit = max(limit, termsRunes)
+ 			}
+ 			e.Keep, e.Open = false, false
+ 			switch {
+@@ -131,32 +152,57 @@ func withRoom(rows []Fact, space room) []Fact {
+ 	return out
+ }
+ 
++// besideWork names the facts that share a record or thread with an obligation.
++// Without them the reader is told to do work whose terms nobody can see.
++func besideWork(rows []Fact) map[string]bool {
++	work := map[string]bool{}
++	for _, f := range rows {
++		if !f.Obligation {
++			continue
++		}
++		work[f.Record], work[f.Thread] = true, true
++		for _, e := range f.Entries {
++			work[e.Record] = true
++		}
++	}
++	delete(work, "")
++	beside := map[string]bool{}
++	for _, f := range rows {
++		beside[f.ID] = work[f.Record] || work[f.Thread] ||
++			slices.ContainsFunc(f.Entries, func(e Entry) bool { return work[e.Record] })
++	}
++	return beside
++}
++
+ // calmest is the fact a full day gives up first. That is work a colleague
+ // holds, then a quiet lead, then a sent follow-up, then the reader's own quiet
+-// work, the latest listed first. A lead with a date waits for us, so it is not
+-// quiet. It answers -1 when only obligations are left.
++// work, the latest listed first. A lead with a date waits for us, and one who
++// wrote to us may, so neither is quiet. What belongs to an obligation goes after
++// all of these. It answers -1 when only obligations are left.
+ func calmest(rows []Fact) int {
+-	at, rank := -1, 0
++	at, rank, beside := -1, 0, besideWork(rows)
+ 	for i, f := range slices.Backward(rows) {
+-		if n := calmRank(f); n > rank {
++		if n := calmRank(f, beside[f.ID]); n > rank {
+ 			at, rank = i, n
+ 		}
+ 	}
+ 	return at
+ }
+ 
+-func calmRank(f Fact) int {
++func calmRank(f Fact, beside bool) int {
+ 	switch {
+ 	case f.Obligation:
+ 		return 0
++	case beside:
++		return 1
+ 	case f.Owner != "me":
++		return 5
++	case f.Kind == leadKind && f.Due == "" && len(f.BuyerEvidence) == 0:
+ 		return 4
+-	case f.Kind == leadKind && f.Due == "":
+-		return 3
+ 	case f.Kind == sentKind:
+-		return 2
++		return 3
+ 	}
+-	return 1
++	return 2
+ }
+ 
+ // drop leaves a fact out of this review and says the review is partial.
+diff --git a/backend/internal/shared/homereview/review.go b/backend/internal/shared/homereview/review.go
+index 3db6bd9f47..7a2b6fb54b 100644
+--- a/backend/internal/shared/homereview/review.go
++++ b/backend/internal/shared/homereview/review.go
+@@ -56,8 +56,8 @@ type Entry struct {
+ 	Text   string `json:"text,omitempty"`
+ 	// Keep marks what others wrote and the notes. A full day shortens the new ones last.
+ 	Keep bool `json:"keep,omitempty"`
+-	// Open marks a mail that may still ask the reader for something. It gets
+-	// the most room.
++	// Open marks a mail that may still ask the reader for something, and a
++	// meeting just held. The request stands in their text, so they get the most room.
+ 	Open bool `json:"open,omitempty"`
+ }
+ 
+diff --git a/docs/explanation/home-and-worklist.md b/docs/explanation/home-and-worklist.md
+index 62dfa48149..3b2145823e 100644
+--- a/docs/explanation/home-and-worklist.md
++++ b/docs/explanation/home-and-worklist.md
+@@ -75,9 +75,9 @@ never hides the last message received. `entryLabel` in `sellerday/entries.go` na
+ from its words. A mail that bounced or never left says so. Leads that wait for our first reply are read first.
+ 
+ A day too full for one turn is still reviewed. `fit` in `shared/homereview` first cuts each message shorter: older
+-entries first, then the newest, and a mail still to answer last. Only then does it drop the quietest facts and mark the
+-review partial, never a promise or a reply owed. A colleague's work goes first, then leads that do not wait for us, then
+-sent mail.
++entries first, then the newest, and a mail still to answer or a meeting held this week last. Only then does it drop the
++quietest facts and mark the review partial, never a promise or a reply owed. A colleague's work goes first, then leads
++that do not wait for us, then sent mail. A deal behind a task or an owed mail goes last.
+ 
+ The validator cuts a reason that is too long instead of refusing the day. A `wait` on the reader's own task becomes
+ `routine`, so the task stays listed. A mail that asks for nothing may be left to its deal's brief.

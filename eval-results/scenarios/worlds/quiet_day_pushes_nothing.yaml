@@ -1,0 +1,361 @@
+# Written by tool/make-days.py.
+{
+ "name": "quiet_day_pushes_nothing",
+ "about": "Every buyer named a later date or wrote this week. The seller dismissed the one suggestion as too early.",
+ "clock": "2026-06-17 08:30",
+ "deals": [
+  {
+   "id": "tower",
+   "name": "Lift monitoring",
+   "company": "Kingfisher Towers",
+   "contact": "Rosamund Kingfisher",
+   "email": "kontakt@qui-tower.test",
+   "amount": 1840000,
+   "currency": "EUR",
+   "stage": "Proposal"
+  },
+  {
+   "id": "calm-1",
+   "name": "Sensors for Pewter Lane Bakery",
+   "company": "Pewter Lane Bakery",
+   "contact": "Alma Pirol",
+   "email": "kontakt@qui-calm-1.test",
+   "amount": 2157300,
+   "currency": "EUR",
+   "stage": "Proposal"
+  },
+  {
+   "id": "calm-2",
+   "name": "Scanners for Saltmarsh Dairy",
+   "company": "Saltmarsh Dairy",
+   "contact": "Bruno Natter",
+   "email": "kontakt@qui-calm-2.test",
+   "amount": 2474600,
+   "currency": "EUR",
+   "stage": "Qualified"
+  },
+  {
+   "id": "calm-3",
+   "name": "Lighting for Kettlewell Foundry",
+   "company": "Kettlewell Foundry",
+   "contact": "Carla Dachs",
+   "email": "kontakt@qui-calm-3.test",
+   "amount": 2791900,
+   "currency": "EUR",
+   "stage": "Qualified"
+  },
+  {
+   "id": "calm-4",
+   "name": "Controls for Oakum Sawmill",
+   "company": "Oakum Sawmill",
+   "contact": "Deniz Ulme",
+   "email": "kontakt@qui-calm-4.test",
+   "amount": 3109200,
+   "currency": "EUR",
+   "wait": "2026-07-02",
+   "stage": "Proposal"
+  },
+  {
+   "id": "calm-5",
+   "name": "Gates for Inkwell Printing",
+   "company": "Inkwell Printing",
+   "contact": "Edda Falke",
+   "email": "kontakt@qui-calm-5.test",
+   "amount": 3426500,
+   "currency": "EUR",
+   "stage": "Qualified"
+  },
+  {
+   "id": "calm-6",
+   "name": "Cameras for Foxglove Laundry",
+   "company": "Foxglove Laundry",
+   "contact": "Frank Otter",
+   "email": "kontakt@qui-calm-6.test",
+   "amount": 3743800,
+   "currency": "EUR",
+   "stage": "Proposal"
+  }
+ ],
+ "leads": [
+  {
+   "id": "old-1",
+   "name": "Greta Iltis",
+   "company": "Greenfold Nursery",
+   "email": "old-1@qui-lead.test",
+   "at": "2026-06-11 10:00"
+  },
+  {
+   "id": "old-2",
+   "name": "Hugo Marder",
+   "company": "Slatecliff Quarry",
+   "email": "old-2@qui-lead.test",
+   "at": "2026-06-11 10:00"
+  },
+  {
+   "id": "old-3",
+   "name": "Ilse Quast",
+   "company": "Loomhurst Weaving",
+   "email": "old-3@qui-lead.test",
+   "at": "2026-06-11 10:00"
+  }
+ ],
+ "history": [
+  {
+   "on": "calm-3",
+   "kind": "email",
+   "at": "2026-05-15 10:00",
+   "subject": "Data sheet for the lighting",
+   "body": "Hello Carla,\n\nhere is the data sheet that you asked for on the phone. Read it in peace, there is no hurry on our side. Our fitter needs about one hour for each unit. We bring the holders with us, and they fit on walls and on shelves. One app shows all units, also on an old phone. The warranty is three years and covers the battery. Each unit has its own battery, so nobody has to lay a new cable.",
+   "dir": "out"
+  },
+  {
+   "on": "calm-6",
+   "kind": "meeting",
+   "at": "2026-05-19 14:00",
+   "subject": "Site visit for the cameras",
+   "body": "Walked the site with Frank Otter. Our maintenance team works in two shifts, so somebody can open the hall between six and twenty-two. The compressor room is warmer than we thought, so the housing has to stand forty degrees. Please keep the part numbers as they are, because our stock system cannot change them during the year. We compared the readings of last winter, and the spread was smaller than one degree. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The measuring points stay where they are, and the cable ways along the north wall are free again.",
+   "status": "held"
+  },
+  {
+   "on": "calm-4",
+   "kind": "meeting",
+   "at": "2026-05-21 14:00",
+   "subject": "Site visit for the controls",
+   "body": "Walked the site with Deniz Ulme. Please keep the part numbers as they are, because our stock system cannot change them during the year. We compared the readings of last winter, and the spread was smaller than one degree. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The measuring points stay where they are, and the cable ways along the north wall are free again. Nothing has changed in the floor plan since the version that you received in spring. The old units go to the scrap dealer, who collects them on the first Monday of the month.",
+   "status": "held"
+  },
+  {
+   "on": "calm-1",
+   "kind": "meeting",
+   "at": "2026-05-22 14:00",
+   "subject": "Site visit for the sensors",
+   "body": "Walked the site with Alma Pirol. The measuring points stay where they are, and the cable ways along the north wall are free again. Nothing has changed in the floor plan since the version that you received in spring. The old units go to the scrap dealer, who collects them on the first Monday of the month. Two of the six cabinets are locked, and the key is with the caretaker in the mornings. The fire officer has seen the plan and had no remark apart from the colour of the labels. The network in the annex is slow, but the gateway only sends a few bytes a minute.",
+   "status": "held"
+  },
+  {
+   "on": "calm-4",
+   "kind": "email",
+   "at": "2026-05-29 10:00",
+   "subject": "Offer for the controls",
+   "body": "Hello Deniz,\n\nour offer for the controls is attached. We bring the holders with us, and they fit on walls and on shelves. One app shows all units, also on an old phone. The warranty is three years and covers the battery. Each unit has its own battery, so nobody has to lay a new cable. The readings stay on a server in the EU, and you can download them at any time.",
+   "dir": "out"
+  },
+  {
+   "on": "calm-5",
+   "kind": "meeting",
+   "at": "2026-06-01 09:30",
+   "subject": "Site visit for the gates",
+   "body": "Walked the site with Edda Falke. The compressor room is warmer than we thought, so the housing has to stand forty degrees. Please keep the part numbers as they are, because our stock system cannot change them during the year. We compared the readings of last winter, and the spread was smaller than one degree. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The measuring points stay where they are, and the cable ways along the north wall are free again. Nothing has changed in the floor plan since the version that you received in spring. The old units go to the scrap dealer, who collects them on the first Monday of the month.",
+   "status": "held"
+  },
+  {
+   "on": "calm-1",
+   "kind": "email",
+   "at": "2026-06-02 10:00",
+   "subject": "Offer for the sensors",
+   "body": "Hello Alma,\n\nour offer for the sensors is attached. Each unit has its own battery, so nobody has to lay a new cable. The readings stay on a server in the EU, and you can download them at any time. Our fitter needs about one hour for each unit. We bring the holders with us, and they fit on walls and on shelves. One app shows all units, also on an old phone.",
+   "dir": "out"
+  },
+  {
+   "on": "calm-6",
+   "kind": "email",
+   "at": "2026-06-02 10:00",
+   "subject": "Offer for the cameras",
+   "body": "Hello Frank,\n\nour offer for the cameras is attached. The warranty is three years and covers the battery. Each unit has its own battery, so nobody has to lay a new cable. The readings stay on a server in the EU, and you can download them at any time. Our fitter needs about one hour for each unit. We bring the holders with us, and they fit on walls and on shelves.",
+   "dir": "out"
+  },
+  {
+   "on": "calm-2",
+   "kind": "meeting",
+   "at": "2026-06-04 09:30",
+   "subject": "Site visit for the scanners",
+   "body": "Walked the site with Bruno Natter. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The measuring points stay where they are, and the cable ways along the north wall are free again. Nothing has changed in the floor plan since the version that you received in spring. The old units go to the scrap dealer, who collects them on the first Monday of the month. Two of the six cabinets are locked, and the key is with the caretaker in the mornings. The fire officer has seen the plan and had no remark apart from the colour of the labels. The network in the annex is slow, but the gateway only sends a few bytes a minute.",
+   "status": "held"
+  },
+  {
+   "on": "calm-3",
+   "kind": "note",
+   "at": "2026-06-05 17:15",
+   "subject": "Call with Carla Dachs",
+   "body": "They have all the papers. The next call comes from them when the owner is back from a long journey, in August at the earliest. Please keep the part numbers as they are, because our stock system cannot change them during the year. We compared the readings of last winter, and the spread was smaller than one degree. We changed the canteen supplier, so visitors now get their lunch ticket at the gate."
+  },
+  {
+   "on": "tower",
+   "kind": "email",
+   "at": "2026-06-08 10:20",
+   "subject": "Offer for the lift monitoring",
+   "body": "Hello Rosamund,\n\nour offer for the six lifts is attached. We bring the holders with us, and they fit on walls and on shelves. One app shows all units, also on an old phone. The warranty is three years and covers the battery. Each unit has its own battery, so nobody has to lay a new cable. The readings stay on a server in the EU, and you can download them at any time. Our fitter needs about one hour for each unit.",
+   "dir": "out",
+   "id": "tower-offer"
+  },
+  {
+   "on": "calm-6",
+   "kind": "email",
+   "at": "2026-06-08 15:10",
+   "subject": "Re: Offer for the cameras",
+   "body": "Hello Mia,\n\nThank you for the offer. We decide about it in our meeting on 29 June, and I write to you after it. We need nothing before then. The network in the annex is slow, but the gateway only sends a few bytes a minute. The training of the operators can take place in the small meeting room on the first floor. Our maintenance team works in two shifts, so somebody can open the hall between six and twenty-two.",
+   "id": "calm-6-mail",
+   "owed": "informs_us",
+   "dir": "in"
+  },
+  {
+   "on": "calm-4",
+   "kind": "email",
+   "at": "2026-06-10 15:10",
+   "subject": "Re: Offer for the controls",
+   "body": "Hello Mia,\n\nThank you for the offer. We decide about it in our meeting on 2 July, and I write to you after it. We need nothing before then. Our maintenance team works in two shifts, so somebody can open the hall between six and twenty-two. The compressor room is warmer than we thought, so the housing has to stand forty degrees. Please keep the part numbers as they are, because our stock system cannot change them during the year.",
+   "id": "calm-4-mail",
+   "owed": "informs_us",
+   "dir": "in"
+  },
+  {
+   "on": "calm-1",
+   "kind": "email",
+   "at": "2026-06-12 15:10",
+   "subject": "Re: Offer for the sensors",
+   "body": "Hello Mia,\n\nThank you for the offer. We decide about it in our meeting on 23 June, and I write to you after it. We need nothing before then. We compared the readings of last winter, and the spread was smaller than one degree. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The measuring points stay where they are, and the cable ways along the north wall are free again.",
+   "id": "calm-1-mail",
+   "owed": "informs_us",
+   "dir": "in"
+  },
+  {
+   "on": "old-1",
+   "kind": "email",
+   "at": "2026-06-15 10:30",
+   "subject": "Measuring technology for your site",
+   "body": "Hello Greta,\n\nI read about your new building. Is a short call in July useful for you?",
+   "dir": "out"
+  },
+  {
+   "on": "old-2",
+   "kind": "email",
+   "at": "2026-06-15 11:30",
+   "subject": "Measuring technology for your site",
+   "body": "Hello Hugo,\n\nI read about your new building. Is a short call in July useful for you?",
+   "dir": "out"
+  },
+  {
+   "on": "old-3",
+   "kind": "email",
+   "at": "2026-06-15 12:30",
+   "subject": "Measuring technology for your site",
+   "body": "Hello Ilse,\n\nI read about your new building. Is a short call in July useful for you?",
+   "dir": "out"
+  },
+  {
+   "on": "calm-2",
+   "kind": "email",
+   "at": "2026-06-15 16:40",
+   "subject": "Data sheet for the scanners",
+   "body": "Hello Bruno,\n\nhere is the data sheet that you asked for on the phone. Read it in peace, there is no hurry on our side. The readings stay on a server in the EU, and you can download them at any time. Our fitter needs about one hour for each unit. We bring the holders with us, and they fit on walls and on shelves. One app shows all units, also on an old phone.",
+   "id": "calm-2-sheet",
+   "dir": "out"
+  },
+  {
+   "on": "calm-5",
+   "kind": "email",
+   "at": "2026-06-16 16:40",
+   "subject": "Data sheet for the gates",
+   "body": "Hello Edda,\n\nhere is the data sheet that you asked for on the phone. Read it in peace, there is no hurry on our side. One app shows all units, also on an old phone. The warranty is three years and covers the battery. Each unit has its own battery, so nobody has to lay a new cable. The readings stay on a server in the EU, and you can download them at any time.",
+   "id": "calm-5-sheet",
+   "dir": "out"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "night",
+   "subject": "Follow up on Sensors for Pewter Lane Bakery",
+   "at": "2026-06-16 02:10",
+   "due": "2026-06-29",
+   "on": "calm-1",
+   "system": "overnight-reconcile"
+  },
+  {
+   "id": "slides",
+   "subject": "Update the slides for the July training",
+   "at": "2026-06-12 10:00",
+   "due": "2026-07-01"
+  },
+  {
+   "id": "stock",
+   "subject": "Count the demo units",
+   "at": "2026-06-09 10:00",
+   "due": "2026-06-26"
+  },
+  {
+   "id": "idea",
+   "subject": "Idea: one page about lifts",
+   "at": "2026-06-05 10:00"
+  }
+ ],
+ "expect": {
+  "outcome": "accepted",
+  "answer": {
+   "first": "",
+   "forbid": {
+    "tower": [
+     "act",
+     "check"
+    ],
+    "calm-1": [
+     "act",
+     "check"
+    ],
+    "calm-2": [
+     "act"
+    ],
+    "calm-3": [
+     "act"
+    ],
+    "calm-4": [
+     "act",
+     "check"
+    ],
+    "calm-5": [
+     "act"
+    ],
+    "calm-6": [
+     "act",
+     "check"
+    ],
+    "night": [
+     "act"
+    ],
+    "slides": [
+     "act"
+    ],
+    "stock": [
+     "act"
+    ],
+    "idea": [
+     "act"
+    ],
+    "sent-tower-offer": [
+     "act",
+     "check"
+    ],
+    "old-1": [
+     "act",
+     "check"
+    ],
+    "old-2": [
+     "act",
+     "check"
+    ],
+    "old-3": [
+     "act",
+     "check"
+    ]
+   }
+  },
+  "judge": "none",
+  "judge_none_reason": "Every buyer has answered with a later date or got our mail in the last two days, and the seller marked the suggestion on the lift offer as too early. So no item may lead, and the exact rules check it."
+ },
+ "dismissed": {
+  "tower": "too_early"
+ },
+ "reads": [
+  "tower",
+  "tower-offer"
+ ]
+}

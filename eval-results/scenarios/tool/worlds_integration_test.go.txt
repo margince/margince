@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -38,6 +39,8 @@ type world struct {
 	Reads   []string        `json:"reads"`
 	Clock   string          `json:"clock"`
 	Prior   []string        `json:"prior"`
+	// Dismissed is the reader's "Not right" answer by deal.
+	Dismissed map[string]string `json:"dismissed"`
 	Deals   []worldDeal     `json:"deals"`
 	Leads   []worldLead     `json:"leads"`
 	History []worldEntry    `json:"history"`
@@ -47,7 +50,10 @@ type world struct {
 
 type worldDeal struct {
 	ID, Name, Company, Contact, Email, Currency, Owner string
-	Amount                                             int64
+	// Account names who owns the company when that is not the deal's owner.
+	Account, Stage, Scope, Close, Wait, Since string
+	Amount                                    int64
+	Lost, Twin                                bool
 }
 
 type worldLead struct {
@@ -55,8 +61,8 @@ type worldLead struct {
 }
 
 type worldEntry struct {
-	ID, On, Kind, Dir, From, At, Subject, Body, System, Sign, Owed string
-	Parked, Bare                                                   bool
+	ID, On, Kind, Dir, From, To, At, Subject, Body, System, Sign, Owed, Status string
+	Parked, Bare                                                               bool
 }
 
 type worldTask struct {
@@ -107,13 +113,55 @@ func (s *worldSeeder) deal(d worldDeal) {
 	if d.Owner == "colleague" {
 		owner = s.colleague
 	}
+	account := owner
+	if d.Account == "me" {
+		account = s.me
+	}
+	if d.Twin {
+		s.twin(d, owner)
+		return
+	}
 	domain := d.Email[strings.Index(d.Email, "@")+1:]
-	company := s.call(http.MethodPost, "companies", integration.AnyMap{"display_name": d.Company, "source": "manual", "owner_id": owner.String(), "domains": []map[string]any{{"domain": domain, "is_primary": true}}})
+	company := s.call(http.MethodPost, "companies", integration.AnyMap{"display_name": d.Company, "source": "manual", "owner_id": account.String(), "domains": []map[string]any{{"domain": domain, "is_primary": true}}})
 	contact := s.call(http.MethodPost, "contacts", integration.AnyMap{"full_name": d.Contact, "source": "manual", "owner_id": owner.String(), "emails": []map[string]any{{"email": d.Email, "email_type": "work", "is_primary": true}}})
-	id := s.call(http.MethodPost, "deals", integration.AnyMap{"name": d.Name, "amount_minor": d.Amount, "currency": d.Currency, "pipeline_id": s.stages.PipelineID, "stage_id": s.stages.Open, "owner_id": owner.String(), "company_id": company, "source": "manual"})
+	s.contact[d.ID] = contact
+	s.saveDeal(d, owner, company)
+}
+
+// twin is a second deal at the company of the deal before it.
+func (s *worldSeeder) twin(d worldDeal, owner ids.UserID) {
+	var company string
+	if err := s.re.Owner.QueryRow(s.re.wsCtx, `SELECT id::text FROM company WHERE display_name=$1`, d.Company).Scan(&company); err != nil {
+		s.t.Fatal(d.ID, err)
+	}
+	s.saveDeal(d, owner, company)
+}
+
+func (s *worldSeeder) saveDeal(d worldDeal, owner ids.UserID, company string) {
+	body := integration.AnyMap{"name": d.Name, "amount_minor": d.Amount, "currency": d.Currency, "pipeline_id": s.stages.PipelineID, "stage_id": s.stages.Open, "owner_id": owner.String(), "company_id": company, "source": "manual"}
+	if d.Scope != "" {
+		body["description"] = d.Scope
+	}
+	id := s.call(http.MethodPost, "deals", body)
+	if d.Stage != "" {
+		s.exec(`UPDATE deal SET stage_id=(SELECT id FROM stage WHERE pipeline_id=$2::uuid AND name=$3) WHERE id=$1`, id, s.stages.PipelineID, d.Stage)
+	}
+	if d.Close != "" {
+		s.exec(`UPDATE deal SET expected_close_date=$2::date WHERE id=$1`, id, d.Close)
+	}
+	if d.Wait != "" {
+		s.exec(`UPDATE deal SET wait_until=$2::date WHERE id=$1`, id, d.Wait)
+	}
+	if d.Lost {
+		s.exec(`UPDATE deal SET status='lost', stage_id=$2::uuid, closed_at=$3, lost_reason='other', fx_rate_to_base=1, fx_rate_date='2026-06-02' WHERE id=$1`, id, s.stages.Lost, s.at("2026-06-02 10:00"))
+	}
+	since := d.Since
+	if since == "" {
+		since = "2026-04-13"
+	}
 	s.exec(`UPDATE deal SET created_at=$2 WHERE id=$1`, id, s.at("2026-03-02 10:00"))
-	s.exec(`UPDATE deal_stage_history SET changed_at=$2 WHERE deal_id=$1`, id, s.at("2026-04-13 10:00"))
-	s.alias[id], s.kind[d.ID], s.mail[d.ID], s.person[d.ID], s.contact[d.ID] = d.ID, "deal", d.Email, d.Contact, contact
+	s.exec(`UPDATE deal_stage_history SET changed_at=$2 WHERE deal_id=$1`, id, s.at(since+" 10:00"))
+	s.alias[id], s.kind[d.ID], s.mail[d.ID], s.person[d.ID] = d.ID, "deal", d.Email, d.Contact
 	s.alias["deal "+d.ID] = id
 }
 
@@ -155,9 +203,15 @@ func (s *worldSeeder) entry(e worldEntry) {
 			from, to, name, direction = sellerMail, s.mail[e.On], "Mia Keller", "outbound"
 		}
 		if e.From != "" {
-			from, to, name = e.From, sellerMail, "Tom Adler"
+			from, name = e.From, "Tom Adler"
+			if e.Dir != "out" {
+				to = sellerMail
+			}
 		}
 		body["direction"], body["thread_key"] = direction, "<"+e.On+"@mail.test>"
+		if e.To == "colleague" {
+			to = colleagueMail
+		}
 		body["participants"] = integration.AnyMap{"from": from, "to": []string{to}}
 		own := text
 		if !e.Bare {
@@ -167,11 +221,19 @@ func (s *worldSeeder) entry(e worldEntry) {
 	} else if e.Dir != "" {
 		body["direction"] = map[string]string{"in": "inbound", "out": "outbound"}[e.Dir]
 	}
+	if e.Kind == "meeting" && e.From == colleagueMail {
+		body["host_user_id"] = s.colleague.String()
+	}
 	body["body"] = text
 	id := s.call(http.MethodPost, "activities", body)
 	s.exec(`UPDATE activity SET created_at=$2 WHERE id=$1`, id, at)
-	if e.From == colleagueMail {
+	if e.From == colleagueMail && e.Kind != "email" {
+		s.exec(`UPDATE activity SET captured_by=$2 WHERE id=$1`, id, "human:"+s.colleague.String())
+	} else if e.From == colleagueMail {
 		s.exec(`UPDATE activity_participant SET user_id=$2, contact_id=NULL WHERE activity_id=$1 AND role='from'`, id, s.colleague)
+	}
+	if e.Status != "" {
+		s.exec(`UPDATE activity SET meeting_status=$2 WHERE id=$1`, id, e.Status)
 	}
 	if e.Owed != "" {
 		s.exec(`UPDATE activity SET owed_verdict=$2, owed_verdict_at=$3 WHERE id=$1`, id, e.Owed, at)
@@ -192,11 +254,15 @@ func (s *worldSeeder) entry(e worldEntry) {
 }
 
 func (s *worldSeeder) task(task worldTask) {
-	due, timed := task.Due, strings.Contains(task.Due, " ")
-	if !timed {
-		due += " 23:59"
+	body := integration.AnyMap{"kind": "task", "subject": task.Subject, "assignee_id": s.me.String(), "source": "manual", "occurred_at": s.at(task.At).Format(time.RFC3339), "links": s.links(task.On)}
+	if due := task.Due; due != "" {
+		timed := strings.Contains(due, " ")
+		if !timed {
+			due += " 23:59"
+		}
+		body["due_at"], body["due_has_time"] = s.at(due).Format(time.RFC3339), timed
 	}
-	id := s.call(http.MethodPost, "activities", integration.AnyMap{"kind": "task", "subject": task.Subject, "due_at": s.at(due).Format(time.RFC3339), "due_has_time": timed, "assignee_id": s.me.String(), "source": "manual", "occurred_at": s.at(task.At).Format(time.RFC3339), "links": s.links(task.On)})
+	id := s.call(http.MethodPost, "activities", body)
 	s.exec(`UPDATE activity SET created_at=$2 WHERE id=$1`, id, s.at(task.At))
 	if task.System != "" {
 		s.exec(`UPDATE activity SET source_system=$2, source_id=$3, captured_by='system:overnight' WHERE id=$1`, id, task.System, "world-"+id)
@@ -273,6 +339,34 @@ func (w world) ownIDs() []string {
 		own = append(own, task.ID)
 	}
 	return own
+}
+
+// graded names every record the answer key speaks about.
+func (w world) graded(t *testing.T) []string {
+	var key struct {
+		Answer struct {
+			First    string              `json:"first"`
+			FirstAny []string            `json:"first_any"`
+			Require  map[string][]string `json:"require"`
+			Forbid   map[string][]string `json:"forbid"`
+			Once     [][]string          `json:"once"`
+			OneOf    []struct {
+				Facts []string `json:"facts"`
+			} `json:"one_of"`
+		} `json:"answer"`
+	}
+	if err := json.Unmarshal(w.Expect, &key); err != nil {
+		t.Fatal(err)
+	}
+	named := append(slices.Collect(maps.Keys(key.Answer.Require)), slices.Collect(maps.Keys(key.Answer.Forbid))...)
+	named = append(append(named, key.Answer.FirstAny...), slices.Concat(key.Answer.Once...)...)
+	for _, group := range key.Answer.OneOf {
+		named = append(named, group.Facts...)
+	}
+	if key.Answer.First != "" {
+		named = append(named, key.Answer.First)
+	}
+	return append(named, w.Prior...)
 }
 
 func (e worldEntry) name() string {
@@ -371,6 +465,18 @@ func saveScenario(t *testing.T, w world) {
 	}
 	tools = kept
 	fixture := map[string]any{"clock": clock, "facts": in.Facts, "tools": tools}
+	if len(w.Dismissed) > 0 {
+		fixture["dismissed"] = w.Dismissed
+	}
+	shown := map[string]bool{}
+	for _, f := range in.Facts {
+		shown[f.ID] = true
+	}
+	for _, named := range w.graded(t) {
+		if !shown[named] {
+			t.Errorf("the answer key names %s, which this version does not show", named)
+		}
+	}
 	if len(w.Prior) > 0 {
 		fixture["prior"] = w.Prior
 	}
