@@ -4090,6 +4090,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filePreview.failed":
     "Lade die Datei herunter, um sie in einer anderen Anwendung zu öffnen.",
 
+  "list.cell.pending": "Wird geladen",
   "list.headActions": "Weitere Aktionen",
   "list.search": "Suchen",
   "list.searchUnit": "{unit} suchen",
@@ -4187,6 +4188,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "table.filterBack": "zurück zu allen Filtern",
 
   "contacts.name": "Name",
+  "contacts.employerNoneVisible": "Kein für dich sichtbarer Arbeitgeber",
   "contacts.email": "E-Mail",
   "list.owner": "Verantwortlich",
   "list.unowned": "Nicht zugewiesen",
@@ -4434,6 +4436,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "company.website": "Website",
   "company.contactCount": "Kontakte",
   "company.openDealCount": "Offene Deals",
+  "company.hiddenContactHolders_one":
+    "{count} Mitglied hat hier Kontakte, die du nicht sehen kannst",
+  "company.hiddenContactHolders_other":
+    "{count} Mitglieder haben hier Kontakte, die du nicht sehen kannst",
   // Nur dort angeboten, wo es noch kein Partnerprogramm gibt: der Tab mit dem
   // Formular erscheint erst, wenn eines besteht — so entsteht das erste.
   // Wo der Account bei uns steht, und was er für uns ist — die zwei Fragen,
@@ -10794,7 +10800,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "role.readOnly": "Nur Lesezugriff",
   "role.ops": "Ops",
   "inlineChoice.change": "Feld „{field}“ ändern",
-  "rbac.masked": "Verborgener Wert",
   "settings.passports": "Passports",
   "settings.passportsSub":
     "Skripte handeln in deinem Namen mit den Rechten, die du vergibst.",
@@ -22980,7 +22985,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lists.head.pulse":
     "Seit deinem letzten Besuch: {entered} hinzugekommen, {left} weggefallen",
   "lists.members.new": "Neu",
-  "lists.members.hidden": "Verborgen",
   "lists.members.addedBy": "Hinzugef\u00fcgt von",
   "lists.members.addedOn": "Hinzugef\u00fcgt am",
   "lists.members.note": "Notiz",
@@ -25008,6 +25012,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Es wird noch kein Kontakt erstellt. Wenn du diesen Lead qualifizierst, wird er ein Kontakt bei {name}.",
   "lead.company.matchedByDomain": "Gleiche Website-Domain",
   "lead.company.matchedByName": "Gleicher Unternehmensname",
+  "lead.company.noneVisible": "Kein für dich sichtbares Unternehmen",
   "lead.company.linkWhyDomain": "{name} nutzt die Website-Domain dieses Leads.",
   "lead.company.linkWhyName":
     "{name} trägt den Unternehmensnamen dieses Leads.",

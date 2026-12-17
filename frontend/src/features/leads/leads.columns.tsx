@@ -85,14 +85,22 @@ export function leadColumns(
       header: t("create.companyName"),
       // The full name on hover: the table ellipsizes every cell alike. A linked
       // company's link names itself, so the typed name could only contradict it.
-      cell: (lead: Lead) => (
-        <span
-          title={lead.company_id ? undefined : (lead.company_name ?? undefined)}
-        >
-          <LeadCompanyName lead={lead} />
-        </span>
-      ),
+      cell: (lead: Lead) =>
+        lead.company_id || lead.company_name?.trim() ? (
+          <span
+            title={
+              lead.company_id ? undefined : (lead.company_name ?? undefined)
+            }
+          >
+            <LeadCompanyName lead={lead} markWithheld />
+          </span>
+        ) : (
+          // The wire drops a linked company the reader cannot open, so "Not
+          // set" could deny a company that is there.
+          <AbsentCell label={t("lead.company.noneVisible")} />
+        ),
       sort: "company_name",
+      holds: "company",
       phone: "caption",
       folded: (lead: Lead) => <LeadCompanyName lead={lead} asText />,
     },

@@ -21,6 +21,9 @@ export type ColumnSize = Readonly<{
   // Taken from the room past every minimum before any other column grows, so a
   // narrow page spends its spare pixels on what tells rows apart. Columns carrying it split it.
   first?: number;
+  // Its first room and its cap stop at the widest value on screen. A page of
+  // short values hands the rest to the columns beside it.
+  fitsContent?: boolean;
 }>;
 
 // The minimums let the seven default columns of Contacts or Companies, German
@@ -38,7 +41,10 @@ const COLUMN_SIZES = {
   // "Antwort überfällig seit 12 T", the longest in German.
   // It grows beside the name before the name takes all the room it could:
   // "13 Dec · Send the pricing sheet" is read whole.
-  signal: { share: 1.2, min: 140, max: 280, first: 280 },
+  signal: { share: 1.2, min: 140, max: 280, first: 280, fitsContent: true },
+  // A company's name, "Zentrum für Robotik Aachen", read whole beside the
+  // record's own name before the plain columns grow.
+  company: { share: 1.3, min: 120, first: 220 },
   // A 20px avatar beside a full name.
   colleague: { share: 1, min: 150, max: 240 },
   // A score of up to three digits under a one-word header and its sort arrow.

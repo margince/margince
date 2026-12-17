@@ -215,7 +215,9 @@ func dealFromHook(prev capture.DealVerdict, out extension.MailDeal) (capture.Dea
 		return prev, false
 	}
 	next.Candidates = candidates
-	if next.Outcome == prev.Outcome && next.Deal == prev.Deal && slices.Equal(next.Candidates, prev.Candidates) {
+	// The mark follows the deal: an earlier hook's mark stays for the same deal.
+	next.SelfVerified = out.SelfVerified || (prev.SelfVerified && next.Deal == prev.Deal)
+	if next.Outcome == prev.Outcome && next.Deal == prev.Deal && slices.Equal(next.Candidates, prev.Candidates) && next.SelfVerified == prev.SelfVerified {
 		return prev, false
 	}
 	return next, true

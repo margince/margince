@@ -58,7 +58,7 @@ it("keeps a masked custom value hidden after the reader shows its column", async
     await screen.findByRole("checkbox", { name: "Annual budget" }),
   );
   await user.keyboard("{Escape}");
-  expect(screen.getByText(en["record.notShown"])).toBeInTheDocument();
+  expect(screen.getByText(en["state.withheld"])).toBeInTheDocument();
   expect(screen.queryByText("€125.00")).not.toBeInTheDocument();
 });
 
