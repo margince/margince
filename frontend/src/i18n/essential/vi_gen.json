@@ -4797,6 +4797,8 @@
   "daily.deals.past": "Đã quá ngày dự kiến chốt · {date}",
   "daily.leads.context_one": "Chưa đến hạn · {shown} trong {count}",
   "daily.leads.context_other": "Chưa đến hạn · {shown} trong {count}",
+  "daily.leads.missingCount": "Chưa đánh giá: {count}",
+  "daily.leads.outsideCount": "Ngoài bán hàng: {count}",
   "daily.leads.unassessed": "Chưa có đánh giá",
   "daily.leads.score": "Điểm lead",
   "daily.leads.seeAll": "Xem mọi lead",

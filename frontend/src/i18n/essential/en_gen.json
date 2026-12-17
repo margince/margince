@@ -4797,6 +4797,8 @@
   "daily.deals.past": "Past expected close · {date}",
   "daily.leads.context_one": "No action due · {shown} of {count}",
   "daily.leads.context_other": "No action due · {shown} of {count}",
+  "daily.leads.missingCount": "Without assessment: {count}",
+  "daily.leads.outsideCount": "Outside sales: {count}",
   "daily.leads.unassessed": "No saved assessment",
   "daily.leads.score": "Lead score",
   "daily.leads.seeAll": "See all leads",

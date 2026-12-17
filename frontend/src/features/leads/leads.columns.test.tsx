@@ -295,12 +295,13 @@ describe("the referring partner column", () => {
 });
 
 describe("the lead score cell", () => {
-  it("shows the score alone, described by its reason, with no tab stop", () => {
+  it("distinguishes a fit signal from engagement and keeps the reason accessible", () => {
     renderCell("score", {
       ...lead,
       score: 72,
       score_reason: "decision_maker_title",
     });
+    expect(screen.getByText(englishCopy["lead.dims.fit"])).toBeVisible();
     const score = screen.getByText("72").closest(".readonly-value");
     if (!(score instanceof HTMLElement)) throw new Error("no score anchor");
     expect(score).toHaveAccessibleDescription("Decision-maker title");

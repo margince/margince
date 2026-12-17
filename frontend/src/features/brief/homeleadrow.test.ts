@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { en } from "../../i18n/en";
 import { leadRow } from "../../testing/home.fixtures";
 import {
+  leadActionKind,
   leadMark,
+  leadQueueAt,
   leadQueueTimes,
   leadSentence,
   replyTimerText,
@@ -90,4 +92,22 @@ it("shows a personal review without inventing an attempt or deadline", () => {
   expect(leadMark(row)).toBe("review");
   expect(leadSentence(row, (key) => en[key])).toBe(row.assessment_reason);
   expect(leadQueueTimes([row]).get(row.id)).toBeUndefined();
+});
+
+it("opens non-sales records and notices without suggesting a call or stale first reply", () => {
+  for (const assessment of [
+    { lead_intent: "non_sales" },
+    { assessment_status: "delivery_failed" },
+    { assessment_status: "automatic_reply" },
+  ] as const) {
+    const row = leadRow("a", {
+      ...assessment,
+      state: "reply_due",
+      reply: reply(-5),
+      action: { kind: "call" },
+    });
+    expect(leadActionKind(row)).toBe("open_lead");
+    expect(leadMark(row)).toBe("review");
+    expect(leadQueueAt(row)).toBeUndefined();
+  }
 });
