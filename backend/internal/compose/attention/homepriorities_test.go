@@ -224,9 +224,19 @@ func TestRoutineContextDoesNotTurnAccountOwnershipIntoOutreach(t *testing.T) {
 	key := reviewKey(row)
 	const why = "Jo sent the revised terms on Tuesday."
 	p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: key, Action: "routine", Why: why}}}, true)
+	pending, updated := row, row
 	p.Describe(&row, time.Time{})
 	if row.Sentence.Text != why || row.CountsForToday || row.Contact != nil || row.Action != nil {
 		t.Fatalf("routine advice prompted outreach: %+v", row)
+	}
+	p.Review.Coverage = crmcontracts.HomeReviewCoveragePending
+	p.Describe(&updated, signalsNow.Add(time.Minute))
+	if updated.Action == nil || !updated.CountsForToday {
+		t.Fatalf("stale assessment cleared newer work: %+v", updated)
+	}
+	p.Describe(&pending, time.Time{})
+	if pending.Sentence.Text != why || pending.CountsForToday || pending.Contact != nil || pending.Action != nil {
+		t.Fatalf("pending advice prompted outreach: %+v", pending)
 	}
 	row.Action = &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindOpenTask, TaskId: &openapi_types.UUID{2}}
 	row.Sentence.Text = ""

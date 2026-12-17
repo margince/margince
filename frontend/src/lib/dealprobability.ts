@@ -95,12 +95,12 @@ function openReason(
   }
 }
 
-const SIGNAL_WORDS: Record<string, MessageKey> = {
+const SIGNAL_WORDS = {
   quiet: "deal.winChance.signal.quiet",
   close_pushed: "deal.winChance.signal.close_pushed",
   no_next_step: "deal.winChance.signal.no_next_step",
   stuck: "deal.winChance.signal.stuck",
-};
+} satisfies Record<string, MessageKey>;
 
 // How the one win chance was made, from the structured parts the server sends.
 // They are the typed stage figure, what closed deals from the stage show, the

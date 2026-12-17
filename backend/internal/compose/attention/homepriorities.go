@@ -140,7 +140,8 @@ func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow, received time.Ti
 	if !canDescribe(row, d.Action) {
 		return
 	}
-	if !contextOnly && (!pending || !newer && row.Source.At != nil) {
+	safeRoutine := d.Action == crmcontracts.HomeDecisionActionRoutine && colleagueContext(row)
+	if !contextOnly && (!pending || !newer && (safeRoutine || row.Source.At != nil)) {
 		applyReviewAction(row, d.Action)
 	}
 	if d.Why != "" {
@@ -156,12 +157,16 @@ func canDescribe(row *crmcontracts.HomeDealRow, action crmcontracts.HomeDecision
 	return !sellerOwesAction(row) || action == crmcontracts.HomeDecisionActionAct || action == crmcontracts.HomeDecisionActionRoutine
 }
 
+func colleagueContext(row *crmcontracts.HomeDealRow) bool {
+	return row.ReaderRole == crmcontracts.HomeDealRowReaderRoleAccountOwner || row.ReaderRole == crmcontracts.HomeDealRowReaderRoleViewer
+}
+
 func applyReviewAction(row *crmcontracts.HomeDealRow, action crmcontracts.HomeDecisionAction) {
 	switch action {
 	case crmcontracts.HomeDecisionActionRoutine:
 		if !sellerOwesAction(row) && row.Due == nil {
 			row.CountsForToday = false
-			if row.Action != nil && (row.Action.Kind == crmcontracts.HomeDealActionKindEmail || row.Action.Kind == crmcontracts.HomeDealActionKindCall) && (row.ReaderRole == crmcontracts.HomeDealRowReaderRoleAccountOwner || row.ReaderRole == crmcontracts.HomeDealRowReaderRoleViewer) {
+			if row.Action != nil && (row.Action.Kind == crmcontracts.HomeDealActionKindEmail || row.Action.Kind == crmcontracts.HomeDealActionKindCall) && colleagueContext(row) {
 				row.Contact, row.Action = nil, nil
 			}
 		}

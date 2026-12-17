@@ -689,6 +689,7 @@ it("keeps a colleague's waiting assessment and explains the reviewed probability
       dealRow("w", "waiting", {
         reader_role: "account_owner",
         sentence: { made_by: "model", text, made_at: "2026-08-31T05:00:00Z" },
+        stage_label: "Changed after review",
         win_probability: 25,
         win_probability_source: "stage",
         win_chance: {
@@ -714,7 +715,8 @@ it("keeps a colleague's waiting assessment and explains the reviewed probability
   act(() => why.focus());
   const tip = await screen.findByRole("tooltip");
   expect(tip.textContent).toContain(en["deal.winChance.atReview"]);
-  expect(tip.textContent).toMatch(/60%.*Proposal.*40.*45%.*50%.*12.*25%/);
+  expect(tip.textContent).not.toContain("Changed after review");
+  expect(tip.textContent).toMatch(/60%.*40.*45%.*50%.*12.*25%/);
   expect(tip.textContent).not.toContain("English-only fallback");
 });
 

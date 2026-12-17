@@ -22,7 +22,7 @@ export function HomeForecast({
       stage_win_probability: row.win_chance?.typed,
       win_chance: row.win_chance,
     },
-    { stageName: row.stage_label ?? undefined, t, locale, editable: false },
+    { stageName: undefined, t, locale, editable: false },
   );
   const text = [t("deal.winChance.atReview"), reason].join(" ");
   const ring = <ProbabilityRing percent={row.win_probability} />;

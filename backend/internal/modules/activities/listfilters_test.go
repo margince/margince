@@ -28,7 +28,7 @@ func TestActivityFiltersLandWhereTheRouteFillsThem(t *testing.T) {
 		"kind": "email", "channel_provider": "gmail", "entity_type": "contact", "entity_id": entity.String(),
 		"assignee_id": assignee.String(), "project_id": project.String(), "thread_key": "thread-7",
 		"occurred_after": "2026-10-01T00:00:00Z", "occurred_before": "2026-10-15T09:30:00+02:00",
-		"website_form_id": project.String(), "waiting_reply": "true", "include_archived": "true", "sort": "-occurred_at",
+		"website_form_id": project.String(), "my_meetings": "true", "waiting_reply": "true", "include_archived": "true", "sort": "-occurred_at",
 	})
 	if err != nil {
 		t.Fatalf("applying every filter: %v", err)
@@ -63,6 +63,9 @@ func TestActivityFiltersLandWhereTheRouteFillsThem(t *testing.T) {
 	}
 	if in.OccurredBefore == nil || !in.OccurredBefore.Equal(before) {
 		t.Errorf("occurred_before landed as %v, want %s", in.OccurredBefore, before)
+	}
+	if !in.MyMeetings {
+		t.Error("my_meetings did not restrict the calendar")
 	}
 	if !in.WaitingReply || !in.IncludeArchived {
 		t.Errorf("waiting_reply=%v include_archived=%v, want both on", in.WaitingReply, in.IncludeArchived)
@@ -103,7 +106,7 @@ func TestAnActivityFilterOperandOfTheWrongShapeIsRefused(t *testing.T) {
 func TestOnlyTheActivityTypeOffersTheTimelineFilters(t *testing.T) {
 	p := &Provider{}
 	want := []string{
-		"assignee_id", "call_outcome", "channel_provider", "chat_provider", "entity_id", "entity_type", "include_archived", "kind",
+		"assignee_id", "call_outcome", "channel_provider", "chat_provider", "entity_id", "entity_type", "include_archived", "kind", "my_meetings",
 		"occurred_after", "occurred_before", "project_id", "reminder_due", "sort", "source_activity_id", "thread_key", "waiting_reply", "website_form_id",
 		"cf_",
 	}

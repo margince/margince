@@ -69,7 +69,7 @@ func TestReviewReadsPastAgentNotesBeforeApplyingTheLimit(t *testing.T) {
 	actor.Permissions.Objects["activity"] = principal.ObjectGrant{Read: true, Create: true}
 	ctx := principal.WithActor(e.as(), actor)
 	for i, origin := range []string{"", OriginAgent, OriginAgent} {
-		_, _, err := store.LogActivity(ctx, LogActivityInput{Kind: "note", Subject: new("Account update"), Source: "manual", Origin: origin, OccurredAt: new(requestInstant.Add(time.Duration(i) * time.Hour))})
+		_, _, err := store.LogActivity(ctx, LogActivityInput{Kind: "note", Subject: new("Account update"), Body: new("The account review flags missing terms."), Source: "manual", Origin: origin, OccurredAt: new(requestInstant.Add(time.Duration(i) * time.Hour))})
 		if err != nil {
 			t.Fatal(err)
 		}
