@@ -31,8 +31,8 @@ export function HomeForecast({
       {ring} <InfoTip label={t("deal.winProbability.why")} text={text} />
     </span>
   ) : (
-    <p className="home-focus-source t-caption">
+    <div className="t-caption">
       {ring} {text}
-    </p>
+    </div>
   );
 }
