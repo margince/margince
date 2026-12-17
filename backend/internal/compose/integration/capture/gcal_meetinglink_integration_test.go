@@ -26,7 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
 	"github.com/margince/margince/backend/internal/modules/capture/gmail"
@@ -49,7 +49,7 @@ import (
 // and refuses to move it — so a fixture that seeds a capture-shaped contact
 // under contactCreator is asserting a human typed the name it then expects to be
 // replaced.
-func connectorCreator(e *integration.SearchEnv) context.Context {
+func connectorCreator() context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -63,7 +63,7 @@ func connectorCreator(e *integration.SearchEnv) context.Context {
 	})
 }
 
-func contactCreator(e *integration.SearchEnv) context.Context {
+func contactCreator(e *testworkspace.TwoTeams) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -81,7 +81,7 @@ func contactCreator(e *integration.SearchEnv) context.Context {
 // syncOneGcalMeeting connects the stubbed calendar and runs one sync, answering
 // the captured meeting's id. The stub's external meeting has buyer@acme.com on
 // it, which is the attendee these tests care about.
-func syncOneGcalMeeting(t *testing.T, e *integration.SearchEnv) ids.ActivityID {
+func syncOneGcalMeeting(t *testing.T, e *testworkspace.TwoTeams) ids.ActivityID {
 	t.Helper()
 	const owner = "rep@ws.example"
 	stub := gcalStub(t, owner)
@@ -120,7 +120,7 @@ func syncOneGcalMeeting(t *testing.T, e *integration.SearchEnv) ids.ActivityID {
 
 // meetingFiling answers how the captured meeting was filed and what audience it
 // was born with — the two halves this change moves together.
-func meetingFiling(t *testing.T, e *integration.SearchEnv, activity ids.ActivityID) (contacts []ids.UUID, companies int, audience string, reason *string) {
+func meetingFiling(t *testing.T, e *testworkspace.TwoTeams, activity ids.ActivityID) (contacts []ids.UUID, companies int, audience string, reason *string) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		rows, err := tx.Query(context.Background(),
@@ -158,7 +158,7 @@ func meetingFiling(t *testing.T, e *integration.SearchEnv, activity ids.Activity
 // link-less mail the audience limiter exists to hold.
 func TestACapturedMeetingIsFiledUnderTheAttendeeWhoIsAContact(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 
 	// Through the real contacts store, not a hand-built INSERT: the resolution
 	// this depends on reads contact_email, and a row a test invents is not the
@@ -198,7 +198,7 @@ func TestACapturedMeetingIsFiledUnderTheAttendeeWhoIsAContact(t *testing.T) {
 // have something to link.
 func TestACapturedMeetingWithNoKnownAttendeeIsHeldToItsParticipants(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 
 	activity := syncOneGcalMeeting(t, e)
 	linked, _, audience, reason := meetingFiling(t, e, activity)

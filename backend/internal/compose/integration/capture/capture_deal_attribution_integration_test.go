@@ -24,7 +24,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/capturedeals"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
@@ -51,7 +51,7 @@ type dealWorld struct {
 	customer ids.UUID
 }
 
-func newDealWorld(t *testing.T, e *integration.SearchEnv) dealWorld {
+func newDealWorld(t *testing.T, e *testworkspace.TwoTeams) dealWorld {
 	t.Helper()
 	seed := newProjectSeeder(t, e)
 	seed.ctx = principal.WithActor(seed.ctx, principal.Principal{
@@ -156,7 +156,7 @@ func shareMailbox(t *testing.T, env captureEnv) {
 }
 
 // lastActivity is the deal's clock.
-func lastActivity(t *testing.T, e *integration.SearchEnv, deal ids.UUID) *time.Time {
+func lastActivity(t *testing.T, e *testworkspace.TwoTeams, deal ids.UUID) *time.Time {
 	t.Helper()
 	var last *time.Time
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -194,7 +194,7 @@ func mailFrom(from, msgID, refs, subject string, cc ...string) []byte {
 }
 
 // dealsOf answers the deal links of one captured message, in id order.
-func dealsOf(t *testing.T, e *integration.SearchEnv, sourceID string) []ids.UUID {
+func dealsOf(t *testing.T, e *testworkspace.TwoTeams, sourceID string) []ids.UUID {
 	t.Helper()
 	var found []ids.UUID
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -214,7 +214,7 @@ func dealsOf(t *testing.T, e *integration.SearchEnv, sourceID string) []ids.UUID
 	return found
 }
 
-func activityOf(t *testing.T, e *integration.SearchEnv, sourceID string) ids.UUID {
+func activityOf(t *testing.T, e *testworkspace.TwoTeams, sourceID string) ids.UUID {
 	t.Helper()
 	var id ids.UUID
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -227,7 +227,7 @@ func activityOf(t *testing.T, e *integration.SearchEnv, sourceID string) ids.UUI
 
 // whichDealQuestions counts the mails Margince asked a colleague about in the
 // link suggestion queue, and who was asked each time.
-func whichDealQuestions(t *testing.T, e *integration.SearchEnv) (int, []ids.UUID) {
+func whichDealQuestions(t *testing.T, e *testworkspace.TwoTeams) (int, []ids.UUID) {
 	t.Helper()
 	var holders []ids.UUID
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -246,7 +246,7 @@ func whichDealQuestions(t *testing.T, e *integration.SearchEnv) (int, []ids.UUID
 	return len(holders), holders
 }
 
-func wantDeals(t *testing.T, e *integration.SearchEnv, sourceID string, want ...ids.UUID) {
+func wantDeals(t *testing.T, e *testworkspace.TwoTeams, sourceID string, want ...ids.UUID) {
 	t.Helper()
 	got := dealsOf(t, e, sourceID)
 	if len(got) != len(want) {
@@ -546,7 +546,7 @@ func TestCaptureCountsOnlyAttestedMailAsOurs(t *testing.T) {
 
 // secondSentMailbox connects user's own mailbox, whose syncs may carry the
 // provider's sent attestation and a connector's deal refs.
-func secondSentMailbox(t *testing.T, e *integration.SearchEnv, user ids.UUID) func(*testing.T, map[string]bool, map[string][]ids.UUID, ...[]byte) {
+func secondSentMailbox(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID) func(*testing.T, map[string]bool, map[string][]ids.UUID, ...[]byte) {
 	t.Helper()
 	seedCaptureRoleFor(t, e, user)
 	conn := &mailBatchConnector{accountLabel: secondSeatAddress}
@@ -571,12 +571,12 @@ func secondSentMailbox(t *testing.T, e *integration.SearchEnv, user ids.UUID) fu
 // repairer is the deal repair as the data task runs it: system principal,
 // deciding each mail as the mailbox that captured it.
 type repairer struct {
-	e      *integration.SearchEnv
+	e      *testworkspace.TwoTeams
 	repair capturemod.DealRepair
 	system context.Context
 }
 
-func newRepairer(e *integration.SearchEnv, w dealWorld) repairer {
+func newRepairer(e *testworkspace.TwoTeams, w dealWorld) repairer {
 	return repairer{
 		e:      e,
 		repair: capturemod.DealRepair{Candidates: capturedeals.Candidates{OpenDeals: w.store}, Authority: identity.NewService(e.Pool), Filer: compose.ActivityDealFiler{}},
@@ -748,7 +748,7 @@ func TestTheDealRepairSeesOnlyWhatTheCapturingMailboxSaw(t *testing.T) {
 }
 
 // openQuestions counts the mails whose deal question still waits in the queue.
-func openQuestions(t *testing.T, e *integration.SearchEnv) int {
+func openQuestions(t *testing.T, e *testworkspace.TwoTeams) int {
 	t.Helper()
 	return countRows(t, e, `SELECT count(DISTINCT activity_id) FROM activity_link_suggestion WHERE unit IS NULL AND status = 'pending'`)
 }

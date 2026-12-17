@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/projects"
@@ -30,7 +30,7 @@ import (
 // calm and moves on, and the task stays overdue.
 func TestCompany360_WorkWhoseOnlyOverdueTaskIsWithheldSaysSo(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	companyID := e.SeedCompany(t, "Quiet Account", nil)
 	projectID := seedProject(t, e, companyID, "Depot retrofit")
 
@@ -57,7 +57,7 @@ func TestCompany360_WorkWhoseOnlyOverdueTaskIsWithheldSaysSo(t *testing.T) {
 // one beside it still sets the flag.
 func TestCompany360_AVisibleTaskIsStillTheReasonWhenAnotherIsWithheld(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	companyID := e.SeedCompany(t, "Mixed Account", nil)
 	projectID := seedProject(t, e, companyID, "Fleet retrofit")
 
@@ -89,7 +89,7 @@ func TestCompany360_AVisibleTaskIsStillTheReasonWhenAnotherIsWithheld(t *testing
 // for whom an activity narrowed to its participants is invisible rather than
 // forbidden. The admin reader every other case here uses would see both tasks,
 // which is exactly the case that cannot exercise this.
-func assembleScoped(t *testing.T, e *integration.Env, companyID ids.UUID) crmcontracts.Company360 {
+func assembleScoped(t *testing.T, e *recordfixture.Env, companyID ids.UUID) crmcontracts.Company360 {
 	t.Helper()
 	view, err := company360Service(e).Assemble(
 		e.As(e.Rep1, []ids.UUID{e.Team1}, company360OwnScopePerms),
@@ -100,7 +100,7 @@ func assembleScoped(t *testing.T, e *integration.Env, companyID ids.UUID) crmcon
 	return view
 }
 
-func seedProject(t *testing.T, e *integration.Env, companyID ids.UUID, name string) ids.UUID {
+func seedProject(t *testing.T, e *recordfixture.Env, companyID ids.UUID, name string) ids.UUID {
 	t.Helper()
 	project, err := e.Projects.CreateProject(e.Admin(), projects.CreateProjectInput{
 		Name: name, CompanyID: ids.From[ids.CompanyKind](companyID), Source: "manual",
@@ -116,7 +116,7 @@ func seedProject(t *testing.T, e *integration.Env, companyID ids.UUID, name stri
 // project never reaches this page at all, which would make a case about
 // withholding pass for the wrong reason.
 func logProjectTask(
-	t *testing.T, e *integration.Env, subject string, due time.Time,
+	t *testing.T, e *recordfixture.Env, subject string, due time.Time,
 	projectID, companyID ids.UUID,
 ) {
 	t.Helper()
@@ -128,7 +128,7 @@ func logProjectTask(
 // withholdEveryTask narrows every task currently linked to the project to its
 // participants. Applied after the tasks that must stay readable are written it
 // would narrow those too, which is why each caller seeds in the order it does.
-func withholdEveryTask(t *testing.T, e *integration.Env, projectID ids.UUID) {
+func withholdEveryTask(t *testing.T, e *recordfixture.Env, projectID ids.UUID) {
 	t.Helper()
 	e.WsExec(t, `
 		UPDATE activity SET audience = 'participants'

@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
 	"github.com/margince/margince/backend/internal/modules/capture/gmail"
@@ -150,7 +151,7 @@ func (p *pairEnv) rowOf(t *testing.T, label string) ids.UUID {
 	return scalarID(t, p.env.e, `SELECT id FROM activity WHERE source_system = 'gcal' AND source_id = 'review-`+label+`'`)
 }
 
-func scalarID(t *testing.T, e *integration.SearchEnv, query string) ids.UUID {
+func scalarID(t *testing.T, e *testworkspace.TwoTeams, query string) ids.UUID {
 	t.Helper()
 	var id ids.UUID
 	if err := e.Owner.QueryRow(context.Background(), query).Scan(&id); err != nil {

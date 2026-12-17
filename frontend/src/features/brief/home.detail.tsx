@@ -27,12 +27,21 @@ import { useOpenTasks } from "../../lib/opentasks";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
+import { conciseDealName } from "./daily.pipeline";
+import { checkLabel } from "./home.check";
 import { HomeForecast } from "./home.forecast";
 import { notRightNote } from "./home.notright";
 
-function taskDraft(row: HomeDealRow) {
+function taskDraft(row: HomeDealRow, check: string | undefined) {
   const suggested =
     row.sentence.made_by === "model" ? row.sentence.text.trim() : "";
+  if (suggested && check)
+    return {
+      subject: [check, conciseDealName(row.name)].join(" · "),
+      body: suggested,
+      aiAssisted: true,
+      taskType: "review" as const,
+    };
   const [headline, ...details] = suggested.split("\n");
   return suggested
     ? {
@@ -84,7 +93,7 @@ export function DealTasks({
       ))}
       {canPlan && (
         <LogActivityAction
-          initialDraft={taskDraft(row)}
+          initialDraft={taskDraft(row, check ? checkLabel(row, t) : undefined)}
           about={row.name}
           entityType="deal"
           entityId={id}

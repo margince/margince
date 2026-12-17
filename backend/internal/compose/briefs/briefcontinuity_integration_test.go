@@ -18,7 +18,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 )
 
 // theNextMorning is the run one day on from the fixture's own.
@@ -76,16 +77,16 @@ func TestADealRankedYesterdayCarriesWhereItStood(t *testing.T) {
 func TestADealThatDidNotRankYesterdayCarriesNoRankAndIsNotCalledNew(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	if _, err := b.engine.SnapshotRun(b.repCtx, briefClock); err != nil {
 		t.Fatal(err)
 	}
 
 	// Deal C exists and has existed all along — it simply sat below the bar. An
 	// activity overnight lifts it onto today's queue without making it new.
-	late := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
+	late := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
 		VALUES ($1, 'email', 'they wrote back', '2026-06-05T01:00:00Z', 'manual', 'human:x')`)
-	integration.LinkActivity(t, owner, late, "deal", b.dealC)
+	recordfixture.LinkActivity(t, owner, late, "deal", b.dealC)
 	if _, err := owner.Exec(context.Background(),
 		`UPDATE stage SET win_probability = 70 WHERE id = (SELECT stage_id FROM deal WHERE id = $1)`,
 		b.dealC); err != nil {
