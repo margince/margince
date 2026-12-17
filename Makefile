@@ -471,8 +471,11 @@ fe-lint:
 fe-compiler-lint:
 	cd frontend && pnpm install --frozen-lockfile && pnpm lint:compiler
 ## fe-build — production build of the web app.
+## Its `tsc -b` type-checks the app, tests and stories as one program, which
+## outgrows the 4 GB heap Node gives by default and dies as "heap out of memory".
 fe-build:
-	cd frontend && pnpm install --frozen-lockfile && pnpm build
+	cd frontend && pnpm install --frozen-lockfile && \
+		NODE_OPTIONS="$${NODE_OPTIONS:-} --max-old-space-size=6144" pnpm build
 ## fe-preview — preview the production build.
 fe-preview:
 	cd frontend && pnpm preview
