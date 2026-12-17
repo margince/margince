@@ -45,6 +45,35 @@
   background: var(--standing-timeline-axis-chip);
   box-shadow: 0 0 0 2px var(--ground);
 }
+/* A meeting that did not go as booked: amber for a no-show, hollow on a
+   dashed edge for one called off. */
+.standing-timeline-mark[data-tone="warning"] {
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 22%, var(--ground));
+  color: var(--warningText);
+}
+.standing-timeline-mark[data-tone="muted"] {
+  border-style: dashed;
+  border-color: var(--borderStrong);
+  background: var(--ground);
+}
+/* A shared chip with such a meeting among others takes only its edge. */
+.standing-timeline-mark[data-tone-part="warning"] {
+  border-color: var(--warning);
+}
+.standing-timeline-mark[data-tone-part="muted"] {
+  border-style: dashed;
+  border-color: var(--borderStrong);
+}
+.standing-timeline-mark:is([data-tone], [data-tone-part]):hover:where(
+  :not(:disabled, [aria-disabled="true"])
+),
+.standing-timeline-mark:is(
+  [data-tone],
+  [data-tone-part]
+)[aria-expanded="true"] {
+  border-color: var(--textPrimary);
+}
 .standing-timeline-mark::after {
   content: "";
   position: absolute;

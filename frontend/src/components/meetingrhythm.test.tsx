@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+/** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
+
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { UTC_ZONE } from "../format/timezone";
+import { LocaleProvider } from "../i18n";
+import { ViewerZoneProvider } from "../lib/viewerzone";
+import { meeting } from "../testing/meetingfixture";
+import {
+  longestSilence,
+  MeetingRhythm,
+  type MeetingRhythmLabels,
+  rhythmCounts,
+  rhythmMeetings,
+  showsMeetingRhythm,
+} from "./meetingrhythm";
+
+afterEach(cleanup);
+
+const AS_OF = "2026-12-17T14:00:00Z";
+const READ = { asOf: AS_OF, record: UTC_ZONE };
+
+const labels: MeetingRhythmLabels = {
+  title: "Meeting rhythm",
+  label: "Meetings with Alice",
+  meetings: "Meetings",
+  meeting: "Meeting",
+  noShow: "No-show",
+  canceled: "Canceled",
+  awaiting: "Outcome missing",
+  held: (count) => `${count} held in the past year`,
+  missed: (count) => `${count} missed`,
+  silence: (days) => `${days} days quiet`,
+};
+
+const held = (id: string, at: string, subject = "Weekly call") =>
+  meeting(id, at, subject, "held");
+
+const year = [
+  held("m1", "2026-03-02T09:00:00Z"),
+  held("m2", "2026-04-01T09:00:00Z"),
+  meeting("m3", "2026-05-04T09:00:00Z", "Pricing", "no_show"),
+  held("m4", "2026-08-03T09:00:00Z"),
+  meeting("m5", "2026-09-07T09:00:00Z", "Steering", "canceled"),
+  held("m6", "2026-11-02T09:00:00Z"),
+  meeting("m7", "2026-12-21T10:00:00Z", "Retrofit scope", "booked"),
+];
+
+function draw(over: Partial<Parameters<typeof MeetingRhythm>[0]> = {}) {
+  return render(
+    <LocaleProvider initial="en">
+      <ViewerZoneProvider zone={UTC_ZONE}>
+        <MeetingRhythm meetings={year} asOf={AS_OF} labels={labels} {...over} />
+      </ViewerZoneProvider>
+    </LocaleProvider>,
+  );
+}
+
+describe("whether the spine shows", () => {
+  it("needs three meetings, past or booked ahead", () => {
+    expect(showsMeetingRhythm(year.slice(0, 2), READ)).toBe(false);
+    expect(showsMeetingRhythm(year.slice(0, 3), READ)).toBe(true);
+  });
+
+  it("counts the next meeting once, whether or not the page holds it", () => {
+    const two = year.slice(0, 2);
+    const booked = meeting("m7", "2026-12-21T10:00:00Z", "Retrofit", "booked");
+    const next = {
+      activity_id: "m7",
+      starts_at: "2026-12-21T10:00:00Z",
+      occurred_precision: "instant" as const,
+    };
+    expect(showsMeetingRhythm(two, { ...READ, next })).toBe(true);
+    expect(rhythmMeetings([...two, booked], { ...READ, next }).ahead).toEqual([
+      expect.objectContaining({ key: "ahead-m7", kind: "ahead" }),
+    ]);
+  });
+
+  it("leaves out rows the reader may not open, archived, moved or another's transcript", () => {
+    const rows = [
+      held("a", "2026-10-01T09:00:00Z"),
+      meeting("b", "2026-10-08T09:00:00Z", "Hidden", "held", {
+        content_state: "withheld",
+      }),
+      meeting("c", "2026-10-15T09:00:00Z", "Moved", "rescheduled"),
+      meeting("d", "2026-10-22T09:00:00Z", "Gone", "held", {
+        archived_at: "2026-10-23T09:00:00Z",
+      }),
+      meeting("e", "2026-10-01T09:30:00Z", "Transcript", "held", {
+        meeting_status: null,
+        source_system: "transcript",
+        source_activity_id: "a",
+      }),
+    ];
+    expect(showsMeetingRhythm(rows, READ)).toBe(false);
+    expect(showsMeetingRhythm([...rows, ...year.slice(0, 2)], READ)).toBe(true);
+  });
+});
+
+describe("the two counts", () => {
+  it("counts held and missed in the twelve months before the read", () => {
+    const old = held("old", "2025-11-30T09:00:00Z");
+    const awaiting = meeting("w", "2026-12-01T09:00:00Z", "Lunch", "booked");
+    const { past } = rhythmMeetings([...year, old, awaiting], READ);
+    expect(rhythmCounts(past, READ)).toEqual({ held: 4, missed: 2 });
+  });
+});
+
+describe("the longest silence", () => {
+  it("runs between two meetings that took place; a no-show does not end it", () => {
+    const { past } = rhythmMeetings(year, READ);
+    expect(longestSilence(past, READ)).toEqual({
+      from: "2026-04-01T09:00:00Z",
+      to: "2026-08-03T09:00:00Z",
+      days: 124,
+    });
+  });
+
+  it("runs to the read when the last meeting is the longest ago", () => {
+    const rows = [
+      held("a", "2026-06-01T09:00:00Z"),
+      held("b", "2026-06-20T09:00:00Z"),
+      held("c", "2026-07-01T09:00:00Z"),
+    ];
+    const { past } = rhythmMeetings(rows, READ);
+    expect(longestSilence(past, READ)).toEqual({
+      from: "2026-07-01T09:00:00Z",
+      to: undefined,
+      days: 169,
+    });
+  });
+
+  it("names none shorter than a month", () => {
+    const rows = [
+      held("a", "2026-11-20T09:00:00Z"),
+      held("b", "2026-12-01T09:00:00Z"),
+      held("c", "2026-12-10T09:00:00Z"),
+    ];
+    expect(
+      longestSilence(rhythmMeetings(rows, READ).past, READ),
+    ).toBeUndefined();
+  });
+});
+
+describe("the spine", () => {
+  it("draws nothing when the meetings are withheld", () => {
+    const { container } = draw({ withheld: true });
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("draws nothing under three meetings", () => {
+    const { container } = draw({ meetings: year.slice(0, 2) });
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("heads its pane with the two counts", () => {
+    draw();
+    expect(screen.getByText("Meeting rhythm")).toBeInTheDocument();
+    expect(
+      screen.getByText("4 held in the past year · 2 missed"),
+    ).toBeInTheDocument();
+  });
+
+  it("names each meeting's outcome, never by colour alone", () => {
+    draw();
+    expect(
+      screen.getByRole("button", { name: "Meeting, 4 May, No-show" }),
+    ).toHaveAttribute("data-tone", "warning");
+    expect(
+      screen.getByRole("button", { name: "Meeting, 7 Sept, Canceled" }),
+    ).toHaveAttribute("data-tone", "muted");
+    expect(
+      screen.getByRole("button", { name: "Meeting, 2 Nov" }),
+    ).not.toHaveAttribute("data-tone");
+  });
+
+  it("keys the marks as meetings and each outcome it draws", () => {
+    draw();
+    const key = document.querySelector(".standing-timeline-key");
+    expect(key).toHaveTextContent("MeetingsNo-showCanceled");
+  });
+
+  it("draws a booked meeting ahead as a marker named with its day", () => {
+    draw();
+    expect(
+      screen.getByRole("button", { name: "Retrofit scope, 21 Dec" }),
+    ).toHaveAttribute("data-kind", "ahead");
+  });
+
+  it("names the longest silence with its length", () => {
+    draw();
+    expect(screen.getByText("124 days quiet")).toBeInTheDocument();
+  });
+});

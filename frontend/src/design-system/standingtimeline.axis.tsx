@@ -98,10 +98,20 @@ export function Axis({
       (stop.tone === "gap" ? 0 : axisPct(placed(stop, record), axis))) /
       100) *
     canvasPx;
+  // A silence that ended keeps its words between its two days while they fit.
+  const endPx =
+    gap?.to === undefined
+      ? todayPx
+      : (Math.min(pctOf(gap.to), nowPct) / 100) * canvasPx;
   const named = nameStops(
     stops,
     pxOf,
-    (stop) => (lineOf(stop) === undefined ? undefined : todayPx - WORD_AIR_PX),
+    (stop) => {
+      if (lineOf(stop) === undefined) {
+        return undefined;
+      }
+      return (stop.tone === "gap" ? endPx : todayPx) - WORD_AIR_PX;
+    },
     canvasPx,
     measure,
   );

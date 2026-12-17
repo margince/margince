@@ -13,7 +13,11 @@ import {
   useT,
 } from "../i18n";
 import { type PeekContent, type PeekItem, usePeek } from "./peek";
-import type { TimelineEvent, TimelineMark } from "./standingtimeline";
+import type {
+  TimelineEvent,
+  TimelineMark,
+  TimelineMarkTone,
+} from "./standingtimeline";
 import {
   clearOf,
   clusterEvents,
@@ -161,32 +165,69 @@ export function TimelineControls({
 
 /** Which lane is whose, one entry per lane the record has a mark on: a small
  *  chip of the shape its marks take, filled on a stem down for what came in,
- *  hollow on a stem up for what went out, and hollow on the line for the rest. */
+ *  hollow on a stem up for what went out, and hollow on the line for the rest.
+ *  Each tone a mark's state takes adds its own entry, named by that state. */
 export function SidesKey({
   marks,
-}: Readonly<{ marks: readonly TimelineMark[] }>) {
+  axisName,
+}: Readonly<{ marks: readonly TimelineMark[]; axisName?: string }>) {
   const t = useT();
   const present = new Set(marks.map(laneOf));
   if (present.size === 0) {
     return null;
   }
+  const toned = new Map<TimelineMarkTone, TimelineMark>();
+  for (const mark of marks) {
+    const tone = mark.state?.tone;
+    if (tone && !toned.has(tone)) {
+      toned.set(tone, mark);
+    }
+  }
   return (
     <span className="standing-timeline-key">
-      {LANES.filter((lane) => present.has(lane)).map((lane) => {
-        const Glyph = TIMELINE_ICON[lane === "axis" ? "meeting" : "email"];
-        return (
-          <span
-            key={lane}
-            className="standing-timeline-key-item"
-            data-side={lane}
-          >
-            <span className="standing-timeline-key-chip" aria-hidden="true">
-              <Glyph />
-            </span>
-            {t(LANE_NAME[lane])}
-          </span>
-        );
-      })}
+      {LANES.filter((lane) => present.has(lane)).map((lane) => (
+        <KeyItem
+          key={lane}
+          lane={lane}
+          kind={lane === "axis" ? "meeting" : "email"}
+          name={lane === "axis" && axisName ? axisName : t(LANE_NAME[lane])}
+        />
+      ))}
+      {[...toned].map(([tone, mark]) => (
+        <KeyItem
+          key={tone}
+          lane={laneOf(mark)}
+          tone={tone}
+          kind={mark.kind}
+          name={mark.state?.word ?? ""}
+        />
+      ))}
+    </span>
+  );
+}
+
+function KeyItem({
+  lane,
+  tone,
+  kind,
+  name,
+}: Readonly<{
+  lane: Lane;
+  tone?: TimelineMarkTone;
+  kind: TimelineMark["kind"];
+  name: string;
+}>) {
+  const Glyph = TIMELINE_ICON[kind];
+  return (
+    <span
+      className="standing-timeline-key-item"
+      data-side={lane}
+      data-tone={tone}
+    >
+      <span className="standing-timeline-key-chip" aria-hidden="true">
+        <Glyph />
+      </span>
+      {name}
     </span>
   );
 }
@@ -222,10 +263,18 @@ function MarkChip({
     return null;
   }
   const Icon = TIMELINE_ICON[newest.kind];
-  const name =
+  // A shared chip names the states of its marks, so a no-show among held
+  // meetings is still heard.
+  const states = [
+    ...new Set(members.flatMap((mark) => mark.state?.word ?? [])),
+  ];
+  const name = [
     members.length === 1
       ? t("standing.mark.label", { what: newest.what, when: newest.when })
-      : content.head;
+      : content.head,
+    ...states,
+  ].join(", ");
+  const { tone, part } = chipTone(members);
   return (
     <>
       <button
@@ -233,6 +282,8 @@ function MarkChip({
         type="button"
         className="standing-timeline-mark"
         data-side={lane}
+        data-tone={tone}
+        data-tone-part={part}
         style={{ left: `${px}px` }}
         aria-label={lane === "axis" ? name : `${name}, ${t(LANE_NAME[lane])}`}
         aria-haspopup="true"
@@ -252,6 +303,22 @@ function MarkChip({
     </>
   );
 }
+
+// A chip is toned when every mark in it shares a tone. A shared chip whose
+// marks differ takes the edge of the most telling tone among them.
+function chipTone(members: readonly TimelineMark[]): Readonly<{
+  tone?: TimelineMarkTone;
+  part?: TimelineMarkTone;
+}> {
+  const tones = new Set(members.map((mark) => mark.state?.tone));
+  const [only] = tones;
+  if (tones.size === 1) {
+    return { tone: only };
+  }
+  return { part: TONES_BY_WEIGHT.find((tone) => tones.has(tone)) };
+}
+
+const TONES_BY_WEIGHT: readonly TimelineMarkTone[] = ["warning", "muted"];
 
 // The card a chip opens: the mark itself, or a group named by its count and
 // span with its newest rows first.
@@ -302,7 +369,7 @@ function markRow(mark: TimelineMark): PeekItem {
   return {
     key: mark.key,
     title: mark.title,
-    sub: [mark.detail, mark.when].filter(Boolean).join(" · "),
+    sub: [mark.state?.word, mark.detail, mark.when].filter(Boolean).join(" · "),
     onOpen: mark.onOpen,
   };
 }

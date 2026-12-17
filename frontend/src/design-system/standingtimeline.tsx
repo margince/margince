@@ -112,15 +112,23 @@ export type TimelineMark = Readonly<{
   when: string;
   // Where pressing the title goes (the History tab).
   onOpen?: () => void;
+  // How it went when that is not plainly "it happened" ("No-show"). The word
+  // names it to a screen reader and in its card, so the tone is never the only sign.
+  state?: Readonly<{ word: string; tone?: TimelineMarkTone }>;
 }>;
+
+/** A mark's tone: `warning` for a meeting nobody came to, `muted` for one
+ *  called off. */
+export type TimelineMarkTone = "warning" | "muted";
 
 export type { TimelineStretch } from "./standingtimeline.stretches";
 
-/** The silence before today: a hairline on the day `from` with its length
- *  in words beside it. `tone` is the verdict's when the silence drives it;
- *  absent, it is the amber of waiting. */
+/** A silence: a hairline on the day `from` with its length in words beside
+ *  it. It runs to today unless `to` ends it. `tone` is the verdict's when the
+ *  silence drives it; absent, it is the amber of waiting. */
 export type TimelineGap = Readonly<{
   from: string;
+  to?: string;
   title: string;
   sub?: string;
   tone?: ReadingTone;
@@ -148,7 +156,7 @@ export function StandingTimelinePanel(
 
 /**
  * The record's time on one dated axis. The past is solid, cut into its
- * `stretches`. The silence before today is a hairline where it began
+ * `stretches`. A silence is a hairline where it began
  * (`gap`, the caller's own rule). Today anchors it, and what lies ahead
  * is dotted. What came in sits above the axis and what went out below. At most
  * three stops are named; every marker and chip opens a card.
@@ -162,6 +170,7 @@ export function StandingTimeline({
   marks = [],
   stretches = [],
   history,
+  axisName,
 }: Readonly<{
   events: readonly TimelineEvent[];
   // Logged items and messages to draw as chips, those inside the zoom's span;
@@ -178,6 +187,8 @@ export function StandingTimeline({
   gap?: TimelineGap;
   // What the axis is a history of, for a screen reader.
   label: string;
+  // The key's name for the marks on the axis, on a line that holds one kind.
+  axisName?: string;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -215,6 +226,9 @@ export function StandingTimeline({
   // A zoom that shows what a narrower one does stands for that one.
   const zoom = same[wanted] ?? wanted;
   const { from, shown, lane, axis } = windows[zoom];
+  // A silence that ended before the range has nothing on it to mark.
+  const silence =
+    gap?.to && instant(gap.to) < axis.range.start ? undefined : gap;
   const older = useOlderHistory(history, zoom === "all" ? null : from);
   const nowPct = axisPct(today, axis);
   const markers = unchipped(shown, lane);
@@ -237,7 +251,7 @@ export function StandingTimeline({
     (event) =>
       (Math.abs(pctOf(event) - nowPct) / 100) * canvasPx < TODAY_DOT_PX,
   );
-  const blank = !empty && saysNothing(shown, lane, gap, axis.range.start);
+  const blank = !empty && saysNothing(shown, lane, silence, axis.range.start);
   useTimelineBuild(canvas, pending, zoom);
   useBonesSheen(root, sheen, pending);
   return (
@@ -254,6 +268,7 @@ export function StandingTimeline({
         pending={pending}
         empty={empty}
         marks={marks}
+        axisName={axisName}
         zoom={zoom}
         same={same}
         onZoom={setChosen}
@@ -274,13 +289,15 @@ export function StandingTimeline({
               <Axis
                 axis={axis}
                 nowPct={nowPct}
-                gap={gap}
+                gap={silence}
                 overdue={overdueAt}
                 todayCrowded={crowded}
                 stretches={stretches}
                 record={record}
                 canvasPx={canvasPx}
-                stops={empty ? [] : stopsOf(shown, gap, { t, locale, record })}
+                stops={
+                  empty ? [] : stopsOf(shown, silence, { t, locale, record })
+                }
                 measure={measure}
               />
               <BlankNote empty={empty} blank={blank} />
@@ -312,12 +329,14 @@ function LineHead({
   pending,
   empty,
   marks,
+  axisName,
   ...zoomBar
 }: Readonly<
   {
     pending: boolean;
     empty: boolean;
     marks: readonly TimelineMark[];
+    axisName?: string;
   } & ComponentProps<typeof ZoomBar>
 >) {
   if (pending) {
@@ -332,7 +351,7 @@ function LineHead({
   }
   return (
     <div className="standing-timeline-head">
-      <SidesKey marks={marks} />
+      <SidesKey marks={marks} axisName={axisName} />
       <ZoomBar {...zoomBar} />
     </div>
   );
