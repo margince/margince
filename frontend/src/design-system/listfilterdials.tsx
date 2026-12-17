@@ -15,9 +15,9 @@ import type { ListChip } from "./listsurface.dials";
 import { Modal } from "./modal";
 
 /**
- * The toolbar's filter controls when a list keeps its filters in a drawer:
- * each pinned filter as a button of its own, Filters with the count the drawer
- * holds, the applied rows (`children`), and Clear while anything narrows.
+ * The toolbar's filter controls when a list keeps its filters in a drawer.
+ * Each pinned filter gets a button, Filters counts what the drawer holds,
+ * `children` are the applied rows, and Clear shows while anything narrows.
  */
 export function FilterDials({
   chips,

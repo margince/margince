@@ -200,9 +200,8 @@ export function chipStated(
 
 /**
  * Filters the screen keeps outside the list's query, offered beside the
- * list's own: a board's cuts by a deal's Home row are read from the address,
- * not sent to the server. `chosen` and `onChange` speak the same keys as
- * `chips`.
+ * list's own. A board's cuts by a deal's Home row live in the address and
+ * never reach the server. `chosen` and `onChange` use the keys of `chips`.
  */
 export type OwnFilters = Readonly<{
   chips: readonly ListChip[];

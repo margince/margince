@@ -5,8 +5,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StoryProviders } from "../../testing/story-utils";
 import { type HomeNarrow, HomeNarrowNone } from "./dealboard.homefilter";
 
-// The board's cuts by Home's row of each deal are picked in the Filters
-// drawer; what the board itself says is the line for a cut that holds no card.
+// The board's cuts by each deal's Home row are picked in the Filters drawer.
+// The board itself only says the line for a cut that holds no card.
 
 const meta: Meta = {
   title: "Records/Deals/Pipeline board cuts",
