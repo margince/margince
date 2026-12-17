@@ -267,6 +267,7 @@ function ReplyStanding({
 // The head the reader scans: how the message goes, whose conversation it is,
 // where it files, and the mail-only drafting and address fields.
 export function ComposeHead({
+  group,
   fields,
   savedDraft,
   dial,
@@ -290,6 +291,7 @@ export function ComposeHead({
   transports: readonly Transport[];
   onTransportChange: (next: string) => void;
   staleThread: boolean;
+  group?: boolean;
   /** The message a mail reply answers. */
   answering: string | undefined;
   viewerId: string | undefined;
@@ -309,6 +311,9 @@ export function ComposeHead({
   return (
     <>
       <SavedDraftNotices draft={savedDraft} />
+      {group && answering && !dial.isChannelReply && (
+        <p className="t-caption">{t("compose.checkGroup")}</p>
+      )}
       {fields.draftKept && <p role="status">{t("compose.draftKept")}</p>}
       {/* How this goes comes first: a channel carries no subject and names
           no addressee, so the choice governs the fields below it. */}

@@ -13,7 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func dealReaderWithoutActivities(e *SearchEnv, userID ids.UUID) context.Context {
+func dealReaderWithoutActivities(userID ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -26,7 +26,7 @@ func dealReaderWithoutActivities(e *SearchEnv, userID ids.UUID) context.Context 
 	})
 }
 
-func dealReader(e *SearchEnv) context.Context {
+func dealReader() context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{

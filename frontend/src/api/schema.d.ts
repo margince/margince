@@ -68036,6 +68036,11 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
+            /**
+             * Format: date
+             * @description Confirmed forecast only. A task deadline is separate.
+             */
+            expected_close_date?: string;
             stage_label?: string | null;
             /**
              * @description Source of the forecast at review time.
@@ -68138,11 +68143,23 @@ export interface components {
         };
         HomeLeadsFolded: {
             count: number;
+            /** @description Recent leads with no action due. The full count can exceed the number shown. */
+            entries?: components["schemas"]["HomeQuietLead"][];
             /**
              * Format: date-time
              * @description The earliest open task among them. Null when none has one.
              */
             next_due_at?: string | null;
+        };
+        HomeQuietLead: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            company?: string | null;
+            score: number;
+            readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
+            readonly lead_intent?: components["schemas"]["LeadIntent"];
+            readonly assessment_reason?: string;
         };
         /** @description One open lead as a finished row. */
         HomeLeadRow: {

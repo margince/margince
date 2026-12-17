@@ -45,7 +45,7 @@ func TestAnEarlierAssessmentWithholdsMoneyAfterAFieldMaskChanges(t *testing.T) {
 			sawAmount := false
 			lane := brainFunc(func(_ context.Context, request model.Request) (model.Response, error) {
 				for _, message := range request.Messages {
-					sawAmount = sawAmount || strings.Contains(message.Content, "48000000 EUR")
+					sawAmount = sawAmount || strings.Contains(message.Content, "480000.00 EUR")
 				}
 				renewal := refWhere(t, request, "subject", subject)
 				return model.Response{Text: fmt.Sprintf(`{"story":[{"text":"The renewal was discussed.","evidence":[%q]}],"blocker":[],"buyer":[],"verdict":{"standing":"live","because":[{"text":"The renewal is worth 480000 EUR.","evidence":[%q]}]},"move_reason":[]}`, renewal, renewal)}, nil

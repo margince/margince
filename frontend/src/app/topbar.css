@@ -371,6 +371,12 @@
   }
 }
 
+/* The Worklist entry keeps its words on one line, as the reminder beside it does. */
+.topbar-worklist {
+  white-space: nowrap;
+  flex: none;
+}
+
 /* The setup reminder: a ghost Button whose count Badge carries the progress. */
 .setup-reminder {
   white-space: nowrap;

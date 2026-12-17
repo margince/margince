@@ -20,7 +20,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -73,7 +73,7 @@ func (s *recordingStager) StageMerge(_ context.Context, in capturemod.MergePropo
 // newScopeCaptureRegistry wires the registry over a Sink with a recording
 // merge stager — the default test registry has none, and "no proposal was
 // staged" is only an assertion when staging is wired.
-func newScopeCaptureRegistry(t *testing.T, e *integration.SearchEnv, fake *scopeFake) (*capturemod.Registry, *recordingStager) {
+func newScopeCaptureRegistry(t *testing.T, e *testworkspace.TwoTeams, fake *scopeFake) (*capturemod.Registry, *recordingStager) {
 	t.Helper()
 	stager := &recordingStager{}
 	sink := capturemod.NewSink(e.DB()).WithStager(stager)
@@ -84,7 +84,7 @@ func newScopeCaptureRegistry(t *testing.T, e *integration.SearchEnv, fake *scope
 
 func TestCaptureStagesAMergeForALeadCollidingWithAnotherTeamsLead(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	// A lead owned by team2's rep. Leads carry no capture privacy, so the
 	// team1 granting human reads it and the collision is theirs to resolve.
 	incumbent := e.SeedID(t, `INSERT INTO lead (id, full_name, email, owner_id, source, captured_by)
@@ -121,7 +121,7 @@ func TestCaptureStagesAMergeForALeadCollidingWithAnotherTeamsLead(t *testing.T) 
 
 func TestCaptureSkipsAnActivityReplayWhoseIncumbentLeftTheGrantingHumansScope(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	// Capture-private to Rep3: the one state that hides a contact from the
 	// team1 granting human.
 	foreign := e.SeedID(t, `INSERT INTO contact (id, full_name, owner_id, visibility, source, captured_by)
@@ -173,7 +173,7 @@ func TestCaptureSkipsAnActivityReplayWhoseIncumbentLeftTheGrantingHumansScope(t 
 // sink needs no copy of the catalog.
 func TestCaptureFilesALeadUnderTheOriginTheConnectorCarries(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	fake := &scopeFake{records: []connector.NormalizedRecord{
 		{
 			EntityType: datasource.EntityLead,

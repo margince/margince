@@ -45,6 +45,9 @@ type Scheduler struct {
 	Review     func(context.Context, time.Time, homereview.Input) (homereview.Result, error)
 	Sent       func(context.Context, time.Time) ([]attention.AwaitedReply, bool, error)
 	Mail       func(context.Context, time.Time, attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]crmcontracts.EmailSummary, bool, error)
+	// NotRight answers, by deal, the reason the reader called its advice not
+	// right, while the row still gives that advice.
+	NotRight func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]string, error)
 }
 
 // Seed starts each local day once. Only a seller on shift can receive updates.
@@ -240,7 +243,11 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 
 func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte, local time.Time) (homereview.Input, error) {
 	var input homereview.Input
-	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+	mail, err := s.reviewMail(ctx, stamp.reader, local)
+	if err != nil {
+		return input, err
+	}
+	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		input, err = s.reviewInput(ctx, tx, stamp.reader, local)
 		return err
@@ -248,9 +255,7 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 	if err != nil {
 		return input, err
 	}
-	if err := s.reviewMail(ctx, &input, stamp.reader, local); err != nil {
-		return input, err
-	}
+	mail.include(&input)
 	if err := bindReview(&input, stamp, local, body); err != nil {
 		return input, err
 	}

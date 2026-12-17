@@ -17,7 +17,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -28,7 +29,7 @@ import (
 )
 
 type relatedDealsFixture struct {
-	e        *integration.Env
+	e        *recordfixture.Env
 	contact  ids.ContactID
 	pipeline ids.PipelineID
 	stage    ids.StageID
@@ -37,8 +38,8 @@ type relatedDealsFixture struct {
 
 func newRelatedDealsFixture(t *testing.T) *relatedDealsFixture {
 	t.Helper()
-	e := integration.Setup(t)
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 	return &relatedDealsFixture{
 		e: e, pipeline: pipeline, stage: stage, now: clocktest.Now(t).UTC(),
 		contact: ids.From[ids.ContactKind](e.SeedContact(t, "Dana Buyer", &e.Rep1)),
@@ -101,7 +102,7 @@ func (f *relatedDealsFixture) related(reader context.Context, t *testing.T) (*cr
 }
 
 func (f *relatedDealsFixture) rep() context.Context {
-	return f.e.As(f.e.Rep1, []ids.UUID{f.e.Team1}, integration.AccountRepPerms)
+	return f.e.As(f.e.Rep1, []ids.UUID{f.e.Team1}, testworkspace.AccountRepPerms)
 }
 
 func TestASharedMeetingAndTaskRelateADealWithoutAnAssertedRole(t *testing.T) {
@@ -191,7 +192,7 @@ func TestARelatedDealKeepsTheAmountMaskTheDealListApplies(t *testing.T) {
 	theirs := f.deal(t, "Other team's deal", f.e.Rep3)
 	f.e.WsExec(t, `UPDATE deal SET amount_minor = 4200000, currency = 'EUR' WHERE id = $1`, theirs.UUID)
 	f.filedToBoth(t, "meeting", theirs, "held")
-	perms := integration.AccountRepPerms
+	perms := testworkspace.AccountRepPerms
 	perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority}}
 
 	_, byDeal := f.related(f.e.As(f.e.Rep1, []ids.UUID{f.e.Team1}, perms), t)
@@ -218,7 +219,7 @@ func TestARelatedDealKeepsTheCurrencyMaskTheDealReadApplies(t *testing.T) {
 			theirs := f.deal(t, "Other team's deal", f.e.Rep3)
 			f.e.WsExec(t, `UPDATE deal SET amount_minor = 4200000, currency = 'EUR' WHERE id = $1`, theirs.UUID)
 			f.filedToBoth(t, "meeting", theirs, "held")
-			perms := integration.AccountRepPerms
+			perms := testworkspace.AccountRepPerms
 			perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: field, Condition: principal.MaskAlways}}
 
 			_, byDeal := f.related(f.e.As(f.e.Rep1, []ids.UUID{f.e.Team1}, perms), t)
@@ -259,7 +260,7 @@ func TestAReaderWhoMayNotReadActivitiesSeesNoActivityTie(t *testing.T) {
 	f := newRelatedDealsFixture(t)
 	offer := f.deal(t, "Fleet offer", f.e.Rep1)
 	f.filedToBoth(t, "meeting", offer, "held")
-	perms := integration.AccountRepPerms
+	perms := testworkspace.AccountRepPerms
 	perms.Objects = maps.Clone(perms.Objects)
 	delete(perms.Objects, "activity")
 
@@ -277,7 +278,7 @@ func TestAReaderWhoMayNotReadDealsGetsNoRelatedDealOnAnyPath(t *testing.T) {
 	f.seat(t, f.deal(t, "Seated deal", f.e.Rep1), "economic_buyer")
 	f.filedToBoth(t, "meeting", f.deal(t, "Meeting deal", f.e.Rep1), "held")
 	f.filedToBoth(t, "task", f.deal(t, "Task deal", f.e.Rep1), "")
-	perms := integration.AccountRepPerms
+	perms := testworkspace.AccountRepPerms
 	perms.Objects = maps.Clone(perms.Objects)
 	delete(perms.Objects, "deal")
 

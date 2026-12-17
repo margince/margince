@@ -21,7 +21,7 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
   await mockCallHome(page, { deals });
   await page.goto("/");
-  await page.locator(".home-row").first().waitFor();
+  await page.locator(".daily-deal").first().waitFor();
 });
 
 const sideways = (page: Page) =>
@@ -31,12 +31,13 @@ const sideways = (page: Page) =>
       document.documentElement.clientWidth,
   );
 
-test("the sections stack, the right column follows, nothing scrolls sideways", async ({
+test("the deals stack, their summary column follows, nothing scrolls sideways", async ({
   page,
 }) => {
+  await expect(page.locator(".daily-deals-side")).toBeVisible();
   expect(await sideways(page)).toBeLessThanOrEqual(0);
-  const main = await page.locator(".home-main").boundingBox();
-  const rail = await page.locator(".home-rail").boundingBox();
+  const main = await page.locator(".daily-deals-main").boundingBox();
+  const rail = await page.locator(".daily-deals-side").boundingBox();
   expect(rail?.y).toBeGreaterThanOrEqual(
     (main?.y ?? 0) + (main?.height ?? 0) - 1,
   );
@@ -44,7 +45,10 @@ test("the sections stack, the right column follows, nothing scrolls sideways", a
 });
 
 async function openDrawer(page: Page) {
-  await page.getByRole("button", { name: "Open Worklist" }).tap();
+  await page
+    .getByRole("button", { name: "Open Worklist", exact: true })
+    .first()
+    .tap();
   const drawer = page.getByRole("dialog");
   await expect(drawer.locator(".home-q").first()).toBeVisible();
   return drawer;
@@ -71,6 +75,7 @@ test("Back keeps the selected row and the place in the queue", async ({
   page,
 }) => {
   const drawer = await openDrawer(page);
+  await drawer.getByRole("button", { name: /^Today\s*,/ }).tap();
   const queue = drawer.locator(".home-queue");
   await queue.evaluate((el) => {
     el.scrollTop = el.scrollHeight;

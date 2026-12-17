@@ -12,7 +12,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,8 +25,8 @@ import (
 // An own read that skipped a bound would answer with them.
 func TestAGroupedPageReadsOwnMatchesUnderTheCallersBounds(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.RepPerms)
+	e := contactenv.Setup(t)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.RepPerms)
 	mine := []ids.ContactID{seedOwned(t, e, "Corwin A", e.Rep1), seedOwned(t, e, "Corwin B", e.Rep1)}
 	var hidden []ids.ContactID
 	for i := range 6 {
@@ -68,7 +69,7 @@ func TestAGroupedPageReadsOwnMatchesUnderTheCallersBounds(t *testing.T) {
 // and that address is on the page.
 func TestAGroupedPageAtTheCapStillCountsTheContainedAddress(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	byName := []ids.ContactID{seedContact(t, e, "Coby A", "a@north.example"), seedContact(t, e, "Coby B", "b@north.example")}
 	byAddress := seedContact(t, e, "Yuri Lenz", "yuri@cobyte.example")
 	store := search.NewStore(e.DB())
@@ -86,7 +87,7 @@ func TestAGroupedPageAtTheCapStillCountsTheContainedAddress(t *testing.T) {
 // run against creation order, so a cut by name keeps other contacts.
 func TestAGroupedPageCutsEqualScoresByID(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	var made []ids.UUID
 	for i := range 6 {
 		made = append(made, seedContact(t, e, fmt.Sprintf("Tib %c", 'Z'-i), fmt.Sprintf("tib%d@north.example", i)).UUID)
@@ -135,7 +136,7 @@ func groupedPage(ctx context.Context, t *testing.T, store *search.Store, query s
 	return out
 }
 
-func seedOwned(t *testing.T, e *integration.Env, name string, owner ids.UUID) ids.ContactID {
+func seedOwned(t *testing.T, e *contactenv.Env, name string, owner ids.UUID) ids.ContactID {
 	t.Helper()
 	user := ids.From[ids.UserKind](owner)
 	created, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{FullName: name, OwnerID: &user, Source: provenance.RecordSourceManual})

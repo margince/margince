@@ -207,7 +207,7 @@ func homeDealColumns(ctx context.Context, tx pgx.Tx, base string, arg func(any) 
 	if err != nil {
 		return "", err
 	}
-	detail, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, "description", "d", "left(d.description,180)", arg)
+	detail, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, "description", "d", "left(d.description,600)", arg)
 	if err != nil {
 		return "", err
 	}

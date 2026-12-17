@@ -5,9 +5,11 @@ package homereview
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 )
 
 func TestOnlyCurrentEvidenceCanAppearInAnUpdate(t *testing.T) {
@@ -181,6 +183,98 @@ func TestLeadRechecksOnlyWhenCrossingDeadlineOrChangingPolicy(t *testing.T) {
 	}
 }
 
+// A later review the same day names each fact, record and thread as the one
+// before did. Two transcripts then read side by side. The next day starts at 1.
+func TestADayKeepsEachLabelAcrossReviews(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	const dealRecord, mailRecord = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01", "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d02"
+	deal := Fact{ID: "deal:" + dealRecord, Kind: "deal", Owner: "me", Record: dealRecord, Summary: "Your deal", Thread: "<a@example.test>"}
+	mail := Fact{ID: "sent:" + mailRecord, Kind: "sent", Owner: "me", Record: mailRecord, Summary: "sent by me", Thread: "<b@example.test>"}
+	task := Fact{ID: "activity:task", Kind: "task", Owner: "me", Summary: "Send the confirmation", Record: dealRecord}
+	morning, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{deal, mail}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prior := morning.Empty()
+	later, err := Prepare(Input{Reader: "rep", Revision: "2", Day: "2026-06-17", Prior: &prior, Facts: []Fact{task, deal, mail}}, now.Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"id":"f1","kind":"deal","record":"r1"`, `"thread":"t1"`, `"id":"f2","kind":"sent","record":"r2"`, `"thread":"t2"`, `"id":"f3","kind":"task","record":"r1"`} {
+		if !strings.Contains(later.Evidence, want) {
+			t.Errorf("the later review lacks %s: %s", want, later.Evidence)
+		}
+	}
+	if strings.Contains(later.Evidence, "example.test") {
+		t.Errorf("a raw thread id reached the model: %s", later.Evidence)
+	}
+	tomorrow, err := Prepare(Input{Reader: "rep", Revision: "3", Day: "2026-06-18", Prior: &prior, Facts: []Fact{task}}, now.AddDate(0, 0, 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(tomorrow.Evidence, `"id":"f1","kind":"task"`) {
+		t.Errorf("a new day kept yesterday's numbering: %s", tomorrow.Evidence)
+	}
+}
+
+// A day too full for one turn is reviewed in part. Obligations stay, work a
+// colleague holds goes before the reader's own, and the result says partial.
+func TestAFullDayIsReviewedInPartAndKeepsEveryObligation(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	long := strings.Repeat("A long exchange about the rollout plan. ", 25)
+	facts := []Fact{{ID: "lead:owed", Kind: "lead", Owner: "me", Due: "2026-06-17T12:00:00Z", Summary: "Enquiry owed a first reply"}}
+	for i := range 120 {
+		facts = append(facts,
+			Fact{ID: fmt.Sprintf("task:%d", i), Kind: "task", Owner: "me", Obligation: true, Summary: "Send the order confirmation"},
+			Fact{ID: fmt.Sprintf("colleague:%d", i), Kind: "deal", Owner: "colleague Sam", Summary: long},
+			Fact{ID: fmt.Sprintf("own:%d", i), Kind: "deal", Owner: "me", Summary: long},
+		)
+	}
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(review.Evidence) > EvidenceLimit+1024 {
+		t.Errorf("the evidence is %d bytes, over the %d limit", len(review.Evidence), EvidenceLimit)
+	}
+	if got := strings.Count(review.Evidence, "Send the order confirmation"); got != 120 {
+		t.Errorf("%d of 120 obligations reached the model", got)
+	}
+	if strings.Contains(review.Evidence, "colleague Sam") {
+		t.Error("a colleague's deal stayed while the reader's own deals were dropped")
+	}
+	if !strings.Contains(review.Evidence, "Enquiry owed a first reply") {
+		t.Error("an enquiry that waits for our first reply was dropped before quiet deals")
+	}
+	if !strings.Contains(review.Evidence, `"owner":"me","obligation":true`) || !strings.Contains(review.Evidence, `"kind":"deal"`) {
+		t.Errorf("the reader's own deals were all dropped though room was left: %.300s", review.Evidence)
+	}
+	if !strings.HasSuffix(review.Evidence, `"Partial":true}`) || len(review.Empty().Unassessed) >= len(facts) {
+		t.Errorf("a review that left facts out must tell the model it is partial and track only what it sent")
+	}
+}
+
+// A label kept from an earlier review names nothing this one showed, so a
+// reply that cites it is refused.
+func TestALabelKeptFromEarlierTodayCannotBeCitedWhenItsFactIsGone(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	prior := Result{Reader: "rep", Day: "2026-06-17", Labels: Labels{Facts: map[string]string{"deal:gone": "f1", "deal:here": "f2"}}}
+	review, err := Prepare(Input{Reader: "rep", Revision: "2", Day: "2026-06-17", Prior: &prior, Facts: []Fact{{ID: "deal:here", Kind: "deal", Owner: "colleague Sam", Summary: "Quiet"}}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(review.Evidence, `"id":"f2"`) {
+		t.Fatalf("the kept label was not reused: %s", review.Evidence)
+	}
+	cited := json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"","review":""},{"id":"f2","action":"skip","why":"","review":""}]}`)
+	if _, err := review.Accept(cited); err == nil {
+		t.Fatal("a reply cited a fact this review never showed")
+	}
+	if got := review.Empty().Labels.Facts["deal:gone"]; got != "f1" {
+		t.Errorf("the day lost a label its fact may need again: %q", got)
+	}
+}
+
 func TestMissingDealBriefCannotEraseAPromiseOrReplaceThePortfolio(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
@@ -211,5 +305,291 @@ func TestMissingDealBriefCannotEraseAPromiseOrReplaceThePortfolio(t *testing.T) 
 	out, err := review.Accept(json.RawMessage(`{"first":"f1","decisions":[` + promise + `]}`))
 	if err != nil || in.CanPublish(out) {
 		t.Fatalf("lost portfolio: %+v %v", out, err)
+	}
+}
+
+// A day that fits once its messages are shorter keeps every fact, a colleague's
+// deal included, and is not partial. A message filed on two deals shows once.
+func TestAFullDayShortensItsMessagesBeforeDroppingAFact(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	words := strings.Repeat("The buyer asks about the rollout plan and its timing. ", 15)
+	var facts []Fact
+	for i := range 20 {
+		var entries []Entry
+		for j := range 3 {
+			entries = append(entries, Entry{Record: fmt.Sprintf("mail-%d-%d", i, j), Head: "SENT 2026-06-16, email by you", Text: words},
+				Entry{Record: fmt.Sprintf("reply-%d-%d", i, j), Head: "RECEIVED 2026-06-16, email by Ana", Text: words, Keep: true})
+		}
+		facts = append(facts, Fact{ID: fmt.Sprintf("deal:%d", i), Kind: "deal", Owner: "colleague Sam", Summary: "Rollout", Entries: entries})
+	}
+	shared := Entry{Record: "shared-mail", Head: "RECEIVED 2026-06-16, email by Ana", Text: "Please send both quotes.", Keep: true}
+	facts[0].Entries = append(facts[0].Entries, shared)
+	facts[1].Entries = append(facts[1].Entries, shared)
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(review.Evidence) > EvidenceLimit+1024 || strings.Contains(review.Evidence, `"Partial":true`) || len(review.Empty().Unassessed) != len(facts) {
+		t.Fatalf("a day that fits shorter was cut: %d bytes", len(review.Evidence))
+	}
+	if strings.Count(review.Evidence, "Please send both quotes.") != 1 || !strings.Contains(review.Evidence, "[text is above]") {
+		t.Error("a message filed on two deals was not shown once")
+	}
+	if strings.Contains(review.Evidence, `"keep"`) || !strings.Contains(review.Evidence, "…") {
+		t.Error("the messages were not shortened, or the shortening hint reached the model")
+	}
+}
+
+// A fact dropped from a full day must not take with it the text a later copy
+// of the same message points back to.
+func TestAMessageKeepsItsTextWhenTheFactShowingItFirstIsDropped(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	words := strings.Repeat("The buyer asks about the rollout plan and its timing. ", 15)
+	shared := Entry{Record: "shared-mail", Head: "RECEIVED 2026-06-16, email by Ana", Text: "Please send both quotes.", Keep: true}
+	facts := []Fact{{ID: "lead:first", Kind: "lead", Owner: "me", Summary: "Enquiry", Entries: []Entry{shared}}}
+	for i := range 70 {
+		var entries []Entry
+		for j := range 6 {
+			entries = append(entries, Entry{Record: fmt.Sprintf("mail-%d-%d", i, j), Head: "RECEIVED", Text: words, Keep: true})
+		}
+		facts = append(facts, Fact{ID: fmt.Sprintf("task:%d", i), Kind: "task", Owner: "me", Obligation: true, Summary: "Reply", Entries: entries})
+	}
+	facts[len(facts)-1].Entries = append(facts[len(facts)-1].Entries, shared)
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(review.Evidence, "Enquiry") {
+		t.Fatal("the lead was kept, so this day does not test a drop")
+	}
+	if !strings.Contains(review.Evidence, "Please send both quotes.") || strings.Contains(review.Evidence, "[text is above]") {
+		t.Error("the kept copy points back to text that was dropped")
+	}
+}
+
+// The request of an unanswered mail can stand in its middle. So a light day
+// reads the whole mail, once, in the fact of its own.
+func TestARequestInsideAnOpenMailStaysReadable(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	report := strings.Repeat("The hall is painted and the floor is dry. ", 25)
+	mail := report + "Please return the signed contract by noon. " + report
+	facts := []Fact{
+		{ID: "deal:a", Kind: "deal", Owner: "me", Summary: "Hall", Record: "deal-a", Entries: []Entry{{Record: "mail-1", Head: "RECEIVED", Text: mail, Keep: true}}},
+		{ID: "mail:1", Kind: "email", Owner: "me", Summary: "Weekly report", Record: "mail-1", Entries: []Entry{{Record: "mail-1", Head: "RECEIVED", Text: mail, Open: true}}},
+	}
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(review.Evidence, "signed contract by noon") != 1 || !strings.Contains(review.Evidence, "[text is in its own fact]") || strings.Contains(review.Evidence, `"open"`) {
+		t.Fatalf("evidence = %s", review.Evidence)
+	}
+}
+
+// A full day can drop a mail's own fact. The deal's copy then carries the text
+// instead of pointing to a fact that is not there.
+func TestADroppedMailLeavesItsTextOnTheDeal(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	words := strings.Repeat("The buyer asks about the rollout plan and its timing. ", 15)
+	facts := []Fact{{ID: "deal:a", Kind: "deal", Owner: "me", Obligation: true, Summary: "Hall", Record: "deal-a", Entries: []Entry{{Record: "mail-1", Head: "SENT", Text: "Our offer for the hall."}}}}
+	for i := range 70 {
+		var entries []Entry
+		for j := range 6 {
+			entries = append(entries, Entry{Record: fmt.Sprintf("mail-%d-%d", i, j), Head: "RECEIVED", Text: words, Keep: true})
+		}
+		facts = append(facts, Fact{ID: fmt.Sprintf("task:%d", i), Kind: "task", Owner: "me", Obligation: true, Summary: "Reply", Entries: entries})
+	}
+	facts = append(facts, Fact{ID: "sent:1", Kind: "sent", Owner: "me", Summary: "Follow-up", Record: "mail-1", Entries: []Entry{{Record: "mail-1", Head: "SENT", Text: "Our offer for the hall."}}})
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(review.Evidence, "Follow-up") {
+		t.Fatal("the sent mail was kept, so this day does not test a drop")
+	}
+	if !strings.Contains(review.Evidence, "Our offer for the hall.") || strings.Contains(review.Evidence, "own fact") {
+		t.Error("the deal points to a fact that was dropped")
+	}
+	light, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{facts[0], facts[len(facts)-1]}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(light.Evidence, "Our offer for the hall.") != 1 || !strings.Contains(light.Evidence, "[text is in its own fact]") {
+		t.Error("while the mail keeps its own fact, the deal must point to it instead of repeating the text")
+	}
+}
+
+// A task names the work and its deal holds the terms. A full day that drops deals
+// keeps that one.
+func TestAFullDayKeepsTheDealBehindAnObligation(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	words := strings.Repeat("The rollout plan and its timing. ", 12)
+	facts := []Fact{{ID: "task:1", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the signed order", Record: "task-1"}}
+	for i := range 300 {
+		facts = append(facts, Fact{ID: fmt.Sprintf("deal:%d", i), Kind: "deal", Owner: "me", Summary: "Quiet. " + words})
+	}
+	facts = append(facts, Fact{ID: "deal:behind", Kind: "deal", Owner: "me", Summary: "The price holds until July.", Entries: []Entry{{Record: "task-1", Head: "TASK", Text: "Send the signed order"}, {Record: "offer", Head: "SENT", Text: "Our offer for the whole hall with its controls is attached. The rebate ends on 30 June. Please read every page."}}})
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(review.Evidence, `"Partial":true`) || !strings.Contains(review.Evidence, "price holds until July") || !strings.Contains(review.Evidence, "rebate ends on 30 June") {
+		t.Fatalf("the deal behind the task or its terms were dropped: %d bytes", len(review.Evidence))
+	}
+}
+
+// A day of nothing but long open mails has no calm fact to drop.
+func TestADayOfLongOpenMailsIsStillReviewed(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	var facts []Fact
+	for i := range 60 {
+		id := fmt.Sprintf("mail-%d", i)
+		facts = append(facts, Fact{ID: id, Kind: "email", Owner: "me", Obligation: true, Summary: "Question", Record: id, Entries: []Entry{{Record: id, Head: "RECEIVED", Text: strings.Repeat("A long question. ", 180), Open: true}}})
+	}
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(review.Evidence) > EvidenceLimit || strings.Contains(review.Evidence, `"Partial":true`) {
+		t.Fatalf("60 open mails gave %d bytes, or lost one", len(review.Evidence))
+	}
+}
+
+// A full day shortens what is old in a history before what is new in it.
+func TestAFullDayShortensOldEntriesBeforeTheNewest(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	words := strings.Repeat("We talk about the rollout plan and its timing. ", 10)
+	var facts []Fact
+	for i := range 60 {
+		var entries []Entry
+		for j := range 4 {
+			entries = append(entries, Entry{Record: fmt.Sprintf("mail-%d-%d", i, j), Head: "SENT", Text: fmt.Sprintf("%s Mark %d. %s", words[:200], j, words[:200])})
+		}
+		facts = append(facts, Fact{ID: fmt.Sprintf("deal:%d", i), Kind: "deal", Owner: "me", Summary: "Rollout", Entries: entries})
+	}
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Count(review.Evidence, "Mark 0."); got != len(facts) || strings.Contains(review.Evidence, "Mark 3.") || strings.Contains(review.Evidence, `"Partial":true`) {
+		t.Fatalf("%d of %d newest messages are whole in %d bytes", got, len(facts), len(review.Evidence))
+	}
+}
+
+// Refusing one long reason would cost the seller the whole day's review. So it
+// is kept, and only a very long one is cut.
+func TestALongReasonDoesNotCostTheDay(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	for length, want := range map[int]int{240: 240, 290: 290, 900: longestReason + 1} {
+		review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{{ID: "deal:1", Kind: "deal", Owner: "me", Summary: "Rollout"}}}, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"` + strings.Repeat("é", length) + `","review":""}]}`))
+		if err != nil || len(out.Decisions) != 1 || utf8.RuneCountInString(out.Decisions[0].Why) != want {
+			t.Fatalf("a reason of %d runes: %v, %+v", length, err, out.Decisions)
+		}
+	}
+}
+
+// A reviewer often covers a mail that asks for nothing in its deal's brief.
+// That must not cost the seller the day, nor make the review partial. A mail
+// not judged yet, a task or a lead left out still does.
+func TestAMailThatAsksForNothingMayBeLeftToItsDeal(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	brief := json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"The board decides on 26 June.","review":""}]}`)
+	for _, c := range []struct {
+		name      string
+		other     Fact
+		published bool
+	}{
+		{"judged calm mail", Fact{Kind: "email", AsksNothing: true}, true},
+		{"our sent mail", Fact{Kind: "sent"}, true},
+		{"mail not judged yet", Fact{Kind: "email"}, false},
+		{"owed mail", Fact{Kind: "email", Obligation: true}, false},
+		{"lead", Fact{Kind: "lead"}, false},
+		{"task", Fact{Kind: "task", Obligation: true}, false},
+	} {
+		c.other.ID = "other"
+		in := Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{{ID: "deal:1", Kind: "deal", Summary: "Cold store"}, c.other}}
+		review, err := Prepare(in, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := review.Accept(brief)
+		if published := err == nil && in.CanPublish(out); published != c.published {
+			t.Errorf("%s: published is %v, %v", c.name, published, err)
+		}
+		if c.published && out.Partial {
+			t.Errorf("%s: the review is partial, so no later trigger can reuse it", c.name)
+		}
+	}
+}
+
+// Leads past the import slots are dropped, but not one that waits for us.
+func TestADatedLeadKeepsItsPlaceBehindManyQuietOnes(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	var facts []Fact
+	for i := range 40 {
+		facts = append(facts, Fact{ID: fmt.Sprintf("lead:%d", i), Kind: "lead", Owner: "me", Summary: "Quiet enquiry"})
+	}
+	facts = append(facts, Fact{ID: "lead:owed", Kind: "lead", Owner: "me", Due: "2026-06-17T12:00:00Z", Summary: "Waits for our first reply"})
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(review.Evidence, "Waits for our first reply") {
+		t.Error("the dated lead was dropped with the quiet ones")
+	}
+}
+
+// The evidence is measured as JSON writes it, so text full of quotes and HTML
+// characters cannot push a full day past the limit.
+func TestEscapedTextStillFitsTheEvidenceLimit(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	var facts []Fact
+	for i := range 300 {
+		facts = append(facts, Fact{
+			ID: fmt.Sprintf("mail:%d", i), Kind: "email", Owner: "me", Summary: "Q&A",
+			Entries: []Entry{{Record: fmt.Sprintf("m%d", i), Head: "RECEIVED", Text: strings.Repeat(`Q&A: <b>yes</b> "ok" `, 20)}},
+		})
+	}
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(review.Evidence) > EvidenceLimit+1024 {
+		t.Errorf("the evidence is %d bytes, over the %d limit", len(review.Evidence), EvidenceLimit)
+	}
+}
+
+// "Wait until the 23rd" on the reader's own task means it is calm, not gone.
+func TestAWaitOnTheReadersOwnTaskKeepsItInSight(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{{ID: "task:1", Kind: "task", Obligation: true, Due: "2026-06-23"}}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"wait","why":"Pack two tablets.","review":"2026-06-23"}]}`))
+	if err != nil || out.Decisions[0].Action != "routine" || out.Decisions[0].Review != "2026-06-23" {
+		t.Fatalf("%v %+v", err, out.Decisions)
+	}
+}
+
+// The seller reads a reason as written, so a thread's label has no place in it.
+func TestAReasonNamingAThreadLabelIsRefused(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	mail := Fact{ID: "sent:mail", Kind: "sent", Owner: "me", Summary: "sent by me", Thread: "<a@example.test>"}
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{mail}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	named := `{"first":"","decisions":[{"id":"f1","action":"routine","why":"Review t1 with Anna.","review":""}]}`
+	if _, err := review.Accept(json.RawMessage(named)); err == nil {
+		t.Fatal("a reason naming t1 was accepted")
+	}
+	plain := `{"first":"","decisions":[{"id":"f1","action":"routine","why":"Review the thread with Anna.","review":""}]}`
+	if _, err := review.Accept(json.RawMessage(plain)); err != nil {
+		t.Fatalf("a plain reason was refused: %v", err)
 	}
 }

@@ -12,7 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -21,11 +22,11 @@ import (
 
 func TestWeeklyClosedMoneyAddsTheWinsThatConvertAndNamesTheOnesThatCannotBePriced(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	date := time.Date(2020, 1, 1, 12, 0, 0, 0, time.UTC)
 	e.Deals.SetClock(func() time.Time { return date })
-	pipeline, open, won := integration.DealFixture(t, e)
+	pipeline, open, won := recordfixture.DealFixture(t, e)
 	if _, err := e.Deals.SetFxRate(ctx, deals.SetFxRateInput{FromCurrency: "USD", Rate: "0.5", EffectiveDate: date}); err != nil {
 		t.Fatal(err)
 	}
@@ -85,11 +86,11 @@ func TestWeeklyClosedMoneyAddsTheWinsThatConvertAndNamesTheOnesThatCannotBePrice
 // is the day the exclusive window end names, and it does not price the week.
 func TestWeeklyMoneyIsValuedAtTheWeeksLastInstant(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	day := func(d int) time.Time { return time.Date(2026, 3, d, 0, 0, 0, 0, time.UTC) }
 	e.Deals.SetClock(func() time.Time { return day(1) })
-	pipeline, open, _ := integration.DealFixture(t, e)
+	pipeline, open, _ := recordfixture.DealFixture(t, e)
 	for _, r := range []struct {
 		rate string
 		on   time.Time
@@ -133,8 +134,8 @@ func TestAWeekIsValuedOneStepBeforeItsExclusiveEnd(t *testing.T) {
 // named as one with no rate.
 func TestWeeklyOpenedPipelineNamesNoCurrencyOfAMaskedDeal(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	pipeline, open, _ := integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	pipeline, open, _ := recordfixture.DealFixture(t, e)
 	jpy := "JPY"
 	row, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{Name: "Opened", PipelineID: pipeline, StageID: open, AmountMinor: new(int64(20000)), Currency: &jpy, OwnerID: new(ids.From[ids.UserKind](e.Rep1)), Source: "manual"})
 	if err != nil {
@@ -171,14 +172,14 @@ func TestWeeklyOpenedPipelineNamesNoCurrencyOfAMaskedDeal(t *testing.T) {
 func TestAWeekFreezesNoMoneyOnALineWhoseCurrencyIsMasked(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	pipeline, open, _ := integration.DealFixture(t, e.Env)
+	pipeline, open, _ := recordfixture.DealFixture(t, e.Env)
 	eur := "EUR"
 	row, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{Name: "Masked close", PipelineID: pipeline, StageID: open, AmountMinor: new(int64(4200000)), Currency: &eur, OwnerID: new(ids.From[ids.UserKind](e.Rep1)), Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	e.WsExec(t, `UPDATE deal SET status = 'won', closed_at = $2, fx_rate_to_base = 1 WHERE id = $1`, row.Id, weekClock.AddDate(0, 0, -4))
-	perms := integration.AdminPerms
+	perms := testworkspace.AdminPerms
 	perms.RowScope = principal.RowScopeTeam
 	perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "currency", Condition: principal.MaskAlways}}
 	masked := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)
@@ -210,7 +211,7 @@ func TestAWeekFreezesNoMoneyOnALineWhoseCurrencyIsMasked(t *testing.T) {
 	}
 	var amount *int64
 	var currency *string
-	if err := integration.OwnerConn(t).QueryRow(context.Background(), `
+	if err := testworkspace.OwnerConn(t).QueryRow(context.Background(), `
 		SELECT amount_minor_at_close, currency_at_close FROM weekly_review_deal
 		 WHERE deal_id = $1 AND outcome = 'won'`, row.Id).Scan(&amount, &currency); err != nil {
 		t.Fatalf("reading the frozen line: %v", err)

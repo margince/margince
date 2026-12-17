@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { ReactNode } from "react";
 import { useSettledValue } from "../../design-system/debouncedsearch";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { HomeFocus, HomeTaskViewFocus, HomeViewFocus } from "./home.focus";
@@ -13,6 +14,7 @@ import { HomeWorkNext } from "./home.worknext";
 
 /** The panel beside the queue: a viewed task or deal, else the row to work on. */
 export function FocusPane({
+  instead,
   viewed,
   viewedTask,
   selected,
@@ -25,7 +27,10 @@ export function FocusPane({
   now,
   onBack,
   onOpenTask,
+  onStartDraft,
 }: Readonly<{
+  /** What the panel says in place of a row, when the host has more to say. */
+  instead?: ReactNode;
   panel: PinnedPanel;
   held: Pinned | null;
   onSent: () => void;
@@ -39,9 +44,12 @@ export function FocusPane({
   queue: readonly QueueEntry[];
   now: number;
   onBack: () => void;
+  /** The Daily drawer's own start of a mail; without it a mail row drafts on selection. */
+  onStartDraft?: (generate: boolean) => void;
 }>) {
   // Rows passed with the arrow keys ask the model for nothing.
   const mailReady = useSettledValue(held?.key) === held?.key;
+  if (instead) return instead;
   if (viewedTask) {
     return <HomeTaskViewFocus activityId={viewedTask} onBack={onBack} />;
   }
@@ -62,6 +70,7 @@ export function FocusPane({
       now={now}
       onBack={onBack}
       onOpenTask={onOpenTask}
+      onStartDraft={onStartDraft}
     />
   );
 }
@@ -77,6 +86,7 @@ type WorkProps = Readonly<{
   queue: readonly QueueEntry[];
   now: number;
   onBack: () => void;
+  onStartDraft?: (generate: boolean) => void;
 }>;
 
 /** What a held panel has to say about its row: nothing while the request still stands. */
@@ -101,6 +111,7 @@ function WorkPane({
   now,
   onBack,
   onOpenTask,
+  onStartDraft,
 }: WorkProps & Readonly<{ mailReady: boolean }>) {
   const live = held ? liveEntry(data, held.key) : undefined;
   const entry = held ? live : selected;
@@ -123,10 +134,13 @@ function WorkPane({
   }
   return (
     <HomeFocus
+      queue={queue}
       entry={entry}
       settled={settledOf(data, held)}
       target={held && !panel.mail ? held.target : undefined}
       mail={held && mailReady ? panel.mail : undefined}
+      generate={panel.generates}
+      onStartDraft={onStartDraft}
       answered={entry !== undefined && panel.isAnswered(entry)}
       onDial={() => {
         if (entry && entry.kind !== "other") panel.startCall(entry);

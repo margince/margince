@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -24,7 +24,7 @@ import (
 
 // accountDeal creates a deal on the company through the deals store, so every
 // later close runs the product's own stage transition.
-func accountDeal(t *testing.T, e *integration.Env, name string, company ids.UUID, owner ids.UUID) ids.DealID {
+func accountDeal(t *testing.T, e *recordfixture.Env, name string, company ids.UUID, owner ids.UUID) ids.DealID {
 	t.Helper()
 	pipeline, open := pipelineOf(t, e)
 	companyID := ids.From[ids.CompanyKind](company)
@@ -42,7 +42,7 @@ func accountDeal(t *testing.T, e *integration.Env, name string, company ids.UUID
 
 // stageOf reads a stage of the default pipeline a test already seeded with
 // DealFixture, which refuses to seed it a second time.
-func stageOf(t *testing.T, e *integration.Env, semantic string) ids.StageID {
+func stageOf(t *testing.T, e *recordfixture.Env, semantic string) ids.StageID {
 	t.Helper()
 	pipeline, err := e.Deals.DefaultPipeline(e.Admin())
 	if err != nil {
@@ -57,7 +57,7 @@ func stageOf(t *testing.T, e *integration.Env, semantic string) ids.StageID {
 	return ids.StageID{}
 }
 
-func pipelineOf(t *testing.T, e *integration.Env) (ids.PipelineID, ids.StageID) {
+func pipelineOf(t *testing.T, e *recordfixture.Env) (ids.PipelineID, ids.StageID) {
 	t.Helper()
 	pipeline, err := e.Deals.DefaultPipeline(e.Admin())
 	if err != nil {
@@ -66,11 +66,11 @@ func pipelineOf(t *testing.T, e *integration.Env) (ids.PipelineID, ids.StageID) 
 	return ids.From[ids.PipelineKind](ids.UUID(pipeline.Id)), stageOf(t, e, "open")
 }
 
-func winDeal(t *testing.T, e *integration.Env, id ids.DealID, closedOn time.Time) {
+func winDeal(t *testing.T, e *recordfixture.Env, id ids.DealID, closedOn time.Time) {
 	t.Helper()
 	won := stageOf(t, e, "won")
 	if _, err := e.Deals.AdvanceDeal(e.Admin(), id, deals.AdvanceDealInput{
-		ToStageID: won, WonWithoutContractReason: integration.WonByImport(),
+		ToStageID: won, WonWithoutContractReason: recordfixture.WonByImport(),
 	}); err != nil {
 		t.Fatalf("winning the deal: %v", err)
 	}
@@ -79,7 +79,7 @@ func winDeal(t *testing.T, e *integration.Env, id ids.DealID, closedOn time.Time
 	}
 }
 
-func loseDeal(t *testing.T, e *integration.Env, id ids.DealID) {
+func loseDeal(t *testing.T, e *recordfixture.Env, id ids.DealID) {
 	t.Helper()
 	reason := "went with a rival"
 	if _, err := e.Deals.AdvanceDeal(e.Admin(), id, deals.AdvanceDealInput{
@@ -89,7 +89,7 @@ func loseDeal(t *testing.T, e *integration.Env, id ids.DealID) {
 	}
 }
 
-func wonRows(ctx context.Context, t *testing.T, e *integration.Env, company ids.UUID) crmcontracts.Company360Deals {
+func wonRows(ctx context.Context, t *testing.T, e *recordfixture.Env, company ids.UUID) crmcontracts.Company360Deals {
 	t.Helper()
 	view, err := company360Service(e).Assemble(ctx, ids.From[ids.CompanyKind](company))
 	if err != nil || view.Deals == nil || view.Deals.Won == nil || view.Deals.WonPage == nil {
@@ -114,8 +114,8 @@ func pairMaskedRep() principal.Permissions {
 
 func TestTheAccountListsWonDealsBesideOpenOnesAndCountsLost(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	recordfixture.DealFixture(t, e)
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
 	open := accountDeal(t, e, "Open", company, e.Rep1)
 	won := accountDeal(t, e, "Won", company, e.Rep1)
@@ -148,8 +148,8 @@ func TestTheAccountListsWonDealsBesideOpenOnesAndCountsLost(t *testing.T) {
 
 func TestWonDealsComeNewestCloseFirst(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	recordfixture.DealFixture(t, e)
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
 	first := accountDeal(t, e, "Closed first", company, e.Rep1)
 	last := accountDeal(t, e, "Closed last", company, e.Rep1)
@@ -170,8 +170,8 @@ func TestWonDealsComeNewestCloseFirst(t *testing.T) {
 
 func TestMoreWonDealsThanTheSectionHoldsAreCutAndFlagged(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	recordfixture.DealFixture(t, e)
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
 	for i := range 26 {
 		winDeal(t, e, accountDeal(t, e, fmt.Sprintf("Won %02d", i), company, e.Rep1), day(1).AddDate(0, 0, i))
@@ -188,8 +188,8 @@ func TestMoreWonDealsThanTheSectionHoldsAreCutAndFlagged(t *testing.T) {
 
 func TestAReopenedWonDealLeavesTheWonList(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	recordfixture.DealFixture(t, e)
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
 	id := accountDeal(t, e, "Won then reopened", company, e.Rep1)
 	winDeal(t, e, id, day(5))
@@ -205,8 +205,8 @@ func TestAReopenedWonDealLeavesTheWonList(t *testing.T) {
 
 func TestAWonDealOutsideTheReadersRowsIsNeitherListedNorSummed(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	recordfixture.DealFixture(t, e)
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
 	mine := accountDeal(t, e, "Mine", company, e.Rep1)
 	theirs := accountDeal(t, e, "Theirs", company, e.Rep3)
@@ -229,7 +229,7 @@ func TestAWonDealOutsideTheReadersRowsIsNeitherListedNorSummed(t *testing.T) {
 
 func TestAMaskedAmountStaysEmptyOnTheWonRow(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company, mine, theirs := seedTwoPricedDeals(t, e, "won")
 
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, maskedRep())
@@ -256,8 +256,8 @@ func TestAMaskedAmountStaysEmptyOnTheWonRow(t *testing.T) {
 
 func TestACompanyWithNoDealsSendsEmptyDealLists(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	recordfixture.DealFixture(t, e)
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
 
 	section := wonRows(e.Admin(), t, e, company)

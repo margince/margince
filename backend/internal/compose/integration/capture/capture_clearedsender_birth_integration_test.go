@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -88,7 +88,7 @@ func TestAnAdvisorVerdictDoesNotOpenTheNextMessage(t *testing.T) {
 
 // clearSender records the settled verdict that a real contact is behind this
 // address, which is what the birth ladder reads.
-func clearSender(t *testing.T, e *integration.SearchEnv, email string) {
+func clearSender(t *testing.T, e *testworkspace.TwoTeams, email string) {
 	t.Helper()
 	settleSender(t, e, email, capturemod.PendingStatusReal, capturemod.KindContact)
 }
@@ -97,7 +97,7 @@ func clearSender(t *testing.T, e *integration.SearchEnv, email string) {
 // raised the question. Written directly because what the scenario needs is the
 // ledger state a verdict pass leaves behind, and driving the classifier would
 // test the classifier instead.
-func settleSender(t *testing.T, e *integration.SearchEnv, email, status, kind string) {
+func settleSender(t *testing.T, e *testworkspace.TwoTeams, email, status, kind string) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		// The ledger row names the message that first asked about this sender,

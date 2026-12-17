@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/dealseats"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/assignments"
@@ -30,7 +30,7 @@ import (
 // world is one open deal at a customer, its owner, a colleague and the
 // customer's contacts, with the consumer that seats them.
 type world struct {
-	*integration.Env
+	*recordfixture.Env
 	trigger   *dealseats.Trigger
 	company   ids.UUID
 	deal      ids.UUID
@@ -40,12 +40,12 @@ type world struct {
 
 func newWorld(t *testing.T, description string) *world {
 	t.Helper()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	w := &world{Env: e, trigger: dealseats.New(e.Pool, e.Contacts, slog.Default()), colleague: e.Rep2}
 	w.company = e.SeedCompany(t, "newgen AG", &e.AdminUser)
 	w.daniel = w.employ(t, "Daniel Terwersche", w.company)
 	w.rename(t, e.Rep2, "Josh Ziethen")
-	pipeline, open, _ := integration.DealFixture(t, e)
+	pipeline, open, _ := recordfixture.DealFixture(t, e)
 	companyID := ids.From[ids.CompanyKind](w.company)
 	d, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Source: provenance.RecordSourceManual, Name: "AI engineering audit",

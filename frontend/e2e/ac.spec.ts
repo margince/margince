@@ -403,7 +403,7 @@ test.describe("§3.8: 390px mobile", () => {
       // longer verb.
       const narrow = await page.evaluate(() => {
         const floor = 390 / 2;
-        return Array.from(document.querySelectorAll(".home-q-line"))
+        return Array.from(document.querySelectorAll(".daily-entry-name"))
           .map((element) => ({
             width: element.getBoundingClientRect().width,
             text: (element.textContent ?? "").slice(0, 40),
@@ -484,14 +484,12 @@ test.describe("§3.8: 390px mobile", () => {
           };
         };
         return {
-          top: census([".home-top"]),
+          top: census([".daily-head"]),
           queue: census([".home-queue"]),
-          // Every control in Home's main region and its rail. That means the
-          // row titles (links and buttons), each row's verb and the head's
-          // buttons. It also means the Pipeline link and the meeting titles.
+
           main: census(
-            [".home-main", ".home-rail", ".home-tools"],
-            [".home-row-title"],
+            [".daily-page"],
+            [".daily-deal-name a", "a.daily-arrow-link"],
           ),
         };
       });
@@ -502,6 +500,25 @@ test.describe("§3.8: 390px mobile", () => {
       expect(targets.queue.small).toEqual([]);
       expect(targets.main.counted).toBeGreaterThan(0);
       expect(targets.main.small).toEqual([]);
+
+      // The deal name must not become the box its row cover sizes against.
+      // Otherwise a thumb on the rest of the row opens nothing.
+      const covers = await page.evaluate(() =>
+        Array.from(
+          document.querySelectorAll(".daily-deal-name :is(a, button)"),
+        ).map((name) => ({
+          name: (name.textContent ?? "").trim(),
+          cover: Math.round(
+            Number.parseFloat(getComputedStyle(name, "::after").height),
+          ),
+          row: Math.round(
+            name.closest(".daily-deal")?.getBoundingClientRect().height ?? 0,
+          ),
+        })),
+      );
+      expect(covers.length).toBeGreaterThan(0);
+      // The row's top hairline sits outside the box the cover fills.
+      expect(covers.filter(({ cover, row }) => row - cover > 1)).toEqual([]);
     });
   });
 
