@@ -111,6 +111,35 @@ it("shows why a contact is non-sales and distinguishes a lead with no saved asse
   );
 });
 
+it("keeps the quiet summary when the only lead is outside sales", async () => {
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 1,
+          entries: [
+            {
+              id: "a",
+              name: "Guest host",
+              score: 50,
+              assessment_status: "review",
+              lead_intent: "non_sales",
+              assessment_reason: "An invitation to speak.",
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  expect(await screen.findByText(/Outside sales: 1/)).toBeTruthy();
+  expect(screen.queryByText("Guest host")).toBeNull();
+  expect(
+    screen.getByRole("button", { name: en["daily.leads.seeAll"] }),
+  ).toBeTruthy();
+});
+
 it("summarizes quiet leads without featuring non-buyers or inventing assessments", async () => {
   answer(
     homeDeals([], [taskRow("t1", "Send scope")], {
@@ -143,7 +172,8 @@ it("summarizes quiet leads without featuring non-buyers or inventing assessments
     await screen.findByText(/Without assessment: 1 · Outside sales: 1/),
   ).toBeTruthy();
   expect(screen.queryByText("Guest host")).toBeNull();
-  expect(screen.queryByText("Imported")).toBeNull();
+  expect(screen.getByRole("link", { name: /Imported/ })).toBeTruthy();
+  expect(screen.getByText(en["daily.leads.unassessed"])).toBeTruthy();
 });
 
 it.each([

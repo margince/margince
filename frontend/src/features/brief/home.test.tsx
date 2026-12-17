@@ -627,6 +627,21 @@ it("opens the specific waiting message rather than a task or a new email", async
   expect(href).toContain(`selected=customer_waiting-${id}`);
 });
 
+it("opens real work while the first review is missing and never dates it from the brief", async () => {
+  answer(
+    homeDeals([], [taskRow("scope", "Send the scope")], {
+      brief_generated_at: "2026-08-31T05:01:00Z",
+      review: { coverage: "pending", decisions: [] },
+    }),
+  );
+  renderHome();
+  expect(
+    await screen.findByRole("heading", { name: "Send the scope" }),
+  ).toBeTruthy();
+  expect(screen.queryByText(/Prepared at/)).toBeNull();
+  expect(screen.queryByText(en["homeReview.pending"])).toBeNull();
+});
+
 it("distinguishes a pending assessment from missing authority", async () => {
   answer(homeDeals([], [], { review: { coverage: "pending", decisions: [] } }));
   renderHome();

@@ -59442,6 +59442,8 @@ export interface components {
              * @enum {string}
              */
             state: "queued" | "running" | "stalled" | "done" | "degraded" | "failed";
+            /** @description True on a fault when a later successful Home review replaced it for this caller. */
+            recovered?: boolean;
             /**
              * Format: date-time
              * @description When the current attempt became current: its claim, or its enqueue while queued.

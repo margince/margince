@@ -55,7 +55,8 @@ export type Recommendation = Readonly<{
  * answer a later refresh could not replace.
  */
 export type DailyAdvice =
-  | Readonly<{ state: "none" | "pending" | "unavailable" }>
+  | Readonly<{ state: "none" | "unavailable" }>
+  | Readonly<{ state: "pending"; next?: QueueEntry }>
   | Readonly<{
       state: "reviewed";
       first?: Recommendation;
@@ -162,7 +163,12 @@ function adviceOf(
 ): DailyAdvice {
   if (review.coverage === "unavailable") return { state: "unavailable" };
   if (review.coverage === "pending" && !review.as_of)
-    return { state: "pending" };
+    return {
+      state: "pending",
+      next: queue.find(
+        (e) => e.kind !== "other" || e.item.urgent || !housekeeping(e.item),
+      ),
+    };
   const active = recommendations(data, review, queue);
   const first = active.find((rec) => rec.obligation === review.first);
   return {
@@ -344,7 +350,10 @@ export function quietWords(
 ): string {
   if (stale || !data || !everySourceAnswered(data.sections))
     return t("home.sentence.unread");
-  if (advice.state === "pending") return t("homeReview.pending");
+  if (advice.state === "pending")
+    return advice.next
+      ? entryHeadline(advice.next, t, locale).text
+      : t("homeReview.pending");
   if (advice.state === "unavailable") return t("homeReview.unavailable");
   const unassessed = data.deals.filter((row) => row.assessment_pending).length;
   if (unassessed > 0)
