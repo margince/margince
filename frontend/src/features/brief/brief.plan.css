@@ -78,15 +78,6 @@
   flex: 1 1 auto;
 }
 
-/* The editor takes the whole row: a textarea in the answer's column would be a
-   writing surface a third of a sentence wide. */
-.plan-contract-edit {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  width: 100%;
-}
-
 /* ── The two panels of the week ahead ──────────────────────────────────────
  * The plan and the contract are two cards of one column, so they are spaced
  * as cards are. Without this they touched, and a reader met the second panel's

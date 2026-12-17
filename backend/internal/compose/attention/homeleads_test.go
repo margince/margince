@@ -216,3 +216,27 @@ func TestNoticeCannotReviveSavedBuyerAdvice(t *testing.T) {
 		}
 	}
 }
+
+func TestFoldedLeadsKeepReviewedContextOutsideTheQueue(t *testing.T) {
+	day := leadDay()
+	host := contacts.HomeLead{ID: ids.NewV7(), Name: "Host", AssessmentStatus: "review"}
+	leads := []contacts.HomeLead{host, {ID: ids.NewV7(), AssessmentStatus: "dormant"}}
+	for range 55 {
+		leads = append(leads, contacts.HomeLead{ID: ids.NewV7(), CreatedAt: day.asOf})
+	}
+	day.review = &crmcontracts.HomeReview{AsOf: &day.asOf, Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + host.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadIntent: new(crmcontracts.LeadIntentNonSales), Why: "Guest invitation."}}}
+	got := homeLeadSection(leads, day)
+	if len(got.Rows) != 0 || got.Folded == nil || got.Folded.Count != 56 || got.Folded.Entries == nil || len(*got.Folded.Entries) != 50 {
+		t.Fatalf("unexpected section %+v", got)
+	}
+	first := (*got.Folded.Entries)[0]
+	if first.Name != host.Name || first.LeadIntent == nil || *first.LeadIntent != crmcontracts.LeadIntentNonSales || first.AssessmentReason == nil || *first.AssessmentReason != "Guest invitation." {
+		t.Fatalf("missing assessment %+v", first)
+	}
+	later := day.asOf.Add(time.Minute)
+	host.LastCaptureAt = &later
+	stale := homeLeadSection([]contacts.HomeLead{host}, day)
+	if stale.Folded == nil || stale.Folded.Entries == nil || (*stale.Folded.Entries)[0].AssessmentReason != nil {
+		t.Fatal("new evidence kept old advice")
+	}
+}

@@ -164,7 +164,7 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	owner := d.OwnerID != nil && *d.OwnerID == f.reader
 	row := crmcontracts.HomeDealRow{
 		Id: openapi_types.UUID(d.ID), Name: d.Name, State: crmcontracts.HomeDealRowState(shown.State),
-		StageLabel: &d.StageLabel, ReaderRole: d.ReaderRole(f.reader),
+		StageLabel: &d.StageLabel, ReaderRole: d.ReaderRole(f.reader), ExpectedCloseDate: deals.WireDate(d.ForecastClose),
 		MoreRequests: read.MoreRequests, MoreRequestsAtLeast: read.MoreRequestsAtLeast,
 		MailCoveragePartial: f.partial,
 	}

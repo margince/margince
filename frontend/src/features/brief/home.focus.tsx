@@ -7,6 +7,7 @@ import type { components } from "../../api/schema";
 import { DealAction } from "../../components/homedealaction";
 import { useTaskUpdate } from "../../components/taskactions";
 import { AppLink } from "../../design-system/applink";
+import { Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
@@ -62,6 +63,10 @@ type Props = Readonly<{
   target?: OutcomeTarget;
   /** The deal whose mail is written here, as it was when the draft began. */
   mail?: HomeDealRow;
+  /** Whether that mail opens drafted, or empty for the reader to write. */
+  generate?: boolean;
+  /** The Daily drawer: a mail starts only on this press, drafted or not. */
+  onStartDraft?: (generate: boolean) => void;
   /** This row's mail has left, and Home has not answered with its next state. */
   answered: boolean;
   onDial: () => void;
@@ -81,6 +86,8 @@ export function HomeFocus({
   settled,
   target,
   mail,
+  generate,
+  onStartDraft,
   answered,
   onDial,
   onDone,
@@ -102,6 +109,7 @@ export function HomeFocus({
           mailed={mail !== undefined || answered}
           onDial={onDial}
           onOpenTask={onOpenTask}
+          onStartDraft={onStartDraft}
         />
       )}
       {!settled && entry?.kind === "lead" && (
@@ -111,7 +119,12 @@ export function HomeFocus({
         <OtherFocus key={entry.key} entry={entry} />
       )}
       {mail && (
-        <HomeDraft key={`mail:${mail.id}`} deal={mail} onSent={onSent} />
+        <HomeDraft
+          key={`mail:${mail.id}`}
+          deal={mail}
+          onSent={onSent}
+          generate={generate}
+        />
       )}
       {outcome && (
         <HomeOutcome
@@ -261,12 +274,14 @@ function DealFocus({
   mailed,
   onDial,
   onOpenTask,
+  onStartDraft,
 }: Readonly<{
   entry: Extract<QueueEntry, { kind: "deal" }>;
   /** The mail is written under this, or has just left, so no button asks for it. */
   mailed: boolean;
   onDial: () => void;
   onOpenTask: (id: string) => void;
+  onStartDraft?: (generate: boolean) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -327,7 +342,10 @@ function DealFocus({
       <SoftSignalLine row={deal} />
       <div className="home-focus-go">
         <div className="home-focus-call">
-          {!mailed && (
+          {!mailed && onStartDraft && mayAct(deal, "email", t) && (
+            <DraftStart deal={deal} onStart={onStartDraft} />
+          )}
+          {!mailed && !(onStartDraft && mayAct(deal, "email", t)) && (
             <HomeDial
               phone={dialled?.phone}
               label={actionText(deal, t)}
@@ -352,6 +370,35 @@ function DealFocus({
         <SentenceMadeBy row={deal} />
       </div>
     </>
+  );
+}
+
+/**
+ * Before a mail exists: whom it goes to, and the two ways to begin it. Only
+ * "Draft email" asks the model for a text; "Write it myself" opens it empty.
+ */
+function DraftStart({
+  deal,
+  onStart,
+}: Readonly<{ deal: HomeDealRow; onStart: (generate: boolean) => void }>) {
+  const t = useT();
+  const name = deal.contact?.name;
+  return (
+    <div className="home-draft-start">
+      {name && (
+        <p className="home-draft-to t-caption">
+          {t("daily.draft.to", { name })}
+        </p>
+      )}
+      <div className="home-draft-go">
+        <Button variant="primary" onClick={() => onStart(true)}>
+          {t("daily.draft.start")}
+        </Button>
+        <Button variant="ghost" onClick={() => onStart(false)}>
+          {t("daily.draft.self")}
+        </Button>
+      </div>
+    </div>
   );
 }
 

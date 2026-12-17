@@ -7,8 +7,11 @@ import { LogActivityAction } from "../../components/logactivity.action";
 import { useCanWrite } from "../../lib/capability";
 import { worklistKey } from "../../lib/workkeys";
 
-/** Add task on Home's head: a task of the reader's own, into their Worklist. */
-export function NewTask() {
+/**
+ * Add task: a task of the reader's own, into their Worklist. Primary where it
+ * is the only thing a clear day offers.
+ */
+export function NewTask({ primary = false }: Readonly<{ primary?: boolean }>) {
   const client = useQueryClient();
   const canCreate = useCanWrite("activity", "create");
   if (!canCreate) return null;
@@ -16,6 +19,7 @@ export function NewTask() {
     <LogActivityAction
       askedKind="task"
       triggerIcon={<Plus aria-hidden="true" />}
+      triggerVariant={primary ? "primary" : undefined}
       onLogged={() => void client.invalidateQueries({ queryKey: worklistKey })}
     />
   );
