@@ -10,7 +10,6 @@ import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { dailyFront } from "./daily.model";
 import { focusRound, type Round, useRoundStart } from "./daily.round";
-import { planningCheck } from "./home.check";
 import { everySourceAnswered } from "./home.model";
 import { buildQueue, isDecision, type QueueEntry } from "./home.queue";
 
@@ -44,7 +43,6 @@ export function drawerDeals(
       key: `deal:${deal.id}`,
       kind: "deal" as const,
       deal,
-      reviewAction: planningCheck(deal) ? ("check" as const) : undefined,
       at: deal.due?.at,
     }));
   return [...active, ...previews];

@@ -400,10 +400,9 @@ export function DailyMoved({
   const titleId = useId();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const files = sentFiles(data, locale, zone).slice(
-    0,
-    MOVED_ROWS - recent.length,
-  );
+  const files = recent.length
+    ? []
+    : sentFiles(data, locale, zone).slice(0, MOVED_ROWS);
   if (!recent.length && !files.length) return null;
   return (
     <section className="daily-moved" aria-labelledby={titleId}>
@@ -416,7 +415,7 @@ export function DailyMoved({
         id={titleId}
         className="daily-moved-title t-editorial"
       >
-        {t("daily.moved.title")}
+        {t(files.length ? "daily.moved.awaiting" : "daily.moved.title")}
       </Heading>
       <ul>
         {recent.map((milestone) => (
@@ -467,7 +466,11 @@ function MovedRow({
       </p>
       <p className="daily-moved-line">
         <b>{said.name}</b>
-        <span className="daily-moved-kind">{t(milestone.words.kind)}</span>
+        <span className="daily-moved-kind">
+          {milestone.kind === "advanced"
+            ? (stagesOf(milestone, t) ?? t(milestone.words.kind))
+            : t(milestone.words.kind)}
+        </span>
       </p>
       {record.href && (
         <AppLink className="daily-arrow-link" href={record.href}>

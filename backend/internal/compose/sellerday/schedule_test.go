@@ -281,7 +281,7 @@ func TestAccountBriefSeparatesDatesActorsAndEvidence(t *testing.T) {
 		other:   {Activities: []crmcontracts.Activity{appointment}},
 	}
 	in := homereview.Input{Subjects: &model.Subjects{}}
-	filings := dealFilings(&in, []ids.UUID{deal.ID, other}, touches)
+	filings := dealFilings(&in, []ids.UUID{deal.ID, other}, touches, nil)
 	if len(in.Subjects.Activities) != 3 {
 		t.Fatalf("expected three distinct activities: %v", in.Subjects.Activities)
 	}
@@ -308,6 +308,16 @@ func TestAColleaguesDatedCallbackDoesNotBelongToTheDealOwner(t *testing.T) {
 	fact := reviewDeal(deals.HomeDeal{OwnerID: &reader}, reader, due, []crmcontracts.Activity{task}, nil, nil, time.UTC)
 	if !strings.Contains(factText(fact), "another seller, done=false, due 2026-01-05") || fact.Obligation || fact.Due != "" {
 		t.Fatal(fact)
+	}
+	deal := deals.HomeDeal{ID: ids.NewV7(), OwnerID: &reader}
+	history := map[ids.UUID]activities.DealActivityList{deal.ID: {Activities: []crmcontracts.Activity{task}}}
+	for name, want := range map[string]string{"Sam Doe": "colleague Sam Doe", "sam@example.org": "another seller"} {
+		input := homereview.Input{Subjects: &model.Subjects{}}
+		filings := dealFilings(&input, []ids.UUID{deal.ID}, history, map[ids.UUID]string{ids.UUID(*task.AssigneeId): name})
+		text := factText(reviewDeal(deal, reader, due, history[deal.ID].Activities, filings, nil, time.UTC))
+		if !strings.Contains(text, "assigned to "+want) || strings.Contains(text, "@") {
+			t.Fatalf("task assignee: %s", text)
+		}
 	}
 }
 

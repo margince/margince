@@ -23,6 +23,7 @@ import {
   isUrgent,
   ownerText,
   type RowWords,
+  readersOwn,
   softNotes,
   sourceText,
 } from "../../lib/homedealrow";
@@ -35,7 +36,6 @@ import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { dealGroups, dealSaid, recommendations } from "./daily.model";
 import { pipelineValue } from "./daily.pipeline";
 import { SectionHead, SeeSection } from "./daily.section";
-import { planningCheck } from "./home.check";
 import { useSectionView } from "./home.currency";
 import { HomeForecast } from "./home.forecast";
 import { activeDecisions, dealReviewAction } from "./home.queue";
@@ -91,12 +91,7 @@ function DealSide({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
           <HomeForecast row={row} compact />
         </span>
       )}
-      <DealGo
-        row={row}
-        check={
-          dealReviewAction(row, kit.active) === "check" || planningCheck(row)
-        }
-      />
+      <DealGo row={row} check={dealReviewAction(row, kit.active) === "check"} />
     </div>
   );
 }
@@ -122,9 +117,16 @@ function CloseDate({
   const past = close < calendarDay(new Date(words.now), companyZone);
   return (
     <span data-urgent={past || undefined}>
-      {words.t(past ? "daily.deals.past" : "daily.deals.close", {
-        date: formatDate(close, words.locale, companyZone),
-      })}
+      {words.t(
+        !past
+          ? "daily.deals.close"
+          : readersOwn(row)
+            ? "daily.deals.past"
+            : "daily.deals.pastOwner",
+        {
+          date: formatDate(close, words.locale, companyZone),
+        },
+      )}
     </span>
   );
 }
@@ -183,10 +185,7 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
         <Heading size="small" as="h4" className="daily-deal-name">
           <DealName
             row={row}
-            check={
-              dealReviewAction(row, kit.active) === "check" ||
-              planningCheck(row)
-            }
+            check={dealReviewAction(row, kit.active) === "check"}
           />
         </Heading>
         <DealCompany row={row} />

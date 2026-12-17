@@ -179,12 +179,38 @@ it("draws neither the milestone nor the recap on a day without progress", () => 
 });
 
 it("titles the recap by what the reader moved forward", () => {
-  const day = homeDeals([], [], { progress: [milestone] });
+  const day = homeDeals([], [], {
+    progress: [
+      {
+        ...milestone,
+        kind: "advanced",
+        from_stage: "Scoping",
+        to_stage: "Proposal",
+      },
+    ],
+  });
   render(<DailyMoved data={day} />);
   const recap = screen.getByRole("region", {
     name: en["daily.moved.title"],
   });
   expect(within(recap).getByText("Fleet renewal")).not.toBeNull();
+  expect(within(recap).getByText("Scoping to Proposal")).toBeTruthy();
+});
+
+it("separates the seller’s expired forecast from a date the owner must confirm", () => {
+  const stale = {
+    expected_close_date: "2000-01-01",
+    win_probability: 90,
+    win_probability_source: "stage" as const,
+  };
+  const data = homeDeals([
+    dealRow("mine", "review", stale),
+    withFacts("theirs", stale),
+  ]);
+  render(<DailyDeals data={data} read={read} full />);
+  expect(screen.getByText(/Confirm status and update the date/)).toBeTruthy();
+  expect(screen.getByText(/Owner confirmation needed/)).toBeTruthy();
+  expect(screen.getAllByText(en["daily.deals.estimate"])).toHaveLength(2);
 });
 
 it("includes owned preview rows once without adding colleagues or changing today's work", () => {

@@ -73,8 +73,12 @@ var acceptedRequestSQL = `EXISTS (SELECT 1 FROM activity accepted
 // hashed set. Per message, the EXISTS is priced by the audit_log it walks, and on
 // a large log Postgres runs it after the scan's dearer terms. The set keeps every
 // request ever taken, so each message probes a hash and never scans an array.
-var acceptedRequestSetSQL = `a.id IN (SELECT accepted.source_activity_id FROM activity accepted
+var acceptedRequestSetSQL = acceptedRequestFor("a")
+
+func acceptedRequestFor(alias string) string {
+	return alias + `.id IN (SELECT accepted.source_activity_id FROM activity accepted
  WHERE ` + acceptedTaskSQL + ` AND accepted.source_activity_id IS NOT NULL)`
+}
 
 var acceptedTaskSQL = `accepted.source_system = '` + EmailRequestTaskSource + `'
  AND ` + storekit.HumanWroteActivityClause("accepted")
@@ -115,12 +119,11 @@ var outstandingRequestSQL = requestUnsettledSQL + ` AND (` + confirmedRequestSQL
 
 // calendarResponseSQL is an attendee answering an invitation (REPLY, COUNTER,
 // DECLINECOUNTER); calendarInvitationSQL is the organizer's invitation, update
-// or cancellation. Either is owed an answer only when confirmed: "Declined"
-// and "Invitation: Kickoff" wait on nobody's written reply. A mail the
-// calendar-method re-read has not checked yet reads as one too.
+// or cancellation. A guest can add a request when they answer.
 var (
 	calendarResponseSQL   = calendarMethodInSQL(calendarmethod.Responses())
-	calendarInvitationSQL = calendarMethodInSQL(calendarmethod.Invitations())
+	calendarInvitationSQL = calendarmethod.InvitationSQL("a")
+	calendarNoticeSQL     = calendarmethod.NoticeSQL("a")
 	calendarCopySQL       = "(" + calendarResponseSQL + " OR " + calendarInvitationSQL + " OR " + calendarUncheckedSQL + ")"
 )
 
@@ -146,9 +149,14 @@ var requestCandidateSQL = requestUnsettledSQL + ` AND (` + requestIntentSQL + `)
 // otherwise become a standing obligation on the deal.
 // The machine arms read the mail's text, so they hold only where that text
 // may be judged. A request a human already took stays reviewable for them.
-func reviewableRequestSQL(asOf, ownDomains string) string {
-	return requestUnsettledSQL + ` AND (` + acceptedRequestSQL + ` OR NOT ` + invitationNeverOwedSQL(asOf, ownDomains) + `)
- AND (` + confirmedRequestSQL + `
+func reviewableRequestSQL(asOf string) string {
+	return `(` + acceptedRequestSQL + ` OR NOT ` + calendarNoticeSQL + `) AND ` + requestForAcceptanceSQL(asOf)
+}
+
+// A person can take responsibility for a classified request even when its
+// source is an invitation that would never be assigned automatically.
+func requestForAcceptanceSQL(asOf string) string {
+	return requestUnsettledSQL + ` AND (` + confirmedRequestSQL + `
  OR (` + storekit.OwedVerdictStandsClause("a") + ` AND a.owed_verdict IS NULL AND (` + requestCandidateSQL + `
    OR (a.thread_key IS NOT NULL AND NOT ` + calendarCopySQL + `
        AND NOT ` + answeredSQL("a", asOf) + `))))`
@@ -157,12 +165,12 @@ func reviewableRequestSQL(asOf, ownDomains string) string {
 // Current work needs confirmed intent and a responsible seat. Review remains broader.
 // ownerIdentities, when set, is identities with an inactive deal owner added.
 // A mail either map gives a seat is owed.
-func currentRequestSQL(asOf, ownDomains, days, identities, ownerIdentities string, arg func(any) int) string {
+func currentRequestSQL(asOf, days, identities, ownerIdentities string, arg func(any) int) string {
 	responsible := personalMailResponsibilitySQL(nil, identities, arg, asOf, days)
 	if ownerIdentities != "" {
 		responsible = "(" + responsible + " OR " + personalMailResponsibilitySQL(nil, ownerIdentities, arg, asOf, days) + ")"
 	}
-	admitted := "(" + owedSQL(asOf, ownDomains, neverRelaxed, neverRelaxed, neverRelaxed) + ") AND (" + confirmedRequestSQL + ") AND " +
+	admitted := "(" + owedSQL(asOf, neverRelaxed, neverRelaxed, neverRelaxed) + ") AND (" + confirmedRequestSQL + ") AND " +
 		withinWaitingHorizonSQL(asOf, days) + " AND " + responsible
 	return "((" + admitted + ") OR (" + requestUnsettledSQL + " AND " + heldRequestSQL() + "))"
 }

@@ -18,7 +18,7 @@ import { ifMatch, requireVersion } from "../../api/version";
 import { ArchiveAction } from "../../components/archive";
 import { HandSentDelivery } from "../../components/handsentdelivery";
 import {
-  EditHeldMeeting,
+  MeetingMenuActions,
   RecordMeetingOutcome,
 } from "../../components/meetingoutcome";
 import { AppLink } from "../../design-system/applink";
@@ -140,8 +140,7 @@ export function TimelineActions(props: RowVerbProps) {
   const { activity, entityType, entityId } = props;
   const t = useT();
   // A phone or a touch screen leaves the row room for one button on its title
-  // line, so the answer verbs join the menu. A meeting's outcome question
-  // mounts with it, as it draws on its own line in the row.
+  // line, so the answer verbs join the menu.
   const phone = usePhoneViewport();
   const touch = useCoarsePointer();
   const compact = phone || touch;
@@ -168,7 +167,6 @@ export function TimelineActions(props: RowVerbProps) {
             : t("record.moreActions")
         }
         glyphs="action"
-        keepMounted={compact && activity.awaiting_outcome === true}
       >
         {compact && (
           <MenuGroup>
@@ -176,7 +174,7 @@ export function TimelineActions(props: RowVerbProps) {
           </MenuGroup>
         )}
         <MenuGroup>
-          <EditHeldMeeting
+          <MeetingMenuActions
             activity={activity}
             invalidateKeys={entityTimelineKeys(entityType, entityId)}
           />

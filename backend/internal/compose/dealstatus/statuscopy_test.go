@@ -56,7 +56,6 @@ func TestStatusLanguageKeepsTheSameActionAndDismissal(t *testing.T) {
 		"task":              {deal: openDeal(), now: testNow, loc: time.UTC, openTasks: []activities.OpenTask{{ID: ids.NewV7(), Subject: "Original task"}}},
 		"booked":            {deal: openDeal(), now: testNow, loc: time.UTC, nextMeeting: booked(testNow.AddDate(0, 0, 2))},
 		"far meeting":       {deal: openDeal(), now: testNow, loc: time.UTC, nextMeeting: booked(testNow.AddDate(0, 0, 30))},
-		"follow up":         {deal: openDeal(), now: testNow, loc: time.UTC, followUps: []activities.AwaitingReply{owedAfter(ids.NewV7())}},
 		"request review":    {deal: openDeal(), now: testNow, loc: time.UTC, requests: []crmcontracts.Activity{request}},
 		"reply owed":        {deal: openDeal(), now: testNow, loc: time.UTC, requests: []crmcontracts.Activity{owed}},
 		"reminder":          {deal: openDeal(), now: testNow, loc: time.UTC, requests: []crmcontracts.Activity{reminded}},

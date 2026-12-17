@@ -147,7 +147,9 @@ function contextLeads(full: boolean, quiet: boolean, folded?: Fold) {
   if (full) return folded?.entries ?? [];
   if (!quiet) return [];
   return (folded?.entries ?? [])
-    .filter((row) => !nonBuyer(row) && !isLeadNotice(row))
+    .filter(
+      (row) => row.preview === true && !nonBuyer(row) && !isLeadNotice(row),
+    )
     .slice(0, LEADS_ON_FRONT);
 }
 

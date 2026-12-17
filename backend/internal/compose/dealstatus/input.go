@@ -26,7 +26,7 @@ import (
 )
 
 // ProjectionVersion invalidates all card readers when the evidence interpretation changes.
-const ProjectionVersion = "deal-status-projection-11"
+const ProjectionVersion = "deal-status-projection-12"
 
 // promptVersion is DERIVED from the prompt as it is SENT — boundary rule
 // included — so rewording it rewrites the cards whether or not anybody

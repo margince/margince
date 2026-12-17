@@ -268,3 +268,32 @@ func TestRoutineNonBuyerDoesNotCreateSalesWorkOrHideAPromise(t *testing.T) {
 		}
 	}
 }
+
+func TestQuietLeadPreviewShowsCurrentBuyerEvidenceAndCommitments(t *testing.T) {
+	day := leadDay()
+	old := day.asOf.Add(-400 * 24 * time.Hour)
+	recent := day.asOf.Add(-2 * 24 * time.Hour)
+	fresh := day.asOf.Add(-24 * time.Hour)
+	host := contacts.HomeLead{ID: ids.NewV7(), Name: "Host", LastInboundAt: &fresh}
+	day.review = &crmcontracts.HomeReview{AsOf: &day.asOf, Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + host.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadIntent: new(crmcontracts.LeadIntentNonSales), Why: "Guest interview"}}}
+	leads := []contacts.HomeLead{
+		host,
+		{ID: ids.NewV7(), Name: "Imported yesterday", CreatedAt: fresh, LastInboundAt: &old},
+		{ID: ids.NewV7(), Name: "Copy", CreatedAt: fresh, LastActivityAt: &fresh},
+		{ID: ids.NewV7(), Name: "Cold outreach", LastOutboundAt: &fresh},
+		{ID: ids.NewV7(), Name: "Replied", LastInboundAt: &recent, LastOutboundAt: &fresh},
+		{ID: ids.NewV7(), Name: "Old lead, new enquiry", CreatedAt: old, LastInboundAt: &fresh},
+		{ID: ids.NewV7(), Name: "Promise", CreatedAt: old, NextTaskDueAt: new(day.asOf.Add(48 * time.Hour))},
+		{ID: ids.NewV7(), Name: "Earlier enquiry", CreatedAt: fresh, LastInboundAt: &recent},
+	}
+	got := homeLeadSection(leads, day)
+	if got.Folded == nil || got.Folded.Entries == nil || len(*got.Folded.Entries) != len(leads) || got.Folded.Count != len(leads) {
+		t.Fatalf("missing records: %+v", got)
+	}
+	want := []string{"Old lead, new enquiry", "Earlier enquiry", "Promise", "Replied"}
+	for i, row := range *got.Folded.Entries {
+		if row.Preview == nil || *row.Preview != (i < len(want)) || i < len(want) && row.Name != want[i] {
+			t.Fatalf("row %d: %+v", i, row)
+		}
+	}
+}

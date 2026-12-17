@@ -38,6 +38,9 @@ func homeStanding(f homeFacts, d deals.HomeDeal, held bool) (dealstatus.Shown, d
 func homeCited(f homeFacts) []ids.UUID {
 	var out []ids.UUID
 	for _, d := range f.deals {
+		if id, ok := f.priorities.Citation(d.ID); ok {
+			out = append(out, id)
+		}
 		if shown, _, ok := homeStanding(f, d, false); ok && shown.Source.ActivityID != (ids.UUID{}) {
 			out = append(out, shown.Source.ActivityID)
 		}
@@ -154,9 +157,36 @@ func homeRowFor(f homeFacts, d deals.HomeDeal) (crmcontracts.HomeDealRow, dealst
 		}
 		row.RecommendationId = &id
 	}
-	f.priorities.Describe(&row, f.sources[shown.Source.ActivityID].CreatedAt)
+	if f.priorities.Describe(&row, f.sources[shown.Source.ActivityID].CreatedAt) {
+		citeDealAdvice(f, &row)
+	}
 	row.UnchangedSinceBrief = new(homeUnchanged(f, row))
 	return row, shown, read
+}
+
+func citeDealAdvice(f homeFacts, row *crmcontracts.HomeDealRow) {
+	id, ok := f.priorities.Citation(ids.UUID(row.Id))
+	// A live action already has a source, recipient and thread. A model citation cannot retarget it.
+	if !ok || row.Action != nil {
+		return
+	}
+	source, visible := f.sources[id]
+	if !visible {
+		row.Source = crmcontracts.HomeDealSource{Kind: crmcontracts.HomeDealSourceKindNone}
+		return
+	}
+	if row.Source.Ref != nil && ids.UUID(row.Source.Ref.Id) == id {
+		return
+	}
+	kind := dealstatus.SourceExchange
+	switch source.Kind {
+	case string(crmcontracts.ActivityKindTask):
+		kind = dealstatus.SourceTask
+	case string(crmcontracts.ActivityKindMeeting):
+		kind = dealstatus.SourceMeeting
+	}
+	row.Source = homeSourceOf(f, dealstatus.Shown{Source: dealstatus.Source{Kind: kind, ActivityID: id}})
+	row.Source.EmailExcerpt = source.EmailExcerpt
 }
 
 func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDealRow, dealstatus.Shown, dealstatus.StoredRead) {
@@ -251,6 +281,9 @@ func homeSourceOf(f homeFacts, shown dealstatus.Shown) crmcontracts.HomeDealSour
 	src.TaskTitle = outline.TaskTitle
 	if who := homeParty(f, outline.TaskAssignee); who != nil && who.Name != "" {
 		src.TaskAssignee = &who.Name
+		if ids.UUID(who.Id) != f.reader {
+			src.TaskAssigneeId = &who.Id
+		}
 	}
 	src.At = &outline.OccurredAt
 	if src.Kind == crmcontracts.HomeDealSourceKindTask {

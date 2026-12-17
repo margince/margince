@@ -155,7 +155,8 @@ func TestNoLaneAdvertisesAVerbTheClientCannotPerform(t *testing.T) {
 			"reaching it needs a stub this fixture has no argument slot for",
 		"lead_response":     "the same lane shape as customer_waiting, and unreachable for the same reason",
 		"awaiting_reply":    "read beside Assemble like the plan lane; awaitinglane_test exercises its rows",
-		"meeting_follow_up": "read beside Assemble with awaiting_reply; awaitinglane_test exercises its rows",
+		"meeting_follow_up": "historical worklist source, never inferred from attendance",
+		"meeting_outcome":   "historical worklist source, never inferred from elapsed time",
 	}
 	reached := map[string]bool{}
 	for _, items := range lanes {
@@ -325,17 +326,6 @@ func aDayWithEveryLaneCarryingARow(t *testing.T) crmcontracts.Attention {
 		&stubNotices{rows: []UnreadNotice{{ID: ids.NewV7(), Kind: "automation", Subject: "a notice", CreatedAt: readInstant}}},
 		nil,
 		fixedClock,
-		// An OPTION rather than a positional seam, and so the one a fixture is
-		// likeliest to leave out — which is exactly what happened: the census
-		// declared `meeting_outcome` and never assembled one, so the entry sat
-		// unchecked while the source shipped with no verb at all.
-		WithMeetingsAwaitingOutcome(&stubMeetingsAwaitingOutcome{
-			rows: []MeetingAwaitingOutcome{{
-				ID: ids.NewV7(), Subject: "a meeting that happened", StartedAt: readInstant,
-			}},
-		}),
-		// The other clock the law started, an Option for the same reason and so
-		// just as easy to leave out of a fixture.
 		WithNoticeCases(&stubNoticeCases{rows: []NoticeCase{{
 			ID: ids.NewV7(), ContactID: ids.NewV7(), Rule: "art14", DueAt: readInstant,
 		}}}),

@@ -9,7 +9,10 @@ import {
   useObjectCustomFields,
 } from "../../components/customfields.form";
 import { EntityRef } from "../../components/entityref";
-import { RecordMeetingOutcome } from "../../components/meetingoutcome";
+import {
+  MeetingMenuActions,
+  RecordMeetingOutcome,
+} from "../../components/meetingoutcome";
 import { mostSpecificFirst, RecordLinks } from "../../components/recordlinks";
 import { TaskDetailDialog, useTaskUpdate } from "../../components/taskactions";
 import { writtenAsMarkdown } from "../../design-system/activitytimeline";
@@ -20,6 +23,7 @@ import { Eyebrow } from "../../design-system/eyebrow";
 import { GeneratedText } from "../../design-system/generatedtext";
 import { Heading } from "../../design-system/heading";
 import { NoteMarkdown } from "../../design-system/markdown";
+import { OverflowMenu } from "../../design-system/overflowmenu";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { Row } from "../../design-system/stack";
 import { SurfaceState } from "../../design-system/surfacestate";
@@ -35,7 +39,7 @@ import { useLocale, useT } from "../../i18n";
 import { activityFollowUpsKey, TASK_QUEUE_KEY } from "../../lib/activitykeys";
 import { useActivity } from "../../lib/activityread";
 import { callOutcomeLabel } from "../../lib/calloutcome";
-import { useCanWrite } from "../../lib/capability";
+import { useCanWrite, useCanWriteRecord } from "../../lib/capability";
 import { taskDueClocks, useCompanyZone } from "../../lib/companyzone";
 import { labelFor } from "../../lib/labelfor";
 import { problemCodeOf } from "../../lib/problem";
@@ -220,6 +224,13 @@ function ActivityContent({
 }
 
 function MeetingRecordDetails({ activity }: Readonly<{ activity: Activity }>) {
+  const t = useT();
+  const writable = useCanWriteRecord("activity", activity);
+  const invalidateKeys = [
+    ["activity", activity.id],
+    ["activities"],
+    worklistKey,
+  ];
   if (activity.kind !== "meeting" || activity.content_state === "withheld")
     return null;
   return (
@@ -230,12 +241,16 @@ function MeetingRecordDetails({ activity }: Readonly<{ activity: Activity }>) {
       <Row>
         <RecordMeetingOutcome
           activity={activity}
-          invalidateKeys={[
-            ["activity", activity.id],
-            ["activities"],
-            worklistKey,
-          ]}
+          invalidateKeys={invalidateKeys}
         />
+        {writable && activity.awaiting_outcome && (
+          <OverflowMenu glyphs="action" label={t("record.moreActions")}>
+            <MeetingMenuActions
+              activity={activity}
+              invalidateKeys={invalidateKeys}
+            />
+          </OverflowMenu>
+        )}
       </Row>
     </>
   );

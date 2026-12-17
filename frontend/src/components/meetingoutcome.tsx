@@ -22,10 +22,6 @@ import { useMeetingOutcome } from "./taskactions";
 
 type Activity = components["schemas"]["Activity"];
 
-/**
- * The meeting verbs on a record page. The outcome choice shows while the
- * server stamps the meeting as awaiting one; its notes show once it was held.
- */
 export function RecordMeetingOutcome({
   activity,
   invalidateKeys,
@@ -34,6 +30,7 @@ export function RecordMeetingOutcome({
   invalidateKeys: readonly QueryKey[];
 }>) {
   const t = useT();
+  const writable = useCanWriteRecord("activity", activity);
   return (
     <>
       {activity.meeting_canceled_by && (
@@ -42,10 +39,9 @@ export function RecordMeetingOutcome({
           {t(`meeting.calledOffBy.${activity.meeting_canceled_by}`)}
         </RowLine>
       )}
-      <MeetingOutcomeControls
-        activity={activity}
-        invalidateKeys={invalidateKeys}
-      />
+      {writable && !activity.awaiting_outcome && (
+        <HeldMeetingNotes activity={activity} invalidateKeys={invalidateKeys} />
+      )}
       <MeetingTranscripts
         key={activity.id}
         activity={activity}
@@ -55,31 +51,35 @@ export function RecordMeetingOutcome({
   );
 }
 
-function MeetingOutcomeControls({
+export function MeetingMenuActions({
   activity,
   invalidateKeys,
-}: Readonly<{ activity: Activity; invalidateKeys: readonly QueryKey[] }>) {
+  onAnswered,
+}: Readonly<{
+  activity: Activity;
+  invalidateKeys: readonly QueryKey[];
+  onAnswered?: Parameters<typeof MeetingOutcome>[0]["onAnswered"];
+}>) {
   const writable = useCanWriteRecord("activity", activity);
-  if (!writable) {
-    return null;
-  }
-  if (!activity.awaiting_outcome) {
+  if (!activity.awaiting_outcome)
     return (
-      <HeldMeetingNotes activity={activity} invalidateKeys={invalidateKeys} />
+      <EditHeldMeeting activity={activity} invalidateKeys={invalidateKeys} />
     );
-  }
-  // In a timeline row the question takes a line under the meeting's words,
-  // apart from the verbs the row reveals on hover.
+  if (
+    !writable ||
+    activity.kind !== "meeting" ||
+    activity.content_state === "withheld"
+  )
+    return null;
   return (
-    <RowLine>
-      <MeetingOutcome
-        id={activity.id}
-        version={activity.version}
-        title={activity.subject ?? undefined}
-        // The Worklist asks about the same meeting, so an answer here clears it there.
-        invalidateKeys={[...invalidateKeys, worklistKey]}
-      />
-    </RowLine>
+    <MeetingOutcome
+      id={activity.id}
+      version={activity.version}
+      title={activity.subject ?? undefined}
+      invalidateKeys={[...invalidateKeys, worklistKey]}
+      onAnswered={onAnswered}
+      inMenu
+    />
   );
 }
 
@@ -152,7 +152,9 @@ export function MeetingOutcome({
   title,
   invalidateKeys,
   onAnswered,
+  inMenu,
 }: Readonly<{
+  inMenu?: boolean;
   id: string;
   version: number | undefined;
   // The reads that show this meeting, so each surface refreshes its own list.
@@ -201,7 +203,11 @@ export function MeetingOutcome({
   };
   return (
     <>
-      <span className="t-caption">{t("worklist.verb.meetingHowDidItGo")}</span>
+      {!inMenu && (
+        <span className="t-caption">
+          {t("worklist.verb.meetingHowDidItGo")}
+        </span>
+      )}
       <Button
         action="meetingHeld"
         disabled={record.isPending}
@@ -214,13 +220,25 @@ export function MeetingOutcome({
       >
         {t("worklist.verb.meetingHeld")}
       </Button>
-      <Button disabled={record.isPending} onClick={() => answer("no_show")}>
+      <Button
+        action={inMenu ? "meetingNoShow" : undefined}
+        disabled={record.isPending}
+        onClick={() => answer("no_show")}
+      >
         {t("worklist.verb.meetingNoShow")}
       </Button>
-      <Button disabled={record.isPending} onClick={() => answer("canceled")}>
+      <Button
+        action={inMenu ? "meetingCanceled" : undefined}
+        disabled={record.isPending}
+        onClick={() => answer("canceled")}
+      >
         {t("worklist.verb.meetingCanceled")}
       </Button>
-      <Button disabled={record.isPending} onClick={() => answer("rescheduled")}>
+      <Button
+        action={inMenu ? "meetingRescheduled" : undefined}
+        disabled={record.isPending}
+        onClick={() => answer("rescheduled")}
+      >
         {t("worklist.verb.meetingRescheduled")}
       </Button>
       {open && (

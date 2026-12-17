@@ -334,7 +334,6 @@ internal/modules/activities/followupsetting_integration_test.go 1
 internal/modules/activities/handled_integration_test.go 1
 internal/modules/activities/hiddenbacklog_integration_test.go 3
 internal/modules/activities/hiddenbacklogrows_integration_test.go 2
-internal/modules/activities/meetingfollowup_integration_test.go 1
 internal/modules/activities/meetinghistory_integration_test.go 14
 internal/modules/activities/meetingreplay_integration_test.go 3
 internal/modules/activities/owedverdict_integration_test.go 3

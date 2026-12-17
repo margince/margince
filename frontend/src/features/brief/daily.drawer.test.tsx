@@ -147,6 +147,9 @@ async function openPriority() {
   // The Daily's own row behind the drawer carries the same name.
   const drawer = await screen.findByRole("dialog");
   expect(
+    within(drawer).queryByRole("button", { name: en["daily.check.copy"] }),
+  ).toBeNull();
+  expect(
     await within(drawer).findByRole("heading", { name: "Deal a" }),
   ).not.toBeNull();
   return user;
@@ -328,6 +331,9 @@ it("offers no customer draft for a recommendation to check a deal", async () => 
   );
   const drawer = await screen.findByRole("dialog");
   expect(
+    within(drawer).queryByRole("button", { name: en["daily.check.copy"] }),
+  ).toBeNull();
+  expect(
     await within(drawer).findByRole("heading", { name: "Deal a" }),
   ).not.toBeNull();
   await vi.advanceTimersByTimeAsync(1_000);
@@ -490,11 +496,19 @@ it("offers a combined private note only for checks naming the same colleague", a
         made_by: "model",
         made_at: "2026-08-31T05:00:00Z",
       },
+      private_check: true,
+      source: rank
+        ? { kind: "meeting" }
+        : {
+            kind: "task",
+            task_assignee_id: uuid(8),
+            task_assignee: "Pat Reed",
+            task_title: "Confirm timing",
+          },
       colleague: {
-        last_contact: {
-          by: { id: uuid(8), name: "Pat Reed" },
-          kind: "call",
-          at: "2026-08-31T05:00:00Z",
+        answering: {
+          id: rank ? uuid(8) : uuid(9),
+          name: rank ? "Pat Reed" : "Alex Lee",
         },
       },
     }),
@@ -505,7 +519,7 @@ it("offers a combined private note only for checks naming the same colleague", a
         ...reviewFirst(`deal:${A}`, "check"),
         decisions: rows.map((row) => ({
           obligation: `deal:${row.id}`,
-          action: row.id === A ? "check" : "routine",
+          action: "check",
           why: row.sentence.text,
         })),
       },
@@ -517,15 +531,23 @@ it("offers a combined private note only for checks naming the same colleague", a
     await screen.findByRole("button", { name: "Check with Pat Reed" }),
   );
   const drawer = within(await screen.findByRole("dialog"));
-  expect(
-    await drawer.findByRole("button", { name: en["daily.check.both"] }),
-  ).toBeTruthy();
-  expect(
-    drawer.getByText("Ask Pat Reed for scope.", { selector: "p" }),
-  ).toBeTruthy();
+  const both = await drawer.findByRole("button", {
+    name: en["daily.check.both"],
+  });
+  const first = drawer.getByRole("textbox", { name: en["daily.check.copy"] });
+  expect(first).toHaveProperty(
+    "value",
+    "Pat Reed, any update on “Confirm timing” for First opportunity? What’s the next step?",
+  );
+  await user.clear(first);
+  await user.type(first, "Any news yet?");
+  await user.click(both);
+  expect(await navigator.clipboard.readText()).toBe(
+    "Any news yet?\n\nPat Reed, did the meeting about Second opportunity go ahead? If so, what did you agree?",
+  );
 });
 
-it("credits a verified sent attachment once and leaves out unsupported activity", () => {
+it("keeps a verified deal attachment separate from milestones and active follow-ups", () => {
   const sent = {
     ...sentFollowUp(),
     email_summary: {
@@ -545,11 +567,15 @@ it("credits a verified sent attachment once and leaves out unsupported activity"
   const day = homeDeals([], [sent, sent]);
   const { rerender } = render(<DailyMoved data={day} />);
   expect(screen.getAllByText("Service quote")).toHaveLength(1);
+  expect(screen.getByText(en["daily.moved.awaiting"])).toBeTruthy();
+  expect(screen.queryByText(en["daily.moved.title"])).toBeNull();
   expect(
     screen
       .getByRole("link", { name: en["daily.moved.mail"] })
       .getAttribute("href"),
   ).toContain(S);
+  rerender(<DailyMoved data={{ ...day, review: reviewFirst(`sent:${S}`) }} />);
+  expect(screen.queryByText("Service quote")).toBeNull();
   for (const mail of [
     { attachment_count: 0 },
     { display_status: "withheld" as const },
