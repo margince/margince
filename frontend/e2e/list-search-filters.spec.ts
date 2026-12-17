@@ -57,7 +57,7 @@ for (const screen of ["contacts", "companies", "deals", "leads"]) {
         // Deals pins Owner as a toolbar button; the other lists show a chip.
         const applied =
           screen === "deals"
-            ? page.getByRole("button", { name: /^Lena Fischer, Owner/ })
+            ? page.getByRole("button", { name: /^Lena Fischer ?, Owner/ })
             : page.getByRole("group", { name: "Owner: Lena Fischer" });
         await search.press("Escape");
         await expect(search).toHaveValue("Lena");

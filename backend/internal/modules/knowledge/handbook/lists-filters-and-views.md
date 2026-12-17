@@ -7,7 +7,7 @@ The list screens in Margince are **Contacts**, **Companies**, **Leads**, **Deals
 ## How a list screen looks
 Every Margince list screen has the same three rows. The header row holds the view tabs (**All**, **Mine**), the count ("200 contacts") and the create button; on a phone, drag the tabs. The toolbar row holds the **Search** box and one **View** button, and the rows sit under it. On **Deals** with several pipelines, a button before the search names the pipeline you see; press it to pick another. A table ends with the pages, **Previous**, **Next** and **Rows per page**; a board has **Load more** in each **Deals** column and one below **Leads**. Click a row to open the record.
 
-Other actions wait under **⋯** before the create button, such as **Import vCards** on **Contacts** or **Partners** on **Companies**. On a narrow screen, the create button moves under **⋯** too. After four saved views, the rest wait under **Views** at the end of the tabs. Except on a narrow screen, **Deals** and **Leads** have a **Board** / **Table** switch before **View**. On **Deals**, **Leads** and **Companies**, [quick filters](#what-are-quick-filters) sit under the toolbar.
+Other actions wait under **⋯** before the create button, such as **Import vCards** on **Contacts** or **Partners** on **Companies**. On a narrow screen, the create button moves under **⋯** too. After four saved views, the rest wait under **Views** at the end of the tabs. Except on a narrow screen, **Deals** and **Leads** have a **Board** / **Table** switch before **View**. On **Leads** and **Companies**, [quick filters](#what-are-quick-filters) sit under the toolbar. **Deals** keeps its filters on the toolbar instead: **Owner**, then **Filters**, which opens a drawer with every filter, its quick filters at the top. The first filter you applied shows beside them, and **Clear** takes off every filter and the search.
 
 **View** opens a panel: a small window on a computer, a sheet from the bottom on a phone. On a narrow screen, the **Board** / **Table** switch is at the top of it. Then comes one row for each setting: **Filters**, **Sort** and **Columns**. Each row shows its value now, and a dot when it differs from how the list opens (never for **Default order**). Press a row to open its step, and press the step's name at the top to go back. Next come **Show archived** and, except on a phone, **Compact**, which are On or Off.
 
@@ -42,7 +42,7 @@ The command palette (`⌘K` or `Ctrl+K`) finds a contact by its whole address to
 Also called: look up by email, search by email, who is this address, find a sender.
 
 ### How do I filter a list?
-To filter a list in Margince, open the list and press **View** → **Filters**. Pick what to filter by, then pick the value.
+To filter a list in Margince, open the list and press **View** → **Filters**. Pick what to filter by, then pick the value. On **Deals**, press **Filters** on the toolbar instead: every step below happens in its drawer, and **Owner** has its own button.
 1. Press **View**, then **Filters**; **Search attributes** makes the list of choices shorter.
 2. Pick a field, such as **Owner** or **Tag**, then a value, such as **You**.
 3. The filter stands under the search as a chip ("Owner is You"). Add another from **View** → **Filters**.
@@ -51,7 +51,7 @@ A row must match every filter, and each filter holds one value.
 Also called: narrow down, refine, facet, filter by.
 
 ### What are quick filters?
-Quick filters are buttons in one row under the toolbar. Press one to apply its filters, and press it again to take them off. A pressed one shows a tick and has no chips, but **View** → **Filters** still lists its filters. On **Deals** they are **Closing this month**, **Overdue** (open, with an expected close before today) and **Stalled**. On **Leads** they are **Hot** (a score of 80 or more), **New** and **Due soon**, and on **Companies** **Dormant**, **Partners** and **Unassigned**.
+Quick filters are buttons in one row under the toolbar. Press one to apply its filters, and press it again to take them off. A pressed one shows a tick and has no chips, but **View** → **Filters** still lists its filters. On **Deals** they are **Closing this month**, **Overdue** (open, with an expected close before today) and **Stalled**, at the top of the **Filters** drawer. On **Leads** they are **Hot** (a score of 80 or more), **New** and **Due soon**, and on **Companies** **Dormant**, **Partners** and **Unassigned**.
 Also called: one-click filters, filter buttons.
 
 ### How do I clear all the filters on a list?
@@ -87,7 +87,7 @@ To see the records owned by anyone on a team in Margince, press **View** → **F
 Also called: my team's deals, accounts of a sales team, records owned by a team.
 
 ### How do I filter deals by company or stage?
-To filter deals by company or stage in Margince, open **Deals**, press **View** → **Filters**, and pick **Company** or **Stage**. The filters there come in groups: **Pipeline**, **Ownership**, **Account** and **Origin**.
+To filter deals by company or stage in Margince, open **Deals**, press **Filters**, and pick **Company** or **Stage**. The filters there come in groups: **Pipeline**, **Ownership**, **Account** and **Origin**, and on the board **Activity** (Home's state and next action of each deal).
 1. For **Company**, type part of the company's name and pick it.
 2. For **Stage**, pick a stage of the pipeline shown. The pipeline button before the search decides which stages you can pick. Changing the pipeline clears the stage filter.
 3. **Stalled** shows open deals with no activity for more than 60 days.
