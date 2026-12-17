@@ -137,6 +137,7 @@ type ListActivitiesInput struct {
 	// view of it hold the same meetings. A seat that only imported a copy, or
 	// was copied on mail about it, does not answer for the meeting.
 	OnMeetingOf *ids.UserID
+	MyMeetings  bool
 	MeetingHost *ids.UserID
 	// UnhostedMeetings is the meetings no seat answers for by that rule. It is
 	// its own scope, like UnassignedQueue: somebody picks unowned work up by

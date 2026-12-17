@@ -11,13 +11,16 @@ import (
 	"unicode/utf8"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
 )
 
 // HomePriorities keeps the review and the deal rows in the same order.
 type HomePriorities struct {
 	Review        crmcontracts.HomeReview
 	position      map[string]int
+	chances       map[string]winprobability.Chance
 	probabilities map[string]int
 }
 
@@ -27,6 +30,7 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 	if !found {
 		return p
 	}
+	p.chances = result.WinChance
 	p.probabilities = result.WinProbability
 	p.Review.Revision = &result.Revision
 	p.Review.AsOf = &result.At
@@ -100,13 +104,26 @@ func sellerOwesAction(row *crmcontracts.HomeDealRow) bool {
 
 // Describe may explain a task, but cannot replace or dismiss a recorded obligation.
 func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow, received time.Time) {
-	if percent, ok := p.probabilities[row.Id.String()]; ok {
+	if chance, ok := p.chances[row.Id.String()]; ok {
+		row.WinProbability = &chance.Percent
+		source := crmcontracts.HomeDealRowWinProbabilitySource(chance.Source)
+		if source.Valid() {
+			row.WinProbabilitySource = &source
+			row.WinChance = deals.WireWinChance(chance)
+		}
+	} else if percent, ok := p.probabilities[row.Id.String()]; ok {
 		row.WinProbability = &percent
 	}
 	if row.NotRight != nil || row.PauseEndsAt != nil || row.Source.DeliveryIssue != nil {
 		return
 	}
 	at := p.position[reviewKey(*row)]
+	// A task keeps its action. If the review only covered the deal, its
+	// context may explain the next step without dismissing that task.
+	contextOnly := at == 0 && row.Action != nil && row.Action.TaskId != nil && row.Sentence.Text == ""
+	if contextOnly {
+		at = p.position["deal:"+row.Id.String()]
+	}
 	if at == 0 {
 		return
 	}
@@ -114,7 +131,7 @@ func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow, received time.Ti
 	// Mail can arrive after the review even when the sender wrote it before.
 	pending := p.Review.Coverage == crmcontracts.HomeReviewCoveragePending
 	newer := pending && (received.After(*p.Review.AsOf) || row.Source.At != nil && row.Source.At.After(*p.Review.AsOf))
-	if newer && row.Sentence.Text != "" {
+	if newer && (row.Sentence.Text != "" || contextOnly) {
 		p.Review.Decisions[at-1].Action = crmcontracts.HomeDecisionActionUnknown
 		p.Review.Decisions[at-1].Why = ""
 		p.Review.Decisions[at-1].Headline = nil
@@ -123,7 +140,8 @@ func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow, received time.Ti
 	if !canDescribe(row, d.Action) {
 		return
 	}
-	if !pending || !newer && row.Source.At != nil {
+	safeRoutine := d.Action == crmcontracts.HomeDecisionActionRoutine && colleagueContext(row)
+	if !contextOnly && (!pending || !newer && (safeRoutine || row.Source.At != nil)) {
 		applyReviewAction(row, d.Action)
 	}
 	if d.Why != "" {
@@ -139,11 +157,18 @@ func canDescribe(row *crmcontracts.HomeDealRow, action crmcontracts.HomeDecision
 	return !sellerOwesAction(row) || action == crmcontracts.HomeDecisionActionAct || action == crmcontracts.HomeDecisionActionRoutine
 }
 
+func colleagueContext(row *crmcontracts.HomeDealRow) bool {
+	return row.ReaderRole == crmcontracts.HomeDealRowReaderRoleAccountOwner || row.ReaderRole == crmcontracts.HomeDealRowReaderRoleViewer
+}
+
 func applyReviewAction(row *crmcontracts.HomeDealRow, action crmcontracts.HomeDecisionAction) {
 	switch action {
 	case crmcontracts.HomeDecisionActionRoutine:
 		if !sellerOwesAction(row) && row.Due == nil {
 			row.CountsForToday = false
+			if row.Action != nil && (row.Action.Kind == crmcontracts.HomeDealActionKindEmail || row.Action.Kind == crmcontracts.HomeDealActionKindCall) && colleagueContext(row) {
+				row.Contact, row.Action = nil, nil
+			}
 		}
 	case crmcontracts.HomeDecisionActionWait, crmcontracts.HomeDecisionActionSkip:
 		if action == crmcontracts.HomeDecisionActionSkip {

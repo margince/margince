@@ -7,6 +7,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -30,6 +31,7 @@ type Fact struct {
 	Summary        string   `json:"summary"`
 	BuyerEvidence  []string `json:"buyer_evidence,omitempty"`
 	Owner          string   `json:"owner,omitempty"`
+	ReaderRole     string   `json:"reader_role,omitempty"`
 	Recipient      string   `json:"recipient,omitempty"`
 	SourceActivity string   `json:"source_activity,omitempty"`
 	Thread         string   `json:"thread,omitempty"`
@@ -55,8 +57,9 @@ type ReadProof struct {
 
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
-	LeadEvidence          map[string]string `json:"lead_evidence,omitempty"`
-	WinProbability        map[string]int    `json:"win_probability,omitempty"`
+	LeadEvidence          map[string]string                `json:"lead_evidence,omitempty"`
+	WinChance             map[string]winprobability.Chance `json:"win_chance,omitempty"`
+	WinProbability        map[string]int                   `json:"win_probability,omitempty"`
 	UsedTools             bool
 	Reads                 []ReadProof `json:"reads,omitempty"`
 	Reader, Day, Revision string
