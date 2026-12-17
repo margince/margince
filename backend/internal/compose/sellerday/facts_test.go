@@ -10,12 +10,14 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 func TestDealFactStatesTheAmountInMajorUnits(t *testing.T) {
@@ -80,6 +82,31 @@ func TestAMailJoinedToItsTaskKeepsItsText(t *testing.T) {
 	includeMail(&in, map[string][]int{mail.String(): {0}}, homereview.Fact{Record: mail.String(), Summary: "Form", Entries: mailText(mail, &body, homereview.Entry{Head: entryReceived})})
 	if len(in.Facts) != 1 || !strings.Contains(factText(in.Facts[0]), "See [link] and send the form.") {
 		t.Fatalf("the task lost the request it was made from: %+v", in.Facts)
+	}
+}
+
+// A mail filed on a deal the reader called not right carries the deal's note,
+// whether it stands as its own fact or joins the task made from it.
+func TestAMailOnADealCalledNotRightCarriesItsNote(t *testing.T) {
+	t.Parallel()
+	sent, asked, other := storedMail("Offer", "Here is the offer."), storedMail("Form", "Send the form."), storedMail("Other", "Hello.")
+	note := DismissedNote(dealstatus.ReasonWrongContact)
+	marked := map[string]string{}
+	markFiledMail(marked, []crmcontracts.Activity{sent, asked}, note)
+	markFiledMail(marked, []crmcontracts.Activity{other}, DismissedNote(""))
+	in := homereview.Input{Subjects: &model.Subjects{}, Facts: []homereview.Fact{{ID: "activity:1", Kind: "task", Summary: "Send the form", SourceActivity: asked.Id.String()}}}
+	mail := personalMail{facts: []homereview.Fact{
+		{ID: "sent:1", Kind: "sent", Record: sent.Id.String(), Summary: "Offer"},
+		{ID: "mail:1", Kind: "email", Record: asked.Id.String(), Summary: "Form"},
+		{ID: "sent:2", Kind: "sent", Record: other.Id.String(), Summary: "Other"},
+	}}
+	mail.include(&in, marked)
+	byID := map[string]string{}
+	for _, f := range in.Facts {
+		byID[f.ID] = f.Summary
+	}
+	if !strings.HasSuffix(byID["sent:1"], note) || !strings.HasSuffix(byID["activity:1"], note) || strings.Contains(byID["sent:2"], note) {
+		t.Fatalf("only mail filed on the marked deal carries its note: %v", byID)
 	}
 }
 

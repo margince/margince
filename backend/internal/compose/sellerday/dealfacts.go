@@ -21,14 +21,16 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
-func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, openTasks map[string]bool, in *homereview.Input, record *time.Location) error {
+// includeDeals adds the deal facts. It answers, by mail record, the "Not right"
+// note of the deal each mail is filed on, so the mail's own fact carries it.
+func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, openTasks map[string]bool, in *homereview.Input, record *time.Location) (map[string]string, error) {
 	base, err := identity.BaseCurrencyShownTx(ctx, tx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	portfolio, err := s.Deals.HomeDealsTx(ctx, tx, reader, base)
 	if err != nil || len(portfolio) == 0 {
-		return err
+		return nil, err
 	}
 	keys := make([]ids.UUID, 0, len(portfolio))
 	var owners []ids.UserID
@@ -40,12 +42,12 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	}
 	names, err := identity.SeatNamesTx(ctx, tx, owners)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	notRight := map[ids.UUID]string{}
 	if s.NotRight != nil {
 		if notRight, err = s.NotRight(ctx, tx, reader, now, keys); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	// The delivery facts say which of our mail never left.
@@ -54,18 +56,19 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		Limit: &limit, AsOf: &now, ConversationAsOf: &now, WrittenByHuman: true, FactsOnly: true,
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	meetings, moreMeetings, err := pendingMeetings(ctx, tx, reader, now.In(record), touches)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	in.Partial = in.Partial || moreMeetings
 	filings := dealFilings(in, keys, touches)
 	team, err := teamMailOf(ctx, tx, touches)
 	if err != nil {
-		return err
+		return nil, err
 	}
+	marked := map[string]string{}
 	for _, d := range portfolio {
 		in.Subjects.Deals = append(in.Subjects.Deals, d.ID)
 		if d.CompanyID != nil {
@@ -74,10 +77,25 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, team, openTasks, record)
 		nameDealOwner(&fact, d, names)
 		addLaterMeeting(in, &fact, touches[d.ID].Activities, meetings, record)
-		fact.Summary += DismissedNote(notRight[d.ID])
+		note := DismissedNote(notRight[d.ID])
+		fact.Summary += note
 		in.Facts = append(in.Facts, fact)
+		markFiledMail(marked, touches[d.ID].Activities, note)
 	}
-	return nil
+	return marked, nil
+}
+
+// markFiledMail gives each mail filed on a deal the deal's "Not right" note. A
+// mail with a fact of its own then tells the reviewer the same thing.
+func markFiledMail(marked map[string]string, history []crmcontracts.Activity, note string) {
+	if note == "" {
+		return
+	}
+	for _, a := range history {
+		if a.Kind == crmcontracts.ActivityKindEmail {
+			marked[a.Id.String()] = note
+		}
+	}
 }
 
 // notRightWords are the "Not right" reasons as the reviewer reads them.
