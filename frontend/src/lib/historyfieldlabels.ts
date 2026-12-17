@@ -65,6 +65,8 @@ const HISTORY_FIELD_LABELS = new Map<string, MessageKey>([
   ["meeting_status", "history.field.meeting_status"],
   ["meeting_intent", "history.field.meeting_intent"],
   ["call_outcome", "history.field.call_outcome"],
+  ["attendee_contact_ids", "history.field.attendee_contact_ids"],
+  ["attendee_user_ids", "history.field.attendee_user_ids"],
   ["name", "history.field.name"],
   ["occurred_at", "history.field.occurred_at"],
   ["occurred_precision", "history.field.occurred_precision"],

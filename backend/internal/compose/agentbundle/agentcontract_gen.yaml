@@ -44302,6 +44302,18 @@ components:
             `field_not_valid_for_kind` fault on the field otherwise: the same refusal create
             gives, held against the kind the row already carries rather than one the
             patch names, because a patch cannot change a kind.
+        attendee_contact_ids:
+          type: array
+          maxItems: 25
+          items: {type: string, format: uuid}
+          description: >-
+            Meeting or call logged by hand: the whole new list of contacts who took part. Each added contact is linked to the activity and recorded as a participant, so the entry shows in their History and their company's. A contact left out is unlinked and removed as a participant, but only if you may see it; a contact you may not see stays. A list that is not sent changes nothing. A change that would leave the activity filed under no record returns `422 code: would_leave_unfiled`. A meeting or call that a calendar captured or manages returns `422 code: calendar_managed`. Any other kind returns `422 code: field_not_valid_for_kind`, and more than 25 ids return `422 code: too_many_attendees`.
+        attendee_user_ids:
+          type: array
+          maxItems: 25
+          items: {type: string, format: uuid}
+          description: >-
+            Meeting or call logged by hand: the whole new list of colleagues who attended besides the one who logged it, who always stays. A colleague who is added must be an active member of your company (`422 code: not_a_colleague` otherwise); one who has left stays listed until a list leaves them out. A list that is not sent changes nothing, and an empty list removes every attending colleague. The refusals of `attendee_contact_ids` apply here too.
       additionalProperties: true
       description: >-
         A sparse patch. The company's active activity custom fields travel as extra top-level `cf_` keys, and an explicit `null` clears one. A key that is not `cf_`-prefixed, names no active activity field, or carries a value of the wrong shape for its field returns `422`. A value for a field that does not apply to the stored kind returns `422 field_not_valid_for_kind`; a `null` clears it all the same.

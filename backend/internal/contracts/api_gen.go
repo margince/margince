@@ -76796,7 +76796,13 @@ type UpdateActivityRequest struct {
 	// AiAssisted True marks the activity's words as AI-assisted, when a model rewrote the subject or body this patch writes. The mark stays once set, so false and absent change nothing. Only a human sets it: an agent or a connector is refused with 422 on `ai_assisted`.
 	AiAssisted *bool               `json:"ai_assisted,omitempty"`
 	AssigneeId *openapi_types.UUID `json:"assignee_id,omitempty"`
-	Body       *string             `json:"body,omitempty"`
+
+	// AttendeeContactIds Meeting or call logged by hand: the whole new list of contacts who took part. Each added contact is linked to the activity and recorded as a participant, so the entry shows in their History and their company's. A contact left out is unlinked and removed as a participant, but only if you may see it; a contact you may not see stays. A list that is not sent changes nothing. A change that would leave the activity filed under no record returns `422 code: would_leave_unfiled`. A meeting or call that a calendar captured or manages returns `422 code: calendar_managed`. Any other kind returns `422 code: field_not_valid_for_kind`, and more than 25 ids return `422 code: too_many_attendees`.
+	AttendeeContactIds *[]openapi_types.UUID `json:"attendee_contact_ids,omitempty"`
+
+	// AttendeeUserIds Meeting or call logged by hand: the whole new list of colleagues who attended besides the one who logged it, who always stays. A colleague who is added must be an active member of your company (`422 code: not_a_colleague` otherwise); one who has left stays listed until a list leaves them out. A list that is not sent changes nothing, and an empty list removes every attending colleague. The refusals of `attendee_contact_ids` apply here too.
+	AttendeeUserIds *[]openapi_types.UUID `json:"attendee_user_ids,omitempty"`
+	Body            *string               `json:"body,omitempty"`
 
 	// CallOutcome How a call ended: reached, not_reached (nobody answered), voicemail (left a voicemail), call_back_later (asked to be called back), put_through (passed to someone else who took it). Call only, optional. Only reached and put_through, or no outcome, count as contact. Sets or changes the outcome; a null removes it, and the call counts as contact again.
 	CallOutcome *UpdateActivityRequestCallOutcome `json:"call_outcome,omitempty"`
@@ -106230,6 +106236,22 @@ func (a *UpdateActivityRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "assignee_id")
 	}
 
+	if raw, found := object["attendee_contact_ids"]; found {
+		err = json.Unmarshal(raw, &a.AttendeeContactIds)
+		if err != nil {
+			return fmt.Errorf("error reading 'attendee_contact_ids': %w", err)
+		}
+		delete(object, "attendee_contact_ids")
+	}
+
+	if raw, found := object["attendee_user_ids"]; found {
+		err = json.Unmarshal(raw, &a.AttendeeUserIds)
+		if err != nil {
+			return fmt.Errorf("error reading 'attendee_user_ids': %w", err)
+		}
+		delete(object, "attendee_user_ids")
+	}
+
 	if raw, found := object["body"]; found {
 		err = json.Unmarshal(raw, &a.Body)
 		if err != nil {
@@ -106404,6 +106426,20 @@ func (a UpdateActivityRequest) MarshalJSON() ([]byte, error) {
 		object["assignee_id"], err = json.Marshal(a.AssigneeId)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'assignee_id': %w", err)
+		}
+	}
+
+	if a.AttendeeContactIds != nil {
+		object["attendee_contact_ids"], err = json.Marshal(a.AttendeeContactIds)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'attendee_contact_ids': %w", err)
+		}
+	}
+
+	if a.AttendeeUserIds != nil {
+		object["attendee_user_ids"], err = json.Marshal(a.AttendeeUserIds)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'attendee_user_ids': %w", err)
 		}
 	}
 

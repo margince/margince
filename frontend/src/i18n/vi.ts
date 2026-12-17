@@ -3042,6 +3042,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.task_type": "Loại việc",
   "history.field.ai_assisted": "Có AI hỗ trợ",
   "history.field.call_outcome": "Kết quả cuộc gọi",
+  "history.field.attendee_contact_ids": "Liên hệ đã tham dự",
+  "history.field.attendee_user_ids": "Đồng nghiệp đã tham dự",
   "history.field.remind_at": "Lời nhắc",
   "history.field.remind_intent": "Lời nhắc (giờ địa phương)",
   "history.field.resolved_category": "Loại tin nhắn",
@@ -23787,6 +23789,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "meeting.transcriptFileRetry":
     "Đã lưu bản chép lời nhưng chưa đính kèm tệp gốc. Lưu lại để thử tải tệp lên lần nữa.",
   "meeting.internalNotes": "Ghi chú nội bộ của cuộc họp",
+  "meeting.editAttendees": "Chỉnh sửa danh sách tham dự",
+  "meeting.attendeesSaved": "Đã lưu danh sách tham dự.",
   "meeting.internalNotesHelp":
     "Bạn có thể xem ghi chú này khi có quyền đọc nội dung cuộc họp. Ghi chú không được thêm vào thư mời trên lịch.",
   "worklist.verb.meetingCalendarManaged":

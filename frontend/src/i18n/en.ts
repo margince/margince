@@ -3016,6 +3016,8 @@ export const en = {
   "history.field.task_type": "Task type",
   "history.field.ai_assisted": "AI-assisted",
   "history.field.call_outcome": "Call outcome",
+  "history.field.attendee_contact_ids": "Contacts who took part",
+  "history.field.attendee_user_ids": "Colleagues who took part",
   "history.field.remind_at": "Reminder",
   "history.field.remind_intent": "Reminder (local time)",
   "history.field.resolved_category": "Message category",
@@ -23973,6 +23975,8 @@ export const en = {
   "meeting.transcriptFileRetry":
     "The transcript is saved. The original file was not attached. Save again to retry the file upload.",
   "meeting.internalNotes": "Internal meeting notes",
+  "meeting.editAttendees": "Edit attendees",
+  "meeting.attendeesSaved": "Attendees saved.",
   "meeting.internalNotesHelp":
     "Anyone who can read the content of this meeting can read these notes. They are not added to the calendar invitation.",
   "worklist.verb.meetingCalendarManaged":

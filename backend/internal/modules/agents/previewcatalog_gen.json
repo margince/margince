@@ -126,8 +126,12 @@
      "attach task recipients",
     "attendee":
      "attendee",
+    "attendee_contact_ids":
+     "Contacts who took part",
     "attendee_host_named":
      "Entered address",
+    "attendee_user_ids":
+     "Colleagues who took part",
     "attendees":
      "Invited attendees",
     "audience":
@@ -2916,6 +2920,26 @@
      "Unknown",
     "attendee/boolean/true":
      "Yes",
+    "attendee_contact_ids/lifecycle/customer":
+     "Customer",
+    "attendee_contact_ids/lifecycle/disqualified":
+     "Disqualified",
+    "attendee_contact_ids/lifecycle/former_customer":
+     "Former customer",
+    "attendee_contact_ids/lifecycle/live":
+     "Live",
+    "attendee_contact_ids/lifecycle/onboarding":
+     "Onboarding",
+    "attendee_contact_ids/lifecycle/opportunity":
+     "Opportunity",
+    "attendee_contact_ids/lifecycle/prospect":
+     "Prospect",
+    "attendee_contact_ids/lifecycle/target":
+     "Target",
+    "attendee_contact_ids/lifecycle/unknown":
+     "Unknown",
+    "attendee_contact_ids/boolean/true":
+     "Yes",
     "attendee_host_named/lifecycle/customer":
      "Customer",
     "attendee_host_named/lifecycle/disqualified":
@@ -2935,6 +2959,26 @@
     "attendee_host_named/lifecycle/unknown":
      "Unknown",
     "attendee_host_named/boolean/true":
+     "Yes",
+    "attendee_user_ids/lifecycle/customer":
+     "Customer",
+    "attendee_user_ids/lifecycle/disqualified":
+     "Disqualified",
+    "attendee_user_ids/lifecycle/former_customer":
+     "Former customer",
+    "attendee_user_ids/lifecycle/live":
+     "Live",
+    "attendee_user_ids/lifecycle/onboarding":
+     "Onboarding",
+    "attendee_user_ids/lifecycle/opportunity":
+     "Opportunity",
+    "attendee_user_ids/lifecycle/prospect":
+     "Prospect",
+    "attendee_user_ids/lifecycle/target":
+     "Target",
+    "attendee_user_ids/lifecycle/unknown":
+     "Unknown",
+    "attendee_user_ids/boolean/true":
      "Yes",
     "attendees/lifecycle/customer":
      "Customer",
@@ -11512,6 +11556,10 @@
      "Rated against",
     "merge_profile_field/text/assignee_id":
      "Assignee",
+    "merge_profile_field/text/attendee_contact_ids":
+     "Contacts who took part",
+    "merge_profile_field/text/attendee_user_ids":
+     "Colleagues who took part",
     "merge_profile_field/text/attendees":
      "Invited attendees",
     "merge_profile_field/text/audience":
@@ -12204,6 +12252,10 @@
      "Rated against",
     "merge_profile_field/lifecycle/assignee_id":
      "Assignee",
+    "merge_profile_field/lifecycle/attendee_contact_ids":
+     "Contacts who took part",
+    "merge_profile_field/lifecycle/attendee_user_ids":
+     "Colleagues who took part",
     "merge_profile_field/lifecycle/attendees":
      "Invited attendees",
     "merge_profile_field/lifecycle/audience":
@@ -20878,11 +20930,23 @@
      "Not set",
     "attendee/execution":
      "Set when applied",
+    "attendee_contact_ids/boolean":
+     "No",
+    "attendee_contact_ids/empty":
+     "Not set",
+    "attendee_contact_ids/execution":
+     "Set when applied",
     "attendee_host_named/boolean":
      "No",
     "attendee_host_named/empty":
      "Not set",
     "attendee_host_named/execution":
+     "Set when applied",
+    "attendee_user_ids/boolean":
+     "No",
+    "attendee_user_ids/empty":
+     "Not set",
+    "attendee_user_ids/execution":
      "Set when applied",
     "attendees/boolean":
      "No",
@@ -25696,8 +25760,12 @@
      "attach task recipients",
     "attendee":
      "attendee",
+    "attendee_contact_ids":
+     "Teilnehmende Kontakte",
     "attendee_host_named":
      "Eingegebene Adresse",
+    "attendee_user_ids":
+     "Teilnehmende aus dem Team",
     "attendees":
      "Eingeladene Teilnehmende",
     "audience":
@@ -28486,6 +28554,26 @@
      "Unbekannt",
     "attendee/boolean/true":
      "Ja",
+    "attendee_contact_ids/lifecycle/customer":
+     "Kunde",
+    "attendee_contact_ids/lifecycle/disqualified":
+     "Disqualifiziert",
+    "attendee_contact_ids/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "attendee_contact_ids/lifecycle/live":
+     "Live",
+    "attendee_contact_ids/lifecycle/onboarding":
+     "Onboarding",
+    "attendee_contact_ids/lifecycle/opportunity":
+     "Chance",
+    "attendee_contact_ids/lifecycle/prospect":
+     "Interessent",
+    "attendee_contact_ids/lifecycle/target":
+     "Zielunternehmen",
+    "attendee_contact_ids/lifecycle/unknown":
+     "Unbekannt",
+    "attendee_contact_ids/boolean/true":
+     "Ja",
     "attendee_host_named/lifecycle/customer":
      "Kunde",
     "attendee_host_named/lifecycle/disqualified":
@@ -28505,6 +28593,26 @@
     "attendee_host_named/lifecycle/unknown":
      "Unbekannt",
     "attendee_host_named/boolean/true":
+     "Ja",
+    "attendee_user_ids/lifecycle/customer":
+     "Kunde",
+    "attendee_user_ids/lifecycle/disqualified":
+     "Disqualifiziert",
+    "attendee_user_ids/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "attendee_user_ids/lifecycle/live":
+     "Live",
+    "attendee_user_ids/lifecycle/onboarding":
+     "Onboarding",
+    "attendee_user_ids/lifecycle/opportunity":
+     "Chance",
+    "attendee_user_ids/lifecycle/prospect":
+     "Interessent",
+    "attendee_user_ids/lifecycle/target":
+     "Zielunternehmen",
+    "attendee_user_ids/lifecycle/unknown":
+     "Unbekannt",
+    "attendee_user_ids/boolean/true":
      "Ja",
     "attendees/lifecycle/customer":
      "Kunde",
@@ -37086,6 +37194,10 @@
      "Bewertet gegen",
     "merge_profile_field/text/assignee_id":
      "Zugewiesen an",
+    "merge_profile_field/text/attendee_contact_ids":
+     "Teilnehmende Kontakte",
+    "merge_profile_field/text/attendee_user_ids":
+     "Teilnehmende aus dem Team",
     "merge_profile_field/text/attendees":
      "Eingeladene Teilnehmende",
     "merge_profile_field/text/audience":
@@ -37782,6 +37894,10 @@
      "Bewertet gegen",
     "merge_profile_field/lifecycle/assignee_id":
      "Zugewiesen an",
+    "merge_profile_field/lifecycle/attendee_contact_ids":
+     "Teilnehmende Kontakte",
+    "merge_profile_field/lifecycle/attendee_user_ids":
+     "Teilnehmende aus dem Team",
     "merge_profile_field/lifecycle/attendees":
      "Eingeladene Teilnehmende",
     "merge_profile_field/lifecycle/audience":
@@ -46456,11 +46572,23 @@
      "Nicht gesetzt",
     "attendee/execution":
      "Wird beim Anwenden festgelegt",
+    "attendee_contact_ids/boolean":
+     "Nein",
+    "attendee_contact_ids/empty":
+     "Nicht gesetzt",
+    "attendee_contact_ids/execution":
+     "Wird beim Anwenden festgelegt",
     "attendee_host_named/boolean":
      "Nein",
     "attendee_host_named/empty":
      "Nicht gesetzt",
     "attendee_host_named/execution":
+     "Wird beim Anwenden festgelegt",
+    "attendee_user_ids/boolean":
+     "Nein",
+    "attendee_user_ids/empty":
+     "Nicht gesetzt",
+    "attendee_user_ids/execution":
      "Wird beim Anwenden festgelegt",
     "attendees/boolean":
      "Nein",
@@ -51274,8 +51402,12 @@
      "attach task recipients",
     "attendee":
      "attendee",
+    "attendee_contact_ids":
+     "Liên hệ đã tham dự",
     "attendee_host_named":
      "Địa chỉ được nhập",
+    "attendee_user_ids":
+     "Đồng nghiệp đã tham dự",
     "attendees":
      "Khách được mời",
     "audience":
@@ -54064,6 +54196,26 @@
      "Chưa rõ",
     "attendee/boolean/true":
      "Có",
+    "attendee_contact_ids/lifecycle/customer":
+     "Khách hàng",
+    "attendee_contact_ids/lifecycle/disqualified":
+     "Đã loại",
+    "attendee_contact_ids/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "attendee_contact_ids/lifecycle/live":
+     "Đang vận hành",
+    "attendee_contact_ids/lifecycle/onboarding":
+     "Đang triển khai",
+    "attendee_contact_ids/lifecycle/opportunity":
+     "Cơ hội",
+    "attendee_contact_ids/lifecycle/prospect":
+     "Tiềm năng",
+    "attendee_contact_ids/lifecycle/target":
+     "Mục tiêu",
+    "attendee_contact_ids/lifecycle/unknown":
+     "Chưa rõ",
+    "attendee_contact_ids/boolean/true":
+     "Có",
     "attendee_host_named/lifecycle/customer":
      "Khách hàng",
     "attendee_host_named/lifecycle/disqualified":
@@ -54083,6 +54235,26 @@
     "attendee_host_named/lifecycle/unknown":
      "Chưa rõ",
     "attendee_host_named/boolean/true":
+     "Có",
+    "attendee_user_ids/lifecycle/customer":
+     "Khách hàng",
+    "attendee_user_ids/lifecycle/disqualified":
+     "Đã loại",
+    "attendee_user_ids/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "attendee_user_ids/lifecycle/live":
+     "Đang vận hành",
+    "attendee_user_ids/lifecycle/onboarding":
+     "Đang triển khai",
+    "attendee_user_ids/lifecycle/opportunity":
+     "Cơ hội",
+    "attendee_user_ids/lifecycle/prospect":
+     "Tiềm năng",
+    "attendee_user_ids/lifecycle/target":
+     "Mục tiêu",
+    "attendee_user_ids/lifecycle/unknown":
+     "Chưa rõ",
+    "attendee_user_ids/boolean/true":
      "Có",
     "attendees/lifecycle/customer":
      "Khách hàng",
@@ -62662,6 +62834,10 @@
      "Đánh giá theo",
     "merge_profile_field/text/assignee_id":
      "Giao cho",
+    "merge_profile_field/text/attendee_contact_ids":
+     "Liên hệ đã tham dự",
+    "merge_profile_field/text/attendee_user_ids":
+     "Đồng nghiệp đã tham dự",
     "merge_profile_field/text/attendees":
      "Khách được mời",
     "merge_profile_field/text/audience":
@@ -63356,6 +63532,10 @@
      "Đánh giá theo",
     "merge_profile_field/lifecycle/assignee_id":
      "Giao cho",
+    "merge_profile_field/lifecycle/attendee_contact_ids":
+     "Liên hệ đã tham dự",
+    "merge_profile_field/lifecycle/attendee_user_ids":
+     "Đồng nghiệp đã tham dự",
     "merge_profile_field/lifecycle/attendees":
      "Khách được mời",
     "merge_profile_field/lifecycle/audience":
@@ -72030,11 +72210,23 @@
      "Chưa đặt",
     "attendee/execution":
      "Được xác định khi áp dụng",
+    "attendee_contact_ids/boolean":
+     "Không",
+    "attendee_contact_ids/empty":
+     "Chưa đặt",
+    "attendee_contact_ids/execution":
+     "Được xác định khi áp dụng",
     "attendee_host_named/boolean":
      "Không",
     "attendee_host_named/empty":
      "Chưa đặt",
     "attendee_host_named/execution":
+     "Được xác định khi áp dụng",
+    "attendee_user_ids/boolean":
+     "Không",
+    "attendee_user_ids/empty":
+     "Chưa đặt",
+    "attendee_user_ids/execution":
      "Được xác định khi áp dụng",
     "attendees/boolean":
      "Không",
