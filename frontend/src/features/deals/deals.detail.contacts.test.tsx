@@ -227,7 +227,7 @@ describe("DealScreen: the Contacts tab", () => {
     expect(document.activeElement).toBe(tab);
   });
 
-  it("shows a reader who may not edit the people and no actions", async () => {
+  it("shows a reader who may not edit the contacts and no actions", async () => {
     openDeal([seat("a")], {
       allow: { deal: ["read"], relationship: ["read"] },
     });

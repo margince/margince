@@ -10,7 +10,7 @@ import { DealCommitteeCard } from "./dealcommitteecard";
 
 type Deal = components["schemas"]["Deal"];
 
-/** The deal's people: the Committee card, on the tab that holds nothing else. */
+/** The deal's contacts: the Committee card, on the tab that holds nothing else. */
 export function DealContactsTab({
   deal,
   coverage,
