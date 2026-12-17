@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/identifierspellings"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
@@ -23,7 +24,7 @@ import (
 
 func legacyColumn(t *testing.T, table, column string) {
 	t.Helper()
-	if _, err := integration.OwnerConn(t).Exec(t.Context(), "ALTER TABLE "+pgx.Identifier{table}.Sanitize()+" DROP CONSTRAINT IF EXISTS "+pgx.Identifier{table + "_" + column + "_one_spelling"}.Sanitize()); err != nil {
+	if _, err := testworkspace.OwnerConn(t).Exec(t.Context(), "ALTER TABLE "+pgx.Identifier{table}.Sanitize()+" DROP CONSTRAINT IF EXISTS "+pgx.Identifier{table + "_" + column + "_one_spelling"}.Sanitize()); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -41,7 +42,7 @@ func stepFor(t *testing.T, table string) datatask.Step {
 
 func TestIdentifierSpellingRepairBoundsPagesAndPreservesAtomicHistory(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	legacyColumn(t, "contact_email", "email")
 	contact := e.SeedContact(t, "Address owner", nil)
 	raw := "  re\u200bp@example.test\u00a0"
@@ -121,7 +122,7 @@ func TestIdentifierSpellingRepairBoundsPagesAndPreservesAtomicHistory(t *testing
 
 func TestIdentifierSpellingRepairLeavesCollidingUsersForReview(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	legacyColumn(t, "app_user", "email")
 	first, second := ids.NewV7(), ids.NewV7()
 	e.WsExec(t, `INSERT INTO app_user(id,email,display_name) VALUES($1,'duplicate@example.test','First'),($2,$3,'Second')`, first, second, "dupli\u200bcate@example.test")
@@ -149,7 +150,7 @@ func TestIdentifierSpellingRepairLeavesCollidingUsersForReview(t *testing.T) {
 
 func TestIdentifierSQLAndGoUseTheSameUnicodeSpelling(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	for _, raw := range []string{" \tre\u200bp@example.test\u00a0", "E\u0301@EXAMPLE.TEST", "É@EXAMPLE.TEST", "ΟΣ@EXAMPLE.TEST", "İ@EXAMPLE.TEST", "\u3000REP@EXAMPLE.TEST\u202f", "\r\nA@B.TEST\t"} {
 		got := e.WsScalar(t, `SELECT fold_identifier($1 COLLATE "C")`, raw)
 		if want := correspondence.Fold(raw); got != want {
@@ -160,7 +161,7 @@ func TestIdentifierSQLAndGoUseTheSameUnicodeSpelling(t *testing.T) {
 
 func TestOwnDomainRepairUsesAnOpaqueCursor(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	legacyColumn(t, "workspace_email_domain", "domain")
 	e.WsExec(t, `INSERT INTO workspace_email_domain(domain,source) VALUES($1,'admin')`, " exam\u200bple.test ")
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")

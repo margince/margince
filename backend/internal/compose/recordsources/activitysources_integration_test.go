@@ -10,8 +10,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -25,7 +27,7 @@ type olderActivity struct {
 
 func (a olderActivity) plant(t *testing.T, owner *pgx.Conn) ids.UUID {
 	t.Helper()
-	return integration.SeedBeforeSourceCheck(t, owner, "activity",
+	return testdb.SeedBeforeSourceCheck(t, owner, "activity",
 		`INSERT INTO activity (id, kind, subject, source, source_system, source_id, captured_by)
 		 VALUES ($1, $2, 'Older entry', $3, $4, $5, $6)`, a.kind, a.source, a.system, a.sourceID, a.capturedBy)
 }
@@ -35,8 +37,8 @@ func (a olderActivity) plant(t *testing.T, owner *pgx.Conn) ids.UUID {
 // source_id. The system's own word names no writer.
 func TestTheTaskMovesOlderActivitiesOntoAChannel(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	sla, mail, transcript, dispact, hubspot, csv := "lead_sla", "email", "transcript", "dispact", "hubspot", "mirror:csv:bundle"
 	msg, doc, talk, engagement, planted := "msg-1", "https://docs.test/notes", "talk:1", "e-1", "planted-1"
 	rows := []olderActivity{
@@ -86,8 +88,8 @@ func TestTheTaskMovesOlderActivitiesOntoAChannel(t *testing.T) {
 // not count it. It is moved when the restriction is lifted.
 func TestTheTaskLeavesARestrictedActivity(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	restricted := integration.SeedBeforeSourceCheck(t, integration.OwnerConn(t), "activity",
+	e := recordfixture.Setup(t)
+	restricted := testdb.SeedBeforeSourceCheck(t, testworkspace.OwnerConn(t), "activity",
 		`INSERT INTO activity (id, kind, subject, source, captured_by, archived_at, retention_class, retention_class_at,
 		                       restricted_at, restricted_reason, restricted_until)
 		 VALUES ($1, 'email', 'Held mail', 'gmail:msg-9', 'connector:gmail', now(), 'commercial_correspondence', now(),
@@ -107,8 +109,8 @@ func TestTheTaskLeavesARestrictedActivity(t *testing.T) {
 // edit before the task goes through and moves the row onto its channel.
 func TestAnEditBeforeTheTaskMovesAnOlderActivityOntoItsChannel(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	older := olderActivity{"note", "deal_room", "human:x", nil, nil, [2]string{}}.plant(t, integration.OwnerConn(t))
+	e := recordfixture.Setup(t)
+	older := olderActivity{"note", "deal_room", "human:x", nil, nil, [2]string{}}.plant(t, testworkspace.OwnerConn(t))
 	subject := "Renamed entry"
 	if _, err := e.Activities.UpdateActivity(e.Admin(), ids.From[ids.ActivityKind](older), activities.UpdateActivityInput{Subject: &subject}); err != nil {
 		t.Fatalf("editing an older activity: %v", err)

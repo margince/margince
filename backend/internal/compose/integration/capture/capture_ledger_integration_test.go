@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -133,7 +133,7 @@ func TestCaptureLedgerRefusesAVerdictFromAnExpiredClaim(t *testing.T) {
 
 // resolveWith runs one Resolve on its own transaction, as the verdict engine
 // does, and reports whether this caller was the one that closed the row.
-func resolveWith(t *testing.T, e *integration.SearchEnv, store *capturemod.PendingStore, p capturemod.PendingCounterparty, status string) bool {
+func resolveWith(t *testing.T, e *testworkspace.TwoTeams, store *capturemod.PendingStore, p capturemod.PendingCounterparty, status string) bool {
 	t.Helper()
 	var resolved bool
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -149,7 +149,7 @@ func resolveWith(t *testing.T, e *integration.SearchEnv, store *capturemod.Pendi
 
 // expireClaimLease backdates a row's lease so it is claimable again — the state
 // a crashed or stalled worker leaves behind.
-func expireClaimLease(t *testing.T, e *integration.SearchEnv, id ids.UUID) {
+func expireClaimLease(t *testing.T, e *testworkspace.TwoTeams, id ids.UUID) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
@@ -166,7 +166,7 @@ func expireClaimLease(t *testing.T, e *integration.SearchEnv, id ids.UUID) {
 // fillLedgerToCeiling tops the workspace up to exactly its open-disposition
 // ceiling, leaving the queue full but not over — so the next capture is the
 // first one the cap refuses.
-func fillLedgerToCeiling(t *testing.T, e *integration.SearchEnv, activityID, ownerID ids.UUID) {
+func fillLedgerToCeiling(t *testing.T, e *testworkspace.TwoTeams, activityID, ownerID ids.UUID) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		var live int
@@ -237,7 +237,7 @@ func TestCaptureLedgerStopsDeferringOneFloodingDomain(t *testing.T) {
 // fillDomainToShare tops one domain up to exactly its share of the ceiling,
 // leaving it full but not over — so the next message from it is the first the
 // per-domain cap refuses.
-func fillDomainToShare(t *testing.T, e *integration.SearchEnv, domain string, activityID, ownerID ids.UUID) {
+func fillDomainToShare(t *testing.T, e *testworkspace.TwoTeams, domain string, activityID, ownerID ids.UUID) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		var live int

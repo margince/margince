@@ -5,17 +5,6 @@
 
 package integration
 
-// Setup statements the harness runs DIRECTLY, outside the product's own doors.
-//
-// Split from harness.go because they are the one part of it that is not a
-// fixture: everything there builds a world through the app, while these three
-// reach past it to the estate — to seed a shape no endpoint produces, to count
-// rows a reader would not be shown, and to assert that a statement the schema
-// must refuse is refused.
-//
-// Every one of them runs through database.WithTx, like any other caller,
-// owner-less or not.
-
 import (
 	"context"
 	"testing"
@@ -28,19 +17,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
-
-// WsExec runs one setup statement in a workspace-bound transaction (RLS is
-// FORCED, so the GUC must be set even for the owner-less test pool).
-func (e *Env) WsExec(t *testing.T, sql string, args ...any) {
-	t.Helper()
-	ctx := context.Background()
-	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, sql, args...)
-		return err
-	}); err != nil {
-		t.Fatalf("setup exec: %v", err)
-	}
-}
 
 // SeedRawCapture stores one raw_capture row as the connector's receiver would
 // have left it and returns its id, which an ingest job names.
@@ -62,45 +38,6 @@ func (e *Env) VaultHolds(v keyvault.Vault, ref string) bool {
 // actor the worker runs it as.
 func (e *Env) DestroyErasedLinks(store *activities.Store) error {
 	return store.DestroyErasedLinks(principal.SystemActing(e.Admin(), "system"))
-}
-
-// WsExecErr is WsExec for a statement the estate is EXPECTED to refuse: it
-// hands the error back rather than failing the test on it, so a suite can
-// assert which rule refused and not merely that something did.
-func (e *Env) WsExecErr(t *testing.T, sql string, args ...any) error {
-	t.Helper()
-	ctx := context.Background()
-	return database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, sql, args...)
-		return err
-	})
-}
-
-// WsCount returns a scalar count in a workspace-bound transaction.
-func (e *Env) WsCount(t *testing.T, sql string, args ...any) int {
-	t.Helper()
-	ctx := context.Background()
-	var n int
-	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, sql, args...).Scan(&n)
-	}); err != nil {
-		t.Fatalf("count query: %v", err)
-	}
-	return n
-}
-
-// WsScalar returns a single text value in a workspace-bound transaction — the
-// id a fixture planted through a writer that does not hand it back.
-func (e *Env) WsScalar(t *testing.T, sql string, args ...any) string {
-	t.Helper()
-	ctx := context.Background()
-	var out string
-	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, sql, args...).Scan(&out)
-	}); err != nil {
-		t.Fatalf("scalar query: %v", err)
-	}
-	return out
 }
 
 // LabelCapture writes a classify verdict about the activity as it stands now.
