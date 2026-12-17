@@ -8,6 +8,7 @@ import { Button, OverflowMenu } from "../design-system/atoms";
 import { Heading } from "../design-system/heading";
 import { MenuGroup } from "../design-system/overflowmenu";
 import { formatNumber } from "../format/format";
+import { useNow } from "../format/now";
 import { useLocale, usePlural, useT } from "../i18n";
 import { recordEnabled, useHiddenCoreFeatures } from "../lib/corefeatures";
 import { taskTypeLabel, taskTypeOf } from "../lib/tasktype";
@@ -74,6 +75,16 @@ export function TaskHomeHead({
   );
 }
 
+/** Once Move changes the deadline, the queue's words are old until Home reads again. */
+function queueWordsHold(
+  when: NonNullable<TaskHomeLook["when"]>,
+  dueAt: string | null | undefined,
+) {
+  if (when.at === undefined || (when.at ?? null) === (dueAt ?? null))
+    return true;
+  return Date.parse(when.at ?? "") === Date.parse(dueAt ?? "");
+}
+
 /** The task's kind on the left; on the right whether it is done, else when it is due. */
 function TaskHomeLine({
   task,
@@ -81,22 +92,17 @@ function TaskHomeLine({
 }: Readonly<{ task: Activity; when: TaskHomeLook["when"] }>) {
   const t = useT();
   const due = useTaskDueWords(task);
-  // Once Move changes the deadline, the queue's words are old until Home reads again.
-  const queued =
-    when &&
-    (when.at === undefined ||
-      (when.at ?? null) === (task.due_at ?? null) ||
-      Date.parse(when.at ?? "") === Date.parse(task.due_at ?? ""));
-  const status = task.is_done
-    ? t("tasks.isDone")
-    : ((queued ? when.text : undefined) ?? due);
+  const now = useNow(60_000);
+  const queued = when && queueWordsHold(when, task.due_at) ? when : undefined;
+  const status = task.is_done ? t("tasks.isDone") : (queued?.text ?? due);
+  const late = queued ? queued.urgent : Date.parse(task.due_at ?? "") < now;
   return (
     <p className="task-home-line">
       <span>{t(taskTypeLabel(taskTypeOf(task)))}</span>
       {status && (
         <span
           className="task-home-when t-num"
-          data-urgent={(!task.is_done && queued && when.urgent) || undefined}
+          data-urgent={(!task.is_done && late) || undefined}
         >
           {status}
         </span>

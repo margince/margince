@@ -104,7 +104,10 @@ const EXPLANATION = {
   ],
 };
 
-function openHome(home: Parameters<typeof TaskDetailPane>[0]["home"]) {
+function openHome(
+  home: Parameters<typeof TaskDetailPane>[0]["home"],
+  task: Omit<typeof TASK, "due_at"> & { due_at: string | null } = TASK,
+) {
   installFetchStub({
     ...recordNamesRoutes({
       contact: { "c-1": "Ana Weber" },
@@ -120,7 +123,7 @@ function openHome(home: Parameters<typeof TaskDetailPane>[0]["home"]) {
       },
       { seat: "full" },
     ),
-    "GET /activities/task-1": () => jsonResponse(TASK),
+    "GET /activities/task-1": () => jsonResponse(task),
     "GET /activities/task-1/task-explanation": () => jsonResponse(EXPLANATION),
   });
   const Band = ({ children }: Readonly<{ children: ReactNode }>) => (
@@ -213,4 +216,19 @@ test("drops the queue's deadline words once the task's own deadline moved", asyn
   // The type label draws only once the task itself has loaded.
   await screen.findByText(en["task.type.review"]);
   expect(screen.queryByText("Due Friday")).toBeNull();
+});
+
+test("marks a deadline moved into the past as late from the task's own date", async () => {
+  openHome(
+    {
+      title: { text: "Check the plan acceptance", voice: true },
+      when: { text: "Due Friday", urgent: false, at: "2999-09-11T23:59:59Z" },
+    },
+    { ...TASK, due_at: "2026-01-05T09:00:00Z" },
+  );
+
+  await screen.findByText(en["task.type.review"]);
+  const when = document.querySelector(".task-home-when");
+  expect(when?.textContent).not.toContain("Due Friday");
+  expect(when?.hasAttribute("data-urgent")).toBe(true);
 });
