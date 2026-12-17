@@ -154,7 +154,7 @@ func homeRowFor(f homeFacts, d deals.HomeDeal) (crmcontracts.HomeDealRow, dealst
 		}
 		row.RecommendationId = &id
 	}
-	f.priorities.Describe(&row)
+	f.priorities.Describe(&row, f.sources[shown.Source.ActivityID].CreatedAt)
 	row.UnchangedSinceBrief = new(homeUnchanged(f, row))
 	return row, shown, read
 }
@@ -164,7 +164,7 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	owner := d.OwnerID != nil && *d.OwnerID == f.reader
 	row := crmcontracts.HomeDealRow{
 		Id: openapi_types.UUID(d.ID), Name: d.Name, State: crmcontracts.HomeDealRowState(shown.State),
-		StageLabel: &d.StageLabel, ReaderRole: homeReaderRole(d, f.reader),
+		StageLabel: &d.StageLabel, ReaderRole: d.ReaderRole(f.reader),
 		MoreRequests: read.MoreRequests, MoreRequestsAtLeast: read.MoreRequestsAtLeast,
 		MailCoveragePartial: f.partial,
 	}
@@ -217,20 +217,6 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	// A failed send turns a waiting row to Review, and Home sorts by the state it shows.
 	shown.State = dealstatus.State(row.State)
 	return row, shown, read
-}
-
-func homeReaderRole(d deals.HomeDeal, reader ids.UUID) crmcontracts.HomeDealRowReaderRole {
-	owner := d.OwnerID != nil && *d.OwnerID == reader
-	accountOwner := d.CompanyOwnerID != nil && *d.CompanyOwnerID == reader
-	switch {
-	case owner && accountOwner:
-		return crmcontracts.HomeDealRowReaderRoleBoth
-	case owner:
-		return crmcontracts.HomeDealRowReaderRoleDealOwner
-	case accountOwner:
-		return crmcontracts.HomeDealRowReaderRoleAccountOwner
-	}
-	return crmcontracts.HomeDealRowReaderRoleViewer
 }
 
 // homeRowCompanyAndAmount puts the company and the amount on a row, as far as the

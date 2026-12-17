@@ -2444,6 +2444,11 @@ public.bulk_operation.undo_of uuid gen=- def=-
 public.bulk_operation.undone_by uuid gen=- def=-
 public.bulk_operation.verb text NOT NULL gen=- def=-
 public.bulk_operation_pkey CREATE UNIQUE INDEX bulk_operation_pkey ON public.bulk_operation USING btree (id)
+public.bump_home_access_version() secdef=false cfg=- acl=- 
+    INSERT INTO home_day_version_everyone (backend, access_version) VALUES (pg_backend_pid(), 1)
+    ON CONFLICT (backend) DO UPDATE SET version = home_day_version_everyone.version + 1,
+        access_version = home_day_version_everyone.access_version + 1, bumped_at = now()
+
 public.bump_home_day_version(sellers uuid[]) secdef=false cfg=- acl=- 
     INSERT INTO home_day_version (seller_id, backend)
     SELECT DISTINCT s, pg_backend_pid() FROM unnest(sellers) AS s WHERE s IS NOT NULL
@@ -3112,7 +3117,7 @@ public.chat_link.root_id text gen=- def=-
 public.chat_link.status text NOT NULL gen=- def='active'::text
 public.chat_link.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.chat_link FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"status": 20000, "root_id": 20000, "provider": 20000, "verbosity": 20000, "channel_name": 500, "channel_slug": 500, "native_cursor": 20000, "card_message_id": 500, "last_post_error": 120, "card_fingerprint": 120, "native_scan_error": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"card_fingerprint":120,"card_message_id":500,"channel_name":500,"channel_slug":500,"last_post_error":120,"native_cursor":20000,"native_scan_error":120,"provider":20000,"root_id":20000,"status":20000,"verbosity":20000}')
 public.chat_link.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.chat_link FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "root_id": 20000, "provider": 20000, "verbosity": 20000, "channel_name": 500, "channel_slug": 500, "native_cursor": 20000, "card_message_id": 500, "last_post_error": 120, "card_fingerprint": 120, "native_scan_error": 120}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"card_fingerprint":120,"card_message_id":500,"channel_name":500,"channel_slug":500,"last_post_error":120,"native_cursor":20000,"native_scan_error":120,"provider":20000,"root_id":20000,"status":20000,"verbosity":20000}')
-public.chat_link.trg_chat_link_updated CREATE TRIGGER trg_chat_link_updated BEFORE UPDATE ON public.chat_link FOR EACH ROW WHEN (((to_jsonb(old.*) - ARRAY['history_cursor'::text, 'history_synced_at'::text, 'card_message_id'::text, 'card_fingerprint'::text, 'native_cursor'::text, 'native_scan_started_at'::text, 'native_coverage_at'::text, 'native_scan_error'::text, 'last_post_error'::text, 'native_refresh_at'::text]) IS DISTINCT FROM (to_jsonb(new.*) - ARRAY['history_cursor'::text, 'history_synced_at'::text, 'card_message_id'::text, 'card_fingerprint'::text, 'native_cursor'::text, 'native_scan_started_at'::text, 'native_coverage_at'::text, 'native_scan_error'::text, 'last_post_error'::text, 'native_refresh_at'::text]))) EXECUTE FUNCTION set_updated_at_bump_version()
+public.chat_link.trg_chat_link_updated CREATE TRIGGER trg_chat_link_updated BEFORE UPDATE ON public.chat_link FOR EACH ROW WHEN (((to_jsonb(old.*) - ARRAY['history_cursor'::text, 'history_synced_at'::text, 'card_message_id'::text, 'card_fingerprint'::text, 'native_cursor'::text, 'native_scan_started_at'::text, 'native_coverage_at'::text, 'native_scan_error'::text, 'last_post_error'::text, 'native_refresh_at'::text, 'backfill_requested'::text]) IS DISTINCT FROM (to_jsonb(new.*) - ARRAY['history_cursor'::text, 'history_synced_at'::text, 'card_message_id'::text, 'card_fingerprint'::text, 'native_cursor'::text, 'native_scan_started_at'::text, 'native_coverage_at'::text, 'native_scan_error'::text, 'last_post_error'::text, 'native_refresh_at'::text, 'backfill_requested'::text]))) EXECUTE FUNCTION set_updated_at_bump_version()
 public.chat_link.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.chat_link.verbosity text NOT NULL gen=- def='important'::text
 public.chat_link.version bigint NOT NULL gen=- def=1
@@ -6501,6 +6506,7 @@ public.embed_store_binding.embed_store_binding_pkey PRIMARY KEY (singleton)
 public.embed_store_binding.embed_store_binding_run_shape CHECK ((((status = 'reembedding'::text) = (reembedding_run IS NOT NULL)) AND ((reembedding_run IS NULL) = (reembedding_identity IS NULL))))
 public.embed_store_binding.embed_store_binding_singleton_check CHECK (singleton)
 public.embed_store_binding.embed_store_binding_status_check CHECK ((status = ANY (ARRAY['idle'::text, 'reembedding'::text])))
+public.embed_store_binding.index_checked_at timestamp with time zone gen=- def=-
 public.embed_store_binding.populated_identity text NOT NULL gen=- def=-
 public.embed_store_binding.reembedding_identity text gen=- def=-
 public.embed_store_binding.reembedding_run uuid gen=- def=-
@@ -7298,9 +7304,14 @@ END
 public.home_day_version_everyone acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.home_day_version_everyone() secdef=false cfg=- acl=- 
 BEGIN
-    PERFORM bump_home_day_version_all();
+    IF starts_with(TG_NAME, 'home_day_version_fence_') OR TG_TABLE_NAME IN ('record_grant','contact_consent','setting') THEN
+        PERFORM bump_home_access_version();
+    ELSE
+        PERFORM bump_home_day_version_all();
+    END IF;
     RETURN NULL;
 END 
+public.home_day_version_everyone.access_version bigint NOT NULL gen=- def=0
 public.home_day_version_everyone.backend integer NOT NULL gen=- def=-
 public.home_day_version_everyone.bumped_at timestamp with time zone NOT NULL gen=- def=now()
 public.home_day_version_everyone.home_day_version_everyone_pkey PRIMARY KEY (backend)
@@ -7362,7 +7373,7 @@ BEGIN
          WHERE (SELECT count(*) FROM activity_link l WHERE l.activity_id = n.activity_id)
              = (SELECT count(*) FROM added_links al WHERE al.activity_id = n.activity_id)
     ) THEN
-        PERFORM bump_home_day_version_all();
+        PERFORM bump_home_access_version();
     END IF;
     RETURN NULL;
 END 

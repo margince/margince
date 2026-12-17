@@ -152,7 +152,7 @@ const DROPPED = new Set([
 
 // Containers a document wraps its lines in. Unwrapped with `blockBreaks`,
 // each stays a paragraph, so two pasted lines do not run together.
-const BLOCKS =
+export const BLOCKS =
   "p, div, section, article, ul, ol, li, h1, h2, h3, h4, h5, h6, pre, blockquote, hr, table, tr";
 
 const CONTAINERS = new Set([

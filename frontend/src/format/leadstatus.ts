@@ -30,3 +30,12 @@ export function leadStatusLook(
   if (status === "engaged" && !archived) return { kind: "neutral", dot: true };
   return { kind: status === "promoted" ? "done" : "neutral", dot: false };
 }
+
+// The open ladder, as the page's open-step predicate reads it.
+export const LEAD_OPEN_STATUSES = ["new", "contacted", "engaged"] as const;
+
+type LeadOpenStatus = (typeof LEAD_OPEN_STATUSES)[number];
+
+export function isOpenStatus(status: LeadStatus): status is LeadOpenStatus {
+  return status === "new" || status === "contacted" || status === "engaged";
+}

@@ -172,7 +172,7 @@ func TestTheDirectionCensusSeesAPlantedReader(t *testing.T) {
 // per-entry reasons.
 const (
 	directionRegisterPath = "directionspellers.txt"
-	directionDebtCeiling  = 52
+	directionDebtCeiling  = 49
 )
 
 func readDirectionRegister(t *testing.T) map[string]bool {

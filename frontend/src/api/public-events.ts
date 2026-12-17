@@ -1490,7 +1490,7 @@ export interface components {
             /** @description The delivery report's stated reason, bounded and safe to show an operator; empty when the report carried none. */
             reason?: string;
         };
-        /** @description Payload for engagement.reply (CAP-FORMULA-1). An inbound message in a thread where we already wrote outbound is a reply. It feeds the engagement signal scoring (capture/sinkreply.go's emitReply). */
+        /** @description Payload for engagement.reply (CAP-FORMULA-1). A human message in a thread where we already wrote outbound is a reply. It feeds the engagement signal scoring (capture/sinkreply.go's emitReply). */
         PublicEventEngagementReply: {
             /**
              * Format: uuid

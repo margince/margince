@@ -26,3 +26,29 @@ it.each([
 ])("keeps malformed destinations as text: %s", (source) => {
   expect(parseInline(source)).toEqual([{ kind: "text", text: source }]);
 });
+
+it.each([
+  ["```a`b", [{ kind: "text", text: "```a`b" }]],
+  [
+    "``a`b`",
+    [
+      { kind: "text", text: "``a" },
+      { kind: "code", text: "b" },
+    ],
+  ],
+])("keeps a backtick run with no close as text, whole: %s", (source, nodes) => {
+  expect(parseInline(source)).toEqual(nodes);
+});
+
+// Each opener once searched the rest of the line for its close.
+it.each([
+  ["one long run", `a${"`".repeat(100_000)}x`],
+  [
+    "runs of distinct lengths",
+    Array.from({ length: 400 }, (_, k) => "`".repeat(k + 1)).join("x"),
+  ],
+])("reads %s with no close in linear time", (_, source) => {
+  const started = performance.now();
+  expect(parseInline(source)).toEqual([{ kind: "text", text: source }]);
+  expect(performance.now() - started).toBeLessThan(500);
+});

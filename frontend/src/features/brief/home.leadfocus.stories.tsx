@@ -113,3 +113,18 @@ export const AMailToWrite: Story = {
     />
   ),
 };
+
+export const AutomaticReply: Story = {
+  render: () => (
+    <Focus
+      lead={leadRow("a", {
+        assessment_status: "automatic_reply",
+        assessment_reason:
+          "The buyer is away until Monday. There is no personal reply yet.",
+        state: "attempt_due",
+        reply: undefined,
+        action: { kind: "open_lead" },
+      })}
+    />
+  ),
+};

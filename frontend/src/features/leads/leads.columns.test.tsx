@@ -453,3 +453,30 @@ describe("a lead's row on a phone", () => {
     expect(screen.queryByRole("columnheader", { name: "Due date" })).toBeNull();
   });
 });
+
+it("keeps the workflow stage separate from the assessment and its reason", () => {
+  const row: Lead = {
+    ...lead,
+    assessment_status: "waiting",
+    assessment_reason: "The team sent the requested quote.",
+  };
+  renderCell("status", row);
+  expect(screen.getByTestId("cell").textContent).toBe("New");
+  cleanup();
+  renderCell("nextTask", row);
+  const cell = within(screen.getByTestId("cell"));
+  expect(cell.getByText(englishCopy["lead.assessment.waiting"])).toBeVisible();
+  expect(cell.getByText("The team sent the requested quote.")).toBeVisible();
+});
+
+it("keeps a promised task visible under the assessment", () => {
+  renderCell("nextTask", {
+    ...lead,
+    assessment_status: "waiting",
+    next_task_subject: "Send the diagram",
+  });
+  expect(
+    screen.getByText(englishCopy["lead.assessment.waiting"]),
+  ).toBeVisible();
+  expect(screen.getByText(/Send the diagram/)).toBeVisible();
+});

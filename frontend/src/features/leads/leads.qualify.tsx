@@ -20,6 +20,7 @@ import { MoneyInput } from "../../design-system/moneyinput";
 import { Select } from "../../design-system/select";
 import { formatMoney } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
+import { useDealReviewHref } from "../../lib/leaddealreview";
 import { leadPromotePreviewKey } from "../../lib/leadkeys";
 import { leadIdentityName } from "../../lib/leadname";
 import { defaultPipelineOf, usePipelines } from "../../lib/pipelines.queries";
@@ -164,6 +165,8 @@ function QualificationForm({
   const zone = useViewerZone();
   const queryClient = useQueryClient();
   const pipelines = usePipelines(open);
+  const reviewDeal = useDealReviewHref(lead);
+  const [startedWithReview] = useState(Boolean(reviewDeal));
   // The money pair holds from birth: an amount travels with the
   // installation's base currency, the only one a qualify dialog can name.
   const installation = useInstallationSettings();
@@ -399,6 +402,15 @@ function QualificationForm({
         <Heading size="xsmall" as="h3">
           {t("lead.qualify.why")}
         </Heading>
+        {reviewDeal && (
+          <>
+            <p className="t-voice">{lead.assessment_reason}</p>
+            <p>{t("lead.intent.dealOptions")}</p>
+          </>
+        )}
+        {startedWithReview && !reviewDeal && (
+          <p role="status">{t("lead.intent.withdrawn")}</p>
+        )}
         <p>{reasonSentence(lead, t, locale, zone)}</p>
       </section>
       <Field label={t("lead.evidenceNote")}>

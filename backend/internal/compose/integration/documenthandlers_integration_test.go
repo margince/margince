@@ -15,6 +15,7 @@ package integration
 // never mentioned.
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -23,6 +24,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -30,7 +32,11 @@ import (
 // back the recorder so the caller judges the status itself.
 func patchMetadata(t *testing.T, e *Env, h activities.Handlers, id ids.UUID, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, docWritePerms)
+	return patchMetadataAs(e.As(e.Rep1, []ids.UUID{e.Team1}, docWritePerms), t, h, id, body)
+}
+
+func patchMetadataAs(ctx context.Context, t *testing.T, h activities.Handlers, id ids.UUID, body string) *httptest.ResponseRecorder {
+	t.Helper()
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPatch, "/attachments/x/metadata",
 		strings.NewReader(body)).WithContext(ctx)
@@ -188,5 +194,66 @@ func TestAnUploadedFileCannotClaimItArrivedOnAChannel(t *testing.T) {
 	out = decodeAttachment(t, patchMetadata(t, e, h, doc, `{"category":"contract"}`))
 	if out.Category == nil || string(*out.Category) != "contract" {
 		t.Fatalf("category = %v, want contract", out.Category)
+	}
+}
+
+// A file that came with a message keeps its title, state and pin: the handler
+// takes its category and refuses any other field.
+func TestAMessageFileTakesOnlyACategoryChange(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	h := activities.NewHandlers(e.DB()).WithUploadLimit(uploadCeiling)
+	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, AdminPerms)
+	subject, outbound := "Our proposal", "outbound"
+	mail, _, err := e.Activities.LogActivity(ctx, activities.LogActivityInput{
+		Kind: "email", Subject: &subject, Direction: &outbound, Source: "manual",
+	})
+	if err != nil {
+		t.Fatalf("logging the mail: %v", err)
+	}
+	file := captureMailFile(t, e, ids.UUID(mail.Id), "Proposal.pdf", "application/pdf", []byte("%PDF-1.4 x"))
+
+	out := decodeAttachment(t, patchMetadataAs(ctx, t, h, file, `{"category":"offer"}`))
+	if out.Category == nil || *out.Category != crmcontracts.AttachmentCategoryOffer {
+		t.Fatalf("category = %v, want offer", out.Category)
+	}
+	for _, body := range []string{
+		`{"category":"other","title":"Changed"}`, `{"doc_state":"final"}`, `{"pinned":true}`, `{"title":null}`,
+	} {
+		if rec := patchMetadataAs(ctx, t, h, file, body); rec.Code != http.StatusUnprocessableEntity {
+			t.Errorf("PATCH %s answered %d, want 422: %s", body, rec.Code, rec.Body.String())
+		}
+	}
+	if got := decodeAttachment(t, patchMetadataAs(ctx, t, h, file, `{}`)); got.Category == nil || *got.Category != crmcontracts.AttachmentCategoryOffer {
+		t.Fatalf("a refused patch moved the category to %v", got.Category)
+	}
+}
+
+// A file a user uploads to a note came with no message, so its title, state
+// and pin stay the user's to edit.
+func TestAFileUploadedToANoteKeepsEveryMetadataEdit(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	h := activities.NewHandlers(e.DB()).WithUploadLimit(uploadCeiling).WithBlobstore(blobstore.NewMemory())
+	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, AdminPerms)
+	body := "Call notes"
+	note, _, err := e.Activities.LogActivity(ctx, activities.LogActivityInput{
+		Kind: "note", Body: &body, Source: "manual",
+	})
+	if err != nil {
+		t.Fatalf("logging the note: %v", err)
+	}
+	file := uploadAttachmentAs(ctx, t, h, "activity", ids.UUID(note.Id), "Agenda.pdf", []byte("%PDF-1.4 agenda"))
+
+	out := decodeAttachment(t, patchMetadataAs(ctx, t, h, ids.UUID(file.Id),
+		`{"title":"Kick-off agenda","doc_state":"final","pinned":true}`))
+	if out.Title == nil || *out.Title != "Kick-off agenda" {
+		t.Errorf("title = %v, want the title just written", out.Title)
+	}
+	if out.DocState == nil || *out.DocState != crmcontracts.AttachmentDocStateFinal {
+		t.Errorf("doc_state = %v, want final", out.DocState)
+	}
+	if out.Pinned == nil || !*out.Pinned {
+		t.Error("pinned did not take effect")
 	}
 }

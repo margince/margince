@@ -67,16 +67,19 @@ describe("LeadsScreen — search/sort/pagination + status filter (P-14)", () => 
     );
   });
 
-  it("sends status=contacted when the status filter is set", async () => {
+  it.each([
+    ["Contacted", "contacted"],
+    ["Dormant", "dormant"],
+  ])("sends %s through the status filter", async (label, status) => {
     const user = userEvent.setup();
     const { urls } = stubFetch(async () => emptyPage());
     render(<LeadsScreen />);
     await waitFor(() => expect(urls.length).toBeGreaterThan(0));
 
-    await pickFilter(user, "Status", "Contacted");
+    await pickFilter(user, "Status", label);
 
     await waitFor(() =>
-      expect(urls.some((url) => url.includes("status=contacted"))).toBe(true),
+      expect(urls.some((url) => url.includes(`status=${status}`))).toBe(true),
     );
   });
 
@@ -844,3 +847,44 @@ describe("LeadsScreen — dedupe view-existing link (P-16)", () => {
     expect(window.location.hash).toBe("#/leads/01X");
   });
 });
+
+it.each([true, false])(
+  "offers dormant cleanup only on writable leads (writable %s)",
+  async (writable) => {
+    const user = userEvent.setup();
+    const { urls } = stubFetchWithMe(async (url) =>
+      new URL(url).pathname.endsWith("/leads")
+        ? jsonResponse({
+            data: [
+              {
+                ...lead,
+                status: "new",
+                assessment_status: "dormant",
+                source: "import",
+                writable,
+              },
+            ],
+            page: { next_cursor: null, has_more: false },
+          })
+        : undefined,
+    );
+    render(<LeadsScreen />);
+    await user.click(await screen.findByRole("button", { name: "Dormant" }));
+    await waitFor(() =>
+      expect(urls.some((url) => url.includes("status=dormant"))).toBe(true),
+    );
+    expect(
+      await screen.findByText(englishCopy["lead.archiveHint"]),
+    ).toBeTruthy();
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select Jonas Petersen" }),
+    );
+    expect(
+      Boolean(
+        screen.queryByRole("button", {
+          name: englishCopy["lead.reviewArchive"],
+        }),
+      ),
+    ).toBe(writable);
+  },
+);

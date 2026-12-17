@@ -259,7 +259,7 @@ func seedMachineFlood(t *testing.T, e *integration.Env, contact ids.UUID, count 
 			INSERT INTO activity_link (activity_id, entity_type, contact_id)
 			SELECT activity_id, 'contact', $3::uuid FROM wrote`,
 			from, count, contact, "user:"+e.AdminUser.String(),
-			mailidentity.InboundFromSendingSystem("email", "inbound", "bounces@sendgrid.net"))
+			mailidentity.InboundFromSendingSystem("email", "inbound", "bounces@sendgrid.net", ""))
 		return err
 	}); err != nil {
 		t.Fatalf("seeding %d machine mails: %v", count, err)

@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package sellerday
+
+import (
+	"context"
+	"log/slog"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/compose/attention"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+)
+
+func leadConversation(l contacts.HomeLead, now time.Time) bool {
+	if l.OwnerID == nil || l.LastActivityAt == nil || l.LastActivityAt.Before(now.AddDate(0, 0, -60)) {
+		return false
+	}
+	switch crmcontracts.LeadAssessmentStatus(l.AssessmentStatus) {
+	case crmcontracts.LeadAssessmentStatusWaiting:
+		return true
+	case crmcontracts.LeadAssessmentStatusReview:
+		return l.LastInboundAt != nil || l.Source != string(provenance.RecordSourceImport)
+	}
+	return false
+}
+
+// A seller's later notes must not crowd the request out of the review.
+func leadCitations(lead contacts.HomeLead) []ids.UUID {
+	keys := slices.Clip(lead.ActivityIDs)
+	for _, id := range lead.InboundIDs {
+		if !slices.Contains(keys, id) {
+			keys = append(keys, id)
+		}
+	}
+	return keys
+}
+
+// Hydrate citations through the timeline's own permission and content checks.
+func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []contacts.HomeLead, now time.Time) error {
+	links := make(map[string]contacts.HomeLead)
+	for _, lead := range leads {
+		if len(lead.ActivityIDs) > 0 {
+			lead.ActivityIDs = leadCitations(lead)
+			links[lead.ID.String()] = lead
+		}
+	}
+	var keys []ids.ActivityID
+	for _, f := range in.Facts {
+		if f.Kind == leadKind {
+			for _, id := range links[f.Record].ActivityIDs {
+				keys = append(keys, ids.From[ids.ActivityKind](id))
+			}
+		}
+	}
+	if len(keys) == 0 {
+		return nil
+	}
+	touches := make(map[ids.UUID]crmcontracts.Activity)
+	for len(keys) > 0 {
+		count := min(200, len(keys))
+		rows, _, err := activities.ListActivitiesTx(ctx, tx, activities.ListActivitiesInput{IDs: keys[:count], Limit: &count, AsOf: &now, AuthorsOnly: true})
+		if err != nil {
+			return err
+		}
+		for _, a := range rows {
+			id := ids.UUID(a.Id)
+			touches[id] = a
+			in.Subjects.Activities = append(in.Subjects.Activities, id)
+		}
+		keys = keys[count:]
+	}
+	for i := range in.Facts {
+		f := &in.Facts[i]
+		if f.Kind != leadKind {
+			continue
+		}
+		var b strings.Builder
+		b.WriteString(f.Summary)
+		for _, id := range links[f.Record].ActivityIDs {
+			if a, ok := touches[id]; ok {
+				appendTouch(&b, f, a, slices.Contains(links[f.Record].InboundIDs, id))
+			}
+		}
+		f.Summary = b.String()
+	}
+	return nil
+}
+
+// LeadReviewTx uses the same reader, grant and access checks as Home.
+func LeadReviewTx(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
+	actor, ok := principal.Actor(ctx)
+	if !ok || !slices.ContainsFunc(leads, func(l crmcontracts.Lead) bool {
+		return canShowLeadAdvice(&l, actor.UserID.String())
+	}) {
+		return nil
+	}
+	err := database.WithDegradableSavepoint(ctx, tx, time.Second, func(tx pgx.Tx) error {
+		return applyLeadReview(ctx, tx, leads)
+	})
+	if err != nil {
+		slog.WarnContext(ctx, "lead review unavailable", "error", err)
+	}
+	return ctx.Err()
+}
+
+func canShowLeadAdvice(l *crmcontracts.Lead, reader string) bool {
+	return l.ArchivedAt == nil && l.OwnerId != nil && l.OwnerId.String() == reader && l.AssessmentStatus != nil && *l.AssessmentStatus != crmcontracts.LeadAssessmentStatusDormant && !contacts.LeadNotice(*l.AssessmentStatus)
+}
+
+func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
+	read, err := HomeReviewTx(ctx, tx, time.Now())
+	if err != nil {
+		return err
+	}
+	result, ok, err := read.Result()
+	if err != nil || !ok {
+		return err
+	}
+	reasons := make(map[string]homereview.Decision)
+	for _, d := range result.Decisions {
+		if key, ok := strings.CutPrefix(d.ID, "lead:"); ok {
+			reasons[key] = d
+		}
+	}
+	var candidates []ids.UUID
+	for _, l := range leads {
+		if _, found := reasons[l.Id.String()]; found {
+			candidates = append(candidates, ids.UUID(l.Id))
+		}
+	}
+	changed, err := contacts.LeadEvidenceChangedTx(ctx, tx, candidates, result.At)
+	if err != nil {
+		return err
+	}
+	for i := range leads {
+		l := &leads[i]
+		if !canShowLeadAdvice(l, result.Reader) {
+			continue
+		}
+		if d, found := reasons[l.Id.String()]; found && !changed[ids.UUID(l.Id)] {
+			if d.Why != "" {
+				l.AssessmentReason = &d.Why
+			}
+			l.LeadIntent, l.SuggestDeal = attention.LeadAdvice(d)
+			if l.Email == nil || l.QualifiedDealId != nil || !contacts.LeadStatus(l.Status).Open() {
+				l.SuggestDeal = nil
+			}
+		}
+	}
+	return nil
+}

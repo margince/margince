@@ -29,6 +29,7 @@ export function DealAction({
   onOpenTask,
   className,
   onPress,
+  fallback,
 }: Readonly<{
   row: HomeDealRow;
   onOpen: () => void;
@@ -36,11 +37,13 @@ export function DealAction({
   className?: string;
   /** Home's row: the press opens the drawer on this deal, whatever the action is. */
   onPress?: () => void;
+  fallback?: boolean;
 }>) {
   const t = useT();
-  const label = actionText(row, t);
-  if (!row.action || !label) return null;
-  if (onPress) {
+  const label =
+    actionText(row, t) ?? (fallback ? t("deal.openDeal") : undefined);
+  if (!label) return null;
+  if (row.action && onPress) {
     return (
       <Button
         variant="primary"
@@ -56,7 +59,7 @@ export function DealAction({
       </Button>
     );
   }
-  if (row.action.kind === "open_task" && row.action.task_id) {
+  if (row.action?.kind === "open_task" && row.action.task_id) {
     const taskId = row.action.task_id;
     return (
       <Button
@@ -80,7 +83,7 @@ export function DealAction({
       aria-label={t("home.row.verbFor", { verb: label, title: row.name })}
       onClick={onOpen}
     >
-      <ActionIcon kind={row.action.kind} />
+      {row.action && <ActionIcon kind={row.action.kind} />}
       {label}
     </AppLink>
   );

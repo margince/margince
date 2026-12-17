@@ -19,13 +19,23 @@ import (
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
+)
+
+const (
+	dealKind = "deal"
+	leadKind = "lead"
 )
 
 func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) (homereview.Input, error) {
@@ -53,6 +63,9 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 		return in, err
 	}
 	includeLeads(&in, leads, reader, now)
+	if err := leadHistory(ctx, tx, &in, leads, now); err != nil {
+		return in, err
+	}
 	err = s.includeDeals(ctx, tx, reader, now, &in)
 	return in, err
 }
@@ -61,7 +74,7 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 	taskLeads := in.Subjects.Leads
 	for _, lead := range leads {
 		state, visible := attention.ReviewLead(lead, now)
-		if !visible {
+		if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) || (!visible && !leadConversation(lead, now)) {
 			if slices.Contains(taskLeads, lead.ID) {
 				in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
 			}
@@ -105,26 +118,43 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	if err != nil {
 		return err
 	}
+	filings := dealFilings(in, keys, touches)
 	for _, d := range portfolio {
 		in.Subjects.Deals = append(in.Subjects.Deals, d.ID)
 		if d.CompanyID != nil {
 			in.Subjects.Companies = append(in.Subjects.Companies, *d.CompanyID)
 		}
-		for _, a := range touches[d.ID].Activities {
-			in.Subjects.Activities = append(in.Subjects.Activities, ids.UUID(a.Id))
-		}
-		fact := reviewDeal(d, reader, now, touches[d.ID].Activities)
-		if d.OwnerID != nil {
-			if name := names[*d.OwnerID]; name != "" && !strings.Contains(name, "@") {
-				fact.Owner = "colleague " + name
-			}
-		}
+		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings)
+		nameDealOwner(&fact, d, names)
 		if mark, ok := marks[d.ID]; ok {
 			fact.Summary += "; reader dismissed previous suggestion: " + mark.Reason
 		}
 		in.Facts = append(in.Facts, fact)
 	}
 	return nil
+}
+
+func dealFilings(in *homereview.Input, deals []ids.UUID, touches map[ids.UUID]activities.DealActivityList) map[ids.UUID]int {
+	filings := make(map[ids.UUID]int)
+	for _, key := range deals {
+		for _, a := range touches[key].Activities {
+			id := ids.UUID(a.Id)
+			filings[id]++
+			if filings[id] == 1 {
+				in.Subjects.Activities = append(in.Subjects.Activities, id)
+			}
+		}
+	}
+	return filings
+}
+
+func nameDealOwner(f *homereview.Fact, d deals.HomeDeal, names map[ids.UUID]string) {
+	if d.OwnerID == nil || f.Owner == "me" {
+		return
+	}
+	if name := names[*d.OwnerID]; name != "" && !strings.Contains(name, "@") {
+		f.Owner = "colleague " + name
+	}
 }
 
 func reviewOwner(owner *ids.UUID, reader ids.UUID) string {
@@ -167,7 +197,7 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homerevie
 	}
 	for _, about := range t.About {
 		f.Summary += "; " + about.EntityType + " " + about.Name
-		if about.EntityType == "deal" || about.EntityType == "lead" {
+		if about.EntityType == dealKind || about.EntityType == leadKind {
 			f.Record = about.EntityID.String()
 		}
 	}
@@ -178,11 +208,15 @@ func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, state crmco
 	needsReview := l.OwesReply || state == crmcontracts.HomeLeadRowStateAnswered
 	detail := string(state)
 	if state == "" {
-		detail = "replied today, no action due"
+		detail = "no action due"
+		if l.AssessmentStatus != "" {
+			detail = l.AssessmentStatus
+		}
+
 	}
 	f := homereview.Fact{
-		ID: "lead:" + l.ID.String(), Kind: "lead", Record: l.ID.String(), Owner: reviewOwner(l.OwnerID, reader),
-		Due: reviewInstant(l.Deadline), Obligation: needsReview && l.OwnerID != nil && *l.OwnerID == reader,
+		ID: "lead:" + l.ID.String(), Kind: leadKind, Record: l.ID.String(), Owner: reviewOwner(l.OwnerID, reader),
+		Due: reviewInstant(l.Deadline), Obligation: needsReview && l.Source != string(provenance.RecordSourceWebform) && l.OwnerID != nil && *l.OwnerID == reader,
 		Summary: fmt.Sprintf("%s %s (%s) status %s; inbound %s; outbound %s; first reply pending %t; Home state %s",
 			l.Name, derefString(l.Company), l.Source, l.Status, reviewInstant(l.LastInboundAt), reviewInstant(l.LastOutboundAt),
 			l.OwesReply, detail),
@@ -199,47 +233,111 @@ func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, state crmco
 	return f
 }
 
-func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity) homereview.Fact {
-	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: "deal", Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader)}
+func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]int) homereview.Fact {
+	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: dealKind, Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader), ReaderRole: string(d.ReaderRole(reader))}
 	if d.PauseEndsAt != nil {
 		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
 	}
 	var b strings.Builder
-	if f.Owner == "me" {
-		b.WriteString("Your deal: ")
+	fmt.Fprintf(&b, "%.100s %.100s; stage %.80s", d.Name, derefString(d.CompanyName), d.StageLabel)
+	if d.StageEnteredAt != nil {
+		fmt.Fprintf(&b, " since %s", d.StageEnteredAt.In(now.Location()).Format(time.DateOnly))
 	}
-	fmt.Fprintf(&b, "%s %s (%s)", d.Name, derefString(d.CompanyName), d.StageLabel)
+	if d.ForecastClose != nil {
+		fmt.Fprintf(&b, "; forecast close %s", d.ForecastClose.Format(time.DateOnly))
+	}
 	if d.AmountMinor != nil && d.Currency != nil {
-		fmt.Fprintf(&b, " %d minor %s", *d.AmountMinor, *d.Currency)
+		fmt.Fprintf(&b, "; %s %s", values.MajorUnits(*d.AmountMinor, *d.Currency), *d.Currency)
+	}
+	if scope := values.CollapseSpace(derefString(d.Scope)); scope != "" {
+		fmt.Fprintf(&b, "; scope %.180s", scope)
 	}
 	for _, a := range touches {
-		fmt.Fprintf(&b, "\n%s %s %s", a.OccurredAt.Format(time.RFC3339), a.Kind, a.Id.String())
-		if side := activities.WriterSide(a); side != "" {
-			fmt.Fprintf(&b, " %s", side)
+		appendTouch(&b, &f, a, false)
+		if a.Kind == crmcontracts.ActivityKindTask {
+			appendTaskStatus(&b, a, reader, now)
 		}
-		if a.Voice != nil && a.Voice.Author != nil {
-			author := a.Voice.Author
-			fmt.Fprintf(&b, " by %s (%s, seller=%t)", derefString(author.DisplayName), author.Kind, author.IsReader)
+		if d.OwnerID != nil && a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.UserId != nil && ids.UUID(*a.Voice.Author.UserId) == *d.OwnerID {
+			b.WriteString(" [author is deal owner]")
 		}
-		detail := derefString(a.Body)
-		if mail := a.EmailSummary; mail != nil && mail.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
-			if detail == "" {
-				detail = derefString(mail.Preview)
-			}
-			fmt.Fprintf(&b, " counterparty %s", derefString(mail.Counterparty))
-			if f.Thread == "" {
-				f.Thread = derefString(a.ThreadKey)
-			}
+		if filings[ids.UUID(a.Id)] > 1 {
+			b.WriteString(" [multiple deals]")
 		}
-		fmt.Fprintf(&b, " %s %.400s", derefString(a.Subject), detail)
 	}
 	f.Summary = b.String()
 	return f
 }
 
+func appendTaskStatus(b *strings.Builder, a crmcontracts.Activity, reader ids.UUID, now time.Time) {
+	assigned := "unassigned"
+	if a.AssigneeId != nil {
+		assigned = "another seller"
+		if ids.UUID(*a.AssigneeId) == reader {
+			assigned = "reader"
+		}
+	}
+	fmt.Fprintf(b, " [assigned to %s, done=%t", assigned, a.IsDone != nil && *a.IsDone)
+	if a.DueAt != nil {
+		fmt.Fprintf(b, ", due %s", taskDue(a.DueAt, a.DueHasTime != nil && *a.DueHasTime, now))
+	}
+	b.WriteByte(']')
+}
+
+func touchHeader(b *strings.Builder, a crmcontracts.Activity) {
+	at := occurredday.When(occurredday.Moment{At: a.OccurredAt, DateOnly: occurredday.IsDay(a.OccurredPrecision)})
+	fmt.Fprintf(b, "\n%s %s %s", at, a.Kind, a.Id.String())
+	if a.MeetingStatus != nil {
+		fmt.Fprintf(b, " status=%s", *a.MeetingStatus)
+	}
+	if a.CallOutcome != nil {
+		fmt.Fprintf(b, " outcome=%s", *a.CallOutcome)
+	}
+	if side := activities.WriterSide(a); side != "" {
+		fmt.Fprintf(b, " %s", side)
+	}
+	if a.Voice != nil && a.Voice.Author != nil {
+		author := a.Voice.Author
+		fmt.Fprintf(b, " by %s (%s, seller=%t)", derefString(author.DisplayName), author.Kind, author.IsReader)
+	}
+}
+
+func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity, inbound bool) {
+	touchHeader(b, a)
+	detail := derefString(a.Body)
+	if mail := a.EmailSummary; mail != nil {
+		if mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
+			b.WriteString(" withheld")
+			return
+		}
+		if detail == "" && !inbound {
+			detail = derefString(mail.Preview)
+		}
+		fmt.Fprintf(b, " counterparty %s", derefString(mail.Counterparty))
+		if f.Thread == "" {
+			f.Thread = derefString(a.ThreadKey)
+		}
+	}
+	if inbound {
+		detail = textlang.OwnWords(detail)
+	}
+	if inbound && strings.TrimSpace(detail) != "" {
+		f.BuyerEvidence = append(f.BuyerEvidence, fmt.Sprintf("%.800s", detail))
+		fmt.Fprintf(b, " %s [buyer_evidence %d]", derefString(a.Subject), len(f.BuyerEvidence))
+		return
+	}
+	if f.Kind == dealKind {
+		if a.Kind == crmcontracts.ActivityKindEmail {
+			detail = textlang.MessageOpening(detail, 300)
+		}
+		fmt.Fprintf(b, " %.120s %.300s", derefString(a.Subject), values.CollapseSpace(detail))
+		return
+	}
+	fmt.Fprintf(b, " %s %.400s", derefString(a.Subject), detail)
+}
+
 // A global counter can be raised by another seller. Reusing an assessment
 // then requires the same admitted facts, authority and clock boundaries.
-func bindReview(in *homereview.Input, passport ids.UUID, local time.Time, prior []byte) error {
+func bindReview(in *homereview.Input, stamp reviewStamp, local time.Time, prior []byte) error {
 	body, err := json.Marshal(in)
 	if err != nil {
 		return err
@@ -250,12 +348,20 @@ func bindReview(in *homereview.Input, passport ids.UUID, local time.Time, prior 
 			crossed++
 		}
 	}
-	digest := sha256.Sum256(fmt.Appendf(body, "/%s/%d", passport, crossed))
+	in.Policy = runner.HomeReviewSpec().Goal
+	digest := sha256.Sum256(fmt.Appendf(body, "/%s/%d/%s", stamp.passport, crossed, in.Policy))
 	in.Revision = ids.UUID(digest[:16]).String()
 	if len(prior) == 0 {
 		return nil
 	}
-	return json.Unmarshal(prior, &in.Prior)
+	var previous publication
+	if err := json.Unmarshal(prior, &previous); err != nil {
+		return err
+	}
+	if previous.Access == stamp.access {
+		in.Prior = &previous.Result
+	}
+	return nil
 }
 
 func derefString(s *string) string {

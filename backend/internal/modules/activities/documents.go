@@ -288,15 +288,8 @@ type DocumentMetadata struct {
 	IfVersion       *int64
 }
 
-// UpdateAttachmentMetadata sets what a document is, what state it is in, and
-// what it replaces.
-//
-// Authority inherits from the parent, like every other attachment operation: the
-// caller must hold Update on the parent's object type and be able to see the
-// parent row. A file whose parent is out of scope answers not-found rather than
-// denied, because learning that a document exists is the disclosure.
-func (s *Store) UpdateAttachmentMetadata(
-	ctx context.Context, id ids.UUID, in DocumentMetadata,
+func (s *Store) writeAttachmentMetadata(
+	ctx context.Context, id ids.UUID, in DocumentMetadata, byUser bool,
 ) (crmcontracts.Attachment, error) {
 	var out crmcontracts.Attachment
 	err := s.tx(ctx, func(tx pgx.Tx) error {
@@ -308,6 +301,11 @@ func (s *Store) UpdateAttachmentMetadata(
 		lock, entityType, err := lockChangeableAttachment(ctx, tx, id)
 		if err != nil {
 			return err
+		}
+		if byUser {
+			if err := refuseMessageFileEdit(ctx, tx, id, entityType, in); err != nil {
+				return err
+			}
 		}
 		before, err := readAttachment(ctx, tx, id)
 		if err != nil {

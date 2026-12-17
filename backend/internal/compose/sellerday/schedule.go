@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"time"
 
@@ -23,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
 )
 
 // The nightly slot and eight updates are shared across workers, retries
@@ -36,8 +38,10 @@ type Scheduler struct {
 	Identity   *identity.Service
 	Seeded     *runner.SeededMemo
 	Deals      *deals.Store
+	Forecast   deals.WinChanceReader
 	Activities *activities.Store
 	SDRTeam    string
+	Reusable   func(context.Context, time.Time, homereview.Input) bool
 	Review     func(context.Context, time.Time, homereview.Input) (homereview.Result, error)
 	Sent       func(context.Context, time.Time) ([]attention.AwaitedReply, bool, error)
 	Mail       func(context.Context, time.Time, attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]crmcontracts.EmailSummary, bool, error)
@@ -221,7 +225,7 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 	if err := s.reviewMail(ctx, &input, stamp.reader, local); err != nil {
 		return input, err
 	}
-	if err := bindReview(&input, stamp.passport, local, body); err != nil {
+	if err := bindReview(&input, stamp, local, body); err != nil {
 		return input, err
 	}
 	input.Check = func(ctx context.Context) error {
@@ -239,7 +243,7 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 	const memo = "home_review:checked"
 	// A real mismatch need not reload the portfolio on every tick. Check
 	// again before reserving in case the change has since been undone.
-	key := fmt.Sprintf("%s:%s:%d", stamp.passport, stamp.revision, stamp.next)
+	key := fmt.Sprintf("%s:%s:%d:%x", stamp.passport, stamp.revision, stamp.next, stamp.access)
 	if s.Seeded.Has(local, memo, key) && !due {
 		return false, nil
 	}
@@ -262,8 +266,15 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 	if err != nil {
 		return false, err
 	}
-	if !input.Unchanged(local) {
-		s.Seeded.Add(memo, key)
+	if !s.Reusable(ctx, local, input) {
+		// Another worker can finish verification while this one reopens a record.
+		if err := input.Check(ctx); err != nil {
+			return false, err
+		}
+		// A failed record read can recover before the next model slot.
+		if input.Prior == nil || !input.Prior.UsedTools || input.Revision != input.Prior.Revision {
+			s.Seeded.Add(memo, key)
+		}
 		return false, nil
 	}
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
@@ -281,12 +292,48 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if err != nil {
 		return err
 	}
-	if len(result.Unassessed) > 0 || result.Revision != input.Revision || result.Day != input.Day {
+	if !input.CanPublish(result) {
 		return errors.New("review did not cover the submitted work")
 	}
 	next := time.Date(local.Year(), local.Month(), local.Day()+1, 0, 0, 0, 0, local.Location())
 	if result.Next.After(local) && result.Next.Before(next) {
 		next = result.Next
 	}
+	result.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
 	return s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.publish(ctx, tx, result, local, next) })
+}
+
+// Read the forecast once per review outside the model and the interactive Home request.
+func (s Scheduler) reviewProbabilities(ctx context.Context, now time.Time, facts []homereview.Fact) map[string]winprobability.Chance {
+	var keys []ids.UUID
+	for _, f := range facts {
+		if f.Kind == dealKind {
+			id, err := ids.Parse(f.Record)
+			if err != nil {
+				slog.WarnContext(ctx, "invalid deal in review", "error", err)
+				continue
+			}
+			keys = append(keys, id)
+		}
+	}
+	if len(keys) == 0 || s.Forecast == nil {
+		return nil
+	}
+	var result map[string]winprobability.Chance
+	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		resolved, err := s.Forecast(ctx, tx, now, keys)
+		if err != nil {
+			return err
+		}
+		result = make(map[string]winprobability.Chance, len(resolved))
+		for id, chance := range resolved {
+			result[id.String()] = chance
+		}
+		return nil
+	})
+	if err != nil {
+		slog.WarnContext(ctx, "forecast unavailable for Home review", "error", err)
+		return nil
+	}
+	return result
 }

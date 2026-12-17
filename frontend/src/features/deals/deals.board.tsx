@@ -21,6 +21,7 @@ import { formatNumber } from "../../format/format";
 import { translate, translatePlural, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { CREATE_IN_STAGE_PARAM } from "../../lib/createpage";
+import { probabilityReason } from "../../lib/dealprobability";
 import {
   type DealFilters,
   ownerDialParams,
@@ -42,7 +43,6 @@ import { HomeNarrowNone, useBoardNarrow } from "./dealboard.homefilter";
 import type { StageColumnRead, useStageColumns } from "./dealboard.queries";
 import { useCompanyMarks } from "./dealcompanymarks";
 import { DealPipelineBoard } from "./dealpipelineboard";
-import { probabilityReason } from "./dealprobability";
 import type { Company, Deal, Pipeline, Stage } from "./deals";
 import { boardDealCount, buildColumns } from "./deals.columns";
 

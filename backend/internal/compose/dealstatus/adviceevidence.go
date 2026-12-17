@@ -15,6 +15,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/dealscout"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,8 +23,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
-// proposalWindow bounds the mail files and the mails read for the sent proposals.
-const proposalWindow = 25
+// proposalWindow is how many sent proposals the card lists. The files are read
+// proposalPageSize at a time.
+const (
+	proposalWindow   = 25
+	proposalPageSize = 100
+)
 
 // Keep the evidence on the same authorised snapshot as the card. Its
 // proposals come from a separate read and can fail independently.
@@ -121,44 +126,37 @@ func adviceTask(task activities.OpenTask, origin crmcontracts.DealAdviceTaskOrig
 	return out
 }
 
-// sentProposals lists the files filed as an offer that went out on the
-// seller's own mail. The category is the seller's own statement that the file
-// is a proposal, so an ordinary outbound PDF such as an invoice is not one.
-// The deal's Files read applies the reader's audience to each file. Newest
-// sent comes first.
+// sentProposals lists the files our side emailed that read as a proposal: marked
+// Proposal/Offer, or still marked Email attachment with a name that says so.
+// The query keeps only files of mails our side wrote, so no page of newer files
+// can push a sent proposal out. Newest sent comes first.
 func (s *Service) sentProposals(ctx context.Context, dealID ids.DealID) ([]crmcontracts.DealAdviceProposal, error) {
-	category := string(crmcontracts.AttachmentCategoryOffer)
-	limit := proposalWindow
-	docs, _, err := s.activities.ListDealDocuments(ctx, dealID.UUID, activities.DealDocumentFilters{Category: &category, Limit: &limit})
-	if err != nil {
-		return nil, fmt.Errorf("read the deal's offer files: %w", err)
-	}
-	if len(docs) == 0 {
-		return nil, nil
-	}
-	entityType, mail := linkDeal, string(crmcontracts.ActivityKindEmail)
-	rows, _, err := s.activities.ListActivities(ctx, activities.ListActivitiesInput{
-		EntityType: &entityType, EntityID: &dealID.UUID, Kind: &mail, Limit: &limit, FactsOnly: true,
-	})
-	if err != nil {
-		return nil, fmt.Errorf("read the deal's mail: %w", err)
-	}
-	outbound := map[openapi_types.UUID]bool{}
-	for _, row := range rows {
-		ours, known := activities.WroteItOurSide(row)
-		outbound[row.Id] = ours && known
-	}
 	var out []crmcontracts.DealAdviceProposal
-	for _, doc := range docs {
-		origin := doc.Attachment.Origin
-		if doc.Hidden || origin == nil || !outbound[origin.ActivityId] {
-			continue
-		}
-		out = append(out, crmcontracts.DealAdviceProposal{
-			AttachmentId: doc.Attachment.Id, ActivityId: origin.ActivityId, Filename: doc.Attachment.Filename,
-			SentAt: origin.OccurredAt, SentPrecision: origin.OccurredPrecision,
+	var cursor *string
+	limit := proposalPageSize
+	for {
+		docs, page, err := s.activities.ListDealDocuments(ctx, dealID.UUID, activities.DealDocumentFilters{
+			OfferName: dealscout.OfferDocumentSQL, Cursor: cursor, Limit: &limit,
 		})
+		if err != nil {
+			return nil, fmt.Errorf("read the deal's offer files: %w", err)
+		}
+		for _, doc := range docs {
+			if origin := doc.Attachment.Origin; origin != nil {
+				out = append(out, crmcontracts.DealAdviceProposal{
+					AttachmentId: doc.Attachment.Id, ActivityId: origin.ActivityId, Filename: doc.Attachment.Filename,
+					SentAt: origin.OccurredAt, SentPrecision: origin.OccurredPrecision,
+				})
+			}
+		}
+		if !page.HasMore {
+			break
+		}
+		cursor = &page.NextCursor
 	}
 	slices.SortStableFunc(out, func(a, b crmcontracts.DealAdviceProposal) int { return b.SentAt.Compare(a.SentAt) })
+	if len(out) > proposalWindow {
+		out = out[:proposalWindow]
+	}
 	return out, nil
 }

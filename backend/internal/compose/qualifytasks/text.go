@@ -17,7 +17,7 @@ import (
 // its subject came from, so it renders in the reader's language.
 func TextDataTask() datatask.Task {
 	return datatask.Task{
-		ID: "core/1794744120_qualify_task_text_follows_the_reader", Version: 2, Requires: []string{"core/1794283985"},
+		ID: "core/1794744120_qualify_task_text_follows_the_reader", Version: 2, Requires: []string{taskTextMigration},
 		Title: systemtext.Literal("datatask.title.core.1794744120_qualify_task_text_follows_the_reader"),
 		Steps: []datatask.Step{{
 			Name: "describe_qualify_task_subjects", Limit: 200, MinLimit: 10,

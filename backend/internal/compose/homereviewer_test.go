@@ -47,7 +47,17 @@ func TestHomeReconsidersTheWholeDayAndKeepsBothPromises(t *testing.T) {
 	if err != nil || !first.UsedTools || first.First != "order" || first.Partial || !first.Next.Equal(now.Add(6*time.Hour)) {
 		t.Fatalf("morning %+v: %v", first, err)
 	}
-	first, err = runHome(t, now, in, orderReview)
+	in.Prior = &first
+	reused, err := runHome(t, now.Add(time.Minute), in)
+	if err != nil || !reused.At.Equal(now) || len(reused.Reads) != 1 {
+		t.Fatalf("matching tool evidence not reused: %+v %v", reused, err)
+	}
+	first.Reads[0].Digest = "changed"
+	first, err = runHome(t, now.Add(time.Second), in, orderReview)
+	if !first.At.Equal(now.Add(time.Second)) || first.UsedTools {
+		t.Fatal("changed record reused old prose")
+	}
+	now = now.Add(time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}

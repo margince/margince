@@ -5,18 +5,30 @@
 import type { components } from "../../api/schema";
 import { ArchivedBadge } from "../../components/archivedbadge";
 import type { CreateFieldOption } from "../../components/create.fields";
+import { LeadDealReview } from "../../components/leaddealreview";
 import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import {
   createdColumn,
   lastActivityColumn,
   ownerColumn,
-  signalColumn,
   tagsColumn,
 } from "../../components/recordlist";
+import { RowSignalView } from "../../components/rowsignal";
 import { Avatar, Badge } from "../../design-system/atoms";
-import { CellStrip, type ListColumn } from "../../design-system/listtable";
+import { CellStack } from "../../design-system/cellstack";
+import {
+  AbsentCell,
+  CellGloss,
+  CellStrip,
+  type ListColumn,
+} from "../../design-system/listtable";
 import { ReadOnlyValue } from "../../design-system/readonlyvalue";
+import { StatusBadge } from "../../design-system/statusbadge";
 import type { useLocale, useT } from "../../i18n";
+import {
+  leadAssessment,
+  unconfirmedReplyScore,
+} from "../../lib/leadassessment";
 import { leadIdentityName } from "../../lib/leadname";
 import { type LeadOrigin, originLabelFor } from "../../lib/leadorigins";
 import { LeadCompanyName } from "./leadcompany";
@@ -78,18 +90,22 @@ export function leadColumns(
     {
       key: "score",
       header: t("lead.score"),
-      cell: (lead: Lead) => (
-        <ReadOnlyValue
-          reason={
-            lead.score_reason
-              ? scoreFactorLabel(lead.score_reason, t)
-              : t("lead.scoreNoSignals")
-          }
-          tabStop={false}
-        >
-          <LeadScore score={lead.score} />
-        </ReadOnlyValue>
-      ),
+      cell: (lead: Lead) =>
+        unconfirmedReplyScore(lead) && !lead.score_override_reason ? (
+          <AbsentCell />
+        ) : (
+          <ReadOnlyValue
+            reason={
+              lead.score_override_reason ||
+              (lead.score_reason
+                ? scoreFactorLabel(lead.score_reason, t)
+                : t("lead.scoreNoSignals"))
+            }
+            tabStop={false}
+          >
+            <LeadScore score={lead.score} />
+          </ReadOnlyValue>
+        ),
       sort: "score",
       numeric: true,
       holds: "score",
@@ -108,15 +124,37 @@ export function leadColumns(
       ),
     },
     {
-      // The SLA, the next step and the last touch, the most pressing first.
-      ...signalColumn<Lead>(t, recordZone, leadSignal, {
-        key: "nextTask",
-        // The reply deadline has no sort of its own, so the column orders by
-        // the next step and says so.
-        sort: "next_task_due_at",
-        sortLabel: t("lead.signalSort"),
-      }),
+      key: "nextTask",
+      header: t("list.signal"),
+      holds: "signal",
       phone: "caption",
+      sort: "next_task_due_at",
+      sortLabel: t("lead.signalSort"),
+      cell: (lead: Lead) => {
+        const now = Date.now();
+        const signal = leadSignal(lead, now, recordZone);
+        const fact = signal && (
+          <RowSignalView signal={signal} now={now} zone={recordZone} />
+        );
+        const assessment = !lead.archived_at && leadAssessment(lead, t);
+        if (!assessment) return fact ?? <AbsentCell />;
+        return (
+          <CellStack>
+            <StatusBadge
+              kind={assessment.tone === "danger" ? "failure" : "neutral"}
+              label={assessment.word}
+            />
+            {fact && (signal?.kind !== "touched" || !lead.assessment_reason) ? (
+              fact
+            ) : (
+              <CellGloss title={assessment.driver}>
+                {assessment.driver}
+              </CellGloss>
+            )}
+            {lead.suggest_deal && <LeadDealReview lead={lead} />}
+          </CellStack>
+        );
+      },
     },
     // The shared column, now that this header can offer a sort.
     {

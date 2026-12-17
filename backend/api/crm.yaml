@@ -9917,6 +9917,12 @@ paths:
             One provider conversation. The company view's timeline groups by thread client-side over
             the page it holds, so a group cut off by that page completes itself through this rather
             than by widening the page for every account that has no long thread.
+        - name: my_meetings
+          in: query
+          schema: { type: boolean }
+          description: >-
+            Only readable meetings on the signed-in reader's schedule, including internal
+            meetings. Combine with occurred_after and occurred_before for a calendar window.
         - name: occurred_after
           in: query
           schema: { type: string, format: date-time }
@@ -14318,7 +14324,7 @@ paths:
         - $ref: '#/components/parameters/AiWritten'
         - name: status
           in: query
-          schema: { type: string, enum: [new, contacted, engaged, promoted, disqualified] }
+          schema: { type: string, enum: [new, contacted, engaged, promoted, disqualified, dormant] }
         - name: owner_id
           in: query
           schema: { type: string, format: uuid }
@@ -42549,7 +42555,9 @@ paths:
             `supersedes_cycle` when the pointer would close a loop; `unknown_category` for a
             value outside the closed vocabulary; `category_not_assertable` when the patch
             claims a provenance category (`email_attachment`, `message_attachment`) on an
-            uploaded file, which has no arrival to claim.
+            uploaded file, which has no arrival to claim; `file_belongs_to_message` when a patch on
+            a file of an email or chat message carries any field besides `category`, even one that
+            repeats the stored value, so such a patch sends `category` alone.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -62273,7 +62281,13 @@ components:
         proposals:
           type: array
           items: { $ref: '#/components/schemas/DealAdviceProposal' }
-          description: Files the seller sent by mail on this deal that the reader may see, newest first.
+          description: >-
+            Proposals the seller emailed on this deal that the reader may see, newest first, and at most
+            the 25 newest; there is no next page. A file marked Proposal/Offer counts whatever its name
+            and type. A file that still carries the capture's Email attachment mark counts when it is a
+            PDF or office document and its name says proposal, offer or quote, unless the name also
+            says invoice, receipt, newsletter or the like. Any other mark set by hand keeps it off,
+            and so does a name that says only contract.
       additionalProperties: false
 
     DealAdviceTask:
@@ -66570,11 +66584,39 @@ components:
 
     UserHandoverResult:
       type: object
-      required: [moved, left, mail_draft_discarded]
+      required: [moved, left, mail_draft_discarded, left_records, left_records_more]
       properties:
         moved: { $ref: '#/components/schemas/HandoverCounts' }
         left: { $ref: '#/components/schemas/HandoverCounts' }
         mail_draft_discarded: { type: integer, minimum: 0, description: "The member's saved drafts deleted because the receiver already had a draft in the same place." }
+        left_records:
+          type: array
+          maxItems: 50
+          description: |
+            Records the handover could not move, each with what stayed and why. Only records the
+            caller may read are named. Leads, contacts, companies, deals and responsibilities on
+            companies, deals and projects are listed; the other kinds show in `left` alone.
+          items: { $ref: '#/components/schemas/UserHandoverStayed' }
+        left_records_more: { type: integer, minimum: 0, description: 'How many more records stayed beyond the ones in `left_records`.' }
+
+    UserHandoverStayed:
+      type: object
+      required: [record_type, record_id, name, reason]
+      properties:
+        record_type: { type: string, enum: [lead, contact, company, deal, project], x-extensible-enum: true }
+        record_id: { type: string, format: uuid }
+        name: { type: string, description: The record's own name. }
+        stayed: { type: string, description: 'The responsibility that stayed, such as its role label. Absent when the record itself stayed with the member.' }
+        reason:
+          type: string
+          enum: [receiver_cannot_edit, caller_cannot_edit, role_unavailable, other]
+          x-extensible-enum: true
+          description: |
+            `receiver_cannot_edit`: the receiving colleague may not edit the record.
+            `caller_cannot_edit`: the admin handing over may not edit it.
+            `role_unavailable`: the responsibility's role is turned off or no longer fits the record.
+            `other`: any other refusal; `message` holds the record's own text when there is one.
+        message: { type: string }
 
     BulkRecordType:
       type: string
@@ -71764,11 +71806,25 @@ components:
             split or shortened.
 
     # ---- Lead ----
+    LeadIntent:
+      type: string
+      x-extensible-enum: true
+      enum: [buyer, vendor, recruitment, spam, prospect, unclear]
+      description: The direction and purpose of a lead conversation according to the current reader’s review.
+    LeadAssessmentStatus:
+      x-extensible-enum: true
+      type: string
+      enum: [dormant, prospect, review, waiting, delivery_failed, automatic_reply]
+      description: Current evidence about this open lead. Its workflow stage is independent.
     Lead:
       type: object
       description: A thin, segregated prospect. Mirrors the `lead` table.
       required: [id, status, score, source, captured_by, created_at, updated_at]
       properties:
+        lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
+        suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
+        assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
+        assessment_reason: { type: string, readOnly: true, description: 'The current reader’s review of this lead, when available.' }
         salutation: { $ref: '#/components/schemas/Salutation' }
         legal_hold:
           type: boolean
@@ -72851,8 +72907,9 @@ components:
 
     DisqualifyLeadRequest:
       type: object
-      description: Why the lead is closed. Both fields are optional on the wire so an agent's governed disqualify still works; the UI always sends a reason.
+      description: Why the lead is closed. The fields are optional on the wire so an agent's governed disqualify still works; the UI always sends a reason.
       properties:
+        dormant_version: { type: integer, format: int64, minimum: 1, description: 'When supplied, disqualify only if this version is still dormant. A change returns a conflict.' }
         reason_id: { type: [string, 'null'], format: uuid, description: 'An ACTIVE lead_disqualify_reason; 422 otherwise.', x-names-record: false }
         note: { type: [string, 'null'] }
 
@@ -91834,14 +91891,22 @@ components:
       description: The record and reason to review, in priority order. The reason never supplies executable arguments.
       required: [obligation, action, why]
       properties:
+        lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
+        suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
         obligation: { type: string, description: 'Stable record kind and UUID separated by a colon.' }
         action: { type: string, enum: [act, check, routine, wait, skip, unknown], x-extensible-enum: true }
+        headline: { type: string, maxLength: 72, description: 'Short opening action from the reviewed reason. Show this or the full reason in compact lists.' }
         why: { type: string }
     HomeMilestone:
       type: object
       required: [event_id, record_type, record_id, occurred_at, kind]
       properties:
+        from_stage: { type: string, description: 'Current label of the stage the deal left.' }
+        to_stage: { type: string, description: 'Current label of the stage the deal entered.' }
+        amount_minor: { type: integer, format: int64, description: 'Deal value in minor units at the milestone, when visible.' }
+        currency: { type: string, description: 'Currency of the recorded deal value.' }
         event_id: { type: string, format: uuid }
+        record_name: { type: string, description: 'Current name of the visible deal or lead when readable.' }
         record_type: { type: string, enum: [deal, lead], x-extensible-enum: true }
         record_id: { type: string, format: uuid }
         occurred_at: { type: string, format: date-time }
@@ -92213,6 +92278,9 @@ components:
             id: { type: string, format: uuid }
             name: { type: string }
         stage_label: { type: [string, 'null'] }
+        win_probability_source: { type: string, enum: [stage, human, margince], x-extensible-enum: true, description: 'Source of the forecast at review time.' }
+        win_chance: { $ref: '#/components/schemas/DealWinChance' }
+        win_probability: { type: integer, minimum: 0, maximum: 100, description: 'The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ.' }
         amount:
           description: The deal amount. Null with `amount_masked` true when the reader may not see it.
           allOf: [{ $ref: '#/components/schemas/Money' }]
@@ -92291,9 +92359,10 @@ components:
         The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
         which every seat that may take a lead sees. Someone who is also a contact on an open
         deal of the reader is on that deal's row and not here. Leads that owe an action today are
-        `rows`, never cut. The rest are one `folded` line.
+        `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
       required: [rows]
       properties:
+        dormant_count: { type: integer, minimum: 1, description: 'Dormant imports, excluded from the folded count.' }
         rows:
           type: array
           description: 'Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score.'
@@ -92327,6 +92396,10 @@ components:
       description: One open lead as a finished row.
       required: [id, version, name, state, rank, unassigned, new_since_brief, score, source, channels, action]
       properties:
+        lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
+        suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
+        assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
+        assessment_reason: { type: string, readOnly: true, description: 'The current reader’s review of this lead, when available.' }
         id: { type: string, format: uuid }
         version: { type: integer, format: int64, description: 'The lead version, sent as `If-Match` when the reader takes an unassigned lead.' }
         name: { type: string }

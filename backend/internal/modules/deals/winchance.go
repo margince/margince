@@ -56,7 +56,7 @@ func (s *Store) stampWinChances(ctx context.Context, tx pgx.Tx, page []crmcontra
 		}
 		percent := chance.Percent
 		page[i].WinProbability = &percent
-		page[i].WinChance = wireWinChance(chance)
+		page[i].WinChance = WireWinChance(chance)
 	}
 	return nil
 }
@@ -115,8 +115,8 @@ func (s *Store) bindMembershipChance(ctx context.Context, tx pgx.Tx, in *ListDea
 	}
 }
 
-// wireWinChance carries the chance across to the contract, field for field.
-func wireWinChance(c winprobability.Chance) *crmcontracts.DealWinChance {
+// WireWinChance carries the chance across to the contract, field for field.
+func WireWinChance(c winprobability.Chance) *crmcontracts.DealWinChance {
 	out := crmcontracts.DealWinChance{
 		Typed: c.Typed, InUse: c.InUse, EvidenceN: c.EvidenceN,
 		SelfCorrecting: c.SelfCorrecting, Explanation: c.Line(),

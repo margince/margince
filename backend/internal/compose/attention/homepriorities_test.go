@@ -19,7 +19,7 @@ func TestPersonalReviewNeverConvertsAnInternalCheckIntoBuyerOutreach(t *testing.
 	first := reviewKey(check)
 	input := homereview.Result{At: signalsNow, First: first, Revision: "revision", Partial: true, Decisions: []homereview.Decision{{ID: first, Action: "check", Why: "Check with the owner first."}}}
 	priorities := PersonalPriorities(input, true)
-	priorities.Describe(&check)
+	priorities.Describe(&check, time.Time{})
 	if check.CountsForToday || check.Contact != nil || check.Action != nil || check.Sentence.Text != input.Decisions[0].Why {
 		t.Fatalf("internal check offered the wrong contact: %+v", check)
 	}
@@ -44,17 +44,17 @@ func TestPersonalReviewPreservesIndependentTaskAndHonoursPause(t *testing.T) {
 	priorities := PersonalPriorities(input, true)
 	task := row
 	task.Action = &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindOpenTask, TaskId: &openapi_types.UUID{2}}
-	priorities.Describe(&task)
+	priorities.Describe(&task, time.Time{})
 	if !task.CountsForToday || task.Action == nil || task.Sentence.Text != "" {
 		t.Fatal("waiting on a deal suppressed or rewrote a different obligation")
 	}
-	priorities.Describe(&row)
+	priorities.Describe(&row, time.Time{})
 	if row.CountsForToday || row.State != crmcontracts.HomeDealRowStateWaiting {
 		t.Fatal("waiting work is still active")
 	}
 	row.PauseEndsAt = &signalsNow
 	row.Sentence.Text = "Paused"
-	priorities.Describe(&row)
+	priorities.Describe(&row, time.Time{})
 	if row.Sentence.Text != "Paused" {
 		t.Fatal("personal review replaced a pause")
 	}
@@ -71,7 +71,7 @@ func TestPersonalReviewCannotDismissAReplyOrAnOverduePromise(t *testing.T) {
 			row.Action = &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindEmail}
 			row.CountsForToday = true
 			p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: action, Why: "No action."}}}, true)
-			p.Describe(&row)
+			p.Describe(&row, time.Time{})
 			if !row.CountsForToday || row.Action == nil || row.Sentence.Text != "" {
 				t.Fatalf("%s hid the outstanding work: %+v", action, row)
 			}
@@ -164,7 +164,7 @@ func TestQuietDealKeepsItsSourceInsteadOfAnExplanationOfInaction(t *testing.T) {
 	t.Parallel()
 	row := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, Source: crmcontracts.HomeDealSource{At: &signalsNow}, Sentence: crmcontracts.HomeDealSentence{Text: "Review the message."}}
 	p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: "skip", Why: "No open obligation."}}}, true)
-	p.Describe(&row)
+	p.Describe(&row, time.Time{})
 	if p.Review.Decisions[0].Why != "" || row.Sentence.Text != "" || row.Source.At != &signalsNow || row.Action != nil {
 		t.Fatalf("idle review replaced the source: %+v", row)
 	}
@@ -176,9 +176,85 @@ func TestOwnedDealKeepsItsAdviceWithoutAddingToToday(t *testing.T) {
 		row := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, ReaderRole: role, State: crmcontracts.HomeDealRowStateReview, CountsForToday: true, Action: &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindCreateTask}}
 		const next = "Ask which quote the buyer received before you prepare another."
 		p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: "routine", Why: next}}}, true)
-		p.Describe(&row)
+		p.Describe(&row, time.Time{})
 		if row.CountsForToday || row.Sentence.Text != next || row.Sentence.MadeBy != crmcontracts.HomeDealSentenceMadeByModel || p.Review.First != nil {
 			t.Fatalf("lost or promoted quiet advice: %+v", row)
+		}
+	}
+}
+
+func TestPendingReviewCannotPutLiveWorkOnHold(t *testing.T) {
+	row := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, State: crmcontracts.HomeDealRowStateReview, CountsForToday: true, Action: &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindCreateTask}}
+	p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: "wait", Why: "Check next week."}}}, true)
+	p.Review.Coverage = crmcontracts.HomeReviewCoveragePending
+	p.Describe(&row, time.Time{})
+	if !row.CountsForToday || row.Action == nil || row.State != crmcontracts.HomeDealRowStateReview || row.Sentence.Text != "Check next week." {
+		t.Fatalf("pending review changed live work: %+v", row)
+	}
+}
+
+func TestEarlierCheckCannotHideANewTask(t *testing.T) {
+	newer := signalsNow.Add(-time.Minute)
+	row := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, CountsForToday: true, Action: &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindCreateTask}, Source: crmcontracts.HomeDealSource{At: &newer}, Sentence: crmcontracts.HomeDealSentence{Text: "The buyer replied."}}
+	p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: "check", Why: "Check with the owner."}}}, true)
+	p.Review.Coverage = crmcontracts.HomeReviewCoveragePending
+	p.Describe(&row, signalsNow.Add(time.Minute))
+	if !row.CountsForToday || row.Action == nil || row.Sentence.Text != "The buyer replied." {
+		t.Fatalf("old check replaced new work: %+v", row)
+	}
+}
+
+func TestCompactPriorityKeepsTheFullReason(t *testing.T) {
+	t.Parallel()
+	const why = "Ask Ari about delivery.\nThe buyer needs dates today."
+	review := PersonalPriorities(homereview.Result{Decisions: []homereview.Decision{
+		{ID: "a", Action: "act", Why: why}, {ID: "b", Action: "check", Why: "Check the price."}, {ID: "c", Action: "routine", Why: why},
+	}}, true).Review
+	if d := review.Decisions[0]; d.Headline == nil || *d.Headline != "Ask Ari about delivery." || d.Why != why {
+		t.Fatalf("action or proof lost: %+v", d)
+	}
+	if review.Decisions[1].Headline != nil || review.Decisions[2].Headline != nil {
+		t.Fatal("old or routine copy became a headline")
+	}
+}
+
+func TestRoutineContextDoesNotTurnAccountOwnershipIntoOutreach(t *testing.T) {
+	t.Parallel()
+	row := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, ReaderRole: crmcontracts.HomeDealRowReaderRoleAccountOwner, Action: &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindEmail}, Contact: &crmcontracts.HomeDealContact{}, CountsForToday: true}
+	key := reviewKey(row)
+	const why = "Jo sent the revised terms on Tuesday."
+	p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: key, Action: "routine", Why: why}}}, true)
+	pending, updated := row, row
+	p.Describe(&row, time.Time{})
+	if row.Sentence.Text != why || row.CountsForToday || row.Contact != nil || row.Action != nil {
+		t.Fatalf("routine advice prompted outreach: %+v", row)
+	}
+	p.Review.Coverage = crmcontracts.HomeReviewCoveragePending
+	p.Describe(&updated, signalsNow.Add(time.Minute))
+	if updated.Action == nil || !updated.CountsForToday {
+		t.Fatalf("stale assessment cleared newer work: %+v", updated)
+	}
+	p.Describe(&pending, time.Time{})
+	if pending.Sentence.Text != why || pending.CountsForToday || pending.Contact != nil || pending.Action != nil {
+		t.Fatalf("pending advice prompted outreach: %+v", pending)
+	}
+	row.Action = &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindOpenTask, TaskId: &openapi_types.UUID{2}}
+	row.Sentence.Text = ""
+	row.CountsForToday = true
+	p.Describe(&row, time.Time{})
+	if row.Sentence.Text != why || !row.CountsForToday || row.Action == nil || row.Action.TaskId == nil {
+		t.Fatalf("lost task or deal context: %+v", row)
+	}
+}
+
+func TestDealContextNeverReplacesTheTaskButton(t *testing.T) {
+	t.Parallel()
+	for _, action := range []string{"wait", "act", "check", "skip"} {
+		row := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, CountsForToday: true, Action: &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindOpenTask, TaskId: &openapi_types.UUID{2}}}
+		p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: "deal:" + row.Id.String(), Action: action, Why: "Follow the terms."}}}, true)
+		p.Describe(&row, time.Time{})
+		if !row.CountsForToday || row.Action == nil || row.Action.Kind != crmcontracts.HomeDealActionKindOpenTask || (row.Sentence.Text != "") != (action == "act") {
+			t.Fatalf("%s changed the task: %+v", action, row)
 		}
 	}
 }

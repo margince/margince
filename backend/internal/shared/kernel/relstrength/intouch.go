@@ -132,7 +132,7 @@ func LastActivityKindSQL(alias string) string {
 // carry its text rendered with now().
 func LastActivityCountsSQL(alias, now string) string {
 	return "(" + LastActivityKindSQL(alias) + " AND " + HadContactSQL(alias, now) + " AND NOT " +
-		"(" + alias + ".kind = 'note' AND " + RecordedByAgentSQL(alias) + ")" + " AND NOT " + BulkMailSQL(alias) + " AND " + occurredday.HappenedSQL(alias, now) + ")"
+		AgentNoteSQL(alias) + " AND NOT " + BulkMailSQL(alias) + " AND " + occurredday.HappenedSQL(alias, now) + ")"
 }
 
 // InteractionCountsSQL is the whole test for an activity row that counts as an
