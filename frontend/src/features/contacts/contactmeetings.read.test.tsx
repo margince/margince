@@ -11,6 +11,7 @@ import { formatTimeRange } from "../../format/meetingtime";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
+import { FIXTURE_TIMEZONE } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -84,7 +85,7 @@ function mount(routes: RouteMap, shown: Contact360 = view) {
       }
     >
       <LocaleProvider initial="en">
-        <ViewerZoneProvider zone="UTC">
+        <ViewerZoneProvider zone={FIXTURE_TIMEZONE}>
           <ContactMeetingsTab view={shown} />
         </ViewerZoneProvider>
       </LocaleProvider>
@@ -130,7 +131,7 @@ it("keeps the rows read when an older page fails, and offers a Retry under Past"
     await within(past).findByRole("button", { name: "Retry" }),
   ).toBeTruthy();
   expect(within(past).getByText("Call w0")).toBeTruthy();
-  expect(screen.getByText("Meeting rhythm")).toBeTruthy();
+  expect(screen.getByText(en["contact.meetings.rhythm.title"])).toBeTruthy();
   const upcoming = screen.getByRole("region", { name: "Upcoming" });
   expect(within(upcoming).queryByRole("button", { name: "Retry" })).toBeNull();
 });
@@ -168,7 +169,12 @@ it("draws no start-only time for the next meeting while its row is still being r
 
   expect(
     await screen.findByText(
-      formatTimeRange(next.occurred_at, "2026-10-02T09:30:00Z", "en", "UTC"),
+      formatTimeRange(
+        next.occurred_at,
+        "2026-10-02T09:30:00Z",
+        "en",
+        FIXTURE_TIMEZONE,
+      ),
     ),
   ).toBeTruthy();
 });
