@@ -337,13 +337,16 @@ func TestOnlyAHomeReviewTakesTheOutputItsRouteIsAdmitted(t *testing.T) {
 	}
 	home := &agentLoopCase{job: homeJob(review, "en")}
 	var asked int
-	home.SizeOutput(func(input, want int) int { asked = input; return want - 3000 })
-	if asked != runner.HomeBilledInput(home.job.Budget.MaxSteps) || home.job.Budget.MaxOutputTokens != runner.HomeReviewSpec().Budget.MaxOutputTokens-3000 {
-		t.Fatalf("a Home review was sized from input %d to %d output tokens", asked, home.job.Budget.MaxOutputTokens)
+	took, err := home.SizeOutput(func(input, want int) int { asked = input; return want - 3000 })
+	if err != nil || took != home.job.Budget.MaxOutputTokens || asked != runner.HomeBilledInput(home.job.Budget.MaxSteps) ||
+		home.job.Budget.MaxOutputTokens != runner.HomeReviewSpec().Budget.MaxOutputTokens-3000 {
+		t.Fatalf("a Home review was sized from input %d to %d output tokens (%v)", asked, home.job.Budget.MaxOutputTokens, err)
+	}
+	if _, err := home.SizeOutput(func(int, int) int { return runner.HomeOutputFloor - 1 }); err == nil {
+		t.Fatal("a route production refuses for too little output room was certified")
 	}
 	other := &agentLoopCase{job: runner.Job{Budget: runner.Budget{MaxOutputTokens: 4000}}}
-	other.SizeOutput(func(int, int) int { return 1 })
-	if other.job.Budget.MaxOutputTokens != 4000 {
+	if took, err := other.SizeOutput(func(int, int) int { return 1 }); err != nil || took != 0 || other.job.Budget.MaxOutputTokens != 4000 {
 		t.Fatalf("an agent that is no Home review was sized to %d", other.job.Budget.MaxOutputTokens)
 	}
 }

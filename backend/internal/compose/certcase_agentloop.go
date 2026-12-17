@@ -378,11 +378,18 @@ func (c *agentLoopCase) EvaluateRecovery(trace aitasks.Trace) (aitasks.Outcome, 
 }
 
 // SizeOutput lowers a Home review's output budget to the room its routes can
-// pay for, as production admission does before every review.
-func (c *agentLoopCase) SizeOutput(room func(input, want int) int) {
-	if c.job.Home != nil {
-		c.job.Budget.MaxOutputTokens = room(runner.HomeBilledInput(c.job.Budget.MaxSteps), c.job.Budget.MaxOutputTokens)
+// pay for, as production admission does before every review. Room under the
+// floor production admits is refused, as production refuses it.
+func (c *agentLoopCase) SizeOutput(room func(input, want int) int) (int, error) {
+	if c.job.Home == nil {
+		return 0, nil
 	}
+	took := room(runner.HomeBilledInput(c.job.Budget.MaxSteps), c.job.Budget.MaxOutputTokens)
+	if took < runner.HomeOutputFloor {
+		return 0, fmt.Errorf("%s: the routes leave %d output tokens, and production admits a Home review only with %d", agentLoopSite, took, runner.HomeOutputFloor)
+	}
+	c.job.Budget.MaxOutputTokens = took
+	return took, nil
 }
 
 // JudgedOutput is the run as its judge reads it: the steps and the final

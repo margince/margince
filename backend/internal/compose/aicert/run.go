@@ -147,7 +147,10 @@ func runOnce(ctx context.Context, lane runLane, sc Scenario, task ai.Task, censu
 	if err != nil {
 		return measuredRun{}, err
 	}
-	sizeOutput(bound.prepared, lane.candidate.BoundLadder(task), nowFunc())
+	room, err := sizeOutput(bound.prepared, lane.candidate.BoundLadder(task), nowFunc())
+	if err != nil {
+		return measuredRun{}, err
+	}
 
 	recorder := &recordingCompleter{next: routedCompleter{router: lane.candidate, task: task}}
 	caseTrace, pooled, err := driveCandidate(ctx, bound.prepared, recorder, lane.candidateRec, task, sc, run, attempt, trace, log)
@@ -168,7 +171,7 @@ func runOnce(ctx context.Context, lane runLane, sc Scenario, task ai.Task, censu
 		measured.evidence = &replayEvidence{Routing: replayRouting}
 	case recorder.replayable():
 		// Losing the evidence costs a later restart this run, never this run itself.
-		if measured.evidence, err = recorder.evidence(pooled); err != nil {
+		if measured.evidence, err = recorder.evidence(pooled, room); err != nil {
 			log.WarnContext(ctx, "aicert: this run cannot be journaled for replay — a restart will pay for it again",
 				"task", string(task), "scenario", sc.Name, "run", run, "err", err)
 		}

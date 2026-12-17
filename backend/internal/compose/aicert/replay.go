@@ -61,6 +61,8 @@ type replayEvidence struct {
 	// replay gives the case the same answer, so it takes the live run's lane.
 	Carriage      []string `json:"carriage,omitempty"`
 	AskedCarriage bool     `json:"asked_carriage,omitempty"`
+	// OutputRoom is the output budget the live run took, 0 when it took none.
+	OutputRoom int `json:"output_room,omitempty"`
 }
 
 // replayedCall is one candidate call: the shape of what was asked, and the answer.
@@ -115,11 +117,11 @@ func (c *recordingCompleter) replayable() bool {
 }
 
 // evidence is what the journal keeps of a replayable run.
-func (c *recordingCompleter) evidence(pooled runCalls) (*replayEvidence, error) {
+func (c *recordingCompleter) evidence(pooled runCalls, room int) (*replayEvidence, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	var table idTable
-	ev := &replayEvidence{Routing: replayRouting, ReasoningTokens: pooled.ReasoningTokens, Truncated: pooled.Truncated}
+	ev := &replayEvidence{Routing: replayRouting, ReasoningTokens: pooled.ReasoningTokens, Truncated: pooled.Truncated, OutputRoom: room}
 	for _, x := range c.exchanges {
 		shape, err := requestShape(x.request, &table)
 		if err != nil {
@@ -229,7 +231,9 @@ func reevaluate(ctx context.Context, census *aitasks.Registry, task ai.Task, sc 
 	if err != nil {
 		return runOutcome{}, err
 	}
-	sizeOutput(bound.prepared, []ai.ModelRef{{Provider: kept.Provider, Model: kept.ServedModel}}, nowFunc())
+	if err := replayOutput(bound.prepared, ev.OutputRoom); err != nil {
+		return runOutcome{}, err
+	}
 	replay := &replayCompleter{evidence: ev}
 	caseTrace, runErr := bound.prepared.Run(ctx, replay.forCase())
 	if err := replay.finished(runErr); err != nil {

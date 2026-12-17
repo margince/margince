@@ -21,7 +21,10 @@ type sizedCase struct {
 
 const sizedInput, sizedWant = 147_456, 16_384
 
-func (c *sizedCase) SizeOutput(room func(input, want int) int) { c.room = room(sizedInput, sizedWant) }
+func (c *sizedCase) SizeOutput(room func(input, want int) int) (int, error) {
+	c.room = room(sizedInput, sizedWant)
+	return c.room, nil
+}
 
 func TestTheLaneGivesACaseTheOutputItsRouteIsAdmitted(t *testing.T) {
 	day := time.Date(2026, 12, 17, 0, 0, 0, 0, time.UTC)
@@ -31,13 +34,12 @@ func TestTheLaneGivesACaseTheOutputItsRouteIsAdmitted(t *testing.T) {
 		t.Fatal("the seeded rate sheet has no row for the route this test prices")
 	}
 	priced := &sizedCase{}
-	sizeOutput(priced, []ai.ModelRef{opus}, day)
-	if priced.room >= sizedWant || priced.room != ai.ReviewOutputRoom(rate, sizedInput, sizedWant) {
+	took, err := sizeOutput(priced, []ai.ModelRef{opus}, day)
+	if err != nil || took != priced.room || priced.room >= sizedWant || priced.room != ai.ReviewOutputRoom(rate, sizedInput, sizedWant) {
 		t.Fatalf("the lane gave %d output tokens, want the room production admits on this rate", priced.room)
 	}
 	unpriced := &sizedCase{}
-	sizeOutput(unpriced, []ai.ModelRef{{Provider: "fake", Model: "candidate"}}, day)
-	if unpriced.room != sizedWant {
+	if _, err := sizeOutput(unpriced, []ai.ModelRef{{Provider: "fake", Model: "candidate"}}, day); err != nil || unpriced.room != sizedWant {
 		t.Fatalf("an unpriced route cut the budget to %d", unpriced.room)
 	}
 }
@@ -69,5 +71,30 @@ func TestACertificationRunSizesItsCaseBeforeRunningIt(t *testing.T) {
 	}
 	if cases.prepared.room != sizedWant {
 		t.Fatalf("the run never offered its case an output room (got %d)", cases.prepared.room)
+	}
+}
+
+// A replay gives its case the room the live run took, not what the served
+// model alone allows. It then builds the request the journal holds.
+func TestAReplayTakesTheOutputRoomItsLiveRunTook(t *testing.T) {
+	recorder := &recordingCompleter{}
+	evidence, err := recorder.evidence(runCalls{}, 9_000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	line, err := json.Marshal(evidence)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var read replayEvidence
+	if err := json.Unmarshal(line, &read); err != nil {
+		t.Fatal(err)
+	}
+	replayed, unsized := &sizedCase{}, &sizedCase{}
+	if err := replayOutput(replayed, read.OutputRoom); err != nil || replayed.room != 9_000 {
+		t.Fatalf("the replay took %d output tokens (%v), want the 9000 the live run took", replayed.room, err)
+	}
+	if err := replayOutput(unsized, 0); err != nil || unsized.room != sizedWant {
+		t.Fatalf("a run journaled with no room replayed with %d, want the case's own budget", unsized.room)
 	}
 }

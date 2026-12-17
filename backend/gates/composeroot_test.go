@@ -389,7 +389,8 @@ const (
 	// Raised by 1 so the Home day-version fold carries the access counter.
 	// Raised by 227 for the Home certification case, the reviewer's "Not right" read, the Deal Room source name and the review's priced output.
 	// Raised by 32 for the Home case's judged run and output room, and the "Not right" match on a held transaction.
-	composeRootProductionLines = 239_288
+	// Raised by 7 so the Home case refuses output room under the floor production admits.
+	composeRootProductionLines = 239_295
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -545,7 +546,8 @@ const (
 	// Raised by 10 for reuse and rejection of saved Home reads.
 	// Raised by 260 for the Home certification case, its answer keys and the Home review's cost budget.
 	// Raised by 94 for the Home case's judged run and output room, and the failed-read case of the "Not right" match.
-	composeRootTestLines = 377_396
+	// Raised by 3 for the Home case refused under the output floor.
+	composeRootTestLines = 377_399
 )
 
 // A read under these floors stopped early or read the wrong place, and would

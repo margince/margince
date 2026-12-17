@@ -43,7 +43,7 @@ func journaledAnswer(t *testing.T, sc Scenario, answer string, score int) journa
 	if err != nil {
 		t.Fatalf("running the case: %v", err)
 	}
-	evidence, err := recorder.evidence(runCalls{})
+	evidence, err := recorder.evidence(runCalls{}, 0)
 	if err != nil {
 		t.Fatalf("building the evidence: %v", err)
 	}
@@ -156,7 +156,7 @@ func TestAReplayRenamesTheIDsThisPreparationMinted(t *testing.T) {
 	if _, err := recorder.Complete(ctx, ask(oldID)); err != nil {
 		t.Fatalf("recording: %v", err)
 	}
-	evidence, err := recorder.evidence(runCalls{})
+	evidence, err := recorder.evidence(runCalls{}, 0)
 	if err != nil {
 		t.Fatalf("building the evidence: %v", err)
 	}
@@ -239,7 +239,7 @@ func TestAReplayRenamesAnIDTheModelWroteInCapitals(t *testing.T) {
 	if _, err := recorder.Complete(ctx, ask(oldID)); err != nil {
 		t.Fatalf("recording: %v", err)
 	}
-	evidence, err := recorder.evidence(runCalls{})
+	evidence, err := recorder.evidence(runCalls{}, 0)
 	if err != nil {
 		t.Fatalf("building the evidence: %v", err)
 	}
