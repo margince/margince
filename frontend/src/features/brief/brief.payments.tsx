@@ -91,8 +91,8 @@ export function CustomerPaymentsCard({
   return <PaymentsCard payments={payments} summary={summary} failed={failed} />;
 }
 
-// Connecting a source is a settings change, so the offer goes only to a
-// reader who may make it, and it states no figure at all.
+// Only readers who can change settings can connect a source.
+
 function PaymentSetup() {
   const t = useT();
   return (
@@ -179,7 +179,7 @@ function PaymentsCard({
 }
 
 // The server marks each invoice's age group; the client never draws its own
-// line, so an invoice sits in exactly one group. Pages run oldest first, so
+// line, so an invoice sits in one group. Pages run oldest first, so
 // the recent list can be empty until "Load more" reaches it.
 function InvoiceGroups({
   rows,
@@ -408,8 +408,8 @@ function PaymentInvoices({ rows }: Readonly<{ rows: PaymentInvoice[] }>) {
   );
 }
 
-// On the card the group is a part of the totals above it ("of these"); in the
-// drawer it is a list of its own beside the recent invoices.
+// The card shows a share of the total. The drawer lists these invoices beside recent ones.
+
 function LongOverdueSummary({
   group,
   countKey,

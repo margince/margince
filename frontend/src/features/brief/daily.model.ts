@@ -94,12 +94,8 @@ function targetOf(
   return item || entry ? { entry, item } : undefined;
 }
 
-/**
- * The review's recommendations the reader can still act on, in the server's
- * order, once each. A decision counts when it asks to act or check, gives a
- * reason, and names a record, message or task this Home read still holds;
- * its words never become a target.
- */
+// A recommendation needs a reason and a record still on Home. Its words do not create work.
+
 export function recommendations(
   data: HomeDeals,
   review: Review,
@@ -168,12 +164,8 @@ function adviceOf(
   };
 }
 
-/**
- * The front page's advice and the Focus round it proposes. The front shows
- * only published recommendations and never pads them with queue rows; the
- * round is a work list, so it takes the recommended rows first and then the
- * queue's own order, up to five keys.
- */
+// The front shows published advice. Focus can fill the remaining places with work already due.
+
 export function dailyFront(
   data: HomeDeals | undefined,
   queue: readonly QueueEntry[],
@@ -239,7 +231,7 @@ export function entryHeadline(
       return { text: t("home.action.call", { name }), voice: true };
     return { text: lead.name, voice: false };
   }
-  // The person goes on the meta line under it, so the step stays one clause.
+  // The contact goes on the meta line under it, so the step stays one clause.
   return {
     text: itemTitle(entry.item, t, locale, true),
     voice: subjectByMargince(entry.item),
@@ -274,11 +266,8 @@ export function dealSaid(row: HomeDealRow, t: Translator): Said | undefined {
   return { text, voice: !!row.sentence.text && !row.source.email_excerpt };
 }
 
-/**
- * A day with nothing in it: every source answered on a fresh read, no advice
- * leads, and the Worklist, the calendar, the deals and every kind of lead are
- * all empty. Only then may the front page say the day is clear.
- */
+// Only a complete, fresh read can confirm a clear day.
+
 export function isClearDay(
   data: HomeDeals | undefined,
   front: DailyFront,

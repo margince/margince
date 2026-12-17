@@ -7,6 +7,7 @@ import { Heading } from "../../design-system/heading";
 import { ProgressBar } from "../../design-system/progressbar";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { replaceDial } from "../../lib/urlstate";
 import type { Round } from "./daily.round";
 import type { QueueEntry } from "./home.queue";
 import { entryTitle } from "./home.queuelist";
@@ -109,11 +110,8 @@ const EMPTY = {
   waiting: "daily.drawer.empty.waiting",
 } as const;
 
-/**
- * A Daily tab with no rows says what it lists, so an empty Leads tab is not
- * read as a clear day while Today still holds work. A finished round offers
- * the next one; nothing begins it but the reader.
- */
+// An empty tab says nothing about the other tabs. The reader starts each round.
+
 export function DailyEmptyTab({
   view,
   round,
@@ -173,5 +171,32 @@ export function DailyEmptyTab({
         )}
       </div>
     </section>
+  );
+}
+export function DrawerFoot({
+  count,
+  onLeave,
+}: Readonly<{ count: number; onLeave: () => void }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  return (
+    <p className="home-drawer-foot t-caption">
+      <span>
+        {plural("home.drawer.left", count, {
+          count: formatNumber(count, locale),
+        })}
+      </span>
+      <button
+        type="button"
+        className="link-button"
+        onClick={() => {
+          onLeave();
+          replaceDial("queue_scope", "mine");
+        }}
+      >
+        {t("home.drawer.fullWorklist")}
+      </button>
+    </p>
   );
 }

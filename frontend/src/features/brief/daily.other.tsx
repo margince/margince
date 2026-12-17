@@ -14,7 +14,7 @@ import { navigate } from "../../lib/router";
 import { worklistLaneTarget } from "../../lib/worklistrouting";
 import { viewOfCategory } from "../../lib/worklistviews";
 import { openQueue } from "./brief.queue";
-import { SectionHead } from "./daily.deals";
+import { SectionHead } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { earliest, rowKey, useWhen } from "./home.otherdue";
 import { OtherRow, withHeld } from "./home.otherwork";

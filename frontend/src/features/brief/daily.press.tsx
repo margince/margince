@@ -102,12 +102,8 @@ function usePress(
   return press;
 }
 
-/**
- * The edition as a newspaper PDF: the front page with its lead, the next
- * meeting and four columns, then a table for each list too long for its
- * column. The pages are pictures, so the file carries no fonts. It prints the
- * day as it stood when opened; Print again reads it afresh.
- */
+// Raster pages need no embedded fonts. Long lists continue as tables.
+
 export function DailyPress({
   data,
   firstName,

@@ -220,11 +220,8 @@ function useSelection(
   };
 }
 
-/**
- * Where the drawer stands in one tab: the row asked for, picked or kept, the
- * item viewed outside the lists, the call or draft the panel is held on, and
- * whether the shown row has left.
- */
+// The displayed item can be outside the active list or held open for a call or draft.
+
 export function useDrawerPlace(
   view: ListView,
   shown: readonly QueueEntry[],

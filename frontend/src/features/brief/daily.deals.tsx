@@ -34,7 +34,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { dealGroups, dealSaid } from "./daily.model";
-import { type SectionPage, useOpenSection } from "./daily.pages";
+import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { useLinkedDeal } from "./home.focuslink";
 import { HomeForecast } from "./home.forecast";
@@ -68,11 +68,8 @@ function rowGo(row: HomeDealRow) {
     : { href: dealHref(row) };
 }
 
-/**
- * The facts behind a row that its face does not say, each once: where it came
- * from and since when, what a colleague did, why the buyer seems to hesitate,
- * and what holds the reader's step. The owner is on the face already.
- */
+// Keep supporting facts off the face of the row so each appears once.
+
 export function dealDetails(row: HomeDealRow, words: RowWords): string[] {
   const facts = [
     sourceText(row, words),
@@ -284,28 +281,6 @@ function DealGroup({
   );
 }
 
-/** A section's head: its serif title on the double rule, and the way to all of it. */
-export function SectionHead({
-  id,
-  title,
-  more,
-}: Readonly<{ id: string; title: string; more?: ReactNode }>) {
-  return (
-    <div className="daily-section-head">
-      <Heading
-        size="large"
-        as="h2"
-        id={id}
-        className="daily-section-title t-editorial"
-        tabIndex={-1}
-      >
-        {title}
-      </Heading>
-      {more}
-    </div>
-  );
-}
-
 /**
  * The rows' shared reading and which of them are open. The section's command
  * opens every row that has facts, or closes every row, whatever each was.
@@ -347,29 +322,6 @@ function withLinked(
   return row && !shown.includes(row) ? [...shown, row] : shown;
 }
 
-/** A front-page section's way on to its own page of the paper. */
-export function SeeSection({
-  page,
-  label,
-}: Readonly<{ page: SectionPage; label: string }>) {
-  const openSection = useOpenSection();
-  return (
-    <button
-      type="button"
-      className="link-button daily-arrow-link"
-      onClick={() => openSection(page)}
-    >
-      {label}
-      <ArrowRight aria-hidden="true" />
-    </button>
-  );
-}
-
-/**
- * Deals: the reader's own, then the deals at the companies the reader owns.
- * The front page lists the first few beside its summary column; the Deals
- * page lists them all across the paper.
- */
 function Pipeline({ data }: Readonly<{ data: HomeDeals }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -395,6 +347,11 @@ function Pipeline({ data }: Readonly<{ data: HomeDeals }>) {
   );
 }
 
+/**
+ * Deals: the reader's own, then the deals at the companies the reader owns.
+ * The front page lists the first few beside its summary column; the Deals
+ * page lists them all across the paper.
+ */
 export function DailyDeals({
   data,
   read,

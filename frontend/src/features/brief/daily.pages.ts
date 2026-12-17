@@ -10,10 +10,8 @@ export const DAILY_PAGE_PARAM = "daily";
 /** The sections a front-page block can hand its reader on to. */
 export type SectionPage = "deals" | "leads";
 
-/**
- * Opens a section of the paper from the front page, at its top, with focus on
- * its title: the link that was pressed is gone once the page has turned.
- */
+// The link disappears on navigation, so focus moves to the section title.
+
 export function useOpenSection(): (page: SectionPage) => void {
   const { replaceDial } = useAddressWriters();
   return (page) => {

@@ -8,9 +8,8 @@ import { AppLink } from "../../design-system/applink";
 import { Button, PendingBody } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { ProvenanceTag } from "../../design-system/provenance";
-import { activityDay } from "../../format/activitywhen";
 import { formatNumber } from "../../format/format";
-import { formatDateAbbrev, formatDateTime } from "../../format/format.dates";
+import { formatDateTime } from "../../format/format.dates";
 import { useNow } from "../../format/now";
 import {
   type Locale,
@@ -20,7 +19,6 @@ import {
   usePlural,
   useT,
 } from "../../i18n";
-import { recordRoute } from "../../lib/entity";
 import {
   amountOf,
   dealHref,
@@ -38,13 +36,12 @@ import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
 import { DailyStrip } from "./daily.empty";
 import { useEntryWhen } from "./daily.entry";
+import { Kicker } from "./daily.kicker";
 import type { DailyAdvice, DailyFront, Recommendation } from "./daily.model";
 import { HOME_DAY_TIMING } from "./elementtiming";
 import { everySourceAnswered } from "./home.model";
 import type { QueueEntry } from "./home.queue";
-import { type HomeLeadRow, leadHref } from "./homeleadrow";
-
-type WorklistItem = HomeDeals["other_work"][number];
+import { leadHref } from "./homeleadrow";
 
 /** The words on the button that opens a recommendation's Worklist entry. */
 function openWords(entry: QueueEntry, t: Translator): string {
@@ -58,88 +55,6 @@ function openWords(entry: QueueEntry, t: Translator): string {
   if (entry.item.source === "awaiting_reply")
     return t("daily.priority.followUp");
   return t("daily.priority.open");
-}
-
-/** The record a recommendation is about, linked: company and deal, the lead, or the subject. */
-function Kicker({ rec }: Readonly<{ rec: Recommendation }>) {
-  const deal =
-    rec.deal ?? (rec.entry?.kind === "deal" ? rec.entry.deal : undefined);
-  const lead =
-    rec.lead ?? (rec.entry?.kind === "lead" ? rec.entry.lead : undefined);
-  const item =
-    rec.item ?? (rec.entry?.kind === "other" ? rec.entry.item : undefined);
-  if (deal) return <DealKicker deal={deal} />;
-  if (lead) return <LeadKicker lead={lead} />;
-  return item ? <ItemKicker item={item} /> : null;
-}
-
-/** A piece of work on its own: who it is with, or its subject, and when it was sent. */
-function ItemKicker({ item }: Readonly<{ item: WorklistItem }>) {
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const subject = item.subject;
-  const href = subject ? subjectHref({ subject }) : undefined;
-  const label = item.contact?.label ?? subject?.label;
-  const sent =
-    item.source === "awaiting_reply" && item.occurred_at
-      ? activityDay(
-          item.occurred_at,
-          item.occurred_precision,
-          locale,
-          zone,
-          formatDateAbbrev,
-        )
-      : undefined;
-  if (!label && !sent) return null;
-  return (
-    <p className="daily-kicker">
-      {label &&
-        (href ? <AppLink href={href}>{label}</AppLink> : <span>{label}</span>)}
-      {label && sent && (
-        <span className="daily-kicker-rule" aria-hidden="true">
-          /
-        </span>
-      )}
-      {sent && <span className="t-num">{sent}</span>}
-    </p>
-  );
-}
-
-function DealKicker({ deal }: Readonly<{ deal: HomeDealRow }>) {
-  const company = deal.company;
-  const companyRoute = company ? recordRoute("company", company.id) : null;
-  return (
-    <p className="daily-kicker">
-      {company &&
-        (companyRoute ? (
-          <AppLink href={routeHash(companyRoute)}>{company.name}</AppLink>
-        ) : (
-          <span>{company.name}</span>
-        ))}
-      {company && (
-        <span className="daily-kicker-rule" aria-hidden="true">
-          /
-        </span>
-      )}
-      <AppLink href={dealHref(deal)}>{deal.name}</AppLink>
-    </p>
-  );
-}
-
-function LeadKicker({ lead }: Readonly<{ lead: HomeLeadRow }>) {
-  return (
-    <p className="daily-kicker">
-      <AppLink href={leadHref(lead)}>{lead.name}</AppLink>
-      {lead.company && (
-        <>
-          <span className="daily-kicker-rule" aria-hidden="true">
-            /
-          </span>
-          <span>{lead.company}</span>
-        </>
-      )}
-    </p>
-  );
 }
 
 /** The source a deal recommendation stands on, linked when it can be opened. */
@@ -162,7 +77,7 @@ function DealSource({
 
 /**
  * The way into a recommendation. Its Worklist entry when it has one, opened
- * exactly there; otherwise the record, message or task it names. Opening it
+ * there; otherwise the record, message or task it names. Opening it
  * sends nothing and drafts nothing.
  */
 function RecommendationGo({ rec }: Readonly<{ rec: Recommendation }>) {

@@ -535,18 +535,18 @@ The read is in `frontend/src/lib/homedeals.ts`. Its key sits under the Worklist'
 
 Home separates the reader's actions from deadlines on a colleague’s deal. Review shows the overdue task and its due date. The source shows who has the task only when the reader can see that name. Opening the summary shows how it was written. An exchange date alone does not say who owes a reply. A pause keeps the deal out of call suggestions.
 
-The Daily is laid out as a newspaper.
+The Daily has one page and three tabs for more detail.
 
-- The head has the nameplate, the **Today** and **Weekly** dial, **Add task**, and a dateline with the day, the reader's edition and the time the review was prepared. Under it, the tabs **Front page**, **Deals**, **Leads** and **Meetings** stay at the top while the page scrolls. The address dial is `daily`; the front page has none.
-- The front page opens with today's meetings on one line. The lead is Margince's first recommendation with its reason and the way into it, and the other recommendations stand beside it as headlines. With no recommendation, one band says why and, while the queue holds work, offers **Open Worklist**.
-- The Deals section lists up to five deals, `My deals` first, then `Other deals at my companies`, and **See all {count} deals** under them opens the Deals page. A deal in the second group names its owner when the reader may see the name. A press anywhere on a row opens it: a deal the reader works on opens in the drawer, any other deal opens its record. Beside the rows, a column holds what moved, [Customer payments](../handbook/customer-payments.md) and **Done for you**.
-- The Leads section (`daily.leads.tsx`) shows up to three lead cards, the open leads the reader holds and leads nobody holds whose first reply is late. Dormant imports have their own count. Each card opens the lead in the drawer.
-- The Other work section holds tasks and meetings that belong to no open deal, and every decision that waits on the reader, folded into **Other tasks**, **Decisions** and **Waiting**. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
+- The head shows the day, the time of the review, **Today**, **Weekly** and **Add task**. The tabs **Front page**, **Deals**, **Leads** and **Meetings** stay at the top. The address dial is `daily`. The first page needs no dial.
+- The page opens with today's meetings on one line. Margince gives the first step and its reason, with the next steps beside it. When there is no first step, Home says why and offers **Open Worklist** if the queue holds work.
+- The **Deals** section lists up to five deals, the reader's own first. **See all {count} deals** opens the full list. A row opens the drawer for work the reader can do or the deal record for the rest. The next column shows what moved, [**Customer payments**](../handbook/customer-payments.md) and **Done for you**.
+- The Leads section (`daily.leads.tsx`) shows up to three lead cards, the open leads the reader holds and leads nobody holds whose first reply is late. Dormant imports have their own count. Cards open in the drawer. Leads with no action due have a count and up to 50 links to their records.
+- **Other work** holds tasks and meetings with no open deal and all decisions that wait on the reader. It groups them under **Other tasks**, **Decisions** and **Waiting**. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
 
   A decision about the reader's own deal is here too, because a deal row has no place for it. A decision counts as due today: its date is when it expires.
-- The foot has **Back to the top**, **Open the Worklist** and **Get newspaper PDF**. The last draws the edition on A4 pages in the browser (`daily.press*.ts`), shows a sheet coming out of a press, and offers **Download PDF** and **Print again**. The pages are pictures, so their text cannot be selected. A masked amount is never printed.
+- The foot has **Back to the top**, **Open the Worklist** and **Get newspaper PDF**. The browser draws A4 pages (`daily.press*.ts`) and offers **Download PDF** and **Print again**. The pages are pictures, so their text cannot be selected. The file leaves out hidden values.
 
-A day with no work, no meetings, no deals and no leads, read from sources that all answered, shows one band instead: "Your day is clear." with the time it was checked and **Add task**. An empty Deals, Leads or Meetings page says so in one band with its next step, such as **Add a deal**.
+Home says "Your day is clear." only when all sources answered and the reader has no work or other items. It shows the time of the check and **Add task**. An empty tab offers its next step.
 
 Labels and rule sentences come from the English, German or Vietnamese catalog, and the model's sentence shows only in the reader's language. On a phone the sections stack and the column beside the deals follows them. The drawer fills the screen, and the queue and the panel are two steps.
 

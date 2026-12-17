@@ -234,13 +234,8 @@ function MeetingsPage({
   );
 }
 
-/**
- * The nameplate, the dateline and the section tabs. The period dial and New
- * task stand beside the wordmark, outside the dateline, so folding the
- * dateline on a section page moves nothing a reader can press. On Weekly the
- * nameplate stays as the page's masthead, without the day's dateline or
- * sections.
- */
+// The period dial and New task stay visible when the dateline folds.
+
 export function DailyHead({
   page,
   firstName,

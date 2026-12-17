@@ -6,7 +6,7 @@ import type { HomeDealRow, HomeDeals } from "../lib/homedeals";
 import { meetingRow, taskRow } from "./brief.fixtures";
 import { dealRow, homeDeals, leadRow, withLeads } from "./home.fixtures";
 
-// A full morning for the Daily edition: made-up companies and people, with
+// A full morning for the Daily edition: made-up companies and contacts, with
 // sentences about as long as a real morning's.
 
 const id = (n: number) =>

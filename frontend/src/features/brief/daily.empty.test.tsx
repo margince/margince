@@ -79,7 +79,7 @@ it("answers an empty Meetings page with a band back to the front page", async ()
   ).toBeTruthy();
 });
 
-it("keeps a non-sales contact out of today's tasks and distinguishes an unassessed lead", async () => {
+it("shows why a contact is non-sales and distinguishes a lead with no saved assessment", async () => {
   window.location.hash = "#/?daily=leads";
   answer(
     homeDeals([], [], {

@@ -10,12 +10,16 @@ import {
 } from "react";
 import { Button } from "../../design-system/atoms";
 import { RecordTabs } from "../../design-system/recordtabs";
-import { formatNumber } from "../../format/format";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { useT } from "../../i18n";
 import { markJourney } from "../../lib/journeymarks";
 import { replaceDial, useUrlParams } from "../../lib/urlstate";
 import { WORKLIST_VIEW_PARAM } from "../../lib/worklistrouting";
-import { DailyEmptyTab, DailyLeftPane, DailyRoundHead } from "./daily.drawer";
+import {
+  DailyEmptyTab,
+  DailyLeftPane,
+  DailyRoundHead,
+  DrawerFoot,
+} from "./daily.drawer";
 import { beginRound, type Round } from "./daily.round";
 import {
   type DrawerPlace,
@@ -407,35 +411,6 @@ function QueuePanel({
       onOpenTask={showTask}
       onStartDraft={startOn(panel, selected)}
     />
-  );
-}
-
-/** How many items remain today, and the way to the whole Worklist. */
-function DrawerFoot({
-  count,
-  onLeave,
-}: Readonly<{ count: number; onLeave: () => void }>) {
-  const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
-  return (
-    <p className="home-drawer-foot t-caption">
-      <span>
-        {plural("home.drawer.left", count, {
-          count: formatNumber(count, locale),
-        })}
-      </span>
-      <button
-        type="button"
-        className="link-button"
-        onClick={() => {
-          onLeave();
-          replaceDial("queue_scope", "mine");
-        }}
-      >
-        {t("home.drawer.fullWorklist")}
-      </button>
-    </p>
   );
 }
 

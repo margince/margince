@@ -151,10 +151,11 @@ async function openDraft() {
   await user.click(
     await screen.findByRole("button", { name: en["daily.draft.start"] }),
   );
-  const pane = await screen.findByRole("region", {
-    name: en["home.draft.title"],
+  const pane = await waitFor(() => {
+    const draft = screen.getByRole("region", { name: en["home.draft.title"] });
+    expect(messageText("Body")).toContain("Guten Tag");
+    return draft;
   });
-  await waitFor(() => expect(messageText("Body")).toContain("Guten Tag"));
   return { user, pane };
 }
 

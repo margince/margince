@@ -62,6 +62,22 @@ describe("pressEdition", () => {
     expect(many.tables[0]?.rows).toHaveLength(5);
   });
 
+  it("distinguishes leads with nothing due from a failed read", () => {
+    const day = homeDeals([], [], {
+      leads: { rows: [], folded: { count: 12 }, dormant_count: 45 },
+    });
+    expect(editionOf(day).columns[3]?.rows).toEqual([
+      ["12 more leads, nothing due", ""],
+      ["45 dormant leads", ""],
+    ]);
+    const failed = editionOf({
+      ...day,
+      sections: { ...day.sections, leads: { state: "failed" } },
+    });
+    expect(failed.columns[3]?.empty).toBe(t("state.partial"));
+    expect(failed.columns[3]?.rows).toEqual([]);
+  });
+
   it("leads with the quiet line and says so when nothing is planned", () => {
     const edition = editionOf(homeDeals());
     expect(edition.headline).toBe(t("daily.priority.quiet"));

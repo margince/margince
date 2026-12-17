@@ -74,11 +74,6 @@ export function entryAbout(entry: QueueEntry): string | undefined {
   return [...new Set(about.filter(Boolean))].join(" · ") || undefined;
 }
 
-/**
- * One entry as the edition lists it, on the front page and in the Worklist
- * alike: the step on line one; the record, then its status or deadline at the
- * end, on line two.
- */
 export function DailyEntryLine({
   entry,
   when,

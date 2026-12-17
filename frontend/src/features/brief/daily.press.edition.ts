@@ -9,7 +9,7 @@ import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { itemTitle } from "../../lib/worklistcopy";
 import { byStart, started } from "./brief.schedule";
 import type { DailyFront } from "./daily.model";
-import { leadsInHomeOrder } from "./homeleadrow";
+import { foldedLeadText, leadsInHomeOrder } from "./homeleadrow";
 
 /** A row of a printed column: its name, then one line under it. */
 export type PressRow = readonly [title: string, detail: string];
@@ -76,6 +76,35 @@ function table(
   return [{ title, count, heads, rows }];
 }
 
+function leadColumn(
+  data: HomeDeals,
+  rows: readonly PressRow[],
+  words: PressWords,
+): PressColumn {
+  const { t, plural, locale } = words;
+  const { folded, dormant_count, waiting } = data.leads;
+  const title = t("daily.page.leads");
+  if (data.sections.leads.state !== "loaded")
+    return { title, rows, empty: t("state.partial") };
+  if (rows.length) return { title, rows, empty: "" };
+  const summary: PressRow[] = [];
+  if (folded) summary.push([foldedLeadText(folded, words), ""]);
+  if (dormant_count)
+    summary.push([
+      plural("home.leads.dormant", dormant_count, {
+        count: formatNumber(dormant_count, locale),
+      }),
+      "",
+    ]);
+  return {
+    title,
+    rows: summary,
+    empty: t(
+      waiting?.length ? "daily.drawer.empty.leads" : "daily.leads.empty",
+    ),
+  };
+}
+
 /**
  * The day's paper as plain words: the lead, the next meeting, four columns,
  * and a table for any list longer than its column. Nothing is printed that
@@ -102,7 +131,14 @@ export function pressEdition(
       : "";
   const next = meetings.find((item) => !started(item, now));
   const deals = [...data.deals].sort((a, b) => a.rank - b.rank);
-  const leads = leadsInHomeOrder(data.leads.rows);
+  const leads = leadsInHomeOrder(data.leads.rows).map(
+    (row): PressRow => [row.name, row.company ?? ""],
+  );
+  const noMeetings = t(
+    data.sections.meetings.state === "loaded"
+      ? "daily.week.none"
+      : "state.partial",
+  );
   const dealRows = deals.map((row) => [
     row.name,
     row.company?.name ?? "",
@@ -130,7 +166,7 @@ export function pressEdition(
         }
       : {
           label: t("daily.week.label"),
-          title: t("daily.week.none"),
+          title: noMeetings,
           detail: "",
         },
     columns: [
@@ -144,12 +180,16 @@ export function pressEdition(
       },
       {
         title: t("daily.week.label"),
-        empty: t("daily.week.none"),
+        empty: noMeetings,
         rows: meetings.map((item) => [itemTitle(item, t, locale), clock(item)]),
       },
       {
         title: t("daily.page.deals"),
-        empty: t("daily.deals.empty"),
+        empty: t(
+          data.sections.deals.state === "loaded"
+            ? "daily.deals.empty"
+            : "state.partial",
+        ),
         rows: deals.map((row) => [
           row.name,
           joined(
@@ -159,11 +199,7 @@ export function pressEdition(
           ),
         ]),
       },
-      {
-        title: t("daily.page.leads"),
-        empty: t("daily.leads.empty"),
-        rows: leads.map((row) => [row.name, row.company ?? ""]),
-      },
+      leadColumn(data, leads, words),
     ],
     tables: [
       ...table(
@@ -180,7 +216,7 @@ export function pressEdition(
       ...table(
         t("daily.page.leads"),
         [t("contacts.name"), t("company.name")],
-        leads.map((row) => [row.name, row.company ?? ""]),
+        leads,
         words,
       ),
     ],

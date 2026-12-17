@@ -28,11 +28,14 @@ const ease = (x: number) => {
 };
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** A token colour at this opacity, as eight-digit hex. */
-const tint = (hex: string, alpha: number) =>
-  `${hex}${Math.round(clamp(alpha) * 255)
+// The CSS build may shorten six-digit ink tokens to three digits.
+function tint(hex: string, alpha: number) {
+  const rgb = hex.length === 4 ? hex.replace(/[0-9a-f]/gi, "$&$&") : hex;
+  const opacity = Math.round(clamp(alpha) * 255)
     .toString(16)
-    .padStart(2, "0")}`;
+    .padStart(2, "0");
+  return rgb + opacity;
+}
 
 /** How far out the sheet is at `ms`, and how much it bows from the last pass. */
 function feedAt(ms: number, rest: number) {
@@ -185,11 +188,8 @@ function cast(
   g.restore();
 }
 
-/**
- * One sheet on the stage. Its free top edge bends as it leaves the slot; the
- * bend is drawn in strips over the top band only, so the type below it stays
- * on one crisp surface.
- */
+// Bend only the free edge so the type below stays sharp.
+
 function sheet(
   stage: Stage,
   source: HTMLCanvasElement,

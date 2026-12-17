@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
+import { formatNumber } from "../../format/format";
 import { formatSpan } from "../../format/now";
-import type { Locale, Translator } from "../../i18n";
+import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { recordRoute } from "../../lib/entity";
 import type { HomeMark, RowWords } from "../../lib/homedealrow";
@@ -149,4 +150,18 @@ export function leadQueueTimes(
     times.set(row.id, new Date(floor).toISOString());
   }
   return times;
+}
+
+export function foldedLeadText(
+  folded: components["schemas"]["HomeLeadsFolded"],
+  words: RowWords & { plural: PluralTranslator },
+) {
+  const count = formatNumber(folded.count, words.locale);
+  const next = folded.next_due_at;
+  return next
+    ? words.plural("home.leads.later", folded.count, {
+        count,
+        when: whenText(next, true, words),
+      })
+    : words.plural("home.leads.laterUndated", folded.count, { count });
 }

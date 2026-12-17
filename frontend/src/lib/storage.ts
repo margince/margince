@@ -217,8 +217,8 @@ export const STORAGE_KEYS = {
     area: "local",
     lifetime: "seat",
   },
-  // The Daily edition's Focus round: the day it began and its rows in order,
-  // so finishing one row does not pull the next queue row into the round.
+  // Keep the original order so finishing a row never adds another to the round.
+
   dailyRound: {
     name: "margince.daily.round",
     area: "session",

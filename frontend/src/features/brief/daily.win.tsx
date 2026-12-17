@@ -98,11 +98,8 @@ export function milestoneAmount(
     : undefined;
 }
 
-/**
- * The record a milestone is about: its name, amount and link. An open deal or
- * a lead on Home is read from Home; a deal that left it, a won one, is read
- * once by itself, and only when `reads` says the first paint has settled.
- */
+// Read the deal separately only if it has left Home, as a won deal does.
+
 function useMilestoneRecord(
   milestone: Milestone,
   data: HomeDeals | undefined,

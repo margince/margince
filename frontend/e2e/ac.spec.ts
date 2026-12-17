@@ -486,9 +486,7 @@ test.describe("§3.8: 390px mobile", () => {
         return {
           top: census([".daily-head"]),
           queue: census([".home-queue"]),
-          // Every control on the front page under the masthead: the lead's
-          // buttons, each deal's name and verb, the lead cards, the folds and
-          // the summary column beside the deals.
+
           main: census(
             [".daily-page"],
             [".daily-deal-name a", "a.daily-arrow-link"],

@@ -22,7 +22,7 @@ import { replaceDial } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
 import { byStart, started } from "./brief.schedule";
-import { SectionHead } from "./daily.deals";
+import { SectionHead } from "./daily.section";
 import { useSectionView } from "./home.currency";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
@@ -30,11 +30,8 @@ type WorklistItem = components["schemas"]["WorklistItem"];
 /** How many of today's meetings the strip names before "+N". */
 const SHOWN = 4;
 
-/**
- * Which meetings the strip names: the next one and those after it, with the
- * last one that began before it, so the next meeting is never cut off by
- * meetings already over. `next` is that meeting's place in `shown`.
- */
+// Keep the next meeting visible even after a full morning.
+
 export function stripWindow(
   sorted: readonly WorklistItem[],
   now: number,

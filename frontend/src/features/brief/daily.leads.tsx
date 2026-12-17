@@ -15,9 +15,9 @@ import { routeHash } from "../../lib/router";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
-import { SectionHead, SeeSection } from "./daily.deals";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { entrySentence } from "./daily.model";
+import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { FoldedLine, WaitingLines } from "./home.leads";
 import {

@@ -14,7 +14,28 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
+import { NewTask } from "./brief.newtask";
 import { DailyEdition } from "./daily";
+import { DailyPlate } from "./daily.art";
+import { DailyCity } from "./daily.city";
+import { DailyDeals } from "./daily.deals";
+import { DailyRoundHead } from "./daily.drawer";
+import { DailyClearDay } from "./daily.empty";
+import { DailyEntryLine, useEntryWhen } from "./daily.entry";
+import { Kicker } from "./daily.kicker";
+import { DailyLeads } from "./daily.leads";
+import { dailyFront } from "./daily.model";
+import { DailyOther } from "./daily.other";
+import { DailyPress } from "./daily.press";
+import { DailyPriority } from "./daily.priority";
+import { SectionHead } from "./daily.section";
+import { DailyWeek } from "./daily.week";
+import { DailyWin } from "./daily.win";
+import { DailyWordmark } from "./daily.wordmark";
+import { FoldedLine } from "./home.leads";
+import { rowKey } from "./home.otherdue";
+import { OtherRow } from "./home.otherwork";
+import { buildQueue } from "./home.queue";
 
 // Home's morning as the Daily edition: the nameplate, today's meetings, the
 // newest milestone, the lead and Up next, then deals, leads and other work.
@@ -144,4 +165,113 @@ export const NoActionDue: Story = {
       },
     },
   },
+};
+
+const read = { pending: false, refreshFailed: false, onRetry: () => {} };
+const queue = buildQueue(dailyDay, Date.parse(dailyDay.as_of), "en", "UTC");
+
+export const PartialRefresh: Story = {
+  render: ({ day }) => (
+    <div className="daily">
+      <DailyPriority
+        data={day}
+        front={dailyFront(day, queue, true)}
+        pending={false}
+        stale
+        work={queue.length}
+      />
+      <DailyDeals data={day} read={{ ...read, refreshFailed: true }} />
+      <DailyLeads data={day} read={{ ...read, refreshFailed: true }} />
+      <DailyOther data={day} read={{ ...read, refreshFailed: true }} />
+    </div>
+  ),
+};
+
+export const Won: Story = {
+  render: ({ day }) => (
+    <div className="daily">
+      <DailyWin
+        data={{
+          ...day,
+          progress: day.progress?.map((event) => ({ ...event, kind: "won" })),
+        }}
+        reads={false}
+      />
+    </div>
+  ),
+};
+
+export const MorningStrip: Story = {
+  render: ({ day }) => (
+    <div className="daily">
+      <header className="daily-head">
+        <div className="daily-plate">
+          <DailyCity />
+          <DailyWordmark />
+          <NewTask />
+        </div>
+      </header>
+      <DailyWeek
+        meetings={day.meetings}
+        section={day.sections.meetings}
+        read={read}
+        onOpenMeeting={() => {}}
+      />
+    </div>
+  ),
+};
+
+function InterruptedRound() {
+  const when = useEntryWhen();
+  const { advice } = dailyFront(dailyDay, queue);
+  return (
+    <div className="daily">
+      <DailyRoundHead
+        round={{
+          begun: true,
+          rows: queue,
+          total: queue.length + 1,
+          cleared: null,
+        }}
+      />
+      {advice.state === "reviewed" && advice.first && (
+        <Kicker rec={advice.first} />
+      )}
+      {queue.map((entry) => (
+        <DailyEntryLine key={entry.key} entry={entry} when={when} />
+      ))}
+    </div>
+  );
+}
+export const RoundWithMissingSource: Story = {
+  render: () => <InterruptedRound />,
+};
+
+export const Later: Story = {
+  render: ({ day }) => (
+    <div className="daily">
+      <SectionHead id="later" title="Later" />
+      <FoldedLine folded={{ count: 5, next_due_at: "2026-12-19T09:00:00Z" }} />
+      <ul>
+        {day.other_work.map((item) => (
+          <OtherRow key={rowKey(item)} item={item} onHold={() => {}} />
+        ))}
+      </ul>
+    </div>
+  ),
+};
+export const ClearWithArtwork: Story = {
+  render: () => (
+    <div className="daily">
+      <DailyClearDay
+        checkedAt={dailyQuiet.as_of}
+        aside={<DailyPlate scene="bridge" />}
+      />
+    </div>
+  ),
+};
+export const PrintEdition: Story = {
+  render: ({ day }) => (
+    <DailyPress data={day} firstName="Sam" onClose={() => {}} />
+  ),
 };

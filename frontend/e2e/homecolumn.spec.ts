@@ -1,12 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { mockApi } from "./seed";
 
-/**
- * The summary column beside Home's deals has no scroller of its own: a window
- * shorter than the page scrolls the page, and the column goes with it. Its
- * cards keep their own height: a card squeezed to fit the window hides its
- * last rows.
- */
+// The window scrolls the summary with the deals. The summary has no separate scrollbar.
+
 const COLUMN = ".daily-deals-side";
 
 async function openHome(page: Page, height: number) {
