@@ -151,15 +151,20 @@ function QuietLeads({
   const { locale } = useLocale();
   const plural = usePlural();
   const shown = folded.entries ?? [];
+  const uncertain = shown.some(missingAssessment);
   if (!full || !shown.length) return <FoldedLine folded={folded} />;
   return (
     <>
-      <p className="daily-foot">
-        {plural("daily.leads.context", folded.count, {
-          shown: formatNumber(shown.length, locale),
-          count: formatNumber(folded.count, locale),
-        })}
-      </p>
+      {uncertain ? (
+        <FoldedLine folded={folded} />
+      ) : (
+        <p className="daily-foot">
+          {plural("daily.leads.context", folded.count, {
+            shown: formatNumber(shown.length, locale),
+            count: formatNumber(folded.count, locale),
+          })}
+        </p>
+      )}
       <ul className="daily-lead-cards">
         {shown.map((row) => {
           const assessment = leadAssessment(row, t);
@@ -203,7 +208,7 @@ function QuietLeads({
           );
         })}
       </ul>
-      {folded.next_due_at && <FoldedLine folded={folded} />}
+      {!uncertain && folded.next_due_at && <FoldedLine folded={folded} />}
     </>
   );
 }
@@ -319,7 +324,9 @@ function QuietLine({
     />
   ) : (
     <div className="daily-leads-quiet-line">
-      <p className="daily-foot">{label}</p>
+      {!folded?.entries?.some(missingAssessment) && (
+        <p className="daily-foot">{label}</p>
+      )}
       {folded && <FoldedLine folded={folded} />}
       <DormantLine count={dormant} />
     </div>

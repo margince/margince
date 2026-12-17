@@ -19,8 +19,8 @@ import { TaskDetailFootnote } from "./taskdetailfoot";
 import { useTaskUpdate } from "./taskwrite";
 import "./taskactions.css";
 
-// A queue task as Home's drawer reads it: the kind and deadline line, the
-// step as the queue names it, its records, one filled verb and the footnote.
+// A queue task as Home's drawer reads it. The kind and deadline lead, then
+// the step as the queue names it, its records, one filled verb and the footnote.
 
 const meta: Meta = {
   title: "Patterns/Task detail from the queue",

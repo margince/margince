@@ -359,7 +359,8 @@ function outsideDeal(
   selected: QueueEntry | undefined,
   queue: readonly QueueEntry[],
 ) {
-  if (selected?.kind !== "deal") return undefined;
+  if (selected?.kind !== "deal" || selected.reviewAction === "check")
+    return undefined;
   return queue.some((entry) => entry.key === selected.key)
     ? undefined
     : selected.deal;

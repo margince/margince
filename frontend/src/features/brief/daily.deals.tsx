@@ -35,6 +35,7 @@ import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { dealGroups, dealSaid, recommendations } from "./daily.model";
 import { pipelineValue } from "./daily.pipeline";
 import { SectionHead, SeeSection } from "./daily.section";
+import { planningCheck } from "./home.check";
 import { useSectionView } from "./home.currency";
 import { HomeForecast } from "./home.forecast";
 import { activeDecisions, dealReviewAction } from "./home.queue";
@@ -90,7 +91,12 @@ function DealSide({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
           <HomeForecast row={row} compact />
         </span>
       )}
-      <DealGo row={row} check={dealReviewAction(row, kit.active) === "check"} />
+      <DealGo
+        row={row}
+        check={
+          dealReviewAction(row, kit.active) === "check" || planningCheck(row)
+        }
+      />
     </div>
   );
 }
@@ -177,7 +183,10 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
         <Heading size="small" as="h4" className="daily-deal-name">
           <DealName
             row={row}
-            check={dealReviewAction(row, kit.active) === "check"}
+            check={
+              dealReviewAction(row, kit.active) === "check" ||
+              planningCheck(row)
+            }
           />
         </Heading>
         <DealCompany row={row} />
@@ -221,8 +230,7 @@ function DealGroup({
   group,
   title,
   rows,
-  portfolio,
-  current,
+  total,
   kit,
   tools,
 }: Readonly<{
@@ -230,23 +238,13 @@ function DealGroup({
   group: "mine" | "other";
   title: string;
   rows: readonly HomeDealRow[];
-  portfolio: readonly HomeDealRow[];
-  current: HomeDeals | undefined;
+  total: number;
   kit: RowKit;
   tools?: ReactNode;
 }>) {
   const plural = usePlural();
   const { locale } = useLocale();
-  const zone = useCompanyZone();
-  if (portfolio.length === 0) return null;
-  const total = portfolio.length;
-  const value = current && pipelineValue(current, portfolio, locale, plural);
-  const today = calendarDay(new Date(kit.words.now), zone);
-  const past =
-    current &&
-    portfolio.filter(
-      (r) => r.expected_close_date && r.expected_close_date < today,
-    ).length;
+  if (rows.length === 0) return null;
   return (
     <div className="daily-deal-group" data-group={group}>
       <div className="daily-deal-group-head">
@@ -260,24 +258,14 @@ function DealGroup({
                 })
               : formatNumber(total, locale)}
           </span>
-          {value && <span className="daily-count t-num">{value}</span>}
-          {!!past && (
-            <span className="daily-count t-num">
-              {plural("daily.deals.pastCount", past, {
-                count: formatNumber(past, locale),
-              })}
-            </span>
-          )}
         </Heading>
         {tools}
       </div>
-      {rows.length > 0 && (
-        <ul className="daily-deal-list">
-          {rows.map((row) => (
-            <DealRow key={row.id} row={row} kit={kit} />
-          ))}
-        </ul>
-      )}
+      <ul className="daily-deal-list">
+        {rows.map((row) => (
+          <DealRow key={row.id} row={row} kit={kit} />
+        ))}
+      </ul>
     </div>
   );
 }
@@ -385,7 +373,10 @@ export function DailyDeals({
     linked,
   );
   const view = useSectionView(data?.sections.deals, deals.length, read);
-  const current = view.currency === "current" ? data : undefined;
+  const value =
+    data &&
+    view.currency === "current" &&
+    pipelineValue(data, mine, locale, plural);
   const side = !full && aside;
   const detailsToggle = anyFacts && (
     <button type="button" className="link-button" onClick={toggleAll}>
@@ -408,7 +399,17 @@ export function DailyDeals({
       aria-labelledby={titleId}
       data-full={full || undefined}
     >
-      <SectionHead id={titleId} title={t("daily.page.deals")} />
+      <SectionHead
+        id={titleId}
+        title={t("daily.page.deals")}
+        more={
+          value && (
+            <span className="daily-foot t-num">
+              {t("daily.deals.mine")} · {value}
+            </span>
+          )
+        }
+      />
       <div className={side ? "daily-deals-cols" : undefined}>
         <div className="daily-deals-main">
           {none ? (
@@ -427,8 +428,7 @@ export function DailyDeals({
                 group="mine"
                 title={t("daily.deals.mine")}
                 rows={shownMine}
-                portfolio={mine}
-                current={current}
+                total={mine.length}
                 kit={kit}
                 tools={shownMine.length > 0 && detailsToggle}
               />
@@ -436,8 +436,7 @@ export function DailyDeals({
                 group="other"
                 title={t("daily.deals.others")}
                 rows={shownOthers}
-                portfolio={others}
-                current={current}
+                total={others.length}
                 kit={kit}
                 tools={shownMine.length === 0 && detailsToggle}
               />

@@ -47,5 +47,12 @@ export function useShownDeals(
       .querySelector('.daily-deal[aria-current="true"]')
       ?.scrollIntoView?.({ block: "center" });
   }, [linked]);
-  return { linked, shownMine, shownOthers };
+  // The reader may own none and every other deal may sit in the background.
+  // The front page then still lists the first few, not an empty group.
+  const fallback = !shownMine.length && !shownOthers.length;
+  return {
+    linked,
+    shownMine,
+    shownOthers: fallback ? others.slice(0, DEALS_ON_FRONT) : shownOthers,
+  };
 }

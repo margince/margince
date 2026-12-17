@@ -18,7 +18,7 @@ import { leadHref } from "./homeleadrow";
 
 /** Where an Up next row's work sits, worded as the Worklist words its entry. */
 function contextOf(rec: Recommendation): string | undefined {
-  if (rec.entry) return entryAbout(rec.entry);
+  if (rec.entry) return entryAbout(rec.entry, rec.title);
   if (rec.deal)
     return [rec.deal.company?.name, rec.deal.name].filter(Boolean).join(" · ");
   return rec.lead?.company ?? rec.item?.subject?.label ?? undefined;

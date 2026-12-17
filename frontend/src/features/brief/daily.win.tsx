@@ -10,6 +10,7 @@ import {
   DrawerFoot,
   DrawerHead,
 } from "../../design-system/drawerbands";
+import { EmailReference } from "../../design-system/emailreference";
 import { Heading } from "../../design-system/heading";
 import { formatMoneyWhole } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
@@ -21,7 +22,9 @@ import { valueFor } from "../../lib/labelfor";
 import { routeHash } from "../../lib/router";
 import { readStoredJson, STORAGE_KEYS, writeStored } from "../../lib/storage";
 import { useViewerZone } from "../../lib/viewerzone";
+import { waitingMessageHref } from "../../lib/worklistrouting";
 import { DailyPlate, sceneOf } from "./daily.art";
+import { sentFiles } from "./daily.sentfiles";
 import "./daily.win.css";
 
 type Milestone = NonNullable<HomeDeals["progress"]>[number];
@@ -269,8 +272,13 @@ const viewWord = (milestone: Milestone, t: Translator) =>
  */
 export function DailyWin({ data }: Readonly<{ data: HomeDeals | undefined }>) {
   const [kept, keep] = useKept();
-  // Only the newest one: closing it never brings up an older one in its place.
-  const shown = newestFirst(data?.progress ?? [])[0];
+  const [previousVisit] = useState(kept);
+  const stories = newestFirst(data?.progress ?? []);
+  const win = stories.find((story) => story.kind === "won");
+  const shown =
+    win && !previousVisit[win.event_id] && kept[win.event_id] !== "closed"
+      ? win
+      : stories[0];
   if (!shown || kept[shown.event_id] === "closed") return null;
   return (
     <WinStrip
@@ -387,10 +395,18 @@ export function DailyMoved({
   const t = useT();
   const recent = newestFirst(data?.progress ?? []).slice(0, MOVED_ROWS);
   const titleId = useId();
-  if (recent.length === 0) return null;
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const files = sentFiles(data, locale, zone).slice(
+    0,
+    MOVED_ROWS - recent.length,
+  );
+  if (!recent.length && !files.length) return null;
   return (
     <section className="daily-moved" aria-labelledby={titleId}>
-      <p className="daily-moved-eyebrow">{t("daily.moved.eyebrow")}</p>
+      <p className="daily-moved-eyebrow">
+        {t(files.length ? "daily.moved.work" : "daily.moved.eyebrow")}
+      </p>
       <Heading
         size="medium"
         as="h3"
@@ -406,6 +422,21 @@ export function DailyMoved({
             milestone={milestone}
             data={data}
           />
+        ))}
+        {files.map(([id, file]) => (
+          <li key={id}>
+            <p className="daily-moved-when t-num">
+              {[file.date, file.recipient].filter(Boolean).join(" · ")}
+            </p>
+            <p className="daily-moved-line">
+              <EmailReference subject={file.subject} />
+              <span className="daily-moved-kind">{t("daily.moved.sent")}</span>
+            </p>
+            <AppLink className="daily-arrow-link" href={waitingMessageHref(id)}>
+              {t("daily.moved.mail")}
+              <ArrowRight aria-hidden="true" />
+            </AppLink>
+          </li>
         ))}
       </ul>
     </section>
