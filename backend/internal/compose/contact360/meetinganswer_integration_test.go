@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -32,7 +32,7 @@ type surfaces struct {
 	nextBar  crmcontracts.ContactMomentRule
 }
 
-func readSurfaces(t *testing.T, e *integration.Env, mail ids.UUID, contact ids.ContactID, now time.Time) surfaces {
+func readSurfaces(t *testing.T, e *recordfixture.Env, mail ids.UUID, contact ids.ContactID, now time.Time) surfaces {
 	t.Helper()
 	var out surfaces
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -61,7 +61,7 @@ func (s surfaces) cleared() bool {
 
 // plainThread is a customer contact we wrote to once, with no promise in the
 // mail. The contact page's Next bar then has only the wait to say.
-func plainThread(t *testing.T) (*integration.Env, integration.PromiseThread, ids.UUID) {
+func plainThread(t *testing.T) (*recordfixture.Env, recordfixture.PromiseThread, ids.UUID) {
 	t.Helper()
 	e, p, company := promiseThreadAtAccount(t)
 	e.WsExec(t, `UPDATE company SET status = 'customer' WHERE id = $1`, company)
@@ -69,8 +69,8 @@ func plainThread(t *testing.T) (*integration.Env, integration.PromiseThread, ids
 	return e, p, ids.UUID(p.Claim.SourceActivityId)
 }
 
-func lenaMeeting(p integration.PromiseThread, event string, response string) integration.CalendarMeeting {
-	return integration.CalendarMeeting{
+func lenaMeeting(p recordfixture.PromiseThread, event string, response string) recordfixture.CalendarMeeting {
+	return recordfixture.CalendarMeeting{
 		Event: event, At: p.SentAt.AddDate(0, 0, 14),
 		Links:   []datasource.EntityRef{{Type: "contact", ID: p.Contact.UUID}},
 		Parties: []connector.MessageParticipant{{Email: p.Address, Role: connector.ParticipantRoleAttendee, Response: response}},
@@ -125,14 +125,14 @@ func TestAContactOnlyCopiedInDoesNotAnswerTheMailByAcceptingAMeeting(t *testing.
 	if before := readSurfaces(t, e, mail, p.Contact, now); !before.waiting() {
 		t.Fatalf("before the meeting the surfaces read %+v, want all three waiting", before)
 	}
-	integration.CalendarMeeting{
+	recordfixture.CalendarMeeting{
 		Event: "evt-cc", At: at.AddDate(0, 0, 14), Links: []datasource.EntityRef{{Type: "contact", ID: copied.UUID}},
 		Parties: []connector.MessageParticipant{{Email: "cory@kunde.example", Role: connector.ParticipantRoleAttendee, Response: connector.ResponseAccepted}},
 	}.Capture(t, e)
 	if after := readSurfaces(t, e, mail, p.Contact, now); !after.waiting() {
 		t.Errorf("the copied contact's acceptance cleared the addressee's wait: %+v", after)
 	}
-	integration.CalendarMeeting{
+	recordfixture.CalendarMeeting{
 		Event: "evt-addressee", At: at.AddDate(0, 0, 15), Links: []datasource.EntityRef{{Type: "contact", ID: p.Contact.UUID}},
 		Parties: []connector.MessageParticipant{{Email: p.Address, Role: connector.ParticipantRoleAttendee, Response: connector.ResponseAccepted}},
 	}.Capture(t, e)
@@ -178,7 +178,7 @@ func TestAcceptingClearsTheWaitForThatAddresseeOnlyWhileTheOtherStillWaits(t *te
 	}
 	mail := ids.UUID(row.Id)
 	now := at.AddDate(0, 0, 4)
-	integration.CalendarMeeting{
+	recordfixture.CalendarMeeting{
 		Event: "evt-alice", At: at.AddDate(0, 0, 14), Links: []datasource.EntityRef{{Type: "contact", ID: p.Contact.UUID}},
 		Parties: []connector.MessageParticipant{{Email: p.Address, Role: connector.ParticipantRoleAttendee, Response: connector.ResponseAccepted}},
 	}.Capture(t, e)
@@ -192,7 +192,7 @@ func TestAcceptingClearsTheWaitForThatAddresseeOnlyWhileTheOtherStillWaits(t *te
 	if other.chip != crmcontracts.EmailSummaryMoveWaitingForThem || !other.worklist {
 		t.Errorf("the mail stopped waiting while an addressee has not answered: %+v", other)
 	}
-	integration.CalendarMeeting{
+	recordfixture.CalendarMeeting{
 		Event: "evt-bob", At: at.AddDate(0, 0, 15), Links: []datasource.EntityRef{{Type: "contact", ID: bob.UUID}},
 		Parties: []connector.MessageParticipant{{Email: "bob@kunde.example", Role: connector.ParticipantRoleAttendee, Response: connector.ResponseAccepted}},
 	}.Capture(t, e)

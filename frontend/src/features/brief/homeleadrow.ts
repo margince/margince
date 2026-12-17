@@ -2,16 +2,33 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
+import { formatNumber } from "../../format/format";
 import { formatSpan } from "../../format/now";
-import type { Locale, Translator } from "../../i18n";
+import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { recordRoute } from "../../lib/entity";
 import type { HomeMark, RowWords } from "../../lib/homedealrow";
 import { whenText } from "../../lib/homedealrow";
-import { allowsReplyClock, leadAssessment } from "../../lib/leadassessment";
+import {
+  allowsReplyClock,
+  isLeadNotice,
+  leadAssessment,
+  missingAssessment,
+  nonBuyer,
+} from "../../lib/leadassessment";
 import { routeHash } from "../../lib/router";
 
 export type HomeLeadRow = components["schemas"]["HomeLeadRow"];
+
+/**
+ * The lead's main step as every surface names and opens it. An automatic reply
+ * or a bounce is no one to write back to, so its mail step opens the lead.
+ */
+export function leadActionKind(
+  row: HomeLeadRow,
+): HomeLeadRow["action"]["kind"] {
+  return nonBuyer(row) || isLeadNotice(row) ? "open_lead" : row.action.kind;
+}
 
 /** Where the lead opens. */
 export function leadHref(row: Pick<HomeLeadRow, "id">): string {
@@ -133,4 +150,37 @@ export function leadQueueTimes(
     times.set(row.id, new Date(floor).toISOString());
   }
   return times;
+}
+
+export function foldedLeadText(
+  folded: components["schemas"]["HomeLeadsFolded"],
+  words: RowWords & { plural: PluralTranslator },
+) {
+  const count = formatNumber(folded.count, words.locale);
+  const next = folded.next_due_at;
+  const later = next
+    ? words.plural("home.leads.later", folded.count, {
+        count,
+        when: whenText(next, true, words),
+      })
+    : words.plural("home.leads.laterUndated", folded.count, { count });
+  const rows = folded.entries;
+  if (!rows || rows.length !== folded.count) return later;
+  const missing = rows.filter(missingAssessment).length;
+  const outside = rows.filter(nonBuyer).length;
+  return [
+    next || missing + outside < folded.count ? later : undefined,
+    missing
+      ? words.plural("daily.leads.missingCount", missing, {
+          count: formatNumber(missing, words.locale),
+        })
+      : undefined,
+    outside
+      ? words.plural("daily.leads.outsideCount", outside, {
+          count: formatNumber(outside, words.locale),
+        })
+      : undefined,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }

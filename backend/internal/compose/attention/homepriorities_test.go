@@ -60,21 +60,47 @@ func TestPersonalReviewPreservesIndependentTaskAndHonoursPause(t *testing.T) {
 	}
 }
 
+// owedRows are the rows where the seller owes the buyer something.
+func owedRows() []crmcontracts.HomeDealRow {
+	rows := []crmcontracts.HomeDealRow{
+		{State: crmcontracts.HomeDealRowStateActNow},
+		{Source: crmcontracts.HomeDealSource{Kind: crmcontracts.HomeDealSourceKindRequest}},
+		{Due: &crmcontracts.HomeDealDue{At: signalsNow, Owner: crmcontracts.HomeDealDueOwnerSeller}},
+	}
+	for i := range rows {
+		rows[i].Action = &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindEmail}
+		rows[i].Contact = &crmcontracts.HomeDealContact{}
+		rows[i].CountsForToday = true
+	}
+	return rows
+}
+
 func TestPersonalReviewCannotDismissAReplyOrAnOverduePromise(t *testing.T) {
 	t.Parallel()
-	for _, action := range []string{"wait", "check", "skip"} {
-		for _, row := range []crmcontracts.HomeDealRow{
-			{State: crmcontracts.HomeDealRowStateActNow},
-			{Source: crmcontracts.HomeDealSource{Kind: crmcontracts.HomeDealSourceKindRequest}},
-			{Due: &crmcontracts.HomeDealDue{At: signalsNow, Owner: crmcontracts.HomeDealDueOwnerSeller}},
-		} {
-			row.Action = &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindEmail}
-			row.CountsForToday = true
+	for _, action := range []string{"wait", "skip"} {
+		for _, row := range owedRows() {
 			p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: action, Why: "No action."}}}, true)
 			p.Describe(&row, time.Time{})
 			if !row.CountsForToday || row.Action == nil || row.Sentence.Text != "" {
 				t.Fatalf("%s hid the outstanding work: %+v", action, row)
 			}
+		}
+	}
+}
+
+// A private check can sit next to a reply the buyer waits for. Asking the
+// partner before answering is one; the row shows it with the reply.
+func TestACheckOnOwedWorkShowsItsAdviceAndKeepsTheWork(t *testing.T) {
+	t.Parallel()
+	const advice = "Ask the partner whether September works before you answer the buyer."
+	for _, row := range owedRows() {
+		p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: reviewKey(row), Action: "check", Why: advice}}}, true)
+		p.Describe(&row, time.Time{})
+		if !row.CountsForToday || row.Action == nil || row.Contact == nil {
+			t.Fatalf("the check hid the outstanding work: %+v", row)
+		}
+		if row.Sentence.Text != advice || row.Sentence.MadeBy != crmcontracts.HomeDealSentenceMadeByModel {
+			t.Fatalf("the check's advice is missing next to the work: %+v", row.Sentence)
 		}
 	}
 }
@@ -253,8 +279,21 @@ func TestDealContextNeverReplacesTheTaskButton(t *testing.T) {
 		row := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, CountsForToday: true, Action: &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindOpenTask, TaskId: &openapi_types.UUID{2}}}
 		p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: "deal:" + row.Id.String(), Action: action, Why: "Follow the terms."}}}, true)
 		p.Describe(&row, time.Time{})
-		if !row.CountsForToday || row.Action == nil || row.Action.Kind != crmcontracts.HomeDealActionKindOpenTask || (row.Sentence.Text != "") != (action == "act") {
+		if !row.CountsForToday || row.Action == nil || row.Action.Kind != crmcontracts.HomeDealActionKindOpenTask || (row.Sentence.Text != "") != (action == "act" || action == "check") {
 			t.Fatalf("%s changed the task: %+v", action, row)
 		}
+	}
+}
+
+// A calm mail the reviewer left to its deal does not make the day read partial.
+func TestACalmMailLeftOutKeepsTheReviewComplete(t *testing.T) {
+	t.Parallel()
+	review := homereview.Result{At: signalsNow, Revision: "revision", Unassessed: []string{"mail:calm"}}
+	if got := PersonalPriorities(review, true).Review.Coverage; got != crmcontracts.HomeReviewCoverageComplete {
+		t.Fatalf("coverage %s", got)
+	}
+	review.Partial = true
+	if got := PersonalPriorities(review, true).Review.Coverage; got != crmcontracts.HomeReviewCoveragePartial {
+		t.Fatalf("a partial review read %s", got)
 	}
 }

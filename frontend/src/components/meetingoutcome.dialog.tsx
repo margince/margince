@@ -8,7 +8,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Button, Modal } from "../design-system/atoms";
 import { isoOrBlank } from "../design-system/dateinput";
 import { ErrorLine } from "../design-system/errorline";
@@ -36,6 +36,7 @@ import { ActivityBodyField } from "./activitybodyfield";
 import { FollowUpTaskFields } from "./followuptaskfields";
 import { useMeetingCustomFields } from "./meetingoutcome.custom";
 import { type OutcomeDraft, OutcomeEditFields } from "./meetingoutcome.fields";
+import { meetingTitle } from "./meetingrows";
 import {
   writeMeetingNotes,
   writeMeetingOutcome,
@@ -98,13 +99,13 @@ function editedWords(draft: OutcomeDraft, moved: MovedStart | undefined) {
   };
 }
 
+// The meeting's own subject names the dialog, so the reader knows which of
+// several rows it is about before the read answers.
 function dialogHeading(
-  mode: MeetingDialogMode,
   title: string | undefined,
   t: ReturnType<typeof useT>,
 ): string {
-  if (mode === "held") return t("worklist.verb.meetingHowDidItGo");
-  return title ?? t("worklist.verb.meetingUpdateTitle");
+  return meetingTitle(title) ?? t("contact.meetings.untitled");
 }
 
 type MovedStart = {
@@ -249,6 +250,7 @@ export function MeetingOutcomeDialog({
   const [draft, setDraft] = useState<OutcomeDraft | null>(null);
   const [seed, setSeed] = useState<OutcomeSeed | null>(null);
   const [dayRefused, setDayRefused] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   // The read the task detail makes, keyed the same way. A write that
   // invalidates ["activity", id] refreshes whichever of the two is open.
   const meeting = useActivity(id);
@@ -310,10 +312,20 @@ export function MeetingOutcomeDialog({
       onClose();
     },
   });
+  // The form mounts only once the read answers, after the dialog's own
+  // initial focus has run, so the notes take focus when they appear.
+  const formShown = draft !== null && meeting.data !== undefined;
+  useEffect(() => {
+    if (formShown) {
+      form.current
+        ?.querySelector<HTMLElement>('textarea, [role="textbox"]')
+        ?.focus();
+    }
+  }, [formShown]);
   return (
     <Modal open onClose={onClose} labelledBy={titleId} intent="form">
       <Heading size="large" id={titleId} className="t-h2 modal-title">
-        {dialogHeading(mode, title, t)}
+        {dialogHeading(title, t)}
       </Heading>
       {meeting.isPending && (
         <p className="t-caption">{t("worklist.verb.meetingReading")}</p>
@@ -325,6 +337,7 @@ export function MeetingOutcomeDialog({
         <>
           <form
             id={formId}
+            ref={form}
             className="form-stack"
             onSubmit={(event) => {
               event.preventDefault();
@@ -379,7 +392,6 @@ export function MeetingOutcomeDialog({
                 onChange={setDraft}
               />
             )}
-            <p className="t-caption">{t("meeting.internalNotesHelp")}</p>
             {mode !== "notes" && draft.status === "held" && (
               <FollowUpTaskFields
                 value={draft.followUp}
@@ -395,25 +407,6 @@ export function MeetingOutcomeDialog({
             <Button variant="ghost" type="button" onClick={onClose}>
               {t("common.close")}
             </Button>
-            {mode === "held" && (
-              <Button
-                pending={save.isPending}
-                onClick={() =>
-                  save.mutate({
-                    mode,
-                    draft: { ...draft, followUp: undefined },
-                    seed,
-                    moved: undefined,
-                    transcript,
-                    managed,
-                    zone: readerZone,
-                    custom: {},
-                  })
-                }
-              >
-                {t("worklist.verb.meetingSkipNextStep")}
-              </Button>
-            )}
             <Button
               variant="primary"
               type="submit"
@@ -424,7 +417,11 @@ export function MeetingOutcomeDialog({
               pending={save.isPending}
               busyLabel={t("log.saving")}
             >
-              {t("log.save")}
+              {t(
+                mode === "held"
+                  ? "worklist.verb.meetingSaveHeld"
+                  : "record.save",
+              )}
             </Button>
           </div>
         </>

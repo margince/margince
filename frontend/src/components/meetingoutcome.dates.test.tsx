@@ -58,7 +58,7 @@ describe("the start a meeting outcome saves", () => {
     await renderEdit(user, zone);
     await screen.findByDisplayValue("Discovery call with Turbinenbau");
     await moveDay?.(user);
-    await user.click(screen.getByRole("button", { name: /^log$/i }));
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
   }
 
   // The day as an English reader types it, over the one the box shows.
@@ -260,7 +260,7 @@ describe("the start a meeting outcome saves", () => {
       version: 5,
       occurred_at: "2026-01-15T15:00:00Z",
     });
-    await user.click(screen.getByRole("button", { name: /^log$/i }));
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
 
     expect(await screen.findByRole("alert")).not.toBeNull();
     expect(preconditions).toEqual(["3"]);

@@ -36,6 +36,7 @@ import { ErrorLine } from "../design-system/errorline";
 import { useActivity } from "../lib/activityread";
 import { CallStartProvider } from "../lib/callstart";
 import type { SourceOpenerFor } from "../lib/opensource";
+import { useViewerId } from "../lib/session";
 import { taskContactId, useTaskContact } from "../lib/taskcontact";
 import { useViewerZone } from "../lib/viewerzone";
 import { type BriefedRecord, meetingBriefHref } from "../lib/worklistcopy";
@@ -162,6 +163,8 @@ type BodyProps = HeadProps & Readonly<{ ref?: Ref<HTMLDivElement> }>;
  * The caller names the two bands, so each host keeps its own spacing.
  */
 export function TaskDetailPanel({
+  personal = false,
+  contactMode,
   activityId,
   readOnly,
   update,
@@ -173,6 +176,8 @@ export function TaskDetailPanel({
   Body,
   ref,
 }: Readonly<{
+  personal?: boolean;
+  contactMode?: "menu" | "none";
   activityId: string;
   // An archived company takes no new activity, so the verbs below would only
   // be refused server-side — omitted here rather than disabled and left
@@ -201,7 +206,12 @@ export function TaskDetailPanel({
   const [logging, setLogging] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   const own = useRef<HTMLSpanElement>(null);
-  const canAct = Boolean(task && !task.is_done && !readOnly && rowWritable);
+  const viewer = useViewerId(personal);
+  const elsewhere =
+    personal && task?.assignee_id && task.assignee_id !== viewer;
+  const canAct = Boolean(
+    task && !task.is_done && !readOnly && rowWritable && !elsewhere,
+  );
   // Done, else the box: Enter on a first-focused step could send mail or
   // start a call, and on More it would open a menu.
   const firstFocus = () =>
@@ -228,8 +238,9 @@ export function TaskDetailPanel({
         {task && (
           <>
             <TaskDetailMeta task={task} update={update} canAct={canAct} />
-            {!logging && (
+            {!logging && !elsewhere && (
               <TaskDetailVerbs
+                contactMode={contactMode}
                 task={task}
                 canAct={canAct}
                 update={update}
@@ -289,6 +300,7 @@ export function TaskDetailPanel({
  * in one order: log what happened, the other way to reach them, open them.
  */
 function TaskDetailVerbs({
+  contactMode,
   task,
   canAct,
   update,
@@ -298,12 +310,18 @@ function TaskDetailVerbs({
   task: Activity;
   canAct: boolean;
   update: ReturnType<typeof useTaskUpdate>;
+  contactMode?: "menu" | "none";
   own: React.RefObject<HTMLSpanElement | null>;
   onLog: () => void;
 }>) {
   const t = useT();
   // The type's own step is the panel's one filled verb, so Done steps back.
-  const next = useTaskNextSteps(task, false, true);
+  const next = useTaskNextSteps(
+    contactMode === "none" ? undefined : task,
+    false,
+    true,
+    contactMode === "menu",
+  );
   if (!canAct && next.steps === null && !next.others) return null;
   return (
     <div className="task-detail-verbs">

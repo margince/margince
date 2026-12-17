@@ -25,7 +25,7 @@ import (
 
 // seedProjects plants an anchor company and n live projects in one phase,
 // owned by the given user (nil = ownerless, i.e. workspace-shared).
-func (e *SearchEnv) seedProjects(t *testing.T, phase string, owner *ids.UUID, n int) (companyID ids.UUID) {
+func (e *teamEnv) seedProjects(t *testing.T, phase string, owner *ids.UUID, n int) (companyID ids.UUID) {
 	t.Helper()
 	companyID = e.SeedID(t, `INSERT INTO company (id, display_name, source, captured_by)
 		VALUES ($1, 'Project Company', 'manual', 'human:x')`)
@@ -43,19 +43,19 @@ func (e *SearchEnv) seedProjects(t *testing.T, phase string, owner *ids.UUID, n 
 // projectReader mints a human holding project.read at the given row scope —
 // the report path gates on the object grant before any row scope applies, and
 // the shared searchReadGrants helper predates the project vocabulary.
-func (e *SearchEnv) projectReader(user *ids.UUID, team *ids.UUID, scope principal.RowScope) context.Context {
+func (e *teamEnv) projectReader(user *ids.UUID, team *ids.UUID, scope principal.RowScope) context.Context {
 	return e.scopedReaderOf("project", user, team, scope)
 }
 
 // companyReader is projectReader over company — the record type that still
 // narrows a reader, because capture privacy holds an unpromoted capture to
 // its own owner (platform/auth rowscope.go).
-func (e *SearchEnv) companyReader(user *ids.UUID, team *ids.UUID, scope principal.RowScope) context.Context {
+func (e *teamEnv) companyReader(user *ids.UUID, team *ids.UUID, scope principal.RowScope) context.Context {
 	return e.scopedReaderOf("company", user, team, scope)
 }
 
 // edgeReader reads projects, companies and the edges between them.
-func (e *SearchEnv) edgeReader(scope principal.RowScope) context.Context {
+func (e *teamEnv) edgeReader(scope principal.RowScope) context.Context {
 	return principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + ids.NewV7().String(), UserID: ids.NewV7(),
 		Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{
@@ -64,7 +64,7 @@ func (e *SearchEnv) edgeReader(scope principal.RowScope) context.Context {
 	})
 }
 
-func (e *SearchEnv) scopedReaderOf(object string, user *ids.UUID, team *ids.UUID, scope principal.RowScope) context.Context {
+func (e *teamEnv) scopedReaderOf(object string, user *ids.UUID, team *ids.UUID, scope principal.RowScope) context.Context {
 	actor := principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + ids.NewV7().String(), UserID: ids.NewV7(),
 		Permissions: principal.Permissions{
@@ -92,7 +92,7 @@ func (e *SearchEnv) scopedReaderOf(object string, user *ids.UUID, team *ids.UUID
 
 func TestListFieldsServesTheProjectDescriptor(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	provider := compose.NewProvider(e.Pool)
 
 	fields, err := provider.ListFields(context.Background(), datasource.EntityProject)
@@ -112,7 +112,7 @@ func TestListFieldsServesTheProjectDescriptor(t *testing.T) {
 
 func TestAdHocProjectReportCountsUnderRowScope(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	companyID := e.seedProjects(t, "delivering", &e.Rep3, 2)
 	provider := compose.NewProvider(e.Pool)
 
@@ -186,7 +186,7 @@ func TestAdHocProjectReportCountsUnderRowScope(t *testing.T) {
 
 func TestAdHocProjectReportRefusesWithoutTheObjectGrant(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	e.seedProjects(t, "delivering", nil, 1)
 	provider := compose.NewProvider(e.Pool)
 

@@ -22,6 +22,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -59,7 +60,7 @@ type seededProject struct {
 // installation's anchor company is reused as the projects' anchor: the harness
 // already created it the way cold start does, and inventing a second one here
 // would be a fixture writing what no production path writes.
-func newProjectSeeder(t *testing.T, e *integration.SearchEnv) projectSeeder {
+func newProjectSeeder(t *testing.T, e *testworkspace.TwoTeams) projectSeeder {
 	t.Helper()
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
@@ -179,7 +180,7 @@ func (s projectSeeder) createDeal(t *testing.T, name string, projectID *ids.Proj
 
 // linkedProject answers which project one captured message was filed under, or
 // the zero id when the ladder concluded nothing.
-func linkedProject(t *testing.T, e *integration.SearchEnv, sourceID string) ids.UUID {
+func linkedProject(t *testing.T, e *testworkspace.TwoTeams, sourceID string) ids.UUID {
 	t.Helper()
 	var projectID ids.UUID
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -206,7 +207,7 @@ type capturedStamp struct {
 	projectName *string
 }
 
-func stampOfCaptured(t *testing.T, e *integration.SearchEnv, sourceID string) capturedStamp {
+func stampOfCaptured(t *testing.T, e *testworkspace.TwoTeams, sourceID string) capturedStamp {
 	t.Helper()
 	var got capturedStamp
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -340,7 +341,7 @@ func TestCaptureFilesAReplyUnderItsThreadsProject(t *testing.T) {
 // revokeCaptureGrant drops one object grant from the live capture role. The
 // production authority re-resolves the granting human's role on every sync, so
 // this is a real permission change rather than a fixture pretending to be one.
-func revokeCaptureGrant(t *testing.T, e *integration.SearchEnv, object string) {
+func revokeCaptureGrant(t *testing.T, e *testworkspace.TwoTeams, object string) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),

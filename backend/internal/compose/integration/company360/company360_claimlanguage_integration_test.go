@@ -9,7 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -17,7 +18,7 @@ import (
 
 func TestAccountClaimTranslatesExplanationAndPreservesQuotedEvidence(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Example Company", &e.Rep1)
@@ -39,11 +40,11 @@ func TestAccountClaimTranslatesExplanationAndPreservesQuotedEvidence(t *testing.
 		t.Fatal(err)
 	}
 	// The account's owner reads: nobody took the promise on, so it is theirs to draw.
-	owner := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
+	owner := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AdminPerms)
 	for _, tc := range []struct{ lang, why string }{
 		{"de", "Seit einem Tag fällig und noch offen."}, {"vi", "Quá hạn một ngày và vẫn đang mở."},
 	} {
-		integration.SetBaseLanguage(ctx, t, e.Pool, tc.lang)
+		testworkspace.SetBaseLanguage(ctx, t, e.Pool, tc.lang)
 		page, err := svc.Assemble(owner, ids.From[ids.CompanyKind](company))
 		if err != nil {
 			t.Fatal(err)

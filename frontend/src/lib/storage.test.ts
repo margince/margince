@@ -137,6 +137,8 @@ describe("a stored value", () => {
       "margince.onboarding.complete:*",
       "margince.trial.noticeHiddenOn",
       "margince.installHint",
+      "margince.daily.milestones",
+      "margince.daily.round",
     ]);
   });
 });

@@ -44,14 +44,18 @@ function counted(locale: Locale, base: PluralBase, count: number): Said {
   };
 }
 
-/**
- * The week's largest movement, as the key naming it and the figure to fill.
- *
- * Ordered by what a week is judged on rather than by magnitude: a won deal
- * outranks a leads figure however many leads there were, because the numbers
- * are not comparable and picking the bigger integer would let twelve routed
- * leads outrank the deal that paid for the quarter.
- */
+// A weekly stage change can also be a step back.
+function movement(review: WeeklyReview, locale: Locale): Said {
+  const moved = review.deals?.find((d) => d.outcome === "moved");
+  if (review.counts.deals_moved === 1 && moved?.label && moved.to_stage_label)
+    return {
+      key: "brief.week.movedNamed",
+      values: { name: moved.label, stage: moved.to_stage_label },
+    };
+  return counted(locale, "brief.week.moved", review.counts.deals_moved);
+}
+
+// Closed outcomes lead, then kept promises and responses ahead of meeting volume.
 function resultOf(
   review: WeeklyReview,
   figures: WeeklyFigures,
@@ -60,24 +64,25 @@ function resultOf(
   const c = review.counts;
   const cites = citable(figures);
   if (cites("won", c.deals_won)) {
-    // THE COUNT, NOT THE MONEY. What the wins were worth is already the Won
-    // card's detail line, which gave up its week-on-week delta to carry it
-    // (#3898) — and a figure printed twice on one page is two places a reader
-    // has to reconcile. The sentence says what the week did; the strip says
-    // what it was worth.
+    const won = review.deals?.find((d) => d.outcome === "won");
+    if (c.deals_won === 1 && won?.label)
+      return { key: "brief.week.wonNamed", values: { name: won.label } };
     return counted(locale, "brief.week.won", c.deals_won);
   }
   if (cites("lost", c.deals_lost)) {
     return counted(locale, "brief.week.lost", c.deals_lost);
   }
-  if (cites("moved", c.deals_moved)) {
-    return counted(locale, "brief.week.moved", c.deals_moved);
-  }
-  if (cites("meetings", c.meetings_held)) {
-    return counted(locale, "brief.week.met", c.meetings_held);
+  if (cites("commitments", c.commitments_kept)) {
+    return counted(locale, "brief.week.kept", c.commitments_kept);
   }
   if (cites("leads", c.leads_answered_in_target)) {
     return counted(locale, "brief.week.responses", c.leads_answered_in_target);
+  }
+  if (cites("moved", c.deals_moved)) {
+    return movement(review, locale);
+  }
+  if (cites("meetings", c.meetings_held)) {
+    return counted(locale, "brief.week.met", c.meetings_held);
   }
   if (cites("leads", c.leads_routed)) {
     return counted(locale, "brief.week.leads", c.leads_routed);
@@ -85,12 +90,16 @@ function resultOf(
   if (
     cites("tasks", c.tasks_completed ?? 0) ||
     cites("tasks", c.tasks_done) ||
-    cites("commitments", c.commitments_kept) ||
     c.proposals_accepted > 0 ||
     c.proposals_rejected > 0
   ) {
     return { key: "brief.week.workRecorded", values: {} };
   }
+  const sent = review.daily_activity?.reduce(
+    (n, day) => n + day.emails_sent,
+    0,
+  );
+  if (sent) return counted(locale, "brief.week.sent", sent);
   return null;
 }
 

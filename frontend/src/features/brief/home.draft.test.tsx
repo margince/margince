@@ -147,15 +147,23 @@ async function openDraft() {
   await user.click(
     await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
-  const pane = await screen.findByRole("region", {
-    name: en["home.draft.title"],
+  // The drawer drafts only when the reader asks for it.
+  await user.click(
+    await screen.findByRole("button", { name: en["daily.draft.start"] }),
+  );
+  const pane = await waitFor(() => {
+    const draft = screen.getByRole("region", { name: en["home.draft.title"] });
+    expect(messageText("Body")).toContain("Guten Tag");
+    return draft;
   });
-  await waitFor(() => expect(messageText("Body")).toContain("Guten Tag"));
   return { user, pane };
 }
 
 const sendButton = (pane: HTMLElement) =>
   within(pane).getByRole("button", { name: en["home.draft.sendReply"] });
+
+/** The Worklist drawer; the page under it names the same deals. */
+const drawer = () => within(screen.getByRole("dialog"));
 
 it("sends nothing on Enter or Cmd+Enter in the draft, and the arrows stay in the text", async () => {
   const { keys } = stubHome([accepted]);
@@ -174,7 +182,7 @@ it("sends nothing on Enter or Cmd+Enter in the draft, and the arrows stay in the
     fireEvent.keyDown(body, key);
   }
   expect(keys).toEqual([]);
-  expect(screen.getByRole("heading", { name: "Deal a" })).not.toBeNull();
+  expect(drawer().getByRole("heading", { name: "Deal a" })).not.toBeNull();
 });
 
 it("sends on Send reply, moves on to the next row and lists the mail as Sent without Undo", async () => {
@@ -185,7 +193,9 @@ it("sends on Send reply, moves on to the next row and lists the mail as Sent wit
     expect(sendButton(pane).hasAttribute("disabled")).toBe(false),
   );
   await user.click(sendButton(pane));
-  expect(await screen.findByRole("heading", { name: "Deal b" })).not.toBeNull();
+  expect(
+    await drawer().findByRole("heading", { name: "Deal b" }),
+  ).not.toBeNull();
   expect(keys).toHaveLength(1);
   const log = screen.getByRole("region", { name: en["home.outcome.logged"] });
   expect(within(log).getByText("Sent: Deal a")).not.toBeNull();
@@ -221,7 +231,9 @@ it("asks again with the same key when the connection is cut, and holds the words
   expect(keys[0]).not.toBeNull();
   expect(keys[1]).toBe(keys[0]);
   answer(jsonResponse({ ...activity202, id: "sent-1" }, 202));
-  expect(await screen.findByRole("heading", { name: "Deal b" })).not.toBeNull();
+  expect(
+    await drawer().findByRole("heading", { name: "Deal b" }),
+  ).not.toBeNull();
   expect(keys).toHaveLength(2);
 });
 
@@ -300,6 +312,9 @@ it("offers no new conversation when the message to answer cannot be read", async
   await user.click(
     await screen.findByRole("button", { name: en["home.workThrough"] }),
   );
+  await user.click(
+    await screen.findByRole("button", { name: en["daily.draft.start"] }),
+  );
   expect(await screen.findByText(en["compose.threadFailed"])).not.toBeNull();
   expect(
     screen.queryByRole("region", { name: en["home.draft.title"] }),
@@ -331,6 +346,9 @@ it("leaves the next deal's draft open when an earlier mail is known to have left
   const queue = screen.getByRole("list", { name: en["brief.queue.title"] });
   await user.click(within(queue).getByRole("button", { name: /Deal b/ }));
   await vi.advanceTimersByTimeAsync(400);
+  await user.click(
+    await drawer().findByRole("button", { name: en["daily.draft.start"] }),
+  );
   await waitFor(() =>
     expect(
       screen.getByRole("region", { name: en["home.draft.title"] }),
@@ -360,10 +378,11 @@ it("stays on the next row when Home lists the answered deal again for another re
   await user.click(sendButton(pane));
   expect(await screen.findByText("Sent: Deal a")).not.toBeNull();
   const queue = screen.getByRole("list", { name: en["brief.queue.title"] });
+  // Listed again with no mail to write, the row is named by its deal.
   await waitFor(() =>
     expect(
-      within(queue).getByRole("button", { name: /Deal a.*Review/ }),
+      within(queue).getByRole("button", { name: /^Deal a/ }),
     ).not.toBeNull(),
   );
-  expect(screen.getByRole("heading", { name: "Deal b" })).not.toBeNull();
+  expect(drawer().getByRole("heading", { name: "Deal b" })).not.toBeNull();
 });

@@ -21,7 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -30,7 +30,7 @@ import (
 // team, through the same columns capture writes. `visibility = 'owner'` is what
 // platform/auth reads as capture privacy: the row is invisible to every
 // principal but its owner, an admin included.
-func seedUnreachableContact(t *testing.T, e *integration.SearchEnv, email string) ids.UUID {
+func seedUnreachableContact(t *testing.T, e *testworkspace.TwoTeams, email string) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -54,7 +54,7 @@ func seedUnreachableContact(t *testing.T, e *integration.SearchEnv, email string
 // the contact keeps the name it had.
 func TestAnInvitationCannotNameAContactTheSeatCannotSee(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	hidden := seedUnreachableContact(t, e, "buyer@acme.com")
 
 	syncOneGcalMeeting(t, e)

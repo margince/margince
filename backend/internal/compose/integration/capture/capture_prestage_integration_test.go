@@ -17,7 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -31,7 +31,7 @@ import (
 // pg_locks lists every database, so the count is held to this test's own.
 type lockWatchingBlob struct {
 	blobstore.Store
-	e *integration.SearchEnv
+	e *testworkspace.TwoTeams
 
 	mu                    sync.Mutex
 	puts, deletes, locked int
@@ -111,7 +111,7 @@ func TestFilesStoredForAMessageTheCaptureDropsAreDeleted(t *testing.T) {
 
 func TestFilesStoredForACaptureItsAuthorityRefusesAreDeleted(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedShippedRoles(t, e)
 	holdOnlyRole(t, e, e.Rep1, "rep")
 	blob := &lockWatchingBlob{Store: blobstore.NewMemory(), e: e}

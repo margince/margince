@@ -22,7 +22,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -43,7 +43,7 @@ import (
 // would make every seat look like a recipient of every message.
 const secondSeatAddress = "colleague@myco.example"
 
-func secondMailbox(t *testing.T, e *integration.SearchEnv, user ids.UUID) func(t *testing.T, raws ...[]byte) {
+func secondMailbox(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID) func(t *testing.T, raws ...[]byte) {
 	t.Helper()
 	seedCaptureRoleFor(t, e, user)
 	return mailboxFor(t, e, user, secondSeatAddress, compose.CaptureConfig{})
@@ -51,7 +51,7 @@ func secondMailbox(t *testing.T, e *integration.SearchEnv, user ids.UUID) func(t
 
 // mailboxFor connects one seat's gmail mailbox, authenticated as label, on a
 // registry built from cfg.
-func mailboxFor(t *testing.T, e *integration.SearchEnv, user ids.UUID, label string, cfg compose.CaptureConfig) func(t *testing.T, raws ...[]byte) {
+func mailboxFor(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, label string, cfg compose.CaptureConfig) func(t *testing.T, raws ...[]byte) {
 	t.Helper()
 	conn := &mailBatchConnector{accountLabel: label}
 	registry := compose.NewCaptureRegistry(e.Pool, newTestKeyvault(t, e), cfg)
@@ -75,7 +75,7 @@ func mailboxFor(t *testing.T, e *integration.SearchEnv, user ids.UUID, label str
 // second seat. The role is per workspace and already exists by the time any
 // test calls this, so assigning is the whole job. A seat that holds it already
 // keeps it, so a second mailbox of the first seat can be connected too.
-func seedCaptureRoleFor(t *testing.T, e *integration.SearchEnv, user ids.UUID) {
+func seedCaptureRoleFor(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
@@ -90,7 +90,7 @@ func seedCaptureRoleFor(t *testing.T, e *integration.SearchEnv, user ids.UUID) {
 }
 
 // importRowsOf answers every seat that imported one activity.
-func importRowsOf(t *testing.T, e *integration.SearchEnv, activityID ids.UUID) []ids.UUID {
+func importRowsOf(t *testing.T, e *testworkspace.TwoTeams, activityID ids.UUID) []ids.UUID {
 	t.Helper()
 	var users []ids.UUID
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -116,7 +116,7 @@ func importRowsOf(t *testing.T, e *integration.SearchEnv, activityID ids.UUID) [
 }
 
 // audienceOf answers one activity's audience and the reason recorded with it.
-func audienceOf(t *testing.T, e *integration.SearchEnv, activityID ids.UUID) (string, string) {
+func audienceOf(t *testing.T, e *testworkspace.TwoTeams, activityID ids.UUID) (string, string) {
 	t.Helper()
 	var audience string
 	var reason *string
@@ -137,7 +137,7 @@ func audienceOf(t *testing.T, e *integration.SearchEnv, activityID ids.UUID) (st
 // setImportDecision writes what one seat's mailbox concluded about a message.
 // The sink writes these columns in a later part of this feature; here they are
 // set directly, because what is under test is the derivation over them.
-func setImportDecision(t *testing.T, e *integration.SearchEnv, activityID, user ids.UUID, posture, status string) {
+func setImportDecision(t *testing.T, e *testworkspace.TwoTeams, activityID, user ids.UUID, posture, status string) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(context.Background(), `
@@ -162,7 +162,7 @@ func setImportDecision(t *testing.T, e *integration.SearchEnv, activityID, user 
 // oneActivityID answers the id of the single captured activity, failing when
 // there is not exactly one — a message stored twice is the defect this whole
 // table exists because of, so the assertion is worth making explicitly.
-func oneActivityID(t *testing.T, e *integration.SearchEnv) ids.UUID {
+func oneActivityID(t *testing.T, e *testworkspace.TwoTeams) ids.UUID {
 	t.Helper()
 	var found []ids.UUID
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -374,7 +374,7 @@ func TestAHumanSelectedAudienceIsNotMovedByADerivation(t *testing.T) {
 
 // recompute runs the production derivation over one activity, in its own
 // transaction, the way the sink runs it.
-func recompute(t *testing.T, e *integration.SearchEnv, activityID ids.UUID) {
+func recompute(t *testing.T, e *testworkspace.TwoTeams, activityID ids.UUID) {
 	t.Helper()
 	// A correlation id, because the recompute writes through the same audit and
 	// outbox path every mutation here takes, and that path requires one — the
@@ -393,7 +393,7 @@ func recompute(t *testing.T, e *integration.SearchEnv, activityID ids.UUID) {
 // the write shape requires a mutation to touch.
 type writeCounts struct{ audit, outbox int }
 
-func auditAndOutboxCounts(t *testing.T, e *integration.SearchEnv, activityID ids.UUID) writeCounts {
+func auditAndOutboxCounts(t *testing.T, e *testworkspace.TwoTeams, activityID ids.UUID) writeCounts {
 	t.Helper()
 	var c writeCounts
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -618,7 +618,7 @@ func TestTheWorkspaceMailSharingFloorSurvivesTheDerivation(t *testing.T) {
 
 // setMailSharing flips the workspace posture through the real settings store,
 // so the fixture exercises the value the sink actually reads.
-func setMailSharing(t *testing.T, e *integration.SearchEnv, on bool) {
+func setMailSharing(t *testing.T, e *testworkspace.TwoTeams, on bool) {
 	t.Helper()
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
@@ -787,7 +787,7 @@ func TestARowNarrowedBeforeThisFeatureIsNotPublishedByTheFirstRecompute(t *testi
 
 // backfillReasons runs the migration's own reason backfill, so the fixture
 // exercises the statement that ships rather than a paraphrase of it.
-func backfillReasons(t *testing.T, e *integration.SearchEnv) {
+func backfillReasons(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
@@ -800,7 +800,7 @@ func backfillReasons(t *testing.T, e *integration.SearchEnv) {
 }
 
 // activityIDOf answers the activity a given Message-ID landed as.
-func activityIDOf(t *testing.T, e *integration.SearchEnv, sourceID string) ids.UUID {
+func activityIDOf(t *testing.T, e *testworkspace.TwoTeams, sourceID string) ids.UUID {
 	t.Helper()
 	var id ids.UUID
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
