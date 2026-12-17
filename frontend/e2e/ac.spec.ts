@@ -501,8 +501,8 @@ test.describe("§3.8: 390px mobile", () => {
       expect(targets.main.counted).toBeGreaterThan(0);
       expect(targets.main.small).toEqual([]);
 
-      // A press layer must not make the deal name the box its row cover sizes
-      // against, or a thumb on the rest of the row opens nothing.
+      // The deal name must not become the box its row cover sizes against.
+      // Otherwise a thumb on the rest of the row opens nothing.
       const covers = await page.evaluate(() =>
         Array.from(
           document.querySelectorAll(".daily-deal-name :is(a, button)"),
