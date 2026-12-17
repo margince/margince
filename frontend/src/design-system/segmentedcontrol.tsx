@@ -49,8 +49,8 @@ export function SegmentedControl<Option extends string>({
   // The id of the one sentence that says why, which every refused option
   // points at. The caller prints it once, under the strip.
   reasonId?: string;
-  // A form field's hint and refusal, which every option carries, so focus on
-  // any option hears them and a refusal's focus lands on the first one.
+  // A form field's hint and refusal, which every option carries. Focus on any
+  // option hears them, and a refusal's focus lands on the first one.
   describedBy?: string;
   invalid?: boolean;
 }>) {
