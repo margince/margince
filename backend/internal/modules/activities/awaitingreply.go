@@ -287,7 +287,7 @@ const (
 // may not read decides nothing. A calendar copy asks nobody a question. A
 // thread key is chosen by the sender, so a later message counts only when filed
 // under the same contact, company or lead. Mail among colleagues never counts.
-// Id order picks which of two mails waits. Mail never delivered waits on nobody.
+// Id order picks which of two mails waits. Undelivered mail waits and settles nothing.
 func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) string {
 	// A chat message statement gates its later rows inline, so a second use of
 	// that gate would plan it twice. A meeting answers mail, not a chat.
@@ -313,7 +313,7 @@ func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) stri
 	                      AND later.kind = a.kind
 	                      AND later.channel_provider IS NOT DISTINCT FROM a.channel_provider
 	                      AND (later.direction = 'inbound' AND NOT ` + occurredday.AnswersSQL("a", "later") + `
-	                        OR later.direction IS DISTINCT FROM 'inbound' AND (later.occurred_at, later.id) > (a.occurred_at, a.id))
+	                        OR later.direction IS DISTINCT FROM 'inbound' AND NOT ` + undeliveredSQL("later") + ` AND (later.occurred_at, later.id) > (a.occurred_at, a.id))
 	                      AND ` + occurredday.BegunSQL("later", asOf) + `
 	                      AND EXISTS (SELECT 1 FROM (SELECT heard.contact_id, heard.company_id, heard.lead_id FROM activity_link heard
 	                                                  WHERE heard.activity_id = later.id OFFSET 0) heard
@@ -420,8 +420,8 @@ func awaitingNeedSQL() string {
 `
 }
 
-// awaitingHeardSinceSQL is the candidates whose recipients were in touch since: by a call or meeting, or
-// by a message our mail does not answer. It reads awaitingRepliesSQL's slots.
+// awaitingHeardSinceSQL is the candidates whose recipients were in touch since. A call, a meeting, a message
+// our mail does not answer and a send that reached them each count. It reads awaitingRepliesSQL's slots.
 var awaitingHeardSinceSQL = followUpHeardSince + ` AS MATERIALIZED (
 	SELECT DISTINCT c.id FROM ` + followUpCandidates + ` c
 	  CROSS JOIN LATERAL (SELECT sent.contact_id, sent.lead_id FROM activity_link sent
@@ -433,7 +433,7 @@ var awaitingHeardSinceSQL = followUpHeardSince + ` AS MATERIALIZED (
 	   AND %[7]s
 	   AND %[8]s AND NOT ` + membersOnlyMailSQL("later") + `
 	   AND (later.direction = 'inbound' AND NOT ` + occurredday.AnswersSQL("c", "later") + `
-	     OR later.direction IS DISTINCT FROM 'inbound'
+	     OR later.direction IS DISTINCT FROM 'inbound' AND NOT ` + undeliveredSQL("later") + `
 	       AND later.occurred_at > c.occurred_at) -- occurred_at raw: a touch of ours counts only once our mail was out, an ordering of rows
 	   AND ` + occurredday.BegunSQL("later", "$%[1]d") + `)`
 
