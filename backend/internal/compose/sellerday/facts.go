@@ -27,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -69,7 +70,7 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 	taskLeads := in.Subjects.Leads
 	for _, lead := range leads {
 		state, visible := attention.ReviewLead(lead, now)
-		if !visible && !leadConversation(lead, now) {
+		if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) || (!visible && !leadConversation(lead, now)) {
 			if slices.Contains(taskLeads, lead.ID) {
 				in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
 			}
@@ -225,13 +226,13 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 		fmt.Fprintf(&b, " %d minor %s", *d.AmountMinor, *d.Currency)
 	}
 	for _, a := range touches {
-		appendTouch(&b, &f, a)
+		appendTouch(&b, &f, a, false)
 	}
 	f.Summary = b.String()
 	return f
 }
 
-func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity) {
+func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity, inbound bool) {
 	fmt.Fprintf(b, "\n%s %s %s", a.OccurredAt.Format(time.RFC3339), a.Kind, a.Id.String())
 	if side := activities.WriterSide(a); side != "" {
 		fmt.Fprintf(b, " %s", side)
@@ -241,14 +242,26 @@ func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity
 		fmt.Fprintf(b, " by %s (%s, seller=%t)", derefString(author.DisplayName), author.Kind, author.IsReader)
 	}
 	detail := derefString(a.Body)
-	if mail := a.EmailSummary; mail != nil && mail.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
-		if detail == "" {
+	if mail := a.EmailSummary; mail != nil {
+		if mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
+			b.WriteString(" withheld")
+			return
+		}
+		if detail == "" && !inbound {
 			detail = derefString(mail.Preview)
 		}
 		fmt.Fprintf(b, " counterparty %s", derefString(mail.Counterparty))
 		if f.Thread == "" {
 			f.Thread = derefString(a.ThreadKey)
 		}
+	}
+	if inbound {
+		detail = textlang.OwnWords(detail)
+	}
+	if inbound && strings.TrimSpace(detail) != "" {
+		f.BuyerEvidence = append(f.BuyerEvidence, fmt.Sprintf("%.800s", detail))
+		fmt.Fprintf(b, " %s [buyer_evidence %d]", derefString(a.Subject), len(f.BuyerEvidence))
+		return
 	}
 	fmt.Fprintf(b, " %s %.400s", derefString(a.Subject), detail)
 }

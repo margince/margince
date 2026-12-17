@@ -3,6 +3,7 @@
 
 import { ListChecks } from "lucide-react";
 import { Fragment, type ReactNode, useId } from "react";
+import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
@@ -286,7 +287,11 @@ export function HomeTop({
           {greetingText(firstName, hourInZone(at, zone), t)}
         </Heading>
         {data?.review && !staleAsOf && (
-          <PersonalPriority review={data.review} onOpenEmail={openSource} />
+          <PersonalPriority
+            leads={data.leads.rows}
+            review={data.review}
+            onOpenEmail={openSource}
+          />
         )}
         {data && (
           <p
@@ -326,9 +331,11 @@ export function HomeTop({
 }
 
 function PersonalPriority({
+  leads,
   review,
   onOpenEmail,
 }: Readonly<{
+  leads: HomeDeals["leads"]["rows"];
   review: NonNullable<HomeDeals["review"]>;
   onOpenEmail: ((id: string) => void) | null;
 }>) {
@@ -343,7 +350,7 @@ function PersonalPriority({
     return <p className="t-caption">{t("homeReview.unavailable")}</p>;
   const active = review.decisions.flatMap(({ action, obligation, why }) => {
     if ((action !== "act" && action !== "check") || !why.trim()) return [];
-    const control = priorityLink(obligation, t, onOpenEmail);
+    const control = priorityLink(obligation, t, onOpenEmail, leads);
     return control ? [{ obligation, why, control }] : [];
   });
   const badge = <ProvenanceTag provenance={{ kind: "agent" }} />;
@@ -389,18 +396,24 @@ function priorityLink(
   obligation: string,
   t: ReturnType<typeof useT>,
   onOpenEmail: ((id: string) => void) | null,
+  leads: HomeDeals["leads"]["rows"],
 ) {
   const [kind, id] = obligation.split(":");
   if (!id || !isUuid(id)) return null;
   switch (kind) {
     case "deal":
       return <AppLink href={dealHref({ id })}>{t("deal.openDeal")}</AppLink>;
-    case "lead":
+    case "lead": {
+      const row = leads.find((row) => row.id === id);
       return (
-        <AppLink href={leadHref({ id })}>
-          {t("notifications.action.openLead")}
-        </AppLink>
+        <>
+          <AppLink href={leadHref({ id })}>
+            {t("notifications.action.openLead")}
+          </AppLink>{" "}
+          {row?.suggest_deal && <LeadDealReview lead={row} />}
+        </>
       );
+    }
     case "mail":
       return (
         <AppLink href={waitingMessageHref(id)}>

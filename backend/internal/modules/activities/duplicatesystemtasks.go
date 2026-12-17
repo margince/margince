@@ -12,9 +12,11 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 const (
@@ -27,18 +29,40 @@ func duplicateLeadTaskSQL(alias string) string {
  JOIN activity_link next_link ON next_link.lead_id=original.lead_id
  JOIN activity newest ON newest.id=next_link.activity_id
  WHERE original.activity_id=` + alias + `.id AND newest.kind='task' AND NOT newest.is_done AND newest.archived_at IS NULL
+ AND NOT ` + storekit.LeadNoticeTaskSQL("newest") + `
  AND newest.source_system=` + alias + `.source_system AND (newest.created_at,newest.id)>(` + alias + `.created_at,` + alias + `.id))`
 }
 
-// RetireDuplicateLeadTasksTx returns inspected task IDs, bounding both reads and writes by limit.
-// Human work is preserved; the newest open task on each lead remains.
-func RetireDuplicateLeadTasksTx(ctx context.Context, tx pgx.Tx, source string, after ids.UUID, limit int, now time.Time) ([]ids.UUID, int, error) {
+// LeadTaskRepair limits retirement to a known reason and an untouched task.
+type LeadTaskRepair uint8
+
+// Each repair uses the same safeguards against retiring work a person adopted.
+const (
+	DuplicateLeadTask LeadTaskRepair = iota
+	NoticeLeadTask
+)
+
+func (r LeadTaskRepair) eligibleSQL() string {
+	var reason string
+	switch r {
+	case DuplicateLeadTask:
+		reason = duplicateLeadTaskSQL("t")
+	case NoticeLeadTask:
+		reason = storekit.LeadNoticeTaskSQL("t")
+	default:
+		return scopeNothing
+	}
+	return "t.source_system=@source AND " + pristineRepairTaskSQL("t") + " AND " + reason
+}
+
+// RetireTx locks leads before rechecking eligibility to match the task writer.
+func (r LeadTaskRepair) RetireTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int, now time.Time) ([]ids.UUID, int, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return nil, 0, err
 	}
-	rows, err := tx.Query(ctx, `SELECT t.id FROM activity t WHERE t.source_system=@source AND t.id>@after AND `+pristineRepairTaskSQL("t")+` AND `+duplicateLeadTaskSQL("t")+` ORDER BY t.id LIMIT @limit`, pgx.NamedArgs{ledgerSourceKey: source, repairAfterArg: after, argLimit: limit})
+	rows, err := tx.Query(ctx, `SELECT t.id FROM activity t WHERE t.id>@after AND `+r.eligibleSQL()+` ORDER BY t.id LIMIT @limit`, pgx.NamedArgs{ledgerSourceKey: provenance.LeadRepliedSource, repairAfterArg: after, argLimit: limit})
 	if err != nil {
-		return nil, 0, fmt.Errorf("activities: reading duplicate tasks: %w", err)
+		return nil, 0, fmt.Errorf("activities: reading qualification tasks: %w", err)
 	}
 	scanned, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 	if err != nil {
@@ -50,27 +74,27 @@ func RetireDuplicateLeadTasksTx(ctx context.Context, tx pgx.Tx, source string, a
 	}
 	retired := 0
 	for _, id := range scanned {
-		var duplicate bool
-		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM activity t WHERE t.id=@id AND t.source_system=@source AND `+pristineRepairTaskSQL("t")+` AND `+duplicateLeadTaskSQL("t")+`)`, pgx.NamedArgs{"id": id, ledgerSourceKey: source}).Scan(&duplicate); err != nil {
+		var eligible bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM activity t WHERE t.id=@id AND `+r.eligibleSQL()+`)`, pgx.NamedArgs{"id": id, ledgerSourceKey: provenance.LeadRepliedSource}).Scan(&eligible); err != nil {
 			return nil, 0, err
 		}
-		if !duplicate {
+		if !eligible {
 			continue
 		}
 		if _, err := archiveActivityInTx(ctx, tx, ids.From[ids.ActivityKind](id), nil, archiveOptions{pristineTask: true}, now); err != nil {
 			if errors.Is(err, apperrors.ErrConflict) || errors.Is(err, apperrors.ErrNotFound) {
 				continue
 			}
-			return nil, 0, fmt.Errorf("activities: retiring duplicate task: %w", err)
+			return nil, 0, fmt.Errorf("activities: retiring qualification task: %w", err)
 		}
 		retired++
 	}
 	return scanned, retired, nil
 }
 
-// CountDuplicateLeadTasks caps the estimate at the operator's requested ceiling.
-func CountDuplicateLeadTasks(ctx context.Context, q datatask.Querier, source string, maximum int64) (int64, bool, error) {
+// Count caps the estimate at the operator's requested ceiling.
+func (r LeadTaskRepair) Count(ctx context.Context, q datatask.Querier, maximum int64) (int64, bool, error) {
 	var count int64
-	err := q.QueryRow(ctx, `SELECT count(*) FROM (SELECT t.id FROM activity t WHERE t.source_system=@source AND `+pristineRepairTaskSQL("t")+` AND `+duplicateLeadTaskSQL("t")+` LIMIT @limit) candidates`, pgx.NamedArgs{ledgerSourceKey: source, argLimit: maximum + 1}).Scan(&count)
+	err := q.QueryRow(ctx, `SELECT count(*) FROM (SELECT t.id FROM activity t WHERE `+r.eligibleSQL()+` LIMIT @limit) candidates`, pgx.NamedArgs{ledgerSourceKey: provenance.LeadRepliedSource, argLimit: maximum + 1}).Scan(&count)
 	return min(count, maximum), count > maximum, err
 }

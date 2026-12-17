@@ -6467,6 +6467,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.bulkOwnerPick": "Chọn người chịu trách nhiệm",
   "lead.bulkAssign": "Giao",
   "lead.bulkReturn": "Trả về hàng chờ",
+  "lead.reviewArchive": "Xem lại trước khi chuyển vào kho lưu trữ",
+  "lead.confirmArchive": "Loại và chuyển vào kho lưu trữ",
+  "lead.archiveHint":
+    "Những lead này đã được nhập hơn 60 ngày trước và chưa có hoạt động nào được ghi nhận. Chọn lead cần kiểm tra và lý do. Không lead nào tự động chuyển vào kho lưu trữ.",
+  "lead.archiveBody":
+    "Các lead đã chọn sẽ bị gỡ khỏi danh sách công việc và danh sách chọn tay, đồng thời mất các thẻ. Bạn có thể mở lại từng lead. Những lead thay đổi sau khi xem lại sẽ được bỏ qua.",
+  "lead.archiveChanged":
+    "L\u1ef1a ch\u1ecdn \u0111\u00e3 thay \u0111\u1ed5i. H\u00e3y \u0111\u00f3ng c\u1eeda s\u1ed5 v\u00e0 xem l\u1ea1i c\u00e1c m\u1ee5c.",
+  "lead.archiveSkipped_one":
+    "Đã bỏ qua {count} lead. Hãy kiểm tra các lead còn lại.",
+  "lead.archiveSkipped_other":
+    "Đã bỏ qua {count} lead. Hãy kiểm tra các lead còn lại.",
   "lead.bulkDisqualify": "Lo\u1ea1i",
   "lead.bulkDisqualifyTitle_one": "Loại 1 lead?",
   "lead.bulkDisqualifyTitle_other": "Loại {count} lead?",
@@ -6575,6 +6587,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.terminalPromoted": "Đủ điều kiện. Lead này ở chế độ chỉ xem.",
   "lead.terminalMerged": "Đã gộp. Lead này ở chế độ chỉ xem.",
   "lead.terminalArchived": "Trong kho lưu trữ. Lead này ở chế độ chỉ xem.",
+  "lead.intent.buyer": "Nhu cầu mua",
+  "lead.intent.vendor": "Chào bán",
+  "lead.intent.recruitment": "Tuyển dụng",
+  "lead.intent.spam": "Có thể là thư rác",
+  "lead.intent.unclear": "Chưa rõ nhu cầu",
+  "lead.intent.reviewDeal": "Xem xét tạo deal",
+  "lead.intent.withdrawn":
+    "Đề xuất deal không còn hiệu lực. Hãy kiểm tra hoạt động gần nhất trước khi xác nhận.",
+  "lead.intent.dealOptions":
+    "Xem các lựa chọn cho liên hệ và deal. Chỉ khi bạn xác nhận thì thay đổi mới có hiệu lực.",
   "lead.assessment.dormant": "Tạm lắng",
   "lead.assessment.dormantWhy":
     "Lead đã nhập chưa có hoạt động hay việc cần làm nào.",
@@ -6614,6 +6636,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.shortfall.noTitle": "Chưa ghi nhận chức danh.",
   "lead.shortfall.titleNotSenior":
     "“{title}” không phải chức danh cấp cao mà mô hình nhận ra.",
+  "lead.scoreReplyUnconfirmed":
+    "Điểm đã lưu tính cả một phản hồi chưa được xác nhận.",
   "lead.scoreNotStoredYet":
     "Chưa lưu phần phân tích của điểm này. Lần cập nhật tới sẽ hiển thị.",
   "lead.scoreLoading": "Đang tải các yếu tố tính điểm…",

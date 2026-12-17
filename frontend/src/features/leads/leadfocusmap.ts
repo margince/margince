@@ -20,7 +20,12 @@ import {
   formatNumber,
 } from "../../format/format";
 import { translatePlural } from "../../i18n";
-import { allowsReplyClock, leadAssessment } from "../../lib/leadassessment";
+import {
+  allowsReplyClock,
+  leadAssessment,
+  nonBuyer,
+  unconfirmedReplyScore,
+} from "../../lib/leadassessment";
 import type { LeadDisqualifyReason } from "../../lib/leaddisqualifyreasons";
 import { addedViaFor } from "../../lib/leadorigins";
 import { scoreFactorLabel } from "./leadpresentation";
@@ -74,7 +79,9 @@ export function leadFocusStatus(
       return {
         status: {
           ...assessment,
-          driver: lead.assessment_reason?.trim() || wait.words,
+          driver: lead.assessment_reason?.trim()
+            ? assessment.driver
+            : wait.words,
           tone: wait.tone,
         },
         driving: "speed",
@@ -240,6 +247,13 @@ function fitSignal(
   factors: readonly ScoreFactor[] | undefined,
   { t, locale }: ReadingContext,
 ): FocusSignal {
+  if (unconfirmedReplyScore(lead, factors) && !lead.score_override_reason)
+    return {
+      key: "fit",
+      label: t("lead.score"),
+      value: t("lead.focus.unconfirmed"),
+      absent: true,
+    };
   const top = [...(factors ?? [])]
     .filter((factor) => factor.points > 0)
     .sort((a, b) => b.points - a.points)[0];
@@ -247,7 +261,9 @@ function fitSignal(
     key: "fit",
     label: t("lead.score"),
     value: formatNumber(lead.score, locale),
-    detail: top ? scoreFactorLabel(top.factor, t) : undefined,
+    detail:
+      lead.score_override_reason ||
+      (top ? scoreFactorLabel(top.factor, t) : undefined),
   };
 }
 
@@ -302,6 +318,7 @@ export function leadFocusMove(lead: Lead, ctx: ReadingContext): LeadFocusMove {
   }
   if (
     lead.first_response_at ||
+    nonBuyer(lead) ||
     (lead.assessment_status !== "prospect" &&
       (!allowsReplyClock(lead) ||
         (lead.assessment_status && !firstResponseClock(lead))))

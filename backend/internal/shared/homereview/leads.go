@@ -6,9 +6,13 @@ package homereview
 import (
 	"crypto/sha256"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 // NeedsModel excludes leads whose current evidence has already been assessed.
@@ -21,7 +25,8 @@ func (in Input) leadAdvice(now time.Time) map[string]Decision {
 	}
 	out := make(map[string]Decision, len(p.LeadEvidence))
 	for _, d := range p.Decisions {
-		if p.LeadEvidence[d.ID] != "" && d.Action != unknownAction {
+		// Withheld content stays unclear until access or evidence changes.
+		if p.LeadEvidence[d.ID] != "" && (d.Action != unknownAction || d.LeadIntent == unclearIntent) {
 			out[d.ID] = d
 		}
 	}
@@ -50,4 +55,39 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 	}
 	r.reused = append(r.reused, d)
 	return true
+}
+
+const (
+	unclearIntent = "unclear"
+	buyerIntent   = "buyer"
+)
+
+// LeadIntents supplies both the constrained answer schema and its reader.
+func LeadIntents() []string {
+	return []string{buyerIntent, "vendor", "recruitment", "spam", "prospect", unclearIntent}
+}
+
+// The quotation is needed only while validating the model response.
+type modelDecision struct {
+	Decision
+	DealQuote string `json:"deal_quote,omitempty"`
+}
+
+func (m modelDecision) grounded(f Fact) Decision {
+	d := m.Decision
+	if f.Kind != leadKind {
+		d.LeadIntent, d.SuggestDeal = "", false
+		return d
+	}
+	if d.LeadIntent != "" && !slices.Contains(LeadIntents(), d.LeadIntent) {
+		d.LeadIntent = unclearIntent
+	}
+	if d.LeadIntent == buyerIntent && !slices.ContainsFunc(f.BuyerEvidence, func(s string) bool { return strings.TrimSpace(s) != "" }) {
+		d.LeadIntent = unclearIntent
+	}
+	// A seller's own offer, another lead's request or a stray word cannot
+	// support a deal. Keep the underlying action even if the citation fails.
+	d.SuggestDeal = d.SuggestDeal && d.LeadIntent == buyerIntent && d.hasAdvice() &&
+		utf8.RuneCountInString(values.CollapseSpace(m.DealQuote)) >= 8 && slices.ContainsFunc(f.BuyerEvidence, func(message string) bool { return values.Quoted(message, m.DealQuote) })
+	return d
 }
