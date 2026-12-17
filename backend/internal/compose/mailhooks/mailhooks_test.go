@@ -116,3 +116,15 @@ func TestNoUnitMeansNoHooksActive(t *testing.T) {
 		t.Fatal("not Active with a deal hook")
 	}
 }
+
+func TestDealFromHookCarriesTheSelfVerifiedMark(t *testing.T) {
+	deal := ids.NewV7()
+	prev := capture.DealVerdict{Outcome: capture.DealNone}
+	next, ok := dealFromHook(prev, extension.MailDeal{Outcome: "linked", Deal: deal.String(), SelfVerified: true})
+	if !ok || !next.SelfVerified || next.Deal != deal {
+		t.Fatalf("got %+v ok=%v, want a linked verdict marked self-verified", next, ok)
+	}
+	if plain, _ := dealFromHook(prev, extension.MailDeal{Outcome: "linked", Deal: deal.String()}); plain.SelfVerified {
+		t.Fatal("an answer that did not claim the mark got it")
+	}
+}

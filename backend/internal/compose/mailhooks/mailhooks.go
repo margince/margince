@@ -215,6 +215,7 @@ func dealFromHook(prev capture.DealVerdict, out extension.MailDeal) (capture.Dea
 		return prev, false
 	}
 	next.Candidates = candidates
+	next.SelfVerified = out.SelfVerified
 	if next.Outcome == prev.Outcome && next.Deal == prev.Deal && slices.Equal(next.Candidates, prev.Candidates) {
 		return prev, false
 	}

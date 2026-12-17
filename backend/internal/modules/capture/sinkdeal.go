@@ -125,6 +125,9 @@ type DealVerdict struct {
 	// Hooks are the extension changes behind this verdict, for the record.
 	Hooks     []HookChange
 	Relevance string
+	// SelfVerified is set only on a hook's answer: the unit found the deal
+	// through a reference of its own, so core skips the company reach check.
+	SelfVerified bool
 }
 
 // dealFiling is who decides and who writes. Live capture is both. The repair

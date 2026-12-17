@@ -253,9 +253,11 @@ func acceptHookVerdict(ctx context.Context, tx pgx.Tx, facts dealFacts, candidat
 		if out.Deal.IsZero() {
 			return prev, false, nil
 		}
-		reached, err := dealReachable(ctx, tx, facts, candidates, prev, out.Deal)
-		if err != nil || !reached {
-			return prev, false, err
+		if !out.SelfVerified {
+			reached, err := dealReachable(ctx, tx, facts, candidates, prev, out.Deal)
+			if err != nil || !reached {
+				return prev, false, err
+			}
 		}
 		declined, err := dealDeclined(ctx, tx, facts.activity, out.Deal)
 		if err != nil || declined {
