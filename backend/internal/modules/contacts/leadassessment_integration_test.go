@@ -116,6 +116,7 @@ func TestLeadAssessmentDormantFilterMatchesDetailAndHome(t *testing.T) {
 			case recent:
 				want = crmcontracts.LeadAssessmentStatusProspect
 			case manual:
+				want = crmcontracts.LeadAssessmentStatusProspect
 				if row.AssessmentReason == nil || detail.AssessmentReason == nil || *row.AssessmentReason != *detail.AssessmentReason {
 					t.Error("missing shared review")
 				}
@@ -225,5 +226,41 @@ func TestLeadAssessmentActiveWorkPrecedesDormantAcrossPages(t *testing.T) {
 	}
 	if len(seen) != 101 {
 		t.Fatalf("read %d leads across pages", len(seen))
+	}
+}
+
+func TestLeadAssessmentSeparatesEventTimeFromCaptureTime(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	at := clocktest.Now(t).Truncate(time.Second)
+	ctx := e.assessmentReader(t, at)
+	since := at.Add(-time.Hour)
+	lead := e.assessmentLead(t, "appointment@example.test", "import", at.Add(-90*24*time.Hour))
+	other := e.assessmentLead(t, "other@example.test", "manual", since)
+	future := e.seedEvidence(t, &lead, evidenceSeed{kind: "meeting", at: at.Add(time.Hour)})
+	e.mustExec(t, `UPDATE activity SET created_at=$2 WHERE id=$1`, future, since)
+	upcoming := e.assessmentHome(t, ctx, at)[lead.UUID]
+	if upcoming.AssessmentStatus != "review" || upcoming.LastActivityAt != nil || len(upcoming.ActivityIDs) != 0 {
+		t.Fatalf("an upcoming meeting prevents dormancy without becoming a past event: %+v", upcoming)
+	}
+	occurred := since.Add(-time.Minute)
+	captured := since.Add(time.Minute)
+	mail := e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: occurred})
+	e.mustExec(t, `UPDATE activity SET created_at=$2 WHERE id=$1`, mail, captured)
+	hidden := e.seedEvidence(t, &other, evidenceSeed{kind: "email", direction: "inbound", at: occurred})
+	e.mustExec(t, `UPDATE activity SET audience='participants',created_at=$2 WHERE id=$1`, hidden, captured)
+	row := e.assessmentHome(t, ctx, at)[lead.UUID]
+	if !slices.Equal(row.ActivityIDs, []ids.UUID{mail.UUID}) || row.LastActivityAt == nil || !row.LastActivityAt.Equal(occurred) || row.LastCaptureAt == nil || !row.LastCaptureAt.Equal(captured) {
+		t.Fatalf("expected the late arrival to retain both clocks: %+v", row)
+	}
+	err := e.store.tx(ctx, func(tx pgx.Tx) error {
+		changed, err := LeadEvidenceChangedTx(ctx, tx, []ids.UUID{lead.UUID, other.UUID}, since)
+		if err == nil && (len(changed) != 1 || !changed[lead.UUID]) {
+			t.Errorf("only the lead with late workspace mail should lose its review: %v", changed)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

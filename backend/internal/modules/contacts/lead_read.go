@@ -170,7 +170,7 @@ func leadColumns(ctx context.Context, arg func(any) int) (string, error) {
 	           factor.position
 	  LIMIT 1),
 	legal_hold, ` + leadHasInboundSQL + `, company_id, ` + leadIndustryField + `, ` + leadCompanyFactsSQL(ctx) + `,
-	partner_company_id, partner_accepted_at, partner_accepted_by, ` + leadAssessmentSQL(ctx, false), nil
+	partner_company_id, partner_accepted_at, partner_accepted_by, ` + leadAssessmentSQL(ctx, false, arg), nil
 }
 
 // readLead resolves one lead row; active names the custom-field columns

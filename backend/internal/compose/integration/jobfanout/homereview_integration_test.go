@@ -253,10 +253,15 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 		}
 	}
 	var lead struct{ ID string }
-	call(http.MethodPost, "leads", integration.AnyMap{"owner_id": owner.UUID.String(), "source": "manual", "email": "buyer@acre.test", "full_name": "Casey Lane"}, &lead, http.StatusCreated)
+	call(http.MethodPost, "leads", integration.AnyMap{"owner_id": owner.String(), "source": "manual", "email": "buyer@acre.test", "full_name": "Casey Lane"}, &lead, http.StatusCreated)
 	note := func(subject string) {
 		t.Helper()
-		call(http.MethodPost, "activities", integration.AnyMap{"kind": "note", "subject": subject, "body": subject, "occurred_at": now.Add(-time.Hour).Format(time.RFC3339), "source": "manual", "links": []integration.AnyMap{{"entity_type": "lead", "entity_id": lead.ID}}}, nil, http.StatusCreated)
+		var saved struct{ ID string }
+		call(http.MethodPost, "activities", integration.AnyMap{"kind": "note", "subject": subject, "body": subject, "occurred_at": now.Add(-time.Hour).Format(time.RFC3339), "source": "manual", "links": []integration.AnyMap{{"entity_type": "lead", "entity_id": lead.ID}}}, &saved, http.StatusCreated)
+		// The scheduler runs on a fixed clock while capture uses the database clock.
+		if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET created_at=occurred_at WHERE id=$1`, saved.ID); err != nil {
+			t.Fatal(err)
+		}
 	}
 	note("Casey asked about delivery dates.")
 	grant := func(active bool) {
@@ -277,7 +282,7 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 		var item crmcontracts.Lead
 		call(http.MethodGet, "leads/"+lead.ID, nil, &item, http.StatusOK)
 		var page crmcontracts.LeadListResponse
-		call(http.MethodGet, "leads?owner_id="+owner.UUID.String(), nil, &page, http.StatusOK)
+		call(http.MethodGet, "leads?owner_id="+owner.String(), nil, &page, http.StatusOK)
 		if len(page.Data) != 1 {
 			t.Fatalf("got %d leads", len(page.Data))
 		}

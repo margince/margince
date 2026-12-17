@@ -12,6 +12,7 @@ import (
 
 // Input binds a visible snapshot to the authority needed to read it again.
 type Input struct {
+	Policy                string `json:"-"`
 	Subjects              *model.Subjects
 	Language              string
 	Check                 func(context.Context) error `json:"-"`

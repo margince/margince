@@ -38,6 +38,7 @@ type HomeLead struct {
 	Status           string
 	AssessmentStatus string
 	LastActivityAt   *time.Time
+	LastCaptureAt    *time.Time
 	ActivityIDs      []ids.UUID
 	Score            int
 	OwnerID          *ids.UUID
@@ -105,7 +106,7 @@ func HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time,
 			status, score, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
 			COALESCE(email, '') <> '', COALESCE(phone, '') <> '', COALESCE(phone, ''),
 			` + leadOwesAReplySQL + `, routed_at, first_response_at,
-			` + leadAssessmentSQL(ctx, true) + `,
+			` + leadAssessmentSQL(ctx, true, arg) + `,
 			` + leadTaskSummarySQL(work) + `,
 			ARRAY(SELECT ce.contact_id FROM contact_email ce
 			       WHERE ce.email = lead.email AND ce.archived_at IS NULL)
@@ -199,6 +200,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	l.AssessmentStatus = string(assessment.status(l.CreatedAt, now))
 	l.LastInboundAt, l.LastOutboundAt = assessment.inbound, assessment.outbound
 	l.LastActivityAt, l.ActivityIDs = assessment.last, assessment.activityIDs
+	l.LastCaptureAt = assessment.capture
 	if l.OwesReply {
 		l.Deadline, l.SLAState = leadSLAFields(now, policy, routedAt, l.CreatedAt, firstResponseAt, nil)
 	}

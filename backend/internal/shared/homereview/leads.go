@@ -7,6 +7,8 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 )
 
 // NeedsModel excludes leads whose current evidence has already been assessed.
@@ -32,7 +34,12 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 	if r.leadEvidence == nil {
 		r.leadEvidence = make(map[string]string)
 	}
-	digest := fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q/%#v", r.input.Language, f)))
+	due, err := time.Parse(time.RFC3339, f.Due)
+	reached := f.Due != "" && f.Due <= r.input.Day
+	if err == nil {
+		reached = deadline.Arrived(&due, r.now)
+	}
+	digest := fmt.Sprintf("%x", sha256.Sum256(fmt.Appendf(nil, "%q/%q/%t/%#v", r.input.Policy, r.input.Language, reached, f)))
 	r.leadEvidence[f.ID] = digest
 	d, ok := prior[f.ID]
 	if !ok || r.input.Prior.LeadEvidence[f.ID] != digest {

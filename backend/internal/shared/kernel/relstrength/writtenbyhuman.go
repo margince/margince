@@ -143,7 +143,7 @@ func LeadMessageSQL(alias string) string {
 	return alias + ".kind IN ('email','message')"
 }
 
-// InboundMessageSQL includes requests whose classification a person has reviewed.
+// InboundMessageSQL includes requests whose classification a user has reviewed.
 func InboundMessageSQL(alias string) string {
 	return "(" + alias + ".direction = 'inbound' AND " + LeadMessageSQL(alias) + ")"
 }

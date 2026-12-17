@@ -163,10 +163,14 @@ describe("a lead's move", () => {
 });
 
 describe("the assessment and the workflow stage", () => {
+  it("keeps the first touch available for a prospect", () => {
+    const record = newLead({ assessment_status: "prospect" });
+    expect(leadFocusStatus(record, ctx, []).status.word).toBe("Prospect");
+    expect(leadFocusMove(record, ctx).kind).toBe("firstTouch");
+  });
   it.each([
     ["dormant", "Dormant"],
     ["waiting", "Awaiting reply"],
-    ["prospect", "Prospect"],
     ["delivery_failed", "Delivery failed"],
     ["automatic_reply", "Automatic reply"],
   ] as const)(

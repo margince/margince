@@ -87,7 +87,7 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 		}
 		d, assessed := decisions[lead.ID.String()]
 		state, due := homeLeadState(lead, day)
-		if assessed && day.review.AsOf != nil && lead.LastActivityAt != nil && lead.LastActivityAt.After(*day.review.AsOf) {
+		if assessed && day.review.AsOf != nil && lead.LastCaptureAt != nil && lead.LastCaptureAt.After(*day.review.AsOf) {
 			d, assessed = crmcontracts.HomeDecision{}, false
 		}
 		if assessed && lead.NextTaskDueAt == nil {

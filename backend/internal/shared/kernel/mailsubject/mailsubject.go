@@ -18,7 +18,7 @@ import (
 	"unicode"
 )
 
-// Match only the outer prefix. A person can reply to a delivery report
+// Match only the outer prefix. A sender can reply to a delivery report
 // or forward an automatic reply. Go and PostgreSQL read the same patterns.
 const (
 	AutomaticReplyPattern  = `(?i)^\s*(automatic\s+reply|automatische\s+antwort|abwesenheitsnotiz|out\s+of\s+office)\s*:`

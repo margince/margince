@@ -2015,7 +2015,7 @@ type PublicEventEmailSignatureChanged struct {
 	HasSignature bool `json:"has_signature"`
 }
 
-// PublicEventEngagementReply Payload for engagement.reply (CAP-FORMULA-1). An inbound message from a person in a thread where we already wrote outbound is a reply. It feeds the engagement signal scoring (capture/sinkreply.go's emitReply).
+// PublicEventEngagementReply Payload for engagement.reply (CAP-FORMULA-1). A human message in a thread where we already wrote outbound is a reply. It feeds the engagement signal scoring (capture/sinkreply.go's emitReply).
 type PublicEventEngagementReply struct {
 	// Channel The medium the reply arrived on and must be answered on: `email` for the mail connectors (gmail, imap, graph all reach one inbox), the channel provider itself for a messaging connector (e.g. `telegram`).
 	Channel string `json:"channel"`

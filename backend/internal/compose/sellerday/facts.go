@@ -265,7 +265,8 @@ func bindReview(in *homereview.Input, stamp reviewStamp, local time.Time, prior 
 			crossed++
 		}
 	}
-	digest := sha256.Sum256(fmt.Appendf(body, "/%s/%d/%s", stamp.passport, crossed, runner.HomeReviewSpec().Goal))
+	in.Policy = runner.HomeReviewSpec().Goal
+	digest := sha256.Sum256(fmt.Appendf(body, "/%s/%d/%s", stamp.passport, crossed, in.Policy))
 	in.Revision = ids.UUID(digest[:16]).String()
 	if len(prior) == 0 {
 		return nil

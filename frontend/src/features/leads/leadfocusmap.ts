@@ -302,8 +302,9 @@ export function leadFocusMove(lead: Lead, ctx: ReadingContext): LeadFocusMove {
   }
   if (
     lead.first_response_at ||
-    !allowsReplyClock(lead) ||
-    (lead.assessment_status && !firstResponseClock(lead))
+    (lead.assessment_status !== "prospect" &&
+      (!allowsReplyClock(lead) ||
+        (lead.assessment_status && !firstResponseClock(lead))))
   ) {
     return { kind: "none" };
   }

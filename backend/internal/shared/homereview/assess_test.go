@@ -151,3 +151,28 @@ func TestOnlyChangedLeadsReachTheModel(t *testing.T) {
 		t.Fatalf("advice crossed readers %v", err)
 	}
 }
+
+func TestLeadRechecksOnlyWhenCrossingDeadlineOrChangingPolicy(t *testing.T) {
+	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	in := Input{Reader: "reader", Day: "2026-06-15", Revision: "a", Policy: "initial", Facts: []Fact{{Kind: "lead", ID: "lead:a", Summary: "Visitor asks for a call", Due: "2026-06-15T11:00:00Z"}}}
+	initial, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := initial.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"wait","why":"Review next week.","review":"2026-06-22"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.Prior = &out
+	for _, tc := range []struct {
+		delta  time.Duration
+		policy string
+		want   bool
+	}{{time.Minute, "initial", false}, {time.Hour, "initial", true}, {time.Minute, "new", true}} {
+		in.Policy = tc.policy
+		r, err := Prepare(in, now.Add(tc.delta))
+		if err != nil || r.NeedsModel() != tc.want {
+			t.Fatalf("review %+v: %v", tc, err)
+		}
+	}
+}

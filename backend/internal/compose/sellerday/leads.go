@@ -117,12 +117,22 @@ func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) 
 			reasons[key] = d.Why
 		}
 	}
+	var candidates []ids.UUID
+	for _, l := range leads {
+		if reasons[l.Id.String()] != "" {
+			candidates = append(candidates, ids.UUID(l.Id))
+		}
+	}
+	changed, err := contacts.LeadEvidenceChangedTx(ctx, tx, candidates, result.At)
+	if err != nil {
+		return err
+	}
 	for i := range leads {
 		l := &leads[i]
 		if l.OwnerId == nil || l.OwnerId.String() != result.Reader || l.AssessmentStatus == nil || *l.AssessmentStatus == crmcontracts.LeadAssessmentStatusDormant {
 			continue
 		}
-		if why := reasons[l.Id.String()]; why != "" && (l.LastActivityAt == nil || !l.LastActivityAt.After(result.At)) {
+		if why := reasons[l.Id.String()]; why != "" && !changed[ids.UUID(l.Id)] {
 			l.AssessmentReason = &why
 		}
 	}

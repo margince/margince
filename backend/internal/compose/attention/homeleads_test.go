@@ -176,7 +176,8 @@ func TestDormantAndReviewedLeadsOnHome(t *testing.T) {
 			t.Fatalf("wrong lead advice %+v", r)
 		}
 	}
-	rows[1].LastActivityAt = &day.asOf
+	rows[1].LastActivityAt = &at
+	rows[1].LastCaptureAt = &day.asOf
 	if got := homeLeadSection(rows, day); len(got.Rows) != 3 {
 		t.Fatal("older skip hid a new enquiry")
 	}
