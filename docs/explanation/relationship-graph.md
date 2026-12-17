@@ -551,10 +551,10 @@ Two other rules follow the same shape:
 - **Deactivation** deletes the leaving member's imported LinkedIn network in the single deactivation
   transaction. It is all one transaction with the revoke of their sessions and passports. The rows are
   deleted, not turned into a tombstone, because a tombstone still holds the names.
-- **Retention** uses the *one* fold again and does not write a second statement. The retention sweep
-  archives and erases under `retention.applied`, which the `cg:graph-edge` consumer handles by name. A
-  separate delete statement would copy the formula. It would also leave a pair that lives on with old
-  counts, each time the activity is not its last evidence.
+- **Retention** uses the *one* fold in its own transaction, and the consumer repeats it on
+  `retention.applied`. A delete statement of its own would leave a pair that lives on with old counts.
+  An archived or erased activity keeps its participants, so only the pairs on it are folded. Erasure can
+  cancel an update that is not sent yet and that moved the activity. It then folds every pair of everyone on it.
 
 Both tables are reached only through `database.WithTx`, as every other module statement is.
 See [authorization.md](authorization.md) and [privacy-and-consent.md](privacy-and-consent.md).
