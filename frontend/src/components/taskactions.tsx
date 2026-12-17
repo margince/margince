@@ -45,6 +45,7 @@ import type { SourceOpenerFor } from "../lib/opensource";
 import { useViewerId } from "../lib/session";
 import { useTaskContact } from "../lib/taskcontact";
 import { CallLogInline, useCallLogFor } from "./calllog.host";
+import { HOLDER_REVIEW } from "./heldconversation";
 import { useCompleteTask } from "./taskcomplete";
 import { MeetingBriefLink, TaskDetailFootnote } from "./taskdetailfoot";
 import { TaskDetailMeta } from "./taskdetailmeta";
@@ -361,7 +362,7 @@ function TaskDetailVerbs({
       {canAct && (
         <span ref={own} className="task-detail-own">
           <TaskQuickActions
-            showComplete={!next.pending}
+            showComplete={!next.pending && task.source_system !== HOLDER_REVIEW}
             completeLabel={
               isWebsiteInquiryTask(task) ? t("inquiry.markHandled") : undefined
             }

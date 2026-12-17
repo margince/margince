@@ -8,10 +8,12 @@ import { Button } from "../design-system/atoms";
 import { RowLine } from "../design-system/timelinerowline";
 import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
+import { attendeesEditable } from "../lib/attendeeedit";
 import { useCanWriteRecord } from "../lib/capability";
 import { meetingNotesText } from "../lib/meetingrecord";
 import { worklistKey } from "../lib/workkeys";
 import { useWriteTo } from "../lib/writeto";
+import { EditAttendeesDialog } from "./attendeeedit";
 import { MeetingAftermath, openRescheduledMeeting } from "./meetingaftermath";
 import {
   type MeetingDialogMode,
@@ -236,6 +238,10 @@ export function MeetingOutcome({
   );
 }
 
+/**
+ * The edit verb of a logged meeting or call. A held meeting edits its whole
+ * outcome. Any other entry typed by hand edits its attendees alone.
+ */
 export function EditHeldMeeting({
   activity,
   invalidateKeys,
@@ -243,17 +249,29 @@ export function EditHeldMeeting({
   activity: Activity;
   invalidateKeys: readonly QueryKey[];
 }>) {
-  const t = useT();
   const writable = useCanWriteRecord("activity", activity);
-  const [open, setOpen] = useState(false);
+  if (!writable || activity.content_state === "withheld") return null;
   if (
-    !writable ||
-    activity.kind !== "meeting" ||
-    activity.meeting_status !== "held" ||
-    activity.awaiting_outcome ||
-    activity.content_state === "withheld"
-  )
-    return null;
+    activity.kind === "meeting" &&
+    activity.meeting_status === "held" &&
+    !activity.awaiting_outcome
+  ) {
+    return <EditOutcome activity={activity} invalidateKeys={invalidateKeys} />;
+  }
+  return attendeesEditable(activity) ? (
+    <EditAttendees activity={activity} invalidateKeys={invalidateKeys} />
+  ) : null;
+}
+
+function EditOutcome({
+  activity,
+  invalidateKeys,
+}: Readonly<{
+  activity: Activity;
+  invalidateKeys: readonly QueryKey[];
+}>) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
   return (
     <>
       <Button action="edit" onClick={() => setOpen(true)}>
@@ -265,6 +283,31 @@ export function EditHeldMeeting({
           title={activity.subject ?? undefined}
           invalidateKeys={invalidateKeys}
           mode="edit"
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
+function EditAttendees({
+  activity,
+  invalidateKeys,
+}: Readonly<{
+  activity: Activity;
+  invalidateKeys: readonly QueryKey[];
+}>) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>
+        {t("meeting.editAttendees")}
+      </Button>
+      {open && (
+        <EditAttendeesDialog
+          id={activity.id}
+          invalidateKeys={invalidateKeys}
           onClose={() => setOpen(false)}
         />
       )}

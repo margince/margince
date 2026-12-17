@@ -168,11 +168,14 @@ export const HeldDialog: Story = {
     const dialog = await within(document.body).findByRole("dialog");
     const notes = await within(dialog).findByRole("textbox", { name: "Notes" });
     await waitFor(() => expect(notes).toHaveFocus());
-    await expect(
-      within(dialog).getByRole("heading", {
-        name: "Discovery call with Turbinenbau",
-      }),
-    ).toBeVisible();
+    // The stubbed read answers before the dialog's fade-in leaves opacity 0.
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("heading", {
+          name: "Discovery call with Turbinenbau",
+        }),
+      ).toBeVisible(),
+    );
     await expect(
       within(dialog).getAllByRole("button", {
         name: englishCopy["worklist.verb.meetingSaveHeld"],

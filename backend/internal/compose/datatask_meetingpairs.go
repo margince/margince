@@ -30,7 +30,7 @@ func meetingPairsDataTask(pool *pgxpool.Pool) datatask.Task {
 			Audit:    datatask.AuditPolicy{PerRecord: true},
 			Estimate: estimateCalendarCopies(calendarOriginalsSQL),
 			Batch: func(ctx context.Context, tx pgx.Tx, in datatask.BatchIn) (datatask.BatchOut, error) {
-				return retireCalendarCopiesBatch(ctx, tx, meetings, in, calendarOriginalsSQL)
+				return retireCalendarCopiesBatch(ctx, tx, meetings, in, calendarOriginalsSQL, false)
 			},
 		}},
 	}

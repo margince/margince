@@ -11192,6 +11192,10 @@ paths:
         of the conversation, and the suggestions are rejected. A message with no open question for
         the caller answers 422.
 
+        With `deal_id` and `conversation: true`, the decline reaches every message of the
+        message's conversation, as one answer: each is marked or declined as above, and a later
+        reply in the conversation is not filed on the deal.
+
         Declining a deal already declined is the same success and writes nothing. With `deal_id`,
         the caller needs the right to change the deal too, as for `setActivityDealRelevance`.
       requestBody:
@@ -68298,6 +68302,17 @@ components:
             of one of these kinds.
         email_target:
           $ref: '#/components/schemas/ActivityEmailTarget'
+        held_conversation_answers:
+          type: array
+          readOnly: true
+          description: |
+            On an open question to its holder about who may read a conversation filed on a deal, the
+            answers this caller may give. `share` shares the conversation and `keep_private` keeps it
+            closed, both through `setThreadAudience`; each needs a mailbox of the caller's own that
+            imported the conversation. `not_about_deal` is `declineActivityDeal` with `conversation: true`
+            on `source_activity_id` and the deal the task is filed on; it needs the right to change the deal.
+            Absent on every other row and for everyone but the holder.
+          items: { type: string, enum: [share, keep_private, not_about_deal], x-extensible-enum: true }
         business_reply:
           $ref: '#/components/schemas/ActivityBusinessReply'
         source:
@@ -69303,6 +69318,13 @@ components:
           type: string
           format: uuid
           description: The deal the message is not about. Leave it out to answer "none of them".
+        conversation:
+          type: boolean
+          description: |
+            With `deal_id`, the whole conversation of the message is not about the deal. Every
+            message of it is declined there, a later reply is not filed on the deal by an automatic
+            pass, and the caller's open question about who may read the conversation closes. Needs
+            `deal_id`.
     SetActivityDealRelevanceRequest:
       type: object
       additionalProperties: false
@@ -69494,6 +69516,33 @@ components:
             `null` removes the status, so the meeting is unanswered again; that is how a
             recorded outcome is taken back. A meeting held by a live calendar invitation
             refuses it like any status other than `held` or `no_show`.
+        attendee_contact_ids:
+          x-names-record: false
+          type: array
+          maxItems: 25
+          items: { type: string, format: uuid }
+          description: >-
+            Meeting or call logged by hand: the whole new list of contacts who took part. Each
+            added contact is linked to the activity and recorded as a participant, so the entry
+            shows in their History and their company's. A contact left out is unlinked and
+            removed as a participant, but only if you may see it; a contact you may not see
+            stays. A list that is not sent changes nothing. A change that would leave the
+            activity filed under no record returns `422 code: would_leave_unfiled`. A meeting or
+            call that a calendar captured or manages returns `422 code: calendar_managed`. Any
+            other kind returns `422 code: field_not_valid_for_kind`, and more than 25 ids return
+            `422 code: too_many_attendees`.
+        attendee_user_ids:
+          x-names-record: false
+          type: array
+          maxItems: 25
+          items: { type: string, format: uuid }
+          description: >-
+            Meeting or call logged by hand: the whole new list of colleagues who attended besides
+            the one who logged it, who always stays. A colleague who is added must be an active
+            member of your company (`422 code: not_a_colleague` otherwise); one who has left
+            stays listed until a list leaves them out. A list that is not sent changes nothing,
+            and an empty list removes every attending colleague. The refusals of
+            `attendee_contact_ids` apply here too.
       additionalProperties: true
       description: >-
         A sparse patch. The company's active activity custom fields travel as extra
@@ -91577,7 +91626,7 @@ components:
             telling and so has to carry the way back with it.
         actions:
           type: array
-          items: { type: string, enum: [decide, merge, complete, snooze, open, act, dismiss, set_aside, acknowledge, retry, reply, undo, keep, keep_as_vendor, discard, reopen, take, cancel, send_again], x-extensible-enum: true }
+          items: { type: string, enum: [decide, merge, complete, snooze, open, act, dismiss, set_aside, acknowledge, retry, reply, undo, keep, keep_as_vendor, discard, reopen, take, cancel, send_again, share, keep_private, not_about_deal], x-extensible-enum: true }
           description: |
             What this item offers. `decide` and `merge` mean the verb is irreversible and a
             contact must choose; `complete` and `snooze` are a task's own verbs; `open` is
@@ -91585,6 +91634,9 @@ components:
 
             `take` is offered on a task nobody holds that the caller may change. It sets
             `assignee_id` to the caller through `PATCH /activities/{id}`, pinned with `If-Match`.
+
+            `share`, `keep_private` and `not_about_deal` are the answers to a holder's question about who
+            may read a conversation on a deal, as `Activity.held_conversation_answers` names them.
 
             `cancel` is offered on a meeting owed an outcome that no live calendar invitation
             holds. It sets `meeting_status` to `canceled` through `PATCH /activities/{id}`, pinned
@@ -94269,7 +94321,7 @@ components:
             telling and so has to carry the way back with it.
         actions:
           type: array
-          items: { type: string, enum: [decide, merge, complete, snooze, open, act, dismiss, set_aside, acknowledge, retry, reply, undo, keep, keep_as_vendor, discard, reopen, take, cancel, send_again], x-extensible-enum: true }
+          items: { type: string, enum: [decide, merge, complete, snooze, open, act, dismiss, set_aside, acknowledge, retry, reply, undo, keep, keep_as_vendor, discard, reopen, take, cancel, send_again, share, keep_private, not_about_deal], x-extensible-enum: true }
           description: 'What this item offers, routed to the endpoint that owns the verb.'
         band:
           type: string

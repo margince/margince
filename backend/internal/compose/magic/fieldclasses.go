@@ -143,6 +143,7 @@ var syntheticAuditFields = setOf(
 	"meeting_documents_removed",
 	"meeting_documents_restored",
 	"meeting_guests_removed",
+	"meeting_work_carried",
 	"members",
 	"merged_from_id",
 	"merged_into_id",

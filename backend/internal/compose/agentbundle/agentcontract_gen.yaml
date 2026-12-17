@@ -43486,6 +43486,17 @@ components:
             Task only. For a `reply` or `reach_out` task, the kind of the activity it follows (`source_activity_id`), so the answer goes back the way the conversation went: a commitment made in a mail is kept by mail. Null for every other type, and for a task with no source of one of these kinds.
         email_target:
           $ref: '#/components/schemas/ActivityEmailTarget'
+        held_conversation_answers:
+          type: array
+          readOnly: true
+          description: |-
+            On an open question to its holder about who may read a conversation filed on a deal, the
+            answers this caller may give. `share` shares the conversation and `keep_private` keeps it
+            closed, both through `setThreadAudience`; each needs a mailbox of the caller's own that
+            imported the conversation. `not_about_deal` is `declineActivityDeal` with `conversation: true`
+            on `source_activity_id` and the deal the task is filed on; it needs the right to change the deal.
+            Absent on every other row and for everyone but the holder.
+          items: {type: string, enum: [share, keep_private, not_about_deal]}
         business_reply:
           $ref: '#/components/schemas/ActivityBusinessReply'
         source:
@@ -44146,6 +44157,13 @@ components:
           type: string
           format: uuid
           description: The deal the message is not about. Leave it out to answer "none of them".
+        conversation:
+          type: boolean
+          description: |-
+            With `deal_id`, the whole conversation of the message is not about the deal. Every
+            message of it is declined there, a later reply is not filed on the deal by an automatic
+            pass, and the caller's open question about who may read the conversation closes. Needs
+            `deal_id`.
     SetActivityDealRelevanceRequest:
       type: object
       additionalProperties: false
@@ -44307,6 +44325,18 @@ components:
             `field_not_valid_for_kind` fault on the field otherwise: the same refusal create
             gives, held against the kind the row already carries rather than one the
             patch names, because a patch cannot change a kind.
+        attendee_contact_ids:
+          type: array
+          maxItems: 25
+          items: {type: string, format: uuid}
+          description: >-
+            Meeting or call logged by hand: the whole new list of contacts who took part. Each added contact is linked to the activity and recorded as a participant, so the entry shows in their History and their company's. A contact left out is unlinked and removed as a participant, but only if you may see it; a contact you may not see stays. A list that is not sent changes nothing. A change that would leave the activity filed under no record returns `422 code: would_leave_unfiled`. A meeting or call that a calendar captured or manages returns `422 code: calendar_managed`. Any other kind returns `422 code: field_not_valid_for_kind`, and more than 25 ids return `422 code: too_many_attendees`.
+        attendee_user_ids:
+          type: array
+          maxItems: 25
+          items: {type: string, format: uuid}
+          description: >-
+            Meeting or call logged by hand: the whole new list of colleagues who attended besides the one who logged it, who always stays. A colleague who is added must be an active member of your company (`422 code: not_a_colleague` otherwise); one who has left stays listed until a list leaves them out. A list that is not sent changes nothing, and an empty list removes every attending colleague. The refusals of `attendee_contact_ids` apply here too.
       additionalProperties: true
       description: >-
         A sparse patch. The company's active activity custom fields travel as extra top-level `cf_` keys, and an explicit `null` clears one. A key that is not `cf_`-prefixed, names no active activity field, or carries a value of the wrong shape for its field returns `422`. A value for a field that does not apply to the stored kind returns `422 field_not_valid_for_kind`; a `null` clears it all the same.
@@ -54085,6 +54115,9 @@ components:
           enum: [queued, running, stalled, done, degraded, failed]
           description: |-
             `done` is a clean finish; `degraded` kept partial state and MUST NOT read as done.
+        recovered:
+          type: boolean
+          description: True on a fault when a later successful Home review replaced it for this caller.
         started_at:
           type: string
           format: date-time
@@ -61075,7 +61108,7 @@ components:
             The way back from work that was APPLIED rather than approved.
         actions:
           type: array
-          items: {type: string, enum: [decide, merge, complete, snooze, open, act, dismiss, set_aside, acknowledge, retry, reply, undo, keep, keep_as_vendor, discard, reopen, take, cancel, send_again]}
+          items: {type: string, enum: [decide, merge, complete, snooze, open, act, dismiss, set_aside, acknowledge, retry, reply, undo, keep, keep_as_vendor, discard, reopen, take, cancel, send_again, share, keep_private, not_about_deal]}
           description: 'What this item offers, routed to the endpoint that owns the verb.'
         band:
           type: string
