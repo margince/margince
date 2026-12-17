@@ -551,10 +551,10 @@ Two other rules follow the same shape:
   transaction. It is all one transaction with the revoke of their sessions and passports. The rows are
   deleted, not turned into a tombstone, because a tombstone still holds the names.
 - **Retention** of an activity uses the *one* fold in its own transaction. A delete statement would leave a
-  pair that lives on with old counts. The consumer repeats the fold on `retention.applied`, but not after a
-  controller's release. Only the pairs on the activity are folded. While any `activity.updated` for it is
-  not sent yet, or without `WithEdgeWithdrawal`, every pair of everyone on it is. Making a contact anonymous
-  deletes that contact's edges.
+  pair that lives on with old counts. The consumer repeats the fold on `retention.applied`, but not when an
+  admin ends a restriction early. Only the pairs on the activity are folded. While any `activity.updated`
+  for it is not sent yet, or without `WithEdgeWithdrawal`, every pair of everyone on it is. Making a contact
+  anonymous deletes that contact's edges.
 
 Both tables are reached only through `database.WithTx`, as every other module statement is.
 See [authorization.md](authorization.md) and [privacy-and-consent.md](privacy-and-consent.md).
