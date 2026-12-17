@@ -130,6 +130,24 @@ func TestAMeetingOnALaterDayIsScheduledAndOnItsDayActNow(t *testing.T) {
 	}
 }
 
+func TestAFarBookingBecomesAScheduledStepAtThePreparationBoundary(t *testing.T) {
+	f := standingFacts()
+	next := standingNow.Add(meetingHorizon + time.Hour)
+	f.nextMeeting = booked(next)
+	before := standingOfFacts(f, standingExtras{})
+	if before.State != StateWaiting || before.DueAt != nil {
+		t.Fatalf("far booking: %+v", before)
+	}
+	boundary := boundaryOf(f, standingExtras{}, before, Stored{}, 30)
+	if boundary == nil || !boundary.Equal(standingNow.Add(time.Hour)) {
+		t.Fatalf("recheck at %v", boundary)
+	}
+	f.now = *boundary
+	if got := standingOfFacts(f, standingExtras{}); got.State != StateScheduled || got.DueAt == nil || !got.DueAt.Equal(next) {
+		t.Fatalf("booking at boundary: %+v", got)
+	}
+}
+
 func TestAMeetingHeldAndNotFollowedUpIsActNow(t *testing.T) {
 	f := standingFacts()
 	f.followUps = []activities.AwaitingReply{{ActivityID: ids.NewV7(), SentAt: standingNow.Add(-20 * time.Hour), Recipients: []ids.UUID{ids.NewV7()}}}

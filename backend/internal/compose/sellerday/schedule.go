@@ -75,6 +75,7 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.Ag
 	runCtx := principal.WithActor(ctx, agent.Principal())
 	var stamp reviewStamp
 	var day reviewDay
+	var clearing bool
 	err = s.DB.Tx(runCtx, func(tx pgx.Tx) error {
 		var err error
 		stamp, _, err = readReviewStamp(runCtx, tx, now, false)
@@ -85,9 +86,16 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.Ag
 		if err != nil {
 			return err
 		}
-		return day.loadSlots(runCtx, tx, ref(day.local))
+		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !stamp.revision.IsZero() || !day.canDefer() {
+			return err
+		}
+		// Privacy cleanups invalidate every publication. Wait for the burst to end
+		// before spending the next hourly slot.
+		return tx.QueryRow(runCtx, `SELECT EXISTS(SELECT 1 FROM audit_log
+ WHERE occurred_at>@since AND occurred_at<=@now AND action IN ('erase','anonymize','restrict'))`,
+			pgx.NamedArgs{"since": now.Add(-2 * time.Minute), "now": now}).Scan(&clearing)
 	})
-	if err != nil || day.local.IsZero() {
+	if err != nil || clearing || day.local.IsZero() {
 		return err
 	}
 	trigger := day.nextTrigger()
@@ -158,6 +166,11 @@ func (d reviewDay) nextTrigger() string {
 		return ""
 	}
 	return d.triggers[d.used]
+}
+
+// Continuous erasures must not starve the first review or defer an update indefinitely.
+func (d reviewDay) canDefer() bool {
+	return d.last != nil && d.nextTrigger() != "" && d.local.Sub(*d.last) < time.Hour+10*time.Minute
 }
 
 func (d reviewDay) current(trigger string) bool {

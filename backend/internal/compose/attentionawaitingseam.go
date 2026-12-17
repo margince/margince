@@ -53,7 +53,8 @@ func (w attentionAwaiting) sent(ctx context.Context, asOf time.Time, read func(c
 	out := make([]attention.AwaitedReply, 0, len(rows))
 	for _, row := range rows {
 		awaited := attention.AwaitedReply{
-			ActivityID: row.ActivityID, Subject: row.Subject, SentAt: row.SentAt, ThreadKey: row.ThreadKey,
+			DirectCommitment: row.DirectCommitment,
+			ActivityID:       row.ActivityID, Subject: row.Subject, SentAt: row.SentAt, ThreadKey: row.ThreadKey,
 			ContactID: row.ContactID, CompanyID: row.CompanyID, DealID: row.DealID,
 			Precision: crmcontracts.OccurredPrecision(row.Precision),
 		}

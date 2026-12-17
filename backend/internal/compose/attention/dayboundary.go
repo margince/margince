@@ -140,15 +140,16 @@ func (s *Service) startOfDay(ctx context.Context, asOf time.Time) (time.Time, er
 // and subtracting 14×24h lands an hour off on those — in the direction that
 // drops the oldest meeting a day early.
 func (s *Service) unansweredSince(ctx context.Context, asOf time.Time) (time.Time, error) {
-	began, err := s.startOfDay(ctx, asOf)
-	if err != nil {
-		return time.Time{}, err
-	}
 	loc, err := s.location(ctx)
 	if err != nil {
 		return time.Time{}, err
 	}
-	return began.In(loc).AddDate(0, 0, -unansweredLookbackDays), nil
+	return OutcomeWindowStart(asOf, loc), nil
+}
+
+// OutcomeWindowStart keeps the worklist and personal review on the same calendar days.
+func OutcomeWindowStart(asOf time.Time, loc *time.Location) time.Time {
+	return storekit.StartOfDay(asOf, loc).In(loc).AddDate(0, 0, -unansweredLookbackDays)
 }
 
 // location resolves the installation's zone, or UTC when none is bound.

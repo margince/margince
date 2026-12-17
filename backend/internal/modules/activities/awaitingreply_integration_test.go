@@ -562,7 +562,7 @@ func TestReviewFindsASentCommitmentBeforeTheBuyerHasADeal(t *testing.T) {
 	check := func(ctx context.Context, want bool) {
 		t.Helper()
 		rows, _, err := s.ReviewFollowUps(ctx, clocktest.Now(t))
-		if err != nil || slices.ContainsFunc(rows, func(row AwaitingReply) bool { return row.ActivityID == id }) != want {
+		if err != nil || slices.ContainsFunc(rows, func(row AwaitingReply) bool { return row.ActivityID == id && row.DirectCommitment }) != want {
 			t.Fatalf("want review=%v, got %+v, err=%v", want, rows, err)
 		}
 	}

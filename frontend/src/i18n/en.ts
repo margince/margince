@@ -5877,6 +5877,8 @@ export const en = {
     "No task was created from these readings. Review the source and later replies before adding a follow-up from a linked record.",
   "commitment.review.noPromiser":
     "No colleague who made this commitment can be asked, so nobody was.",
+  "commitment.review.calendarNotice":
+    "A calendar notice alone does not establish a commitment.",
   "commitment.review.historical":
     "Historical commitment without a current deadline.",
   "commitment.review.beforeBaseline":
