@@ -25,11 +25,10 @@ This corrects parts of `home-round-3.md`. Four AI reviewers read the saved reque
 
 ## 2. Second patch: `home-fixes-2.patch`
 
-Apply it after `home-fixes.patch`. 102 lines of product code added, 29 removed, plus tests and the 12 new scenarios built again.
+It is made for `92fccc6b`, the PR head with the first 10 fixes. It holds code, tests and the doc page. The 12 scenarios are not in it.
 
 ```
-git fetch origin eval/home-results
-git show origin/eval/home-results:eval-results/transform/home-fixes.patch | git apply
+git fetch origin +eval/home-results:refs/remotes/origin/eval/home-results
 git show origin/eval/home-results:eval-results/transform/home-fixes-2.patch | git apply
 ```
 
