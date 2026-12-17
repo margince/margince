@@ -335,7 +335,9 @@ it("leads with a win once and keeps a later step available after dismissal", asy
   expect(screen.getByText(/Fleet renewal/)).toBeTruthy();
   await user.click(screen.getByRole("button", { name: en["daily.win.fold"] }));
   expect(screen.getByText(/Fleet renewal/)).toBeTruthy();
-  await user.click(screen.getByRole("button", { name: en["daily.win.unfold"] }));
+  await user.click(
+    screen.getByRole("button", { name: en["daily.win.unfold"] }),
+  );
   expect(screen.getByText(/Fleet renewal/)).toBeTruthy();
   await user.click(screen.getByRole("button", { name: en["daily.win.close"] }));
   expect(screen.getByText(/Newer step/)).toBeTruthy();
