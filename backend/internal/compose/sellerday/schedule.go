@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
 )
 
 // The nightly slot and eight updates are shared across workers, retries
@@ -296,19 +297,19 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if err != nil {
 		return err
 	}
-	if len(result.Unassessed) > 0 || result.Revision != input.Revision || result.Day != input.Day {
+	if !input.CanPublish(result) {
 		return errors.New("review did not cover the submitted work")
 	}
 	next := time.Date(local.Year(), local.Month(), local.Day()+1, 0, 0, 0, 0, local.Location())
 	if result.Next.After(local) && result.Next.Before(next) {
 		next = result.Next
 	}
-	result.WinProbability = s.reviewProbabilities(ctx, local, input.Facts)
+	result.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
 	return s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.publish(ctx, tx, result, local, next) })
 }
 
 // Read the forecast once per review outside the model and the interactive Home request.
-func (s Scheduler) reviewProbabilities(ctx context.Context, now time.Time, facts []homereview.Fact) map[string]int {
+func (s Scheduler) reviewProbabilities(ctx context.Context, now time.Time, facts []homereview.Fact) map[string]winprobability.Chance {
 	var keys []ids.UUID
 	for _, f := range facts {
 		if f.Kind == dealKind {
@@ -323,15 +324,15 @@ func (s Scheduler) reviewProbabilities(ctx context.Context, now time.Time, facts
 	if len(keys) == 0 || s.Forecast == nil {
 		return nil
 	}
-	var result map[string]int
+	var result map[string]winprobability.Chance
 	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		resolved, err := s.Forecast(ctx, tx, now, keys)
 		if err != nil {
 			return err
 		}
-		result = make(map[string]int, len(resolved))
+		result = make(map[string]winprobability.Chance, len(resolved))
 		for id, chance := range resolved {
-			result[id.String()] = chance.Percent
+			result[id.String()] = chance
 		}
 		return nil
 	})

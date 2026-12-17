@@ -21,25 +21,26 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/contacts"
-	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
-	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
-const dealKind = "deal"
+const (
+	dealKind = "deal"
+	leadKind = "lead"
+)
 
 // touchRunes bounds the text of one message in a fact. A date or a missing
 // document often sits late in a note; the evidence limit drops calm facts
 // before a full day stops fitting.
 const touchRunes = 800
-const leadKind = "lead"
 
 // reviewInput reads the reader's work as facts. ownFact names the activities
 // already given a fact of their own; it grows with each open task.
@@ -90,82 +91,6 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 		in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
 		in.Facts = append(in.Facts, reviewLead(lead, reader, now, state))
 	}
-}
-
-func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, ownFact map[string]bool, in *homereview.Input) error {
-	base, err := identity.BaseCurrencyShownTx(ctx, tx)
-	if err != nil {
-		return err
-	}
-	portfolio, err := s.Deals.HomeDealsTx(ctx, tx, reader, base)
-	if err != nil || len(portfolio) == 0 {
-		return err
-	}
-	keys := make([]ids.UUID, 0, len(portfolio))
-	var owners []ids.UserID
-	for _, d := range portfolio {
-		keys = append(keys, d.ID)
-		if d.OwnerID != nil && *d.OwnerID != reader {
-			owners = append(owners, ids.From[ids.UserKind](*d.OwnerID))
-		}
-	}
-	names, err := identity.SeatNamesTx(ctx, tx, owners)
-	if err != nil {
-		return err
-	}
-	notRight := map[ids.UUID]string{}
-	if s.NotRight != nil {
-		if notRight, err = s.NotRight(ctx, tx, reader, now, keys); err != nil {
-			return err
-		}
-	}
-	// Open tasks are facts of their own, so the three slots go to exchanges.
-	limit := 3
-	touches, err := activities.ListActivitiesByDealTx(ctx, tx, keys, activities.ListActivitiesInput{
-		Kinds: relstrength.InteractionKinds(), Limit: &limit, AsOf: &now, ConversationAsOf: &now, WrittenByHuman: true, AuthorsOnly: true,
-	})
-	if err != nil {
-		return err
-	}
-	for _, d := range portfolio {
-		in.Subjects.Deals = append(in.Subjects.Deals, d.ID)
-		if d.CompanyID != nil {
-			in.Subjects.Companies = append(in.Subjects.Companies, *d.CompanyID)
-		}
-		for _, a := range touches[d.ID].Activities {
-			in.Subjects.Activities = append(in.Subjects.Activities, ids.UUID(a.Id))
-		}
-		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, ownFact)
-		if d.OwnerID != nil {
-			if name := names[*d.OwnerID]; name != "" && !strings.Contains(name, "@") {
-				fact.Owner = "colleague " + name
-			}
-		}
-		fact.Summary += DismissedNote(notRight[d.ID])
-		in.Facts = append(in.Facts, fact)
-	}
-	return nil
-}
-
-// notRightWords are the "Not right" reasons as the reviewer reads them.
-var notRightWords = map[string]string{
-	dealstatus.ReasonWrongContact: "it named the wrong contact",
-	dealstatus.ReasonAlreadyDone:  "it was already done",
-	dealstatus.ReasonTooEarly:     "it was too early",
-	dealstatus.ReasonNotRequest:   "the mail was not a request",
-}
-
-// DismissedNote is how a deal fact carries the reader's "Not right" answer to
-// the next review. An empty reason is no answer and writes nothing.
-func DismissedNote(reason string) string {
-	if reason == "" {
-		return ""
-	}
-	words, ok := notRightWords[reason]
-	if !ok {
-		words = reason
-	}
-	return "; reader dismissed the previous suggestion: " + words
 }
 
 func reviewOwner(owner *ids.UUID, reader ids.UUID) string {
@@ -257,32 +182,20 @@ func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, state crmco
 	return f
 }
 
-func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, ownFact map[string]bool) homereview.Fact {
-	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: dealKind, Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader)}
-	if d.PauseEndsAt != nil {
-		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
+// touchHeader states a timed touch on the reader's clock; a day entry names
+// only its date.
+func touchHeader(b *strings.Builder, a crmcontracts.Activity, loc *time.Location) {
+	at := a.OccurredAt.In(loc).Format(time.RFC3339)
+	if occurredday.IsDay(a.OccurredPrecision) {
+		at = occurredday.When(occurredday.Moment{At: a.OccurredAt, DateOnly: true})
 	}
-	var b strings.Builder
-	if f.Owner == "me" {
-		b.WriteString("Your deal: ")
+	fmt.Fprintf(b, "\n%s %s %s", at, a.Kind, a.Id.String())
+	if a.MeetingStatus != nil {
+		fmt.Fprintf(b, " status=%s", *a.MeetingStatus)
 	}
-	fmt.Fprintf(&b, "%s %s (%s)", d.Name, derefString(d.CompanyName), d.StageLabel)
-	if d.AmountMinor != nil && d.Currency != nil {
-		fmt.Fprintf(&b, " %s %s", values.MajorUnits(*d.AmountMinor, *d.Currency), *d.Currency)
+	if a.CallOutcome != nil {
+		fmt.Fprintf(b, " outcome=%s", *a.CallOutcome)
 	}
-	for _, a := range touches {
-		appendTouch(&b, &f, a, false, ownFact[a.Id.String()], now.Location())
-	}
-	f.Summary = b.String()
-	return f
-}
-
-// appendTouch reads a mail through its preview, which drops the quoted earlier
-// mail and the signature that the stored body keeps. A buyer's inbound words are
-// read from the body instead: a flattened preview cannot tell their quote from
-// ours. An activity with a fact of its own keeps only its line here.
-func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity, inbound, ownFact bool, loc *time.Location) {
-	fmt.Fprintf(b, "\n%s %s %s", a.OccurredAt.In(loc).Format(time.RFC3339), a.Kind, a.Id.String())
 	if side := activities.WriterSide(a); side != "" {
 		fmt.Fprintf(b, " %s", side)
 	}
@@ -293,13 +206,38 @@ func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity
 			fmt.Fprintf(b, " by %s (%s)", derefString(author.Author.DisplayName), author.Author.Kind)
 		}
 	}
+}
+
+// touchRole is how a fact reads one of its touches.
+type touchRole int
+
+const (
+	touchText   touchRole = iota // the touch's own words, cut to touchRunes
+	touchBuyer                   // a buyer's inbound words, kept as evidence
+	touchListed                  // a touch with a fact of its own
+)
+
+// roleIn lists a touch apart once it has a fact of its own.
+func roleIn(ownFact map[string]bool, a crmcontracts.Activity, role touchRole) touchRole {
+	if ownFact[a.Id.String()] {
+		return touchListed
+	}
+	return role
+}
+
+// appendTouch reads a mail through its preview, which drops the quoted earlier
+// mail and the signature that the stored body keeps. A buyer's inbound words are
+// read from the body instead: a flattened preview cannot tell their quote from
+// ours. An activity with a fact of its own keeps only its line here.
+func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc *time.Location) {
+	touchHeader(b, a, loc)
 	detail := derefString(a.Body)
 	if mail := a.EmailSummary; mail != nil {
 		if mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
 			b.WriteString(" withheld")
 			return
 		}
-		if preview := derefString(mail.Preview); preview != "" && !inbound {
+		if preview := derefString(mail.Preview); preview != "" && role != touchBuyer {
 			detail = preview
 		}
 		fmt.Fprintf(b, " counterparty %s", derefString(mail.Counterparty))
@@ -307,19 +245,19 @@ func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity
 			f.Thread = derefString(a.ThreadKey)
 		}
 	}
-	if ownFact {
+	if role == touchListed {
 		fmt.Fprintf(b, " %s (listed as its own fact)", derefString(a.Subject))
 		return
 	}
-	if inbound {
+	if role == touchBuyer || a.Kind == crmcontracts.ActivityKindEmail {
 		detail = textlang.OwnWords(detail)
 	}
-	if inbound && strings.TrimSpace(detail) != "" {
+	if role == touchBuyer && strings.TrimSpace(detail) != "" {
 		f.BuyerEvidence = append(f.BuyerEvidence, dealstatus.Clip(detail, touchRunes))
 		fmt.Fprintf(b, " %s [buyer_evidence %d]", derefString(a.Subject), len(f.BuyerEvidence))
 		return
 	}
-	fmt.Fprintf(b, " %s %s", derefString(a.Subject), dealstatus.Clip(detail, touchRunes))
+	fmt.Fprintf(b, " %.120s %s", derefString(a.Subject), dealstatus.Clip(values.CollapseSpace(detail), touchRunes))
 }
 
 // A global counter can be raised by another seller. Reusing an assessment

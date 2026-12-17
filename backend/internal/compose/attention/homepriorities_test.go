@@ -243,3 +243,44 @@ func TestCompactPriorityKeepsTheFullReason(t *testing.T) {
 		t.Fatal("old or routine copy became a headline")
 	}
 }
+
+func TestRoutineContextDoesNotTurnAccountOwnershipIntoOutreach(t *testing.T) {
+	t.Parallel()
+	row := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, ReaderRole: crmcontracts.HomeDealRowReaderRoleAccountOwner, Action: &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindEmail}, Contact: &crmcontracts.HomeDealContact{}, CountsForToday: true}
+	key := reviewKey(row)
+	const why = "Jo sent the revised terms on Tuesday."
+	p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: key, Action: "routine", Why: why}}}, true)
+	pending, updated := row, row
+	p.Describe(&row, time.Time{})
+	if row.Sentence.Text != why || row.CountsForToday || row.Contact != nil || row.Action != nil {
+		t.Fatalf("routine advice prompted outreach: %+v", row)
+	}
+	p.Review.Coverage = crmcontracts.HomeReviewCoveragePending
+	p.Describe(&updated, signalsNow.Add(time.Minute))
+	if updated.Action == nil || !updated.CountsForToday {
+		t.Fatalf("stale assessment cleared newer work: %+v", updated)
+	}
+	p.Describe(&pending, time.Time{})
+	if pending.Sentence.Text != why || pending.CountsForToday || pending.Contact != nil || pending.Action != nil {
+		t.Fatalf("pending advice prompted outreach: %+v", pending)
+	}
+	row.Action = &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindOpenTask, TaskId: &openapi_types.UUID{2}}
+	row.Sentence.Text = ""
+	row.CountsForToday = true
+	p.Describe(&row, time.Time{})
+	if row.Sentence.Text != why || !row.CountsForToday || row.Action == nil || row.Action.TaskId == nil {
+		t.Fatalf("lost task or deal context: %+v", row)
+	}
+}
+
+func TestDealContextNeverReplacesTheTaskButton(t *testing.T) {
+	t.Parallel()
+	for _, action := range []string{"wait", "act", "check", "skip"} {
+		row := crmcontracts.HomeDealRow{Id: openapi_types.UUID{1}, CountsForToday: true, Action: &crmcontracts.HomeDealAction{Kind: crmcontracts.HomeDealActionKindOpenTask, TaskId: &openapi_types.UUID{2}}}
+		p := PersonalPriorities(homereview.Result{At: signalsNow, Decisions: []homereview.Decision{{ID: "deal:" + row.Id.String(), Action: action, Why: "Follow the terms."}}}, true)
+		p.Describe(&row, time.Time{})
+		if !row.CountsForToday || row.Action == nil || row.Action.Kind != crmcontracts.HomeDealActionKindOpenTask || (row.Sentence.Text != "") != (action == "act" || action == "check") {
+			t.Fatalf("%s changed the task: %+v", action, row)
+		}
+	}
+}

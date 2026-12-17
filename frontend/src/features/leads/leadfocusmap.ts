@@ -247,7 +247,13 @@ function fitSignal(
   factors: readonly ScoreFactor[] | undefined,
   { t, locale }: ReadingContext,
 ): FocusSignal {
-  if (unconfirmedReplyScore(lead, factors) && !lead.score_override_reason)
+  if (lead.score_override_reason)
+    return {
+      key: "fit",
+      label: t("lead.ladder.byHand", { label: t("lead.score") }),
+      value: formatNumber(lead.score, locale),
+    };
+  if (unconfirmedReplyScore(lead, factors))
     return {
       key: "fit",
       label: t("lead.score"),
@@ -261,9 +267,7 @@ function fitSignal(
     key: "fit",
     label: t("lead.score"),
     value: formatNumber(lead.score, locale),
-    detail:
-      lead.score_override_reason ||
-      (top ? scoreFactorLabel(top.factor, t) : undefined),
+    detail: top ? scoreFactorLabel(top.factor, t) : undefined,
   };
 }
 

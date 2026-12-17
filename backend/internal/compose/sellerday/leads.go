@@ -90,7 +90,11 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 		b.WriteString(f.Summary)
 		for _, id := range links[f.Record].ActivityIDs {
 			if a, ok := touches[id]; ok {
-				appendTouch(&b, f, a, slices.Contains(links[f.Record].InboundIDs, id), ownFact[a.Id.String()], now.Location())
+				role := touchText
+				if slices.Contains(links[f.Record].InboundIDs, id) {
+					role = touchBuyer
+				}
+				appendTouch(&b, f, a, roleIn(ownFact, a, role), now.Location())
 			}
 		}
 		f.Summary = b.String()

@@ -23,6 +23,7 @@ import (
 )
 
 const (
+	dealKind      = "deal"
 	leadKind      = "lead"
 	actNow        = "act"
 	checkFirst    = "check"
@@ -124,73 +125,6 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 	return r, nil
 }
 
-// EvidenceLimit is the most fact text one review sends, in bytes. The rest of a
-// turn's limit holds the goal and room for the record reads.
-const EvidenceLimit = 64 << 10
-
-// fit drops the calmest facts until the evidence fits, so a full day is
-// reviewed in part instead of refused whole. An obligation is never dropped.
-func (r *Review) fit(rows []Fact) []Fact {
-	size := 0
-	for _, f := range rows {
-		size += factBytes(f)
-	}
-	for size > EvidenceLimit {
-		at := calmest(rows)
-		if at < 0 {
-			break
-		}
-		size -= factBytes(rows[at])
-		r.drop(rows[at].ID)
-		rows = slices.Delete(rows, at, at+1)
-	}
-	return rows
-}
-
-// factBytes is a fact's share of the evidence: its text plus the keys around it.
-func factBytes(f Fact) int {
-	size := 160 + len(f.ID) + len(f.Kind) + len(f.Record) + len(f.Summary) + len(f.Owner) + len(f.Recipient) +
-		len(f.SourceActivity) + len(f.Thread) + len(f.Due) + len(f.WaitingUntil)
-	for _, words := range f.BuyerEvidence {
-		size += len(words) + 3
-	}
-	return size
-}
-
-// calmest is the fact a full day gives up first. That is work a colleague
-// holds, then a lead, then a sent follow-up, then the reader's own quiet work,
-// the latest listed first. It answers -1 when only obligations are left.
-func calmest(rows []Fact) int {
-	at, rank := -1, 0
-	for i, f := range slices.Backward(rows) {
-		if n := calmRank(f); n > rank {
-			at, rank = i, n
-		}
-	}
-	return at
-}
-
-func calmRank(f Fact) int {
-	switch {
-	case f.Obligation:
-		return 0
-	case f.Owner != "me":
-		return 4
-	case f.Kind == leadKind:
-		return 3
-	case f.Kind == "sent":
-		return 2
-	}
-	return 1
-}
-
-// drop leaves a fact out of this review and says the review is partial.
-func (r *Review) drop(id string) {
-	r.input.Partial = true
-	delete(r.leadEvidence, id)
-	r.input.Facts = slices.DeleteFunc(r.input.Facts, func(f Fact) bool { return f.ID == id })
-}
-
 // keptLabels are the names this reader's earlier review gave today. Numbering
 // starts again each day, so a label stays short.
 func (in Input) keptLabels() Labels {
@@ -240,6 +174,23 @@ func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
 		return len(p.Reads) == 0
 	}
 	return len(p.Reads) > 0 && verify != nil && verify(p.Reads)
+}
+
+// CanPublish tolerates one missing deal brief alongside useful work.
+// Advice can draw on the whole portfolio, so never splice in stale prose.
+func (in Input) CanPublish(result Result) bool {
+	if result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
+		return false
+	}
+	if len(result.Unassessed) == 0 {
+		return len(in.Facts) == 0 || len(result.Decisions) > 0
+	}
+	if !result.Partial || len(result.Unassessed) != 1 || len(result.Decisions) == 0 {
+		return false
+	}
+	return slices.ContainsFunc(in.Facts, func(f Fact) bool {
+		return f.ID == result.Unassessed[0] && f.Kind == dealKind && !f.Obligation
+	})
 }
 
 // Empty keeps all sources outstanding when a run fails.
@@ -299,15 +250,25 @@ func (d Decision) priority() bool { return d.Action == actNow || d.Action == che
 
 func (d Decision) hasAdvice() bool { return d.Action != skipAction && d.Action != unknownAction }
 
+func (d Decision) missingDealBrief(f Fact, day string) bool {
+	return f.Kind == dealKind && !f.Obligation && f.WaitingUntil <= day &&
+		(!d.hasAdvice() || d.Action == "routine" && strings.TrimSpace(d.Why) == "")
+}
+
 func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDecision) (map[string]bool, error) {
 	seen := make(map[string]bool)
 	for i, answer := range decisions {
 		id, ok := r.ids.ID(answer.ID)
-		if !ok || seen[id] {
+		if _, duplicate := seen[id]; !ok || duplicate {
 			return nil, errors.New("use each visible fact label at most once")
 		}
 		f := r.facts[id]
 		d := answer.grounded(f)
+		if d.missingDealBrief(f, r.input.Day) {
+			// Reserve the label against duplicates but report the gap.
+			seen[id] = false
+			continue
+		}
 		if err := r.validateDecision(d, f); err != nil {
 			return nil, err
 		}
@@ -316,11 +277,6 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 		}
 		if i == 0 && d.ID == first && d.priority() {
 			out.First = id
-		}
-		if f.Kind == "deal" && f.Owner == "me" && !d.hasAdvice() {
-			out.Partial = true
-			seen[id] = true
-			continue
 		}
 		d.ID = id
 		seen[id] = true
@@ -445,7 +401,7 @@ func (in *Input) IncludeSubject(kind string, id ids.UUID) error {
 	switch kind {
 	case "project":
 		s.Projects = append(s.Projects, id)
-	case "deal":
+	case dealKind:
 		s.Deals = append(s.Deals, id)
 	case leadKind:
 		s.Leads = append(s.Leads, id)

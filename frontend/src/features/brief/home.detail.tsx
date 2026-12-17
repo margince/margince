@@ -26,6 +26,7 @@ import { homeDealsKey } from "../../lib/homedeals";
 import { useOpenTasks } from "../../lib/opentasks";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
+import { HomeForecast } from "./home.forecast";
 import { notRightNote } from "./home.notright";
 
 function DealTasks({
@@ -99,6 +100,7 @@ export function HomeDealDetail({
       {dealSentence(row, t) && (
         <p className="home-detail-say t-voice-lead">{dealSentence(row, t)}</p>
       )}
+      <HomeForecast row={row} />
       {refused && <p className="home-held-note">{refused}</p>}
       <div className="form-actions">
         <AppLink className="btn btn-primary" href={dealHref(row)}>

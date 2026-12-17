@@ -7,9 +7,9 @@ import { ifMatch, requireVersion } from "../../api/version";
 import { undoAction, useToast } from "../../design-system/toast";
 import { useLocale, useT } from "../../i18n";
 import { dealStageMoveKeys, dealWinKeys } from "../../lib/activitykeys";
+import { advanceNote } from "../../lib/dealprobability";
 import { problemFieldErrorsOf, unwrap } from "../../lib/problem";
 import type { AdvanceInput } from "./deal360/confirmadvance";
-import { advanceNote } from "./dealprobability";
 import type { Stage } from "./deals";
 
 /**

@@ -8,7 +8,10 @@ import (
 	"testing"
 	"time"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -65,7 +68,7 @@ func TestDealReviewDoesNotMistakeAColleagueForABuyerReply(t *testing.T) {
 		Kind: crmcontracts.ActivityKindEmail, Direction: &direction,
 		Voice: &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: &name}},
 	}
-	fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil)
+	fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil)
 	if !strings.Contains(fact.Summary, "outbound by Sam (colleague)") || strings.Contains(fact.Summary, "inbound") {
 		t.Fatalf("internal reply attributed to a customer: %q", fact.Summary)
 	}
@@ -167,30 +170,30 @@ func TestLeadReviewSeparatesBuyerWordsFromOurOutreach(t *testing.T) {
 	var summary strings.Builder
 	var fact homereview.Fact
 	mail := crmcontracts.Activity{Body: new(request)}
-	appendTouch(&summary, &fact, mail, false, false, time.UTC)
+	appendTouch(&summary, &fact, mail, touchText, time.UTC)
 	if len(fact.BuyerEvidence) != 0 || !strings.Contains(summary.String(), request) {
 		t.Fatal("outreach became buyer evidence")
 	}
 	summary.Reset()
-	appendTouch(&summary, &fact, mail, true, false, time.UTC)
+	appendTouch(&summary, &fact, mail, touchBuyer, time.UTC)
 	if len(fact.BuyerEvidence) != 1 || fact.BuyerEvidence[0] != request || strings.Contains(summary.String(), request) {
 		t.Fatal("inbound words missing or copied twice")
 	}
 	mail.Body = new("No thank you.\n\n> Please price a network audit.")
-	appendTouch(&summary, &fact, mail, true, false, time.UTC)
+	appendTouch(&summary, &fact, mail, touchBuyer, time.UTC)
 	if len(fact.BuyerEvidence) != 2 || strings.Contains(fact.BuyerEvidence[1], request) {
 		t.Fatal("quoted seller words became a buyer request")
 	}
 	mail.EmailSummary = &crmcontracts.EmailSummary{DisplayStatus: crmcontracts.EmailAccessStatusWithheld}
 	fact = homereview.Fact{}
 	summary.Reset()
-	appendTouch(&summary, &fact, mail, true, false, time.UTC)
+	appendTouch(&summary, &fact, mail, touchBuyer, time.UTC)
 	if len(fact.BuyerEvidence) != 0 || strings.Contains(summary.String(), request) {
 		t.Fatal("withheld mail entered the review")
 	}
 	mail.Body = nil
 	mail.EmailSummary = &crmcontracts.EmailSummary{Preview: new("No thanks. > Please price a network audit.")}
-	appendTouch(&summary, &fact, mail, true, false, time.UTC)
+	appendTouch(&summary, &fact, mail, touchBuyer, time.UTC)
 	if len(fact.BuyerEvidence) != 0 || strings.Contains(summary.String(), request) {
 		t.Fatal("a flattened preview supplied a seller quotation")
 	}
@@ -201,5 +204,68 @@ func TestRetainsAnInquiryAfterThreeSellerUpdates(t *testing.T) {
 	lead := contacts.HomeLead{ActivityIDs: []ids.UUID{ids.NewV7(), ids.NewV7(), ack}, InboundIDs: []ids.UUID{ack, request}}
 	if got := leadCitations(lead); len(got) != 4 || got[3] != request {
 		t.Fatalf("wrong citations: %v", got)
+	}
+}
+
+func TestAccountBriefSeparatesDatesActorsAndEvidence(t *testing.T) {
+	t.Parallel()
+	reader, owner := ids.NewV7(), ids.NewV7()
+	entered := time.Date(2026, 1, 5, 19, 0, 0, 0, time.UTC)
+	closeDate := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
+	now := entered.In(time.FixedZone("local", 7*3600))
+	deal := deals.HomeDeal{
+		Name: "Hosting", StageLabel: "Proposal", OwnerID: &owner, CompanyOwnerID: &reader, Scope: new("Managed hosting"),
+		StageEnteredAt: &entered, ForecastClose: &closeDate, AmountMinor: new(int64(750000)), Currency: new("EUR"),
+	}
+	appointment := crmcontracts.Activity{
+		Kind: crmcontracts.ActivityKindMeeting, OccurredAt: entered, OccurredPrecision: "day",
+		MeetingStatus: new(crmcontracts.ActivityMeetingStatusBooked),
+	}
+	note := crmcontracts.Activity{
+		Kind: crmcontracts.ActivityKindEmail, Body: new("Please confirm capacity.\n\n> We promise to deliver."),
+		Voice: &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{
+			UserId: new(openapi_types.UUID(owner)), Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: new("Sam Doe"),
+		}},
+	}
+	buried := crmcontracts.Activity{
+		Kind: crmcontracts.ActivityKindEmail, Subject: new("private subject"), Body: new("private body"),
+		EmailSummary: &crmcontracts.EmailSummary{DisplayStatus: crmcontracts.EmailAccessStatusWithheld, Preview: new("private preview")},
+	}
+	appointment.Id = openapi_types.UUID(ids.NewV7())
+	note.Id = openapi_types.UUID(ids.NewV7())
+	buried.Id = openapi_types.UUID(ids.NewV7())
+	deal.ID = ids.NewV7()
+	other := ids.NewV7()
+	touches := map[ids.UUID]activities.DealActivityList{
+		deal.ID: {Activities: []crmcontracts.Activity{appointment, note, buried}},
+		other:   {Activities: []crmcontracts.Activity{appointment}},
+	}
+	in := homereview.Input{Subjects: &model.Subjects{}}
+	filings := dealFilings(&in, []ids.UUID{deal.ID, other}, touches)
+	if len(in.Subjects.Activities) != 3 {
+		t.Fatalf("expected three distinct activities: %v", in.Subjects.Activities)
+	}
+	fact := reviewDeal(deal, reader, now, touches[deal.ID].Activities, filings, nil)
+	nameDealOwner(&fact, deal, map[ids.UUID]string{owner: "Sam Doe"})
+	if fact.ReaderRole != "account_owner" || fact.Owner != "colleague Sam Doe" || fact.Due != "" || fact.Obligation {
+		t.Fatalf("forecast on another owner's deal became a commitment: %+v", fact)
+	}
+	for _, want := range []string{"Proposal since 2026-01-06", "forecast close 2026-02-01", "7500.00 EUR", "Managed hosting", "2026-01-05 meeting", "status=booked", "[multiple deals]", "Sam Doe", "[author is deal owner]", "Please confirm capacity.", "withheld"} {
+		if !strings.Contains(fact.Summary, want) {
+			t.Errorf("missing %q in %s", want, fact.Summary)
+		}
+	}
+	if strings.Contains(fact.Summary, "private") || strings.Contains(fact.Summary, "promise") || strings.Count(fact.Summary, "[multiple deals]") != 1 {
+		t.Fatal(fact.Summary)
+	}
+}
+
+func TestAColleaguesDatedCallbackDoesNotBelongToTheDealOwner(t *testing.T) {
+	reader := ids.NewV7()
+	due := time.Date(2026, 1, 5, 8, 0, 0, 0, time.UTC)
+	task := crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, OccurredAt: due.AddDate(0, -2, 0), DueAt: &due, AssigneeId: new(openapi_types.UUID(ids.NewV7())), IsDone: new(false)}
+	fact := reviewDeal(deals.HomeDeal{OwnerID: &reader}, reader, due, []crmcontracts.Activity{task}, nil, nil)
+	if !strings.Contains(fact.Summary, "another seller, done=false, due 2026-01-05") || fact.Obligation || fact.Due != "" {
+		t.Fatal(fact)
 	}
 }

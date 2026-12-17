@@ -4,10 +4,10 @@
 import type { components } from "../../api/schema";
 import { InfoTip } from "../../design-system/infotip";
 import { useLocale, useT } from "../../i18n";
+import { probabilityReason } from "../../lib/dealprobability";
 import { useDealMarginceChanges } from "../../lib/marginchanges";
 import { receiptReason } from "../../lib/receiptcopy";
 import { useViewerId } from "../../lib/session";
-import { probabilityReason } from "./dealprobability";
 import type { Deal } from "./deals";
 
 type Receipt = components["schemas"]["Receipt"];

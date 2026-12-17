@@ -29,7 +29,7 @@ func TestDealFactStatesTheAmountInMajorUnits(t *testing.T) {
 		{480_000_000, "VND", " 480000000 VND"},
 	} {
 		deal := deals.HomeDeal{Name: "Sensors", AmountMinor: &tc.minor, Currency: &tc.currency}
-		summary := reviewDeal(deal, ids.NewV7(), time.Time{}, nil, nil).Summary
+		summary := reviewDeal(deal, ids.NewV7(), time.Time{}, nil, nil, nil).Summary
 		if !strings.Contains(summary, tc.want) || strings.Contains(summary, "minor") {
 			t.Errorf("%d %s reads %q, want %q", tc.minor, tc.currency, summary, tc.want)
 		}
@@ -41,7 +41,7 @@ func TestDealFactStatesTheAmountInMajorUnits(t *testing.T) {
 func TestDealFactReadsAMailWithoutItsQuotedHistoryOrSignOff(t *testing.T) {
 	t.Parallel()
 	reply := storedMail("Re: Demo", "Thursday 10:00 works for us.\n\nBest regards\nTom\n\nOn Tue, Anna Berg wrote:\n> Could we move the demo to Thursday?")
-	summary := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{reply}, nil).Summary
+	summary := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{reply}, nil, nil).Summary
 	if !strings.Contains(summary, "Thursday 10:00 works for us.") {
 		t.Fatalf("the reply itself is missing: %q", summary)
 	}
@@ -56,11 +56,11 @@ func TestDealFactLeavesOutTheTextOfAMailThatHasItsOwnFact(t *testing.T) {
 	t.Parallel()
 	offer := storedMail("Pricing options", "Happy to walk you through the pricing options.")
 	own := map[string]bool{offer.Id.String(): true}
-	summary := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{offer}, own).Summary
+	summary := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{offer}, nil, own).Summary
 	if strings.Contains(summary, "Happy to walk you") || !strings.Contains(summary, offer.Id.String()) {
 		t.Fatalf("a mail with its own fact must keep its line and lose its text: %q", summary)
 	}
-	if summary := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{offer}, nil).Summary; !strings.Contains(summary, "Happy to walk you") {
+	if summary := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{offer}, nil, nil).Summary; !strings.Contains(summary, "Happy to walk you") {
 		t.Fatalf("a mail without its own fact lost its text: %q", summary)
 	}
 }
@@ -72,7 +72,7 @@ func TestReviewFactsStateTimesOnTheReadersClock(t *testing.T) {
 	call := time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC)
 	mail := storedMail("Agenda", "Agenda attached.")
 	mail.OccurredAt = call
-	deal := reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{mail}, nil).Summary
+	deal := reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{mail}, nil, nil).Summary
 	lead := reviewLead(contacts.HomeLead{Name: "Ana", LastInboundAt: &call}, ids.NewV7(), now, "").Summary
 	for name, summary := range map[string]string{"deal": deal, "lead": lead} {
 		if !strings.Contains(summary, "2026-01-05T14:30:00+05:30") || strings.Contains(summary, "09:00:00Z") {
@@ -88,7 +88,7 @@ func TestATouchTheReaderWroteSaysYou(t *testing.T) {
 	mail.Voice = &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{
 		Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: &name, IsReader: true,
 	}}
-	summary := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil).Summary
+	summary := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil).Summary
 	if !strings.Contains(summary, " by you ") || strings.Contains(summary, "Admin") {
 		t.Fatalf("the reader's own mail reads %q, want it written by you", summary)
 	}
@@ -107,7 +107,7 @@ func TestALeadWithNoMessagesSaysSoInsteadOfPrintingEmptyFields(t *testing.T) {
 func TestALongMailIsCutVisiblyAndKeepsItsClosing(t *testing.T) {
 	t.Parallel()
 	long := storedMail("Scope", strings.Repeat("We reviewed the scope in detail. ", 30)+"Can you send the revised offer by Friday?")
-	summary := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{long}, nil).Summary
+	summary := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{long}, nil, nil).Summary
 	if !strings.Contains(summary, "…") || !strings.Contains(summary, "revised offer by Friday?") {
 		t.Fatalf("the long mail reads %q", summary)
 	}

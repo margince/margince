@@ -71,23 +71,27 @@ func TestAReaderCannotPromoteAnUnseenOrRepeatedItem(t *testing.T) {
 	}
 }
 
-func TestOwnedDealNeedsAdviceEvenWhenNothingIsUrgent(t *testing.T) {
+func TestEveryOpenDealNeedsAdviceEvenWhenNothingIsUrgent(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
 	review, err := Prepare(Input{Reader: "rep", Revision: "2", Day: "2026-06-17", Facts: []Fact{
 		{ID: "own", Kind: "deal", Owner: "me", Summary: "Buyer asked for pricing."},
-		{ID: "other", Kind: "deal", Owner: "colleague"},
+		{ID: "other", Kind: "deal", Owner: "colleague Sam", ReaderRole: "account_owner", Summary: "12 June Sam sent prices."},
 	}}, now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, action := range []string{"skip", "unknown"} {
-		if out, err := review.Accept(json.RawMessage(`{"first":"f2","decisions":[{"id":"f2","action":"check","why":"Ask Sam about pricing.","review":""},{"id":"f1","action":"` + action + `","why":"No news.","review":""}]}`)); err != nil || !out.Partial || out.First != "other" || len(out.Decisions) != 1 || len(out.Unassessed) != 0 {
+		if out, err := review.Accept(json.RawMessage(`{"first":"f2","decisions":[{"id":"f2","action":"check","why":"Ask Sam about pricing.","review":""},{"id":"f1","action":"` + action + `","why":"No news.","review":""}]}`)); err != nil || !out.Partial || out.First != "other" || len(out.Decisions) != 1 || len(out.Unassessed) != 1 || !review.input.CanPublish(out) {
 			t.Fatalf("%s lost the rest of the review: %+v %v", action, out, err)
 		}
+		out, err := review.Accept(json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send pricing.","review":""},{"id":"f2","action":"` + action + `","why":"No news.","review":""}]}`))
+		if err != nil || !out.Partial || out.First != "own" || len(out.Decisions) != 1 {
+			t.Fatalf("missing account brief disguised as complete: %+v %v", out, err)
+		}
 	}
-	result, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"Check which price the buyer received before calling.","review":""},{"id":"f2","action":"skip","why":"","review":""}]}`))
-	if err != nil || result.Partial || result.First != "" || len(result.Decisions) != 2 || result.Decisions[0].Why == "" {
+	result, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"Check which price the buyer received before calling.","review":""},{"id":"f2","action":"routine","why":"Sam sent prices on 12 June. Watch for a pricing decision.","review":""}]}`))
+	if err != nil || result.Partial || result.First != "" || len(result.Decisions) != 2 || result.Decisions[0].Why == "" || !strings.Contains(result.Decisions[1].Why, "12 June") {
 		t.Fatalf("routine advice: %+v %v", result, err)
 	}
 }
@@ -264,5 +268,38 @@ func TestALabelKeptFromEarlierTodayCannotBeCitedWhenItsFactIsGone(t *testing.T) 
 	}
 	if got := review.Empty().Labels.Facts["deal:gone"]; got != "f1" {
 		t.Errorf("the day lost a label its fact may need again: %q", got)
+	}
+}
+
+func TestMissingDealBriefCannotEraseAPromiseOrReplaceThePortfolio(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	in := Input{Reader: "rep", Revision: "2", Day: "2026-06-17", Facts: []Fact{
+		{ID: "task", Kind: "task", Record: "shared", Obligation: true, Due: "2026-06-17"},
+		{ID: "other", Kind: "deal", Record: "shared", Owner: "colleague"},
+	}}
+	const promise = `{"id":"f1","action":"act","why":"Send the promised diagram.","review":""}`
+	const blank = `{"id":"f2","action":"routine","why":" ","review":""}`
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, decisions := range []string{promise, promise + "," + blank} {
+		out, err := review.Accept(json.RawMessage(`{"first":"f1","decisions":[` + decisions + `]}`))
+		if err != nil || !in.CanPublish(out) || !out.Partial || out.First != "task" || len(out.Unassessed) != 1 || out.Unassessed[0] != "other" {
+			t.Fatalf("lost promise: %+v %v", out, err)
+		}
+	}
+	if _, err := review.Accept(json.RawMessage(`{"first":"","decisions":[` + blank + `]}`)); err == nil {
+		t.Fatal("missing promise was accepted")
+	}
+	in.Facts = append(in.Facts, Fact{ID: "quiet", Kind: "deal"})
+	review, err = Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := review.Accept(json.RawMessage(`{"first":"f1","decisions":[` + promise + `]}`))
+	if err != nil || in.CanPublish(out) {
+		t.Fatalf("lost portfolio: %+v %v", out, err)
 	}
 }
