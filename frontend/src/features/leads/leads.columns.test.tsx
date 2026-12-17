@@ -475,6 +475,8 @@ it("keeps a promised task visible under the assessment", () => {
     assessment_status: "waiting",
     next_task_subject: "Send the diagram",
   });
-  expect(screen.getByText(englishCopy["lead.assessment.waiting"])).toBeVisible();
+  expect(
+    screen.getByText(englishCopy["lead.assessment.waiting"]),
+  ).toBeVisible();
   expect(screen.getByText(/Send the diagram/)).toBeVisible();
 });
