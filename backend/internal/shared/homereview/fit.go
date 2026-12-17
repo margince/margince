@@ -23,7 +23,7 @@ type room struct{ open, newest, rest int }
 // the state of a deal stands in its newest ones. A mail still to answer and a
 // recap keep their text: the request can stand anywhere in it.
 var rooms = []room{
-	{3000, 800, 800}, {3000, 800, 400}, {3000, 600, 250}, {3000, 400, 120}, {3000, 400, 80}, {3000, 300, 60},
+	{3000, 3000, 3000}, {3000, 1600, 1600}, {3000, 800, 800}, {3000, 800, 400}, {3000, 600, 250}, {3000, 400, 120}, {3000, 400, 80}, {3000, 300, 60},
 }
 
 // lastRooms are for a day of long open mails, once nothing calm is left to drop.
