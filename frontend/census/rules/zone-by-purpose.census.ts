@@ -68,6 +68,14 @@ export function code(path: string, source: string): string {
 // cannot stand in for.
 const pinnedZones: { file: string; why: string }[] = [
   {
+    file: "features/worklist/taskdetail.home.test.tsx",
+    why: "A date-only deadline set in Honolulu is read on the company's day: a zone behind Berlin stores an instant still ahead when that day has ended.",
+  },
+  {
+    file: "features/brief/daily.week.test.ts",
+    why: "The strip groups meetings by the viewer's own day: a fixed zone makes the day boundaries exact.",
+  },
+  {
     file: "app/noticewhen.test.ts",
     why: "A notice's day group is cut at the reader's midnight: UTC makes the boundaries exact, and Berlin shows the same instant on the next day.",
   },

@@ -8,6 +8,7 @@
 // ranks against the rest of the queue.
 
 import { type ReactNode, useId } from "react";
+import { SentenceList } from "../../components/citations";
 import { useCanAddSuggestedContacts } from "../../components/conversationsuggestions";
 import { Button } from "../../design-system/atoms";
 import { Eyebrow } from "../../design-system/eyebrow";
@@ -25,7 +26,11 @@ import {
   saidByTheWhenLine,
 } from "../../lib/worklistcopy";
 import { codedDetail } from "../../lib/worklistreader";
-import { TaskExplanationSections } from "./taskexplanation";
+import {
+  storyParts,
+  TaskExplanationSections,
+  useTaskExplanation,
+} from "./taskexplanation";
 import { WebsiteInquiryFacts } from "./websiteinquiryfacts";
 import { useBriefAnswer, withFoldedBrief } from "./worklist.briefverbs";
 import { consequenceLine } from "./worklist.consequence";
@@ -104,6 +109,40 @@ function TaskWhy({
         <WhyNow reasons={reasons} level={subLevel} />
       </div>
     </WhyFrame>
+  );
+}
+
+/**
+ * Home's fold under a task: what the story above it left unsaid, why it is
+ * due now, and the request the reader checks for themselves.
+ */
+export function TaskWhyFolded({
+  item,
+  factsOnly,
+}: Readonly<{ item: WorklistItem; factsOnly: boolean }>) {
+  const t = useT();
+  const clock = useHappenedClock();
+  const explanation = useTaskExplanation(item.id);
+  const openerFor = useSourceOpener();
+  const { rest } = storyParts(explanation.data?.sentences ?? [], factsOnly);
+  const reasons = whyReasons(item, false, t, clock.locale, clock.zone);
+  const request = item.request_check ? todoLine(item, t, false) : null;
+  return (
+    <div className="worklist-why">
+      {item.website_inquiry && (
+        <WebsiteInquiryFacts facts={item.website_inquiry} />
+      )}
+      {rest.length > 0 && (
+        <SentenceList
+          sentences={rest}
+          natures={false}
+          onOpenEmail={(id) => openerFor({ id, kind: "email" })?.()}
+        />
+      )}
+      <WhyNow reasons={reasons} level="h3" />
+      {saysOpen(item) && request && <p>{request}</p>}
+      <OurLastReply item={item} />
+    </div>
   );
 }
 

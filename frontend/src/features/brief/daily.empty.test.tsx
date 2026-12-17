@@ -145,3 +145,24 @@ it("summarizes quiet leads without featuring non-buyers or inventing assessments
   expect(screen.queryByText("Guest host")).toBeNull();
   expect(screen.queryByText("Imported")).toBeNull();
 });
+
+it.each([
+  ["connected", true, null],
+  ["not_connected", false, en["daily.week.notConnected"]],
+  ["unreadable", false, en["daily.week.unread"]],
+] as const)(
+  "calls a clear day's calendar clear only when it is connected (%s)",
+  async (calendar, clear, notice) => {
+    stubApi({
+      "GET /home/deals": () => jsonResponse(homeDeals()),
+      "GET /activities": () =>
+        jsonResponse({ data: [], page: { has_more: false }, calendar }),
+    });
+    renderHome();
+    await screen.findByRole("heading", { name: en["daily.clear.title"] });
+    const note = document.querySelector(".daily-clear-note");
+    if (notice) expect(await screen.findByText(notice)).toBeTruthy();
+    else await screen.findByText(new RegExp(en["daily.clear.calendar"]));
+    expect(note?.textContent?.includes(en["daily.clear.calendar"])).toBe(clear);
+  },
+);

@@ -216,7 +216,7 @@ const CONTACT_STEPS: ReadonlySet<TaskType> = new Set([
   "meet",
 ]);
 
-type Steps = Readonly<{
+export type Steps = Readonly<{
   steps: ReactNode;
   fills: boolean;
   /** A read that decides `fills` is still out, so Done holds its place. */

@@ -9,6 +9,7 @@ import {
   dailyQuiet,
   dailyUnreviewed,
 } from "../../testing/daily.fixtures";
+import { meeting } from "../../testing/meetingfixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -18,6 +19,7 @@ import {
 import { NewTask } from "./brief.newtask";
 import { DailyEdition } from "./daily";
 import { DailyPlate } from "./daily.art";
+import { DailyCalendar } from "./daily.calendar";
 import { DailyCity } from "./daily.city";
 import { DailyDeals } from "./daily.deals";
 import { DailyRoundHead } from "./daily.drawer";
@@ -30,6 +32,7 @@ import { DailyOther } from "./daily.other";
 import { DailyPress } from "./daily.press";
 import { DailyPriority } from "./daily.priority";
 import { SectionHead } from "./daily.section";
+import { UpNext } from "./daily.upnext";
 import { DailyWeek } from "./daily.week";
 import { DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
@@ -200,7 +203,6 @@ export const Won: Story = {
           ...day,
           progress: day.progress?.map((event) => ({ ...event, kind: "won" })),
         }}
-        reads={false}
       />
     </div>
   ),
@@ -277,6 +279,66 @@ export const ClearWithArtwork: Story = {
 };
 export const PrintEdition: Story = {
   render: ({ day }) => (
-    <DailyPress data={day} firstName="Sam" onClose={() => {}} />
+    <DailyPress data={day} firstName="Sam" stale={false} onClose={() => {}} />
+  ),
+};
+
+// The review also weighed three deals, so they follow the lead as Up next.
+const reviewedDay: HomeDeals = {
+  ...dailyDay,
+  review: dailyDay.review && {
+    ...dailyDay.review,
+    decisions: [
+      ...dailyDay.review.decisions,
+      ...dailyDay.deals.slice(1, 4).map((row) => ({
+        obligation: `deal:${row.id}`,
+        action: "act" as const,
+        why: row.sentence?.text ?? row.name,
+      })),
+    ],
+  },
+};
+
+/** The review's other recommendations, after the one the lead names. */
+export const UpNextList: Story = {
+  render: () => {
+    const { advice } = dailyFront(reviewedDay, queue);
+    return (
+      <div className="daily">
+        {advice.state === "reviewed" && <UpNext recs={advice.upNext} />}
+      </div>
+    );
+  },
+};
+
+/** The Meetings page: the strip's other days, from the same range read. */
+export const MeetingsCalendar: Story = {
+  beforeEach: () => {
+    installFetchStub({
+      "GET /me": meRoute({}),
+      "GET /activities": () =>
+        jsonResponse({
+          data: [
+            meeting(
+              "00000000-0000-4000-8000-000000000091",
+              "2026-12-18T09:00:00Z",
+              "Pilot review",
+              "booked",
+            ),
+            meeting(
+              "00000000-0000-4000-8000-000000000092",
+              "2026-12-21T14:30:00Z",
+              "Rollout planning",
+              "booked",
+            ),
+          ],
+          page: { has_more: true },
+        }),
+    });
+  },
+  render: () => (
+    <div className="daily">
+      <DailyCalendar meetings={[]} onOpenMeeting={() => {}} />
+    </div>
   ),
 };
