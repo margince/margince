@@ -24,6 +24,7 @@ import (
 // seeding and reading.
 var FixedNow = time.Date(2026, 8, 4, 12, 0, 0, 0, time.UTC)
 
+// Ago measures the age of a record against the same clock as its reader.
 func Ago(d time.Duration) time.Time { return FixedNow.Add(-d) }
 
 // Tomorrow falls within the meeting preparation window.
@@ -45,7 +46,7 @@ var TeamGrants = principal.Permissions{
 	RowScope: principal.RowScopeTeam,
 }
 
-// Clone the grant map so a denial cannot strip access from another test.
+// WithoutGrant copies the grants so a denial cannot strip access from another test.
 func WithoutGrant(perms principal.Permissions, object string) principal.Permissions {
 	objects := make(map[string]principal.ObjectGrant, len(perms.Objects))
 	for name, grant := range perms.Objects {
