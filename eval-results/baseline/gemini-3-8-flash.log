@@ -1,0 +1,115 @@
+set -a; [ -f <repo>/backend/../.env.local ] && . <repo>/backend/../.env.local; set +a; MARGINCE_AICERT=1 MARGINCE_AICERT_TASK=home_review \
+	  MARGINCE_AICERT_ROUTING= \
+	  MARGINCE_AICERT_MODEL=gemini:gemini-3.8-flash \
+	  MARGINCE_AICERT_BASE_URL= \
+	  MARGINCE_AICERT_JUDGE_MODEL=anthropic:claude-sonnet-5-5 MARGINCE_AICERT_JUDGE_BASE_URL= \
+	  MARGINCE_AICERT_PROFILE=cloud_frontier \
+	  MARGINCE_AICERT_UPSTREAM='' \
+	  MARGINCE_AICERT_JUDGE_UPSTREAM='' \
+	  MARGINCE_AICERT_RUNS=3 MARGINCE_AICERT_TRACE="<repo>/backend/../.tmp/aicert" MARGINCE_AICERT_RESUME="" MARGINCE_AICERT_STALE_ONLY=0 \
+	  MARGINCE_AICERT_PARALLEL=4 MARGINCE_AICERT_SITE='' MARGINCE_AICERT_SCENARIO='' \
+	  GOWORK=<repo>/build/composition/go.work go test -tags e2e_llm ./internal/compose/aicert/ -run TestE2ECertify -v -count=1 -timeout 90m
+=== RUN   TestE2ECertify
+aicert: payload trace → <repo>/.tmp/aicert/aicert-trace-20261217T022304Z.jsonl
+2026/12/17 09:23:06 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=9 tokens_out=61 latency_ms=2080 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:06 INFO aicert: pre-flight served role=candidate model=gemini-3.8-flash
+2026/12/17 09:23:07 INFO ai.call task=cert_judge tier=premium provider=anthropic tokens_in=19 tokens_out=5 latency_ms=1292 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:07 INFO aicert: pre-flight served role=judge model=claude-sonnet-5-5
+2026/12/17 09:23:07 INFO aicert: certifying task=home_review tier="" rung=0 model=gemini-3.8-flash judge=claude-sonnet-5-5
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:07 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:23:10 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=1911 tokens_out=135 latency_ms=2232 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:10 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=1907 tokens_out=77 latency_ms=2373 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:10 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=1895 tokens_out=81 latency_ms=2393 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:10 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2055 tokens_out=181 latency_ms=2929 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:12 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2067 tokens_out=117 latency_ms=2313 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:12 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2059 tokens_out=125 latency_ms=2366 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:13 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2076 tokens_out=211 latency_ms=2954 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:16 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2088 tokens_out=139 latency_ms=3559 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:17 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2854 tokens_out=450 latency_ms=4304 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:19 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2870 tokens_out=833 latency_ms=6525 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:20 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=1986 tokens_out=95 latency_ms=2781 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:20 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2862 tokens_out=471 latency_ms=4566 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:22 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=1974 tokens_out=132 latency_ms=2358 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:24 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2056 tokens_out=84 latency_ms=3908 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:24 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2068 tokens_out=1886 latency_ms=13738 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:27 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2027 tokens_out=170 latency_ms=3064 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:27 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2038 tokens_out=86 latency_ms=4695 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:27 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2031 tokens_out=122 latency_ms=3467 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:29 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2027 tokens_out=119 latency_ms=2350 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:31 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2141 tokens_out=276 latency_ms=3300 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:31 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2157 tokens_out=289 latency_ms=3512 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:32 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2137 tokens_out=157 latency_ms=2717 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:33 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2168 tokens_out=160 latency_ms=2659 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:35 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2148 tokens_out=278 latency_ms=4003 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:36 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2156 tokens_out=265 latency_ms=3390 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:36 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2115 tokens_out=121 latency_ms=2436 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:37 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2127 tokens_out=131 latency_ms=2506 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:37 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_fresh site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+2026/12/17 09:23:38 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2118 tokens_out=131 latency_ms=2597 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:38 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_update site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+2026/12/17 09:23:38 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2119 tokens_out=122 latency_ms=2874 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:40 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2126 tokens_out=215 latency_ms=2983 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:41 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2011 tokens_out=61 latency_ms=2504 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:41 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2126 tokens_out=127 latency_ms=2726 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:41 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_update site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+2026/12/17 09:23:42 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2011 tokens_out=63 latency_ms=1772 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:43 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2003 tokens_out=121 latency_ms=2226 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:43 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=1982 tokens_out=4000 latency_ms=24647 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:43 INFO aicert: extending a borderline case by another round task=home_review scenario=partner_check_update runs_so_far=3
+2026/12/17 09:23:43 INFO aicert: extending a borderline case by another round task=home_review scenario=partner_check_fresh runs_so_far=3
+2026/12/17 09:23:46 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2123 tokens_out=132 latency_ms=2498 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:46 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_fresh site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+2026/12/17 09:23:46 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2115 tokens_out=135 latency_ms=2513 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:46 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_fresh site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+2026/12/17 09:23:46 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2126 tokens_out=141 latency_ms=2596 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:46 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_update site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+2026/12/17 09:23:46 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2127 tokens_out=145 latency_ms=2738 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:46 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_fresh site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+2026/12/17 09:23:49 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2114 tokens_out=116 latency_ms=2920 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:49 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_update site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+2026/12/17 09:23:49 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2118 tokens_out=205 latency_ms=2937 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:49 INFO aicert: extending a borderline case by another round task=home_review scenario=partner_check_update runs_so_far=6
+2026/12/17 09:23:49 INFO aicert: extending a borderline case by another round task=home_review scenario=partner_check_fresh runs_so_far=6
+2026/12/17 09:23:51 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2119 tokens_out=123 latency_ms=2353 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:51 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_fresh site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+2026/12/17 09:23:51 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2107 tokens_out=126 latency_ms=2543 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:51 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2111 tokens_out=121 latency_ms=2548 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:51 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_fresh site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+2026/12/17 09:23:51 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_fresh site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+2026/12/17 09:23:52 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2134 tokens_out=126 latency_ms=3144 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:52 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_update site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+2026/12/17 09:23:54 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2126 tokens_out=121 latency_ms=2195 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:54 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2114 tokens_out=147 latency_ms=3039 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:54 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_update site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+2026/12/17 09:23:54 INFO aicert: extending a borderline case by another round task=home_review scenario=partner_check_update runs_so_far=9
+2026/12/17 09:23:57 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2126 tokens_out=131 latency_ms=2531 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:57 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_update site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+2026/12/17 09:23:57 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2122 tokens_out=211 latency_ms=3033 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:57 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_update site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+2026/12/17 09:23:57 INFO ai.call task=home_review tier=frontier provider=gemini tokens_in=2122 tokens_out=128 latency_ms=3125 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:23:57 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=partner_check_update site=home_review outcome=wrong_answer want_outcome=accepted detail="northwind is routine, want one of check" cap_failures=[]
+    e2e_test.go:201: home_review: not_supported (reliability=0.67 [0.58, 0.75] judge_score_p50=not judged self_judged=false)
+--- PASS: TestE2ECertify (53.54s)
+PASS
+ok  	github.com/margince/margince/backend/internal/compose/aicert	54.871s

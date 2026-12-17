@@ -37,3 +37,24 @@ The other 7 scenarios pass every run on both models.
 - The 22 "model output failed validation" warnings in each log are not the model. They come from the prompt
   stamp, which feeds the runner `stampReply` (`aicert/promptversion.go`).
 - Local paths in the logs are replaced by `<repo>` and `<home>`.
+
+## Third candidate: gemini-3.8-flash
+
+Same SHA and flags, model default thinking level, `JUDGE=anthropic:claude-sonnet-5-5` (named, never called).
+
+| | gemini-3.8-flash |
+|---|---|
+| Verdict | not_supported |
+| Runs accepted | 32 of 48 |
+| Invalid | 0 |
+| Right `first` fact | 48 of 48 |
+| Model calls | 52 |
+| Mean input / output tokens a run | 2,214 / 294 |
+| Mean cache read / write a run | 0 / 0 |
+| Largest output of one call | 4,000 (one 24.6 s outlier; the next is 1,886) |
+| Latency p50 / p95 | 2.7 s / 7.1 s |
+| Cost a run | $0.0028 (from the record) |
+
+It fails only the partner check: `partner_check_fresh` 2/9 and `partner_check_update` 3/12, each time
+"northwind is routine, want one of check". It passes the other 9 scenarios every run, both `order_moves_first`
+scenarios included.
