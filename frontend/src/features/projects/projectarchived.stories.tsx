@@ -3,13 +3,13 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
+import type { Project } from "../../components/projectform";
 import {
   installFetchStub,
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
 import { ArchivedProjectPage } from "./projectarchived";
-import type { Project } from "./projects.form";
 
 // An archived project, drawn from its row because the server refuses its 360.
 // Its head states the archive, the phase it stopped in and its key, and

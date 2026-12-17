@@ -3,43 +3,56 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../../api/client";
-import type { CreateField } from "../../components/create";
-import { useObjectCustomFields } from "../../components/customfields.form";
-import { useOwnerPicker } from "../../components/recordowners";
-import { useSettledValue } from "../../design-system/debouncedsearch";
-import { useT } from "../../i18n";
-import { useHealthScope } from "../../lib/healthscope";
-import { unwrap } from "../../lib/problem";
+import { api } from "../api/client";
+import { useSettledValue } from "../design-system/debouncedsearch";
+import { useT } from "../i18n";
+import { useHealthScope } from "../lib/healthscope";
+import { unwrap } from "../lib/problem";
+import type { CreateField } from "./create";
+import { useObjectCustomFields } from "./customfields.form";
 import {
   mapProjectCreate,
   type Project,
   projectCreateFields,
   projectFields,
-} from "./projects.form";
+} from "./projectform";
+import { useOwnerPicker } from "./recordowners";
 
 // The one create-project form both call sites open. It holds the core fields,
 // the suggested key, the starting phase, the deal and the custom fields.
 // A company pinned by the company page drops the picker and rides the body.
+// A deal handed in by the caller is the one deal on offer, whatever its status.
+// The form opens named for it, owned by its owner and set to delivering.
+export type StartingDeal = Readonly<{
+  id: string;
+  name: string;
+  ownerId: string | null;
+}>;
+
 export function useProjectCreateForm({
   pinned,
-}: Readonly<{ pinned?: string }> = {}): {
+  deal,
+}: Readonly<{ pinned?: string; deal?: StartingDeal }> = {}): {
   fields: CreateField[];
   create: (values: Record<string, string>) => Promise<Project>;
   onValuesChange: (values: Record<string, string>) => void;
 } {
   const t = useT();
   const cf = useObjectCustomFields("project", "create");
-  const owner = useOwnerPicker(null);
+  const owner = useOwnerPicker(deal?.ownerId ?? null);
   const [values, setValues] = useState<Record<string, string>>({});
   const suggestedKey = useKeyPreview(values.name ?? "");
   const company = pinned ?? values.company_id ?? "";
-  const deals = useDealsOfCompany(company);
+  const found = useDealsOfCompany(deal ? "" : company);
+  const deals = deal ? [{ value: deal.id, label: deal.name }] : found;
   const core = projectFields(t, {
     owner,
     mode: "create",
   }).filter((field) => pinned === undefined || field.key !== "company_id");
   const extras = projectCreateFields(t, { suggestedKey, deals });
+  const fields = deal
+    ? startingFrom(deal, owner.me, [...core, ...extras])
+    : [...core, ...extras];
   const create = async (submitted: Record<string, string>) => {
     const answers =
       pinned === undefined ? submitted : { ...submitted, company_id: pinned };
@@ -51,10 +64,28 @@ export function useProjectCreateForm({
     );
   };
   return {
-    fields: [...core, ...extras, ...cf.formFields],
+    fields: [...fields, ...cf.formFields],
     create,
     onValuesChange: setValues,
   };
+}
+
+// The form as it opens for a deal: its name, its owner (blank means the
+// reader), delivery as the phase, and the deal itself.
+function startingFrom(
+  deal: StartingDeal,
+  me: string,
+  fields: CreateField[],
+): CreateField[] {
+  const initial: Record<string, string> = {
+    name: deal.name,
+    owner_id: deal.ownerId && deal.ownerId !== me ? deal.ownerId : "",
+    phase: "delivering",
+    deal_id: deal.id,
+  };
+  return fields.map((field) =>
+    field.key in initial ? { ...field, initial: initial[field.key] } : field,
+  );
 }
 
 // The key a create of this name would mint, asked of the server once the name

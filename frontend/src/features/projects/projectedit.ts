@@ -2,18 +2,18 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useObjectCustomFields } from "../../components/customfields.form";
+import {
+  mapProjectUpdate,
+  type Project,
+  projectEditRecord,
+  projectFields,
+} from "../../components/projectform";
 import type { RailEdit } from "../../components/railfield";
 import { saveRecordEdit } from "../../components/recordedit";
 import { rawRecord } from "../../components/recordfieldtypes";
 import { useOwnerPicker } from "../../components/recordowners";
 import { useT } from "../../i18n";
 import { useProjectVerbRefusal } from "./project360.refusal";
-import {
-  mapProjectUpdate,
-  type Project,
-  projectEditRecord,
-  projectFields,
-} from "./projects.form";
 
 /**
  * How a project's fields change, from its details or its "Edit project": the

@@ -122,6 +122,7 @@ func dataTaskCatalog(pool *pgxpool.Pool, now func() time.Time) []datatask.Task {
 		meetingGuestAnswersDataTask(pool),
 		calendarDescriptionsDataTask(),
 		calendarMethodsDataTask(pool),
+		activities.CalendarCommitmentsDataTask(now),
 		signalDayCountsDataTask(),
 		meetingDuplicatesDataTask(pool),
 		meetingPairsDataTask(pool),

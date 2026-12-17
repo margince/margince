@@ -115,6 +115,26 @@ describe("the account's projects panel", () => {
       screen.getByText("DEP-12").closest(".badge-category"),
     ).not.toBeNull();
   });
+
+  it("says there are no projects once the section answers with none", () => {
+    draw({
+      as_of: "2026-08-25T09:00:00Z",
+      company: {
+        id: "o-1",
+        display_name: "Brandt Automotive GmbH",
+        captured_by: "human:u1",
+        source: "manual",
+        version: 1,
+        created_at: "2026-06-01T08:00:00Z",
+        updated_at: "2026-08-01T08:00:00Z",
+      },
+      sections_omitted: [],
+      projects: [],
+    });
+    expect(
+      screen.getByText(englishCopy["projectLinks.emptyTitle"]),
+    ).toBeTruthy();
+  });
 });
 
 const ANSWERED: Company360 = {

@@ -9,7 +9,8 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { DealProjectLine, StartDeliveryPrompt } from "./dealproject";
+import { DealProjectLine } from "./dealproject";
+import { StartDeliveryPrompt } from "./dealstartdelivery";
 
 // The delivery half of a deal: which project it feeds, and the one offer a won
 // deal gets when its company has exactly one open project to feed.
