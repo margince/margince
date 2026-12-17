@@ -90,7 +90,7 @@ func TestTheReadersCalendarSaysWhetherItFeedsTheMeetingsCount(t *testing.T) {
 				seedCalendar(t, e, conn.provider, conn.status, conn.failing)
 			}
 
-			day := readOwnDay(t, e, todayAt(9*time.Hour))
+			day := readOwnDay(t, e, integration.TodayAt(9*time.Hour))
 
 			if day.Calendar == nil || *day.Calendar != tc.want {
 				t.Fatalf("calendar = %v, want %q", day.Calendar, tc.want)
@@ -148,7 +148,7 @@ func bookMeetingFor(
 func TestAnEmptyDayNamesTheNextCustomerMeetingWithOnlyVisibleAttendees(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	now := todayAt(9 * time.Hour)
+	now := integration.TodayAt(9 * time.Hour)
 	visible, hidden := horizonContacts(t, e)
 	bookOwnMeeting(t, e, "Team sync", now.Add(48*time.Hour), "")
 	// Linked to a record, but only a colleague is on it.
@@ -186,7 +186,7 @@ func TestNoNextMeetingPastTheWindowOrBesideOneLeftToday(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := integration.Setup(t)
-			now := todayAt(9 * time.Hour)
+			now := integration.TodayAt(9 * time.Hour)
 			visible, _ := horizonContacts(t, e)
 			bookOwnMeeting(t, e, "The meeting", now.Add(tc.at), "", visible)
 			if tc.at < 24*time.Hour {

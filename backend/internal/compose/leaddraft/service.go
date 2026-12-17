@@ -37,14 +37,8 @@ type LeadReader interface {
 	GetLead(ctx context.Context, id ids.LeadID, archived storekit.ArchivedFilter) (crmcontracts.Lead, error)
 }
 
-// ActivityLister is the caller's own read of what has been said to this lead,
-// newest first. Same gate as the lead page's own timeline, so a draft can only
-// stand on messages this caller could open themselves.
-//
-// Narrowed to the one question rather than taking the activities store's whole
-// list input: this package may ask for ONE lead's correspondence and nothing
-// else, and an interface carrying the filter struct would let it ask for
-// anything. compose binds the seam (compose/leaddraftseam.go).
+// ActivityLister limits draft input to one lead's messages visible to the caller.
+// The timeline read lives in compose/correspondence/lead.go.
 type ActivityLister interface {
 	ForLead(ctx context.Context, id ids.LeadID, now time.Time) ([]crmcontracts.Activity, error)
 }

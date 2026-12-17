@@ -25,6 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/mailcapture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -86,7 +87,7 @@ func captureInboundThroughRealSink(
 ) {
 	t.Helper()
 	authorizeCaptureMailbox(t, e, owner, "a@authz.test")
-	captureInboundThroughRealSinkAs(mailboxOwnerCtx(e, owner), t, e, "a@authz.test", sourceID, counterparty, threadKey)
+	captureInboundThroughRealSinkAs(mailcapture.MailboxOwnerCtx(owner), t, e, "a@authz.test", sourceID, counterparty, threadKey)
 }
 
 func authorizeCaptureMailbox(t *testing.T, e *integration.Env, owner ids.UUID, address string) {

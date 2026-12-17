@@ -232,7 +232,7 @@ These sources are read on in the tail today:
   count, taken on the first page only. A team page reads and counts the roster's tasks and nobody's in SQL, as its
   scope keeps them. Its task totals are exact only when the roster was read whole. A roster cut at its cap, or one that
   failed, leaves every category of the page without a total (`withTotals` in `attention/totals.go`).
-- Customers waiting (`WithWaitingBacklog`, `compose/attentionwaitingseam.go`). Each read judges a fixed number of
+- Customers waiting (`WithWaitingBacklog`, `compose/correspondence/waiting.go`). Each read judges a fixed number of
   messages in SQL (`modules/activities/waitingcards.go`) and folds them as the lane does. A conversation of requests
   is one card, and other mail is one card per sender and subject. The category has no count: judging every message
   costs more than the first page may spend.

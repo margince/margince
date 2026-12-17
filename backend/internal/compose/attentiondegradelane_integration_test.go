@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
+	"github.com/margince/margince/backend/internal/compose/correspondence"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/suggestionlanes"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -68,9 +69,9 @@ func TestAStuckWaitingLaneIsNamedUnavailableAndTheRestOfTheDayStillLoads(t *test
 	db := InstallationDB(e.Pool)
 	svc := newAttentionService(e.Pool, approvals.NewService(e.DB()), time.Now).
 		WithWaiting(stuckWaiting{
-			Waiting: attentionWaiting{
-				store: activities.NewStore(db),
-				deals: deals.NewStore(db, DealsInstallation()),
+			Waiting: correspondence.Waiting{
+				Activities: activities.NewStore(db),
+				Deals:      deals.NewStore(db, DealsInstallation()),
 			},
 			pool: e.Pool,
 		}).

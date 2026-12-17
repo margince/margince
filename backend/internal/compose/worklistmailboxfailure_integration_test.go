@@ -27,7 +27,7 @@ import (
 
 func captureRows(ctx context.Context, t *testing.T, e *integration.Env, scope, view string) []crmcontracts.WorklistItem {
 	t.Helper()
-	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return laneDay })
+	feed := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return integration.LaneDay })
 	day, err := feed.WorklistView(ctx, view, scope, "", ids.Nil, 25, "")
 	if err != nil {
 		t.Fatalf("reading the %s %s view: %v", scope, view, err)
@@ -109,7 +109,7 @@ func TestAFailedMailboxSyncReachesItsOwnersSystemViewAndNoOtherSellers(t *testin
 // workspace-wide rows.
 func homeSystemFor(ctx context.Context, t *testing.T, e *integration.Env) crmcontracts.HomeDeals {
 	t.Helper()
-	svc := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return laneDay })
+	svc := newAttentionService(e.Pool, approvals.NewService(e.DB()), func() time.Time { return integration.LaneDay })
 	out, err := svc.HomeDeals(ctx)
 	if err != nil {
 		t.Fatalf("reading Home's deals: %v", err)

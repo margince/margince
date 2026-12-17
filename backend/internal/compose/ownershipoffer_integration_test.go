@@ -20,6 +20,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/approvalexpiry"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -141,7 +142,7 @@ func TestADeclinedOrExpiredOfferLeavesTheRecordAndTellsTheOwner(t *testing.T) {
 		t.Errorf("the offer stays open for %s, want 7 days", window)
 	}
 	e.WsExec(t, `UPDATE approval SET expires_at = now() - interval '1 minute' WHERE id = $1`, second.ApprovalID)
-	if _, err := expiringApprovalsService(e.Pool).ExpireDue(expiryCtx(e)); err != nil {
+	if _, err := expiringApprovalsService(e.Pool).ExpireDue(approvalexpiry.ExpiryCtx()); err != nil {
 		t.Fatalf("the expiry sweep: %v", err)
 	}
 	if got := ownerOf(t, e, "contact", contact); got != e.Rep1 {

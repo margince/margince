@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/mailcapture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -76,7 +77,7 @@ func captureFromAlice(t *testing.T, e *integration.Env) ids.UUID {
 	t.Helper()
 	authorizeCaptureMailbox(t, e, e.Rep1, "a@authz.test")
 	seedAttestedOutbound(t, e, "alice-out-1", aliceSender, "alice-t1")
-	captureNamedInbound(mailboxOwnerCtx(e, e.Rep1), t, e, "a@authz.test", "alice-in-1", aliceSender, "Alice Example", "alice-t1")
+	captureNamedInbound(mailcapture.MailboxOwnerCtx(e.Rep1), t, e, "a@authz.test", "alice-in-1", aliceSender, "Alice Example", "alice-t1")
 	dispositionID, queued := openDisposition(t, e, aliceSender)
 	if !queued {
 		t.Fatal("no verdict was opened for the captured sender")

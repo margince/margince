@@ -23,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/mailcapture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -80,7 +81,7 @@ func TestAReplyToAColleaguePublishesAContactNobodyHadAnswered(t *testing.T) {
 	requireNarrowed(t, e, email, contacts.NarrowedOutboundNoAnswer)
 
 	seedThreadedMailHeldBy(t, e, e.Rep2, email, "Our offer", "outbound", "thr-colleague")
-	captureInboundThroughRealSinkAs(mailboxOwnerCtx(e, e.Rep2), t, e, "b@authz.test",
+	captureInboundThroughRealSinkAs(mailcapture.MailboxOwnerCtx(e.Rep2), t, e, "b@authz.test",
 		"reply-two-seats", email, "thr-colleague")
 
 	if visibility, _ := contactVisibility(t, e, email); visibility != "workspace" {
@@ -97,7 +98,7 @@ func TestTheVerdictPassPublishesAContactWhoseAddressAnsweredAColleague(t *testin
 	const email = "buyer@colleaguesreply.example"
 	judge(t, e, email, capture.KindContact, seedThreadedMailHeldBy(t, e, e.Rep1, email, "Intro", "outbound", "thr-col"))
 	seedThreadedMailHeldBy(t, e, e.Rep2, email, "Our offer", "outbound", "thr-col-b")
-	captureInboundThroughRealSinkAs(withoutContactUpdate(mailboxOwnerCtx(e, e.Rep2)), t, e, "b@authz.test",
+	captureInboundThroughRealSinkAs(withoutContactUpdate(mailcapture.MailboxOwnerCtx(e.Rep2)), t, e, "b@authz.test",
 		"reply-col", email, "thr-col-b")
 	requireNarrowed(t, e, email, contacts.NarrowedOutboundNoAnswer)
 
@@ -147,7 +148,7 @@ func TestAReplyInAColleaguesHeldMailboxDoesNotPublish(t *testing.T) {
 	judge(t, e, email, capture.KindContact, seedThreadedMailHeldBy(t, e, e.Rep1, email, "Intro", "outbound", "thr-col-box"))
 	seedThreadedMailHeldBy(t, e, e.Rep2, email, "Our offer", "outbound", "thr-col-box-b")
 
-	captureInboundThroughRealSinkAs(mailboxOwnerCtx(e, e.Rep2), t, e, "b@authz.test",
+	captureInboundThroughRealSinkAs(mailcapture.MailboxOwnerCtx(e.Rep2), t, e, "b@authz.test",
 		"reply-col-box", email, "thr-col-box-b")
 
 	requireStillNarrowed(t, e, email, contacts.NarrowedOutboundNoAnswer)
@@ -175,7 +176,7 @@ func TestAReplyInAMailboxHeldSinceItsImportIsNoEvidence(t *testing.T) {
 	e := setupWithOwnMailbox(t)
 	const email = "buyer@sharedthenheld.example"
 	judge(t, e, email, capture.KindContact, seedThreadedMailHeldBy(t, e, e.Rep1, email, "Intro", "outbound", "thr-shared-then"))
-	captureInboundThroughRealSinkAs(withoutContactUpdate(mailboxOwnerCtx(e, e.Rep1)), t, e, "a@authz.test",
+	captureInboundThroughRealSinkAs(withoutContactUpdate(mailcapture.MailboxOwnerCtx(e.Rep1)), t, e, "a@authz.test",
 		"reply-shared-then", email, "thr-shared-then")
 
 	e.WsExec(t, `UPDATE capture_connection SET mail_posture = 'held' WHERE user_id = $1`, e.Rep1)
@@ -193,7 +194,7 @@ func TestAReplyToAColleagueDoesNotPublishAnAdvisor(t *testing.T) {
 	requireNarrowed(t, e, email, contacts.NarrowedAdvisor)
 
 	seedThreadedMailHeldBy(t, e, e.Rep2, email, "A question", "outbound", "thr-adv-col-b")
-	captureInboundThroughRealSinkAs(mailboxOwnerCtx(e, e.Rep2), t, e, "b@authz.test",
+	captureInboundThroughRealSinkAs(mailcapture.MailboxOwnerCtx(e.Rep2), t, e, "b@authz.test",
 		"reply-adv-col", email, "thr-adv-col-b")
 
 	requireStillNarrowed(t, e, email, contacts.NarrowedAdvisor)
@@ -209,7 +210,7 @@ func TestAReplyToAColleagueOnAHeldThreadDoesNotPublish(t *testing.T) {
 	seedThreadedMailHeldBy(t, e, e.Rep2, email, "Our offer", "outbound", "thr-col-held-b")
 	seedThreadHold(t, e, "thr-col-held-b", "held")
 
-	captureInboundThroughRealSinkAs(mailboxOwnerCtx(e, e.Rep2), t, e, "b@authz.test",
+	captureInboundThroughRealSinkAs(mailcapture.MailboxOwnerCtx(e.Rep2), t, e, "b@authz.test",
 		"reply-col-held", email, "thr-col-held-b")
 
 	requireStillNarrowed(t, e, email, contacts.NarrowedOutboundNoAnswer)
@@ -441,7 +442,7 @@ func TestThePassStartsOverAndRetriesASkippedContact(t *testing.T) {
 func loseTheLivePromotion(t *testing.T, e *integration.Env, email, thread string) {
 	t.Helper()
 	judge(t, e, email, capture.KindContact, seedThreadedMailHeldBy(t, e, e.Rep1, email, "Intro", "outbound", thread))
-	captureInboundThroughRealSinkAs(withoutContactUpdate(mailboxOwnerCtx(e, e.Rep1)), t, e, "a@authz.test",
+	captureInboundThroughRealSinkAs(withoutContactUpdate(mailcapture.MailboxOwnerCtx(e.Rep1)), t, e, "a@authz.test",
 		"reply-"+thread, email, thread)
 	requireNarrowed(t, e, email, contacts.NarrowedOutboundNoAnswer)
 }

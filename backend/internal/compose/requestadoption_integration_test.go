@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactmoments"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -102,7 +103,7 @@ func TestAcceptingAnOldOwnRequestRestoresPersonalAndContactWork(t *testing.T) {
 	if page.Summary.Total != 1 || len(page.Queue) != 1 || page.Queue[0].Id != original.Id.String() {
 		t.Fatalf("accepted historical task missing: %+v", page.Summary)
 	}
-	card, err := pageAsOf(e, at).Assemble(e.Admin(), ids.From[ids.ContactKind](contact))
+	card, err := contactmoments.PageAsOf(e, at).Assemble(e.Admin(), ids.From[ids.ContactKind](contact))
 	if err != nil {
 		t.Fatal(err)
 	}

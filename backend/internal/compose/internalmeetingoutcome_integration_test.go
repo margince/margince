@@ -11,6 +11,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/workmeetings"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -57,7 +58,7 @@ func TestInternalMeetingOutcomeEligibilityAgreesOnListsAndDetails(t *testing.T) 
 		}
 		meetings[ids.UUID(row.Id)] = tc.expected
 	}
-	lane := attentionMeetingsAwaitingOutcome{store: e.Activities.WithClock(func() time.Time { return now })}
+	lane := workmeetings.AwaitingOutcome{Store: e.Activities.WithClock(func() time.Time { return now })}
 	rows, err := lane.Since(e.Admin(), attention.MeetingWindow{From: now.Add(-24 * time.Hour), Until: now}, 20, attention.TasksVisible, ids.Nil)
 	if err != nil {
 		t.Fatal(err)

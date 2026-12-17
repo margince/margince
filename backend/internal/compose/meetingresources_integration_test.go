@@ -42,7 +42,7 @@ func TestLegacyCalendarResourcesAreNotMeetingCounterparties(t *testing.T) {
 	book := func(links []activities.ActivityLinkInput) ids.UUID {
 		t.Helper()
 		row, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
-			Kind: "meeting", Subject: new("Review"), OccurredAt: new(laneDay.Add(time.Hour)), Source: "manual", HostUserID: &host, Links: links,
+			Kind: "meeting", Subject: new("Review"), OccurredAt: new(integration.LaneDay.Add(time.Hour)), Source: "manual", HostUserID: &host, Links: links,
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -91,7 +91,7 @@ func TestAnInvitedColleagueIsNoOutsidePartyToAMeeting(t *testing.T) {
 	meetingWith := func(guest string) ids.UUID {
 		t.Helper()
 		row, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
-			Kind: "meeting", Subject: new("Planning"), OccurredAt: new(laneDay.Add(time.Hour)), Source: "manual", HostUserID: &host,
+			Kind: "meeting", Subject: new("Planning"), OccurredAt: new(integration.LaneDay.Add(time.Hour)), Source: "manual", HostUserID: &host,
 		})
 		if err != nil {
 			t.Fatal(err)

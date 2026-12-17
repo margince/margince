@@ -14,6 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactmoments"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -111,7 +112,7 @@ func TestExistingRequestTaskRequiresItsAssigneeToBeAddressed(t *testing.T) {
 						t.Errorf("unowned task counted: %+v", page.Summary)
 					}
 				}
-				contactPage, err := pageAsOf(e, at.Add(time.Hour)).Assemble(e.Admin(), ids.From[ids.ContactKind](contact))
+				contactPage, err := contactmoments.PageAsOf(e, at.Add(time.Hour)).Assemble(e.Admin(), ids.From[ids.ContactKind](contact))
 				if err != nil {
 					t.Fatal(err)
 				}

@@ -133,7 +133,7 @@ func TestASenderPurgeKeepsACapturedContactSomebodyWorkedOn(t *testing.T) {
 		},
 		"a promotion of a typed lead into it": func(t *testing.T, e *integration.Env, minted ids.UUID) {
 			name, email, title := "Assistenz Kanzlei", mintedAddress, "Partnerin"
-			lead := seedHistoricalLeadAtContactEmail(t, e, ownerCtx(e), contacts.CreateLeadInput{
+			lead := integration.SeedHistoricalLeadAtContactEmail(ownerCtx(e), t, e, contacts.CreateLeadInput{
 				FullName: &name, Title: &title, Source: "manual",
 			}, email)
 			promoted, _, err := e.Contacts.PromoteLead(ownerCtx(e), lead,

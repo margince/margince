@@ -24,6 +24,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/mailcapture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -314,7 +315,7 @@ func TestAutomaticWorkFilesNoShareRequest(t *testing.T) {
 	e, held := heldByRep1(t)
 	store := contacts.NewStore(e.DB()).WithShareRequests(contactShareRequests(e.Pool))
 
-	_, err := store.CreateContact(mailboxOwnerCtx(e, e.Rep2), contacts.CreateContactInput{
+	_, err := store.CreateContact(mailcapture.MailboxOwnerCtx(e.Rep2), contacts.CreateContactInput{
 		FullName: "Pat Example",
 		Emails:   []contacts.ContactEmailInput{{Email: heldAddress, EmailType: "work", IsPrimary: true}},
 	})

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/mailcapture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -23,7 +24,7 @@ const (
 // from a private address to a partner's buyer, with Rep1 in Cc.
 func captureColleagueThread(t *testing.T, e *integration.Env, sourceID string) ids.UUID {
 	t.Helper()
-	ref, err := newCaptureSink(e.Pool, CaptureConfig{}).Upsert(mailboxOwnerCtx(e, e.Rep1), connector.NormalizedRecord{
+	ref, err := newCaptureSink(e.Pool, CaptureConfig{}).Upsert(mailcapture.MailboxOwnerCtx(e.Rep1), connector.NormalizedRecord{
 		EntityType: "activity",
 		NaturalKey: connector.NaturalKey{SourceSystem: connector.EmailSourceSystem, SourceID: sourceID},
 		Counterparty: connector.Counterparty{
