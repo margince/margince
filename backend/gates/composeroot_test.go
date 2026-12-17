@@ -154,8 +154,8 @@ const (
 	// Raised by 2 for the retry schedule and failure-cause cases of the thread check.
 	// Raised by 1 for the personal Home replay.
 	// Raised by 2 for the mail share cases: the ask, the answer, and the evidence an approval stands on.
-	// Raised by 1 for the Home certification case's update and action-rule cases.
 	// Raised by 1 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
+	// Raised by 1 for the Home certification case's update and action-rule cases.
 	composeRootTestFiles = 1_984
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
@@ -380,10 +380,10 @@ const (
 	// Raised by 172 for the personal Home runner and its certification case.
 	// Raised by 29 for the seam that runs a holder's approved share inside the approval's transaction.
 	// Raised by 4 for the retention kinds that wait on no pause.
-	// Raised by 136 for the Home certification case's prior order, dismissals and action rules.
 	// Raised by 48 for the replay filter that names the handover's records again and the cap after it.
 	// Raised by 13 for the header and imports of the handover's stayed-record file and its route.
 	// Raised by 19 to check records opened by the Home reviewer and drop a superseded first choice.
+	// Raised by 136 for the Home certification case's prior order, dismissals and action rules.
 	composeRootProductionLines = 239_153
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
@@ -535,10 +535,10 @@ const (
 	// Raised by 607 for the mail share cases: the ask, the answer, and the evidence an approval stands on.
 	// Raised by 53 for the mail share cases on an archived email and an archived named record.
 	// Raised by 31 for the retention kinds that run under a full lock.
-	// Raised by 198 for the Home certification case's update, dismissal and action-rule cases.
 	// Raised by 166 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
 	// Raised by 74 for the replay, cap and unreadable-record cases of the handover list.
 	// Raised by 10 for reuse and rejection of saved Home reads.
+	// Raised by 198 for the Home certification case's update, dismissal and action-rule cases.
 	composeRootTestLines = 377_240
 )
 
