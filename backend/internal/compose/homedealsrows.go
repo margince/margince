@@ -179,8 +179,12 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	}
 	_, hidden := f.withheld[d.ID]
 	withheld := read.WithheldSource != nil && (hidden || f.withheld == nil)
+	evidence := dealstatus.HomeEvidence{Withheld: withheld, Stored: stored, Newest: f.lastExchange[d.ID], PauseEndsAt: row.PauseEndsAt}
+	if !held && f.loc != nil && d.PastForecast(f.now.In(f.loc)) {
+		evidence.PastForecast = d.ForecastClose
+	}
 	row.Sentence = crmcontracts.HomeDealSentence{
-		Text:   dealstatus.HomeContext(f.language, f.now, f.zones.For(d.OwnerID), shown, len(read.Readiness), dealstatus.HomeEvidence{Withheld: withheld, Stored: stored, Newest: f.lastExchange[d.ID], PauseEndsAt: row.PauseEndsAt}),
+		Text:   dealstatus.HomeContext(f.language, f.now, f.zones.For(d.OwnerID), shown, len(read.Readiness), evidence),
 		MadeBy: crmcontracts.HomeDealSentenceMadeByRule, MadeAt: madeAt,
 	}
 	row.Source = homeSourceOf(f, shown)

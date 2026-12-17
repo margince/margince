@@ -35,8 +35,8 @@ import { DealProductsCard } from "./deal360/dealproducts";
 import { DealRoomCard } from "./deal360/dealroomcard";
 import type { DealStandingInputs } from "./deal360/dealstanding";
 import { DealEditContext } from "./dealedit";
-import { StartDeliveryPrompt } from "./dealproject";
 import type { Deal, Offer } from "./deals";
+import { StartDeliveryPrompt } from "./dealstartdelivery";
 import { DealStatusCardPanel, unreadHead } from "./dealstatus";
 import "./deal360/deal360.css";
 

@@ -49,25 +49,26 @@ The snapshot sets its plan mode once; task windows share mail identities, and fo
 The app requests a read-only Home grant for eligible signed-in members by default.
 If a member says no or turns it off, the app leaves it off. This does not enable other agents.
 
-The worker has one slot at the start of each reader's local day. If the first tick
-falls in working hours, it uses the first of up to 8 working hours slots.
-These run at least an hour apart. A failed job consumes its slot.
-The worker checks the same counters as Home and reuses a saved review
-only while the evidence and access still match.
+The worker has one slot at the start of each reader's local day. If the first tick falls in working hours, it uses the
+first of up to 8 working hours slots. These run at least an hour apart. A failed job consumes its slot. The worker
+checks the same counters as Home and reuses a saved review only while the evidence and access still match.
 
-The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal
-stays separate. The Worklist mail reader checks who owes a reply, includes messages
-filed on a contact alone and leaves snoozed work out.
+The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. The
+Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out.
 
 When work changes, Home shows the last advice and its time until the next review.
-An earlier decision to wait cannot hide new work.
-A check on a reply or promise you owe shows its advice beside that work and leaves the work on the row.
-A change to access, including a grant expiring, hides the saved advice. Your own
+
+If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It leaves the advice
+blank until the next review. During a burst of erasures, the worker can wait up to ten minutes before an hourly update.
+The first review of the day still runs on time.
+
+An earlier decision to wait cannot hide new work. A check on a reply or promise you owe shows its advice beside that
+work and leaves the work on the row. A change to access, including a grant expiring, hides the saved advice. Your own
 deals keep the full row even while waiting. A deal with no action has a link to open it.
 
-The reviewer reads every time on the reader's clock. A "Not right" on a deal reaches it only while the row still
-gives the advice that was marked. `homeNotRight` in `homedealsseam.go` reads it as the row does. Later reviews the same
-day reuse each fact's short label, kept in the stored result, and the next day numbers from 1.
+The reviewer reads every time on the reader's clock. A "Not right" on a deal reaches it only while the row still gives
+the advice that was marked. `homeNotRight` in `homedealsseam.go` reads it as the row does. Later reviews the same day
+reuse each fact's short label, kept in the stored result, and the next day numbers from 1.
 
 A deal shows its newest three messages, the last one of each kind, two notes and two tasks. So our own later mail
 never hides the last message received. `entryLabel` in `sellerday/entries.go` names each one from stored fields, never
@@ -221,9 +222,8 @@ your brief. A screen that puts the work of several colleagues side by side reads
 one day end. A reader with no zone of their own falls back to the installation's. One function answers this for every
 reader (`compose/dayrule`), and the same rule in SQL is `occurredday.ZoneSQL`.
 
-Each source reads a batch after where it stopped. A row is shown only once no source with more rows could still
-hold an earlier one. Each source then moves to the row after the last one it gave, and reads the rest again on the
-next page.
+Each source reads a batch after where it stopped. A row is shown only once no source with more rows could still hold an
+earlier one. Each source then moves to the row after the last one it gave, and reads the rest again on the next page.
 
 The first page decides which sources the tail reads: those its lanes cut. After that, a source leaves the tail only
 when its own read finds nothing more, so completing tasks above never ends it. The cursor also keeps the first page's

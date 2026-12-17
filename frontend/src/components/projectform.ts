@@ -1,32 +1,32 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { components } from "../../api/schema";
-import { searchCompanyTargets } from "../../components/companyform";
-import type { CreateField } from "../../components/create";
+import type { components } from "../api/schema";
+import { PHASE_LABEL } from "../format/projectphase";
+import { trimServerSpace } from "../format/servertrim";
+import type { MessageKey } from "../i18n/en";
+import { faultSentenceFor } from "../lib/problem";
+import { TEXT_LIMITS } from "../lib/textlimits_gen";
+import { searchCompanyTargets } from "./companyform";
+import type { CreateField } from "./create";
 import {
   type ProjectOwnerPicker,
   projectOwnerField,
-} from "../../components/projectownerfield";
-import { PHASE_LABEL } from "../../format/projectphase";
-import { trimServerSpace } from "../../format/servertrim";
-import type { MessageKey } from "../../i18n/en";
-import { faultSentenceFor } from "../../lib/problem";
-import { TEXT_LIMITS } from "../../lib/textlimits_gen";
+} from "./projectownerfield";
 
 // The project form's vocabulary and transport, with no React in it: what the
 // create and edit dialogs ask, and
 // sees it, and how the answers become the two request bodies.
 
 export type Project = components["schemas"]["Project"];
-export type { ProjectPhase } from "../../format/projectphase";
+export type { ProjectPhase } from "../format/projectphase";
 export {
   isProjectPhase,
   PHASE_LABEL,
   PROJECT_PHASES,
-} from "../../format/projectphase";
+} from "../format/projectphase";
 
-import { characterCount } from "../../lib/charactercount";
+import { characterCount } from "../lib/charactercount";
 
 type CreateProjectRequest = components["schemas"]["CreateProjectRequest"];
 type UpdateProjectRequest = components["schemas"]["UpdateProjectRequest"];

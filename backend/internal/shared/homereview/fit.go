@@ -13,7 +13,7 @@ import (
 // EvidenceLimit is the most fact text one review sends, in bytes. The rest of a
 // turn's limit holds the goal and a retry. A record read with no room left is
 // answered as omitted, because a missing deal costs more than a missing detail.
-const EvidenceLimit = 78 << 10
+const EvidenceLimit = 76 << 10
 
 // room is how many runes one entry's text keeps: a mail still to answer, the
 // newest entries, then the rest.

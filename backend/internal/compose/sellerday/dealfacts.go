@@ -21,7 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
-func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, openTasks map[string]bool, in *homereview.Input) error {
+func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, openTasks map[string]bool, in *homereview.Input, record *time.Location) error {
 	base, err := identity.BaseCurrencyShownTx(ctx, tx)
 	if err != nil {
 		return err
@@ -56,14 +56,20 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	if err != nil {
 		return err
 	}
+	meetings, moreMeetings, err := pendingMeetings(ctx, tx, reader, now.In(record), touches)
+	if err != nil {
+		return err
+	}
+	in.Partial = in.Partial || moreMeetings
 	filings := dealFilings(in, keys, touches)
 	for _, d := range portfolio {
 		in.Subjects.Deals = append(in.Subjects.Deals, d.ID)
 		if d.CompanyID != nil {
 			in.Subjects.Companies = append(in.Subjects.Companies, *d.CompanyID)
 		}
-		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, openTasks)
+		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, openTasks, record)
 		nameDealOwner(&fact, d, names)
+		addLaterMeeting(in, &fact, touches[d.ID].Activities, meetings, record)
 		fact.Summary += DismissedNote(notRight[d.ID])
 		in.Facts = append(in.Facts, fact)
 	}
@@ -114,7 +120,7 @@ func nameDealOwner(f *homereview.Fact, d deals.HomeDeal, names map[ids.UUID]stri
 	}
 }
 
-func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]int, openTasks map[string]bool) homereview.Fact {
+func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]int, openTasks map[string]bool, record *time.Location) homereview.Fact {
 	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: dealKind, Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader), ReaderRole: string(d.ReaderRole(reader))}
 	if d.PauseEndsAt != nil {
 		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
@@ -126,6 +132,9 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 	}
 	if d.ForecastClose != nil {
 		fmt.Fprintf(&b, "; forecast close %s", d.ForecastClose.Format(time.DateOnly))
+		if d.PastForecast(now) {
+			b.WriteString(" [past forecast]")
+		}
 	}
 	if d.AmountMinor != nil && d.Currency != nil {
 		fmt.Fprintf(&b, "; %s %s", values.MajorUnits(*d.AmountMinor, *d.Currency), *d.Currency)
@@ -138,7 +147,7 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 	for _, a := range exchangeOf(touches) {
 		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), now.Location())
 		if a.Kind == crmcontracts.ActivityKindTask {
-			e.Head += taskStatus(a, reader, now)
+			e.Head += taskStatus(a, reader, now, record)
 		}
 		if d.OwnerID != nil && a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.UserId != nil && ids.UUID(*a.Voice.Author.UserId) == *d.OwnerID {
 			e.Head += " [author is deal owner]"
@@ -151,7 +160,7 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 	return f
 }
 
-func taskStatus(a crmcontracts.Activity, reader ids.UUID, now time.Time) string {
+func taskStatus(a crmcontracts.Activity, reader ids.UUID, now time.Time, record *time.Location) string {
 	assigned := "unassigned"
 	if a.AssigneeId != nil {
 		assigned = "another seller"
@@ -161,7 +170,7 @@ func taskStatus(a crmcontracts.Activity, reader ids.UUID, now time.Time) string 
 	}
 	status := fmt.Sprintf(" [assigned to %s, done=%t", assigned, a.IsDone != nil && *a.IsDone)
 	if a.DueAt != nil {
-		status += ", due " + taskDue(a.DueAt, a.DueHasTime != nil && *a.DueHasTime, now)
+		status += ", due " + taskDue(a.DueAt, a.DueHasTime != nil && *a.DueHasTime, a.DueIntent, record, now.Location())
 	}
 	return status + "]"
 }

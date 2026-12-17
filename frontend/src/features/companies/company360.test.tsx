@@ -421,6 +421,8 @@ describe("company view — figures that outlive the list they sit under", () => 
         deals: {
           data: [],
           page: emptyPage,
+          won: [],
+          won_page: emptyPage,
           won_lifetime: { amount_minor: 12_000_000, currency: "EUR" },
           lost_count: 3,
         },

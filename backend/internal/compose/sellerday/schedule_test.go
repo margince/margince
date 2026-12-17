@@ -71,7 +71,7 @@ func TestDealReviewDoesNotMistakeAColleagueForABuyerReply(t *testing.T) {
 		Kind: crmcontracts.ActivityKindEmail, Direction: &direction,
 		Voice: &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: &name}},
 	}
-	fact := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil))
+	fact := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC))
 	if !strings.Contains(fact, "SENT") || !strings.Contains(fact, "by Sam (colleague)") || strings.Contains(fact, entryReceived) {
 		t.Fatalf("internal reply attributed to a customer: %q", fact)
 	}
@@ -97,7 +97,7 @@ func TestFoldedLeadsDoNotCrowdOutTodaysReview(t *testing.T) {
 		contacts.HomeLead{ID: ids.NewV7(), Name: "waiting", OwnerID: &reader, LastInboundAt: &received, LastOutboundAt: &sent},
 		contacts.HomeLead{ID: ids.NewV7(), Name: "follow-up", OwnerID: &reader, NextTaskDueAt: &tomorrow, LastInboundAt: &sent, LastOutboundAt: &received})
 	in := homereview.Input{Subjects: &model.Subjects{}}
-	includeLeads(&in, leads, reader, now)
+	includeLeads(&in, leads, reader, now, time.UTC)
 	if len(in.Facts) != 4 || len(in.Subjects.Leads) != 4 || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
 		t.Fatalf("review has %d facts and %d contacts", len(in.Facts), len(in.Subjects.Contacts))
 	}
@@ -149,7 +149,7 @@ func TestANewEnquiryOwedAReplyIsReviewedAheadOfOldQuietLeads(t *testing.T) {
 	enquiry := contacts.HomeLead{ID: ids.NewV7(), Name: "new enquiry", Source: string(provenance.RecordSourceWebform), OwnerID: &reader, OwesReply: true, LastInboundAt: &asked}
 	leads = append(leads, enquiry)
 	in := homereview.Input{Reader: "rep", Revision: "1", Day: "2026-01-06", Subjects: &model.Subjects{}}
-	includeLeads(&in, leads, reader, now)
+	includeLeads(&in, leads, reader, now, time.UTC)
 	if len(in.Facts) <= 25 || slices.ContainsFunc(in.Facts, func(f homereview.Fact) bool { return f.Obligation }) {
 		t.Fatalf("%d leads are visible, some may be obligations, so the review's lead room is never reached", len(in.Facts))
 	}
@@ -165,7 +165,7 @@ func TestANewEnquiryOwedAReplyIsReviewedAheadOfOldQuietLeads(t *testing.T) {
 func TestFoldedLeadLinkedToTaskRetainsContactScope(t *testing.T) {
 	lead, contact := ids.NewV7(), ids.NewV7()
 	in := homereview.Input{Subjects: &model.Subjects{Leads: []ids.UUID{lead}}}
-	includeLeads(&in, []contacts.HomeLead{{ID: lead, ContactIDs: []ids.UUID{contact}}}, ids.NewV7(), time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC))
+	includeLeads(&in, []contacts.HomeLead{{ID: lead, ContactIDs: []ids.UUID{contact}}}, ids.NewV7(), time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC), time.UTC)
 	if len(in.Facts) != 0 || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
 		t.Fatal("a linked task must keep the contact restriction without another lead suggestion")
 	}
@@ -285,7 +285,7 @@ func TestAccountBriefSeparatesDatesActorsAndEvidence(t *testing.T) {
 	if len(in.Subjects.Activities) != 3 {
 		t.Fatalf("expected three distinct activities: %v", in.Subjects.Activities)
 	}
-	fact := reviewDeal(deal, reader, now, touches[deal.ID].Activities, filings, nil)
+	fact := reviewDeal(deal, reader, now, touches[deal.ID].Activities, filings, nil, time.UTC)
 	nameDealOwner(&fact, deal, map[ids.UUID]string{owner: "Sam Doe"})
 	text := factText(fact)
 	if fact.ReaderRole != "account_owner" || fact.Owner != "colleague Sam Doe" || fact.Due != "" || fact.Obligation {
@@ -305,7 +305,7 @@ func TestAColleaguesDatedCallbackDoesNotBelongToTheDealOwner(t *testing.T) {
 	reader := ids.NewV7()
 	due := time.Date(2026, 1, 5, 8, 0, 0, 0, time.UTC)
 	task := crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, OccurredAt: due.AddDate(0, -2, 0), DueAt: &due, AssigneeId: new(openapi_types.UUID(ids.NewV7())), IsDone: new(false)}
-	fact := reviewDeal(deals.HomeDeal{OwnerID: &reader}, reader, due, []crmcontracts.Activity{task}, nil, nil)
+	fact := reviewDeal(deals.HomeDeal{OwnerID: &reader}, reader, due, []crmcontracts.Activity{task}, nil, nil, time.UTC)
 	if !strings.Contains(factText(fact), "another seller, done=false, due 2026-01-05") || fact.Obligation || fact.Due != "" {
 		t.Fatal(fact)
 	}
@@ -333,5 +333,38 @@ func TestUpcomingBookingEntersReviewWithoutAPastTouch(t *testing.T) {
 	lead.OwnerID = nil
 	if leadConversation(lead, time.Time{}) {
 		t.Fatal("unassigned booking entered personal review")
+	}
+}
+
+func TestReviewKeepsTaskDateAcrossTimeZones(t *testing.T) {
+	record := time.FixedZone("record", 3600)
+	due := time.Date(2026, 1, 5, 22, 59, 59, 0, time.UTC)
+	reader := ids.NewV7()
+	now := due.In(time.FixedZone("viewer", 7*3600))
+	task := activities.OpenTask{DueAt: &due}
+	if got := reviewTask(task, reader, now, record).Due; got != "2026-01-05" {
+		t.Fatalf("record date %s", got)
+	}
+	task.DueIntent = &crmcontracts.IntentTime{WallClock: "2026-01-06T23:59:59"}
+	if got := reviewTask(task, reader, now, record).Due; got != "2026-01-06" {
+		t.Fatalf("chosen day %s", got)
+	}
+	task.DueHasTime = true
+	if got := reviewTask(task, reader, now, record).Due; got != due.In(now.Location()).Format(time.RFC3339) {
+		t.Fatalf("timed task %s", got)
+	}
+}
+
+func TestReviewDeferralAfterErasureIsBounded(t *testing.T) {
+	start := time.Date(2026, 1, 5, 10, 0, 0, 0, time.UTC)
+	if cleanupActive(start, nil, nil) || !cleanupActive(start, &start, &start) {
+		t.Fatal("expected a delay only for a fresh erasure")
+	}
+	if cleanupActive(start.Add(2*time.Minute), &start, &start) {
+		t.Fatal("quiet period ended")
+	}
+	end := start.Add(10 * time.Minute)
+	if cleanupActive(end, &start, &end) {
+		t.Fatal("cleanup starved review")
 	}
 }

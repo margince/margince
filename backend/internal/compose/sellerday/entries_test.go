@@ -38,7 +38,7 @@ func TestADealKeepsTheLastReceivedMessageUnderOurLaterMail(t *testing.T) {
 			touchAt(crmcontracts.ActivityKindNote, out, at.Add(time.Duration(10+i)*time.Hour), "Call notes."),
 			touchAt(crmcontracts.ActivityKindTask, out, at.Add(time.Duration(20+i)*time.Hour), "Send the plan."))
 	}
-	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil))
+	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, time.UTC))
 	if !strings.Contains(text, "Not before 20 January") || !strings.Contains(text, "last message received 2026-01-05T09:00:00Z") {
 		t.Errorf("the last received message was pushed out: %s", text)
 	}
@@ -83,7 +83,7 @@ func TestATouchIsLabelledFromItsRecordedFields(t *testing.T) {
 func TestALinkInAMessageIsNamedNotCopied(t *testing.T) {
 	t.Parallel()
 	mail := storedMail("Slides", "The deck is at https://example.test/very/long/tracking?id=123 for review.")
-	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil))
+	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC))
 	if strings.Contains(text, "example.test") || !strings.Contains(text, "The deck is at [link] for review.") ||
 		!strings.Contains(text, "received none in the last 25 entries") {
 		t.Fatalf("the link reached the reviewer: %s", text)

@@ -16,14 +16,17 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
+	"github.com/margince/margince/backend/internal/compose/dayrule"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
@@ -42,6 +45,10 @@ const touchRunes = 800
 // reviewInput reads the reader's tasks, leads and deals as facts.
 func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) (homereview.Input, error) {
 	in := homereview.Input{Reader: reader.String(), Day: now.Format(time.DateOnly), Language: string(identity.ReaderLanguageForRecord(ctx, tx))}
+	record, err := dayrule.Zone(ctx, tx, occurredday.Combined, ids.Nil)
+	if err != nil {
+		return in, err
+	}
 	tasks, more, err := s.Activities.ListOpenTasksTx(ctx, tx, activities.ListOpenTasksInput{AsOf: now, AssigneeID: &reader, Limit: 200})
 	if err != nil {
 		return in, err
@@ -59,22 +66,22 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 				return in, err
 			}
 		}
-		in.Facts = append(in.Facts, reviewTask(task, reader, now))
+		in.Facts = append(in.Facts, reviewTask(task, reader, now, record))
 		openTasks[task.ID.String()] = true
 	}
 	leads, err := contacts.HomeLeadsTx(ctx, tx, reader, now.UTC(), s.SDRTeam)
 	if err != nil {
 		return in, err
 	}
-	includeLeads(&in, leads, reader, now)
+	includeLeads(&in, leads, reader, now, record)
 	if err := leadHistory(ctx, tx, &in, leads, now, openTasks); err != nil {
 		return in, err
 	}
-	err = s.includeDeals(ctx, tx, reader, now, openTasks, &in)
+	err = s.includeDeals(ctx, tx, reader, now, openTasks, &in, record)
 	return in, err
 }
 
-func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UUID, now time.Time) {
+func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UUID, now time.Time, record *time.Location) {
 	taskLeads := in.Subjects.Leads
 	for _, lead := range urgentFirst(leads) {
 		state, visible := attention.ReviewLead(lead, now)
@@ -86,7 +93,7 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 		}
 		in.Subjects.Leads = append(in.Subjects.Leads, lead.ID)
 		in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
-		in.Facts = append(in.Facts, reviewLead(lead, reader, now, state))
+		in.Facts = append(in.Facts, reviewLead(lead, reader, now, record, state))
 	}
 }
 
@@ -142,17 +149,19 @@ func reviewInstant(at *time.Time, loc *time.Location) string {
 	return at.In(loc).Format(time.RFC3339)
 }
 
-func taskDue(at *time.Time, timed bool, now time.Time) string {
+// taskDue names a dated task's day in the record zone that stored it, and a
+// timed one on the reader's clock.
+func taskDue(at *time.Time, timed bool, intent *crmcontracts.IntentTime, record, clock *time.Location) string {
 	if at != nil && !timed {
-		return at.In(now.Location()).Format(time.DateOnly)
+		return deadline.TaskDueOn(at, timed, storekit.WallClock(intent), record).In(record).Format(time.DateOnly)
 	}
-	return reviewInstant(at, now.Location())
+	return reviewInstant(at, clock)
 }
 
-func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homereview.Fact {
+func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time, record *time.Location) homereview.Fact {
 	f := homereview.Fact{
 		ID: "activity:" + t.ID.String(), Kind: "task", Owner: reviewOwner(t.AssigneeID, reader),
-		Summary: t.Subject, Due: taskDue(t.DueAt, t.DueHasTime, now), Obligation: true,
+		Summary: t.Subject, Due: taskDue(t.DueAt, t.DueHasTime, t.DueIntent, record, now.Location()), Obligation: true,
 	}
 	if t.SourceSystem != "" {
 		f.Summary += "; source " + t.SourceSystem
@@ -172,7 +181,7 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homerevie
 	return f
 }
 
-func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, state crmcontracts.HomeLeadRowState) homereview.Fact {
+func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, record *time.Location, state crmcontracts.HomeLeadRowState) homereview.Fact {
 	needsReview := l.OwesReply || state == crmcontracts.HomeLeadRowStateAnswered
 	detail := string(state)
 	if state == "" {
@@ -202,7 +211,7 @@ func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, state crmco
 	}
 	if l.NextTaskSubject != nil || l.NextTaskDueAt != nil {
 		f.Summary += "; linked task (assignee unverified) " + derefString(l.NextTaskSubject)
-		if due := taskDue(l.NextTaskDueAt, l.NextTaskHasTime, now); due != "" {
+		if due := taskDue(l.NextTaskDueAt, l.NextTaskHasTime, l.NextTaskDueIntent, record, now.Location()); due != "" {
 			f.Summary += " due " + due
 			if state == crmcontracts.HomeLeadRowStateAttemptDue {
 				f.Due = due
@@ -313,10 +322,9 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 	m.partial = m.partial || cut
 	// Sent follow-ups are optional. Keep room for incoming requests and tasks
 	// even when the follow-up scan returns hundreds of messages.
-	const maxFollowUps = 12
-	if len(sent) > maxFollowUps {
+	if len(sent) > attention.ReviewFollowUpLimit {
 		m.partial = true
-		sent = sent[:maxFollowUps]
+		sent = sent[:attention.ReviewFollowUpLimit]
 	}
 	for _, row := range sent {
 		mail := row.EmailSummary
