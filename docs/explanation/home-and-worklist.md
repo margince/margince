@@ -10,10 +10,9 @@ own. Promises read from a conversation reach the queue through one dispatch rule
 Home's completed changes and Worklist history use the same reader in `magic/completed.go`.
 It owns admission, grouping, order and receipt identity. History keeps missing-source and lower-bound counts across pages.
 
-The weekly job freezes
-each member's week and then each team's. A frozen week never changes, except that a team week with no
-measured member is replaced by its first real measure. The user-facing rules are in the
-handbook pages `your-day.md` and `your-week.md`; this page holds the reasons and the code.
+The weekly job freezes each member's week and then each team's. A frozen week never changes, except that a team week
+with no measured member is replaced by its first real measure. The user-facing rules are in the handbook pages
+`your-day.md` and `your-week.md`; this page holds the reasons and the code.
 
 The code:
 
@@ -26,11 +25,10 @@ The code:
 - `backend/internal/modules/notices/store.go` and `backend/internal/modules/automation/handlers_event.go`: stage change notices.
 - `frontend/src/lib/router.tsx` and `frontend/src/features/brief/brief.queue.tsx`: old addresses.
 
-The Worklist read still takes `shape=home`. The contract flags it as old, and the web app no longer sends it. The read assembles
-and ranks the same lanes, and Focus, the summary, the counted candidates and the figures are the same as
-the queue's. It then carries only the day's meeting rows, and skips the page cut, the walk and the rows
-below the cut. Home reads `GET /home/deals`, which keeps no answer between reads.
-The Worklist drawer reads the queue itself when it opens.
+The Worklist read still takes `shape=home`. The contract flags it as old, and the web app no longer sends it. The read
+assembles and ranks the same lanes, and Focus, the summary, the counted candidates and the figures are the same as the
+queue's. It then carries only the day's meeting rows, and skips the page cut, the walk and the rows below the cut. Home
+reads `GET /home/deals`, which keeps no answer between reads. The Worklist drawer reads the queue itself when it opens.
 
 Worklist snapshots and ranked search queries share the pool's read allowance in `database/readadmission.go`. They wait for that allowance before they use a connection. The `database.read_concurrency` boot setting sizes that allowance, bounded by half the pool with at least one slot. This leaves room for short transactions such as the signed-in user's profile. The wait ends when the caller leaves or the queue deadline expires.
 
@@ -74,10 +72,10 @@ A deal shows its newest three messages, the last one of each kind, two notes and
 never hides the last message received. `entryLabel` in `sellerday/entries.go` names each one from stored fields, never
 from its words. A mail that bounced or never left says so. Leads that wait for our first reply are read first.
 
-A day too full for one turn is still reviewed. `fit` in `shared/homereview` first cuts each message shorter: older
-entries first, then the newest, and a mail still to answer or a meeting held this week last. Only then does it drop the
-quietest facts and mark the review partial, never a promise or a reply owed. A colleague's work goes first, then leads
-that do not wait for us, then sent mail. A deal behind a task or an owed mail goes last.
+A day too full for one turn is still reviewed. `fit` in `shared/homereview` first cuts older entries, then the newest.
+A mail still to answer and a meeting held this week are cut last. Then it drops the quietest facts and marks the review
+partial, never a promise or a reply owed. A colleague's work goes first, then leads that do not wait for us, then sent
+mail. A deal behind a task or an owed mail goes last.
 
 The validator cuts a reason that is too long instead of refusing the day. A `wait` on the reader's own task becomes
 `routine`, so the task stays listed. A mail that asks for nothing may be left to its deal's brief.
@@ -103,11 +101,10 @@ replies would fill the page with one kind of work.
 The classifiers hold the windows. `waitingStaleDays` (14, `classifywaiting.go`) moves an old wait out of the
 top band, since two weeks of silence has already cost what it will cost. An old wait on an open deal stays in recovery.
 
-`classifylegal.go` lifts a privacy notice duty 7 days before its deadline. Then `openedOverdue`
-ranks a duty recorded more than 24 hours after its deadline as routine, with the reason `opened_overdue`.
-That is imported history, not today's breach; a duty that fell due while on record stays urgent.
-`recoveryHorizonDays` (14, `classifyrisk.go`) makes deal recovery urgent when the expected close is past or
-inside it.
+`classifylegal.go` lifts a privacy notice duty 7 days before its deadline. Then `openedOverdue` ranks a duty recorded
+more than 24 hours after its deadline as routine, with the reason `opened_overdue`. That is imported history, not
+today's breach; a duty that fell due while on record stays urgent. `recoveryHorizonDays` (14, `classifyrisk.go`) makes
+deal recovery urgent when the expected close is past or inside it.
 
 A meeting that starts within `meetingHorizon` (2 hours, `rank.go`) is `levelWaiting` until the reader says
 **I’m ready** (`classifyMeeting` in `meeting.go`). Then it keeps its `meeting_soon` reason at `levelAgreed`.
@@ -119,10 +116,9 @@ description. A change to any of them asks again; a note typed into the meeting d
 `view` (`attention/views.go`) splits the ranked day into **Today**, **Decisions** and **System** by category.
 The split comes before the page is cut, so a walk never reaches another view's rows. The cursor binds the view.
 
-A task due in the `upcomingHorizonDays` (14, `feed.go`) after today takes the `upcoming` category
-(`classify.go`), unless it is late or its reminder is due. Such a row is shown only when the filter asks for
-`upcoming`, and `summary` never counts it, so later work cannot raise Today's total. The lanes read no task due
-after that window.
+A task due in the `upcomingHorizonDays` (14, `feed.go`) after today takes the `upcoming` category (`classify.go`),
+unless it is late or its reminder is due. Such a row is shown only when the filter asks for `upcoming`, and `summary`
+never counts it, so later work cannot raise Today's total. The lanes read no task due after that window.
 
 ## Deal suggestions need current facts
 

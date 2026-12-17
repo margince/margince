@@ -385,8 +385,8 @@ const (
 	// Raised by 19 to check records opened by the Home reviewer and drop a superseded first choice.
 	// Raised by 8 for the field masks on lead and deal names in Home milestones.
 	// Raised by 3 for the shared lead review reader on HTTP and agent surfaces.
-	// Raised by 158 for the Home certification case, the reviewer's "Not right" read and the Deal Room source name.
 	// Raised by 1 so the Home day-version fold carries the access counter.
+	// Raised by 158 for the Home certification case, the reviewer's "Not right" read and the Deal Room source name.
 	composeRootProductionLines = 239_187
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
