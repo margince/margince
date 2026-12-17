@@ -39,8 +39,11 @@ func (s *Store) List(ctx context.Context, recordType string, recordID ids.UUID) 
 			return err
 		}
 		own, live, err := liveName(ctx, tx, recordType, recordID)
-		if err != nil || !live {
+		if err != nil {
 			return err
+		}
+		if !live {
+			return apperrors.ErrNotFound
 		}
 		rows, err := tx.Query(ctx, `
 			SELECT `+linkColumns+` FROM record_link

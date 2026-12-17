@@ -65,6 +65,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 24h
+    retention: false
     fans_out_to: foo_workspace
     fan_out_unit: installation
   foo_workspace:
@@ -86,6 +87,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 24h
+    retention: false
     fans_out_to: nobody
     fan_out_unit: installation
 `, "nobody")
@@ -158,6 +160,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 24h
+    retention: false
     fan_out_unit: installation
 `, fanOutPairingRule)
 }
@@ -172,6 +175,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 24h
+    retention: false
     fans_out_to: foo_workspace
   foo_workspace:
     role: worker
@@ -197,6 +201,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 24h
+    retention: false
     fans_out_to: shared_child
     fan_out_unit: installation
   bar:
@@ -206,6 +211,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 24h
+    retention: false
     fans_out_to: shared_child
     fan_out_unit: connection
   shared_child:
@@ -229,6 +235,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 24h
+    retention: false
     fans_out_to: shared_child
     fan_out_unit: installation
   bar:
@@ -238,6 +245,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 24h
+    retention: false
     fans_out_to: shared_child
     fan_out_unit: installation
   shared_child:
@@ -259,6 +267,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 24h
+    retention: false
     fans_out_to: foo_workspace
     fan_out_unit: tenant
   foo_workspace:
@@ -366,6 +375,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: {setting: installation.foo_seconds, off_at_zeroo: true}
+    retention: false
     fans_out_to: foo_workspace
     fan_out_unit: installation
   foo_workspace:
@@ -390,6 +400,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: {operator: Interval}
+    retention: false
     fans_out_to: foo_workspace
     fan_out_unit: installation
   foo_workspace:
@@ -413,6 +424,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: {setting: installation.foo_seconds, off_at_zero: true}
+    retention: false
     fans_out_to: foo_workspace
     fan_out_unit: installation
   foo_workspace:
@@ -494,6 +506,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 24h
+    retention: false
 `, "fans out to nothing")
 }
 
@@ -529,6 +542,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: on_demand
+    retention: false
     fans_out_to: a_workspace
     fan_out_unit: installation
 `
@@ -640,6 +654,7 @@ kinds:
     timeout: 1m
     opts_owner: caller
     cadence: 1h
+    retention: false
     fans_out_to: a_kind
     fan_out_unit: installation
   a_kind:
@@ -816,6 +831,7 @@ kinds:
     timeout: 2m
     opts_owner: caller
     cadence: 24h
+    retention: false
     fans_out_to: foo_workspace
     fan_out_unit: installation
   foo_workspace:
@@ -837,5 +853,40 @@ kinds:
 		if !regexp.MustCompile(`InboundCapture:\s+true`).MatchString(specBlock(t, src, kind)) {
 			t.Errorf("%s rendered without InboundCapture: true", kind)
 		}
+	}
+}
+
+// A kind on a clock says whether it is a retention sweep, since neither default
+// is safe. A retention kind reaches its Spec and takes no second lock posture.
+func TestRetentionIsDeclaredOnEveryKindOnAClock(t *testing.T) {
+	const sweep = validQueues + `
+kinds:
+  foo_sweep:
+    role: worker
+    fleet: true
+    go_type: FooSweepArgs
+    queue: default
+    timeout: 2m
+    opts_owner: caller
+    cadence: 1h
+`
+	mustFail(t, sweep, "declares a cadence and no retention")
+	retained := strings.Replace(sweep, "    cadence: 1h\n", "    cadence: 1h\n    retention: true\n", 1)
+	mustFail(t, strings.Replace(retained, "    fleet: true\n", "    fleet: true\n    inbound_capture: true\n", 1),
+		"retention already runs under every lock")
+
+	src, err := emitSpecs(mustParse(t, retained), "hash")
+	if err != nil {
+		t.Fatalf("emitting specs: %v", err)
+	}
+	if !regexp.MustCompile(`Retention:\s+true`).MatchString(specBlock(t, src, "foo_sweep")) {
+		t.Error("foo_sweep rendered without Retention: true")
+	}
+	declined := strings.Replace(sweep, "    cadence: 1h\n", "    cadence: 1h\n    retention: false\n", 1)
+	if src, err = emitSpecs(mustParse(t, declined), "hash"); err != nil {
+		t.Fatalf("emitting specs: %v", err)
+	}
+	if strings.Contains(specBlock(t, src, "foo_sweep"), "Retention") {
+		t.Error("retention: false rendered a Retention field")
 	}
 }

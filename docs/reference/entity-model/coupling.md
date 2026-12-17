@@ -11,7 +11,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 | Area | Tables | Columns | Inbound keys | Outbound keys | Outbound cascades |
 |---|--:|--:|--:|--:|--:|
 | [activities](activities.md) | 33 | 439 | 34 | 48 | 25 |
-| [agents](agents.md) | 3 | 28 | 0 | 5 | 1 |
+| [agents](agents.md) | 3 | 29 | 0 | 5 | 1 |
 | [ai](ai.md) | 12 | 190 | 0 | 2 | 0 |
 | [aiactivity](aiactivity.md) | 1 | 24 | 0 | 2 | 0 |
 | [approvals](approvals.md) | 3 | 51 | 6 | 8 | 2 |
@@ -23,7 +23,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 | [collections](collections.md) | 13 | 101 | 1 | 9 | 6 |
 | [commissions](commissions.md) | 1 | 18 | 0 | 2 | 2 |
 | [comms](comms.md) | 1 | 54 | 5 | 7 | 1 |
-| [compose](compose.md) | 47 | 416 | 12 | 33 | 29 |
+| [compose](compose.md) | 47 | 417 | 12 | 33 | 29 |
 | [consent](consent.md) | 23 | 314 | 2 | 44 | 20 |
 | [contacts](contacts.md) | 50 | 716 | 80 | 37 | 14 |
 | [continuity](continuity.md) | 1 | 7 | 0 | 0 | 0 |
@@ -45,7 +45,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 | [projects](projects.md) | 3 | 43 | 12 | 3 | 0 |
 | [recordlinks](recordlinks.md) | 1 | 8 | 0 | 0 | 0 |
 | [reporting](reporting.md) | 14 | 120 | 0 | 12 | 0 |
-| [search](search.md) | 4 | 42 | 0 | 4 | 2 |
+| [search](search.md) | 4 | 43 | 0 | 4 | 2 |
 | [signals](signals.md) | 2 | 43 | 2 | 9 | 4 |
 | [webforms](webforms.md) | 2 | 28 | 0 | 4 | 0 |
 | [webhooks](webhooks.md) | 2 | 32 | 0 | 1 | 1 |

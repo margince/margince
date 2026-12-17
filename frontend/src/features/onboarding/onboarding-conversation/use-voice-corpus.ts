@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Dispatch } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { components } from "../../../api/schema";
@@ -73,7 +73,7 @@ export function useVoiceCorpus({ state, dispatch }: UseVoiceCorpusArgs) {
   // the screen reads it; this observer follows it.
   const probe = useQuery<VoiceRestoreProbe>({
     queryKey: VOICE_PROBE_KEY,
-    enabled: false,
+    queryFn: skipToken,
   }).data;
   const summary = probe?.summary ?? null;
   const meterStale = probe?.meterStale === true;

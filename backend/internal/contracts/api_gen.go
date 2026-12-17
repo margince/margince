@@ -13705,6 +13705,66 @@ func (e EmailDraftLanguage) Valid() bool {
 	}
 }
 
+// Defines values for EmailHolderAskGoesTo.
+const (
+	EmailHolderAskGoesToHolder  EmailHolderAskGoesTo = "holder"
+	EmailHolderAskGoesToNobody  EmailHolderAskGoesTo = "nobody"
+	EmailHolderAskGoesToStandIn EmailHolderAskGoesTo = "stand_in"
+)
+
+// Valid indicates whether the value is a known member of the EmailHolderAskGoesTo enum.
+func (e EmailHolderAskGoesTo) Valid() bool {
+	switch e {
+	case EmailHolderAskGoesToHolder:
+		return true
+	case EmailHolderAskGoesToNobody:
+		return true
+	case EmailHolderAskGoesToStandIn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EmailHolderKind.
+const (
+	EmailHolderKindMember        EmailHolderKind = "member"
+	EmailHolderKindSharedMailbox EmailHolderKind = "shared_mailbox"
+)
+
+// Valid indicates whether the value is a known member of the EmailHolderKind enum.
+func (e EmailHolderKind) Valid() bool {
+	switch e {
+	case EmailHolderKindMember:
+		return true
+	case EmailHolderKindSharedMailbox:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EmailHolderRequest.
+const (
+	EmailHolderRequestAsked    EmailHolderRequest = "asked"
+	EmailHolderRequestDeclined EmailHolderRequest = "declined"
+	EmailHolderRequestNone     EmailHolderRequest = "none"
+)
+
+// Valid indicates whether the value is a known member of the EmailHolderRequest enum.
+func (e EmailHolderRequest) Valid() bool {
+	switch e {
+	case EmailHolderRequestAsked:
+		return true
+	case EmailHolderRequestDeclined:
+		return true
+	case EmailHolderRequestNone:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EmailPresentationLanguage.
 const (
 	EmailPresentationLanguageDe EmailPresentationLanguage = "de"
@@ -18358,6 +18418,36 @@ func (e LeadStatusSetBy) Valid() bool {
 	}
 }
 
+// Defines values for LeadAssessmentStatus.
+const (
+	LeadAssessmentStatusAutomaticReply LeadAssessmentStatus = "automatic_reply"
+	LeadAssessmentStatusDeliveryFailed LeadAssessmentStatus = "delivery_failed"
+	LeadAssessmentStatusDormant        LeadAssessmentStatus = "dormant"
+	LeadAssessmentStatusProspect       LeadAssessmentStatus = "prospect"
+	LeadAssessmentStatusReview         LeadAssessmentStatus = "review"
+	LeadAssessmentStatusWaiting        LeadAssessmentStatus = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the LeadAssessmentStatus enum.
+func (e LeadAssessmentStatus) Valid() bool {
+	switch e {
+	case LeadAssessmentStatusAutomaticReply:
+		return true
+	case LeadAssessmentStatusDeliveryFailed:
+		return true
+	case LeadAssessmentStatusDormant:
+		return true
+	case LeadAssessmentStatusProspect:
+		return true
+	case LeadAssessmentStatusReview:
+		return true
+	case LeadAssessmentStatusWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LeadCompanyFactsIndustry.
 const (
 	LeadCompanyFactsIndustryAerospaceDefense          LeadCompanyFactsIndustry = "aerospace_defense"
@@ -19522,6 +19612,33 @@ func (e MailLanguage) Valid() bool {
 	case MailLanguageEn:
 		return true
 	case MailLanguageVi:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailShareRequestInputRecordType.
+const (
+	MailShareRequestInputRecordTypeCompany MailShareRequestInputRecordType = "company"
+	MailShareRequestInputRecordTypeContact MailShareRequestInputRecordType = "contact"
+	MailShareRequestInputRecordTypeDeal    MailShareRequestInputRecordType = "deal"
+	MailShareRequestInputRecordTypeLead    MailShareRequestInputRecordType = "lead"
+	MailShareRequestInputRecordTypeProject MailShareRequestInputRecordType = "project"
+)
+
+// Valid indicates whether the value is a known member of the MailShareRequestInputRecordType enum.
+func (e MailShareRequestInputRecordType) Valid() bool {
+	switch e {
+	case MailShareRequestInputRecordTypeCompany:
+		return true
+	case MailShareRequestInputRecordTypeContact:
+		return true
+	case MailShareRequestInputRecordTypeDeal:
+		return true
+	case MailShareRequestInputRecordTypeLead:
+		return true
+	case MailShareRequestInputRecordTypeProject:
 		return true
 	default:
 		return false
@@ -29449,6 +29566,57 @@ func (e UserStatus) Valid() bool {
 	}
 }
 
+// Defines values for UserHandoverStayedReason.
+const (
+	UserHandoverStayedReasonCallerCannotEdit   UserHandoverStayedReason = "caller_cannot_edit"
+	UserHandoverStayedReasonOther              UserHandoverStayedReason = "other"
+	UserHandoverStayedReasonReceiverCannotEdit UserHandoverStayedReason = "receiver_cannot_edit"
+	UserHandoverStayedReasonRoleUnavailable    UserHandoverStayedReason = "role_unavailable"
+)
+
+// Valid indicates whether the value is a known member of the UserHandoverStayedReason enum.
+func (e UserHandoverStayedReason) Valid() bool {
+	switch e {
+	case UserHandoverStayedReasonCallerCannotEdit:
+		return true
+	case UserHandoverStayedReasonOther:
+		return true
+	case UserHandoverStayedReasonReceiverCannotEdit:
+		return true
+	case UserHandoverStayedReasonRoleUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserHandoverStayedRecordType.
+const (
+	UserHandoverStayedRecordTypeCompany UserHandoverStayedRecordType = "company"
+	UserHandoverStayedRecordTypeContact UserHandoverStayedRecordType = "contact"
+	UserHandoverStayedRecordTypeDeal    UserHandoverStayedRecordType = "deal"
+	UserHandoverStayedRecordTypeLead    UserHandoverStayedRecordType = "lead"
+	UserHandoverStayedRecordTypeProject UserHandoverStayedRecordType = "project"
+)
+
+// Valid indicates whether the value is a known member of the UserHandoverStayedRecordType enum.
+func (e UserHandoverStayedRecordType) Valid() bool {
+	switch e {
+	case UserHandoverStayedRecordTypeCompany:
+		return true
+	case UserHandoverStayedRecordTypeContact:
+		return true
+	case UserHandoverStayedRecordTypeDeal:
+		return true
+	case UserHandoverStayedRecordTypeLead:
+		return true
+	case UserHandoverStayedRecordTypeProject:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for VCardImportFieldAction.
 const (
 	VCardImportFieldActionVCardImportFieldActionImported  VCardImportFieldAction = "imported"
@@ -34787,6 +34955,7 @@ func (e ListLeadsParamsCapturedByKind) Valid() bool {
 const (
 	ListLeadsParamsStatusContacted    ListLeadsParamsStatus = "contacted"
 	ListLeadsParamsStatusDisqualified ListLeadsParamsStatus = "disqualified"
+	ListLeadsParamsStatusDormant      ListLeadsParamsStatus = "dormant"
 	ListLeadsParamsStatusEngaged      ListLeadsParamsStatus = "engaged"
 	ListLeadsParamsStatusNew          ListLeadsParamsStatus = "new"
 	ListLeadsParamsStatusPromoted     ListLeadsParamsStatus = "promoted"
@@ -34798,6 +34967,8 @@ func (e ListLeadsParamsStatus) Valid() bool {
 	case ListLeadsParamsStatusContacted:
 		return true
 	case ListLeadsParamsStatusDisqualified:
+		return true
+	case ListLeadsParamsStatusDormant:
 		return true
 	case ListLeadsParamsStatusEngaged:
 		return true
@@ -52840,7 +53011,7 @@ type DealAdviceEvidence struct {
 	// NextSteps Open tasks that a colleague set or the buyer agreed, soonest first.
 	NextSteps *[]DealAdviceTask `json:"next_steps,omitempty"`
 
-	// Proposals Files the seller sent by mail on this deal that the reader may see, newest first.
+	// Proposals Proposals the seller emailed on this deal that the reader may see, newest first, and at most the 25 newest; there is no next page. A file marked Proposal/Offer counts whatever its name and type. A file that still carries the capture's Email attachment mark counts when it is a PDF or office document and its name says proposal, offer or quote, unless the name also says invoice, receipt, newsletter or the like. Any other mark set by hand keeps it off, and so does a name that says only contract.
 	Proposals *[]DealAdviceProposal `json:"proposals,omitempty"`
 
 	// Review The open review the product filed on this deal. The advice opens or updates it and
@@ -54918,6 +55089,13 @@ type EmailAccess struct {
 	// is withheld: the reason describes the message.
 	Explanation *string `json:"explanation,omitempty"`
 
+	// Holders Present only while the content is withheld: each mailbox that holds the message back,
+	// named, so the reader knows whom to ask. It never says why the message is held, and
+	// it names nobody a reader who may not discover the row could find. Empty when no
+	// mailbox holds it (a company-wide setting does). `POST /activities/{id}/mail-share-request`
+	// asks every holder at once.
+	Holders *[]EmailHolder `json:"holders,omitempty"`
+
 	// SelectedMembers Who is named on a `selected` audience. Returned only to a caller who may both read
 	// the content and change it: a reader with no standing to edit the set has no
 	// standing to enumerate it either.
@@ -55174,6 +55352,46 @@ type EmailDraft struct {
 
 // EmailDraftLanguage The language this draft is written in: the `language` the request named, else the one the server resolved from the correspondence. The model draft and the deterministic fallback report it alike. A client shows it as the composer's current choice and names it again on a rewrite that must keep it.
 type EmailDraftLanguage string
+
+// EmailHolder One mailbox holding a withheld message, and where the caller's request to it stands.
+type EmailHolder struct {
+	// AskGoesTo Who answers a request. `stand_in` is the colleague who took over a member who left.
+	// `nobody` for a shared mailbox, whose readers an administrator sets, for a member who
+	// left with nobody taking over, and for a member whose copy no colleague may open.
+	AskGoesTo EmailHolderAskGoesTo `json:"ask_goes_to"`
+
+	// AskedAt When the caller asked. Present with `asked` as the request state.
+	AskedAt *time.Time `json:"asked_at,omitempty"`
+
+	// CanAsk Whether `POST /activities/{id}/mail-share-request` would ask this holder for the caller.
+	// True only for a seat that can edit, and only where `ask_goes_to` is not `nobody` and
+	// `request` is `none`.
+	CanAsk bool            `json:"can_ask"`
+	Kind   EmailHolderKind `json:"kind"`
+
+	// Left The member has left the company. Always false for a shared mailbox.
+	Left bool `json:"left"`
+
+	// Name The member's display name, or a shared mailbox's address. Null for a member whose seat
+	// was archived: the reader is then told only that a colleague held it.
+	Name *string `json:"name,omitempty"`
+
+	// Request `asked` when the caller has an open request here. `declined` when this holder declined
+	// this conversation, for every colleague: it is final until the holder shares it by themselves.
+	Request EmailHolderRequest `json:"request"`
+}
+
+// EmailHolderAskGoesTo Who answers a request. `stand_in` is the colleague who took over a member who left.
+// `nobody` for a shared mailbox, whose readers an administrator sets, for a member who
+// left with nobody taking over, and for a member whose copy no colleague may open.
+type EmailHolderAskGoesTo string
+
+// EmailHolderKind defines model for EmailHolder.Kind.
+type EmailHolderKind string
+
+// EmailHolderRequest `asked` when the caller has an open request here. `declined` when this holder declined
+// this conversation, for every colleague: it is final until the holder shares it by themselves.
+type EmailHolderRequest string
 
 // EmailParty One address on a message, resolved to a contact or a seat when it is one.
 type EmailParty struct {
@@ -58073,6 +58291,9 @@ type HomeDealRow struct {
 
 	// UnchangedSinceBrief True when the passage this row rests on was already there at the brief before the newest one. It is never true together with `new_since_brief`.
 	UnchangedSinceBrief *bool `json:"unchanged_since_brief,omitempty"`
+
+	// WinProbability The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ.
+	WinProbability *int `json:"win_probability,omitempty" maximum:"100" minimum:"0"`
 }
 
 // HomeDealRowReaderRole `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
@@ -58169,7 +58390,7 @@ type HomeDeals struct {
 	// Leads The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
 	// which every seat that may take a lead sees. Someone who is also a contact on an open
 	// deal of the reader is on that deal's row and not here. Leads that owe an action today are
-	// `rows`, never cut. The rest are one `folded` line.
+	// `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
 	Leads HomeLeads `json:"leads"`
 
 	// Meetings The meetings of the reader's day, for the right column, as Worklist rows.
@@ -58258,6 +58479,9 @@ type HomeDealsStateCounts struct {
 // HomeDecision The record and reason to review, in priority order. The reason never supplies executable arguments.
 type HomeDecision struct {
 	Action HomeDecisionAction `json:"action"`
+
+	// Headline Short opening action from the reviewed reason. Show this or the full reason in compact lists.
+	Headline *string `json:"headline,omitempty"`
 
 	// Obligation Stable record kind and UUID separated by a colon.
 	Obligation string `json:"obligation"`
@@ -58371,6 +58595,12 @@ type HomeLeadReplyState string
 type HomeLeadRow struct {
 	Action HomeLeadAction `json:"action"`
 
+	// AssessmentReason The current reader’s review of this lead, when available.
+	AssessmentReason *string `json:"assessment_reason,omitempty"`
+
+	// AssessmentStatus Current evidence about this open lead. Its workflow stage is independent.
+	AssessmentStatus *LeadAssessmentStatus `json:"assessment_status,omitempty"`
+
 	// Channels Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls.
 	Channels      HomeLeadChannels   `json:"channels"`
 	Company       *string            `json:"company,omitempty"`
@@ -58423,8 +58653,11 @@ type HomeLeadWaiting struct {
 // HomeLeads The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
 // which every seat that may take a lead sees. Someone who is also a contact on an open
 // deal of the reader is on that deal's row and not here. Leads that owe an action today are
-// `rows`, never cut. The rest are one `folded` line.
+// `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
 type HomeLeads struct {
+	// DormantCount Dormant imports, excluded from the folded count.
+	DormantCount *int `json:"dormant_count,omitempty" minimum:"1"`
+
 	// Folded The leads with no action due today. Absent when there are none.
 	Folded *HomeLeadsFolded `json:"folded,omitempty"`
 
@@ -58447,10 +58680,13 @@ type HomeLeadsFolded struct {
 
 // HomeMilestone defines model for HomeMilestone.
 type HomeMilestone struct {
-	EventId    openapi_types.UUID      `json:"event_id"`
-	Kind       HomeMilestoneKind       `json:"kind"`
-	OccurredAt time.Time               `json:"occurred_at"`
-	RecordId   openapi_types.UUID      `json:"record_id"`
+	EventId    openapi_types.UUID `json:"event_id"`
+	Kind       HomeMilestoneKind  `json:"kind"`
+	OccurredAt time.Time          `json:"occurred_at"`
+	RecordId   openapi_types.UUID `json:"record_id"`
+
+	// RecordName Current name of the visible deal or lead when readable.
+	RecordName *string                 `json:"record_name,omitempty"`
 	RecordType HomeMilestoneRecordType `json:"record_type"`
 }
 
@@ -61207,6 +61443,12 @@ type LawfulBasisConfirmationSubjectEntityType string
 type Lead struct {
 	ArchivedAt *time.Time `json:"archived_at,omitempty"`
 
+	// AssessmentReason The current reader’s review of this lead, when available.
+	AssessmentReason *string `json:"assessment_reason,omitempty"`
+
+	// AssessmentStatus Current evidence about this open lead. Its workflow stage is independent.
+	AssessmentStatus *LeadAssessmentStatus `json:"assessment_status,omitempty"`
+
 	// Author Who created this lead in the system it came FROM, present only on a record imported from another system whose importer named the author. Null on everything else, which is most rows: a lead somebody entered here has no author but the one `captured_by` already names.
 	// It does not replace `captured_by`, and a reader needs both. `captured_by` is who recorded the row in THIS installation: the authenticated principal, server-stamped, the value every trust decision reads. `author` is who created it in the system it was migrated out of. On an imported row those are different colleagues, and showing only the first is how a migration comes to claim one colleague entered a decade of everybody else's records.
 	Author *SourceAuthor `json:"author,omitempty"`
@@ -61396,6 +61638,9 @@ type LeadStatus string
 
 // LeadStatusSetBy Who last placed the lead on its status: a human by hand (an agent acting for one counts as the human), or the system from captured activity. Null for a lead nobody has moved yet: one still on new, or one carried over from before the ladder existed.
 type LeadStatusSetBy string
+
+// LeadAssessmentStatus Current evidence about this open lead. Its workflow stage is independent.
+type LeadAssessmentStatus string
 
 // LeadCompanyFacts What the company the lead is linked to (`company_id`) records, read from the company record and never written through the lead. Sent only while `company_id` is set and the reader may open that company. Absent otherwise, including for a seat that may not read companies.
 type LeadCompanyFacts struct {
@@ -62167,7 +62412,8 @@ type LicenseEntitlement struct {
 	// license is configured, every agent tool call is refused with `trial_ended`, and so is
 	// every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
 	// request routes, and a seat's own credential routes. Background jobs wait instead of
-	// running; they do not fail. A license that was refused, or is past its expiry, locks the
+	// running; they do not fail. The jobs that only delete or erase data past its retention window keep
+	// running. A license that was refused, or is past its expiry, locks the
 	// installation the same way with `license_lapsed`. For a license past its expiry, a
 	// read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
 	// describes.
@@ -62243,7 +62489,8 @@ type LicenseHolder struct {
 // license is configured, every agent tool call is refused with `trial_ended`, and so is
 // every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
 // request routes, and a seat's own credential routes. Background jobs wait instead of
-// running; they do not fail. A license that was refused, or is past its expiry, locks the
+// running; they do not fail. The jobs that only delete or erase data past its retention window keep
+// running. A license that was refused, or is past its expiry, locks the
 // installation the same way with `license_lapsed`. For a license past its expiry, a
 // read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
 // describes.
@@ -63479,6 +63726,20 @@ type MailHistoryNarrowingPosture string
 // MailLanguage A language this build writes the installation's own mail in.
 type MailLanguage string
 
+// MailShareRequestInput Where the caller is asking from, so the holder's request can name the record.
+type MailShareRequestInput struct {
+	RecordId   *openapi_types.UUID              `json:"record_id,omitempty"`
+	RecordType *MailShareRequestInputRecordType `json:"record_type,omitempty"`
+}
+
+// MailShareRequestInputRecordType defines model for MailShareRequestInput.RecordType.
+type MailShareRequestInputRecordType string
+
+// MailShareRequestResult defines model for MailShareRequestResult.
+type MailShareRequestResult struct {
+	Holders []EmailHolder `json:"holders"`
+}
+
 // MarginceChangeBundle Every open change Margince made to one deal. Its Undo takes them all back.
 type MarginceChangeBundle struct {
 	// AuditLogIds The changes the list shows for this deal, newest first.
@@ -63571,13 +63832,16 @@ type MeResponse struct {
 	// DataResetAvailable True when this installation armed `operations.allow_data_reset` in its deployment file. It is the SAME value `POST /admin/reset-data` gates on, so a client never renders an action for a route that would answer 404. Absent or false means the capability does not exist here (the compiled default in every posture, dev included).
 	DataResetAvailable *bool `json:"data_reset_available,omitempty"`
 
+	// HomeReviewDefaultAvailable A recent human sign-in may initialize or renew the read-only Home default.
+	HomeReviewDefaultAvailable *bool `json:"home_review_default_available,omitempty"`
+
 	// InstallationBrand The installation's own company as every seat already sees it on screen: its name and its marks, for the app's brand block. Absent until the installation has described itself. Deliberately nothing else: the rest of the company profile (`getAnchorCompany`) is an administrator's read, and this projection is not a way around it.
 	InstallationBrand *InstallationBrand `json:"installation_brand,omitempty"`
 
 	// LicenseLapsed True when this installation's license was refused or is past its expiry. Every change the lock refuses answers `license_lapsed` until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial. While `license_read_only_until` is present the installation is read-only; without it, it is locked as `trial_ended` describes.
 	LicenseLapsed *bool `json:"license_lapsed,omitempty"`
 
-	// LicenseReadOnlyUntil Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so does the sweep that deletes expired capture traces and held messages; every other background job waits, so nothing sends mail or changes data outside Margince. A refused license has no such period. Every seat gets it.
+	// LicenseReadOnlyUntil Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so do the jobs that only delete or erase data past its retention window; every other background job waits, so nothing sends mail. Outside Margince, only the retention jobs delete files that nothing uses from the object store. A refused license has no such period. Every seat gets it.
 	LicenseReadOnlyUntil *time.Time `json:"license_read_only_until,omitempty"`
 
 	// NonProduction True when the installation runs a non-production posture (MARGINCE_ENV=dev|test). DEPRECATED as the gate for the "Reset data" action: read `data_reset_available` instead. A deployment being non-production is not consent to purge its tenant data, and inferring one from the other is why a `staging` installation full of real internal users could be wiped through the API.
@@ -64818,19 +65082,25 @@ type MyAgentGrant struct {
 	// DecidedAt When the rep last answered. Absent when they never were asked.
 	DecidedAt *time.Time `json:"decided_at,omitempty"`
 
+	// DefaultRenewable Only for an unrevoked read-only Home default expiring within seven days or already expired.
+	DefaultRenewable *bool `json:"default_renewable,omitempty"`
+
+	// Defaulted True for a read-only Home default. It carries no personal decision date.
+	Defaulted *bool `json:"defaulted,omitempty"`
+
 	// Spec A scheduled agent a rep can grant standing authority to. The set matches
 	// runner.Catalog(): the catalog is code, so adding an agent is a reviewed change
 	// and this enum moves with it.
 	Spec ScheduledAgentName `json:"spec"`
 
-	// State The rep's answer. `never_asked` is not stored; it is the absence of a row, and it
+	// State The current standing authority. `never_asked` is not stored; it is the absence of a row, and it
 	// is a distinct answer from `declined` on purpose: the product asks once, so it has
 	// to tell "said no" apart from "has not been asked", or it asks the declining rep
 	// again every night.
 	State MyAgentGrantState `json:"state"`
 }
 
-// MyAgentGrantState The rep's answer. `never_asked` is not stored; it is the absence of a row, and it
+// MyAgentGrantState The current standing authority. `never_asked` is not stored; it is the absence of a row, and it
 // is a distinct answer from `declined` on purpose: the product asks once, so it has
 // to tell "said no" apart from "has not been asked", or it asks the declining rep
 // again every night.
@@ -74135,6 +74405,10 @@ type SetMyAgentGrantRequest struct {
 	// the session, and the credential is the server's to mint, so a caller cannot
 	// answer for somebody else or point a grant at a credential they do not own.
 	Granted bool `json:"granted"`
+
+	// IfUnanswered Only for home_review with granted true. Initialize or renew the read-only default on recent sign-in.
+	// Preserve explicit answers, withdrawals and revocations.
+	IfUnanswered *bool `json:"if_unanswered,omitempty"`
 }
 
 // SetProjectCompanyRequest defines model for SetProjectCompanyRequest.
@@ -78319,12 +78593,48 @@ type UserHandoverResult struct {
 	// Left Live records per kind.
 	Left HandoverCounts `json:"left"`
 
+	// LeftRecords Records the handover could not move, each with what stayed and why. Only records the
+	// caller may read are named. Leads, contacts, companies, deals and responsibilities on
+	// companies, deals and projects are listed; the other kinds show in `left` alone.
+	LeftRecords []UserHandoverStayed `json:"left_records"`
+
+	// LeftRecordsMore How many more records stayed beyond the ones in `left_records`.
+	LeftRecordsMore int `json:"left_records_more" minimum:"0"`
+
 	// MailDraftDiscarded The member's saved drafts deleted because the receiver already had a draft in the same place.
 	MailDraftDiscarded int `json:"mail_draft_discarded" minimum:"0"`
 
 	// Moved Live records per kind.
 	Moved HandoverCounts `json:"moved"`
 }
+
+// UserHandoverStayed defines model for UserHandoverStayed.
+type UserHandoverStayed struct {
+	Message *string `json:"message,omitempty"`
+
+	// Name The record's own name.
+	Name string `json:"name"`
+
+	// Reason `receiver_cannot_edit`: the receiving colleague may not edit the record.
+	// `caller_cannot_edit`: the admin handing over may not edit it.
+	// `role_unavailable`: the responsibility's role is turned off or no longer fits the record.
+	// `other`: any other refusal; `message` holds the record's own text when there is one.
+	Reason     UserHandoverStayedReason     `json:"reason"`
+	RecordId   openapi_types.UUID           `json:"record_id"`
+	RecordType UserHandoverStayedRecordType `json:"record_type"`
+
+	// Stayed The responsibility that stayed, such as its role label. Absent when the record itself stayed with the member.
+	Stayed *string `json:"stayed,omitempty"`
+}
+
+// UserHandoverStayedReason `receiver_cannot_edit`: the receiving colleague may not edit the record.
+// `caller_cannot_edit`: the admin handing over may not edit it.
+// `role_unavailable`: the responsibility's role is turned off or no longer fits the record.
+// `other`: any other refusal; `message` holds the record's own text when there is one.
+type UserHandoverStayedReason string
+
+// UserHandoverStayedRecordType defines model for UserHandoverStayed.RecordType.
+type UserHandoverStayedRecordType string
 
 // UserListResponse defines model for UserListResponse.
 type UserListResponse struct {
@@ -82934,6 +83244,35 @@ type AssignWebsiteInquiryParams struct {
 	// re-apply, retry. Omitting it is last-write-wins (discouraged for agent/automated writers).
 	// Accepted on every native (SoR-mode) mutating endpoint that returns a versioned entity.
 	IfMatch *IfMatch `json:"If-Match,omitempty"`
+}
+
+// RequestMailShareParams defines parameters for RequestMailShare.
+type RequestMailShareParams struct {
+	// IdempotencyKey Client-supplied key making a mutation safe to retry: an update exactly as much as a
+	// create (API-CC-6). **Scope:** the key is unique within
+	// `(workspace_id, principal, request-path)` and retained **24h**; a replay within that window
+	// returns the original status + body. A connected agent's principal is its connection, so a
+	// retry on a refreshed token replays too. An agent tool that runs this route takes the same
+	// key as its `idempotency_key`. Reusing the same key with a *different* request body
+	// returns `409 code: idempotency_key_conflict` (never a silent replay of mismatched intent;
+	// do not retry). Two more `409` codes tell a client what to do: `idempotency_key_in_progress`
+	// means the first request under the key is still running and carries `Retry-After`;
+	// resend the same request after that wait, and repeat until it answers with the recorded result; `idempotency_key_failed` means an earlier
+	// request under the key failed after it had started, so check whether it took effect before
+	// retrying under a new key.
+	// A request the server stopped for time answers `503 code: request_timed_out` with
+	// `Retry-After`. If it saved nothing, the key is free again: resend the same request after that wait.
+	// If it saved before it was stopped, a retry answers `409 idempotency_key_failed`.
+	// **On an update behind `If-Match`** the key is what separates "not applied" from "applied,
+	// answer lost": without it the blind retry answers `409 version_skew`, because the first
+	// attempt already bumped the version.
+	// **Precedence vs natural keys:** on `logActivity`/`createLead`, the Idempotency-Key (transport
+	// retry-safety) is checked first; if absent, the `(source_system, source_id)` natural key
+	// (data-model dedupe) governs. The two never both create a row. **Declaring this parameter is
+	// what makes an operation replay-safe**: an operation that omits it ignores the header rather
+	// than half-honoring it, so read this contract, not the client, to know which calls are safe
+	// to retry blind.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
 // GetMeetingBriefParams defines parameters for GetMeetingBrief.
@@ -92749,6 +93088,9 @@ type AssignWebsiteInquiryJSONRequestBody = WebsiteInquiryAssignmentRequest
 
 // PreviewWebsiteInquiryAssignmentJSONRequestBody defines body for PreviewWebsiteInquiryAssignment for application/json ContentType.
 type PreviewWebsiteInquiryAssignmentJSONRequestBody = WebsiteInquiryAssignmentRequest
+
+// RequestMailShareJSONRequestBody defines body for RequestMailShare for application/json ContentType.
+type RequestMailShareJSONRequestBody = MailShareRequestInput
 
 // UndoActivityProjectFilingJSONRequestBody defines body for UndoActivityProjectFiling for application/json ContentType.
 type UndoActivityProjectFilingJSONRequestBody = RetentionOverrideRequest
@@ -103247,6 +103589,22 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "archived_at")
 	}
 
+	if raw, found := object["assessment_reason"]; found {
+		err = json.Unmarshal(raw, &a.AssessmentReason)
+		if err != nil {
+			return fmt.Errorf("error reading 'assessment_reason': %w", err)
+		}
+		delete(object, "assessment_reason")
+	}
+
+	if raw, found := object["assessment_status"]; found {
+		err = json.Unmarshal(raw, &a.AssessmentStatus)
+		if err != nil {
+			return fmt.Errorf("error reading 'assessment_status': %w", err)
+		}
+		delete(object, "assessment_status")
+	}
+
 	if raw, found := object["author"]; found {
 		err = json.Unmarshal(raw, &a.Author)
 		if err != nil {
@@ -103774,6 +104132,20 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["archived_at"], err = json.Marshal(a.ArchivedAt)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'archived_at': %w", err)
+		}
+	}
+
+	if a.AssessmentReason != nil {
+		object["assessment_reason"], err = json.Marshal(a.AssessmentReason)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'assessment_reason': %w", err)
+		}
+	}
+
+	if a.AssessmentStatus != nil {
+		object["assessment_status"], err = json.Marshal(a.AssessmentStatus)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'assessment_status': %w", err)
 		}
 	}
 
@@ -108706,6 +109078,12 @@ type ServerInterface interface {
 	// Show the inquiry task and record ownership before taking or assigning it.
 	// (POST /activities/{id}/inquiry-assignment/preview)
 	PreviewWebsiteInquiryAssignment(w http.ResponseWriter, r *http.Request, id Id)
+	// Take the caller's request for this email's conversation back.
+	// (DELETE /activities/{id}/mail-share-request)
+	WithdrawMailShareRequest(w http.ResponseWriter, r *http.Request, id Id)
+	// Ask the mailbox owners holding a withheld email to share its conversation.
+	// (POST /activities/{id}/mail-share-request)
+	RequestMailShare(w http.ResponseWriter, r *http.Request, id Id, params RequestMailShareParams)
 	// The pre-meeting brief for one booked meeting: goal, commitments, where the deal stands.
 	// (GET /activities/{id}/meeting-brief)
 	GetMeetingBrief(w http.ResponseWriter, r *http.Request, id Id, params GetMeetingBriefParams)
@@ -112540,6 +112918,18 @@ func (_ Unimplemented) AssignWebsiteInquiry(w http.ResponseWriter, r *http.Reque
 // Show the inquiry task and record ownership before taking or assigning it.
 // (POST /activities/{id}/inquiry-assignment/preview)
 func (_ Unimplemented) PreviewWebsiteInquiryAssignment(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Take the caller's request for this email's conversation back.
+// (DELETE /activities/{id}/mail-share-request)
+func (_ Unimplemented) WithdrawMailShareRequest(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Ask the mailbox owners holding a withheld email to share its conversation.
+// (POST /activities/{id}/mail-share-request)
+func (_ Unimplemented) RequestMailShare(w http.ResponseWriter, r *http.Request, id Id, params RequestMailShareParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -121296,6 +121686,94 @@ func (siw *ServerInterfaceWrapper) PreviewWebsiteInquiryAssignment(w http.Respon
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewWebsiteInquiryAssignment(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WithdrawMailShareRequest operation middleware
+func (siw *ServerInterfaceWrapper) WithdrawMailShareRequest(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WithdrawMailShareRequest(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RequestMailShare operation middleware
+func (siw *ServerInterfaceWrapper) RequestMailShare(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RequestMailShareParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RequestMailShare(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -174866,6 +175344,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/activities/{id}/inquiry-assignment/preview", wrapper.PreviewWebsiteInquiryAssignment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/activities/{id}/mail-share-request", wrapper.WithdrawMailShareRequest)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/activities/{id}/mail-share-request", wrapper.RequestMailShare)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/activities/{id}/meeting-brief", wrapper.GetMeetingBrief)

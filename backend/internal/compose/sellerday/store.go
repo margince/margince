@@ -25,15 +25,15 @@ import (
 
 type reviewStamp struct {
 	reader, passport, revision ids.UUID
-	cursor                     [sha256.Size]byte
+	cursor, access             [sha256.Size]byte
 	valid                      bool
 	next                       int64
 }
 
-// The counter is raised inside the source transaction. Delivery lag on an
-// event stream must never extend the lifetime of a recommendation.
+// Content changes request another review. Access changes also hide the last one.
 const reviewStampSQL = `
  SELECT g.passport_id, ` + homeDayCounterSQL + `,
+    (SELECT COALESCE(sum(access_version),0) FROM home_day_version_everyone),
     COALESCE((SELECT min(expires_at) FROM record_grant WHERE expires_at > $3
       AND ((subject_type='user' AND subject_id=$1) OR
            (subject_type='team' AND subject_id=ANY($4::uuid[])))), 'epoch'),
@@ -61,10 +61,10 @@ func (r *Read) Queue(ctx context.Context, batch *pgx.Batch, now time.Time, withR
 	}
 	batch.Queue(reviewStampSQL, actor.UserID, runner.HomeReviewSpec().Name, now, actor.TeamIDs, withResult).QueryRow(func(row pgx.Row) error {
 		var cursor []byte
-		var counter int64
+		var counter, access int64
 		var until time.Time
 		stamp := reviewStamp{reader: actor.UserID}
-		err := row.Scan(&stamp.passport, &counter, &until, &stamp.revision, &stamp.next, &cursor, &stamp.valid, &r.body)
+		err := row.Scan(&stamp.passport, &counter, &access, &until, &stamp.revision, &stamp.next, &cursor, &stamp.valid, &r.body)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -72,6 +72,7 @@ func (r *Read) Queue(ctx context.Context, batch *pgx.Batch, now time.Time, withR
 			return fmt.Errorf("read Home review version: %w", err)
 		}
 		stamp.cursor = sha256.Sum256(fmt.Appendf(nil, "%s/%s/%d/%d", stamp.reader, stamp.passport, counter, until.UnixMicro()))
+		stamp.access = sha256.Sum256(fmt.Appendf(nil, "%s/%s/%d/%d", stamp.reader, stamp.passport, access, until.UnixMicro()))
 		stamp.valid = stamp.valid && bytes.Equal(cursor, stamp.cursor[:])
 		r.stamp = stamp
 		return nil
@@ -92,19 +93,34 @@ func readReviewStamp(ctx context.Context, tx pgx.Tx, now time.Time, withResult b
 // Granted distinguishes a pending review from missing permission.
 func (r Read) Granted() bool { return !r.stamp.passport.IsZero() }
 
-// Result releases the plan only if both the reader and the evidence still match.
+// Current distinguishes a fresh assessment from the last saved advice.
+func (r Read) Current() bool { return r.stamp.valid }
+
+type publication struct {
+	homereview.Result
+	Access [sha256.Size]byte
+}
+
+// Result can still display the last review while its replacement is pending.
 func (r Read) Result() (homereview.Result, bool, error) {
-	if !r.stamp.valid {
+	if !r.Granted() || len(r.body) == 0 {
 		return homereview.Result{}, false, nil
 	}
-	var result homereview.Result
+	var result publication
 	if err := json.Unmarshal(r.body, &result); err != nil {
 		return homereview.Result{}, false, fmt.Errorf("decode Home review: %w", err)
 	}
 	if result.Reader != r.stamp.reader.String() || result.Revision != r.stamp.revision.String() {
 		return homereview.Result{}, false, nil
 	}
-	return result, true, nil
+	// Older publications have only the exact snapshot check.
+	if result.Access != r.stamp.access && (result.Access != [sha256.Size]byte{} || !r.Current()) {
+		return homereview.Result{}, false, nil
+	}
+	if !r.Current() && len(result.Decisions) == 0 {
+		return homereview.Result{}, false, nil
+	}
+	return result.Result, true, nil
 }
 
 // HomeReviewTx reads the review under the caller’s transaction and authority.
@@ -150,8 +166,10 @@ func (s reviewStamp) publish(ctx context.Context, tx pgx.Tx, result homereview.R
    VALUES ($1,$2,$3,$4,$5,$6,$7)
    ON CONFLICT (user_id) DO UPDATE SET revision=excluded.revision,passport_id=excluded.passport_id,
     cursor_hash=excluded.cursor_hash,reviewed_at=excluded.reviewed_at,next_at=excluded.next_at,
-    result=excluded.result WHERE home_review.revision=$8`,
-		s.reader, revision, s.passport, s.cursor[:], result.At, next, result, s.revision)
+    result=excluded.result WHERE home_review.revision=$8
+    AND (home_review.cursor_hash,home_review.revision,home_review.next_at)
+        IS DISTINCT FROM (excluded.cursor_hash,excluded.revision,excluded.next_at)`,
+		s.reader, revision, s.passport, s.cursor[:], result.At, next, publication{Result: result, Access: s.access}, s.revision)
 	if err != nil {
 		return fmt.Errorf("publish Home review: %w", err)
 	}

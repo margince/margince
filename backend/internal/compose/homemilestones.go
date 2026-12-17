@@ -32,8 +32,12 @@ func queueHomeMilestones(ctx context.Context, tx pgx.Tx, batch *pgx.Batch, now t
 		if err != nil {
 			return err
 		}
+		name, err := auth.MaskedColumnSQL(ctx, tx, "deal", "name", "d", "name", b.arg)
+		if err != nil {
+			return err
+		}
 		queries = append(queries, `
- SELECT h.id AS event_id,CASE WHEN d.status='won' THEN 'won' ELSE 'advanced' END AS kind,h.changed_at AS occurred_at,d.id AS record_id,'deal' AS record_type
+ SELECT `+name+` AS record_name,h.id AS event_id,CASE WHEN d.status='won' THEN 'won' ELSE 'advanced' END AS kind,h.changed_at AS occurred_at,d.id AS record_id,'deal' AS record_type
  FROM deal d
  JOIN LATERAL (SELECT * FROM deal_stage_history WHERE deal_id=d.id
      ORDER BY changed_at DESC,write_seq DESC LIMIT 1) h ON true
@@ -51,8 +55,12 @@ func queueHomeMilestones(ctx context.Context, tx pgx.Tx, batch *pgx.Batch, now t
 		if err != nil {
 			return err
 		}
+		name, err := auth.MaskedColumnSQL(ctx, tx, "lead", "full_name", "l", "full_name", b.arg)
+		if err != nil {
+			return err
+		}
 		queries = append(queries, `
- SELECT qualified.id AS event_id,'qualified' AS kind,qualified.qualified_at AS occurred_at,l.id AS record_id,'lead' AS record_type
+ SELECT `+name+` AS record_name,qualified.id AS event_id,'qualified' AS kind,qualified.qualified_at AS occurred_at,l.id AS record_id,'lead' AS record_type
  FROM lead l `+firstQualificationSQL(at)+`
  WHERE `+leadScope+` AND l.status='promoted' AND l.qualified_deal_id IS NOT NULL
   AND l.archived_at=l.promoted_at AND l.full_name IS DISTINCT FROM `+b.add(anonymizedLeadName)+`

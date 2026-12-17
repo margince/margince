@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -249,4 +250,24 @@ func TestATaskSeatsTheColleagueItIsAssignedTo(t *testing.T) {
 	w.handle(t, "activity.captured", "activity", ids.UUID(a.Id), crmcontracts.PublicEventActivityCaptured{Kind: "task"})
 	_, colleagues := w.seats(t)
 	only(t, "colleagues after the task", colleagues, w.colleague)
+}
+
+// A colleague's seat ends when they leave, and a later activity that names
+// them does not seat them again.
+func TestAnEndedSeatIsNotBroughtBackByANewActivity(t *testing.T) {
+	t.Parallel()
+	w := newWorld(t, "")
+	w.note(t, "Josh Ziethen took the call.")
+	_, colleagues := w.seats(t)
+	only(t, "colleagues after the first note", colleagues, w.colleague)
+
+	err := database.WithTx(w.Admin(), w.Pool, func(tx pgx.Tx) error {
+		return assignments.EndAutomaticMemberAssignmentsOnRemovalTx(w.Admin(), tx, w.colleague)
+	})
+	if err != nil {
+		t.Fatalf("ending the seat: %v", err)
+	}
+	w.note(t, "Josh Ziethen joined the next call.")
+	_, colleagues = w.seats(t)
+	none(t, "colleagues after the seat ended and a new note named them", colleagues)
 }

@@ -6128,6 +6128,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
       description: |-
         Attach a contact to a project with a role (idempotent per contact).
@@ -6191,6 +6192,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
   /projects/{id}/companies/{company_id}:
     parameters:
@@ -8112,6 +8114,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
   /emails:sign-off:
     post:
@@ -9161,7 +9164,7 @@ paths:
         - $ref: '#/components/parameters/AiWritten'
         - name: status
           in: query
-          schema: {type: string, enum: [new, contacted, engaged, promoted, disqualified]}
+          schema: {type: string, enum: [new, contacted, engaged, promoted, disqualified, dormant]}
         - name: owner_id
           in: query
           schema: {type: string, format: uuid}
@@ -10989,6 +10992,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
       description: |-
         Take one record off a Shortlist, with an optional note on why.
@@ -26578,7 +26582,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '422':
           description: >-
-            `supersedes_cycle` when the pointer would close a loop; `unknown_category` for a value outside the closed vocabulary; `category_not_assertable` when the patch claims a provenance category (`email_attachment`, `message_attachment`) on an uploaded file, which has no arrival to claim.
+            `supersedes_cycle` when the pointer would close a loop; `unknown_category` for a value outside the closed vocabulary; `category_not_assertable` when the patch claims a provenance category (`email_attachment`, `message_attachment`) on an uploaded file, which has no arrival to claim; `file_belongs_to_message` when a patch on a file of an email or chat message carries any field besides `category`, even one that repeats the stored value, so such a patch sends `category` alone.
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -30707,6 +30711,54 @@ components:
             it. Absent while the content is withheld, and empty for mail only personal
             mailboxes captured.
           items: {$ref: '#/components/schemas/EmailSharedMailbox'}
+        holders:
+          type: array
+          description: |-
+            Present only while the content is withheld: each mailbox that holds the message back,
+            named, so the reader knows whom to ask. It never says why the message is held, and
+            it names nobody a reader who may not discover the row could find. Empty when no
+            mailbox holds it (a company-wide setting does). `POST /activities/{id}/mail-share-request`
+            asks every holder at once.
+          items: {$ref: '#/components/schemas/EmailHolder'}
+    EmailHolder:
+      type: object
+      description: One mailbox holding a withheld message, and where the caller's request to it stands.
+      required: [kind, left, ask_goes_to, request, can_ask]
+      properties:
+        kind:
+          type: string
+          enum: [member, shared_mailbox]
+        name:
+          type: [string, 'null']
+          description: |-
+            The member's display name, or a shared mailbox's address. Null for a member whose seat
+            was archived: the reader is then told only that a colleague held it.
+        left:
+          type: boolean
+          description: The member has left the company. Always false for a shared mailbox.
+        ask_goes_to:
+          type: string
+          enum: [holder, stand_in, nobody]
+          description: |-
+            Who answers a request. `stand_in` is the colleague who took over a member who left.
+            `nobody` for a shared mailbox, whose readers an administrator sets, for a member who
+            left with nobody taking over, and for a member whose copy no colleague may open.
+        request:
+          type: string
+          enum: [none, asked, declined]
+          description: |-
+            `asked` when the caller has an open request here. `declined` when this holder declined
+            this conversation, for every colleague: it is final until the holder shares it by themselves.
+        asked_at:
+          type: [string, 'null']
+          format: date-time
+          description: When the caller asked. Present with `asked` as the request state.
+        can_ask:
+          type: boolean
+          description: |-
+            Whether `POST /activities/{id}/mail-share-request` would ask this holder for the caller.
+            True only for a seat that can edit, and only where `ask_goes_to` is not `nobody` and
+            `request` is `none`.
     EmailSharedMailbox:
       type: object
       description: A shared mailbox that captured a message, and the team that reads its mail.
@@ -38510,7 +38562,8 @@ components:
         proposals:
           type: array
           items: {$ref: '#/components/schemas/DealAdviceProposal'}
-          description: Files the seller sent by mail on this deal that the reader may see, newest first.
+          description: >-
+            Proposals the seller emailed on this deal that the reader may see, newest first, and at most the 25 newest; there is no next page. A file marked Proposal/Offer counts whatever its name and type. A file that still carries the capture's Email attachment mark counts when it is a PDF or office document and its name says proposal, offer or quote, unless the name also says invoice, receipt, newsletter or the like. Any other mark set by hand keeps it off, and so does a name that says only contract.
       additionalProperties: false
     DealAdviceTask:
       type: object
@@ -42135,11 +42188,37 @@ components:
         to_user_id: {type: string, format: uuid, description: 'The colleague who takes the work over.'}
     UserHandoverResult:
       type: object
-      required: [moved, left, mail_draft_discarded]
+      required: [moved, left, mail_draft_discarded, left_records, left_records_more]
       properties:
         moved: {$ref: '#/components/schemas/HandoverCounts'}
         left: {$ref: '#/components/schemas/HandoverCounts'}
         mail_draft_discarded: {type: integer, minimum: 0, description: "The member's saved drafts deleted because the receiver already had a draft in the same place."}
+        left_records:
+          type: array
+          maxItems: 50
+          description: |-
+            Records the handover could not move, each with what stayed and why. Only records the
+            caller may read are named. Leads, contacts, companies, deals and responsibilities on
+            companies, deals and projects are listed; the other kinds show in `left` alone.
+          items: {$ref: '#/components/schemas/UserHandoverStayed'}
+        left_records_more: {type: integer, minimum: 0, description: 'How many more records stayed beyond the ones in `left_records`.'}
+    UserHandoverStayed:
+      type: object
+      required: [record_type, record_id, name, reason]
+      properties:
+        record_type: {type: string, enum: [lead, contact, company, deal, project]}
+        record_id: {type: string, format: uuid}
+        name: {type: string, description: The record's own name.}
+        stayed: {type: string, description: 'The responsibility that stayed, such as its role label. Absent when the record itself stayed with the member.'}
+        reason:
+          type: string
+          enum: [receiver_cannot_edit, caller_cannot_edit, role_unavailable, other]
+          description: |-
+            `receiver_cannot_edit`: the receiving colleague may not edit the record.
+            `caller_cannot_edit`: the admin handing over may not edit it.
+            `role_unavailable`: the responsibility's role is turned off or no longer fits the record.
+            `other`: any other refusal; `message` holds the record's own text when there is one.
+        message: {type: string}
     BulkRecordType:
       type: string
       description: |-
@@ -45776,11 +45855,17 @@ components:
             never uploaded here. Each is snapshotted at staging so
             archiving or superseding one later cannot rewrite what the timeline says a
             sent message carried.
+    LeadAssessmentStatus:
+      type: string
+      enum: [dormant, prospect, review, waiting, delivery_failed, automatic_reply]
+      description: Current evidence about this open lead. Its workflow stage is independent.
     Lead:
       type: object
       description: A thin, segregated prospect. Mirrors the `lead` table.
       required: [id, status, score, source, captured_by, created_at, updated_at]
       properties:
+        assessment_status: {$ref: '#/components/schemas/LeadAssessmentStatus'}
+        assessment_reason: {type: string, readOnly: true, description: 'The current reader’s review of this lead, when available.'}
         salutation: {$ref: '#/components/schemas/Salutation'}
         legal_hold:
           type: boolean
@@ -59683,6 +59768,7 @@ components:
             id: {type: string, format: uuid}
             name: {type: string}
         stage_label: {type: [string, 'null']}
+        win_probability: {type: integer, minimum: 0, maximum: 100, description: 'The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ.'}
         amount:
           description: The deal amount. Null with `amount_masked` true when the reader may not see it.
           allOf: [{$ref: '#/components/schemas/Money'}]

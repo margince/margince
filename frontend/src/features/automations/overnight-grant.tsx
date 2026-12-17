@@ -167,7 +167,11 @@ function ReviewGrant({
   return (
     <SettingRow
       label={t("homeReview.label")}
-      description={expired ? t("homeReview.renew") : t("homeReview.help")}
+      description={
+        expired
+          ? t("homeReview.renew")
+          : t(grant.defaulted ? "homeReview.defaulted" : "homeReview.help")
+      }
       control={(control) => (
         <Switch
           describedBy={control["aria-describedby"]}

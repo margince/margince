@@ -16,6 +16,7 @@ import {
   TextInput,
 } from "../../design-system/atoms";
 import { DateInput, isoOrBlank } from "../../design-system/dateinput";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { refuseUnreadableField } from "../../design-system/formvalidity";
 import { Heading } from "../../design-system/heading";
@@ -328,7 +329,7 @@ export function EditOfferHeaderModal({
         {errorMessage && <ErrorLine>{errorMessage}</ErrorLine>}
       </div>
       <div className="actions">
-        <Button onClick={close}>{t("deals.cancel")}</Button>
+        <DialogCancel onClose={close}>{t("deals.cancel")}</DialogCancel>
         <Button
           variant="primary"
           pending={mutation.isPending}

@@ -41,15 +41,15 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	if err != nil {
 		return homereview.Result{}, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 150*time.Second)
 	defer cancel()
 	if err := review.Check(ctx); err != nil {
 		return review.Empty(), err
 	}
-	if review.Unchanged() {
+	if s.canReuseHome(ctx, now, input) {
 		return *input.Prior, nil
 	}
-	if len(input.Facts) == 0 {
+	if !review.NeedsModel() {
 		return review.Accept([]byte(`{"first":"","decisions":[]}`))
 	}
 	if s.home == nil {
@@ -81,6 +81,9 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	}
 	out, err := review.Accept(res.Final)
 	out.UsedTools = len(res.Steps) > 0
+	if len(review.Reads) == len(res.Steps) {
+		out.Reads = review.Reads
+	}
 	return out, err
 }
 
@@ -88,8 +91,17 @@ func (s *RunnerService) sellerDay() sellerday.Scheduler {
 	db := InstallationDB(s.pool)
 	waiting := newAttentionWaiting(db)
 	return sellerday.Scheduler{
-		DB: db, Store: s.store, Identity: s.identity, Seeded: &s.seeded, Grace: stuckRunGrace,
-		Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
-		Review: s.reviewHome, Mail: waiting.unansweredMail,
+		DB: db, Store: s.store, Identity: s.identity, Seeded: &s.seeded,
+		Forecast: chances.WinChances, Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
+		Reusable: s.canReuseHome, Review: s.reviewHome, Mail: waiting.unansweredMail,
+		Sent: attentionAwaiting{store: waiting.store}.ReviewFollowUps,
 	}
+}
+
+func (s *RunnerService) canReuseHome(ctx context.Context, now time.Time, input homereview.Input) bool {
+	return input.Unchanged(now, func(reads []homereview.ReadProof) bool {
+		// Discard aliases learned during verification if a new review is needed.
+		review, err := homereview.Prepare(input, now)
+		return err == nil && s.home != nil && s.home.VerifyHomeReads(ctx, homeJob(review, input.Language), reads)
+	})
 }

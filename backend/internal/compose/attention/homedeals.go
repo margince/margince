@@ -135,10 +135,12 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 	if leadsErr != nil {
 		slog.WarnContext(ctx, "the Home lead rows failed", "error", leadsErr)
 	}
-	leads := homeLeadSection(leadRows, homeLeadDay{asOf: asOf, loc: loc, brief: dealsRead.BriefGeneratedAt})
+	leads := homeLeadSection(leadRows, homeLeadDay{asOf: asOf, loc: loc, brief: dealsRead.BriefGeneratedAt, review: dealsRead.Review})
 	orderReviewedLeads(leads.Rows, dealsRead.Review)
 	day, dayErr := s.readHomeDay(ctx)
+	s.addReviewedOffers(ctx, &day, dealsRead.Review, asOf, loc)
 	other, meetings, systemRows := sortHomeDay(day.Queue, owned, represented)
+	ReviewedRanks(dealsRead.Review).orderWork(other)
 	entitled := mayReadSystemIssues(ctx)
 	system := systemIssuesOf(systemRows, entitled)
 	var workspaceFailed []string

@@ -31,6 +31,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
+	"github.com/margince/margince/backend/internal/shared/ports/recordkinds"
 )
 
 // editableWhileArchived names the archive operations whose record still takes
@@ -263,6 +264,38 @@ func TestEveryArchivedRecordAnswersTheSameWay(t *testing.T) {
 	}
 }
 
+func TestArchivedLinkAnchorsStayHiddenOnReads(t *testing.T) {
+	t.Parallel()
+	run := newCensusContract(t).newRun(t)
+	for _, tc := range []struct{ archive, child string }{
+		{"archiveCompany", "contracts"},
+		{"archiveDeal", "stakeholders"},
+		{"archiveProject", "stakeholders"},
+	} {
+		t.Run(tc.archive, func(t *testing.T) {
+			subject := archiveFixtures[tc.archive](t, run.e)
+			path := "/v1" + fillPath(run.doors[tc.archive].record, subject.params) + "/" + tc.child
+			mustCall(t, run.e, http.MethodGet, path, nil, http.StatusOK, nil)
+			run.archive(t, tc.archive, subject)
+			mustCall(t, run.e, http.MethodGet, path, nil, http.StatusNotFound, nil)
+		})
+	}
+}
+
+func TestRecordLinksRequireALiveAnchor(t *testing.T) {
+	t.Parallel()
+	run := newCensusContract(t).newRun(t)
+	for kind, archive := range map[string]string{"company": "archiveCompany", "contact": "archiveContact", "deal": "archiveDeal"} {
+		t.Run(kind, func(t *testing.T) {
+			subject := archiveFixtures[archive](t, run.e)
+			path := "/v1/record-links?record_type=" + kind + "&record_id=" + subject.record
+			mustCall(t, run.e, http.MethodGet, path, nil, http.StatusOK, nil)
+			run.archive(t, archive, subject)
+			mustCall(t, run.e, http.MethodGet, path, nil, http.StatusNotFound, nil)
+		})
+	}
+}
+
 func assertEditAnswer(t *testing.T, e *apptest.AppEnv, op string, door archiveDoor, path string, subject archivedSubject, restorable bool) {
 	t.Helper()
 	var problem struct {
@@ -409,6 +442,7 @@ func TestAReadShareHolderIsRefusedAnArchivedRecordAsALiveOne(t *testing.T) {
 	apptest.SetPasswordByLink(t, e, sharee, password)
 	seat := e.AsSecondSeat(t, email, password)
 
+	source := madeContact(t, seat)
 	records := []struct {
 		kind, path string
 		record     madeRecord
@@ -424,15 +458,26 @@ func TestAReadShareHolderIsRefusedAnArchivedRecordAsALiveOne(t *testing.T) {
 			mustCall(t, e, "POST", "/v1/record-grants", AnyMap{
 				"record_type": r.kind, "record_id": r.record.ID, "subject_type": "user", "subject_id": sharee, "access": "read",
 			}, http.StatusCreated, nil)
-			if status := seat.Call(t, "PATCH", r.path+r.record.ID, r.edit, nil, nil); status != http.StatusForbidden {
-				t.Fatalf("the read share holder's edit of the live %s → %d, want 403", r.kind, status)
+			checkRefusal := func(state string) {
+				t.Helper()
+				if status := seat.Call(t, "PATCH", r.path+r.record.ID, r.edit, nil, nil); status != http.StatusForbidden {
+					t.Errorf("editing the %s %s returned %d, want 403", state, r.kind, status)
+				}
+				if !recordkinds.IsLinkEnd(r.kind) {
+					return
+				}
+				status, code := callForCode(t, seat, http.MethodPost, "/v1/record-links", AnyMap{
+					"from_type": "contact", "from_id": source.ID, "to_type": r.kind, "to_id": r.record.ID, "link_type": "related_to",
+				})
+				if status != http.StatusForbidden || code != "attach_authority" {
+					t.Errorf("linking to the %s %s returned %d %q, want 403 attach_authority", state, r.kind, status, code)
+				}
 			}
+			checkRefusal("live")
 			if status := e.Call(t, "DELETE", r.path+r.record.ID, nil, nil, nil); status < 200 || status > 299 {
 				t.Fatalf("archiving the %s → %d, want 2xx", r.kind, status)
 			}
-			if status := seat.Call(t, "PATCH", r.path+r.record.ID, r.edit, nil, nil); status != http.StatusForbidden {
-				t.Errorf("the read share holder's edit of the archived %s → %d, want the 403 a live one gives", r.kind, status)
-			}
+			checkRefusal("archived")
 		})
 	}
 }

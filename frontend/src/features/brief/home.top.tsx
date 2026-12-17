@@ -5,6 +5,7 @@ import { ListChecks } from "lucide-react";
 import { Fragment, type ReactNode, useId } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
+import { Disclosure } from "../../design-system/disclosure";
 import { Heading } from "../../design-system/heading";
 import { usePrefersReducedMotion } from "../../design-system/motion";
 import { ProvenanceTag } from "../../design-system/provenance";
@@ -18,9 +19,11 @@ import {
 import { listFormat } from "../../format/formatters";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { looksLikeEmail } from "../../lib/emailshape";
 import { dealHref, readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
+import { useOpenSource } from "../../lib/opensource";
 import { routeHash } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
 import { taskHref } from "../../lib/taskreminders";
@@ -89,7 +92,7 @@ function suggestedCall(
         !deal.pause_ends_at,
     );
   const name = row?.contact?.name;
-  if (!row || !name) return undefined;
+  if (!row || !name || looksLikeEmail(name)) return undefined;
   return row.company?.name
     ? t("home.sentence.suggestsOne", { name, company: row.company.name })
     : t("home.sentence.suggestsOneAlone", { name });
@@ -248,10 +251,12 @@ export function HomeTop({
   const zone = useViewerZone();
   const now = useNow(60_000);
   const at = new Date(now);
-  const prepared = data?.brief_generated_at;
-  const fresh = data?.counts.new_since_brief ?? 0;
+  const brief = data?.brief_generated_at;
+  const fresh = brief ? (data?.counts.new_since_brief ?? 0) : 0;
+  const prepared = fresh > 0 ? brief : (data?.review?.as_of ?? brief);
   const total = data ? sentenceCounts(data.counts).total : 0;
   const countId = useId();
+  const openSource = useOpenSource();
   const staleAsOf =
     data && refreshFailedSince !== undefined
       ? formatDateTime(new Date(refreshFailedSince).toISOString(), locale, zone)
@@ -270,13 +275,18 @@ export function HomeTop({
                 ` · ${plural("home.meta.newSince", fresh, { count: formatNumber(fresh, locale) })}`}
             </span>
           )}
+          {data?.review && (
+            <AppLink href={routeHash(settingsHref("account"))}>
+              {t("homeReview.access")}
+            </AppLink>
+          )}
           {dials}
         </div>
         <Heading size="large" as="h1" className="t-voice-greeting">
           {greetingText(firstName, hourInZone(at, zone), t)}
         </Heading>
         {data?.review && !staleAsOf && (
-          <PersonalPriority review={data.review} />
+          <PersonalPriority review={data.review} onOpenEmail={openSource} />
         )}
         {data && (
           <p
@@ -317,30 +327,58 @@ export function HomeTop({
 
 function PersonalPriority({
   review,
-}: Readonly<{ review: NonNullable<HomeDeals["review"]> }>) {
+  onOpenEmail,
+}: Readonly<{
+  review: NonNullable<HomeDeals["review"]>;
+  onOpenEmail: ((id: string) => void) | null;
+}>) {
   const t = useT();
-  const decision = review.decisions.find((d) => d.obligation === review.first);
-  const [kind, id] = review.first?.split(":") ?? [];
+  const { locale } = useLocale();
+  const zone = useViewerZone();
   const incomplete = review.coverage === "partial";
-  if (review.coverage === "pending")
+  const pending = review.coverage === "pending";
+  if (pending && !review.as_of)
     return <p className="t-caption">{t("homeReview.pending")}</p>;
   if (review.coverage === "unavailable")
-    return (
-      <p className="t-caption">
-        {t("homeReview.unavailable")}{" "}
-        <AppLink href={routeHash(settingsHref("account"))}>
-          {t("homeReview.access")}
-        </AppLink>
-      </p>
-    );
-  const link = id && isUuid(id) ? priorityLink(kind, id, t) : undefined;
+    return <p className="t-caption">{t("homeReview.unavailable")}</p>;
+  const active = review.decisions.flatMap(({ action, obligation, why }) => {
+    if ((action !== "act" && action !== "check") || !why.trim()) return [];
+    const control = priorityLink(obligation, t, onOpenEmail);
+    return control ? [{ obligation, why, control }] : [];
+  });
+  const badge = <ProvenanceTag provenance={{ kind: "agent" }} />;
+  const first = active.find((item) => item.obligation === review.first);
+  const rest = active.filter((item) => item !== first);
   return (
     <>
-      {decision && link && (
-        <p className="home-count t-voice-lead">
-          <ProvenanceTag provenance={{ kind: "agent" }} /> {decision.why}{" "}
-          <AppLink href={link.href}>{link.label}</AppLink>
+      {pending && review.as_of && (
+        <p className="t-caption">
+          {t("homeReview.previous", {
+            when: formatDateTime(review.as_of, locale, zone),
+          })}
         </p>
+      )}
+      {first && (
+        <p className="home-count t-voice-lead">
+          {badge} {first.why} {first.control}
+        </p>
+      )}
+      {rest.length > 0 && (
+        <Disclosure
+          summary={
+            <>
+              {t("homeReview.more")} {badge}
+            </>
+          }
+        >
+          <ol className="home-priorities t-voice">
+            {rest.map(({ obligation, why, control }) => (
+              <li key={obligation}>
+                {why} {control}
+              </li>
+            ))}
+          </ol>
+        </Disclosure>
       )}
       {incomplete && <p className="t-caption">{t("homeReview.partial")}</p>}
     </>
@@ -348,26 +386,41 @@ function PersonalPriority({
 }
 
 function priorityLink(
-  kind: string | undefined,
-  id: string,
+  obligation: string,
   t: ReturnType<typeof useT>,
+  onOpenEmail: ((id: string) => void) | null,
 ) {
+  const [kind, id] = obligation.split(":");
+  if (!id || !isUuid(id)) return null;
   switch (kind) {
     case "deal":
-      return { href: dealHref({ id }), label: t("deal.openDeal") };
+      return <AppLink href={dealHref({ id })}>{t("deal.openDeal")}</AppLink>;
     case "lead":
-      return {
-        href: leadHref({ id }),
-        label: t("notifications.action.openLead"),
-      };
+      return (
+        <AppLink href={leadHref({ id })}>
+          {t("notifications.action.openLead")}
+        </AppLink>
+      );
     case "mail":
-      return {
-        href: waitingMessageHref(id),
-        label: t("deal.standing.next.openMessage"),
-      };
+      return (
+        <AppLink href={waitingMessageHref(id)}>
+          {t("deal.standing.next.openMessage")}
+        </AppLink>
+      );
+    case "sent":
+      if (!onOpenEmail) return null;
+      return (
+        <Button
+          variant="link"
+          aria-haspopup="dialog"
+          onClick={() => onOpenEmail(id)}
+        >
+          {t("deal.standing.next.openMessage")}
+        </Button>
+      );
     case "activity":
-      return { href: taskHref(id), label: t("home.action.openTask") };
+      return <AppLink href={taskHref(id)}>{t("home.action.openTask")}</AppLink>;
     default:
-      return undefined;
+      return null;
   }
 }

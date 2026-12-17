@@ -33,7 +33,8 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 	withoutProvider := re.svc
 	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
 	seller := re.asRep(re.sessionUser(t))
-	now := time.Date(2026, time.January, 5, 9, 0, 0, 0, time.UTC)
+	setReviewHours(t, re)
+	now := time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC) // Monday midnight in Kolkata.
 	tick := func() {
 		t.Helper()
 		if err := re.svc.Tick(re.wsCtx, now); err != nil {
@@ -83,6 +84,9 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 		if (result.Review.AsOf != nil) != want || (result.Review.First != nil) != want {
 			t.Fatalf("Home review %+v, want first %t", result.Review, want)
 		}
+		if want && (len(result.Deals) != 1 || result.Deals[0].WinProbability == nil || result.Review.Decisions[0].Headline == nil || *result.Review.Decisions[0].Headline != "Check on the next call.") {
+			t.Fatalf("missing reviewed facts: %+v", result.Review)
+		}
 		return w.Header().Get("ETag")
 	}
 	tick()
@@ -90,23 +94,27 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 	grant(true)
 	tick()
 	initial := read(seller, true)
-	if len(initial.Decisions) != 0 {
+	if initial.Day != "2026-01-05" || len(initial.Decisions) != 0 {
 		t.Fatal("empty portfolio produced work")
 	}
 	deal := apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
 	read(seller, false)
-	const answer = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Check on the next call.","review":""}]}}`
+	const answer = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Check on the next call.\nConfirm the date internally.","review":""}]}}`
+	now = now.Add(5*time.Hour + 29*time.Minute)
+	tick()
+	read(seller, false)
+	now = now.Add(time.Minute)
 	if err := withoutProvider.Tick(re.wsCtx, now); err != nil {
 		t.Fatal(err)
 	}
-	now = now.Add(time.Minute)
+	now = now.Add(59 * time.Minute)
 	tick()
 	read(seller, false)
-	now = now.Add(15 * time.Minute)
-	re.brain.Script(answer, answer)
+	now = now.Add(time.Minute)
+	re.brain.Script(`{"tool":"read_record","args":{"record_type":"deal","id":"r1"}}`, answer, answer)
 	tick()
 	current := read(seller, true)
-	if len(current.Decisions) != 1 || current.Decisions[0].ID != "deal:"+deal {
+	if len(current.Reads) != 1 || len(current.Decisions) != 1 || current.Decisions[0].ID != "deal:"+deal {
 		t.Fatalf("work after create: %+v", current)
 	}
 	read(re.asRep(re.colleague(t, "other@example.test")), false)
@@ -116,21 +124,40 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 	if read(seller, true).Revision != current.Revision || len(re.brain.Calls()) != count {
 		t.Fatal("unchanged tick repeated the assessment")
 	}
-	if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_day_version_all()`); err != nil {
-		t.Fatal(err)
+	// Check both between updates and when the next slot is available.
+	other := re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	for _, delay := range []time.Duration{0, time.Hour} {
+		now = now.Add(delay)
+		if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_day_version_all()`); err != nil {
+			t.Fatal(err)
+		}
+		stale := home(true, "")
+		if prior := read(seller, true); !prior.At.Equal(current.At) || prior.Decisions[0].Why != current.Decisions[0].Why {
+			t.Fatal("pending refresh lost the last advice")
+		}
+		tickReviewWorkers(t, re, other, now)
+		home(true, stale)
+		if len(re.brain.Calls()) != count || read(seller, true).Revision != current.Revision {
+			t.Fatal("unrelated change repeated inference")
+		}
 	}
-	stale := home(false, "")
-	tick()
-	home(true, stale)
-	if len(re.brain.Calls()) != count || read(seller, true).Revision != current.Revision {
-		t.Fatal("unrelated change repeated inference")
+	var jobs int
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM runner_job WHERE agent_spec='home_review'`).Scan(&jobs); err != nil || jobs != 3 {
+		t.Fatalf("unrelated changes consumed review slots: jobs=%d, want kickoff, failed attempt and retry: %v", jobs, err)
 	}
 	now = now.AddDate(0, 0, 1)
-	read(seller, false)
+	if read(seller, true).Day != current.Day {
+		t.Fatal("last advice disappeared before the new day was reviewed")
+	}
 	tick()
 	if read(seller, true).Day == current.Day {
 		t.Fatal("next morning kept yesterday's result")
 	}
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE deal SET owner_id=NULL WHERE id=$1`, deal); err != nil {
+		t.Fatal(err)
+	}
+	read(seller, false)
+	home(false, "")
 	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE passport SET created_at=now()-interval '2 days',expires_at=now()-interval '1 day'
   WHERE id=(SELECT passport_id FROM agent_standing_grant WHERE agent_spec='home_review')`); err != nil {
 		t.Fatal(err)
@@ -145,4 +172,144 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 	read(seller, false)
 	tick()
 	read(seller, false)
+}
+
+func setReviewHours(t *testing.T, re *runnerEnv) {
+	t.Helper()
+	if status := re.Call(t, http.MethodPut, "/v1/me/timezone", integration.AnyMap{"timezone": "Asia/Kolkata", "source": "chosen"}, nil, nil); status != http.StatusOK {
+		t.Fatalf("timezone: %d", status)
+	}
+	hours := integration.AnyMap{"start_time": "05:30", "end_time": "21:30", "days": []int{1, 2, 3, 4, 5}}
+	if status := re.Call(t, http.MethodPut, "/v1/me/working-hours", hours, nil, nil); status != http.StatusOK {
+		t.Fatalf("working hours: %d", status)
+	}
+}
+
+func TestHomeReviewLimitsAttemptsAcrossWorkersFailuresAndRenewal(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	setReviewHours(t, re)
+	grant := func(allow bool) {
+		t.Helper()
+		if status := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": allow}, nil, nil); status != http.StatusOK {
+			t.Fatalf("permission: %d", status)
+		}
+	}
+	grant(true)
+	apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	other := re.newService(re.scriptedPath)
+	assertJobs := func(want int) {
+		t.Helper()
+		var jobs, failed int
+		err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*), count(*) FILTER (WHERE status='failed') FROM runner_job WHERE agent_spec='home_review'`).Scan(&jobs, &failed)
+		if err != nil || jobs != want || failed != want {
+			t.Fatalf("jobs %d, failed %d, want %d, err %v", jobs, failed, want, err)
+		}
+	}
+	// First grant mid-shift uses the first hourly slot. Neither a restart nor replacing
+	// the credential makes an extra slot when the provider is unavailable.
+	now := time.Date(2026, 1, 5, 0, 25, 0, 0, time.UTC)
+	tickReviewWorkers(t, re, other, now)
+	assertJobs(1)
+	grant(false)
+	grant(true)
+	tickReviewWorkers(t, re, other, now.Add(59*time.Minute))
+	assertJobs(1)
+	for i := 1; i <= 10; i++ {
+		tickReviewWorkers(t, re, other, now.Add(time.Duration(i)*time.Hour))
+		assertJobs(min(1+i, 8))
+	}
+	// Saturday has only the night review, even if the worker woke up late.
+	saturday := time.Date(2026, 1, 9, 18, 33, 0, 0, time.UTC)
+	tickReviewWorkers(t, re, other, saturday)
+	tickReviewWorkers(t, re, other, saturday.Add(8*time.Hour))
+	assertJobs(9)
+}
+
+func tickReviewWorkers(t *testing.T, re *runnerEnv, other *compose.RunnerService, now time.Time) {
+	t.Helper()
+	done := make(chan error, 2)
+	for _, service := range []*compose.RunnerService{re.svc, other} {
+		go func() { done <- service.Tick(re.wsCtx, now) }()
+	}
+	for range 2 {
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	owner := re.sessionUser(t)
+	setReviewHours(t, re)
+	now := time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC)
+	call := func(method, path string, body, out any, want int) {
+		t.Helper()
+		if status := re.Call(t, method, "/v1/"+path, body, nil, out); status != want {
+			t.Fatalf("%s %s returned %d", method, path, status)
+		}
+	}
+	var lead struct{ ID string }
+	call(http.MethodPost, "leads", integration.AnyMap{"owner_id": owner.String(), "source": "manual", "email": "buyer@acre.test", "full_name": "Casey Lane"}, &lead, http.StatusCreated)
+	note := func(subject string) {
+		t.Helper()
+		var saved struct{ ID string }
+		call(http.MethodPost, "activities", integration.AnyMap{"kind": "note", "subject": subject, "body": subject, "occurred_at": now.Add(-time.Hour).Format(time.RFC3339), "source": "manual", "links": []integration.AnyMap{{"entity_type": "lead", "entity_id": lead.ID}}}, &saved, http.StatusCreated)
+		// The scheduler runs on a fixed clock while capture uses the database clock.
+		if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET created_at=occurred_at WHERE id=$1`, saved.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	note("Casey asked about delivery dates.")
+	grant := func(active bool) {
+		call(http.MethodPut, "me/agent-grants/home_review", integration.AnyMap{"granted": active}, nil, http.StatusOK)
+	}
+	grant(true)
+	tick := func() {
+		t.Helper()
+		if err := re.svc.Tick(re.wsCtx, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const advice = "Check delivery dates for Casey."
+	re.brain.Script(`{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"` + advice + `","review":""}]}}`)
+	tick()
+	check := func(want string) {
+		t.Helper()
+		var item crmcontracts.Lead
+		call(http.MethodGet, "leads/"+lead.ID, nil, &item, http.StatusOK)
+		var page crmcontracts.LeadListResponse
+		call(http.MethodGet, "leads?owner_id="+owner.String(), nil, &page, http.StatusOK)
+		if len(page.Data) != 1 {
+			t.Fatalf("got %d leads", len(page.Data))
+		}
+		for _, l := range []crmcontracts.Lead{item, page.Data[0]} {
+			if l.AssessmentStatus == nil || (want == "" && l.AssessmentReason != nil) || (want != "" && (l.AssessmentReason == nil || *l.AssessmentReason != want)) {
+				t.Fatalf("wrong lead assessment for %q: %v", want, l.AssessmentReason)
+			}
+		}
+	}
+	check(advice)
+	var home crmcontracts.HomeDeals
+	call(http.MethodGet, "home/deals", nil, &home, http.StatusOK)
+	if len(home.Leads.Rows) != 1 || home.Leads.Rows[0].AssessmentReason == nil || *home.Leads.Rows[0].AssessmentReason != advice {
+		t.Fatalf("Home lead rows %+v", home.Leads)
+	}
+	calls := len(re.brain.Calls())
+	now = now.AddDate(0, 0, 1)
+	tick()
+	check(advice)
+	if len(re.brain.Calls()) != calls {
+		t.Fatal("unchanged lead reached model again")
+	}
+	now = now.Add(6 * time.Hour)
+	note("Casey needs a revised quote.")
+	re.brain.Script(`{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send Casey the revision.","review":""}]}}`)
+	tick()
+	check("Send Casey the revision.")
+	grant(false)
+	check("")
 }

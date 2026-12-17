@@ -8,7 +8,11 @@ import { FilterPills } from "../../design-system/filterpills";
 import { Heading } from "../../design-system/heading";
 import { Panel } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { formatMoneyWhole, formatNumber } from "../../format/format";
+import {
+  formatDateTime,
+  formatMoneyWhole,
+  formatNumber,
+} from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { BOARD_STATE_PARAM } from "../../lib/deals.queries";
@@ -80,19 +84,42 @@ function DealBar({
 }
 
 function quietFacts(row: HomeDealRow, words: RowWords) {
+  const source =
+    row.source.email_excerpt || (!row.sentence.text && row.source.at)
+      ? sourceText(row, words)
+      : undefined;
   return {
-    source: row.source.email_excerpt ? sourceText(row, words) : undefined,
+    source,
+    notes:
+      !row.sentence.text && !source
+        ? exchangeNotes(row, words).slice(0, 1)
+        : undefined,
     due: row.due ? whenText(row.due.at, row.due.has_time, words) : undefined,
   };
 }
 
+function dealFlag(
+  row: HomeDealRow,
+  previous: boolean,
+  { t, locale, zone }: RowWords,
+) {
+  if (previous && row.sentence.made_by === "model") {
+    return t("worklist.verdict.earlierOn", {
+      date: formatDateTime(row.sentence.made_at, locale, zone),
+    });
+  }
+  return row.unchanged_since_brief ? t("home.row.unchanged") : undefined;
+}
+
 function DealRow({
   row,
+  previous,
   fresh,
   selected,
   onOpen,
 }: Readonly<{
   row: HomeDealRow;
+  previous: boolean;
   fresh: boolean;
   selected: boolean;
   onOpen: (id: string) => void;
@@ -112,7 +139,7 @@ function DealRow({
     amount,
     selected,
   } as const;
-  if (!isFullRow(displayState(row))) {
+  if (!readersOwn(row) && !isFullRow(displayState(row))) {
     return (
       <HomeRow
         {...common}
@@ -125,13 +152,16 @@ function DealRow({
   // A row without a proposed action can still open its tasks in the drawer.
   // A blocked contact keeps the direct link to the deal.
   const inQueue = row.counts_for_today;
-  const opensDrawer = readersOwn(row) && (inQueue || !row.action);
+  const opensDrawer =
+    readersOwn(row) &&
+    (inQueue || !row.action || row.action.kind === "create_task");
   const checking = mails.get(row.id) === "checking";
   const task = row.action?.kind === "open_task" ? row.action.task_id : null;
   const show = () => openQueue(task ? `task:${task}` : `deal:${row.id}`);
   const action = (
     <>
       <DealAction
+        fallback={readersOwn(row) && !row.action}
         row={row}
         onOpen={() => onOpen(row.id)}
         onOpenTask={(id) => openQueue(`task:${id}`)}
@@ -163,7 +193,7 @@ function DealRow({
             : undefined
       }
       fresh={fresh}
-      flag={row.unchanged_since_brief ? t("home.row.unchanged") : undefined}
+      flag={dealFlag(row, previous, words)}
     />
   );
 }
@@ -293,9 +323,10 @@ export function DealsSection({
             })}
           </p>
         )}
-        {!deals.some((row) => row.counts_for_today && readersOwn(row)) && (
-          <HomeWorkNext items={data?.work_next} />
-        )}
+        {!data?.review?.first &&
+          !deals.some((row) => row.counts_for_today && readersOwn(row)) && (
+            <HomeWorkNext items={data?.work_next} />
+          )}
         {groups.map(
           ({ label, rows }, index) =>
             (rows.length > 0 ||
@@ -314,6 +345,10 @@ export function DealsSection({
                   <DealRow
                     key={row.id}
                     row={row}
+                    previous={
+                      data?.review?.coverage === "pending" &&
+                      row.sentence.made_at === data.review.as_of
+                    }
                     fresh={row.new_since_brief && !opened.has(row.id)}
                     selected={row.id === selected}
                     onOpen={open}

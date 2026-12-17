@@ -7,6 +7,7 @@ import { api } from "../../api/client";
 import { ifMatch, requireVersion } from "../../api/version";
 import { SUBMIT_COPY, type SubmitIntent } from "../../components/create";
 import { Button, Field, TextInput } from "../../design-system/atoms";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { ErrorLine } from "../../design-system/errorline";
 import { refuseUnreadableField } from "../../design-system/formvalidity";
 import { Panel, PanelBody } from "../../design-system/panel";
@@ -271,13 +272,13 @@ export function PartnerForm({
   const actions = (
     <>
       {onCancel && (
-        <Button
+        <DialogCancel
           type="button"
-          onClick={onCancel}
+          onClose={onCancel}
           disabled={dialogTitle !== undefined && mutation.isPending}
         >
           {t("create.cancel")}
-        </Button>
+        </DialogCancel>
       )}
       <Button
         variant="primary"

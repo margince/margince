@@ -62,7 +62,7 @@ func HomeVersion(ctx context.Context, pool *pgxpool.Pool, now time.Time) (string
 	if !ok || actor.UserID.IsZero() {
 		return "", auth.RequireMember(ctx)
 	}
-	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
+	if err := auth.Require(ctx, dealKind, principal.ActionRead); err != nil {
 		return "", err
 	}
 	teams := actor.TeamIDs

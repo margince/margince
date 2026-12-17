@@ -243,6 +243,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Kiểm tra kênh trước khi thử lại. Bài đăng trước đó vẫn có thể xuất hiện.",
   "channelDelivery.linkChanged":
     "Kênh được liên kết đã thay đổi. Đóng phần kiểm tra này rồi mở lại.",
+  "channelDelivery.linkChangedWhileOpen":
+    "Liên kết kênh đã thay đổi trong lúc cửa sổ này đang mở. Hãy xem lại bản xem trước đã cập nhật, rồi bấm Bật cập nhật CRM một lần nữa.",
   "channelDelivery.reviewFirst":
     "Kiểm tra các lần gửi chưa được xác nhận trước khi tạo thẻ tổng quan khác.",
   "channelDelivery.none": "Không có lượt gửi nào cần kiểm tra.",
@@ -4375,6 +4377,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // says: the reader is scanning for an event, not a sentence.
   "timeline.group.newsletters_other": "{count} bản tin",
   "timeline.group.newsletters_one": "{count} bản tin",
+  "timeline.group.withheld_other": "{count} email không được chia sẻ với bạn",
+  "timeline.group.withheld_one": "{count} email không được chia sẻ với bạn",
   "timeline.group.thread_other": "{count} tin nhắn",
   "timeline.group.thread_one": "{count} tin nhắn",
   "timeline.group.sides": "{theirs} từ phía họ, {ours} từ nhóm của bạn",
@@ -5743,6 +5747,27 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "readerRendering.tooLong":
     "Văn bản này quá dài để dịch một lần. Hãy đọc bản gốc.",
   "email.detail.withheldReason": "Email này không được chia sẻ với bạn",
+  "email.withheld.holder": "Đang nằm trong hộp thư của {name}",
+  "email.withheld.holderLeft": "Đang nằm trong hộp thư của {name} (đã nghỉ)",
+  "email.withheld.holderUnnamed": "Đang nằm trong hộp thư của một đồng nghiệp",
+  "email.withheld.holderUnnamedLeft":
+    "Đang nằm trong hộp thư của một đồng nghiệp đã nghỉ",
+  "email.withheld.holderShared": "Đang nằm trong hộp thư chung {name}",
+  "email.withheld.aColleague": "một đồng nghiệp",
+  "email.withheld.ask": "Nhờ {names} chia sẻ",
+  "email.withheld.askStandIn": "Nhờ chia sẻ",
+  "email.withheld.asked": "Đã hỏi ngày {date}",
+  "email.withheld.withdraw": "Rút yêu cầu",
+  "email.withheld.declined": "{name} đã từ chối chia sẻ",
+  "email.withheld.nobodyTookOver":
+    "Chưa ai nhận hộp thư này. Liên hệ quản trị viên để bàn giao công việc.",
+  "email.withheld.standIn":
+    "Yêu cầu của bạn đi tới thành viên đã nhận bàn giao.",
+  "email.withheld.sharedMailboxNoAsk":
+    "Quản trị viên đặt ai được đọc hộp thư này.",
+  "email.withheld.sent": "Đã gửi yêu cầu",
+  "email.withheld.withdrawn": "Đã rút yêu cầu",
+  "approval.kind.mail_share": "Chia sẻ cuộc trao đổi email",
   "email.detail.from": "Từ",
   "email.detail.to": "Đến",
   "email.detail.cc": "Cc",
@@ -6550,6 +6575,20 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.terminalPromoted": "Đủ điều kiện. Lead này ở chế độ chỉ xem.",
   "lead.terminalMerged": "Đã gộp. Lead này ở chế độ chỉ xem.",
   "lead.terminalArchived": "Trong kho lưu trữ. Lead này ở chế độ chỉ xem.",
+  "lead.assessment.dormant": "Tạm lắng",
+  "lead.assessment.dormantWhy":
+    "Lead đã nhập chưa có hoạt động hay việc cần làm nào.",
+  "lead.assessment.prospect": "Lead chưa liên hệ",
+  "lead.assessment.prospectWhy": "Chưa có cuộc trao đổi nào đang diễn ra.",
+  "lead.assessment.review": "Cần xem lại",
+  "lead.assessment.reviewWhy": "Xem hoạt động gần nhất trước khi liên hệ.",
+  "lead.assessment.waiting": "Đang chờ trả lời",
+  "lead.assessment.waitingWhy": "Nhóm của bạn đã gửi tin nhắn gần nhất.",
+  "lead.assessment.failed": "Gửi không thành công",
+  "lead.assessment.failedWhy": "Kiểm tra địa chỉ email trước khi gửi lại.",
+  "lead.assessment.automatic": "Trả lời tự động",
+  "lead.assessment.automaticWhy":
+    "Phản hồi tự động chưa cho thấy khách hàng quan tâm.",
   "lead.statusNew": "Mới",
   "lead.statusContacted": "Đã liên hệ",
   "lead.statusEngaged": "Đang trao đổi",
@@ -8529,6 +8568,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tệp sẽ bị gỡ khỏi deal này và bên mua sẽ không còn thấy tệp trong bất kỳ Deal Room nào. Mục trong Deal Room vẫn còn cho đến khi bạn gỡ nó.",
   "files.edit": "Chỉnh sửa",
   "files.editTitle": "Chỉnh sửa {name}",
+  "files.changeCategory": "Đổi danh mục",
+  "files.changeCategoryTitle": "Đổi danh mục của {name}",
   "files.editState": "Trạng thái",
   "files.save": "Lưu",
   "files.deleteBodyRecord": "Tệp sẽ bị gỡ khỏi tài liệu của hồ sơ này.",
@@ -13388,13 +13429,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // Quyền thường trực cho công việc ban đêm — một câu hỏi, được hỏi khi kết
   // nối hộp thư trong onboarding và một lần nữa trong phần cài đặt.
   "homeReview.label": "Chuẩn bị các ưu tiên trên Trang chủ",
+  "homeReview.defaulted":
+    "Mặc định bật. AI đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác của tôi mỗi đêm. Trong giờ làm việc của tôi, AI kiểm tra thay đổi tối đa một lần mỗi giờ và tối đa 8 lần mỗi ngày. AI không thể gửi tin nhắn hay sửa hồ sơ. Tắt để dừng việc xem xét.",
   "homeReview.help":
-    "Cho phép AI đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác của tôi mỗi sáng và khi có thay đổi. AI không thể gửi tin nhắn hay sửa hồ sơ. Khi tắt tính năng này, bạn sẽ không nhận được đề xuất liên hệ nữa. Bạn vẫn có thể xem nhiệm vụ và tự thực hiện các thao tác.",
+    "Cho phép AI đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác của tôi mỗi đêm. Trong giờ làm việc của tôi, AI kiểm tra thay đổi tối đa một lần mỗi giờ và tối đa 8 lần mỗi ngày. AI không thể gửi tin nhắn hay sửa hồ sơ. Khi tắt tính năng này, bạn sẽ không nhận được đề xuất liên hệ nữa. Bạn vẫn có thể xem nhiệm vụ và tự thực hiện các thao tác.",
   "homeReview.renew":
     "Quyền truy cập đã hết hạn hoặc thay đổi. Tắt rồi bật lại để cấp lại quyền đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác.",
   "homeReview.unavailable": "Chưa có đánh giá mới về các ưu tiên.",
+  "homeReview.previous":
+    "Lần đánh giá gần nhất vào {when}. Hoạt động mới sẽ được xem xét trong lần đánh giá tiếp theo.",
   "homeReview.pending": "Đang chờ đánh giá các ưu tiên.",
   "homeReview.access": "Xem quyền truy cập",
+  "homeReview.more": "Các ưu tiên khác",
   "homeReview.partial": "Một số ưu tiên chưa được xem xét.",
   "overnightGrant.title": "Chuẩn bị qua đêm",
   "overnightGrant.label": "Chuẩn bị sẵn Bản tin sáng trong đêm",
@@ -17878,8 +17924,27 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "users.handover.heldMail_other":
     "{name} cũng đang giữ lại {count} cuộc trao đổi kinh doanh khỏi nhóm. Đồng nghiệp bạn chọn có thể đọc và quyết định có chia sẻ hay không.",
   "users.handover.nothingMoved": "Không còn gì để bàn giao.",
-  "users.handover.left":
-    "Vẫn ở chỗ {name}: {records}. Bạn không được thay đổi những hồ sơ này.",
+  "users.handover.left": "Vẫn ở chỗ {name}: {records}.",
+  "users.handover.stayedTitle": "Những hồ sơ này vẫn ở chỗ {name}:",
+  "users.handover.stayedUnseen_one": "{count} hồ sơ vẫn ở chỗ {name}.",
+  "users.handover.stayedUnseen_other": "{count} hồ sơ vẫn ở chỗ {name}.",
+  "users.handover.stayedRole": "{role} vẫn ở chỗ {name}.",
+  "users.handover.stayedOwner": "Hồ sơ vẫn ở chỗ {name}.",
+  "users.handover.stayedMore_one": "Và {count} hồ sơ nữa.",
+  "users.handover.stayedMore_other": "Và {count} hồ sơ nữa.",
+  "users.handover.kind.lead": "lead này",
+  "users.handover.kind.contact": "liên hệ này",
+  "users.handover.kind.company": "công ty này",
+  "users.handover.kind.deal": "deal này",
+  "users.handover.kind.project": "dự án này",
+  "users.handover.reason.receiver_cannot_edit":
+    "{receiver} không được sửa {kind}. Hãy chia sẻ nó cho {receiver} với quyền sửa, hoặc chọn đồng nghiệp khác.",
+  "users.handover.reason.caller_cannot_edit":
+    "Bạn không được sửa {kind}. Hãy hỏi chủ sở hữu hoặc quản trị viên.",
+  "users.handover.reason.role_unavailable":
+    "Không thể giao vai trò {role} nữa. Hãy gỡ nó khỏi hồ sơ, hoặc bật lại vai trò.",
+  "users.handover.reason.other":
+    "{kind} đã từ chối thay đổi. Hãy mở nó để xem lý do.",
   "users.handover.leads_one": "{count} lead",
   "users.handover.leads_other": "{count} lead",
   "users.handover.contacts_one": "{count} liên hệ",
@@ -25866,7 +25931,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "health.code.providers_blocked":
     "Nhà cung cấp AI đã ghi nhận vấn đề khả dụng",
   "health.code.search_unverified": "Chưa kiểm tra độ đầy đủ của chỉ mục",
-  "health.code.search_checked": "Chỉ mục tìm kiếm khớp mô hình đã cấu hình",
+  "health.code.search_checked":
+    "Đã hoàn tất một lần kiểm tra toàn bộ chỉ mục tìm kiếm trong 48 giờ qua",
   "health.code.search_processing": "Đang lập chỉ mục tìm kiếm",
   "health.code.search_reindex": "Tìm kiếm cần cập nhật chỉ mục",
   "health.code.search_not_configured":
@@ -26609,6 +26675,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.amount.masked": "Số tiền bị ẩn",
   "home.row.new": "Mới",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.dormant_one": "{count} lead tạm lắng",
+  "home.leads.dormant_other": "{count} lead tạm lắng",
   "home.leads.title": "Lead",
   "home.leads.meta_one": "{count} lead cho hôm nay",
   "home.leads.meta_other": "{count} lead cho hôm nay",

@@ -233,6 +233,8 @@ export const en = {
     "Check the channel before retrying. A previous post may still arrive.",
   "channelDelivery.linkChanged":
     "The linked channel changed. Close this review and open it again.",
+  "channelDelivery.linkChangedWhileOpen":
+    "The channel link changed while this was open. Check the updated preview, then click Enable CRM updates again.",
   "channelDelivery.reviewFirst":
     "Review the uncertain deliveries before creating another overview card.",
   "channelDelivery.none": "No deliveries need review.",
@@ -4426,6 +4428,8 @@ export const en = {
   // says: the reader is scanning for an event, not a sentence.
   "timeline.group.newsletters_other": "{count} newsletters",
   "timeline.group.newsletters_one": "{count} newsletter",
+  "timeline.group.withheld_other": "{count} emails not shared with you",
+  "timeline.group.withheld_one": "{count} email not shared with you",
   "timeline.group.thread_other": "{count} messages",
   "timeline.group.thread_one": "{count} message",
   "timeline.group.sides": "{theirs} from them, {ours} from your team",
@@ -5816,6 +5820,26 @@ export const en = {
   "readerRendering.tooLong":
     "This text is too long to translate in one go. Read the original.",
   "email.detail.withheldReason": "This message is not shared with you",
+  "email.withheld.holder": "Held in {name}'s mailbox",
+  "email.withheld.holderLeft": "Held in {name}'s mailbox (left)",
+  "email.withheld.holderUnnamed": "Held in a colleague’s mailbox",
+  "email.withheld.holderUnnamedLeft":
+    "Held in the mailbox of a colleague who left",
+  "email.withheld.holderShared": "Held in the shared mailbox {name}",
+  "email.withheld.aColleague": "a colleague",
+  "email.withheld.ask": "Ask {names} to share",
+  "email.withheld.askStandIn": "Ask for it to be shared",
+  "email.withheld.asked": "Asked on {date}",
+  "email.withheld.withdraw": "Withdraw request",
+  "email.withheld.declined": "{name} declined to share this",
+  "email.withheld.nobodyTookOver":
+    "Nobody took over this mailbox. Ask an administrator to hand over the work.",
+  "email.withheld.standIn": "Your request goes to the colleague who took over.",
+  "email.withheld.sharedMailboxNoAsk":
+    "Its readers are set by an administrator.",
+  "email.withheld.sent": "Request sent",
+  "email.withheld.withdrawn": "Request withdrawn",
+  "approval.kind.mail_share": "Share an email conversation",
   "email.detail.from": "From",
   "email.detail.to": "To",
   "email.detail.cc": "Cc",
@@ -6623,6 +6647,20 @@ export const en = {
   "lead.terminalPromoted": "Qualified. This lead is read-only.",
   "lead.terminalMerged": "Merged. This lead is read-only.",
   "lead.terminalArchived": "Archived. This lead is read-only.",
+  "lead.assessment.dormant": "Dormant",
+  "lead.assessment.dormantWhy":
+    "Imported lead with no recorded activity or open task.",
+  "lead.assessment.prospect": "Prospect",
+  "lead.assessment.prospectWhy": "No active conversation yet.",
+  "lead.assessment.review": "Review",
+  "lead.assessment.reviewWhy": "Check the latest activity before reaching out.",
+  "lead.assessment.waiting": "Awaiting reply",
+  "lead.assessment.waitingWhy": "Your team sent the last message.",
+  "lead.assessment.failed": "Delivery failed",
+  "lead.assessment.failedWhy": "Check the email address before trying again.",
+  "lead.assessment.automatic": "Automatic reply",
+  "lead.assessment.automaticWhy":
+    "An automatic reply does not confirm interest.",
   "lead.statusNew": "New",
   "lead.statusContacted": "Contacted",
   "lead.statusEngaged": "Engaged",
@@ -8715,6 +8753,8 @@ export const en = {
     "The file is removed from this deal, and buyers no longer see it in any Deal Room. The room entry stays until you remove it from the room.",
   "files.edit": "Edit",
   "files.editTitle": "Edit {name}",
+  "files.changeCategory": "Change category",
+  "files.changeCategoryTitle": "Change category of {name}",
   "files.editState": "State",
   "files.save": "Save",
   "files.deleteBodyRecord": "The file is removed from this record’s documents.",
@@ -13637,13 +13677,18 @@ export const en = {
   // the features that go empty, because "some things stop working" is not
   // something a rep can weigh.
   "homeReview.label": "Prepare my priorities on Home",
+  "homeReview.defaulted":
+    "On by default. AI reads my deals, leads, tasks and excerpts from emails and other activities each night. During my working hours it checks for changes at most once an hour, up to 8 times a day. It cannot send messages or edit records. Turn this off to stop the review.",
   "homeReview.help":
-    "Let AI read my deals, leads, tasks and excerpts from emails and other activities each morning and when my work changes. It cannot send messages or edit records. Turning this off stops outreach suggestions. Your tasks and manual actions stay available.",
+    "Let AI read my deals, leads, tasks and excerpts from emails and other activities each night. During my working hours it checks for changes at most once an hour, up to 8 times a day. It cannot send messages or edit records. Turning this off stops outreach suggestions. Your tasks and manual actions stay available.",
   "homeReview.renew":
     "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
   "homeReview.unavailable": "No current priority review.",
+  "homeReview.previous":
+    "Last reviewed {when}. New activity will be considered at the next review.",
   "homeReview.pending": "The priority review is pending.",
   "homeReview.access": "Review access",
+  "homeReview.more": "Other priorities",
   "homeReview.partial": "Some priorities could not be reviewed.",
   "overnightGrant.title": "Overnight preparation",
   "overnightGrant.label": "Prepare my Morning brief overnight",
@@ -18171,8 +18216,27 @@ export const en = {
   "users.handover.heldMail_other":
     "{name} also holds {count} business conversations back from the team. The colleague you choose can read them and decide whether to share them.",
   "users.handover.nothingMoved": "Nothing was left to hand over.",
-  "users.handover.left":
-    "Still with {name}: {records}. You may not change these.",
+  "users.handover.left": "Still with {name}: {records}.",
+  "users.handover.stayedTitle": "These records stayed with {name}:",
+  "users.handover.stayedUnseen_one": "{count} record stayed with {name}.",
+  "users.handover.stayedUnseen_other": "{count} records stayed with {name}.",
+  "users.handover.stayedRole": "{role} stayed with {name}.",
+  "users.handover.stayedOwner": "The record stayed with {name}.",
+  "users.handover.stayedMore_one": "And {count} more record.",
+  "users.handover.stayedMore_other": "And {count} more records.",
+  "users.handover.kind.lead": "lead",
+  "users.handover.kind.contact": "contact",
+  "users.handover.kind.company": "company",
+  "users.handover.kind.deal": "deal",
+  "users.handover.kind.project": "project",
+  "users.handover.reason.receiver_cannot_edit":
+    "{receiver} cannot edit this {kind}. Share it with {receiver} with edit rights, or pick someone else.",
+  "users.handover.reason.caller_cannot_edit":
+    "You cannot edit this {kind}. Ask its owner or an admin.",
+  "users.handover.reason.role_unavailable":
+    "The role {role} can no longer be given. Remove it from the record, or turn the role on again.",
+  "users.handover.reason.other":
+    "This {kind} refused the change. Open it to see why.",
   "users.handover.leads_one": "{count} lead",
   "users.handover.leads_other": "{count} leads",
   "users.handover.contacts_one": "{count} contact",
@@ -26075,7 +26139,8 @@ export const en = {
   "health.code.providers_blocked":
     "An AI provider has recorded availability problems",
   "health.code.search_unverified": "Index completeness has not been checked",
-  "health.code.search_checked": "The search index matches its configured model",
+  "health.code.search_checked":
+    "A full check of the search index finished in the last 48 hours",
   "health.code.search_processing": "Search records are being indexed",
   "health.code.search_reindex": "Search needs an index update",
   "health.code.search_not_configured":
@@ -26811,6 +26876,8 @@ export const en = {
   "home.amount.masked": "Amount hidden",
   "home.row.new": "New",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.dormant_one": "{count} dormant lead",
+  "home.leads.dormant_other": "{count} dormant leads",
   "home.leads.title": "Leads",
   "home.leads.meta_one": "{count} lead for today",
   "home.leads.meta_other": "{count} leads for today",

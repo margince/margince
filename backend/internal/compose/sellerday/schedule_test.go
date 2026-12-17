@@ -9,10 +9,13 @@ import (
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/agents/runner"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 func TestHomeReviewRunsInsideLocalWorkingHoursAcrossDaylightChange(t *testing.T) {
@@ -43,7 +46,7 @@ func TestHomeReviewBindsAuthorityEvidenceAndDueBoundary(t *testing.T) {
 	rev := func(credential ids.UUID, subject string, now time.Time) string {
 		t.Helper()
 		in := homereview.Input{Facts: []homereview.Fact{{Summary: subject, Due: at.Format(time.RFC3339)}}}
-		if err := bindReview(&in, credential, now, nil); err != nil {
+		if err := bindReview(&in, reviewStamp{passport: credential}, now, nil); err != nil {
 			t.Fatal(err)
 		}
 		return in.Revision
@@ -65,5 +68,94 @@ func TestDealReviewDoesNotMistakeAColleagueForABuyerReply(t *testing.T) {
 	fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail})
 	if !strings.Contains(fact.Summary, "outbound by Sam (colleague, seller=false)") || strings.Contains(fact.Summary, "inbound") {
 		t.Fatalf("internal reply attributed to a customer: %q", fact.Summary)
+	}
+}
+
+func TestFoldedLeadsDoNotCrowdOutTodaysReview(t *testing.T) {
+	now := time.Date(2026, 1, 6, 1, 0, 0, 0, time.FixedZone("local", 7*3600))
+	sent, received := now.Add(-30*time.Minute), now.Add(-2*time.Hour)
+	previous := received.Add(-time.Hour)
+	tomorrow := now.AddDate(0, 0, 1)
+	reader, contact := ids.NewV7(), ids.NewV7()
+	leads := make([]contacts.HomeLead, 1200)
+	for i := range leads {
+		leads[i] = contacts.HomeLead{ID: ids.NewV7(), OwnerID: &reader, ContactIDs: []ids.UUID{ids.NewV7()}}
+	}
+	leads = append(leads,
+		contacts.HomeLead{ID: ids.NewV7(), LastInboundAt: &previous, LastOutboundAt: &received},
+		contacts.HomeLead{ID: ids.NewV7(), NextTaskDueAt: &tomorrow},
+		contacts.HomeLead{ID: ids.NewV7(), Name: "inquiry", OwnerID: &reader, OwesReply: true, ContactIDs: []ids.UUID{contact}},
+		contacts.HomeLead{ID: ids.NewV7(), Name: "due", OwnerID: &reader, NextTaskDueAt: &received},
+		contacts.HomeLead{ID: ids.NewV7(), Name: "waiting", OwnerID: &reader, LastInboundAt: &received, LastOutboundAt: &sent},
+		contacts.HomeLead{ID: ids.NewV7(), Name: "follow-up", OwnerID: &reader, NextTaskDueAt: &tomorrow, LastInboundAt: &sent, LastOutboundAt: &received})
+	in := homereview.Input{Subjects: &model.Subjects{}}
+	includeLeads(&in, leads, reader, now)
+	if len(in.Facts) != 4 || len(in.Subjects.Leads) != 4 || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
+		t.Fatalf("review has %d facts and %d contacts", len(in.Facts), len(in.Subjects.Contacts))
+	}
+	if strings.Contains(in.Facts[0].Summary, "linked task") || in.Facts[1].Due != "2026-01-05" || !strings.Contains(in.Facts[1].Summary, "due 2026-01-05") {
+		t.Fatal(in.Facts[1].Summary)
+	}
+	if !strings.Contains(in.Facts[2].Summary, "no action due") || in.Facts[3].Due != "" {
+		t.Fatalf("unexpected waiting or follow-up advice: %+v", in.Facts[2:])
+	}
+	for i, f := range in.Facts {
+		if f.Obligation != (i == 0 || i == 3) {
+			t.Fatalf("%s obligation = %t", leads[len(leads)-4+i].Name, f.Obligation)
+		}
+		want := leads[len(leads)-4+i].ID
+		if f.Record != want.String() || in.Subjects.Leads[i] != want {
+			t.Fatalf("review source %d does not match the visible lead", i)
+		}
+	}
+}
+
+func TestFoldedLeadLinkedToTaskRetainsContactScope(t *testing.T) {
+	lead, contact := ids.NewV7(), ids.NewV7()
+	in := homereview.Input{Subjects: &model.Subjects{Leads: []ids.UUID{lead}}}
+	includeLeads(&in, []contacts.HomeLead{{ID: lead, ContactIDs: []ids.UUID{contact}}}, ids.NewV7(), time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC))
+	if len(in.Facts) != 0 || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
+		t.Fatal("a linked task must keep the contact restriction without another lead suggestion")
+	}
+}
+
+func TestNightlyAndHourlySlotsUseTheLocalDateAndElapsedTime(t *testing.T) {
+	hours := identity.WorkingHours{Days: []int{7}, StartMinute: 0, EndMinute: 12 * 60, Timezone: "America/New_York"}
+	user := ids.From[ids.UserKind](ids.NewV7())
+	spec := runner.HomeReviewSpec()
+	at := func(instant string) reviewDay {
+		t.Helper()
+		now, err := time.Parse(time.RFC3339, instant)
+		if err != nil {
+			t.Fatal(err)
+		}
+		local, onShift, err := inReviewWindow(hours, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return reviewDay{local: local, onShift: onShift, triggers: dayTriggers(spec.TriggerRef(time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC), user))}
+	}
+	before := at("2026-11-01T03:59:00Z")
+	night := at("2026-11-01T04:00:00Z")
+	if before.onShift || before.nextTrigger() == "" || night.nextTrigger() == before.nextTrigger() || !strings.Contains(night.nextTrigger(), "2026-11-01") {
+		t.Fatal("night slot must follow the local calendar, including days off")
+	}
+	if night.nextTrigger() != night.triggers[1] || before.nextTrigger() != before.triggers[0] {
+		t.Fatal("starting on shift must skip the night slot")
+	}
+	first := at("2026-11-01T05:20:00Z")
+	repeated := at("2026-11-01T06:19:59Z")
+	repeated.last = &first.local
+	repeated.used = 2
+	if repeated.nextTrigger() != "" {
+		t.Fatal("a repeated local hour shortened the cooldown")
+	}
+	repeated.local = repeated.local.Add(time.Second)
+	if repeated.nextTrigger() == "" || repeated.nextTrigger() == first.triggers[1] {
+		t.Fatal("a full elapsed hour needs a fresh occurrence")
+	}
+	repeated.used = reviewsPerDay
+	if repeated.nextTrigger() != "" || repeated.current(night.triggers[0]) {
+		t.Fatal("exhausted slots must reject delayed work")
 	}
 }

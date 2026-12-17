@@ -15,6 +15,7 @@ import { isParagraphCommit } from "../lib/fieldcommit";
 import { isImeCommit } from "../lib/imecommit";
 import { problemMessageOf } from "../lib/problem";
 import { Button, Field, type FieldControl } from "./atoms";
+import { DialogCancel } from "./dialogcancel";
 import { refuseUnreadableField } from "./formvalidity";
 import { RecordFormDialog } from "./recordformdialog";
 
@@ -195,9 +196,9 @@ export function FieldEditDialog({
       }
       actions={
         <>
-          <Button type="button" onClick={onClose} disabled={saving}>
+          <DialogCancel type="button" onClose={onClose} disabled={saving}>
             {t("create.cancel")}
-          </Button>
+          </DialogCancel>
           <Button
             variant="primary"
             type="submit"

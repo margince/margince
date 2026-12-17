@@ -246,6 +246,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Prüfe vor einem neuen Versuch den Kanal. Der frühere Beitrag kann noch ankommen.",
   "channelDelivery.linkChanged":
     "Der verknüpfte Kanal hat sich geändert. Schließe diese Prüfung und öffne sie erneut.",
+  "channelDelivery.linkChangedWhileOpen":
+    "Die Kanalverknüpfung hat sich geändert, während dies geöffnet war. Prüfe die aktualisierte Vorschau und klicke dann erneut auf CRM-Aktualisierungen aktivieren.",
   "channelDelivery.reviewFirst":
     "Prüfe die unbestätigten Zustellungen, bevor du eine weitere Übersichtskarte erstellst.",
   "channelDelivery.none": "Keine Zustellung muss geprüft werden.",
@@ -4518,6 +4520,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Ein Verlauf als ein Ereignis sagt zuerst, WAS er ist.
   "timeline.group.newsletters_other": "{count} Newsletter",
   "timeline.group.newsletters_one": "{count} Newsletter",
+  "timeline.group.withheld_other":
+    "{count} E-Mails, die nicht mit dir geteilt sind",
+  "timeline.group.withheld_one":
+    "{count} E-Mail, die nicht mit dir geteilt ist",
   "timeline.group.thread_other": "{count} Nachrichten",
   "timeline.group.thread_one": "{count} Nachricht",
   "timeline.group.sides": "{theirs} von der Gegenseite, {ours} von deinem Team",
@@ -5902,6 +5908,27 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "readerRendering.tooLong":
     "Der Text ist zu lang, um ihn auf einmal zu übersetzen. Lies das Original.",
   "email.detail.withheldReason": "Diese Nachricht ist nicht mit dir geteilt",
+  "email.withheld.holder": "Liegt im Postfach von {name}",
+  "email.withheld.holderLeft": "Liegt im Postfach von {name} (ausgeschieden)",
+  "email.withheld.holderUnnamed": "Liegt im Postfach eines Mitglieds",
+  "email.withheld.holderUnnamedLeft":
+    "Liegt im Postfach eines ausgeschiedenen Mitglieds",
+  "email.withheld.holderShared": "Liegt im gemeinsamen Postfach {name}",
+  "email.withheld.aColleague": "ein Mitglied",
+  "email.withheld.ask": "Teilen bei {names} anfragen",
+  "email.withheld.askStandIn": "Teilen anfragen",
+  "email.withheld.asked": "Angefragt am {date}",
+  "email.withheld.withdraw": "Anfrage zurückziehen",
+  "email.withheld.declined": "{name} hat das Teilen abgelehnt",
+  "email.withheld.nobodyTookOver":
+    "Niemand hat dieses Postfach übernommen. Wende dich an einen Admin, damit die Arbeit übergeben wird.",
+  "email.withheld.standIn":
+    "Deine Anfrage geht an das Mitglied, das übernommen hat.",
+  "email.withheld.sharedMailboxNoAsk":
+    "Wer es lesen darf, legt ein Admin fest.",
+  "email.withheld.sent": "Anfrage gesendet",
+  "email.withheld.withdrawn": "Anfrage zurückgezogen",
+  "approval.kind.mail_share": "E-Mail-Unterhaltung teilen",
   "email.detail.from": "Von",
   "email.detail.to": "An",
   "email.detail.cc": "Cc",
@@ -6733,6 +6760,22 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.terminalPromoted": "Qualifiziert. Dieser Lead ist schreibgeschützt.",
   "lead.terminalMerged": "Zusammengeführt. Dieser Lead ist schreibgeschützt.",
   "lead.terminalArchived": "Archiviert. Dieser Lead ist schreibgeschützt.",
+  "lead.assessment.dormant": "Ruhend",
+  "lead.assessment.dormantWhy":
+    "Importierter Lead ohne erfasste Aktivität oder offene Aufgabe.",
+  "lead.assessment.prospect": "Potenzieller Kunde",
+  "lead.assessment.prospectWhy": "Noch kein laufendes Gespräch.",
+  "lead.assessment.review": "Prüfen",
+  "lead.assessment.reviewWhy":
+    "Prüfe vor der Kontaktaufnahme die letzte Aktivität.",
+  "lead.assessment.waiting": "Antwort ausstehend",
+  "lead.assessment.waitingWhy": "Dein Team hat die letzte Nachricht gesendet.",
+  "lead.assessment.failed": "Zustellung fehlgeschlagen",
+  "lead.assessment.failedWhy":
+    "Prüfe vor dem nächsten Versuch die E-Mail-Adresse.",
+  "lead.assessment.automatic": "Automatische Antwort",
+  "lead.assessment.automaticWhy":
+    "Eine automatische Antwort bestätigt kein Interesse.",
   "lead.statusNew": "Neu",
   "lead.statusContacted": "Kontaktiert",
   "lead.statusEngaged": "Im Gespräch",
@@ -8755,6 +8798,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Datei wird aus diesem Deal entfernt, und die Käuferseite sieht sie in keinem Deal Room mehr. Der Eintrag im Raum bleibt, bis du ihn entfernst.",
   "files.edit": "Bearbeiten",
   "files.editTitle": "{name} bearbeiten",
+  "files.changeCategory": "Kategorie ändern",
+  "files.changeCategoryTitle": "Kategorie von {name} ändern",
   "files.editState": "Status",
   "files.save": "Speichern",
   "files.deleteBodyRecord":
@@ -13769,13 +13814,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Die dauerhafte Nacht-Vollmacht der Nutzerin — eine Frage, gestellt beim
   // Postfach-Verbinden im Onboarding und noch einmal in den Einstellungen.
   "homeReview.label": "Prioritäten auf der Startseite vorbereiten",
+  "homeReview.defaulted":
+    "Standardmäßig aktiv. Die KI liest jede Nacht meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten. Während meiner Arbeitszeit prüft sie höchstens einmal pro Stunde auf Änderungen, bis zu 8-mal pro Tag. Die KI kann weder Nachrichten senden noch Einträge ändern. Schalte die Funktion aus, um die Prüfung zu beenden.",
   "homeReview.help":
-    "Die KI darf meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten morgens und bei Änderungen lesen. Dabei kann die KI weder Nachrichten senden noch Einträge ändern. Wenn du die Funktion ausschaltest, entfallen Kontaktvorschläge. Deine Aufgaben und manuellen Aktionen bleiben verfügbar.",
+    "Die KI darf meine Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten jede Nacht lesen. Während meiner Arbeitszeit prüft sie höchstens einmal pro Stunde auf Änderungen, bis zu 8-mal pro Tag. Dabei kann die KI weder Nachrichten senden noch Einträge ändern. Wenn du die Funktion ausschaltest, entfallen Kontaktvorschläge. Deine Aufgaben und manuellen Aktionen bleiben verfügbar.",
   "homeReview.renew":
     "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
   "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
+  "homeReview.previous":
+    "Zuletzt geprüft am {when}. Neue Aktivitäten fließen in die nächste Prüfung ein.",
   "homeReview.pending": "Die Einschätzung der Prioritäten steht noch aus.",
   "homeReview.access": "Zugriff prüfen",
+  "homeReview.more": "Weitere Prioritäten",
   "homeReview.partial": "Einige Prioritäten konnten nicht geprüft werden.",
   "overnightGrant.title": "Vorbereitung über Nacht",
   "overnightGrant.label": "Meinen Morgenbericht über Nacht vorbereiten",
@@ -18382,8 +18432,29 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "users.handover.heldMail_other":
     "{name} hält außerdem {count} geschäftliche Threads vor dem Team zurück. Wer die Arbeit übernimmt, kann sie lesen und entscheiden, ob sie geteilt werden.",
   "users.handover.nothingMoved": "Es war nichts mehr zu übergeben.",
-  "users.handover.left":
-    "Noch bei {name}: {records}. Diese darfst du nicht ändern.",
+  "users.handover.left": "Noch bei {name}: {records}.",
+  "users.handover.stayedTitle": "Diese Datensätze sind bei {name} geblieben:",
+  "users.handover.stayedUnseen_one":
+    "{count} Datensatz ist bei {name} geblieben.",
+  "users.handover.stayedUnseen_other":
+    "{count} Datensätze sind bei {name} geblieben.",
+  "users.handover.stayedRole": "{role} ist bei {name} geblieben.",
+  "users.handover.stayedOwner": "Der Datensatz ist bei {name} geblieben.",
+  "users.handover.stayedMore_one": "Und {count} weiterer Datensatz.",
+  "users.handover.stayedMore_other": "Und {count} weitere Datensätze.",
+  "users.handover.kind.lead": "Lead",
+  "users.handover.kind.contact": "Kontakt",
+  "users.handover.kind.company": "Unternehmen",
+  "users.handover.kind.deal": "Deal",
+  "users.handover.kind.project": "Projekt",
+  "users.handover.reason.receiver_cannot_edit":
+    "{receiver} darf diesen Eintrag ({kind}) nicht bearbeiten. Teile ihn mit {receiver} mit Bearbeitungsrechten oder wähle jemand anderen.",
+  "users.handover.reason.caller_cannot_edit":
+    "Du darfst diesen Eintrag ({kind}) nicht bearbeiten. Frage den Verantwortlichen oder einen Admin.",
+  "users.handover.reason.role_unavailable":
+    "Die Rolle {role} kann nicht mehr vergeben werden. Entferne sie vom Datensatz oder schalte die Rolle wieder ein.",
+  "users.handover.reason.other":
+    "Dieser Eintrag ({kind}) hat die Änderung abgelehnt. Öffne ihn, um den Grund zu sehen.",
   "users.handover.leads_one": "{count} Lead",
   "users.handover.leads_other": "{count} Leads",
   "users.handover.contacts_one": "{count} Kontakt",
@@ -26557,7 +26628,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Bei einem KI-Anbieter sind Verfügbarkeitsprobleme erfasst",
   "health.code.search_unverified":
     "Vollständigkeit des Index wurde nicht geprüft",
-  "health.code.search_checked": "Der Suchindex passt zum konfigurierten Modell",
+  "health.code.search_checked":
+    "Eine vollständige Prüfung des Suchindex wurde in den letzten 48 Stunden abgeschlossen",
   "health.code.search_processing": "Sucheinträge werden indexiert",
   "health.code.search_reindex": "Die Suche braucht eine Indexaktualisierung",
   "health.code.search_not_configured":
@@ -27317,6 +27389,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.amount.masked": "Betrag verborgen",
   "home.row.new": "Neu",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.dormant_one": "{count} ruhender Lead",
+  "home.leads.dormant_other": "{count} ruhende Leads",
   "home.leads.title": "Leads",
   "home.leads.meta_one": "{count} Lead für heute",
   "home.leads.meta_other": "{count} Leads für heute",

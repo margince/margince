@@ -13,6 +13,7 @@ import (
 	"net/http"
 
 	"github.com/jackc/pgx/v5"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/memberhandoff"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -206,7 +207,15 @@ func (s handoverSeam) HandOver(ctx context.Context, member, receiver ids.UUID) (
 		out, err = s.handOverInTx(ctx, tx, member, ids.From[ids.UserKind](receiver))
 		return err
 	})
-	return out, err
+	if err != nil {
+		return out, err
+	}
+	named, err := nameStayedRecords(ctx, newAttentionNames(s.db), out.LeftRecords)
+	if err != nil {
+		return out, err
+	}
+	out.LeftRecords, out.LeftRecordsMore = capStayedRecords(named)
+	return out, nil
 }
 
 func (s handoverSeam) handOverInTx(
@@ -215,14 +224,19 @@ func (s handoverSeam) handOverInTx(
 	if err := assignments.ArchiveRetiredMemberAssignmentsTx(ctx, tx, member); err != nil {
 		return crmcontracts.UserHandoverResult{}, err
 	}
+	if err := assignments.EndAutomaticMemberAssignmentsTx(ctx, tx, member); err != nil {
+		return crmcontracts.UserHandoverResult{}, err
+	}
 	var moved crmcontracts.HandoverCounts
+	var stayed []crmcontracts.UserHandoverStayed
 	tally := handoverTally(&moved)
 	for _, kind := range handoverRecordKinds {
-		n, err := s.handOverKind(ctx, tx, kind, member, receiver)
+		n, kept, err := s.handOverKind(ctx, tx, kind, member, receiver)
 		if err != nil {
 			return crmcontracts.UserHandoverResult{}, err
 		}
 		*tally[string(kind)] = n
+		stayed = append(stayed, kept...)
 	}
 	if privateUnseen(ctx, member) {
 		private, err := contacts.HandOverOwnerPrivateTx(ctx, tx, ids.From[ids.UserKind](member), receiver)
@@ -255,10 +269,11 @@ func (s handoverSeam) handOverInTx(
 	if _, err := approvals.WithdrawSharesDecidedByInTx(ctx, tx, member); err != nil {
 		return crmcontracts.UserHandoverResult{}, err
 	}
-	staffing, err := transferMemberStaffingTx(ctx, tx, member, receiver.UUID)
+	staffing, assignmentsStayed, err := transferMemberStaffingTx(ctx, tx, member, receiver.UUID)
 	if err != nil {
 		return crmcontracts.UserHandoverResult{}, err
 	}
+	stayed = append(stayed, assignmentsStayed...)
 	moved.SdrHandoff, moved.RecordAssignment = staffing.SdrHandoff, staffing.RecordAssignment
 	drafts, err := s.tasks.HandOverMailDraftsTx(ctx, tx, ids.From[ids.UserKind](member), receiver)
 	if err != nil {
@@ -278,7 +293,12 @@ func (s handoverSeam) handOverInTx(
 	var taskErr error
 	moved.Task, taskErr = s.tasks.HandOverOpenTasksTx(ctx, tx, ids.From[ids.UserKind](member), receiver)
 	left, countErr := s.countOwned(ctx, tx, member)
-	return crmcontracts.UserHandoverResult{Moved: moved, Left: left, MailDraftDiscarded: drafts.Discarded}, errors.Join(taskErr, countErr)
+	if stayed == nil {
+		stayed = []crmcontracts.UserHandoverStayed{}
+	}
+	return crmcontracts.UserHandoverResult{
+		Moved: moved, Left: left, MailDraftDiscarded: drafts.Discarded, LeftRecords: stayed,
+	}, errors.Join(taskErr, countErr)
 }
 
 // handOverKind moves one record type, each row in its own savepoint. A row its
@@ -286,56 +306,65 @@ func (s handoverSeam) handOverInTx(
 // the handover.
 func (s handoverSeam) handOverKind(
 	ctx context.Context, tx pgx.Tx, kind crmcontracts.BulkRecordType, member ids.UUID, receiver ids.UserID,
-) (int, error) {
+) (int, []crmcontracts.UserHandoverStayed, error) {
 	target := s.targets[kind]
 	reassigner, err := reassignerOf(target)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	owned, err := visibleOwnedIDs(ctx, tx, string(kind), member)
 	if err != nil {
-		return 0, err
+		return 0, nil, err
 	}
 	moved := 0
+	var stayed []crmcontracts.UserHandoverStayed
 	for _, id := range owned {
-		ok, err := handOverRow(ctx, tx, target, reassigner, id, member, receiver)
+		ok, skip, err := handOverRow(ctx, tx, target, reassigner, id, member, receiver)
 		if err != nil {
-			return 0, err
+			return 0, nil, err
 		}
 		if ok {
 			moved++
 		}
+		if skip != nil {
+			reason, message := stayedReasonOf(*skip)
+			stayed = append(stayed, crmcontracts.UserHandoverStayed{
+				RecordType: crmcontracts.UserHandoverStayedRecordType(kind), RecordId: openapi_types.UUID(id), Reason: reason, Message: message,
+			})
+		}
 	}
-	return moved, nil
+	return moved, stayed, nil
 }
 
 // handOverRow re-reads the row under its lock, so a row another writer
-// re-owned since the scan keeps that writer's owner.
+// re-owned since the scan keeps that writer's owner. A refusal comes back as
+// the skip that says why the row stayed.
 func handOverRow(
 	ctx context.Context, tx pgx.Tx, target bulkTarget, reassigner bulkReassigner,
 	id, member ids.UUID, receiver ids.UserID,
-) (bool, error) {
+) (bool, *crmcontracts.BulkSkip, error) {
 	savepoint, err := tx.Begin(ctx)
 	if err != nil {
-		return false, fmt.Errorf("open a savepoint for %s: %w", id, err)
+		return false, nil, fmt.Errorf("open a savepoint for %s: %w", id, err)
 	}
 	row, err := target.lock(ctx, savepoint, id)
 	if err == nil && (row.ownerID == nil || *row.ownerID != member) {
-		return false, savepoint.Commit(ctx)
+		return false, nil, savepoint.Commit(ctx)
 	}
 	if err == nil {
 		err = reassigner.reassign(ctx, savepoint, id, receiver, row.version)
 	}
 	if err == nil {
-		return true, savepoint.Commit(ctx)
+		return true, nil, savepoint.Commit(ctx)
 	}
 	if rollbackErr := savepoint.Rollback(ctx); rollbackErr != nil {
-		return false, fmt.Errorf("roll back the savepoint for %s: %w", id, rollbackErr)
+		return false, nil, fmt.Errorf("roll back the savepoint for %s: %w", id, rollbackErr)
 	}
-	if _, hard := bulkSkipFor(err); hard != nil {
-		return false, hard
+	skip, hard := bulkSkipFor(err)
+	if hard != nil {
+		return false, nil, hard
 	}
-	return false, nil
+	return false, &skip, nil
 }
 
 // handoverReceiver refuses an omitted to_user_id by name: it decodes to the
@@ -389,24 +418,25 @@ func (h handoverHandlers) HandOverUserWork(
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
-func transferMemberStaffingTx(ctx context.Context, tx pgx.Tx, member, to ids.UUID) (crmcontracts.HandoverCounts, error) {
+func transferMemberStaffingTx(ctx context.Context, tx pgx.Tx, member, to ids.UUID) (crmcontracts.HandoverCounts, []crmcontracts.UserHandoverStayed, error) {
 	var moved crmcontracts.HandoverCounts
 	if err := auth.EnsureHandOverRecipient(ctx, tx, to); err != nil {
-		return moved, err
+		return moved, nil, err
 	}
 	receiver, present, err := memberWorkReceiverTx(ctx, tx, &to)
 	if err != nil {
-		return moved, err
+		return moved, nil, err
 	}
 	if !present {
-		return moved, nil
+		return moved, nil, nil
 	}
 	moved.SdrHandoff, err = contacts.TransferPendingHandoffsTx(ctx, tx, member, receiver)
 	if err != nil {
-		return crmcontracts.HandoverCounts{}, err
+		return crmcontracts.HandoverCounts{}, nil, err
 	}
-	moved.RecordAssignment, err = assignments.TransferMemberAssignmentsTx(ctx, tx, member, receiver)
-	return moved, err
+	var stayed []crmcontracts.UserHandoverStayed
+	moved.RecordAssignment, stayed, err = assignments.TransferMemberAssignmentsTx(ctx, tx, member, receiver)
+	return moved, stayed, err
 }
 
 func handoverWorkCount(counts crmcontracts.HandoverCounts) int {

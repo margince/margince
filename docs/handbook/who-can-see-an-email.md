@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/connection-settings.tsx frontend/src/components/mail-sharing.tsx frontend/src/features/capture/emailaccesseditor.tsx frontend/src/features/records/timelineactions.tsx frontend/src/features/settings/sharedmailboxes.tsx frontend/src/features/capture/held-threads.tsx backend/internal/modules/capture/mailposture.go backend/internal/modules/capture/historynarrowing.go backend/internal/modules/capture/sinkaudience.go backend/internal/modules/activities/audience.go backend/internal/modules/activities/audienceholds.go backend/internal/compose/readerrendering frontend/src/features/settings/internalmailsettings.tsx frontend/src/features/settings/internalmailhistoryscope.tsx frontend/src/features/capture/internalmailhistorychoice.tsx backend/internal/modules/capture/internalmailpolicy.go backend/internal/modules/capture/internalmailcapture.go backend/internal/modules/capture/internalmailhistory.go backend/internal/modules/activities/internalmail.go backend/internal/modules/capture/sharedmailbox.go backend/internal/platform/auth/sharedmailboxreader.go -->
+<!-- describes: frontend/src/features/capture/connection-settings.tsx frontend/src/components/mail-sharing.tsx frontend/src/features/capture/emailaccesseditor.tsx frontend/src/features/records/timelineactions.tsx frontend/src/features/settings/sharedmailboxes.tsx frontend/src/features/capture/held-threads.tsx backend/internal/modules/capture/mailposture.go backend/internal/modules/capture/historynarrowing.go backend/internal/modules/capture/sinkaudience.go backend/internal/modules/activities/audience.go backend/internal/modules/activities/audienceholds.go backend/internal/modules/activities/emailholders.go frontend/src/features/capture/withheldholders.tsx backend/internal/compose/readerrendering frontend/src/features/settings/internalmailsettings.tsx frontend/src/features/settings/internalmailhistoryscope.tsx frontend/src/features/capture/internalmailhistorychoice.tsx backend/internal/modules/capture/internalmailpolicy.go backend/internal/modules/capture/internalmailcapture.go backend/internal/modules/capture/internalmailhistory.go backend/internal/modules/activities/internalmail.go backend/internal/modules/capture/sharedmailbox.go backend/internal/platform/auth/sharedmailboxreader.go -->
 # Who can see an email
 
 Two things decide who can read an email in Margince, and **a "no" from either is a
@@ -54,7 +54,7 @@ To see who can read an email in Margince, open the message from a timeline. The 
 - **Team**: "Everyone who can open the records this is filed against can read it."
 - **Participants**: only those on the message can read it.
 - **Selected**: the named colleagues and teams. Internal mail about work names colleagues only, and the participants on that message keep access.
-- **Withheld**: you are not one of them, so the text is hidden from you.
+- **Withheld**: you are not one of them, so the text is hidden from you. The email says "Held in {name}'s mailbox" for each colleague whose mailbox holds it, and never says why. To get it opened, see [Ask a colleague to share an email](ask-a-colleague-to-share-an-email.md).
 
 Also called: email privacy, who can read my mail, email permissions.
 
@@ -127,10 +127,10 @@ Every Margince message row carries one audience mark:
 "Team" here names the audience. It does not mean a named team. Who may find the
 linked record still decides whether the row appears at all.
 
-A withheld message still shows up. You see its date, which way it went and the
-record it is filed under. The text is hidden: "This message is not shared with
-you". You learn that a conversation happened, and nothing about what was said in
-it.
+A withheld message still shows up. You see its date, which way it went and the record it is filed under, and the text is hidden.
+Withheld emails next to each other share one line, such as "5 emails not shared with you". "5+" means more can load. A withheld email in a conversation you can read stays in that conversation's row instead.
+
+**Open** the line to see each email. Open one of those emails to see whose mailbox holds it. When you can ask for it, the email also has the button to ask them to share.
 
 ### Why is an email hidden from me?
 When an email in Margince shows "This message is not shared with you" or **Withheld**, you were not in its audience. The mailbox that captured it keeps it to the colleagues who were on it.

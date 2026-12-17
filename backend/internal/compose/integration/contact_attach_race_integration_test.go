@@ -70,18 +70,8 @@ func TestAnAttachCannotOutrunTheArchive(t *testing.T) {
 		t.Fatalf("committing the archive: %v", err)
 	}
 
-	// The attach is refused, because the contact it named is no longer live.
-	// That is the right answer, and the alternative is the orphan: a live
-	// relationship on an archived contact, which the archive's sweep has already
-	// run past and will never come back for.
-	err = <-attached
-	if err == nil {
-		t.Fatal("the attach succeeded against a contact archived while it waited — that is a live " +
-			"relationship on an archived contact, and the sweep that would have caught it has run")
-	}
-	if !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("the attach failed with %v, want a not-found: the contact is gone, which is a "+
-			"fact about the target rather than a fault of the request", err)
+	if err := <-attached; !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("attaching after the archive committed returned %v, want ErrArchived", err)
 	}
 	assertNoLiveRelationship(t, e, contact)
 }

@@ -6673,6 +6673,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/activities/{id}/mail-share-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask the mailbox owners holding a withheld email to share its conversation.
+         * @description For an email the caller may discover but not read, because a colleague's mailbox holds it
+         *     back. One press files one request per holder, each an approval on that holder's Worklist
+         *     that names the caller and, when given, the record they asked from, and links to the email.
+         *     When the holder has left, the request goes to the colleague who took over their mail. Only
+         *     the one it is put to can approve it, in person; their agent may decline it. Approving
+         *     shares the whole conversation as **Share with the company** does and releases that holder's
+         *     hold only: the email opens when no holder is left.
+         *
+         *     A colleague who asks about the same conversation joins the holder's open request, and the
+         *     holder sees every name. A decline is final for that conversation and holder, for every
+         *     colleague. Everyone who asked is told when it is shared, declined or expires. If one holder
+         *     shares and the email stays closed, the notice says so.
+         *
+         *     The caller needs a seat that can edit. The activity is named by its id, never by thread
+         *     key. `404` for an activity the caller may not discover, or a `record_id` they may not see.
+         *     `409` names why nothing can be asked (`record_archived`: the activity or the named record is
+         *     archived; `not_held`: nothing holds this email back from the caller; `declined`; `owner_unavailable`:
+         *     the holder left and nobody took over, or the mailbox is a shared one, so ask an administrator).
+         *     `201` when a request was filed or joined, `200` when the caller had already asked everyone
+         *     who can be asked.
+         */
+        post: operations["requestMailShare"];
+        /**
+         * Take the caller's request for this email's conversation back.
+         * @description Removes the caller's name from every open request for the conversation. A request nobody
+         *     else joined leaves the holder's Worklist. `404` when the caller has no open request or may
+         *     not discover the activity. `409 record_archived` for an archived activity.
+         */
+        delete: operations["withdrawMailShareRequest"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/activities/{id}/reminder-delivery": {
         parameters: {
             query?: never;
@@ -31712,7 +31760,8 @@ export interface components {
          *     license is configured, every agent tool call is refused with `trial_ended`, and so is
          *     every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
          *     request routes, and a seat's own credential routes. Background jobs wait instead of
-         *     running; they do not fail. A license that was refused, or is past its expiry, locks the
+         *     running; they do not fail. The jobs that only delete or erase data past its retention window keep
+         *     running. A license that was refused, or is past its expiry, locks the
          *     installation the same way with `license_lapsed`. For a license past its expiry, a
          *     read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
          *     describes.
@@ -34132,6 +34181,60 @@ export interface components {
              *     mailboxes captured.
              */
             shared_mailboxes?: components["schemas"]["EmailSharedMailbox"][];
+            /**
+             * @description Present only while the content is withheld: each mailbox that holds the message back,
+             *     named, so the reader knows whom to ask. It never says why the message is held, and
+             *     it names nobody a reader who may not discover the row could find. Empty when no
+             *     mailbox holds it (a company-wide setting does). `POST /activities/{id}/mail-share-request`
+             *     asks every holder at once.
+             */
+            holders?: components["schemas"]["EmailHolder"][];
+        };
+        /** @description One mailbox holding a withheld message, and where the caller's request to it stands. */
+        EmailHolder: {
+            /** @enum {string} */
+            kind: "member" | "shared_mailbox";
+            /**
+             * @description The member's display name, or a shared mailbox's address. Null for a member whose seat
+             *     was archived: the reader is then told only that a colleague held it.
+             */
+            name?: string | null;
+            /** @description The member has left the company. Always false for a shared mailbox. */
+            left: boolean;
+            /**
+             * @description Who answers a request. `stand_in` is the colleague who took over a member who left.
+             *     `nobody` for a shared mailbox, whose readers an administrator sets, for a member who
+             *     left with nobody taking over, and for a member whose copy no colleague may open.
+             * @enum {string}
+             */
+            ask_goes_to: "holder" | "stand_in" | "nobody";
+            /**
+             * @description `asked` when the caller has an open request here. `declined` when this holder declined
+             *     this conversation, for every colleague: it is final until the holder shares it by themselves.
+             * @enum {string}
+             */
+            request: "none" | "asked" | "declined";
+            /**
+             * Format: date-time
+             * @description When the caller asked. Present with `asked` as the request state.
+             */
+            asked_at?: string | null;
+            /**
+             * @description Whether `POST /activities/{id}/mail-share-request` would ask this holder for the caller.
+             *     True only for a seat that can edit, and only where `ask_goes_to` is not `nobody` and
+             *     `request` is `none`.
+             */
+            can_ask: boolean;
+        };
+        /** @description Where the caller is asking from, so the holder's request can name the record. */
+        MailShareRequestInput: {
+            /** @enum {string} */
+            record_type?: "contact" | "company" | "deal" | "lead" | "project";
+            /** Format: uuid */
+            record_id?: string;
+        };
+        MailShareRequestResult: {
+            holders: components["schemas"]["EmailHolder"][];
         };
         /** @description A shared mailbox that captured a message, and the team that reads its mail. */
         EmailSharedMailbox: {
@@ -43614,7 +43717,7 @@ export interface components {
             next_meeting?: components["schemas"]["DealAdviceMeeting"];
             /** @description The newest exchange that counts as contact, and which side wrote it. */
             last_exchange?: components["schemas"]["DealAdviceExchange"];
-            /** @description Files the seller sent by mail on this deal that the reader may see, newest first. */
+            /** @description Proposals the seller emailed on this deal that the reader may see, newest first, and at most the 25 newest; there is no next page. A file marked Proposal/Offer counts whatever its name and type. A file that still carries the capture's Email attachment mark counts when it is a PDF or office document and its name says proposal, offer or quote, unless the name also says invoice, receipt, newsletter or the like. Any other mark set by hand keeps it off, and so does a name that says only contract. */
             proposals?: components["schemas"]["DealAdviceProposal"][];
         };
         DealAdviceTask: {
@@ -47485,6 +47588,33 @@ export interface components {
             left: components["schemas"]["HandoverCounts"];
             /** @description The member's saved drafts deleted because the receiver already had a draft in the same place. */
             mail_draft_discarded: number;
+            /**
+             * @description Records the handover could not move, each with what stayed and why. Only records the
+             *     caller may read are named. Leads, contacts, companies, deals and responsibilities on
+             *     companies, deals and projects are listed; the other kinds show in `left` alone.
+             */
+            left_records: components["schemas"]["UserHandoverStayed"][];
+            /** @description How many more records stayed beyond the ones in `left_records`. */
+            left_records_more: number;
+        };
+        UserHandoverStayed: {
+            /** @enum {string} */
+            record_type: "lead" | "contact" | "company" | "deal" | "project";
+            /** Format: uuid */
+            record_id: string;
+            /** @description The record's own name. */
+            name: string;
+            /** @description The responsibility that stayed, such as its role label. Absent when the record itself stayed with the member. */
+            stayed?: string;
+            /**
+             * @description `receiver_cannot_edit`: the receiving colleague may not edit the record.
+             *     `caller_cannot_edit`: the admin handing over may not edit it.
+             *     `role_unavailable`: the responsibility's role is turned off or no longer fits the record.
+             *     `other`: any other refusal; `message` holds the record's own text when there is one.
+             * @enum {string}
+             */
+            reason: "receiver_cannot_edit" | "caller_cannot_edit" | "role_unavailable" | "other";
+            message?: string;
         };
         /**
          * @description The kind of record a bulk change acts on. One change acts on one kind. A lead takes every
@@ -51614,8 +51744,16 @@ export interface components {
              */
             attachment_ids?: string[];
         };
+        /**
+         * @description Current evidence about this open lead. Its workflow stage is independent.
+         * @enum {string}
+         */
+        LeadAssessmentStatus: "dormant" | "prospect" | "review" | "waiting" | "delivery_failed" | "automatic_reply";
         /** @description A thin, segregated prospect. Mirrors the `lead` table. */
         Lead: {
+            readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
+            /** @description The current reader’s review of this lead, when available. */
+            readonly assessment_reason?: string;
             salutation?: components["schemas"]["Salutation"];
             /** @description True while a litigation or investigation hold is preserving this record. A held record is never acted on by a retention sweep and an Art. 17 erasure against it is refused, so a screen that offers either action has to know. Placed and lifted through /retention/legal-holds, never by an ordinary edit. */
             readonly legal_hold?: boolean;
@@ -56000,13 +56138,15 @@ export interface components {
             pipelines?: components["schemas"]["Pipeline"][];
         };
         MeResponse: {
+            /** @description A recent human sign-in may initialize or renew the read-only Home default. */
+            home_review_default_available?: boolean;
             /** @description True when this installation runs with no license and its 14-day trial is over. Every seat gets it, not only those who may read the license, because every seat is locked until a license is configured. `LicenseTrial` lists what the lock refuses. Absent while the installation is licensed or still on its trial. */
             trial_ended?: boolean;
             /** @description True when this installation's license was refused or is past its expiry. Every change the lock refuses answers `license_lapsed` until a valid license is configured. Every seat gets it. Absent while the license is valid or the installation runs on its trial. While `license_read_only_until` is present the installation is read-only; without it, it is locked as `trial_ended` describes. */
             license_lapsed?: boolean;
             /**
              * Format: date-time
-             * @description Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so does the sweep that deletes expired capture traces and held messages; every other background job waits, so nothing sends mail or changes data outside Margince. A refused license has no such period. Every seat gets it.
+             * @description Present while a license past its expiry leaves the installation read-only: for 10 days from `LicenseHolder.expiry`, and only together with `license_lapsed`. This is the first instant the installation locks fully. Until then every seat reads records and makes data exports. Every other change is refused with `license_lapsed`, except the routes the lock always admits: the license routes, data-subject requests and a recipient's own preferences. A read seat's change is refused with `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`. Agent tools that only read answer, and every other tool call is refused with `license_lapsed`. Mail and calendar capture keep running, and so do the jobs that only delete or erase data past its retention window; every other background job waits, so nothing sends mail. Outside Margince, only the retention jobs delete files that nothing uses from the object store. A refused license has no such period. Every seat gets it.
              */
             license_read_only_until?: string;
             /** @description Whether this human caller may use the configured activity reader-rendering lane. Absent or false keeps generated text original until an explicit request. */
@@ -59173,7 +59313,7 @@ export interface components {
          */
         ScheduledAgentName: "home_review" | "morning_brief" | "overnight_at_risk_sweep";
         /**
-         * @description The rep's answer. `never_asked` is not stored; it is the absence of a row, and it
+         * @description The current standing authority. `never_asked` is not stored; it is the absence of a row, and it
          *     is a distinct answer from `declined` on purpose: the product asks once, so it has
          *     to tell "said no" apart from "has not been asked", or it asks the declining rep
          *     again every night.
@@ -59202,6 +59342,10 @@ export interface components {
              *     cannot fix anything.
              */
             credential_funds_agent: boolean;
+            /** @description Only for an unrevoked read-only Home default expiring within seven days or already expired. */
+            default_renewable?: boolean;
+            /** @description True for a read-only Home default. It carries no personal decision date. */
+            defaulted?: boolean;
             /**
              * Format: date-time
              * @description When the rep last answered. Absent when they never were asked.
@@ -59214,6 +59358,11 @@ export interface components {
         };
         /** @description The rep's answer for one scheduled agent. */
         SetMyAgentGrantRequest: {
+            /**
+             * @description Only for home_review with granted true. Initialize or renew the read-only default on recent sign-in.
+             *     Preserve explicit answers, withdrawals and revocations.
+             */
+            if_unanswered?: boolean;
             /**
              * @description True grants and mints the rep's own passport; false withdraws and revokes the
              *     one it named. There is no field naming a user or a passport: the rep comes from
@@ -67528,11 +67677,15 @@ export interface components {
             obligation: string;
             /** @enum {string} */
             action: "act" | "check" | "routine" | "wait" | "skip" | "unknown";
+            /** @description Short opening action from the reviewed reason. Show this or the full reason in compact lists. */
+            headline?: string;
             why: string;
         };
         HomeMilestone: {
             /** Format: uuid */
             event_id: string;
+            /** @description Current name of the visible deal or lead when readable. */
+            record_name?: string;
             /** @enum {string} */
             record_type: "deal" | "lead";
             /** Format: uuid */
@@ -67847,6 +68000,8 @@ export interface components {
                 name: string;
             } | null;
             stage_label?: string | null;
+            /** @description The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ. */
+            win_probability?: number;
             /** @description The deal amount. Null with `amount_masked` true when the reader may not see it. */
             amount?: components["schemas"]["Money"];
             amount_masked?: boolean;
@@ -67911,9 +68066,11 @@ export interface components {
          * @description The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
          *     which every seat that may take a lead sees. Someone who is also a contact on an open
          *     deal of the reader is on that deal's row and not here. Leads that owe an action today are
-         *     `rows`, never cut. The rest are one `folded` line.
+         *     `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
          */
         HomeLeads: {
+            /** @description Dormant imports, excluded from the folded count. */
+            dormant_count?: number;
             /** @description Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score. */
             rows: components["schemas"]["HomeLeadRow"][];
             /** @description The leads with no action due today. Absent when there are none. */
@@ -67946,6 +68103,9 @@ export interface components {
         };
         /** @description One open lead as a finished row. */
         HomeLeadRow: {
+            readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
+            /** @description The current reader’s review of this lead, when available. */
+            readonly assessment_reason?: string;
             /** Format: uuid */
             id: string;
             /**
@@ -80757,6 +80917,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -80835,6 +80996,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -82366,6 +82528,109 @@ export interface operations {
             422: components["responses"]["ValidationError"];
         };
     };
+    requestMailShare: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Client-supplied key making a mutation safe to retry: an update exactly as much as a
+                 *     create (API-CC-6). **Scope:** the key is unique within
+                 *     `(workspace_id, principal, request-path)` and retained **24h**; a replay within that window
+                 *     returns the original status + body. A connected agent's principal is its connection, so a
+                 *     retry on a refreshed token replays too. An agent tool that runs this route takes the same
+                 *     key as its `idempotency_key`. Reusing the same key with a *different* request body
+                 *     returns `409 code: idempotency_key_conflict` (never a silent replay of mismatched intent;
+                 *     do not retry). Two more `409` codes tell a client what to do: `idempotency_key_in_progress`
+                 *     means the first request under the key is still running and carries `Retry-After`;
+                 *     resend the same request after that wait, and repeat until it answers with the recorded result; `idempotency_key_failed` means an earlier
+                 *     request under the key failed after it had started, so check whether it took effect before
+                 *     retrying under a new key.
+                 *     A request the server stopped for time answers `503 code: request_timed_out` with
+                 *     `Retry-After`. If it saved nothing, the key is free again: resend the same request after that wait.
+                 *     If it saved before it was stopped, a retry answers `409 idempotency_key_failed`.
+                 *     **On an update behind `If-Match`** the key is what separates "not applied" from "applied,
+                 *     answer lost": without it the blind retry answers `409 version_skew`, because the first
+                 *     attempt already bumped the version.
+                 *     **Precedence vs natural keys:** on `logActivity`/`createLead`, the Idempotency-Key (transport
+                 *     retry-safety) is checked first; if absent, the `(source_system, source_id)` natural key
+                 *     (data-model dedupe) governs. The two never both create a row. **Declaring this parameter is
+                 *     what makes an operation replay-safe**: an operation that omits it ignores the header rather
+                 *     than half-honoring it, so read this contract, not the client, to know which calls are safe
+                 *     to retry blind.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MailShareRequestInput"];
+            };
+        };
+        responses: {
+            /** @description The caller had already asked every holder who can be asked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailShareRequestResult"];
+                };
+            };
+            /** @description A request was filed or joined. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailShareRequestResult"];
+                };
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description Nothing can be asked for (`code`: `record_archived`, `not_held`, `declined`, `owner_unavailable`). */
+            409: {
+                headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
+        };
+    };
+    withdrawMailShareRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The caller's request is withdrawn. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     claimTaskReminderDelivery: {
         parameters: {
             query?: never;
@@ -82989,6 +83254,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -83570,6 +83836,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -86852,7 +87119,7 @@ export interface operations {
                  *     itself), and not otherwise.
                  */
                 ai_written?: components["parameters"]["AiWritten"];
-                status?: "new" | "contacted" | "engaged" | "promoted" | "disqualified";
+                status?: "new" | "contacted" | "engaged" | "promoted" | "disqualified" | "dormant";
                 owner_id?: string;
                 /**
                  * @description Rows owned by any member of this team. NARROWS the caller's row scope, never widens it:
@@ -89443,6 +89710,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -116074,7 +116342,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            /** @description `supersedes_cycle` when the pointer would close a loop; `unknown_category` for a value outside the closed vocabulary; `category_not_assertable` when the patch claims a provenance category (`email_attachment`, `message_attachment`) on an uploaded file, which has no arrival to claim. */
+            /** @description `supersedes_cycle` when the pointer would close a loop; `unknown_category` for a value outside the closed vocabulary; `category_not_assertable` when the patch claims a provenance category (`email_attachment`, `message_attachment`) on an uploaded file, which has no arrival to claim; `file_belongs_to_message` when a patch on a file of an email or chat message carries any field besides `category`, even one that repeats the stored value, so such a patch sends `category` alone. */
             422: {
                 headers: {
                     [name: string]: unknown;

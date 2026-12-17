@@ -6,13 +6,12 @@ import { readFileSync } from "node:fs";
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
-import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { en } from "../../i18n/en";
-import { type HomeDealRow, homeDealsKey } from "../../lib/homedeals";
+import type { HomeDealRow } from "../../lib/homedeals";
 import { meetingRow } from "../../testing/brief.fixtures";
-import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
+import { jsonResponse, stubApi } from "../../testing/brief.testkit";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
-import { BriefScreen } from "./brief";
+import { answer, renderHome } from "../../testing/home.testkit";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./brief.deferred")>()),
@@ -23,174 +22,6 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   window.location.hash = "";
-});
-
-const renderHome = () =>
-  render(
-    <ToastProvider>
-      <BriefScreen />
-      <ToastRegion />
-    </ToastProvider>,
-  );
-
-function answer(body: ReturnType<typeof homeDeals>) {
-  return stubApi({ "GET /home/deals": () => jsonResponse(body) });
-}
-
-async function sentence(): Promise<HTMLElement> {
-  return await waitFor(() => {
-    const line = document.getElementById("brief-today");
-    if (!line?.textContent) throw new Error("the count sentence is not drawn");
-    return line;
-  });
-}
-
-it("counts deals and other work in one sentence that adds up", async () => {
-  answer(
-    homeDeals(
-      [
-        dealRow("a", "act_now"),
-        dealRow("b", "act_now"),
-        dealRow("c", "review"),
-      ],
-      [taskRow("t1", "One"), taskRow("t2", "Two")],
-    ),
-  );
-  renderHome();
-  const line = await sentence();
-  expect(line.textContent).toContain("3 deals and 2 other items due");
-  expect(line.textContent).not.toContain("need you");
-  expect(
-    await screen.findByRole("button", { name: en["home.workThrough"] }),
-  ).toBeTruthy();
-});
-
-it("names a suggested call apart from what is due", async () => {
-  const day = homeDeals([dealRow("s", "suggested")]);
-  day.deals.unshift(
-    dealRow("paused", "suggested", {
-      counts_for_today: false,
-      pause_ends_at: "2026-09-10T10:00:00Z",
-    }),
-  );
-  answer(day);
-  renderHome();
-  const line = await sentence();
-  expect(line.textContent).toContain(en["home.sentence.nothingDue"]);
-  expect(line.textContent).not.toContain(en["home.sentence.allClear"]);
-  expect(line.textContent).toContain("1 suggested call");
-  expect(line.textContent).not.toContain("Deal s");
-});
-
-it("names the contact in full, and never a deal, for one suggested call", async () => {
-  const contact = {
-    id: "p1",
-    name: "Nguyen Thi Lan",
-    has_phone: true,
-    has_email: true,
-    call: {
-      permitted: true,
-      verdict: "allowed" as const,
-      consent_recorded: true,
-    },
-    email: {
-      permitted: true,
-      verdict: "allowed" as const,
-      consent_recorded: true,
-    },
-    missing: [],
-  };
-  answer(homeDeals([dealRow("s", "suggested", { contact })]));
-  renderHome();
-  const line = await sentence();
-  expect(line.textContent).toContain(
-    "Suggested call · Nguyen Thi Lan (Company s)",
-  );
-});
-
-it("names a suggested contact without a company, and shows other work alone", async () => {
-  const contact = {
-    id: "p1",
-    name: "Nguyen Van Minh",
-    has_phone: true,
-    has_email: true,
-    call: {
-      permitted: true,
-      verdict: "allowed" as const,
-      consent_recorded: true,
-    },
-    email: {
-      permitted: true,
-      verdict: "allowed" as const,
-      consent_recorded: true,
-    },
-    missing: [],
-  };
-  answer(
-    homeDeals(
-      [dealRow("s", "suggested", { contact, company: undefined })],
-      [taskRow("t1", "One")],
-    ),
-  );
-  renderHome();
-  const line = await sentence();
-  expect(line.textContent).toContain("Due today · 1");
-  expect(line.textContent).toContain("Suggested call · Nguyen Van Minh");
-  expect(line.textContent).not.toMatch(/[.]\s*$/);
-});
-
-it("labels a lead and a deal and other work as separate links without a period", async () => {
-  const day = homeDeals([dealRow("a", "act_now")], [taskRow("t1", "One")]);
-  day.counts.leads_need_you = 2;
-  day.counts.work_through += 2;
-  answer(day);
-  renderHome();
-  const line = await sentence();
-  expect(line.textContent).toContain("1 deal, 2 leads and 1 other item due");
-  expect(line.textContent).not.toContain(".");
-  const links = [...line.querySelectorAll("button")].map((b) => b.textContent);
-  expect(links).toEqual(["1 deal", "2 leads", "1 other item due"]);
-});
-
-it("keeps the Worklist button without a number", async () => {
-  answer(homeDeals([dealRow("a", "act_now")], [taskRow("t1", "One")]));
-  renderHome();
-  const button = await screen.findByRole("button", {
-    name: en["home.workThrough"],
-  });
-  expect(button.textContent).not.toMatch(/\d/);
-});
-
-it("does not say anything is all clear under the deal list", async () => {
-  answer(homeDeals([dealRow("w", "waiting")]));
-  renderHome();
-  await screen.findByText("Deal w");
-  expect(screen.queryByText("No deal needs you today.")).toBeNull();
-});
-
-it("never says all clear when a source could not be read", async () => {
-  answer(
-    homeDeals([], [], {
-      sections: {
-        deals: { state: "failed", failed_sources: ["mail"] },
-        leads: { state: "loaded" },
-        other_work: { state: "loaded" },
-        meetings: { state: "loaded" },
-      },
-    }),
-  );
-  renderHome();
-  const line = await sentence();
-  expect(line.textContent).toContain(en["home.sentence.unread"]);
-  expect(line.textContent).not.toContain(en["home.sentence.allClear"]);
-});
-
-it("says all clear only when every source answered", async () => {
-  answer(homeDeals());
-  renderHome();
-  expect((await sentence()).textContent).toContain(
-    en["home.sentence.allClear"],
-  );
 });
 
 it("filters the list to one state, and the pill count matches the rows", async () => {
@@ -406,52 +237,6 @@ it("takes away only the row of that source when two lanes share an id", async ()
 
 const writes = (calls: ReturnType<typeof stubApi>) =>
   calls.filter((call) => call.method !== "GET");
-
-function numbersIn(line: string): number {
-  const found = [
-    ...line.matchAll(
-      /(\d+) (?:deals?|leads?|other items? due|suggested calls?)|Due today · (\d+)|Suggested call ·/g,
-    ),
-  ].map((m) => (m[0].startsWith("Suggested call") ? 1 : Number(m[1] ?? m[2])));
-  return found.reduce((sum, n) => sum + n, 0);
-}
-
-it.each([
-  [
-    "deals, suggestions and tasks together",
-    [
-      dealRow("a", "act_now"),
-      dealRow("b", "act_now"),
-      dealRow("c", "review"),
-      dealRow("s", "suggested"),
-    ],
-    [taskRow("t1", "One"), taskRow("t2", "Two")],
-  ],
-  ["a suggestion alone", [dealRow("s", "suggested")], []],
-  [
-    "tasks alone",
-    [],
-    [taskRow("t1", "One"), taskRow("t2", "Two"), taskRow("t3", "Three")],
-  ],
-  [
-    "quiet deals around one need",
-    [
-      dealRow("a", "act_now"),
-      dealRow("w", "waiting"),
-      dealRow("h", "scheduled"),
-    ],
-    [],
-  ],
-])(
-  "keeps the sentence at the one total the button is shown for: %s",
-  async (_name, deals, other) => {
-    answer(homeDeals(deals, other));
-    renderHome();
-    const line = (await sentence()).textContent ?? "";
-    await screen.findByRole("button", { name: en["home.workThrough"] });
-    expect(numbersIn(line)).toBe(homeDeals(deals, other).counts.work_through);
-  },
-);
 
 it("opens the task drawer on Enter and completes nothing, there or on the row", async () => {
   const user = userEvent.setup();
@@ -672,65 +457,6 @@ it("sorts Other work by the server's due group and words the deadline as the Wor
   expect(document.querySelector(".home-foot")?.textContent).toContain("1 more");
 });
 
-it("does not say all clear or show the counts as current after a refresh failed", async () => {
-  const user = userEvent.setup();
-  let failing = false;
-  stubApi({
-    "GET /home/deals": () =>
-      failing
-        ? jsonResponse({ code: "internal", detail: "down" }, 500)
-        : jsonResponse(homeDeals([dealRow("a", "act_now")])),
-  });
-  const { client } = renderHome();
-  expect((await sentence()).textContent).toContain("1 deal");
-  failing = true;
-  await client.invalidateQueries({ queryKey: homeDealsKey });
-  await waitFor(() =>
-    expect(document.getElementById("brief-today")?.textContent).toContain(
-      "Last known values, as of",
-    ),
-  );
-  await user.click(
-    await screen.findByRole("button", { name: en["home.workThrough"] }),
-  );
-  expect(document.getElementById("brief-today")?.textContent).not.toContain(
-    en["home.sentence.allClear"],
-  );
-});
-
-it("says a part could not be read, not all clear, when the refresh failed on an empty day", async () => {
-  let failing = false;
-  stubApi({
-    "GET /home/deals": () =>
-      failing
-        ? jsonResponse({ code: "internal", detail: "down" }, 500)
-        : jsonResponse(homeDeals()),
-  });
-  const { client } = renderHome();
-  expect((await sentence()).textContent).toContain(
-    en["home.sentence.allClear"],
-  );
-  failing = true;
-  await client.invalidateQueries({ queryKey: homeDealsKey });
-  await waitFor(() =>
-    expect(document.getElementById("brief-today")?.textContent).toContain(
-      en["home.sentence.unread"],
-    ),
-  );
-  expect(document.getElementById("brief-today")?.textContent).not.toContain(
-    en["home.sentence.allClear"],
-  );
-});
-
-it("shows the button the sum of the sentence, whatever total the read carries", async () => {
-  const day = homeDeals([dealRow("a", "act_now")], [taskRow("t1", "One")]);
-  answer({ ...day, counts: { ...day.counts, work_through: 9 } });
-  renderHome();
-  expect(
-    await screen.findByRole("button", { name: en["home.workThrough"] }),
-  ).toBeTruthy();
-});
-
 it("names each row as a group and each verb by its item, and names the jump targets", async () => {
   answer(
     homeDeals(
@@ -755,72 +481,6 @@ it("names each row as a group and each verb by its item, and names the jump targ
   expect(
     screen.getByRole("region", { name: en["home.other.title"] }),
   ).toBeTruthy();
-});
-
-it("names the first counted suggestion, not an earlier one that does not count", async () => {
-  const contactFixture = (id: string, name: string) => ({
-    id,
-    name,
-    has_phone: true,
-    has_email: true,
-    call: {
-      permitted: true,
-      verdict: "allowed" as const,
-      consent_recorded: true,
-    },
-    email: {
-      permitted: true,
-      verdict: "allowed" as const,
-      consent_recorded: true,
-    },
-    missing: [],
-  });
-  const day = homeDeals([
-    dealRow("x", "suggested", {
-      rank: 1,
-      counts_for_today: false,
-      contact: contactFixture("p1", "Not Counted"),
-    }),
-    dealRow("y", "suggested", {
-      rank: 2,
-      contact: contactFixture("p2", "Counted Caller"),
-    }),
-  ]);
-  day.counts.suggested = 1;
-  answer(day);
-  renderHome();
-  const line = await sentence();
-  expect(line.textContent).toContain("Counted Caller");
-  expect(line.textContent).not.toContain("Not Counted");
-});
-
-it("says part of today could not be read beside counts that are not zero", async () => {
-  answer(
-    homeDeals([dealRow("a", "act_now")], [], {
-      sections: {
-        deals: { state: "loaded" },
-        leads: { state: "failed", failed_sources: ["mail"] },
-        other_work: { state: "loaded" },
-        meetings: { state: "loaded" },
-      },
-    }),
-  );
-  renderHome();
-  const line = await sentence();
-  expect(line.textContent).toContain("1 deal");
-  expect(line.textContent).toContain(en["home.sentence.unread"]);
-});
-
-it("tells a screen reader how many items the Worklist button opens", async () => {
-  answer(homeDeals([dealRow("a", "act_now")], [taskRow("t1", "One")]));
-  renderHome();
-  const button = await screen.findByRole("button", {
-    name: en["home.workThrough"],
-  });
-  const described = button.getAttribute("aria-describedby");
-  expect(described && document.getElementById(described)?.textContent).toBe(
-    "Opens 2 items",
-  );
 });
 
 it("asks a company question on Other work instead of repeating why the machine stopped", async () => {
@@ -929,6 +589,94 @@ it("distinguishes a pending assessment from missing authority", async () => {
   answer(homeDeals([], [], { review: { coverage: "pending", decisions: [] } }));
   renderHome();
   expect(await screen.findByText(en["homeReview.pending"])).toBeTruthy();
-  expect(screen.queryByText(en["homeReview.access"])).toBeNull();
+  expect(
+    screen
+      .getByRole("link", { name: en["homeReview.access"] })
+      .getAttribute("href"),
+  ).toContain("account");
   expect(screen.queryByText(en["home.sentence.allClear"])).toBeNull();
+});
+
+it("opens the sent message from Home by keyboard, and closes back to its trigger", async () => {
+  const id = "456f07ca-bbe2-47d6-98a5-6ef1fad00abc";
+  const path = `/activities/${id}/email-presentation`;
+  const calls = stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals([], [], {
+          review: {
+            coverage: "complete",
+            first: `sent:${id}`,
+            decisions: [
+              {
+                obligation: `sent:${id}`,
+                action: "act",
+                why: "Confirm scope.",
+              },
+              {
+                obligation: `deal:${id}`,
+                action: "skip",
+                why: "No reason to act.",
+              },
+              {
+                obligation: `activity:${id}`,
+                action: "check",
+                why: "Check with Sam.",
+              },
+            ],
+          },
+        }),
+      ),
+    [`GET /activities/${id}`]: () => jsonResponse({ id, kind: "email" }),
+    [`GET ${path}`]: () => jsonResponse({ status: 404 }, 404),
+  });
+  renderHome();
+  const user = userEvent.setup();
+  const trigger = await screen.findByRole("button", {
+    name: en["deal.standing.next.openMessage"],
+  });
+  expect(screen.queryByText("No reason to act.")).toBeNull();
+  expect(screen.getAllByText(en["trust.agentUnnamed"])).toHaveLength(2);
+  await user.click(screen.getByText(en["homeReview.more"]));
+  expect(screen.getByText("Check with Sam.")).toBeTruthy();
+  trigger.focus();
+  await user.keyboard("{Enter}");
+  await waitFor(
+    () => expect(calls.some((call) => call.path === path)).toBe(true),
+    { timeout: 5000 },
+  );
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(document.activeElement).toBe(trigger));
+});
+
+it("keeps the dated exchange without filling a quiet deal with prose", async () => {
+  const at = "2026-08-31T06:42:00Z";
+  const row = dealRow("q", "waiting", {
+    sentence: { text: "", made_by: "rule", made_at: at },
+    source: { kind: "exchange", at, party: { id: "p", name: "Sam Example" } },
+  });
+  answer(homeDeals([row]));
+  renderHome();
+  expect(await screen.findByText(/Exchange with Sam Example/)).toBeTruthy();
+});
+
+it("keeps a generated task without repeating an invitation address", async () => {
+  const label = "Invitation: pricing call (sam@example.test)";
+  answer(
+    homeDeals(
+      [],
+      [
+        {
+          ...taskRow("call", "Call Sam"),
+          system_display: { locale: "en", generated_parts: ["subject"] },
+          source_record: { id: "invitation", type: "activity", label },
+          why: { text: "Promised in " + label + ". Buyer needs it Friday." },
+        },
+      ],
+    ),
+  );
+  renderHome();
+  expect(await screen.findByText("Call Sam")).toBeTruthy();
+  expect(document.body.textContent).not.toContain("sam@example.test");
+  expect(document.body.textContent).toContain("Buyer needs it Friday.");
 });

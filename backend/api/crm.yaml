@@ -121,6 +121,11 @@ info:
     The V1 core CRM contract: contacts, companies, deals, pipelines, activities
     and leads, with the agent and AI surface beside them.
 
+    A new link to an archived contact, company, deal, lead or project that
+    the caller can change answers `409 record_archived`. The problem carries
+    `details.restorable`. Reading a list under an archived anchor answers
+    `404`. A record outside the caller's scope still reads as missing.
+
     Every component schema mirrors a table, and the Postgres schema those
     tables come from is `backend/migrations/core/` in this repository. The
     agent MCP tool surface maps onto these same REST operations through
@@ -8860,6 +8865,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /projects/{id}/stakeholders/{contact_id}:
@@ -8914,6 +8920,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /projects/{id}/companies/{company_id}:
@@ -10263,6 +10270,85 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /activities/{id}/mail-share-request:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Activities]
+      operationId: requestMailShare
+      x-agent-access: human-only
+      x-human-only-reason: security   # an agent would decide whose private mail its user asks a colleague to open
+      security: [ { cookieAuth: [] } ]
+      summary: Ask the mailbox owners holding a withheld email to share its conversation.
+      description: |
+        For an email the caller may discover but not read, because a colleague's mailbox holds it
+        back. One press files one request per holder, each an approval on that holder's Worklist
+        that names the caller and, when given, the record they asked from, and links to the email.
+        When the holder has left, the request goes to the colleague who took over their mail. Only
+        the one it is put to can approve it, in person; their agent may decline it. Approving
+        shares the whole conversation as **Share with the company** does and releases that holder's
+        hold only: the email opens when no holder is left.
+
+        A colleague who asks about the same conversation joins the holder's open request, and the
+        holder sees every name. A decline is final for that conversation and holder, for every
+        colleague. Everyone who asked is told when it is shared, declined or expires. If one holder
+        shares and the email stays closed, the notice says so.
+
+        The caller needs a seat that can edit. The activity is named by its id, never by thread
+        key. `404` for an activity the caller may not discover, or a `record_id` they may not see.
+        `409` names why nothing can be asked (`record_archived`: the activity or the named record is
+        archived; `not_held`: nothing holds this email back from the caller; `declined`; `owner_unavailable`:
+        the holder left and nobody took over, or the mailbox is a shared one, so ask an administrator).
+        `201` when a request was filed or joined, `200` when the caller had already asked everyone
+        who can be asked.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MailShareRequestInput' }
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: The caller had already asked every holder who can be asked.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MailShareRequestResult' }
+        '201':
+          description: A request was filed or joined.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MailShareRequestResult' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: 'Nothing can be asked for (`code`: `record_archived`, `not_held`, `declined`, `owner_unavailable`).'
+          headers:
+            Retry-After: { schema: { $ref: '#/components/schemas/RetryAfterSeconds' } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '503': { $ref: '#/components/responses/RetryLater' }
+    delete:
+      tags: [Activities]
+      operationId: withdrawMailShareRequest
+      x-archives: false
+      x-agent-access: human-only
+      x-human-only-reason: security   # taking back a colleague's request is the user's own act
+      security: [ { cookieAuth: [] } ]
+      summary: Take the caller's request for this email's conversation back.
+      description: |
+        Removes the caller's name from every open request for the conversation. A request nobody
+        else joined leaves the holder's Worklist. `404` when the caller has no open request or may
+        not discover the activity. `409 record_archived` for an archived activity.
+      responses:
+        '204': { description: The caller's request is withdrawn. }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /activities/{id}/reminder-delivery:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -10965,6 +11051,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /record-links/{id}:
@@ -11579,6 +11666,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /recipient-countries:
@@ -14230,7 +14318,7 @@ paths:
         - $ref: '#/components/parameters/AiWritten'
         - name: status
           in: query
-          schema: { type: string, enum: [new, contacted, engaged, promoted, disqualified] }
+          schema: { type: string, enum: [new, contacted, engaged, promoted, disqualified, dormant] }
         - name: owner_id
           in: query
           schema: { type: string, format: uuid }
@@ -16186,6 +16274,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /lists/{id}/members/restore:
@@ -42460,7 +42549,9 @@ paths:
             `supersedes_cycle` when the pointer would close a loop; `unknown_category` for a
             value outside the closed vocabulary; `category_not_assertable` when the patch
             claims a provenance category (`email_attachment`, `message_attachment`) on an
-            uploaded file, which has no arrival to claim.
+            uploaded file, which has no arrival to claim; `file_belongs_to_message` when a patch on
+            a file of an email or chat message carries any field besides `category`, even one that
+            repeats the stored value, so such a patch sends `category` alone.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -47318,7 +47409,8 @@ components:
         license is configured, every agent tool call is refused with `trial_ended`, and so is
         every HTTP change except these: the license routes, `POST /v1/exports`, the data-subject
         request routes, and a seat's own credential routes. Background jobs wait instead of
-        running; they do not fail. A license that was refused, or is past its expiry, locks the
+        running; they do not fail. The jobs that only delete or erase data past its retention window keep
+        running. A license that was refused, or is past its expiry, locks the
         installation the same way with `license_lapsed`. For a license past its expiry, a
         read-only period of 10 days comes first, as `MeResponse.license_read_only_until`
         describes.
@@ -50441,6 +50533,77 @@ components:
             it. Absent while the content is withheld, and empty for mail only personal
             mailboxes captured.
           items: { $ref: '#/components/schemas/EmailSharedMailbox' }
+        holders:
+          type: array
+          description: |
+            Present only while the content is withheld: each mailbox that holds the message back,
+            named, so the reader knows whom to ask. It never says why the message is held, and
+            it names nobody a reader who may not discover the row could find. Empty when no
+            mailbox holds it (a company-wide setting does). `POST /activities/{id}/mail-share-request`
+            asks every holder at once.
+          items: { $ref: '#/components/schemas/EmailHolder' }
+
+    EmailHolder:
+      type: object
+      x-email-presentation: exempt
+      x-email-presentation-reason: Names a mailbox that holds the message back, not part of the message.
+      description: One mailbox holding a withheld message, and where the caller's request to it stands.
+      required: [kind, left, ask_goes_to, request, can_ask]
+      properties:
+        kind:
+          type: string
+          enum: [member, shared_mailbox]
+          x-extensible-enum: true
+        name:
+          type: [string, 'null']
+          description: |
+            The member's display name, or a shared mailbox's address. Null for a member whose seat
+            was archived: the reader is then told only that a colleague held it.
+        left:
+          type: boolean
+          description: The member has left the company. Always false for a shared mailbox.
+        ask_goes_to:
+          type: string
+          enum: [holder, stand_in, nobody]
+          x-extensible-enum: true
+          description: |
+            Who answers a request. `stand_in` is the colleague who took over a member who left.
+            `nobody` for a shared mailbox, whose readers an administrator sets, for a member who
+            left with nobody taking over, and for a member whose copy no colleague may open.
+        request:
+          type: string
+          enum: [none, asked, declined]
+          x-extensible-enum: true
+          description: |
+            `asked` when the caller has an open request here. `declined` when this holder declined
+            this conversation, for every colleague: it is final until the holder shares it by themselves.
+        asked_at:
+          type: [string, 'null']
+          format: date-time
+          description: When the caller asked. Present with `asked` as the request state.
+        can_ask:
+          type: boolean
+          description: |
+            Whether `POST /activities/{id}/mail-share-request` would ask this holder for the caller.
+            True only for a seat that can edit, and only where `ask_goes_to` is not `nobody` and
+            `request` is `none`.
+
+    MailShareRequestInput:
+      type: object
+      description: Where the caller is asking from, so the holder's request can name the record.
+      properties:
+        record_type:
+          type: string
+          enum: [contact, company, deal, lead, project]
+        record_id: { type: string, format: uuid, x-names-record: [archiveContact, archiveCompany, archiveDeal, disqualifyLead, archiveProject] }
+
+    MailShareRequestResult:
+      type: object
+      required: [holders]
+      properties:
+        holders:
+          type: array
+          items: { $ref: '#/components/schemas/EmailHolder' }
 
     EmailSharedMailbox:
       type: object
@@ -62112,7 +62275,13 @@ components:
         proposals:
           type: array
           items: { $ref: '#/components/schemas/DealAdviceProposal' }
-          description: Files the seller sent by mail on this deal that the reader may see, newest first.
+          description: >-
+            Proposals the seller emailed on this deal that the reader may see, newest first, and at most
+            the 25 newest; there is no next page. A file marked Proposal/Offer counts whatever its name
+            and type. A file that still carries the capture's Email attachment mark counts when it is a
+            PDF or office document and its name says proposal, offer or quote, unless the name also
+            says invoice, receipt, newsletter or the like. Any other mark set by hand keeps it off,
+            and so does a name that says only contract.
       additionalProperties: false
 
     DealAdviceTask:
@@ -66409,11 +66578,39 @@ components:
 
     UserHandoverResult:
       type: object
-      required: [moved, left, mail_draft_discarded]
+      required: [moved, left, mail_draft_discarded, left_records, left_records_more]
       properties:
         moved: { $ref: '#/components/schemas/HandoverCounts' }
         left: { $ref: '#/components/schemas/HandoverCounts' }
         mail_draft_discarded: { type: integer, minimum: 0, description: "The member's saved drafts deleted because the receiver already had a draft in the same place." }
+        left_records:
+          type: array
+          maxItems: 50
+          description: |
+            Records the handover could not move, each with what stayed and why. Only records the
+            caller may read are named. Leads, contacts, companies, deals and responsibilities on
+            companies, deals and projects are listed; the other kinds show in `left` alone.
+          items: { $ref: '#/components/schemas/UserHandoverStayed' }
+        left_records_more: { type: integer, minimum: 0, description: 'How many more records stayed beyond the ones in `left_records`.' }
+
+    UserHandoverStayed:
+      type: object
+      required: [record_type, record_id, name, reason]
+      properties:
+        record_type: { type: string, enum: [lead, contact, company, deal, project], x-extensible-enum: true }
+        record_id: { type: string, format: uuid }
+        name: { type: string, description: The record's own name. }
+        stayed: { type: string, description: 'The responsibility that stayed, such as its role label. Absent when the record itself stayed with the member.' }
+        reason:
+          type: string
+          enum: [receiver_cannot_edit, caller_cannot_edit, role_unavailable, other]
+          x-extensible-enum: true
+          description: |
+            `receiver_cannot_edit`: the receiving colleague may not edit the record.
+            `caller_cannot_edit`: the admin handing over may not edit it.
+            `role_unavailable`: the responsibility's role is turned off or no longer fits the record.
+            `other`: any other refusal; `message` holds the record's own text when there is one.
+        message: { type: string }
 
     BulkRecordType:
       type: string
@@ -71603,11 +71800,18 @@ components:
             split or shortened.
 
     # ---- Lead ----
+    LeadAssessmentStatus:
+      x-extensible-enum: true
+      type: string
+      enum: [dormant, prospect, review, waiting, delivery_failed, automatic_reply]
+      description: Current evidence about this open lead. Its workflow stage is independent.
     Lead:
       type: object
       description: A thin, segregated prospect. Mirrors the `lead` table.
       required: [id, status, score, source, captured_by, created_at, updated_at]
       properties:
+        assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
+        assessment_reason: { type: string, readOnly: true, description: 'The current reader’s review of this lead, when available.' }
         salutation: { $ref: '#/components/schemas/Salutation' }
         legal_hold:
           type: boolean
@@ -77214,6 +77418,9 @@ components:
       type: object
       required: [user, roles, teams, workspace_name, non_production, admin_password_link]
       properties:
+        home_review_default_available:
+          type: boolean
+          description: A recent human sign-in may initialize or renew the read-only Home default.
         trial_ended:
           type: boolean
           description: >
@@ -77241,8 +77448,8 @@ components:
             recipient's own preferences. A read seat's change is refused with
             `seat_tier_insufficient` before the lock is judged, so it never sees `license_lapsed`.
             Agent tools that only read answer, and every other tool call is refused with
-            `license_lapsed`. Mail and calendar capture keep running, and so does the sweep that
-            deletes expired capture traces and held messages; every other background job waits, so nothing sends mail or changes data outside Margince. A refused
+            `license_lapsed`. Mail and calendar capture keep running, and so do the jobs that only
+            delete or erase data past its retention window; every other background job waits, so nothing sends mail. Outside Margince, only the retention jobs delete files that nothing uses from the object store. A refused
             license has no such period. Every seat gets it.
         reader_rendering_available:
           type: boolean
@@ -82177,7 +82384,7 @@ components:
       enum: [granted, declined, never_asked]
       x-extensible-enum: true
       description: |
-        The rep's answer. `never_asked` is not stored; it is the absence of a row, and it
+        The current standing authority. `never_asked` is not stored; it is the absence of a row, and it
         is a distinct answer from `declined` on purpose: the product asks once, so it has
         to tell "said no" apart from "has not been asked", or it asks the declining rep
         again every night.
@@ -82212,6 +82419,12 @@ components:
             renewal on it exactly as it does on `credential_usable: false`, and say which
             of the two happened: a rep sent looking for a lapse that never happened
             cannot fix anything.
+        default_renewable:
+          type: boolean
+          description: Only for an unrevoked read-only Home default expiring within seven days or already expired.
+        defaulted:
+          type: boolean
+          description: True for a read-only Home default. It carries no personal decision date.
         decided_at:
           type: string
           format: date-time
@@ -82231,6 +82444,11 @@ components:
       additionalProperties: false
       required: [granted]
       properties:
+        if_unanswered:
+          type: boolean
+          description: |
+            Only for home_review with granted true. Initialize or renew the read-only default on recent sign-in.
+            Preserve explicit answers, withdrawals and revocations.
         granted:
           type: boolean
           description: |
@@ -91661,12 +91879,14 @@ components:
       properties:
         obligation: { type: string, description: 'Stable record kind and UUID separated by a colon.' }
         action: { type: string, enum: [act, check, routine, wait, skip, unknown], x-extensible-enum: true }
+        headline: { type: string, maxLength: 72, description: 'Short opening action from the reviewed reason. Show this or the full reason in compact lists.' }
         why: { type: string }
     HomeMilestone:
       type: object
       required: [event_id, record_type, record_id, occurred_at, kind]
       properties:
         event_id: { type: string, format: uuid }
+        record_name: { type: string, description: 'Current name of the visible deal or lead when readable.' }
         record_type: { type: string, enum: [deal, lead], x-extensible-enum: true }
         record_id: { type: string, format: uuid }
         occurred_at: { type: string, format: date-time }
@@ -92038,6 +92258,7 @@ components:
             id: { type: string, format: uuid }
             name: { type: string }
         stage_label: { type: [string, 'null'] }
+        win_probability: { type: integer, minimum: 0, maximum: 100, description: 'The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ.' }
         amount:
           description: The deal amount. Null with `amount_masked` true when the reader may not see it.
           allOf: [{ $ref: '#/components/schemas/Money' }]
@@ -92116,9 +92337,10 @@ components:
         The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
         which every seat that may take a lead sees. Someone who is also a contact on an open
         deal of the reader is on that deal's row and not here. Leads that owe an action today are
-        `rows`, never cut. The rest are one `folded` line.
+        `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
       required: [rows]
       properties:
+        dormant_count: { type: integer, minimum: 1, description: 'Dormant imports, excluded from the folded count.' }
         rows:
           type: array
           description: 'Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score.'
@@ -92152,6 +92374,8 @@ components:
       description: One open lead as a finished row.
       required: [id, version, name, state, rank, unassigned, new_since_brief, score, source, channels, action]
       properties:
+        assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
+        assessment_reason: { type: string, readOnly: true, description: 'The current reader’s review of this lead, when available.' }
         id: { type: string, format: uuid }
         version: { type: integer, format: int64, description: 'The lead version, sent as `If-Match` when the reader takes an unassigned lead.' }
         name: { type: string }

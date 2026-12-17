@@ -48,6 +48,7 @@ const AwaitingReplyScanCap = 200
 type AwaitingReply struct {
 	ActivityID ids.UUID
 	Subject    string
+	ThreadKey  string
 	SentAt     time.Time
 	ContactID  ids.UUID
 	CompanyID  ids.UUID
@@ -64,6 +65,16 @@ type AwaitingReply struct {
 // last word with their customer. Each was sent at least the follow-up window
 // before asOf, inside the lookback. It also returns the window it applied.
 func (s *Store) AwaitingReplies(ctx context.Context, asOf time.Time) ([]AwaitingReply, int, error) {
+	return s.readAwaitingReplies(ctx, asOf, false)
+}
+
+// ReviewFollowUps includes a seller's sent commitments before a contact
+// has an account or a deal. The reviewer decides which warrant a reminder.
+func (s *Store) ReviewFollowUps(ctx context.Context, asOf time.Time) ([]AwaitingReply, int, error) {
+	return s.readAwaitingReplies(ctx, asOf, true)
+}
+
+func (s *Store) readAwaitingReplies(ctx context.Context, asOf time.Time, includeCommitments bool) ([]AwaitingReply, int, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return nil, 0, err
 	}
@@ -79,7 +90,7 @@ func (s *Store) AwaitingReplies(ctx context.Context, asOf time.Time) ([]Awaiting
 		if err != nil {
 			return err
 		}
-		rows, err := s.queryAwaitingReplies(ctx, tx, asOf, days, readerAddresses)
+		rows, err := s.queryAwaitingReplies(ctx, tx, asOf, days, readerAddresses, includeCommitments)
 		if err != nil {
 			return err
 		}
@@ -206,13 +217,12 @@ func followUpStatement(candidates string, g followUpGates, body string, sets ...
 	return "WITH " + strings.Join(with, ",\n") + "\n" + body
 }
 
-// scanFollowUps reads the rows both follow-up statements select.
 func scanFollowUps(rows pgx.Rows, what string) ([]AwaitingReply, error) {
 	defer rows.Close()
 	var out []AwaitingReply
 	for rows.Next() {
 		var r AwaitingReply
-		if err := rows.Scan(&r.ActivityID, &r.Subject, &r.SentAt, &r.ContactID, &r.CompanyID, &r.DealID, &r.Precision); err != nil {
+		if err := rows.Scan(&r.ActivityID, &r.Subject, &r.SentAt, &r.ContactID, &r.CompanyID, &r.DealID, &r.Precision, &r.ThreadKey); err != nil {
 			return nil, fmt.Errorf("activities: reading %s: %w", what, err)
 		}
 		out = append(out, r)
@@ -221,9 +231,9 @@ func scanFollowUps(rows pgx.Rows, what string) ([]AwaitingReply, error) {
 }
 
 func (s *Store) queryAwaitingReplies(
-	ctx context.Context, tx pgx.Tx, asOf time.Time, windowDays int, readerAddresses []string,
+	ctx context.Context, tx pgx.Tx, asOf time.Time, windowDays int, readerAddresses []string, includeCommitments bool,
 ) ([]AwaitingReply, error) {
-	query, args, err := awaitingRepliesStatement(ctx, asOf, windowDays, readerAddresses)
+	query, args, err := awaitingRepliesStatement(ctx, asOf, windowDays, readerAddresses, includeCommitments)
 	if err != nil {
 		return nil, err
 	}
@@ -237,7 +247,7 @@ func (s *Store) queryAwaitingReplies(
 // awaitingRepliesStatement is the follow-up read of sent mail, newest first,
 // holding at most AwaitingReplyScanCap messages.
 func awaitingRepliesStatement(
-	ctx context.Context, asOf time.Time, windowDays int, readerAddresses []string,
+	ctx context.Context, asOf time.Time, windowDays int, readerAddresses []string, includeCommitments bool,
 ) (string, []any, error) {
 	args := []any{}
 	arg := func(v any) int { args = append(args, v); return len(args) }
@@ -248,11 +258,16 @@ func awaitingRepliesStatement(
 	}
 	at := fmt.Sprintf("$%d", instant)
 	sentBy := sentByReaderSQL(fmt.Sprintf("$%d", reader), fmt.Sprintf("$%d", addresses))
+	customer := salesLinkSQL("a", g.customer)
+	if includeCommitments {
+		customer = "(" + customer + " OR (a.capture_label = 'commitment' AND " + auth.WorkspaceAudienceSQL("a") +
+			" AND wl.contact_id IS NOT NULL AND " + recipientAddressedSQL("a", "wl.contact_id", "'to'") + "))"
+	}
 	parts := []any{
 		instant, g.content, g.links, addresses, window,
 		AwaitingReplyLookbackDays, g.later, relstrength.InteractionCountsSQL("later", at),
 		reader, messageSnoozeLiftedSQL(at, g.back),
-		g.customer, AwaitingReplyScanCap,
+		customer, AwaitingReplyScanCap,
 	}
 	return followUpStatement(awaitingCandidatesSQL(at, sentBy, fmt.Sprintf("$%d", window)), g,
 		fmt.Sprintf(awaitingRepliesSQL, parts...), fmt.Sprintf(awaitingHeardSinceSQL, parts...)), args, nil
@@ -439,8 +454,8 @@ var awaitingRepliesSQL = `
 	       COALESCE((array_agg(wl.deal_id ORDER BY wl.deal_id::text)
 	                 FILTER (WHERE wl.deal_id IS NOT NULL))[1],
 	                '00000000-0000-0000-0000-000000000000'::uuid),
-	       a.occurred_precision
-	  FROM activity a
+	       a.occurred_precision, COALESCE(a.thread_key, '')
+      FROM activity a
 	  %[3]s
 	 WHERE ` + awaitingTheirAnswerSQL("$%[1]d", sentByReaderSQL("$%[9]d", "$%[4]d"), "%[7]s", mailKinds) + `
 	   AND a.occurred_at <= $%[1]d::timestamptz - make_interval(days => $%[5]d::int) -- occurred_at raw: an age of whole days
@@ -450,7 +465,7 @@ var awaitingRepliesSQL = `
 	   AND a.id NOT IN (SELECT id FROM ` + followUpHeardSince + `)
 	   -- A customer: a lead, someone at a prospect or customer company, or a
 	   -- record with an open deal or a lead being worked.
-	   AND ` + salesLinkSQL("a", "%[11]s") + `
+	   AND %[11]s
 	   AND NOT ` + readerSetAsideSQL("$%[9]d", "%[10]s") + `
 	   AND NOT ` + promiseKeptSQL("$%[9]d") + `
 	 GROUP BY a.id, a.subject, a.occurred_at

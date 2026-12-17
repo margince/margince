@@ -16,7 +16,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -84,31 +83,23 @@ func HiddenNewerMailTx(ctx context.Context, tx pgx.Tx, owner context.Context, de
 // The holder may open the mail, is a live seat that may take work, and is not
 // skipped below.
 //
-// A mailbox of a seat holds the mail. When several seats imported it, the one
-// whose import asks the most of the audience goes first, because only that
-// seat can lift the hold. Among equals the one whose mailbox received it first
-// goes first, and then the lower seat id. Mail that reached only shared
-// mailboxes goes to the colleague storekit.SharedMailWorkOwnerSQL names, who
-// already reads it. A seat that cannot open the mail is never chosen.
+// HoldersTx orders the seats that hold it, and the strictest import goes first.
+// Mail that reached only shared mailboxes goes to the colleague
+// storekit.SharedMailWorkOwnerSQL names, who already reads it.
 func ReviewHolderTx(ctx context.Context, tx pgx.Tx, message ids.UUID) (ids.UUID, bool, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return ids.Nil, false, err
 	}
-	contributions, err := importContributionsTx(ctx, tx, ids.From[ids.ActivityKind](message))
+	holders, err := HoldersTx(ctx, tx, []ids.UUID{message})
 	if err != nil {
 		return ids.Nil, false, err
 	}
-	seats, err := importOrderTx(ctx, tx, message)
-	if err != nil {
-		return ids.Nil, false, err
-	}
-	rank := map[ids.UUID]int{}
-	for _, c := range contributions {
-		if c.User != nil {
-			rank[*c.User] = audienceRank[c.Audience]
+	var seats []ids.UUID
+	for _, held := range holders {
+		if held.Seat != nil {
+			seats = append(seats, *held.Seat)
 		}
 	}
-	slices.SortStableFunc(seats, func(a, b ids.UUID) int { return rank[b] - rank[a] })
 	for _, seat := range seats {
 		may, err := seatMayHoldReviewTx(ctx, tx, message, seat)
 		if err != nil || may {
@@ -116,7 +107,7 @@ func ReviewHolderTx(ctx context.Context, tx pgx.Tx, message ids.UUID) (ids.UUID,
 		}
 	}
 	var shared *ids.UUID
-	if err := tx.QueryRow(ctx, `SELECT `+storekit.SharedMailWorkOwnerSQL("a")+` FROM activity a WHERE a.id = $1`, message).Scan(&shared); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT `+storekit.SharedMailWorkOwnerSQL("a")+` FROM activity a WHERE a.id = $1 AND a.archived_at IS NULL`, message).Scan(&shared); err != nil {
 		return ids.Nil, false, fmt.Errorf("activities: reading who holds a shared mailbox's mail: %w", err)
 	}
 	if shared == nil {
@@ -124,17 +115,6 @@ func ReviewHolderTx(ctx context.Context, tx pgx.Tx, message ids.UUID) (ids.UUID,
 	}
 	may, err := seatMayHoldReviewTx(ctx, tx, message, *shared)
 	return *shared, may, err
-}
-
-// importOrderTx lists the seats whose own mailbox imported the message, the
-// earliest import first.
-func importOrderTx(ctx context.Context, tx pgx.Tx, message ids.UUID) ([]ids.UUID, error) {
-	rows, err := tx.Query(ctx, `SELECT user_id FROM capture_import
-		WHERE activity_id = $1 AND user_id IS NOT NULL ORDER BY imported_at, user_id`, message)
-	if err != nil {
-		return nil, fmt.Errorf("activities: reading the seats that imported a message: %w", err)
-	}
-	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 }
 
 // seatMayHoldReviewTx says the seat is a live member who may take work and

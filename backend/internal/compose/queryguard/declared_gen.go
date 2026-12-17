@@ -8,6 +8,7 @@ package queryguard
 var Declared = map[string][]string{
 	"DELETE /v1/activities/{id}":                                               {},
 	"DELETE /v1/activities/{id}/disposition":                                   {"scope"},
+	"DELETE /v1/activities/{id}/mail-share-request":                            {},
 	"DELETE /v1/ai-model-rates":                                                {"lane", "model_id", "provider"},
 	"DELETE /v1/ai/provider-keys/{provider}":                                   {},
 	"DELETE /v1/analytics/reports/{id}":                                        {},
@@ -688,6 +689,7 @@ var Declared = map[string][]string{
 	"POST /v1/activities/{id}/draft-email":                                     {},
 	"POST /v1/activities/{id}/inquiry-assignment":                              {},
 	"POST /v1/activities/{id}/inquiry-assignment/preview":                      {},
+	"POST /v1/activities/{id}/mail-share-request":                              {},
 	"POST /v1/activities/{id}/project-filing/undo":                             {},
 	"POST /v1/activities/{id}/reader-rendering":                                {},
 	"POST /v1/activities/{id}/relink":                                          {},

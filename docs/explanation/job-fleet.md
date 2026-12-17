@@ -83,7 +83,7 @@ These fields are declared for **every** kind:
 | `args` | the args type's own `InsertOpts()` | **checked**: the census checks the declaration against what that function returns |
 | `caller` | the code that queues the job, in many places | **declared only**: the queue in the file is documentation, and nothing governs it |
 
-Four more fields **depend on what the kind is**, and `make gen` refuses a field that does not belong, both
+Five more fields **depend on what the kind is**, and `make gen` refuses a field that does not belong, both
 ways. A field that is owed and missing fails, and so does a field declared where it means nothing:
 
 - **`fleet: true`**: a worker whose row answers for the whole installation, because it walks the installation itself
@@ -102,6 +102,11 @@ ways. A field that is owed and missing fails, and so does a field declared where
 
   A running worker reads the settings again every 60 seconds and moves a changed schedule
   (`backend/internal/compose/jobschedulebook.go`).
+- **`retention`**: required on every kind with a `cadence`, as `true` or `false`. `true` says the kind only
+  deletes or erases data past its retention window, and changes nothing else. Such a kind waits on no pause, so it runs under every
+  license lock (`pausedFor` in `backend/internal/compose/jobregistry.go`). There is no safe default:
+  to wait breaks a retention window, and to run breaks a lock. `true` is refused together with
+  `inbound_capture` or `fans_out_to`.
 - **`fans_out_to` + `fan_out_unit`**: one declaration, never one without the other. Required on a
   dispatcher (`a dispatcher enumerates and enqueues, so one with no child does no work at all`). It is
   refused on any other kind, and the named child must itself be `role: worker`. The unit is `installation`, `connection` or `build`,

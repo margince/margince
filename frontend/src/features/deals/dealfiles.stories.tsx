@@ -4,7 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
@@ -16,9 +16,10 @@ import {
 } from "../../testing/story-utils";
 import { DealFiles, dealDocumentsKey } from "./dealfiles";
 
-// The deal's Files area with both kinds of row — an upload and a captured
-// email attachment — the empty state, and a hide with its Undo and its
-// refusal, so each reads right without a mailbox on a running stack.
+// The deal's Files area with an upload and a captured email attachment, so
+// each state reads right without a mailbox on a running stack. The states are
+// the empty list, a category change with and without the right to it, and a
+// hide with its Undo and its refusal.
 
 const meta: Meta<typeof DealFiles> = {
   title: "Records/Deal 360/Files",
@@ -72,6 +73,14 @@ const CAPTURED = {
     source: "gmail",
     captured_by: "human:u1",
     created_at: "2026-08-21T09:00:00Z",
+    origin: {
+      activity_id: "act-1",
+      kind: "email",
+      subject: "Re: MSA",
+      occurred_at: "2026-08-21T08:55:00Z",
+      occurred_precision: "instant",
+      sender: { address: "laura@buyer.example" },
+    },
   },
   origin: {
     activity_id: "act-1",
@@ -90,8 +99,15 @@ const CAPTURED = {
 function Served({
   docs,
   writes,
+  mayEditMessages = false,
   children,
-}: Readonly<{ docs: unknown[]; writes?: RouteMap; children: ReactNode }>) {
+}: Readonly<{
+  docs: unknown[];
+  writes?: RouteMap;
+  /** Grants activity update, which Change category on an emailed file asks for. */
+  mayEditMessages?: boolean;
+  children: ReactNode;
+}>) {
   const documents = { data: docs, page: {} };
   const session = {
     user: { id: "u1" },
@@ -99,6 +115,7 @@ function Served({
       seat_type: "full",
       objects: {
         deal: { create: true, read: true, update: true, delete: true },
+        activity: { read: true, update: mayEditMessages },
       },
     },
   };
@@ -142,15 +159,62 @@ export const Empty: Story = {
   ),
 };
 
-const HIDE_ROUTE = "/deals/deal-1/documents/att-mail/hide";
-
-const pressHide: Story["play"] = async ({ canvasElement }) => {
+async function openCapturedMenu({
+  canvasElement,
+}: Readonly<{ canvasElement: HTMLElement }>) {
   const user = userEvent.setup();
   await user.click(
     await within(canvasElement).findByRole("button", {
       name: "Actions for MSA-redline.docx",
     }),
   );
+}
+
+/** An emailed file keeps its title and state; only its category changes. */
+export const ChangeCategoryOfEmailedFile: Story = {
+  render: () => (
+    <Served docs={[CAPTURED, UPLOAD]} mayEditMessages>
+      <DealFiles deal={DEAL} />
+    </Served>
+  ),
+  play: async (context) => {
+    // state: the dialog for an emailed file asks for its category alone
+    await openCapturedMenu(context);
+    const user = userEvent.setup();
+    await user.click(
+      await within(document.body).findByRole("button", {
+        name: englishCopy["files.changeCategory"],
+      }),
+    );
+    const dialog = await within(document.body).findByRole("dialog");
+    await expect(within(dialog).queryByRole("textbox")).toBeNull();
+    await within(dialog).findByRole("combobox");
+  },
+};
+
+/** A reader who may not change activities keeps Hide and gets no Change category. */
+export const EmailedFileWithoutActivityRights: Story = {
+  render: () => (
+    <Served docs={[CAPTURED, UPLOAD]}>
+      <DealFiles deal={DEAL} />
+    </Served>
+  ),
+  play: async (context) => {
+    // state: the menu offers Hide and no category change
+    await openCapturedMenu(context);
+    const body = within(document.body);
+    await body.findByRole("button", { name: englishCopy["files.hide"] });
+    await expect(
+      body.queryByRole("button", { name: englishCopy["files.changeCategory"] }),
+    ).toBeNull();
+  },
+};
+
+const HIDE_ROUTE = "/deals/deal-1/documents/att-mail/hide";
+
+const pressHide: Story["play"] = async (context) => {
+  await openCapturedMenu(context);
+  const user = userEvent.setup();
   await user.click(
     await within(document.body).findByRole("button", {
       name: englishCopy["files.hide"],

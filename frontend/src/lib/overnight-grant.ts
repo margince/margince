@@ -3,6 +3,7 @@
 
 import type { components } from "@composition/schema";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import { api } from "../api/client";
 import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
@@ -68,6 +69,37 @@ export function useAgentGrants(enabled = true) {
   });
 }
 
+/** A second tab or a late boot may race the switch. Only the server decides
+ * whether this seller still has no answer. Never replay a rejected default. */
+export function useHomeReviewDefault(member: string | undefined) {
+  const grants = useAgentGrants(!!member);
+  const { mutate } = useSetAgentGrant();
+  const attempted = useRef<string | undefined>(undefined);
+  const home = grants.data?.find((grant) => grant.spec === "home_review");
+  useEffect(() => {
+    if (!member) {
+      attempted.current = undefined;
+      return;
+    }
+    if (
+      !grants.isSuccess ||
+      grants.isFetching ||
+      (home?.state !== "never_asked" && !home?.default_renewable) ||
+      attempted.current === member
+    )
+      return;
+    attempted.current = member;
+    mutate("home-default");
+  }, [
+    member,
+    grants.isSuccess,
+    grants.isFetching,
+    home?.state,
+    home?.default_renewable,
+    mutate,
+  ]);
+}
+
 /** Writes one answer. Granting mints the rep's own credential server-side;
  * withdrawing revokes it. Neither is a field this client could send. */
 export function useSetAgentGrant() {
@@ -75,8 +107,13 @@ export function useSetAgentGrant() {
   const toast = useToast();
   const t = useT();
   return useMutation({
-    mutationFn: async (choice: boolean | { review: boolean }) => {
-      const granted = typeof choice === "boolean" ? choice : choice.review;
+    mutationFn: async (
+      choice: boolean | { review: boolean } | "home-default",
+    ) => {
+      const granted =
+        typeof choice === "boolean"
+          ? choice
+          : choice === "home-default" || choice.review;
       const agents =
         typeof choice === "boolean"
           ? OVERNIGHT_AGENTS
@@ -85,7 +122,10 @@ export function useSetAgentGrant() {
         unwrap(
           await api.PUT("/me/agent-grants/{spec}", {
             params: { path: { spec } },
-            body: { granted },
+            body:
+              choice === "home-default"
+                ? { granted: true, if_unanswered: true }
+                : { granted },
           }),
         );
       }
@@ -98,7 +138,9 @@ export function useSetAgentGrant() {
       }
       await queryClient.invalidateQueries({ queryKey: GRANTS_KEY });
     },
-    onSuccess: () => toast.show(t("settings.saved")),
+    onSuccess: (_data, choice) => {
+      if (choice !== "home-default") toast.show(t("settings.saved"));
+    },
   });
 }
 

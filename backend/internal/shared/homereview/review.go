@@ -12,6 +12,7 @@ import (
 
 // Input binds a visible snapshot to the authority needed to read it again.
 type Input struct {
+	Policy                string `json:"-"`
 	Subjects              *model.Subjects
 	Language              string
 	Check                 func(context.Context) error `json:"-"`
@@ -44,9 +45,17 @@ type Decision struct {
 	Review string `json:"review"`
 }
 
+// ReadProof binds an offered alias to the resolved request and response without retaining the record.
+type ReadProof struct {
+	Ref, Kind, Digest string
+}
+
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
+	LeadEvidence          map[string]string `json:"lead_evidence,omitempty"`
+	WinProbability        map[string]int    `json:"win_probability,omitempty"`
 	UsedTools             bool
+	Reads                 []ReadProof `json:"reads,omitempty"`
 	Reader, Day, Revision string
 	At, Next              time.Time
 	First                 string
