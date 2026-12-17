@@ -147,8 +147,7 @@ function LeadRecord({
   // A refresh can withdraw a suggestion while the seller is typing.
   useEffect(() => {
     if (action === REVIEW_DEAL_ACTION && reviewDeal) {
-      setPressed("qualify");
-      replaceDial(ACTION_PARAM, undefined);
+      replaceDial(ACTION_PARAM, QUALIFY_ACTION);
     }
   }, [action, reviewDeal, replaceDial]);
   const addressed =
@@ -335,10 +334,10 @@ function LeadRecord({
 export function LeadScreen({ id }: Readonly<{ id: string }>) {
   const t = useT();
   const [params] = useUrlParams();
-  const action = params.get(ACTION_PARAM);
+  const action = params.get(ACTION_PARAM) ?? null;
   const reviewing = action === REVIEW_DEAL_ACTION;
   const leadQuery = useQuery({
-    refetchOnMount: reviewing ? "always" : true,
+    refetchOnMount: !reviewing,
     queryKey: leadKey(id),
     queryFn: async ({ signal }) => {
       return unwrap(
@@ -350,6 +349,21 @@ export function LeadScreen({ id }: Readonly<{ id: string }>) {
     },
   });
 
+  const { refetch } = leadQuery;
+  const [verified, setVerified] = useState<Lead>();
+  if (!reviewing && verified) setVerified(undefined);
+  // A review link can target a fresh cache entry while this screen stays mounted.
+  useEffect(() => {
+    if (!reviewing) return;
+    let current = true;
+    void refetch({ cancelRefetch: false }).then((result) => {
+      if (current && result.isSuccess && result.data.id === id)
+        setVerified(result.data);
+    });
+    return () => {
+      current = false;
+    };
+  }, [reviewing, id, refetch]);
   const lead = leadQuery.data;
   return (
     <div className="wrap lead-surface">
@@ -367,12 +381,7 @@ export function LeadScreen({ id }: Readonly<{ id: string }>) {
             key={lead.id}
             lead={lead}
             id={id}
-            action={
-              reviewing &&
-              !(leadQuery.isFetchedAfterMount && leadQuery.isSuccess)
-                ? null
-                : action
-            }
+            action={reviewing && verified !== lead ? null : action}
           />
         )}
       </QueryStates>

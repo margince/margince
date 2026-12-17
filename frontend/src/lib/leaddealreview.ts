@@ -11,6 +11,15 @@ import { useMe } from "./session";
 type Lead = components["schemas"]["Lead"];
 type HomeLead = components["schemas"]["HomeLeadRow"];
 
+function homeRow(lead: Lead | HomeLead): lead is HomeLead {
+  return (
+    "channels" in lead &&
+    typeof lead.channels === "object" &&
+    lead.channels !== null &&
+    "email" in lead.channels
+  );
+}
+
 export function useDealReviewHref(lead: Lead | HomeLead) {
   const me = useMe().data;
   const mutable = useCanMutate();
@@ -21,15 +30,14 @@ export function useDealReviewHref(lead: Lead | HomeLead) {
     !mutable
   )
     return undefined;
-  const eligible =
-    "channels" in lead
-      ? !lead.unassigned && lead.channels.email
-      : lead.writable &&
-        isOpenStatus(lead.status) &&
-        !lead.archived_at &&
-        !lead.qualified_deal_id &&
-        lead.owner_id === me?.user.id &&
-        Boolean(lead.email?.trim());
+  const eligible = homeRow(lead)
+    ? !lead.unassigned && lead.channels.email
+    : lead.writable &&
+      isOpenStatus(lead.status) &&
+      !lead.archived_at &&
+      !lead.qualified_deal_id &&
+      lead.owner_id === me?.user.id &&
+      Boolean(lead.email?.trim());
   if (
     !eligible ||
     !grants(me, "lead", "update") ||

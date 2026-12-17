@@ -42,6 +42,27 @@ describe("Review a buyer for a deal", () => {
     ).toBeVisible();
     expect(writes).toEqual([]);
   });
+  it("rechecks a freshly cached buyer before opening the dialog", async () => {
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
+    });
+    client.setQueryData(leadKey("l-1"), buyer);
+    stubFetch(async (url) =>
+      jsonResponse(
+        url.endsWith("/me")
+          ? me
+          : {
+              ...buyer,
+              assessment_reason: "Scope changed.",
+              suggest_deal: false,
+            },
+      ),
+    );
+    window.location.hash = "#/leads/l-1?action=review-deal";
+    render(<LeadScreen id="l-1" />, client);
+    expect(await screen.findByText("Scope changed.")).toBeVisible();
+    expect(screen.queryByRole("dialog", { name: /^Qualify / })).toBeNull();
+  });
   it("keeps a qualification draft through a failed refresh and withdrawn advice", async () => {
     const client = new QueryClient({
       defaultOptions: { queries: { retry: false } },

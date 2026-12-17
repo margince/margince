@@ -186,6 +186,13 @@ func TestLeadReviewSeparatesBuyerWordsFromOurOutreach(t *testing.T) {
 	if len(fact.BuyerEvidence) != 0 || strings.Contains(summary.String(), request) {
 		t.Fatal("withheld mail entered the review")
 	}
+	mail.Body = nil
+	mail.EmailSummary = &crmcontracts.EmailSummary{Preview: new("No thanks. > Please price a network audit.")}
+	appendTouch(&summary, &fact, mail, true)
+	if len(fact.BuyerEvidence) != 0 || strings.Contains(summary.String(), request) {
+		t.Fatal("a flattened preview supplied a seller quotation")
+	}
+
 }
 
 func TestRetainsAnInquiryAfterThreeSellerUpdates(t *testing.T) {

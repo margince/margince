@@ -25,7 +25,8 @@ func (in Input) leadAdvice(now time.Time) map[string]Decision {
 	}
 	out := make(map[string]Decision, len(p.LeadEvidence))
 	for _, d := range p.Decisions {
-		if p.LeadEvidence[d.ID] != "" && d.Action != unknownAction {
+		// Withheld content stays unclear until access or evidence changes.
+		if p.LeadEvidence[d.ID] != "" && (d.Action != unknownAction || d.LeadIntent == unclearIntent) {
 			out[d.ID] = d
 		}
 	}
@@ -56,12 +57,14 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 	return true
 }
 
+const unclearIntent = "unclear"
+
 // LeadIntents supplies both the constrained answer schema and its reader.
 func LeadIntents() []string {
-	return []string{"buyer", "vendor", "recruitment", "spam", "prospect", "unclear"}
+	return []string{"buyer", "vendor", "recruitment", "spam", "prospect", unclearIntent}
 }
 
-// The quotation is checked in memory and never copied into the seller's saved review.
+// The quotation is needed only while validating the model response.
 type modelDecision struct {
 	Decision
 	DealQuote string `json:"deal_quote,omitempty"`
@@ -74,10 +77,10 @@ func (m modelDecision) grounded(f Fact) Decision {
 		return d
 	}
 	if d.LeadIntent != "" && !slices.Contains(LeadIntents(), d.LeadIntent) {
-		d.LeadIntent = "unclear"
+		d.LeadIntent = unclearIntent
 	}
 	if d.LeadIntent == "buyer" && !slices.ContainsFunc(f.BuyerEvidence, func(s string) bool { return strings.TrimSpace(s) != "" }) {
-		d.LeadIntent = "unclear"
+		d.LeadIntent = unclearIntent
 	}
 	// A seller's own offer, another lead's request or a stray word cannot
 	// support a deal. Keep the underlying action even if the citation fails.

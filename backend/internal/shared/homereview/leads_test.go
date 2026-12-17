@@ -91,3 +91,27 @@ func TestLeadSuggestionReusedOnlyWhileTheEvidenceIsVisible(t *testing.T) {
 		t.Fatalf("a hidden enquiry still authorized a deal: %v", err)
 	}
 }
+
+func TestWithheldLeadDoesNotSpendAnotherReviewUntilEvidenceChanges(t *testing.T) {
+	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	in := Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "first", Facts: []Fact{{ID: "lead:a", Kind: "lead", Summary: "Withheld"}}}
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"unknown","why":"The message is withheld.","review":"","lead_intent":"unclear"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.Prior = &saved
+	in.Revision = "other work changed"
+	again, err := Prepare(in, now)
+	if err != nil || again.NeedsModel() {
+		t.Fatalf("repeated unchanged review: %v", err)
+	}
+	in.Facts[0].BuyerEvidence = []string{"Please quote the network audit."}
+	changed, err := Prepare(in, now)
+	if err != nil || !changed.NeedsModel() {
+		t.Fatalf("new message not reviewed: %v", err)
+	}
+}

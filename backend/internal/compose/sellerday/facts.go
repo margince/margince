@@ -247,7 +247,7 @@ func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity
 			b.WriteString(" withheld")
 			return
 		}
-		if detail == "" {
+		if detail == "" && !inbound {
 			detail = derefString(mail.Preview)
 		}
 		fmt.Fprintf(b, " counterparty %s", derefString(mail.Counterparty))

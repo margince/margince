@@ -26,7 +26,7 @@ Someone is either a lead or a contact, never both. Open a deal when an existing 
 When a new lead carries an email or LinkedIn profile already held by a contact, Margince creates no lead. When you enter it by hand, the form refuses it and offers **View existing record**, which opens the contact. The form says "A contact already has this email address or LinkedIn profile." If someone else owns the contact, that owner gets a task on it to review what arrived. A contact with no owner, or one you own, gets none.
 ### The ladder
 
-An untouched import over 60 days old can show **Dormant** without changing stage. New activity brings it back. Open **Dormant**, select leads and choose **Review archive**. Check the names and choose a reason. **Disqualify and archive** closes them and removes tags and shortlist memberships. Margince skips changed leads.
+An import over 60 days old with no activity can show **Dormant** without changing stage. New activity brings it back. Open **Dormant**, select leads and choose **Review archive**. Check the names and choose a reason. **Disqualify and archive** closes them and removes tags and shortlist memberships. Margince skips changed leads.
 
 | What the screen says | What it means |
 |---|---|
@@ -38,7 +38,7 @@ An untouched import over 60 days old can show **Dormant** without changing stage
 
 Captured activity sets Contacted and Engaged automatically. An imported reply already older than 30 days, or a meeting the lead declined, does not set Engaged. You can also set them by hand; the record tells you which. You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Press the status under the lead's name to open it. Margince itself only ever moves it forward.
 
-**Overview** shows the next step, first touch, score, source and company. **Details** breaks down fit and engagement. **History** opens the timeline. An **Engaged** lead with no reply or meeting reads **Not confirmed**. Your personal review distinguishes buyers from pitches, job enquiries, spam and unanswered outreach. **Review for a deal** opens qualification when a buyer describes a concrete need. Check the request and choose whether to create a deal.
+**Overview** shows the next step, first touch, score, source and company. **Details** shows fit and engagement. **History** opens the timeline. An **Engaged** lead with no reply or meeting reads **Not confirmed**. Your review shows whether the writer is a buyer or wants to sell or apply for a job. Choose **Review for a deal** to check a buyer’s request and decide whether to create a deal.
 
 On the leads board, the **Qualified** and **Disqualified** columns follow the board's filters, both their counts and their cards. When a filter cannot be counted, such as a search or tags, the count is withheld and the column says why. An open column lists a page of matching leads, and **Load more** at its foot adds the next page. If the owner filter names someone whose figures you may not see, it says "No count for this owner’s leads. Only an administrator can let you measure them." If the counts or the leads fail to load, the board offers **Retry**.
 
