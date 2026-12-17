@@ -155,10 +155,11 @@ function BackToQueue({ onBack }: Readonly<{ onBack: () => void }>) {
   );
 }
 
+/** The task panes' chunk, loaded on the first open. */
+export const loadTaskPanes = () => import("../worklist/taskdetailmodal");
+
 const TaskDetailPane = lazy(
-  async () => ({
-    default: (await import("../worklist/taskdetailmodal")).TaskDetailPane,
-  }),
+  async () => ({ default: (await loadTaskPanes()).TaskDetailPane }),
   "complete",
   Quiet,
 );
@@ -431,9 +432,7 @@ export function mayAct(
 }
 
 const WorklistDetailPane = lazy(
-  async () => ({
-    default: (await import("../worklist/taskdetailmodal")).WorklistDetailPane,
-  }),
+  async () => ({ default: (await loadTaskPanes()).WorklistDetailPane }),
   "complete",
   Quiet,
 );

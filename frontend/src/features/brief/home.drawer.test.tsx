@@ -30,6 +30,7 @@ import {
 } from "../../testing/meetingoutcome.testkit";
 import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
 import { BriefScreen } from "./brief";
+import { loadTaskPanes } from "./home.focus";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./brief.deferred")>()),
@@ -40,7 +41,7 @@ vi.mock("./brief.deferred", async (importOriginal) => ({
 // on a cold import on a slow runner.
 beforeAll(async () => {
   await import("./home.drawer");
-  await import("../worklist/taskdetailmodal");
+  await loadTaskPanes();
 });
 
 afterEach(() => {
