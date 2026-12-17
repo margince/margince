@@ -4,7 +4,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { useT } from "../../i18n";
+import { type Translator, useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 
 // The sender's own queue behind "send later", read once and shared.
@@ -14,6 +14,18 @@ import { unwrap } from "../../lib/problem";
 export type ScheduledSend = components["schemas"]["ScheduledSend"];
 
 export type Status = ScheduledSend["status"];
+
+// Which statuses the server will still let a rep move or delete. It mirrors
+// the store's own `status IN ('scheduled','held')` predicate.
+export const STILL_MOVABLE: ReadonlySet<Status> = new Set<Status>([
+  "scheduled",
+  "held",
+]);
+
+/** What the row is called: the subject, or a channel reply's own name. */
+export function sendTitle(send: ScheduledSend, t: Translator): string {
+  return send.channel_provider ? t("sched.channelReply") : send.subject;
+}
 
 /** The route this screen answers on, spelled where the queue lives. */
 export const SCHEDULED_SCREEN = "scheduled" as const;

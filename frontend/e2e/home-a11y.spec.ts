@@ -345,9 +345,9 @@ test("choosing a meeting shows the record and its outcomes in the same drawer", 
     }),
   );
   await page.goto("/");
-  // A meeting outcome is no sales work for Focus; the reader finds it under
-  // Other work.
-  const other = page.locator("#home-other");
+  // A routine outcome stays out of the Focus round, so it is chosen from its
+  // fold in Other work.
+  const other = page.getByRole("region", { name: "Other work" });
   await other.getByRole("button", { name: /^Meeting outcomes/ }).click();
   await other
     .getByRole("button", {
