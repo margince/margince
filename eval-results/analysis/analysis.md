@@ -75,8 +75,8 @@ C scores lower on today's key because that key forbids the label C makes consist
 
 1. **Money is sent in minor units.** `reviewDeal` writes `4800000 minor EUR`. Of 9 amounts quoted back, 2 were raw minor units
    and 2 were 100 times too high ("4,800,000 EUR" for EUR 48,000). Send a readable amount. No scenario checks this.
-2. **`check` can vanish.** `canDescribe` drops `check` advice on a deal row where the seller owes something, such as a waiting
-   buyer. That is the partner case, so the label the key requires can hide the advice on that row. Decide which one should win.
+2. **`check` advice can be missing on the deal row.** `canDescribe` drops it where the seller owes something, such as a waiting
+   buyer. The top block of Home still shows it. That can be the partner case. Keep the owed work and show the advice next to it.
 3. **One mail comes in as two facts** (`sent` and `deal`), so the seller gets two pieces of advice about it. Merge them in the
    input; version B shows that a prompt rule for it does harm.
 
