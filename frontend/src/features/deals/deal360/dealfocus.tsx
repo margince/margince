@@ -14,6 +14,7 @@ import {
   type FocusEvidence,
   type FocusMore,
   type FocusStep,
+  withDoors,
 } from "../../../design-system/focuscard";
 import { useLocale, useT } from "../../../i18n";
 import { useCanWrite } from "../../../lib/capability";
@@ -60,6 +61,7 @@ export function DealFocusCard({
   readOnly,
   onOpenEmail,
   onOpenHistory,
+  onOpenContacts,
 }: Readonly<{
   head: DealStandingHead;
   move: DealMoveFocus;
@@ -72,6 +74,7 @@ export function DealFocusCard({
   readOnly?: boolean;
   onOpenEmail?: (activityId: string) => void;
   onOpenHistory?: () => void;
+  onOpenContacts?: () => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -140,7 +143,10 @@ export function DealFocusCard({
       add={canAddTask && !closed ? <AddTask dealId={deal.id} /> : undefined}
       more={more}
       evidence={evidence}
-      signals={dealSignals(inputs, { project, stageTimes }, words)}
+      signals={withDoors(
+        dealSignals(inputs, { project, stageTimes }, words),
+        onOpenContacts ? { committee: { onOpen: onOpenContacts } } : {},
+      )}
       driving={focus.driving}
       measures={<DealMeasures inputs={inputs} />}
       light={deal.status === "lost" ? "danger" : undefined}
