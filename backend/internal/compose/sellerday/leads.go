@@ -87,8 +87,13 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 		}
 		keys = keys[count:]
 	}
-	for i := range in.Facts {
-		f := &in.Facts[i]
+	appendLeadTouches(in.Facts, links, touches)
+	return nil
+}
+
+func appendLeadTouches(facts []homereview.Fact, links map[string]contacts.HomeLead, touches map[ids.UUID]crmcontracts.Activity) {
+	for i := range facts {
+		f := &facts[i]
 		if f.Kind != leadKind {
 			continue
 		}
@@ -105,7 +110,6 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 		}
 		f.Summary = b.String()
 	}
-	return nil
 }
 
 // Calendar headers use the excerpt budget for addresses instead of the agenda.
@@ -166,9 +170,15 @@ func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) 
 	if err != nil {
 		return err
 	}
+	adviseLeads(leads, reasons, changed, result.Reader)
+	return nil
+}
+
+// Advice drawn from evidence that changed since the review is withheld.
+func adviseLeads(leads []crmcontracts.Lead, reasons map[string]homereview.Decision, changed map[ids.UUID]bool, reader string) {
 	for i := range leads {
 		l := &leads[i]
-		if !canShowLeadAdvice(l, result.Reader) {
+		if !canShowLeadAdvice(l, reader) {
 			continue
 		}
 		if d, found := reasons[l.Id.String()]; found && !changed[ids.UUID(l.Id)] {
@@ -181,5 +191,4 @@ func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) 
 			}
 		}
 	}
-	return nil
 }

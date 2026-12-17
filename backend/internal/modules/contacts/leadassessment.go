@@ -66,7 +66,7 @@ const dormantAge = 60 * 24 * time.Hour
 
 func dormantLeadSQL(ctx context.Context, arg func(any) int) string {
 	if !auth.ReadGranted(ctx, "activity") {
-		return "FALSE"
+		return scopeNoRows
 	}
 	return untouchedImport + storekit.SQLf(" AND lead.created_at < $%d", arg(slaNow(ctx).Add(-dormantAge))) +
 		" AND NOT EXISTS (SELECT 1" + assessmentActivities + ")"
