@@ -12,6 +12,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -36,6 +37,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // homeOptionalBudget is how long one statement of an optional part may run.
@@ -179,6 +181,36 @@ func (h homeDealSource) RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.U
 	return &row, nil
 }
 
+// homeHoldersPart is the optional read that carries the reader's "Not right"
+// marks.
+const homeHoldersPart = "holders"
+
+// homeNotRight reads, by deal, the reason the reader called a row's advice not
+// right, only while the row still gives that advice. The personal review then
+// keeps a "Not right" as long as the list does. It reads the whole row: the
+// colleague's newest touch can change the advice, and with it the match.
+func homeNotRight(pool *pgxpool.Pool) func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]string, error) {
+	return func(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, dealIDs []ids.UUID) (map[ids.UUID]string, error) {
+		out := map[ids.UUID]string{}
+		if len(dealIDs) == 0 {
+			return out, nil
+		}
+		f, _, failed, err := newHomeDealSource(pool, func() time.Time { return now }).facts(ctx, tx, reader, dealIDs, false)
+		if err != nil {
+			return nil, err
+		}
+		if slices.Contains(failed, homeHoldersPart) {
+			return nil, errors.New("the reader's \"Not right\" marks could not be read")
+		}
+		for _, d := range f.deals {
+			if row := homeRowOf(f, d); row.NotRight != nil {
+				out[d.ID] = string(row.NotRight.Reason)
+			}
+		}
+		return out, nil
+	}
+}
+
 // facts reads everything the rows are built from: every deal the reader lists,
 // or only those named. Lean leaves out the parts RowTx does not show.
 func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, only []ids.UUID, lean bool) (homeFacts, string, []string, error) {
@@ -269,7 +301,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		return err
 	})
 	f.reviewed = true
-	part("holders", func() (err error) {
+	part(homeHoldersPart, func() (err error) {
 		if f.withheld, err = activities.HomeWithheldSourcesTx(ctx, tx, homeWithheld(*f)); err != nil {
 			return err
 		}
@@ -306,10 +338,7 @@ func (h homeDealSource) colleagueTouches(
 ) (map[ids.UUID]crmcontracts.Activity, map[ids.UUID]time.Time, error) {
 	limit := 3
 	lists, err := activities.ListActivitiesByDealTx(ctx, tx, dealIDs, activities.ListActivitiesInput{
-		Kinds: []string{
-			string(crmcontracts.ActivityKindCall), string(crmcontracts.ActivityKindEmail), string(crmcontracts.ActivityKindMeeting), string(crmcontracts.ActivityKindMessage),
-		},
-		InteractionsAsOf: &now, Limit: &limit, AuthorsOnly: true,
+		Kinds: relstrength.InteractionKinds(), InteractionsAsOf: &now, Limit: &limit, AuthorsOnly: true,
 	})
 	if err != nil {
 		return nil, nil, err

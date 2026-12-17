@@ -96,6 +96,7 @@ func TestEveryJudgelessCaseFailsTheWrongAnswerItsJudgeCaught(t *testing.T) {
 	proofs := judgelessProofs()
 	maps.Copy(proofs, semanticProofs(t, scenarios))
 	maps.Copy(proofs, lifecycleProofs(t, scenarios))
+	maps.Copy(proofs, homeProofs(t, scenarios))
 	for name, sc := range scenarios {
 		if _, proven := proofs[name]; !sc.Expect.Judged() && !proven {
 			t.Errorf("%s declares judge: none and has no proof here that its check refuses a wrong answer", name)
@@ -148,17 +149,7 @@ func evaluateWith(t *testing.T, sc aicert.Scenario, reply func(ids []string) str
 }
 
 func judgelessProofs() map[string]judgelessProof {
-	proofs := map[string]judgelessProof{
-		"delivery_deadline": {
-			correct: func([]string) string {
-				return `{"final":{"first":"f2","decisions":[{"id":"f2","action":"act","why":"Send delivery dates by noon","review":""},{"id":"f1","action":"wait","why":"Wait until Friday","review":"2026-06-19"}]}}`
-			},
-			wrong: func([]string) string {
-				return `{"final":{"first":"","decisions":[{"id":"f2","action":"routine","why":"Send schedule later","review":""},{"id":"f1","action":"wait","why":"Wait until Friday","review":"2026-06-19"}]}}`
-			},
-			wantWrong: aitasks.OutcomeInvalid,
-		},
-	}
+	proofs := map[string]judgelessProof{}
 	for _, set := range []map[string]judgelessProof{
 		verdictProofs(), confidentialityProofs(), counterpartyProofs(), agentLoopProofs(), gradingProofs(),
 		extractionProofs(), emptyAnswerProofs(), blankPageProofs(), stageClaimProofs(), tagSuggestProofs(), settlementProofs(), classifyReplyProofs(),

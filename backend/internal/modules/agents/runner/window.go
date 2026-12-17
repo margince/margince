@@ -372,7 +372,7 @@ const surfaceSchemaRules = "- An argument no tool declares is refused by name, n
 // its text is rendered per installation base language, so its size is not a
 // cost this build can state once.
 func SystemFrameTokens() int {
-	return len(systemPrompt(nil, promptfence.New(), "")) / 4
+	return len(systemPrompt(nil, promptfence.New(), "")) / estimatedBytesPerToken
 }
 
 // ToolListing renders these specs exactly as the system prompt carries them; a
