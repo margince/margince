@@ -5,6 +5,7 @@ package homereview
 
 import (
 	"slices"
+	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
@@ -20,8 +21,8 @@ type room struct{ open, newest, rest int }
 
 // rooms go from a light day to a full one. Older entries shrink first, because
 // the state of a deal stands in its newest ones. A request can stand in the
-// middle of a mail still to answer, so that one shrinks last. Below 400 runes a
-// message lost too many of the facts a review needs.
+// middle of a mail still to answer, so that one shrinks last. The newest entries
+// keep 400 runes: below that a message lost too many of the facts a review needs.
 var rooms = []room{
 	{3000, 800, 800}, {3000, 800, 400}, {3000, 800, 250}, {2000, 600, 200}, {1500, 500, 150}, {1000, 400, 120}, {800, 400, 80},
 }
@@ -63,14 +64,34 @@ func evidenceBytes(rows []Fact) int {
 // factBytes is a fact's share of the evidence: its text, plus the keys around it
 // and the short labels its record ids are sent as.
 func factBytes(f Fact) int {
-	size := 160 + len(f.Kind) + len(f.Summary) + len(f.Owner) + len(f.Recipient) + len(f.Due) + len(f.WaitingUntil)
+	size := 160 + jsonLen(f.Kind) + jsonLen(f.Summary) + jsonLen(f.Owner) + jsonLen(f.Recipient) + jsonLen(f.Due) + jsonLen(f.WaitingUntil)
+	if f.AsksNothing {
+		size += len(`,"asks_nothing":true`)
+	}
 	for _, words := range f.BuyerEvidence {
-		size += len(words) + 3
+		size += jsonLen(words) + 3
 	}
 	for _, e := range f.Entries {
-		size += 45 + len(e.Head) + len(e.Text)
+		size += 45 + jsonLen(e.Head) + jsonLen(e.Text)
 	}
 	return size
+}
+
+// jsonLen is how many bytes encoding/json writes for s, quotes left out. A
+// quote or line break takes two, and an HTML character or other control six.
+func jsonLen(s string) int {
+	n := 0
+	for _, r := range s {
+		switch {
+		case r == '"' || r == '\\' || r == '\n' || r == '\r' || r == '\t':
+			n += 2
+		case r < 0x20 || r == '<' || r == '>' || r == '&' || r == '\u2028' || r == '\u2029' || r == utf8.RuneError:
+			n += 6
+		default:
+			n += utf8.RuneLen(r)
+		}
+	}
+	return n
 }
 
 // withRoom cuts each entry's text to space and gives a message its text once:

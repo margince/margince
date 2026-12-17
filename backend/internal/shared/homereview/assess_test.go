@@ -410,6 +410,13 @@ func TestADroppedMailLeavesItsTextOnTheDeal(t *testing.T) {
 	if !strings.Contains(review.Evidence, "Our offer for the hall.") || strings.Contains(review.Evidence, "own fact") {
 		t.Error("the deal points to a fact that was dropped")
 	}
+	light, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{facts[0], facts[len(facts)-1]}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(light.Evidence, "Our offer for the hall.") != 1 || !strings.Contains(light.Evidence, "[text is in its own fact]") {
+		t.Error("while the mail keeps its own fact, the deal must point to it instead of repeating the text")
+	}
 }
 
 // A full day shortens what is old in a history before what is new in it.
@@ -450,23 +457,71 @@ func TestALongReasonDoesNotCostTheDay(t *testing.T) {
 }
 
 // A reviewer often covers a mail that asks for nothing in its deal's brief.
-// That must not cost the seller the day. A task or a lead left out still does.
+// That must not cost the seller the day, nor make the review partial. A mail
+// not judged yet, a task or a lead left out still does.
 func TestAMailThatAsksForNothingMayBeLeftToItsDeal(t *testing.T) {
 	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
 	brief := json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"The board decides on 26 June.","review":""}]}`)
 	for _, c := range []struct {
-		kind       string
-		obligation bool
-		published  bool
-	}{{"email", false, true}, {"sent", false, true}, {"email", true, false}, {"lead", false, false}, {"task", true, false}} {
-		in := Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{{ID: "deal:1", Kind: "deal", Summary: "Cold store"}, {ID: "other", Kind: c.kind, Obligation: c.obligation}}}
+		name      string
+		other     Fact
+		published bool
+	}{
+		{"judged calm mail", Fact{Kind: "email", AsksNothing: true}, true},
+		{"our sent mail", Fact{Kind: "sent"}, true},
+		{"mail not judged yet", Fact{Kind: "email"}, false},
+		{"owed mail", Fact{Kind: "email", Obligation: true}, false},
+		{"lead", Fact{Kind: "lead"}, false},
+		{"task", Fact{Kind: "task", Obligation: true}, false},
+	} {
+		c.other.ID = "other"
+		in := Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{{ID: "deal:1", Kind: "deal", Summary: "Cold store"}, c.other}}
 		review, err := Prepare(in, now)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if out, err := review.Accept(brief); (err == nil && in.CanPublish(out)) != c.published {
-			t.Errorf("%s, obligation %v: published is %v, %v", c.kind, c.obligation, !c.published, err)
+		out, err := review.Accept(brief)
+		if published := err == nil && in.CanPublish(out); published != c.published {
+			t.Errorf("%s: published is %v, %v", c.name, published, err)
 		}
+		if c.published && out.Partial {
+			t.Errorf("%s: the review is partial, so no later trigger can reuse it", c.name)
+		}
+	}
+}
+
+// Leads past the import slots are dropped, but not one that waits for us.
+func TestADatedLeadKeepsItsPlaceBehindManyQuietOnes(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	var facts []Fact
+	for i := range 40 {
+		facts = append(facts, Fact{ID: fmt.Sprintf("lead:%d", i), Kind: "lead", Owner: "me", Summary: "Quiet enquiry"})
+	}
+	facts = append(facts, Fact{ID: "lead:owed", Kind: "lead", Owner: "me", Due: "2026-06-17T12:00:00Z", Summary: "Waits for our first reply"})
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(review.Evidence, "Waits for our first reply") {
+		t.Error("the dated lead was dropped with the quiet ones")
+	}
+}
+
+// The evidence is measured as JSON writes it, so text full of quotes and HTML
+// characters cannot push a full day past the limit.
+func TestEscapedTextStillFitsTheEvidenceLimit(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	var facts []Fact
+	for i := range 300 {
+		facts = append(facts, Fact{ID: fmt.Sprintf("mail:%d", i), Kind: "email", Owner: "me", Summary: "Q&A",
+			Entries: []Entry{{Record: fmt.Sprintf("m%d", i), Head: "RECEIVED", Text: strings.Repeat(`Q&A: <b>yes</b> "ok" `, 20)}}})
+	}
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(review.Evidence) > EvidenceLimit+1024 {
+		t.Errorf("the evidence is %d bytes, over the %d limit", len(review.Evidence), EvidenceLimit)
 	}
 }
 

@@ -92,8 +92,9 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 				r.input.Facts = append(r.input.Facts, f)
 				continue
 			}
-			// Keep real obligations visible even during a large import.
-			if !f.Obligation {
+			// Keep real obligations and dated leads visible even during a large
+			// import, as fit does.
+			if !f.Obligation && f.Due == "" {
 				if leadSlots == 0 {
 					r.input.Partial = true
 					delete(r.leadEvidence, f.ID)
@@ -177,7 +178,8 @@ func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
 	return len(p.Reads) > 0 && verify != nil && verify(p.Reads)
 }
 
-// CanPublish tolerates one missing deal brief alongside useful work.
+// CanPublish tolerates one missing deal brief, and any mail that asks for
+// nothing, alongside useful work.
 // Advice can draw on the whole portfolio, so never splice in stale prose.
 func (in Input) CanPublish(result Result) bool {
 	if result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
@@ -199,10 +201,14 @@ func (in Input) CanPublish(result Result) bool {
 // not in it, because a reviewer often covers that mail in its deal's brief.
 func (in Input) leftOut(result Result) []string {
 	return slices.DeleteFunc(slices.Clone(result.Unassessed), func(id string) bool {
-		return slices.ContainsFunc(in.Facts, func(f Fact) bool {
-			return f.ID == id && !f.Obligation && (f.Kind == "email" || f.Kind == "message" || f.Kind == sentKind)
-		})
+		return slices.ContainsFunc(in.Facts, func(f Fact) bool { return f.ID == id && f.asksNothing() })
 	})
+}
+
+// asksNothing is a mail the reader owes nothing: our own sent mail, or one the
+// classifier judged to ask for nothing. An unjudged mail may still ask.
+func (f Fact) asksNothing() bool {
+	return !f.Obligation && (f.Kind == sentKind || f.AsksNothing)
 }
 
 // LeftOut names the work this review's result gives no decision for.
@@ -252,7 +258,9 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 		}
 		if !seen[f.ID] {
 			out.Unassessed = append(out.Unassessed, f.ID)
-			out.Partial = true
+			// A mail that asks for nothing leaves the review whole, so a
+			// later trigger may still reuse it.
+			out.Partial = out.Partial || !f.asksNothing()
 			if f.Obligation {
 				ref, _ := r.ids.RefOf(f.ID)
 				return r.Empty(), fmt.Errorf("%s: keep every personal obligation in decisions", ref)

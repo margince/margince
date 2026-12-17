@@ -218,8 +218,6 @@ func entryTime(a crmcontracts.Activity, loc *time.Location) string {
 	return a.OccurredAt.In(loc).Format(time.RFC3339)
 }
 
-// writerName names who wrote a touch from its recorded author, never from the
-// words of the text.
 // authorName is the display name of whoever wrote the activity, if known.
 func authorName(a crmcontracts.Activity) string {
 	if a.Voice == nil || a.Voice.Author == nil {
@@ -228,6 +226,8 @@ func authorName(a crmcontracts.Activity) string {
 	return derefString(a.Voice.Author.DisplayName)
 }
 
+// writerName names who wrote a touch from its recorded author, never from the
+// words of the text.
 func writerName(a crmcontracts.Activity) string {
 	if a.RecordedByAgent != nil && *a.RecordedByAgent {
 		return " recorded by an AI assistant"

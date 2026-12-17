@@ -294,9 +294,12 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 		m.facts = append(m.facts, homereview.Fact{
 			ID: "mail:" + row.ActivityID.String(), Kind: row.Kind, Owner: "me", Recipient: "me",
 			Thread: row.ThreadKey, Record: row.ActivityID.String(),
-			Obligation: row.OwedVerdict == activities.OwedVerdictAsksUs,
-			Summary:    fmt.Sprintf("%s direct from %s: %s", row.OccurredAt.In(now.Location()).Format(time.RFC3339), sender, row.Subject),
-			Entries:    mailText(row.ActivityID, mail.Preview, homereview.Entry{Head: entryReceived, Keep: true, Open: true}),
+			Obligation:  row.OwedVerdict == activities.OwedVerdictAsksUs,
+			AsksNothing: row.OwedVerdict == activities.OwedVerdictInformsUs,
+			Summary:     fmt.Sprintf("%s direct from %s: %s", row.OccurredAt.In(now.Location()).Format(time.RFC3339), sender, row.Subject),
+			Entries: mailText(row.ActivityID, mail.Preview, homereview.Entry{
+				Head: entryReceived, Keep: true, Open: row.OwedVerdict != activities.OwedVerdictInformsUs,
+			}),
 		})
 		m.activities = append(m.activities, row.ActivityID)
 		if !row.ContactID.IsZero() {

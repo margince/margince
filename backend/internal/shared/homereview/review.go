@@ -40,7 +40,11 @@ type Fact struct {
 	Due            string   `json:"due,omitempty"`
 	Obligation     bool     `json:"obligation,omitempty"`
 	WaitingUntil   string   `json:"waiting_until,omitempty"`
-	// Entries is the history of a deal or lead, newest first.
+	// AsksNothing marks a mail the classifier judged to ask the reader for
+	// nothing. A mail not judged yet is not marked.
+	AsksNothing bool `json:"asks_nothing,omitempty"`
+	// Entries is the fact's history, newest first: a deal's or lead's touches,
+	// or the text of a mail.
 	Entries []Entry `json:"entries,omitempty"`
 }
 
@@ -52,7 +56,8 @@ type Entry struct {
 	Text   string `json:"text,omitempty"`
 	// Keep marks what others wrote and the notes. A full day shortens the new ones last.
 	Keep bool `json:"keep,omitempty"`
-	// Open marks a mail the reader has not answered. It gets the most room.
+	// Open marks a mail that may still ask the reader for something. It gets
+	// the most room.
 	Open bool `json:"open,omitempty"`
 }
 
