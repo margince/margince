@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { QueryKey } from "@tanstack/react-query";
-import { Check } from "lucide-react";
 import { useState } from "react";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
@@ -84,8 +83,20 @@ function MeetingOutcomeControls({
   );
 }
 
+// A row's door names the notes it opens, or the act of starting them; the
+// menu's verb names the act either way.
+function notesLabelKey(door: boolean | undefined, edits: boolean) {
+  if (door)
+    return edits
+      ? "worklist.verb.meetingNotes"
+      : "worklist.verb.meetingAddNotes";
+  return edits
+    ? "worklist.verb.meetingEditNotes"
+    : "worklist.verb.meetingAddNotes";
+}
+
 /** A held meeting's notes, written later without changing its invitation. As a
- *  `door` it is a record row's one verb, "Notes", checked once some exist. */
+ *  `door` it is a record row's one verb: "Notes", or "Add notes" before any. */
 export function HeldMeetingNotes({
   activity,
   invalidateKeys,
@@ -119,14 +130,7 @@ export function HeldMeetingNotes({
   return (
     <>
       <Button aria-label={name} onClick={() => setOpen(true)}>
-        {door && edits && <Check aria-hidden="true" />}
-        {t(
-          door
-            ? "worklist.verb.meetingNotes"
-            : edits
-              ? "worklist.verb.meetingEditNotes"
-              : "worklist.verb.meetingAddNotes",
-        )}
+        {t(notesLabelKey(door, edits))}
       </Button>
       {open && (
         <MeetingOutcomeDialog

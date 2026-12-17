@@ -416,7 +416,11 @@ export function MeetingOutcomeDialog({
               pending={save.isPending}
               busyLabel={t("log.saving")}
             >
-              {t("record.save")}
+              {t(
+                mode === "held"
+                  ? "worklist.verb.meetingSaveHeld"
+                  : "record.save",
+              )}
             </Button>
           </div>
         </>

@@ -174,7 +174,9 @@ export const HeldDialog: Story = {
       }),
     ).toBeVisible();
     await expect(
-      within(dialog).getAllByRole("button", { name: "Save" }),
+      within(dialog).getAllByRole("button", {
+        name: englishCopy["worklist.verb.meetingSaveHeld"],
+      }),
     ).toHaveLength(1);
   },
 };

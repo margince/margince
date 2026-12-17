@@ -517,10 +517,7 @@ it.each([
       name: englishCopy["contact.meetings.rhythm.title"],
     });
     expect(Boolean(rhythm)).toBe(shown);
-    if (rhythm)
-      expect(rhythm.textContent).toContain(
-        "3 held in the past year · 0 missed",
-      );
+    if (rhythm) expect(rhythm.textContent).toContain("3 held in the past year");
   },
 );
 
@@ -539,6 +536,102 @@ it("shows no faces for a held meeting nobody hosted or joined", async () => {
   const held = await screen.findByRole("region", { name: "Past" });
   await within(held).findByText("Site visit");
   expect(within(held).queryByRole("img", { name: /^With / })).toBeNull();
+});
+
+it("leaves the contact and the signed-in host out of the faces on the contact's own page", async () => {
+  const me = "00000000-0000-4000-8000-000000000001";
+  mount(() => [], {
+    "GET /activities": () =>
+      meetingsPage([
+        meeting({
+          id: "m-own",
+          subject: "Site visit",
+          occurred_at: "2026-09-24T08:00:00Z",
+          meeting_status: "held",
+          host_user_id: me,
+          links: [{ entity_type: "contact", entity_id: "p-1" }],
+        }),
+        meeting({
+          id: "m-colleague",
+          subject: "Budget review",
+          occurred_at: "2026-09-17T08:00:00Z",
+          meeting_status: "held",
+          host_user_id: "u-host",
+          links: [{ entity_type: "contact", entity_id: "p-1" }],
+        }),
+      ]),
+    "GET /users/names": () =>
+      jsonResponse({
+        data: [
+          { id: me, display_name: "Test User" },
+          { id: "u-host", display_name: "Lena Fischer" },
+        ],
+      }),
+  });
+  const held = await screen.findByRole("region", { name: "Past" });
+  expect(
+    await within(held).findByRole("img", { name: "With Lena Fischer" }),
+  ).toBeTruthy();
+  expect(within(held).getAllByRole("img", { name: /^With / })).toHaveLength(1);
+});
+
+it("tells a failed meetings list once, with one Retry, and draws no second Past panel", async () => {
+  mount(() => [], {
+    "GET /activities": () =>
+      jsonResponse(
+        { title: "Internal error", status: 500, code: "internal" },
+        500,
+      ),
+  });
+  const upcoming = await screen.findByRole("region", { name: "Upcoming" });
+  await within(upcoming).findByRole("button", { name: "Retry" });
+  expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(1);
+  expect(screen.queryByRole("region", { name: "Past" })).toBeNull();
+});
+
+it("words the empty tab for booking alone while the reader has no booking link", async () => {
+  mount(() => [], { "GET /activities": () => meetingsPage([]) });
+  expect(
+    await screen.findByText(
+      englishCopy["contact.meetings.emptyNote.contactNoLink"],
+    ),
+  ).toBeTruthy();
+});
+
+it("names the notes door by what it opens, with no check mark", async () => {
+  mount(
+    () => [],
+    {
+      "GET /activities": () =>
+        meetingsPage([
+          meeting({
+            id: "m-noted",
+            subject: "Site visit",
+            occurred_at: "2026-09-24T08:00:00Z",
+            meeting_status: "held",
+            writable: true,
+            meeting_notes: "Agreed the pilot.",
+          }),
+          meeting({
+            id: "m-bare",
+            subject: "Budget review",
+            occurred_at: "2026-09-17T08:00:00Z",
+            meeting_status: "held",
+            writable: true,
+          }),
+        ]),
+    },
+    { activity: ["read", "update"] },
+  );
+  const held = await screen.findByRole("region", { name: "Past" });
+  const withNotes = await within(held).findByRole("button", {
+    name: /Edit notes on Site visit/,
+  });
+  expect(withNotes.textContent).toBe("Notes");
+  const without = within(held).getByRole("button", {
+    name: /Add notes to Budget review/,
+  });
+  expect(without.textContent).toBe("Add notes");
 });
 
 it("reads older meetings when the reader asks for them", async () => {

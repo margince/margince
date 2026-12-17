@@ -23,6 +23,7 @@ import { Axis } from "./standingtimeline.axis";
 import { useTimelineBuild } from "./standingtimeline.build";
 import { axisPct, instant, type TimelineKind } from "./standingtimeline.layout";
 import {
+  chipSpots,
   laneOf,
   markerSpots,
   SidesKey,
@@ -33,6 +34,7 @@ import { stopsOf } from "./standingtimeline.stops";
 import type { TimelineStretch } from "./standingtimeline.stretches";
 import { wavePaths } from "./standingtimeline.wave";
 import {
+  chipAnchors,
   type LineWindow,
   lineWindow,
   overdueLine,
@@ -42,6 +44,7 @@ import {
 } from "./standingtimeline.window";
 import {
   defaultZoom,
+  narrowOpening,
   sameWindows,
   type TimelineZoom,
 } from "./standingtimeline.zoom";
@@ -171,6 +174,9 @@ export function StandingTimeline({
   stretches = [],
   history,
   axisName,
+  bookedName,
+  countMarkers,
+  narrowZoom,
 }: Readonly<{
   events: readonly TimelineEvent[];
   // Logged items and messages to draw as chips, those inside the zoom's span;
@@ -189,6 +195,13 @@ export function StandingTimeline({
   label: string;
   // The key's name for the marks on the axis, on a line that holds one kind.
   axisName?: string;
+  // The key's entry for the hollow ring of a date ahead; absent, no entry.
+  bookedName?: string;
+  // Whether a marker standing for several dates writes how many, as a chip does.
+  countMarkers?: boolean;
+  // The zoom a narrow pane opens on when the default is wider, so chips
+  // there do not fold into a few. The reader's own choice still wins.
+  narrowZoom?: TimelineZoom;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -214,15 +227,14 @@ export function StandingTimeline({
     all: windowOf("all"),
   };
   const same = sameWindows((zoom) => windows[zoom].reach);
-  const wanted =
-    chosen ??
-    defaultZoom(
-      today,
-      // With no event, the logged items are all the line holds, so it opens on them.
-      (events.length > 0 ? events : marks).map((e) => placed(e, record)),
-      begun,
-      whole,
-    );
+  const opening = defaultZoom(
+    today,
+    // With no event, the logged items are all the line holds, so it opens on them.
+    (events.length > 0 ? events : marks).map((e) => placed(e, record)),
+    begun,
+    whole,
+  );
+  const wanted = chosen ?? narrowOpening(opening, narrowZoom, canvasPx);
   // A zoom that shows what a narrower one does stands for that one.
   const zoom = same[wanted] ?? wanted;
   const { from, shown, lane, axis } = windows[zoom];
@@ -239,6 +251,13 @@ export function StandingTimeline({
     markers,
     markers.map((event) => pctOf(event)),
     canvasPx,
+  );
+  const chips = chipSpots(
+    lane,
+    lane.map((mark) => pctOf(mark)),
+    spots.map((spot) => spot.px),
+    canvasPx,
+    nowPct,
   );
   const overdueAt = overdueLine(shown, markers, spots, {
     today,
@@ -269,6 +288,8 @@ export function StandingTimeline({
         empty={empty}
         marks={marks}
         axisName={axisName}
+        bookedName={bookedName}
+        shown={shown}
         zoom={zoom}
         same={same}
         onZoom={setChosen}
@@ -299,18 +320,18 @@ export function StandingTimeline({
                   empty ? [] : stopsOf(shown, silence, { t, locale, record })
                 }
                 measure={measure}
+                anchors={chipAnchors(shown, lane, chips)}
               />
               <BlankNote empty={empty} blank={blank} />
               {!empty && (
                 <TimelineControls
                   marks={lane}
-                  markPcts={lane.map((mark) => pctOf(mark))}
+                  chips={chips}
                   events={markers}
                   spots={spots}
-                  canvasPx={canvasPx}
-                  nowPct={nowPct}
                   today={today}
                   record={record}
+                  countMarkers={countMarkers}
                 />
               )}
             </>
@@ -330,6 +351,8 @@ function LineHead({
   empty,
   marks,
   axisName,
+  bookedName,
+  shown,
   ...zoomBar
 }: Readonly<
   {
@@ -337,6 +360,8 @@ function LineHead({
     empty: boolean;
     marks: readonly TimelineMark[];
     axisName?: string;
+    bookedName?: string;
+    shown: readonly TimelineEvent[];
   } & ComponentProps<typeof ZoomBar>
 >) {
   if (pending) {
@@ -351,7 +376,13 @@ function LineHead({
   }
   return (
     <div className="standing-timeline-head">
-      <SidesKey marks={marks} axisName={axisName} />
+      <SidesKey
+        marks={marks}
+        axisName={axisName}
+        bookedName={
+          shown.some((event) => event.kind === "ahead") ? bookedName : undefined
+        }
+      />
       <ZoomBar {...zoomBar} />
     </div>
   );

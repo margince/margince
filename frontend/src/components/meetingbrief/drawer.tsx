@@ -14,7 +14,7 @@ import {
   ProjectPicker,
   ScopeLine,
 } from "../../design-system/projectpicker";
-import { formatActivityWhen } from "../../format/activitywhen";
+import { activityStartReading } from "../../format/activitywhen";
 import { formatDate } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { ENTITY, isEntityKind } from "../../lib/entity";
@@ -123,7 +123,7 @@ export function MeetingBriefDrawer({
         onClose={onClose}
         formatDay={(utcIso) => formatDate(utcIso, locale, zone)}
         formatStart={(utcIso, precision) =>
-          formatActivityWhen(utcIso, precision, locale, zone)
+          activityStartReading(utcIso, precision, locale, zone)
         }
         scopeSlot={
           <>

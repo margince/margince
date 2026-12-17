@@ -75,31 +75,65 @@ export function markerSpots(
   }));
 }
 
+export type ChipSpot = Readonly<{
+  lane: Lane;
+  px: number;
+  // Indices into the marks, oldest first.
+  members: readonly number[];
+}>;
+
+/**
+ * Where the chips stand. Each lane is grouped on its own, so a busy side never
+ * swallows the other. The axis lane steps aside for the markers at `markerPx`.
+ */
+export function chipSpots(
+  marks: readonly TimelineMark[],
+  markPcts: readonly number[],
+  markerPx: readonly number[],
+  canvasPx: number,
+  nowPct: number,
+): ChipSpot[] {
+  return LANES.flatMap((lane) => {
+    const onLane = marks.flatMap((mark, index) =>
+      laneOf(mark) === lane ? [index] : [],
+    );
+    const grouped = groupMarks(
+      onLane.map((index) => markPcts[index] ?? 0),
+      canvasPx,
+      nowPct,
+    );
+    const groups = lane === "axis" ? clearOf(grouped, markerPx) : grouped;
+    return groups.map((group) => ({
+      lane,
+      px: group.px,
+      members: group.members.map((at) => onLane[at] ?? -1),
+    }));
+  });
+}
+
 /**
  * The line's controls in time order, so Tab walks the line as it reads. Logged
- * items are chips, each lane grouped on its own so a busy side never swallows
- * the other. A dated event no chip stands for is a marker on the axis. A chip
- * on the axis steps aside for a marker, which keeps its day.
+ * items are chips, as `chipSpots` places them. A dated event no chip stands
+ * for is a marker on the axis. `countMarkers` writes the size of a shared
+ * marker on it, as a chip does.
  */
 export function TimelineControls({
   marks,
-  markPcts,
+  chips,
   events,
   spots,
-  canvasPx,
-  nowPct,
   today,
   record,
+  countMarkers = false,
 }: Readonly<{
   marks: readonly TimelineMark[];
-  markPcts: readonly number[];
+  chips: readonly ChipSpot[];
   events: readonly TimelineEvent[];
   spots: readonly MarkerSpot[];
-  canvasPx: number;
-  nowPct: number;
   // The read instant and the record zone, which count an event's days away.
   today: number;
   record: string;
+  countMarkers?: boolean;
 }>) {
   const markers = spots.flatMap(({ lead, members, px }): Placed[] => {
     const event = events[lead];
@@ -115,48 +149,23 @@ export function TimelineControls({
                 members={members.flatMap((index) => events[index] ?? [])}
                 today={today}
                 record={record}
+                counted={countMarkers}
               />
             ),
           },
         ]
       : [];
   });
-  const chips = LANES.flatMap((lane): Placed[] => {
-    const onLane = marks.flatMap((mark, index) =>
-      laneOf(mark) === lane ? [index] : [],
-    );
-    const grouped = groupMarks(
-      onLane.map((index) => markPcts[index] ?? 0),
-      canvasPx,
-      nowPct,
-    );
-    const groups =
-      lane === "axis"
-        ? clearOf(
-            grouped,
-            markers.map((marker) => marker.px),
-          )
-        : grouped;
-    return groups.map((group) => {
-      const members = group.members.flatMap(
-        (at) => marks[onLane[at] ?? -1] ?? [],
-      );
-      return {
-        px: group.px,
-        node: (
-          <MarkChip
-            key={members[0]?.key}
-            lane={lane}
-            px={group.px}
-            members={members}
-          />
-        ),
-      };
-    });
+  const placedChips = chips.map(({ lane, px, members }): Placed => {
+    const held = members.flatMap((index) => marks[index] ?? []);
+    return {
+      px,
+      node: <MarkChip key={held[0]?.key} lane={lane} px={px} members={held} />,
+    };
   });
   return (
     <div className="standing-timeline-marks">
-      {[...chips, ...markers]
+      {[...placedChips, ...markers]
         .sort((a, b) => a.px - b.px)
         .map((placed) => placed.node)}
     </div>
@@ -170,7 +179,13 @@ export function TimelineControls({
 export function SidesKey({
   marks,
   axisName,
-}: Readonly<{ marks: readonly TimelineMark[]; axisName?: string }>) {
+  bookedName,
+}: Readonly<{
+  marks: readonly TimelineMark[];
+  axisName?: string;
+  // The entry for the hollow ring of a date still ahead; absent, none.
+  bookedName?: string;
+}>) {
   const t = useT();
   const present = new Set(marks.map(laneOf));
   if (present.size === 0) {
@@ -193,6 +208,12 @@ export function SidesKey({
           name={lane === "axis" && axisName ? axisName : t(LANE_NAME[lane])}
         />
       ))}
+      {bookedName && (
+        <span className="standing-timeline-key-item" data-side="ahead">
+          <span className="standing-timeline-key-chip" aria-hidden="true" />
+          {bookedName}
+        </span>
+      )}
       {[...toned].map(([tone, mark]) => (
         <KeyItem
           key={tone}
@@ -384,12 +405,15 @@ function EventMarker({
   members,
   today,
   record,
+  counted,
 }: Readonly<{
   lead: TimelineEvent;
   px: number;
   members: readonly TimelineEvent[];
   today: number;
   record: string;
+  // Whether a marker standing for several events writes how many.
+  counted: boolean;
 }>) {
   const plural = usePlural();
   const { locale } = useLocale();
@@ -430,6 +454,7 @@ function EventMarker({
         className="standing-timeline-marker"
         data-kind={lead.kind}
         data-outcome={lead.outcome}
+        data-counted={counted && others > 0 ? "" : undefined}
         style={{ left: `${px}px` }}
         aria-label={
           others === 0 && lead.sub ? `${lead.title}, ${lead.sub}` : head
@@ -437,7 +462,13 @@ function EventMarker({
         aria-haspopup="true"
         aria-expanded={open}
         {...props}
-      />
+      >
+        {counted && others > 0 && (
+          <span className="standing-timeline-mark-count">
+            {formatNumber(members.length, locale)}
+          </span>
+        )}
+      </button>
       {panel}
     </>
   );

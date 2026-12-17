@@ -28,17 +28,19 @@ const linked = {
 };
 
 const withMeetings =
-  (data: Activity[] | "failed"): Decorator =>
+  (data: Activity[] | "failed" | "pending"): Decorator =>
   (Story) => {
     installFetchStub({
       "GET /me": meRoute({ activity: ["read", "update"] }),
       "GET /activities": () =>
-        data === "failed"
-          ? jsonResponse(
-              { title: "Internal error", status: 500, code: "internal" },
-              500,
-            )
-          : jsonResponse({ data, page: { has_more: false } }),
+        data === "pending"
+          ? new Promise<Response>(() => undefined)
+          : data === "failed"
+            ? jsonResponse(
+                { title: "Internal error", status: 500, code: "internal" },
+                500,
+              )
+            : jsonResponse({ data, page: { has_more: false } }),
       "GET /users/names": () =>
         jsonResponse({
           data: [{ id: "u-host", display_name: "Lena Fischer" }],
@@ -187,7 +189,29 @@ export const Loading: Story = {
   args: { view: undefined, loading: true },
 };
 
-/** The list failed: the next meeting still leads, and both panels offer Retry. */
+/** The record's own contact, alone in every meeting, has no faces to show. */
+export const NoFaces: Story = {
+  decorators: [
+    withMeetings(
+      MEETINGS.map((row) => ({ ...row, ...linked, host_user_id: undefined })),
+    ),
+  ],
+  args: { next: NEXT },
+};
+
+/** A company's rows name its contacts and the host as faces. */
+export const CompanyFaces: Story = {
+  decorators: [withMeetings(MEETINGS.map((row) => ({ ...row, ...linked })))],
+  args: { entity: "company", recordId: "company-1", next: NEXT },
+};
+
+/** The record's read is in; the list is still on its way. */
+export const ListPending: Story = {
+  decorators: [withMeetings("pending")],
+  args: { next: NEXT },
+};
+
+/** The list failed: the next meeting still leads, with one failure line and one Retry. */
 export const ListFailed: Story = {
   decorators: [withMeetings("failed")],
   args: { next: NEXT },

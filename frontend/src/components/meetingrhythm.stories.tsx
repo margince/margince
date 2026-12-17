@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ReactElement } from "react";
+import { expect, within } from "storybook/test";
 import type { components } from "../api/schema";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
@@ -22,7 +24,8 @@ const labels: MeetingRhythmLabels = {
   canceled: "Canceled",
   awaiting: "Outcome missing",
   held: (count) => `${count} held in the past year`,
-  missed: (count) => `${count} missed`,
+  noShows: (count) => `${count} ${count === 1 ? "no-show" : "no-shows"}`,
+  booked: "Booked",
   silence: (days) => `${days} days quiet`,
 };
 
@@ -172,6 +175,64 @@ export const OlderThanAYear: Story = {
       row("2026-11-24", "Quarterly review"),
       row("2027-01-12", "Planning", "booked"),
     ],
+  },
+};
+
+const narrowPane = [
+  (Story: () => ReactElement) => (
+    <div style={{ maxWidth: "22rem" }}>
+      <Story />
+    </div>
+  ),
+];
+
+/** A pane this narrow opens on a quarter, where chips still stand apart. */
+export const NarrowPane: Story = {
+  decorators: narrowPane,
+  play: async ({ canvasElement }) => {
+    // browser: layout, the zoom is chosen by the pane's measured width
+    const quarter = await within(canvasElement).findByRole("button", {
+      name: "Quarter",
+    });
+    await expect(quarter).toHaveAttribute("aria-pressed", "true");
+  },
+};
+
+export const NarrowPaneDark: Story = {
+  decorators: narrowPane,
+  globals: { theme: "dark" },
+};
+
+// Seven booked meetings over a fortnight: each marker folds a few of them.
+const bookedWeeks: Activity[] = [
+  row("2026-09-10", "Weekly call"),
+  row("2026-10-08", "Weekly call"),
+  row("2026-11-12", "Weekly call"),
+  ...[
+    "2026-12-18",
+    "2026-12-18",
+    "2026-12-23",
+    "2026-12-26",
+    "2027-01-04",
+    "2027-01-08",
+    "2027-01-14",
+  ].map((day, index) =>
+    row(day, `Booked ${index + 1}`, "booked", `${9 + index}:00`),
+  ),
+];
+
+/** Several booked meetings share a ring that counts them, keyed "Booked". */
+export const BookedCluster: Story = { args: { meetings: bookedWeeks } };
+
+export const BookedClusterDark: Story = {
+  args: { meetings: bookedWeeks },
+  globals: { theme: "dark" },
+};
+
+/** With no no-show, the head counts only what was held. */
+export const NoNoShows: Story = {
+  args: {
+    meetings: busyYear.filter((meet) => meet.meeting_status !== "no_show"),
   },
 };
 

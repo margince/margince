@@ -8819,6 +8819,7 @@ export const en = {
     "The transcript is saved as its own entry, and the meeting is marked held.",
   "log.asTranscript": "This text is a transcript",
   "log.transcriptUpload": "Or upload a file",
+  "log.transcriptUploadEmpty": "Drop a .txt file here, or click to choose one",
   "log.transcriptUploadRejected": "Only a .txt file is accepted.",
   "log.transcriptUploadFailed":
     "File could not be read. Paste the text instead.",
@@ -21782,6 +21783,8 @@ export const en = {
   "contact.meetings.emptyTitle": "No meetings yet",
   "contact.meetings.emptyNote.contact":
     "Book a meeting, or send your booking link so they can pick a time.",
+  "contact.meetings.emptyNote.contactNoLink":
+    "Book a meeting and it shows up here.",
   "contact.meetings.emptyNote.company":
     "Meetings with this company’s contacts show here once they are booked or logged.",
   "contact.meetings.rhythm.title": "Meeting rhythm",
@@ -21790,8 +21793,9 @@ export const en = {
   "contact.meetings.rhythm.meeting": "Meeting",
   "contact.meetings.rhythm.held_one": "{count} held in the past year",
   "contact.meetings.rhythm.held_other": "{count} held in the past year",
-  "contact.meetings.rhythm.missed_one": "{count} missed",
-  "contact.meetings.rhythm.missed_other": "{count} missed",
+  "contact.meetings.rhythm.noShows_one": "{count} no-show",
+  "contact.meetings.rhythm.noShows_other": "{count} no-shows",
+  "contact.meetings.rhythm.booked": "Booked",
   "contact.meetings.rhythm.silence_one": "{count} day quiet",
   "contact.meetings.rhythm.silence_other": "{count} days quiet",
   "contact.documents.empty": "No files for this contact.",
@@ -23987,10 +23991,13 @@ export const en = {
   "worklist.verb.meetingAddNotesFor": "Add notes to {subject}",
   "worklist.verb.meetingEditNotesFor": "Edit notes on {subject}",
   "worklist.verb.meetingHeldFor": "It happened: {subject}",
+  "worklist.verb.meetingSaveHeld": "Save as held",
   "meeting.transcripts": "Notes and transcripts",
   "meeting.readOnly":
     "You can read this meeting, but your access does not allow editing it.",
   "meeting.transcriptText": "Transcript text",
+  "meeting.transcriptNeeded":
+    "Paste the transcript text or upload a .txt file.",
   "meeting.transcriptFileRetry":
     "The transcript is saved. The original file was not attached. Save again to retry the file upload.",
   "meeting.internalNotes": "Internal meeting notes",

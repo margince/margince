@@ -136,7 +136,7 @@ describe("MeetingOutcome", () => {
     ).toBeTruthy();
     await user.click(
       within(dialog).getByRole("button", {
-        name: englishCopy["record.save"],
+        name: englishCopy["worklist.verb.meetingSaveHeld"],
       }),
     );
     expect(
@@ -171,8 +171,12 @@ describe("MeetingOutcome", () => {
       within(dialog)
         .getAllByRole("button")
         .map((button) => button.textContent)
-        .filter((label) => label === "Save" || label === "Close"),
-    ).toEqual(["Close", "Save"]);
+        .filter(
+          (label) =>
+            label === englishCopy["worklist.verb.meetingSaveHeld"] ||
+            label === "Close",
+        ),
+    ).toEqual(["Close", englishCopy["worklist.verb.meetingSaveHeld"]]);
     expect(
       within(dialog).getAllByText(/Notes stay inside Margince/),
     ).toHaveLength(1);
@@ -236,7 +240,9 @@ describe("MeetingOutcome", () => {
     );
     expect(
       within(dialog)
-        .getByRole("button", { name: "Save" })
+        .getByRole("button", {
+          name: englishCopy["worklist.verb.meetingSaveHeld"],
+        })
         .hasAttribute("disabled"),
     ).toBe(true);
     fireEvent.change(
@@ -252,7 +258,11 @@ describe("MeetingOutcome", () => {
     await user.click(
       await screen.findByRole("button", { name: "Friday, 10 July 2026" }),
     );
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: englishCopy["worklist.verb.meetingSaveHeld"],
+      }),
+    );
     await waitFor(() =>
       expect(sent.filter((request) => request.method === "PATCH")).toHaveLength(
         1,
@@ -298,7 +308,7 @@ describe("MeetingOutcome", () => {
     await user.type(notes, "Budget approved");
     await user.click(
       within(dialog).getByRole("button", {
-        name: englishCopy["record.save"],
+        name: englishCopy["worklist.verb.meetingSaveHeld"],
       }),
     );
 
@@ -473,7 +483,7 @@ describe("MeetingOutcome", () => {
     });
     await user.click(
       within(dialog).getByRole("button", {
-        name: englishCopy["record.save"],
+        name: englishCopy["worklist.verb.meetingSaveHeld"],
       }),
     );
 

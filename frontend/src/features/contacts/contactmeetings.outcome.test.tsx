@@ -168,7 +168,11 @@ it("saves internal notes and the outcome while the invitation keeps its title an
     }),
     "Buyer approved",
   );
-  await user.click(within(dialog).getByRole("button", { name: "Save" }));
+  await user.click(
+    within(dialog).getByRole("button", {
+      name: englishCopy["worklist.verb.meetingSaveHeld"],
+    }),
+  );
 
   await waitFor(() =>
     expect(patched).toEqual([

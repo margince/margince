@@ -294,7 +294,7 @@ it("refuses saving while a picked transcript is still being read", async () => {
   expect(creates[0].body).toMatchObject({ body: "File transcript" });
 });
 
-it("shows the required transcript field and focuses it when submitted empty", async () => {
+it("asks for the text or a file and focuses the text when submitted empty", async () => {
   const user = userEvent.setup();
   const { creates } = setup();
   await user.click(
@@ -306,7 +306,7 @@ it("shows the required transcript field and focuses it when submitted empty", as
   });
   await user.click(dialog.getByRole("button", { name: en["record.save"] }));
   expect((await dialog.findByRole("alert")).textContent).toContain(
-    en["meeting.transcriptText"],
+    en["meeting.transcriptNeeded"],
   );
   expect(document.activeElement).toBe(text);
   expect(creates).toHaveLength(0);

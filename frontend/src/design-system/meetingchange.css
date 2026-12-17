@@ -51,7 +51,7 @@
 }
 .datetile[data-look="missed"] {
   border-color: var(--warningBorder);
-  border-inline-start-width: 3px;
+  background: var(--warningSurface);
 }
 .datetile--large {
   min-width: 4rem;

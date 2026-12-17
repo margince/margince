@@ -11,7 +11,7 @@ import {
   EmptyState,
 } from "../design-system/atoms";
 import { MenuGroup, OverflowMenu } from "../design-system/overflowmenu";
-import { Panel, PanelBody } from "../design-system/panel";
+import { Panel, PanelBody, PanelRow } from "../design-system/panel";
 import { LoadMoreButton } from "../design-system/querystates";
 import {
   type TimelineFilters,
@@ -123,6 +123,7 @@ export function RecordMeetings({
   waiting,
   knownContacts = new Map(),
   name,
+  emptyNote,
 }: Readonly<{
   entity: "contact" | "company";
   recordId: string | undefined;
@@ -143,6 +144,9 @@ export function RecordMeetings({
   knownContacts?: ReadonlyMap<string, string>;
   // The record's own name, for a screen reader's name of the rhythm.
   name?: string;
+  // Replaces the empty tab's line, for a record whose ways to start a meeting
+  // depend on what the reader has set up.
+  emptyNote?: string;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -153,7 +157,11 @@ export function RecordMeetings({
   });
   const invalidateKeys = recordId ? entityTimelineKeys(entity, recordId) : [];
   const answers = useAnswers(invalidateKeys);
-  const facesOf = useFaces(listed.activities, knownContacts);
+  const facesOf = useFaces(
+    listed.activities,
+    knownContacts,
+    entity === "contact" ? recordId : undefined,
+  );
   const { ahead, held, pastReached } = splitMeetings(
     listed.activities,
     view?.as_of ?? "",
@@ -176,7 +184,7 @@ export function RecordMeetings({
           title={t("contact.meetings.emptyTitle")}
           action={booking?.verbs(true)}
         >
-          {t(`contact.meetings.emptyNote.${entity}`)}
+          {emptyNote ?? t(`contact.meetings.emptyNote.${entity}`)}
         </EmptyState>
         {booking?.notice}
       </div>
@@ -302,6 +310,9 @@ function PastPanel({
   const { locale } = useLocale();
   const ready = state === "ready";
   const more = listed.hasNextPage ? "+" : "";
+  // The one list feeds both panels, so its failure is told once, under the
+  // next meeting, with the one Retry.
+  if (state === "failed") return null;
   return (
     <Panel
       title={t("contact.meetings.past")}
@@ -359,15 +370,19 @@ function PanelState({
   label,
   emptyLabel,
   onRetry,
+  asRow = false,
 }: Readonly<{
   state: SectionState;
   label: string;
   emptyLabel: string;
   onRetry?: () => void;
+  // Under a row of the same panel, where a body's seam would run edge to edge.
+  asRow?: boolean;
 }>) {
   if (state === "loading") return <MeetingRowsPending label={label} />;
+  const Frame = asRow ? PanelRow : PanelBody;
   return (
-    <PanelBody>
+    <Frame>
       {state === "empty" ? (
         <EmptyState glyph={CalendarDays}>{emptyLabel}</EmptyState>
       ) : (
@@ -380,7 +395,7 @@ function PanelState({
           {null}
         </SurfaceState>
       )}
-    </PanelBody>
+    </Frame>
   );
 }
 
@@ -399,16 +414,17 @@ function UpcomingBody({
 }>) {
   const t = useT();
   const label = t("contact.meetings.upcoming");
-  const failed = (
+  const failed = (asRow: boolean) => (
     <PanelState
       state="failed"
       label={label}
       emptyLabel={t("contact.meetings.noneBooked")}
       onRetry={() => void listed.refetch()}
+      asRow={asRow}
     />
   );
   if (state !== "ready") {
-    if (state === "empty" && listed.isError) return failed;
+    if (state === "empty" && listed.isError) return failed(false);
     const waiting = state === "empty" && listed.isPending;
     return (
       <PanelState
@@ -421,8 +437,8 @@ function UpcomingBody({
   return (
     <>
       {lead}
-      {children}
-      {listed.isError && failed}
+      {listed.isPending ? <MeetingRowsPending rows={2} /> : children}
+      {listed.isError && failed(true)}
     </>
   );
 }

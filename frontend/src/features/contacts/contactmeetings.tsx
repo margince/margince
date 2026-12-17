@@ -103,6 +103,11 @@ export function ContactMeetingsTab({
       onBriefMeeting={onBriefMeeting}
       knownContacts={known}
       name={view?.contact.full_name}
+      emptyNote={t(
+        bookingLink.url
+          ? "contact.meetings.emptyNote.contact"
+          : "contact.meetings.emptyNote.contactNoLink",
+      )}
       booking={{
         verbs: (lead) => (
           <>

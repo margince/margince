@@ -96,6 +96,18 @@
   background: var(--ground);
 }
 
+/* A date still ahead: the hollow ring its marker draws. */
+.standing-timeline-key-item[data-side="ahead"] .standing-timeline-key-chip {
+  inline-size: 12px;
+  block-size: 12px;
+  border: 2px solid var(--accent);
+  background: var(--ground);
+}
+.standing-timeline-key-item[data-side="ahead"]
+  .standing-timeline-key-chip::after {
+  content: none;
+}
+
 .standing-timeline-range {
   display: inline-flex;
   flex-wrap: wrap;

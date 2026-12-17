@@ -251,6 +251,7 @@ export function MeetingRow({
   verb,
   menu,
   below,
+  verbTrack = false,
 }: Readonly<{
   activity: Activity;
   // The read's own clock, for a meeting still ahead: it then says how far off.
@@ -259,6 +260,9 @@ export function MeetingRow({
   verb?: ReactNode;
   menu?: ReactNode;
   below?: ReactNode;
+  // Reserves the verb's room even when this row has none, so rows of one
+  // list keep their faces at one place.
+  verbTrack?: boolean;
 }>) {
   const t = useT();
   const span = useMeetingSpan(
@@ -267,7 +271,7 @@ export function MeetingRow({
     activity.occurred_precision,
   );
   const excerpt = notesExcerpt(activity);
-  const side = faces.length > 0 || verb;
+  const side = faces.length > 0 || verb || verbTrack;
   return (
     <PanelRow>
       <article className="meetingrows-row">
@@ -296,7 +300,8 @@ export function MeetingRow({
                 outcome={activity.meeting_status}
                 invitation={activity.invitation_status}
                 canceledBy={activity.meeting_canceled_by}
-                awaiting={activity.awaiting_outcome}
+                // The question under the row says it already.
+                awaiting={activity.awaiting_outcome && !below}
               />
             </span>
           </div>
@@ -308,7 +313,13 @@ export function MeetingRow({
         {(side || menu) && (
           <div className="meetingrows-end">
             {side && (
-              <div className="meetingrows-side">
+              <div
+                className={
+                  verbTrack
+                    ? "meetingrows-side meetingrows-side-tracked"
+                    : "meetingrows-side"
+                }
+              >
                 <MeetingFaces faces={faces} />
                 {verb}
               </div>
@@ -325,12 +336,17 @@ export function MeetingRow({
 const PENDING_ROWS = ["first", "second", "third"] as const;
 
 /** A meetings panel while its rows load, drawn in their shape so the panel
- *  does not jump when they arrive. */
-export function MeetingRowsPending({ label }: Readonly<{ label: string }>) {
+ *  does not jump when they arrive. The rows are the panel's own children, so
+ *  they take the same rules as real ones; the status line comes last so the
+ *  first row is still the first. Without a `label` the rows stand under a
+ *  panel that is already announced, such as one that leads with a ready row. */
+export function MeetingRowsPending({
+  label,
+  rows = PENDING_ROWS.length,
+}: Readonly<{ label?: string; rows?: number }>) {
   return (
-    <div>
-      <PendingBody label={label} lines={0} />
-      {PENDING_ROWS.map((row) => (
+    <>
+      {PENDING_ROWS.slice(0, rows).map((row) => (
         <PanelRow key={row}>
           <div className="meetingrows-pending-row" aria-hidden="true">
             <Skeleton width="3.25rem" height="3.875rem" />
@@ -341,6 +357,7 @@ export function MeetingRowsPending({ label }: Readonly<{ label: string }>) {
           </div>
         </PanelRow>
       ))}
-    </div>
+      {label && <PendingBody label={label} lines={0} />}
+    </>
   );
 }

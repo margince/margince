@@ -8861,6 +8861,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Das Transkript wird als eigener Eintrag gespeichert, und der Termin wird als stattgefunden markiert.",
   "log.asTranscript": "Dieser Text ist ein Transkript",
   "log.transcriptUpload": "Oder Datei hochladen",
+  "log.transcriptUploadEmpty":
+    ".txt-Datei hier ablegen oder zum Auswählen klicken",
   "log.transcriptUploadRejected": "Nur eine .txt-Datei ist zulässig.",
   "log.transcriptUploadFailed":
     "Die Datei konnte nicht gelesen werden. Füge stattdessen den Text ein.",
@@ -22123,6 +22125,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.meetings.emptyTitle": "Noch keine Termine",
   "contact.meetings.emptyNote.contact":
     "Buche einen Termin oder sende deinen Buchungslink, damit der Kontakt selbst eine Zeit wählt.",
+  "contact.meetings.emptyNote.contactNoLink":
+    "Buche einen Termin, dann erscheint er hier.",
   "contact.meetings.emptyNote.company":
     "Termine mit den Kontakten dieses Unternehmens erscheinen hier, sobald sie gebucht oder erfasst sind.",
   "contact.meetings.rhythm.title": "Terminrhythmus",
@@ -22131,8 +22135,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.meetings.rhythm.meeting": "Termin",
   "contact.meetings.rhythm.held_one": "{count} im letzten Jahr stattgefunden",
   "contact.meetings.rhythm.held_other": "{count} im letzten Jahr stattgefunden",
-  "contact.meetings.rhythm.missed_one": "{count} verpasst",
-  "contact.meetings.rhythm.missed_other": "{count} verpasst",
+  "contact.meetings.rhythm.noShows_one": "{count} nicht erschienen",
+  "contact.meetings.rhythm.noShows_other": "{count} nicht erschienen",
+  "contact.meetings.rhythm.booked": "Geplant",
   "contact.meetings.rhythm.silence_one": "{count} Tag ohne Termin",
   "contact.meetings.rhythm.silence_other": "{count} Tage ohne Termin",
   "contact.documents.empty": "Keine Dateien zu diesem Kontakt.",
@@ -24428,10 +24433,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.meetingAddNotesFor": "Notizen hinzufügen: {subject}",
   "worklist.verb.meetingEditNotesFor": "Notizen bearbeiten: {subject}",
   "worklist.verb.meetingHeldFor": "Hat stattgefunden: {subject}",
+  "worklist.verb.meetingSaveHeld": "Als stattgefunden speichern",
   "meeting.transcripts": "Notizen und Transkripte",
   "meeting.readOnly":
     "Du kannst diesen Termin lesen, aber mit deinen Zugriffsrechten nicht bearbeiten.",
   "meeting.transcriptText": "Transkripttext",
+  "meeting.transcriptNeeded":
+    "Füge den Transkripttext ein oder lade eine .txt-Datei hoch.",
   "meeting.transcriptFileRetry":
     "Das Transkript ist gespeichert. Die Originaldatei wurde nicht angehängt. Speichere erneut, um den Upload zu wiederholen.",
   "meeting.internalNotes": "Interne Notizen zum Termin",

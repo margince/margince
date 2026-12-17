@@ -10,6 +10,7 @@
 import type { components } from "../api/schema";
 import type { Locale, Translator } from "../i18n";
 import { calendarDay } from "./calendarday";
+import { dateTileParts } from "./datetile";
 import { calendarDaysUntil } from "./daysuntil";
 import { type AgeParts, ageParts } from "./format";
 import {
@@ -226,6 +227,22 @@ export function activityDaysAgo(
   return precision === "day"
     ? Math.max(0, -activityDaysAway(at, precision, now, zone, zone))
     : daysPast(Date.parse(at), now).days;
+}
+
+/**
+ * A meeting's start as its row draws it: the date tile's weekday, day and
+ * month, then the clock reading unless only the day is known.
+ */
+export function activityStartReading(
+  at: string,
+  precision: OccurredPrecision,
+  locale: Locale,
+  zone: string,
+): string {
+  const tile = activityDay(at, precision, locale, zone, dateTileParts);
+  const day = `${tile.weekday} ${tile.day} ${tile.month}`;
+  const time = activityTimeOfDay(at, precision, locale, zone);
+  return time ? `${day}, ${time}` : day;
 }
 
 /** A meeting's start and end as one span, or null when only its day is known. */

@@ -14,6 +14,7 @@ import { undoAction, useToast } from "../design-system/toast";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { useMemberAvatars, useMemberNames } from "../lib/membernames";
+import { useMe } from "../lib/session";
 import { useUndoMeetingOutcome } from "./meetingaftermath";
 import { namedContactsOf } from "./meetingcontacts";
 import type { MeetingRhythmLabels } from "./meetingrhythm";
@@ -111,22 +112,28 @@ export function bookedCount(
 }
 
 // The faces a row shows: who hosted it, then the contacts it is filed under
-// whose names the tab already knows.
+// whose names the tab already knows. On a contact's own page a face must say
+// who else was there, so the contact and the signed-in host are left out.
+// A contact the page cannot name is left out too: AvatarStack counts only
+// faces it can draw.
 export function useFaces(
   listed: readonly Activity[],
   knownContacts: ReadonlyMap<string, string>,
+  ownContactId?: string,
 ) {
+  const me = useMe(ownContactId !== undefined).data?.user?.id;
   const hostIds = listed.map((meeting) => meeting.host_user_id ?? "");
   const hosts = useMemberNames(hostIds);
   const photos = useMemberAvatars(hostIds);
   return (meeting: Activity): MeetingFace[] => {
     const host = meeting.host_user_id;
     const hostName = host ? hosts.get(host) : undefined;
-    const contacts = namedContactsOf(meeting, knownContacts).map(
-      ({ id, name }) => ({ name, identity: id }),
-    );
+    const contacts = namedContactsOf(meeting, knownContacts)
+      .filter(({ id }) => id !== ownContactId)
+      .map(({ id, name }) => ({ name, identity: id }));
+    const hostIsReader = ownContactId !== undefined && host === me;
     return [
-      ...(host && hostName
+      ...(host && hostName && !hostIsReader
         ? [{ name: hostName, identity: host, photo: photos.get(host) }]
         : []),
       ...contacts,
@@ -185,7 +192,8 @@ export function useRhythmLabels(name: string | undefined): MeetingRhythmLabels {
     canceled: t("contact.meetings.canceled"),
     awaiting: t("contact.meetings.outcomeMissing"),
     held: count("contact.meetings.rhythm.held"),
-    missed: count("contact.meetings.rhythm.missed"),
+    noShows: count("contact.meetings.rhythm.noShows"),
+    booked: t("contact.meetings.rhythm.booked"),
     silence: count("contact.meetings.rhythm.silence"),
   };
 }

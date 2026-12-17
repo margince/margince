@@ -168,6 +168,35 @@
 .standing-timeline-marker[aria-expanded="true"]::before {
   transform: scale(1.3);
 }
+/* A marker that stands for several dates writes how many, in the chips' own
+   pill, so the ring is not mistaken for one date. */
+.standing-timeline-marker[data-counted] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: auto;
+  min-inline-size: 24px;
+  padding-inline: var(--space-2);
+  color: var(--textPrimary);
+}
+.standing-timeline-marker[data-counted][data-kind="done"] {
+  color: var(--textOnAccentControl);
+}
+.standing-timeline-marker[data-counted]::before {
+  inset-block: 2px;
+  inset-inline: 0;
+  border-radius: var(--r-full);
+}
+.standing-timeline-marker[data-counted]:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+)::before,
+.standing-timeline-marker[data-counted][aria-expanded="true"]::before {
+  transform: none;
+}
+.standing-timeline-marker[data-counted] .standing-timeline-mark-count {
+  position: relative;
+  padding-inline-end: 0;
+}
 /* A deal's result: a pole up from the axis with a pennant, in the accent for
    won and grey for lost. */
 .standing-timeline-marker[data-outcome="lost"] {

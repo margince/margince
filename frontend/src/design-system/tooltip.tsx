@@ -165,6 +165,7 @@ type Tooltip<T extends HTMLElement> = Readonly<{
   trigger: Readonly<{
     "aria-describedby"?: string;
     tabIndex?: number;
+    "data-tooltip-stop"?: "";
     onPointerEnter: () => void;
     onPointerLeave: () => void;
     onFocus: (event: ReactFocusEvent<HTMLElement>) => void;
@@ -249,6 +250,32 @@ function hasOpenPopup(anchor: HTMLElement | null): boolean {
     anchor?.matches('[aria-expanded="true"]') === true ||
     anchor?.querySelector('[aria-expanded="true"]') != null
   );
+}
+
+// A tip that covers the popup its own control just opened hides the menu's
+// first items, so it steps aside the moment the popup's `aria-expanded` flips.
+function useClosesWithPopup(
+  open: boolean,
+  anchor: RefObject<HTMLElement | null>,
+  close: () => void,
+): void {
+  useEffect(() => {
+    const node = anchor.current;
+    if (!open || !node) {
+      return;
+    }
+    const watch = new MutationObserver(() => {
+      if (hasOpenPopup(node)) {
+        close();
+      }
+    });
+    watch.observe(node, {
+      attributes: true,
+      attributeFilter: ["aria-expanded"],
+      subtree: true,
+    });
+    return () => watch.disconnect();
+  }, [open, anchor, close]);
 }
 
 /**
@@ -353,10 +380,11 @@ function useTip<T extends HTMLElement>(
     (by: "pointer" | "focus") => {
       const worth = worthShowing(anchor.current);
       setReachable(worth);
-      if (worth) {
+      const shown = worth && !hasOpenPopup(anchor.current);
+      if (shown) {
         raisedBy.current = by;
       }
-      setOpen(worth);
+      setOpen(shown);
     },
     [worthShowing],
   );
@@ -375,6 +403,7 @@ function useTip<T extends HTMLElement>(
     ownsState: true,
   });
   useEscapeDismisses(open, anchor, raisedBy, close);
+  useClosesWithPopup(open, anchor, close);
 
   return {
     ref: anchor,
@@ -384,6 +413,9 @@ function useTip<T extends HTMLElement>(
       // tab stop: without it the whole of it is reachable by pointer only.
       // Untruncated, it earns nothing and takes none.
       tabIndex: earnsTabStop && reachable ? 0 : undefined,
+      // Styled in tooltip.css: a tab stop made here is no control, so it has
+      // no ring of its own.
+      "data-tooltip-stop": earnsTabStop && reachable ? "" : undefined,
       onPointerEnter: hover.onPointerEnter,
       onPointerLeave: hover.onPointerLeave,
       onFocus: revealForFocus,

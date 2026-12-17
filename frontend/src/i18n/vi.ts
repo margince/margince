@@ -8628,6 +8628,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bản chép lời được lưu thành một mục riêng, và cuộc họp được đánh dấu đã diễn ra.",
   "log.asTranscript": "Văn bản này là bản chép lời",
   "log.transcriptUpload": "Hoặc tải lên tệp",
+  "log.transcriptUploadEmpty": "Thả tệp .txt vào đây, hoặc bấm để chọn tệp",
   "log.transcriptUploadRejected": "Chỉ chấp nhận tệp .txt.",
   "log.transcriptUploadFailed": "Không thể đọc tệp. Dán trực tiếp văn bản vào.",
   "log.files": "Đính kèm tệp",
@@ -21518,6 +21519,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meetings.emptyTitle": "Chưa có cuộc họp nào",
   "contact.meetings.emptyNote.contact":
     "Đặt lịch họp, hoặc gửi đường dẫn đặt lịch của bạn để liên hệ này tự chọn giờ.",
+  "contact.meetings.emptyNote.contactNoLink":
+    "Đặt lịch họp và cuộc họp sẽ hiện ở đây.",
   "contact.meetings.emptyNote.company":
     "Cuộc họp với các liên hệ của công ty này sẽ hiện ở đây khi được đặt lịch hoặc ghi nhận.",
   "contact.meetings.rhythm.title": "Nhịp độ cuộc họp",
@@ -21526,8 +21529,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meetings.rhythm.meeting": "Cuộc họp",
   "contact.meetings.rhythm.held_one": "{count} cuộc đã diễn ra trong năm qua",
   "contact.meetings.rhythm.held_other": "{count} cuộc đã diễn ra trong năm qua",
-  "contact.meetings.rhythm.missed_one": "{count} cuộc bị lỡ",
-  "contact.meetings.rhythm.missed_other": "{count} cuộc bị lỡ",
+  "contact.meetings.rhythm.noShows_one": "{count} cuộc vắng mặt",
+  "contact.meetings.rhythm.noShows_other": "{count} cuộc vắng mặt",
+  "contact.meetings.rhythm.booked": "Đã đặt lịch",
   "contact.meetings.rhythm.silence_one": "{count} ngày không có cuộc họp",
   "contact.meetings.rhythm.silence_other": "{count} ngày không có cuộc họp",
   "contact.documents.empty": "Liên hệ này chưa có tệp nào.",
@@ -23801,10 +23805,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.meetingAddNotesFor": "Thêm ghi chú: {subject}",
   "worklist.verb.meetingEditNotesFor": "Sửa ghi chú: {subject}",
   "worklist.verb.meetingHeldFor": "Đã diễn ra: {subject}",
+  "worklist.verb.meetingSaveHeld": "Lưu là đã diễn ra",
   "meeting.transcripts": "Ghi chú và bản chép lời",
   "meeting.readOnly":
     "Bạn có thể xem cuộc họp này nhưng quyền truy cập của bạn không cho phép chỉnh sửa.",
   "meeting.transcriptText": "Nội dung bản chép lời",
+  "meeting.transcriptNeeded":
+    "Dán nội dung bản chép lời hoặc tải lên tệp .txt.",
   "meeting.transcriptFileRetry":
     "Đã lưu bản chép lời nhưng chưa đính kèm tệp gốc. Lưu lại để thử tải tệp lên lần nữa.",
   "meeting.internalNotes": "Ghi chú nội bộ của cuộc họp",

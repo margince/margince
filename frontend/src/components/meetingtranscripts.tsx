@@ -18,11 +18,11 @@ import { NoteMarkdown } from "../design-system/markdown";
 import { useFieldFaults } from "../design-system/savepage";
 import { useToast } from "../design-system/toast";
 import { TranscriptReadCard } from "../design-system/transcriptread";
-import { useLocale, useT } from "../i18n";
+import { useT } from "../i18n";
 import { useActivity } from "../lib/activityread";
 import { useCanWrite, useCanWriteRecord } from "../lib/capability";
 import { meetingNotesText } from "../lib/meetingrecord";
-import { blankRequired, unwrap } from "../lib/problem";
+import { unwrap } from "../lib/problem";
 import { TranscriptUploadField, useReportUnattached } from "./logactivityfiles";
 
 import {
@@ -114,7 +114,6 @@ function MeetingTranscriptContents({
   const formId = useId();
   const client = useQueryClient();
   const toast = useToast();
-  const { locale } = useLocale();
   const [faults, faultsRoot] = useFieldFaults();
   const writable = useCanWriteRecord("activity", activity);
   const canCreate = useCanWrite("activity", "create");
@@ -215,9 +214,9 @@ function MeetingTranscriptContents({
               if (saving || readingFile) return;
               if (
                 faults.show(
-                  blankRequired(locale, {
-                    body: [t("meeting.transcriptText"), body],
-                  }),
+                  body.trim() === ""
+                    ? new Map([["body", t("meeting.transcriptNeeded")]])
+                    : new Map(),
                 )
               )
                 return;
@@ -227,7 +226,6 @@ function MeetingTranscriptContents({
             <div className="form-stack">
               <Field
                 label={t("meeting.transcriptText")}
-                required
                 error={faults.of("body")}
               >
                 {(control) => (
@@ -249,11 +247,11 @@ function MeetingTranscriptContents({
                   setBody(text);
                 }}
                 onFile={setFile}
+                file={file}
                 disabled={saving || stored || readingFile}
                 onReadingChange={setReadingFile}
               />
             </div>
-            {file && <p className="t-caption">{file.name}</p>}
             {stored && <p role="status">{t("meeting.transcriptFileRetry")}</p>}
             <ErrorLine error={save.error} />
           </form>

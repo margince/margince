@@ -45,7 +45,9 @@ export type MeetingRhythmLabels = Readonly<{
   // A past meeting whose outcome nobody recorded ("Outcome missing").
   awaiting: string;
   held: (count: number) => string;
-  missed: (count: number) => string;
+  noShows: (count: number) => string;
+  // The key's entry for a booked meeting's hollow ring ("Booked").
+  booked: string;
   silence: (days: number) => string;
 }>;
 
@@ -108,17 +110,18 @@ export function showsMeetingRhythm(
   return past.length + ahead.length >= RHYTHM_MIN_MEETINGS;
 }
 
-/** Meetings held and missed in the twelve months before `asOf`. One whose
+/** Meetings held and no-shows in the twelve months before `asOf`. A meeting
+ *  the team called off is neither: "missed" would blame the contact. One whose
  *  outcome nobody recorded is in neither count. */
 export function rhythmCounts(
   past: readonly Activity[],
   { asOf, record }: RhythmRead,
-): Readonly<{ held: number; missed: number }> {
+): Readonly<{ held: number; noShows: number }> {
   const from = zoomStart("year", Date.parse(asOf), []);
   const inYear = past.filter((row) => placed(row, record) >= from);
   const count = (statuses: readonly string[]) =>
     inYear.filter((row) => statuses.includes(row.meeting_status ?? "")).length;
-  return { held: count(["held"]), missed: count(["no_show", "canceled"]) };
+  return { held: count(["held"]), noShows: count(["no_show"]) };
 }
 
 /** The longest stretch of `QUIET_DAYS` or more with no meeting that took place.
@@ -193,7 +196,12 @@ export function MeetingRhythm({
       title={labels.title}
       titleAction={
         <span className="t-caption t-num">
-          {labels.held(counts.held)} · {labels.missed(counts.missed)}
+          {[
+            labels.held(counts.held),
+            counts.noShows > 0 && labels.noShows(counts.noShows),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
       }
     >
@@ -203,6 +211,9 @@ export function MeetingRhythm({
           asOf={asOf}
           record={zone}
           axisName={labels.meetings}
+          bookedName={labels.booked}
+          countMarkers
+          narrowZoom="quarter"
           gap={gap}
           marks={past.map((row) => meetingMark(row, words))}
           events={[

@@ -5,7 +5,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { ViewerZoneProvider } from "../lib/viewerzone";
@@ -33,7 +33,8 @@ const labels: MeetingRhythmLabels = {
   canceled: "Canceled",
   awaiting: "Outcome missing",
   held: (count) => `${count} held in the past year`,
-  missed: (count) => `${count} missed`,
+  noShows: (count) => `${count} ${count === 1 ? "no-show" : "no-shows"}`,
+  booked: "Booked",
   silence: (days) => `${days} days quiet`,
 };
 
@@ -102,11 +103,11 @@ describe("whether the spine shows", () => {
 });
 
 describe("the two counts", () => {
-  it("counts held and missed in the twelve months before the read", () => {
+  it("counts held and no-shows in the twelve months before the read, never a meeting the team called off", () => {
     const old = held("old", "2025-11-30T09:00:00Z");
     const awaiting = meeting("w", "2026-12-01T09:00:00Z", "Lunch", "booked");
     const { past } = rhythmMeetings([...year, old, awaiting], READ);
-    expect(rhythmCounts(past, READ)).toEqual({ held: 4, missed: 2 });
+    expect(rhythmCounts(past, READ)).toEqual({ held: 4, noShows: 1 });
   });
 });
 
@@ -157,12 +158,17 @@ describe("the spine", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("heads its pane with the two counts", () => {
+  it("heads its pane with the held count and the no-shows", () => {
     draw();
     expect(screen.getByText(labels.title)).toBeInTheDocument();
     expect(
-      screen.getByText("4 held in the past year · 2 missed"),
+      screen.getByText("4 held in the past year · 1 no-show"),
     ).toBeInTheDocument();
+  });
+
+  it("leaves the no-shows out when there are none", () => {
+    draw({ meetings: year.filter((row) => row.id !== "m3") });
+    expect(screen.getByText("4 held in the past year")).toBeInTheDocument();
   });
 
   it("names each meeting's outcome, never by colour alone", () => {
@@ -178,10 +184,54 @@ describe("the spine", () => {
     ).not.toHaveAttribute("data-tone");
   });
 
-  it("keys the marks as meetings and each outcome it draws", () => {
+  it("keys the marks as meetings, each outcome it draws and the booked ring", () => {
     draw();
     const key = document.querySelector(".standing-timeline-key");
-    expect(key).toHaveTextContent("MeetingsNo-showCanceled");
+    expect(key).toHaveTextContent("MeetingsBookedNo-showCanceled");
+  });
+
+  it("writes the count on a ring that stands for several booked meetings", () => {
+    const booked = ["2026-12-21", "2026-12-22", "2026-12-23"].map((day, i) =>
+      meeting(`b${i}`, `${day}T10:00:00Z`, `Booked ${i}`, "booked"),
+    );
+    draw({ meetings: [...year.slice(0, 3), ...booked] });
+    const ring = document.querySelector(
+      ".standing-timeline-marker[data-counted]",
+    );
+    expect(ring).toHaveTextContent("3");
+    expect(ring).toHaveAttribute(
+      "aria-label",
+      expect.stringContaining("Booked"),
+    );
+  });
+
+  it("opens a narrow pane on a quarter, where a wide one opens wider", () => {
+    const pressed = () =>
+      screen.getByRole("button", { pressed: true }).textContent;
+    draw();
+    const wide = pressed();
+    cleanup();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(
+          private readonly measured: (
+            entries: { contentRect: { width: number } }[],
+          ) => void,
+        ) {}
+        observe() {
+          this.measured([{ contentRect: { width: 320 } }]);
+        }
+        disconnect() {}
+      },
+    );
+    try {
+      draw();
+      expect(wide).not.toBe("Quarter");
+      expect(pressed()).toBe("Quarter");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("draws a booked meeting ahead as a marker named with its day", () => {
@@ -189,6 +239,23 @@ describe("the spine", () => {
     expect(
       screen.getByRole("button", { name: "Retrofit scope, 21 Dec" }),
     ).toHaveAttribute("data-kind", "ahead");
+  });
+
+  it("leads a named no-show to the chip that holds it, not to its own day", () => {
+    const crowd = [
+      held("c1", "2026-12-03T09:00:00Z"),
+      meeting("c2", "2026-12-03T20:00:00Z", "Pricing", "no_show"),
+      held("c3", "2026-12-03T22:00:00Z"),
+      held("c4", "2026-12-08T09:00:00Z"),
+      held("c5", "2026-12-12T09:00:00Z"),
+    ];
+    draw({ meetings: crowd });
+    const chip = screen.getByText("3").closest("button");
+    const leaders = [...document.querySelectorAll(".standing-timeline-leader")];
+    expect(leaders.length).toBeGreaterThan(0);
+    expect(
+      leaders.map((leader) => (leader as HTMLElement).style.left),
+    ).toContain(chip?.style.left);
   });
 
   it("names the longest silence with its length", () => {

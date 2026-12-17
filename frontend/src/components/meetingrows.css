@@ -46,6 +46,19 @@
   align-items: center;
   gap: var(--space-3);
 }
+/* Past rows: faces then verb in two fixed tracks, so the faces sit at one x
+   whether a row's verb is "Notes" or "Notizen hinzufügen", or it has none. */
+.meetingrows-side-tracked {
+  display: grid;
+  grid-template-columns: 6.5rem 11rem;
+}
+.meetingrows-side-tracked > .meetingrows-faces {
+  grid-column: 1;
+}
+.meetingrows-side-tracked > :not(.meetingrows-faces) {
+  grid-column: 2;
+  justify-self: end;
+}
 .meetingrows-below {
   grid-area: below;
   display: flex;
@@ -204,7 +217,13 @@
     grid-template-areas:
       "tile body menu"
       "tile side side"
-      "below below below";
+      "tile below below";
+  }
+  .meetingrows-side-tracked {
+    display: flex;
+  }
+  .meetingrows-side:empty {
+    display: none;
   }
   .meetingrows-end {
     display: contents;

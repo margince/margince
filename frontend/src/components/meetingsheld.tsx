@@ -129,6 +129,7 @@ export function PastMeetingRow({
     <MeetingRow
       activity={activity}
       faces={faces}
+      verbTrack
       verb={
         asks ? null : (
           <HeldMeetingNotes
