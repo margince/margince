@@ -120,7 +120,7 @@ function renderCard(
 }
 
 describe("MeetingOutcome", () => {
-  it("records held without a task when the next step is skipped", async () => {
+  it("records held without a task when no next step is typed", async () => {
     const user = userEvent.setup();
     const sent: Sent[] = [];
     stubServer(sent);
@@ -132,13 +132,11 @@ describe("MeetingOutcome", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(
-      within(dialog).getByRole("heading", {
-        name: englishCopy["worklist.verb.meetingHowDidItGo"],
-      }),
+      within(dialog).getByRole("heading", { name: "Site visit" }),
     ).toBeTruthy();
     await user.click(
       within(dialog).getByRole("button", {
-        name: englishCopy["worklist.verb.meetingSkipNextStep"],
+        name: englishCopy["record.save"],
       }),
     );
     expect(
@@ -155,6 +153,50 @@ describe("MeetingOutcome", () => {
       },
     ]);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("lands focus on the notes and offers one Save beside Close", async () => {
+    const user = userEvent.setup();
+    stubServer([]);
+    renderCard();
+
+    await user.click(
+      screen.getByRole("button", { name: "It happened: Site visit" }),
+    );
+
+    const dialog = await screen.findByRole("dialog");
+    const notes = await within(dialog).findByRole("textbox", { name: "Notes" });
+    await waitFor(() => expect(document.activeElement).toBe(notes));
+    expect(
+      within(dialog)
+        .getAllByRole("button")
+        .map((button) => button.textContent)
+        .filter((label) => label === "Save" || label === "Close"),
+    ).toEqual(["Close", "Save"]);
+    expect(
+      within(dialog).getAllByText(/Notes stay inside Margince/),
+    ).toHaveLength(1);
+  });
+
+  it("names an untitled meeting in the dialog's title", async () => {
+    const user = userEvent.setup();
+    stubServer([]);
+    renderCard(
+      <MeetingOutcome
+        id={MEETING_ID}
+        version={7}
+        title={undefined}
+        invalidateKeys={[]}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "It happened" }));
+
+    expect(
+      within(await screen.findByRole("dialog")).getByRole("heading", {
+        name: englishCopy["contact.meetings.untitled"],
+      }),
+    ).toBeTruthy();
   });
 
   it("offers exactly four outcomes, including for a calendar-managed meeting", () => {
@@ -194,7 +236,7 @@ describe("MeetingOutcome", () => {
     );
     expect(
       within(dialog)
-        .getByRole("button", { name: "Log" })
+        .getByRole("button", { name: "Save" })
         .hasAttribute("disabled"),
     ).toBe(true);
     fireEvent.change(
@@ -210,7 +252,7 @@ describe("MeetingOutcome", () => {
     await user.click(
       await screen.findByRole("button", { name: "Friday, 10 July 2026" }),
     );
-    await user.click(within(dialog).getByRole("button", { name: "Log" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() =>
       expect(sent.filter((request) => request.method === "PATCH")).toHaveLength(
         1,
@@ -256,7 +298,7 @@ describe("MeetingOutcome", () => {
     await user.type(notes, "Budget approved");
     await user.click(
       within(dialog).getByRole("button", {
-        name: englishCopy["worklist.verb.meetingSkipNextStep"],
+        name: englishCopy["record.save"],
       }),
     );
 
@@ -396,7 +438,7 @@ describe("MeetingOutcome", () => {
     });
     await user.clear(notes);
     await user.type(notes, "Budget approved");
-    await user.click(within(dialog).getByRole("button", { name: "Log" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("Notes saved")).toBeTruthy();
     expect(sent.filter((request) => request.method === "PATCH")).toEqual([
@@ -431,7 +473,7 @@ describe("MeetingOutcome", () => {
     });
     await user.click(
       within(dialog).getByRole("button", {
-        name: englishCopy["worklist.verb.meetingSkipNextStep"],
+        name: englishCopy["record.save"],
       }),
     );
 

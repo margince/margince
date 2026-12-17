@@ -126,7 +126,7 @@ describe("a meeting that owes an answer", () => {
     const dialog = await screen.findByRole("dialog");
     await user.click(
       within(dialog).getByRole("button", {
-        name: en["worklist.verb.meetingSkipNextStep"],
+        name: en["record.save"],
       }),
     );
     expect(await screen.findByText(/Meeting outcome recorded/i)).not.toBeNull();
@@ -177,7 +177,7 @@ describe("a meeting that owes an answer", () => {
     );
     await screen.findByRole("dialog");
     await writeMessage("Notes", "They want a pilot in Q1.");
-    await user.click(screen.getByRole("button", { name: /^log$/i }));
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
 
     expect(await screen.findByText(/Meeting outcome recorded/i)).not.toBeNull();
     // ONE write, and it carries the outcome. A POST would have created a second
@@ -204,7 +204,7 @@ describe("a meeting that owes an answer", () => {
     );
     await waitFor(() => expect(messageText("Notes")).toBe(""));
     await writeMessage("Notes", "Rep summary");
-    await user.click(screen.getByRole("button", { name: /^log$/i }));
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
     expect(await screen.findByText(/Meeting outcome recorded/i)).not.toBeNull();
     expect(sent[0]).toMatchObject({ meeting_notes: "Rep summary" });
     expect(sent[0]).not.toHaveProperty("body");
@@ -227,7 +227,7 @@ describe("a meeting that owes an answer", () => {
     await waitFor(() => expect(messageText("Notes")).toContain("Fifth"));
     fireEvent.focus(messageBox("Notes"));
     fireEvent.blur(messageBox("Notes"));
-    await user.click(screen.getByRole("button", { name: /^log$/i }));
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
 
     expect(
       await screen.findByText(en["worklist.verb.meetingOutcomeRecorded"]),
@@ -250,7 +250,7 @@ describe("a meeting that owes an answer", () => {
     await screen.findByRole("dialog");
     expect(screen.queryByRole("textbox", { name: "Subject" })).toBeNull();
     await writeMessage("Notes", "Approved budget");
-    await user.click(screen.getByRole("button", { name: en["log.save"] }));
+    await user.click(screen.getByRole("button", { name: en["record.save"] }));
     await screen.findByText(en["worklist.verb.meetingOutcomeRecorded"]);
     expect(sent).toEqual([
       { meeting_status: "held", meeting_notes: "Approved budget" },
@@ -269,7 +269,7 @@ describe("a meeting that owes an answer", () => {
     const dialog = within(await screen.findByRole("dialog"));
     await user.click(
       dialog.getByRole("button", {
-        name: en["worklist.verb.meetingSkipNextStep"],
+        name: en["record.save"],
       }),
     );
     await screen.findByText(en["worklist.verb.meetingOutcomeRecorded"]);

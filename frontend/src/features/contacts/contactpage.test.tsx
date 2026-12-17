@@ -533,6 +533,10 @@ describe("which meeting the brief drawer asks about", () => {
 
     await waitFor(() => expect(asked.length).toBe(1));
     expect(asked).toEqual(["a-held"]);
+    // The drawer is titled for the meeting it was opened on, not generically.
+    expect(
+      await screen.findByRole("heading", { name: "Depot walkthrough" }),
+    ).toBeTruthy();
   });
 
   // The brief is the one drawer another SCREEN sends a reader to, so it is the

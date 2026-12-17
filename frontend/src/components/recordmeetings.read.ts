@@ -15,6 +15,7 @@ import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { useMemberAvatars, useMemberNames } from "../lib/membernames";
 import { useUndoMeetingOutcome } from "./meetingaftermath";
+import { namedContactsOf } from "./meetingcontacts";
 import type { MeetingRhythmLabels } from "./meetingrhythm";
 import { calledOff, type MeetingFace } from "./meetingrows";
 import type { FollowUp } from "./meetingsheld";
@@ -121,13 +122,9 @@ export function useFaces(
   return (meeting: Activity): MeetingFace[] => {
     const host = meeting.host_user_id;
     const hostName = host ? hosts.get(host) : undefined;
-    const contacts = (meeting.links ?? []).flatMap((link) => {
-      const name =
-        link.entity_type === "contact"
-          ? knownContacts.get(link.entity_id)
-          : undefined;
-      return name ? [{ name, identity: link.entity_id }] : [];
-    });
+    const contacts = namedContactsOf(meeting, knownContacts).map(
+      ({ id, name }) => ({ name, identity: id }),
+    );
     return [
       ...(host && hostName
         ? [{ name: hostName, identity: host, photo: photos.get(host) }]

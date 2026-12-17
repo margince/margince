@@ -243,6 +243,14 @@ export function useDetailTooltip<T extends HTMLElement = HTMLElement>(
   return useTip<T>(text, always, tabStop);
 }
 
+// Whether the anchor is, or holds, the control whose menu or popover is open.
+function hasOpenPopup(anchor: HTMLElement | null): boolean {
+  return (
+    anchor?.matches('[aria-expanded="true"]') === true ||
+    anchor?.querySelector('[aria-expanded="true"]') != null
+  );
+}
+
 /**
  * Escape hides the tip wherever focus sits (WCAG 2.2 SC 1.4.13). Captured on
  * the window: a layer under the tip opened first and would hear Escape first.
@@ -268,7 +276,9 @@ export function useEscapeDismisses(
       }
       close();
       // A focus-raised tip was not asked for, so Escape still leaves the layer.
-      if (raisedBy.current === "pointer") {
+      // The same holds for a tip on a control whose own popup is open. The
+      // press is that popup's to close, and a swallowed one leaves it up.
+      if (raisedBy.current === "pointer" && !hasOpenPopup(anchor.current)) {
         event.preventDefault();
         event.stopPropagation();
       }

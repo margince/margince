@@ -141,7 +141,11 @@ it("reads the account's own meetings and leads with the next one and who is in i
   await userEvent
     .setup()
     .click(screen.getAllByRole("button", { name: /Prepare brief/ })[0]);
-  expect(onBriefMeeting).toHaveBeenCalledWith(kickoff.id);
+  // The drawer is named for the meeting and shows its faces.
+  expect(onBriefMeeting).toHaveBeenCalledWith(kickoff.id, {
+    subject: "Rollout kickoff",
+    participants: [{ contact_id: "p-1", full_name: "Dana Buyer" }],
+  });
 });
 
 it("says the meetings are withheld when the account read leaves them out", async () => {

@@ -22111,6 +22111,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.deals.editSeat": "Rolle bei {deal} bearbeiten",
   "contact.meetings.upcoming": "Anstehend",
   "contact.meetings.past": "Vergangen",
+  "contact.meetings.showOlder": "Ältere Termine anzeigen",
   "contact.meetings.noneBooked": "Keine anstehenden Termine.",
   "contact.meetings.noneLogged": "Keine Termine erfasst.",
   "contact.meetings.untitled": "Termin ohne Titel",
@@ -24388,7 +24389,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.promiseSettled": "Als eingehalten markiert",
   "worklist.verb.promiseSettleFailed":
     "Zusage konnte nicht als eingehalten markiert werden.",
-  "worklist.verb.meetingSkipNextStep": "Nächsten Schritt überspringen",
   "worklist.verb.meetingNotes": "Notizen",
   "worklist.verb.meetingEditNotes": "Notizen bearbeiten",
   "worklist.verb.meetingNotesSaved": "Notizen gespeichert",
@@ -24414,7 +24414,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.weekly.scorecard.meetingsRescheduled": "Verschobene Termine",
   "worklist.verb.meetingHowDidItGo": "Wie lief es?",
   "worklist.verb.meetingAddNotes": "Notizen hinzufügen",
-  "worklist.verb.meetingUpdateTitle": "Termin",
   "worklist.verb.meetingReading": "Termin wird geladen…",
   "worklist.verb.meetingWhatHappened": "Was passiert ist",
   "worklist.verb.meetingBodyHint":

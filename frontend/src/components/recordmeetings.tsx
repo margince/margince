@@ -26,6 +26,12 @@ import { formatNumber } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import { entityTimelineKeys } from "../lib/activitykeys";
 import { useActivity } from "../lib/activityread";
+import {
+  type BriefMeeting,
+  factsOfActivity,
+  factsOfNext,
+} from "./meetingbrief/facts";
+import type { MeetingFacts } from "./meetingbrief/header";
 import { type NextMeeting, NextMeetingCard } from "./meetingnext";
 import { MeetingRhythm } from "./meetingrhythm";
 import { MeetingRow, MeetingRowsPending } from "./meetingrows";
@@ -57,11 +63,14 @@ type Listed = ReturnType<typeof useRecordTimeline>;
 export function MeetingBriefAction({
   activity,
   onBriefMeeting,
+  facts,
   variant,
   past = false,
 }: Readonly<{
   activity: Pick<Activity, "id" | "kind" | "content_state"> | undefined;
-  onBriefMeeting?: (activityId: string) => void;
+  onBriefMeeting?: BriefMeeting;
+  // Names the meeting in the drawer it opens.
+  facts?: MeetingFacts;
   // Filled for the next meeting: a reader is about to walk in, and the verb is
   // the row's lead. In a row's menu it takes the menu's glyph instead.
   variant?: ButtonVariant | "menu";
@@ -81,7 +90,7 @@ export function MeetingBriefAction({
     <Button
       variant={variant === "menu" ? undefined : variant}
       action={variant === "menu" ? "review" : undefined}
-      onClick={() => onBriefMeeting(activityId)}
+      onClick={() => onBriefMeeting(activityId, facts)}
     >
       {verb}
     </Button>
@@ -121,7 +130,7 @@ export function RecordMeetings({
   loading: boolean;
   startListWhileLoading?: boolean;
   next?: NextMeeting;
-  onBriefMeeting?: (activityId: string) => void;
+  onBriefMeeting?: BriefMeeting;
   booking?: MeetingBooking;
   // Margince's line about why the next meeting is worth reading ahead of, and
   // the verbs that line offers beside the brief.
@@ -178,6 +187,7 @@ export function RecordMeetings({
     <MeetingBriefAction
       activity={activity}
       onBriefMeeting={onBriefMeeting}
+      facts={factsOfActivity(activity, knownContacts)}
       variant="menu"
       past={past}
     />
@@ -226,6 +236,7 @@ export function RecordMeetings({
                         kind: "meeting",
                       }}
                       onBriefMeeting={onBriefMeeting}
+                      facts={factsOfNext(next)}
                       variant="ai"
                     />
                     {nextVerbs}
@@ -301,7 +312,12 @@ function PastPanel({
         )
       }
       footer={
-        ready && listed.hasNextPage ? <LoadMoreButton query={listed} /> : null
+        ready && listed.hasNextPage ? (
+          <LoadMoreButton
+            query={listed}
+            label={t("contact.meetings.showOlder")}
+          />
+        ) : null
       }
     >
       {ready ? (

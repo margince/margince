@@ -168,7 +168,7 @@ it("saves internal notes and the outcome while the invitation keeps its title an
     }),
     "Buyer approved",
   );
-  await user.click(within(dialog).getByRole("button", { name: "Log" }));
+  await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
   await waitFor(() =>
     expect(patched).toEqual([

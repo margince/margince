@@ -568,9 +568,17 @@ it("reads older meetings when the reader asks for them", async () => {
   });
   await screen.findByText("Review");
   expect(screen.queryByText("Kick-off")).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Load more" }));
+  await user.click(
+    screen.getByRole("button", {
+      name: englishCopy["contact.meetings.showOlder"],
+    }),
+  );
   expect(await screen.findByText("Kick-off")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  expect(
+    screen.queryByRole("button", {
+      name: englishCopy["contact.meetings.showOlder"],
+    }),
+  ).toBeNull();
   // Both reads are this contact's meetings; the second continues from the
   // first page's cursor.
   const asked = requests.mock.calls
@@ -733,7 +741,11 @@ it("does not call the held list empty, or count what is ahead, while a page is s
   expect(
     within(held).queryByText(englishCopy["contact.meetings.noneLogged"]),
   ).toBeNull();
-  expect(within(held).getByRole("button", { name: "Load more" })).toBeTruthy();
+  expect(
+    within(held).getByRole("button", {
+      name: englishCopy["contact.meetings.showOlder"],
+    }),
+  ).toBeTruthy();
 });
 
 it.each([false, undefined])(

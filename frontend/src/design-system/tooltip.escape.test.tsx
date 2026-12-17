@@ -245,6 +245,26 @@ describe("a tip over another layer", () => {
     expect(menu).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("on the trigger of an open menu leaves the same Escape to the menu", async () => {
+    const user = userEvent.setup();
+    render(
+      <OverflowMenu label="More actions">
+        <button type="button">Merge</button>
+      </OverflowMenu>,
+    );
+    const menu = screen.getByRole("button", { name: "More actions" });
+    await user.click(menu);
+    expect(menu).toHaveAttribute("aria-expanded", "true");
+    // The pointer still rests on the trigger, and a nudge raises its tip again.
+    settleOn(menu);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("More actions");
+
+    await user.keyboard("{Escape}");
+
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    expect(menu).toHaveFocus();
+  });
+
   it("over an open popover takes the first Escape, and the popover the second", async () => {
     const user = userEvent.setup();
     render(

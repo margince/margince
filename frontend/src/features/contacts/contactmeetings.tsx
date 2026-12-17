@@ -2,6 +2,7 @@ import { Link } from "lucide-react";
 import { type Ref, useMemo, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import { useActivityGate } from "../../components/activitygate";
+import type { BriefMeeting } from "../../components/meetingbrief/facts";
 import { RecordMeetings } from "../../components/recordmeetings";
 import { Button } from "../../design-system/atoms";
 import { useT } from "../../i18n";
@@ -67,7 +68,7 @@ export function ContactMeetingsTab({
 }: Readonly<{
   view?: Contact360;
   loading?: boolean;
-  onBriefMeeting?: (activityId: string) => void;
+  onBriefMeeting?: BriefMeeting;
   // Runs a moment's own verb ("Draft agenda" today, whatever the ladder grows
   // next tomorrow) through the page's one action loop, the same door the
   // record's front page opens.

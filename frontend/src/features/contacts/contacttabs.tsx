@@ -2,6 +2,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { type JustIn, JustInScope } from "../../components/latestinbound";
+import {
+  type BriefMeeting,
+  factsOfActivity,
+} from "../../components/meetingbrief/facts";
 import { MeetingBriefAction } from "../../components/recordmeetings";
 import { Button } from "../../design-system/atoms";
 import { CallAction } from "../../design-system/callaction";
@@ -64,7 +68,7 @@ function ContactRowActions({
   activity: Activity;
   contactId: string;
   view?: Contact360;
-  onBriefMeeting?: (activityId: string) => void;
+  onBriefMeeting?: BriefMeeting;
   answerOnly?: boolean;
 }>) {
   const t = useT();
@@ -78,7 +82,14 @@ function ContactRowActions({
       contact={view?.contact}
       extra={(row) => (
         <>
-          <MeetingBriefAction activity={row} onBriefMeeting={onBriefMeeting} />
+          <MeetingBriefAction
+            activity={row}
+            onBriefMeeting={onBriefMeeting}
+            facts={factsOfActivity(
+              row,
+              new Map([[contactId, view?.contact.full_name ?? ""]]),
+            )}
+          />
           <CallAction
             appearance="button"
             label={t("record.verb.call")}
@@ -160,7 +171,7 @@ export function ContactTimelineTab({
   loading?: boolean;
   // Opens the pre-meeting brief for one meeting row. The drawer lives on the
   // page, so the tab asks rather than renders it.
-  onBriefMeeting?: (activityId: string) => void;
+  onBriefMeeting?: BriefMeeting;
 }>) {
   const t = useT();
   const { locale } = useLocale();

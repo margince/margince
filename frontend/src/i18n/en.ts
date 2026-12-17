@@ -21770,6 +21770,7 @@ export const en = {
   "contact.deals.editSeat": "Edit role on {deal}",
   "contact.meetings.upcoming": "Upcoming",
   "contact.meetings.past": "Past",
+  "contact.meetings.showOlder": "Show older meetings",
   "contact.meetings.noneBooked": "No upcoming meetings.",
   "contact.meetings.noneLogged": "No meetings logged.",
   "contact.meetings.untitled": "Untitled meeting",
@@ -23947,7 +23948,6 @@ export const en = {
   "worklist.verb.promiseSettleFailed":
     "Could not mark the commitment as fulfilled.",
   // Updating opens the composer; cancellation is recorded directly by the card.
-  "worklist.verb.meetingSkipNextStep": "Skip next step",
   "worklist.verb.meetingNotes": "Notes",
   "worklist.verb.meetingEditNotes": "Edit notes",
   "worklist.verb.meetingNotesSaved": "Notes saved",
@@ -23973,7 +23973,6 @@ export const en = {
   "brief.weekly.scorecard.meetingsRescheduled": "Rescheduled meetings",
   "worklist.verb.meetingHowDidItGo": "How did it go?",
   "worklist.verb.meetingAddNotes": "Add notes",
-  "worklist.verb.meetingUpdateTitle": "Meeting",
   "worklist.verb.meetingReading": "Loading meeting…",
   "worklist.verb.meetingWhatHappened": "What happened",
   "worklist.verb.meetingBodyHint":

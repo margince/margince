@@ -968,10 +968,7 @@ test("AC-meetings-row-menu: a past meeting's verbs wait in a menu named for it, 
   await settleAnimations(page);
   expect(await pageOverflow(page)).toEqual([]);
 
-  // From the keyboard: a pointer leaves the trigger's tip up, and Escape takes
-  // that tip down first.
-  await menu.focus();
-  await page.keyboard.press("Enter");
+  await menu.click();
   const items = page.locator(`#${await menu.getAttribute("aria-controls")}`);
   const verb = (key: keyof typeof de) =>
     items.getByRole("button", { name: de[key], exact: true });
