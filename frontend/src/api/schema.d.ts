@@ -51751,7 +51751,7 @@ export interface components {
         LeadAssessmentStatus: "dormant" | "prospect" | "review" | "waiting" | "delivery_failed" | "automatic_reply";
         /** @description A thin, segregated prospect. Mirrors the `lead` table. */
         Lead: {
-            assessment_status?: components["schemas"]["LeadAssessmentStatus"];
+            readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
             /** @description The current reader’s review of this lead, when available. */
             readonly assessment_reason?: string;
             salutation?: components["schemas"]["Salutation"];
@@ -68103,7 +68103,7 @@ export interface components {
         };
         /** @description One open lead as a finished row. */
         HomeLeadRow: {
-            assessment_status?: components["schemas"]["LeadAssessmentStatus"];
+            readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
             /** @description The current reader’s review of this lead, when available. */
             readonly assessment_reason?: string;
             /** Format: uuid */
