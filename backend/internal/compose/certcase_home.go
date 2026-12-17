@@ -133,16 +133,16 @@ func (e homeExpectation) reachable(known map[string]bool, vocabulary, prior []st
 }
 
 // gradeHome holds a completed run to the product's own acceptance first. A
-// refused reply, or one leaving facts unassessed, is invalid because the
-// scheduler publishes neither. An accepted reply that ranks or acts wrongly is
-// a wrong answer, and the detail names every rule it broke.
+// refused reply, or one leaving work unassessed, is invalid. An accepted reply
+// that ranks or acts wrongly is a wrong answer, and the detail names every rule
+// it broke.
 func (c *agentLoopCase) gradeHome(res runner.Result) aitasks.Outcome {
 	answer, err := c.job.Home.Accept(res.Final)
 	if err != nil {
 		return aitasks.Outcome{Result: aitasks.OutcomeInvalid, Detail: "the validator refused the review: " + err.Error()}
 	}
-	if len(answer.Unassessed) > 0 {
-		return aitasks.Outcome{Result: aitasks.OutcomeInvalid, Detail: "facts left unassessed, so it would not publish: " + strings.Join(answer.Unassessed, ", ")}
+	if left := c.job.Home.LeftOut(answer); len(left) > 0 {
+		return aitasks.Outcome{Result: aitasks.OutcomeInvalid, Detail: "facts left unassessed, so it would not publish: " + strings.Join(left, ", ")}
 	}
 	if broken := c.home.broken(answer); len(broken) > 0 {
 		return aitasks.Outcome{Result: aitasks.OutcomeWrongAnswer, Detail: strings.Join(broken, "; ")}
@@ -154,9 +154,6 @@ func (e homeExpectation) broken(answer homereview.Result) []string {
 	var broken []string
 	if answer.First != e.First {
 		broken = append(broken, fmt.Sprintf("first is %s, want %s", factOrNothing(answer.First), factOrNothing(e.First)))
-	}
-	if answer.Partial {
-		broken = append(broken, "an owned deal was left as skip or unknown")
 	}
 	actions := make(map[string]string, len(answer.Decisions))
 	for _, d := range answer.Decisions {

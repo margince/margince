@@ -21,7 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
-func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, ownFact map[string]bool, in *homereview.Input) error {
+func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, openTasks map[string]bool, in *homereview.Input) error {
 	base, err := identity.BaseCurrencyShownTx(ctx, tx)
 	if err != nil {
 		return err
@@ -62,7 +62,7 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		if d.CompanyID != nil {
 			in.Subjects.Companies = append(in.Subjects.Companies, *d.CompanyID)
 		}
-		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, ownFact)
+		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, openTasks)
 		nameDealOwner(&fact, d, names)
 		fact.Summary += DismissedNote(notRight[d.ID])
 		in.Facts = append(in.Facts, fact)
@@ -114,7 +114,7 @@ func nameDealOwner(f *homereview.Fact, d deals.HomeDeal, names map[ids.UUID]stri
 	}
 }
 
-func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]int, ownFact map[string]bool) homereview.Fact {
+func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]int, openTasks map[string]bool) homereview.Fact {
 	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: dealKind, Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader), ReaderRole: string(d.ReaderRole(reader))}
 	if d.PauseEndsAt != nil {
 		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
@@ -136,7 +136,7 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 	b.WriteString(lastExchange(exchangeOf(touches), now.Location()))
 	f.Summary = b.String()
 	for _, a := range exchangeOf(touches) {
-		e := touchEntry(&f, a, roleIn(ownFact, a, touchText), now.Location())
+		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), now.Location())
 		if a.Kind == crmcontracts.ActivityKindTask {
 			e.Head += taskStatus(a, reader, now)
 		}

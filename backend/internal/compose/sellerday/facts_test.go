@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -52,16 +53,43 @@ func TestDealFactReadsAMailWithoutItsQuotedHistoryOrSignOff(t *testing.T) {
 	}
 }
 
-func TestDealFactLeavesOutTheTextOfAMailThatHasItsOwnFact(t *testing.T) {
+// A lead's unanswered request has a fact of its own too. It must stay the
+// lead's buyer evidence, or that lead can never be read as a buyer.
+func TestALeadsOpenRequestStaysItsBuyerEvidence(t *testing.T) {
 	t.Parallel()
-	offer := storedMail("Pricing options", "Happy to walk you through the pricing options.")
-	own := map[string]bool{offer.Id.String(): true}
-	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{offer}, nil, own))
-	if strings.Contains(summary, "Happy to walk you") || !strings.Contains(summary, offer.Id.String()) {
-		t.Fatalf("a mail with its own fact must keep its line and lose its text: %q", summary)
+	const request = "Please quote twelve level sensors."
+	mail := touchAt(crmcontracts.ActivityKindEmail, crmcontracts.ActivityDirectionInbound, time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC), request)
+	id := ids.UUID(mail.Id)
+	lead := homereview.Fact{ID: "lead:1", Kind: leadKind, Record: ids.NewV7().String(), Owner: "me"}
+	lead.Entries = append(lead.Entries, touchEntry(&lead, mail, touchBuyer, time.UTC))
+	waiting := homereview.Fact{ID: "mail:" + id.String(), Kind: "email", Record: id.String(), Owner: "me", Entries: mailText(id, mail.Body, homereview.Entry{Head: entryReceived, Open: true})}
+	review, err := homereview.Prepare(homereview.Input{Reader: "rep", Revision: "1", Day: "2026-01-05", Facts: []homereview.Fact{lead, waiting}}, mail.OccurredAt)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{offer}, nil, nil)); !strings.Contains(summary, "Happy to walk you") {
-		t.Fatalf("a mail without its own fact lost its text: %q", summary)
+	if !strings.Contains(review.Evidence, `"buyer_evidence":["`+request) || !strings.Contains(review.Evidence, "[buyer_evidence 1]") {
+		t.Fatalf("the lead lost its buyer's words: %s", review.Evidence)
+	}
+}
+
+func TestAMailJoinedToItsTaskKeepsItsText(t *testing.T) {
+	t.Parallel()
+	mail := ids.NewV7()
+	in := homereview.Input{Facts: []homereview.Fact{{ID: "activity:1", Kind: "task", Summary: "Answer Ana", SourceActivity: mail.String()}}}
+	body := "See https://example.test/a?b=1 and send the form."
+	includeMail(&in, map[string][]int{mail.String(): {0}}, homereview.Fact{Record: mail.String(), Summary: "Form", Entries: mailText(mail, &body, homereview.Entry{Head: entryReceived})})
+	if len(in.Facts) != 1 || !strings.Contains(factText(in.Facts[0]), "See [link] and send the form.") {
+		t.Fatalf("the task lost the request it was made from: %+v", in.Facts)
+	}
+}
+
+func TestDealFactLeavesOutTheTextOfATaskThatHasItsOwnFact(t *testing.T) {
+	t.Parallel()
+	task := touchAt(crmcontracts.ActivityKindTask, crmcontracts.ActivityDirectionOutbound, time.Time{}, "Ask about the pricing options.")
+	own := map[string]bool{task.Id.String(): true}
+	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{task}, nil, own))
+	if strings.Contains(summary, "Ask about the pricing") || !strings.Contains(summary, task.Id.String()) {
+		t.Fatalf("an open task must keep its line and lose its text: %q", summary)
 	}
 }
 

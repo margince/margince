@@ -50,8 +50,10 @@ type Entry struct {
 	Record string `json:"record"`
 	Head   string `json:"head"`
 	Text   string `json:"text,omitempty"`
-	// Keep marks what others wrote and the notes. A full day shortens it last.
+	// Keep marks what others wrote and the notes. A full day shortens the new ones last.
 	Keep bool `json:"keep,omitempty"`
+	// Open marks a mail the reader has not answered. It gets the most room.
+	Open bool `json:"open,omitempty"`
 }
 
 // Names reports whether the fact or its history is about a record.

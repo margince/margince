@@ -13,6 +13,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -103,5 +104,33 @@ func TestTheMostOverdueEnquiryIsReadFirst(t *testing.T) {
 	}
 	if got := strings.Join(order, ","); got != "overdue,later,no deadline,quiet" {
 		t.Fatalf("lead order %s", got)
+	}
+}
+
+func TestAMailNamesItsWriterOnce(t *testing.T) {
+	t.Parallel()
+	mail := storedMail("Offer", "Here is the offer.")
+	mail.EmailSummary.Counterparty = new("Ana Berg")
+	mail.Voice = &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindUnresolved, DisplayName: new("Ana Berg")}}
+	var f homereview.Fact
+	if head := touchEntry(&f, mail, touchText, time.UTC).Head; strings.Count(head, "Ana Berg") != 1 {
+		t.Errorf("head %q", head)
+	}
+	mail.Voice.Author.DisplayName = new("Ana")
+	if head := touchEntry(&f, mail, touchText, time.UTC).Head; !strings.Contains(head, "counterparty Ana Berg") {
+		t.Errorf("another writer hid who the mail is with: %q", head)
+	}
+}
+
+// A website form marks every line of its visitor's text as quoted. It is still
+// the visitor's own request, and the lead's only evidence.
+func TestAWebsiteEnquiryKeepsItsText(t *testing.T) {
+	t.Parallel()
+	form := touchAt(crmcontracts.ActivityKindNote, crmcontracts.ActivityDirectionInbound, time.Time{}, "> Hello, we need twelve level sensors.\n>\n> Company: Feldt")
+	form.SourceSystem = new(provenance.WebFormSource)
+	lead := homereview.Fact{Kind: leadKind}
+	touchEntry(&lead, form, touchBuyer, time.UTC)
+	if len(lead.BuyerEvidence) != 1 || lead.BuyerEvidence[0] != "Hello, we need twelve level sensors.\n\nCompany: Feldt" {
+		t.Fatalf("buyer evidence %q", lead.BuyerEvidence)
 	}
 }

@@ -40,18 +40,21 @@ const (
 // link can use up the room a message's words need.
 var linkText = regexp.MustCompile(`<?(?:https?://|mailto:)[^\s>\]]+>?`)
 
+// quoteMark is the mark a website form puts before each line of its visitor.
+var quoteMark = regexp.MustCompile(`(?m)^> ?`)
+
 // touchRole is how a fact reads one of its touches.
 type touchRole int
 
 const (
 	touchText   touchRole = iota // the touch's own words, cut to touchRunes
 	touchBuyer                   // a buyer's inbound words, kept as evidence
-	touchListed                  // a touch with a fact of its own
+	touchListed                  // an open task, which has a fact of its own
 )
 
-// roleIn lists a touch apart once it has a fact of its own.
-func roleIn(ownFact map[string]bool, a crmcontracts.Activity, role touchRole) touchRole {
-	if ownFact[a.Id.String()] {
+// roleIn lists an open task apart, because it has a fact of its own.
+func roleIn(openTasks map[string]bool, a crmcontracts.Activity, role touchRole) touchRole {
+	if openTasks[a.Id.String()] {
 		return touchListed
 	}
 	return role
@@ -151,7 +154,7 @@ func lastExchange(chosen []crmcontracts.Activity, loc *time.Location) string {
 // touchEntry reads a mail through its preview, which drops the quoted earlier
 // mail and the signature that the stored body keeps. A buyer's inbound words are
 // read from the body instead: a flattened preview cannot tell their quote from
-// ours. An activity with a fact of its own keeps only its subject here.
+// ours. An open task keeps only its subject here.
 func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc *time.Location) homereview.Entry {
 	label := entryLabel(a)
 	e := homereview.Entry{
@@ -173,7 +176,7 @@ func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc
 		if preview := derefString(mail.Preview); preview != "" && role != touchBuyer {
 			detail = preview
 		}
-		if counterparty := derefString(mail.Counterparty); counterparty != "" {
+		if counterparty := derefString(mail.Counterparty); counterparty != "" && counterparty != authorName(a) {
 			e.Head += ", counterparty " + counterparty
 		}
 		if f.Thread == "" {
@@ -184,12 +187,18 @@ func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc
 		e.Text = subject + " [text is in its own fact]"
 		return e
 	}
-	if role == touchBuyer || a.Kind == crmcontracts.ActivityKindEmail {
+	switch {
+	case a.Kind == crmcontracts.ActivityKindEmail || a.Kind == crmcontracts.ActivityKindMessage:
 		detail = textlang.OwnWords(detail)
+	case derefString(a.SourceSystem) == provenance.WebFormSource:
+		// The form marks each line of the visitor's text as quoted, so the
+		// mail reader would drop the whole enquiry.
+		detail = strings.TrimSpace(quoteMark.ReplaceAllString(detail, ""))
 	}
 	if role == touchBuyer && strings.TrimSpace(detail) != "" {
 		f.BuyerEvidence = append(f.BuyerEvidence, dealstatus.Clip(detail, touchRunes))
-		e.Text = fmt.Sprintf("%s [buyer_evidence %d]", subject, len(f.BuyerEvidence))
+		e.Head += fmt.Sprintf(" [buyer_evidence %d]", len(f.BuyerEvidence))
+		e.Text = subject
 		return e
 	}
 	text := values.CollapseSpace(linkText.ReplaceAllString(detail, "[link]"))
@@ -211,6 +220,14 @@ func entryTime(a crmcontracts.Activity, loc *time.Location) string {
 
 // writerName names who wrote a touch from its recorded author, never from the
 // words of the text.
+// authorName is the display name of whoever wrote the activity, if known.
+func authorName(a crmcontracts.Activity) string {
+	if a.Voice == nil || a.Voice.Author == nil {
+		return ""
+	}
+	return derefString(a.Voice.Author.DisplayName)
+}
+
 func writerName(a crmcontracts.Activity) string {
 	if a.RecordedByAgent != nil && *a.RecordedByAgent {
 		return " recorded by an AI assistant"

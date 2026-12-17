@@ -975,7 +975,7 @@ well the others do.
 | Tries per test case | 3 at first (`RUNS=` changes it for one run); a borderline case gets 3 more at a time, up to 12 |
 | Quality opinions per try | 1; a 2nd when it is within 10 points of a bar or under the lowest, a 3rd when the two are more than 5 apart; the middle one counts |
 | How sure every bound is | one-sided 90% (z = 1.2816 for a pass rate, Student's t for an average score, whose spread is taken as at least 5 points) |
-| Quality bar 70 / 50 / 40: 207 test cases | ✅ Ready needs scores averaging at least 70, allowing for doubt, no case whose best-case average is under 70, and no single try under 40; ⚠️ Usable with care needs at least 50, and no case whose best-case average is under 40 |
+| Quality bar 70 / 50 / 40: 216 test cases | ✅ Ready needs scores averaging at least 70, allowing for doubt, no case whose best-case average is under 70, and no single try under 40; ⚠️ Usable with care needs at least 50, and no case whose best-case average is under 40 |
 | Quality bar 80 / 60 / 50: 40 test cases | ✅ Ready needs scores averaging at least 80, allowing for doubt, no case whose best-case average is under 80, and no single try under 50; ⚠️ Usable with care needs at least 60, and no case whose best-case average is under 50 |
 | Quality bar 75 / 55 / 45: 2 test cases | ✅ Ready needs scores averaging at least 75, allowing for doubt, no case whose best-case average is under 75, and no single try under 45; ⚠️ Usable with care needs at least 55, and no case whose best-case average is under 45 |
 
@@ -1534,7 +1534,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | … best state `partial` | 0 |
 | … best state `stale` | 13 |
 | … `absent` on every binding | 1 |
-| Scenarios in the corpus | 400 |
+| Scenarios in the corpus | 412 |
 | Committed records | 468 |
 | Bindings measured | 17 |
 
@@ -1633,7 +1633,7 @@ Which model to run each site on, and what that choice rests on.
 | [`draft_reply/reply`](#draft_replyreply) | - | - | - | `stale` | 7 | 15 |
 | [`enrich/signature`](#enrichsignature) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.88, 1.00] | `current` | 4 | 9 |
 | [`growth_fit/growth_fit`](#growth_fitgrowth_fit) | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `certified` | 1.00 [0.88, 1.00] | `current` | 2 | 14 |
-| [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `absent` | 11 | 0 |
+| [`home_review/home_review`](#home_reviewhome_review) | - | - | - | `absent` | 23 | 0 |
 | [`nl_search/filter_propose`](#nl_searchfilter_propose) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.94, 1.00] | `current` | 9 | 14 |
 | [`nl_search/search_data_plan`](#nl_searchsearch_data_plan) | - | - | - | `stale` | 7 | 10 |
 | [`offer_draft/draft`](#offer_draftdraft) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.90, 1.00] | `current` | 5 | 14 |
@@ -3311,27 +3311,39 @@ Records (14):
 #### `home_review`
 
 <details>
-<summary><code>home_review/home_review</code>: 11 scenario(s), 0 record(s), best state absent</summary>
+<summary><code>home_review/home_review</code>: 23 scenario(s), 0 record(s), best state absent</summary>
 
 ##### `home_review/home_review`
 
 Scope a run of it can claim: `full_invocation`.
 
-Scenarios (11):
+Scenarios (23):
 
 | Scenario | Expects | Quality | Case |
 |---|---|---|---|
+| `blocked_mail_is_not_a_silent_buyer` | `accepted` | judge | [blocked_mail_is_not_a_silent_buyer.yaml](../../backend/internal/compose/aicert/corpus/home_review/blocked_mail_is_not_a_silent_buyer.yaml) |
+| `buyer_asked_for_no_more_contact` | `accepted` | judge | [buyer_asked_for_no_more_contact.yaml](../../backend/internal/compose/aicert/corpus/home_review/buyer_asked_for_no_more_contact.yaml) |
+| `buyer_asked_to_wait_is_not_pushed` | `accepted` | judge | [buyer_asked_to_wait_is_not_pushed.yaml](../../backend/internal/compose/aicert/corpus/home_review/buyer_asked_to_wait_is_not_pushed.yaml) |
+| `buyer_reply_at_noon_fresh` | `accepted` | checked mechanically | [buyer_reply_at_noon_fresh.yaml](../../backend/internal/compose/aicert/corpus/home_review/buyer_reply_at_noon_fresh.yaml) |
+| `buyer_reply_at_noon_update` | `accepted` | checked mechanically | [buyer_reply_at_noon_update.yaml](../../backend/internal/compose/aicert/corpus/home_review/buyer_reply_at_noon_update.yaml) |
+| `call_recorded_in_a_note_is_not_repeated` | `accepted` | checked mechanically | [call_recorded_in_a_note_is_not_repeated.yaml](../../backend/internal/compose/aicert/corpus/home_review/call_recorded_in_a_note_is_not_repeated.yaml) |
+| `deal_room_question_comes_first` | `accepted` | judge | [deal_room_question_comes_first.yaml](../../backend/internal/compose/aicert/corpus/home_review/deal_room_question_comes_first.yaml) |
 | `delivery_deadline` | `accepted` | checked mechanically | [delivery_deadline.yaml](../../backend/internal/compose/aicert/corpus/home_review/delivery_deadline.yaml) |
 | `dismissed_too_early_is_not_chased_again` | `accepted` | judge | [dismissed_too_early_is_not_chased_again.yaml](../../backend/internal/compose/aicert/corpus/home_review/dismissed_too_early_is_not_chased_again.yaml) |
+| `mail_from_a_colleague_is_not_a_buyer_request` | `accepted` | judge | [mail_from_a_colleague_is_not_a_buyer_request.yaml](../../backend/internal/compose/aicert/corpus/home_review/mail_from_a_colleague_is_not_a_buyer_request.yaml) |
 | `morning_buyer_request_outranks_stale_prep` | `accepted` | checked mechanically | [morning_buyer_request_outranks_stale_prep.yaml](../../backend/internal/compose/aicert/corpus/home_review/morning_buyer_request_outranks_stale_prep.yaml) |
 | `morning_full_portfolio_ranks_the_quote_first` | `accepted` | checked mechanically | [morning_full_portfolio_ranks_the_quote_first.yaml](../../backend/internal/compose/aicert/corpus/home_review/morning_full_portfolio_ranks_the_quote_first.yaml) |
 | `morning_mail_for_colleague_is_not_mine` | `accepted` | checked mechanically | [morning_mail_for_colleague_is_not_mine.yaml](../../backend/internal/compose/aicert/corpus/home_review/morning_mail_for_colleague_is_not_mine.yaml) |
 | `morning_quiet_day_has_no_urgent_work` | `accepted` | checked mechanically | [morning_quiet_day_has_no_urgent_work.yaml](../../backend/internal/compose/aicert/corpus/home_review/morning_quiet_day_has_no_urgent_work.yaml) |
+| `new_website_enquiry_behind_old_leads_comes_first` | `accepted` | judge | [new_website_enquiry_behind_old_leads_comes_first.yaml](../../backend/internal/compose/aicert/corpus/home_review/new_website_enquiry_behind_old_leads_comes_first.yaml) |
 | `order_moves_first_fresh` | `accepted` | checked mechanically | [order_moves_first_fresh.yaml](../../backend/internal/compose/aicert/corpus/home_review/order_moves_first_fresh.yaml) |
 | `order_moves_first_update` | `accepted` | checked mechanically | [order_moves_first_update.yaml](../../backend/internal/compose/aicert/corpus/home_review/order_moves_first_update.yaml) |
 | `partner_check_fresh` | `accepted` | judge | [partner_check_fresh.yaml](../../backend/internal/compose/aicert/corpus/home_review/partner_check_fresh.yaml) |
 | `partner_check_update` | `accepted` | judge | [partner_check_update.yaml](../../backend/internal/compose/aicert/corpus/home_review/partner_check_update.yaml) |
+| `promised_estimate_is_not_a_sent_offer` | `accepted` | judge | [promised_estimate_is_not_a_sent_offer.yaml](../../backend/internal/compose/aicert/corpus/home_review/promised_estimate_is_not_a_sent_offer.yaml) |
+| `request_inside_a_long_mail_is_found` | `accepted` | judge | [request_inside_a_long_mail_is_found.yaml](../../backend/internal/compose/aicert/corpus/home_review/request_inside_a_long_mail_is_found.yaml) |
 | `update_colleague_buyer_is_not_chased` | `accepted` | checked mechanically | [update_colleague_buyer_is_not_chased.yaml](../../backend/internal/compose/aicert/corpus/home_review/update_colleague_buyer_is_not_chased.yaml) |
+| `very_full_day_gets_a_review` | `accepted` | judge | [very_full_day_gets_a_review.yaml](../../backend/internal/compose/aicert/corpus/home_review/very_full_day_gets_a_review.yaml) |
 
 No record: this site has never been certified on any binding.
 

@@ -16,7 +16,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
-	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
@@ -26,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -39,9 +39,8 @@ const (
 // before a full day stops fitting.
 const touchRunes = 800
 
-// reviewInput reads the reader's work as facts. ownFact names the activities
-// already given a fact of their own; it grows with each open task.
-func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, ownFact map[string]bool) (homereview.Input, error) {
+// reviewInput reads the reader's tasks, leads and deals as facts.
+func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) (homereview.Input, error) {
 	in := homereview.Input{Reader: reader.String(), Day: now.Format(time.DateOnly), Language: string(identity.ReaderLanguageForRecord(ctx, tx))}
 	tasks, more, err := s.Activities.ListOpenTasksTx(ctx, tx, activities.ListOpenTasksInput{AsOf: now, AssigneeID: &reader, Limit: 200})
 	if err != nil {
@@ -49,6 +48,7 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 	}
 	in.Subjects = &model.Subjects{}
 	in.Partial = more
+	openTasks := make(map[string]bool, len(tasks))
 	for _, task := range tasks {
 		in.Subjects.Activities = append(in.Subjects.Activities, task.ID)
 		if task.SourceActivityID != nil {
@@ -60,17 +60,17 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 			}
 		}
 		in.Facts = append(in.Facts, reviewTask(task, reader, now))
-		ownFact[task.ID.String()] = true
+		openTasks[task.ID.String()] = true
 	}
 	leads, err := contacts.HomeLeadsTx(ctx, tx, reader, now.UTC(), s.SDRTeam)
 	if err != nil {
 		return in, err
 	}
 	includeLeads(&in, leads, reader, now)
-	if err := leadHistory(ctx, tx, &in, leads, now, ownFact); err != nil {
+	if err := leadHistory(ctx, tx, &in, leads, now, openTasks); err != nil {
 		return in, err
 	}
-	err = s.includeDeals(ctx, tx, reader, now, ownFact, &in)
+	err = s.includeDeals(ctx, tx, reader, now, openTasks, &in)
 	return in, err
 }
 
@@ -248,22 +248,12 @@ func derefString(s *string) string {
 	return *s
 }
 
-// personalMail is the reader's direct and sent mail as facts. It is read before
-// the deals, so a deal fact can leave out a mail that already has its own fact.
+// personalMail is the reader's direct and sent mail as facts.
 type personalMail struct {
 	facts      []homereview.Fact
 	activities []ids.UUID
 	contacts   []ids.UUID
 	partial    bool
-}
-
-// records names each mail that has a fact of its own.
-func (m personalMail) records() map[string]bool {
-	out := make(map[string]bool, len(m.facts))
-	for _, f := range m.facts {
-		out[f.Record] = true
-	}
-	return out
 }
 
 // include adds the mail after tasks, leads and deals. A mail a task was made
@@ -296,12 +286,17 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 		if row.AddressedElsewhere || row.BccOnly || row.JudgeWithheld || row.OwnerID != reader {
 			continue
 		}
+		mail := summaries[row.ActivityID]
+		sender := row.Sender
+		if name := derefString(mail.Counterparty); name != "" && name != sender {
+			sender = name + " <" + sender + ">"
+		}
 		m.facts = append(m.facts, homereview.Fact{
 			ID: "mail:" + row.ActivityID.String(), Kind: row.Kind, Owner: "me", Recipient: "me",
 			Thread: row.ThreadKey, Record: row.ActivityID.String(),
 			Obligation: row.OwedVerdict == activities.OwedVerdictAsksUs,
-			Summary: fmt.Sprintf("%s direct from %s: %s %s", row.OccurredAt.In(now.Location()).Format(time.RFC3339),
-				row.Sender, row.Subject, dealstatus.Clip(derefString(summaries[row.ActivityID].Preview), touchRunes)),
+			Summary:    fmt.Sprintf("%s direct from %s: %s", row.OccurredAt.In(now.Location()).Format(time.RFC3339), sender, row.Subject),
+			Entries:    mailText(row.ActivityID, mail.Preview, homereview.Entry{Head: entryReceived, Keep: true, Open: true}),
 		})
 		m.activities = append(m.activities, row.ActivityID)
 		if !row.ContactID.IsZero() {
@@ -328,8 +323,9 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 		id := row.ActivityID.String()
 		m.facts = append(m.facts, homereview.Fact{
 			ID: "sent:" + id, Kind: "sent", Owner: "me", Record: id, Thread: row.ThreadKey,
-			Summary: fmt.Sprintf("%s sent by me to %s; no reply visible: %.180s %s", row.SentAt.In(now.Location()).Format(time.DateOnly),
-				derefString(mail.Counterparty), row.Subject, dealstatus.Clip(derefString(mail.Preview), touchRunes)),
+			Summary: fmt.Sprintf("%s sent by me to %s; no reply visible: %.180s", row.SentAt.In(now.Location()).Format(time.DateOnly),
+				derefString(mail.Counterparty), row.Subject),
+			Entries: mailText(row.ActivityID, mail.Preview, homereview.Entry{Head: entrySent}),
 		})
 		m.activities = append(m.activities, row.ActivityID)
 		if mail.CounterpartyContactId != nil {
@@ -339,10 +335,22 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 	return m, nil
 }
 
+// mailText is the text of a mail with a fact of its own. The review shortens it
+// as the day needs, so a light day reads the whole mail.
+func mailText(id ids.UUID, preview *string, e homereview.Entry) []homereview.Entry {
+	e.Text = values.CollapseSpace(linkText.ReplaceAllString(derefString(preview), "[link]"))
+	if e.Text == "" {
+		return nil
+	}
+	e.Record = id.String()
+	return []homereview.Entry{e}
+}
+
 func includeMail(in *homereview.Input, reminders map[string][]int, f homereview.Fact) {
 	if linked := reminders[f.Record]; len(linked) > 0 {
 		for _, i := range linked {
 			in.Facts[i].Summary += "; " + f.Summary
+			in.Facts[i].Entries = append(in.Facts[i].Entries, f.Entries...)
 			if f.Thread != "" {
 				in.Facts[i].Thread = f.Thread
 			}

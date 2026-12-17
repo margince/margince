@@ -10,77 +10,95 @@ import (
 )
 
 // EvidenceLimit is the most fact text one review sends, in bytes. The rest of a
-// turn's limit holds the goal and room for the record reads.
-const EvidenceLimit = 64 << 10
+// turn's limit holds the goal and a retry. A record read with no room left is
+// answered as omitted, because a missing deal costs more than a missing detail.
+const EvidenceLimit = 78 << 10
 
-// room is how many runes one entry's text keeps: what others wrote and the
-// notes, then the rest.
-type room struct{ kept, rest int }
+// room is how many runes one entry's text keeps: a mail still to answer, the
+// newest entries, then the rest.
+type room struct{ open, newest, rest int }
 
-// rooms go from a light day to a full one. Our own words shrink first, because
-// the request and the decision stand in what others wrote. Below 400 runes a
+// rooms go from a light day to a full one. Older entries shrink first, because
+// the state of a deal stands in its newest ones. A request can stand in the
+// middle of a mail still to answer, so that one shrinks last. Below 400 runes a
 // message lost too many of the facts a review needs.
-var rooms = []room{{800, 800}, {800, 400}, {600, 400}, {400, 400}, {400, 300}}
+var rooms = []room{
+	{3000, 800, 800}, {3000, 800, 400}, {3000, 800, 250}, {2000, 600, 200}, {1500, 500, 150}, {1000, 400, 120}, {800, 400, 80},
+}
+
+// newestKept is how far down a history received words and notes count as new.
+const newestKept = 3
 
 // fit shortens the history until the evidence fits, then drops the calmest
 // facts, so a full day is reviewed in part instead of refused whole. An
 // obligation is never dropped.
 func (r *Review) fit(rows []Fact) []Fact {
-	var sized []Fact
-	size := 0
 	for _, space := range rooms {
-		sized, size = withRoom(rows, space), 0
-		for _, f := range sized {
-			size += factBytes(f)
-		}
-		if size <= EvidenceLimit {
+		if sized := withRoom(rows, space); evidenceBytes(sized) <= EvidenceLimit {
 			return sized
 		}
 	}
 	kept := slices.Clone(rows)
-	for size > EvidenceLimit {
-		at := calmest(sized)
-		if at < 0 {
-			break
+	for {
+		// Cut again after each drop: a dropped fact may have held the text
+		// another copy pointed to.
+		sized := withRoom(kept, rooms[len(rooms)-1])
+		at := calmest(kept)
+		if at < 0 || evidenceBytes(sized) <= EvidenceLimit {
+			return sized
 		}
-		size -= factBytes(sized[at])
-		r.drop(sized[at].ID)
-		sized = slices.Delete(sized, at, at+1)
+		r.drop(kept[at].ID)
 		kept = slices.Delete(kept, at, at+1)
 	}
-	// Cut again from the kept facts: a dropped fact may have held the text a
-	// later copy pointed back to.
-	return withRoom(kept, rooms[len(rooms)-1])
 }
 
-// factBytes is a fact's share of the evidence: its text plus the keys around it.
-func factBytes(f Fact) int {
-	size := 160 + len(f.ID) + len(f.Kind) + len(f.Record) + len(f.Summary) + len(f.Owner) + len(f.Recipient) +
-		len(f.SourceActivity) + len(f.Thread) + len(f.Due) + len(f.WaitingUntil)
-	for _, words := range f.BuyerEvidence {
-		size += len(words) + 3
-	}
-	for _, e := range f.Entries {
-		size += 40 + len(e.Record) + len(e.Head) + len(e.Text)
+func evidenceBytes(rows []Fact) int {
+	size := 0
+	for _, f := range rows {
+		size += factBytes(f)
 	}
 	return size
 }
 
-// withRoom cuts each entry's text to space and gives a message filed on two
-// records its text once.
+// factBytes is a fact's share of the evidence: its text, plus the keys around it
+// and the short labels its record ids are sent as.
+func factBytes(f Fact) int {
+	size := 160 + len(f.Kind) + len(f.Summary) + len(f.Owner) + len(f.Recipient) + len(f.Due) + len(f.WaitingUntil)
+	for _, words := range f.BuyerEvidence {
+		size += len(words) + 3
+	}
+	for _, e := range f.Entries {
+		size += 45 + len(e.Head) + len(e.Text)
+	}
+	return size
+}
+
+// withRoom cuts each entry's text to space and gives a message its text once:
+// in its own fact, or else where it first stands.
 func withRoom(rows []Fact, space room) []Fact {
-	shown := map[string]bool{}
+	own, shown := map[string]bool{}, map[string]bool{}
+	for _, f := range rows {
+		for _, e := range f.Entries {
+			own[e.Record] = own[e.Record] || (e.Record != "" && e.Record == f.Record)
+		}
+	}
 	out := slices.Clone(rows)
 	for i := range out {
 		out[i].Entries = slices.Clone(out[i].Entries)
 		for j := range out[i].Entries {
 			e := &out[i].Entries[j]
 			limit := space.rest
-			if e.Keep {
-				limit = space.kept
-			}
-			e.Keep = false
 			switch {
+			case e.Open:
+				limit = space.open
+			case e.Keep && j < newestKept, j == 0 && out[i].Kind != leadKind:
+				limit = space.newest
+			}
+			e.Keep, e.Open = false, false
+			switch {
+			case own[e.Record] && e.Record != out[i].Record:
+				e.Text = "[text is in its own fact]"
+				continue
 			case e.Record != "" && shown[e.Record]:
 				e.Text = "[text is above]"
 			case e.Text != "":
@@ -93,8 +111,9 @@ func withRoom(rows []Fact, space room) []Fact {
 }
 
 // calmest is the fact a full day gives up first. That is work a colleague
-// holds, then a lead, then a sent follow-up, then the reader's own quiet work,
-// the latest listed first. It answers -1 when only obligations are left.
+// holds, then a quiet lead, then a sent follow-up, then the reader's own quiet
+// work, the latest listed first. A lead with a date waits for us, so it is not
+// quiet. It answers -1 when only obligations are left.
 func calmest(rows []Fact) int {
 	at, rank := -1, 0
 	for i, f := range slices.Backward(rows) {
@@ -111,9 +130,9 @@ func calmRank(f Fact) int {
 		return 0
 	case f.Owner != "me":
 		return 4
-	case f.Kind == leadKind:
+	case f.Kind == leadKind && f.Due == "":
 		return 3
-	case f.Kind == "sent":
+	case f.Kind == sentKind:
 		return 2
 	}
 	return 1

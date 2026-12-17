@@ -14,17 +14,18 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptref"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 const (
 	dealKind      = "deal"
 	leadKind      = "lead"
+	sentKind      = "sent"
 	actNow        = "act"
 	checkFirst    = "check"
 	waitAction    = "wait"
@@ -182,16 +183,30 @@ func (in Input) CanPublish(result Result) bool {
 	if result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
 		return false
 	}
-	if len(result.Unassessed) == 0 {
-		return len(in.Facts) == 0 || len(result.Decisions) > 0
+	if len(result.Decisions) == 0 {
+		return len(in.Facts) == 0 && len(result.Unassessed) == 0
 	}
-	if !result.Partial || len(result.Unassessed) != 1 || len(result.Decisions) == 0 {
-		return false
+	left := in.leftOut(result)
+	if len(left) == 0 {
+		return true
 	}
-	return slices.ContainsFunc(in.Facts, func(f Fact) bool {
-		return f.ID == result.Unassessed[0] && f.Kind == dealKind && !f.Obligation
+	return len(left) == 1 && slices.ContainsFunc(in.Facts, func(f Fact) bool {
+		return f.ID == left[0] && f.Kind == dealKind && !f.Obligation
 	})
 }
+
+// leftOut names the unassessed work. A mail that asks the reader for nothing is
+// not in it, because a reviewer often covers that mail in its deal's brief.
+func (in Input) leftOut(result Result) []string {
+	return slices.DeleteFunc(slices.Clone(result.Unassessed), func(id string) bool {
+		return slices.ContainsFunc(in.Facts, func(f Fact) bool {
+			return f.ID == id && !f.Obligation && (f.Kind == "email" || f.Kind == "message" || f.Kind == sentKind)
+		})
+	})
+}
+
+// LeftOut names the work this review's result gives no decision for.
+func (r *Review) LeftOut(result Result) []string { return r.input.leftOut(result) }
 
 // Empty keeps all sources outstanding when a run fails.
 func (r *Review) Empty() Result {
@@ -239,7 +254,8 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 			out.Unassessed = append(out.Unassessed, f.ID)
 			out.Partial = true
 			if f.Obligation {
-				return r.Empty(), errors.New("keep every personal obligation in decisions")
+				ref, _ := r.ids.RefOf(f.ID)
+				return r.Empty(), fmt.Errorf("%s: keep every personal obligation in decisions", ref)
 			}
 		}
 	}
@@ -255,6 +271,11 @@ func (d Decision) missingDealBrief(f Fact, day string) bool {
 		(!d.hasAdvice() || d.Action == "routine" && strings.TrimSpace(d.Why) == "")
 }
 
+// longestReason is the most runes one reason keeps. The goal asks for 240.
+// Refusing a reason a little over it would refuse the whole day, and a second
+// full answer does not fit the output budget.
+const longestReason = 400
+
 func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDecision) (map[string]bool, error) {
 	seen := make(map[string]bool)
 	for i, answer := range decisions {
@@ -269,8 +290,13 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 			seen[id] = false
 			continue
 		}
+		d.Why = textcut.RunesMarked(d.Why, longestReason, "…")
+		// A later task the reader waits on is calm work that stays in sight.
+		if d.Action == waitAction && f.Obligation && f.WaitingUntil <= r.input.Day {
+			d.Action = "routine"
+		}
 		if err := r.validateDecision(d, f); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s: %w", answer.ID, err)
 		}
 		if first == "" && d.Action == actNow {
 			return nil, errors.New("place the urgent action first")
@@ -289,8 +315,8 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 }
 
 func (r *Review) validateDecision(d Decision, f Fact) error {
-	if (strings.TrimSpace(d.Why) == "" && d.Action != skipAction) || utf8.RuneCountInString(d.Why) > 240 || r.redact(d.Why) != d.Why {
-		return errors.New("give a brief reason without identifiers")
+	if (strings.TrimSpace(d.Why) == "" && d.Action != skipAction) || r.redact(d.Why) != d.Why {
+		return errors.New("give a reason without identifiers")
 	}
 	if r.records != nil {
 		if _, ok := r.records.refs.NamedIn(d.Why); ok {
@@ -333,8 +359,8 @@ func checkAction(d Decision, f Fact) error {
 	case actNow, checkFirst, "routine":
 		return nil
 	case waitAction:
-		if d.Review == "" || f.Obligation {
-			return errors.New("keep pending obligations visible and date any wait")
+		if d.Review == "" {
+			return errors.New("give the wait a future review date")
 		}
 	case skipAction, unknownAction:
 		if f.Obligation {

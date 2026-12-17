@@ -73,9 +73,13 @@ A deal shows its newest three messages, the last one of each kind, two notes and
 never hides the last message received. `entryLabel` in `sellerday/entries.go` names each one from stored fields, never
 from its words. A mail that bounced or never left says so. Leads that wait for our first reply are read first.
 
-A day too full for one turn is still reviewed. `fit` in `shared/homereview` first cuts each message shorter, our own words
-before the words of others. Only then does it drop the quietest facts and mark the review partial. It never drops a
-promise or a reply owed. A colleague's work goes first, then leads, then sent mail.
+A day too full for one turn is still reviewed. `fit` in `shared/homereview` first cuts each message shorter: older
+entries first, then the newest, and a mail still to answer last. Only then does it drop the quietest facts and mark the
+review partial, never a promise or a reply owed. A colleague's work goes first, then leads that do not wait for us, then
+sent mail.
+
+The validator cuts a reason that is too long instead of refusing the day. A `wait` on the reader's own task becomes
+`routine`, so the task stays listed. A mail that asks for nothing may be left to its deal's brief.
 
 ## How a row is ranked
 

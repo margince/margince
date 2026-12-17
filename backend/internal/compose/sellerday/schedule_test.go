@@ -215,7 +215,7 @@ func TestNightlyAndHourlySlotsUseTheLocalDateAndElapsedTime(t *testing.T) {
 func TestLeadReviewSeparatesBuyerWordsFromOurOutreach(t *testing.T) {
 	const request = "Please price a network audit."
 	var fact homereview.Fact
-	mail := crmcontracts.Activity{Body: new(request)}
+	mail := crmcontracts.Activity{Kind: crmcontracts.ActivityKindEmail, Body: new(request)}
 	if e := touchEntry(&fact, mail, touchText, time.UTC); len(fact.BuyerEvidence) != 0 || !strings.Contains(e.Text, request) {
 		t.Fatal("outreach became buyer evidence")
 	}

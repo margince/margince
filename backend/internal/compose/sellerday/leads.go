@@ -54,7 +54,7 @@ func leadCitations(lead contacts.HomeLead) []ids.UUID {
 }
 
 // Hydrate citations through the timeline's own permission and content checks.
-func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []contacts.HomeLead, now time.Time, ownFact map[string]bool) error {
+func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []contacts.HomeLead, now time.Time, openTasks map[string]bool) error {
 	links := make(map[string]contacts.HomeLead)
 	for _, lead := range leads {
 		if len(lead.ActivityIDs) > 0 || lead.UpcomingMeeting != nil {
@@ -102,7 +102,7 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 				if booking != nil && id == *booking {
 					a.Body = bookingDescription(a.Body)
 				}
-				entry := touchEntry(f, a, roleIn(ownFact, a, role), now.Location())
+				entry := touchEntry(f, a, roleIn(openTasks, a, role), now.Location())
 				if booking != nil && id == *booking {
 					entry.Head += ", upcoming booking only"
 				}
