@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -315,4 +317,69 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 	check("Send Casey the revision.")
 	grant(false)
 	check("")
+}
+
+// A lead that is no contact yet answers our mail by a reply filed under the
+// lead alone. The review then reads our mail as answered, never as waiting.
+func TestHomeReviewReadsALeadsReplyAsTheAnswerToOurMail(t *testing.T) {
+	t.Parallel()
+	for name, replied := range map[string]bool{"unanswered": false, "answered": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			payload := reviewPayloadAfterLeadMail(t, replied)
+			if waiting := strings.Contains(payload, "no reply visible"); waiting == replied {
+				t.Errorf("%s mail to a lead: the review reads it as waiting = %t", name, waiting)
+			}
+		})
+	}
+}
+
+// reviewPayloadAfterLeadMail seeds the reader's mail to a lead, four days
+// before the first review, and the lead's reply on its thread when replied.
+// It returns what the first review sent the model.
+func reviewPayloadAfterLeadMail(t *testing.T, replied bool) string {
+	t.Helper()
+	re := setupRunner(t)
+	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	owner := re.sessionUser(t)
+	setReviewHours(t, re)
+	now := time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC)
+	var lead struct{ ID string }
+	if status := re.Call(t, http.MethodPost, "/v1/leads", integration.AnyMap{"owner_id": owner.String(), "source": "manual", "email": "lead@acre.test", "full_name": "Casey Lane"}, nil, &lead); status != http.StatusCreated {
+		t.Fatalf("creating the lead returned %d", status)
+	}
+	thread := "thread-" + lead.ID
+	seed := func(direction string, at time.Time, fromSeat *ids.UserID, fromAddress *string) {
+		t.Helper()
+		mail := ids.NewV7()
+		for _, statement := range []struct {
+			sql  string
+			args []any
+		}{
+			{`INSERT INTO activity (id, kind, direction, subject, body, occurred_at, created_at, thread_key, source, captured_by)
+				VALUES ($1, 'email', $2, 'The proposal', 'Here is the proposal.', $3, $3, $4, 'manual', 'human:seed')`, []any{mail, direction, at, thread}},
+			{`INSERT INTO activity_participant (activity_id, role, user_id, address) VALUES ($1, 'from', $2, $3)`, []any{mail, fromSeat, fromAddress}},
+			{`INSERT INTO activity_link (activity_id, entity_type, lead_id) VALUES ($1, 'lead', $2)`, []any{mail, lead.ID}},
+		} {
+			if _, err := re.Owner.Exec(re.wsCtx, statement.sql, statement.args...); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	seed("outbound", now.AddDate(0, 0, -4), &owner, nil)
+	if replied {
+		address := "lead@acre.test"
+		seed("inbound", now.AddDate(0, 0, -2), nil, &address)
+	}
+	if status := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("Home review permission returned %d", status)
+	}
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	calls := re.brain.Calls()
+	if len(calls) == 0 {
+		t.Fatal("the review never reached the model")
+	}
+	return string(calls[0].Payload)
 }

@@ -43,6 +43,12 @@ func (e *loadEnv) customerAt(t *testing.T, lifecycle string) ids.UUID {
 // stamped as sender with no address. A from address is mail logged by hand.
 func (e *loadEnv) sentTo(t *testing.T, contact ids.UUID, from string, ago time.Duration) (ids.UUID, string) {
 	t.Helper()
+	return e.sentUnder(t, "contact", contact, from, ago)
+}
+
+// sentUnder is sentTo for a message filed under a record of kind entity.
+func (e *loadEnv) sentUnder(t *testing.T, entity string, record ids.UUID, from string, ago time.Duration) (ids.UUID, string) {
+	t.Helper()
 	activity, thread := ids.NewV7(), "thread-"+ids.NewV7().String()
 	e.exec(t, `INSERT INTO activity (id, kind, direction, subject, occurred_at, thread_key, source, captured_by)
 		VALUES ($1, 'email', 'outbound', 'the proposal', now() - $2::interval, $3, 'seed', 'system')`,
@@ -54,8 +60,8 @@ func (e *loadEnv) sentTo(t *testing.T, contact ids.UUID, from string, ago time.D
 		e.exec(t, `INSERT INTO activity_participant (id, activity_id, role, address)
 			VALUES ($1, $2, 'from', $3)`, ids.NewV7(), activity, from)
 	}
-	e.exec(t, `INSERT INTO activity_link (id, activity_id, entity_type, contact_id)
-		VALUES ($1, $2, 'contact', $3)`, ids.NewV7(), activity, contact)
+	e.exec(t, `INSERT INTO activity_link (id, activity_id, entity_type, `+entity+`_id)
+		VALUES ($1, $2, $3, $4)`, ids.NewV7(), activity, entity, record)
 	return activity, thread
 }
 
@@ -86,12 +92,19 @@ func (e *loadEnv) followUpReaderAs(seat ids.UUID, without ...string) context.Con
 // when thread is set, or a call when it is not.
 func (e *loadEnv) afterwards(t *testing.T, contact ids.UUID, kind, direction, thread string) {
 	t.Helper()
+	e.afterwardsUnder(t, "contact", contact, kind, direction, thread)
+}
+
+// afterwardsUnder is afterwards for a later activity filed under a record of
+// kind entity.
+func (e *loadEnv) afterwardsUnder(t *testing.T, entity string, record ids.UUID, kind, direction, thread string) {
+	t.Helper()
 	activity := ids.NewV7()
 	e.exec(t, `INSERT INTO activity (id, kind, direction, subject, occurred_at, thread_key, source, captured_by)
 		VALUES ($1, $2, NULLIF($3, ''), 'later', now() - interval '1 hour', NULLIF($4, ''), 'seed', 'system')`,
 		activity, kind, direction, thread)
-	e.exec(t, `INSERT INTO activity_link (id, activity_id, entity_type, contact_id)
-		VALUES ($1, $2, 'contact', $3)`, ids.NewV7(), activity, contact)
+	e.exec(t, `INSERT INTO activity_link (id, activity_id, entity_type, `+entity+`_id)
+		VALUES ($1, $2, $3, $4)`, ids.NewV7(), activity, entity, record)
 }
 
 func awaited(t *testing.T, s *Store, e *loadEnv, activity ids.UUID) bool {
@@ -190,6 +203,57 @@ func TestAReplyOrACallSettlesTheFollowUp(t *testing.T) {
 	}
 	if awaited(t, s, e, older) || !awaited(t, s, e, newer) {
 		t.Error("two unanswered messages to one contact did not leave only the newer as the follow-up")
+	}
+}
+
+// workingLead writes a lead the rep works that is no contact yet, so every
+// activity about it is filed under the lead alone.
+func (e *loadEnv) workingLead(t *testing.T) ids.UUID {
+	t.Helper()
+	lead := ids.NewV7()
+	e.exec(t, `INSERT INTO lead (id, full_name, status, source, captured_by, owner_id)
+		VALUES ($1, 'Lead Buyer', 'engaged', 'manual', 'human:seed', $2)`, lead, e.rep)
+	return lead
+}
+
+// A lead that is no contact yet answers our mail as a contact does: by a reply
+// on its thread or by a call since. Another lead on the thread answers nothing.
+func TestALeadsReplyOrCallSettlesTheFollowUp(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	s := storeAddressing(e, readerAddress)
+
+	replied := e.workingLead(t)
+	answered, thread := e.sentUnder(t, "lead", replied, "", 3*24*time.Hour)
+	e.afterwardsUnder(t, "lead", replied, "email", "inbound", thread)
+
+	called := e.workingLead(t)
+	phoned, _ := e.sentUnder(t, "lead", called, "", 3*24*time.Hour)
+	e.afterwardsUnder(t, "lead", called, "call", "", "")
+
+	open, openThread := e.sentUnder(t, "lead", e.workingLead(t), "", 3*24*time.Hour)
+	e.afterwardsUnder(t, "lead", e.workingLead(t), "email", "inbound", openThread)
+
+	if awaited(t, s, e, answered) {
+		t.Error("a lead answered our mail on its thread, yet the mail is still a follow-up")
+	}
+	if awaited(t, s, e, phoned) {
+		t.Error("a call with the lead since our mail left the mail a follow-up")
+	}
+	if !awaited(t, s, e, open) {
+		t.Error("another lead's mail on the thread settled the follow-up")
+	}
+
+	tx, err := e.owner.Begin(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	states, err := EmailStatesFor(e.followUpReader(), tx, []ids.UUID{answered, open}, clocktest.Now(t))
+	if rollback := tx.Rollback(context.Background()); err != nil || rollback != nil {
+		t.Fatalf("reading the badges: %v, rolling back: %v", err, rollback)
+	}
+	if states[answered].Move != crmcontracts.EmailSummaryMoveNone || states[open].Move != crmcontracts.EmailSummaryMoveWaitingForThem {
+		t.Errorf("badges: answered %q, open %q; want none and waiting_for_them", states[answered].Move, states[open].Move)
 	}
 }
 
