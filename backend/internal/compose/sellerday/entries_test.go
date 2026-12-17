@@ -11,7 +11,9 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -63,9 +65,13 @@ func TestATouchIsLabelledFromItsRecordedFields(t *testing.T) {
 	parked.EmailSummary.Delivery = &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStateParked}
 	chat := touchAt(crmcontracts.ActivityKindMessage, out, at, "")
 	chat.MessageDelivery = &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStatePending}
+	byHand := storedMail("Offer", "Here is the offer.")
+	byHand.EmailSummary.Delivery = &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStateParked, ReasonCode: new(deliveryreason.SentByHand)}
+	call := touchAt(crmcontracts.ActivityKindCall, crmcontracts.ActivityDirectionInbound, at, "")
 	for want, a := range map[string]crmcontracts.Activity{
 		entryNote: note, entryDealRoom: roomNote, entryReceived: formNote, entrySent: storedMail("Offer", "Here is the offer."),
-		"SENT, BOUNCED": bounced, "NOT SENT, STOPPED": parked, "NOT SENT YET": chat,
+		"SENT, BOUNCED": bounced, "NOT SENT, STOPPED": parked, "NOT SENT YET": chat, "SENT BY HAND": byHand,
+		"CALL, INBOUND": call,
 	} {
 		if got := entryLabel(a); got != want {
 			t.Errorf("label %q, want %q", got, want)
@@ -77,7 +83,25 @@ func TestALinkInAMessageIsNamedNotCopied(t *testing.T) {
 	t.Parallel()
 	mail := storedMail("Slides", "The deck is at https://example.test/very/long/tracking?id=123 for review.")
 	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil))
-	if strings.Contains(text, "example.test") || !strings.Contains(text, "The deck is at [link] for review.") {
+	if strings.Contains(text, "example.test") || !strings.Contains(text, "The deck is at [link] for review.") ||
+		!strings.Contains(text, "received none in the last 25 entries") {
 		t.Fatalf("the link reached the reviewer: %s", text)
+	}
+}
+
+// Among leads owed a first reply, the most overdue is read first.
+func TestTheMostOverdueEnquiryIsReadFirst(t *testing.T) {
+	t.Parallel()
+	soon, late := time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC), time.Date(2026, 1, 8, 9, 0, 0, 0, time.UTC)
+	leads := []contacts.HomeLead{
+		{Name: "quiet"}, {Name: "later", OwesReply: true, Deadline: &late},
+		{Name: "no deadline", OwesReply: true}, {Name: "overdue", OwesReply: true, Deadline: &soon},
+	}
+	var order []string
+	for _, l := range urgentFirst(leads) {
+		order = append(order, l.Name)
+	}
+	if got := strings.Join(order, ","); got != "overdue,later,no deadline,quiet" {
+		t.Fatalf("lead order %s", got)
 	}
 }

@@ -14,6 +14,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -77,6 +78,12 @@ func entryLabel(a crmcontracts.Activity) string {
 			return sentLabel(a)
 		}
 		return "SENDER SIDE UNKNOWN"
+	case crmcontracts.ActivityKindCall, crmcontracts.ActivityKindMeeting:
+		// The writer of a call is the seat that logged it, so only its side
+		// says who called whom.
+		if side := activities.WriterSide(a); side != "" {
+			return strings.ToUpper(string(a.Kind) + ", " + side)
+		}
 	}
 	return strings.ToUpper(string(a.Kind))
 }
@@ -93,6 +100,9 @@ func sentLabel(a crmcontracts.Activity) string {
 		case crmcontracts.EmailDeliveryStateBounced:
 			return "SENT, BOUNCED"
 		case crmcontracts.EmailDeliveryStateParked:
+			if derefString(delivery.ReasonCode) == deliveryreason.SentByHand {
+				return "SENT BY HAND"
+			}
 			return "NOT SENT, STOPPED"
 		case crmcontracts.EmailDeliveryStatePending:
 			return "NOT SENT YET"
@@ -124,7 +134,8 @@ func exchangeOf(history []crmcontracts.Activity) []crmcontracts.Activity {
 }
 
 // lastExchange states when a message last came in and went out, as dates the
-// model need not work out from the entries.
+// model need not work out from the entries. The read is bounded, so an older
+// message can exist when none is seen.
 func lastExchange(chosen []crmcontracts.Activity, loc *time.Location) string {
 	last := func(label string) string {
 		for _, a := range chosen {
@@ -132,7 +143,7 @@ func lastExchange(chosen []crmcontracts.Activity, loc *time.Location) string {
 				return entryTime(a, loc)
 			}
 		}
-		return "none seen"
+		return fmt.Sprintf("none in the last %d entries", historyDepth)
 	}
 	return "; last message received " + last(entryReceived) + ", sent " + last(entrySent)
 }

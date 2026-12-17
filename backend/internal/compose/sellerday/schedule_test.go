@@ -162,6 +162,15 @@ func TestANewEnquiryOwedAReplyIsReviewedAheadOfOldQuietLeads(t *testing.T) {
 	}
 }
 
+func TestFoldedLeadLinkedToTaskRetainsContactScope(t *testing.T) {
+	lead, contact := ids.NewV7(), ids.NewV7()
+	in := homereview.Input{Subjects: &model.Subjects{Leads: []ids.UUID{lead}}}
+	includeLeads(&in, []contacts.HomeLead{{ID: lead, ContactIDs: []ids.UUID{contact}}}, ids.NewV7(), time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC))
+	if len(in.Facts) != 0 || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
+		t.Fatal("a linked task must keep the contact restriction without another lead suggestion")
+	}
+}
+
 func TestNightlyAndHourlySlotsUseTheLocalDateAndElapsedTime(t *testing.T) {
 	hours := identity.WorkingHours{Days: []int{7}, StartMinute: 0, EndMinute: 12 * 60, Timezone: "America/New_York"}
 	user := ids.From[ids.UserKind](ids.NewV7())

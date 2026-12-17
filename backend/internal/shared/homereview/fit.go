@@ -37,17 +37,20 @@ func (r *Review) fit(rows []Fact) []Fact {
 			return sized
 		}
 	}
-	rows = sized
+	kept := slices.Clone(rows)
 	for size > EvidenceLimit {
-		at := calmest(rows)
+		at := calmest(sized)
 		if at < 0 {
 			break
 		}
-		size -= factBytes(rows[at])
-		r.drop(rows[at].ID)
-		rows = slices.Delete(rows, at, at+1)
+		size -= factBytes(sized[at])
+		r.drop(sized[at].ID)
+		sized = slices.Delete(sized, at, at+1)
+		kept = slices.Delete(kept, at, at+1)
 	}
-	return rows
+	// Cut again from the kept facts: a dropped fact may have held the text a
+	// later copy pointed back to.
+	return withRoom(kept, rooms[len(rooms)-1])
 }
 
 // factBytes is a fact's share of the evidence: its text plus the keys around it.

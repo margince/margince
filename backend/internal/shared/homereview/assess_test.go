@@ -335,3 +335,30 @@ func TestAFullDayShortensItsMessagesBeforeDroppingAFact(t *testing.T) {
 		t.Error("the messages were not shortened, or the shortening hint reached the model")
 	}
 }
+
+// A fact dropped from a full day must not take with it the text a later copy
+// of the same message points back to.
+func TestAMessageKeepsItsTextWhenTheFactShowingItFirstIsDropped(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	words := strings.Repeat("The buyer asks about the rollout plan and its timing. ", 15)
+	shared := Entry{Record: "shared-mail", Head: "RECEIVED 2026-06-16, email by Ana", Text: "Please send both quotes.", Keep: true}
+	facts := []Fact{{ID: "lead:first", Kind: "lead", Owner: "me", Summary: "Enquiry", Entries: []Entry{shared}}}
+	for i := range 40 {
+		var entries []Entry
+		for j := range 6 {
+			entries = append(entries, Entry{Record: fmt.Sprintf("mail-%d-%d", i, j), Head: "RECEIVED", Text: words, Keep: true})
+		}
+		facts = append(facts, Fact{ID: fmt.Sprintf("task:%d", i), Kind: "task", Owner: "me", Obligation: true, Summary: "Reply", Entries: entries})
+	}
+	facts[len(facts)-1].Entries = append(facts[len(facts)-1].Entries, shared)
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(review.Evidence, "Enquiry") {
+		t.Fatal("the lead was kept, so this day does not test a drop")
+	}
+	if !strings.Contains(review.Evidence, "Please send both quotes.") || strings.Contains(review.Evidence, "[text is above]") {
+		t.Error("the kept copy points back to text that was dropped")
+	}
+}

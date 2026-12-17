@@ -90,9 +90,9 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 	}
 }
 
-// urgentFirst puts the leads that wait for our first reply first, then the
-// newest exchange. A review leaves out the leads past its room, so a new
-// enquiry must not queue behind old quiet leads.
+// urgentFirst puts the leads that wait for our first reply first, the most
+// overdue of them first, then the newest exchange. A review leaves out the
+// leads past its room, so an owed enquiry must not queue behind quiet leads.
 func urgentFirst(leads []contacts.HomeLead) []contacts.HomeLead {
 	latest := func(l contacts.HomeLead) time.Time {
 		var at time.Time
@@ -105,8 +105,15 @@ func urgentFirst(leads []contacts.HomeLead) []contacts.HomeLead {
 	}
 	out := slices.Clone(leads)
 	slices.SortStableFunc(out, func(a, b contacts.HomeLead) int {
-		if a.OwesReply != b.OwesReply {
-			if a.OwesReply {
+		switch {
+		case a.OwesReply != b.OwesReply && a.OwesReply:
+			return -1
+		case a.OwesReply != b.OwesReply:
+			return 1
+		case a.OwesReply && a.Deadline != nil && b.Deadline != nil:
+			return a.Deadline.Compare(*b.Deadline)
+		case a.OwesReply && (a.Deadline == nil) != (b.Deadline == nil):
+			if a.Deadline != nil {
 				return -1
 			}
 			return 1
