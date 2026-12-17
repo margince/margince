@@ -117,9 +117,11 @@ func jsonLen(s string) int {
 // in its own fact, or else where it first stands.
 func withRoom(rows []Fact, space room) []Fact {
 	own, shown, beside := map[string]bool{}, map[string]bool{}, besideWork(rows)
+	widest := map[string]int{}
 	for _, f := range rows {
-		for _, e := range f.Entries {
+		for j, e := range f.Entries {
 			own[e.Record] = own[e.Record] || (e.Record != "" && e.Record == f.Record)
+			widest[e.Record] = max(widest[e.Record], entryRoom(f, j, space, beside))
 		}
 	}
 	out := slices.Clone(rows)
@@ -127,14 +129,10 @@ func withRoom(rows []Fact, space room) []Fact {
 		out[i].Entries = slices.Clone(out[i].Entries)
 		for j := range out[i].Entries {
 			e := &out[i].Entries[j]
-			limit := space.rest
-			switch {
-			case e.Open:
-				limit = space.open
-			case e.Keep && j < newestKept, j == 0 && out[i].Kind != leadKind:
-				limit = space.newest
-			case beside[out[i].ID] && j < newestKept:
-				limit = max(limit, termsRunes)
+			limit := entryRoom(out[i], j, space, beside)
+			if e.Record != "" {
+				// The one copy kept gets the room of its widest place.
+				limit = widest[e.Record]
 			}
 			e.Keep, e.Open = false, false
 			switch {
@@ -150,6 +148,20 @@ func withRoom(rows []Fact, space room) []Fact {
 		}
 	}
 	return out
+}
+
+// entryRoom is how much text the entry at j of f may keep.
+func entryRoom(f Fact, j int, space room, beside map[string]bool) int {
+	e := f.Entries[j]
+	switch {
+	case e.Open:
+		return space.open
+	case e.Keep && j < newestKept, j == 0 && f.Kind != leadKind:
+		return space.newest
+	case beside[f.ID] && j < newestKept:
+		return max(space.rest, termsRunes)
+	}
+	return space.rest
 }
 
 // besideWork names the facts that share a record or thread with an obligation.

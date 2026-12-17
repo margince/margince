@@ -50,6 +50,26 @@ func TestADealKeepsTheLastReceivedMessageUnderOurLaterMail(t *testing.T) {
 	}
 }
 
+// The task cap holds done tasks only: an open one can be a colleague's promise
+// that has no fact of its own.
+func TestAnOpenTaskStaysPastTheTaskCap(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC)
+	out := crmcontracts.ActivityDirectionOutbound
+	open, done := false, true
+	promise := touchAt(crmcontracts.ActivityKindTask, out, at, "Send the signed quote.")
+	promise.IsDone = &open
+	history := []crmcontracts.Activity{promise}
+	for i := range newestTasks {
+		task := touchAt(crmcontracts.ActivityKindTask, out, at.Add(time.Duration(i+1)*time.Hour), "Book the room.")
+		task.IsDone = &done
+		history = append(history, task)
+	}
+	if text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, time.UTC)); !strings.Contains(text, "Send the signed quote.") {
+		t.Errorf("an open task was cut by the cap on done ones: %s", text)
+	}
+}
+
 // The label of a touch comes from recorded fields, so a mail that never left is
 // not read as one the buyer left unanswered.
 func TestATouchIsLabelledFromItsRecordedFields(t *testing.T) {

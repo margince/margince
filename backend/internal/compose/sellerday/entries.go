@@ -136,7 +136,8 @@ func exchangeOf(history []crmcontracts.Activity) []crmcontracts.Activity {
 		case entryNote:
 			return seen[label] > newestNotes
 		case entryTask:
-			return seen[label] > newestTasks
+			// An open task can be a colleague's promise with no fact of its own.
+			return seen[label] > newestTasks && !(a.IsDone != nil && !*a.IsDone)
 		}
 		exchanges++
 		return exchanges > newestShown && seen[label] > 1

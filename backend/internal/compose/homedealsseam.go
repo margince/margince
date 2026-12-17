@@ -12,6 +12,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -180,6 +181,10 @@ func (h homeDealSource) RowTx(ctx context.Context, tx pgx.Tx, reader, deal ids.U
 	return &row, nil
 }
 
+// homeHoldersPart is the optional read that carries the reader's "Not right"
+// marks.
+const homeHoldersPart = "holders"
+
 // homeNotRight reads, by deal, the reason the reader called a row's advice not
 // right, only while the row still gives that advice. The personal review then
 // keeps a "Not right" as long as the list does. It reads the whole row: the
@@ -190,9 +195,12 @@ func homeNotRight(pool *pgxpool.Pool) func(context.Context, pgx.Tx, ids.UUID, ti
 		if len(dealIDs) == 0 {
 			return out, nil
 		}
-		f, _, _, err := newHomeDealSource(pool, func() time.Time { return now }).facts(ctx, tx, reader, dealIDs, false)
+		f, _, failed, err := newHomeDealSource(pool, func() time.Time { return now }).facts(ctx, tx, reader, dealIDs, false)
 		if err != nil {
 			return nil, err
+		}
+		if slices.Contains(failed, homeHoldersPart) {
+			return nil, errors.New("the reader's \"Not right\" marks could not be read")
 		}
 		for _, d := range f.deals {
 			if row := homeRowOf(f, d); row.NotRight != nil {
@@ -293,7 +301,7 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 		return err
 	})
 	f.reviewed = true
-	part("holders", func() (err error) {
+	part(homeHoldersPart, func() (err error) {
 		if f.withheld, err = activities.HomeWithheldSourcesTx(ctx, tx, homeWithheld(*f)); err != nil {
 			return err
 		}
