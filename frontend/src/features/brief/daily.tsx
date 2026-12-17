@@ -15,10 +15,10 @@ import {
 import { Heading } from "../../design-system/heading";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { calendarDay } from "../../format/calendarday";
-import { formatDayLong, formatNumber } from "../../format/format";
-import { formatTimeOfDay } from "../../format/format.dates";
+import { formatDayLong } from "../../format/format";
+import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
 import { useNow } from "../../format/now";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
@@ -380,26 +380,23 @@ export function DailyHead({
   );
 }
 
-/**
- * When the edition was prepared: the brief's time while updates arrived since,
- * otherwise the review's, which already reads those updates.
- */
 function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
   const t = useT();
-  const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const brief = data.brief_generated_at;
-  const fresh = brief ? data.counts.new_since_brief : 0;
-  const prepared = fresh > 0 ? brief : (data.review?.as_of ?? brief);
-  if (!prepared) return null;
+  const now = useNow(60_000);
+  const at = data.review?.as_of;
+  if (!at || data.review?.coverage === "unavailable") return null;
+  const today =
+    calendarDay(new Date(now), zone) === calendarDay(new Date(at), zone);
+  const clock = formatTimeOfDay(at, locale, zone);
   return (
     <span>
       {t("home.meta.prepared", {
-        time: formatTimeOfDay(prepared, locale, zone),
+        time: today
+          ? clock
+          : [formatDayMonth(at, locale, zone), clock].join(" · "),
       })}
-      {fresh > 0 &&
-        ` · ${plural("home.meta.newSince", fresh, { count: formatNumber(fresh, locale) })}`}
     </span>
   );
 }

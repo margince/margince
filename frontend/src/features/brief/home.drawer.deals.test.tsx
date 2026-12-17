@@ -503,12 +503,10 @@ it.each([0, 2])(
     });
     answer({ ...day, counts: { ...day.counts, new_since_brief: fresh } });
     render(<BriefScreen />);
-    const time = formatTimeOfDay(fresh ? brief : reviewed, "en", browserZone());
+    const time = formatTimeOfDay(reviewed, "en", browserZone());
     const caption = await screen.findByText(/Prepared at/);
     expect(caption.textContent).toContain(time);
-    expect(caption.textContent?.includes("2 updates since then")).toBe(
-      Boolean(fresh),
-    );
+    expect(caption.textContent).not.toContain("updates since then");
     expect(
       screen
         .getByRole("link", { name: en["homeReview.access"] })
