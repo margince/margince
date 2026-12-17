@@ -31,12 +31,7 @@ type Waiting struct {
 	Deals *deals.Store
 }
 
-// The instant comes from the caller so the whole read is one snapshot. Asking
-// the clock again here would let the anti-joins judge against a moment the rest
-// of the day was not read at.
-// Answered asks the modules how fast the workspace replied over a window, and
-// how often an at-risk deal got its next step the same day. Pass-throughs, like
-// Hidden: every figure is SQL and belongs beside its query.
+// Answered combines reply times and same-day deal actions at the caller’s read instant.
 func (w Waiting) Answered(
 	ctx context.Context, from, to time.Time, days attention.LocalDays,
 ) (attention.AnsweredWork, error) {
@@ -85,6 +80,7 @@ func (w Waiting) Hidden(
 	}, nil
 }
 
+// Unanswered adds supplier context to the unanswered conversations shown on the worklist.
 func (w Waiting) Unanswered(
 	ctx context.Context, asOf time.Time, narrow attention.WaitingFor,
 ) ([]attention.WaitingCustomer, bool, error) {
@@ -96,6 +92,7 @@ func (w Waiting) Unanswered(
 	return rows, cut, err
 }
 
+// UnansweredMail shares the filtered messages and summaries with the home review.
 func (w Waiting) UnansweredMail(ctx context.Context, asOf time.Time, narrow attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]crmcontracts.EmailSummary, bool, error) {
 	kept, cut, err := w.waitingPages(ctx, asOf, narrow)
 	if err != nil {

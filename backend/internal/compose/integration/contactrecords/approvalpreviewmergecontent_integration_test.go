@@ -3,6 +3,7 @@
 
 //go:build integration
 
+// Package contactrecords tests merges, ownership and lead promotion against stored records.
 package contactrecords
 
 import (

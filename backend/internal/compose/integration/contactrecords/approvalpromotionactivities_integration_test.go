@@ -31,7 +31,7 @@ func TestPromotionPreviewNamesMovedAndDuplicateActivityLinks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	leadID := integration.SeedHistoricalLeadAtContactEmail(t, e, ctx,
+	leadID := integration.SeedHistoricalLeadAtContactEmail(ctx, t, e,
 		contacts.CreateLeadInput{FullName: new("Dana Buyer"), Source: "manual"}, "dana@example.test")
 	expected := map[ids.UUID]bool{}
 	for _, duplicate := range []bool{false, true} {

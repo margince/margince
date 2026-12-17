@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+// Package correspondence reads customer mail for the worklist, home review and lead drafts.
 package correspondence
 
 import (
@@ -25,6 +26,7 @@ type FollowUps struct {
 	Activities *activities.Store
 }
 
+// AwaitingReplies keeps sent messages that still need a reply.
 func (w FollowUps) AwaitingReplies(ctx context.Context, asOf time.Time) ([]attention.AwaitedReply, bool, error) {
 	return w.sent(ctx, asOf, w.Activities.AwaitingReplies)
 }
@@ -71,6 +73,7 @@ func awaitedRows(rows []activities.AwaitingReply, summaries map[ids.UUID]crmcont
 	return out
 }
 
+// MeetingFollowUps finds meetings where the reader still owes a follow-up.
 func (w FollowUps) MeetingFollowUps(ctx context.Context, asOf time.Time) ([]attention.AwaitedReply, bool, error) {
 	var rows []activities.AwaitingReply
 	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
@@ -84,6 +87,7 @@ func (w FollowUps) MeetingFollowUps(ctx context.Context, asOf time.Time) ([]atte
 	return awaitedRows(rows, nil), len(rows) >= activities.AwaitingReplyScanCap, nil
 }
 
+// ReviewFollowUps includes promises to contacts who have no account or deal.
 func (w FollowUps) ReviewFollowUps(ctx context.Context, at time.Time) ([]attention.AwaitedReply, bool, error) {
 	return w.sent(ctx, at, w.Activities.ReviewFollowUps)
 }

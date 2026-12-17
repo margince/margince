@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+// Package workmeetings reads upcoming meetings and unresolved outcomes for the worklist.
 package workmeetings
 
 // The meetings lane's seam over the activities store. It answers two questions
@@ -26,6 +27,7 @@ type Meetings struct{ Store *activities.Store }
 // soonestFirst is the store's ascending order on the meeting's start.
 var soonestFirst = "occurred_at"
 
+// Today keeps separate limits for all-day events and meetings with a start time.
 func (m Meetings) Today(
 	ctx context.Context, window attention.MeetingWindow, limit int,
 	scope attention.TaskScope, owner ids.UUID,
@@ -212,6 +214,7 @@ func meetingIDs[M any](meetings []M, id func(M) ids.UUID) []ids.UUID {
 // boundedSources reports as more to come.
 type AwaitingOutcome struct{ Store *activities.Store }
 
+// Since returns the oldest meetings still awaiting an outcome in the window.
 func (m AwaitingOutcome) Since(
 	ctx context.Context, window attention.MeetingWindow, limit int,
 	scope attention.TaskScope, owner ids.UUID,

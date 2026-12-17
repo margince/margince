@@ -3,6 +3,7 @@
 
 //go:build integration
 
+// Package contactmoments tests the contact page against promises and their evidence.
 package contactmoments
 
 import (
@@ -31,6 +32,7 @@ func PageAsOf(e *integration.Env, now time.Time) *contact360.Service {
 		ai.NewFeedbackStore(database.ForInstallation(e.Pool)), func() time.Time { return now })
 }
 
+// MomentOf requires the page to expose its suggested next step to this reader.
 func MomentOf(as context.Context, t *testing.T, svc *contact360.Service, contactID ids.ContactID) crmcontracts.ContactMoment {
 	t.Helper()
 	page, err := svc.Assemble(as, contactID)

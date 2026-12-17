@@ -3,6 +3,7 @@
 
 //go:build integration
 
+// Package accounthealth checks how customer activity shapes the company page.
 package accounthealth
 
 import (
@@ -17,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// PageOf assembles a company page at the instant used to date its activity.
 func PageOf(t *testing.T, e *integration.Env, company ids.CompanyID, now time.Time) crmcontracts.Company360 {
 	t.Helper()
 	page, err := company360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects,

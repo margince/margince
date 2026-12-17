@@ -48,6 +48,7 @@ type Lane struct {
 	caps  scanCaps
 }
 
+// New shares the worklist clock with the contact change reader.
 func New(pool *pgxpool.Pool, store *contacts.Store, now func() time.Time) Lane {
 	return Lane{pool: pool, store: store, now: now}
 }
@@ -62,6 +63,7 @@ func quietCeilingFrom(now time.Time) time.Time {
 	return now.AddDate(0, 0, -(quietSuggestionCeilingDays + 2))
 }
 
+// Lapsed returns ranked reconnects and whether the scan left more candidates unread.
 func (d Lane) Lapsed(
 	ctx context.Context, scope attention.TaskScope, owner ids.UUID,
 ) ([]attention.QuietRelationship, bool, error) {

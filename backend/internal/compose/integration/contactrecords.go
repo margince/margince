@@ -14,20 +14,22 @@ import (
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
+// MergeContentPair creates a source and survivor of the same record kind.
 func MergeContentPair(t *testing.T, e *Env, kind string) (ids.UUID, ids.UUID) {
 	t.Helper()
 	var records []ids.UUID
 	for _, name := range []string{"Original record", "Surviving record"} {
-		if kind == "contact" {
-			record, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{FullName: name, Source: "manual"})
+		if kind == objContact {
+			record, err := e.Contacts.CreateContact(e.Admin(), contacts.CreateContactInput{FullName: name, Source: provenance.RecordSourceManual})
 			if err != nil {
 				t.Fatal(err)
 			}
 			records = append(records, ids.UUID(record.Id))
 		} else {
-			record, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{DisplayName: name, Source: "manual"})
+			record, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{DisplayName: name, Source: provenance.RecordSourceManual})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -37,7 +39,8 @@ func MergeContentPair(t *testing.T, e *Env, kind string) (ids.UUID, ids.UUID) {
 	return records[0], records[1]
 }
 
-func SeedHistoricalLeadAtContactEmail(t *testing.T, e *Env, ctx context.Context, in contacts.CreateLeadInput, email string) ids.LeadID {
+// SeedHistoricalLeadAtContactEmail recreates an address collision that new lead creation prevents.
+func SeedHistoricalLeadAtContactEmail(ctx context.Context, t *testing.T, e *Env, in contacts.CreateLeadInput, email string) ids.LeadID {
 	t.Helper()
 	in.Email = nil
 	lead, _, err := e.Contacts.CreateLead(ctx, in)
@@ -45,10 +48,16 @@ func SeedHistoricalLeadAtContactEmail(t *testing.T, e *Env, ctx context.Context,
 		t.Fatalf("creating historical lead: %v", err)
 	}
 	id := ids.From[ids.LeadKind](ids.UUID(lead.Id))
-	e.WsExec(t, `UPDATE lead SET email = lower($2) WHERE id = $1`, id, email)
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE lead SET email = lower(@email) WHERE id = @id`, pgx.StrictNamedArgs{"id": id, "email": email})
+		return err
+	}); err != nil {
+		t.Fatalf("restoring the historical lead address: %v", err)
+	}
 	return id
 }
 
+// EmployedAt gives a contact a primary employer so account activity includes their messages.
 func EmployedAt(t *testing.T, e *Env, company ids.UUID, name string) ids.UUID {
 	t.Helper()
 	contact := e.SeedContact(t, name, nil)
@@ -61,6 +70,7 @@ func EmployedAt(t *testing.T, e *Env, company ids.UUID, name string) ids.UUID {
 	return contact
 }
 
+// SeedLinkedContact creates a workspace-visible contact that captured mail can match by address.
 func SeedLinkedContact(t *testing.T, e *Env, email string) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()

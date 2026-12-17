@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+// ConfirmWaitingRequest marks a message as asking the reader for a reply.
 func ConfirmWaitingRequest(t *testing.T, e *Env, id ids.UUID, at time.Time) {
 	t.Helper()
 	judge := principal.WithActor(e.Admin(), principal.Principal{Type: principal.PrincipalSystem, ID: "system:owed_verdict", Permissions: principal.Permissions{RowScope: principal.RowScopeAll}})

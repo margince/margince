@@ -3,6 +3,7 @@
 
 //go:build integration
 
+// Package approvalexpiry checks the approval sweep and its audit trail.
 package approvalexpiry
 
 import (

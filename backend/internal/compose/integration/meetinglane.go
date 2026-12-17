@@ -11,6 +11,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // LaneDay is a fixed morning: the lanes take their window as arguments, so
@@ -22,7 +23,7 @@ var LaneDay = time.Date(2026, time.March, 10, 6, 0, 0, 0, time.UTC)
 func BookMeeting(t *testing.T, e *Env, subject string, at time.Time, status string) ids.UUID {
 	t.Helper()
 	in := activities.LogActivityInput{
-		Kind: "meeting", Subject: &subject, OccurredAt: &at, Source: "manual",
+		Kind: "meeting", Subject: &subject, OccurredAt: &at, Source: provenance.RecordSourceManual,
 	}
 	if status != "" {
 		in.MeetingStatus = &status

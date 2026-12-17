@@ -3,6 +3,7 @@
 
 //go:build integration
 
+// Package mailcapture checks which mailbox and participants a captured message names.
 package mailcapture
 
 import (

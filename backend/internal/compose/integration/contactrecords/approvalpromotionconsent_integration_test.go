@@ -48,7 +48,7 @@ func testConsentCarryPreview(t *testing.T, operation string) {
 			var leadID ids.LeadID
 			var sourceID ids.ContactID
 			if operation == "promotion" {
-				leadID = integration.SeedHistoricalLeadAtContactEmail(t, e, ctx,
+				leadID = integration.SeedHistoricalLeadAtContactEmail(ctx, t, e,
 					contacts.CreateLeadInput{FullName: new("Dana Buyer"), Source: "manual"}, "dana@example.test")
 			} else {
 				source, err := store.CreateContact(ctx, contacts.CreateContactInput{FullName: "Dana Duplicate", Source: "manual"})
