@@ -34,6 +34,7 @@ import { drawerScope } from "../worklist/worklist.address";
 import { worklistFilterFrom } from "../worklist/worklist.header";
 import { WorklistReturnScope } from "../worklist/worklist.return";
 import { Pending, Quiet } from "./brief.deferred";
+import { useDailyEdition } from "./daily.edition";
 import { useLeaveCall } from "./home.pinned";
 import "./brief.css";
 
@@ -176,6 +177,12 @@ export function HomeListReturnScope({
 
 // The drawer's own lists. Focus, Deals and Leads are drawn by the Daily
 // edition's drawer alone; the classic one shows Today in their place.
+/** The Daily drawer stands its tabs on a line of their own, under the title. */
+function headClass(ownDay: boolean, daily: boolean): string | undefined {
+  if (!ownDay) return undefined;
+  return daily ? "home-drawer-head home-drawer-head-daily" : "home-drawer-head";
+}
+
 const LIST_VIEWS = ["focus", "today", "deals", "leads", "decisions"] as const;
 
 // The reader's own Today, Decisions and System are the new drawer. Someone
@@ -224,6 +231,7 @@ export function BriefQueue() {
     writeStored(STORAGE_KEYS.worklistDrawerWide, next === "window" ? "1" : "0");
   };
   const { ownDay, view } = drawerKind(params);
+  const daily = useDailyEdition();
   const leaveCall = useLeaveCall();
   return (
     <Modal
@@ -242,7 +250,7 @@ export function BriefQueue() {
           have to stay put while the rows move under them. Everything about how
           the band is spaced is the shared drawer's (atoms.css) — this head adds
           nothing, because a queue title is not a different kind of title. */}
-      <DrawerHead className={ownDay ? "home-drawer-head" : undefined}>
+      <DrawerHead className={headClass(ownDay, daily)}>
         {" "}
         <Heading size="large" id={titleId} className="t-h2 modal-title">
           {t("brief.queue.title")}
