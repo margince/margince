@@ -44,7 +44,7 @@ func (e *promoteConsentEnv) assessmentLead(t *testing.T, email, source string, a
 	return ids.From[ids.LeadKind](ids.UUID(row.Id))
 }
 
-func (e *promoteConsentEnv) assessmentHome(t *testing.T, ctx context.Context, at time.Time) map[ids.UUID]HomeLead {
+func (e *promoteConsentEnv) assessmentHome(ctx context.Context, t *testing.T, at time.Time) map[ids.UUID]HomeLead {
 	t.Helper()
 	out := map[ids.UUID]HomeLead{}
 	err := e.store.tx(ctx, func(tx pgx.Tx) error {
@@ -84,7 +84,7 @@ func TestLeadAssessmentDormantFilterMatchesDetailAndHome(t *testing.T) {
 		}
 		return nil
 	})
-	home := e.assessmentHome(t, ctx, at)
+	home := e.assessmentHome(ctx, t, at)
 	if len(home) != 6 {
 		t.Fatalf("Home received %d leads", len(home))
 	}
@@ -140,7 +140,7 @@ func TestLeadAssessmentUsesAddressedHumanMailAndVisibleCitations(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		home := e.assessmentHome(t, ctx, at)[lead.UUID]
+		home := e.assessmentHome(ctx, t, at)[lead.UUID]
 		if row.AssessmentStatus == nil || *row.AssessmentStatus != want || home.AssessmentStatus != string(want) {
 			t.Fatalf("read %v and %q want %q", row.AssessmentStatus, home.AssessmentStatus, want)
 		}
@@ -188,7 +188,7 @@ func TestLeadAssessmentUsesAddressedHumanMailAndVisibleCitations(t *testing.T) {
 	if limited, err := e.store.GetLead(e.ctx, lead, storekit.LiveOnly); err != nil || limited.AssessmentStatus != nil || limited.AssessmentReason != nil {
 		t.Errorf("reader without activity access received an assessment or error: %v", err)
 	}
-	if limited := e.assessmentHome(t, e.ctx, at)[lead.UUID]; len(limited.ActivityIDs) > 0 || limited.LastActivityAt != nil || limited.AssessmentStatus != "" {
+	if limited := e.assessmentHome(e.ctx, t, at)[lead.UUID]; len(limited.ActivityIDs) > 0 || limited.LastActivityAt != nil || limited.AssessmentStatus != "" {
 		t.Error("reader without activity access received citations")
 	}
 }
@@ -239,7 +239,7 @@ func TestLeadAssessmentSeparatesEventTimeFromCaptureTime(t *testing.T) {
 	other := e.assessmentLead(t, "other@example.test", "manual", since)
 	future := e.seedEvidence(t, &lead, evidenceSeed{kind: "meeting", at: at.Add(time.Hour)})
 	e.mustExec(t, `UPDATE activity SET created_at=$2 WHERE id=$1`, future, since)
-	upcoming := e.assessmentHome(t, ctx, at)[lead.UUID]
+	upcoming := e.assessmentHome(ctx, t, at)[lead.UUID]
 	if upcoming.AssessmentStatus != "review" || upcoming.LastActivityAt != nil || len(upcoming.ActivityIDs) != 0 {
 		t.Fatalf("an upcoming meeting prevents dormancy without becoming a past event: %+v", upcoming)
 	}
@@ -249,7 +249,7 @@ func TestLeadAssessmentSeparatesEventTimeFromCaptureTime(t *testing.T) {
 	e.mustExec(t, `UPDATE activity SET created_at=$2 WHERE id=$1`, mail, captured)
 	hidden := e.seedEvidence(t, &other, evidenceSeed{kind: "email", direction: "inbound", at: occurred})
 	e.mustExec(t, `UPDATE activity SET audience='participants',created_at=$2 WHERE id=$1`, hidden, captured)
-	row := e.assessmentHome(t, ctx, at)[lead.UUID]
+	row := e.assessmentHome(ctx, t, at)[lead.UUID]
 	if !slices.Equal(row.ActivityIDs, []ids.UUID{mail.UUID}) || row.LastActivityAt == nil || !row.LastActivityAt.Equal(occurred) || row.LastCaptureAt == nil || !row.LastCaptureAt.Equal(captured) {
 		t.Fatalf("expected the late arrival to retain both clocks: %+v", row)
 	}

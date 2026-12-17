@@ -21,7 +21,7 @@ func (in Input) leadAdvice(now time.Time) map[string]Decision {
 	}
 	out := make(map[string]Decision, len(p.LeadEvidence))
 	for _, d := range p.Decisions {
-		if p.LeadEvidence[d.ID] != "" && d.Action != "unknown" {
+		if p.LeadEvidence[d.ID] != "" && d.Action != unknownAction {
 			out[d.ID] = d
 		}
 	}
@@ -45,7 +45,7 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 	if !ok || r.input.Prior.LeadEvidence[f.ID] != digest {
 		return false
 	}
-	if d.Action == "wait" && d.Review != "" && d.Review <= r.input.Day {
+	if d.Action == waitAction && d.Review != "" && d.Review <= r.input.Day {
 		d.Action, d.Review = checkFirst, ""
 	}
 	r.reused = append(r.reused, d)

@@ -45,7 +45,7 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 	}
 	var keys []ids.ActivityID
 	for _, f := range in.Facts {
-		if f.Kind == "lead" {
+		if f.Kind == leadKind {
 			for _, id := range links[f.Record] {
 				keys = append(keys, ids.From[ids.ActivityKind](id))
 			}
@@ -70,7 +70,7 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 	}
 	for i := range in.Facts {
 		f := &in.Facts[i]
-		if f.Kind != "lead" {
+		if f.Kind != leadKind {
 			continue
 		}
 		var b strings.Builder
@@ -102,6 +102,10 @@ func LeadReviewTx(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) err
 	return ctx.Err()
 }
 
+func canShowLeadAdvice(l *crmcontracts.Lead, reader string) bool {
+	return l.OwnerId != nil && l.OwnerId.String() == reader && l.AssessmentStatus != nil && *l.AssessmentStatus != crmcontracts.LeadAssessmentStatusDormant
+}
+
 func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
 	read, err := HomeReviewTx(ctx, tx, time.Now())
 	if err != nil {
@@ -129,7 +133,7 @@ func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) 
 	}
 	for i := range leads {
 		l := &leads[i]
-		if l.OwnerId == nil || l.OwnerId.String() != result.Reader || l.AssessmentStatus == nil || *l.AssessmentStatus == crmcontracts.LeadAssessmentStatusDormant {
+		if !canShowLeadAdvice(l, result.Reader) {
 			continue
 		}
 		if why := reasons[l.Id.String()]; why != "" && !changed[ids.UUID(l.Id)] {

@@ -20,16 +20,19 @@ import (
 
 type leadReviewFunc func(context.Context, pgx.Tx, []crmcontracts.Lead) error
 
+// WithLeadReview adds personal advice to visible leads within the read transaction.
 func (s *Store) WithLeadReview(read leadReviewFunc) *Store {
 	s.leadReview = read
 	return s
 }
 
+// WithLeadReview shares the reader’s assessment with tool callers.
 func (p *Provider) WithLeadReview(read leadReviewFunc) *Provider {
 	p.store.WithLeadReview(read)
 	return p
 }
 
+// WithLeadReview shares the reader’s assessment with HTTP callers.
 func (h Handlers) WithLeadReview(read leadReviewFunc) Handlers {
 	h.store.WithLeadReview(read)
 	return h
@@ -44,8 +47,8 @@ func (s *Store) reviewPage(ctx context.Context, tx pgx.Tx, rows []crmcontracts.L
 
 // A lead can leave the active queue only if its own record and all visible
 // activity agree. A pending task counts even when its due date is in the future.
-const cleanLead = `lead.status = 'new' AND lead.archived_at IS NULL AND lead.merged_into_id IS NULL
-    AND lead.first_response_at IS NULL AND lead.status_set_by IS NULL AND lead.routed_at IS NULL
+const cleanLead = liveUnansweredLead + ` AND lead.status = 'new' AND lead.merged_into_id IS NULL
+    AND lead.status_set_by IS NULL AND lead.routed_at IS NULL
     AND lead.score_override_reason IS NULL AND lead.partner_company_id IS NULL
     AND lead.from_contact_id IS NULL AND lead.qualified_deal_id IS NULL
     AND NOT EXISTS (SELECT 1 FROM lead_manual_signal signal WHERE signal.lead_id = lead.id AND signal.superseded_at IS NULL)`
@@ -144,7 +147,7 @@ func (v leadAssessment) status(created, now time.Time) crmcontracts.LeadAssessme
 // LeadEvidenceChangedTx catches a late sync even when the message predates the review.
 func LeadEvidenceChangedTx(ctx context.Context, tx pgx.Tx, keys []ids.UUID, since time.Time) (map[ids.UUID]bool, error) {
 	if len(keys) == 0 || !auth.ReadGranted(ctx, leadEntity) || !auth.ReadGranted(ctx, "activity") {
-		return nil, nil
+		return map[ids.UUID]bool{}, nil
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }

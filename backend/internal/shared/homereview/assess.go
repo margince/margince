@@ -23,8 +23,11 @@ import (
 )
 
 const (
-	actNow     = "act"
-	checkFirst = "check"
+	actNow        = "act"
+	checkFirst    = "check"
+	waitAction    = "wait"
+	unknownAction = "unknown"
+	skipAction    = "skip"
 )
 
 // Review holds the temporary aliases for one private assessment.
@@ -220,7 +223,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []Decisio
 		if i == 0 && d.ID == first && (d.Action == actNow || d.Action == checkFirst) {
 			out.First = id
 		}
-		if f.Kind == "deal" && f.Owner == "me" && (d.Action == "skip" || d.Action == "unknown") { //nolint:goconst // the wire value; a constant here would restamp AI output checks
+		if f.Kind == "deal" && f.Owner == "me" && (d.Action == skipAction || d.Action == unknownAction) {
 			out.Partial = true
 			seen[id] = true
 			continue
@@ -236,7 +239,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []Decisio
 }
 
 func (r *Review) validateDecision(d Decision, f Fact) error {
-	if (strings.TrimSpace(d.Why) == "" && d.Action != "skip") || utf8.RuneCountInString(d.Why) > 240 || r.redact(d.Why) != d.Why {
+	if (strings.TrimSpace(d.Why) == "" && d.Action != skipAction) || utf8.RuneCountInString(d.Why) > 240 || r.redact(d.Why) != d.Why {
 		return errors.New("give a brief reason without identifiers")
 	}
 	if r.records != nil {
@@ -269,7 +272,7 @@ func (r *Review) checkPause(d Decision, f Fact) error {
 		}
 		return errors.New("flag the commitment due during the pause")
 	}
-	if d.Action != "wait" || d.Review != f.WaitingUntil {
+	if d.Action != waitAction || d.Review != f.WaitingUntil {
 		return errors.New("respect the recorded pause until its return date")
 	}
 	return nil
@@ -279,11 +282,11 @@ func checkAction(d Decision, f Fact) error {
 	switch d.Action {
 	case actNow, checkFirst, "routine":
 		return nil
-	case "wait":
+	case waitAction:
 		if d.Review == "" || f.Obligation {
 			return errors.New("keep pending obligations visible and date any wait")
 		}
-	case "skip", "unknown":
+	case skipAction, unknownAction:
 		if f.Obligation {
 			return errors.New("never suppress a personal obligation")
 		}
