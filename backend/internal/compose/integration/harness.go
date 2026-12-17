@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/extensionprivacy"
 	"github.com/margince/margince/backend/internal/compose/installseam"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/contracts"
@@ -24,7 +25,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
-	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -34,112 +34,26 @@ import (
 // from: one workspace, three humans (Rep1+Rep2 share Team1, Rep3 sits in
 // Team2), and the core stores over the workspace-bound app pool.
 type Env struct {
-	Pool       *pgxpool.Pool
+	testworkspace.Fixture
 	Contacts   *contacts.Store
 	Deals      *deals.Store
 	Projects   *projects.Store
 	Contracts  *contracts.Store
 	Activities *activities.Store
-	WS         ids.UUID
-	// three humans: Rep1+Rep2 share a team, Rep3 sits in another
-	Rep1, Rep2, Rep3 ids.UUID
-	// AdminUser is the seat Admin() binds: a real app_user, because a manual
-	// create stamps the caller as owner and the owner column is a foreign key.
-	//
-	// It is also the seat in NO TEAM: the membership seeding below covers Rep1,
-	// Rep2 and Rep3 and deliberately not this one, which is what lets a suite own
-	// a record by a real-but-teamless seat. Putting it in a team breaks
-	// TestARecordWhoseOwnerIsInNoTeamIsCoveredByNoTeam, which asserts the gap
-	// rather than assuming it — so the failure names this decision instead of
-	// reading as a filter bug.
-	AdminUser    ids.UUID
-	Team1, Team2 ids.UUID
-	// AgentPassport is the credential AgentCtx presents. A real passport row,
-	// because approval.passport_id is a foreign key AND because an agent staging
-	// without one writes the NULL that means "the server proposed this" — the
-	// row a credential is then allowed to release, since there is no passport to
-	// compare its own against. Every agent SURFACE carries one — the REST
-	// bearer, both MCP transports, the Surface-B runner — so a staging fixture
-	// that did not was modelling a caller none of them produces. (An agent
-	// principal without a passport does exist live, in compose/autoapply.go, and
-	// it only decides.)
-	//
-	// Lent by Rep1 rather than by a seat of its own: an extra app_user would
-	// move every seat count and seat-derived budget this package asserts, over a
-	// row those cases are not about.
-	AgentPassport ids.UUID
 }
 
 // Setup gives the test a migrated database of its own (testdb.New) and seeds
 // the workspace/user/team fixture, returning the ready Env.
 func Setup(t *testing.T) *Env {
 	t.Helper()
-	db := testdb.New(t)
-	ctx := context.Background()
-
-	owner, err := pgx.Connect(ctx, db.OwnerDSN)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := owner.Close(context.Background()); err != nil {
-			t.Errorf("closing owner connection: %v", err)
-		}
-	})
-
-	e := &Env{
-		WS: ids.NewV7(), Rep1: ids.NewV7(), Rep2: ids.NewV7(), Rep3: ids.NewV7(),
-		AdminUser: ids.NewV7(),
-		Team1:     ids.NewV7(), Team2: ids.NewV7(),
-	}
-	seedCompany(ctx, t, owner, e.WS)
-	seedInstallationIdentity(ctx, t, owner)
-	for i, user := range []ids.UUID{e.Rep1, e.Rep2, e.Rep3, e.AdminUser} {
-		address := string(rune('a'+i)) + "@authz.test"
-		if _, err := owner.Exec(ctx,
-			`INSERT INTO app_user (id, email, display_name, email_domain_folded) VALUES ($1, $2, $3, $4)`,
-			user, address, "Rep", owndomain.StoredOfAddress(address)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	e.AgentPassport = ids.NewV7()
-	if _, err := owner.Exec(ctx, `
-		INSERT INTO passport (id, on_behalf_of, granted_by, token_hash, scopes, expires_at)
-		VALUES ($1, $2, $2, encode(sha256($1::uuid::text::bytea), 'hex'), ARRAY['read', 'write'], now() + interval '30 days')`,
-		e.AgentPassport, e.Rep1); err != nil {
-		t.Fatal(err)
-	}
-	for _, team := range []ids.UUID{e.Team1, e.Team2} {
-		if _, err := owner.Exec(ctx,
-			`INSERT INTO team (id, name) VALUES ($1, $2)`, team, team.String()); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for user, team := range map[ids.UUID]ids.UUID{e.Rep1: e.Team1, e.Rep2: e.Team1, e.Rep3: e.Team2} {
-		if _, err := owner.Exec(ctx,
-			`INSERT INTO team_membership (team_id, user_id) VALUES ($1, $2)`,
-			team, user); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	seedSystemRoleRows(ctx, t, owner)
-
-	pool, err := testdb.Pool(ctx, db.AppDSN)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Registered here, before the test adds any cleanup of its own, so it runs
-	// last and sees a package that has genuinely stopped.
-	testdb.AssertPoolsQuiesced(t)
-	e.Pool = pool
+	e := &Env{Fixture: testworkspace.Setup(t)}
 	// The registry a composition of no units hands its merge doors: the core
 	// modules' declared tables.
 	core, err := extensionprivacy.Registry(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.bindStores(t, harnessDB(pool, e.WS), core)
+	e.bindStores(t, e.DB(), core)
 	return e
 }
 
@@ -192,16 +106,6 @@ func SchemaPool(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
-// As binds a full operation context for one human principal.
-func (e *Env) As(user ids.UUID, teams []ids.UUID, perms principal.Permissions) context.Context {
-	ctx := context.Background()
-	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
-	return principal.WithActor(ctx, principal.Principal{
-		Type: principal.PrincipalHuman, ID: "human:" + user.String(),
-		UserID: user, TeamIDs: teams, Permissions: perms,
-	})
-}
-
 // OnSeat puts ctx's actor on the seat named. As binds no seat, which reads as a
 // read seat: it may write through a store and is offered no write.
 func OnSeat(ctx context.Context, seat principal.SeatType) context.Context {
@@ -212,12 +116,6 @@ func OnSeat(ctx context.Context, seat principal.SeatType) context.Context {
 	p.SeatType = seat
 	return principal.WithActor(ctx, p)
 }
-
-// Admin binds an unbounded admin context under the harness's admin seat. It
-// is one real user, not a fresh synthetic one per call: a row the admin
-// creates without naming an owner is stamped with this id, and the owner
-// column is a foreign key into app_user.
-func (e *Env) Admin() context.Context { return e.As(e.AdminUser, nil, AdminPerms) }
 
 // PartnerSeat is the seat the partner seeds write as. The harness's AdminPerms
 // deliberately carries no `partner` grant, so a suite borrowing its own context

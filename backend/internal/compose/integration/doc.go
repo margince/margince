@@ -5,10 +5,13 @@
 
 // Package integration holds the cross-module integration suites — the
 // compose charter exercised end to end over a real migrated Postgres —
-// and the shared fixtures they ride. Three of those carry a database or a booted
-// app, and every suite starts from one of them — all exported, all in non-test
-// files:
+// and the shared fixtures they ride.
 //
+// A suite that needs a seeded database can use testworkspace.Setup and bind
+// its own stores, as searchtext does. Importing this package also pulls in
+// every store the full fixture binds.
+//
+//   - testworkspace.Fixture holds the workspace, seats, teams and database pool.
 //   - Env, here — a migrated database plus the core stores.
 //   - SearchEnv, in searchenv.go — lighter, and despite the name mostly taken
 //     for the database rather than the search store.
@@ -36,8 +39,7 @@
 // scripts/test-integration-parallel.sh, which says what it does and does not
 // parallelize. Which subdirectories those are is likewise answered by reading
 // them rather than by a list here that each split would have to remember to
-// extend: one declaring Test functions is a suite, one declaring none is a
-// fixture package, which exists because it must import compose — the rule above.
+// extend. The lane discovers suites by their test functions.
 //
 // Split a group out when it is a closed seam: it neither needs nor owes an
 // unexported helper across the boundary. It may ride any of the exported

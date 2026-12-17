@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -85,7 +86,7 @@ func TestDoneForYouShowsAScheduledSendOnlyToItsAuthor(t *testing.T) {
 	const key = "magic.action.schedule_send"
 
 	team := []ids.UUID{p.authorsTeam(t)}
-	author, worklist := placedLines(p.scheduledReader(t, uuidOf(t, p.user), team), t, &Env{Pool: p.Pool})
+	author, worklist := placedLines(p.scheduledReader(t, uuidOf(t, p.user), team), t, &Env{Fixture: testworkspace.Fixture{Pool: p.Pool}})
 	if author[key] != deal {
 		t.Fatalf("Home names %v for the author's scheduled email, want the deal %v (lines %v)", author[key], deal, author)
 	}
@@ -96,7 +97,7 @@ func TestDoneForYouShowsAScheduledSendOnlyToItsAuthor(t *testing.T) {
 		"a teammate on the deal":      p.scheduledReader(t, ids.NewV7(), team),
 		"the author without activity": p.scheduledReader(t, uuidOf(t, p.user), team, objActivity),
 	} {
-		home, worklist := placedLines(reader, t, &Env{Pool: p.Pool})
+		home, worklist := placedLines(reader, t, &Env{Fixture: testworkspace.Fixture{Pool: p.Pool}})
 		if _, shown := home[key]; shown {
 			t.Errorf("Home shows the scheduled email to %s", name)
 		}

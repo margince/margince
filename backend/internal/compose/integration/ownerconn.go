@@ -11,6 +11,8 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 )
 
@@ -63,21 +65,7 @@ func ownerConnIdle(conn *pgx.Conn) bool {
 	return !conn.IsClosed() && !pg.IsBusy() && pg.TxStatus() == 'I'
 }
 
-// FreshOwnerConn opens a schema-owner connection of the test's own, closed when
-// the test ends. It is never the one OwnerConn shares.
 func FreshOwnerConn(t *testing.T) *pgx.Conn {
 	t.Helper()
-	conn, err := pgx.Connect(context.Background(), testdb.For(t).OwnerDSN)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if conn.IsClosed() {
-			return
-		}
-		if err := conn.Close(context.Background()); err != nil {
-			t.Errorf("closing owner connection: %v", err)
-		}
-	})
-	return conn
+	return testworkspace.FreshOwnerConn(t)
 }

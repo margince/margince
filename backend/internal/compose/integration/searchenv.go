@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/search"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
@@ -62,12 +63,7 @@ func SetupSearch(t *testing.T) *SearchEnv {
 		Owner: owner, WS: ids.NewV7(),
 		Rep1: ids.NewV7(), Rep3: ids.NewV7(), Team1: ids.NewV7(), Team2: ids.NewV7(),
 	}
-	seedCompany(ctx, t, owner, e.WS)
-	// This harness builds its installation by raw SQL, so bootstrap never wrote
-	// the settings rows — the case seedInstallationIdentity exists for. A report
-	// resolves the basis it reports money in, and the zone it buckets dates by,
-	// so a suite without them is refused before any rule under test is reached.
-	seedInstallationIdentity(ctx, t, owner)
+	testworkspace.SeedInstallation(ctx, t, owner, e.WS)
 	for i, u := range []ids.UUID{e.Rep1, e.Rep3} {
 		address := fmt.Sprintf("rep%d@search.test", i)
 		if _, err := owner.Exec(ctx, `INSERT INTO app_user (id, email, display_name, email_domain_folded) VALUES ($1, $2, 'Rep', $3)`,

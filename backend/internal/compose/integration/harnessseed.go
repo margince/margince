@@ -21,10 +21,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
-	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -205,35 +205,6 @@ func (e *Env) SeedScrubTombstone(t *testing.T, entityType string, id ids.UUID, a
 		ids.NewV7(), entityType, id, at)
 }
 
-// seedSystemRoleRows lays down the SHIPPED role set for a fresh Env.
-//
-// Without it every seat here resolves through identity.EffectiveAuthority to no
-// permissions at all, so any job that binds a per-rep principal stops at its
-// first authorization check — and a test written against that passes while
-// driving none of the behaviour it names.
-//
-// Rows only: NOTHING is assigned, not even the admin role Bootstrap gives its
-// first user. A seat's authority is the thing most cases here are about, and
-// several use an UNGRANTED seat on purpose — that one such seat must not cost a
-// workspace its morning brief is a real guarantee held by a real test, and
-// seeding an assignment retires it silently. A case that wants a role asks for
-// it by name through GrantRole.
-func seedSystemRoleRows(ctx context.Context, t *testing.T, owner *pgx.Conn) {
-	t.Helper()
-	tx, err := owner.Begin(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := identity.SeedSystemRoles(ctx, tx); err != nil {
-		//craft:ignore swallowed-errors the seed error is the one to report; a rollback that also fails adds nothing
-		_ = tx.Rollback(ctx)
-		t.Fatal(err)
-	}
-	if err := tx.Commit(ctx); err != nil {
-		t.Fatal(err)
-	}
-}
-
 // GrantRole gives a seat one of the SHIPPED roles, by key, the way an admin
 // changing somebody's role does.
 //
@@ -297,7 +268,7 @@ func (e *SearchEnv) GrantRole(t *testing.T, user ids.UUID, roleKey string) {
 		t.Fatalf("reading whether the shipped roles exist: %v", err)
 	}
 	if !seeded {
-		seedSystemRoleRows(context.Background(), t, e.Owner)
+		testworkspace.SeedSystemRoleRows(context.Background(), t, e.Owner)
 	}
 	grantSystemRole(e.Admin(), t, e.Pool, user, roleKey)
 }

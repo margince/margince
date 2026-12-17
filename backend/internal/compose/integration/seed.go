@@ -12,8 +12,6 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/platform/clocktest"
-	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -194,13 +192,4 @@ func WonByImport() *string {
 func SeedBeforeSourceCheck(t *testing.T, owner *pgx.Conn, table, sql string, args ...any) ids.UUID {
 	t.Helper()
 	return testdb.SeedBeforeSourceCheck(t, owner, table, sql, args...)
-}
-
-// seedCompany records the installation's company the way setup writes it, as
-// the facts installation_state keeps about it.
-func seedCompany(ctx context.Context, t *testing.T, owner *pgx.Conn, ws ids.UUID) {
-	t.Helper()
-	if err := storekit.RecordInstallationTx(ctx, owner, ws, clocktest.Now(t)); err != nil {
-		t.Fatal(err)
-	}
 }
