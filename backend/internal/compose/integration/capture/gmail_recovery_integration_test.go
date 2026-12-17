@@ -27,6 +27,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
@@ -173,7 +174,7 @@ func (g *listedGmail) serve(t *testing.T) *httptest.Server {
 // recoveryEnv is a mailbox connected through the production capture registry
 // and the real Gmail connector, over the stub.
 type recoveryEnv struct {
-	e          *integration.SearchEnv
+	e          *testworkspace.TwoTeams
 	mailbox    *listedGmail
 	registry   *capturemod.Registry
 	connection ids.UUID
@@ -183,7 +184,7 @@ type recoveryEnv struct {
 
 func newRecoveryEnv(t *testing.T, connected time.Time) recoveryEnv {
 	t.Helper()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	mailbox := &listedGmail{}
 	stub := mailbox.serve(t)
@@ -350,7 +351,7 @@ func (r recoveryEnv) owesFollowUp(t *testing.T, meeting ids.UUID, asOf time.Time
 }
 
 // ownerReader is the mailbox owner reading their own records, and no one else's.
-func ownerReader(e *integration.SearchEnv) context.Context {
+func ownerReader(e *testworkspace.TwoTeams) context.Context {
 	grants := map[string]principal.ObjectGrant{}
 	for _, object := range []string{"activity", "contact", "deal", "company", "lead", "relationship"} {
 		grants[object] = principal.ObjectGrant{Read: true}

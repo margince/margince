@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 )
 
 // Only a quoted literal on a text or enum column is a default nobody chose.
@@ -22,7 +22,7 @@ import (
 // column's, not the rendered expression's.
 func TestOnlyATextOrEnumDefaultIsNobodysEdit(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	ctx := context.Background()
 	tx, err := e.Pool.Begin(ctx)
 	if err != nil {

@@ -183,7 +183,7 @@ func TestTheSweepAdoptsMailStrandedBeforeTheAddressWasKnown(t *testing.T) {
 func declareOwnAddress(t *testing.T, env captureEnv, seat ids.UUID, address string) {
 	t.Helper()
 	store := capturemod.NewOwnerIdentityStore(compose.InstallationDB(env.e.Pool))
-	if _, err := store.Add(seatContext(env.e, seat), capturemod.IdentityKindAddress, address); err != nil {
+	if _, err := store.Add(seatContext(seat), capturemod.IdentityKindAddress, address); err != nil {
 		t.Fatalf("declaring %s as the seat's own: %v", address, err)
 	}
 }

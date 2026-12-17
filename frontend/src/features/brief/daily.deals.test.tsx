@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import { en } from "../../i18n/en";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { removeStored, STORAGE_KEYS } from "../../lib/storage";
 import { render } from "../../testing/brief.testkit";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { DailyDeals } from "./daily.deals";
@@ -218,4 +219,126 @@ it("distinguishes an unpriced deal from a zero and hides the total when an amoun
     />,
   );
   expect(screen.queryByText(/1 of 2 valued/)).toBeNull();
+});
+
+it("keeps associated deals out of the personal total in the section header", () => {
+  const mine = dealRow("a", "review", {
+    name: "Deal - DE- Renewal",
+    amount: { currency: "EUR", amount_minor: 0 },
+  });
+  const data = homeDeals([
+    mine,
+    dealRow("b", "review", { reader_role: "both" }),
+    bare("c"),
+    { ...bare("d"), amount: { currency: "USD", amount_minor: 50000 } },
+    bare("e"),
+    bare("f"),
+  ]);
+  const { rerender } = render(<DailyDeals data={data} read={read} />);
+  expect(screen.getByText(/My deals · €12,000/)).toBeTruthy();
+  expect(screen.queryByText(/My deals · .*\$/)).toBeNull();
+  expect(screen.getByRole("button", { name: "DE · Renewal" })).toBeTruthy();
+  expect(mine.name).toBe("Deal - DE- Renewal");
+  rerender(<DailyDeals data={data} read={{ ...read, refreshFailed: true }} />);
+  expect(screen.queryByText(/My deals · €12,000/)).toBeNull();
+});
+
+it("places a colleague check first and keeps background advice in the full section", () => {
+  const active = "01a00000-aaaa-7000-8000-000000000001";
+  const quiet = "01a00000-aaaa-7000-8000-000000000002";
+  const background = "No task for you.";
+  const data = homeDeals(
+    [
+      {
+        ...bare(quiet),
+        name: "Old renewal",
+        expected_close_date: "2000-01-01",
+        sentence: {
+          ...bare(quiet).sentence,
+          text: background,
+          made_by: "model",
+        },
+      },
+      { ...bare(active), name: "Supplier quote", rank: 6 },
+    ],
+    [],
+    {
+      review: {
+        coverage: "complete",
+        decisions: [
+          { obligation: `deal:${quiet}`, action: "routine", why: background },
+          {
+            obligation: `deal:${active}`,
+            action: "check",
+            why: "Check the scope with Sam.",
+          },
+        ],
+      },
+    },
+  );
+  const { rerender } = render(<DailyDeals data={data} read={read} />);
+  expect(screen.queryByText("Old renewal")).toBeNull();
+  expect(screen.getByText("Supplier quote")).toBeTruthy();
+  rerender(<DailyDeals data={data} read={read} full />);
+  expect(
+    screen.getAllByRole("heading", { level: 4 }).map((el) => el.textContent),
+  ).toEqual(["Supplier quote", "Old renewal"]);
+  expect(screen.getByText(background)).toBeTruthy();
+});
+
+it("celebrates once, then lets the reader reopen or dismiss the story without losing history", async () => {
+  const user = userEvent.setup();
+  const day = homeDeals([], [], { progress: [milestone] });
+  const story = <DailyWin data={day} reads={false} />;
+  const button = (name: string) => screen.getByRole("button", { name });
+  removeStored(STORAGE_KEYS.dailyMilestones);
+  try {
+    const first = render(story);
+    expect(button(en["daily.win.fold"])).toBeTruthy();
+    first.unmount();
+    const second = render(story);
+    await user.click(button(en["daily.win.unfold"]));
+    expect(button(en["daily.win.fold"])).toBeTruthy();
+    await user.click(button(en["daily.win.close"]));
+    second.unmount();
+    render(
+      <>
+        {story}
+        <DailyMoved data={day} reads={false} />
+      </>,
+    );
+    expect(
+      screen.queryByRole("button", { name: en["daily.win.close"] }),
+    ).toBeNull();
+    expect(screen.getByText("Fleet renewal")).toBeTruthy();
+  } finally {
+    removeStored(STORAGE_KEYS.dailyMilestones);
+  }
+});
+
+it("leads with a win once and keeps a later step available after dismissal", async () => {
+  const user = userEvent.setup();
+  const step = {
+    ...milestone,
+    kind: "advanced" as const,
+    record_name: "Newer step",
+    record_id: "other",
+    event_id: "later",
+    occurred_at: "2026-08-31T02:00:00Z",
+  };
+  render(
+    <DailyWin
+      data={homeDeals([], [], { progress: [step, milestone] })}
+      reads={false}
+    />,
+  );
+  expect(screen.getByText(/Fleet renewal/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: en["daily.win.fold"] }));
+  expect(screen.getByText(/Fleet renewal/)).toBeTruthy();
+  await user.click(
+    screen.getByRole("button", { name: en["daily.win.unfold"] }),
+  );
+  expect(screen.getByText(/Fleet renewal/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: en["daily.win.close"] }));
+  expect(screen.getByText(/Newer step/)).toBeTruthy();
 });

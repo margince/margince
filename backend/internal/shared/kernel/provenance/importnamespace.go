@@ -101,6 +101,9 @@ const WebsiteLeadSource = "siteread"
 // holds only while no client can spell it.
 const WebFormSource = "web_form"
 
+// DealRoomSource names a note a Deal Room event wrote on its deal's timeline.
+const DealRoomSource = "deal_room"
+
 // ChatSummarySource names a note summarising chat channel talk. Its source_id
 // is the channel, the talk's first message and the record, so a replay files
 // nothing. A client that could spell it would claim a summary before it is

@@ -24,15 +24,17 @@ import {
   heldText,
   isUrgent,
   type RowWords,
+  readersOwn,
   sourceText,
 } from "../../lib/homedealrow";
-import type { HomeDealRow } from "../../lib/homedeals";
+import { type HomeDealRow, useHomeDeals } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { worklistKey } from "../../lib/workkeys";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
 import { Quiet } from "./brief.deferred";
 import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
-import { HomeDealDetail, SentenceMadeBy } from "./home.detail";
+import { checkLabel } from "./home.check";
+import { DealTasks, HomeDealDetail, SentenceMadeBy } from "./home.detail";
 import { HomeDial } from "./home.dial";
 import { HomeDraft } from "./home.draft";
 import { HomeForecast } from "./home.forecast";
@@ -49,25 +51,20 @@ import {
 } from "./home.outcome.write";
 import type { LiveEntry, Pinned } from "./home.pinned";
 import { HomePinnedFocus } from "./home.pinnedfocus";
-import type { QueueEntry } from "./home.queue";
+import { PrivateCheck } from "./home.privatecheck";
+import { type QueueEntry, taskContactMode } from "./home.queue";
 import { DealClocks } from "./homedealclocks";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
 type Props = Readonly<{
-  /** The row as Home holds it now; absent when the one held has left Home. */
+  queue?: readonly QueueEntry[];
   entry: QueueEntry | undefined;
-  /** The call or draft the panel is on, once its row was settled elsewhere. */
   settled?: Readonly<{ pinned: Pinned; live: LiveEntry }>;
-  /** Whom the outcome is recorded on, kept from the press on the number. */
   target?: OutcomeTarget;
-  /** The deal whose mail is written here, as it was when the draft began. */
   mail?: HomeDealRow;
-  /** Whether that mail opens drafted, or empty for the reader to write. */
   generate?: boolean;
-  /** The Daily drawer: a mail starts only on this press, drafted or not. */
   onStartDraft?: (generate: boolean) => void;
-  /** This row's mail has left, and Home has not answered with its next state. */
   answered: boolean;
   onDial: () => void;
   onDone: () => void;
@@ -76,12 +73,8 @@ type Props = Readonly<{
   onOpenTask: (id: string) => void;
 }>;
 
-/**
- * The selected item: who and what, the sentence Margince wrote, its source, the
- * main action. The draft and the outcome panel keep their place under it. A
- * row settled elsewhere then changes the text above them, not what was typed.
- */
 export function HomeFocus({
+  queue,
   entry,
   settled,
   target,
@@ -105,6 +98,7 @@ export function HomeFocus({
       )}
       {!settled && entry?.kind === "deal" && (
         <DealFocus
+          queue={queue}
           entry={entry}
           mailed={mail !== undefined || answered}
           onDial={onDial}
@@ -115,9 +109,17 @@ export function HomeFocus({
       {!settled && entry?.kind === "lead" && (
         <LeadFocus entry={entry} onDial={onDial} />
       )}
-      {!settled && entry?.kind === "other" && (
-        <OtherFocus key={entry.key} entry={entry} />
-      )}
+      {!settled &&
+        entry?.kind === "other" &&
+        (entry.item.source === "task" ? (
+          <HomeTaskPane
+            key={entry.key}
+            activityId={entry.item.id}
+            item={entry.item}
+          />
+        ) : (
+          <OtherItemFocus key={entry.key} entry={entry} />
+        ))}
       {mail && (
         <HomeDraft
           key={`mail:${mail.id}`}
@@ -137,7 +139,6 @@ export function HomeFocus({
   );
 }
 
-/** On a phone the queue and the item are two steps, and this goes one back. */
 function BackToQueue({ onBack }: Readonly<{ onBack: () => void }>) {
   const t = useT();
   return (
@@ -181,28 +182,26 @@ const Body = ({
   </div>
 );
 
-/** Dismiss for a queue task, through the same write and receipt as every other row. */
 function TaskDismiss({ item }: Readonly<{ item: WorklistItem }>) {
   const { aside } = useOtherVerbs(item, () => {}, undefined, undefined, true);
   return <div className="home-task-dismiss">{aside}</div>;
 }
 
-/**
- * A task in the drawer's panel.
- * It shows what the task is, when it is due, who owns it, what it is filed on
- * and its note.
- * Done and Snooze show where they are offered.
- * It is the task's own detail without its window, so a task has one view.
- */
 export function HomeTaskPane({
   activityId,
   item,
-}: Readonly<{ activityId: string; item?: WorklistItem }>) {
+}: Readonly<{
+  activityId: string;
+  item?: WorklistItem;
+}>) {
+  const { data } = useHomeDeals();
   const update = useTaskUpdate([worklistKey, ["deal-status"], ["contact360"]]);
   const canUpdate = useCanWrite("activity", "update");
   return (
     <div className="home-task">
       <TaskDetailPane
+        personal
+        contactMode={taskContactMode(data, activityId)}
         activityId={activityId}
         item={item}
         readOnly={
@@ -217,7 +216,6 @@ export function HomeTaskPane({
   );
 }
 
-/** A task that is not a queue row, opened from a deal or a link: the same view, in view mode. */
 export function HomeTaskViewFocus({
   activityId,
   onBack,
@@ -230,7 +228,6 @@ export function HomeTaskViewFocus({
   );
 }
 
-/** A preview stays outside the queue and never starts a draft. */
 export function HomeViewFocus({
   row,
   onBack,
@@ -269,20 +266,58 @@ function DealEvidence({
   );
 }
 
-function DealFocus({
+type DealFocusProps = Readonly<{
+  queue?: readonly QueueEntry[];
+  entry: Extract<QueueEntry, { kind: "deal" }>;
+  mailed: boolean;
+  onDial: () => void;
+  onOpenTask: (id: string) => void;
+  onStartDraft?: (generate: boolean) => void;
+}>;
+function DealStep({
+  queue,
   entry,
   mailed,
   onDial,
   onOpenTask,
   onStartDraft,
-}: Readonly<{
-  entry: Extract<QueueEntry, { kind: "deal" }>;
-  /** The mail is written under this, or has just left, so no button asks for it. */
-  mailed: boolean;
-  onDial: () => void;
-  onOpenTask: (id: string) => void;
-  onStartDraft?: (generate: boolean) => void;
-}>) {
+}: DealFocusProps) {
+  const t = useT();
+  const { deal } = entry;
+  if (mailed) return null;
+  if (entry.reviewAction === "check")
+    return <PrivateCheck row={deal} queue={queue} onOpenTask={onOpenTask} />;
+  if (deal.action?.kind === "create_task" && readersOwn(deal))
+    return <DealTasks key={deal.id} row={deal} open={onOpenTask} />;
+
+  const draftStart =
+    onStartDraft && mayAct(deal, "email", t) ? onStartDraft : undefined;
+  const dialled =
+    deal.action?.kind === "call" && deal.contact?.call.permitted
+      ? deal.contact
+      : undefined;
+  if (draftStart) return <DraftStart deal={deal} onStart={draftStart} />;
+  return (
+    <div className="home-focus-call">
+      <HomeDial
+        phone={dialled?.phone}
+        label={actionText(deal, t)}
+        record={dialled && { entityType: "contact", entityId: dialled.id }}
+        onDial={onDial}
+        otherwise={
+          <DealAction
+            row={deal}
+            className="home-main"
+            onOpen={() => undefined}
+            onOpenTask={onOpenTask}
+          />
+        }
+      />
+    </div>
+  );
+}
+function DealFocus(props: DealFocusProps) {
+  const { entry } = props;
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -290,11 +325,8 @@ function DealFocus({
   const words = { t, locale, zone, now };
   const { deal } = entry;
   const amount = amountOf(deal, locale);
-  const held = heldText(deal, words);
-  const dialled =
-    deal.action?.kind === "call" && deal.contact?.call.permitted
-      ? deal.contact
-      : undefined;
+  const held =
+    entry.reviewAction === "check" ? undefined : heldText(deal, words);
   const due = dueText(deal, words);
   const updated = useAdviceChange(deal);
   const updatedLine = updated
@@ -305,7 +337,9 @@ function DealFocus({
       <div className="home-focus-meta">
         <span className="home-focus-who">
           <span className="home-chip" data-mark={displayState(deal)}>
-            {dealStateWord(deal, t)}
+            {entry.reviewAction === "check"
+              ? checkLabel(deal, t)
+              : dealStateWord(deal, t)}
           </span>
           {deal.company?.name}
           {deal.new_since_brief && (
@@ -341,29 +375,7 @@ function DealFocus({
       ))}
       <SoftSignalLine row={deal} />
       <div className="home-focus-go">
-        <div className="home-focus-call">
-          {!mailed && onStartDraft && mayAct(deal, "email", t) && (
-            <DraftStart deal={deal} onStart={onStartDraft} />
-          )}
-          {!mailed && !(onStartDraft && mayAct(deal, "email", t)) && (
-            <HomeDial
-              phone={dialled?.phone}
-              label={actionText(deal, t)}
-              record={
-                dialled && { entityType: "contact", entityId: dialled.id }
-              }
-              onDial={onDial}
-              otherwise={
-                <DealAction
-                  row={deal}
-                  className="home-main"
-                  onOpen={() => undefined}
-                  onOpenTask={onOpenTask}
-                />
-              }
-            />
-          )}
-        </div>
+        <DealStep {...props} />
         <DealClocks row={deal} />
         {held && <p className="home-row-held">{held}</p>}
         <NotRight row={deal} />
@@ -373,10 +385,6 @@ function DealFocus({
   );
 }
 
-/**
- * Before a mail exists: whom it goes to, and the two ways to begin it. Only
- * "Draft email" asks the model for a text; "Write it myself" opens it empty.
- */
 function DraftStart({
   deal,
   onStart,
@@ -402,7 +410,6 @@ function DraftStart({
   );
 }
 
-/** The softer signal the buyer gave, said once and linked to its message. */
 function SoftSignalLine({ row }: Readonly<{ row: HomeDealRow }>) {
   const t = useT();
   const soft = row.soft_signal;
@@ -430,7 +437,9 @@ function outcomeTarget(
       ? leadTarget(lead)
       : undefined;
   }
-  return entry.kind === "deal" && mayAct(entry.deal, "call", t)
+  return entry.kind === "deal" &&
+    entry.reviewAction !== "check" &&
+    mayAct(entry.deal, "call", t)
     ? dealTarget(entry.deal)
     : undefined;
 }
@@ -482,18 +491,5 @@ function OtherItemFocus({
       <WorklistDetailPane item={item} />
       <div className="home-focus-go">{aside}</div>
     </>
-  );
-}
-
-function OtherFocus({
-  entry,
-}: Readonly<{
-  entry: Extract<QueueEntry, { kind: "other" }>;
-}>) {
-  const { item } = entry;
-  return item.source === "task" ? (
-    <HomeTaskPane activityId={item.id} item={item} />
-  ) : (
-    <OtherItemFocus entry={entry} />
   );
 }

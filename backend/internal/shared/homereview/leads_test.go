@@ -5,6 +5,7 @@ package homereview
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -114,5 +115,58 @@ func TestWithheldLeadDoesNotSpendAnotherReviewUntilEvidenceChanges(t *testing.T)
 	changed, err := Prepare(in, now)
 	if err != nil || !changed.NeedsModel() {
 		t.Fatalf("new message not reviewed: %v", err)
+	}
+}
+
+func TestInitialLeadBatchKeepsObligationsAndOnlySendsTheRemainderNextTime(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	in := Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "current"}
+	for i := range 25 {
+		in.Facts = append(in.Facts, Fact{ID: fmt.Sprintf("lead:%d", i), Kind: "lead", Summary: fmt.Sprintf("Record %d.", i)})
+	}
+	in.Facts = append(in.Facts, Fact{ID: "lead:request", Kind: "lead", Summary: "Send dates.", Obligation: true})
+	first, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows struct {
+		Facts   []Fact
+		Partial bool
+	}
+	if err := json.Unmarshal([]byte(first.Evidence), &rows); err != nil {
+		t.Fatal(err)
+	}
+	if !rows.Partial || len(rows.Facts) != 25 || rows.Facts[24].Summary != "Send dates." {
+		t.Fatal("a new request was lost in the import")
+	}
+	var ds []Decision
+	for _, f := range rows.Facts {
+		d := Decision{ID: f.ID, Action: "routine", Why: "No open question."}
+		if f.Obligation {
+			d.Action = "act"
+			d.Why = "Send dates."
+		}
+		ds = append(ds, d)
+	}
+	ds[0], ds[24] = ds[24], ds[0]
+	answer, err := json.Marshal(map[string]any{"first": rows.Facts[24].ID, "decisions": ds})
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := first.Accept(answer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.Prior = &saved
+	next, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(next.Evidence), &rows); err != nil {
+		t.Fatal(err)
+	}
+	if rows.Partial || len(rows.Facts) != 1 || rows.Facts[0].Summary != "Record 24." {
+		t.Fatalf("unexpected next batch: %+v", rows)
 	}
 }

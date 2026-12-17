@@ -38,7 +38,8 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 		p.Review.NextReview = &result.Next
 	}
 	p.Review.Coverage = crmcontracts.HomeReviewCoverageComplete
-	if result.Partial || len(result.Unassessed) > 0 {
+	// Partial already counts every unassessed fact but a mail that asks for nothing.
+	if result.Partial {
 		p.Review.Coverage = crmcontracts.HomeReviewCoveragePartial
 	}
 	p.position = make(map[string]int, len(result.Decisions))
@@ -150,11 +151,17 @@ func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow, received time.Ti
 	}
 }
 
+// canDescribe lets a check explain owed work: applyReviewAction keeps that work
+// on the row, so the advice sits next to it instead of replacing it.
 func canDescribe(row *crmcontracts.HomeDealRow, action crmcontracts.HomeDecisionAction) bool {
-	if action == crmcontracts.HomeDecisionActionUnknown {
+	switch action {
+	case crmcontracts.HomeDecisionActionUnknown:
 		return false
+	case crmcontracts.HomeDecisionActionAct, crmcontracts.HomeDecisionActionRoutine, crmcontracts.HomeDecisionActionCheck:
+		return true
+	default:
+		return !sellerOwesAction(row)
 	}
-	return !sellerOwesAction(row) || action == crmcontracts.HomeDecisionActionAct || action == crmcontracts.HomeDecisionActionRoutine
 }
 
 func colleagueContext(row *crmcontracts.HomeDealRow) bool {
@@ -179,6 +186,9 @@ func applyReviewAction(row *crmcontracts.HomeDealRow, action crmcontracts.HomeDe
 		row.Action = nil
 		row.CountsForToday = false
 	case crmcontracts.HomeDecisionActionCheck:
+		if sellerOwesAction(row) {
+			return
+		}
 		row.Contact = nil
 		row.Action = nil
 		row.CountsForToday = false

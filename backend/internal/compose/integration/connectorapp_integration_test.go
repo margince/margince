@@ -36,7 +36,7 @@ import (
 const testClientID = "1234567890-abcdefghijklmnop.apps.googleusercontent.com"
 
 // captureCtx binds a human holding exactly the given capture_settings grant.
-func (e *SearchEnv) captureCtx(grant principal.ObjectGrant) context.Context {
+func (e *teamEnv) captureCtx(grant principal.ObjectGrant) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -48,11 +48,11 @@ func (e *SearchEnv) captureCtx(grant principal.ObjectGrant) context.Context {
 	})
 }
 
-func (e *SearchEnv) captureAdmin() context.Context {
+func (e *teamEnv) captureAdmin() context.Context {
 	return e.captureCtx(principal.ObjectGrant{Read: true, Update: true})
 }
 
-func googleAppStore(t *testing.T, e *SearchEnv) *capture.ConnectorAppStore {
+func googleAppStore(t *testing.T, e *teamEnv) *capture.ConnectorAppStore {
 	t.Helper()
 	return capture.NewConnectorAppStore(compose.NewSettingsStore(e.Pool), searchVault(t, e), discard())
 }
@@ -64,7 +64,7 @@ func googleAppStore(t *testing.T, e *SearchEnv) *capture.ConnectorAppStore {
 // operator with database access actually sees.
 func TestTheStoredGoogleAppHoldsARefAndNeverTheSecret(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.captureAdmin()
 	const secret = "GOCSPX-super-secret-value"
 
@@ -95,7 +95,7 @@ func TestTheStoredGoogleAppHoldsARefAndNeverTheSecret(t *testing.T) {
 // applied leaves the declaration looking correct.
 func TestTheAuditTrailOfAGoogleAppChangeCarriesNoRef(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.captureAdmin()
 
 	if err := googleAppStore(t, e).Set(ctx, capture.AppProviderGoogle, testClientID, "GOCSPX-audited", ""); err != nil {
@@ -127,7 +127,7 @@ func TestTheAuditTrailOfAGoogleAppChangeCarriesNoRef(t *testing.T) {
 // vault works and nothing about whether the app reaches the flow that needs it.
 func TestTheStoredGoogleAppIsWhatTheConnectTransportResolves(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.captureAdmin()
 	store := googleAppStore(t, e)
 
@@ -150,7 +150,7 @@ func TestTheStoredGoogleAppIsWhatTheConnectTransportResolves(t *testing.T) {
 // connect surface says so rather than failing.
 func TestNoGoogleAppResolvesToNothingRatherThanAnError(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 
 	_, ok, err := googleAppStore(t, e).Credentials(e.captureAdmin(), capture.AppProviderGoogle)
 	if err != nil {
@@ -168,7 +168,7 @@ func TestNoGoogleAppResolvesToNothingRatherThanAnError(t *testing.T) {
 // holding the root key.
 func TestRotatingTheGoogleAppRetiresTheOldSecret(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.captureAdmin()
 	store := googleAppStore(t, e)
 
@@ -197,7 +197,7 @@ func TestRotatingTheGoogleAppRetiresTheOldSecret(t *testing.T) {
 // succeeds: the caller asked for a state and that state already holds.
 func TestRemovingTheGoogleAppIsIdempotentAndDestroysTheSecret(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.captureAdmin()
 	store := googleAppStore(t, e)
 
@@ -231,7 +231,7 @@ func TestRemovingTheGoogleAppIsIdempotentAndDestroysTheSecret(t *testing.T) {
 // Google on somebody's first connect.
 func TestAMalformedClientIDIsRefusedWithoutSealingAnything(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.captureAdmin()
 
 	before := googleSealedCount(t, e)
@@ -255,7 +255,7 @@ func TestAMalformedClientIDIsRefusedWithoutSealingAnything(t *testing.T) {
 // failure an error-only assertion cannot see.
 func TestAnUnprivilegedSeatCannotStoreAGoogleApp(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	before := googleSealedCount(t, e)
 
 	err := googleAppStore(t, e).Set(e.captureCtx(principal.ObjectGrant{Read: true}), capture.AppProviderGoogle, testClientID, "GOCSPX-refused", "")
@@ -268,7 +268,7 @@ func TestAnUnprivilegedSeatCannotStoreAGoogleApp(t *testing.T) {
 }
 
 // storedGoogleRef reads the ref the setting currently records.
-func storedGoogleRef(ctx context.Context, t *testing.T, e *SearchEnv) string {
+func storedGoogleRef(ctx context.Context, t *testing.T, e *teamEnv) string {
 	t.Helper()
 	app, err := settings.Get(ctx, compose.NewSettingsStore(e.Pool), capture.GoogleAppSetting)
 	if err != nil {
@@ -279,7 +279,7 @@ func storedGoogleRef(ctx context.Context, t *testing.T, e *SearchEnv) string {
 
 // storedGoogleAppJSON returns the setting row's raw bytes — what somebody with
 // database access sees, rather than what a reader chooses to show them.
-func storedGoogleAppJSON(t *testing.T, e *SearchEnv) string {
+func storedGoogleAppJSON(t *testing.T, e *teamEnv) string {
 	t.Helper()
 	var raw string
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -292,7 +292,7 @@ func storedGoogleAppJSON(t *testing.T, e *SearchEnv) string {
 }
 
 // googleAppAuditImages returns every before/after image the app's writes wrote.
-func googleAppAuditImages(t *testing.T, e *SearchEnv) string {
+func googleAppAuditImages(t *testing.T, e *teamEnv) string {
 	t.Helper()
 	var images string
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -307,7 +307,7 @@ func googleAppAuditImages(t *testing.T, e *SearchEnv) string {
 
 // googleSealedCount counts the vault's blobs, so a case can assert that a
 // refused write sealed NOTHING.
-func googleSealedCount(t *testing.T, e *SearchEnv) int {
+func googleSealedCount(t *testing.T, e *teamEnv) int {
 	t.Helper()
 	var n int
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -326,7 +326,7 @@ func googleSealedCount(t *testing.T, e *SearchEnv) int {
 // non-nil too, and each would let this pass while the secret sat there readable
 // — the test reporting the cleanup it exists to prove without any cleanup
 // having happened.
-func assertVaultRefGone(ctx context.Context, t *testing.T, e *SearchEnv, ref, what string) {
+func assertVaultRefGone(ctx context.Context, t *testing.T, e *teamEnv, ref, what string) {
 	t.Helper()
 	_, err := searchVault(t, e).Get(ctx, ids.From[ids.WorkspaceKind](e.WS), keyvault.Ref(ref))
 	switch {
@@ -344,7 +344,7 @@ func assertVaultRefGone(ctx context.Context, t *testing.T, e *SearchEnv, ref, wh
 // secret and hands the server what it needs to talk to Google.
 func TestGoogleAppCredentialsResolveTheSealedSecret(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.captureAdmin()
 	store := googleAppStore(t, e)
 
@@ -381,7 +381,7 @@ func TestGoogleAppCredentialsResolveTheSealedSecret(t *testing.T) {
 // only the whole body.
 func TestGoogleAppRefusesAnOversizedHalfWithoutSealingIt(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.captureAdmin()
 	store := googleAppStore(t, e)
 

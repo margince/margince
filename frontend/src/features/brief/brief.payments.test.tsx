@@ -55,7 +55,7 @@ it("hides disconnected accounting from a reader who may not connect one", async 
   expect(container.textContent).toBe("");
 });
 
-it("offers setup for disconnected accounting only to a reader who may connect one, with no figure", async () => {
+it("keeps accounting setup in Settings even when the reader can connect a source", async () => {
   servePayments(
     noCustomerPayments,
     meFixture({
@@ -66,17 +66,9 @@ it("offers setup for disconnected accounting only to a reader who may connect on
       },
     }),
   );
-  const { container } = render(<CustomerPaymentsCard />);
-  const setup = await screen.findByRole("link", {
-    name: en["payments.setup"],
-  });
-  expect(setup.getAttribute("href")).toContain("integrations");
-  expect(screen.getByText(en["payments.setupLead"])).toBeTruthy();
-  expect(screen.queryByText(en["payments.none"])).toBeNull();
-  expect(warningCard(container)).toBeNull();
-  expect(
-    screen.queryByRole("button", { name: en["payments.viewInvoices"] }),
-  ).toBeNull();
+  const { container, client } = render(<CustomerPaymentsCard />);
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(container.textContent).toBe("");
 });
 
 it("does not request financial figures without both read grants", async () => {

@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -57,7 +57,7 @@ func (p *skippingPage) BackfillPage(ctx context.Context, _ connector.Auth, _ tim
 func TestAnOwnDomainRemovedMidRunNoLongerDropsTheNextMessage(t *testing.T) {
 	t.Parallel()
 	const ours = "partner-fact.example"
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	domains := capturemod.NewOwnDomainStore(e.DB())
 	if _, err := domains.Add(domainAdmin(e), ours); err != nil {

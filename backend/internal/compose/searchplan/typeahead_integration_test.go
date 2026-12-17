@@ -9,7 +9,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/search"
 )
@@ -19,7 +19,7 @@ import (
 // the short words whole, because a message matches the fragment as a whole word.
 func TestTypeaheadLeavesMessagesOutUntilTheLastWordHasFourLetters(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	e.SeedCompany(t, "Abc Corp", nil)
 	contact := e.SeedContact(t, "Kick Starter", nil)
 	for _, subject := range []string{"Abc ki kic kick notes", "Über ube Protokoll"} {

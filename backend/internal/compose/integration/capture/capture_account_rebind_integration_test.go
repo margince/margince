@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -54,7 +54,7 @@ func (c *accountBoundConnector) BackfillPage(ctx context.Context, auth connector
 // reconnectAs while the page is out at the provider, and returns the run's row
 // afterwards. It is the whole race in one helper: the only difference between a
 // reauth and a rebind is whether the second grant names the same mailbox.
-func startImportReconnectingMidPage(t *testing.T, e *integration.SearchEnv, account, reconnectAs string) (status string, scanned int, cursor []byte) {
+func startImportReconnectingMidPage(t *testing.T, e *testworkspace.TwoTeams, account, reconnectAs string) (status string, scanned int, cursor []byte) {
 	t.Helper()
 	seedCaptureRole(t, e)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
@@ -86,7 +86,7 @@ func startImportReconnectingMidPage(t *testing.T, e *integration.SearchEnv, acco
 // report the import the human was told to repair as "cancelled".
 func TestAReauthOfTheSameAccountLetsAnInFlightPageCommit(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	status, scanned, cursor := startImportReconnectingMidPage(t, e, "same@example.com", "same@example.com")
 	if status != "running" {
 		t.Fatalf("status = %s, want running — a routine reauth must not end the import it was meant to keep alive", status)
@@ -96,24 +96,24 @@ func TestAReauthOfTheSameAccountLetsAnInFlightPageCommit(t *testing.T) {
 	}
 }
 
-// readConnectionAccount reads what a connection is currently bound to and where
-// it is up to.
-func readConnectionAccount(t *testing.T, e *integration.SearchEnv, connID ids.UUID) (label *string, cursor []byte) {
+// A nonempty cursor proves that the sync reached a checkpoint before reconnection.
+func readConnectionCursor(t *testing.T, e *testworkspace.TwoTeams, connID ids.UUID) []byte {
+	var cursor []byte
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(e.Admin(), `
-			SELECT account_label, sync_cursor FROM capture_connection WHERE id = $1`, connID).
-			Scan(&label, &cursor)
+			SELECT sync_cursor FROM capture_connection WHERE id = $1`, connID).
+			Scan(&cursor)
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return label, cursor
+	return cursor
 }
 
 // connectAndSync grants the provider under the given account and pulls once, so
 // the connection carries a real watermark before anything reconnects.
-func connectAndSync(t *testing.T, registry *capturemod.Registry, e *integration.SearchEnv, account string) ids.UUID {
+func connectAndSync(t *testing.T, registry *capturemod.Registry, e *testworkspace.TwoTeams, account string) ids.UUID {
 	t.Helper()
 	grantCtx := humanWithScopes(e, e.Rep1, []principal.Scope{principal.ScopeRead})
 	connID, err := registry.Connect(grantCtx, "gmail", connector.Auth(account))
@@ -123,7 +123,7 @@ func connectAndSync(t *testing.T, registry *capturemod.Registry, e *integration.
 	if err := registry.SyncOnce(context.Background(), connID); err != nil {
 		t.Fatalf("SyncOnce: %v", err)
 	}
-	if _, cursor := readConnectionAccount(t, e, connID); len(cursor) == 0 {
+	if cursor := readConnectionCursor(t, e, connID); len(cursor) == 0 {
 		t.Fatal("the fixture precondition does not hold: the first account left no watermark to inherit")
 	}
 	return connID
@@ -131,7 +131,7 @@ func connectAndSync(t *testing.T, registry *capturemod.Registry, e *integration.
 
 func TestReconnectingTheSameAccountKeepsItsWatermark(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	registry.Register(&accountBoundConnector{pagedConnector: &pagedConnector{messages: 5, pageSize: 10}})
@@ -143,14 +143,14 @@ func TestReconnectingTheSameAccountKeepsItsWatermark(t *testing.T) {
 		t.Fatalf("re-granting the same account: %v", err)
 	}
 
-	if _, cursor := readConnectionAccount(t, e, connID); len(cursor) == 0 {
+	if cursor := readConnectionCursor(t, e, connID); len(cursor) == 0 {
 		t.Fatal("re-granting the same mailbox threw away its watermark — a routine reauth would re-read the whole history")
 	}
 }
 
 func TestReconnectingTheSameAccountKeepsItsSignatureAnswer(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	registry.Register(&accountBoundConnector{pagedConnector: &pagedConnector{messages: 5, pageSize: 10}})
@@ -175,7 +175,7 @@ func TestReconnectingTheSameAccountKeepsItsSignatureAnswer(t *testing.T) {
 }
 
 // readSignatureAnswer reads one connection's own answer straight from the row.
-func readSignatureAnswer(t *testing.T, e *integration.SearchEnv, connID ids.UUID) *bool {
+func readSignatureAnswer(t *testing.T, e *testworkspace.TwoTeams, connID ids.UUID) *bool {
 	t.Helper()
 	var answer *bool
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

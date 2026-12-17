@@ -10,7 +10,12 @@ import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
-import { isLeadNotice, leadAssessment } from "../../lib/leadassessment";
+import {
+  isLeadNotice,
+  leadAssessment,
+  missingAssessment,
+  nonBuyer,
+} from "../../lib/leadassessment";
 import { routeHash } from "../../lib/router";
 import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -61,7 +66,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
         onClick={() => openQueue(`lead:${row.id}`, "leads")}
       >
         <span className="daily-lead-card-top">
-          {isLeadNotice(row) ? (
+          {isLeadNotice(row) || nonBuyer(row) ? (
             <span className="daily-lead-state">{assessment?.word}</span>
           ) : (
             <span className="daily-lead-score">
@@ -145,19 +150,21 @@ function QuietLeads({
   const t = useT();
   const { locale } = useLocale();
   const plural = usePlural();
-  const entries = folded.entries ?? [];
-  const shown = full
-    ? entries
-    : entries.filter((row) => row.assessment_reason).slice(0, LEADS_ON_FRONT);
-  if (!shown.length) return <FoldedLine folded={folded} />;
+  const shown = folded.entries ?? [];
+  const uncertain = shown.some(missingAssessment);
+  if (!full || !shown.length) return <FoldedLine folded={folded} />;
   return (
     <>
-      <p className="daily-foot">
-        {plural("daily.leads.context", folded.count, {
-          shown: formatNumber(shown.length, locale),
-          count: formatNumber(folded.count, locale),
-        })}
-      </p>
+      {uncertain ? (
+        <FoldedLine folded={folded} />
+      ) : (
+        <p className="daily-foot">
+          {plural("daily.leads.context", folded.count, {
+            shown: formatNumber(shown.length, locale),
+            count: formatNumber(folded.count, locale),
+          })}
+        </p>
+      )}
       <ul className="daily-lead-cards">
         {shown.map((row) => {
           const assessment = leadAssessment(row, t);
@@ -171,17 +178,21 @@ function QuietLeads({
               >
                 <span className="daily-lead-card-top">
                   <span className="daily-lead-state">
-                    {assessment?.word ?? t("daily.leads.unassessed")}
+                    {missingAssessment(row)
+                      ? t("daily.leads.unassessed")
+                      : assessment?.word}
                   </span>
-                  {!isLeadNotice(row) && (
-                    <span className="daily-lead-score">
-                      <LeadScoreMark score={row.score} />
-                      {t("daily.leads.score")}{" "}
-                      <span className="daily-score t-num">
-                        {formatNumber(row.score, locale)}
+                  {!isLeadNotice(row) &&
+                    !nonBuyer(row) &&
+                    !missingAssessment(row) && (
+                      <span className="daily-lead-score">
+                        <LeadScoreMark score={row.score} />
+                        {t("daily.leads.score")}{" "}
+                        <span className="daily-score t-num">
+                          {formatNumber(row.score, locale)}
+                        </span>
                       </span>
-                    </span>
-                  )}
+                    )}
                 </span>
                 <span className="daily-lead-name">{row.name}</span>
                 {row.company && (
@@ -191,20 +202,13 @@ function QuietLeads({
                   <span className="daily-lead-say t-voice">
                     {assessment?.driver ?? reason}
                   </span>
-                ) : (
-                  !row.lead_intent &&
-                  row.assessment_status === "review" && (
-                    <span className="daily-lead-foot">
-                      {t("daily.leads.unassessed")}
-                    </span>
-                  )
-                )}
+                ) : null}
               </AppLink>
             </li>
           );
         })}
       </ul>
-      {folded.next_due_at && <FoldedLine folded={folded} />}
+      {!uncertain && folded.next_due_at && <FoldedLine folded={folded} />}
     </>
   );
 }
@@ -242,7 +246,7 @@ export function DailyLeads({
     );
   // A confirmed empty day is one quiet line on the front page: the plain
   // answer and the ways to the leads that owe nothing today.
-  if (!full && quiet && !folded?.entries?.some((row) => row.assessment_reason))
+  if (!full && quiet)
     return (
       <section
         className="daily-section"
@@ -320,7 +324,9 @@ function QuietLine({
     />
   ) : (
     <div className="daily-leads-quiet-line">
-      <p className="daily-foot">{label}</p>
+      {!folded?.entries?.some(missingAssessment) && (
+        <p className="daily-foot">{label}</p>
+      )}
       {folded && <FoldedLine folded={folded} />}
       <DormantLine count={dormant} />
     </div>
