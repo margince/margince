@@ -525,7 +525,12 @@ it.each(["customer_waiting", "meeting", "meeting_outcome"] as const)(
     const sent: unknown[] = [];
     if (meeting) stubWithMeetingRead(sent);
     render(<BriefScreen />);
-    await openDrawer();
+    if (source === "meeting_outcome") {
+      fireEvent.click(
+        await screen.findByRole("button", { name: en["daily.other.today"] }),
+      );
+      await screen.findByRole("dialog");
+    } else await openDrawer();
     const panel = document.querySelector(".home-focus") as HTMLElement;
     await waitFor(() =>
       expect(panel.querySelector(".worklist-why")).toBeTruthy(),

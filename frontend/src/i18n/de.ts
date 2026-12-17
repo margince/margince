@@ -2402,7 +2402,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiAdmin.rates": "Eingabe {input} · Ausgabe {output} pro Million Tokens",
 
   "brief.weekly.tasksCompleted": "Aufgaben erledigt",
-  "brief.weekly.noMeetings": "Keine Termine erfasst",
+  "brief.weekly.noMeetings": "Keine bestätigten Terminergebnisse",
   "brief.weekly.leadsUnavailable":
     "Lead-Zahlen sind für diese Woche nicht verfügbar.",
   "brief.weekly.noLeads": "Keine eingegangen",
@@ -8131,7 +8131,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.weekly.activity.total_other": "{count} Aktivitäten von dir",
   "brief.weekly.activity.emails": "Gesendete E-Mails",
   "brief.weekly.activity.calls": "Anrufe",
-  "brief.weekly.activity.meetings": "Gehaltene Termine",
+  "brief.weekly.activity.meetings": "Kalendertermine",
   "brief.weekly.activity.busiest": "Dein aktivster Tag war {day}.",
   "brief.report.next": "Nächster Bericht am {date}",
   "brief.report.earlier": "Frühere Woche öffnen",
@@ -27920,6 +27920,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.leads.seeAll": "Alle Leads",
   "daily.other.today": "Heutige Liste ansehen",
   "daily.other.title": "Weitere Arbeit",
+  "daily.other.outcomes": "Terminergebnisse",
+  "daily.other.cleanup": "Datenpflege",
   "daily.other.tasks": "Weitere Aufgaben",
   "daily.other.decisions": "Entscheidungen",
   "daily.other.waiting": "Wartet",
