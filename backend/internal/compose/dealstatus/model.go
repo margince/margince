@@ -35,6 +35,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/promptref"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 	"github.com/margince/margince/backend/internal/shared/schema"
 )
@@ -362,21 +363,18 @@ func ParseStatus(reply string, in StatusInput) (WrittenStatus, error) {
 // excerpt keeps the opening and sign-off within one bounded contribution.
 // A prefix alone loses the speaker's name at the end of a longer mail, leaving
 // the model to confuse the account's best-known contact with its author.
-func excerpt(body string) string {
-	trimmed := textlang.CurrentMessage(body)
-	runes := []rune(trimmed)
-	if len(runes) <= maxExcerptLen {
-		return trimmed
-	}
-	tail := maxExcerptLen / 3
-	return textcut.Runes(trimmed, maxExcerptLen-tail-1) + "…" + string(runes[len(runes)-tail:])
-}
+func excerpt(body string) string { return Clip(textlang.CurrentMessage(body), maxExcerptLen) }
+
+// Clip bounds a message already cut to its own text to limit runes the way
+// excerpt does, and marks the cut. Every prompt that quotes correspondence
+// reads the same shape.
+func Clip(trimmed string, limit int) string { return textcut.HeadTail(trimmed, limit) }
 
 // dealIn projects the deal's own fields.
 func dealIn(d crmcontracts.Deal) DealIn {
 	out := DealIn{ID: d.Id.String(), Name: d.Name, Status: string(d.Status)}
 	if d.AmountMinor != nil && d.Currency != nil && *d.Currency != "" {
-		out.Amount = fmt.Sprintf("%d %s (minor units)", *d.AmountMinor, *d.Currency)
+		out.Amount = values.MajorUnits(*d.AmountMinor, *d.Currency) + " " + *d.Currency
 	}
 	if d.ExpectedCloseDate != nil {
 		out.ExpectedClose = d.ExpectedCloseDate.Format("2006-01-02")

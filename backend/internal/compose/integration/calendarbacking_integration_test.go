@@ -35,7 +35,7 @@ import (
 // STATEMENT answers for those names; the derivation itself has its own test.
 var calendarProvidersUnderTest = []string{"gcal", "graphcal"}
 
-func seedConnection(ctx context.Context, t *testing.T, e *SearchEnv, provider string, user ids.UUID, status string) {
+func seedConnection(ctx context.Context, t *testing.T, e *teamEnv, provider string, user ids.UUID, status string) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `
@@ -48,7 +48,7 @@ func seedConnection(ctx context.Context, t *testing.T, e *SearchEnv, provider st
 	}
 }
 
-func connectedOnAny(ctx context.Context, t *testing.T, e *SearchEnv, user ids.UUID) bool {
+func connectedOnAny(ctx context.Context, t *testing.T, e *teamEnv, user ids.UUID) bool {
 	t.Helper()
 	var connected bool
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -68,7 +68,7 @@ func TestEachCalendarProviderBacksTheAnswerOnItsOwn(t *testing.T) {
 	for _, provider := range calendarProvidersUnderTest {
 		t.Run(provider, func(t *testing.T) {
 			ctx := context.Background()
-			e := SetupSearch(t)
+			e := setupTeams(t)
 			if connectedOnAny(ctx, t, e, e.Rep1) {
 				t.Fatal("a user with no connection at all reads as connected")
 			}
@@ -87,7 +87,7 @@ func TestAConnectionThatIsNotDeliveringDoesNotBackTheAnswer(t *testing.T) {
 	for _, status := range []string{"error", "reauth_required", "disconnected"} {
 		t.Run(status, func(t *testing.T) {
 			ctx := context.Background()
-			e := SetupSearch(t)
+			e := setupTeams(t)
 			seedConnection(ctx, t, e, "gcal", e.Rep1, status)
 			if connectedOnAny(ctx, t, e, e.Rep1) {
 				t.Errorf("a %s connection backs the answer, so a window with no events in it "+
@@ -101,7 +101,7 @@ func TestAConnectionThatIsNotDeliveringDoesNotBackTheAnswer(t *testing.T) {
 func TestAnotherUsersConnectionDoesNotBackThisOne(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	seedConnection(ctx, t, e, "gcal", e.Rep1, "connected")
 	if connectedOnAny(ctx, t, e, e.Rep3) {
 		t.Error("a colleague's calendar backs this user's window")

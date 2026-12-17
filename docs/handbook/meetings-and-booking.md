@@ -45,8 +45,9 @@ Also called: reschedule, change the time, postpone a meeting.
 
 ### How do I record what came of a meeting?
 For a meeting that took place, press **It happened** on its Worklist row, under
-**How did it go?**. Write what was said under **Notes**. Add a follow-up task with its
-subject and due date, then press **Log**. Or press **Skip next step** to record the outcome and notes alone.
+**How did it go?**. Write what was said under **Notes**. To add a follow-up task, tick
+**Add a follow-up task** and fill its subject and due date. Then press **Save as held**. Leave the box
+unticked to record the outcome and notes alone.
 
 The Worklist, timeline and **Meetings** tab ask **How did it go?** with four answers:
 
@@ -55,17 +56,19 @@ The Worklist, timeline and **Meetings** tab ask **How did it go?** with four ans
 - **Canceled** records the outcome straight away. You can then choose who called it off: **Them**, **Us** or **Other**. For a past meeting, this sends no cancellation to the guest or calendar, including when a Margince invitation still holds it.
 - **Rescheduled** records that the meeting moved. A Margince booking opens its reschedule page. Other meetings open a message with your booking-page link so the guest can choose another time.
 
+On the **Meetings** tab, the row of the meeting itself offers the next steps after **No-show** or **Canceled**. Its confirmation offers **Undo**, except on a meeting your calendar manages.
+
 A future meeting keeps its existing **Cancel meeting** action through the invitation. A meeting with a date but no time waits until that day is over before asking for an outcome. An outcome question has no **Done** button; answer it or snooze it.
 
 Held and no-show meetings make up the show rate. Canceled and rescheduled meetings have their own counts and do not change that rate. A rescheduled meeting does not count as contact with the customer.
 
-A held meeting shows **Add notes** on the timeline and the **Meetings** tab, or **Edit notes** when it has some. To change the date or other fields of a held meeting, open its timeline menu and choose **Edit**. Fields held by a calendar invitation stay read-only.
+A held meeting shows **Add notes** on the timeline, or **Edit notes** when it has some. On the **Meetings** tab its row shows **Add notes**, or **Notes** once it has some. To change the date or other fields of a held meeting, open its timeline menu and choose **Edit**. Fields held by a calendar invitation stay read-only.
 
-Write the notes the next day if you need to, then press **Log**. Anyone who may change the meeting can do this.
+Write the notes the next day if you need to, then press **Save**. Anyone who may change the meeting can do this.
 
 The same notes controls work on calendar meetings. Before saving, the editor explains that the notes are visible to readers who may read the content of the meeting.
 
-Choose **Notes and transcripts** on the meeting row in the timeline or **Meetings** tab to read the outcome, internal notes and linked transcripts together. Paste a transcript or choose a `.txt` file, then press **Log**. The original file attaches to this meeting.
+On the **Meetings** tab, open the meeting row's **More actions** menu and choose **Notes and transcripts**. It shows the outcome, internal notes and linked transcripts together. Paste a transcript, or drop a `.txt` file on the upload area or click it to choose one, then press **Save**. A file fills the transcript text, so you do not need to paste anything as well. The original file attaches to this meeting.
 
 If its upload fails after the text was saved, the dialog keeps the draft and lets you retry the file without creating another transcript. Notes can be edited without changing a transcript. Read-only participants can read this material and see why they cannot edit it. Google Meet transcripts remain linked separately.
 
@@ -90,7 +93,11 @@ Also called: prepare for a meeting, who has a meeting.
 
 ### How do I see every meeting with a company?
 To see a company's meetings in Margince, open the company's **Meetings** tab. It lists every meeting filed under the company, its deals or the contacts who work there.
-The next meeting leads, with who is in it and **Prepare brief**. **Upcoming** lists the meetings after it, and **Held** the ones already past, newest first. To book a meeting, open the contact on the **Contacts** tab and use their **Meetings** tab.
+The next meeting leads, with who is in it and **Prepare brief**. **Upcoming** lists the meetings after it, and **Past** the ones already behind you, month by month, newest first. Once a record has three meetings, **Meeting rhythm** above the lists shows them on one line across the year.
+
+Its summary reads, for example, "4 held in the past year · 1 no-show", and counts no-shows only, not meetings your team canceled. The key names **Booked**, **No-show** and **Canceled**. A group of booked meetings shows how many it holds, and a narrow screen opens on **Quarter**.
+
+The other meetings keep their brief in the row's **More actions** menu: **Prepare brief** before it, **Read brief** once past. To book a meeting, open the contact on the **Contacts** tab and use their **Meetings** tab.
 Also called: account meetings, company calendar.
 
 ### How do I cancel a meeting?

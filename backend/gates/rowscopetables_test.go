@@ -372,8 +372,7 @@ const (
 	// The waivers name functions, and one function can hold several unscoped
 	// statements. This counts statements, so a new one inside a waived function
 	// still fails. It may only fall. Raised by 1 for spokenBuyerContactSQL, the buyer lookup of a call request.
-	// Raised by 5 for Home's reads: HomeSourcesTx, HomeWithheldSourcesTx and the three statements of queueQualifyingEvents.
-	modulesTierUnscopedCeiling = 183
+	modulesTierUnscopedCeiling = 181
 )
 
 // modulesTierUnscopedReads names, per function, what bounds a module read that
@@ -422,7 +421,7 @@ var modulesTierUnscopedReads = gatekit.Waive(map[string]string{
 
 	"internal/modules/collections:compareSnapshot": "writes a Live List's entered and left events under the system checker, which must see every record for the history to be whole; every read of those events applies the reader's row scope",
 
-	"internal/modules/consent:queueQualifyingEvents":             "each statement joins the contact ids it is handed, which ContactChannelGuardsTx cut with auth.VisibleSubset for contact, and returns only ids from that join; it names no contact the reader cannot read",
+	"internal/modules/consent:qualifyingContactsSQL":             "both branches join only the contact ids ContactChannelGuardsTx filtered through auth.VisibleSubset for contact",
 	"internal/modules/consent:RecordHardBounceTx":                "runs under the connector principal that carried the delivery report, with no seat; the caller chooses no id, and the one contact id it reads only decides which record the audit row hangs from",
 	"internal/modules/consent:bindWithdrawalSubject":             "the send path mints a withdrawal link under the system principal that composes mail; the caller hands over the address the mail goes to, and two matching records bind no subject at all",
 	"internal/modules/consent:deliveryLinks":                     "the transmit gate reads the deal ids the delivery's activity is filed under, for the live-deal arm; the ids decide whether a send proceeds and never leave the gate",

@@ -93,7 +93,9 @@ function firstState(
 function listOf(entry: QueueEntry): ListView {
   if (entry.kind === "lead") return "leads";
   if (entry.kind === "deal") {
-    return entry.deal.state === "waiting" ? "waiting" : "deals";
+    return entry.reviewAction !== "check" && entry.deal.state === "waiting"
+      ? "waiting"
+      : "deals";
   }
   return isDecision(entry) ? "decisions" : "today";
 }

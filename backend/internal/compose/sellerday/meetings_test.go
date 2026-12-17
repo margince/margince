@@ -66,7 +66,7 @@ func TestAPastForecastIsEvidenceWithoutAnObligation(t *testing.T) {
 	today := time.Date(2026, 1, 5, 0, 0, 0, 0, time.FixedZone("reader", 7*3600))
 	for offset := -1; offset <= 1; offset++ {
 		date := today.AddDate(0, 0, offset)
-		f := reviewDeal(deals.HomeDeal{ForecastClose: &date, OwnerID: &reader}, reader, today, nil, nil, time.UTC)
+		f := reviewDeal(deals.HomeDeal{ForecastClose: &date, OwnerID: &reader}, reader, today, nil, nil, nil, time.UTC)
 		if strings.Contains(f.Summary, "[past forecast]") != (offset < 0) || f.Obligation || f.Due != "" {
 			t.Fatalf("offset %d: %+v", offset, f)
 		}

@@ -289,3 +289,16 @@ export function useComposeThread({
 }
 
 export type ComposeThread = ReturnType<typeof useComposeThread>;
+
+// A link is evidence of involvement, never permission to add someone to To or Cc.
+export function severalContacts(activity: Activity | undefined) {
+  if (
+    activity?.direction !== "outbound" ||
+    activity.content_state === "withheld"
+  )
+    return false;
+  const ids = activity.links
+    ?.filter((link) => link.entity_type === "contact")
+    .map((link) => link.entity_id);
+  return new Set(ids).size > 1;
+}

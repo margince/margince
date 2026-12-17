@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,7 +25,7 @@ const removedCorrespondent = "probe@demo-removed.example"
 
 // ownerDeskCtx is the mailbox owner in the app, with the contact grants the
 // waiting list's remove action needs.
-func ownerDeskCtx(e *integration.SearchEnv) context.Context {
+func ownerDeskCtx(e *testworkspace.TwoTeams) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -40,7 +40,7 @@ func ownerDeskCtx(e *integration.SearchEnv) context.Context {
 	})
 }
 
-func waitingFor(t *testing.T, e *integration.SearchEnv) []capturemod.AwaitingContact {
+func waitingFor(t *testing.T, e *testworkspace.TwoTeams) []capturemod.AwaitingContact {
 	t.Helper()
 	listed, err := capturemod.ContactsAwaitingDecisionFor(ownerDeskCtx(e), compose.InstallationDB(e.Pool))
 	if err != nil {
@@ -51,7 +51,7 @@ func waitingFor(t *testing.T, e *integration.SearchEnv) []capturemod.AwaitingCon
 
 // removeTheOnlyWaitingContact presses the list's remove action, which is
 // DELETE /contacts/{id} and archives here.
-func removeTheOnlyWaitingContact(t *testing.T, e *integration.SearchEnv) {
+func removeTheOnlyWaitingContact(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	listed := waitingFor(t, e)
 	if len(listed) != 1 {
@@ -65,7 +65,7 @@ func removeTheOnlyWaitingContact(t *testing.T, e *integration.SearchEnv) {
 
 // answerEverySenderAsAContact runs the sender check with a model that calls
 // every sender a contact.
-func answerEverySenderAsAContact(t *testing.T, e *integration.SearchEnv) {
+func answerEverySenderAsAContact(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	engine := compose.NewCounterpartyVerdictEngine(e.Pool, contactVerdict{}, compose.CaptureConfig{}, quietLog())
 	if err := engine.RunWorkspace(context.Background(), 0); err != nil {
@@ -73,7 +73,7 @@ func answerEverySenderAsAContact(t *testing.T, e *integration.SearchEnv) {
 	}
 }
 
-func requireNoLiveContact(t *testing.T, e *integration.SearchEnv) {
+func requireNoLiveContact(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	if again := waitingFor(t, e); len(again) != 0 {
 		t.Fatalf("the removed correspondent is back on the waiting list as %d contact(s)", len(again))
@@ -131,7 +131,7 @@ func TestTheSenderCheckDoesNotMintAContactRemovedAfterItCouldNotTell(t *testing.
 	t.Parallel()
 	env := newCaptureEnv(t)
 	syncExchange(t, env)
-	parkThroughAnOutage(t, env.e, capturemod.NewPendingStore(env.e.DB()))
+	parkThroughAnOutage(t, capturemod.NewPendingStore(env.e.DB()))
 	if got := ledgerOf(t, env.e, removedCorrespondent).status; got != capturemod.PendingStatusUnsure {
 		t.Fatalf("the parked question is %q, want unsure: the case is not set up", got)
 	}

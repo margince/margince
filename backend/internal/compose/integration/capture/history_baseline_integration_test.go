@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -38,7 +38,7 @@ func listedBaseline(ctx context.Context, t *testing.T, registry *capturemod.Regi
 
 func TestAMailboxStartsWithoutAHistoryBaseline(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, owner := connectedMailbox(t, e)
 	if got := listedBaseline(owner, t, registry); got != nil {
 		t.Errorf("a new mailbox has baseline %+v, want none", *got)
@@ -47,7 +47,7 @@ func TestAMailboxStartsWithoutAHistoryBaseline(t *testing.T) {
 
 func TestAMailboxOwnerSetsReadsAndClearsTheHistoryBaseline(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, owner := connectedMailbox(t, e)
 	date := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
 
@@ -73,7 +73,7 @@ func TestAMailboxOwnerSetsReadsAndClearsTheHistoryBaseline(t *testing.T) {
 
 func TestSettingTheHistoryBaselineAuditsBothSides(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, owner := connectedMailbox(t, e)
 	date := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
 	if _, err := registry.SetHistoryBaseline(owner, capturemod.ProviderMailbox("graph"), &date, "Europe/Berlin"); err != nil {
@@ -100,7 +100,7 @@ func TestSettingTheHistoryBaselineAuditsBothSides(t *testing.T) {
 
 func TestOnlyAHumanSetsAHistoryBaseline(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, _ := connectedMailbox(t, e)
 	date := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
 	for _, kind := range []principal.PrincipalType{principal.PrincipalAgent, principal.PrincipalConnector, principal.PrincipalSystem} {
@@ -115,7 +115,7 @@ func TestOnlyAHumanSetsAHistoryBaseline(t *testing.T) {
 
 func TestAHistoryBaselineNeedsAZoneTheProductKnows(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, owner := connectedMailbox(t, e)
 	date := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
 	for _, zone := range []string{"", "Local", "Mars/Olympus", " Europe/Berlin"} {
@@ -131,7 +131,7 @@ func TestAHistoryBaselineNeedsAZoneTheProductKnows(t *testing.T) {
 
 func TestAColleagueCannotReachAnotherSeatsHistoryBaseline(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, owner := connectedMailbox(t, e)
 	colleague := humanWithScopes(e, e.Rep3, []principal.Scope{principal.ScopeRead})
 	date := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)

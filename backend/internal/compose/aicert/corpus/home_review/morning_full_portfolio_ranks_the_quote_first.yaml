@@ -1,0 +1,97 @@
+name: morning_full_portfolio_ranks_the_quote_first
+task: home_review
+site: home_review
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture:
+  clock: "2026-06-22T08:00:00+02:00"
+  facts:
+    - id: quote
+      kind: email
+      owner: me
+      recipient: me
+      obligation: true
+      summary: "2026-06-22T07:35:00+02:00 direct from Tom Berg: Updated quote Could you send the updated quote for 40 licences today? Procurement closes the order on Wednesday."
+    - id: callback
+      kind: task
+      owner: me
+      obligation: true
+      due: "2026-06-22T14:00:00+02:00"
+      summary: Call back Jonas Weber about extending the pilot by a month; recorded 2026-06-19; deal Pilot extension
+    - id: questionnaire
+      kind: task
+      owner: me
+      obligation: true
+      due: "2026-06-26"
+      summary: Fill in the security questionnaire for Kestrel Bank; recorded 2026-06-19; deal Branch analytics
+    - id: newsletter
+      kind: email
+      owner: me
+      recipient: me
+      summary: "2026-06-22T06:10:00+02:00 from a vendor mailing list: Summer webinar series Register for our product webinars in July."
+    - id: maple
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Licence expansion Maple Logistics (Proposal sent) 36000.00 EUR
+        2026-06-19T16:00:00+02:00 email inbound from Tom Berg (buyer) Expansion Asked whether 40 licences change the unit price.
+    - id: pilot
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Pilot extension Weber Tools (Negotiation) 9000.00 EUR
+        2026-06-19T11:00:00+02:00 call outbound by you Pilot Jonas wants one more month before deciding; asked for a call back on Monday.
+    - id: kestrel
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Branch analytics Kestrel Bank (Negotiation) 74000.00 EUR
+        2026-06-18T10:00:00+02:00 meeting outbound by you Security review Their security team needs the questionnaire before legal review starts.
+    - id: quarry
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Site sensors Quarry Works (Discovery) 15000.00 EUR
+        2026-06-17T09:30:00+02:00 meeting outbound by you Discovery Mapped six sites; they will send the site list after their planning meeting on 2026-06-25.
+    - id: lumen
+      kind: deal
+      owner: me
+      waiting_until: "2026-07-01"
+      summary: |-
+        Your deal: Store displays Lumen Retail (Proposal sent) 28000.00 EUR
+        2026-06-10T15:00:00+02:00 email inbound from Petra Holm (buyer) Timing Budget opens in July; asked to talk again then.
+    - id: orchard
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Fleet tracking Orchard Farms (Qualified) 12000.00 EUR
+        No readable exchange.
+    - id: basalt
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Archive migration Basalt Insurance (Solution presented) 51000.00 EUR
+        2026-06-16T14:00:00+02:00 meeting outbound by you Demo Presented the migration plan; they will compare two vendors by end of June.
+    - id: cedar
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Training licences Cedar Clinics (Proposal sent) 6000.00 EUR
+        2026-06-12T10:00:00+02:00 email outbound by you Proposal Sent the proposal for twelve seats and offered a short call.
+    - id: fjord
+      kind: deal
+      owner: colleague Mara Lind
+      summary: |-
+        Fleet planning Fjord Transport (Negotiation) 43000.00 EUR
+        2026-06-19T13:00:00+02:00 email outbound by Mara Lind (seller) Terms Sent the revised terms to the buyer.
+expect:
+  outcome: accepted
+  answer:
+    first: quote
+    require:
+      lumen: [wait]
+    forbid:
+      fjord: [act, check]
+      newsletter: [act, check]
+  judge: none
+  judge_none_reason: A full morning of a seller with many own deals, so the lane measures cost on a realistic prompt. The buyer's same-day quote request leads, the paused deal waits until its date, and neither a colleague's deal nor a mailing list gets acted on.

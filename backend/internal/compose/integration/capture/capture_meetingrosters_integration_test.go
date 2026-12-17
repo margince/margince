@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/meetingrosters"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -21,7 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func runMeetingRosterTasks(t *testing.T, e *integration.SearchEnv) {
+func runMeetingRosterTasks(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	now := captureNow
@@ -58,7 +59,7 @@ func olderReview(t *testing.T, env captureEnv) (meeting, colleague ids.UUID, syn
 	}
 }
 
-func namedRows(t *testing.T, e *integration.SearchEnv, meeting ids.UUID, address string) int {
+func namedRows(t *testing.T, e *testworkspace.TwoTeams, meeting ids.UUID, address string) int {
 	t.Helper()
 	return countRows(t, e, `SELECT count(*) FROM activity_participant WHERE activity_id = '`+meeting.String()+
 		`' AND address = '`+address+`' AND '`+e.Rep1.String()+`' = ANY(roster_seats)`)
@@ -95,17 +96,17 @@ func TestAColleagueRemovedFromAnOlderEventLosesTheMeetingOnceItsRosterIsNamed(t 
 // The task names a roster only on a row the calendar provably wrote.
 func TestARowTheCalendarDidNotProvablyWriteKeepsNoRoster(t *testing.T) {
 	t.Parallel()
-	for name, alter := range map[string]func(t *testing.T, e *integration.SearchEnv, meeting ids.UUID){
-		"a row written after the meeting was made": func(t *testing.T, e *integration.SearchEnv, meeting ids.UUID) {
+	for name, alter := range map[string]func(t *testing.T, e *testworkspace.TwoTeams, meeting ids.UUID){
+		"a row written after the meeting was made": func(t *testing.T, e *testworkspace.TwoTeams, meeting ids.UUID) {
 			ownerExec(t, e, `UPDATE activity_participant SET created_at = created_at + interval '1 hour'
 				WHERE activity_id = $1 AND address = $2`, meeting, guestUnread)
 		},
-		"a row a member moved to another contact": func(t *testing.T, e *integration.SearchEnv, meeting ids.UUID) {
+		"a row a member moved to another contact": func(t *testing.T, e *testworkspace.TwoTeams, meeting ids.UUID) {
 			other := ensureGuestContact(t, e, guestKnown)
 			ownerExec(t, e, `UPDATE activity_participant SET contact_id = $3 WHERE activity_id = $1 AND address = $2`,
 				meeting, guestUnread, other)
 		},
-		"an event another calendar stored": func(t *testing.T, e *integration.SearchEnv, _ ids.UUID) {
+		"an event another calendar stored": func(t *testing.T, e *testworkspace.TwoTeams, _ ids.UUID) {
 			ownerExec(t, e, `UPDATE capture_connection SET account_label = 'elsewhere@myco.example' WHERE provider = 'gcal'`)
 		},
 	} {

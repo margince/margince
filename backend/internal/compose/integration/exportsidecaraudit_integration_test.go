@@ -18,7 +18,7 @@ import (
 // companies they may see. It carries none of another rep's private company.
 func TestABoundedExportCarriesTheSidecarAuditRowsOfVisibleCompanies(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	f := e.seedExportFixture(t)
 	if _, err := e.Owner.Exec(context.Background(),
 		`UPDATE company SET visibility = 'owner' WHERE id = $1`, f.rep3Company); err != nil {

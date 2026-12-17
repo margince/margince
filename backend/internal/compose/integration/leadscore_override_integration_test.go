@@ -29,7 +29,7 @@ import (
 
 func TestLeadScoreOverrideIsSticky(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	engine := compose.NewWorkflowEngine(e.DB())
 	ctx := e.AsFullUser()
 	store := contacts.NewStore(e.DB())

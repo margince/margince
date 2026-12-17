@@ -9,7 +9,12 @@ import { subjectByMargince } from "../../lib/systemdisplay";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
 import { everySourceAnswered } from "./home.model";
-import { type QueueEntry, reviewKey } from "./home.queue";
+import {
+  activeDecisions,
+  housekeeping,
+  type QueueEntry,
+  reviewKey,
+} from "./home.queue";
 import { type HomeLeadRow, leadActionKind, leadSentence } from "./homeleadrow";
 
 /** How many keys a Focus round begins with. */
@@ -76,7 +81,10 @@ function targetOf(
   id: string,
   obligation: string,
 ) {
-  const entry = queue.find((candidate) => reviewKey(candidate) === obligation);
+  const entry = queue.find(
+    (candidate) =>
+      candidate.key === obligation || reviewKey(candidate) === obligation,
+  );
   const item = data.other_work.find(
     (row) =>
       row.id === id &&
@@ -102,7 +110,7 @@ export function recommendations(
   queue: readonly QueueEntry[],
 ): Recommendation[] {
   const seen = new Set<string>();
-  return review.decisions.flatMap((decision) => {
+  return activeDecisions(review).flatMap((decision) => {
     const { obligation, action } = decision;
     const why = decision.why.trim();
     if ((action !== "act" && action !== "check") || !why) return [];
@@ -111,7 +119,9 @@ export function recommendations(
       : parseObligation(obligation);
     const target =
       named && targetOf(data, queue, named.kind, named.id, obligation);
-    if (!named || !target) return [];
+    if (!named || !target || (target.entry && seen.has(target.entry.key)))
+      return [];
+    if (target.entry) seen.add(target.entry.key);
     seen.add(obligation);
     return [
       {
@@ -175,14 +185,24 @@ export function dailyFront(
   const review = data?.review;
   const advice: DailyAdvice =
     !data || !review ? { state: "none" } : adviceOf(data, review, queue, stale);
-  const recommended =
-    advice.state === "reviewed" && data && review
-      ? recommendations(data, review, queue).flatMap((rec) =>
-          rec.entry ? [rec.entry.key] : [],
-        )
-      : [];
-  const round = [...new Set([...recommended, ...queue.map((e) => e.key)])];
-  return { advice, round: round.slice(0, ROUND_ROWS) };
+  const picked = new Set(
+    advice.state === "reviewed"
+      ? [advice.first, ...advice.upNext].map((rec) => rec?.entry?.key)
+      : [],
+  );
+  return {
+    advice,
+    round: queue
+      .filter(
+        (e) =>
+          e.kind !== "other" ||
+          e.item.urgent ||
+          picked.has(e.key) ||
+          !housekeeping(e.item),
+      )
+      .slice(0, ROUND_ROWS)
+      .map((entry) => entry.key),
+  };
 }
 
 /** The reader's own deals and the deals at accounts the reader owns, each in Home's order. */
@@ -216,7 +236,9 @@ export function entryHeadline(
     const { deal } = entry;
     const kind = deal.action?.kind;
     const asked =
-      kind === "call" || kind === "email" ? actionText(deal, t) : undefined;
+      entry.reviewAction !== "check" && (kind === "call" || kind === "email")
+        ? actionText(deal, t)
+        : undefined;
     return asked
       ? { text: asked, voice: true }
       : { text: deal.name, voice: false };

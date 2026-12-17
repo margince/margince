@@ -55,7 +55,7 @@ var attendeeSweeps = gatekit.Waive(map[string]string{
 		"its caller names, and folds two rows of one party into one. A caller that names a meeting holds its lock first",
 	"internal/modules/activities:storeParticipantEvidenceRows": "clears domain evidence by row id, across any activity a " +
 		"company change reaches. The attendee set stays the same",
-	"internal/compose/integration:LinkActivitySender":                             "an integration fixture, written before any judge runs",
+	"internal/compose/integration/recordfixture:LinkActivitySender":               "an integration fixture, written before any judge runs",
 	"internal/compose/integration/apptest:AskedAboutTheDeal":                      "an integration fixture, written before any judge runs",
 	"internal/compose/integration/apptest:SeedRoute":                              "an integration fixture, written before any judge runs",
 	"internal/compose/integration/apptest:ChannelConversation.SeedInboundMessage": "an integration fixture, written before any judge runs",

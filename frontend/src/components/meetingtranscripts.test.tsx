@@ -49,6 +49,13 @@ function setup({
   writable = true,
   refuseCreate = false,
   refuseFile = false,
+  outcome = "held",
+}: {
+  writable?: boolean;
+  refuseCreate?: boolean;
+  refuseFile?: boolean;
+  // Null is a meeting with no outcome recorded.
+  outcome?: components["schemas"]["Activity"]["meeting_status"] | null;
 } = {}) {
   const creates: { key: string | null; body: unknown }[] = [];
   const uploads: FormData[] = [];
@@ -89,6 +96,7 @@ function setup({
         return jsonResponse({
           ...meeting,
           id: url.pathname.slice(url.pathname.lastIndexOf("/") + 1),
+          meeting_status: outcome ?? undefined,
           writable,
         });
       if (url.pathname.endsWith("/activities")) reads.push(url);
@@ -136,7 +144,7 @@ it("reopens a held calendar meeting with its own notes and a transcript editor",
     dialog.getByRole("textbox", { name: en["meeting.transcriptText"] }),
     "Buyer: approved.",
   );
-  const save = dialog.getByRole("button", { name: en["log.save"] });
+  const save = dialog.getByRole("button", { name: en["record.save"] });
   save.focus();
   await user.keyboard("{Enter}");
   await waitFor(() => expect(creates).toHaveLength(1));
@@ -172,17 +180,17 @@ it("keeps the draft after a failed save and retries with the same meeting and ke
     name: en["meeting.transcriptText"],
   });
   await user.type(text, "Buyer: send a proposal.");
-  await user.click(dialog.getByRole("button", { name: en["log.save"] }));
+  await user.click(dialog.getByRole("button", { name: en["record.save"] }));
   await waitFor(() => expect(creates).toHaveLength(1));
   expect(text).toHaveProperty("value", "Buyer: send a proposal.");
   await waitFor(() =>
     expect(
       dialog
-        .getByRole("button", { name: en["log.save"] })
+        .getByRole("button", { name: en["record.save"] })
         .getAttribute("aria-busy"),
     ).toBeNull(),
   );
-  await user.click(dialog.getByRole("button", { name: en["log.save"] }));
+  await user.click(dialog.getByRole("button", { name: en["record.save"] }));
   await waitFor(() => expect(creates).toHaveLength(2));
   expect(creates[1]).toEqual(creates[0]);
 });
@@ -207,7 +215,7 @@ it("retries an original file upload without creating a second transcript", async
       dialog.getByRole("textbox", { name: en["meeting.transcriptText"] }),
     ).toHaveProperty("value", "Buyer: approved."),
   );
-  await user.click(dialog.getByRole("button", { name: en["log.save"] }));
+  await user.click(dialog.getByRole("button", { name: en["record.save"] }));
   await dialog.findByText(en["meeting.transcriptFileRetry"]);
   await user.click(
     dialog.getAllByRole("button", { name: en["common.close"] })[0],
@@ -217,7 +225,7 @@ it("retries an original file upload without creating a second transcript", async
   );
   dialog = within(await screen.findByRole("dialog"));
   await dialog.findByText(en["meeting.transcriptFileRetry"]);
-  await user.click(dialog.getByRole("button", { name: en["log.save"] }));
+  await user.click(dialog.getByRole("button", { name: en["record.save"] }));
   await waitFor(() => expect(uploads).toHaveLength(2));
   expect(creates).toHaveLength(1);
   expect(
@@ -267,26 +275,26 @@ it("refuses saving while a picked transcript is still being read", async () => {
   await waitFor(() =>
     expect(
       dialog
-        .getByRole("button", { name: en["log.save"] })
+        .getByRole("button", { name: en["record.save"] })
         .getAttribute("aria-busy"),
     ).toBe("true"),
   );
-  await user.click(dialog.getByRole("button", { name: en["log.save"] }));
+  await user.click(dialog.getByRole("button", { name: en["record.save"] }));
   expect(creates).toHaveLength(0);
   finish("File transcript");
   await waitFor(() =>
     expect(
       dialog
-        .getByRole("button", { name: en["log.save"] })
+        .getByRole("button", { name: en["record.save"] })
         .getAttribute("aria-busy"),
     ).toBeNull(),
   );
-  await user.click(dialog.getByRole("button", { name: en["log.save"] }));
+  await user.click(dialog.getByRole("button", { name: en["record.save"] }));
   await waitFor(() => expect(creates).toHaveLength(1));
   expect(creates[0].body).toMatchObject({ body: "File transcript" });
 });
 
-it("shows the required transcript field and focuses it when submitted empty", async () => {
+it("asks for the text or a file and focuses the text when submitted empty", async () => {
   const user = userEvent.setup();
   const { creates } = setup();
   await user.click(
@@ -296,9 +304,9 @@ it("shows the required transcript field and focuses it when submitted empty", as
   const text = await dialog.findByRole("textbox", {
     name: en["meeting.transcriptText"],
   });
-  await user.click(dialog.getByRole("button", { name: en["log.save"] }));
+  await user.click(dialog.getByRole("button", { name: en["record.save"] }));
   expect((await dialog.findByRole("alert")).textContent).toContain(
-    en["meeting.transcriptText"],
+    en["meeting.transcriptNeeded"],
   );
   expect(document.activeElement).toBe(text);
   expect(creates).toHaveLength(0);
@@ -327,4 +335,41 @@ it("keeps an unsaved transcript out of another meeting when the drawer switches 
     await second.findByRole("textbox", { name: en["meeting.transcriptText"] }),
   ).toHaveProperty("value", "");
   expect(creates).toHaveLength(0);
+});
+
+it("reads as one outline with no outcome line before an outcome", async () => {
+  const user = userEvent.setup();
+  setup({ outcome: null });
+  await user.click(
+    screen.getByRole("button", { name: en["meeting.transcripts"] }),
+  );
+  const dialog = within(await screen.findByRole("dialog"));
+
+  expect(await dialog.findByText("Approved renewal")).toBeTruthy();
+  expect(dialog.queryByText(en["worklist.verb.meetingHowDidItGo"])).toBeNull();
+  expect(
+    dialog.queryByText(en["history.field.meeting_status"], { exact: false }),
+  ).toBeNull();
+  expect(
+    dialog.getAllByRole("heading").map((heading) => heading.tagName),
+  ).toEqual(["H2", "H3"]);
+});
+
+it("keeps Close and Save in one footer row", async () => {
+  const user = userEvent.setup();
+  setup();
+  await user.click(
+    screen.getByRole("button", { name: en["meeting.transcripts"] }),
+  );
+  await within(await screen.findByRole("dialog")).findByText(
+    "Approved renewal",
+  );
+
+  expect(document.querySelectorAll('[role="dialog"] .actions')).toHaveLength(1);
+  const row = document.querySelector<HTMLElement>('[role="dialog"] .actions');
+  expect(
+    within(row ?? document.body)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual([en["common.close"], en["record.save"]]);
 });

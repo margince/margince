@@ -44,7 +44,7 @@ func (a signalStrengthAdapter) ContactStrength(ctx context.Context, id ids.Conta
 	return signals.RelationshipStrength{Strength: rs.Strength, Bucket: rs.Bucket}, nil
 }
 
-func signalStore(e *SearchEnv) *signals.Store {
+func signalStore(e *teamEnv) *signals.Store {
 	return signals.NewStore(e.DB(), signalStrengthAdapter{contacts: contacts.NewStore(e.DB())})
 }
 
@@ -56,7 +56,7 @@ func signalStore(e *SearchEnv) *signals.Store {
 // Without the grant Warmth refuses rather than reporting cold — refusing is the
 // honest answer, since a cold verdict reached by not being allowed to look for
 // warmth would be a false one.
-func signalActor(e *SearchEnv, user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
+func signalActor(user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
 	grants := map[string]principal.ObjectGrant{}
 	for _, o := range []string{"signal", "contact", "company", "deal", "lead", "relationship"} {
 		grants[o] = principal.ObjectGrant{Read: true, Create: true, Update: true, Delete: true}
@@ -73,8 +73,8 @@ func signalActor(e *SearchEnv, user ids.UUID, scope principal.RowScope, teams []
 	})
 }
 
-func (e *SearchEnv) adminSignals() context.Context {
-	return signalActor(e, ids.NewV7(), principal.RowScopeAll, nil)
+func (e *teamEnv) adminSignals() context.Context {
+	return signalActor(ids.NewV7(), principal.RowScopeAll, nil)
 }
 
 func contactCount(t *testing.T, owner *pgx.Conn) int {
@@ -89,7 +89,7 @@ func contactCount(t *testing.T, owner *pgx.Conn) int {
 
 // seedCompanyWithDomain plants a company (owned by rep1) and a
 // registered domain the resolver's domain index can match.
-func (e *SearchEnv) seedCompanyWithDomain(t *testing.T, name, domain string) ids.UUID {
+func (e *teamEnv) seedCompanyWithDomain(t *testing.T, name, domain string) ids.UUID {
 	t.Helper()
 	companyID := e.SeedID(t,
 		`INSERT INTO company (id, display_name, owner_id, source, captured_by)
@@ -105,7 +105,7 @@ func (e *SearchEnv) seedCompanyWithDomain(t *testing.T, name, domain string) ids
 // seedEmployedContact plants a contact (owned by rep1) with a work email
 // and a current employment edge at the company — the shape the prior-interaction
 // match and the warm/cold join both read.
-func (e *SearchEnv) seedEmployedContact(t *testing.T, companyID ids.UUID, name, email string) ids.UUID {
+func (e *teamEnv) seedEmployedContact(t *testing.T, companyID ids.UUID, name, email string) ids.UUID {
 	t.Helper()
 	contactID := e.SeedID(t,
 		`INSERT INTO contact (id, full_name, owner_id, source, captured_by)
@@ -126,7 +126,7 @@ func (e *SearchEnv) seedEmployedContact(t *testing.T, companyID ids.UUID, name, 
 
 // grantConsent records a granted consent for the contact, so the resolver's
 // consent gate opens for the contact link.
-func (e *SearchEnv) grantConsent(t *testing.T, contactID ids.UUID) {
+func (e *teamEnv) grantConsent(t *testing.T, contactID ids.UUID) {
 	t.Helper()
 	purposeID := ids.NewV7()
 	if _, err := e.Owner.Exec(context.Background(),
@@ -160,7 +160,7 @@ func createRaw(t *testing.T, store *signals.Store, ctx context.Context, rawRef s
 // the subject — and the signal — out of the colleague's row scope.
 func TestSignalRowScopeFollowsSubjectEntity(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := signalStore(e)
 
 	foreignContact := e.SeedID(t,
@@ -182,11 +182,11 @@ func TestSignalRowScopeFollowsSubjectEntity(t *testing.T) {
 		t.Fatalf("capturing the subject privately: %v", err)
 	}
 
-	rep := signalActor(e, e.Rep1, principal.RowScopeTeam, []ids.UUID{e.Team1})
+	rep := signalActor(e.Rep1, principal.RowScopeTeam, []ids.UUID{e.Team1})
 	if _, err := store.GetSignal(rep, ids.From[ids.SignalKind](ids.UUID(sig.Id)), 0); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("colleague's read of a private-subject signal = %v, want ErrNotFound (existence-hiding)", err)
 	}
-	captor := signalActor(e, e.Rep3, principal.RowScopeTeam, []ids.UUID{e.Team2})
+	captor := signalActor(e.Rep3, principal.RowScopeTeam, []ids.UUID{e.Team2})
 	if _, err := store.GetSignal(captor, ids.From[ids.SignalKind](ids.UUID(sig.Id)), 0); err != nil {
 		t.Fatalf("captor read of the same signal = %v, want it visible", err)
 	}
@@ -198,7 +198,7 @@ func TestSignalRowScopeFollowsSubjectEntity(t *testing.T) {
 // resolved_company_id that would leak the private company's id/existence.
 func TestResolverDoesNotAttributeToAnInvisibleCompany(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := signalStore(e)
 
 	// A company (with a matching domain) captured privately by rep3 — outside
@@ -217,7 +217,7 @@ func TestResolverDoesNotAttributeToAnInvisibleCompany(t *testing.T) {
 	admin := e.adminSignals()
 	sigID := createRaw(t, store, admin, "inbound:hi@foreign.example")
 
-	rep := signalActor(e, e.Rep1, principal.RowScopeTeam, []ids.UUID{e.Team1})
+	rep := signalActor(e.Rep1, principal.RowScopeTeam, []ids.UUID{e.Team1})
 	resolved, err := store.Resolve(rep, sigID)
 	if err != nil {
 		t.Fatalf("resolve by team-scoped rep: %v", err)
@@ -230,7 +230,7 @@ func TestResolverDoesNotAttributeToAnInvisibleCompany(t *testing.T) {
 	}
 
 	// The captor, who CAN see the company, resolves the same class of signal to it.
-	captor := signalActor(e, e.Rep3, principal.RowScopeTeam, []ids.UUID{e.Team2})
+	captor := signalActor(e.Rep3, principal.RowScopeTeam, []ids.UUID{e.Team2})
 	captorSig := createRaw(t, store, admin, "inbound:hi@foreign.example")
 	captorResolved, err := store.Resolve(captor, captorSig)
 	if err != nil {
@@ -246,7 +246,7 @@ func TestResolverDoesNotAttributeToAnInvisibleCompany(t *testing.T) {
 // row is invented.
 func TestResolverAttributesToCompanyWithoutCreatingAContact(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := signalStore(e)
 	companyID := e.seedCompanyWithDomain(t, "Acme", "acme.example")
 
@@ -276,7 +276,7 @@ func TestResolverAttributesToCompanyWithoutCreatingAContact(t *testing.T) {
 // on record; a matching contact WITHOUT consent stays company-level.
 func TestResolverContactLinkIsConsentGated(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := signalStore(e)
 	admin := e.adminSignals()
 
@@ -313,7 +313,7 @@ func TestResolverContactLinkIsConsentGated(t *testing.T) {
 // kept as a contact-level dossier, never linked to anyone.
 func TestResolverDropsTheUnattributable(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := signalStore(e)
 	admin := e.adminSignals()
 
@@ -341,7 +341,7 @@ func TestResolverDropsTheUnattributable(t *testing.T) {
 // (ADR-0082/A127).
 func TestResolverNeverAttributesToTheOwnCompany(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := signalStore(e)
 	admin := e.adminSignals()
 
@@ -382,7 +382,7 @@ func TestResolverNeverAttributesToTheOwnCompany(t *testing.T) {
 // with the contact evidence; a company with no contact is cold.
 func TestWarmthClassifiesByOwnContactGraph(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := signalStore(e)
 	admin := e.adminSignals()
 
@@ -424,7 +424,7 @@ func TestWarmthClassifiesByOwnContactGraph(t *testing.T) {
 // signal's version does not move).
 func TestIntroPathProposesWithoutMutating(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := signalStore(e)
 	admin := e.adminSignals()
 
@@ -473,7 +473,7 @@ func TestIntroPathProposesWithoutMutating(t *testing.T) {
 // its audit row.
 func TestSignalMutationsWriteTheAuditOutboxPair(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := signalStore(e)
 	admin := e.adminSignals()
 	e.seedCompanyWithDomain(t, "Audit Co", "audit.example")
@@ -487,7 +487,7 @@ func TestSignalMutationsWriteTheAuditOutboxPair(t *testing.T) {
 	assertAuditAndOutbox(t, e, sigID, "resolve", "signal.resolved")
 }
 
-func assertAuditAndOutbox(t *testing.T, e *SearchEnv, sigID ids.SignalID, action, eventType string) {
+func assertAuditAndOutbox(t *testing.T, e *teamEnv, sigID ids.SignalID, action, eventType string) {
 	t.Helper()
 	var audits int
 	if err := e.Owner.QueryRow(context.Background(),

@@ -36,7 +36,7 @@ import (
 // being able to rotate one.
 func TestReplacingTheClientIDIsRefusedWhileConnectionsHoldTokensFromTheOldOne(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.captureAdmin()
 	store := googleAppStore(t, e)
 
@@ -109,7 +109,7 @@ func TestReplacingTheClientIDIsRefusedWhileConnectionsHoldTokensFromTheOldOne(t 
 // misleading error afterwards, now with no way back.
 func TestAnErroredConnectionStillRefusesAChangedClientID(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.captureAdmin()
 	store := googleAppStore(t, e)
 
@@ -140,7 +140,7 @@ func TestAnErroredConnectionStillRefusesAChangedClientID(t *testing.T) {
 	}
 }
 
-func seedGmailConnection(ctx context.Context, t *testing.T, e *SearchEnv) {
+func seedGmailConnection(ctx context.Context, t *testing.T, e *teamEnv) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `

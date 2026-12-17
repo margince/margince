@@ -9,7 +9,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -23,10 +23,10 @@ type openDeals struct {
 
 // twoOpenDeals seeds an account with an older deal that has an economic buyer
 // and a newer one with no seat.
-func twoOpenDeals(t *testing.T, e *integration.Env) openDeals {
+func twoOpenDeals(t *testing.T, e *recordfixture.Env) openDeals {
 	t.Helper()
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
-	pipeline, openStage, _ := integration.DealFixture(t, e)
+	pipeline, openStage, _ := recordfixture.DealFixture(t, e)
 	staffed := e.SeedDeal(t, "Retrofit 2026", pipeline, openStage, nil)
 	empty := e.SeedDeal(t, "Fleet 2027", pipeline, openStage, nil)
 	buyer := e.SeedContact(t, "Ute Sommer", nil)
@@ -42,7 +42,7 @@ func twoOpenDeals(t *testing.T, e *integration.Env) openDeals {
 // newest deal's, and the named one is the one described.
 func TestCoverageReadsTheCommitteeOfTheDealNamed(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 	seeded := twoOpenDeals(t, e)
@@ -73,7 +73,7 @@ func TestCoverageReadsTheCommitteeOfTheDealNamed(t *testing.T) {
 // account's deal and one that does not exist answer the same.
 func TestCoverageRefusesADealOutsideTheAccountsOpenDeals(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
 	seeded := twoOpenDeals(t, e)

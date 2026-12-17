@@ -16,6 +16,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io"
 	"net/http"
 	"slices"
@@ -58,7 +61,7 @@ type censusRun struct {
 // costs more the more records the places before it made. So each slice runs
 // its share on an app and database of its own. As separate tests, the lane can
 // run the slices in separate processes at once.
-const censusSlices = 3
+const censusSlices = 4
 
 // censusAnswer is what one census place answered.
 type censusAnswer struct {
@@ -157,6 +160,35 @@ func TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice2(t *testing.T) { check
 
 //testdb:serial sends every write, mail sends included, and TestOnlyAHumansFirstSendIsCounted counts the process's sends
 func TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice3(t *testing.T) { checkCensusSlice(t, 2) }
+
+//testdb:serial sends every write, mail sends included, and TestOnlyAHumansFirstSendIsCounted counts the process's sends
+func TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice4(t *testing.T) { checkCensusSlice(t, 3) }
+
+// censusSliceTest names the tests that deal the census places. A slice with no
+// test of its own would leave its places unsent and still read green.
+const censusSliceTest = "TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice"
+
+func TestEveryCensusSliceHasItsOwnTest(t *testing.T) {
+	t.Parallel()
+	file, err := parser.ParseFile(token.NewFileSet(), "archivedwritecensusrun_integration_test.go", nil, parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, decl := range file.Decls {
+		if fn, ok := decl.(*ast.FuncDecl); ok && strings.HasPrefix(fn.Name.Name, censusSliceTest) {
+			got = append(got, fn.Name.Name)
+		}
+	}
+	slices.Sort(got)
+	want := make([]string, censusSlices)
+	for i := range want {
+		want[i] = censusSliceTest + strconv.Itoa(i+1)
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("the census slice tests are %v, want %v: one per slice of censusSlices", got, want)
+	}
+}
 
 // Only the first slice holds the places no fixture can make a record for, so
 // their waivers have one owner.
