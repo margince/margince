@@ -5,6 +5,7 @@ package compose
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
@@ -40,6 +41,8 @@ func (w attentionAwaiting) sent(ctx context.Context, asOf time.Time, read func(c
 	if err != nil {
 		return nil, false, err
 	}
+	cut := len(rows) >= activities.AwaitingReplyScanCap
+	rows = slices.DeleteFunc(rows, func(row activities.AwaitingReply) bool { return row.CalendarReminder })
 	summaries := map[ids.UUID]crmcontracts.EmailSummary{}
 	if len(rows) > 0 {
 		sent := make([]ids.UUID, 0, len(rows))
@@ -63,7 +66,7 @@ func (w attentionAwaiting) sent(ctx context.Context, asOf time.Time, read func(c
 		}
 		out = append(out, awaited)
 	}
-	return out, len(rows) >= activities.AwaitingReplyScanCap, nil
+	return out, cut, nil
 }
 
 func (w attentionAwaiting) MeetingFollowUps(

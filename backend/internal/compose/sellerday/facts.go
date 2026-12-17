@@ -123,10 +123,11 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	if err != nil {
 		return err
 	}
-	meetings, err := pendingMeetings(ctx, tx, reader, now.In(record), touches)
+	meetings, moreMeetings, err := pendingMeetings(ctx, tx, reader, now.In(record), touches)
 	if err != nil {
 		return err
 	}
+	in.Partial = in.Partial || moreMeetings
 	filings := dealFilings(in, keys, touches)
 	for _, d := range portfolio {
 		in.Subjects.Deals = append(in.Subjects.Deals, d.ID)

@@ -20,21 +20,21 @@ import (
 
 // A later invitation can put old mail in context. Its agenda and attendees
 // need not belong to this deal, so disclose only the date and missing outcome.
-func pendingMeetings(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, touches map[ids.UUID]activities.DealActivityList) (map[ids.UUID]crmcontracts.Activity, error) {
+func pendingMeetings(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, touches map[ids.UUID]activities.DealActivityList) (map[ids.UUID]crmcontracts.Activity, bool, error) {
 	if len(touches) == 0 {
-		return nil, nil
+		return nil, false, nil
 	}
 	from := attention.OutcomeWindowStart(now, now.Location())
-	rows, _, err := activities.ListActivitiesTx(ctx, tx, activities.ListActivitiesInput{
+	rows, page, err := activities.ListActivitiesTx(ctx, tx, activities.ListActivitiesInput{
 		Kind: new(string(crmcontracts.ActivityKindMeeting)), OnMeetingOf: new(ids.From[ids.UserKind](reader)),
 		OccurredAfter: &from, OccurredBefore: &now, AwaitingOutcomeAsOf: &now, AsOf: &now,
 		DayDates: &activities.DayDates{From: occurredday.AnchorIn(from, now.Location()), Before: occurredday.AnchorIn(now, now.Location())},
 		Limit:    new(100), ReadableOnly: true, LinkedFactsOnly: true,
 	})
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	return contactMeetings(rows), nil
+	return contactMeetings(rows), page.HasMore, nil
 }
 
 func contactMeetings(rows []crmcontracts.Activity) map[ids.UUID]crmcontracts.Activity {

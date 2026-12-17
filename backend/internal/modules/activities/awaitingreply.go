@@ -42,6 +42,7 @@ const AwaitingReplyScanCap = 200
 // AwaitingReply is one message the reader sent that nobody has answered.
 type AwaitingReply struct {
 	DirectCommitment bool
+	CalendarReminder bool
 	ActivityID       ids.UUID
 	Subject          string
 	ThreadKey        string
@@ -222,9 +223,7 @@ func scanFollowUps(rows pgx.Rows, what string) ([]AwaitingReply, error) {
 		if err := rows.Scan(&r.ActivityID, &r.Subject, &r.SentAt, &r.ContactID, &r.CompanyID, &r.DealID, &r.Precision, &r.ThreadKey, &r.DirectCommitment, &reminder); err != nil {
 			return nil, fmt.Errorf("activities: reading %s: %w", what, err)
 		}
-		if reminder != "" && CalendarNotice("", r.Subject, reminder) {
-			continue
-		}
+		r.CalendarReminder = reminder != "" && CalendarNotice("", r.Subject, reminder)
 		out = append(out, r)
 	}
 	return out, rows.Err()
@@ -457,7 +456,7 @@ var awaitingRepliesSQL = `
 	                 FILTER (WHERE wl.deal_id IS NOT NULL))[1],
 	                '00000000-0000-0000-0000-000000000000'::uuid),
 	       a.occurred_precision, COALESCE(a.thread_key, ''), bool_or(%[13]s) IS TRUE,
-        CASE WHEN a.subject LIKE '%% · %%' THEN left(coalesce(a.body,''),2048) ELSE '' END
+	       CASE WHEN a.subject LIKE '%% · %%' THEN left(coalesce(a.body,''),2048) ELSE '' END
       FROM activity a
 	  %[3]s
 	 WHERE ` + awaitingTheirAnswerSQL("$%[1]d", sentByReaderSQL("$%[9]d", "$%[4]d"), "%[7]s", mailKinds) + `
@@ -467,6 +466,8 @@ var awaitingRepliesSQL = `
 	   -- Nor any contact since with someone it went to: awaitingHeardSinceSQL.
 	   AND a.id NOT IN (SELECT id FROM ` + followUpHeardSince + `)
 	   AND %[11]s
+	   AND NOT EXISTS (SELECT 1 FROM activity_commitment_admission adm
+	                   WHERE adm.source_activity_id=a.id AND adm.outcome='calendar_notice')
 	   AND NOT ` + readerSetAsideSQL("$%[9]d", "%[10]s") + `
 	   AND NOT ` + promiseKeptSQL("$%[9]d") + `
 	 GROUP BY a.id, a.subject, a.occurred_at

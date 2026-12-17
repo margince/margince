@@ -562,7 +562,7 @@ func TestReviewFindsASentCommitmentBeforeTheBuyerHasADeal(t *testing.T) {
 	check := func(ctx context.Context, want bool) {
 		t.Helper()
 		rows, _, err := s.ReviewFollowUps(ctx, clocktest.Now(t))
-		if err != nil || slices.ContainsFunc(rows, func(row AwaitingReply) bool { return row.ActivityID == id && row.DirectCommitment }) != want {
+		if err != nil || slices.ContainsFunc(rows, func(row AwaitingReply) bool { return row.ActivityID == id }) != want {
 			t.Fatalf("want review=%v, got %+v, err=%v", want, rows, err)
 		}
 	}
@@ -570,6 +570,13 @@ func TestReviewFindsASentCommitmentBeforeTheBuyerHasADeal(t *testing.T) {
 	e.exec(t, `UPDATE activity SET capture_label='commitment',capture_labeled_at=now() WHERE id=$1`, id)
 	check(e.followUpReader(), true)
 	check(e.followUpReader("contact"), false)
+	rows, _, err := s.ReviewFollowUps(e.followUpReader(), clocktest.Now(t))
+	if err != nil || len(rows) != 1 || !rows[0].DirectCommitment {
+		t.Fatalf("expected one direct commitment, got %+v, err=%v", rows, err)
+	}
+	e.exec(t, `UPDATE activity SET calendar_method='REQUEST' WHERE id=$1`, id)
+	check(e.followUpReader(), false)
+	e.exec(t, `UPDATE activity SET calendar_method=NULL WHERE id=$1`, id)
 	if awaitedAs(e.followUpReader(), t, s, id) {
 		t.Fatal("review candidate became an automatic customer reminder")
 	}
