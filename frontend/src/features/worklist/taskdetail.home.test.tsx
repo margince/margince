@@ -210,5 +210,7 @@ test("drops the queue's deadline words once the task's own deadline moved", asyn
   });
 
   await screen.findByRole("heading", { level: 2 });
+  // The type label draws only once the task itself has loaded.
+  await screen.findByText(en["task.type.review"]);
   expect(screen.queryByText("Due Friday")).toBeNull();
 });

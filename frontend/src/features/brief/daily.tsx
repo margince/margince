@@ -229,7 +229,7 @@ function MeetingsPage({
   );
   // The calendar is clear only when the reader's own calendar says so.
   const clear =
-    range !== "failed" && range?.diary === "connected"
+    range !== "failed" && range?.diary === "connected" && !range.stale
       ? t("daily.empty.meetingsNote")
       : diaryNote(range, t);
   if (view.currency === "confirmed_empty")

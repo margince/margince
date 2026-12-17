@@ -123,6 +123,7 @@ export function TaskWhyFolded({
   const t = useT();
   const clock = useHappenedClock();
   const explanation = useTaskExplanation(item.id);
+  const openerFor = useSourceOpener();
   const { rest } = storyParts(explanation.data?.sentences ?? [], factsOnly);
   const reasons = whyReasons(item, false, t, clock.locale, clock.zone);
   const request = item.request_check ? todoLine(item, t, false) : null;
@@ -131,7 +132,13 @@ export function TaskWhyFolded({
       {item.website_inquiry && (
         <WebsiteInquiryFacts facts={item.website_inquiry} />
       )}
-      {rest.length > 0 && <SentenceList sentences={rest} natures={false} />}
+      {rest.length > 0 && (
+        <SentenceList
+          sentences={rest}
+          natures={false}
+          onOpenEmail={(id) => openerFor({ id, kind: "email" })?.()}
+        />
+      )}
       <WhyNow reasons={reasons} level="h3" />
       {saysOpen(item) && request && <p>{request}</p>}
       <OurLastReply item={item} />

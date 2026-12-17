@@ -130,6 +130,7 @@ export function pressEdition(
   const { advice } = front;
   const first = advice.state === "reviewed" ? advice.first : undefined;
   const upNext = advice.state === "reviewed" ? advice.upNext : [];
+  const stale = advice.state === "reviewed" && advice.stale;
   const meetings = byStart([...data.meetings]);
   const clock = (item: (typeof meetings)[number]) =>
     item.due_at
@@ -172,7 +173,7 @@ export function pressEdition(
         )
       : (first?.lead?.name ?? ""),
     headline:
-      first?.title ?? quietWords(t, plural, locale, data, advice, false),
+      first?.title ?? quietWords(t, plural, locale, data, advice, stale),
     dek: [first?.more, reviewNote(advice, t)].filter(Boolean).join(" "),
     feature: next
       ? {
@@ -184,7 +185,7 @@ export function pressEdition(
     columns: [
       {
         title: t("daily.upNext"),
-        empty: quietWords(t, plural, locale, data, advice, false),
+        empty: quietWords(t, plural, locale, data, advice, stale),
         rows: upNext.map((rec) => [
           rec.title,
           rec.deal?.name ?? rec.lead?.name ?? "",

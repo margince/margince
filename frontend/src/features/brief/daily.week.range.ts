@@ -62,28 +62,37 @@ export const startOf = (meeting: CalendarMeeting) =>
 
 type RangeRead = Readonly<{
   meetings: readonly CalendarMeeting[];
-  cut: boolean;
+  /** Where a cut page stopped reading, as epoch ms; absent when nothing was cut. */
+  cutAt: number | undefined;
   /** Whether the reader's own calendar feeds the list; absent when unknown. */
   diary: Diary | undefined;
   /** The last refresh failed, so these meetings are the last good read. */
   stale: boolean;
 }>;
 
+/** The first instant after a day, for a timed meeting in the zone and for a
+ *  dated one, which is stored on its UTC day. */
+const dayEnd = (day: ISODate, zone: string) =>
+  Math.max(
+    Date.parse(startOfDayInZone(day, zone, 1)),
+    Date.parse(`${shiftCalendarDay(day, 1)}T00:00:00Z`),
+  );
+
 /** The meetings the range read holds for a day, or null for a day it did not
- *  reach: a cut page leaves its last day and those after it uncounted. With
- *  no calendar feeding the list, a day without meetings is unknown, not free. */
+ *  reach: a cut page counts only the days that end before where it stopped.
+ *  With no calendar feeding the list, a day without meetings is unknown, not free. */
 function rangeLookup(range: RangeRead, zone: string) {
-  const dayOf = (meeting: CalendarMeeting) =>
-    activityDate(meeting.at, meeting.precision, zone);
   const byDay = new Map<string, CalendarMeeting[]>();
   for (const meeting of range.meetings) {
-    byDay.set(dayOf(meeting), [...(byDay.get(dayOf(meeting)) ?? []), meeting]);
+    const day = activityDate(meeting.at, meeting.precision, zone);
+    byDay.set(day, [...(byDay.get(day) ?? []), meeting]);
   }
-  const lastRead = range.meetings.at(-1);
-  const cutFrom = range.cut && lastRead ? dayOf(lastRead) : undefined;
   const none = range.diary === "connected" ? [] : null;
+  const { cutAt } = range;
   return (day: ISODate): CalendarMeeting[] | null =>
-    cutFrom !== undefined && day >= cutFrom ? null : (byDay.get(day) ?? none);
+    cutAt !== undefined && dayEnd(day, zone) > cutAt
+      ? null
+      : (byDay.get(day) ?? none);
 }
 
 function todayOf(
@@ -128,6 +137,16 @@ export function calendarDays(
   return days;
 }
 
+/** Whether the reader's own calendar, read fresh and whole, holds no meeting today. */
+export function calendarClearToday(
+  range: RangeRead | "failed" | undefined,
+  today: ISODate,
+  zone: string,
+): boolean {
+  if (range === undefined || range === "failed" || range.stale) return false;
+  return rangeLookup(range, zone)(today)?.length === 0;
+}
+
 /** Whether a meeting is still ahead: a timed one by its start, a dated one by its day. */
 const ahead = (
   meeting: CalendarMeeting,
@@ -158,6 +177,7 @@ export function diaryNote(
   t: Translator,
 ): string | undefined {
   if (range === "failed") return t("daily.week.unread");
+  if (range?.stale) return t("state.stale");
   if (range?.diary === "not_connected") return t("daily.week.notConnected");
   if (range?.diary === "unreadable") return t("daily.week.unread");
   return undefined;
@@ -231,7 +251,12 @@ export function useCalendarRange(
       ),
   });
   if (!query.data) return query.isError ? "failed" : undefined;
-  const meetings = query.data.data
+  const { data: rows, page } = query.data;
+  // Taken before the filters below, which may drop every row of a full page.
+  const cutAt = page.has_more
+    ? Date.parse(rows.at(-1)?.occurred_at ?? after)
+    : undefined;
+  const meetings = rows
     .filter(
       (row) =>
         !row.meeting_canceled_by &&
@@ -245,7 +270,7 @@ export function useCalendarRange(
     });
   return {
     meetings,
-    cut: query.data.page.has_more,
+    cutAt,
     diary: query.data.calendar,
     stale: query.isError,
   };

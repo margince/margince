@@ -23,10 +23,10 @@ const t: Translator = (key, params) => translate("en", key, params);
 const plural: PluralTranslator = (key, count, params) =>
   translatePlural("en", key, count, params);
 
-const editionOf = (data: HomeDeals) =>
+const editionOf = (data: HomeDeals, stale = false) =>
   pressEdition(
     data,
-    dailyFront(data, buildQueue(data, 0, "en", browserZone())),
+    dailyFront(data, buildQueue(data, 0, "en", browserZone()), stale),
     {
       t,
       plural,
@@ -79,6 +79,15 @@ describe("pressEdition", () => {
     });
     expect(failed.columns[3]?.empty).toBe(t("daily.press.unread"));
     expect(failed.columns[3]?.rows).toEqual([]);
+  });
+
+  it("prints a failed refresh of a quiet review as unread, not quiet", () => {
+    const quiet = homeDeals([], [], {
+      review: { coverage: "complete", decisions: [] },
+    });
+    const edition = editionOf(quiet, true);
+    expect(edition.headline).toBe(t("home.sentence.unread"));
+    expect(edition.columns[0]?.empty).toBe(t("home.sentence.unread"));
   });
 
   it("leads with the quiet line and says so when nothing is planned", () => {

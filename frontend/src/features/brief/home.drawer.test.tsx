@@ -881,6 +881,8 @@ it.each([
     await user.click(
       within(panel).getByRole("button", { name: en["tasks.more"] }),
     );
-    expect(contactWays().length > 0).toBe(inMore);
+    if (inMore)
+      await waitFor(() => expect(contactWays().length).toBeGreaterThan(0));
+    else expect(contactWays()).toHaveLength(0);
   },
 );

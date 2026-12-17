@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   type CalendarMeeting,
+  calendarClearToday,
   calendarDays,
   calendarSpan,
   nextMeeting,
@@ -47,7 +48,7 @@ describe("calendarDays", () => {
 
   it("groups by the viewer's day and shows a weekend only when it holds one", () => {
     const days = calendarDays("2026-12-16", ZONE, [], {
-      cut: false,
+      cutAt: undefined,
       diary: "connected",
       stale: false,
       meetings: [
@@ -66,7 +67,7 @@ describe("calendarDays", () => {
 
   it("does not count the days a cut page did not finish", () => {
     const days = calendarDays("2026-12-16", ZONE, [], {
-      cut: true,
+      cutAt: Date.parse("2026-12-17T09:00:00Z"),
       diary: "connected",
       stale: false,
       meetings: [meeting("a", "2026-12-17T09:00:00Z")],
@@ -79,7 +80,7 @@ describe("calendarDays", () => {
   it("keeps today's meetings already begun once the range answers", () => {
     const later = meeting("later", "2026-12-16T15:00:00Z");
     const days = calendarDays("2026-12-16", ZONE, [later], {
-      cut: false,
+      cutAt: undefined,
       diary: "connected",
       stale: false,
       meetings: [meeting("early", "2026-12-16T07:00:00Z"), later],
@@ -91,7 +92,7 @@ describe("calendarDays", () => {
 
   it("reads an empty day as unknown when no calendar feeds the list", () => {
     const days = calendarDays("2026-12-16", ZONE, undefined, {
-      cut: false,
+      cutAt: undefined,
       diary: "not_connected",
       stale: false,
       meetings: [meeting("saved", "2026-12-17T09:00:00Z")],
@@ -115,7 +116,7 @@ describe("nextMeeting", () => {
 
   it("never picks a dated meeting of today or a day gone by", () => {
     const days = calendarDays("2026-12-16", ZONE, [], {
-      cut: false,
+      cutAt: undefined,
       diary: "connected",
       stale: false,
       meetings: [
@@ -129,7 +130,7 @@ describe("nextMeeting", () => {
 
   it("picks a dated meeting from tomorrow on", () => {
     const days = calendarDays("2026-12-16", ZONE, [], {
-      cut: false,
+      cutAt: undefined,
       diary: "connected",
       stale: false,
       meetings: [dayOnly("fair", "2026-12-17")],
@@ -147,5 +148,47 @@ describe("overlapping", () => {
       meeting("d", "2026-12-16T11:30:00Z", 30),
     ]);
     expect([...clash]).toEqual(["b"]);
+  });
+});
+
+describe("calendarClearToday", () => {
+  const read = (
+    more: Partial<Parameters<typeof calendarDays>[3] & object>,
+  ) => ({
+    cutAt: undefined,
+    diary: "connected" as const,
+    stale: false,
+    meetings: [],
+    ...more,
+  });
+
+  it("calls a connected calendar clear only on a fresh, whole read with no meeting today", () => {
+    expect(calendarClearToday(read({}), "2026-12-16", ZONE)).toBe(true);
+    const early = meeting("early", "2026-12-16T07:00:00Z");
+    expect(
+      calendarClearToday(read({ meetings: [early] }), "2026-12-16", ZONE),
+    ).toBe(false);
+    expect(calendarClearToday(read({ stale: true }), "2026-12-16", ZONE)).toBe(
+      false,
+    );
+    expect(
+      calendarClearToday(read({ diary: "not_connected" }), "2026-12-16", ZONE),
+    ).toBe(false);
+    expect(calendarClearToday("failed", "2026-12-16", ZONE)).toBe(false);
+  });
+});
+
+describe("a cut page", () => {
+  it("leaves a day unread while a dated meeting of it may be on the next page", () => {
+    // In Kiritimati, 11:00 UTC on the 10th is already the 11th. A dated
+    // meeting of the 10th is stored on its UTC day, so it may come later.
+    const days = calendarDays("2026-06-08", "Pacific/Kiritimati", [], {
+      cutAt: Date.parse("2026-06-10T11:00:00Z"),
+      diary: "connected",
+      stale: false,
+      meetings: [],
+    });
+    expect(days.find((day) => day.day === "2026-06-09")?.meetings).toEqual([]);
+    expect(days.find((day) => day.day === "2026-06-10")?.meetings).toBeNull();
   });
 });

@@ -251,9 +251,9 @@ export function TaskDetailPanel({
             {title ?? <TaskDetailTitle task={task} />}
           </Heading>
         )}
-        {home?.story}
         {task && (
           <>
+            {home?.story}
             {!home && (
               <TaskDetailMeta task={task} update={update} canAct={canAct} />
             )}

@@ -15,7 +15,11 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { useActionRefusal } from "../../lib/writerefusal";
 import { NewTask } from "./brief.newtask";
 import { DailyCity } from "./daily.city";
-import { diaryNote, useCalendarRange } from "./daily.week.range";
+import {
+  calendarClearToday,
+  diaryNote,
+  useCalendarRange,
+} from "./daily.week.range";
 import { HOME_DAY_TIMING } from "./elementtiming";
 
 /**
@@ -95,9 +99,9 @@ export function DailyClearDay({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const range = useCalendarRange(calendarDay(new Date(now), zone), zone, true);
-  // The calendar is called clear only when the reader's own calendar says so.
-  const connected = range !== "failed" && range?.diary === "connected";
+  const today = calendarDay(new Date(now), zone);
+  const range = useCalendarRange(today, zone, true);
+  const clear = calendarClearToday(range, today, zone);
   const notice = diaryNote(range, t);
   return (
     <>
@@ -120,7 +124,7 @@ export function DailyClearDay({
           </Heading>
           <p className="daily-clear-note t-voice">
             {t("daily.clear.note")}
-            {connected && ` ${t("daily.clear.calendar")}`}
+            {clear && ` ${t("daily.clear.calendar")}`}
           </p>
           {notice && <p className="daily-foot">{notice}</p>}
           <NewTask primary />
