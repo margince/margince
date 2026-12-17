@@ -17,11 +17,9 @@ import (
 	"go/ast"
 	"go/token"
 	"maps"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
-	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -76,18 +74,11 @@ func TestTheBrowserOffersTheLifecyclesInWireOrder(t *testing.T) {
 // keyed by its enum type.
 func contractEnumValues(t *testing.T) map[string][]string {
 	t.Helper()
-	entries, err := gatekit.ReadDir(contractsPkgDir)
-	if err != nil {
-		t.Fatalf("reading %s: %v", contractsPkgDir, err)
-	}
 	out := map[string][]string{}
-	for _, entry := range entries {
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
-			continue
-		}
-		file, err := gatekit.ParseFile(filepath.Join(contractsPkgDir, entry.Name()), 0)
+	for _, path := range contractGoFiles(t) {
+		file, err := gatekit.ParseFile(path, 0)
 		if err != nil {
-			t.Fatalf("parsing %s: %v", entry.Name(), err)
+			t.Fatalf("parsing %s: %v", path, err)
 		}
 		collectEnumValues(t, file, out)
 	}

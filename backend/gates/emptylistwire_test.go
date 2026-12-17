@@ -38,7 +38,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"path/filepath"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -51,11 +50,7 @@ const rowsField = "Data"
 func TestEveryListEnvelopeCarriesItsRowsWhereTheWriterLooks(t *testing.T) {
 	t.Parallel()
 
-	path := filepath.Join(repoRoot, "backend", "internal", "contracts", "api_gen.go")
-	file, err := gatekit.ParseFile(path, parser.SkipObjectResolution)
-	if err != nil {
-		t.Fatalf("parsing the generated contract: %v", err)
-	}
+	file := contractModels(t)
 
 	envelopes, findings := judgeEnvelopes(file)
 	for _, finding := range findings {

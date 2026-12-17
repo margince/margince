@@ -25,13 +25,14 @@ import (
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
-// generatedClients are the packages generated from api/crm.yaml.
-var generatedClients = []string{"internal/contracts", "pkg/extension/crm"}
-
 func TestNoGeneratedClientRefusesAnUnknownEnumValueOnDecode(t *testing.T) {
 	t.Parallel()
 	enums := 0
-	for _, dir := range generatedClients {
+	dirs := []string{"pkg/extension/crm"}
+	for _, path := range contractModelFiles(t) {
+		dirs = append(dirs, filepath.Dir(path))
+	}
+	for _, dir := range dirs {
 		files, err := gatekit.Glob(filepath.Join(dir, "*_gen.go"))
 		if err != nil || len(files) == 0 {
 			t.Fatalf("no generated file under %s (%v), so this gate read nothing", dir, err)

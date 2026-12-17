@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: backend/api/crm.yaml backend/api/ai-tasks.yaml backend/tools/contract-overlay backend/tools/gen-stubs backend/tools/gen-agentpolicy backend/tools/gen-aitasks backend/tools/gen-queryenums backend/Makefile -->
+<!-- describes: backend/api/crm.yaml backend/api/ai-tasks.yaml backend/tools/contract-overlay backend/tools/split-contract backend/tools/gen-stubs backend/tools/gen-agentpolicy backend/tools/gen-aitasks backend/tools/gen-queryenums backend/Makefile -->
 # Contract-first
 
 What the product exposes is set by `backend/api/crm.yaml` and the Go code
@@ -16,7 +16,11 @@ runtime from the first day:
 1. `make gen` turns the 3.1 contract into a 3.0 copy (`tools/contract-overlay`)
    and runs `oapi-codegen` over it.
    That builds the request and response types and the `chi` `ServerInterface`.
-   They live in `internal/contracts/`, generated and never edited by hand.
+   [The package generator](../../backend/tools/split-contract/main.go) puts
+   `NotificationPage` and `NotificationItem` in `internal/contracts/notifications`.
+   Both the server and this package import the types they share from
+   `internal/contracts/common`. A change to `NotificationPage` alone does
+   not change the server package.
 2. `tools/gen-stubs` derives one **501 stub** per contract operation
    (`internal/compose/stubs_gen.go`). Nothing embeds it. `Server` implements
    the whole interface itself, so an operation with no handler fails the build.

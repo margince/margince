@@ -1,9 +1,7 @@
 package crmcontracts
 
-// The contract pipeline (P3, B-EP01.9): the authoritative 3.1 contract is
-// api/crm.yaml; the 3.0 overlay is a build artifact; api_gen.go is
-// the committed, drift-gated output. `make gen` runs both steps;
-// `make drift` fails the merge on any divergence.
+// The overlay and the unpartitioned Go file are build inputs. The drift gate
+// compares the packages generated from them with the committed files.
 
 // The generator is pinned to an exact version: its output is drift-gated, so an
 // unpinned `go run` would float to the latest oapi-codegen and rewrite api_gen.go
@@ -12,6 +10,7 @@ package crmcontracts
 
 //go:generate go run github.com/margince/margince/backend/tools/contract-overlay -in ../../api/crm.yaml -out .build/openapi30.yaml
 //go:generate go run github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.7.1 --config oapi.yaml .build/openapi30.yaml
+//go:generate go run github.com/margince/margince/backend/tools/split-contract
 
 // The event payloads are SEPARATE, isolated contracts compiled by the generic
 // gen-payloads generator into this same package: api/public-events.yaml into

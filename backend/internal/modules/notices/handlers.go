@@ -9,6 +9,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/contracts/notifications"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/recordkinds"
@@ -161,12 +162,12 @@ func (h Handlers) SaveNotificationPreference(w http.ResponseWriter, r *http.Requ
 // The token is ABSENT on a final page rather than empty, because the contract
 // makes that absence a claim — nothing was left behind — and an empty string
 // beside it is a page a client can ask for and never receive.
-func centrePageWire(page CentrePage) crmcontracts.NotificationPage {
-	items := make([]crmcontracts.NotificationItem, 0, len(page.Items))
+func centrePageWire(page CentrePage) notifications.NotificationPage {
+	items := make([]notifications.NotificationItem, 0, len(page.Items))
 	for _, item := range page.Items {
 		items = append(items, centreItemWire(item))
 	}
-	out := crmcontracts.NotificationPage{Items: items, UnreadCount: page.UnreadCount}
+	out := notifications.NotificationPage{Items: items, UnreadCount: page.UnreadCount}
 	if page.NextCursor != "" {
 		next := page.NextCursor
 		out.NextCursor = &next
@@ -179,8 +180,8 @@ func centrePageWire(page CentrePage) crmcontracts.NotificationPage {
 // Kind travels as the plain string the row holds and never as NoticeKind: that
 // vocabulary is the coaching one and a system flow's kind is deliberately absent
 // from it, so a cast would publish a value the enum does not admit.
-func centreItemWire(item CentreItem) crmcontracts.NotificationItem {
-	out := crmcontracts.NotificationItem{
+func centreItemWire(item CentreItem) notifications.NotificationItem {
+	out := notifications.NotificationItem{
 		Id:            openapi_types.UUID(item.ID),
 		Kind:          item.Kind,
 		Subject:       item.Subject,

@@ -27544,45 +27544,6 @@ func (e SubscriptionConfirmationPageState) Valid() bool {
 	}
 }
 
-// Defines values for SystemDisplayGeneratedParts.
-const (
-	SystemDisplayGeneratedPartsBody    SystemDisplayGeneratedParts = "body"
-	SystemDisplayGeneratedPartsSubject SystemDisplayGeneratedParts = "subject"
-)
-
-// Valid indicates whether the value is a known member of the SystemDisplayGeneratedParts enum.
-func (e SystemDisplayGeneratedParts) Valid() bool {
-	switch e {
-	case SystemDisplayGeneratedPartsBody:
-		return true
-	case SystemDisplayGeneratedPartsSubject:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for SystemDisplayLocale.
-const (
-	SystemDisplayLocaleDe SystemDisplayLocale = "de"
-	SystemDisplayLocaleEn SystemDisplayLocale = "en"
-	SystemDisplayLocaleVi SystemDisplayLocale = "vi"
-)
-
-// Valid indicates whether the value is a known member of the SystemDisplayLocale enum.
-func (e SystemDisplayLocale) Valid() bool {
-	switch e {
-	case SystemDisplayLocaleDe:
-		return true
-	case SystemDisplayLocaleEn:
-		return true
-	case SystemDisplayLocaleVi:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for SystemHealthAssessment.
 const (
 	SystemHealthAssessmentAttention  SystemHealthAssessment = "attention"
@@ -39993,27 +39954,6 @@ type ApprovalPreviewValue struct {
 
 	// Text Authorized readable value, or a lifecycle code for translation.
 	Text string `json:"text"`
-}
-
-// ApprovalSummaryField One request field a summary lists, and its value as the approver should read it.
-type ApprovalSummaryField struct {
-	// Field The request field name, as the call sent it. A nested create lists first the parent record it is made under, named in the installation language ("under" in English).
-	Field string `json:"field"`
-
-	// Value The value as text. A cleared field reads as "null".
-	Value string `json:"value"`
-}
-
-// ApprovalSummaryParts An approval summary taken apart: the sentence that names the act, then each request field it does not already say, with the value as the approver should read it. `summary` is these joined, cut at 240 bytes, so the parts can hold a value the summary no longer shows.
-type ApprovalSummaryParts struct {
-	// Fields The fields in name order, at most eight, after the parent record of a nested create when there is one. A value is bounded text; a list reads as its count.
-	Fields []ApprovalSummaryField `json:"fields"`
-
-	// MoreFields How many further fields the list leaves out.
-	MoreFields int `json:"more_fields" minimum:"0"`
-
-	// Sentence The act in words, such as "Update deal Acme renewal".
-	Sentence string `json:"sentence"`
 }
 
 // ApproveImportRunRequest What the approver read. Without a body, the run is approved at whatever version it holds.
@@ -65562,24 +65502,6 @@ type NoticeCaseState string
 // deliberately absent: a contact may not raise a notice that looks like the system spoke.
 type NoticeKind string
 
-// NoticeOrigin The original change behind a notification, distinct from the automation delivering it. Historical origins are recovered only through an exact event causation link.
-type NoticeOrigin struct {
-	// ActorId Original typed principal identifier, such as human:<user UUID> or system:<process>.
-	ActorId        string              `json:"actor_id"`
-	ActorName      *string             `json:"actor_name,omitempty"`
-	ActorType      string              `json:"actor_type"`
-	EventId        openapi_types.UUID  `json:"event_id"`
-	OccurredAt     time.Time           `json:"occurred_at"`
-	OnBehalfOf     *openapi_types.UUID `json:"on_behalf_of,omitempty"`
-	OnBehalfOfName *string             `json:"on_behalf_of_name,omitempty"`
-
-	// StageChange Stage names at the time of the move. Missing names remain unknown; the current deal stage is never substituted.
-	StageChange *struct {
-		FromName *string `json:"from_name,omitempty"`
-		ToName   *string `json:"to_name,omitempty"`
-	} `json:"stage_change,omitempty"`
-}
-
 // NoticeSourceEvidence defines model for NoticeSourceEvidence.
 type NoticeSourceEvidence struct {
 	CapturedBy     *string                  `json:"captured_by,omitempty"`
@@ -65659,95 +65581,6 @@ type NotificationClass string
 // changed what the reader believes about their data. Going to look is not being
 // interrupted.
 type NotificationDelivery string
-
-// NotificationItem One line of the notification center: a durable notice addressed to the caller, and
-// whether they have already answered it.
-type NotificationItem struct {
-	// Body The notice's own words beneath the headline. Absent when it had none.
-	Body *string `json:"body,omitempty"`
-
-	// Counted Whether the page's `unread_count` includes this line: true exactly when it is unread
-	// and the badge counts it. Draw the unread mark from this and not from `read_at`, so
-	// the marks a reader sees add up to the badge. An unread line of a class set to `off`,
-	// or a response-time alert on a lead with no live incoming message left, is listed with
-	// `counted: false`.
-	Counted   bool               `json:"counted"`
-	CreatedAt time.Time          `json:"created_at"`
-	Id        openapi_types.UUID `json:"id"`
-
-	// Kind What the notice is about. A plain string and NOT `NoticeKind`: that vocabulary is the
-	// coaching one, and the kinds a system flow raises (an automation firing, a lead going
-	// past its SLA, a capture backlog stalling) are deliberately absent from it. Read
-	// `subject` for the headline and `target` for where to go; a client that switches on
-	// this breaks the day a flow raises one more.
-	Kind string `json:"kind"`
-
-	// Origin The original change behind a notification, distinct from the automation delivering it. Historical origins are recovered only through an exact event causation link.
-	Origin *NoticeOrigin `json:"origin,omitempty"`
-
-	// ReadAt When the reader settled it. ABSENT means unread. The instant rather than a flag,
-	// because the center renders history: "you read this on Tuesday" is what tells a reader
-	// they are looking at something they already dealt with, and a flag cannot say when.
-	ReadAt *time.Time `json:"read_at,omitempty"`
-
-	// Subject The headline the recipient reads, derived from the kind rather than supplied.
-	Subject string `json:"subject"`
-
-	// SummaryParts On an approval notice, its subject taken apart into the sentence and the field values, so a client can show the values as a list. Absent on any other notice, and on one written before the parts were kept.
-	SummaryParts  *ApprovalSummaryParts `json:"summary_parts,omitempty"`
-	SystemDisplay *SystemDisplay        `json:"system_display,omitempty"`
-
-	// Target What the notice is about, when it is about one thing a reader can open. Both halves or
-	// neither: a type with no id names a KIND of thing and cannot be opened. Absent where
-	// the notice names nothing: a capture backlog and a colleague's word are about no single
-	// record.
-	Target *struct {
-		Id openapi_types.UUID `json:"id"`
-
-		// Type A record's class, as its own endpoint spells it, or a non-record review target:
-		// `approval` (a pending decision, `id` is the approval) and `data_task` (a
-		// background correction run, `id` is the `run_id` that failed). A client opens the
-		// corrections list rather than that run: a manual re-run replaces the `run_id`, so the
-		// one a notice names may no longer be listed. Manual privacy reviews use
-		// `knowledge_document` (download the retained file), `email_signature` (the
-		// recipient's own account settings), `retained_email_signature` (the departed member's
-		// signature in the controller review), `activity` (open the retained note in its
-		// drawer), `legal_entity` (Company settings), `signature_template` (Company
-		// settings; `id` identifies the erasure whose review flagged your company template),
-		// or `approval_history` (the audit log narrowed to the approval `id`).
-		Type string `json:"type"`
-	} `json:"target,omitempty"`
-}
-
-// NotificationPage One window of the calling contact's notification center.
-type NotificationPage struct {
-	// Items Newest first, read and unread, including the classes this reader set to `off`:
-	// those reach no lane and no badge, and this is where they remain findable. A notice
-	// that was taken back, because somebody else settled what it asked for, is absent.
-	// Empty is the honest answer for a seat nothing has told anything.
-	Items []NotificationItem `json:"items"`
-
-	// NextCursor Send this back as `cursor` to continue past the last line of this page.
-	//
-	// ABSENT MEANS THERE IS NOTHING FURTHER BACK. It is deliberately not minted on a final
-	// page: a cursor there invites one more request that can only answer empty, and a
-	// client walking until the cursor disappears would never stop.
-	NextCursor *string `json:"next_cursor,omitempty"`
-
-	// UnreadCount How many unsettled notices are waiting on the reader: all of them and not this
-	// page's share, because a badge that fell as somebody scrolled would be counting the
-	// wrong thing.
-	//
-	// IT COUNTS THE LANE AND NOT THE LIST, so it is the narrower of the two. The reader's
-	// own stage moves are outside it, as they are outside `items`. A class they set to
-	// `off` is outside it too and still listed in `items`: the count is the interruption
-	// they declined, and the line is the record they did not. So one page can show more
-	// unsettled lines than the count (each line's `counted` says which ones it holds), and
-	// the count can exceed what any one page holds:
-	// what it never counts is a row `items` would not reach on some page, because a badge
-	// numbering rows the panel cannot list is a badge nobody can clear.
-	UnreadCount int `json:"unread_count"`
-}
 
 // NotificationPreference One class's setting for the calling seat, as it stands.
 type NotificationPreference struct {
@@ -75675,21 +75508,6 @@ type SubscriptionConfirmationPageKind string
 
 // SubscriptionConfirmationPageState Their answer today, so somebody who already said yes is not asked as though they had not.
 type SubscriptionConfirmationPageState string
-
-// SystemDisplay defines model for SystemDisplay.
-type SystemDisplay struct {
-	Body           *string                        `json:"body,omitempty"`
-	GeneratedParts *[]SystemDisplayGeneratedParts `json:"generated_parts,omitempty"`
-	Locale         SystemDisplayLocale            `json:"locale"`
-	SourceVersion  *int64                         `json:"source_version,omitempty"`
-	Subject        *string                        `json:"subject,omitempty"`
-}
-
-// SystemDisplayGeneratedParts defines model for SystemDisplay.GeneratedParts.
-type SystemDisplayGeneratedParts string
-
-// SystemDisplayLocale defines model for SystemDisplay.Locale.
-type SystemDisplayLocale string
 
 // SystemHealth defines model for SystemHealth.
 type SystemHealth struct {

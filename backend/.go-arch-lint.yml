@@ -81,7 +81,7 @@ components:
   # TestPublishedSurfaceIsPure.
   pkg:         { in: pkg/** }
   shared:      { in: internal/shared/** }
-  contracts:   { in: internal/contracts }
+  contracts:   { in: [internal/contracts, internal/contracts/**] }
   platform:    { in: internal/platform/** }
   identity:    { in: [internal/modules/identity, internal/modules/identity/**] }
   ai:          { in: [internal/modules/ai, internal/modules/ai/**] }
@@ -138,9 +138,9 @@ deps:
   # xtext: values composes an identifier to NFC, a transform the stdlib lacks.
   shared:
     canUse: [xtext]
-  # The generated contract package carries its transport runtime; it
-  # imports no project component.
+  # The server and feature responses share generated wire types.
   contracts:
+    mayDependOn: [contracts]
     canUse: [chi, oapi]
   platform:
     mayDependOn: [platform, contracts, migrations]

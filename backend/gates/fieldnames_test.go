@@ -408,11 +408,7 @@ func TestEveryValidationFieldLiteralNamesAContractField(t *testing.T) {
 // schema name because the tag is what the wire carries.
 func contractFieldNames(t *testing.T) map[string]bool {
 	t.Helper()
-	path := filepath.Join(internalTree, "contracts", "api_gen.go")
-	file, err := gatekit.ParseFile(path, 0)
-	if err != nil {
-		t.Fatalf("parsing %s: %v", path, err)
-	}
+	file := contractModels(t)
 	out := map[string]bool{}
 	ast.Inspect(file, func(n ast.Node) bool {
 		structType, ok := n.(*ast.StructType)
@@ -425,7 +421,7 @@ func contractFieldNames(t *testing.T) map[string]bool {
 			}
 			tag, unquoteErr := strconv.Unquote(member.Tag.Value)
 			if unquoteErr != nil {
-				t.Fatalf("%s: reading struct tag %s: %v", path, member.Tag.Value, unquoteErr)
+				t.Fatalf("%s: reading struct tag %s: %v", contractsPkgDir, member.Tag.Value, unquoteErr)
 			}
 			name, _, _ := strings.Cut(reflect.StructTag(tag).Get("json"), ",")
 			if name == "" || name == "-" {
@@ -434,7 +430,7 @@ func contractFieldNames(t *testing.T) map[string]bool {
 			if strings.ContainsAny(name, " \t\n") {
 				t.Errorf("%s: %q reached the field-name vocabulary — no declared property name carries "+
 					"whitespace, so the extraction is reading text that is not a json tag and a "+
-					"vocabulary built from it admits prose as a field", path, name)
+					"vocabulary built from it admits prose as a field", contractsPkgDir, name)
 				continue
 			}
 			out[name] = true
@@ -443,7 +439,7 @@ func contractFieldNames(t *testing.T) map[string]bool {
 	})
 	if len(out) < minContractFieldNames {
 		t.Fatalf("%s yielded %d field names, below the floor of %d — the extraction is broken, so "+
-			"every literal judged against it is judged against nothing", path, len(out), minContractFieldNames)
+			"every literal judged against it is judged against nothing", contractsPkgDir, len(out), minContractFieldNames)
 	}
 	return out
 }
