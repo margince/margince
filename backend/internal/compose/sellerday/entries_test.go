@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package sellerday
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+)
+
+func touchAt(kind crmcontracts.ActivityKind, direction crmcontracts.ActivityDirection, at time.Time, body string) crmcontracts.Activity {
+	return crmcontracts.Activity{Id: openapi_types.UUID(ids.NewV7()), Kind: kind, Direction: &direction, OccurredAt: at, Body: &body}
+}
+
+// Our own later mail must not hide the last message the buyer sent, and notes
+// and tasks have places of their own.
+func TestADealKeepsTheLastReceivedMessageUnderOurLaterMail(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC)
+	in, out := crmcontracts.ActivityDirectionInbound, crmcontracts.ActivityDirectionOutbound
+	history := []crmcontracts.Activity{touchAt(crmcontracts.ActivityKindEmail, in, at, "Not before 20 January, please.")}
+	for i := range 4 {
+		history = append(history, touchAt(crmcontracts.ActivityKindEmail, out, at.Add(time.Duration(i+1)*time.Hour), "Following up."))
+	}
+	for i := range 3 {
+		history = append(history,
+			touchAt(crmcontracts.ActivityKindNote, out, at.Add(time.Duration(10+i)*time.Hour), "Call notes."),
+			touchAt(crmcontracts.ActivityKindTask, out, at.Add(time.Duration(20+i)*time.Hour), "Send the plan."))
+	}
+	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil))
+	if !strings.Contains(text, "Not before 20 January") || !strings.Contains(text, "last message received 2026-01-05T09:00:00Z") {
+		t.Errorf("the last received message was pushed out: %s", text)
+	}
+	if got := strings.Count(text, "\nSENT"); got != 3 {
+		t.Errorf("%d of our mails shown, want the newest 3", got)
+	}
+	if strings.Count(text, "\nNOTE") != newestNotes || strings.Count(text, "\nTASK") != newestTasks {
+		t.Errorf("notes or tasks outside their places: %s", text)
+	}
+}
+
+// The label of a touch comes from recorded fields, so a mail that never left is
+// not read as one the buyer left unanswered.
+func TestATouchIsLabelledFromItsRecordedFields(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC)
+	out := crmcontracts.ActivityDirectionOutbound
+	room, form := provenance.DealRoomSource, provenance.WebFormSource
+	note := touchAt(crmcontracts.ActivityKindNote, out, at, "")
+	roomNote, formNote := note, note
+	roomNote.SourceSystem, formNote.SourceSystem = &room, &form
+	bounced := storedMail("Offer", "Here is the offer.")
+	bounced.EmailSummary.Delivery = &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStateBounced}
+	parked := storedMail("Offer", "Here is the offer.")
+	parked.EmailSummary.Delivery = &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStateParked}
+	chat := touchAt(crmcontracts.ActivityKindMessage, out, at, "")
+	chat.MessageDelivery = &crmcontracts.EmailDelivery{State: crmcontracts.EmailDeliveryStatePending}
+	for want, a := range map[string]crmcontracts.Activity{
+		entryNote: note, entryDealRoom: roomNote, entryReceived: formNote, entrySent: storedMail("Offer", "Here is the offer."),
+		"SENT, BOUNCED": bounced, "NOT SENT, STOPPED": parked, "NOT SENT YET": chat,
+	} {
+		if got := entryLabel(a); got != want {
+			t.Errorf("label %q, want %q", got, want)
+		}
+	}
+}
+
+func TestALinkInAMessageIsNamedNotCopied(t *testing.T) {
+	t.Parallel()
+	mail := storedMail("Slides", "The deck is at https://example.test/very/long/tracking?id=123 for review.")
+	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil))
+	if strings.Contains(text, "example.test") || !strings.Contains(text, "The deck is at [link] for review.") {
+		t.Fatalf("the link reached the reviewer: %s", text)
+	}
+}

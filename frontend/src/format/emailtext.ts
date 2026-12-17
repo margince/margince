@@ -124,31 +124,10 @@ const SIGN_OFF_EXACT = new Set([
   "bg",
 ]);
 
-// How many written lines up from the end of the sender's own text a sign-off is
-// looked for. A sign-off belongs to the closing of a mail. The same words in the
-// opening paragraph are prose; scanning the whole body would fold the message
-// away on the strength of one line. A German business footer alone runs to
-// about fifteen lines (name, title, contact lines, address, register).
-const TRAILING_SCAN_LINES = 20;
-
-/**
- * signOffFloor is the first line of the trailing region: the last
- * TRAILING_SCAN_LINES non-blank lines above `end`. Counting blank lines, or the
- * quoted mail below `end`, put the sign-off of a long footer out of reach.
- */
-function signOffFloor(lines: readonly string[], end: number): number {
-  let written = 0;
-  for (let i = end - 1; i >= 0; i -= 1) {
-    if ((lines[i] ?? "").trim() === "") {
-      continue;
-    }
-    written += 1;
-    if (written === TRAILING_SCAN_LINES) {
-      return i;
-    }
-  }
-  return 0;
-}
+// How far up from the end a sign-off is looked for. A sign-off belongs to the
+// closing of a mail; the same words in the opening paragraph are prose, and
+// scanning the whole body folds the message away on the strength of one line.
+const TRAILING_SCAN_LINES = 15;
 
 function isSignOff(line: string): boolean {
   const normalized = line
@@ -397,11 +376,14 @@ function boundaryIndex(
   kind: "signature" | "quote";
 } {
   const { end: quote, blocks } = readOwnText(lines, subject);
-  const floor = signOffFloor(lines, quote);
+  const signOffFloor = Math.max(0, lines.length - TRAILING_SCAN_LINES);
   // A sign-off above a forwarded mail closes the note, not the message.
   for (let i = blocks.at(-1)?.body ?? 0; i < quote; i += 1) {
     const line = lines[i] ?? "";
-    if (SIGNATURE_DELIMITER.test(line) || (i >= floor && isSignOff(line))) {
+    if (
+      SIGNATURE_DELIMITER.test(line) ||
+      (i >= signOffFloor && isSignOff(line))
+    ) {
       return { at: i, kind: "signature" };
     }
   }

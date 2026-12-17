@@ -1,0 +1,223 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package sellerday
+
+import (
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/margince/margince/backend/internal/compose/dealstatus"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
+)
+
+const (
+	// historyDepth is how far back a record is read, so the last message
+	// received still shows under a run of our own later mail.
+	historyDepth = 25
+	newestShown  = 3
+	newestNotes  = 2
+	newestTasks  = 2
+
+	entryReceived = "RECEIVED"
+	entrySent     = "SENT"
+	entryNote     = "NOTE"
+	entryDealRoom = "DEAL ROOM"
+	entryTask     = "TASK"
+)
+
+// linkText is a web or mail link. The model cannot open one, and a tracking
+// link can use up the room a message's words need.
+var linkText = regexp.MustCompile(`<?(?:https?://|mailto:)[^\s>\]]+>?`)
+
+// touchRole is how a fact reads one of its touches.
+type touchRole int
+
+const (
+	touchText   touchRole = iota // the touch's own words, cut to touchRunes
+	touchBuyer                   // a buyer's inbound words, kept as evidence
+	touchListed                  // a touch with a fact of its own
+)
+
+// roleIn lists a touch apart once it has a fact of its own.
+func roleIn(ownFact map[string]bool, a crmcontracts.Activity, role touchRole) touchRole {
+	if ownFact[a.Id.String()] {
+		return touchListed
+	}
+	return role
+}
+
+// entryLabel says what a touch is from recorded fields only, never from words
+// in its text, so it holds in every language. RECEIVED claims no customer: a
+// partner or a colleague can write in too, and the head names the writer.
+func entryLabel(a crmcontracts.Activity) string {
+	switch a.Kind {
+	case crmcontracts.ActivityKindNote:
+		switch derefString(a.SourceSystem) {
+		case provenance.DealRoomSource:
+			return entryDealRoom
+		case provenance.WebFormSource:
+			return entryReceived
+		}
+		return entryNote
+	case crmcontracts.ActivityKindEmail, crmcontracts.ActivityKindMessage:
+		switch activities.WriterSide(a) {
+		case string(crmcontracts.ActivityDirectionInbound):
+			return entryReceived
+		case string(crmcontracts.ActivityDirectionOutbound):
+			return sentLabel(a)
+		}
+		return "SENDER SIDE UNKNOWN"
+	}
+	return strings.ToUpper(string(a.Kind))
+}
+
+// sentLabel names a message of ours that never reached its reader, so its
+// silence is not read as no answer.
+func sentLabel(a crmcontracts.Activity) string {
+	delivery := a.MessageDelivery
+	if a.EmailSummary != nil && a.EmailSummary.Delivery != nil {
+		delivery = a.EmailSummary.Delivery
+	}
+	if delivery != nil {
+		switch delivery.State {
+		case crmcontracts.EmailDeliveryStateBounced:
+			return "SENT, BOUNCED"
+		case crmcontracts.EmailDeliveryStateParked:
+			return "NOT SENT, STOPPED"
+		case crmcontracts.EmailDeliveryStatePending:
+			return "NOT SENT YET"
+		}
+	}
+	return entrySent
+}
+
+// exchangeOf keeps the newest exchanges, and the newest entry of each label
+// when later ones would hide it. Notes and tasks have places of their own, so
+// a run of them cannot push out a mail. Newest first.
+func exchangeOf(history []crmcontracts.Activity) []crmcontracts.Activity {
+	rows := slices.Clone(history)
+	slices.SortStableFunc(rows, func(a, b crmcontracts.Activity) int { return b.OccurredAt.Compare(a.OccurredAt) })
+	seen := map[string]int{}
+	exchanges := 0
+	return slices.DeleteFunc(rows, func(a crmcontracts.Activity) bool {
+		label := entryLabel(a)
+		seen[label]++
+		switch label {
+		case entryNote:
+			return seen[label] > newestNotes
+		case entryTask:
+			return seen[label] > newestTasks
+		}
+		exchanges++
+		return exchanges > newestShown && seen[label] > 1
+	})
+}
+
+// lastExchange states when a message last came in and went out, as dates the
+// model need not work out from the entries.
+func lastExchange(chosen []crmcontracts.Activity, loc *time.Location) string {
+	last := func(label string) string {
+		for _, a := range chosen {
+			if entryLabel(a) == label {
+				return entryTime(a, loc)
+			}
+		}
+		return "none seen"
+	}
+	return "; last message received " + last(entryReceived) + ", sent " + last(entrySent)
+}
+
+// touchEntry reads a mail through its preview, which drops the quoted earlier
+// mail and the signature that the stored body keeps. A buyer's inbound words are
+// read from the body instead: a flattened preview cannot tell their quote from
+// ours. An activity with a fact of its own keeps only its subject here.
+func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc *time.Location) homereview.Entry {
+	label := entryLabel(a)
+	e := homereview.Entry{
+		Record: a.Id.String(), Head: label + " " + entryTime(a, loc) + ", " + string(a.Kind) + writerName(a),
+		Keep: label == entryReceived || label == entryNote || label == entryDealRoom,
+	}
+	if a.MeetingStatus != nil {
+		e.Head += " status=" + string(*a.MeetingStatus)
+	}
+	if a.CallOutcome != nil {
+		e.Head += " outcome=" + string(*a.CallOutcome)
+	}
+	detail, subject := derefString(a.Body), derefString(a.Subject)
+	if mail := a.EmailSummary; mail != nil {
+		if mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
+			e.Text = "withheld"
+			return e
+		}
+		if preview := derefString(mail.Preview); preview != "" && role != touchBuyer {
+			detail = preview
+		}
+		if counterparty := derefString(mail.Counterparty); counterparty != "" {
+			e.Head += ", counterparty " + counterparty
+		}
+		if f.Thread == "" {
+			f.Thread = derefString(a.ThreadKey)
+		}
+	}
+	if role == touchListed {
+		e.Text = subject + " [text is in its own fact]"
+		return e
+	}
+	if role == touchBuyer || a.Kind == crmcontracts.ActivityKindEmail {
+		detail = textlang.OwnWords(detail)
+	}
+	if role == touchBuyer && strings.TrimSpace(detail) != "" {
+		f.BuyerEvidence = append(f.BuyerEvidence, dealstatus.Clip(detail, touchRunes))
+		e.Text = fmt.Sprintf("%s [buyer_evidence %d]", subject, len(f.BuyerEvidence))
+		return e
+	}
+	text := values.CollapseSpace(linkText.ReplaceAllString(detail, "[link]"))
+	if subject = values.CollapseSpace(subject); subject != "" && !strings.HasPrefix(text, subject) {
+		text = dealstatus.Clip(subject, 120) + ". " + text
+	}
+	e.Text = dealstatus.Clip(text, touchRunes)
+	return e
+}
+
+// entryTime states a timed touch on the reader's clock; a day entry names only
+// its date.
+func entryTime(a crmcontracts.Activity, loc *time.Location) string {
+	if occurredday.IsDay(a.OccurredPrecision) {
+		return occurredday.When(occurredday.Moment{At: a.OccurredAt, DateOnly: true})
+	}
+	return a.OccurredAt.In(loc).Format(time.RFC3339)
+}
+
+// writerName names who wrote a touch from its recorded author, never from the
+// words of the text.
+func writerName(a crmcontracts.Activity) string {
+	if a.RecordedByAgent != nil && *a.RecordedByAgent {
+		return " recorded by an AI assistant"
+	}
+	if a.Voice == nil || a.Voice.Author == nil {
+		return ""
+	}
+	author := a.Voice.Author
+	name := derefString(author.DisplayName)
+	switch {
+	case author.IsReader:
+		return " by you"
+	case name == "":
+		return ""
+	case author.Kind == crmcontracts.ActivityAuthorKindColleague:
+		return " by " + name + " (colleague)"
+	case author.Kind == crmcontracts.ActivityAuthorKindUnresolved:
+		return " by " + name + " (not a known contact)"
+	}
+	return " by " + name
+}

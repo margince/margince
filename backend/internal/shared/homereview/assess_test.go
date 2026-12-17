@@ -303,3 +303,35 @@ func TestMissingDealBriefCannotEraseAPromiseOrReplaceThePortfolio(t *testing.T) 
 		t.Fatalf("lost portfolio: %+v %v", out, err)
 	}
 }
+
+// A day that fits once its messages are shorter keeps every fact, a colleague's
+// deal included, and is not partial. A message filed on two deals shows once.
+func TestAFullDayShortensItsMessagesBeforeDroppingAFact(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	words := strings.Repeat("The buyer asks about the rollout plan and its timing. ", 15)
+	var facts []Fact
+	for i := range 20 {
+		var entries []Entry
+		for j := range 3 {
+			entries = append(entries, Entry{Record: fmt.Sprintf("mail-%d-%d", i, j), Head: "SENT 2026-06-16, email by you", Text: words},
+				Entry{Record: fmt.Sprintf("reply-%d-%d", i, j), Head: "RECEIVED 2026-06-16, email by Ana", Text: words, Keep: true})
+		}
+		facts = append(facts, Fact{ID: fmt.Sprintf("deal:%d", i), Kind: "deal", Owner: "colleague Sam", Summary: "Rollout", Entries: entries})
+	}
+	shared := Entry{Record: "shared-mail", Head: "RECEIVED 2026-06-16, email by Ana", Text: "Please send both quotes.", Keep: true}
+	facts[0].Entries = append(facts[0].Entries, shared)
+	facts[1].Entries = append(facts[1].Entries, shared)
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(review.Evidence) > EvidenceLimit+1024 || strings.Contains(review.Evidence, `"Partial":true`) || len(review.Empty().Unassessed) != len(facts) {
+		t.Fatalf("a day that fits shorter was cut: %d bytes", len(review.Evidence))
+	}
+	if strings.Count(review.Evidence, "Please send both quotes.") != 1 || !strings.Contains(review.Evidence, "[text is above]") {
+		t.Error("a message filed on two deals was not shown once")
+	}
+	if strings.Contains(review.Evidence, `"keep"`) || !strings.Contains(review.Evidence, "…") {
+		t.Error("the messages were not shortened, or the shortening hint reached the model")
+	}
+}

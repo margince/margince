@@ -368,14 +368,7 @@ func excerpt(body string) string { return Clip(textlang.CurrentMessage(body), ma
 // Clip bounds a message already cut to its own text to limit runes the way
 // excerpt does, and marks the cut. Every prompt that quotes correspondence
 // reads the same shape.
-func Clip(trimmed string, limit int) string {
-	runes := []rune(trimmed)
-	if len(runes) <= limit {
-		return trimmed
-	}
-	tail := limit / 3
-	return textcut.Runes(trimmed, limit-tail-1) + "…" + string(runes[len(runes)-tail:])
-}
+func Clip(trimmed string, limit int) string { return textcut.HeadTail(trimmed, limit) }
 
 // dealIn projects the deal's own fields.
 func dealIn(d crmcontracts.Deal) DealIn {

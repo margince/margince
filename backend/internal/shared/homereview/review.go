@@ -5,6 +5,8 @@ package homereview
 
 import (
 	"context"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
@@ -38,6 +40,24 @@ type Fact struct {
 	Due            string   `json:"due,omitempty"`
 	Obligation     bool     `json:"obligation,omitempty"`
 	WaitingUntil   string   `json:"waiting_until,omitempty"`
+	// Entries is the history of a deal or lead, newest first.
+	Entries []Entry `json:"entries,omitempty"`
+}
+
+// Entry is one message, call, meeting, note or task of a deal or lead. Head
+// states what it is from recorded fields only, so it holds in every language.
+type Entry struct {
+	Record string `json:"record"`
+	Head   string `json:"head"`
+	Text   string `json:"text,omitempty"`
+	// Keep marks what others wrote and the notes. A full day shortens it last.
+	Keep bool `json:"keep,omitempty"`
+}
+
+// Names reports whether the fact or its history is about a record.
+func (f Fact) Names(record string) bool {
+	return record != "" && (f.Record == record || strings.Contains(f.Summary, record) ||
+		slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Record == record }))
 }
 
 // Decision links advice to a source without granting authority to act.

@@ -48,9 +48,10 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 			return err
 		}
 	}
-	limit := 3
+	// The delivery facts say which of our mail never left.
+	limit := historyDepth
 	touches, err := activities.ListActivitiesByDealTx(ctx, tx, keys, activities.ListActivitiesInput{
-		Limit: &limit, AsOf: &now, ConversationAsOf: &now, WrittenByHuman: true, AuthorsOnly: true,
+		Limit: &limit, AsOf: &now, ConversationAsOf: &now, WrittenByHuman: true, FactsOnly: true,
 	})
 	if err != nil {
 		return err
@@ -132,23 +133,25 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 	if scope := values.CollapseSpace(derefString(d.Scope)); scope != "" {
 		fmt.Fprintf(&b, "; scope %.180s", scope)
 	}
-	for _, a := range touches {
-		appendTouch(&b, &f, a, roleIn(ownFact, a, touchText), now.Location())
+	b.WriteString(lastExchange(exchangeOf(touches), now.Location()))
+	f.Summary = b.String()
+	for _, a := range exchangeOf(touches) {
+		e := touchEntry(&f, a, roleIn(ownFact, a, touchText), now.Location())
 		if a.Kind == crmcontracts.ActivityKindTask {
-			appendTaskStatus(&b, a, reader, now)
+			e.Head += taskStatus(a, reader, now)
 		}
 		if d.OwnerID != nil && a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.UserId != nil && ids.UUID(*a.Voice.Author.UserId) == *d.OwnerID {
-			b.WriteString(" [author is deal owner]")
+			e.Head += " [author is deal owner]"
 		}
 		if filings[ids.UUID(a.Id)] > 1 {
-			b.WriteString(" [multiple deals]")
+			e.Head += " [multiple deals]"
 		}
+		f.Entries = append(f.Entries, e)
 	}
-	f.Summary = b.String()
 	return f
 }
 
-func appendTaskStatus(b *strings.Builder, a crmcontracts.Activity, reader ids.UUID, now time.Time) {
+func taskStatus(a crmcontracts.Activity, reader ids.UUID, now time.Time) string {
 	assigned := "unassigned"
 	if a.AssigneeId != nil {
 		assigned = "another seller"
@@ -156,9 +159,9 @@ func appendTaskStatus(b *strings.Builder, a crmcontracts.Activity, reader ids.UU
 			assigned = "reader"
 		}
 	}
-	fmt.Fprintf(b, " [assigned to %s, done=%t", assigned, a.IsDone != nil && *a.IsDone)
+	status := fmt.Sprintf(" [assigned to %s, done=%t", assigned, a.IsDone != nil && *a.IsDone)
 	if a.DueAt != nil {
-		fmt.Fprintf(b, ", due %s", taskDue(a.DueAt, a.DueHasTime != nil && *a.DueHasTime, now))
+		status += ", due " + taskDue(a.DueAt, a.DueHasTime != nil && *a.DueHasTime, now)
 	}
-	b.WriteByte(']')
+	return status + "]"
 }

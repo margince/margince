@@ -3,19 +3,41 @@
 
 package homereview
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
+)
 
 // EvidenceLimit is the most fact text one review sends, in bytes. The rest of a
 // turn's limit holds the goal and room for the record reads.
 const EvidenceLimit = 64 << 10
 
-// fit drops the calmest facts until the evidence fits, so a full day is
-// reviewed in part instead of refused whole. An obligation is never dropped.
+// room is how many runes one entry's text keeps: what others wrote and the
+// notes, then the rest.
+type room struct{ kept, rest int }
+
+// rooms go from a light day to a full one. Our own words shrink first, because
+// the request and the decision stand in what others wrote. Below 400 runes a
+// message lost too many of the facts a review needs.
+var rooms = []room{{800, 800}, {800, 400}, {600, 400}, {400, 400}, {400, 300}}
+
+// fit shortens the history until the evidence fits, then drops the calmest
+// facts, so a full day is reviewed in part instead of refused whole. An
+// obligation is never dropped.
 func (r *Review) fit(rows []Fact) []Fact {
+	var sized []Fact
 	size := 0
-	for _, f := range rows {
-		size += factBytes(f)
+	for _, space := range rooms {
+		sized, size = withRoom(rows, space), 0
+		for _, f := range sized {
+			size += factBytes(f)
+		}
+		if size <= EvidenceLimit {
+			return sized
+		}
 	}
+	rows = sized
 	for size > EvidenceLimit {
 		at := calmest(rows)
 		if at < 0 {
@@ -35,7 +57,36 @@ func factBytes(f Fact) int {
 	for _, words := range f.BuyerEvidence {
 		size += len(words) + 3
 	}
+	for _, e := range f.Entries {
+		size += 40 + len(e.Record) + len(e.Head) + len(e.Text)
+	}
 	return size
+}
+
+// withRoom cuts each entry's text to space and gives a message filed on two
+// records its text once.
+func withRoom(rows []Fact, space room) []Fact {
+	shown := map[string]bool{}
+	out := slices.Clone(rows)
+	for i := range out {
+		out[i].Entries = slices.Clone(out[i].Entries)
+		for j := range out[i].Entries {
+			e := &out[i].Entries[j]
+			limit := space.rest
+			if e.Keep {
+				limit = space.kept
+			}
+			e.Keep = false
+			switch {
+			case e.Record != "" && shown[e.Record]:
+				e.Text = "[text is above]"
+			case e.Text != "":
+				e.Text = textcut.HeadTail(e.Text, limit)
+			}
+			shown[e.Record] = true
+		}
+	}
+	return out
 }
 
 // calmest is the fact a full day gives up first. That is work a colleague

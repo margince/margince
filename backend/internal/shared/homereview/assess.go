@@ -365,7 +365,7 @@ func (r *Review) Observation(args, raw json.RawMessage) string {
 			digest := sha256.Sum256(fmt.Appendf(nil, "%s\x00%s", args, stableObservation(raw)))
 			// A tool can reveal evidence outside a lead's bounded timeline.
 			for id := range r.leadEvidence {
-				if f := r.facts[id]; f.Record == request.ID || strings.Contains(f.Summary, request.ID) {
+				if r.facts[id].Names(request.ID) {
 					delete(r.leadEvidence, id)
 				}
 			}

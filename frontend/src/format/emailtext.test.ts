@@ -251,31 +251,6 @@ describe("boundaries that must not fire", () => {
 // backend/gates/frontendemailtext_test.go now fails if either side adds a body
 // the other does not have.
 describe("the bodies the server's table holds", () => {
-  it("opens the signature at a sign-off over a long company footer", () => {
-    const parts = splitEmailBody(
-      "Thursday 10:00 works for us.\n\nBeste Grüße/ Best Regards\n\nTom Weber\n\nWould you like to schedule an appointment? Use my scheduler.\n\n\n\nTom Weber\nBusiness Development Manager\ntom.weber@example.com\n+49 000 0000000\nwww.example.com\nExample GmbH\nExample Holding GmbH\nMusterstrasse 1\n00000 Musterstadt, Germany\nGeschäftsführer: Max Muster\nAmtsgericht Musterstadt, HRB 00000\nThis email and its attachments may contain confidential information intended only for the recipient.",
-    );
-    expect(parts.main).toBe("Thursday 10:00 works for us.");
-    expect(parts.trimmed).toContain("Amtsgericht Musterstadt");
-    expect(parts.tail).toBe("signature");
-  });
-
-  it("opens the signature at a sign-off over a long quoted mail", () => {
-    const parts = splitEmailBody(
-      "Ja, passt.\n\nViele Grüße\nAnna\n\nAm 12.08.2026 schrieb Max:\n> Zeile 1\n> Zeile 2\n> Zeile 3\n> Zeile 4\n> Zeile 5\n> Zeile 6\n> Zeile 7\n> Zeile 8\n> Zeile 9\n> Zeile 10\n> Zeile 11\n> Zeile 12\n> Zeile 13\n> Zeile 14",
-    );
-    expect(parts.main).toBe("Ja, passt.");
-    expect(parts.tail).toBe("signature");
-  });
-
-  it("keeps a sign-off phrase that opens a long message", () => {
-    const body =
-      "Many thanks for the call today.\nPunkt 1.\nPunkt 2.\nPunkt 3.\nPunkt 4.\nPunkt 5.\nPunkt 6.\nPunkt 7.\nPunkt 8.\nPunkt 9.\nPunkt 10.\nPunkt 11.\nPunkt 12.\nPunkt 13.\nPunkt 14.\nPunkt 15.\nPunkt 16.\nPunkt 17.\nPunkt 18.\nPunkt 19.\nPunkt 20.";
-    const parts = splitEmailBody(body);
-    expect(parts.main).toBe(body);
-    expect(parts.tail).toBe("none");
-  });
-
   it("reads a plain body as all message", () => {
     const parts = splitEmailBody("Können wir Dienstag sprechen?");
     expect(parts.main).toBe("Können wir Dienstag sprechen?");

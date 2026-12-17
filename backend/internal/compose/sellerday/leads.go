@@ -70,7 +70,7 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 	touches := make(map[ids.UUID]crmcontracts.Activity)
 	for len(keys) > 0 {
 		count := min(200, len(keys))
-		rows, _, err := activities.ListActivitiesTx(ctx, tx, activities.ListActivitiesInput{IDs: keys[:count], Limit: &count, AsOf: &now, AuthorsOnly: true})
+		rows, _, err := activities.ListActivitiesTx(ctx, tx, activities.ListActivitiesInput{IDs: keys[:count], Limit: &count, AsOf: &now, FactsOnly: true})
 		if err != nil {
 			return err
 		}
@@ -86,18 +86,15 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 		if f.Kind != leadKind {
 			continue
 		}
-		var b strings.Builder
-		b.WriteString(f.Summary)
 		for _, id := range links[f.Record].ActivityIDs {
 			if a, ok := touches[id]; ok {
 				role := touchText
 				if slices.Contains(links[f.Record].InboundIDs, id) {
 					role = touchBuyer
 				}
-				appendTouch(&b, f, a, roleIn(ownFact, a, role), now.Location())
+				f.Entries = append(f.Entries, touchEntry(f, a, roleIn(ownFact, a, role), now.Location()))
 			}
 		}
-		f.Summary = b.String()
 	}
 	return nil
 }

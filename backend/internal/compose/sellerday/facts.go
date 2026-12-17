@@ -25,10 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
-	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
-	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -79,7 +76,7 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 
 func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UUID, now time.Time) {
 	taskLeads := in.Subjects.Leads
-	for _, lead := range leads {
+	for _, lead := range urgentFirst(leads) {
 		state, visible := attention.ReviewLead(lead, now)
 		if contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) || (!visible && !leadConversation(lead, now)) {
 			if slices.Contains(taskLeads, lead.ID) {
@@ -91,6 +88,32 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 		in.Subjects.Contacts = append(in.Subjects.Contacts, lead.ContactIDs...)
 		in.Facts = append(in.Facts, reviewLead(lead, reader, now, state))
 	}
+}
+
+// urgentFirst puts the leads that wait for our first reply first, then the
+// newest exchange. A review leaves out the leads past its room, so a new
+// enquiry must not queue behind old quiet leads.
+func urgentFirst(leads []contacts.HomeLead) []contacts.HomeLead {
+	latest := func(l contacts.HomeLead) time.Time {
+		var at time.Time
+		for _, t := range []*time.Time{l.LastInboundAt, l.LastOutboundAt} {
+			if t != nil && t.After(at) {
+				at = *t
+			}
+		}
+		return at
+	}
+	out := slices.Clone(leads)
+	slices.SortStableFunc(out, func(a, b contacts.HomeLead) int {
+		if a.OwesReply != b.OwesReply {
+			if a.OwesReply {
+				return -1
+			}
+			return 1
+		}
+		return latest(b).Compare(latest(a))
+	})
+	return out
 }
 
 func reviewOwner(owner *ids.UUID, reader ids.UUID) string {
@@ -180,84 +203,6 @@ func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, state crmco
 		}
 	}
 	return f
-}
-
-// touchHeader states a timed touch on the reader's clock; a day entry names
-// only its date.
-func touchHeader(b *strings.Builder, a crmcontracts.Activity, loc *time.Location) {
-	at := a.OccurredAt.In(loc).Format(time.RFC3339)
-	if occurredday.IsDay(a.OccurredPrecision) {
-		at = occurredday.When(occurredday.Moment{At: a.OccurredAt, DateOnly: true})
-	}
-	fmt.Fprintf(b, "\n%s %s %s", at, a.Kind, a.Id.String())
-	if a.MeetingStatus != nil {
-		fmt.Fprintf(b, " status=%s", *a.MeetingStatus)
-	}
-	if a.CallOutcome != nil {
-		fmt.Fprintf(b, " outcome=%s", *a.CallOutcome)
-	}
-	if side := activities.WriterSide(a); side != "" {
-		fmt.Fprintf(b, " %s", side)
-	}
-	if author := a.Voice; author != nil && author.Author != nil {
-		if author.Author.IsReader {
-			b.WriteString(" by you")
-		} else {
-			fmt.Fprintf(b, " by %s (%s)", derefString(author.Author.DisplayName), author.Author.Kind)
-		}
-	}
-}
-
-// touchRole is how a fact reads one of its touches.
-type touchRole int
-
-const (
-	touchText   touchRole = iota // the touch's own words, cut to touchRunes
-	touchBuyer                   // a buyer's inbound words, kept as evidence
-	touchListed                  // a touch with a fact of its own
-)
-
-// roleIn lists a touch apart once it has a fact of its own.
-func roleIn(ownFact map[string]bool, a crmcontracts.Activity, role touchRole) touchRole {
-	if ownFact[a.Id.String()] {
-		return touchListed
-	}
-	return role
-}
-
-// appendTouch reads a mail through its preview, which drops the quoted earlier
-// mail and the signature that the stored body keeps. A buyer's inbound words are
-// read from the body instead: a flattened preview cannot tell their quote from
-// ours. An activity with a fact of its own keeps only its line here.
-func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc *time.Location) {
-	touchHeader(b, a, loc)
-	detail := derefString(a.Body)
-	if mail := a.EmailSummary; mail != nil {
-		if mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
-			b.WriteString(" withheld")
-			return
-		}
-		if preview := derefString(mail.Preview); preview != "" && role != touchBuyer {
-			detail = preview
-		}
-		fmt.Fprintf(b, " counterparty %s", derefString(mail.Counterparty))
-		if f.Thread == "" {
-			f.Thread = derefString(a.ThreadKey)
-		}
-	}
-	if role == touchListed {
-		fmt.Fprintf(b, " %s (listed as its own fact)", derefString(a.Subject))
-		return
-	}
-	if role == touchBuyer || a.Kind == crmcontracts.ActivityKindEmail {
-		detail = textlang.OwnWords(detail)
-	}
-	if role == touchBuyer && strings.TrimSpace(detail) != "" {
-		f.BuyerEvidence = append(f.BuyerEvidence, dealstatus.Clip(detail, touchRunes))
-		fmt.Fprintf(b, " %s [buyer_evidence %d]", derefString(a.Subject), len(f.BuyerEvidence))
-		return
-	}
-	fmt.Fprintf(b, " %.120s %s", derefString(a.Subject), dealstatus.Clip(values.CollapseSpace(detail), touchRunes))
 }
 
 // A global counter can be raised by another seller. Reusing an assessment

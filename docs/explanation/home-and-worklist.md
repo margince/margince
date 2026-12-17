@@ -69,8 +69,13 @@ The reviewer reads every time on the reader's clock. A "Not right" on a deal rea
 gives the advice that was marked. `homeNotRight` in `homedealsseam.go` reads it as the row does. Later reviews the same
 day reuse each fact's short label, kept in the stored result, and the next day numbers from 1.
 
-A day too full for one turn is still reviewed. `fit` in `shared/homereview` drops the quietest facts first and marks
-the review partial. It never drops a promise or a reply owed. A colleague's work goes first, then leads, then sent mail.
+A deal shows its newest three messages, the last one of each kind, two notes and two tasks. So our own later mail
+never hides the last message received. `entryLabel` in `sellerday/entries.go` names each one from stored fields, never
+from its words. A mail that bounced or never left says so. Leads that wait for our first reply are read first.
+
+A day too full for one turn is still reviewed. `fit` in `shared/homereview` first cuts each message shorter, our own words
+before the words of others. Only then does it drop the quietest facts and mark the review partial. It never drops a
+promise or a reply owed. A colleague's work goes first, then leads, then sent mail.
 
 ## How a row is ranked
 

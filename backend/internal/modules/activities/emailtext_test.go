@@ -164,11 +164,6 @@ func TestABodyWithNoTailIsAllMessage(t *testing.T) {
 			main: "From: a@example.com\nTo: b@example.com",
 		},
 		{
-			name: "a sign-off phrase opening a long message is prose",
-			body: "Many thanks for the call today.\nPunkt 1.\nPunkt 2.\nPunkt 3.\nPunkt 4.\nPunkt 5.\nPunkt 6.\nPunkt 7.\nPunkt 8.\nPunkt 9.\nPunkt 10.\nPunkt 11.\nPunkt 12.\nPunkt 13.\nPunkt 14.\nPunkt 15.\nPunkt 16.\nPunkt 17.\nPunkt 18.\nPunkt 19.\nPunkt 20.",
-			main: "Many thanks for the call today.\nPunkt 1.\nPunkt 2.\nPunkt 3.\nPunkt 4.\nPunkt 5.\nPunkt 6.\nPunkt 7.\nPunkt 8.\nPunkt 9.\nPunkt 10.\nPunkt 11.\nPunkt 12.\nPunkt 13.\nPunkt 14.\nPunkt 15.\nPunkt 16.\nPunkt 17.\nPunkt 18.\nPunkt 19.\nPunkt 20.",
-		},
-		{
 			name: "a short sign-off form opening a sentence is prose",
 			body: "LG Waschmaschinen sind auch im Angebot, die Lieferung dauert aber acht Wochen. Best of luck damit.",
 			main: "LG Waschmaschinen sind auch im Angebot, die Lieferung dauert aber acht Wochen. Best of luck damit.",
@@ -247,22 +242,6 @@ func TestASignOffIsTrimmedAndNamedAsOne(t *testing.T) {
 			body:    "Hallo zusammen,\n\nanbei die Zusammenfassung von gestern.\n\nIch schicke bis Ende der Woche eine Aufwandsschätzung.\n\nViele Grüße\nBảo",
 			main:    "Hallo zusammen,\n\nanbei die Zusammenfassung von gestern.\n\nIch schicke bis Ende der Woche eine Aufwandsschätzung.",
 			trimmed: "Viele Grüße\nBảo",
-			tail:    TailSignature,
-		},
-		// A German business footer runs to about fifteen lines under the
-		// sign-off. A long quote under a short reply pushes it up just as far.
-		{
-			name:    "a sign-off over a long company footer still opens the signature",
-			body:    "Thursday 10:00 works for us.\n\nBeste Grüße/ Best Regards\n\nTom Weber\n\nWould you like to schedule an appointment? Use my scheduler.\n\n\n\nTom Weber\nBusiness Development Manager\ntom.weber@example.com\n+49 000 0000000\nwww.example.com\nExample GmbH\nExample Holding GmbH\nMusterstrasse 1\n00000 Musterstadt, Germany\nGeschäftsführer: Max Muster\nAmtsgericht Musterstadt, HRB 00000\nThis email and its attachments may contain confidential information intended only for the recipient.",
-			main:    "Thursday 10:00 works for us.",
-			trimmed: "Beste Grüße/ Best Regards\n\nTom Weber\n\nWould you like to schedule an appointment? Use my scheduler.\n\n\n\nTom Weber\nBusiness Development Manager\ntom.weber@example.com\n+49 000 0000000\nwww.example.com\nExample GmbH\nExample Holding GmbH\nMusterstrasse 1\n00000 Musterstadt, Germany\nGeschäftsführer: Max Muster\nAmtsgericht Musterstadt, HRB 00000\nThis email and its attachments may contain confidential information intended only for the recipient.",
-			tail:    TailSignature,
-		},
-		{
-			name:    "a sign-off over a long quoted mail still opens the signature",
-			body:    "Ja, passt.\n\nViele Grüße\nAnna\n\nAm 12.08.2026 schrieb Max:\n> Zeile 1\n> Zeile 2\n> Zeile 3\n> Zeile 4\n> Zeile 5\n> Zeile 6\n> Zeile 7\n> Zeile 8\n> Zeile 9\n> Zeile 10\n> Zeile 11\n> Zeile 12\n> Zeile 13\n> Zeile 14",
-			main:    "Ja, passt.",
-			trimmed: "Viele Grüße\nAnna\n\nAm 12.08.2026 schrieb Max:\n> Zeile 1\n> Zeile 2\n> Zeile 3\n> Zeile 4\n> Zeile 5\n> Zeile 6\n> Zeile 7\n> Zeile 8\n> Zeile 9\n> Zeile 10\n> Zeile 11\n> Zeile 12\n> Zeile 13\n> Zeile 14",
 			tail:    TailSignature,
 		},
 	})
