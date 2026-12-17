@@ -16,6 +16,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
@@ -27,6 +28,7 @@ type reviewStamp struct {
 	reader, passport, revision ids.UUID
 	cursor, access             [sha256.Size]byte
 	valid                      bool
+	canQualify                 bool
 	next                       int64
 }
 
@@ -63,7 +65,7 @@ func (r *Read) Queue(ctx context.Context, batch *pgx.Batch, now time.Time, withR
 		var cursor []byte
 		var counter, access int64
 		var until time.Time
-		stamp := reviewStamp{reader: actor.UserID}
+		stamp := reviewStamp{reader: actor.UserID, canQualify: auth.Allows(ctx, "lead", principal.ActionUpdate) && auth.Allows(ctx, "contact", principal.ActionCreate) && auth.Allows(ctx, "deal", principal.ActionCreate)}
 		err := row.Scan(&stamp.passport, &counter, &access, &until, &stamp.revision, &stamp.next, &cursor, &stamp.valid, &r.body)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
@@ -119,6 +121,11 @@ func (r Read) Result() (homereview.Result, bool, error) {
 	}
 	if !r.Current() && len(result.Decisions) == 0 {
 		return homereview.Result{}, false, nil
+	}
+	if !r.stamp.canQualify {
+		for i := range result.Decisions {
+			result.Decisions[i].SuggestDeal = false
+		}
 	}
 	return result.Result, true, nil
 }

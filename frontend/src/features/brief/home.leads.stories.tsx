@@ -3,6 +3,8 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { homeDeals, leadRow, withLeads } from "../../testing/home.fixtures";
+import { buyerReview } from "../../testing/leadreview.fixture";
+import { WRITES_RECORDS } from "../../testing/mefixture";
 import {
   installFetchStub,
   meRoute,
@@ -89,6 +91,25 @@ export const Loading: Story = {
   ),
 };
 
+export const BuyerEnquiry: Story = {
+  render: () => {
+    installFetchStub({ "GET /me": meRoute(WRITES_RECORDS) });
+    return (
+      <LeadsSection
+        data={withLeads(homeDeals(), [
+          leadRow("l-1", {
+            ...buyerReview,
+            name: "Jonas Petersen",
+            action: { kind: "open_lead" },
+            reply: undefined,
+            state: "attempt_due",
+          }),
+        ])}
+        read={answered}
+      />
+    );
+  },
+};
 export const AssessmentAndDormantCount: Story = {
   render: () => {
     installFetchStub({ "GET /me": meRoute({ lead: ["read"] }) });

@@ -241,3 +241,30 @@ it("keeps qualification available after the rep replies to an engaged buyer", ()
   expect(leadFocusStatus(record, ctx, []).status.word).toBe("Awaiting reply");
   expect(leadFocusMove(record, ctx).kind).toBe("qualify");
 });
+
+it.each([
+  ["vendor", "Vendor pitch"],
+  ["spam", "Possible spam"],
+  ["recruitment", "Recruitment"],
+] as const)(
+  "does not suggest converting a %s enquiry",
+  (lead_intent, label) => {
+    const record = newLead({
+      lead_intent,
+      status: "engaged",
+      assessment_status: "review",
+      assessment_reason: "Inbound mail.",
+      qualification_evidence: { trigger: "inbound_reply" },
+    });
+    expect(leadFocusStatus(record, ctx, []).status.word).toBe(label);
+    expect(leadFocusMove(record, ctx)).toEqual({ kind: "none" });
+    const promised = leadFocusMove(
+      { ...record, next_task_subject: "Reply as promised" },
+      ctx,
+    );
+    expect(promised).toMatchObject({
+      kind: "task",
+      title: "Reply as promised",
+    });
+  },
+);

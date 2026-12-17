@@ -58,6 +58,7 @@ type HomeLead struct {
 	SLAState  *crmcontracts.LeadSlaState
 	// LastInboundAt and LastOutboundAt are the newest message each way.
 	LastInboundAt  *time.Time
+	InboundIDs     []ids.UUID
 	LastOutboundAt *time.Time
 	// NextTaskSubject and NextTaskDueAt describe the earliest open task.
 	NextTaskSubject *string
@@ -201,6 +202,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	l.LastInboundAt, l.LastOutboundAt = assessment.inbound, assessment.outbound
 	l.LastActivityAt, l.ActivityIDs = assessment.last, assessment.activityIDs
 	l.LastCaptureAt = assessment.capture
+	l.InboundIDs = assessment.inboundIDs
 	if l.OwesReply {
 		l.Deadline, l.SLAState = leadSLAFields(now, policy, routedAt, l.CreatedAt, firstResponseAt, nil)
 	}

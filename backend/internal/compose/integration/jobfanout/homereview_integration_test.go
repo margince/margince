@@ -275,7 +275,7 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 		}
 	}
 	const advice = "Check delivery dates for Casey."
-	re.brain.Script(`{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"` + advice + `","review":""}]}}`)
+	re.brain.Script(`{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"` + advice + `","review":"","lead_intent":"prospect"}]}}`)
 	tick()
 	check := func(want string) {
 		t.Helper()
@@ -287,6 +287,9 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 			t.Fatalf("got %d leads", len(page.Data))
 		}
 		for _, l := range []crmcontracts.Lead{item, page.Data[0]} {
+			if want == advice && (l.LeadIntent == nil || *l.LeadIntent != crmcontracts.LeadIntentProspect) || want == "" && l.LeadIntent != nil {
+				t.Fatal("the intent did not follow the personal review grant")
+			}
 			if l.AssessmentStatus == nil || (want == "" && l.AssessmentReason != nil) || (want != "" && (l.AssessmentReason == nil || *l.AssessmentReason != want)) {
 				t.Fatalf("wrong lead assessment for %q: %v", want, l.AssessmentReason)
 			}
@@ -295,7 +298,7 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 	check(advice)
 	var home crmcontracts.HomeDeals
 	call(http.MethodGet, "home/deals", nil, &home, http.StatusOK)
-	if len(home.Leads.Rows) != 1 || home.Leads.Rows[0].AssessmentReason == nil || *home.Leads.Rows[0].AssessmentReason != advice {
+	if len(home.Leads.Rows) != 1 || home.Leads.Rows[0].LeadIntent == nil || *home.Leads.Rows[0].LeadIntent != crmcontracts.LeadIntentProspect || home.Leads.Rows[0].AssessmentReason == nil || *home.Leads.Rows[0].AssessmentReason != advice {
 		t.Fatalf("Home lead rows %+v", home.Leads)
 	}
 	calls := len(re.brain.Calls())

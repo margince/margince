@@ -6652,6 +6652,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.bulkOwnerPick": "Verantwortung wählen",
   "lead.bulkAssign": "Zuweisen",
   "lead.bulkReturn": "Zuweisung aufheben",
+  "lead.reviewArchive": "Archivierung prüfen",
+  "lead.confirmArchive": "Disqualifizieren und archivieren",
+  "lead.archiveHint":
+    "Diese importierten Leads sind älter als 60 Tage und haben keine erfassten Aktivitäten. Wähle die zu prüfenden Leads und einen Grund aus. Nichts wird automatisch archiviert.",
+  "lead.archiveBody":
+    "Die ausgewählten Leads verschwinden aus der aktiven Arbeit und aus Auswahllisten und verlieren alle Tags. Du kannst jeden Lead einzeln wieder öffnen. Inaktive Leads mit Änderungen seit der Prüfung bleiben aktiv.",
+  "lead.archiveChanged":
+    "Die Auswahl hat sich geändert. Schließe das Fenster und prüfe die Leads erneut.",
+  "lead.archiveSkipped_one":
+    "{count} Lead übersprungen. Prüfe die übrigen Leads.",
+  "lead.archiveSkipped_other":
+    "{count} Leads übersprungen. Prüfe die übrigen Leads.",
   "lead.bulkDisqualify": "Disqualifizieren",
   "lead.bulkDisqualifyTitle_one": "Diesen Lead disqualifizieren?",
   "lead.bulkDisqualifyTitle_other": "{count} Leads disqualifizieren?",
@@ -6763,6 +6775,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.terminalPromoted": "Qualifiziert. Dieser Lead ist schreibgeschützt.",
   "lead.terminalMerged": "Zusammengeführt. Dieser Lead ist schreibgeschützt.",
   "lead.terminalArchived": "Archiviert. Dieser Lead ist schreibgeschützt.",
+  "lead.intent.buyer": "Kaufanfrage",
+  "lead.intent.vendor": "Anbieterangebot",
+  "lead.intent.recruitment": "Personalgewinnung",
+  "lead.intent.spam": "Möglicher Spam",
+  "lead.intent.unclear": "Anliegen unklar",
+  "lead.intent.reviewDeal": "Deal prüfen",
+  "lead.intent.withdrawn":
+    "Der Vorschlag für einen Deal ist nicht mehr verfügbar. Prüfe die letzte Aktivität vor der Bestätigung.",
+  "lead.intent.dealOptions":
+    "Prüfe die Optionen für Kontakt und Deal. Erst nach deiner Bestätigung ändert sich etwas.",
   "lead.assessment.dormant": "Ruhend",
   "lead.assessment.dormantWhy":
     "Importierter Lead ohne erfasste Aktivität oder offene Aufgabe.",
@@ -6804,6 +6826,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.shortfall.noTitle": "Kein Jobtitel hinterlegt.",
   "lead.shortfall.titleNotSenior":
     "„{title}“ ist kein Jobtitel einer Führungskraft, den das Modell erkennt.",
+  "lead.scoreReplyUnconfirmed":
+    "Der gespeicherte Wert zählt eine Antwort, für die kein Nachweis mehr vorliegt.",
   "lead.scoreNotStoredYet":
     "Die Aufschlüsselung dieses Scores ist noch nicht gespeichert. Die nächste Aktualisierung zeigt sie.",
   "lead.scoreLoading": "Score-Faktoren werden geladen…",
