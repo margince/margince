@@ -403,8 +403,8 @@ func awaitingCandidatesSQL(asOf, sentByReader, window string) string {
 
 // awaitingNeedSQL names the activities the follow-up statement reads: each
 // candidate, its thread, and what came after it with a contact or lead it went
-// to. Each arm keeps only terms the statement's own test also holds. A person's
-// history is read once, from its earliest candidate, not once per mail.
+// to. Each arm keeps only terms the statement's own test also holds. The history
+// of each is read once, from its earliest candidate, not once per mail.
 func awaitingNeedSQL() string {
 	// The sent fence repeats in answerNeedSQL and awaitingHeardSinceSQL. Not a shared fragment:
 	// the row-scope census counts a fragment's columns as returned to its caller.

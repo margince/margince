@@ -18,8 +18,8 @@ func salesLinkSQL(activity, arms string) string {
 	return `EXISTS (SELECT 1 FROM activity_link sales WHERE sales.activity_id = ` + activity + `.id AND ` + arms + ` OFFSET 0)`
 }
 
-// counterpartLinkSQL is true when the link under alias names a person. A lead
-// that is no contact yet is filed under its own key.
+// counterpartLinkSQL is true when the link under alias names a contact or a
+// lead. A lead that is no contact yet is filed under its own key.
 func counterpartLinkSQL(link string) string {
 	return `(` + link + `.contact_id IS NOT NULL OR ` + link + `.lead_id IS NOT NULL)`
 }
