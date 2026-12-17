@@ -1,0 +1,266 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package contacts
+
+import (
+	"context"
+	"maps"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+)
+
+func (e *promoteConsentEnv) assessmentReader(t *testing.T, at time.Time) context.Context {
+	t.Helper()
+	actor, ok := principal.Actor(e.ctx)
+	if !ok {
+		t.Fatal("missing lead reader")
+	}
+	actor.Permissions.Objects = maps.Clone(actor.Permissions.Objects)
+	actor.Permissions.Objects["activity"] = principal.ObjectGrant{Read: true}
+	return WithReadInstant(principal.WithActor(e.ctx, actor), at)
+}
+
+func (e *promoteConsentEnv) assessmentLead(t *testing.T, email, source string, at time.Time) ids.LeadID {
+	t.Helper()
+	owner := ids.From[ids.UserKind](e.user)
+	row, _, err := e.store.CreateLead(e.ctx, CreateLeadInput{Email: &email, FullName: &email, Source: source, OwnerID: &owner})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.mustExec(t, `UPDATE lead SET created_at=$2 WHERE id=$1`, row.Id, at)
+	return ids.From[ids.LeadKind](ids.UUID(row.Id))
+}
+
+func (e *promoteConsentEnv) assessmentHome(ctx context.Context, t *testing.T, at time.Time) map[ids.UUID]HomeLead {
+	t.Helper()
+	out := map[ids.UUID]HomeLead{}
+	err := e.store.tx(ctx, func(tx pgx.Tx) error {
+		rows, err := HomeLeadsTx(ctx, tx, e.user, at, "FALSE")
+		for _, row := range rows {
+			out[row.ID] = row
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func TestLeadAssessmentDormantFilterMatchesDetailAndHome(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	at := clocktest.Now(t).Truncate(time.Second)
+	ctx := e.assessmentReader(t, at)
+	cutoff := at.Add(-60 * 24 * time.Hour)
+	old := cutoff.Add(-time.Second)
+	quiet := e.assessmentLead(t, "quiet@example.test", "import", old)
+	recent := e.assessmentLead(t, "recent@example.test", "import", cutoff)
+	manual := e.assessmentLead(t, "manual@example.test", "manual", old)
+	answered := e.assessmentLead(t, "answered@example.test", "import", old)
+	e.mustExec(t, `UPDATE lead SET first_response_at=$2 WHERE id=$1`, answered, at)
+	for _, kind := range []string{"task", "note"} {
+		lead := e.assessmentLead(t, kind+"@example.test", "import", old)
+		e.seedLeadTouch(t, lead, kind, "", "human:x", "manual", at)
+	}
+	e.store.WithLeadReview(func(_ context.Context, _ pgx.Tx, rows []crmcontracts.Lead) error {
+		for i := range rows {
+			if ids.UUID(rows[i].Id) == manual.UUID {
+				rows[i].AssessmentReason = new("Check the enquiry.")
+			}
+		}
+		return nil
+	})
+	home := e.assessmentHome(ctx, t, at)
+	if len(home) != 6 {
+		t.Fatalf("Home received %d leads", len(home))
+	}
+	for _, sort := range []*string{nil, new("created_at")} {
+		rows, page, err := e.store.ListLeads(ctx, ListLeadsInput{Sort: sort, Status: new("dormant"), Limit: new(1)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) != 1 || ids.UUID(rows[0].Id) != quiet.UUID || page.HasMore {
+			t.Fatalf("dormant returned %v", rows)
+		}
+		rows, _, err = e.store.ListLeads(ctx, ListLeadsInput{Sort: sort, Status: new("new")})
+		if err != nil || len(rows) != 6 {
+			t.Fatalf("new returned %d rows, %v", len(rows), err)
+		}
+		if sort == nil && ids.UUID(rows[len(rows)-1].Id) != quiet.UUID {
+			t.Error("dormant record is ahead of active work")
+		}
+		for _, row := range rows {
+			id := ids.From[ids.LeadKind](ids.UUID(row.Id))
+			detail, err := e.store.GetLead(ctx, id, storekit.LiveOnly)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := crmcontracts.LeadAssessmentStatusReview
+			switch id {
+			case quiet:
+				want = crmcontracts.LeadAssessmentStatusDormant
+			case recent:
+				want = crmcontracts.LeadAssessmentStatusProspect
+			case manual:
+				want = crmcontracts.LeadAssessmentStatusProspect
+				if row.AssessmentReason == nil || detail.AssessmentReason == nil || *row.AssessmentReason != *detail.AssessmentReason {
+					t.Error("missing shared review")
+				}
+			}
+			if row.AssessmentStatus == nil || *row.AssessmentStatus != want || detail.AssessmentStatus == nil || *detail.AssessmentStatus != want || home[id.UUID].AssessmentStatus != string(want) {
+				t.Errorf("lead %s list=%v detail=%v Home=%q want %q", id, row.AssessmentStatus, detail.AssessmentStatus, home[id.UUID].AssessmentStatus, want)
+			}
+		}
+	}
+}
+
+func TestLeadAssessmentUsesAddressedHumanMailAndVisibleCitations(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	at := clocktest.Now(t).Truncate(time.Second)
+	ctx := e.assessmentReader(t, at)
+	lead := e.assessmentLead(t, "buyer@example.test", "manual", at.Add(-24*time.Hour))
+	check := func(want crmcontracts.LeadAssessmentStatus) HomeLead {
+		t.Helper()
+		row, err := e.store.GetLead(ctx, lead, storekit.LiveOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		home := e.assessmentHome(ctx, t, at)[lead.UUID]
+		if row.AssessmentStatus == nil || *row.AssessmentStatus != want || home.AssessmentStatus != string(want) {
+			t.Fatalf("read %v and %q want %q", row.AssessmentStatus, home.AssessmentStatus, want)
+		}
+		return home
+	}
+	sent := at.Add(-10 * time.Hour)
+	e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "outbound", at: sent})
+	e.seedEvidenceFrom(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: sent.Add(time.Hour)}, "copy@example.test")
+	copyReply := e.seedEvidenceFrom(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: sent.Add(70 * time.Minute)}, "copy@example.test")
+	e.mustExec(t, `UPDATE activity SET subject='Automatic reply: proposal' WHERE id=$1`, copyReply)
+	first := check(crmcontracts.LeadAssessmentStatusWaiting)
+	if first.LastInboundAt != nil || first.LastOutboundAt == nil || !first.LastOutboundAt.Equal(sent) {
+		t.Fatal("a copy counted as an answer")
+	}
+	mail := func(hours int, subject string) ids.UUID {
+		id := e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: sent.Add(time.Duration(hours) * time.Hour)})
+		e.mustExec(t, `UPDATE activity SET subject=$2 WHERE id=$1`, id, subject)
+		return id.UUID
+	}
+	formAt := sent.Add(90 * time.Minute)
+	e.seedLeadTouchFrom(t, lead, "note", "", "system", "system", formAt, provenance.WebFormSource, provenance.WebFormSourceID(ids.NewV7().String(), ids.NewV7().String()))
+	if form := check(crmcontracts.LeadAssessmentStatusReview); form.LastInboundAt == nil || !form.LastInboundAt.Equal(formAt) {
+		t.Fatal("a new web inquiry left the lead waiting")
+	}
+	mail(2, "Automatic reply: first proposal")
+	check(crmcontracts.LeadAssessmentStatusReview)
+	mail(3, "Undeliverable: first proposal")
+	check(crmcontracts.LeadAssessmentStatusReview)
+	e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "outbound", at: sent.Add(210 * time.Minute)})
+	automatic := mail(4, "Automatic reply: schedule")
+	check(crmcontracts.LeadAssessmentStatusAutomaticReply)
+	bounced := mail(5, "Undeliverable: schedule")
+	check(crmcontracts.LeadAssessmentStatusDeliveryFailed)
+	reply := mail(6, "I can join on Tuesday")
+	hidden := mail(7, "Automatic reply: Tuesday")
+	e.mustExec(t, `UPDATE activity SET audience='participants' WHERE id=$1`, hidden)
+	final := check(crmcontracts.LeadAssessmentStatusReview)
+	if !slices.Equal(final.ActivityIDs, []ids.UUID{reply, bounced, automatic}) || final.LastInboundAt == nil || final.LastActivityAt == nil || !final.LastActivityAt.Equal(*final.LastInboundAt) {
+		t.Fatalf("wrong visible evidence: %+v", final)
+	}
+	mail(8, "Automatic reply: I can join on Tuesday")
+	check(crmcontracts.LeadAssessmentStatusReview)
+	mail(9, "Undeliverable: I can join on Tuesday")
+	check(crmcontracts.LeadAssessmentStatusReview)
+	if limited, err := e.store.GetLead(e.ctx, lead, storekit.LiveOnly); err != nil || limited.AssessmentStatus != nil || limited.AssessmentReason != nil {
+		t.Errorf("reader without activity access received an assessment or error: %v", err)
+	}
+	if limited := e.assessmentHome(e.ctx, t, at)[lead.UUID]; len(limited.ActivityIDs) > 0 || limited.LastActivityAt != nil || limited.AssessmentStatus != "" {
+		t.Error("reader without activity access received citations")
+	}
+}
+
+func TestLeadAssessmentActiveWorkPrecedesDormantAcrossPages(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	at := clocktest.Now(t).Truncate(time.Second)
+	ctx := e.assessmentReader(t, at)
+	active := e.assessmentLead(t, "request@example.test", "manual", at)
+	// A full page of high-scoring historical imports must not displace today's enquiry.
+	e.mustExec(t, `INSERT INTO lead (full_name,source,score,captured_by,owner_id,created_at)
+        SELECT 'Import ' || n, 'import', 100, 'human:x', $1, $2 FROM generate_series(1, 100) n`, e.user, at.Add(-90*24*time.Hour))
+	seen := map[ids.UUID]bool{}
+	in := ListLeadsInput{Limit: new(50)}
+	for {
+		rows, page, err := e.store.ListLeads(ctx, in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(rows) == 0 || (len(seen) == 0 && ids.UUID(rows[0].Id) != active.UUID) {
+			t.Fatal("the active enquiry did not lead the queue")
+		}
+		for _, row := range rows {
+			id := ids.UUID(row.Id)
+			if seen[id] {
+				t.Fatal("cursor repeated a lead")
+			}
+			seen[id] = true
+		}
+		if !page.HasMore {
+			break
+		}
+		in.Cursor = &page.NextCursor
+	}
+	if len(seen) != 101 {
+		t.Fatalf("read %d leads across pages", len(seen))
+	}
+}
+
+func TestLeadAssessmentSeparatesEventTimeFromCaptureTime(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	at := clocktest.Now(t).Truncate(time.Second)
+	ctx := e.assessmentReader(t, at)
+	since := at.Add(-time.Hour)
+	lead := e.assessmentLead(t, "appointment@example.test", "import", at.Add(-90*24*time.Hour))
+	other := e.assessmentLead(t, "other@example.test", "manual", since)
+	future := e.seedEvidence(t, &lead, evidenceSeed{kind: "meeting", at: at.Add(time.Hour)})
+	e.mustExec(t, `UPDATE activity SET created_at=$2 WHERE id=$1`, future, since)
+	upcoming := e.assessmentHome(ctx, t, at)[lead.UUID]
+	if upcoming.AssessmentStatus != "review" || upcoming.LastActivityAt != nil || len(upcoming.ActivityIDs) != 0 {
+		t.Fatalf("an upcoming meeting prevents dormancy without becoming a past event: %+v", upcoming)
+	}
+	occurred := since.Add(-time.Minute)
+	captured := since.Add(time.Minute)
+	mail := e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "inbound", at: occurred})
+	e.mustExec(t, `UPDATE activity SET created_at=$2 WHERE id=$1`, mail, captured)
+	hidden := e.seedEvidence(t, &other, evidenceSeed{kind: "email", direction: "inbound", at: occurred})
+	e.mustExec(t, `UPDATE activity SET audience='participants',created_at=$2 WHERE id=$1`, hidden, captured)
+	row := e.assessmentHome(ctx, t, at)[lead.UUID]
+	if !slices.Equal(row.ActivityIDs, []ids.UUID{mail.UUID}) || row.LastActivityAt == nil || !row.LastActivityAt.Equal(occurred) || row.LastCaptureAt == nil || !row.LastCaptureAt.Equal(captured) {
+		t.Fatalf("expected the late arrival to retain both clocks: %+v", row)
+	}
+	err := e.store.tx(ctx, func(tx pgx.Tx) error {
+		changed, err := LeadEvidenceChangedTx(ctx, tx, []ids.UUID{lead.UUID, other.UUID}, since)
+		if err == nil && (len(changed) != 1 || !changed[lead.UUID]) {
+			t.Errorf("only the lead with late workspace mail should lose its review: %v", changed)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

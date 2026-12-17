@@ -5,32 +5,12 @@ package storekit
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
-
-// inboundReplyKinds are the activity kinds a lead replies to us in: mail, or a
-// message on a channel.
-var inboundReplyKinds = []string{replyKindEmail, replyKindMessage}
-
-const (
-	replyKindEmail   = "email"
-	replyKindMessage = "message"
-)
-
-// InboundReplySQL is a reply someone sent us, on the activity row alias.
-func InboundReplySQL(alias string) string {
-	return `(` + alias + `.kind IN ('` + strings.Join(inboundReplyKinds, "','") + `') AND ` + alias + `.direction = 'inbound')`
-}
-
-// IsInboundReply is InboundReplySQL for a reader holding the row in Go.
-func IsInboundReply(kind, direction string) bool {
-	return direction == "inbound" && slices.Contains(inboundReplyKinds, kind)
-}
 
 // CurrentLeadEngagementClause keeps qualification advice tied to its source event.
 // source is a compile-time UUID expression, never request input.
@@ -44,7 +24,7 @@ func CurrentLeadEngagementClause(source string, asOf time.Time, arg func(any) in
 func leadEngagementSQL(source, instant string, asOf time.Time, arg func(any) int, unanswered string) string {
 	return `EXISTS (SELECT 1 FROM activity lead_source WHERE lead_source.id = ` + source + `
  AND lead_source.restricted_at IS NULL AND ` + SourceWithinHorizonSQL("lead_source", asOf, arg) + `
- AND ((` + InboundReplySQL("lead_source") + `
+ AND ((` + relstrength.InboundReplySQL("lead_source") + `
  AND ` + occurredday.BegunSQL("lead_source", instant) + unanswered + `)
  OR (lead_source.kind = 'meeting' AND ` + relstrength.MeetingNotCalledOffSQL("lead_source") + `)))`
 }

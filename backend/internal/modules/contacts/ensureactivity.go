@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 func mayReadLead(ctx context.Context) (bool, error) {
@@ -24,10 +25,10 @@ func mayReadLead(ctx context.Context) (bool, error) {
 	return err == nil, err
 }
 
-func activityIsInbound(ctx context.Context, tx pgx.Tx, activity ids.ActivityID) (bool, error) {
+func activityIsLeadReply(ctx context.Context, tx pgx.Tx, activity ids.ActivityID) (bool, error) {
 	var inbound bool
-	if err := tx.QueryRow(ctx, `SELECT COALESCE(direction = 'inbound', false) FROM activity WHERE id = $1 AND archived_at IS NULL`, activity).Scan(&inbound); err != nil {
-		return false, fmt.Errorf("contacts: reading a captured activity's direction: %w", err)
+	if err := tx.QueryRow(ctx, `SELECT COALESCE(`+relstrength.InboundReplySQL("a")+`,false) FROM activity a WHERE id = $1 AND archived_at IS NULL`, activity).Scan(&inbound); err != nil {
+		return false, fmt.Errorf("contacts: checking a captured lead reply: %w", err)
 	}
 	return inbound, nil
 }

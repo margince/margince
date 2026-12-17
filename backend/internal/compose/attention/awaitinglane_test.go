@@ -297,9 +297,11 @@ func TestHomeQueuesOnlyReviewedOffersStillWaitingForAReply(t *testing.T) {
 	t.Parallel()
 	at := time.Date(2026, 9, 6, 9, 0, 0, 0, time.UTC)
 	sent, quiet, replied := ids.NewV7(), ids.NewV7(), ids.NewV7()
-	offer := AwaitedReply{ActivityID: sent, SentAt: at, EmailSummary: &crmcontracts.EmailSummary{}}
+	contact := ids.NewV7()
+	offer := AwaitedReply{ActivityID: sent, ContactID: contact, SentAt: at, EmailSummary: &crmcontracts.EmailSummary{}}
 	reader := &countingAwaiting{rows: []AwaitedReply{offer, offer, {ActivityID: quiet, SentAt: at, EmailSummary: &crmcontracts.EmailSummary{}}}}
-	s := Service{awaiting: reader}
+	var asked []ids.UUID
+	s := Service{awaiting: reader, names: &stubNames{labels: map[ids.UUID]string{contact: "Ari"}}, employers: employersSaying{asked: &asked, known: map[ids.UUID]crmcontracts.ContactEmployer{contact: {CompanyName: "Buyer"}}}}
 	day := crmcontracts.Worklist{}
 	review := crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{
 		{Obligation: "sent:" + sent.String(), Action: crmcontracts.HomeDecisionActionAct},
@@ -315,5 +317,8 @@ func TestHomeQueuesOnlyReviewedOffersStillWaitingForAReply(t *testing.T) {
 	ReviewedRanks(&review).orderWork(day.Queue)
 	if len(day.Queue) != 2 || day.Queue[0].Id != sent.String() || day.Queue[0].Source != sourceAwaitingReply {
 		t.Fatalf("unexpected follow-ups: %+v", day.Queue)
+	}
+	if c := day.Queue[0].Contact; c == nil || c.Label == nil || *c.Label != "Ari" || c.Employer == nil || c.Employer.CompanyName != "Buyer" {
+		t.Fatalf("reviewed offer lost the contact or account: %+v", c)
 	}
 }

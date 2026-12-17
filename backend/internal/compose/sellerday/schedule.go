@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"time"
 
@@ -36,6 +37,7 @@ type Scheduler struct {
 	Identity   *identity.Service
 	Seeded     *runner.SeededMemo
 	Deals      *deals.Store
+	Forecast   deals.WinChanceReader
 	Activities *activities.Store
 	SDRTeam    string
 	Reusable   func(context.Context, time.Time, homereview.Input) bool
@@ -222,7 +224,7 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 	if err := s.reviewMail(ctx, &input, stamp.reader, local); err != nil {
 		return input, err
 	}
-	if err := bindReview(&input, stamp.passport, local, body); err != nil {
+	if err := bindReview(&input, stamp, local, body); err != nil {
 		return input, err
 	}
 	input.Check = func(ctx context.Context) error {
@@ -296,5 +298,41 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if result.Next.After(local) && result.Next.Before(next) {
 		next = result.Next
 	}
+	result.WinProbability = s.reviewProbabilities(ctx, local, input.Facts)
 	return s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.publish(ctx, tx, result, local, next) })
+}
+
+// Read the forecast once per review outside the model and the interactive Home request.
+func (s Scheduler) reviewProbabilities(ctx context.Context, now time.Time, facts []homereview.Fact) map[string]int {
+	var keys []ids.UUID
+	for _, f := range facts {
+		if f.Kind == dealKind {
+			id, err := ids.Parse(f.Record)
+			if err != nil {
+				slog.WarnContext(ctx, "invalid deal in review", "error", err)
+				continue
+			}
+			keys = append(keys, id)
+		}
+	}
+	if len(keys) == 0 || s.Forecast == nil {
+		return nil
+	}
+	var result map[string]int
+	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		resolved, err := s.Forecast(ctx, tx, now, keys)
+		if err != nil {
+			return err
+		}
+		result = make(map[string]int, len(resolved))
+		for id, chance := range resolved {
+			result[id.String()] = chance.Percent
+		}
+		return nil
+	})
+	if err != nil {
+		slog.WarnContext(ctx, "forecast unavailable for Home review", "error", err)
+		return nil
+	}
+	return result
 }

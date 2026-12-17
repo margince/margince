@@ -46,7 +46,7 @@ func TestHomeReviewBindsAuthorityEvidenceAndDueBoundary(t *testing.T) {
 	rev := func(credential ids.UUID, subject string, now time.Time) string {
 		t.Helper()
 		in := homereview.Input{Facts: []homereview.Fact{{Summary: subject, Due: at.Format(time.RFC3339)}}}
-		if err := bindReview(&in, credential, now, nil); err != nil {
+		if err := bindReview(&in, reviewStamp{passport: credential}, now, nil); err != nil {
 			t.Fatal(err)
 		}
 		return in.Revision

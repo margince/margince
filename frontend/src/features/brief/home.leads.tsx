@@ -9,7 +9,9 @@ import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { whenText } from "../../lib/homedealrow";
 import type { HomeDeals } from "../../lib/homedeals";
+import { leadAssessment } from "../../lib/leadassessment";
 import { routeHash } from "../../lib/router";
+import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
 import { useSectionView } from "./home.currency";
@@ -40,6 +42,7 @@ function LeadRow({ row }: Readonly<{ row: HomeLeadRow }>) {
   return (
     <HomeRow
       mark={leadMark(row)}
+      stateLabel={leadAssessment(row, t)?.word}
       title={row.name}
       onTitle={show}
       context={row.company ?? undefined}
@@ -117,6 +120,11 @@ export function LeadsSection({
   const { locale } = useLocale();
   const rows = leadsInHomeOrder(data?.leads.rows ?? []);
   const folded = data?.leads.folded;
+  const dormant = data?.leads.dormant_count ?? 0;
+  const viewer = useViewerId(dormant > 0);
+  const dormantText = plural("home.leads.dormant", dormant, {
+    count: formatNumber(dormant, locale),
+  });
   const view = useSectionView(data?.sections.leads, rows.length, read);
   return (
     <Panel
@@ -149,6 +157,19 @@ export function LeadsSection({
       </SurfaceState>
       {data?.leads.waiting && <WaitingLines waiting={data.leads.waiting} />}
       {folded && <FoldedLine folded={folded} />}
+      {dormant > 0 && (
+        <p className="home-foot">
+          {viewer ? (
+            <AppLink
+              href={`${routeHash({ screen: "leads" })}?${new URLSearchParams({ owner_id: viewer, status: "dormant" })}`}
+            >
+              {dormantText}
+            </AppLink>
+          ) : (
+            dormantText
+          )}
+        </p>
+      )}
     </Panel>
   );
 }

@@ -203,3 +203,17 @@ func TestEarlierCheckCannotHideANewTask(t *testing.T) {
 		t.Fatalf("old check replaced new work: %+v", row)
 	}
 }
+
+func TestCompactPriorityKeepsTheFullReason(t *testing.T) {
+	t.Parallel()
+	const why = "Ask Ari about delivery.\nThe buyer needs dates today."
+	review := PersonalPriorities(homereview.Result{Decisions: []homereview.Decision{
+		{ID: "a", Action: "act", Why: why}, {ID: "b", Action: "check", Why: "Check the price."}, {ID: "c", Action: "routine", Why: why},
+	}}, true).Review
+	if d := review.Decisions[0]; d.Headline == nil || *d.Headline != "Ask Ari about delivery." || d.Why != why {
+		t.Fatalf("action or proof lost: %+v", d)
+	}
+	if review.Decisions[1].Headline != nil || review.Decisions[2].Headline != nil {
+		t.Fatal("old or routine copy became a headline")
+	}
+}
