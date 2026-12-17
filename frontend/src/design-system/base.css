@@ -791,6 +791,13 @@ a:not([class]):focus-visible {
 .heading[data-size].t-voice-greeting {
   font: var(--fontVoiceGreeting);
 }
+/* The Daily edition sets its own furniture (section titles, dateline, edition
+   line) in the serif, as a paper does. It is not Margince speaking, so no
+   voice role, and it holds only inside the edition. */
+.daily :is(.t-editorial, .heading[data-size].t-editorial) {
+  font-family: var(--fontFamilySerif);
+  font-weight: var(--fontWeightRegular);
+}
 /* A name, a link or a chip inside a sentence is not Margince's prose: it keeps
    the face of the screen around the sentence. */
 :is(.t-voice, .t-voice-lead) :is(a, .entity-link, .co-brief-cite) {

@@ -86,17 +86,32 @@ it("marks an unassigned lead and offers the two take buttons", async () => {
         ),
       ),
   });
+  const user = userEvent.setup();
   render(<BriefScreen />);
-  expect(await screen.findAllByText(en["home.lead.unassigned"])).toHaveLength(
-    2,
-  );
   expect(
-    screen.getByRole("button", { name: "Take and reply: Pool Lead" }),
-  ).toBeTruthy();
-  expect(
-    screen.getByRole("button", { name: "Take and call: Phone Lead" }),
-  ).toBeTruthy();
+    await screen.findAllByText(new RegExp(`· ${en["home.lead.unassigned"]}$`)),
+  ).toHaveLength(2);
+  // Each card opens its lead in the drawer, where the lead is taken.
+  for (const [name, take] of [
+    ["Pool Lead", "Take and reply: Pool Lead"],
+    ["Phone Lead", "Take and call: Phone Lead"],
+  ]) {
+    await user.click(leadCard(name));
+    const drawer = await screen.findByRole("dialog");
+    expect(
+      await within(drawer).findByRole("button", { name: take }),
+    ).toBeTruthy();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  }
 });
+
+/** A lead's card on the front page, which is one button. */
+function leadCard(name: string): HTMLElement {
+  const card = screen.getByText(name).closest("button");
+  if (!card) throw new Error(`no card for ${name}`);
+  return card;
+}
 
 it("takes the lead with the version it was read at, and says who won when it is lost", async () => {
   const user = userEvent.setup();
@@ -113,10 +128,9 @@ it("takes the lead with the version it was read at, and says who won when it is 
   });
   const fetchMock = vi.mocked(fetch);
   render(<BriefScreen />);
-  // The row opens the drawer on the lead; the lead is taken from its panel.
-  await user.click(
-    await screen.findByRole("button", { name: "Take and reply: Pool Lead" }),
-  );
+  // The card opens the drawer on the lead; the lead is taken from its panel.
+  await screen.findByText("Pool Lead");
+  await user.click(leadCard("Pool Lead"));
   const drawer = await screen.findByRole("dialog");
   await user.click(
     await within(drawer).findByRole("button", {
@@ -170,10 +184,12 @@ it("folds the leads that owe nothing today into one line", async () => {
   });
   render(<BriefScreen />);
   const line = await screen.findByText(/3 more leads, next due/);
+  // The folded leads stay one press away, on the paper's Leads page.
   expect(
-    within(line.closest("section") ?? document.body).getAllByRole("link")
-      .length,
-  ).toBeGreaterThan(0);
+    within(line.closest("section") ?? document.body).getByRole("button", {
+      name: en["daily.leads.seeAll"],
+    }),
+  ).toBeTruthy();
 });
 
 it("shows a lead that was answered today as waiting for an answer, not as a row", async () => {
@@ -276,7 +292,15 @@ it("offers the buyer's qualification preview only with deal rights and a usable 
     expect(link.getAttribute("href")).toContain(
       `leads/${id}?action=review-deal`,
     );
-  expect(screen.getByText(en["lead.intent.vendor"])).toBeTruthy();
+  // The front page previews three leads; the Leads page lists the fourth.
+  await userEvent
+    .setup()
+    .click(
+      within(
+        screen.getByRole("group", { name: en["daily.sections"] }),
+      ).getByRole("button", { name: en["daily.page.leads"] }),
+    );
+  expect(await screen.findByText(en["lead.intent.vendor"])).toBeTruthy();
 });
 it("shows the buyer's reason but no deal link without permissions", async () => {
   const reason = "The buyer requested pricing.";

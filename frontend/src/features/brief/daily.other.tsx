@@ -4,6 +4,7 @@
 import { ArrowRight, Flag, Minus, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import type { components } from "../../api/schema";
+import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -14,11 +15,13 @@ import { worklistLaneTarget } from "../../lib/worklistrouting";
 import { viewOfCategory } from "../../lib/worklistviews";
 import { openQueue } from "./brief.queue";
 import { SectionHead } from "./daily.deals";
+import { useSectionView } from "./home.currency";
 import { earliest, rowKey, useWhen } from "./home.otherdue";
 import { OtherRow, withHeld } from "./home.otherwork";
-import { HOME_OTHER_ID } from "./home.top";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
+
+type SectionRead = Parameters<typeof useSectionView>[2];
 
 type Held = ReadonlyMap<string, Readonly<{ item: WorklistItem; at: number }>>;
 
@@ -81,7 +84,8 @@ function OtherFold({
  */
 export function DailyOther({
   data,
-}: Readonly<{ data: HomeDeals | undefined }>) {
+  read,
+}: Readonly<{ data: HomeDeals | undefined; read: SectionRead }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
@@ -95,6 +99,7 @@ export function DailyOther({
   const later = items.filter((item) => !dueToday(item));
   const next = earliest(later);
   const issues = data?.counts.system_issues ?? 0;
+  const view = useSectionView(data?.sections.other_work, today.length, read);
   const hold = (item: WorklistItem, on: boolean) =>
     setHeld((was) => {
       const key = rowKey(item);
@@ -108,12 +113,14 @@ export function DailyOther({
       else changed.delete(key);
       return changed;
     });
-  if (!data || (rows.length === 0 && later.length === 0 && issues === 0))
-    return null;
+  // Only an answered, empty read may leave the section out; a failed or
+  // partial one says so where the rows would be.
+  const nothing = rows.length === 0 && later.length === 0 && issues === 0;
+  if (!data || (nothing && view.answered)) return null;
   return (
     <section
       className="daily-section"
-      id={HOME_OTHER_ID}
+      id="home-other"
       aria-labelledby={titleId}
     >
       <SectionHead
@@ -130,14 +137,26 @@ export function DailyOther({
           </button>
         }
       />
-      <ul className="daily-folds">
-        {GROUPS.map((group) => {
-          const inGroup = rows.filter((item) => groupOf(item) === group);
-          return inGroup.length > 0 ? (
-            <OtherFold key={group} group={group} rows={inGroup} onHold={hold} />
-          ) : null;
-        })}
-      </ul>
+      <SurfaceState
+        state={view.state}
+        emptyLabel={view.emptyLabel}
+        loadingLabel={t("daily.other.title")}
+        detail={view.detail}
+      >
+        <ul className="daily-folds">
+          {GROUPS.map((group) => {
+            const inGroup = rows.filter((item) => groupOf(item) === group);
+            return inGroup.length > 0 ? (
+              <OtherFold
+                key={group}
+                group={group}
+                rows={inGroup}
+                onHold={hold}
+              />
+            ) : null;
+          })}
+        </ul>
+      </SurfaceState>
       {later.length > 0 && next && (
         <p className="daily-foot">
           {plural("home.other.later", later.length, {

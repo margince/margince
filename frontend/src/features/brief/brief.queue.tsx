@@ -15,6 +15,7 @@ import { Heading } from "../../design-system/heading";
 import type { DrawerSpan } from "../../design-system/modal";
 import { CompleteLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
+import { markJourney } from "../../lib/journeymarks";
 import { closeOnto } from "../../lib/navigatefrom";
 import { navigate, useHash } from "../../lib/router";
 import { useScrollMemory } from "../../lib/scrollmemory";
@@ -34,7 +35,6 @@ import { drawerScope } from "../worklist/worklist.address";
 import { worklistFilterFrom } from "../worklist/worklist.header";
 import { WorklistReturnScope } from "../worklist/worklist.return";
 import { Pending, Quiet } from "./brief.deferred";
-import { useDailyEdition } from "./daily.edition";
 import { useLeaveCall } from "./home.pinned";
 import "./brief.css";
 
@@ -131,7 +131,7 @@ export function closeQueue(): void {
  * it is now: a second press before the first has drawn adds no second entry.
  * With the drawer already open, an item still selects it.
  */
-export function openQueue(item?: string, view?: "focus"): void {
+export function openQueue(item?: string, view?: QueueView): void {
   const next = new Map(currentParams());
   if (drawerOpen(next)) {
     // An open drawer stays as it is, and shows the item a link names.
@@ -141,11 +141,14 @@ export function openQueue(item?: string, view?: "focus"): void {
     }
     return;
   }
+  // The Home benchmark times the drawer's first frame from this press.
+  markJourney("home:drawer-press");
   for (const dial of DRAWER_DIALS) next.delete(dial);
   next.set("queue", "1");
   if (item) next.set(QUEUE_ITEM_PARAM, item);
-  // The Daily edition opens on the reader's round, its Focus tab.
-  if (view) next.set(WORKLIST_VIEW_PARAM, view);
+  // The Daily edition opens on the tab that lists the item: its round, or the
+  // list of its kind. Today is the drawer's own default.
+  if (view && view !== "today") next.set(WORKLIST_VIEW_PARAM, view);
   navigate({ screen: "home" }, next);
 }
 
@@ -177,13 +180,11 @@ export function HomeListReturnScope({
 
 // The drawer's own lists. Focus, Deals and Leads are drawn by the Daily
 // edition's drawer alone; the classic one shows Today in their place.
-/** The Daily drawer stands its tabs on a line of their own, under the title. */
-function headClass(ownDay: boolean, daily: boolean): string | undefined {
-  if (!ownDay) return undefined;
-  return daily ? "home-drawer-head home-drawer-head-daily" : "home-drawer-head";
-}
 
 const LIST_VIEWS = ["focus", "today", "deals", "leads", "decisions"] as const;
+
+/** A tab of the drawer that lists rows, as a Home surface may ask to open on it. */
+export type QueueView = (typeof LIST_VIEWS)[number];
 
 // The reader's own Today, Decisions and System are the new drawer. Someone
 // else's work (team, owner) keeps the Worklist screen.
@@ -231,7 +232,6 @@ export function BriefQueue() {
     writeStored(STORAGE_KEYS.worklistDrawerWide, next === "window" ? "1" : "0");
   };
   const { ownDay, view } = drawerKind(params);
-  const daily = useDailyEdition();
   const leaveCall = useLeaveCall();
   return (
     <Modal
@@ -250,17 +250,23 @@ export function BriefQueue() {
           have to stay put while the rows move under them. Everything about how
           the band is spaced is the shared drawer's (atoms.css) — this head adds
           nothing, because a queue title is not a different kind of title. */}
-      <DrawerHead className={headClass(ownDay, daily)}>
-        {" "}
-        <Heading size="large" id={titleId} className="t-h2 modal-title">
-          {t("brief.queue.title")}
-        </Heading>
-        {ownDay ? (
+      {/* The tabs' head and the plain head are two literal boxes, so each
+          one's spacing is read where it renders. */}
+      {ownDay ? (
+        <DrawerHead className="home-drawer-head">
+          <Heading size="large" id={titleId} className="t-h2 modal-title">
+            {t("brief.queue.title")}
+          </Heading>
           <HomeDrawerTabs />
-        ) : (
+        </DrawerHead>
+      ) : (
+        <DrawerHead>
+          <Heading size="large" id={titleId} className="t-h2 modal-title">
+            {t("brief.queue.title")}
+          </Heading>
           <p className="t-caption">{t("brief.queue.lead")}</p>
-        )}
-      </DrawerHead>
+        </DrawerHead>
+      )}
       <DrawerBody
         className={ownDay ? "home-drawer-host" : "brief-queue-body"}
         ref={body}

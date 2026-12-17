@@ -403,7 +403,7 @@ test.describe("§3.8: 390px mobile", () => {
       // longer verb.
       const narrow = await page.evaluate(() => {
         const floor = 390 / 2;
-        return Array.from(document.querySelectorAll(".home-q-line"))
+        return Array.from(document.querySelectorAll(".daily-entry-name"))
           .map((element) => ({
             width: element.getBoundingClientRect().width,
             text: (element.textContent ?? "").slice(0, 40),
@@ -484,14 +484,14 @@ test.describe("§3.8: 390px mobile", () => {
           };
         };
         return {
-          top: census([".home-top"]),
+          top: census([".daily-head"]),
           queue: census([".home-queue"]),
-          // Every control in Home's main region and its rail. That means the
-          // row titles (links and buttons), each row's verb and the head's
-          // buttons. It also means the Pipeline link and the meeting titles.
+          // Every control on the front page under the masthead: the lead's
+          // buttons, each deal's name and verb, the lead cards, the folds and
+          // the summary column beside the deals.
           main: census(
-            [".home-main", ".home-rail", ".home-tools"],
-            [".home-row-title"],
+            [".daily-page"],
+            [".daily-deal-name a", "a.daily-arrow-link"],
           ),
         };
       });

@@ -62,3 +62,34 @@ export const WithoutReview: Story = { args: { day: dailyUnreviewed } };
 
 /** A read day with nothing to do: the lead says so and nothing else is drawn. */
 export const QuietDay: Story = { args: { day: dailyQuiet } };
+
+// The review's forecast on each deal: 0% is a figure, a missing one is not drawn.
+const forecastDay: HomeDeals = {
+  ...dailyDay,
+  review: dailyDay.review && {
+    ...dailyDay.review,
+    as_of: "2026-12-16T05:00:00Z",
+  },
+  deals: dailyDay.deals.map((row, at) =>
+    at === 0 ? row : { ...row, win_probability: [0, 35, 60, 90][at % 4] },
+  ),
+};
+
+/** Each deal with the win forecast the morning's review weighed it at. */
+export const WithForecast: Story = { args: { day: forecastDay } };
+
+/** No milestone: no strip above the lead and no recap beside the deals. */
+export const WithoutProgress: Story = {
+  args: { day: { ...dailyDay, progress: [] } },
+};
+
+/** The Deals section: every deal across the paper, without the recap. */
+export const DealsSection: Story = {
+  args: { day: forecastDay },
+  beforeEach: () => {
+    window.location.hash = "#/?daily=deals";
+    return () => {
+      window.location.hash = "";
+    };
+  },
+};

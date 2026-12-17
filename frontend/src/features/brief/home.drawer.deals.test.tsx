@@ -49,6 +49,29 @@ function answer(body: ReturnType<typeof homeDeals>) {
   return stubApi({ "GET /home/deals": () => jsonResponse(body) });
 }
 
+/** A group of the front page's Deals section, found by its heading. */
+async function dealGroup(title: string) {
+  const heading = await screen.findByRole("heading", {
+    level: 3,
+    name: new RegExp(`^${title}`),
+  });
+  const group = heading.closest<HTMLElement>(".daily-deal-group");
+  if (!group) throw new Error(`no group under ${title}`);
+  return within(group);
+}
+
+/** A deal's row in the Deals section, with the facts behind it opened. */
+async function dealWithDetails(name: string) {
+  const row = (await screen.findByText(name)).closest<HTMLElement>(
+    ".daily-deal",
+  );
+  if (!row) throw new Error(`no row for ${name}`);
+  fireEvent.click(
+    within(row).getByRole("button", { name: en["daily.deals.details"] }),
+  );
+  return within(row);
+}
+
 it("starts no draft for the first deal while the deal a link names is still arriving", async () => {
   window.location.hash = "#/home?queue=1&queue_item=deal:b";
   const mailed = (id: string, minutes: number) =>
@@ -79,6 +102,13 @@ it("starts no draft for the first deal while the deal a link names is still arri
     const current = queue.querySelector('[aria-current="true"]');
     expect(current?.getAttribute("data-key")).toBe("deal:b");
   });
+  expect(composed).toEqual([]);
+  // The drawer drafts only when the reader asks for it, and then for b alone.
+  fireEvent.click(
+    await within(await screen.findByRole("dialog")).findByRole("button", {
+      name: en["daily.draft.start"],
+    }),
+  );
   await waitFor(() => expect(composed).toContain("b"));
   expect(composed).not.toContain("a");
 });
@@ -238,22 +268,19 @@ it("separates my deals from other owners at my companies and respects withheld n
   ];
   answer(homeDeals(deals));
   render(<BriefScreen />);
-  const mine = within(
-    await screen.findByRole("region", { name: en["home.deals.mine"] }),
-  );
-  const accounts = within(
-    screen.getByRole("region", { name: en["home.deals.accounts"] }),
-  );
+  const mine = await dealGroup(en["daily.deals.mine"]);
+  const accounts = await dealGroup(en["daily.deals.others"]);
   expect(await mine.findByText("Deal owned")).toBeTruthy();
   expect(accounts.queryByText("Deal owned")).toBeNull();
   expect(await accounts.findByText("Mira Weber’s deal")).toBeTruthy();
   expect(accounts.getByText(en["home.colleague.ownerUnnamed"])).toBeTruthy();
   expect(accounts.getByText(en["home.colleague.unowned"])).toBeTruthy();
   expect(document.body.textContent).not.toContain("withheld");
-  fireEvent.click(accounts.getByText("Deal other"));
-  const drawer = within(await screen.findByRole("dialog"));
-  expect(await drawer.findByText("Mira Weber’s deal")).toBeTruthy();
-  expect(drawer.queryByRole("button", { name: en["log.addTask"] })).toBeNull();
+  // A colleague's deal opens its record; it puts no work in the reader's Worklist.
+  expect(
+    accounts.getByRole("link", { name: "Deal other" }).getAttribute("href"),
+  ).toContain("/deals/other");
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 it("shows a shared account's deadline and task without assigning the reader work", async () => {
@@ -276,18 +303,23 @@ it("shows a shared account's deadline and task without assigning the reader work
     ]),
   );
   render(<BriefScreen />);
-  const shared = within(
-    await screen.findByRole("region", { name: en["home.deals.accounts"] }),
-  );
-  expect(screen.getByText(en["home.deals.noOwned"])).toBeTruthy();
-  expect(shared.getByText("Check delivery dates")).toBeTruthy();
-  expect(shared.getByText(/Assigned to Sam May · Task created/)).toBeTruthy();
-  expect(shared.getByText(/^Due /)).toBeTruthy();
+  const shared = await dealGroup(en["daily.deals.others"]);
+  expect(
+    screen.queryByRole("heading", {
+      level: 3,
+      name: new RegExp(`^${en["daily.deals.mine"]}`),
+    }),
+  ).toBeNull();
+  const row = await dealWithDetails("Deal team");
+  expect(row.getAllByText(/Check delivery dates/).length).toBeGreaterThan(0);
+  expect(row.getByText(/Assigned to Sam May · Task created/)).toBeTruthy();
+  expect(row.getByText(/^Due /)).toBeTruthy();
   expect(shared.getByText("Robin Adler’s deal")).toBeTruthy();
   expect(
     shared.queryByText(/Act now|Your follow-up|is answering|Mail is captured/),
   ).toBeNull();
-  expect(screen.getByRole("button", { name: /^Act now\s*0/ })).toBeTruthy();
+  // No entry of the reader's Worklist stands for it.
+  expect(shared.queryByRole("button", { name: /Deal team/ })).toBeNull();
 });
 
 it("dates the review from its email even if it predates the brief", async () => {
@@ -304,7 +336,8 @@ it("dates the review from its email even if it predates the brief", async () => 
     ]),
   );
   render(<BriefScreen />);
-  expect(await screen.findByText(/Mail from Mira Hoff · /)).toBeTruthy();
+  const row = await dealWithDetails("Deal review");
+  expect(row.getByText(/Mail from Mira Hoff · /)).toBeTruthy();
   expect(screen.queryByText(/New since the morning brief/)).toBeNull();
   expect(screen.queryByText("The sentence for review.")).toBeNull();
 });
@@ -332,11 +365,13 @@ it("keeps the unassessed deal visible without declaring the day clear", async ()
     homeDeals([dealRow("pending", "waiting", { assessment_pending: true })]),
   );
   render(<BriefScreen />);
-  await screen.findByText("Deal pending");
-  expect(document.getElementById("brief-today")?.textContent).toContain(
-    en["home.state.pending"],
+  const row = (await screen.findByText("Deal pending")).closest<HTMLElement>(
+    ".daily-deal",
   );
-  expect(screen.queryByText(en["home.sentence.allClear"])).toBeNull();
+  expect(row?.textContent).toContain(en["home.state.pending"]);
+  expect(document.getElementById("brief-today")?.textContent).not.toBe(
+    en["daily.priority.quiet"],
+  );
 });
 
 it("shows the buyer's timing beside a real pause without inventing a deadline", async () => {
@@ -355,8 +390,9 @@ it("shows the buyer's timing beside a real pause without inventing a deadline", 
   render(<BriefScreen />);
   const text = await screen.findByText(new RegExp(email));
   expect(text.textContent).toContain(row.sentence.text);
-  expect(screen.getByText(/Mail from Ari Chan/)).toBeTruthy();
-  fireEvent.click(screen.getByText(row.name));
+  const card = await dealWithDetails(row.name);
+  expect(card.getByText(/Mail from Ari Chan/)).toBeTruthy();
+  fireEvent.click(card.getByRole("button", { name: row.name }));
   const dialog = await screen.findByRole("dialog");
   await waitFor(() => expect(dialog.textContent).toContain(email));
 });
@@ -379,7 +415,7 @@ it.each(["unsent", "bounced"] as const)(
       await screen.findByText(en["home.state.failedDelivery"]),
     ).toBeTruthy();
     expect(screen.queryByText(/Mail from Sam May/)).toBeNull();
-    expect(screen.queryByText(en["home.sentence.allClear"])).toBeNull();
+    expect(screen.queryByText(en["daily.priority.quiet"])).toBeNull();
     window.location.hash = "#/home?queue=1";
     const dialog = await screen.findByRole("dialog");
     expect(
@@ -387,8 +423,6 @@ it.each(["unsent", "bounced"] as const)(
     ).toBeTruthy();
     window.location.hash = "#/home";
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByRole("button", { name: /^Review\s*1/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Act now\s*0/ })).toBeTruthy();
   },
 );
 
@@ -477,9 +511,11 @@ it("shows the scheduled time once even if a saved rule names yesterday's relativ
   answer(homeDeals([meeting]));
   render(<BriefScreen />);
   const title = await screen.findByText("Deal next");
-  const row = title.closest(".home-row");
+  const row = title.closest(".daily-deal");
   expect(row?.textContent).not.toContain("Next date: tomorrow.");
-  expect(row?.querySelector(".home-row-due")).toBeTruthy();
+  expect(row?.querySelector(".daily-deal-meta span")?.textContent).toMatch(
+    /\d/,
+  );
 });
 
 it("opens a routine deal in the drawer even when planning a task is optional", async () => {
@@ -520,13 +556,14 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
     ),
   );
   render(<BriefScreen />);
-  const mine = within(
-    await screen.findByRole("region", { name: en["home.deals.mine"] }),
-  );
+  const mine = await dealGroup(en["daily.deals.mine"]);
   expect(mine.getByText(why)).toBeTruthy();
   expect(mine.getByText("Company " + id)).toBeTruthy();
+  // The review's pick leads the front page and opens its deal.
   expect(
-    mine.getByRole("link", { name: "Open deal: Pilot" }).getAttribute("href"),
+    screen
+      .getByRole("link", { name: en["deal.openDeal"] })
+      .getAttribute("href"),
   ).toContain(id);
   expect(screen.getAllByText(why)).toHaveLength(2);
   expect(screen.getByText(/Last reviewed/)).toBeTruthy();

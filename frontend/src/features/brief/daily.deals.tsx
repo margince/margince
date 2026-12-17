@@ -2,19 +2,21 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowRight, Minus, Plus } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
+import { ProbabilityRing } from "../../design-system/probabilityring";
 import { SurfaceState } from "../../design-system/surfacestate";
+import { useDetailTooltip } from "../../design-system/tooltip";
 import { formatNumber } from "../../format/format";
+import { formatDateTimeAbbrev } from "../../format/format.dates";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { recordRoute } from "../../lib/entity";
 import {
   actionText,
   amountOf,
-  colleagueNotes,
   dealHref,
   dealStateWord,
   displayState,
@@ -23,6 +25,7 @@ import {
   heldText,
   isUrgent,
   ownerText,
+  type RowWords,
   readersOwn,
   softNotes,
   sourceText,
@@ -32,14 +35,14 @@ import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
 import { dealGroups, dealSaid } from "./daily.model";
-import { DailyMoved } from "./daily.win";
+import { type SectionPage, useOpenSection } from "./daily.pages";
 import { useSectionView } from "./home.currency";
-import { HOME_DEALS_ID } from "./home.top";
+import { useLinkedDeal } from "./home.focuslink";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
-/** How many deals of the account owner's kind the front page lists before "See all". */
-const OTHERS_ON_FRONT = 4;
+/** How many deals the front page lists, the reader's own first, before "See all". */
+const DEALS_ON_FRONT = 5;
 
 const TONE: Partial<Record<HomeDealRow["state"], "accent" | "ai">> = {
   act_now: "accent",
@@ -56,24 +59,66 @@ function rowGo(row: HomeDealRow) {
     readersOwn(row) &&
     (row.counts_for_today || !row.action || row.action.kind === "create_task");
   return opens
-    ? { press: () => openQueue(task ? `task:${task}` : `deal:${row.id}`) }
+    ? {
+        press: () =>
+          task
+            ? openQueue(`task:${task}`)
+            : openQueue(`deal:${row.id}`, "deals"),
+      }
     : { href: dealHref(row) };
 }
 
-/** Each fact behind a row, said once: what happened, who acts, when, and from where. */
-function useDetails(row: HomeDealRow): string[] {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const words = { t, locale, zone, now };
-  return [
+/**
+ * The facts behind a row that its face does not say, each once: where it came
+ * from and since when, what a colleague did, why the buyer seems to hesitate,
+ * and what holds the reader's step. The owner is on the face already.
+ */
+export function dealDetails(row: HomeDealRow, words: RowWords): string[] {
+  const facts = [
     sourceText(row, words),
     ...exchangeNotes(row, words).map((note) => note.text),
-    ...colleagueNotes(row, words).map((note) => note.text),
-    ...softNotes(row, t).map((note) => note.text),
-    readersOwn(row) ? heldText(row, words) : undefined,
+    ...softNotes(row, words.t).map((note) => note.text),
+    heldText(row, words),
   ].filter((fact): fact is string => !!fact);
+  return [...new Set(facts)];
+}
+
+/**
+ * What every row of the section reads from it: the words, the review's date,
+ * each row's facts, and which rows the reader has opened.
+ */
+type RowKit = Readonly<{
+  words: RowWords;
+  asOf: string | undefined;
+  facts: ReadonlyMap<string, readonly string[]>;
+  opened: ReadonlySet<string>;
+  toggle: (id: string) => void;
+  /** The deal a mailed link selects. */
+  linked: string | undefined;
+}>;
+
+/**
+ * The win forecast the review weighed the deal at. It is dated, because a
+ * change after the review does not move it.
+ */
+function DealForecast({
+  percent,
+  asOf,
+  words,
+}: Readonly<{ percent: number; asOf: string | undefined; words: RowWords }>) {
+  const { t, locale, zone } = words;
+  const said = asOf
+    ? t("daily.deals.forecast", {
+        date: formatDateTimeAbbrev(asOf, locale, zone),
+      })
+    : t("daily.deals.forecastUndated");
+  const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(said, false);
+  return (
+    <span className="daily-deal-forecast" ref={ref} {...trigger}>
+      <ProbabilityRing percent={percent} />
+      {tip}
+    </span>
+  );
 }
 
 function DealName({ row }: Readonly<{ row: HomeDealRow }>) {
@@ -111,39 +156,55 @@ function DealGo({ row }: Readonly<{ row: HomeDealRow }>) {
   );
 }
 
-function DealRow({
-  row,
-  allOpen,
-}: Readonly<{ row: HomeDealRow; allOpen: boolean }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const words = { t, locale, zone, now };
-  const [own, setOwn] = useState<boolean | null>(null);
-  const open = own ?? allOpen;
+function DealSide({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
+  const amount = amountOf(row, kit.words.locale);
+  return (
+    <div className="daily-deal-side">
+      {amount?.kind === "amount" && (
+        <span className="daily-deal-amount t-num">{amount.text}</span>
+      )}
+      {row.win_probability != null && (
+        <DealForecast
+          percent={row.win_probability}
+          asOf={kit.asOf}
+          words={kit.words}
+        />
+      )}
+      <DealGo row={row} />
+    </div>
+  );
+}
+
+function DealCompany({ row }: Readonly<{ row: HomeDealRow }>) {
+  const company = row.company;
+  const route = company ? recordRoute("company", company.id) : null;
+  if (!company || !route) return null;
+  return (
+    <AppLink className="daily-deal-company" href={routeHash(route)}>
+      {company.name}
+    </AppLink>
+  );
+}
+
+function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
+  const { words } = kit;
+  const { t, now } = words;
+  const details = kit.facts.get(row.id) ?? [];
+  const open = details.length > 0 && kit.opened.has(row.id);
   const detailsId = useId();
-  const amount = amountOf(row, locale);
   const said = dealSaid(row, t);
   const due = dueText(row, words);
-  const details = useDetails(row);
-  const company = row.company;
-  const companyRoute = company ? recordRoute("company", company.id) : null;
   const state = displayState(row);
   return (
-    <li className="daily-deal">
+    <li
+      className="daily-deal"
+      aria-current={kit.linked === row.id || undefined}
+    >
       <div className="daily-deal-main">
         <Heading size="small" as="h4" className="daily-deal-name">
           <DealName row={row} />
         </Heading>
-        {company && companyRoute && (
-          <AppLink
-            className="daily-deal-company"
-            href={routeHash(companyRoute)}
-          >
-            {company.name}
-          </AppLink>
-        )}
+        <DealCompany row={row} />
         <p className="daily-deal-who">
           <Badge job="status" tone={TONE[state] ?? "default"}>
             {dealStateWord(row, t)}
@@ -167,8 +228,8 @@ function DealRow({
               type="button"
               className="link-button daily-deal-more"
               aria-expanded={open}
-              aria-controls={detailsId}
-              onClick={() => setOwn(!open)}
+              aria-controls={open ? detailsId : undefined}
+              onClick={() => kit.toggle(row.id)}
             >
               {t("daily.deals.details")}
               {open ? (
@@ -179,7 +240,7 @@ function DealRow({
             </button>
           )}
         </p>
-        {open && details.length > 0 && (
+        {open && (
           <ul className="daily-deal-details" id={detailsId}>
             {details.map((fact) => (
               <li key={fact}>{fact}</li>
@@ -187,12 +248,7 @@ function DealRow({
           </ul>
         )}
       </div>
-      <div className="daily-deal-side">
-        {amount?.kind === "amount" && (
-          <span className="daily-deal-amount t-num">{amount.text}</span>
-        )}
-        <DealGo row={row} />
-      </div>
+      <DealSide row={row} kit={kit} />
     </li>
   );
 }
@@ -201,19 +257,16 @@ function DealGroup({
   title,
   rows,
   total,
-  allOpen,
-  onAllOpen,
+  kit,
 }: Readonly<{
   title: string;
   rows: readonly HomeDealRow[];
   total: number;
-  allOpen?: boolean;
-  onAllOpen?: () => void;
+  kit: RowKit;
 }>) {
-  const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  if (total === 0) return null;
+  if (rows.length === 0) return null;
   return (
     <div className="daily-deal-group">
       <div className="daily-deal-group-head">
@@ -228,22 +281,10 @@ function DealGroup({
               : formatNumber(total, locale)}
           </span>
         </Heading>
-        {onAllOpen && (
-          <button
-            type="button"
-            className="link-button"
-            aria-pressed={allOpen}
-            onClick={onAllOpen}
-          >
-            {allOpen
-              ? t("daily.deals.hideDetails")
-              : t("daily.deals.allDetails")}
-          </button>
-        )}
       </div>
       <ul className="daily-deal-list">
         {rows.map((row) => (
-          <DealRow key={row.id} row={row} allOpen={!!allOpen} />
+          <DealRow key={row.id} row={row} kit={kit} />
         ))}
       </ul>
     </div>
@@ -262,7 +303,7 @@ export function SectionHead({
         size="large"
         as="h2"
         id={id}
-        className="daily-section-title t-voice-lead"
+        className="daily-section-title t-editorial"
         tabIndex={-1}
       >
         {title}
@@ -273,21 +314,82 @@ export function SectionHead({
 }
 
 /**
+ * The rows' shared reading and which of them are open. The section's command
+ * opens every row that has facts, or closes every row, whatever each was.
+ */
+function useRowKit(
+  rows: readonly HomeDealRow[],
+  asOf: string | undefined,
+  linked: string | undefined,
+) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
+  const words: RowWords = { t, locale, zone, now };
+  const facts = new Map(rows.map((row) => [row.id, dealDetails(row, words)]));
+  const withFacts = rows
+    .filter((row) => (facts.get(row.id)?.length ?? 0) > 0)
+    .map((row) => row.id);
+  const allOpen =
+    withFacts.length > 0 && withFacts.every((id) => opened.has(id));
+  const toggle = (id: string) => {
+    const next = new Set(opened);
+    if (!next.delete(id)) next.add(id);
+    setOpened(next);
+  };
+  const kit: RowKit = { words, asOf, facts, opened, toggle, linked };
+  return {
+    kit,
+    anyFacts: withFacts.length > 0,
+    allOpen,
+    toggleAll: () => setOpened(new Set(allOpen ? [] : withFacts)),
+  };
+}
+
+/** The front page's few rows, plus the row a mailed link names when it is further down. */
+function withLinked(
+  shown: readonly HomeDealRow[],
+  all: readonly HomeDealRow[],
+  linked: string | undefined,
+): readonly HomeDealRow[] {
+  const row = linked ? all.find((deal) => deal.id === linked) : undefined;
+  return row && !shown.includes(row) ? [...shown, row] : shown;
+}
+
+/** A front-page section's way on to its own page of the paper. */
+export function SeeSection({
+  page,
+  label,
+}: Readonly<{ page: SectionPage; label: string }>) {
+  const openSection = useOpenSection();
+  return (
+    <button
+      type="button"
+      className="link-button daily-arrow-link"
+      onClick={() => openSection(page)}
+    >
+      {label}
+      <ArrowRight aria-hidden="true" />
+    </button>
+  );
+}
+
+/**
  * Deals: the reader's own, then the deals at the companies the reader owns.
- * Two thirds for the rows, a third beside them for what moved forward and
- * what customers owe. The front page lists a few of the second group; the
- * Deals page lists them all.
+ * The front page lists the first few beside its summary column; the Deals
+ * page lists them all across the paper.
  */
 export function DailyDeals({
   data,
   read,
-  idle,
   aside,
   full = false,
 }: Readonly<{
   data: HomeDeals | undefined;
   read: SectionRead;
-  idle: boolean;
+  /** The front page's summary column; it is drawn only when it holds something. */
   aside?: ReactNode;
   full?: boolean;
 }>) {
@@ -295,35 +397,54 @@ export function DailyDeals({
   const plural = usePlural();
   const { locale } = useLocale();
   const titleId = useId();
-  const [allOpen, setAllOpen] = useState(false);
   const deals = data?.deals ?? [];
   const { mine, others } = dealGroups(deals);
-  const shownOthers = full ? others : others.slice(0, OTHERS_ON_FRONT);
+  const linked = useLinkedDeal();
+  const shownMine = full
+    ? mine
+    : withLinked(mine.slice(0, DEALS_ON_FRONT), mine, linked);
+  const shownOthers = full
+    ? others
+    : withLinked(
+        others.slice(0, DEALS_ON_FRONT - shownMine.length),
+        others,
+        linked,
+      );
+  useEffect(() => {
+    if (!linked) return;
+    document
+      .querySelector('.daily-deal[aria-current="true"]')
+      ?.scrollIntoView?.({ block: "center" });
+  }, [linked]);
+  const { kit, anyFacts, allOpen, toggleAll } = useRowKit(
+    [...shownMine, ...shownOthers],
+    data?.review?.as_of,
+    linked,
+  );
   const view = useSectionView(data?.sections.deals, deals.length, read);
-  const open = data?.header.open_deals ?? 0;
+  const side = !full && aside;
   return (
     <section
       className="daily-section"
-      id={HOME_DEALS_ID}
+      id="home-deals"
       aria-labelledby={titleId}
     >
       <SectionHead
         id={titleId}
         title={t("daily.page.deals")}
         more={
-          open > 0 && (
-            <AppLink
-              className="daily-arrow-link"
-              href={routeHash({ screen: "deals" })}
-            >
-              {plural("daily.deals.seeAll", open, {
-                count: formatNumber(open, locale),
+          !full &&
+          deals.length > 0 && (
+            <SeeSection
+              page="deals"
+              label={plural("daily.deals.seeAll", deals.length, {
+                count: formatNumber(deals.length, locale),
               })}
-            </AppLink>
+            />
           )
         }
       />
-      <div className="daily-deals-cols">
+      <div className={side ? "daily-deals-cols" : undefined}>
         <div className="daily-deals-main">
           <SurfaceState
             state={view.state}
@@ -331,25 +452,41 @@ export function DailyDeals({
             loadingLabel={t("daily.page.deals")}
             detail={view.detail}
           >
+            {anyFacts && (
+              <div className="daily-deals-tools">
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={toggleAll}
+                >
+                  {allOpen
+                    ? t("daily.deals.hideDetails")
+                    : t("daily.deals.allDetails")}
+                </button>
+              </div>
+            )}
             <DealGroup
               title={t("daily.deals.mine")}
-              rows={mine}
+              rows={shownMine}
               total={mine.length}
-              allOpen={allOpen}
-              onAllOpen={() => setAllOpen(!allOpen)}
+              kit={kit}
             />
             <DealGroup
               title={t("daily.deals.others")}
               rows={shownOthers}
               total={others.length}
-              allOpen={allOpen}
+              kit={kit}
             />
           </SurfaceState>
         </div>
-        <aside className="daily-deals-side" aria-label={t("daily.deals.side")}>
-          {idle && <DailyMoved data={data} />}
-          {aside}
-        </aside>
+        {side && (
+          <aside
+            className="daily-deals-side"
+            aria-label={t("daily.deals.side")}
+          >
+            {side}
+          </aside>
+        )}
       </div>
     </section>
   );

@@ -9,8 +9,10 @@ import { messageText } from "../../design-system/richtext-testing";
 import { en } from "../../i18n/en";
 import type { HomeDealRow } from "../../lib/homedeals";
 import {
+  type Call,
   emptyPage,
   jsonResponse,
+  type Routes,
   render,
   stubApi,
 } from "../../testing/brief.testkit";
@@ -20,7 +22,13 @@ import {
   installComposeClock,
   NO_VOICE_PROFILE,
 } from "../../testing/compose.testkit";
-import { dealRow, homeDeals } from "../../testing/home.fixtures";
+import {
+  dealRow,
+  homeDeals,
+  leadRow,
+  taskRow,
+  withLeads,
+} from "../../testing/home.fixtures";
 import { CONNECTED_ROSTER } from "../../testing/mailroster.testkit";
 import { BriefScreen } from "./brief";
 // The drawer loads on first open; a module transform outlasts the fake clock's wait.
@@ -44,11 +52,18 @@ afterEach(() => {
   window.location.hash = "";
 });
 
+// A review names its obligations by record kind and UUID, so the rows carry UUIDs.
+const uuid = (n: number) =>
+  `7c1e2d3f-5a6b-4c7d-8e9f-${String(n).padStart(12, "0")}`;
+const A = uuid(1);
+const B = uuid(2);
+
 const mailRow = (id: string, rank = 1): HomeDealRow =>
   dealRow(id, "act_now", {
     rank,
+    name: "Deal a",
     action: { kind: "email", label: { verb: "Write", object: "Ana" } },
-    source: { kind: "request", ref: { type: "activity", id: `mail-${id}` } },
+    source: { kind: "request", ref: { type: "activity", id: "mail-a" } },
     contact: {
       id: `contact-${id}`,
       name: "Ana Kessler",
@@ -60,19 +75,32 @@ const mailRow = (id: string, rank = 1): HomeDealRow =>
     },
   } as Partial<HomeDealRow>);
 
-function stubMorning() {
+/** Margince's review of the morning, putting one obligation first. */
+const reviewFirst = (obligation: string, action: "act" | "check" = "act") => ({
+  coverage: "complete" as const,
+  as_of: "2026-08-31T05:00:00Z",
+  first: obligation,
+  decisions: [{ obligation, action, why: "Ana asked for the revised quote." }],
+});
+
+const morning = () =>
+  homeDeals(
+    [mailRow(A), dealRow(B, "act_now", { rank: 2, name: "Deal b" })],
+    [],
+    { review: reviewFirst(`deal:${A}`) },
+  );
+
+function stubMorning(day = morning(), routes: Routes = {}) {
   return stubApi({
-    "GET /home/deals": () =>
-      jsonResponse(
-        homeDeals([mailRow("a"), dealRow("b", "act_now", { rank: 2 })]),
-      ),
+    "GET /home/deals": () => jsonResponse(day),
     "GET /connectors": () => jsonResponse(CONNECTED_ROSTER),
     "GET /voice-profiles": () => jsonResponse(NO_VOICE_PROFILE),
     "GET /shared-mailboxes/replyable": () => jsonResponse({ data: [] }),
     "GET /activities": () => jsonResponse(emptyPage),
-    "GET /deals/a": () => jsonResponse({ id: "a", name: "Deal a" }),
-    "GET /deals/b": () => jsonResponse({ id: "b", name: "Deal b" }),
-    "GET /deals/b/coverage": () => jsonResponse({ stakeholders: [] }),
+    [`GET /deals/${A}`]: () => jsonResponse({ id: A, name: "Deal a" }),
+    [`GET /deals/${B}`]: () => jsonResponse({ id: B, name: "Deal b" }),
+    [`GET /deals/${B}/coverage`]: () => jsonResponse({ stakeholders: [] }),
+    ...routes,
     "POST /emails:sign-off": () => jsonResponse({}),
     "PUT /mail-drafts": (body) =>
       jsonResponse({
@@ -170,4 +198,256 @@ it("skips to the next entry without marking the first one done", async () => {
   const queue = screen.getByRole("list", { name: en["brief.queue.title"] });
   expect(within(queue).getByRole("button", { name: /Deal a/ })).not.toBeNull();
   expect(calls.filter((call) => call.method !== "GET")).toEqual([]);
+});
+
+const S = uuid(31);
+
+/** A mail the reader sent that nobody answered, due today. */
+const sentFollowUp = () => ({
+  ...taskRow(S, "The revised quote"),
+  source: "awaiting_reply" as const,
+  category: "tasks" as const,
+  consequence: "none" as const,
+  actions: ["open", "reply"] as ("open" | "reply")[],
+  subject: { type: "deal" as const, id: A, label: "Deal a" },
+  move: { action: "draft_reply" as const, activity_id: S },
+  because: [{ kind: "you_wrote_last" as const }],
+});
+
+/** Requests that ask the model to write: a mail draft or a follow-up draft. */
+const modelAsks = (calls: readonly Call[]) =>
+  calls.filter((call) => /draft-email$|follow-up-drafts$/.test(call.path));
+
+it("asks the model for nothing when a sent follow-up opens", async () => {
+  const calls = stubMorning(
+    homeDeals([], [sentFollowUp()], { review: reviewFirst(`sent:${S}`) }),
+  );
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  render(
+    <ChannelReplyHost>
+      <BriefScreen />
+    </ChannelReplyHost>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: en["daily.priority.followUp"] }),
+  );
+  const drawer = await screen.findByRole("dialog");
+  await waitFor(() =>
+    expect(drawer.querySelector(".worklist-why")).not.toBeNull(),
+  );
+  for (const tab of [en["daily.drawer.waiting"], en["worklist.view.today"]]) {
+    await user.click(
+      within(drawer).getByRole("button", { name: new RegExp(`^${tab}`) }),
+    );
+  }
+  await user.hover(
+    within(drawer).getByRole("button", { name: /No reply yet/ }),
+  );
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(modelAsks(calls)).toEqual([]);
+  expect(
+    within(drawer).queryByRole("button", { name: en["daily.draft.start"] }),
+  ).toBeNull();
+});
+
+const L = uuid(41);
+
+it("asks the model for nothing when a lead opens, on a tab switch, or when the reader writes it", async () => {
+  const calls = stubMorning(
+    withLeads(homeDeals([], [], { review: reviewFirst(`lead:${L}`) }), [
+      leadRow(L, { name: "Ruth Calloway", company: "Marlow Systems" }),
+    ]),
+  );
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  render(
+    <ChannelReplyHost>
+      <BriefScreen />
+    </ChannelReplyHost>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: en["daily.priority.enquiry"] }),
+  );
+  const drawer = await screen.findByRole("dialog");
+  for (const tab of [en["daily.drawer.leads"], en["daily.drawer.focus"]]) {
+    await user.click(
+      within(drawer).getByRole("button", { name: new RegExp(`^${tab}`) }),
+    );
+  }
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(modelAsks(calls)).toEqual([]);
+  expect(
+    within(drawer).queryByRole("button", { name: en["daily.draft.start"] }),
+  ).toBeNull();
+  await user.click(
+    within(drawer).getByRole("button", {
+      name: new RegExp(`^${en["home.lead.verb.reply"]}`),
+    }),
+  );
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(modelAsks(calls)).toEqual([]);
+});
+
+it("offers no customer draft for a recommendation to check a deal", async () => {
+  const check = dealRow(A, "review", {
+    name: "Deal a",
+    sentence: {
+      text: "Check the discount with finance before Ana hears back.",
+      made_by: "model",
+      made_at: "2026-08-31T05:00:00Z",
+    },
+  });
+  const calls = stubMorning(
+    homeDeals([check], [], { review: reviewFirst(`deal:${A}`, "check") }),
+  );
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  render(
+    <ChannelReplyHost>
+      <BriefScreen />
+    </ChannelReplyHost>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: en["daily.priority.open"] }),
+  );
+  const drawer = await screen.findByRole("dialog");
+  expect(
+    await within(drawer).findByRole("heading", { name: "Deal a" }),
+  ).not.toBeNull();
+  await vi.advanceTimersByTimeAsync(1_000);
+  expect(
+    within(drawer).queryByRole("button", { name: en["daily.draft.start"] }),
+  ).toBeNull();
+  expect(
+    within(drawer).queryByRole("button", { name: en["daily.draft.self"] }),
+  ).toBeNull();
+  expect(modelAsks(calls)).toEqual([]);
+});
+
+const queueList = () =>
+  screen.getByRole("list", { name: en["brief.queue.title"] });
+
+const currentKey = () =>
+  queueList().querySelector('[aria-current="true"]')?.getAttribute("data-key");
+
+it("counts the round down as its work is done, never moves on alone, and starts the next round only on a press", async () => {
+  let day = morning();
+  stubMorning(undefined, { "GET /home/deals": () => jsonResponse(day) });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const { client } = render(
+    <ChannelReplyHost>
+      <BriefScreen />
+    </ChannelReplyHost>,
+  );
+  await user.click(
+    await screen.findByRole("button", { name: en["daily.priority.followUp"] }),
+  );
+  const drawer = await screen.findByRole("dialog");
+  expect(await within(drawer).findByText("2 left")).not.toBeNull();
+  day = homeDeals([dealRow(B, "act_now", { name: "Deal b" })]);
+  await client.invalidateQueries();
+  expect(await within(drawer).findByText("1 left")).not.toBeNull();
+  expect(
+    within(drawer).getByRole("heading", {
+      name: en["daily.drawer.left.title"],
+    }),
+  ).not.toBeNull();
+  expect(currentKey()).toBeUndefined();
+  day = homeDeals([dealRow(uuid(3), "act_now", { name: "Deal c" })]);
+  await client.invalidateQueries();
+  await user.click(
+    await within(drawer).findByRole("button", {
+      name: en["daily.drawer.left.back"],
+    }),
+  );
+  expect(
+    await within(drawer).findByRole("heading", {
+      name: en["daily.round.done"],
+    }),
+  ).not.toBeNull();
+  expect(within(queueList()).queryByText("Deal c")).toBeNull();
+  await user.click(
+    within(drawer).getByRole("button", {
+      name: en["daily.round.next_one"].replace("{count}", "1"),
+    }),
+  );
+  expect(await within(queueList()).findByText("Deal c")).not.toBeNull();
+});
+
+it("opens an entry asked for on the list that holds it", async () => {
+  stubMorning(
+    withLeads(homeDeals([dealRow(B, "act_now", { name: "Deal b" })]), [
+      leadRow(L, { name: "Ruth Calloway" }),
+    ]),
+  );
+  window.location.hash = `#/home?queue=1&queue_view=deals&queue_item=lead:${L}`;
+  render(<BriefScreen />);
+  const drawer = await screen.findByRole("dialog");
+  await waitFor(() => expect(currentKey()).toBe(`lead:${L}`));
+  expect(
+    within(drawer)
+      .getByRole("button", { name: new RegExp(`^${en["daily.drawer.leads"]}`) })
+      .getAttribute("aria-pressed"),
+  ).toBe("true");
+});
+
+it("says an asked entry is no longer on the list and selects no other", async () => {
+  stubMorning();
+  window.location.hash = `#/home?queue=1&queue_item=deal:${uuid(9)}`;
+  render(<BriefScreen />);
+  const drawer = await screen.findByRole("dialog");
+  expect(
+    await within(drawer).findByRole("heading", {
+      name: en["daily.drawer.left.title"],
+    }),
+  ).not.toBeNull();
+  expect(currentKey()).toBeUndefined();
+});
+
+it("returns to the row it showed when the drawer opens again", async () => {
+  stubMorning();
+  const user = await openPriority();
+  await user.click(
+    screen.getByRole("button", { name: en["daily.drawer.skip"] }),
+  );
+  await waitFor(() => expect(currentKey()).toBe(`deal:${B}`));
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  window.location.hash = "#/home?queue=1&queue_view=focus";
+  await screen.findByRole("dialog");
+  await waitFor(() => expect(currentKey()).toBe(`deal:${B}`));
+});
+
+it("lists the work that waits on someone else under Waiting, and says when there is none", async () => {
+  const W = uuid(61);
+  stubMorning(
+    homeDeals(
+      [
+        dealRow(B, "act_now", { name: "Deal b" }),
+        dealRow(W, "waiting", { name: "Deal w" }),
+      ],
+      [sentFollowUp()],
+    ),
+  );
+  window.location.hash = "#/home?queue=1&queue_view=waiting";
+  render(<BriefScreen />);
+  await screen.findByRole("dialog");
+  await waitFor(() =>
+    expect(
+      [...queueList().querySelectorAll(".daily-entry-name")].map(
+        (row) => row.textContent,
+      ),
+    ).toEqual([expect.stringContaining("The revised quote"), "Deal w"]),
+  );
+  expect(within(queueList()).queryByText("Deal b")).toBeNull();
+});
+
+it("says what Waiting lists when nothing waits on anyone", async () => {
+  stubMorning();
+  window.location.hash = "#/home?queue=1&queue_view=waiting";
+  render(<BriefScreen />);
+  const drawer = await screen.findByRole("dialog");
+  expect(
+    await within(drawer).findByRole("heading", {
+      name: en["daily.drawer.empty.waiting"],
+    }),
+  ).not.toBeNull();
 });

@@ -4,32 +4,32 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Heading } from "../../design-system/heading";
 import { RecordTabs } from "../../design-system/recordtabs";
-import { formatDayLong } from "../../format/format";
+import { formatDayLong, formatNumber } from "../../format/format";
+import { formatTimeOfDay } from "../../format/format.dates";
 import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
+import { NewTask } from "./brief.newtask";
 import { CustomerPaymentsCard } from "./brief.payments";
 import { openQueue } from "./brief.queue";
 import { DailyDeals } from "./daily.deals";
 import { DailyLeads } from "./daily.leads";
 import { dailyFront } from "./daily.model";
 import { DailyOther } from "./daily.other";
+import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
 import { DailyWeek } from "./daily.week";
-import { DailyWin } from "./daily.win";
+import { DailyMoved, DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
 import { HomeMeetings } from "./home.meetings";
 import { buildQueue } from "./home.queue";
 import "./daily.css";
 
-/** The address dial that names the open section of the paper. */
-export const DAILY_PAGE_PARAM = "daily";
-
 const PAGES = ["front", "deals", "leads", "meetings"] as const;
-type DailyPage = (typeof PAGES)[number];
+export type DailyPage = (typeof PAGES)[number];
 
 const pageOf = (value: string | undefined): DailyPage =>
   PAGES.find((page) => page === value) ?? "front";
@@ -100,7 +100,7 @@ export function DailyEdition({
   };
   return (
     <div className="daily" data-surface="daily" data-page={page}>
-      <DailyHead page={page} firstName={firstName} dials={dials} />
+      <DailyHead page={page} firstName={firstName} dials={dials} data={data} />
       <div className="daily-page" key={page}>
         {page === "front" && (
           <FrontPage
@@ -111,9 +111,7 @@ export function DailyEdition({
             onOpenMeeting={onOpenMeeting}
           />
         )}
-        {page === "deals" && (
-          <DailyDeals data={data} read={read} idle={idle} full />
-        )}
+        {page === "deals" && <DailyDeals data={data} read={read} full />}
         {page === "leads" && <DailyLeads data={data} read={read} full />}
         {page === "meetings" && (
           <div className="daily-meetings">
@@ -151,87 +149,145 @@ function FrontPage({
     () => buildQueue(data, now, locale, zone),
     [data, now, locale, zone],
   );
-  const front = dailyFront(data, queue);
+  const front = dailyFront(data, queue, read.refreshFailed);
   return (
     <>
-      <DailyWeek meetings={data?.meetings} onOpenMeeting={onOpenMeeting} />
-      {idle && <DailyWin data={data} />}
-      <DailyPriority data={data} front={front} pending={read.pending} />
+      <DailyWeek
+        meetings={data?.meetings}
+        section={data?.sections.meetings}
+        read={read}
+        onOpenMeeting={onOpenMeeting}
+      />
+      <DailyWin data={data} reads={idle} />
+      <DailyPriority
+        data={data}
+        front={front}
+        pending={read.pending}
+        stale={read.refreshFailed}
+        work={queue.length}
+      />
       <DailyDeals
         data={data}
         read={read}
-        idle={idle}
         aside={
-          idle && (
-            <>
-              <CustomerPaymentsCard />
-              {doneForYou}
-            </>
-          )
+          <>
+            <DailyMoved data={data} reads={idle} />
+            {idle && <CustomerPaymentsCard />}
+            {idle && doneForYou}
+          </>
         }
       />
       <DailyLeads data={data} read={read} />
-      <DailyOther data={data} />
+      <DailyOther data={data} read={read} />
     </>
   );
 }
 
 /**
- * The nameplate, the dateline and the section tabs. On a section page the
- * nameplate shrinks and the dateline folds away; the front page brings both
- * back.
+ * The nameplate, the dateline and the section tabs. The period dial and New
+ * task stand beside the wordmark, outside the dateline, so folding the
+ * dateline on a section page moves nothing a reader can press. On Weekly the
+ * nameplate stays as the page's masthead, without the day's dateline or
+ * sections.
  */
-function DailyHead({
+export function DailyHead({
   page,
   firstName,
   dials,
+  data,
+  weekly = false,
 }: Readonly<{
   page: DailyPage;
   firstName: string | null;
   dials: ReactNode;
+  /** Today's read, for the time the edition was prepared; the weekly page has none. */
+  data?: HomeDeals;
+  weekly?: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
   const { replaceDial } = useAddressWriters();
+  const folded = weekly || page !== "front";
   return (
-    <header className="daily-head" data-compact={page !== "front" || undefined}>
-      <Heading size="xlarge" as="h1" className="daily-plate-name">
-        <span className="sr-only">{t("daily.name")}</span>
-        <DailyWordmark />
-      </Heading>
-      <div className="daily-dateline" inert={page !== "front"}>
-        <div className="daily-dateline-row">
-          <span className="daily-date t-voice">
-            {formatDayLong(new Date(now).toISOString(), locale, zone)}
-          </span>
-          <span className="daily-dials">{dials}</span>
-          <span className="daily-edition t-voice">
-            {firstName
-              ? t("daily.edition", { name: firstName })
-              : t("daily.editionYours")}
-          </span>
+    <header className="daily-head" data-compact={folded || undefined}>
+      <div className="daily-plate">
+        {weekly ? (
+          <div className="daily-plate-name">
+            <span className="sr-only">{t("daily.name")}</span>
+            <DailyWordmark />
+          </div>
+        ) : (
+          <Heading size="xlarge" as="h1" className="daily-plate-name">
+            <span className="sr-only">{t("daily.name")}</span>
+            <DailyWordmark />
+          </Heading>
+        )}
+        <div className="daily-tools">
+          {dials}
+          {!weekly && <NewTask />}
         </div>
       </div>
-      <div className="daily-tabs">
-        <RecordTabs
-          align="center"
-          label={t("daily.sections")}
-          options={PAGES}
-          value={page}
-          onChange={(next) =>
-            replaceDial(DAILY_PAGE_PARAM, next === "front" ? undefined : next)
-          }
-          labels={{
-            front: t("daily.page.front"),
-            deals: t("daily.page.deals"),
-            leads: t("daily.page.leads"),
-            meetings: t("daily.page.meetings"),
-          }}
-        />
+      <div className="daily-dateline" inert={folded}>
+        <div className="daily-dateline-fold">
+          <p className="daily-dateline-row">
+            <span>
+              {formatDayLong(new Date(now).toISOString(), locale, zone)}
+            </span>
+            <span className="daily-edition">
+              {firstName
+                ? t("daily.edition", { name: firstName })
+                : t("daily.editionYours")}
+            </span>
+            {data && <DailyPrepared data={data} />}
+          </p>
+        </div>
       </div>
+      {!weekly && (
+        <div className="daily-tabs">
+          <RecordTabs
+            align="center"
+            label={t("daily.sections")}
+            options={PAGES}
+            value={page}
+            onChange={(next) =>
+              replaceDial(DAILY_PAGE_PARAM, next === "front" ? undefined : next)
+            }
+            labels={{
+              front: t("daily.page.front"),
+              deals: t("daily.page.deals"),
+              leads: t("daily.page.leads"),
+              meetings: t("daily.page.meetings"),
+            }}
+          />
+        </div>
+      )}
     </header>
+  );
+}
+
+/**
+ * When the edition was prepared: the brief's time while updates arrived since,
+ * otherwise the review's, which already reads those updates.
+ */
+function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const brief = data.brief_generated_at;
+  const fresh = brief ? data.counts.new_since_brief : 0;
+  const prepared = fresh > 0 ? brief : (data.review?.as_of ?? brief);
+  if (!prepared) return null;
+  return (
+    <span>
+      {t("home.meta.prepared", {
+        time: formatTimeOfDay(prepared, locale, zone),
+      })}
+      {fresh > 0 &&
+        ` · ${plural("home.meta.newSince", fresh, { count: formatNumber(fresh, locale) })}`}
+    </span>
   );
 }
 
@@ -246,7 +302,7 @@ function DailyColophon({ firstName }: Readonly<{ firstName: string | null }>) {
       <Heading
         size="medium"
         as="h2"
-        className="daily-colophon-title t-voice-lead"
+        className="daily-colophon-title t-editorial"
       >
         {t("daily.end.title")}
       </Heading>

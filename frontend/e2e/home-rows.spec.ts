@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { callDeals, mockCallHome, type TaskFixture } from "./homeoutcomes";
 import { homeWalkDeals } from "./mockapi/home";
 
@@ -21,8 +21,21 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
   await mockCallHome(page, { deals: [...callDeals, waiting] });
   await page.goto("/");
-  await page.locator(".home-row").first().waitFor();
+  await page.locator(".daily-deal").first().waitFor();
 });
+
+/** A deal's name on the front page, which opens the deal. */
+const dealName = (page: Page, name: string) =>
+  page.locator(".daily-deal-name").getByRole("button", { name, exact: true });
+
+/** Opens every fold of Other work, where task rows wait folded. */
+async function openFolds(page: Page) {
+  const folds = page.locator(
+    '#home-other .daily-fold-head[aria-expanded="false"]',
+  );
+  await folds.first().waitFor();
+  while ((await folds.count()) > 0) await folds.first().click();
+}
 
 test("the main button of an Act now row opens the drawer on that deal, with its outcomes and no modal", async ({
   page,
@@ -44,7 +57,7 @@ test("the main button of an Act now row opens the drawer on that deal, with its 
 });
 
 test("the title of a row opens the drawer on that deal", async ({ page }) => {
-  const title = page.locator(".home-row-title", { hasText: "Ostra rollout" });
+  const title = dealName(page, "Ostra rollout");
   await title.click();
   const drawer = page.getByRole("dialog");
   await expect(drawer.locator(".home-q[aria-current='true']")).toContainText(
@@ -57,7 +70,7 @@ test("the title of a row opens the drawer on that deal", async ({ page }) => {
 test("a waiting deal opens beside the queue without displacing an action", async ({
   page,
 }) => {
-  const title = page.locator(".home-row-title", { hasText: waiting.name });
+  const title = dealName(page, waiting.name);
   await title.click();
   const drawer = page.getByRole("dialog");
   await expect(drawer).toHaveCount(1);
@@ -104,7 +117,7 @@ test.describe("a task", () => {
     await mockCallHome(page, { deals: [callDeals[0], withTask], tasks });
   });
 
-  const taskView = (page: import("@playwright/test").Page, title: string) =>
+  const taskView = (page: Page, title: string) =>
     page
       .getByRole("dialog")
       .locator(".home-task")
@@ -114,7 +127,7 @@ test.describe("a task", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.locator(".home-row").first().waitFor();
+    await openFolds(page);
     const title = page.locator(".home-row-title", {
       hasText: "Send the signing copy",
     });
@@ -130,7 +143,7 @@ test.describe("a task", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.locator(".home-row").first().waitFor();
+    await page.locator(".daily-deal").first().waitFor();
     const button = page.getByRole("button", { name: /^Open task/ });
     await button.click();
     await expect(page.getByRole("dialog")).toHaveCount(1);
@@ -157,7 +170,10 @@ test.describe("a task", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Open Worklist" }).click();
+    await page
+      .getByRole("button", { name: "Open Worklist", exact: true })
+      .first()
+      .click();
     await expect(page.getByRole("dialog")).toHaveCount(1);
     await expect(taskView(page, "Prepare the Kessler discount")).toHaveCount(0);
     await page.evaluate(() => {
@@ -175,7 +191,7 @@ test.describe("a task", () => {
       tasks: [tasks[0]],
     });
     await page.goto("/");
-    await page.locator(".home-row").first().waitFor();
+    await openFolds(page);
     await page
       .locator(".home-row-title", { hasText: "Send the signing copy" })
       .click();
@@ -189,24 +205,4 @@ test.describe("a task", () => {
       page.locator(".home-row-title", { hasText: "Send the signing copy" }),
     ).toBeVisible();
   });
-});
-
-test("a short waiting reason shares the title line when the panel has space", async ({
-  page,
-}) => {
-  for (const width of [1360, 1361, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
-    const row = page
-      .locator(".home-row-quiet")
-      .filter({ hasText: waiting.name });
-    const title = row.locator(".home-row-title");
-    const sentence = row.locator(".home-row-say-inline");
-    await expect(sentence).toBeVisible();
-    await page.evaluate(() => document.fonts.ready);
-    const a = await title.boundingBox();
-    const b = await sentence.boundingBox();
-    if (!a || !b) throw new Error("Missing waiting row");
-    expect(b.y).toBeLessThan(a.y + a.height);
-    expect(b.x).toBeGreaterThanOrEqual(a.x + a.width - 1);
-  }
 });

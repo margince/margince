@@ -2,10 +2,12 @@ import { expect, type Page, test } from "@playwright/test";
 import { mockApi } from "./seed";
 
 /**
- * Home's rail has no scroller of its own: a window shorter than the page
- * scrolls the page, and the rail goes with it. Its cards keep their own
- * height: a card squeezed to fit the window hides its last rows.
+ * The summary column beside Home's deals has no scroller of its own: a window
+ * shorter than the page scrolls the page, and the column goes with it. Its
+ * cards keep their own height: a card squeezed to fit the window hides its
+ * last rows.
  */
+const COLUMN = ".daily-deals-side";
 
 async function openHome(page: Page, height: number) {
   test.skip(
@@ -16,14 +18,14 @@ async function openHome(page: Page, height: number) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await mockApi(page);
   await page.goto("/#/home");
-  // Done for you answers from a read of its own; the rail is whole once it shows.
-  await expect(page.locator(".home-rail .panel.brief-done")).toBeVisible();
+  // Done for you answers from a read of its own; the column is whole once it shows.
+  await expect(page.locator(`${COLUMN} .panel.brief-done`)).toBeVisible();
 }
 
 // A card is cut when its own box is shorter than what it holds.
 const cutCards = (page: Page) =>
   page
-    .locator(".home-rail")
+    .locator(COLUMN)
     .evaluate((column) =>
       [...column.children]
         .filter((card) => card.scrollHeight > card.clientHeight + 1)
@@ -41,10 +43,10 @@ test("a window shorter than Home scrolls the page to its last card and cuts no c
   ).toBe(true);
 
   // The wheel, not a script, so a scroller that only code can move fails.
-  await page.locator(".home-rail").hover();
+  await page.locator(COLUMN).hover();
   await page.mouse.wheel(0, 5000);
 
-  const lastCard = page.locator(".home-rail > *").last();
+  const lastCard = page.locator(`${COLUMN} > *`).last();
   await expect
     .poll(async () => {
       const card = await lastCard.boundingBox();

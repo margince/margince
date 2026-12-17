@@ -1,60 +1,233 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import type { components } from "../../api/schema";
 import { browserZone } from "../../format/timezone";
 import { type Translator, translate } from "../../i18n";
+import type { HomeDeals } from "../../lib/homedeals";
+import { taskRow } from "../../testing/brief.fixtures";
 import {
   dailyDay,
   dailyQuiet,
   dailyUnreviewed,
 } from "../../testing/daily.fixtures";
-import { dealRow } from "../../testing/home.fixtures";
-import {
-  dailyFront,
-  dealSaid,
-  entryHeadline,
-  UP_NEXT_ROWS,
-} from "./daily.model";
-import { buildQueue, reviewKey } from "./home.queue";
+import { dealRow, homeDeals } from "../../testing/home.fixtures";
+import { dailyFront, dealSaid, entryHeadline, ROUND_ROWS } from "./daily.model";
+import { buildQueue } from "./home.queue";
 
 const t: Translator = (key, params) => translate("en", key, params);
-const queueOf = (data: typeof dailyDay) =>
-  buildQueue(data, 0, "en", browserZone());
+const queueOf = (data: HomeDeals) => buildQueue(data, 0, "en", browserZone());
+const frontOf = (data: HomeDeals, stale = false) =>
+  dailyFront(data, queueOf(data), stale);
 
-it("leads with the review's first obligation and gives its reason", () => {
-  const front = dailyFront(dailyDay, queueOf(dailyDay));
-  expect(front.lead.kind).toBe("reviewed");
-  if (front.lead.kind !== "reviewed") return;
-  expect(reviewKey(front.lead.entry)).toBe(dailyDay.review?.first);
-  expect(front.lead.why).toContain("Mara has not replied");
+const id = (n: number) =>
+  `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+type WorklistItem = components["schemas"]["WorklistItem"];
+type Decision = NonNullable<HomeDeals["review"]>["decisions"][number];
+
+// A sent offer on a contact alone, a second offer, three tasks, and a deal the
+// reader may read that is not on today's list.
+const sentOffer = (n: number, title: string): WorklistItem => ({
+  ...taskRow(id(n), title),
+  source: "awaiting_reply" as const,
+});
+const morning = (
+  decisions: readonly Decision[],
+  first?: string,
+  without: readonly string[] = [],
+): HomeDeals => {
+  const work = [
+    sentOffer(1, "Proposal"),
+    sentOffer(2, "Second offer"),
+    taskRow(id(3), "Signature request"),
+    taskRow(id(5), "Ordinary reminder"),
+    taskRow(id(6), "Another reminder"),
+  ].filter((item) => !without.includes(item.id));
+  const deals = [
+    dealRow(id(4), "review", { counts_for_today: false, action: undefined }),
+  ].filter((row) => !without.includes(row.id));
+  return homeDeals(deals, work, {
+    review: { coverage: "complete", decisions: [...decisions], first },
+  });
+};
+
+const act = (obligation: string, why: string): Decision => ({
+  obligation,
+  action: "act",
+  why,
+});
+const four: readonly Decision[] = [
+  act(`sent:${id(1)}`, "Follow up on the sent proposal."),
+  act(`sent:${id(2)}`, "Check the second offer."),
+  act(`activity:${id(3)}`, "Review the signature request."),
+  {
+    obligation: `deal:${id(4)}`,
+    action: "check",
+    why: "Check with the owner first.",
+  },
+  {
+    obligation: `activity:${id(5)}`,
+    action: "routine",
+    why: "An ordinary reminder.",
+  },
+];
+
+const picks = (data: HomeDeals) => {
+  const { advice } = frontOf(data);
+  if (advice.state !== "reviewed") return { first: undefined, upNext: [] };
+  return {
+    first: advice.first?.obligation,
+    upNext: advice.upNext.map((rec) => rec.obligation),
+  };
+};
+
+describe("the front page's recommendations", () => {
+  it("leads with a sent offer that has no deal and lists the three other priorities", () => {
+    expect(picks(morning(four, `sent:${id(1)}`))).toEqual({
+      first: `sent:${id(1)}`,
+      upNext: [`sent:${id(2)}`, `activity:${id(3)}`, `deal:${id(4)}`],
+    });
+  });
+
+  it("keeps an internal check that is not on today's list in front", () => {
+    const data = morning(four, `deal:${id(4)}`);
+    const { advice } = frontOf(data);
+    expect(picks(data)).toEqual({
+      first: `deal:${id(4)}`,
+      upNext: [`sent:${id(1)}`, `sent:${id(2)}`, `activity:${id(3)}`],
+    });
+    if (advice.state !== "reviewed") return;
+    expect(advice.first?.entry).toBeUndefined();
+    expect(advice.first?.deal?.id).toBe(id(4));
+  });
+
+  it("offers nothing on a complete review that names nothing, though work is left", () => {
+    const data = morning([]);
+    expect(picks(data)).toEqual({ first: undefined, upNext: [] });
+    expect(frontOf(data).round.length).toBeGreaterThan(0);
+  });
+
+  it("drops a first pick whose record Home no longer holds, and keeps the rest", () => {
+    expect(picks(morning(four, `deal:${id(4)}`, [id(4)]))).toEqual({
+      first: undefined,
+      upNext: [`sent:${id(1)}`, `sent:${id(2)}`, `activity:${id(3)}`],
+    });
+  });
+
+  it("never pads Up next with queue rows", () => {
+    expect(picks(morning(four.slice(0, 1), `sent:${id(1)}`))).toEqual({
+      first: `sent:${id(1)}`,
+      upNext: [],
+    });
+  });
+
+  it("lists a repeated obligation once", () => {
+    const repeated = [...four, act(`sent:${id(2)}`, "Check the second offer.")];
+    expect(picks(morning(repeated, `sent:${id(1)}`)).upNext).toEqual([
+      `sent:${id(2)}`,
+      `activity:${id(3)}`,
+      `deal:${id(4)}`,
+    ]);
+  });
+
+  it("promotes no first pick the review asks to skip", () => {
+    const skipped: Decision[] = [
+      { obligation: `sent:${id(1)}`, action: "skip", why: "Follow up." },
+    ];
+    expect(picks(morning(skipped, `sent:${id(1)}`))).toEqual({
+      first: undefined,
+      upNext: [],
+    });
+  });
+
+  it("titles a pick with its short headline and keeps the rest of the reason", () => {
+    const data = morning(
+      [
+        {
+          ...act(
+            `sent:${id(1)}`,
+            "Review the offer.\nThe buyer asked for dates.",
+          ),
+          headline: "Review the offer.",
+        },
+      ],
+      `sent:${id(1)}`,
+    );
+    const { advice } = frontOf(data);
+    if (advice.state !== "reviewed") throw new Error("expected a review");
+    expect(advice.first?.title).toBe("Review the offer.");
+    expect(advice.first?.more).toBe("The buyer asked for dates.");
+  });
+
+  it("ignores an obligation that is not a record kind and id", () => {
+    expect(
+      picks(
+        morning([
+          act("sent:not-an-id", "Follow up."),
+          act(`note:${id(1)}`, "Read it."),
+        ]),
+      ),
+    ).toEqual({ first: undefined, upNext: [] });
+  });
+
+  it("says when the review is pending, unavailable or being redone", () => {
+    const base = morning(four, `sent:${id(1)}`);
+    const withReview = (review: Partial<NonNullable<HomeDeals["review"]>>) =>
+      frontOf({
+        ...base,
+        review: { coverage: "complete", decisions: [...four], ...review },
+      }).advice;
+    expect(withReview({ coverage: "pending" }).state).toBe("pending");
+    expect(withReview({ coverage: "unavailable" }).state).toBe("unavailable");
+    const redone = withReview({
+      coverage: "pending",
+      as_of: "2026-12-16T05:00:00Z",
+    });
+    expect(redone.state === "reviewed" && redone.previous).toBe(
+      "2026-12-16T05:00:00Z",
+    );
+    expect(frontOf({ ...base, review: undefined }).advice.state).toBe("none");
+  });
+
+  it("keeps the advice, marked stale, when a refresh failed", () => {
+    const { advice } = frontOf(morning(four, `sent:${id(1)}`), true);
+    expect(advice.state === "reviewed" && advice.stale).toBe(true);
+  });
 });
 
-it("lists the rows after the lead once each, and the Focus round in that order", () => {
-  const queue = queueOf(dailyDay);
-  const front = dailyFront(dailyDay, queue);
-  const leadKey = "entry" in front.lead ? front.lead.entry.key : "";
-  expect(front.upNext.map((e) => e.key)).not.toContain(leadKey);
-  expect(front.upNext.length).toBeLessThanOrEqual(UP_NEXT_ROWS);
-  expect(front.round).toEqual([leadKey, ...front.upNext.map((e) => e.key)]);
-});
+describe("the Focus round a front page proposes", () => {
+  it("takes the recommended rows first, then the queue's order, five at most", () => {
+    const data = morning(four, `deal:${id(4)}`);
+    const { round } = frontOf(data);
+    expect(round).toEqual([
+      `awaiting_reply:${id(1)}`,
+      `awaiting_reply:${id(2)}`,
+      `task:${id(3)}`,
+      `task:${id(5)}`,
+      `task:${id(6)}`,
+    ]);
+    expect(round.length).toBeLessThanOrEqual(ROUND_ROWS);
+  });
 
-it("follows the queue's own order when no review ranks the day", () => {
-  const queue = queueOf(dailyUnreviewed);
-  const front = dailyFront(dailyUnreviewed, queue);
-  expect(front.lead).toEqual({ kind: "ordered", entry: queue[0] });
-});
+  it("follows the queue's own order when no review ranks the day", () => {
+    const queue = queueOf(dailyUnreviewed);
+    expect(dailyFront(dailyUnreviewed, queue).round).toEqual(
+      queue.slice(0, ROUND_ROWS).map((entry) => entry.key),
+    );
+  });
 
-it("promotes nothing when the review names no first obligation", () => {
-  expect(dailyFront(dailyQuiet, queueOf(dailyQuiet)).lead.kind).toBe("quiet");
-});
-
-it("lets the reviewed row's advice go when the row has left the queue", () => {
-  const queue = queueOf(dailyDay).filter(
-    (entry) => reviewKey(entry) !== dailyDay.review?.first,
-  );
-  const front = dailyFront(dailyDay, queue);
-  expect(front.lead).toEqual({ kind: "ordered", entry: queue[0] });
+  it("leads the seeded morning with its reviewed follow-up", () => {
+    const { advice } = frontOf(dailyDay);
+    expect(advice.state === "reviewed" && advice.first?.title).toContain(
+      "Mara has not replied",
+    );
+    expect(frontOf(dailyQuiet).advice).toMatchObject({
+      state: "reviewed",
+      first: undefined,
+      upNext: [],
+    });
+  });
 });
 
 it("sets a mail step in Margince's voice and a bare record name in the reader's", () => {

@@ -8,10 +8,26 @@ import type { MessageKey } from "../../i18n/en";
 import { recordRoute } from "../../lib/entity";
 import type { HomeMark, RowWords } from "../../lib/homedealrow";
 import { whenText } from "../../lib/homedealrow";
-import { allowsReplyClock, leadAssessment } from "../../lib/leadassessment";
+import {
+  allowsReplyClock,
+  isLeadNotice,
+  leadAssessment,
+} from "../../lib/leadassessment";
 import { routeHash } from "../../lib/router";
 
 export type HomeLeadRow = components["schemas"]["HomeLeadRow"];
+
+/**
+ * The lead's main step as every surface names and opens it. An automatic reply
+ * or a bounce is no one to write back to, so its mail step opens the lead.
+ */
+export function leadActionKind(
+  row: HomeLeadRow,
+): HomeLeadRow["action"]["kind"] {
+  return row.action.kind === "email" && isLeadNotice(row)
+    ? "open_lead"
+    : row.action.kind;
+}
 
 /** Where the lead opens. */
 export function leadHref(row: Pick<HomeLeadRow, "id">): string {

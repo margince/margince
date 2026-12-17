@@ -210,18 +210,18 @@ export const STORAGE_KEYS = {
     area: "local",
     lifetime: "device",
   },
-  // Whether Home's morning reads as the Daily edition or the classic Home.
-  // Device: the choice is about this screen's layout, not about a seat.
-  homeEdition: {
-    name: "margince.home.edition",
-    area: "local",
-    lifetime: "device",
-  },
   // Each milestone the Daily edition showed, and whether it was folded or
   // closed, by event id. Kept here alone until the server keeps the answer.
   dailyMilestones: {
     name: "margince.daily.milestones",
     area: "local",
+    lifetime: "seat",
+  },
+  // The Daily edition's Focus round: the day it began and its rows in order,
+  // so finishing one row does not pull the next queue row into the round.
+  dailyRound: {
+    name: "margince.daily.round",
+    area: "session",
     lifetime: "seat",
   },
 } as const satisfies Record<string, Declared>;

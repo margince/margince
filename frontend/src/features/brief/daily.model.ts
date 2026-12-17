@@ -6,69 +6,190 @@ import { looksLikeEmail } from "../../lib/emailshape";
 import { actionText, dealSentence } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { subjectByMargince } from "../../lib/systemdisplay";
+import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
 import { type QueueEntry, reviewKey } from "./home.queue";
-import { leadSentence } from "./homeleadrow";
+import { type HomeLeadRow, leadActionKind, leadSentence } from "./homeleadrow";
 
-/** How many rows "Up next" lists under the lead. */
-export const UP_NEXT_ROWS = 4;
+/** How many keys a Focus round begins with. */
+export const ROUND_ROWS = 5;
+
+const OBLIGATION_KINDS = ["deal", "lead", "mail", "sent", "activity"] as const;
+type ObligationKind = (typeof OBLIGATION_KINDS)[number];
+
+type Review = NonNullable<HomeDeals["review"]>;
+type WorklistItem = HomeDeals["other_work"][number];
 
 /**
- * What leads the edition. `reviewed` is the published review's first
- * obligation, with its reason. `ordered` is the first row of the queue's own
- * order when no review ranks the day. `quiet` is a review that names nothing.
+ * One published recommendation the reader may act on: its obligation, its
+ * words, and where it leads. `entry` is the Worklist row that holds the same
+ * obligation; without one, the record, message or task it names is the way in.
  */
-export type DailyLead =
-  | Readonly<{ kind: "reviewed"; entry: QueueEntry; why: string }>
-  | Readonly<{ kind: "ordered"; entry: QueueEntry }>
-  | Readonly<{ kind: "quiet" }>
-  | Readonly<{ kind: "none" }>;
+export type Recommendation = Readonly<{
+  obligation: string;
+  kind: ObligationKind;
+  id: string;
+  action: "act" | "check";
+  /** The review's short opening line, or its whole reason when it has none. */
+  title: string;
+  /** The reason after the opening line; empty when the title is the reason. */
+  more: string;
+  entry?: QueueEntry;
+  deal?: HomeDealRow;
+  lead?: HomeLeadRow;
+  item?: WorklistItem;
+  suggestDeal: boolean;
+}>;
+
+/**
+ * What the review says about today. `reviewed` carries the first
+ * recommendation only while it holds, and every other one after it in the
+ * server's order. `previous` dates a review being redone; `stale` marks an
+ * answer a later refresh could not replace.
+ */
+export type DailyAdvice =
+  | Readonly<{ state: "none" | "pending" | "unavailable" }>
+  | Readonly<{
+      state: "reviewed";
+      first?: Recommendation;
+      upNext: readonly Recommendation[];
+      previous?: string;
+      partial: boolean;
+      stale: boolean;
+    }>;
 
 export type DailyFront = Readonly<{
-  lead: DailyLead;
-  upNext: readonly QueueEntry[];
-  /** The keys the Focus tab works through: the lead, then Up next. */
+  advice: DailyAdvice;
+  /** The keys a new Focus round begins with: recommended rows, then the queue's order. */
   round: readonly string[];
 }>;
 
-const reviewed = (data: HomeDeals) =>
-  data.review?.coverage === "complete" || data.review?.coverage === "partial";
+const kindOf = (value: string): ObligationKind | undefined =>
+  OBLIGATION_KINDS.find((kind) => kind === value);
+
+/** The record, message or task an obligation names, found in the Home read. */
+function targetOf(
+  data: HomeDeals,
+  queue: readonly QueueEntry[],
+  kind: ObligationKind,
+  id: string,
+  obligation: string,
+) {
+  const entry = queue.find((candidate) => reviewKey(candidate) === obligation);
+  const item = data.other_work.find(
+    (row) =>
+      row.id === id &&
+      ((kind === "sent" && row.source === "awaiting_reply") ||
+        (kind === "mail" && row.source === "customer_waiting") ||
+        (kind === "activity" && row.source === "task")),
+  );
+  const deal = data.deals.find((row) =>
+    kind === "activity" ? row.action?.task_id === id : row.id === id,
+  );
+  const lead = data.leads.rows.find((row) => row.id === id);
+  if (kind === "deal" || kind === "activity")
+    return deal || item || entry ? { entry, deal, item } : undefined;
+  if (kind === "lead") return lead ? { entry, lead } : undefined;
+  return item || entry ? { entry, item } : undefined;
+}
 
 /**
- * The front page's lead and the rows after it, from the drawer's own queue so
- * both name the same work in the same order. A review's first obligation leads
- * only while its row is still in the queue: a row that left takes its advice
- * with it. Without a review the queue's own order leads, and a review that
- * names no first obligation is a quiet day, not a reason to promote a row.
+ * The review's recommendations the reader can still act on, in the server's
+ * order, once each. A decision counts when it asks to act or check, gives a
+ * reason, and names a record, message or task this Home read still holds;
+ * its words never become a target.
+ */
+export function recommendations(
+  data: HomeDeals,
+  review: Review,
+  queue: readonly QueueEntry[],
+): Recommendation[] {
+  const seen = new Set<string>();
+  return review.decisions.flatMap((decision) => {
+    const { obligation, action } = decision;
+    const why = decision.why.trim();
+    if ((action !== "act" && action !== "check") || !why) return [];
+    const named = seen.has(obligation)
+      ? undefined
+      : parseObligation(obligation);
+    const target =
+      named && targetOf(data, queue, named.kind, named.id, obligation);
+    if (!named || !target) return [];
+    seen.add(obligation);
+    return [
+      {
+        obligation,
+        ...named,
+        action,
+        ...wordsOf(why, decision.headline),
+        // The review or the lead's own assessment may ask for the deal check.
+        suggestDeal:
+          decision.suggest_deal === true || target.lead?.suggest_deal === true,
+        ...target,
+      },
+    ];
+  });
+}
+
+/** A record kind and UUID, or nothing when the obligation is not one. */
+function parseObligation(obligation: string) {
+  const [prefix = "", id = "", ...extra] = obligation.split(":");
+  const kind = kindOf(prefix);
+  return kind && extra.length === 0 && isUuid(id) ? { kind, id } : undefined;
+}
+
+/** The short headline as the title, and the reason after it as the rest. */
+function wordsOf(why: string, headline: string | undefined) {
+  const title = headline?.trim();
+  if (!title) return { title: why, more: "" };
+  const more = why.startsWith(title) ? why.slice(title.length).trim() : why;
+  return { title, more };
+}
+
+function adviceOf(
+  data: HomeDeals,
+  review: Review,
+  queue: readonly QueueEntry[],
+  stale: boolean,
+): DailyAdvice {
+  if (review.coverage === "unavailable") return { state: "unavailable" };
+  if (review.coverage === "pending" && !review.as_of)
+    return { state: "pending" };
+  const active = recommendations(data, review, queue);
+  const first = active.find((rec) => rec.obligation === review.first);
+  return {
+    state: "reviewed",
+    first,
+    upNext: active.filter((rec) => rec !== first),
+    previous: review.coverage === "pending" ? review.as_of : undefined,
+    partial: review.coverage === "partial",
+    stale,
+  };
+}
+
+/**
+ * The front page's advice and the Focus round it proposes. The front shows
+ * only published recommendations and never pads them with queue rows; the
+ * round is a work list, so it takes the recommended rows first and then the
+ * queue's own order, up to five keys.
  */
 export function dailyFront(
   data: HomeDeals | undefined,
   queue: readonly QueueEntry[],
+  /** The last refresh failed, so the answer on screen may be old. */
+  stale = false,
 ): DailyFront {
-  if (!data) return { lead: { kind: "none" }, upNext: [], round: [] };
-  const lead = leadOf(data, queue);
-  const leadKey = "entry" in lead ? lead.entry.key : undefined;
-  const upNext = queue
-    .filter((entry) => entry.key !== leadKey)
-    .slice(0, UP_NEXT_ROWS);
-  const round = [...(leadKey ? [leadKey] : []), ...upNext.map((e) => e.key)];
-  return { lead, upNext, round };
-}
-
-function leadOf(data: HomeDeals, queue: readonly QueueEntry[]): DailyLead {
-  const review = data.review;
-  if (review && reviewed(data)) {
-    const first = review.first;
-    const decision = review.decisions.find((d) => d.obligation === first);
-    const entry = first
-      ? queue.find((candidate) => reviewKey(candidate) === first)
-      : undefined;
-    if (entry && decision?.why.trim())
-      return { kind: "reviewed", entry, why: decision.why };
-    if (!first && review.coverage === "complete") return { kind: "quiet" };
-  }
-  const head = queue[0];
-  return head ? { kind: "ordered", entry: head } : { kind: "none" };
+  const review = data?.review;
+  const advice: DailyAdvice =
+    !data || !review ? { state: "none" } : adviceOf(data, review, queue, stale);
+  const recommended =
+    advice.state === "reviewed" && data && review
+      ? recommendations(data, review, queue).flatMap((rec) =>
+          rec.entry ? [rec.entry.key] : [],
+        )
+      : [];
+  const round = [...new Set([...recommended, ...queue.map((e) => e.key)])];
+  return { advice, round: round.slice(0, ROUND_ROWS) };
 }
 
 /** The reader's own deals and the deals at accounts the reader owns, each in Home's order. */
@@ -110,9 +231,10 @@ export function entryHeadline(
   if (entry.kind === "lead") {
     const { lead } = entry;
     const name = firstWord(lead.name);
-    if (lead.action.kind === "email")
+    const kind = leadActionKind(lead);
+    if (kind === "email")
       return { text: t("home.action.email", { name }), voice: true };
-    if (lead.action.kind === "call")
+    if (kind === "call")
       return { text: t("home.action.call", { name }), voice: true };
     return { text: lead.name, voice: false };
   }

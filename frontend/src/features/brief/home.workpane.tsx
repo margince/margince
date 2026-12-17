@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { ReactNode } from "react";
 import { useSettledValue } from "../../design-system/debouncedsearch";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { HomeFocus, HomeTaskViewFocus, HomeViewFocus } from "./home.focus";
@@ -13,6 +14,7 @@ import { HomeWorkNext } from "./home.worknext";
 
 /** The panel beside the queue: a viewed task or deal, else the row to work on. */
 export function FocusPane({
+  instead,
   viewed,
   viewedTask,
   selected,
@@ -27,6 +29,8 @@ export function FocusPane({
   onOpenTask,
   onStartDraft,
 }: Readonly<{
+  /** What the panel says in place of a row, when the host has more to say. */
+  instead?: ReactNode;
   panel: PinnedPanel;
   held: Pinned | null;
   onSent: () => void;
@@ -45,6 +49,7 @@ export function FocusPane({
 }>) {
   // Rows passed with the arrow keys ask the model for nothing.
   const mailReady = useSettledValue(held?.key) === held?.key;
+  if (instead) return instead;
   if (viewedTask) {
     return <HomeTaskViewFocus activityId={viewedTask} onBack={onBack} />;
   }

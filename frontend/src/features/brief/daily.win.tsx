@@ -2,16 +2,17 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowRight, Minus, X } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { formatMoneyWhole } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
-import { type Translator, useLocale, useT } from "../../i18n";
+import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import { useDeal } from "../../lib/dealread";
 import { recordRoute } from "../../lib/entity";
 import { amountOf, dealHref } from "../../lib/homedealrow";
-import type { HomeDeals } from "../../lib/homedeals";
+import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { valueFor } from "../../lib/labelfor";
 import { routeHash } from "../../lib/router";
 import { readStoredJson, STORAGE_KEYS, writeStored } from "../../lib/storage";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -19,92 +20,136 @@ import { DailyPlate, sceneOf } from "./daily.art";
 
 type Milestone = NonNullable<HomeDeals["progress"]>[number];
 
-/** What the reader did with a milestone the paper showed: folded it, or closed it. */
-type Kept = "folded" | "closed";
+/** What became of a milestone the paper showed: seen once, folded, or closed. */
+type Kept = "seen" | "folded" | "closed";
 
 const keptOf = (value: unknown): Record<string, Kept> | null => {
   if (typeof value !== "object" || value === null) return null;
   const kept: Record<string, Kept> = {};
   for (const [id, state] of Object.entries(value)) {
-    if (state === "folded" || state === "closed") kept[id] = state;
+    if (state === "seen" || state === "folded" || state === "closed") {
+      kept[id] = state;
+    }
   }
   return kept;
 };
 
 /**
- * Each milestone's fold or close, by event id, on this device. A closed one
- * is gone from the strip and stays in the record's history; a new milestone
- * shows again.
+ * Each milestone's state by event id, for the seat signed in on this browser.
+ * Any state at all means it was shown, so it never enters a second time.
  */
 function useKept() {
   const [kept, setKept] = useState<Record<string, Kept>>(
     () => readStoredJson(STORAGE_KEYS.dailyMilestones, keptOf) ?? {},
   );
-  const keep = (id: string, state: Kept | undefined) => {
-    const next = { ...kept };
-    if (state) next[id] = state;
-    else delete next[id];
+  const keep = (id: string, state: Kept) => {
+    const next = { ...kept, [id]: state };
     setKept(next);
     writeStored(STORAGE_KEYS.dailyMilestones, JSON.stringify(next));
   };
   return [kept, keep] as const;
 }
 
-const newestFirst = (progress: readonly Milestone[]) =>
-  [...progress].sort(
-    (a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at),
+/** Notes a milestone as shown without drawing again: only its next mount reads it. */
+function markSeen(id: string) {
+  const stored = readStoredJson(STORAGE_KEYS.dailyMilestones, keptOf) ?? {};
+  if (stored[id]) return;
+  writeStored(
+    STORAGE_KEYS.dailyMilestones,
+    JSON.stringify({ ...stored, [id]: "seen" }),
   );
+}
+
+const newestFirst = (progress: readonly Milestone[]) =>
+  progress
+    .flatMap(withWords)
+    .sort((a, b) => Date.parse(b.occurred_at) - Date.parse(a.occurred_at));
+
+type DealRead = Pick<
+  ReturnType<typeof useDeal>,
+  "data" | "isSuccess" | "isRefetchError" | "isStale"
+>;
+
+/**
+ * The amount a milestone may show. A deal on Home shows only what its Home
+ * row permits, so a masked or empty row stays without an amount whatever the
+ * cache holds. A deal that left Home shows its own read's amount only while
+ * that read is fresh and succeeded, and only when it withholds nothing.
+ */
+export function milestoneAmount(
+  row: HomeDealRow | undefined,
+  read: DealRead,
+  locale: Locale,
+): string | undefined {
+  if (row) {
+    const permitted = amountOf(row, locale);
+    return permitted?.kind === "amount" ? permitted.text : undefined;
+  }
+  const deal = read.data;
+  if (!deal || !read.isSuccess || read.isRefetchError || read.isStale) {
+    return undefined;
+  }
+  const withheld = deal.masked_fields ?? [];
+  if (withheld.includes("amount_minor") || withheld.includes("currency")) {
+    return undefined;
+  }
+  return deal.amount_minor != null && deal.currency
+    ? formatMoneyWhole(deal.amount_minor, deal.currency, locale)
+    : undefined;
+}
 
 /**
  * The record a milestone is about: its name, amount and link. An open deal or
  * a lead on Home is read from Home; a deal that left it, a won one, is read
- * once by itself.
+ * once by itself, and only when `reads` says the first paint has settled.
  */
-function useMilestoneRecord(milestone: Milestone, data: HomeDeals | undefined) {
+function useMilestoneRecord(
+  milestone: Milestone,
+  data: HomeDeals | undefined,
+  reads: boolean,
+) {
   const { locale } = useLocale();
   const id = milestone.record_id;
   const deal = milestone.record_type === "deal";
   const row = deal ? data?.deals.find((d) => d.id === id) : undefined;
-  const read = useDeal(id, deal && data !== undefined && !row);
+  const read = useDeal(id, reads && deal && data !== undefined && !row);
   if (!deal) {
     const lead = data?.leads.rows.find((l) => l.id === id);
     const route = recordRoute("lead", id);
-    return { name: lead?.name, href: route ? routeHash(route) : undefined };
+    return {
+      name: lead?.name ?? milestone.record_name,
+      href: route ? routeHash(route) : undefined,
+    };
   }
-  const rowAmount = row ? amountOf(row, locale) : undefined;
-  const fetched = read.data;
-  const amount =
-    rowAmount?.kind === "amount"
-      ? rowAmount.text
-      : fetched?.amount_minor && fetched.currency
-        ? formatMoneyWhole(fetched.amount_minor, fetched.currency, locale)
-        : undefined;
-  return { name: row?.name ?? fetched?.name, amount, href: dealHref({ id }) };
+  const named =
+    row?.name ??
+    milestone.record_name ??
+    (read.isSuccess ? read.data?.name : undefined);
+  return {
+    name: named,
+    amount: milestoneAmount(row, read, locale),
+    href: dealHref({ id }),
+  };
 }
 
+/** Each kind's words: the win line's outcome, and the recap's kind. */
+const WORDS = {
+  advanced: { outcome: "daily.win.advanced", kind: "daily.moved.advanced" },
+  won: { outcome: "daily.win.won", kind: "daily.moved.won" },
+  qualified: { outcome: "daily.win.qualified", kind: "daily.moved.qualified" },
+} as const;
+
+type Known = Milestone & { words: (typeof WORDS)[keyof typeof WORDS] };
+
+/** A kind this build has no words for is left out rather than named as another. */
+const withWords = (milestone: Milestone): Known[] => {
+  const words = valueFor(WORDS, milestone.kind, undefined);
+  return words ? [{ ...milestone, words }] : [];
+};
+
 /** The milestone as one sentence, its outcome set apart. */
-const OUTCOME = {
-  advanced: "daily.win.advanced",
-  won: "daily.win.won",
-  qualified: "daily.win.qualified",
-} as const;
-
-const KIND = {
-  advanced: "daily.moved.advanced",
-  won: "daily.moved.won",
-  qualified: "daily.moved.qualified",
-} as const;
-
-/** A kind this build does not know reads as a step forward, the plainest claim. */
-const kindOf = (milestone: Milestone): keyof typeof OUTCOME =>
-  Object.hasOwn(OUTCOME, milestone.kind) ? milestone.kind : "advanced";
-
-function headline(
-  milestone: Milestone,
-  name: string | undefined,
-  t: Translator,
-) {
-  const outcome = t(OUTCOME[kindOf(milestone)]);
+function headline(milestone: Known, name: string | undefined, t: Translator) {
+  const outcome = t(milestone.words.outcome);
   const unnamed =
     milestone.record_type === "lead" ? "daily.win.lead" : "daily.win.deal";
   return { name: name ?? t(unnamed), outcome };
@@ -120,19 +165,22 @@ const viewWord = (milestone: Milestone, t: Translator) =>
  * engraving, the sentence, its date. The reader folds it to one line or closes
  * it; nothing is drawn on a day without one.
  */
-export function DailyWin({ data }: Readonly<{ data: HomeDeals | undefined }>) {
+export function DailyWin({
+  data,
+  reads,
+}: Readonly<{ data: HomeDeals | undefined; reads: boolean }>) {
   const [kept, keep] = useKept();
-  const shown = newestFirst(data?.progress ?? []).find(
-    (milestone) => kept[milestone.event_id] !== "closed",
-  );
-  if (!shown) return null;
+  // Only the newest one: closing it never brings up an older one in its place.
+  const shown = newestFirst(data?.progress ?? [])[0];
+  if (!shown || kept[shown.event_id] === "closed") return null;
   return (
     <WinStrip
       key={shown.event_id}
       milestone={shown}
       data={data}
-      folded={kept[shown.event_id] === "folded"}
-      onFold={(folded) => keep(shown.event_id, folded ? "folded" : undefined)}
+      reads={reads}
+      state={kept[shown.event_id]}
+      onFold={(folded) => keep(shown.event_id, folded ? "folded" : "seen")}
       onClose={() => keep(shown.event_id, "closed")}
     />
   );
@@ -141,26 +189,34 @@ export function DailyWin({ data }: Readonly<{ data: HomeDeals | undefined }>) {
 function WinStrip({
   milestone,
   data,
-  folded,
+  reads,
+  state,
   onFold,
   onClose,
 }: Readonly<{
-  milestone: Milestone;
+  milestone: Known;
   data: HomeDeals | undefined;
-  folded: boolean;
+  reads: boolean;
+  state: Kept | undefined;
   onFold: (folded: boolean) => void;
   onClose: () => void;
 }>) {
   const t = useT();
+  const folded = state === "folded";
+  // Read once at mount: the first showing enters, every later one is still.
+  const [entering] = useState(state === undefined);
+  const id = milestone.event_id;
+  useEffect(() => markSeen(id), [id]);
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const record = useMilestoneRecord(milestone, data);
+  const record = useMilestoneRecord(milestone, data, reads);
   const said = headline(milestone, record.name, t);
   const when = formatDayMonth(milestone.occurred_at, locale, zone);
   return (
     <section
       className="daily-win"
       data-folded={folded || undefined}
+      data-enter={entering || undefined}
       aria-label={t("daily.win.label")}
     >
       {!folded && <DailyPlate scene={sceneOf(milestone)} />}
@@ -223,7 +279,8 @@ const MOVED_ROWS = 3;
 /** The look back beside the deals: the newest milestones, each linked to its record. */
 export function DailyMoved({
   data,
-}: Readonly<{ data: HomeDeals | undefined }>) {
+  reads,
+}: Readonly<{ data: HomeDeals | undefined; reads: boolean }>) {
   const t = useT();
   const recent = newestFirst(data?.progress ?? []).slice(0, MOVED_ROWS);
   const titleId = useId();
@@ -235,7 +292,7 @@ export function DailyMoved({
         size="medium"
         as="h3"
         id={titleId}
-        className="daily-moved-title t-voice-lead"
+        className="daily-moved-title t-editorial"
       >
         {t("daily.moved.title")}
       </Heading>
@@ -245,6 +302,7 @@ export function DailyMoved({
             key={milestone.event_id}
             milestone={milestone}
             data={data}
+            reads={reads}
           />
         ))}
       </ul>
@@ -255,11 +313,16 @@ export function DailyMoved({
 function MovedRow({
   milestone,
   data,
-}: Readonly<{ milestone: Milestone; data: HomeDeals | undefined }>) {
+  reads,
+}: Readonly<{
+  milestone: Known;
+  data: HomeDeals | undefined;
+  reads: boolean;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const record = useMilestoneRecord(milestone, data);
+  const record = useMilestoneRecord(milestone, data, reads);
   const said = headline(milestone, record.name, t);
   return (
     <li>
@@ -270,7 +333,7 @@ function MovedRow({
       </p>
       <p className="daily-moved-line">
         <b>{said.name}</b>
-        <span className="daily-moved-kind">{t(KIND[kindOf(milestone)])}</span>
+        <span className="daily-moved-kind">{t(milestone.words.kind)}</span>
       </p>
       {record.href && (
         <AppLink className="daily-arrow-link" href={record.href}>
