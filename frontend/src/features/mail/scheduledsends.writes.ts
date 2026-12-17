@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { api } from "../../api/client";
 import { ifMatch } from "../../api/version";
 import { undoAction, useToast } from "../../design-system/toast";
@@ -19,6 +20,7 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
   const { locale } = useLocale();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const [arrivedId, setArrivedId] = useState<string | undefined>();
 
   const move = useMutation({
     mutationFn: async ({ id, version, at, tz, intent }: Move) => {
@@ -65,6 +67,7 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
   const moveWithUndo = (input: Move, send: ScheduledSend) => {
     move.mutate(input, {
       onSuccess: (moved) => {
+        setArrivedId(moved.id);
         toast.show(
           t("sched.moved", {
             when: readerMoment(moved, readerZone, locale, t),
@@ -93,11 +96,20 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
     isVersionSkewOf(move.error) || isVersionSkewOf(remove.error)
       ? t("sched.skew")
       : null;
-  const writeError =
-    skew === null
-      ? ((move.isError ? problemMessageOf(move.error, t) : null) ??
-        (remove.isError ? problemMessageOf(remove.error, t) : null))
-      : null;
+  // A refused move is said under its own row; the dialog says a refused delete.
+  const failedMove =
+    skew === null && move.isError
+      ? { id: move.variables.id, error: move.error }
+      : undefined;
+  const writeError = failedMove ? problemMessageOf(failedMove.error, t) : null;
 
-  return { move, remove, moveWithUndo, skew, writeError };
+  return {
+    move,
+    remove,
+    moveWithUndo,
+    skew,
+    failedMove,
+    writeError,
+    arrivedId,
+  };
 }

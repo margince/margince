@@ -4,6 +4,7 @@
 import { calendarDay } from "../../format/calendarday";
 import {
   partitionQueue,
+  type QueueTab,
   queueCounts,
   type ScheduledSend,
 } from "./scheduledqueue";
@@ -15,43 +16,60 @@ import {
 export type Day = Readonly<{
   /** `yyyy-mm-dd` on the reader's calendar. */
   day: string;
+  /** The first row's moment, which names the day in a heading. */
+  at: string;
   sends: readonly ScheduledSend[];
 }>;
 
-/** Sends in send order, grouped by the reader's calendar day. */
+/** Where a row stands on its tab's timeline: when it goes, or when it closed. */
+export function rowMoment(send: ScheduledSend, tab: QueueTab): string {
+  return tab === "history" ? closedMoment(send) : send.scheduled_at;
+}
+
+/**
+ * A tab's rows grouped by the reader's calendar day, in time order: earliest
+ * first, or latest first for History.
+ */
 export function dayGroups(
   sends: readonly ScheduledSend[],
   zone: string,
+  tab: QueueTab = "upcoming",
 ): readonly Day[] {
+  const sign = tab === "history" ? -1 : 1;
   const ordered = [...sends].sort(
-    (a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at),
+    (a, b) =>
+      sign * (Date.parse(rowMoment(a, tab)) - Date.parse(rowMoment(b, tab))),
   );
-  const days: { day: string; sends: ScheduledSend[] }[] = [];
+  const days: { day: string; at: string; sends: ScheduledSend[] }[] = [];
   for (const send of ordered) {
-    const day = calendarDay(new Date(send.scheduled_at), zone);
+    const at = rowMoment(send, tab);
+    const day = calendarDay(new Date(at), zone);
     const last = days.at(-1);
     if (last?.day === day) {
       last.sends.push(send);
     } else {
-      days.push({ day, sends: [send] });
+      days.push({ day, at, sends: [send] });
     }
   }
   return days;
 }
 
-/** Whether a calendar day is the reader's today or tomorrow, or neither. */
+/** Whether a calendar day is the reader's yesterday, today or tomorrow, or none. */
 export function relativeDay(
   day: string,
   now: Date,
   zone: string,
-): "today" | "tomorrow" | null {
+): "yesterday" | "today" | "tomorrow" | null {
   const today = calendarDay(now, zone);
   if (day === today) return "today";
   const [year = 0, month = 1, date = 1] = today.split("-").map(Number);
-  const next = new Date(Date.UTC(year, month - 1, date + 1));
   const pad = (value: number) => String(value).padStart(2, "0");
-  const tomorrow = `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`;
-  return day === tomorrow ? "tomorrow" : null;
+  const shifted = (by: number) => {
+    const at = new Date(Date.UTC(year, month - 1, date + by));
+    return `${at.getUTCFullYear()}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())}`;
+  };
+  if (day === shifted(1)) return "tomorrow";
+  return day === shifted(-1) ? "yesterday" : null;
 }
 
 /**
@@ -68,7 +86,9 @@ export function readQueue(sends: readonly ScheduledSend[]) {
   return {
     upcoming,
     attention,
-    history: [...history].sort((a, b) => closedAt(b) - closedAt(a)),
+    history: [...history].sort(
+      (a, b) => Date.parse(closedMoment(b)) - Date.parse(closedMoment(a)),
+    ),
     next: [...waiting].sort(
       (a, b) => Date.parse(a.scheduled_at) - Date.parse(b.scheduled_at),
     )[0],
@@ -76,6 +96,7 @@ export function readQueue(sends: readonly ScheduledSend[]) {
   };
 }
 
-function closedAt(send: ScheduledSend): number {
-  return Date.parse(send.sent_at ?? send.updated_at);
+/** When a closed row closed: the delivery's time for a sent message, else its last change. */
+export function closedMoment(send: ScheduledSend): string {
+  return send.sent_at ?? send.updated_at;
 }

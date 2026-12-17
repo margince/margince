@@ -23116,11 +23116,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Chronik, also gibt es keinen Versand abzubrechen und keinen Datensatz zu
   // löschen — die Nachricht wird zurückgenommen, bevor sie geht.
   "nav.scheduled": "Geplante Nachrichten",
-  "sched.sub": "Nur du siehst diese Nachrichten.",
-  "sched.empty": "Keine Nachrichten geplant.",
-  "sched.write": "Nachricht schreiben",
-  "sched.writeHow": "Öffne einen Kontakt und wähle E-Mail.",
-  "sched.status.scheduled": "Geplant",
+  "sched.sub": "E-Mails, die du später senden lässt, und was aus ihnen wurde.",
+  "sched.empty": "Keine geplanten Nachrichten",
+  "sched.write": "Kontakte öffnen",
+  "sched.writeHow":
+    "Schreibe einem Kontakt eine E-Mail und wähle dann Senden planen.",
   "sched.status.released": "Wird gesendet",
   "sched.status.sent": "Gesendet",
   "sched.status.cancelled": "Gelöscht",
@@ -23153,8 +23153,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.recipientsUnknown": "Keine Empfangsadresse in dieser Nachricht",
   "sched.recipientsMore": "{first} und {count} weitere",
   "sched.move": "Neu planen",
-  "sched.moveToDay": "Neuer Tag für „{subject}“",
-  "sched.moveToTime": "Neuer Zeitpunkt für „{subject}“",
   "sched.moveSave": "Neu planen",
   "sched.delete": "Löschen",
   "sched.deleteTitle": "Geplante E-Mail löschen?",
@@ -23167,12 +23165,25 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.reload": "Neu laden",
   "sched.view": "Ansicht",
   "sched.view.upcoming": "Anstehend",
-  "sched.view.attention": "Braucht Aufmerksamkeit",
+  "sched.view.attention": "Braucht dich",
   "sched.view.history": "Verlauf",
-  "sched.empty.upcoming": "Keine Nachrichten geplant.",
-  "sched.empty.attention": "Nichts braucht deine Aufmerksamkeit.",
+  "sched.empty.upcoming": "Nichts wartet auf den Versand.",
+  "sched.empty.attention": "Nichts braucht dich.",
   "sched.empty.history": "Noch nichts gesendet oder gelöscht.",
-  "sched.next": "Nächste Nachricht geht in {countdown} raus.",
+  "sched.day.yesterday": "Gestern",
+  "sched.noMailbox": "Verbinde ein Postfach, um E-Mails zu planen.",
+  "sched.attentionTitle_one": "{count} Nachricht braucht dich",
+  "sched.attentionTitle_other": "{count} Nachrichten brauchen dich",
+  "sched.attentionReview": "Ansehen",
+  "sched.loading": "Geplante Nachrichten werden geladen …",
+  "sched.zoneNote": "{time} in {zone}",
+  "sched.moveRefused":
+    "Eine neue Zeit hebt diese Sperre nicht auf. Bearbeite oder lösche die Nachricht.",
+  "sched.openSentFor": "Gesendete Kopie öffnen: {subject}",
+  "sched.confirmTo": "An {recipient} · {when}",
+  "sched.reloadList": "Liste neu laden",
+  "sched.deleteMessage": "Nachricht löschen",
+  "sched.next": "Als Nächstes: {subject} · {when} · in {countdown}",
   "sched.nextBadge": "Als Nächstes",
   "sched.day.today": "Heute",
   "sched.day.tomorrow": "Morgen",
@@ -23195,9 +23206,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.editStale.body":
     "Die Nachricht wurde nach dem Laden der Liste gesendet, gelöscht, geändert oder entfernt.",
   "sched.editLoading": "Nachricht wird geladen…",
-  "sched.scheduledFor": "Geplant für {when}",
-  "sched.sentAt": "Gesendet {when}",
-  "sched.openSent": "Gesendete Kopie öffnen",
   "sched.sending":
     "An den Versand übergeben. Der Anbieter hat es noch nicht bestätigt.",
   "sched.parked": "Nicht gesendet. {outcome}",
@@ -23295,7 +23303,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Versandprüfung hat diese Nachricht abgelehnt. Ein Admin kann den Grund prüfen.",
   "deliveryReason.other":
     "Die Nachricht konnte nicht gesendet werden. Ein Admin kann den Grund prüfen.",
-  "sched.retryNote": "Behebe das Problem, bevor du den Versand neu planst.",
   "sched.fromEntry": "Gesendet aus der geplanten E-Mail für {when}",
   "sched.notSentFromEntry": "Nicht gesendet: geplant für {when}",
   "sched.unconfirmedFromEntry": "Nicht bestätigt: geplant für {when}",
@@ -23306,6 +23313,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "outbox.nameWaiting_other": "Geplante Nachrichten, {count} offen",
   "outbox.nameHeld":
     "Geplante Nachrichten, {waiting} offen, {held} mit Handlungsbedarf",
+  "outbox.nameWaitingNext_one":
+    "Geplante Nachrichten, {count} offen, nächste {when}",
+  "outbox.nameWaitingNext_other":
+    "Geplante Nachrichten, {count} offen, nächste {when}",
+  "outbox.nameHeldNext":
+    "Geplante Nachrichten, {waiting} offen, {held} mit Handlungsbedarf, nächste {when}",
   "nav.projects": "Projekte",
   "unit.projects": "Projekte",
   "companyProjects.title": "Projekte",

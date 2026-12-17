@@ -42,6 +42,26 @@ describe("dayGroups", () => {
     ]);
   });
 
+  it("groups History by the day each row closed, latest first", () => {
+    const closed = (id: string, at: string): ScheduledSend => ({
+      ...send(id, "2026-10-01T09:00:00Z", "sent"),
+      sent_at: at,
+    });
+    const days = dayGroups(
+      [
+        closed("older", "2026-10-18T09:00:00Z"),
+        closed("newest", "2026-10-20T16:00:00Z"),
+        closed("morning", "2026-10-20T08:00:00Z"),
+      ],
+      ZONE,
+      "history",
+    );
+    expect(days.map((d) => [d.day, d.at, d.sends.map((s) => s.id)])).toEqual([
+      ["2026-10-20", "2026-10-20T16:00:00Z", ["newest", "morning"]],
+      ["2026-10-18", "2026-10-18T09:00:00Z", ["older"]],
+    ]);
+  });
+
   it("returns no days for an empty queue", () => {
     expect(dayGroups([], ZONE)).toEqual([]);
   });
@@ -50,16 +70,20 @@ describe("dayGroups", () => {
 describe("relativeDay", () => {
   const now = new Date("2026-10-20T10:00:00Z");
 
-  it("names today and tomorrow and nothing else", () => {
+  it("names yesterday, today and tomorrow and nothing else", () => {
+    expect(relativeDay("2026-10-19", now, ZONE)).toBe("yesterday");
     expect(relativeDay("2026-10-20", now, ZONE)).toBe("today");
     expect(relativeDay("2026-10-21", now, ZONE)).toBe("tomorrow");
     expect(relativeDay("2026-10-22", now, ZONE)).toBeNull();
-    expect(relativeDay("2026-10-19", now, ZONE)).toBeNull();
+    expect(relativeDay("2026-10-18", now, ZONE)).toBeNull();
   });
 
   it("rolls over a month end", () => {
     const eve = new Date("2026-10-31T10:00:00Z");
     expect(relativeDay("2026-11-01", eve, ZONE)).toBe("tomorrow");
+    expect(
+      relativeDay("2026-09-30", new Date("2026-10-01T10:00:00Z"), ZONE),
+    ).toBe("yesterday");
   });
 });
 

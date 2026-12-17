@@ -1,3 +1,11 @@
+/* The page reads in time order, so time is the layout: one block per calendar
+   day, the day's messages on a rail down the start edge. */
+.scheduledsends-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .scheduledsends-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -7,19 +15,59 @@
 }
 
 .scheduledsends-next {
-  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
   font-variant-numeric: tabular-nums;
 }
 
-/* One block per calendar day, with the day's moments on a rail down the left:
-   the page is read in time order, so time is the layout. */
+.scheduledsends-next > svg,
+.scheduledsends-note > svg {
+  flex: none;
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
+}
+
+/* The tabs keep one line: a count dropping under its name reads as a second row of tabs. */
+.scheduledsends-tabs {
+  position: relative;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.scheduledsends-tabs > .segmented {
+  flex-wrap: nowrap;
+}
+
+.scheduledsends-tabs .segmented button {
+  white-space: nowrap;
+}
+
 .scheduledsends-days {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
+}
+
+.scheduledsends-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.scheduledsends-dayname {
+  margin: 0;
+  color: var(--textSecondary);
+  font-weight: var(--fontWeightMedium);
+}
+
+.scheduledsends-relative {
+  color: var(--textPrimary);
 }
 
 .scheduledsends-list {
@@ -32,56 +80,85 @@
   gap: var(--space-2);
 }
 
-.scheduledsends-day .scheduledsends-list {
-  padding-left: var(--space-4);
-  border-left: 2px solid var(--borderSubtle);
+/* One unbroken rail per day: the list's own edge, through the gaps between rows. */
+.scheduledsends-day .scheduledsends-list,
+.scheduledsends-loading-rail {
+  padding-inline-start: var(--space-4);
+  border-inline-start: 2px solid var(--borderSubtle);
 }
 
-/* The one message that goes next carries the accent on its own rail dot, which
-   is also said in words by the badge on the row. */
 .scheduledsends-send {
   position: relative;
   display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
-  gap: var(--space-2) var(--space-4);
+  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+  grid-template-areas: "when summary verbs";
+  gap: var(--space-1) var(--space-4);
   align-items: start;
 }
 
+/* Each row's dot sits on the rail: neutral, filled accent for the next message,
+   amber for a held one. The badge on the row says the same in words. */
 .scheduledsends-day .scheduledsends-send::before {
   content: "";
   position: absolute;
-  left: calc(var(--space-4) * -1 - 6px);
-  top: var(--space-4);
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+  inset-inline-start: calc(var(--space-4) * -1 - 6px);
+  inset-block-start: calc(var(--padCard) + var(--space-1));
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: var(--r-full);
   background: var(--ground);
-  border: 2px solid var(--accent);
+  border: 2px solid var(--borderStrong);
 }
 
-.scheduledsends-send-next::before {
+.scheduledsends-day .scheduledsends-send-next::before {
   background: var(--accent);
+  border-color: var(--accent);
 }
 
-.card.scheduledsends-send-held {
+.scheduledsends-day .scheduledsends-send-held::before {
+  background: var(--warning);
   border-color: var(--warning);
 }
 
-.scheduledsends-moment {
+.card.scheduledsends-send-next {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--accentLight) 40%, transparent),
+    color-mix(in srgb, var(--accentLight) 40%, transparent)
+  );
+}
+
+.card.scheduledsends-send-held {
+  border-color: var(--warningBorder);
+}
+
+.scheduledsends-when {
+  grid-area: when;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.scheduledsends-time {
   font-variant-numeric: tabular-nums;
   font-weight: var(--fontWeightMedium);
 }
 
 .scheduledsends-summary {
+  grid-area: summary;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-1);
   min-width: 0;
 }
 
-.scheduledsends-summary strong {
+.scheduledsends-summary > * {
+  max-inline-size: 100%;
+}
+
+.scheduledsends-subject {
+  font-weight: var(--fontWeightMedium);
   overflow-wrap: anywhere;
 }
 
@@ -93,47 +170,130 @@
   white-space: nowrap;
 }
 
-.scheduledsends-side {
+.scheduledsends-note {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-2);
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.scheduledsends-note > svg {
+  block-size: 1lh;
+}
+
+.scheduledsends-note[data-tone="warning"] {
+  color: var(--warningText);
 }
 
 .scheduledsends-verbs {
+  grid-area: verbs;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--gapActions);
 }
 
-.scheduledsends-held {
-  margin: 0;
+@media (prefers-reduced-motion: no-preference) {
+  .scheduledsends-send-arrived {
+    animation: scheduledsends-arrive var(--dur-enter) var(--ease-out);
+  }
 }
 
-/* The reschedule panel: the three common moments as full-width rows, then the
-   picker. */
-.scheduledsends-menu {
-  width: min(20rem, calc(100vw - var(--space-8)));
+@keyframes scheduledsends-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--space-2) * -1));
+  }
 }
 
-.scheduledsends-presets {
+.scheduledsends-confirm-what {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  margin: 0;
 }
 
-.scheduledsends-presets .btn {
-  justify-content: space-between;
+/* The empty page: the instructions, and beside them where messages will stand. */
+.scheduledsends-empty {
+  container-type: inline-size;
 }
 
-.scheduledsends-custom {
+.scheduledsends-empty-inner {
+  display: grid;
+  gap: var(--space-5);
+  align-items: center;
+}
+
+@container (min-width: 44rem) {
+  .scheduledsends-empty-inner {
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 16rem);
+  }
+}
+
+.scheduledsends-ghost {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin-top: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--borderSubtle);
+}
+
+.scheduledsends-ghost-glyph {
+  display: grid;
+  place-items: center;
+  inline-size: var(--space-8);
+  block-size: var(--space-8);
+  border-radius: var(--r-full);
+  background: var(--accentLight);
+  color: var(--accentText);
+}
+
+.scheduledsends-ghost-glyph > svg {
+  inline-size: var(--controlIcon);
+  block-size: var(--controlIcon);
+}
+
+.scheduledsends-ghost-rail {
+  list-style: none;
+  margin: 0 0 0 calc(var(--space-4) - 1px);
+  padding: var(--space-2) 0 0 var(--space-4);
+  border-inline-start: 2px dashed var(--borderSubtle);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.scheduledsends-ghost-plate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--borderStrong);
+  border-radius: var(--r-md);
+}
+
+.scheduledsends-ghost-plate:nth-child(2) {
+  opacity: 0.7;
+}
+
+.scheduledsends-ghost-plate:nth-child(3) {
+  opacity: 0.4;
+}
+
+.scheduledsends-ghost-line {
+  block-size: var(--space-2);
+  inline-size: 70%;
+  border-radius: var(--r-full);
+  background: var(--borderSubtle);
+}
+
+.scheduledsends-ghost-line + .scheduledsends-ghost-line {
+  inline-size: 45%;
+}
+
+.scheduledsends-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
 }
 
 /* Keyed on the list, not the window: beside the sidebar a tablet row is too
@@ -141,10 +301,13 @@
 @container (max-width: 40rem) {
   .scheduledsends-send {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "when" "summary" "verbs";
   }
 
-  .scheduledsends-side {
-    align-items: flex-start;
+  .scheduledsends-when {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
   }
 
   .scheduledsends-verbs {

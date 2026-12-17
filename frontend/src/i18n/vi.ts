@@ -22501,11 +22501,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // l\u1ea7n g\u1eedi n\u00e0o \u0111\u1ec3 hu\u1ef7 v\u00e0 kh\u00f4ng c\u00f3 b\u1ea3n ghi n\u00e0o \u0111\u1ec3 xo\u00e1 \u2014 ng\u01b0\u1eddi vi\u1ebft l\u1ea5y tin nh\u1eafn
   // v\u1ec1 tr\u01b0\u1edbc khi n\u00f3 \u0111i.
   "nav.scheduled": "Tin nhắn hẹn giờ gửi",
-  "sched.sub": "Chỉ bạn thấy được các tin nhắn này.",
-  "sched.empty": "Chưa có tin nhắn hẹn giờ nào.",
-  "sched.write": "Viết tin nhắn",
-  "sched.writeHow": "Mở một liên hệ và chọn Email.",
-  "sched.status.scheduled": "Đã hẹn giờ",
+  "sched.sub": "Email bạn hẹn gửi sau và kết quả của chúng.",
+  "sched.empty": "Chưa có tin nhắn hẹn giờ",
+  "sched.write": "Mở Liên hệ",
+  "sched.writeHow": "Soạn email cho một liên hệ, rồi chọn Hẹn giờ gửi.",
   "sched.status.released": "Đang gửi",
   "sched.status.sent": "\u0110\u00e3 g\u1eedi",
   "sched.status.cancelled": "\u0110\u00e3 x\u00f3a",
@@ -22539,8 +22538,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tin nh\u1eafn n\u00e0y kh\u00f4ng c\u00f3 ng\u01b0\u1eddi nh\u1eadn",
   "sched.recipientsMore": "{first} và {count} người khác",
   "sched.move": "Đổi giờ gửi",
-  "sched.moveToDay": "Ngày gửi mới cho “{subject}”",
-  "sched.moveToTime": "Giờ gửi mới cho “{subject}”",
   "sched.moveSave": "\u0110\u1ed5i gi\u1edd g\u1eedi",
   "sched.delete": "X\u00f3a",
   "sched.deleteTitle": "X\u00f3a email \u0111\u00e3 h\u1eb9n gi\u1edd?",
@@ -22556,13 +22553,24 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.view.upcoming": "S\u1eafp g\u1eedi",
   "sched.view.attention": "C\u1ea7n x\u1eed l\u00fd",
   "sched.view.history": "L\u1ecbch s\u1eed",
-  "sched.empty.upcoming":
-    "Ch\u01b0a c\u00f3 tin nh\u1eafn n\u00e0o \u0111\u01b0\u1ee3c h\u1eb9n gi\u1edd.",
-  "sched.empty.attention":
-    "Kh\u00f4ng c\u00f3 g\u00ec c\u1ea7n b\u1ea1n x\u1eed l\u00fd.",
+  "sched.empty.upcoming": "Không có tin nhắn nào chờ gửi.",
+  "sched.empty.attention": "Không có gì cần bạn xử lý.",
   "sched.empty.history":
     "Ch\u01b0a c\u00f3 tin nh\u1eafn n\u00e0o \u0111\u01b0\u1ee3c g\u1eedi ho\u1eb7c x\u00f3a.",
-  "sched.next": "Tin nhắn tiếp theo sẽ được gửi sau {countdown}.",
+  "sched.day.yesterday": "Hôm qua",
+  "sched.noMailbox": "Kết nối hộp thư để hẹn giờ gửi email.",
+  "sched.attentionTitle_one": "{count} tin nhắn cần bạn xử lý",
+  "sched.attentionTitle_other": "{count} tin nhắn cần bạn xử lý",
+  "sched.attentionReview": "Xem",
+  "sched.loading": "Đang tải tin nhắn hẹn giờ…",
+  "sched.zoneNote": "{time} theo {zone}",
+  "sched.moveRefused":
+    "Đổi giờ không gỡ được lệnh giữ này. Hãy sửa hoặc xóa tin nhắn.",
+  "sched.openSentFor": "Mở bản đã gửi: {subject}",
+  "sched.confirmTo": "Đến {recipient} · {when}",
+  "sched.reloadList": "Tải lại danh sách",
+  "sched.deleteMessage": "Xóa tin nhắn",
+  "sched.next": "Tiếp theo: {subject} · {when} · sau {countdown}",
   "sched.nextBadge": "Tiếp theo",
   "sched.day.today": "Hôm nay",
   "sched.day.tomorrow": "Ngày mai",
@@ -22585,9 +22593,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.editStale.body":
     "Tin nh\u1eafn \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi, x\u00f3a, thay \u0111\u1ed5i ho\u1eb7c b\u1ecb g\u1ee1 sau khi t\u1ea3i danh s\u00e1ch.",
   "sched.editLoading": "Đang tải tin nhắn…",
-  "sched.scheduledFor": "H\u1eb9n gi\u1edd l\u00fac {when}",
-  "sched.sentAt": "\u0110\u00e3 g\u1eedi l\u00fac {when}",
-  "sched.openSent": "M\u1edf b\u1ea3n \u0111\u00e3 g\u1eedi",
   "sched.sending":
     "\u0110\u00e3 chuy\u1ec3n cho kh\u00e2u g\u1eedi. Nh\u00e0 cung c\u1ea5p ch\u01b0a x\u00e1c nh\u1eadn.",
   "sched.parked": "Ch\u01b0a g\u1eedi. {outcome}",
@@ -22685,7 +22690,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "B\u01b0\u1edbc ki\u1ec3m tra tr\u01b0\u1edbc khi g\u1eedi \u0111\u00e3 t\u1eeb ch\u1ed1i email n\u00e0y. Qu\u1ea3n tr\u1ecb vi\u00ean c\u00f3 th\u1ec3 xem l\u00fd do.",
   "deliveryReason.other":
     "Kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c email. Qu\u1ea3n tr\u1ecb vi\u00ean c\u00f3 th\u1ec3 xem l\u00fd do.",
-  "sched.retryNote": "Khắc phục lỗi trước khi hẹn giờ gửi lại.",
   "sched.fromEntry":
     "\u0110\u01b0\u1ee3c g\u1eedi t\u1eeb email \u0111\u00e3 h\u1eb9n gi\u1edd l\u00fac {when}",
   "sched.notSentFromEntry":
@@ -22698,6 +22702,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "outbox.nameWaiting_other": "Tin nhắn đã hẹn giờ, {count} đang chờ",
   "outbox.nameHeld":
     "Tin nh\u1eafn \u0111\u00e3 h\u1eb9n gi\u1edd, {waiting} \u0111ang ch\u1edd, {held} c\u1ea7n x\u1eed l\u00fd",
+  "outbox.nameWaitingNext_one":
+    "Tin nhắn đã hẹn giờ, {count} đang chờ, tin tiếp theo lúc {when}",
+  "outbox.nameWaitingNext_other":
+    "Tin nhắn đã hẹn giờ, {count} đang chờ, tin tiếp theo lúc {when}",
+  "outbox.nameHeldNext":
+    "Tin nhắn đã hẹn giờ, {waiting} đang chờ, {held} cần xử lý, tin tiếp theo lúc {when}",
   "nav.projects": "Dự án",
   "unit.projects": "dự án",
   "companyProjects.title": "Dự án",

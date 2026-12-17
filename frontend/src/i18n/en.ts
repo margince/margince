@@ -22776,11 +22776,10 @@ export const en = {
   // The verb is "delete": an unsent email has no send to cancel. The page and
   // the dialog use that one word so "withdraw" never reads as a second action.
   "nav.scheduled": "Scheduled messages",
-  "sched.sub": "Only you can see these messages.",
-  "sched.empty": "No messages scheduled.",
-  "sched.write": "Write a message",
-  "sched.writeHow": "Open a contact and choose Email.",
-  "sched.status.scheduled": "Scheduled",
+  "sched.sub": "Email you set to send later, and what became of it.",
+  "sched.empty": "No scheduled messages",
+  "sched.write": "Open contacts",
+  "sched.writeHow": "Write an email to a contact, then choose Schedule send.",
   // "Released" is the wire's word for the step between waiting and sent: the
   // activity and the delivery exist and the provider has not answered yet. To a
   // rep that is a message on its way out, and there is nothing left to do to it.
@@ -22816,8 +22815,6 @@ export const en = {
   "sched.recipientsUnknown": "No recipient on this message",
   "sched.recipientsMore": "{first} and {count} more",
   "sched.move": "Reschedule",
-  "sched.moveToDay": "New day for “{subject}”",
-  "sched.moveToTime": "New time for “{subject}”",
   "sched.moveSave": "Reschedule",
   "sched.delete": "Delete",
   "sched.deleteTitle": "Delete scheduled email?",
@@ -22830,12 +22827,25 @@ export const en = {
   "sched.reload": "Reload",
   "sched.view": "Show",
   "sched.view.upcoming": "Upcoming",
-  "sched.view.attention": "Needs attention",
+  "sched.view.attention": "Needs you",
   "sched.view.history": "History",
-  "sched.empty.upcoming": "No messages scheduled.",
-  "sched.empty.attention": "Nothing needs your attention.",
+  "sched.empty.upcoming": "Nothing waiting to go out.",
+  "sched.empty.attention": "Nothing needs you.",
   "sched.empty.history": "Nothing sent or deleted yet.",
-  "sched.next": "Next message goes out in {countdown}.",
+  "sched.day.yesterday": "Yesterday",
+  "sched.noMailbox": "Connect a mailbox to schedule email.",
+  "sched.attentionTitle_one": "{count} message needs you",
+  "sched.attentionTitle_other": "{count} messages need you",
+  "sched.attentionReview": "Review",
+  "sched.loading": "Loading scheduled messages…",
+  "sched.zoneNote": "{time} in {zone}",
+  "sched.moveRefused":
+    "A new time does not lift this hold. Edit or delete the message.",
+  "sched.openSentFor": "Open sent copy: {subject}",
+  "sched.confirmTo": "To {recipient} · {when}",
+  "sched.reloadList": "Reload list",
+  "sched.deleteMessage": "Delete message",
+  "sched.next": "Next: {subject} · {when} · in {countdown}",
   "sched.nextBadge": "Next",
   "sched.day.today": "Today",
   "sched.day.tomorrow": "Tomorrow",
@@ -22858,9 +22868,6 @@ export const en = {
   "sched.editStale.body":
     "It was sent, deleted, changed or removed after the list was loaded.",
   "sched.editLoading": "Loading message…",
-  "sched.scheduledFor": "Scheduled for {when}",
-  "sched.sentAt": "Sent {when}",
-  "sched.openSent": "Open sent copy",
   "sched.sending": "Handed to delivery. The provider has not confirmed it yet.",
   "sched.parked": "Not sent. {outcome}",
   "sched.unconfirmed": "Not confirmed. {outcome}",
@@ -22953,7 +22960,6 @@ export const en = {
     "The send checks refused this message. An admin can look into why.",
   "deliveryReason.other":
     "The message could not be sent. An admin can look into why.",
-  "sched.retryNote": "Fix the issue before rescheduling.",
   "sched.fromEntry": "Sent from the scheduled email for {when}",
   "sched.notSentFromEntry": "Not sent: scheduled for {when}",
   "sched.unconfirmedFromEntry": "Not confirmed: scheduled for {when}",
@@ -22964,6 +22970,12 @@ export const en = {
   "outbox.nameWaiting_other": "Scheduled messages, {count} waiting",
   "outbox.nameHeld":
     "Scheduled messages, {waiting} waiting, {held} needing attention",
+  "outbox.nameWaitingNext_one":
+    "Scheduled messages, {count} waiting, next {when}",
+  "outbox.nameWaitingNext_other":
+    "Scheduled messages, {count} waiting, next {when}",
+  "outbox.nameHeldNext":
+    "Scheduled messages, {waiting} waiting, {held} needing attention, next {when}",
   // Projects — the body of work a deal is about. It starts during the deal,
   // in the initiative phase, and outlives close-won; this namespace is every
   // word the list, the page and the deal form's picker say about one.

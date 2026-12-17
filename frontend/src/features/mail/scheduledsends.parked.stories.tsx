@@ -7,7 +7,7 @@ import { StoryProviders } from "../../testing/story-utils";
 import type { ScheduledSend } from "./scheduledqueue";
 import { ParkedVerbs } from "./scheduledsends.parked";
 import { DeliveryLine } from "./scheduledsends.row";
-import { StatusBadge } from "./scheduledsends.status";
+import { SendStatusBadge } from "./scheduledsends.status";
 
 // A message that fired and whose delivery the send checks parked. The status
 // badge and the two verbs are read side by side. A parked message offers Send
@@ -33,16 +33,18 @@ const parked: ScheduledSend = {
   updated_at: "2026-08-20T09:00:00Z",
 };
 
-/** A parked delivery offers Send again and Discard. */
+/** A parked delivery offers Send again, and Discard behind the menu. */
 export const SendAgainOrDiscard: Story = {
   render: () => (
     <StoryProviders>
-      <StatusBadge send={parked} />
-      <ParkedVerbs
-        send={parked}
-        subject={parked.subject}
-        onDiscard={() => {}}
-      />
+      <SendStatusBadge send={parked} />
+      <div className="scheduledsends-verbs">
+        <ParkedVerbs
+          send={parked}
+          subject={parked.subject}
+          onDiscard={() => {}}
+        />
+      </div>
     </StoryProviders>
   ),
 };
@@ -64,7 +66,7 @@ export const NoSendAgain: Story = {
 export const Discarded: Story = {
   render: () => (
     <StoryProviders>
-      <StatusBadge send={{ ...parked, status: "cancelled" }} />
+      <SendStatusBadge send={{ ...parked, status: "cancelled" }} />
     </StoryProviders>
   ),
 };
@@ -73,7 +75,7 @@ export const Discarded: Story = {
 export const NotConfirmed: Story = {
   render: () => (
     <StoryProviders>
-      <StatusBadge
+      <SendStatusBadge
         send={{ ...parked, delivery_reason_code: "outcome_unknown" }}
       />
     </StoryProviders>
@@ -86,7 +88,6 @@ export const NotConfirmedRow: Story = {
     <StoryProviders>
       <DeliveryLine
         send={{ ...parked, delivery_reason_code: "outcome_unknown" }}
-        readerZone={browserZone()}
       />
     </StoryProviders>
   ),
@@ -102,7 +103,6 @@ export const BotTokenRefusedRow: Story = {
           channel_provider: "telegram",
           delivery_reason_code: "connection_rejected",
         }}
-        readerZone={browserZone()}
       />
     </StoryProviders>
   ),

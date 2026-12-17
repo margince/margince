@@ -2,30 +2,42 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
+import {
+  CalendarClock,
+  CircleCheck,
+  Clock,
+  History as HistoryGlyph,
+  type LucideIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { AppLink } from "../../design-system/applink";
-import { EmptyState, SegmentedControl } from "../../design-system/atoms";
+import {
+  Button,
+  Card,
+  EmptyState,
+  PendingBody,
+  SegmentedControl,
+  Skeleton,
+} from "../../design-system/atoms";
+import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { QueryStates, WriteRefused } from "../../design-system/querystates";
-import { SurfaceState } from "../../design-system/surfacestate";
+import { VisibilityBadge } from "../../design-system/visibility";
+import { calendarDay } from "../../format/calendarday";
+import {
+  formatDateTimeAbbrev,
+  formatNumber,
+  formatTimeOfDay,
+  formatWeekdayTime,
+} from "../../format/format";
 import { formatCountdown, useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
+import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { useMailboxConnected } from "../../lib/connectors";
+import { useNoMailboxConnected } from "../../lib/connectors";
 import { deliveryUnconfirmed } from "../../lib/deliveryreason";
 import { problemMessageOf } from "../../lib/problem";
-import "./scheduledsends.css";
 import { useViewerZone } from "../../lib/viewerzone";
-// The queue behind "send later", and the reason it has to exist: a rep who can
-// schedule a message must be able to reach it again. Without this page the
-// endpoints, the store and the fire path all existed and nothing in the client
-// called them, so "send later" was a one-way door — the message a rep scheduled
-// by mistake went out.
-//
-// It is the SENDER's own list, not the workspace's (ADR-0104/A155): an unsent
-// body and its blind-copy list are not workspace-readable the way a sent
-// activity is, and the server lists only what the caller scheduled. So there is
-// no owner column here and no sharing affordance — the page is one contact's.
+import "./scheduledsends.css";
 import {
   type QueueTab,
   type ScheduledSend,
@@ -35,84 +47,144 @@ import { TimelineDays } from "./scheduledsends.days";
 import { EditComposer } from "./scheduledsends.edit";
 import { QueueSkewNotice } from "./scheduledsends.notices";
 import { isParkedRelease } from "./scheduledsends.parked";
-import { SendRow } from "./scheduledsends.row";
+import { recipientLine, SendRow, sendTitle } from "./scheduledsends.row";
 import { useQueueWrites } from "./scheduledsends.writes";
 import { dayGroups, readQueue } from "./scheduledtimeline";
 
-/** The reader's cut through the queue: one tab at a time. */
 const VIEWS = [
   "upcoming",
   "attention",
   "history",
 ] as const satisfies readonly QueueTab[];
 
-type View = QueueTab;
+const EMPTY_TAB: Readonly<
+  Record<QueueTab, { words: MessageKey; glyph: LucideIcon }>
+> = {
+  upcoming: { words: "sched.empty.upcoming", glyph: CalendarClock },
+  attention: { words: "sched.empty.attention", glyph: CircleCheck },
+  history: { words: "sched.empty.history", glyph: HistoryGlyph },
+};
 
-/** The countdown to the next message, with a clock of its own so the page above it stays still. */
-function NextSend({ at }: Readonly<{ at: string }>) {
+/** The next message and the time left, with a clock of its own so the page above it stays still. */
+function NextSend({
+  send,
+  zone,
+}: Readonly<{ send: ScheduledSend; zone: string }>) {
   const t = useT();
   const { locale } = useLocale();
   const now = useNow(1000);
+  const at = send.scheduled_at;
   const remaining = Date.parse(at) - now;
   if (remaining <= 0) return null;
+  const today =
+    calendarDay(new Date(at), zone) === calendarDay(new Date(now), zone);
   return (
     <p className="scheduledsends-next t-caption">
-      {t("sched.next", { countdown: formatCountdown(remaining, t, locale) })}
+      <Clock aria-hidden="true" />
+      <span>
+        {t("sched.next", {
+          subject: sendTitle(send, t),
+          when: today
+            ? formatTimeOfDay(at, locale, zone)
+            : formatWeekdayTime(at, locale, zone),
+          countdown: formatCountdown(remaining, t, locale),
+        })}
+      </span>
     </p>
   );
 }
 
-/** The tab the reader chooses, with its row count, and the clock to the next send. */
-function QueueToolbar({
-  view,
-  onView,
-  counts,
-  nextAt,
-}: Readonly<{
-  view: View;
-  onView: (view: View) => void;
-  counts: Readonly<Record<QueueTab, number>>;
-  nextAt: string | undefined;
-}>) {
+/** Held messages wait on the sender, so the page says so above the tabs. */
+function AttentionNotice({
+  count,
+  onReview,
+}: Readonly<{ count: number; onReview: () => void }>) {
   const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
   return (
-    <div className="scheduledsends-toolbar">
-      <SegmentedControl
-        label={t("sched.view")}
-        options={VIEWS}
-        value={view}
-        onChange={onView}
-        labels={{
-          upcoming: t("sched.view.upcoming"),
-          attention: t("sched.view.attention"),
-          history: t("sched.view.history"),
-        }}
-        counts={counts}
-        marks={{ attention: counts.attention > 0 }}
-      />
-      {nextAt && <NextSend at={nextAt} />}
+    <Callout
+      tone="warning"
+      kind="standing"
+      title={plural("sched.attentionTitle", count, {
+        count: formatNumber(count, locale),
+      })}
+      actions={<Button onClick={onReview}>{t("sched.attentionReview")}</Button>}
+    />
+  );
+}
+
+/** Where messages will stand once there are some: three blank plates on the rail. */
+function GhostTimeline() {
+  return (
+    <div className="scheduledsends-ghost" aria-hidden="true">
+      <span className="scheduledsends-ghost-glyph">
+        <CalendarClock />
+      </span>
+      <ol className="scheduledsends-ghost-rail">
+        {(["first", "second", "third"] as const).map((plate) => (
+          <li key={plate} className="scheduledsends-ghost-plate">
+            <span className="scheduledsends-ghost-line" />
+            <span className="scheduledsends-ghost-line" />
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }
 
-// One line for the whole page. With a mailbox to send from it also offers the
-// way to start, which is the contact the message goes to.
+// The page with nothing scheduled: how to schedule, from where a rep starts an email.
 function EmptyQueue() {
   const t = useT();
-  if (!useMailboxConnected()) {
-    return <EmptyState>{t("sched.empty")}</EmptyState>;
-  }
+  const noMailbox = useNoMailboxConnected();
   return (
-    <EmptyState
-      title={t("sched.empty")}
-      action={
-        <AppLink className="btn btn-primary" href="#/contacts">
-          {t("sched.write")}
-        </AppLink>
-      }
-    >
-      {t("sched.writeHow")}
-    </EmptyState>
+    <div className="scheduledsends-empty">
+      <div className="scheduledsends-empty-inner">
+        <EmptyState
+          title={t("sched.empty")}
+          action={
+            noMailbox ? (
+              <AppLink
+                className="btn btn-primary"
+                href="#/settings/connections"
+              >
+                {t("compose.mailboxNotConnectedGoto")}
+              </AppLink>
+            ) : (
+              <AppLink className="btn btn-primary" href="#/contacts">
+                {t("sched.write")}
+              </AppLink>
+            )
+          }
+        >
+          <p>{t("sched.writeHow")}</p>
+          {noMailbox && <p>{t("sched.noMailbox")}</p>}
+        </EmptyState>
+        <GhostTimeline />
+      </div>
+    </div>
+  );
+}
+
+/** The first read, in the page's own shape: the tabs and three rows on the rail. */
+function QueueLoading() {
+  const t = useT();
+  return (
+    <div className="scheduledsends-loading">
+      <PendingBody label={t("sched.loading")} lines={0} />
+      <Skeleton width="20rem" height="var(--controlHeight)" />
+      <ol className="scheduledsends-list scheduledsends-loading-rail">
+        {(["first", "second", "third"] as const).map((row) => (
+          <Card as="li" key={row} className="scheduledsends-send">
+            <Skeleton width="3rem" />
+            <span className="scheduledsends-summary">
+              <Skeleton width="60%" />
+              <Skeleton width="35%" height={12} />
+            </span>
+          </Card>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -150,138 +222,172 @@ function removalCopy(send: ScheduledSend | null): RemovalCopy {
     : DISCARD_COPY;
 }
 
+/** Which message the confirm is about: its subject, first recipient and moment. */
+function RemovalSubject({
+  send,
+  zone,
+}: Readonly<{ send: ScheduledSend; zone: string }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  return (
+    <p className="scheduledsends-confirm-what">
+      <strong>{sendTitle(send, t)}</strong>
+      <span className="t-caption">
+        {t("sched.confirmTo", {
+          recipient: recipientLine(send, t, locale),
+          when: formatDateTimeAbbrev(send.scheduled_at, locale, zone),
+        })}
+      </span>
+    </p>
+  );
+}
+
+// The queue behind "send later": without it, "send later" is a one-way door.
+// It lists only what the caller scheduled (ADR-0104/A155), since an unsent body
+// is not workspace-readable, so it has no owner column and no sharing control.
 export function ScheduledSendsScreen() {
   const t = useT();
   // A moment a rep chose is a personal one, so the page reads in the viewer's
-  // own zone unless the send names another (see Moment).
+  // own zone unless the send names another.
   const readerZone = useViewerZone();
   const [deleting, setDeleting] = useState<ScheduledSend | null>(null);
   const removal = removalCopy(deleting);
   const [editing, setEditing] = useState<ScheduledSend | null>(null);
-  const [view, setView] = useState<View>("upcoming");
+  const [view, setView] = useState<QueueTab>("upcoming");
   // Re-read each minute so "today" and the presets stay true on a page left open.
   const now = new Date(useNow(60_000));
 
   const query = useScheduledSends();
   const queryClient = useQueryClient();
 
-  const { move, remove, moveWithUndo, skew, writeError } = useQueueWrites(
-    readerZone,
-    () => setDeleting(null),
-  );
+  const {
+    move,
+    remove,
+    moveWithUndo,
+    skew,
+    failedMove,
+    writeError,
+    arrivedId,
+  } = useQueueWrites(readerZone, () => setDeleting(null));
 
-  const { upcoming, attention, history, next, counts } = readQueue(
-    query.data ?? [],
-  );
-  const days = dayGroups(upcoming, readerZone);
-  const nextId = next?.id;
-  const nextAt = next?.scheduled_at;
+  const queue = readQueue(query.data ?? []);
+  const rows: Record<QueueTab, readonly ScheduledSend[]> = queue;
+  const shown = rows[view];
+  const days = dayGroups(shown, readerZone, view);
+  const failedInView =
+    failedMove !== undefined && shown.some((send) => send.id === failedMove.id);
 
-  const row = (send: ScheduledSend, timeOnly: boolean) => (
+  const row = (send: ScheduledSend) => (
     <SendRow
       key={send.id}
       send={send}
       readerZone={readerZone}
       now={now}
-      timeOnly={timeOnly}
-      isNext={send.id === nextId}
+      tab={view}
+      isNext={send.id === queue.next?.id}
       movePending={move.isPending}
+      arrived={send.id === arrivedId}
+      error={send.id === failedMove?.id ? failedMove.error : null}
       onMove={(input) => moveWithUndo(input, send)}
       onEdit={setEditing}
       onDelete={setDeleting}
     />
   );
 
+  const empty = EMPTY_TAB[view];
   return (
     // No h1 of its own: the shell's PageTitle names this page and prints its
     // subtitle, and a second h1 would leave two page titles.
-    <div className="wrap">
+    <div className="wrap narrow">
       {skew && (
         <QueueSkewNotice message={skew} onReload={() => void query.refetch()} />
       )}
-      <WriteRefused titleKey="sched.writeFailed" message={writeError} />
-      {/* A refresh that failed keeps the queue it had: the minute's poll must
-          not swap the rows for an error. Only a first read failing is one. */}
-      <QueryStates
-        query={{
-          isPending: query.isPending,
-          isError: query.isLoadingError,
-          error: query.error,
-          refetch: query.refetch,
-        }}
-        pendingLabel={t("nav.scheduled")}
-      >
-        {query.data && query.data.length === 0 ? (
-          <EmptyQueue />
-        ) : (
-          query.data && (
-            <div className="arrive-stack">
-              <QueueToolbar
-                view={view}
-                onView={setView}
-                counts={counts}
-                nextAt={nextAt}
-              />
-              {view === "upcoming" && (
-                <section aria-label={t("sched.view.upcoming")}>
-                  <SurfaceState
-                    loadingLabel={t("sched.view.upcoming")}
-                    state={days.length === 0 ? "empty" : "ready"}
-                    emptyLabel={t("sched.empty.upcoming")}
-                  >
-                    <TimelineDays
-                      days={days}
-                      now={now}
-                      zone={readerZone}
-                      renderRow={(send) => row(send, true)}
-                    />
-                  </SurfaceState>
-                </section>
+      {!failedInView && (
+        <WriteRefused titleKey="sched.writeFailed" message={writeError} />
+      )}
+      {query.isPending ? (
+        <QueueLoading />
+      ) : (
+        // A refresh that failed keeps the queue it had: only a first read failing is one.
+        <QueryStates
+          query={{
+            isPending: false,
+            isError: query.isLoadingError,
+            error: query.error,
+            refetch: query.refetch,
+          }}
+          pendingLabel={t("sched.loading")}
+        >
+          {query.data?.length === 0 ? (
+            <EmptyQueue />
+          ) : (
+            <div className="scheduledsends-page">
+              {queue.counts.attention > 0 && view !== "attention" && (
+                <AttentionNotice
+                  count={queue.counts.attention}
+                  onReview={() => setView("attention")}
+                />
               )}
-              {view === "attention" && (
-                <section aria-label={t("sched.view.attention")}>
-                  <SurfaceState
-                    loadingLabel={t("sched.view.attention")}
-                    state={attention.length === 0 ? "empty" : "ready"}
-                    emptyLabel={t("sched.empty.attention")}
-                  >
-                    <ol className="scheduledsends-list">
-                      {attention.map((send) => row(send, false))}
-                    </ol>
-                  </SurfaceState>
-                </section>
-              )}
-              {view === "history" && (
-                <section aria-label={t("sched.view.history")}>
-                  <SurfaceState
-                    loadingLabel={t("sched.view.history")}
-                    state={history.length === 0 ? "empty" : "ready"}
-                    emptyLabel={t("sched.empty.history")}
-                  >
-                    <ol className="scheduledsends-list">
-                      {history.map((send) => row(send, false))}
-                    </ol>
-                  </SurfaceState>
-                </section>
-              )}
+              <div className="scheduledsends-toolbar">
+                <div className="scheduledsends-tabs">
+                  <SegmentedControl
+                    label={t("sched.view")}
+                    options={VIEWS}
+                    value={view}
+                    onChange={setView}
+                    labels={{
+                      upcoming: t("sched.view.upcoming"),
+                      attention: t("sched.view.attention"),
+                      history: t("sched.view.history"),
+                    }}
+                    counts={queue.counts}
+                    marks={{ attention: queue.counts.attention > 0 }}
+                  />
+                </div>
+                <VisibilityBadge state="private" />
+              </div>
+              <section aria-label={t(`sched.view.${view}`)}>
+                {view === "upcoming" && queue.next && (
+                  <NextSend send={queue.next} zone={readerZone} />
+                )}
+                {days.length === 0 ? (
+                  <EmptyState glyph={empty.glyph}>{t(empty.words)}</EmptyState>
+                ) : (
+                  <TimelineDays
+                    days={days}
+                    now={now}
+                    zone={readerZone}
+                    renderRow={row}
+                  />
+                )}
+              </section>
             </div>
-          )
-        )}
-      </QueryStates>
+          )}
+        </QueryStates>
+      )}
       <EditComposer
         send={editing}
         onClose={() => setEditing(null)}
+        onDelete={(send) => {
+          setEditing(null);
+          setDeleting(send);
+        }}
+        onReload={() => {
+          setEditing(null);
+          void query.refetch();
+        }}
         onReplaced={() => {
           void queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
         }}
       />
-      {/* Deleting is confirmed and rescheduling is not, and the difference is what
-          each one costs to undo: a moved message can be moved back, while a
-          deleted one is gone and has to be written again from nothing — the
-          approval it carried does not survive it. */}
+      {/* Deleting is confirmed and rescheduling is not: a moved message can be
+          moved back, while a deleted one has to be written again. */}
       <ConfirmModal
         open={deleting !== null}
-        onClose={() => setDeleting(null)}
+        onClose={() => {
+          remove.reset();
+          setDeleting(null);
+        }}
         title={t(removal.title)}
         confirmLabel={t(removal.confirm)}
         confirmVariant="danger"
@@ -293,6 +399,7 @@ export function ScheduledSendsScreen() {
           }
         }}
       >
+        {deleting && <RemovalSubject send={deleting} zone={readerZone} />}
         <p>{t(removal.body)}</p>
       </ConfirmModal>
     </div>
