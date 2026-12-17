@@ -157,7 +157,7 @@ export function ColumnTotals({
     <div className="board-band">
       {/* Spoken, not drawn: under the stage's name the large figure reads as
           its money, and the tip says what it sums. */}
-      <span className="board-band-label sr-only">
+      <span className="sr-only">
         {money.closed ? t(CLOSED_LABEL[money.closed]) : label}
       </span>
       <span className="board-col-money" ref={ref} {...trigger}>

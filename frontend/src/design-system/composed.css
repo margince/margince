@@ -471,8 +471,6 @@
   border: 1px solid var(--groundEdge);
   border-radius: var(--r-control);
   box-shadow: var(--shadow-rest);
-  /* The page's pane on the board's well: the card is what stands out. */
-  background-color: var(--pane);
   padding: var(--space-3) var(--padCard);
   display: flex;
   flex-direction: column;

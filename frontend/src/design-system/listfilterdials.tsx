@@ -72,7 +72,6 @@ export function FilterDials({
       })}
       <Button
         variant="ghost"
-        className={count > 0 ? "lt-ftrigger on" : "lt-ftrigger"}
         aria-haspopup="dialog"
         onClick={() => {
           setOpenMenu(null);

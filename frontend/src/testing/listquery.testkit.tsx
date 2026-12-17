@@ -129,7 +129,11 @@ export async function openFiltersStep(
 ): Promise<HTMLElement> {
   // Waits for the toolbar, which a list still loading may not have drawn.
   const toolbar = (await viewButton(scope)).closest<HTMLElement>(".lt-tools");
-  const trigger = toolbar?.querySelector<HTMLElement>(".lt-ftrigger");
+  const trigger =
+    toolbar &&
+    within(toolbar).queryByRole("button", {
+      name: new RegExp(`^${filtersStepName()}`),
+    });
   if (!trigger) {
     return openViewStep(user, filtersStepName(), scope);
   }

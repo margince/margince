@@ -379,7 +379,6 @@ export function PinnedFilter({
         }
         title={chip.label}
         variant="ghost"
-        className={value ? "lt-pin on" : "lt-pin"}
         panelClassName="lt-vpopover"
         fit
         open={open}
