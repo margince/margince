@@ -59,9 +59,16 @@ The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on
 stays separate. The Worklist mail reader checks who owes a reply, includes messages
 filed on a contact alone and leaves snoozed work out.
 
-Home reads a saved plan only while the reader, passport, source counters and grant
-end time still match. Other work stays available while the worker updates the plan.
-Only visible items can keep their last order.
+When work changes, Home shows the last advice and its time until the next review.
+
+If a privacy change clears the review, Home reads direct commitments again from
+visible sent mail. It leaves the advice blank until the next review.
+During a burst of erasures, the worker can wait up to ten minutes
+before an hourly update. The first review of the day still runs on time.
+
+An earlier decision to wait cannot hide new work.
+A change to access, including a grant expiring, hides the saved advice. Your own
+deals keep the full row even while waiting. A deal with no action has a link to open it.
 
 ## How a row is ranked
 
@@ -532,7 +539,7 @@ Home has four parts.
 
 - The top has the reader's name, one sentence that counts deals, leads and other work, and one button, `Open Worklist`, which shows no number. It opens the [Worklist drawer](worklist-drawer.md). Each count in the sentence links to its section.
 - The Deals section has a bar with one segment per deal, the state filters, and one row per deal. The state filters apply to both `My deals` and `Other deals at my companies`. A deal in the second group names its owner when the reader may see the name. Rows in `Act now`, `Suggested` and `Review` show the action for the deal owner when one is available. Only those actions count in the owner’s queue. Rows in `Scheduled` and `Waiting` open a preview outside the queue.
-- The Leads section (`home.leads.tsx`) lists the open leads the reader holds, and leads nobody holds whose first reply is late. A lead with nothing due today folds into one line. The due column shows the time left to reply, or the day of the next call. A lead whose address is a contact on a deal row shows under that deal only.
+- The Leads section (`home.leads.tsx`) lists the open leads the reader holds, and leads nobody holds whose first reply is late. Dormant imports have their own count. Other leads with nothing due today fold into one line. The due column shows the time left to reply, or the day of the next call. A lead whose address is a contact on a deal row shows under that deal only.
 - The Other work section holds tasks and meetings that belong to no open deal, and every decision that waits on the reader. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
 
   A decision about the reader's own deal is here too, because a deal row has no place for it. A decision counts as due today: its date is when it expires.

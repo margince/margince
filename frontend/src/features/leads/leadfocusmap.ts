@@ -20,6 +20,12 @@ import {
   formatNumber,
 } from "../../format/format";
 import { translatePlural } from "../../i18n";
+import {
+  allowsReplyClock,
+  leadAssessment,
+  nonBuyer,
+  unconfirmedReplyScore,
+} from "../../lib/leadassessment";
 import type { LeadDisqualifyReason } from "../../lib/leaddisqualifyreasons";
 import { addedViaFor } from "../../lib/leadorigins";
 import { scoreFactorLabel } from "./leadpresentation";
@@ -61,6 +67,27 @@ export function leadFocusStatus(
       status: { word: ended.word, tone: ended.tone, driver: ended.sentence },
       note: ended.note,
     };
+  }
+  const assessment = leadAssessment(lead, t);
+  if (assessment) {
+    if (
+      allowsReplyClock(lead) &&
+      !lead.first_response_at &&
+      firstResponseClock(lead)
+    ) {
+      const wait = firstTouchWait(lead, ctx);
+      return {
+        status: {
+          ...assessment,
+          driver: lead.assessment_reason?.trim()
+            ? assessment.driver
+            : wait.words,
+          tone: wait.tone,
+        },
+        driving: "speed",
+      };
+    }
+    return { status: assessment };
   }
   if (lead.status === "engaged") {
     return engagedStatus(lead, ctx);
@@ -197,15 +224,19 @@ function speedSignal(lead: Lead, ctx: ReadingContext): FocusSignal {
       detail: formatDayMonth(lead.first_response_at, locale, zone),
     };
   }
+  if (!allowsReplyClock(lead))
+    return { key: "speed", label, value: t("standing.noneYet"), absent: true };
   const wait = firstTouchWait(lead, ctx);
   return {
     key: "speed",
     label,
     value: t("standing.noneYet"),
     absent: true,
-    // The status line carries the wait, except on an Engaged lead, whose
-    // status names its missing evidence instead.
-    detail: lead.status === "engaged" ? wait.words : undefined,
+    // Keep the wait when the heading already carries a different explanation.
+    detail:
+      lead.status === "engaged" || lead.assessment_reason
+        ? wait.words
+        : undefined,
     tone: wait.tone === "neutral" ? undefined : wait.tone,
   };
 }
@@ -216,6 +247,19 @@ function fitSignal(
   factors: readonly ScoreFactor[] | undefined,
   { t, locale }: ReadingContext,
 ): FocusSignal {
+  if (lead.score_override_reason)
+    return {
+      key: "fit",
+      label: t("lead.ladder.byHand", { label: t("lead.score") }),
+      value: formatNumber(lead.score, locale),
+    };
+  if (unconfirmedReplyScore(lead, factors))
+    return {
+      key: "fit",
+      label: t("lead.score"),
+      value: t("lead.focus.unconfirmed"),
+      absent: true,
+    };
   const top = [...(factors ?? [])]
     .filter((factor) => factor.points > 0)
     .sort((a, b) => b.points - a.points)[0];
@@ -276,7 +320,13 @@ export function leadFocusMove(lead: Lead, ctx: ReadingContext): LeadFocusMove {
       urgent: next.qualify || next.late !== undefined,
     };
   }
-  if (lead.first_response_at) {
+  if (
+    lead.first_response_at ||
+    nonBuyer(lead) ||
+    (lead.assessment_status !== "prospect" &&
+      (!allowsReplyClock(lead) ||
+        (lead.assessment_status && !firstResponseClock(lead))))
+  ) {
     return { kind: "none" };
   }
   const wait = firstTouchWait(lead, ctx);

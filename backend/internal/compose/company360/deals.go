@@ -88,6 +88,15 @@ func readCompanyDeals(ctx context.Context, tx pgx.Tx, p dealQueryParts, args []a
 	if err != nil {
 		return nil, nil, err
 	}
+	open, won = splitWon(all)
+	return open, won, nil
+}
+
+// splitWon parts the read rows into the open and the won list. Both start
+// empty rather than nil: the contract requires `data`, and a nil list would
+// reach the client as null on a company with no deals.
+func splitWon(all []crmcontracts.Company360Deal) (open, won []crmcontracts.Company360Deal) {
+	open, won = []crmcontracts.Company360Deal{}, []crmcontracts.Company360Deal{}
 	for _, d := range all {
 		if d.Status == crmcontracts.Company360DealStatus("won") {
 			won = append(won, d)
@@ -95,7 +104,7 @@ func readCompanyDeals(ctx context.Context, tx pgx.Tx, p dealQueryParts, args []a
 			open = append(open, d)
 		}
 	}
-	return open, won, nil
+	return open, won
 }
 
 func collectCompanyDeals(rows pgx.Rows, now time.Time) ([]crmcontracts.Company360Deal, error) {

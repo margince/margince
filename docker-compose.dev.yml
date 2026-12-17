@@ -92,15 +92,16 @@ services:
     #                                           CI runs 1), each with two
     #                                           pools at LANE_POOL_MAX_CONNS=8
     #                                           plus 8 the pin does not reach
-    #   + one admin connection per slot     1   CREATE/DROP DATABASE at a handover
+    #   + LANE_ADMIN_CONNS per slot         6   one copies the next test's
+    #                                           database, five drop finished ones
     #   ------------------------------------
-    #      8 x (72 + 1)                  = 584
+    #      8 x (72 + 6)                  = 624
     #   + LANE_FIXED_CONNS                  8   template migrate 2, superuser
     #                                           reserve 3, an operator's psql 3
     #   ------------------------------------
-    #                                    = 592
+    #                                    = 632
     #
-    # postgres-test sets 600, a little above the sum: the gate holds
+    # postgres-test sets 640, a little above the sum: the gate holds
     # `demand <= max_connections`, the direction that fails a lane. This
     # server keeps 408 for make dev and the migrator.
     #

@@ -32,6 +32,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/partnersteps"
 	"github.com/margince/margince/backend/internal/compose/requesttask"
 	"github.com/margince/margince/backend/internal/compose/salesprogress"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/compose/tasktaken"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -62,7 +63,7 @@ import (
 // The lead settings write through the installation settings store, and the
 // qualify dialog's "also open a deal" rides the deals store (leadDealOpener).
 func newContactsHandlers(pool *pgxpool.Pool, companyTypes companytypes.Registry) contactsHandlers {
-	return withContactMergeCarriers(InstallationDB(pool), contacts.NewHandlers(InstallationDB(pool)).WithCompanyTypes(companyTypes)).
+	return withContactMergeCarriers(InstallationDB(pool), contacts.NewHandlers(InstallationDB(pool)).WithCompanyTypes(companyTypes)).WithLeadReview(sellerday.LeadReviewTx).
 		WithPrivacyReviewer(identityServiceFor(InstallationDB(pool))).
 		WithRetainedSignaturePreview(func(source string) (string, error) {
 			markup, _, err := activities.SignatureMarkup(source)

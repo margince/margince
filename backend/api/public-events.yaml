@@ -3354,7 +3354,7 @@ components:
       x-entity-type: activity
       x-version: 1
       description: >-
-        Payload for engagement.reply (CAP-FORMULA-1). An inbound message in a
+        Payload for engagement.reply (CAP-FORMULA-1). A human message in a
         thread where we already wrote outbound is a reply. It feeds the
         engagement signal scoring (capture/sinkreply.go's emitReply).
       required:

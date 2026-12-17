@@ -46,6 +46,7 @@ var dealEvidenceExempt = map[string]string{
 	"internal/compose/meetingbrief/meeting.go":       "briefs a meeting about its attendees, not about a deal being alive",
 	"internal/compose/meetingbrief/history.go":       "briefs a meeting about its attendees, not about a deal being alive",
 	"internal/compose/meetingbrief/whatchanged.go":   "briefs a meeting about its attendees, not about a deal being alive",
+	"internal/modules/contacts/leadassessment.go":    "a lead's next visible booking, independent of any deal",
 	"internal/modules/contacts/lead_read.go":         "a lead's own touch, before any deal",
 	"internal/modules/activities/activityfilter.go":  "a list filter on any record, not a deal judgement",
 	"internal/modules/activities/lasttouch.go":       "the no-activity reminder of any record, the relationship's clock",

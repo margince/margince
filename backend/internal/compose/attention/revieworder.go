@@ -90,6 +90,9 @@ func (ranks reviewRanks) orderWork(rows []crmcontracts.WorklistItem) {
 	})
 }
 
+// ReviewFollowUpLimit keeps optional outbound mail from displacing incoming requests.
+const ReviewFollowUpLimit = 12
+
 // A reviewed offer can live on a contact alone. Check it is still unanswered
 // before adding it to the same queue as deal work.
 func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Worklist, review *crmcontracts.HomeReview, at time.Time, loc *time.Location) {
@@ -102,37 +105,73 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 			wanted[id] = true
 		}
 	}
+	pending := review.Coverage == crmcontracts.HomeReviewCoveragePending && len(review.Decisions) == 0
+	seen := make(map[string]bool, len(day.Queue))
 	for _, row := range day.Queue {
+		seen[row.Id] = true
 		delete(wanted, row.Id)
 	}
-	if len(wanted) == 0 {
+	if !pending && len(wanted) == 0 {
 		return
 	}
 	rows, _, missing := s.readFollowUps(ctx, sourceAwaitingReply, at, s.awaiting.ReviewFollowUps)
 	if missing != nil {
 		day.SourcesUnavailable = append(day.SourcesUnavailable, *missing)
 	}
+	start := len(day.Queue)
 	for _, row := range rows {
 		id := row.ActivityID.String()
-		if wanted[id] && row.EmailSummary != nil && row.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
+		// A scrub can remove the whole review. Use only live, readable commitments
+		// until the next assessment, without manufacturing a rank or model advice.
+		eligible := wanted[id] || (pending && row.DirectCommitment && len(day.Queue)-start < ReviewFollowUpLimit)
+		if eligible && !seen[id] && row.EmailSummary != nil && row.EmailSummary.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
+			seen[id] = true
 			day.Queue = append(day.Queue, classifyAwaiting(row, at, loc).item)
 			delete(wanted, id)
 		}
 	}
+	// Offers added after the normal worklist pass still need the same scoped account labels.
+	if start < len(day.Queue) {
+		added := day.Queue[start:]
+		const contactNames = "contact_names"
+		err := s.degradable(ctx, contactNames, laneBudget, func(ctx context.Context) error { return s.labelContacts(ctx, added, contactsOn(added)) })
+		if err != nil {
+			slog.WarnContext(ctx, "reading reviewed offer contacts", "error", err)
+			day.SourcesUnavailable = append(day.SourcesUnavailable, crmcontracts.WorklistSourceUnavailable{Source: contactNames, Reason: crmcontracts.WorklistSourceUnavailableReasonFailed, ContributesRows: new(false)})
+		}
+		if issue := s.nameTheEmployers(ctx, added); issue != nil {
+			day.SourcesUnavailable = append(day.SourcesUnavailable, *issue)
+		}
+	}
 	if len(wanted) > 0 {
-		dropUnseenOffers(review, wanted)
+		dropDecisions(review, "sent:", wanted)
 	}
 }
 
-// dropUnseenOffers removes the reviewed offers no queue row can show, and says
-// the review covers only part of the day.
-func dropUnseenOffers(review *crmcontracts.HomeReview, unseen map[string]bool) {
-	review.Decisions = slices.DeleteFunc(review.Decisions, func(d crmcontracts.HomeDecision) bool {
-		id, sent := strings.CutPrefix(d.Obligation, "sent:")
-		return sent && unseen[id]
-	})
-	if review.First != nil && unseen[strings.TrimPrefix(*review.First, "sent:")] {
+// A saved first action must still have a supporting row.
+func dropDecisions(review *crmcontracts.HomeReview, prefix string, unseen map[string]bool) {
+	stale := func(key string) bool {
+		id, matches := strings.CutPrefix(key, prefix)
+		return matches && unseen[id]
+	}
+	review.Decisions = slices.DeleteFunc(review.Decisions, func(d crmcontracts.HomeDecision) bool { return stale(d.Obligation) })
+	if review.First != nil && stale(*review.First) {
 		review.First = nil
 	}
-	review.Coverage = crmcontracts.HomeReviewCoveragePartial
+	if review.Coverage != crmcontracts.HomeReviewCoveragePending {
+		review.Coverage = crmcontracts.HomeReviewCoveragePartial
+	}
+}
+
+func leadDecisions(review *crmcontracts.HomeReview) map[string]crmcontracts.HomeDecision {
+	if review == nil {
+		return nil
+	}
+	out := make(map[string]crmcontracts.HomeDecision)
+	for _, d := range review.Decisions {
+		if key, ok := strings.CutPrefix(d.Obligation, "lead:"); ok {
+			out[key] = d
+		}
+	}
+	return out
 }

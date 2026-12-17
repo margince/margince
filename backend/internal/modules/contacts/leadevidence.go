@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // leadEvidenceTriggerSQL is the trigger an activity row `a` proves for the lead
@@ -38,7 +39,7 @@ func leadEvidenceFromSQL(leadRef string, asOf time.Time, arg func(any) int) stri
 	return `FROM activity_link l JOIN activity a ON a.id = l.activity_id
 	  WHERE l.lead_id = ` + leadRef + ` AND a.restricted_at IS NULL
 	    AND ` + storekit.SourceWithinHorizonSQL("a", asOf, arg) + `
-	    AND (` + storekit.InboundReplySQL("a") + `
+	    AND (` + relstrength.InboundReplySQL("a") + `
 	         OR (a.kind = 'meeting' AND ` + meetingProofSQL("a", leadRef) + ` IS NOT NULL))
 	    AND ` + leadTookPartSQL(leadRef)
 }

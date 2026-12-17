@@ -199,7 +199,13 @@ func leadTouchColumns(ctx context.Context, leadRef string, arg func(any) int) st
 // horizon when it was captured, the horizon lead evidence is held to. Judged
 // at capture, a later archive re-derives the same steps it first earned.
 func leadTouchCurrentSQL(ctx context.Context, arg func(any) int) string {
-	return storekit.SourceWithinHorizonAtSQL("a", "a.created_at", slaNow(ctx), arg)
+	return storekit.SourceWithinHorizonAtSQL("a", "a.created_at", slaNow(ctx), arg) + " AND " + leadTouchEvidenceSQL("a")
+}
+
+// An inbound call can engage a lead too. Only mail and chat need the
+// correspondence check, both on first capture and when rebuilding the ladder.
+func leadTouchEvidenceSQL(alias string) string {
+	return "(NOT " + relstrength.GuestInvitationSQL(alias) + " AND (NOT " + relstrength.LeadMessageSQL(alias) + " OR " + alias + ".direction IS DISTINCT FROM 'inbound' OR " + relstrength.InboundReplySQL(alias) + "))"
 }
 
 // scanLeadTouch reads leadTouchColumns into t.
@@ -242,7 +248,7 @@ func inboundBeforeSQL(lead, alias string) string {
 	return fmt.Sprintf(`EXISTS (SELECT 1 FROM activity_link li JOIN activity ai ON ai.id = li.activity_id
 		WHERE li.lead_id = %[1]s AND ai.direction = 'inbound' AND ai.archived_at IS NULL AND %[3]s
 		  AND ai.occurred_at < %[2]s.occurred_at -- occurred_at raw: an inbound before the touch, an ordering of rows
-		)`, lead, alias, auth.ActivityExternalEvidenceClause("ai"))
+		)`, lead, alias, auth.ActivityExternalEvidenceClause("ai")+" AND "+leadTouchEvidenceSQL("ai"))
 }
 
 // humanLoggedNote is the ONE spelling of "a rep typed this note into the

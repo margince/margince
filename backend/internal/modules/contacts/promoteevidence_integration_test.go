@@ -332,7 +332,7 @@ func TestEvidenceScoringAndTheLadderReadAMeetingAlike(t *testing.T) {
 				e.mustExec(t, `INSERT INTO activity_participant (activity_id, address, role, response) VALUES ($1, $2, 'attendee', $3)`,
 					meeting, address, tc.response)
 			}
-			offered, scored, engaged := e.readMeetingThreeWays(t, lead)
+			offered, scored, engaged := e.readEngagementThreeWays(t, lead)
 			if offered != tc.want || scored != tc.want || engaged != (tc.want != "") {
 				t.Errorf("evidence %q, score signal %q, ladder engaged=%t; want %q from all three", offered, scored, engaged, tc.want)
 			}
@@ -340,9 +340,43 @@ func TestEvidenceScoringAndTheLadderReadAMeetingAlike(t *testing.T) {
 	}
 }
 
-// readMeetingThreeWays is what the lead's one meeting proves to its evidence,
-// its score and its status ladder.
-func (e *promoteConsentEnv) readMeetingThreeWays(t *testing.T, lead ids.LeadID) (offered, scored PromoteTrigger, engaged bool) {
+func TestEvidenceScoringAndTheLadderExcludeMailNotices(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		subject        string
+		machine, human bool
+	}{
+		{"Automatic reply: Contract", false, false},
+		{"  UNDELIVERABLE: Contract", false, false},
+		{"Delivery Status Notification (Failure)", false, false},
+		{"Undelivered Mail Returned to Sender", false, false},
+		{"Mail delivery failed: returning message to sender", false, false},
+		{"Abwesenheitsnotiz: Anfrage", false, false},
+		{"Out of office: Contract", false, false},
+		{"Out of office until Friday", false, true},
+		{"Contract", true, false},
+		{"Contract", false, true},
+		{"Re: Automatic reply: Contract", false, true},
+	} {
+		t.Run(tc.subject, func(t *testing.T) {
+			e := setupPromoteConsent(t)
+			lead := e.seedLead(t, "recipient@evidence.test")
+			reply := e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "inbound", ago: time.Minute})
+			// Historical notices can lack the machine stamp.
+			e.mustExec(t, `UPDATE activity SET subject=$2,sender_is_machine=$3 WHERE id=$1`, reply.UUID, tc.subject, tc.machine)
+			offered, scored, engaged := e.readEngagementThreeWays(t, lead)
+			var evidence, signal PromoteTrigger
+			if tc.human {
+				evidence, signal = TriggerInboundReply, "reply"
+			}
+			if offered != evidence || scored != signal || engaged != tc.human {
+				t.Errorf("evidence %q, score signal %q, ladder engaged=%t for human=%t", offered, scored, engaged, tc.human)
+			}
+		})
+	}
+}
+
+func (e *promoteConsentEnv) readEngagementThreeWays(t *testing.T, lead ids.LeadID) (offered, scored PromoteTrigger, engaged bool) {
 	t.Helper()
 	read, err := e.store.GetLead(e.ctx, lead, storekit.LiveOnly)
 	if err != nil {
@@ -366,7 +400,7 @@ func (e *promoteConsentEnv) readMeetingThreeWays(t *testing.T, lead ids.LeadID) 
 		t.Fatal(err)
 	}
 	if len(touches) != 1 {
-		t.Fatalf("the ladder read %d touches, want the one meeting", len(touches))
+		t.Fatalf("the ladder read %d touches, want the one activity", len(touches))
 	}
 	step, ok := ladderStepFor(touches[0])
 	return offered, scored, ok && step == LeadStatusEngaged
@@ -424,5 +458,30 @@ func TestAChannelMessageFromTheLeadIsReplyEvidence(t *testing.T) {
 	}
 	if got := e.promotedEvidence(t, lead); got != message.String() {
 		t.Errorf("audit evidence = %q, want the channel message %s", got, message)
+	}
+}
+
+func TestGuestAppearanceIsNotSalesEngagement(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	lead := e.seedLead(t, "host@evidence.test")
+	meeting := e.seedEvidence(t, &lead, bookedMeeting)
+	e.mustExec(t, `UPDATE activity SET body=$2 WHERE id=$1`, meeting.UUID, "Thank you for being our guest on the engineering podcast. Recording link follows.")
+	if proof, score, engaged := e.readEngagementThreeWays(t, lead); proof != "" || score != "" || engaged {
+		t.Fatalf("guest: %q %q %t", proof, score, engaged)
+	}
+	e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "inbound", ago: time.Minute})
+	read, err := e.store.GetLead(e.ctx, lead, storekit.LiveOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read.QualificationEvidence == nil || PromoteTrigger(read.QualificationEvidence.Trigger) != TriggerInboundReply {
+		t.Fatalf("separate reply: %+v", read.QualificationEvidence)
+	}
+	other := e.seedLead(t, "buyer@evidence.test")
+	call := e.seedEvidence(t, &other, bookedMeeting)
+	e.mustExec(t, `UPDATE activity SET body=$2 WHERE id=$1`, call.UUID, "Thanks for being a guest on our podcast last month. We need a CRM for 40 users and would like a demo.")
+	if proof, score, engaged := e.readEngagementThreeWays(t, other); proof != TriggerMeetingBooked || score != "meeting_booked" || !engaged {
+		t.Fatalf("purchase: %q %q %t", proof, score, engaged)
 	}
 }

@@ -3,7 +3,13 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { homeDeals, leadRow, withLeads } from "../../testing/home.fixtures";
-import { StoryProviders } from "../../testing/story-utils";
+import { buyerReview } from "../../testing/leadreview.fixture";
+import { WRITES_RECORDS } from "../../testing/mefixture";
+import {
+  installFetchStub,
+  meRoute,
+  StoryProviders,
+} from "../../testing/story-utils";
 import { LeadsSection } from "./home.leads";
 import "./home.css";
 
@@ -83,4 +89,49 @@ export const Loading: Story = {
   render: () => (
     <LeadsSection data={undefined} read={{ ...answered, pending: true }} />
   ),
+};
+
+export const BuyerEnquiry: Story = {
+  render: () => {
+    installFetchStub({ "GET /me": meRoute(WRITES_RECORDS) });
+    return (
+      <LeadsSection
+        data={withLeads(homeDeals(), [
+          leadRow("l-1", {
+            ...buyerReview,
+            name: "Jonas Petersen",
+            action: { kind: "open_lead" },
+            reply: undefined,
+            state: "attempt_due",
+          }),
+        ])}
+        read={answered}
+      />
+    );
+  },
+};
+export const AssessmentAndDormantCount: Story = {
+  render: () => {
+    installFetchStub({ "GET /me": meRoute({ lead: ["read"] }) });
+    const day = withLeads(
+      homeDeals(),
+      [
+        leadRow("a", {
+          name: "Priya Nair",
+          assessment_status: "review",
+          assessment_reason: "Check which proposal the team sent on Monday.",
+          state: "attempt_due",
+          reply: undefined,
+          action: { kind: "open_lead" },
+        }),
+      ],
+      { count: 2 },
+    );
+    day.leads.dormant_count = 16;
+    return <LeadsSection data={day} read={answered} />;
+  },
+};
+export const AssessmentAndDormantCountDark: Story = {
+  ...AssessmentAndDormantCount,
+  globals: { theme: "dark" },
 };

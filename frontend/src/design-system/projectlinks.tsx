@@ -38,6 +38,7 @@ export type LinkWords = Readonly<{
   detachTitle: string;
   detachConfirm: string;
   search: string;
+  empty: string;
 }>;
 
 // One role a link may hold, with the words the reader sees.
@@ -149,6 +150,7 @@ export function ProjectLinks({
     detachTitle: t("projectLinks.detachTitle"),
     detachConfirm: t("projectLinks.detachConfirm"),
     search: t("projectLinks.searchLabel"),
+    empty: t("projectLinks.emptyTitle"),
   };
   // Focus returns to the row's own verb while it is still on the page. Once a
   // detach has removed it, focus goes to the section: a gone node leaves a reader nowhere.
@@ -207,7 +209,7 @@ export function ProjectLinks({
   } else {
     rows = (
       <PanelBody>
-        <EmptyState>{t("projectLinks.emptyTitle")}</EmptyState>
+        <EmptyState>{said.empty}</EmptyState>
       </PanelBody>
     );
   }

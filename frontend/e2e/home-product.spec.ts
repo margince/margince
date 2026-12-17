@@ -1,5 +1,11 @@
-import { expect, type Page, test } from "@playwright/test";
-import { type HomeWalkAdapter, homeWalk } from "./homewalk";
+import { expect, type Page, type TestInfo, test } from "@playwright/test";
+import {
+  expectDealsHeader,
+  type HomeWalkAdapter,
+  homeWalk,
+  proposedDeals,
+  shootDeals,
+} from "./homewalk";
 import {
   browserLocale,
   type HomeLocale,
@@ -56,7 +62,7 @@ const productAdapter: HomeWalkAdapter = {
   content: (page) => page.locator(".home-main"),
 };
 
-const inScope = new Set(["W2", "W3", "W23"]);
+const inScope = new Set(["W3", "W23"]);
 
 const queueOrder = [
   "Nordwind pilot",
@@ -79,6 +85,40 @@ async function openDrawer(page: Page, locale: HomeLocale) {
   const drawer = productAdapter.drawer(page);
   await expect(drawer).toBeInViewport();
   return drawer;
+}
+
+/**
+ * The walk's W2 on the product. The reader owns all seven deals, and an owned
+ * deal keeps the full row even while it waits. With nothing proposed, Open deal
+ * fills it.
+ */
+async function dealsLook(page: Page, locale: HomeLocale, info: TestInfo) {
+  const a = { ...productAdapter, words: walkWords(locale) };
+  await expectDealsHeader(page, a);
+  for (const title of proposedDeals) {
+    const actions = a.rowActions(a.row(page, title));
+    await expect(actions).toHaveCount(1);
+    await expect(actions).not.toHaveText(say(locale, "deal.openDeal"));
+  }
+  await expect(a.section(page, "Deals").locator(".home-row-quiet")).toHaveCount(
+    0,
+  );
+  for (const [id, title] of [
+    ["w5", "Tavola kickoff"],
+    ["w6", "Halden framework"],
+    ["w7", "Castell renewal"],
+  ]) {
+    const actions = a.rowActions(a.row(page, title));
+    await expect(actions).toHaveCount(1);
+    await expect(actions).toHaveAccessibleName(
+      say(locale, "home.row.verbFor", {
+        verb: say(locale, "deal.openDeal"),
+        title,
+      }),
+    );
+    await expect(actions).toHaveAttribute("href", new RegExp(`${id}$`));
+  }
+  await shootDeals(page, a, info);
 }
 
 const productSteps: Record<
@@ -209,6 +249,10 @@ for (const locale of homeLocales) {
     };
 
     test.beforeEach(async ({ page }) => {
+      test.skip(
+        Boolean(process.env.BASE_URL),
+        "The Home walk reads fixture deals that only the isolated mock API serves.",
+      );
       await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
       await mockApi(page, { homeWalk: true, homeWalkLocale: locale });
     });
@@ -217,6 +261,11 @@ for (const locale of homeLocales) {
         await step.run(page, adapter, info);
       });
     }
+    test("W2 look: Deals: header, filters, one button on every row I own", async ({
+      page,
+    }, info) => {
+      await dealsLook(page, locale, info);
+    });
     for (const [id, run] of Object.entries(productSteps)) {
       const step = homeWalk.find((s) => s.id === id);
       test(`${id} ${step?.kind}: ${step?.title}`, async ({ page }) => {

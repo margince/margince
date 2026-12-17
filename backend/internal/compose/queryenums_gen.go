@@ -245,7 +245,7 @@ var queryEnumTable = map[string][]queryEnum{
 		{Name: "size_band", Values: []string{"1-10", "11-50", "51-200", "201-500", "501-1000", "1001-5000", "5000+"}, Array: false, Explode: true},
 		{Name: "sla_state", Values: []string{"within_target", "at_risk", "breached"}, Array: false, Explode: true},
 		{Name: "source", Values: []string{"api", "automation", "capture", "import", "manual", "webform"}, Array: false, Explode: true},
-		{Name: "status", Values: []string{"new", "contacted", "engaged", "promoted", "disqualified"}, Array: false, Explode: true},
+		{Name: "status", Values: []string{"new", "contacted", "engaged", "promoted", "disqualified", "dormant"}, Array: false, Explode: true},
 		{Name: "tag_mode", Values: []string{"any", "all", "none"}, Array: false, Explode: true},
 	},
 	"GET /v1/legal-reviews": {

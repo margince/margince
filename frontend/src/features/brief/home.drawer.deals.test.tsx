@@ -495,3 +495,39 @@ it("opens a routine deal in the drawer even when planning a task is optional", a
   fireEvent.click(await screen.findByText("Deal routine"));
   expect(await screen.findByRole("dialog")).toBeTruthy();
 });
+
+it("keeps a waiting deal visible with the last review and a way to open it", async () => {
+  const id = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00";
+  const why = "Check whether the pilot finished.";
+  const asOf = "2026-08-31T05:00:00Z";
+  answer(
+    homeDeals(
+      [
+        dealRow(id, "waiting", {
+          name: "Pilot",
+          sentence: { text: why, made_by: "model", made_at: asOf },
+        }),
+      ],
+      [],
+      {
+        review: {
+          coverage: "pending",
+          as_of: asOf,
+          first: "deal:" + id,
+          decisions: [{ obligation: "deal:" + id, action: "check", why }],
+        },
+      },
+    ),
+  );
+  render(<BriefScreen />);
+  const mine = within(
+    await screen.findByRole("region", { name: en["home.deals.mine"] }),
+  );
+  expect(mine.getByText(why)).toBeTruthy();
+  expect(mine.getByText("Company " + id)).toBeTruthy();
+  expect(
+    mine.getByRole("link", { name: "Open deal: Pilot" }).getAttribute("href"),
+  ).toContain(id);
+  expect(screen.getAllByText(why)).toHaveLength(2);
+  expect(screen.getByText(/Last reviewed/)).toBeTruthy();
+});

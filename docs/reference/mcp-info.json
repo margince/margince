@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 253200,
+    "tool_catalog_bytes": 253232,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64704,
+    "approx_wire_tokens_total": 64712,
     "largest_tool_bytes": 16603,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 53018,
-      "input_schema_bytes": 154950,
+      "input_schema_bytes": 154982,
       "output_schema_bytes": 33370,
-      "description_plus_input_schema_bytes": 207968
+      "description_plus_input_schema_bytes": 208000
     }
   },
   "tools": {
@@ -2848,6 +2848,9 @@
                   "type": "string"
                 },
                 "min_score": {
+                  "type": "string"
+                },
+                "my_meetings": {
                   "type": "string"
                 },
                 "occurred_after": {

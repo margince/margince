@@ -5586,6 +5586,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.deals.title": "Deals",
   "co.deals.empty":
     "Keine offenen oder gewonnenen Deals zu diesem Unternehmen.",
+  "co.deals.emptyOpen": "Keine offenen Deals zu diesem Unternehmen.",
   "co.deals.wonLifetime": "Bisher gewonnen",
   "co.deals.lost": "Verloren",
   "co.deals.moreWon": "Weitere gewonnene Deals dieses Unternehmens",
@@ -5973,6 +5974,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Aus diesen Auswertungen wurden keine Aufgaben erstellt. Prüfe die Quelle und spätere Antworten, bevor du im verknüpften Datensatz eine Folgeaufgabe erstellst.",
   "commitment.review.noPromiser":
     "Niemand aus dem Team, der diese Zusage gemacht hat, kann gefragt werden. Deshalb wurde niemand gefragt.",
+  "commitment.review.calendarNotice":
+    "Eine Kalendernachricht allein belegt keine Zusage.",
   "commitment.review.historical": "Ältere Zusage ohne aktuelle Frist.",
   "commitment.review.beforeBaseline":
     "Vor dem Datum gesendet, ab dem dieses Postfach Zusagen vorschlägt.",
@@ -6653,6 +6656,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.bulkOwnerPick": "Verantwortung wählen",
   "lead.bulkAssign": "Zuweisen",
   "lead.bulkReturn": "Zuweisung aufheben",
+  "lead.reviewArchive": "Archivierung prüfen",
+  "lead.confirmArchive": "Disqualifizieren und archivieren",
+  "lead.archiveHint":
+    "Diese importierten Leads sind älter als 60 Tage und haben keine erfassten Aktivitäten. Wähle die zu prüfenden Leads und einen Grund aus. Nichts wird automatisch archiviert.",
+  "lead.archiveBody":
+    "Die ausgewählten Leads verschwinden aus der aktiven Arbeit und aus Auswahllisten und verlieren alle Tags. Du kannst jeden Lead einzeln wieder öffnen. Inaktive Leads mit Änderungen seit der Prüfung bleiben aktiv.",
+  "lead.archiveChanged":
+    "Die Auswahl hat sich geändert. Schließe das Fenster und prüfe die Leads erneut.",
+  "lead.archiveSkipped_one":
+    "{count} Lead übersprungen. Prüfe die übrigen Leads.",
+  "lead.archiveSkipped_other":
+    "{count} Leads übersprungen. Prüfe die übrigen Leads.",
   "lead.bulkDisqualify": "Disqualifizieren",
   "lead.bulkDisqualifyTitle_one": "Diesen Lead disqualifizieren?",
   "lead.bulkDisqualifyTitle_other": "{count} Leads disqualifizieren?",
@@ -6764,6 +6779,33 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.terminalPromoted": "Qualifiziert. Dieser Lead ist schreibgeschützt.",
   "lead.terminalMerged": "Zusammengeführt. Dieser Lead ist schreibgeschützt.",
   "lead.terminalArchived": "Archiviert. Dieser Lead ist schreibgeschützt.",
+  "lead.intent.buyer": "Kaufanfrage",
+  "lead.intent.nonSales": "Kein Vertriebsanlass",
+  "lead.intent.vendor": "Anbieterangebot",
+  "lead.intent.recruitment": "Personalgewinnung",
+  "lead.intent.spam": "Möglicher Spam",
+  "lead.intent.unclear": "Anliegen unklar",
+  "lead.intent.reviewDeal": "Deal prüfen",
+  "lead.intent.withdrawn":
+    "Der Vorschlag für einen Deal ist nicht mehr verfügbar. Prüfe die letzte Aktivität vor der Bestätigung.",
+  "lead.intent.dealOptions":
+    "Prüfe die Optionen für Kontakt und Deal. Erst nach deiner Bestätigung ändert sich etwas.",
+  "lead.assessment.dormant": "Ruhend",
+  "lead.assessment.dormantWhy":
+    "Importierter Lead ohne erfasste Aktivität oder offene Aufgabe.",
+  "lead.assessment.prospect": "Potenzieller Kunde",
+  "lead.assessment.prospectWhy": "Noch kein laufendes Gespräch.",
+  "lead.assessment.review": "Prüfen",
+  "lead.assessment.reviewWhy":
+    "Prüfe vor der Kontaktaufnahme die letzte Aktivität.",
+  "lead.assessment.waiting": "Antwort ausstehend",
+  "lead.assessment.waitingWhy": "Dein Team hat die letzte Nachricht gesendet.",
+  "lead.assessment.failed": "Zustellung fehlgeschlagen",
+  "lead.assessment.failedWhy":
+    "Prüfe vor dem nächsten Versuch die E-Mail-Adresse.",
+  "lead.assessment.automatic": "Automatische Antwort",
+  "lead.assessment.automaticWhy":
+    "Eine automatische Antwort bestätigt kein Interesse.",
   "lead.statusNew": "Neu",
   "lead.statusContacted": "Kontaktiert",
   "lead.statusEngaged": "Im Gespräch",
@@ -6789,6 +6831,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.shortfall.noTitle": "Kein Jobtitel hinterlegt.",
   "lead.shortfall.titleNotSenior":
     "„{title}“ ist kein Jobtitel einer Führungskraft, den das Modell erkennt.",
+  "lead.scoreReplyUnconfirmed":
+    "Der gespeicherte Wert zählt eine Antwort, für die kein Nachweis mehr vorliegt.",
   "lead.scoreNotStoredYet":
     "Die Aufschlüsselung dieses Scores ist noch nicht gespeichert. Die nächste Aktualisierung zeigt sie.",
   "lead.scoreLoading": "Score-Faktoren werden geladen…",
@@ -7044,10 +7088,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.winProbability.reason.you": "Du hast den Wert von Hand gesetzt.",
   "deal.winProbability.reason.colleague":
     "{name} hat den Wert von Hand gesetzt.",
-  "deal.winProbability.reason.human":
-    "Ein Teammitglied hat den Wert von Hand gesetzt.",
+  "deal.winProbability.reason.human": "Der Wert wurde von Hand gesetzt.",
   "deal.winProbability.reason.stageGives":
-    "Ohne ihn gibt {stage} {percent} vor.",
+    "Für {stage} sind {percent} hinterlegt.",
   "deal.winProbability.reason.margince": "Margince hat diesen Wert gesetzt.",
   "deal.winProbability.reason.marginceRule":
     "Margince kann eine Wahrscheinlichkeit, die niemand von Hand gesetzt hat, senken, wenn der Deal ruht oder E-Mails dagegen sprechen.",
@@ -7057,6 +7100,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Leere das Feld, um wieder der Phase zu folgen.",
   "deal.winProbability.reason.stageNamed": "die Phase {name}",
   "deal.winProbability.reason.stageUnnamed": "die Phase des Deals",
+  "deal.winChance.unavailable":
+    "Die Grundlage für diesen Wert ist nicht verfügbar.",
+  "deal.winChance.noEvidence":
+    "Keine abgeschlossenen Deals aus dieser Phase sind in die Prognose eingeflossen.",
+  "deal.winChance.blended":
+    "Aus dem hinterlegten Wert und diesen Ergebnissen ergeben sich {percent}.",
+  "deal.winChance.atReview": "Prognose bei der letzten Prüfung.",
   "deal.winChance.typed": "Hinterlegt: {percent} für {stage}.",
   "deal.winChance.evidence_one":
     "{count} Deal von hier ist abgeschlossen, {percent} gewonnen.",
@@ -7136,10 +7186,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.question.obligation.next": "Als Nächstes: {what}",
   "deal.question.obligation.nothingDated": "Kein terminierter Schritt erfasst",
   "deal.verdict.noNextStep": "Kein nächster Schritt vereinbart",
-  "deal.value.probability.stage": "Standardwert der Phase",
-  "deal.value.probability.human": "Gesetzt von {name}",
-  "deal.value.probability.humanUnnamed": "Von Hand gesetzt",
-  "deal.value.probability.margince": "Von Margince gesetzt",
   "deal.value.probability": "Wahrscheinlichkeit {percent}",
   "deal.value.closeProvisional": "Abschlussdatum ist vorläufig",
   "deal.value.closeSet": "Abschlussdatum {date}",
@@ -13820,6 +13866,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeReview.renew":
     "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
   "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
+  "homeReview.previous":
+    "Zuletzt geprüft am {when}. Neue Aktivitäten fließen in die nächste Prüfung ein.",
   "homeReview.pending": "Die Einschätzung der Prioritäten steht noch aus.",
   "homeReview.access": "Zugriff prüfen",
   "homeReview.more": "Weitere Prioritäten",
@@ -23287,6 +23335,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "projectCompanies.detachTitle": "Unternehmen aus dem Projekt entfernen?",
   "projectCompanies.detachConfirm": "Unternehmen entfernen",
   "projectCompanies.searchLabel": "Unternehmen nach Name suchen",
+  "projectCompanies.empty": "Keine Unternehmen zum Anzeigen",
   "projectRole.customer": "Kunde",
   "projectRole.partner": "Partner",
   "projectRole.subcontractor": "Subunternehmen",
@@ -23467,11 +23516,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.startDeliveryBody":
     "Dieser Deal ist gewonnen und nennt kein Projekt. Mit {project} verknüpfen und das Projekt in die Umsetzung verschieben?",
   "deal.startDeliveryNoProject":
-    "Dieser Deal ist gewonnen, und das Unternehmen hat noch kein Projekt. Starte die Umsetzung mit einem neuen Projekt für diesen Deal.",
+    "Dieser Deal ist gewonnen, und das Unternehmen hat kein laufendes Projekt. Starte die Umsetzung mit einem neuen Projekt für diesen Deal.",
   "deal.startDeliveryNoRight":
-    "Dieser Deal ist gewonnen, und das Unternehmen hat noch kein Projekt. Wer Projekte erstellen darf, kann die Umsetzung starten.",
+    "Dieser Deal ist gewonnen, und das Unternehmen hat kein laufendes Projekt. Wer Projekte erstellen darf, kann die Umsetzung starten.",
   "deal.startDeliveryChoose":
     "Dieser Deal ist gewonnen und nennt kein Projekt. Wähle das Projekt für die Umsetzung oder starte ein neues.",
+  "deal.startDeliveryChooseNoRight":
+    "Dieser Deal ist gewonnen und nennt kein Projekt. Wähle das Projekt für die Umsetzung.",
   "deal.startDeliveryPick": "Projekt",
   "deal.startDeliveryPickPlaceholder": "Projekt wählen",
   "deal.startDeliveryNew": "Neues Projekt",
@@ -27401,6 +27452,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.amount.masked": "Betrag verborgen",
   "home.row.new": "Neu",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.dormant_one": "{count} ruhender Lead",
+  "home.leads.dormant_other": "{count} ruhende Leads",
   "home.leads.title": "Leads",
   "home.leads.meta_one": "{count} Lead für heute",
   "home.leads.meta_other": "{count} Leads für heute",

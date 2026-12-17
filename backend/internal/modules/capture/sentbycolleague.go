@@ -210,12 +210,10 @@ func inboundSenderAuthenticated(rec connector.NormalizedRecord, fields ActivityF
 	return fields.Direction == connector.DirectionInbound && SenderAuthenticated(rec, rec.Counterparty.Email)
 }
 
-// senderIsMachine is the activity's sender_is_machine stamp: an inbound mail
-// whose sender is a sending system, or a chat message the provider sent on its
-// own. On inbound mail the counterparty is the From address; an outbound mail's
-// sender is the mailbox owner.
+// The counterparty is the sender only on inbound mail. A chat provider
+// can also flag a message it sent on its own.
 func senderIsMachine(rec connector.NormalizedRecord, fields ActivityFields) bool {
-	return fields.sentAutomatically || mailidentity.InboundFromSendingSystem(fields.Kind, fields.Direction, rec.Counterparty.Email)
+	return fields.sentAutomatically || mailidentity.InboundFromSendingSystem(fields.Kind, fields.Direction, rec.Counterparty.Email, fields.Subject)
 }
 
 // gmailAuthServer is the authserv-id Gmail names in its Authentication-Results.

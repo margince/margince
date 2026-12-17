@@ -288,7 +288,7 @@ describe("DealScreen: the Contacts tab", () => {
     window.location.hash = "#/deals/x?tab=contacts";
     openDeal([seat("a")]);
     expect((await contactsTab()).getAttribute("aria-pressed")).toBe("true");
-    expect(await screen.findByText(en["deal.committee.title"])).toBeTruthy();
+    expect(await screen.findByText("Contact a")).toBeTruthy();
   });
 
   it("writes the tab to the address, and Back returns to the one before", async () => {

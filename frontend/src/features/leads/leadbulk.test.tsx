@@ -207,7 +207,9 @@ describe("LeadBulkBar — disqualify", () => {
   it("asks for a reason when pressed without one, and closes nothing", async () => {
     const { deletions } = stubFetch();
     const user = userEvent.setup();
-    render(<LeadBulkBar leads={leads} onDone={() => undefined} />);
+    render(
+      <LeadBulkBar canDisqualify leads={leads} onDone={() => undefined} />,
+    );
 
     // Nothing is refused before the reader has tried: the bar stays one row.
     const verb = disqualifyButton();
@@ -235,6 +237,7 @@ describe("LeadBulkBar — disqualify", () => {
     const user = userEvent.setup();
     render(
       <LeadBulkBar
+        canDisqualify
         leads={leads}
         onDone={(outcomes, action) => done.push({ outcomes, action })}
       />,
@@ -275,7 +278,11 @@ describe("LeadBulkBar — disqualify", () => {
     const done: Array<readonly BulkOutcome[]> = [];
     const user = userEvent.setup();
     render(
-      <LeadBulkBar leads={leads} onDone={(outcomes) => done.push(outcomes)} />,
+      <LeadBulkBar
+        canDisqualify
+        leads={leads}
+        onDone={(outcomes) => done.push(outcomes)}
+      />,
     );
 
     await pickOption(
@@ -319,7 +326,7 @@ describe("LeadBulkBar — disqualify", () => {
     });
     const user = userEvent.setup();
     const { invalidated } = renderWithClient(
-      <LeadBulkBar leads={leads} onDone={() => undefined} />,
+      <LeadBulkBar canDisqualify leads={leads} onDone={() => undefined} />,
     );
 
     await pickOption(
@@ -334,7 +341,9 @@ describe("LeadBulkBar — disqualify", () => {
     await waitFor(() => expect(deletions).toHaveLength(2));
 
     await waitFor(() => expect(invalidated).toContainEqual(["lead", "l-1"]));
-    expect(invalidated).toContainEqual(["leads"]);
+    expect(
+      invalidated.filter((key) => Array.isArray(key) && key[0] === "leads"),
+    ).toHaveLength(1);
     expect(invalidated).toContainEqual(["record-history", "lead", "l-1"]);
     // The REFUSED row too. Its refusal was a version conflict, which is the
     // server saying its row moved — so it is the row whose cached version is
@@ -360,7 +369,7 @@ describe("LeadBulkBar — disqualify", () => {
     const { deletions } = stubFetch({ "l-1": conflict, "l-2": conflict });
     const user = userEvent.setup();
     const { invalidated } = renderWithClient(
-      <LeadBulkBar leads={leads} onDone={() => undefined} />,
+      <LeadBulkBar canDisqualify leads={leads} onDone={() => undefined} />,
     );
 
     await pickOption(
@@ -395,6 +404,7 @@ describe("LeadBulkBar — disqualify", () => {
     const outstandingWhenDone: number[] = [];
     const { pending } = renderWithClient(
       <LeadBulkBar
+        canDisqualify
         leads={leads}
         onDone={() => outstandingWhenDone.push(pending())}
       />,
@@ -443,7 +453,13 @@ describe("LeadBulkBar — confirm and busy state", () => {
   async function openDisqualifyConfirm(leadCount: number) {
     stubFetch();
     const user = userEvent.setup();
-    render(<LeadBulkBar leads={many(leadCount)} onDone={() => undefined} />);
+    render(
+      <LeadBulkBar
+        canDisqualify
+        leads={many(leadCount)}
+        onDone={() => undefined}
+      />,
+    );
     await chooseReasonAndOwner(user);
     await waitFor(() =>
       expect(disqualifyButton().hasAttribute("disabled")).toBe(false),
@@ -489,7 +505,9 @@ describe("LeadBulkBar — confirm and busy state", () => {
       }),
     );
     const user = userEvent.setup();
-    render(<LeadBulkBar leads={many(11)} onDone={() => undefined} />);
+    render(
+      <LeadBulkBar canDisqualify leads={many(11)} onDone={() => undefined} />,
+    );
     await pickOption(
       user,
       await screen.findByRole("combobox", { name: "New owner" }),
@@ -538,7 +556,7 @@ describe("LeadBulkBar — confirm and busy state", () => {
     );
     const onDone = vi.fn();
     const user = userEvent.setup();
-    render(<LeadBulkBar leads={many(2)} onDone={onDone} />);
+    render(<LeadBulkBar canDisqualify leads={many(2)} onDone={onDone} />);
     const owner = await screen.findByRole("combobox", { name: "New owner" });
     await pickOption(user, owner, "Unassigned");
     await user.click(screen.getByRole("button", { name: "Assign" }));
@@ -593,7 +611,9 @@ describe("LeadBulkBar — confirm and busy state", () => {
       }),
     );
     const user = userEvent.setup();
-    render(<LeadBulkBar leads={leads} onDone={() => undefined} />);
+    render(
+      <LeadBulkBar canDisqualify leads={leads} onDone={() => undefined} />,
+    );
     await chooseReasonAndOwner(user);
     await waitFor(() =>
       expect(disqualifyButton().hasAttribute("disabled")).toBe(false),
@@ -612,5 +632,92 @@ describe("LeadBulkBar — confirm and busy state", () => {
     await waitFor(() =>
       expect(disqualifyButton().hasAttribute("disabled")).toBe(false),
     );
+  });
+});
+
+describe("reviewing dormant imports", () => {
+  const dormant = leads.map((lead) => ({
+    ...lead,
+    status: "new" as const,
+    source: "import",
+    assessment_status: "dormant" as const,
+    writable: true,
+  }));
+  async function review(user: ReturnType<typeof userEvent.setup>) {
+    await pickOption(
+      user,
+      await screen.findByRole("combobox", { name: "Reason" }),
+      "Not a fit",
+    );
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["lead.reviewArchive"] }),
+    );
+    return within(await screen.findByRole("dialog"));
+  }
+  it("shows each reviewed lead, allows cancellation and sends each dormant version only on confirmation", async () => {
+    const { deletions } = stubFetch();
+    const user = userEvent.setup();
+    render(
+      <LeadBulkBar canDisqualify leads={dormant} onDone={() => undefined} />,
+    );
+    const dialog = await review(user);
+    expect(dialog.getByText("Jonas Petersen")).toBeTruthy();
+    expect(dialog.getByText("Otto Fischer")).toBeTruthy();
+    expect(dialog.getByText(/Closed with the reason/)).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(deletions).toEqual([]);
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["lead.reviewArchive"] }),
+    );
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: englishCopy["lead.confirmArchive"],
+      }),
+    );
+    await waitFor(() =>
+      expect(deletions).toEqual([
+        { id: "l-1", body: { reason_id: "r-1", dormant_version: 3 } },
+        { id: "l-2", body: { reason_id: "r-1", dormant_version: 7 } },
+      ]),
+    );
+  });
+  it("does not substitute a refreshed version once the decision is open", async () => {
+    const { deletions } = stubFetch();
+    const user = userEvent.setup();
+    const client = new QueryClient();
+    const bar = (version: number) => (
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">
+          <LeadBulkBar
+            canDisqualify
+            leads={[{ ...dormant[0], version }]}
+            onDone={() => undefined}
+          />
+        </LocaleProvider>
+      </QueryClientProvider>
+    );
+    const view = rtlRender(bar(3));
+    const dialog = await review(user);
+    view.rerender(bar(4));
+    const confirm = dialog.getByRole("button", {
+      name: englishCopy["lead.confirmArchive"],
+    });
+    await user.click(confirm);
+    expect(deletions).toEqual([]);
+    expect(confirm.hasAttribute("disabled")).toBe(true);
+  });
+  it("keeps the cleanup controls out of a read-only selection", async () => {
+    stubFetch();
+    render(
+      <LeadBulkBar
+        canDisqualify={false}
+        leads={dormant}
+        onDone={() => undefined}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: englishCopy["lead.reviewArchive"] }),
+    ).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Reason" })).toBeNull();
   });
 });

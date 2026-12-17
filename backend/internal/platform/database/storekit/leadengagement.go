@@ -5,32 +5,13 @@ package storekit
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
-
-// inboundReplyKinds are the activity kinds a lead replies to us in: mail, or a
-// message on a channel.
-var inboundReplyKinds = []string{replyKindEmail, replyKindMessage}
-
-const (
-	replyKindEmail   = "email"
-	replyKindMessage = "message"
-)
-
-// InboundReplySQL is a reply someone sent us, on the activity row alias.
-func InboundReplySQL(alias string) string {
-	return `(` + alias + `.kind IN ('` + strings.Join(inboundReplyKinds, "','") + `') AND ` + alias + `.direction = 'inbound')`
-}
-
-// IsInboundReply is InboundReplySQL for a reader holding the row in Go.
-func IsInboundReply(kind, direction string) bool {
-	return direction == "inbound" && slices.Contains(inboundReplyKinds, kind)
-}
 
 // CurrentLeadEngagementClause keeps qualification advice tied to its source event.
 // source is a compile-time UUID expression, never request input.
@@ -43,8 +24,8 @@ func CurrentLeadEngagementClause(source string, asOf time.Time, arg func(any) in
 // that an inbound reply is still unanswered, left to the caller.
 func leadEngagementSQL(source, instant string, asOf time.Time, arg func(any) int, unanswered string) string {
 	return `EXISTS (SELECT 1 FROM activity lead_source WHERE lead_source.id = ` + source + `
- AND lead_source.restricted_at IS NULL AND ` + SourceWithinHorizonSQL("lead_source", asOf, arg) + `
- AND ((` + InboundReplySQL("lead_source") + `
+ AND lead_source.restricted_at IS NULL AND NOT ` + relstrength.GuestInvitationSQL("lead_source") + ` AND ` + SourceWithinHorizonSQL("lead_source", asOf, arg) + `
+ AND ((` + relstrength.InboundReplySQL("lead_source") + `
  AND ` + occurredday.BegunSQL("lead_source", instant) + unanswered + `)
  OR (lead_source.kind = 'meeting' AND ` + relstrength.MeetingNotCalledOffSQL("lead_source") + `)))`
 }
@@ -64,6 +45,23 @@ func humanSetDueSQL(alias string) string {
  AND ` + AuditNotFromAnImport("dated") + `)`
 }
 
+// LeadNoticeTaskSQL holds for a task raised by an invitation, automatic reply or bounce.
+// Such a task asks for no reply, so the lead task repair may retire it.
+func LeadNoticeTaskSQL(alias string) string {
+	return leadTaskSourceSQL(alias, " AND ")
+}
+
+// LeadTaskCanReplaceSQL requires readable evidence because a negated notice check admits held mail.
+func LeadTaskCanReplaceSQL(alias string) string {
+	// Legacy tasks with no source reference still supersede earlier copies.
+	return alias + ".restricted_at IS NULL AND (" + provenance.TaskSourceActivitySQL(alias) + " IS NULL OR " + leadTaskSourceSQL(alias, " AND NOT ") + ")"
+}
+
+func leadTaskSourceSQL(alias, condition string) string {
+	return "EXISTS (SELECT 1 FROM activity notice WHERE notice.restricted_at IS NULL AND notice.id=" + provenance.TaskSourceActivitySQL(alias) +
+		condition + "(" + relstrength.GuestInvitationSQL("notice") + " OR " + relstrength.AutomaticReplySQL("notice") + " OR " + relstrength.DeliveryFailureSQL("notice") + "))"
+}
+
 // Later advice replaces an automatic cue even if its original source becomes current again.
 // Human adoption is admitted separately by CurrentTaskClause.
 func latestLeadAdviceSQL(alias string) string {
@@ -71,5 +69,6 @@ func latestLeadAdviceSQL(alias string) string {
  JOIN activity_link successor_link ON successor_link.activity_id = successor.id
  JOIN activity_link original_link ON original_link.lead_id = successor_link.lead_id
  WHERE original_link.activity_id = ` + alias + `.id AND successor.source_system = ` + alias + `.source_system
+ AND ` + LeadTaskCanReplaceSQL("successor") + `
  AND (successor.created_at, successor.id) > (` + alias + `.created_at, ` + alias + `.id))`
 }

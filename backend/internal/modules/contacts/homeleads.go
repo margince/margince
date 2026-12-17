@@ -31,13 +31,18 @@ const homeLeadRows = 500
 
 // HomeLead is one open lead as Home draws it.
 type HomeLead struct {
-	ID      ids.UUID
-	Version int64
-	Name    string
-	Company *string
-	Status  string
-	Score   int
-	OwnerID *ids.UUID
+	ID               ids.UUID
+	Version          int64
+	Name             string
+	Company          *string
+	Status           string
+	AssessmentStatus string
+	UpcomingMeeting  *ids.UUID
+	LastActivityAt   *time.Time
+	LastCaptureAt    *time.Time
+	ActivityIDs      []ids.UUID
+	Score            int
+	OwnerID          *ids.UUID
 	// Source is the channel the lead arrived by, Origin the label of its origin.
 	Source    string
 	Origin    *string
@@ -54,11 +59,13 @@ type HomeLead struct {
 	SLAState  *crmcontracts.LeadSlaState
 	// LastInboundAt and LastOutboundAt are the newest message each way.
 	LastInboundAt  *time.Time
+	InboundIDs     []ids.UUID
 	LastOutboundAt *time.Time
 	// NextTaskSubject and NextTaskDueAt describe the earliest open task.
-	NextTaskSubject *string
-	NextTaskDueAt   *time.Time
-	NextTaskHasTime bool
+	NextTaskSubject   *string
+	NextTaskDueAt     *time.Time
+	NextTaskDueIntent *crmcontracts.IntentTime
+	NextTaskHasTime   bool
 	// ContactIDs are the contacts that hold this lead's address.
 	ContactIDs []ids.UUID
 	// Masked names the fields the reader's role withholds, which are blank here.
@@ -102,7 +109,7 @@ func HomeLeadsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time,
 			status, score, owner_id, source, ` + leadOriginLabelSQL + `, created_at,
 			COALESCE(email, '') <> '', COALESCE(phone, '') <> '', COALESCE(phone, ''),
 			` + leadOwesAReplySQL + `, routed_at, first_response_at,
-			` + homeLeadMailAtSQL("inbound") + `, ` + homeLeadMailAtSQL("outbound") + `,
+			` + leadAssessmentSQL(ctx, true, arg) + `,
 			` + leadTaskSummarySQL(work) + `,
 			ARRAY(SELECT ce.contact_id FROM contact_email ce
 			       WHERE ce.email = lead.email AND ce.archived_at IS NULL)
@@ -181,31 +188,24 @@ func (p homeLeadPool) where(arg func(any) int) string {
 	return `(` + open + ` AND (owner_id = $1 OR ` + pool + `))`
 }
 
-// homeLeadMailAtSQL is the newest mail of one direction the reader's audience
-// may see on the lead. An inbound mail must come from the lead's address. An
-// outbound mail must be addressed to it, and a copy to the lead does not count.
-func homeLeadMailAtSQL(direction string) string {
-	party := leadTookPartSQL("lead.id")
-	if direction == touchOutbound {
-		party = leadAddressedSQL("lead.id")
-	}
-	return `(SELECT max(a.occurred_at) FROM activity_link l JOIN activity a ON a.id = l.activity_id
-	   WHERE l.lead_id = lead.id AND a.kind = 'email' AND a.direction = '` + direction + `'
-	     AND a.archived_at IS NULL AND a.restricted_at IS NULL` + auth.AudienceWorkspaceOnly("a") + `
-	     AND ` + party + `)`
-}
-
 func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader textlang.Lang) (HomeLead, error) {
 	var l HomeLead
+	var assessment leadAssessment
 	var routedAt, firstResponseAt *time.Time
 	var openTasks int
 	var nextTask []byte
 	var dueAt *time.Time
 	if err := rows.Scan(&l.ID, &l.Version, &l.Name, &l.Company, &l.Status, &l.Score, &l.OwnerID, &l.Source, &l.Origin, &l.CreatedAt,
-		&l.HasEmail, &l.HasPhone, &l.Phone, &l.OwesReply, &routedAt, &firstResponseAt, &l.LastInboundAt, &l.LastOutboundAt,
+		&l.HasEmail, &l.HasPhone, &l.Phone, &l.OwesReply, &routedAt, &firstResponseAt, assessment.scan(),
 		pgtype.CompositeFields{&openTasks, &nextTask, &dueAt}, &l.ContactIDs); err != nil {
 		return l, err
 	}
+	l.AssessmentStatus = string(assessment.status(l.CreatedAt, now))
+	l.LastInboundAt, l.LastOutboundAt = assessment.inbound, assessment.outbound
+	l.UpcomingMeeting = assessment.upcoming
+	l.LastActivityAt, l.ActivityIDs = assessment.last, assessment.activityIDs
+	l.LastCaptureAt = assessment.capture
+	l.InboundIDs = assessment.inboundIDs
 	if l.OwesReply {
 		l.Deadline, l.SLAState = leadSLAFields(now, policy, routedAt, l.CreatedAt, firstResponseAt, nil)
 	}
@@ -215,6 +215,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 		return l, err
 	}
 	l.NextTaskSubject, l.NextTaskDueAt = task.NextTaskSubject, dueAt
+	l.NextTaskDueIntent = task.NextTaskDueIntent
 	l.NextTaskHasTime = task.NextTaskDueHasTime != nil && *task.NextTaskDueHasTime
 	return l, nil
 }
