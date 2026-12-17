@@ -12,6 +12,7 @@ package integration
 import (
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -237,6 +238,41 @@ func TestAQuotedPromiseIsNotTheRepliersPromise(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// A quote the claim writer cannot find among the sender's words is a refused
+// reading. The pass succeeds, files nothing from it and reads the rest.
+func TestAPromiseTheClaimWriterCannotGroundDoesNotFailThePass(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	company := e.SeedCompany(t, "Acme", &e.Rep1)
+	ines := employeeOf(t, e, company, "Ines Huber")
+	// The writer drops the header-shaped line, so a quote across it is not there.
+	message := captureCommitmentMessage(t, e, ines, "thread-ungrounded", "Volumes",
+		"Thanks.\nWe will send the revised pricing\nSubject: renewal\nover by Friday.", "inbound", extractClock.Add(-24*time.Hour))
+	party(t, message, "from", nil, &ines)
+	readable := seedThread(t, e, company, "thread-quote", "Quote",
+		"Can you send a quote for next year?", "inbound", extractClock.Add(-48*time.Hour))
+	brain := &validatingBrain{replies: map[string]string{
+		"Volumes": commitmentReply(t, message, "contact:"+ines.String(),
+			"We will send the revised pricing Subject: renewal over by Friday.", "2026-06-05"),
+		"Quote": reply(t, "new_opportunity", readable, "They asked for a quote.", 0.95),
+	}}
+
+	pass, err := compose.NewSignalExtractor(e.Pool, brain, func() time.Time { return extractClock }, slog.Default()).
+		RunWorkspace(signalScanCtx(e), ids.From[ids.WorkspaceKind](e.WS))
+	if err != nil {
+		t.Fatalf("one ungrounded quote failed the whole pass: %v", err)
+	}
+	if pass.Raised != 1 {
+		t.Errorf("the pass raised %d signals, want the readable conversation's one", pass.Raised)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM conversation_claim`); n != 0 {
+		t.Errorf("an ungrounded quote was filed as %d claim(s)", n)
+	}
+	if n := e.WsCount(t, `SELECT refusals FROM signal_thread_scan WHERE thread_key = 'thread-ungrounded'`); n != 1 {
+		t.Errorf("the conversation was refused %d times, want 1 so that it is parked in the end", n)
 	}
 }
 

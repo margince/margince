@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -183,8 +184,19 @@ func requireQuoteInActivity(ctx context.Context, tx pgx.Tx, in ClaimInput) error
 	if values.Quoted(textlang.SenderText(body), in.Quote) || values.Quoted(subject, in.Quote) {
 		return nil
 	}
-	return httperr.Validation("source_quote", "not_in_source",
+	return httperr.Validation("source_quote", codeQuoteNotInSource,
 		"source_quote is not in the message the claim cites; quote its words as written")
+}
+
+const codeQuoteNotInSource = "not_in_source"
+
+// QuoteNotInSource reports a claim refused because its message does not hold
+// the quote. An extractor asks it to tell a bad reading from a failed write.
+func QuoteNotInSource(err error) bool {
+	var refused *httperr.DetailedError
+	return errors.As(err, &refused) && slices.ContainsFunc(refused.Fields, func(f httperr.FieldError) bool {
+		return f.Code == codeQuoteNotInSource
+	})
 }
 
 // filedClaim reads back the claim an earlier reading filed for this evidence.
