@@ -194,14 +194,14 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
 function DealGroup({
   title,
   rows,
-  group,
+  portfolio,
   current,
   kit,
   tools,
 }: Readonly<{
   title: string;
   rows: readonly HomeDealRow[];
-  group: readonly HomeDealRow[];
+  portfolio: readonly HomeDealRow[];
   current: HomeDeals | undefined;
   kit: RowKit;
   tools?: ReactNode;
@@ -209,14 +209,15 @@ function DealGroup({
   const plural = usePlural();
   const { locale } = useLocale();
   const zone = useCompanyZone();
-  if (group.length === 0) return null;
-  const total = group.length;
-  const value = current && pipelineValue(current, group, locale, plural);
+  if (portfolio.length === 0) return null;
+  const total = portfolio.length;
+  const value = current && pipelineValue(current, portfolio, locale, plural);
   const today = calendarDay(new Date(kit.words.now), zone);
   const past =
     current &&
-    group.filter((r) => r.expected_close_date && r.expected_close_date < today)
-      .length;
+    portfolio.filter(
+      (r) => r.expected_close_date && r.expected_close_date < today,
+    ).length;
   return (
     <div className="daily-deal-group">
       <div className="daily-deal-group-head">
@@ -418,7 +419,7 @@ export function DailyDeals({
               <DealGroup
                 title={t("daily.deals.mine")}
                 rows={shownMine}
-                group={mine}
+                portfolio={mine}
                 current={current}
                 kit={kit}
                 tools={shownMine.length > 0 && detailsToggle}
@@ -426,7 +427,7 @@ export function DailyDeals({
               <DealGroup
                 title={t("daily.deals.others")}
                 rows={shownOthers}
-                group={others}
+                portfolio={others}
                 current={current}
                 kit={kit}
                 tools={shownMine.length === 0 && detailsToggle}
