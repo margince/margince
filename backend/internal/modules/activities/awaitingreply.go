@@ -285,9 +285,9 @@ const (
 // on the other side, for the badge and the follow-up lane. sentByReader is
 // sentByReaderSQL. laterContent gates the later message, so a reply the reader
 // may not read decides nothing. A calendar copy asks nobody a question. A
-// thread key is chosen by the sender, so a later message counts only when
-// filed under the same contact, company or lead. Id order only picks which of
-// our two mails waits. Mail that never reached them waits on nobody.
+// thread key is chosen by the sender, so a later message counts only when filed
+// under the same contact, company or lead. Mail among colleagues never counts.
+// Id order picks which of two mails waits. Mail never delivered waits on nobody.
 func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) string {
 	// A chat message statement gates its later rows inline, so a second use of
 	// that gate would plan it twice. A meeting answers mail, not a chat.
@@ -307,7 +307,7 @@ func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) stri
 	   AND NOT EXISTS (SELECT 1 FROM activity later
 	                    WHERE later.archived_at IS NULL
 	                      AND ` + laterContent + `
-	                      AND ` + relstrength.WrittenByHumanSQL("later") + `
+	                      AND ` + relstrength.WrittenByHumanSQL("later") + ` AND NOT ` + membersOnlyMailSQL("later") + `
 	                      AND a.thread_key IS NOT NULL AND a.thread_key <> ''
 	                      AND later.thread_key = a.thread_key
 	                      AND later.kind = a.kind

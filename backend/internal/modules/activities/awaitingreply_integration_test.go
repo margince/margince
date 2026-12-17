@@ -253,6 +253,14 @@ func TestALeadsReplyOrCallSettlesTheFollowUp(t *testing.T) {
 	if !awaited(t, s, e, unanswered) {
 		t.Error("a mail to a colleague filed under the lead settled the follow-up")
 	}
+	forwarded := e.workingLead(t)
+	onThread, forwardedThread := e.sentUnder(t, "lead", forwarded, "", 3*24*time.Hour)
+	aside := e.afterwardsUnder(t, "lead", forwarded, "email", "outbound", forwardedThread)
+	e.exec(t, `INSERT INTO activity_participant (id, activity_id, role, user_id) VALUES ($1, $2, 'from', $3), ($4, $2, 'to', $5)`,
+		ids.NewV7(), aside, e.rep, ids.NewV7(), e.other)
+	if !awaited(t, s, e, onThread) {
+		t.Error("a reply on the lead's thread to a colleague alone settled the follow-up")
+	}
 
 	tx, err := e.owner.Begin(context.Background())
 	if err != nil {
