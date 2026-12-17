@@ -8345,10 +8345,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "task.held.share": "Chia sẻ với công ty",
   "task.held.notThisDeal": "Không thuộc deal này",
   "task.held.keepPrivate": "Giữ riêng tư",
-  "task.held.reason": "{owner} không đọc được cuộc trao đổi này vì nó riêng tư trong hộp thư của bạn. Một câu trả lời áp dụng cho mọi thư trong cuộc trao đổi.",
+  "task.held.reason":
+    "{owner} không đọc được cuộc trao đổi này vì nó riêng tư trong hộp thư của bạn. Một câu trả lời áp dụng cho mọi thư trong cuộc trao đổi.",
   "task.held.ownerFallback": "Chủ deal",
   "task.held.answered": "Đã trả lời. Cả cuộc trao đổi theo lựa chọn của bạn.",
-  "task.held.stillClosed": "Bạn đã chia sẻ. Một hộp thư khác vẫn giữ cuộc trao đổi ở trạng thái đóng.",
+  "task.held.stillClosed":
+    "Bạn đã chia sẻ. Một hộp thư khác vẫn giữ cuộc trao đổi ở trạng thái đóng.",
   "task.held.declined": "Cuộc trao đổi đã được gỡ khỏi deal này.",
   "task.next.reviewProject": "Xem lại dự án",
   "task.next.reviewContact": "Xem lại liên hệ",

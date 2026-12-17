@@ -8528,10 +8528,12 @@ export const en = {
   "task.held.share": "Share with the company",
   "task.held.notThisDeal": "Not about this deal",
   "task.held.keepPrivate": "Keep private",
-  "task.held.reason": "{owner} cannot read this conversation, because it is private to your mailbox. One answer covers every mail of it.",
+  "task.held.reason":
+    "{owner} cannot read this conversation, because it is private to your mailbox. One answer covers every mail of it.",
   "task.held.ownerFallback": "The deal owner",
   "task.held.answered": "Answered. The whole conversation follows your choice.",
-  "task.held.stillClosed": "Shared by you. Another mailbox still keeps the conversation closed.",
+  "task.held.stillClosed":
+    "Shared by you. Another mailbox still keeps the conversation closed.",
   "task.held.declined": "The conversation is taken off this deal.",
   "task.next.reviewProject": "Review project",
   "task.next.reviewContact": "Review contact",

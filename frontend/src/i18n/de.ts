@@ -8563,10 +8563,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "task.held.share": "Mit dem Unternehmen teilen",
   "task.held.notThisDeal": "Nicht zu diesem Deal",
   "task.held.keepPrivate": "Privat lassen",
-  "task.held.reason": "{owner} kann diese Unterhaltung nicht lesen, weil sie privat in deinem Postfach liegt. Eine Antwort gilt für alle Mails der Unterhaltung.",
+  "task.held.reason":
+    "{owner} kann diese Unterhaltung nicht lesen, weil sie privat in deinem Postfach liegt. Eine Antwort gilt für alle Mails der Unterhaltung.",
   "task.held.ownerFallback": "Die Deal-Verantwortlichen",
-  "task.held.answered": "Beantwortet. Die ganze Unterhaltung folgt deiner Wahl.",
-  "task.held.stillClosed": "Von dir geteilt. Ein anderes Postfach hält die Unterhaltung weiterhin geschlossen.",
+  "task.held.answered":
+    "Beantwortet. Die ganze Unterhaltung folgt deiner Wahl.",
+  "task.held.stillClosed":
+    "Von dir geteilt. Ein anderes Postfach hält die Unterhaltung weiterhin geschlossen.",
   "task.held.declined": "Die Unterhaltung ist von diesem Deal entfernt.",
   "task.next.reviewProject": "Projekt prüfen",
   "task.next.reviewContact": "Kontakt prüfen",
