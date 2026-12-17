@@ -153,3 +153,66 @@ func TestAReplySentTodayLeavesTheRowsAndShowsAsWaitingUntilTheLeadAnswersOrAnAtt
 		t.Fatalf("folded = %+v, want the lead replied to yesterday", got.Folded)
 	}
 }
+
+func TestDormantAndReviewedLeadsOnHome(t *testing.T) {
+	day := leadDay()
+	old := contacts.HomeLead{ID: ids.NewV7(), AssessmentStatus: "dormant"}
+	pitch := waitingLead("pitch", 10, 9)
+	due := dueAttempt("call", -2, 4)
+	buyer := contacts.HomeLead{ID: ids.NewV7(), AssessmentStatus: "waiting", HasEmail: true}
+	at := day.asOf.Add(-time.Hour)
+	day.review = &crmcontracts.HomeReview{AsOf: &at, Decisions: []crmcontracts.HomeDecision{
+		{Obligation: "lead:" + pitch.ID.String(), Action: crmcontracts.HomeDecisionActionSkip},
+		{Obligation: "lead:" + due.ID.String(), Action: crmcontracts.HomeDecisionActionWait},
+		{Obligation: "lead:" + buyer.ID.String(), Action: crmcontracts.HomeDecisionActionCheck, Why: "Check the reply."},
+	}}
+	rows := []contacts.HomeLead{old, pitch, buyer, due}
+	section := homeLeadSection(rows, day)
+	if section.DormantCount == nil || *section.DormantCount != 1 || section.Folded == nil || section.Folded.Count != 1 || len(section.Rows) != 2 {
+		t.Fatalf("unexpected section %+v", section)
+	}
+	for _, r := range section.Rows {
+		if r.Id.String() == buyer.ID.String() && (r.AssessmentReason == nil || *r.AssessmentReason != "Check the reply." || r.Action.Kind != crmcontracts.HomeLeadActionKindOpenLead) {
+			t.Fatalf("wrong lead advice %+v", r)
+		}
+	}
+	rows[1].LastActivityAt = &at
+	rows[1].LastCaptureAt = &day.asOf
+	if got := homeLeadSection(rows, day); len(got.Rows) != 3 {
+		t.Fatal("older skip hid a new enquiry")
+	}
+}
+
+func TestDealReviewDoesNotPromptAnotherEmailDuringAWait(t *testing.T) {
+	day := leadDay()
+	at := day.asOf.Add(-48 * time.Hour)
+	sent := at.Add(time.Hour)
+	lead := contacts.HomeLead{ID: ids.NewV7(), OwnerID: new(ids.NewV7()), Status: "engaged", HasEmail: true, LastInboundAt: &at, LastOutboundAt: &sent}
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + lead.ID.String(), Action: crmcontracts.HomeDecisionActionWait, LeadIntent: new(crmcontracts.LeadIntentBuyer), SuggestDeal: new(true), Why: "Review the project while waiting for the reply."}}}
+	got := homeLeadSection([]contacts.HomeLead{lead}, day)
+	if len(got.Rows) != 1 || got.Rows[0].SuggestDeal == nil || !*got.Rows[0].SuggestDeal || got.Rows[0].Action.Kind != crmcontracts.HomeLeadActionKindOpenLead {
+		t.Fatalf("internal review missing: %+v", got)
+	}
+	lead.HasEmail = false
+	if len(homeLeadSection([]contacts.HomeLead{lead}, day).Rows) != 0 {
+		t.Fatal("a masked address still prompted qualification")
+	}
+}
+
+func TestNoticeCannotReviveSavedBuyerAdvice(t *testing.T) {
+	for _, status := range []string{"automatic_reply", "delivery_failed"} {
+		day := leadDay()
+		lead := dueAttempt("Call", -2, 4)
+		lead.AssessmentStatus = status
+		key := "lead:" + lead.ID.String()
+		day.review = &crmcontracts.HomeReview{First: &key, Decisions: []crmcontracts.HomeDecision{{Obligation: key, Action: crmcontracts.HomeDecisionActionAct, Why: "They replied.", SuggestDeal: new(true)}}}
+		rows := homeLeadSection([]contacts.HomeLead{lead}, day).Rows
+		if len(rows) != 1 || rows[0].NextAttempt == nil || rows[0].State != crmcontracts.HomeLeadRowStateAttemptDue || rows[0].AssessmentReason != nil || rows[0].SuggestDeal != nil || day.review.First != nil || len(day.review.Decisions) != 0 {
+			t.Fatalf("%s lost the call or retained advice: %+v", status, rows)
+		}
+		lead.NextTaskDueAt = nil
+		if got := len(homeLeadSection([]contacts.HomeLead{lead}, day).Rows); (got == 1) != (status == "delivery_failed") {
+			t.Fatalf("%s has %d actions", status, got)
+		}
+	}
+}

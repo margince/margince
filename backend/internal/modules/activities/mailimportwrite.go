@@ -97,12 +97,10 @@ func actingHumanAddresses(ctx context.Context, tx pgx.Tx) (map[string]bool, erro
 	return map[string]bool{email: true}, nil
 }
 
-// loggedSenderIsMachine stamps sender_is_machine from the From the caller
-// stated, by the rule capture stamps with. A log with no From is a human's
-// own account, never classified from the record it is filed on.
+// Use only evidence on this message, never the record it is filed on.
 func loggedSenderIsMachine(in LogActivityInput) bool {
 	if in.Direction == nil {
 		return false
 	}
-	return mailidentity.InboundFromSendingSystem(in.Kind, *in.Direction, in.EmailFrom)
+	return mailidentity.InboundFromSendingSystem(in.Kind, *in.Direction, in.EmailFrom, deref(in.Subject))
 }

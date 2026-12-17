@@ -128,7 +128,9 @@ Every Margince message row carries one audience mark:
 linked record still decides whether the row appears at all.
 
 A withheld message still shows up. You see its date, which way it went and the record it is filed under, and the text is hidden.
-Withheld emails next to each other share one line, such as "5 emails not shared with you". "5+" means more can load. A withheld email in a conversation you can read stays in that conversation's row instead. **Open** the line to see each email with its holders. When you can ask for it, the email also has the button to ask them to share.
+Withheld emails next to each other share one line, such as "5 emails not shared with you". "5+" means more can load. A withheld email in a conversation you can read stays in that conversation's row instead.
+
+**Open** the line to see each email. Open one of those emails to see whose mailbox holds it. When you can ask for it, the email also has the button to ask them to share.
 
 ### Why is an email hidden from me?
 When an email in Margince shows "This message is not shared with you" or **Withheld**, you were not in its audience. The mailbox that captured it keeps it to the colleagues who were on it.

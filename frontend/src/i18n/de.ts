@@ -6649,6 +6649,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.bulkOwnerPick": "Verantwortung wählen",
   "lead.bulkAssign": "Zuweisen",
   "lead.bulkReturn": "Zuweisung aufheben",
+  "lead.reviewArchive": "Archivierung prüfen",
+  "lead.confirmArchive": "Disqualifizieren und archivieren",
+  "lead.archiveHint":
+    "Diese importierten Leads sind älter als 60 Tage und haben keine erfassten Aktivitäten. Wähle die zu prüfenden Leads und einen Grund aus. Nichts wird automatisch archiviert.",
+  "lead.archiveBody":
+    "Die ausgewählten Leads verschwinden aus der aktiven Arbeit und aus Auswahllisten und verlieren alle Tags. Du kannst jeden Lead einzeln wieder öffnen. Inaktive Leads mit Änderungen seit der Prüfung bleiben aktiv.",
+  "lead.archiveChanged":
+    "Die Auswahl hat sich geändert. Schließe das Fenster und prüfe die Leads erneut.",
+  "lead.archiveSkipped_one":
+    "{count} Lead übersprungen. Prüfe die übrigen Leads.",
+  "lead.archiveSkipped_other":
+    "{count} Leads übersprungen. Prüfe die übrigen Leads.",
   "lead.bulkDisqualify": "Disqualifizieren",
   "lead.bulkDisqualifyTitle_one": "Diesen Lead disqualifizieren?",
   "lead.bulkDisqualifyTitle_other": "{count} Leads disqualifizieren?",
@@ -6760,6 +6772,32 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.terminalPromoted": "Qualifiziert. Dieser Lead ist schreibgeschützt.",
   "lead.terminalMerged": "Zusammengeführt. Dieser Lead ist schreibgeschützt.",
   "lead.terminalArchived": "Archiviert. Dieser Lead ist schreibgeschützt.",
+  "lead.intent.buyer": "Kaufanfrage",
+  "lead.intent.vendor": "Anbieterangebot",
+  "lead.intent.recruitment": "Personalgewinnung",
+  "lead.intent.spam": "Möglicher Spam",
+  "lead.intent.unclear": "Anliegen unklar",
+  "lead.intent.reviewDeal": "Deal prüfen",
+  "lead.intent.withdrawn":
+    "Der Vorschlag für einen Deal ist nicht mehr verfügbar. Prüfe die letzte Aktivität vor der Bestätigung.",
+  "lead.intent.dealOptions":
+    "Prüfe die Optionen für Kontakt und Deal. Erst nach deiner Bestätigung ändert sich etwas.",
+  "lead.assessment.dormant": "Ruhend",
+  "lead.assessment.dormantWhy":
+    "Importierter Lead ohne erfasste Aktivität oder offene Aufgabe.",
+  "lead.assessment.prospect": "Potenzieller Kunde",
+  "lead.assessment.prospectWhy": "Noch kein laufendes Gespräch.",
+  "lead.assessment.review": "Prüfen",
+  "lead.assessment.reviewWhy":
+    "Prüfe vor der Kontaktaufnahme die letzte Aktivität.",
+  "lead.assessment.waiting": "Antwort ausstehend",
+  "lead.assessment.waitingWhy": "Dein Team hat die letzte Nachricht gesendet.",
+  "lead.assessment.failed": "Zustellung fehlgeschlagen",
+  "lead.assessment.failedWhy":
+    "Prüfe vor dem nächsten Versuch die E-Mail-Adresse.",
+  "lead.assessment.automatic": "Automatische Antwort",
+  "lead.assessment.automaticWhy":
+    "Eine automatische Antwort bestätigt kein Interesse.",
   "lead.statusNew": "Neu",
   "lead.statusContacted": "Kontaktiert",
   "lead.statusEngaged": "Im Gespräch",
@@ -6785,6 +6823,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.shortfall.noTitle": "Kein Jobtitel hinterlegt.",
   "lead.shortfall.titleNotSenior":
     "„{title}“ ist kein Jobtitel einer Führungskraft, den das Modell erkennt.",
+  "lead.scoreReplyUnconfirmed":
+    "Der gespeicherte Wert zählt eine Antwort, für die kein Nachweis mehr vorliegt.",
   "lead.scoreNotStoredYet":
     "Die Aufschlüsselung dieses Scores ist noch nicht gespeichert. Die nächste Aktualisierung zeigt sie.",
   "lead.scoreLoading": "Score-Faktoren werden geladen…",
@@ -13805,6 +13845,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "homeReview.renew":
     "Der Zugriff ist abgelaufen oder hat sich geändert. Schalte die Funktion aus und wieder ein, um den Lesezugriff auf Deals, Leads, Aufgaben und Auszüge aus E-Mails und anderen Aktivitäten zu erneuern.",
   "homeReview.unavailable": "Keine aktuelle Einschätzung der Prioritäten.",
+  "homeReview.previous":
+    "Zuletzt geprüft am {when}. Neue Aktivitäten fließen in die nächste Prüfung ein.",
   "homeReview.pending": "Die Einschätzung der Prioritäten steht noch aus.",
   "homeReview.access": "Zugriff prüfen",
   "homeReview.more": "Weitere Prioritäten",
@@ -18414,8 +18456,29 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "users.handover.heldMail_other":
     "{name} hält außerdem {count} geschäftliche Threads vor dem Team zurück. Wer die Arbeit übernimmt, kann sie lesen und entscheiden, ob sie geteilt werden.",
   "users.handover.nothingMoved": "Es war nichts mehr zu übergeben.",
-  "users.handover.left":
-    "Noch bei {name}: {records}. Diese darfst du nicht ändern.",
+  "users.handover.left": "Noch bei {name}: {records}.",
+  "users.handover.stayedTitle": "Diese Datensätze sind bei {name} geblieben:",
+  "users.handover.stayedUnseen_one":
+    "{count} Datensatz ist bei {name} geblieben.",
+  "users.handover.stayedUnseen_other":
+    "{count} Datensätze sind bei {name} geblieben.",
+  "users.handover.stayedRole": "{role} ist bei {name} geblieben.",
+  "users.handover.stayedOwner": "Der Datensatz ist bei {name} geblieben.",
+  "users.handover.stayedMore_one": "Und {count} weiterer Datensatz.",
+  "users.handover.stayedMore_other": "Und {count} weitere Datensätze.",
+  "users.handover.kind.lead": "Lead",
+  "users.handover.kind.contact": "Kontakt",
+  "users.handover.kind.company": "Unternehmen",
+  "users.handover.kind.deal": "Deal",
+  "users.handover.kind.project": "Projekt",
+  "users.handover.reason.receiver_cannot_edit":
+    "{receiver} darf diesen Eintrag ({kind}) nicht bearbeiten. Teile ihn mit {receiver} mit Bearbeitungsrechten oder wähle jemand anderen.",
+  "users.handover.reason.caller_cannot_edit":
+    "Du darfst diesen Eintrag ({kind}) nicht bearbeiten. Frage den Verantwortlichen oder einen Admin.",
+  "users.handover.reason.role_unavailable":
+    "Die Rolle {role} kann nicht mehr vergeben werden. Entferne sie vom Datensatz oder schalte die Rolle wieder ein.",
+  "users.handover.reason.other":
+    "Dieser Eintrag ({kind}) hat die Änderung abgelehnt. Öffne ihn, um den Grund zu sehen.",
   "users.handover.leads_one": "{count} Lead",
   "users.handover.leads_other": "{count} Leads",
   "users.handover.contacts_one": "{count} Kontakt",
@@ -27350,6 +27413,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.amount.masked": "Betrag verborgen",
   "home.row.new": "Neu",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.dormant_one": "{count} ruhender Lead",
+  "home.leads.dormant_other": "{count} ruhende Leads",
   "home.leads.title": "Leads",
   "home.leads.meta_one": "{count} Lead für heute",
   "home.leads.meta_other": "{count} Leads für heute",

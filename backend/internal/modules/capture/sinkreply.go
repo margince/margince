@@ -3,16 +3,6 @@
 
 package capture
 
-// The reply half of the capture Sink (CAP-FORMULA-1): an INBOUND message in a
-// thread we previously wrote OUTBOUND in is a reply, and the engagement signal
-// scoring feeds on that fact.
-//
-// The formula keys on nothing but thread_key and direction, so it holds for any
-// threaded medium — mail and the channel connectors alike. What differs between
-// them is only how the record NAMES its human, and counterpartyShapeOf
-// (sinkchannel.go) is already the one place capture asks that question. This
-// file routes through it rather than assuming an answer.
-
 import (
 	"context"
 	"errors"
@@ -54,47 +44,15 @@ type replyOrigin struct {
 	contactID *ids.ContactID
 }
 
-// emitReply is CAP-FORMULA-1: an inbound message in a thread we previously
-// wrote outbound in is a reply, the engagement signal scoring feeds on.
-// Emitted only when the activity row is new, so the at-least-once sync loop
-// cannot double-fire it; never a subject heuristic.
+// A notice can carry the same thread as a customer reply. Suppress it
+// before downstream automations see an engagement event.
 func (s *Sink) emitReply(ctx context.Context, tx pgx.Tx, auditID ids.UUID, id ids.ActivityID, rec connector.NormalizedRecord, fields ActivityFields) error {
-	if fields.Direction != connector.DirectionInbound || rec.ThreadKey == "" {
+	if fields.Direction != connector.DirectionInbound || rec.ThreadKey == "" || senderIsMachine(rec, fields) {
 		return nil
 	}
 	var matched ids.UUID
-	// archived_at IS NULL is the formula's own prior-outbound scan. An archived
-	// message is off the timeline. Its consumers could not read back a reply
-	// fact that named one as the matched outbound.
-	//
-	// Archiving here is not only a human act: the retention evaluator
-	// (privacy/retention.go) and the noise sweep (activities/capturenoise.go)
-	// both archive activities by machine. So an installation running a retention
-	// policy stops reply-detecting threads whose outbound legs have aged out,
-	// even for a customer replying today. That follows the formula rather than
-	// this file's choosing, and it is the behaviour the spec pins.
-	//
-	// Matched within one medium, as a security control. thread_key is one flat
-	// namespace holding both a mail thread root and a channel's
-	// `<provider>:<bot>:<chat>` key. The mail half is attacker-supplied: it is the
-	// message's own References root, which the sender chooses. A forged References
-	// header could name a Telegram conversation. Both parts of its key are
-	// discoverable: a bot id is public, and a private chat's id is the user's
-	// own. Without the medium match, that forgery manufactures a reply fact
-	// against a conversation the sender was never in. A reply is answered on the medium it arrived on, so
-	// a cross-medium match could never be actionable.
-	//
-	// It matches on the pair because kind alone no longer discriminates. Every
-	// channel row carries kind='message' whatever carried it. So kind separates
-	// mail from channel, but not one transport from another, and the same forgery
-	// would reach across providers. `IS NOT DISTINCT FROM` lets one statement serve
-	// both. Mail compares NULL to NULL and matches; a channel compares provider to
-	// provider.
-	//
-	// The thread key is the only bound. A forged References header may name a
-	// thread the sender was never on. It still has to match an outbound leg of
-	// that thread, on the same medium, that this installation sent. The index
-	// idx_activity_channel_thread serves it.
+	// A sender can choose a mail thread key that names another channel.
+	// Match both kind and provider so only the same medium can earn a reply.
 	err := tx.QueryRow(ctx, `
 		SELECT id FROM activity
 		 WHERE thread_key = $1 AND direction = 'outbound' AND kind = $2

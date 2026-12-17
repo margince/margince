@@ -31,6 +31,7 @@ import { useOwnToast } from "../../design-system/toast";
 import { industryOptions } from "../../format/industry";
 import { leadStatusLabel } from "../../format/leadstatus";
 import { useLocale, useT } from "../../i18n";
+import { useCan, useCanWrite } from "../../lib/capability";
 import { salutationField, salutationFilter } from "../../lib/contactsalutation";
 import { leadIdentityName } from "../../lib/leadname";
 import {
@@ -74,7 +75,10 @@ export { mapLeadBody, UNASSIGNED_OWNER } from "./leads.list.queries";
 
 export type Lead = components["schemas"]["Lead"];
 
-const leadStatusFilterOptions = LEAD_STATUS_FILTER_OPTIONS;
+const leadStatusFilterOptions = [
+  ...LEAD_STATUS_FILTER_OPTIONS,
+  { value: "dormant", label: "lead.assessment.dormant" },
+] as const;
 
 // A status is a lifecycle the Status filter and the board's columns already
 // cut by, so it is a quick filter rather than a tab. A quick filter whose dial
@@ -84,6 +88,14 @@ const LEAD_QUICK_FILTERS: readonly QuickFilterSpec[] = [
   { label: leadStatusLabel("new"), filters: { status: "new" } },
   { label: "lead.sla.atRisk", filters: { sla_state: "at_risk" } },
 ];
+
+function leadQuickFilters(showDormant: boolean): readonly QuickFilterSpec[] {
+  if (!showDormant) return LEAD_QUICK_FILTERS;
+  return [
+    ...LEAD_QUICK_FILTERS,
+    { label: "lead.assessment.dormant", filters: { status: "dormant" } },
+  ];
+}
 
 const LEAD_SLA_STATES = [
   { value: "breached", label: "lead.sla.breached" },
@@ -175,19 +187,17 @@ function LeadsWorkbench({
   const assignedAway = useOwnToast({ leavesWithCaller: true });
   const bulkDone = useBulkDoneMessage();
   const showingMine = state.query.filters.owner_id === viewerId;
+  const canDisqualify = useCanWrite("lead", "delete");
+  const readsActivity = useCan("activity", "read");
   const chosen = useRowSelection({
     rows: state.held ?? state.rows,
     keyOf: (lead) => lead.id,
     limit: BULK_MAX_ITEMS,
   });
-  // The board/table choice is a dial like the filters beside it, so it lives in
-  // the address: a reader can link to the board, and it survives a reload. It
-  // is the screen's OWN name rather than a wire one, because which of the two
-  // is drawn changes nothing about which leads exist — the same split the deals
-  // screen makes.
   const [params] = useUrlParams();
   const view: "table" | "board" =
     params.get(LEAD_VIEW_PARAM) === "board" ? "board" : "table";
+  const showDormant = readsActivity && view === "table";
   const setView = (next: "table" | "board") =>
     replaceDial(LEAD_VIEW_PARAM, next === "board" ? next : undefined);
   const origins = useLeadOrigins();
@@ -218,7 +228,17 @@ function LeadsWorkbench({
   return (
     <ListTable
       customFieldsKind="lead"
-      banner={segregationNote}
+      banner={
+        state.query.filters.status === "dormant" &&
+        canDisqualify &&
+        showDormant ? (
+          <Callout kind="standing" title={t("lead.assessment.dormant")}>
+            {t("lead.archiveHint")}
+          </Callout>
+        ) : (
+          segregationNote
+        )
+      }
       searchHint="lead.searchHint"
       title={pageName}
       emptyNote={
@@ -333,24 +353,27 @@ function LeadsWorkbench({
         bar: (
           <LeadBulkBar
             leads={chosen.selectedRows}
-            // The rows that went through leave the selection. The ones that
-            // refused stay in it, named, so the reader can retry them once the
-            // list has refetched their versions.
+            canDisqualify={
+              canDisqualify &&
+              chosen.selectedRows.every(
+                (row) =>
+                  row.writable === true &&
+                  (row.assessment_status !== "dormant" ||
+                    (readsActivity && row.version !== undefined)),
+              )
+            }
             onDone={(outcomes, action) => {
               chosen.replace(outcomes.filter((o) => o.error).map((o) => o.id));
               // Each run says its own thing; a sentence about the last one
               // must not stand beside this one's rows.
               assignedAway.withdraw();
               const moved = outcomes.filter((o) => !o.error);
-              if (moved.length === 0) return;
+              if (moved.length === 0 && action.kind === "assign") return;
               if (
                 action.kind === "assign" &&
                 showingMine &&
                 action.ownerId !== viewerId
               ) {
-                // The verb goes through `action`. The region draws it as one
-                // control on one ground, not a `Button` on the toast's dark
-                // plate, and withdraws the message once pressed.
                 const names = moved.map((o) => o.name).join(", ");
                 const owner = action.ownerName;
                 assignedAway.show(
@@ -370,7 +393,13 @@ function LeadsWorkbench({
                   },
                 );
               } else {
-                assignedAway.show(bulkDone(moved.length, action));
+                assignedAway.show(
+                  bulkDone(
+                    moved.length,
+                    action,
+                    outcomes.length - moved.length,
+                  ),
+                );
               }
             }}
           />
@@ -414,7 +443,7 @@ function LeadsWorkbench({
       // The one ownership dial every record list carries (DM-VOCAB-OWN-1):
       // mine, my team's, the unowned queue.
       dataChips={[...ownerChips, ...leadCompanyChips(t, locale, withheld)]}
-      quickFilters={LEAD_QUICK_FILTERS}
+      quickFilters={leadQuickFilters(showDormant)}
       views={[
         ...standardViews(viewerId, { sort: "", mineFirst: !opensOnAll }),
         // The unassigned queue as a VIEW, not only a chip: a lead nobody

@@ -150,7 +150,12 @@ function blockOf(element: HTMLElement): string {
   }
   if (tag === "PRE") {
     const body = element.textContent ?? "";
-    const fence = body.includes("```") ? "~~~" : "```";
+    // A fence closes on a run of its character at least as long as its own.
+    // So it is one longer than any run of that character in the body.
+    const mark = body.includes("```") ? "~" : "`";
+    const runs = body.match(mark === "~" ? /~+/g : /`+/g) ?? [];
+    const longest = runs.reduce((most, run) => Math.max(most, run.length), 2);
+    const fence = mark.repeat(longest + 1);
     return `${fence}\n${body.replace(/\n$/, "")}\n${fence}`;
   }
   if (tag === "HR") return "---";
@@ -319,8 +324,16 @@ function italicMarks(markdown: string): string {
   });
 }
 
+// Each line is a span of its own, so a mark or link written once per line
+// never splits a span's backticks across two lines.
 function codeSpan(code: string): string {
-  const text = withoutPlaceholders(code);
+  return withoutPlaceholders(code)
+    .split("\n")
+    .map((line) => (line === "" ? line : codeLine(line)))
+    .join("\n");
+}
+
+function codeLine(text: string): string {
   const longest = Math.max(
     0,
     ...(text.match(/`+/g) ?? []).map((run) => run.length),

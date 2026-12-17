@@ -44,11 +44,11 @@ func InspectMemberAssignmentsTx(ctx context.Context, tx pgx.Tx, member ids.UUID,
 		if receiver == nil {
 			continue
 		}
-		allowed, err := assignmentTransferAllowed(ctx, tx, row, *receiver)
+		refusal, err := assignmentRefusal(ctx, tx, row, *receiver)
 		if err != nil {
 			return snapshot, err
 		}
-		if allowed {
+		if refusal == "" {
 			snapshot.Transferable++
 		}
 	}
@@ -59,7 +59,7 @@ func memberAssignmentsTx(ctx context.Context, tx pgx.Tx, member ids.UUID) ([]ass
 	if err := auth.Require(ctx, "user_admin", principal.ActionUpdate); err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT id FROM record_assignment WHERE user_id=@member AND archived_at IS NULL ORDER BY id`, pgx.StrictNamedArgs{memberTransferArgument: member})
+	rows, err := tx.Query(ctx, `SELECT id FROM record_assignment WHERE user_id=@member AND archived_at IS NULL AND source IS DISTINCT FROM @automatic ORDER BY id`, memberArguments(member))
 	if err != nil {
 		return nil, err
 	}
@@ -89,6 +89,13 @@ const memberAssignmentParents = ` FROM record_assignment a
  LEFT JOIN project p ON p.id=a.project_id
  WHERE a.user_id=@member AND a.archived_at IS NULL`
 
+// personalAssignments leaves out the responsibilities Margince added itself.
+const personalAssignments = ` AND a.source IS DISTINCT FROM @automatic`
+
+func memberArguments(member ids.UUID) pgx.StrictNamedArgs {
+	return pgx.StrictNamedArgs{memberTransferArgument: member, "automatic": AutomaticSource}
+}
+
 func memberAssignmentSummaryTx(ctx context.Context, tx pgx.Tx, member ids.UUID) (workforce.MemberWorkSnapshot, error) {
 	var snapshot workforce.MemberWorkSnapshot
 	if err := auth.Require(ctx, "user_admin", principal.ActionUpdate); err != nil {
@@ -97,7 +104,7 @@ func memberAssignmentSummaryTx(ctx context.Context, tx pgx.Tx, member ids.UUID) 
 	var stamp string
 	err := tx.QueryRow(ctx, `SELECT count(*) FILTER(WHERE COALESCE(c.archived_at,d.archived_at,p.archived_at) IS NULL),
  COALESCE(string_agg(a.id::text || ':' || a.version::text || ':' || COALESCE(c.version,d.version,p.version)::text || ':' ||
- (COALESCE(c.archived_at,d.archived_at,p.archived_at) IS NULL)::text,';' ORDER BY a.id),'')`+memberAssignmentParents, pgx.StrictNamedArgs{memberTransferArgument: member}).Scan(&snapshot.Owned, &stamp)
+ (COALESCE(c.archived_at,d.archived_at,p.archived_at) IS NULL)::text,';' ORDER BY a.id),'')`+memberAssignmentParents+personalAssignments, memberArguments(member)).Scan(&snapshot.Owned, &stamp)
 	snapshot.Stamp = []string{"record_assignment:" + stamp}
 	return snapshot, err
 }
@@ -115,21 +122,30 @@ func assignmentParentLive(ctx context.Context, tx pgx.Tx, row assignmentRow) (bo
 	return live, err
 }
 
-func assignmentTransferAllowed(ctx context.Context, tx pgx.Tx, row assignmentRow, receiver principal.Principal) (bool, error) {
+// assignmentRefusal names the first check that stops row moving to receiver,
+// or "" when it can move.
+func assignmentRefusal(ctx context.Context, tx pgx.Tx, row assignmentRow, receiver principal.Principal) (crmcontracts.UserHandoverStayedReason, error) {
 	if receiver.Type != principal.PrincipalHuman {
-		return false, nil
+		return crmcontracts.UserHandoverStayedReasonOther, nil
 	}
 	if err := readAssignableRole(ctx, tx, row.RoleID, row.RecordType, crmcontracts.AssignmentSubjectKindUser, false); err != nil {
 		if assignmentTransferRefused(err) {
-			return false, nil
+			return crmcontracts.UserHandoverStayedReasonRoleUnavailable, nil
 		}
-		return false, err
+		return "", err
 	}
 	allowed, err := auth.WritableLiveBy(ctx, tx, string(row.RecordType), row.RecordID)
-	if err != nil || !allowed {
-		return false, err
+	if err != nil {
+		return "", err
 	}
-	return auth.WritableLiveBy(principal.WithActor(ctx, receiver), tx, string(row.RecordType), row.RecordID)
+	if !allowed {
+		return crmcontracts.UserHandoverStayedReasonCallerCannotEdit, nil
+	}
+	allowed, err = auth.WritableLiveBy(principal.WithActor(ctx, receiver), tx, string(row.RecordType), row.RecordID)
+	if err != nil || allowed {
+		return "", err
+	}
+	return crmcontracts.UserHandoverStayedReasonReceiverCannotEdit, nil
 }
 
 // ArchiveRetiredMemberAssignmentsTx ends stale responsibilities without changing a retired parent.
@@ -162,6 +178,54 @@ func ArchiveRetiredMemberAssignmentsTx(ctx context.Context, tx pgx.Tx, member id
 	}
 	for _, row := range endedRows {
 		if err := archiveAssignmentTx(ctx, tx, assignmentRow{ID: row.ID, Version: row.Version}, map[string]any{"ended_with_parent": true}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// EndAutomaticMemberAssignmentsTx ends the responsibilities Margince added by
+// itself once the member has left. An active member keeps them.
+func EndAutomaticMemberAssignmentsTx(ctx context.Context, tx pgx.Tx, member ids.UUID) error {
+	if err := auth.Require(ctx, "user_admin", principal.ActionUpdate); err != nil {
+		return err
+	}
+	var departed bool
+	err := tx.QueryRow(ctx, `SELECT status='deactivated' OR archived_at IS NOT NULL FROM app_user WHERE id=@member`,
+		pgx.StrictNamedArgs{memberTransferArgument: member}).Scan(&departed)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !departed {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return endAutomaticAssignmentsTx(ctx, tx, member)
+}
+
+// EndAutomaticMemberAssignmentsOnRemovalTx ends them for a member being removed or merged away.
+func EndAutomaticMemberAssignmentsOnRemovalTx(ctx context.Context, tx pgx.Tx, member ids.UUID) error {
+	if err := auth.Require(ctx, "user_admin", principal.ActionUpdate); err != nil {
+		return err
+	}
+	return endAutomaticAssignmentsTx(ctx, tx, member)
+}
+
+func endAutomaticAssignmentsTx(ctx context.Context, tx pgx.Tx, member ids.UUID) error {
+	rows, err := tx.Query(ctx, `SELECT id,version FROM record_assignment
+		WHERE user_id=@member AND archived_at IS NULL AND source=@automatic ORDER BY id FOR UPDATE`, memberArguments(member))
+	if err != nil {
+		return err
+	}
+	type label struct {
+		ID      ids.UUID
+		Version int64
+	}
+	labels, err := pgx.CollectRows(rows, pgx.RowToStructByPos[label])
+	if err != nil {
+		return err
+	}
+	for _, l := range labels {
+		if err := archiveAssignmentTx(ctx, tx, assignmentRow{ID: l.ID, Version: l.Version}, map[string]any{"ended_with_member": true}); err != nil {
 			return err
 		}
 	}

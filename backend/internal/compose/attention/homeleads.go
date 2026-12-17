@@ -68,18 +68,52 @@ func (s *Service) WithHomeLeads(src HomeLeadSource) *Service {
 
 // homeLeadDay is the reader's day the lead rows are judged against.
 type homeLeadDay struct {
-	asOf  time.Time
-	loc   *time.Location
-	brief *time.Time
+	asOf   time.Time
+	loc    *time.Location
+	brief  *time.Time
+	review *crmcontracts.HomeReview
 }
 
 // homeLeadSection sorts the leads into Home's rows and the folded line.
 func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.HomeLeads {
 	var shown []homeLeadEntry
+	dormant := 0
+	decisions := leadDecisions(day.review)
+	stale := make(map[string]bool)
 	var folded, waiting []contacts.HomeLead
 	for _, lead := range leads {
-		if state, ok := homeLeadState(lead, day); ok {
-			shown = append(shown, homeLeadEntry{lead: lead, state: state})
+		if lead.AssessmentStatus == "dormant" {
+			dormant++
+			continue
+		}
+		d, assessed := decisions[lead.ID.String()]
+		state, due := homeLeadState(lead, day)
+		if assessed && (contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)) ||
+			(day.review.AsOf != nil && lead.LastCaptureAt != nil && lead.LastCaptureAt.After(*day.review.AsOf))) {
+			stale[lead.ID.String()] = true
+			d, assessed = crmcontracts.HomeDecision{}, false
+		}
+		if !lead.HasEmail || lead.OwnerID == nil || lead.LastInboundAt == nil || !contacts.LeadStatus(lead.Status).Open() {
+			d.SuggestDeal = nil
+		}
+		if assessed && lead.NextTaskDueAt == nil {
+			switch d.Action {
+			case crmcontracts.HomeDecisionActionSkip, crmcontracts.HomeDecisionActionWait:
+				if day.review.Coverage != crmcontracts.HomeReviewCoveragePending {
+					due = false
+				}
+			case crmcontracts.HomeDecisionActionAct, crmcontracts.HomeDecisionActionCheck:
+				if !due {
+					state, due = crmcontracts.HomeLeadRowStateAttemptDue, true
+				}
+			}
+		}
+		// Waiting for a buyer still leaves the seller free to review a deal internally.
+		if !due && d.SuggestDeal != nil && *d.SuggestDeal && lead.NextTaskDueAt == nil {
+			state, due = crmcontracts.HomeLeadRowStateAttemptDue, true
+		}
+		if due {
+			shown = append(shown, homeLeadEntry{lead: lead, state: state, decision: d})
 			continue
 		}
 		if repliedToday(lead, day) {
@@ -88,9 +122,16 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 		}
 		folded = append(folded, lead)
 	}
+	if len(stale) > 0 {
+		dropDecisions(day.review, "lead:", stale)
+	}
+
 	slices.SortFunc(shown, compareHomeLeads)
 	out := crmcontracts.HomeLeads{
 		Rows: make([]crmcontracts.HomeLeadRow, 0, len(shown)), Folded: homeLeadFold(folded), Waiting: homeLeadWaiting(waiting),
+	}
+	if dormant > 0 {
+		out.DormantCount = &dormant
 	}
 	for rank, entry := range shown {
 		out.Rows = append(out.Rows, homeLeadRow(entry, rank, day))
@@ -99,8 +140,9 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 }
 
 type homeLeadEntry struct {
-	lead  contacts.HomeLead
-	state crmcontracts.HomeLeadRowState
+	lead     contacts.HomeLead
+	state    crmcontracts.HomeLeadRowState
+	decision crmcontracts.HomeDecision
 }
 
 // ReviewLead keeps today's replies for context even when no action is due.
@@ -114,6 +156,13 @@ func ReviewLead(lead contacts.HomeLead, now time.Time) (crmcontracts.HomeLeadRow
 // A lead that was answered, whose attempt is not due, is folded.
 func homeLeadState(lead contacts.HomeLead, day homeLeadDay) (crmcontracts.HomeLeadRowState, bool) {
 	switch {
+	case lead.AssessmentStatus == "delivery_failed":
+		return crmcontracts.HomeLeadRowStateAttemptDue, true
+	case lead.AssessmentStatus == "waiting" || lead.AssessmentStatus == "automatic_reply":
+		if lead.NextTaskDueAt == nil || deadline.DayPassed(day.asOf, *lead.NextTaskDueAt, day.loc) {
+			return "", false
+		}
+		return crmcontracts.HomeLeadRowStateAttemptDue, true
 	case lead.OwesReply:
 		return crmcontracts.HomeLeadRowStateReplyDue, true
 	case lead.LastInboundAt != nil && lead.LastOutboundAt != nil && lead.LastInboundAt.After(*lead.LastOutboundAt):
@@ -213,6 +262,17 @@ func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) crmcontracts.Ho
 		Channels:      crmcontracts.HomeLeadChannels{Email: lead.HasEmail, Call: lead.HasPhone},
 		Action:        crmcontracts.HomeLeadAction{Kind: homeLeadAction(lead)},
 	}
+	if status := crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus); status.Valid() {
+		row.AssessmentStatus = &status
+	}
+	row.LeadIntent = entry.decision.LeadIntent
+	row.SuggestDeal = entry.decision.SuggestDeal
+	if entry.decision.Why != "" {
+		row.AssessmentReason = &entry.decision.Why
+	}
+	if entry.decision.Why != "" && lead.NextTaskDueAt == nil {
+		row.Action.Kind = crmcontracts.HomeLeadActionKindOpenLead
+	}
 	if lead.Phone != "" {
 		row.Channels.Phone = &lead.Phone
 	}
@@ -230,6 +290,8 @@ func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) crmcontracts.Ho
 // else call, else open the lead.
 func homeLeadAction(lead contacts.HomeLead) crmcontracts.HomeLeadActionKind {
 	switch {
+	case contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)):
+		return crmcontracts.HomeLeadActionKindOpenLead
 	case lead.HasEmail:
 		return crmcontracts.HomeLeadActionKindEmail
 	case lead.HasPhone:

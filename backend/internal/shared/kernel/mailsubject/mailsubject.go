@@ -18,6 +18,23 @@ import (
 	"unicode"
 )
 
+// Match only the outer prefix. A sender can reply to a delivery report
+// or forward an automatic reply. Go and PostgreSQL read the same patterns.
+const (
+	AutomaticReplyPattern  = `(?i)^\s*(automatic\s+reply|automatische\s+antwort|abwesenheitsnotiz|out\s+of\s+office)\s*:`
+	DeliveryFailurePattern = `(?i)^\s*((undeliverable|unzustellbar)\s*:|(delivery\s+status\s+notification\s*\(failure\)|undelivered mail returned to sender|mail delivery failed:\s*returning message to sender)\s*$)`
+)
+
+var (
+	automaticReply  = regexp.MustCompile(AutomaticReplyPattern)
+	deliveryFailure = regexp.MustCompile(DeliveryFailurePattern)
+)
+
+// IsNotice recognizes client-generated subjects when the original headers are missing.
+func IsNotice(subject string) bool {
+	return automaticReply.MatchString(subject) || deliveryFailure.MatchString(subject)
+}
+
 // ReplyPrefixes are the ways a client marks a subject as a reply, in the
 // languages this product writes. Lower case, colon included. "antwort:" is
 // left out: adding it means rebuilding the answered-check index.

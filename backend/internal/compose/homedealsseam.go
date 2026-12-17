@@ -146,6 +146,14 @@ func (h homeDealSource) read(ctx context.Context, tx pgx.Tx, reader ids.UUID, on
 		return attention.HomeDealsRead{}, err
 	}
 	rows, total, masked, unpriced := buildHomeRows(f)
+	if first := f.priorities.Review.First; first != nil {
+		for _, d := range f.priorities.Review.Decisions {
+			if d.Obligation == *first && d.Action == crmcontracts.HomeDecisionActionUnknown {
+				f.priorities.Review.First = nil
+				break
+			}
+		}
+	}
 	var workNext []crmcontracts.HomeWorkNext
 	if only == nil {
 		workNext = f.priorities.WorkNext(rows, f.lastExchange, f.now)
@@ -418,7 +426,7 @@ func (f *homeFacts) readPriorities(ctx context.Context, tx pgx.Tx, parts homeRea
 func homePrioritiesFor(review sellerday.Read) (attention.HomePriorities, error) {
 	result, found, err := review.Result()
 	priorities := attention.PersonalPriorities(result, found)
-	if err == nil && !found && review.Granted() {
+	if err == nil && review.Granted() && (!found || !review.Current()) {
 		priorities.Review.Coverage = crmcontracts.HomeReviewCoveragePending
 	}
 	return priorities, err

@@ -216,14 +216,21 @@ func leadIndustryCarry(ctx context.Context, tx pgx.Tx, company *ids.CompanyID, i
 
 // readLeadOffered is the lead GET /leads/{id} answers: the lead, with the
 // company match it offers.
-func readLeadOffered(ctx context.Context, tx pgx.Tx, id ids.LeadID, archived storekit.ArchivedFilter,
+func (s *Store) readLeadOffered(ctx context.Context, tx pgx.Tx, id ids.LeadID, archived storekit.ArchivedFilter,
 	active []fieldcatalog.Column,
 ) (crmcontracts.Lead, error) {
 	lead, err := readLead(ctx, tx, id, archived, active)
 	if err != nil {
 		return crmcontracts.Lead{}, err
 	}
-	return lead, attachCompanyMatch(ctx, tx, &lead)
+	if err := attachCompanyMatch(ctx, tx, &lead); err != nil {
+		return crmcontracts.Lead{}, err
+	}
+	rows := []crmcontracts.Lead{lead}
+	if err := s.reviewPage(ctx, tx, rows); err != nil {
+		return crmcontracts.Lead{}, err
+	}
+	return rows[0], nil
 }
 
 // attachCompanyMatch offers the lead's company match while the lead links none.

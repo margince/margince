@@ -6539,6 +6539,18 @@ export const en = {
   "lead.bulkOwnerPick": "Choose owner",
   "lead.bulkAssign": "Assign",
   "lead.bulkReturn": "Return to queue",
+  "lead.reviewArchive": "Review archive",
+  "lead.confirmArchive": "Disqualify and archive",
+  "lead.archiveHint":
+    "These imports are over 60 days old and have no recorded activity. Select the leads to review, then choose a reason. Nothing is archived automatically.",
+  "lead.archiveBody":
+    "This removes the selected leads from active work, tags and shortlists. You can reopen each lead separately. Dormant leads that changed since this review stay active.",
+  "lead.archiveChanged":
+    "The selection changed. Close this window and review the leads again.",
+  "lead.archiveSkipped_one":
+    "Skipped {count} lead. Review the remaining leads.",
+  "lead.archiveSkipped_other":
+    "Skipped {count} leads. Review the remaining leads.",
   "lead.bulkDisqualify": "Disqualify",
   "lead.bulkDisqualifyTitle_one": "Disqualify this lead?",
   "lead.bulkDisqualifyTitle_other": "Disqualify {count} leads?",
@@ -6647,6 +6659,30 @@ export const en = {
   "lead.terminalPromoted": "Qualified. This lead is read-only.",
   "lead.terminalMerged": "Merged. This lead is read-only.",
   "lead.terminalArchived": "Archived. This lead is read-only.",
+  "lead.intent.buyer": "Buyer enquiry",
+  "lead.intent.vendor": "Vendor pitch",
+  "lead.intent.recruitment": "Recruitment",
+  "lead.intent.spam": "Possible spam",
+  "lead.intent.unclear": "Intent unclear",
+  "lead.intent.reviewDeal": "Review for a deal",
+  "lead.intent.withdrawn":
+    "The deal suggestion is no longer available. Check the latest activity before you confirm.",
+  "lead.intent.dealOptions":
+    "Review the contact and deal options. Nothing changes until you confirm.",
+  "lead.assessment.dormant": "Dormant",
+  "lead.assessment.dormantWhy":
+    "Imported lead with no recorded activity or open task.",
+  "lead.assessment.prospect": "Prospect",
+  "lead.assessment.prospectWhy": "No active conversation yet.",
+  "lead.assessment.review": "Review",
+  "lead.assessment.reviewWhy": "Check the latest activity before reaching out.",
+  "lead.assessment.waiting": "Awaiting reply",
+  "lead.assessment.waitingWhy": "Your team sent the last message.",
+  "lead.assessment.failed": "Delivery failed",
+  "lead.assessment.failedWhy": "Check the email address before trying again.",
+  "lead.assessment.automatic": "Automatic reply",
+  "lead.assessment.automaticWhy":
+    "An automatic reply does not confirm interest.",
   "lead.statusNew": "New",
   "lead.statusContacted": "Contacted",
   "lead.statusEngaged": "Engaged",
@@ -6672,6 +6708,8 @@ export const en = {
   "lead.shortfall.noTitle": "No job title on record.",
   "lead.shortfall.titleNotSenior":
     "“{title}” is not a senior title the model recognizes.",
+  "lead.scoreReplyUnconfirmed":
+    "The saved score counts a reply that the latest evidence does not confirm.",
   "lead.scoreNotStoredYet":
     "The breakdown for this score is not stored yet. The next update shows it.",
   "lead.scoreLoading": "Loading score factors…",
@@ -13670,6 +13708,8 @@ export const en = {
   "homeReview.renew":
     "Access has expired or changed. Turn this off and back on to renew read access to my deals, leads, tasks and excerpts from emails and other activities.",
   "homeReview.unavailable": "No current priority review.",
+  "homeReview.previous":
+    "Last reviewed {when}. New activity will be considered at the next review.",
   "homeReview.pending": "The priority review is pending.",
   "homeReview.access": "Review access",
   "homeReview.more": "Other priorities",
@@ -18200,8 +18240,27 @@ export const en = {
   "users.handover.heldMail_other":
     "{name} also holds {count} business conversations back from the team. The colleague you choose can read them and decide whether to share them.",
   "users.handover.nothingMoved": "Nothing was left to hand over.",
-  "users.handover.left":
-    "Still with {name}: {records}. You may not change these.",
+  "users.handover.left": "Still with {name}: {records}.",
+  "users.handover.stayedTitle": "These records stayed with {name}:",
+  "users.handover.stayedUnseen_one": "{count} record stayed with {name}.",
+  "users.handover.stayedUnseen_other": "{count} records stayed with {name}.",
+  "users.handover.stayedRole": "{role} stayed with {name}.",
+  "users.handover.stayedOwner": "The record stayed with {name}.",
+  "users.handover.stayedMore_one": "And {count} more record.",
+  "users.handover.stayedMore_other": "And {count} more records.",
+  "users.handover.kind.lead": "lead",
+  "users.handover.kind.contact": "contact",
+  "users.handover.kind.company": "company",
+  "users.handover.kind.deal": "deal",
+  "users.handover.kind.project": "project",
+  "users.handover.reason.receiver_cannot_edit":
+    "{receiver} cannot edit this {kind}. Share it with {receiver} with edit rights, or pick someone else.",
+  "users.handover.reason.caller_cannot_edit":
+    "You cannot edit this {kind}. Ask its owner or an admin.",
+  "users.handover.reason.role_unavailable":
+    "The role {role} can no longer be given. Remove it from the record, or turn the role on again.",
+  "users.handover.reason.other":
+    "This {kind} refused the change. Open it to see why.",
   "users.handover.leads_one": "{count} lead",
   "users.handover.leads_other": "{count} leads",
   "users.handover.contacts_one": "{count} contact",
@@ -26841,6 +26900,8 @@ export const en = {
   "home.amount.masked": "Amount hidden",
   "home.row.new": "New",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.dormant_one": "{count} dormant lead",
+  "home.leads.dormant_other": "{count} dormant leads",
   "home.leads.title": "Leads",
   "home.leads.meta_one": "{count} lead for today",
   "home.leads.meta_other": "{count} leads for today",

@@ -5634,11 +5634,28 @@ Available tools:
                     ],
                     "type": "string"
                   },
+                  "deal_quote": {
+                    "type": "string"
+                  },
                   "id": {
+                    "type": "string"
+                  },
+                  "lead_intent": {
+                    "enum": [
+                      "buyer",
+                      "vendor",
+                      "recruitment",
+                      "spam",
+                      "prospect",
+                      "unclear"
+                    ],
                     "type": "string"
                   },
                   "review": {
                     "type": "string"
+                  },
+                  "suggest_deal": {
+                    "type": "boolean"
                   },
                   "why": {
                     "type": "string"

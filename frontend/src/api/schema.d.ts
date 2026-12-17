@@ -47588,6 +47588,33 @@ export interface components {
             left: components["schemas"]["HandoverCounts"];
             /** @description The member's saved drafts deleted because the receiver already had a draft in the same place. */
             mail_draft_discarded: number;
+            /**
+             * @description Records the handover could not move, each with what stayed and why. Only records the
+             *     caller may read are named. Leads, contacts, companies, deals and responsibilities on
+             *     companies, deals and projects are listed; the other kinds show in `left` alone.
+             */
+            left_records: components["schemas"]["UserHandoverStayed"][];
+            /** @description How many more records stayed beyond the ones in `left_records`. */
+            left_records_more: number;
+        };
+        UserHandoverStayed: {
+            /** @enum {string} */
+            record_type: "lead" | "contact" | "company" | "deal" | "project";
+            /** Format: uuid */
+            record_id: string;
+            /** @description The record's own name. */
+            name: string;
+            /** @description The responsibility that stayed, such as its role label. Absent when the record itself stayed with the member. */
+            stayed?: string;
+            /**
+             * @description `receiver_cannot_edit`: the receiving colleague may not edit the record.
+             *     `caller_cannot_edit`: the admin handing over may not edit it.
+             *     `role_unavailable`: the responsibility's role is turned off or no longer fits the record.
+             *     `other`: any other refusal; `message` holds the record's own text when there is one.
+             * @enum {string}
+             */
+            reason: "receiver_cannot_edit" | "caller_cannot_edit" | "role_unavailable" | "other";
+            message?: string;
         };
         /**
          * @description The kind of record a bulk change acts on. One change acts on one kind. A lead takes every
@@ -51717,8 +51744,24 @@ export interface components {
              */
             attachment_ids?: string[];
         };
+        /**
+         * @description The direction and purpose of a lead conversation according to the current reader’s review.
+         * @enum {string}
+         */
+        LeadIntent: "buyer" | "vendor" | "recruitment" | "spam" | "prospect" | "unclear";
+        /**
+         * @description Current evidence about this open lead. Its workflow stage is independent.
+         * @enum {string}
+         */
+        LeadAssessmentStatus: "dormant" | "prospect" | "review" | "waiting" | "delivery_failed" | "automatic_reply";
         /** @description A thin, segregated prospect. Mirrors the `lead` table. */
         Lead: {
+            readonly lead_intent?: components["schemas"]["LeadIntent"];
+            /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
+            readonly suggest_deal?: boolean;
+            readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
+            /** @description The current reader’s review of this lead, when available. */
+            readonly assessment_reason?: string;
             salutation?: components["schemas"]["Salutation"];
             /** @description True while a litigation or investigation hold is preserving this record. A held record is never acted on by a retention sweep and an Art. 17 erasure against it is refused, so a screen that offers either action has to know. Placed and lifted through /retention/legal-holds, never by an ordinary edit. */
             readonly legal_hold?: boolean;
@@ -52724,8 +52767,13 @@ export interface components {
              */
             unassigned_escalation_user_id?: string | null;
         };
-        /** @description Why the lead is closed. Both fields are optional on the wire so an agent's governed disqualify still works; the UI always sends a reason. */
+        /** @description Why the lead is closed. The fields are optional on the wire so an agent's governed disqualify still works; the UI always sends a reason. */
         DisqualifyLeadRequest: {
+            /**
+             * Format: int64
+             * @description When supplied, disqualify only if this version is still dormant. A change returns a conflict.
+             */
+            dormant_version?: number;
             /**
              * Format: uuid
              * @description An ACTIVE lead_disqualify_reason; 422 otherwise.
@@ -67638,15 +67686,22 @@ export interface components {
         };
         /** @description The record and reason to review, in priority order. The reason never supplies executable arguments. */
         HomeDecision: {
+            readonly lead_intent?: components["schemas"]["LeadIntent"];
+            /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
+            readonly suggest_deal?: boolean;
             /** @description Stable record kind and UUID separated by a colon. */
             obligation: string;
             /** @enum {string} */
             action: "act" | "check" | "routine" | "wait" | "skip" | "unknown";
+            /** @description Short opening action from the reviewed reason. Show this or the full reason in compact lists. */
+            headline?: string;
             why: string;
         };
         HomeMilestone: {
             /** Format: uuid */
             event_id: string;
+            /** @description Current name of the visible deal or lead when readable. */
+            record_name?: string;
             /** @enum {string} */
             record_type: "deal" | "lead";
             /** Format: uuid */
@@ -67961,6 +68016,8 @@ export interface components {
                 name: string;
             } | null;
             stage_label?: string | null;
+            /** @description The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ. */
+            win_probability?: number;
             /** @description The deal amount. Null with `amount_masked` true when the reader may not see it. */
             amount?: components["schemas"]["Money"];
             amount_masked?: boolean;
@@ -68025,9 +68082,11 @@ export interface components {
          * @description The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
          *     which every seat that may take a lead sees. Someone who is also a contact on an open
          *     deal of the reader is on that deal's row and not here. Leads that owe an action today are
-         *     `rows`, never cut. The rest are one `folded` line.
+         *     `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
          */
         HomeLeads: {
+            /** @description Dormant imports, excluded from the folded count. */
+            dormant_count?: number;
             /** @description Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score. */
             rows: components["schemas"]["HomeLeadRow"][];
             /** @description The leads with no action due today. Absent when there are none. */
@@ -68060,6 +68119,12 @@ export interface components {
         };
         /** @description One open lead as a finished row. */
         HomeLeadRow: {
+            readonly lead_intent?: components["schemas"]["LeadIntent"];
+            /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
+            readonly suggest_deal?: boolean;
+            readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
+            /** @description The current reader’s review of this lead, when available. */
+            readonly assessment_reason?: string;
             /** Format: uuid */
             id: string;
             /**
@@ -87073,7 +87138,7 @@ export interface operations {
                  *     itself), and not otherwise.
                  */
                 ai_written?: components["parameters"]["AiWritten"];
-                status?: "new" | "contacted" | "engaged" | "promoted" | "disqualified";
+                status?: "new" | "contacted" | "engaged" | "promoted" | "disqualified" | "dormant";
                 owner_id?: string;
                 /**
                  * @description Rows owned by any member of this team. NARROWS the caller's row scope, never widens it:
@@ -116296,7 +116361,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            /** @description `supersedes_cycle` when the pointer would close a loop; `unknown_category` for a value outside the closed vocabulary; `category_not_assertable` when the patch claims a provenance category (`email_attachment`, `message_attachment`) on an uploaded file, which has no arrival to claim; `file_belongs_to_message` when the patch changes more than the category of a file on an email or chat message. */
+            /** @description `supersedes_cycle` when the pointer would close a loop; `unknown_category` for a value outside the closed vocabulary; `category_not_assertable` when the patch claims a provenance category (`email_attachment`, `message_attachment`) on an uploaded file, which has no arrival to claim; `file_belongs_to_message` when a patch on a file of an email or chat message carries any field besides `category`, even one that repeats the stored value, so such a patch sends `category` alone. */
             422: {
                 headers: {
                     [name: string]: unknown;

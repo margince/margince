@@ -6,12 +6,14 @@ import { Mail, Phone } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { useRecordOwnerOptions } from "../../components/assigneepicker";
+import { LeadDealReview } from "../../components/leaddealreview";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
 import { useClaimRecord } from "../../lib/claimrecord";
 import { homeDealsKey } from "../../lib/homedeals";
 import { labelFor } from "../../lib/labelfor";
+import { isLeadNotice } from "../../lib/leadassessment";
 import { leadKey } from "../../lib/leadkeys";
 import { ACTION_PARAM, CALL_ACTION } from "../../lib/leads.address";
 import { problemCodeOf, unwrap } from "../../lib/problem";
@@ -77,8 +79,15 @@ export function LeadAction({
   const reply = useReply(row.id);
   const [lost, setLost] = useState(false);
   const owner = useOwnerName(row.id, lost);
-  const kind = row.action.kind;
-  const go = () => (kind === "call" ? callLead(row.id) : reply());
+  const kind =
+    row.action.kind === "email" && isLeadNotice(row)
+      ? "open_lead"
+      : row.action.kind;
+  const go = () => {
+    if (kind === "call") callLead(row.id);
+    else if (kind === "open_lead") navigate({ screen: "leads", id: row.id });
+    else reply();
+  };
   const take = useMutation({
     mutationFn: () => claim(row.version),
     onSuccess: go,
@@ -104,7 +113,6 @@ export function LeadAction({
   const press = () => {
     if (onPress) onPress();
     else if (row.unassigned) take.mutate();
-    else if (kind === "open_lead") navigate({ screen: "leads", id: row.id });
     else go();
   };
   return (
@@ -119,6 +127,9 @@ export function LeadAction({
         {Icon && <Icon aria-hidden="true" />}
         {label}
       </Button>
+      {row.suggest_deal && (
+        <LeadDealReview lead={row} className="link-button" />
+      )}
       {take.isError && !lost && (
         <ErrorLine>{t("home.lead.takeFailed")}</ErrorLine>
       )}
