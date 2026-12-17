@@ -205,7 +205,7 @@ func leadTouchCurrentSQL(ctx context.Context, arg func(any) int) string {
 // An inbound call can engage a lead too. Only mail and chat need the
 // correspondence check, both on first capture and when rebuilding the ladder.
 func leadTouchEvidenceSQL(alias string) string {
-	return "(NOT " + relstrength.LeadMessageSQL(alias) + " OR " + alias + ".direction IS DISTINCT FROM 'inbound' OR " + relstrength.InboundReplySQL(alias) + ")"
+	return "(NOT " + relstrength.GuestInvitationSQL(alias) + " AND (NOT " + relstrength.LeadMessageSQL(alias) + " OR " + alias + ".direction IS DISTINCT FROM 'inbound' OR " + relstrength.InboundReplySQL(alias) + "))"
 }
 
 // scanLeadTouch reads leadTouchColumns into t.

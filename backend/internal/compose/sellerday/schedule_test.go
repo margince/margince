@@ -320,3 +320,18 @@ func factText(f homereview.Fact) string {
 	}
 	return b.String()
 }
+
+func TestUpcomingBookingEntersReviewWithoutAPastTouch(t *testing.T) {
+	owner, meeting := ids.NewV7(), ids.NewV7()
+	lead := contacts.HomeLead{OwnerID: &owner, UpcomingMeeting: &meeting, AssessmentStatus: "review", Source: "import"}
+	if !leadConversation(lead, time.Time{}) {
+		t.Fatal("booking missed")
+	}
+	if got := leadCitations(lead); len(got) != 1 || got[0] != meeting {
+		t.Fatalf("citations %v", got)
+	}
+	lead.OwnerID = nil
+	if leadConversation(lead, time.Time{}) {
+		t.Fatal("unassigned booking entered personal review")
+	}
+}

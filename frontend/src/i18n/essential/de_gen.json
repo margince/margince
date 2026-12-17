@@ -2234,6 +2234,7 @@
   "lead.demoteReason": "Grund (wird im Audit-Log erfasst)",
   "lead.demoteContactHasDeal": "Der Kontakt ist an einem Deal beteiligt, daher lässt sich diese Qualifizierung nicht zurücknehmen. Entferne ihn zuerst aus dem Buying Center des Deals, oder behalte den Kontakt.",
   "lead.intent.buyer": "Kaufanfrage",
+  "lead.intent.nonSales": "Kein Vertriebsanlass",
   "lead.intent.vendor": "Anbieterangebot",
   "lead.intent.recruitment": "Personalgewinnung",
   "lead.intent.spam": "Möglicher Spam",
