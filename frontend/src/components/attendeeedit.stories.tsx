@@ -12,8 +12,8 @@ import {
 } from "../testing/story-utils";
 import { EditAttendeesDialog } from "./attendeeedit";
 
-// "Edit attendees" on a call typed by hand: the contacts and colleagues it was
-// logged with, and the colleague who logged it, who cannot be taken off.
+// "Edit attendees" on a call typed by hand. It lists the contacts and
+// colleagues the call was logged with. The colleague who logged it stays on.
 
 type Activity = components["schemas"]["Activity"];
 

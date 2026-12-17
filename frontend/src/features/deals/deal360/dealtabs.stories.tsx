@@ -17,8 +17,8 @@ import {
 import { DealContactsTab } from "./dealcontactstab";
 import { DealTabs } from "./dealtabs";
 
-// The deal page's tab strip with Contacts open, as deals.detail mounts it: the
-// strip and the tab body read the same coverage, so the count and the card agree.
+// The deal page's tab strip with Contacts open, as deals.detail mounts it.
+// The strip and the tab body read the same coverage, so count and card agree.
 
 type DealCoverage = components["schemas"]["DealCoverage"];
 type RecordAssignment = components["schemas"]["RecordAssignment"];
