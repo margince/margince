@@ -45873,7 +45873,7 @@ components:
       description: A thin, segregated prospect. Mirrors the `lead` table.
       required: [id, status, score, source, captured_by, created_at, updated_at]
       properties:
-        assessment_status: {$ref: '#/components/schemas/LeadAssessmentStatus'}
+        assessment_status: {$ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true}
         assessment_reason: {type: string, readOnly: true, description: 'The current reader’s review of this lead, when available.'}
         salutation: {$ref: '#/components/schemas/Salutation'}
         legal_hold:
