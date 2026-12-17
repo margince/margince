@@ -417,3 +417,25 @@ describe("isClearDay", () => {
     ).toBe(false);
   });
 });
+
+it("keeps routine outcomes and data cleanup in Today without displacing a promise", () => {
+  const task = taskRow(id(8), "Pass on feedback");
+  const day = homeDeals(
+    [],
+    [
+      {
+        ...taskRow(id(6), "Past meeting"),
+        source: "meeting_outcome",
+        urgent: false,
+      },
+      {
+        ...taskRow(id(7), "Identify company"),
+        source: "domain_question",
+        urgent: false,
+      },
+      task,
+    ],
+  );
+  expect(queueOf(day)).toHaveLength(3);
+  expect(frontOf(day).round).toEqual([`task:${id(8)}`]);
+});

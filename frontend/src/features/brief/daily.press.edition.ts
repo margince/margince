@@ -9,6 +9,7 @@ import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { itemTitle } from "../../lib/worklistcopy";
 import { byStart, started } from "./brief.schedule";
 import type { DailyAdvice, DailyFront } from "./daily.model";
+import { conciseDealName } from "./daily.pipeline";
 import { everySourceAnswered } from "./home.model";
 import { foldedLeadText, leadsInHomeOrder } from "./homeleadrow";
 
@@ -170,7 +171,7 @@ export function pressEdition(
     (lead): PressRow => [lead.name, t("home.lead.replySent")],
   );
   const dealRows = deals.map((row) => [
-    row.name,
+    conciseDealName(row.name),
     row.company?.name ?? "",
     amountText(row, locale) ?? "–",
     dealStateWord(row, t),
@@ -182,7 +183,7 @@ export function pressEdition(
     kicker: first?.deal
       ? joined(
           first.deal.company?.name,
-          first.deal.name,
+          conciseDealName(first.deal.name),
           amountText(first.deal, locale),
         )
       : (first?.lead?.name ?? ""),
@@ -215,7 +216,7 @@ export function pressEdition(
           ? t("daily.deals.empty")
           : t("daily.press.unread"),
         rows: deals.map((row) => [
-          row.name,
+          conciseDealName(row.name),
           joined(
             row.company?.name,
             amountText(row, locale),

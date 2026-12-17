@@ -8,7 +8,6 @@ import {
   Suspense,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -19,7 +18,7 @@ import { formatTimeOfDay } from "../../format/format.dates";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
-import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
+import type { HomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -30,16 +29,17 @@ import { DailyCalendar } from "./daily.calendar";
 import { DailyDeals } from "./daily.deals";
 import { DailyClearDay, DailyStrip } from "./daily.empty";
 import { DailyLeads } from "./daily.leads";
-import { dailyFront, isClearDay } from "./daily.model";
+import { type DailyFront, isClearDay } from "./daily.model";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
+import type { Round } from "./daily.round";
 import { DailyWeek } from "./daily.week";
 import { DailyMoved, DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
 import { useSectionView } from "./home.currency";
+import { useDailyRead } from "./home.drawerread";
 import { HomeMeetings } from "./home.meetings";
-import { buildQueue } from "./home.queue";
 import "./daily.css";
 
 const PAGES = ["front", "deals", "leads", "meetings"] as const;
@@ -94,7 +94,7 @@ export function DailyEdition({
   doneForYou: ReactNode;
   onOpenMeeting: (activityId: string) => void;
 }>) {
-  const query = useHomeDeals();
+  const { query, front, queue, round } = useDailyRead();
   const { data } = query;
   const idle = useAfterFirstPaint(!query.isPending);
   useEffect(() => {
@@ -118,6 +118,8 @@ export function DailyEdition({
       <div className="daily-page" key={page}>
         {page === "front" && (
           <FrontPage
+            front={front}
+            queueSize={queue.length}
             data={data}
             read={read}
             idle={idle}
@@ -144,6 +146,7 @@ export function DailyEdition({
         )}
       </div>
       <DailyColophon
+        round={round}
         firstName={firstName}
         data={data}
         stale={read.refreshFailed}
@@ -153,6 +156,8 @@ export function DailyEdition({
 }
 
 function FrontPage({
+  front,
+  queueSize,
   data,
   read,
   idle,
@@ -160,19 +165,13 @@ function FrontPage({
   onOpenMeeting,
 }: Readonly<{
   data: HomeDeals | undefined;
+  front: DailyFront;
+  queueSize: number;
   read: SectionRead;
   idle: boolean;
   doneForYou: ReactNode;
   onOpenMeeting: (activityId: string) => void;
 }>) {
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const queue = useMemo(
-    () => buildQueue(data, now, locale, zone),
-    [data, now, locale, zone],
-  );
-  const front = dailyFront(data, queue, read.refreshFailed);
   const aside = (
     <>
       <DailyMoved data={data} />
@@ -180,7 +179,7 @@ function FrontPage({
       {idle && doneForYou}
     </>
   );
-  if (data && isClearDay(data, front, queue.length, read.refreshFailed))
+  if (data && isClearDay(data, front, queueSize, read.refreshFailed))
     return <DailyClearDay checkedAt={data.as_of} aside={aside} />;
   return (
     <>
@@ -397,10 +396,12 @@ const DailyPress = lazy(async () => ({
 
 /** The foot of the paper: the edition's end, the ways on from it, and its PDF. */
 function DailyColophon({
+  round,
   firstName,
   data,
   stale,
 }: Readonly<{
+  round: Round;
   firstName: string | null;
   data: HomeDeals | undefined;
   stale: boolean;
@@ -417,7 +418,15 @@ function DailyColophon({
         as="h2"
         className="daily-colophon-title t-editorial"
       >
-        {t("daily.end.title")}
+        {round.begun && round.total > 0 && round.cleared !== null
+          ? [
+              t("daily.round.title"),
+              t("daily.round.cleared", {
+                cleared: formatNumber(round.cleared, locale),
+                total: formatNumber(round.total, locale),
+              }),
+            ].join(" · ")
+          : t("daily.end.title")}
       </Heading>
       <p className="daily-colophon-meta">
         {firstName

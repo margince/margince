@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import { en } from "../../i18n/en";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { removeStored, STORAGE_KEYS } from "../../lib/storage";
 import { render } from "../../testing/brief.testkit";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { DailyDeals } from "./daily.deals";
@@ -218,4 +219,106 @@ it("distinguishes an unpriced deal from a zero and hides the total when an amoun
     />,
   );
   expect(screen.queryByText(/1 of 2 valued/)).toBeNull();
+});
+
+it("separates the entire personal and associated pipelines by native currency", () => {
+  const mine = dealRow("a", "review", {
+    name: "Deal - DE- Renewal",
+    amount: { currency: "EUR", amount_minor: 0 },
+  });
+  const data = homeDeals([
+    mine,
+    dealRow("b", "review", { reader_role: "both" }),
+    bare("c"),
+    { ...bare("d"), amount: { currency: "USD", amount_minor: 50000 } },
+    bare("e"),
+    bare("f"),
+  ]);
+  const { rerender } = render(<DailyDeals data={data} read={read} />);
+  const [personal, associated] = screen
+    .getAllByRole("heading", { level: 3 })
+    .map((el) => el.textContent);
+  expect(personal).toContain("€12,000");
+  expect(personal).not.toContain("$");
+  expect(associated).toContain("€36,000");
+  expect(associated).toContain("$500");
+  expect(screen.getByRole("button", { name: "DE · Renewal" })).toBeTruthy();
+  expect(mine.name).toBe("Deal - DE- Renewal");
+  rerender(<DailyDeals data={data} read={{ ...read, refreshFailed: true }} />);
+  for (const head of screen.getAllByRole("heading", { level: 3 }))
+    expect(head.textContent).not.toContain("€");
+});
+
+it("places a colleague check first and keeps background advice in the full section", () => {
+  const active = "01a00000-aaaa-7000-8000-000000000001";
+  const quiet = "01a00000-aaaa-7000-8000-000000000002";
+  const background = "No task for you.";
+  const data = homeDeals(
+    [
+      {
+        ...bare(quiet),
+        name: "Old renewal",
+        expected_close_date: "2000-01-01",
+        sentence: {
+          ...bare(quiet).sentence,
+          text: background,
+          made_by: "model",
+        },
+      },
+      { ...bare(active), name: "Supplier quote", rank: 6 },
+    ],
+    [],
+    {
+      review: {
+        coverage: "complete",
+        decisions: [
+          { obligation: `deal:${quiet}`, action: "routine", why: background },
+          {
+            obligation: `deal:${active}`,
+            action: "check",
+            why: "Check the scope with Sam.",
+          },
+        ],
+      },
+    },
+  );
+  const { rerender } = render(<DailyDeals data={data} read={read} />);
+  expect(screen.queryByText("Old renewal")).toBeNull();
+  expect(screen.getByText("Supplier quote")).toBeTruthy();
+  expect(screen.getByText("Past expected close · 1")).toBeTruthy();
+  rerender(<DailyDeals data={data} read={read} full />);
+  expect(
+    screen.getAllByRole("heading", { level: 4 }).map((el) => el.textContent),
+  ).toEqual(["Supplier quote", "Old renewal"]);
+  expect(screen.getByText(background)).toBeTruthy();
+});
+
+it("celebrates once, then lets the reader reopen or dismiss the story without losing history", async () => {
+  const user = userEvent.setup();
+  const day = homeDeals([], [], { progress: [milestone] });
+  const story = <DailyWin data={day} />;
+  const button = (name: string) => screen.getByRole("button", { name });
+  removeStored(STORAGE_KEYS.dailyMilestones);
+  try {
+    const first = render(story);
+    expect(button(en["daily.win.fold"])).toBeTruthy();
+    first.unmount();
+    const second = render(story);
+    await user.click(button(en["daily.win.unfold"]));
+    expect(button(en["daily.win.fold"])).toBeTruthy();
+    await user.click(button(en["daily.win.close"]));
+    second.unmount();
+    render(
+      <>
+        {story}
+        <DailyMoved data={day} />
+      </>,
+    );
+    expect(
+      screen.queryByRole("button", { name: en["daily.win.close"] }),
+    ).toBeNull();
+    expect(screen.getByText("Fleet renewal")).toBeTruthy();
+  } finally {
+    removeStored(STORAGE_KEYS.dailyMilestones);
+  }
 });

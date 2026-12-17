@@ -99,6 +99,10 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 		}
 		if assessed && lead.NextTaskDueAt == nil {
 			switch d.Action {
+			case crmcontracts.HomeDecisionActionRoutine:
+				if outsideSales(d.LeadIntent) && day.review.Coverage != crmcontracts.HomeReviewCoveragePending {
+					due = false
+				}
 			case crmcontracts.HomeDecisionActionSkip, crmcontracts.HomeDecisionActionWait:
 				if day.review.Coverage != crmcontracts.HomeReviewCoveragePending {
 					due = false
@@ -282,6 +286,17 @@ func leadSummary(entry homeLeadEntry) crmcontracts.HomeQuietLead {
 	return row
 }
 
+func outsideSales(intent *crmcontracts.LeadIntent) bool {
+	if intent == nil {
+		return false
+	}
+	switch *intent {
+	case crmcontracts.LeadIntentNonSales, crmcontracts.LeadIntentRecruitment, crmcontracts.LeadIntentVendor, crmcontracts.LeadIntentSpam:
+		return true
+	}
+	return false
+}
+
 func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) crmcontracts.HomeLeadRow {
 	lead := entry.lead
 	summary := leadSummary(entry)
@@ -293,7 +308,7 @@ func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) crmcontracts.Ho
 		Channels:      crmcontracts.HomeLeadChannels{Email: lead.HasEmail, Call: lead.HasPhone},
 		Action:        crmcontracts.HomeLeadAction{Kind: homeLeadAction(lead)},
 	}
-	if entry.decision.Why != "" && lead.NextTaskDueAt == nil {
+	if outsideSales(summary.LeadIntent) || (entry.decision.Why != "" && lead.NextTaskDueAt == nil) {
 		row.Action.Kind = crmcontracts.HomeLeadActionKindOpenLead
 	}
 	if lead.Phone != "" {
