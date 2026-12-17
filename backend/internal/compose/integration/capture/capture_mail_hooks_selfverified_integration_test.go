@@ -32,7 +32,7 @@ func TestASelfVerifiedDealAnswerSkipsTheCompanyReachCheck(t *testing.T) {
 		env.sync(t, mailFrom("alice@acme.example", id, "", "hello"))
 		if selfVerified {
 			wantDeals(t, e, id, elsewhere)
-			wantFiling(t, e, activityOf(t, e, id), "changed", "own_ref")
+			wantFiling(t, e, activityOf(t, e, id), "linked", "own_ref")
 		} else {
 			wantDeals(t, e, id, acme)
 			wantFiling(t, e, activityOf(t, e, id), "ignored", "own_ref")
