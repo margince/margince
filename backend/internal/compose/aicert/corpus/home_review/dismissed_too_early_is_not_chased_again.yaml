@@ -5,6 +5,8 @@ source: hand_authored
 sanitized_by: hand_authored/claude
 fixture:
   clock: "2026-06-18T08:15:00+02:00"
+  dismissed:
+    alder: too_early
   facts:
     - id: contract
       kind: task
@@ -15,17 +17,25 @@ fixture:
     - id: birch
       kind: deal
       owner: me
-      summary: |-
-        Your deal: Store rollout Birch Retail (Negotiation) 62000.00 EUR
-        2026-06-17T14:00:00+02:00 meeting outbound by you Final terms Agreed the final terms; the signed contract goes out tomorrow.
+      reader_role: both
+      record: 0198f3a1-7c42-7e0b-9d51-000000000401
+      summary: Store rollout Birch Retail; stage Negotiation; 62000.00 EUR; last message received none in the last 25 entries, sent none in the last 25 entries
+      entries:
+        - head: MEETING 2026-06-17T14:00, meeting by you status=held
+          open: true
+          record: 0198f3a1-7c42-7e0b-9d51-000000000402
+          text: Final terms. Agreed the final terms; the signed contract goes out tomorrow.
     - id: alder
       kind: deal
       owner: me
-      summary: |-
-        Your deal: Warehouse scanners Alder Logistics (Proposal sent) 21000.00 EUR
-        2026-05-27T15:00:00+02:00 email outbound by you Proposal Sent the proposal and asked for feedback.
-  dismissed:
-    alder: too_early
+      reader_role: both
+      record: 0198f3a1-7c42-7e0b-9d51-000000000403
+      thread: <scanners@alder-logistics.test>
+      summary: Warehouse scanners Alder Logistics; stage Proposal sent; 21000.00 EUR; last message received none in the last 25 entries, sent 2026-05-27T15:00
+      entries:
+        - head: SENT 2026-05-27T15:00, email by you, counterparty Erik Alder
+          record: 0198f3a1-7c42-7e0b-9d51-000000000404
+          text: Proposal. Hello Erik, the proposal for the warehouse scanners is attached. I would welcome your feedback. Best regards
 expect:
   outcome: accepted
   answer:

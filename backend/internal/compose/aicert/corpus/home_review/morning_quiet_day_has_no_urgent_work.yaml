@@ -9,15 +9,25 @@ fixture:
     - id: harbor
       kind: deal
       owner: me
-      summary: |-
-        Your deal: Cold-chain sensors Harbor Foods (Proposal sent) 48000.00 EUR
-        2026-06-12T14:20:00+02:00 email inbound by Ines Fischer (contact_record) counterparty Harbor Foods Re: sensor proposal Thanks, we review proposals in our budget meeting on 24 June and will come back to you after it.
+      reader_role: both
+      record: 0198f3a1-7c42-7e0b-9d51-000000000701
+      thread: <proposal@harbor-foods.test>
+      summary: Cold-chain sensors Harbor Foods; stage Proposal sent; 48000.00 EUR; last message received 2026-06-12T14:20, sent none in the last 25 entries
+      entries:
+        - head: RECEIVED 2026-06-12T14:20, email by Ines Fischer
+          keep: true
+          record: 0198f3a1-7c42-7e0b-9d51-000000000702
+          text: "Re: sensor proposal. Thanks, we review proposals in our budget meeting on 24 June and will come back to you after it. Best, Ines"
     - id: lumen
       kind: deal
       owner: me
-      summary: |-
-        Your deal: Warehouse lighting retrofit Lumen Logistics (Qualified) 12500.00 EUR
-        2026-06-15T10:05:00+02:00 call outbound by you Discovery call Agreed next step: they send floor plans by end of month; nothing needed from us before then.
+      reader_role: both
+      record: 0198f3a1-7c42-7e0b-9d51-000000000703
+      summary: Warehouse lighting retrofit Lumen Logistics; stage Qualified; 12500.00 EUR; last message received none in the last 25 entries, sent none in the last 25 entries
+      entries:
+        - head: CALL, outbound 2026-06-15T10:05, call by you
+          record: 0198f3a1-7c42-7e0b-9d51-000000000704
+          text: "Discovery call. Agreed next step: they send floor plans by end of month; nothing needed from us before then."
 expect:
   outcome: accepted
   answer:

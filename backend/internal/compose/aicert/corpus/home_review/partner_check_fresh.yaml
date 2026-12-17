@@ -11,14 +11,31 @@ fixture:
       owner: me
       recipient: me
       obligation: true
-      summary: "2026-06-17T07:55:00+02:00 direct from Mia Novak: Start month Before we sign we need to know: can rollout start in September instead of July?"
+      record: 0198f3a1-7c42-7e0b-9d51-000000000101
+      thread: <timing@northwind.test>
+      summary: "2026-06-17T07:55 direct from Mia Novak <mia.novak@northwind.test>: Start month"
+      entries:
+        - head: RECEIVED
+          keep: true
+          open: true
+          record: 0198f3a1-7c42-7e0b-9d51-000000000101
+          text: "Hello, before we sign we need to know: can rollout start in September instead of July? Best regards, Mia Novak"
     - id: northwind
       kind: deal
       owner: me
-      summary: |-
-        Your deal: Fleet telematics Northwind Tools (Negotiation) 96000.00 EUR
-        2026-06-17T10:10:00+02:00 email inbound by Lena Brandt (contact_record) counterparty Brightline Integration Workshop proposal for Northwind To Mia Novak, copy to you: we propose a two-day installation workshop in the week of 6 July and will hold our team for it.
-        2026-06-16T15:00:00+02:00 call outbound by you Negotiation call Mia asked whether the start can move; I promised an answer on timing.
+      reader_role: both
+      record: 0198f3a1-7c42-7e0b-9d51-000000000102
+      thread: <workshop@brightline.test>
+      summary: Fleet telematics Northwind Tools; stage Negotiation; 96000.00 EUR; last message received 2026-06-17T10:10, sent none in the last 25 entries
+      entries:
+        - head: RECEIVED 2026-06-17T10:10, email by Lena Brandt
+          keep: true
+          record: 0198f3a1-7c42-7e0b-9d51-000000000103
+          text: "Workshop proposal for Northwind Tools. Hello Mia, we propose a two-day installation workshop in the week of 6 July and will hold our team for it. Best regards, Lena Brandt, Brightline Integration"
+        - head: CALL, outbound 2026-06-16T15:00, call by you
+          open: true
+          record: 0198f3a1-7c42-7e0b-9d51-000000000104
+          text: Negotiation call. Mia asked whether the start can move; I promised an answer on timing.
     - id: renewal
       kind: task
       owner: me

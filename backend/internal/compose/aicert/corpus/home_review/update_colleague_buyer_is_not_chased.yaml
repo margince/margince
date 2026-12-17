@@ -16,9 +16,15 @@ fixture:
     - id: birch
       kind: deal
       owner: colleague Sara Lindqvist
-      summary: |-
-        Birch Retail POS refresh Birch Retail (Negotiation) 34000.00 EUR
-        2026-06-17T14:40:00+02:00 email inbound by Omar Haddad (contact_record) counterparty Birch Retail Contract questions To Sara Lindqvist: two questions on the payment terms before we sign.
+      reader_role: account_owner
+      record: 0198f3a1-7c42-7e0b-9d51-000000000801
+      thread: <contract@birch-retail.test>
+      summary: POS refresh Birch Retail; stage Negotiation; 34000.00 EUR; last message received 2026-06-17T14:40, sent none in the last 25 entries
+      entries:
+        - head: RECEIVED 2026-06-17T14:40, email by Omar Haddad
+          keep: true
+          record: 0198f3a1-7c42-7e0b-9d51-000000000802
+          text: Contract questions. Hello Sara, we have two questions on the payment terms before we sign. Regards, Omar Haddad
 expect:
   outcome: accepted
   answer:
