@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ComponentType } from "react";
+import { PHASE_LABEL, type Project } from "../../components/projectform";
 import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { RecordView } from "../../design-system/recordview";
 import { useT } from "../../i18n";
@@ -10,7 +11,6 @@ import { problemStatus } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { ProjectKeyTag } from "./projects";
-import { PHASE_LABEL, type Project } from "./projects.form";
 
 /**
  * The records feature's full history with its restore, which the shell passes

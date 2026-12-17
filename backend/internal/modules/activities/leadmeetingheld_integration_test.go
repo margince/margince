@@ -159,6 +159,7 @@ func TestQualificationRepairKeepsEditedTasksAndBuyerReplies(t *testing.T) {
 	}{
 		{mixed, "Re: Quote", false, true},
 		{mixed, "Automatic reply: Quote", false, false},
+		{mixed, "Automatic reply: private", false, true},
 		{makeLead(), "Undeliverable: Quote", false, false},
 		{makeLead(), "Automatic reply: Quote", true, true},
 	} {
@@ -177,6 +178,12 @@ func TestQualificationRepairKeepsEditedTasksAndBuyerReplies(t *testing.T) {
 			if _, err := store.UpdateActivity(writer, ids.From[ids.ActivityKind](id), UpdateActivityInput{Subject: new("Call on Friday")}); err != nil {
 				t.Fatal(err)
 			}
+		}
+		if c.subject == "Automatic reply: private" {
+			e.exec(t, `INSERT INTO activity_retention_evidence (activity_id, basis, qualified_at, decided_by_name, reason)
+ VALUES ($1, 'controller_pin', now(), 'Controller', 'Statutory hold')`, arrival)
+			e.exec(t, `UPDATE activity SET retention_class='commercial_correspondence', retention_class_at=now(), archived_at=now(),
+ restricted_at=now(), restricted_reason='statutory retention', restricted_until=now()+interval '6 years' WHERE id=$1`, arrival)
 		}
 		expected[id] = c.keep
 	}

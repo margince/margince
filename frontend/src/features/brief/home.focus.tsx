@@ -35,6 +35,7 @@ import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
 import { HomeDealDetail, SentenceMadeBy } from "./home.detail";
 import { HomeDial } from "./home.dial";
 import { HomeDraft } from "./home.draft";
+import { HomeForecast } from "./home.forecast";
 import { kindWord } from "./home.kind";
 import { LeadFocus } from "./home.leadfocus";
 import { NotRight } from "./home.notright";
@@ -332,6 +333,7 @@ function DealFocus({
         </p>
       )}
       <DealEvidence deal={deal} words={words} />
+      <HomeForecast row={deal} />
       {colleagueNotes(deal, words).map((note) => (
         <p key={note.text} className="home-focus-source t-caption">
           {note.text}

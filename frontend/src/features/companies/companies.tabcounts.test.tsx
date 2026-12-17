@@ -42,6 +42,8 @@ const PROJECT: Company360Project = {
 const ONE_DEAL: Company360["deals"] = {
   data: [DEAL],
   page: emptySection.page,
+  won: [],
+  won_page: { has_more: false, next_cursor: null },
   won_lifetime: { amount_minor: 0, currency: "EUR" },
   lost_count: 0,
 };
@@ -94,6 +96,57 @@ describe("CompanyScreen: what the tab strip counts", () => {
       deals: ONE_DEAL,
       projects: [PROJECT],
       projects_page: { has_more: true, next_cursor: "c1" },
+    });
+
+    expect(
+      await screen.findByRole("button", {
+        name: englishCopy["tab.dealsProjects"],
+      }),
+    ).toBeTruthy();
+  });
+
+  it("counts won deals with the open ones and the projects", async () => {
+    renderWith({
+      ...company360,
+      deals: {
+        ...ONE_DEAL,
+        won: [{ ...DEAL, deal_id: "d-w", status: "won" }],
+        won_page: { has_more: false, next_cursor: null },
+      },
+      projects: [PROJECT],
+      projects_page: { has_more: false, next_cursor: null },
+    });
+
+    expect(
+      await screen.findByRole("button", { name: /^Deals and projects\W+3$/ }),
+    ).toBeTruthy();
+  });
+
+  it("draws no figure when the won list was cut short", async () => {
+    renderWith({
+      ...company360,
+      deals: {
+        ...ONE_DEAL,
+        won: [],
+        won_page: { has_more: true, next_cursor: "c1" },
+      },
+      projects: [PROJECT],
+      projects_page: { has_more: false, next_cursor: null },
+    });
+
+    expect(
+      await screen.findByRole("button", {
+        name: englishCopy["tab.dealsProjects"],
+      }),
+    ).toBeTruthy();
+  });
+
+  it("draws no figure when the server sent no won list", async () => {
+    renderWith({
+      ...company360,
+      deals: { ...ONE_DEAL, won: undefined, won_page: undefined },
+      projects: [PROJECT],
+      projects_page: { has_more: false, next_cursor: null },
     });
 
     expect(

@@ -5269,7 +5269,7 @@ export interface paths {
          *     `deal_id` points that deal at the new project in the same transaction, under the check
          *     `updateDeal.project_id` takes: the caller must be able to write the deal, and the deal
          *     must be on the project's company (422 `project_company_mismatch` naming `deal_id`). Only
-         *     an open deal that names no project is taken (422 `deal_not_open`, `deal_has_project`).
+         *     an open or won deal that names no project is taken (422 `deal_not_open`, `deal_has_project`).
          *     A `company_id` that names a company the caller cannot read answers 422 naming `company_id`,
          *     the same for a missing record and for one hidden by row scope.
          */
@@ -41291,8 +41291,8 @@ export interface components {
             deal_id: string;
             name: string;
             /**
-             * @description Always `open` in the 360's `deals.data`: closed deals are reported by
-             *     `won_lifetime` and `lost_count`, not listed. The full vocabulary is declared
+             * @description Always `open` in the 360's `deals.data` and always `won` in `deals.won`. Lost
+             *     deals are reported by `lost_count`, not listed. The full vocabulary is declared
              *     because this is the deal's own status field, not a filter echo.
              * @enum {string}
              */
@@ -41303,6 +41303,11 @@ export interface components {
             amount?: components["schemas"]["Money"];
             /** Format: date */
             expected_close_date?: string | null;
+            /**
+             * Format: date-time
+             * @description When the deal was closed. Set on the rows of `deals.won`, null on an open deal.
+             */
+            closed_at?: string | null;
             /** @description No linked activity inside the 60-day stall window, and no booked meeting ahead. */
             stalled: boolean;
             attention?: components["schemas"]["Company360WorkAttention"];
@@ -41335,10 +41340,15 @@ export interface components {
             /** @description Present on the company record page, which decorates the row from the account's own tasks and captured commitments. The contact page carries the same project row without it: the question "why does this need a contact" is asked of an account, not of a contact. */
             attention?: components["schemas"]["Company360WorkAttention"];
         };
-        /** @description The account's open deals plus the two lifetime figures the header needs. */
+        /** @description The account's open deals, its won deals, and the two lifetime figures the header needs. */
         Company360Deals: {
             data: components["schemas"]["Company360Deal"][];
             page: components["schemas"]["PageInfo"];
+            /** @description The account's won deals, newest close first, under the same row scope and money masks as `data`. Absent on a server that predates this field. */
+            won?: components["schemas"]["Company360Deal"][];
+            won_page?: components["schemas"]["PageInfo"];
+            /** @description Whether the deals list accepts a filter by this company for the reader. A role that masks `company_id` on some deals is refused that filter, so the page draws no link to it. Absent on a server that predates this field. */
+            list_openable?: boolean;
             /** @description Every won deal on this account, converted at each deal's frozen close-time rate. Never a live re-conversion. */
             won_lifetime: components["schemas"]["Money"];
             lost_count: number;
@@ -51748,7 +51758,7 @@ export interface components {
          * @description The direction and purpose of a lead conversation according to the current reader’s review.
          * @enum {string}
          */
-        LeadIntent: "buyer" | "vendor" | "recruitment" | "spam" | "prospect" | "unclear";
+        LeadIntent: "buyer" | "vendor" | "recruitment" | "spam" | "prospect" | "non_sales" | "unclear";
         /**
          * @description Current evidence about this open lead. Its workflow stage is independent.
          * @enum {string}
@@ -67698,6 +67708,17 @@ export interface components {
             why: string;
         };
         HomeMilestone: {
+            /** @description Current label of the stage the deal left. */
+            from_stage?: string;
+            /** @description Current label of the stage the deal entered. */
+            to_stage?: string;
+            /**
+             * Format: int64
+             * @description Deal value in minor units at the milestone, when visible.
+             */
+            amount_minor?: number;
+            /** @description Currency of the recorded deal value. */
+            currency?: string;
             /** Format: uuid */
             event_id: string;
             /** @description Current name of the visible deal or lead when readable. */
@@ -68016,6 +68037,12 @@ export interface components {
                 name: string;
             } | null;
             stage_label?: string | null;
+            /**
+             * @description Source of the forecast at review time.
+             * @enum {string}
+             */
+            win_probability_source?: "stage" | "human" | "margince";
+            win_chance?: components["schemas"]["DealWinChance"];
             /** @description The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ. */
             win_probability?: number;
             /** @description The deal amount. Null with `amount_masked` true when the reader may not see it. */
@@ -82205,6 +82232,8 @@ export interface operations {
                 source_activity_id?: string;
                 /** @description One provider conversation. The company view's timeline groups by thread client-side over the page it holds, so a group cut off by that page completes itself through this rather than by widening the page for every account that has no long thread. */
                 thread_key?: string;
+                /** @description Only readable meetings on the signed-in reader's schedule, including internal meetings. Combine with occurred_after and occurred_before for a calendar window. */
+                my_meetings?: boolean;
                 /** @description Only activities that occurred at or after this instant (inclusive). A `day` entry is placed where its date begins in the installation's time zone. Pairs with `occurred_before` for a date range; either may stand alone. */
                 occurred_after?: string;
                 /** @description Only activities that occurred strictly before this instant (exclusive), a `day` entry placed where its date begins in the installation's time zone. So a day range is `occurred_after=<day 00:00>&occurred_before=<next day 00:00>`, both in that zone. */

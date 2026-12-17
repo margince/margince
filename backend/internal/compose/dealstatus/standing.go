@@ -292,15 +292,16 @@ func obligationsOf(f facts, x standingExtras) ([]obligation, []ids.UUID) {
 
 // meetingOwed is the booked next meeting; a day-precise one is due at its day's end.
 func meetingOwed(f facts) (obligation, bool) {
-	if f.nextMeeting == nil {
+	meeting, ok := upcomingMeeting(f)
+	if !ok {
 		return obligation{}, false
 	}
-	start := f.nextMeeting.StartsAt
-	hasTime := f.nextMeeting.Precision != activities.PrecisionDay
+	start := meeting.StartsAt
+	hasTime := meeting.Precision != activities.PrecisionDay
 	if !hasTime {
-		start = dayEnd(meetingDay(*f.nextMeeting, f.loc), f.loc).Add(-time.Second)
+		start = dayEnd(meetingDay(meeting, f.loc), f.loc).Add(-time.Second)
 	}
-	return obligation{kind: SourceMeeting, id: f.nextMeeting.ID, due: &start, hasTime: hasTime, owner: OwnerSeller}, true
+	return obligation{kind: SourceMeeting, id: meeting.ID, due: &start, hasTime: hasTime, owner: OwnerSeller}, true
 }
 
 // dayEnd is the first instant after the day t falls on in loc.

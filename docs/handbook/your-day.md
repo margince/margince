@@ -4,7 +4,7 @@
 
 **Home** has two views, **Today** and [**Weekly**](your-week.md). For overdue invoices, see [Customer payments](customer-payments.md). Home can suggest what to do first and explain why. Open **Other priorities** for more actions. You can open an offer you sent and check the original message before you follow up, even without a deal.
 
-**Prepare my priorities on Home** is on by default for eligible members at sign-in. Use **Review access** to change it in **Settings** under **Account**. The reviewer can read work you can see, including parts of messages, but cannot edit records or send mail. Margince checks your day overnight in your time zone. During working hours it can update priorities when work changes, at most once an hour and up to eight times a day. Home shows the last review and its date until the next one, as long as you still have access.
+**Prepare my priorities on Home** starts on for eligible members unless you turn it off in **Settings** under **Account**, **Review access**. The reviewer can read work you can see, including parts of messages, but cannot edit records or send mail. Margince checks your day overnight in your time zone. During working hours it can update priorities when work changes, at most once an hour and up to eight times a day. Home shows the last review and its date until the next one, as long as you still have access. If a privacy change clears the review, Home checks the messages you can still read for offers that need an answer.
 
 The **Worklist** puts buyers to answer, tasks due, promises made, deals at risk and items to check in order. At the top of **Home**, press a count to go to its section. Suggested calls appear on their own line because they are optional. **Open Worklist** opens the first item. Press a task to see its details. A task that asks you to write, call or book a meeting shows that step, such as **Email**, beside **Done**.
 
@@ -282,7 +282,7 @@ A row that does not fit moves down, never up. When one band fills, the rows that
 ### Which mail is mine?
 Mine shows reply work addressed to you. Owning a contact does not make every message to that contact your work. Being copied alone does not assign a reply. Team shows shared work under the access you already have.
 
-Old automatic findings without a current check stay with their source for review. On a contact, **Review conversation findings** shows their words, source and date without calling them overdue. Tasks you typed, changed or reopened keep their own state. An import does not count as such a change. An email on another subject does not mean a promise was kept.
+Calendar invitations and reminders do not count as promises. Old automatic findings without a current check stay with their source for review. On a contact, **Review conversation findings** shows their words, source and date without calling them overdue. Tasks you typed, changed or reopened keep their own state. An import does not count as such a change. An email on another subject does not mean a promise was kept.
 
 ### Why an item needs attention
 Each item shows its record, the current facts that call for action, and the action it offers.

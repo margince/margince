@@ -6,11 +6,8 @@ import { type ReactNode, useEffect, useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
-import { ProbabilityRing } from "../../design-system/probabilityring";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { useDetailTooltip } from "../../design-system/tooltip";
 import { formatNumber } from "../../format/format";
-import { formatDateTimeAbbrev } from "../../format/format.dates";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { recordRoute } from "../../lib/entity";
@@ -39,6 +36,7 @@ import { dealGroups, dealSaid } from "./daily.model";
 import { type SectionPage, useOpenSection } from "./daily.pages";
 import { useSectionView } from "./home.currency";
 import { useLinkedDeal } from "./home.focuslink";
+import { HomeForecast } from "./home.forecast";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
@@ -85,42 +83,17 @@ export function dealDetails(row: HomeDealRow, words: RowWords): string[] {
 }
 
 /**
- * What every row of the section reads from it: the words, the review's date,
- * each row's facts, and which rows the reader has opened.
+ * What every row of the section reads from it: the words, each row's facts,
+ * and which rows the reader has opened.
  */
 type RowKit = Readonly<{
   words: RowWords;
-  asOf: string | undefined;
   facts: ReadonlyMap<string, readonly string[]>;
   opened: ReadonlySet<string>;
   toggle: (id: string) => void;
   /** The deal a mailed link selects. */
   linked: string | undefined;
 }>;
-
-/**
- * The win forecast the review weighed the deal at. It is dated, because a
- * change after the review does not move it.
- */
-function DealForecast({
-  percent,
-  asOf,
-  words,
-}: Readonly<{ percent: number; asOf: string | undefined; words: RowWords }>) {
-  const { t, locale, zone } = words;
-  const said = asOf
-    ? t("daily.deals.forecast", {
-        date: formatDateTimeAbbrev(asOf, locale, zone),
-      })
-    : t("daily.deals.forecastUndated");
-  const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(said, false);
-  return (
-    <span className="daily-deal-forecast" ref={ref} {...trigger}>
-      <ProbabilityRing percent={percent} />
-      {tip}
-    </span>
-  );
-}
 
 function DealName({ row }: Readonly<{ row: HomeDealRow }>) {
   const go = rowGo(row);
@@ -165,11 +138,9 @@ function DealSide({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
         <span className="daily-deal-amount t-num">{amount.text}</span>
       )}
       {row.win_probability != null && (
-        <DealForecast
-          percent={row.win_probability}
-          asOf={kit.asOf}
-          words={kit.words}
-        />
+        <span className="daily-deal-forecast">
+          <HomeForecast row={row} compact />
+        </span>
       )}
       <DealGo row={row} />
     </div>
@@ -321,11 +292,7 @@ export function SectionHead({
  * The rows' shared reading and which of them are open. The section's command
  * opens every row that has facts, or closes every row, whatever each was.
  */
-function useRowKit(
-  rows: readonly HomeDealRow[],
-  asOf: string | undefined,
-  linked: string | undefined,
-) {
+function useRowKit(rows: readonly HomeDealRow[], linked: string | undefined) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -343,7 +310,7 @@ function useRowKit(
     if (!next.delete(id)) next.add(id);
     setOpened(next);
   };
-  const kit: RowKit = { words, asOf, facts, opened, toggle, linked };
+  const kit: RowKit = { words, facts, opened, toggle, linked };
   return {
     kit,
     anyFacts: withFacts.length > 0,
@@ -422,7 +389,6 @@ export function DailyDeals({
   }, [linked]);
   const { kit, anyFacts, allOpen, toggleAll } = useRowKit(
     [...shownMine, ...shownOthers],
-    data?.review?.as_of,
     linked,
   );
   const view = useSectionView(data?.sections.deals, deals.length, read);

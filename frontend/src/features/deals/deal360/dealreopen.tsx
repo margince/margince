@@ -10,8 +10,8 @@ import { Button } from "../../../design-system/atoms";
 import { useToast } from "../../../design-system/toast";
 import { useLocale, useT } from "../../../i18n";
 import { dealStageMoveKeys } from "../../../lib/activitykeys";
+import { advanceNote } from "../../../lib/dealprobability";
 import { unwrap } from "../../../lib/problem";
-import { advanceNote } from "../dealprobability";
 import { ReopenModal } from "./reopenmodal";
 
 type Stage = components["schemas"]["Stage"];

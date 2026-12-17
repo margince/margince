@@ -130,7 +130,8 @@ it("shows a reviewed forecast of 0% and nothing for a deal without one", () => {
   );
   const rows = screen.getAllByRole("listitem");
   const ring = (row: HTMLElement) =>
-    row.querySelector(".daily-deal-forecast")?.textContent ?? null;
+    row.querySelector(".daily-deal-forecast .probability-ring")?.textContent ??
+    null;
   expect(rows.map(ring)).toEqual([
     null,
     `${en["deal.winProbability"]}: 0%`,
