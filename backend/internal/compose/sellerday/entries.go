@@ -139,7 +139,10 @@ func sentLabel(a crmcontracts.Activity) string {
 // when later ones would hide it. Notes and tasks have places of their own, so
 // a run of them cannot push out a mail. Newest first.
 func exchangeOf(history []crmcontracts.Activity, team teamMail) []crmcontracts.Activity {
-	rows := slices.Clone(history)
+	rows := make([]crmcontracts.Activity, len(history))
+	for i, a := range history {
+		rows[i] = sentAt(a)
+	}
 	slices.SortStableFunc(rows, func(a, b crmcontracts.Activity) int { return b.OccurredAt.Compare(a.OccurredAt) })
 	seen := map[string]int{}
 	exchanges := 0
@@ -165,7 +168,7 @@ func lastExchange(chosen []crmcontracts.Activity, team teamMail, loc *time.Locat
 	last := func(labels ...string) string {
 		for _, a := range chosen {
 			if slices.Contains(labels, team.label(a)) {
-				return entryTime(sentAt(a), loc)
+				return entryTime(a, loc)
 			}
 		}
 		return fmt.Sprintf("none in the last %d entries", historyDepth)
@@ -222,7 +225,7 @@ func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, tea
 // entryHead names the touch, its time, its writer and the state it was left in.
 func entryHead(a crmcontracts.Activity, label string, loc *time.Location) homereview.Entry {
 	e := homereview.Entry{
-		Record: a.Id.String(), Head: label + " " + entryTime(a, loc) + ", " + string(a.Kind) + writerName(a),
+		Record: a.Id.String(), Head: label + " " + entryTime(sentAt(a), loc) + ", " + string(a.Kind) + writerName(a),
 		Keep: label == entryReceived || label == entryNote || label == entryDealRoom,
 	}
 	if a.MeetingStatus != nil {

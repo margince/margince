@@ -11,6 +11,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/homereview"
@@ -173,6 +174,28 @@ func TestAMailSentByHandIsTheLastMailSent(t *testing.T) {
 	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), left, []crmcontracts.Activity{byHand}, nil, nil, nil, time.UTC))
 	if !strings.Contains(text, "sent 2026-01-06T14:30") {
 		t.Fatalf("the hand-sent mail is not the last sent: %s", text)
+	}
+}
+
+// A mail staged before the buyer's answer but sent by hand after it is listed
+// and dated by when it left.
+func TestAMailSentByHandStandsWhereItLeft(t *testing.T) {
+	t.Parallel()
+	left := time.Date(2026, 1, 6, 14, 30, 0, 0, time.UTC)
+	byHand := storedMail("Offer", "Here is the offer.")
+	byHand.OccurredAt = left.AddDate(0, 0, -3)
+	byHand.EmailSummary.Delivery = &crmcontracts.EmailDelivery{
+		State: crmcontracts.EmailDeliveryStateParked, ReasonCode: new(deliveryreason.SentByHand), SentByHandAt: &left,
+	}
+	inbound := crmcontracts.ActivityDirectionInbound
+	answer := crmcontracts.Activity{
+		Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindEmail, Direction: &inbound,
+		OccurredAt: left.AddDate(0, 0, -1), Subject: new("Question"), Body: new("Does it include setup?"),
+	}
+	answer.EmailSummary = activities.RowEmailSummary(answer)
+	fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), left, []crmcontracts.Activity{answer, byHand}, nil, nil, nil, time.UTC)
+	if len(fact.Entries) != 2 || !strings.HasPrefix(fact.Entries[0].Head, "SENT BY HAND 2026-01-06T14:30") {
+		t.Fatalf("the hand-sent mail is not listed first at its send time: %+v", fact.Entries)
 	}
 }
 
