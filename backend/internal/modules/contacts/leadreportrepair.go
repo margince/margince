@@ -22,17 +22,9 @@ import (
 // remaining activity.
 var endOfTime = time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC)
 
-// ReDeriveLeadFromRemainingTouchesTx re-derives what a lead's activity caused
-// after a source was removed or disqualified: the score, the status step and
-// the first-response stamp. It applies the live rules to the touches that
-// remain (leadBehavioralSignals, ladderStepFor, isFirstResponseActivity).
-//
-// This is the one step DOWN the ladder, so it is not AdvanceLeadStatus.
-// Only a step the system set is lowered. It never goes below the last status a
-// human placed, which survives in the audit trail because a later system
-// advance overwrote status_set_by. A lead a human placed keeps its status.
-// A first-response stamp that matches no remaining touch (a human's disposition
-// wrote it) stays.
+// ReDeriveLeadFromRemainingTouchesTx corrects the score, stage and first response.
+// A later system advance can mask a human choice, so the last stage a person
+// set in the audit trail is the floor. A person's response stamp also stands.
 func ReDeriveLeadFromRemainingTouchesTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now time.Time) error {
 	return repairLeadTouchesTx(ctx, tx, leadID, now, false)
 }

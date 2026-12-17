@@ -45,7 +45,7 @@ func humanSetDueSQL(alias string) string {
  AND ` + AuditNotFromAnImport("dated") + `)`
 }
 
-// LeadNoticeTaskSQL identifies advice that cannot supersede a genuine buyer reply.
+// LeadNoticeTaskSQL identifies advice that cannot supersede a buyer reply.
 func LeadNoticeTaskSQL(alias string) string {
 	return "EXISTS (SELECT 1 FROM activity notice WHERE notice.id=" + provenance.TaskSourceActivitySQL(alias) +
 		" AND (" + relstrength.AutomaticReplySQL("notice") + " OR " + relstrength.DeliveryFailureSQL("notice") + "))"
