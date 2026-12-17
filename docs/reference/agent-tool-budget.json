@@ -31,7 +31,7 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54768,
+    "tokens": 54776,
     "median_tool_tokens": 808,
     "mean_tool_tokens": 1140
   },
@@ -47,11 +47,11 @@
         "read_record"
       ],
       "of_served_tools": 48,
-      "tokens": 4489,
-      "listing_tokens": 2087,
-      "step_schema_tokens": 1671,
+      "tokens": 4505,
+      "listing_tokens": 2095,
+      "step_schema_tokens": 1679,
       "percent_of_ceiling": 13,
-      "headroom_tokens": 11895,
+      "headroom_tokens": 11879,
       "dangling_cross_references": [],
       "temptation_weight": 4
     },
@@ -68,11 +68,11 @@
         "whats_slipping_this_week"
       ],
       "of_served_tools": 48,
-      "tokens": 6571,
-      "listing_tokens": 3242,
-      "step_schema_tokens": 2598,
+      "tokens": 6587,
+      "listing_tokens": 3250,
+      "step_schema_tokens": 2606,
       "percent_of_ceiling": 20,
-      "headroom_tokens": 9813,
+      "headroom_tokens": 9797,
       "dangling_cross_references": [],
       "temptation_weight": 5
     }
@@ -104,7 +104,7 @@
     },
     {
       "name": "find_records",
-      "tokens": 2136
+      "tokens": 2144
     },
     {
       "name": "change_reports",

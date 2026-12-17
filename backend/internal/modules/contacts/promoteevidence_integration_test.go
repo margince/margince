@@ -466,7 +466,7 @@ func TestGuestAppearanceIsNotSalesEngagement(t *testing.T) {
 	e := setupPromoteConsent(t)
 	lead := e.seedLead(t, "host@evidence.test")
 	meeting := e.seedEvidence(t, &lead, bookedMeeting)
-	e.mustExec(t, `UPDATE activity SET body=$2 WHERE id=$1`, meeting.UUID, "Thank you for being our guest on the engineering podcast.")
+	e.mustExec(t, `UPDATE activity SET body=$2 WHERE id=$1`, meeting.UUID, "Thank you for being our guest on the engineering podcast. Recording link follows.")
 	if proof, score, engaged := e.readEngagementThreeWays(t, lead); proof != "" || score != "" || engaged {
 		t.Fatalf("guest: %q %q %t", proof, score, engaged)
 	}
@@ -480,7 +480,7 @@ func TestGuestAppearanceIsNotSalesEngagement(t *testing.T) {
 	}
 	other := e.seedLead(t, "buyer@evidence.test")
 	call := e.seedEvidence(t, &other, bookedMeeting)
-	e.mustExec(t, `UPDATE activity SET body=$2 WHERE id=$1`, call.UUID, "Please quote for our platform. We had you as a guest on our podcast.")
+	e.mustExec(t, `UPDATE activity SET body=$2 WHERE id=$1`, call.UUID, "Thanks for being a guest on our podcast last month. We need a CRM for 40 users and would like a demo.")
 	if proof, score, engaged := e.readEngagementThreeWays(t, other); proof != TriggerMeetingBooked || score != "meeting_booked" || !engaged {
 		t.Fatalf("purchase: %q %q %t", proof, score, engaged)
 	}

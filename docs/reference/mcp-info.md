@@ -17,7 +17,7 @@ input and output schema in folds below it. What a tool may do and whether a huma
 | Resources | 14 |
 | Tool catalog | 247.3 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64704 |
+| Approx. wire tokens | 64712 |
 | Largest tool | `read_details` (16.2 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -87,7 +87,7 @@ descriptions and input schemas are what each step pays for.
 | [`decide_approvals`](#decide_approvals) | Approve or reject staged actions |  |  | 486 |
 | [`draft_outbound`](#draft_outbound) | Draft an email or follow-ups |  |  | 523 |
 | [`enrich`](#enrich) | Enrich a company from its website |  |  | 445 |
-| [`find_records`](#find_records) | Find records | yes |  | 2136 |
+| [`find_records`](#find_records) | Find records | yes |  | 2144 |
 | [`list_approvals`](#list_approvals) | List what is waiting for a decision | yes | [`ui://margince/approval-queue.html`](#approval_queue_view) | 475 |
 | [`list_documents`](#list_documents) | List a record's documents or read one | yes |  | 351 |
 | [`preview_import`](#preview_import) | Preview an import |  |  | 1017 |
@@ -3471,6 +3471,9 @@ next_cursor to read on.
           "type": "string"
         },
         "min_score": {
+          "type": "string"
+        },
+        "my_meetings": {
           "type": "string"
         },
         "occurred_after": {
