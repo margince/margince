@@ -615,3 +615,46 @@ func TestAnUnchangedPartialReviewIsReused(t *testing.T) {
 		t.Fatalf("a partial review still orders the next one: %s", review.Evidence)
 	}
 }
+
+func TestAReplyDroppingObligationsIsToldEveryOneItDropped(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	in := Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{
+		{ID: "call", Kind: "task", Summary: "Call Ana back", Obligation: true},
+		{ID: "quote", Kind: "task", Summary: "Send the quote", Obligation: true},
+		{ID: "renewal", Kind: "deal", Summary: "Renewal"},
+	}}
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	deal, _ := review.ids.RefOf("renewal")
+	_, err = review.Accept(json.RawMessage(fmt.Sprintf(`{"first":"","decisions":[{"id":%q,"action":"routine","why":"Quiet.","review":""}]}`, deal)))
+	if err == nil {
+		t.Fatal("a reply that dropped two obligations was accepted")
+	}
+	for _, id := range []string{"call", "quote"} {
+		ref, _ := review.ids.RefOf(id)
+		if !strings.Contains(err.Error(), ref) {
+			t.Fatalf("the refusal %q does not name the dropped obligation %s", err, ref)
+		}
+	}
+}
+
+func TestAReasonNamingALabelIsToldWhichLabel(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	in := Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{
+		{ID: "mail", Kind: "received", Summary: "Ana asks for the price"},
+		{ID: "renewal", Kind: "deal", Summary: "Renewal"},
+	}}
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mail, _ := review.ids.RefOf("mail")
+	deal, _ := review.ids.RefOf("renewal")
+	reply := fmt.Sprintf(`{"first":"","decisions":[{"id":%q,"action":"routine","why":"Answer it.","review":""},{"id":%q,"action":"routine","why":"See %s.","review":""}]}`, mail, deal, mail)
+	_, err = review.Accept(json.RawMessage(reply))
+	if err == nil || !strings.Contains(err.Error(), "it names "+mail) {
+		t.Fatalf("the refusal %v does not say the reason named %s", err, mail)
+	}
+}

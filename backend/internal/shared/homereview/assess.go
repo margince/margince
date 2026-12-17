@@ -254,6 +254,7 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 			out.First = d.ID
 		}
 	}
+	var dropped []string
 	for _, f := range r.input.Facts {
 		if due, err := time.Parse(time.RFC3339, f.Due); err == nil && !deadline.Arrived(&due, r.now) && deadline.Passed(&due, out.Next) {
 			out.Next = due
@@ -265,9 +266,13 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 			out.Partial = out.Partial || !f.asksNothing()
 			if f.Obligation {
 				ref, _ := r.ids.RefOf(f.ID)
-				return r.Empty(), fmt.Errorf("%s: keep every personal obligation in decisions", ref)
+				dropped = append(dropped, ref)
 			}
 		}
+	}
+	// Every dropped obligation is named at once, so one corrected reply covers them all.
+	if len(dropped) > 0 {
+		return r.Empty(), fmt.Errorf("%s: keep every personal obligation in decisions, each with its own decision even when another fact leads on the same matter", strings.Join(dropped, ", "))
 	}
 	return out, nil
 }
@@ -324,20 +329,26 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 	return seen, nil
 }
 
+// labelInReason names the label a reason spelled, so the corrected reply knows
+// which word to replace.
+func labelInReason(kind, ref string) error {
+	return fmt.Errorf("keep %s labels out of the reason: it names %s; name the contact, company or matter instead", kind, ref)
+}
+
 func (r *Review) validateDecision(d Decision, f Fact) error {
 	if (strings.TrimSpace(d.Why) == "" && d.Action != skipAction) || r.redact(d.Why) != d.Why {
 		return errors.New("give a reason without identifiers")
 	}
 	if r.records != nil {
-		if _, ok := r.records.refs.NamedIn(d.Why); ok {
-			return errors.New("keep record labels out of the reason")
+		if ref, ok := r.records.refs.NamedIn(d.Why); ok {
+			return labelInReason("record", ref)
 		}
 	}
-	if _, ok := r.ids.refs.NamedIn(d.Why); ok {
-		return errors.New("keep source labels out of the reason")
+	if ref, ok := r.ids.refs.NamedIn(d.Why); ok {
+		return labelInReason("source", ref)
 	}
-	if _, ok := r.threads.refs.NamedIn(d.Why); ok {
-		return errors.New("keep thread labels out of the reason")
+	if ref, ok := r.threads.refs.NamedIn(d.Why); ok {
+		return labelInReason("thread", ref)
 	}
 	if d.Review != "" {
 		if _, err := time.Parse(time.DateOnly, d.Review); err != nil || d.Review <= r.input.Day {
