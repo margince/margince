@@ -11,11 +11,13 @@ package activities
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -366,6 +368,52 @@ func TestAnImportedInboundIsNeverOwedAReply(t *testing.T) {
 	e.exec(t, `UPDATE activity SET source_system = 'mirror:csv:old-crm' WHERE id = $1`, activity)
 	if got := move(); got != crmcontracts.EmailSummaryMoveNone {
 		t.Fatalf("an imported inbound's move = %q, want none", got)
+	}
+}
+
+// The read runs inside its plan mode, so the database's refusal must still
+// reach the caller, with no states beside it.
+func TestAnEmailStateReadTheDatabaseRefusesReturnsItsError(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	ctx := context.Background()
+	other, err := pgx.ConnectConfig(ctx, e.owner.Config().Copy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := other.Close(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}()
+	holder, err := other.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := holder.Rollback(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}()
+	if _, err := holder.Exec(ctx, `LOCK TABLE activity IN ACCESS EXCLUSIVE MODE`); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := e.owner.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := tx.Rollback(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}()
+	if _, err := tx.Exec(ctx, `SET LOCAL lock_timeout = '50ms'`); err != nil {
+		t.Fatal(err)
+	}
+	states, err := EmailStatesFor(e.followUpReader(), tx, []ids.UUID{ids.NewV7()}, clocktest.Now(t))
+	fault, ok := errors.AsType[*pgconn.PgError](err)
+	if !ok || fault.Code != "55P03" || states != nil {
+		t.Fatalf("a read past the lock wait answered %v and %v, want the lock timeout and no states", states, err)
 	}
 }
 
