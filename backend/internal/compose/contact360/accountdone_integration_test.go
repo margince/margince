@@ -17,7 +17,8 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/contact360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -30,7 +31,7 @@ import (
 )
 
 // contactPageAsOf is the contact page service reading as of now.
-func contactPageAsOf(e *integration.Env, now time.Time) *contact360.Service {
+func contactPageAsOf(e *recordfixture.Env, now time.Time) *contact360.Service {
 	return contact360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects, consent.NewStore(e.DB()),
 		comms.NewStore(e.DB(), func() time.Time { return now }, activities.NewStore(e.DB())), ai.NewFeedbackStore(e.DB()), func() time.Time { return now })
 }
@@ -46,7 +47,7 @@ func contactMoment(as context.Context, t *testing.T, svc *contact360.Service, co
 
 // promiseAtAccount is a promise thread whose contact works at an account, and
 // our later reply on the thread, read a day after it.
-func promiseAtAccount(t *testing.T) (*integration.Env, integration.PromiseThread, ids.CompanyID, ids.UUID, time.Time) {
+func promiseAtAccount(t *testing.T) (*recordfixture.Env, recordfixture.PromiseThread, ids.CompanyID, ids.UUID, time.Time) {
 	t.Helper()
 	e, p, company := promiseThreadAtAccount(t)
 	reply := e.LogThreadMail(e.Admin(), t, p.Contact, "thread-listing", p.Address, "outbound", p.SentAt.AddDate(0, 0, 6))
@@ -55,9 +56,9 @@ func promiseAtAccount(t *testing.T) (*integration.Env, integration.PromiseThread
 
 // promiseThreadAtAccount is a promise thread whose contact works at an account,
 // with no mail after the promise.
-func promiseThreadAtAccount(t *testing.T) (*integration.Env, integration.PromiseThread, ids.CompanyID) {
+func promiseThreadAtAccount(t *testing.T) (*recordfixture.Env, recordfixture.PromiseThread, ids.CompanyID) {
 	t.Helper()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	p := e.SeedPromiseThread(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Kunde GmbH", &e.AdminUser))
 	if _, err := e.Contacts.CreateRelationship(e.Admin(), contacts.CreateRelationshipInput{Kind: "employment", ContactID: &p.Contact, CompanyID: &company, IsCurrentPrimary: new(true), Source: "manual"}); err != nil {
@@ -68,7 +69,7 @@ func promiseThreadAtAccount(t *testing.T) (*integration.Env, integration.Promise
 
 // accountPageAsOf is the company page service reading as of now, keeping its
 // Not yet to Done? where the contact page keeps it, as the API wires it.
-func accountPageAsOf(e *integration.Env, now time.Time) *company360.Service {
+func accountPageAsOf(e *recordfixture.Env, now time.Time) *company360.Service {
 	return company360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects, approvals.NewService(e.DB()), func() time.Time { return now }).
 		WithDoneAnswers(contactPageAsOf(e, now))
 }
@@ -104,7 +105,7 @@ func TestAnAgentSharesItsUsersSetAsidesOnTheAccountCard(t *testing.T) {
 	t.Parallel()
 	e, _, company, _, now := promiseAtAccount(t)
 	svc := accountPageAsOf(e, now)
-	agent := e.AgentFor(t, e.AdminUser, nil, integration.AdminPerms)
+	agent := e.AgentFor(t, e.AdminUser, nil, testworkspace.AdminPerms)
 	asked := accountMoment(agent, t, svc, company)
 	if asked.MayBeDone == nil {
 		t.Fatalf("the agent's card did not ask about the reply: %+v", asked)
@@ -169,19 +170,19 @@ func TestBothPagesAskDoneAboutTheSameClaims(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
 		name  string
-		later func(t *testing.T, e *integration.Env, p integration.PromiseThread)
+		later func(t *testing.T, e *recordfixture.Env, p recordfixture.PromiseThread)
 		asks  bool
 	}{
-		{"our reply on the thread", func(t *testing.T, e *integration.Env, p integration.PromiseThread) {
+		{"our reply on the thread", func(t *testing.T, e *recordfixture.Env, p recordfixture.PromiseThread) {
 			e.LogThreadMail(e.Admin(), t, p.Contact, "thread-listing", p.Address, "outbound", p.SentAt.AddDate(0, 0, 6))
 		}, true},
-		{"only their reply on the thread", func(t *testing.T, e *integration.Env, p integration.PromiseThread) {
+		{"only their reply on the thread", func(t *testing.T, e *recordfixture.Env, p recordfixture.PromiseThread) {
 			e.LogThreadMail(e.Admin(), t, p.Contact, "thread-listing", p.Address, "inbound", p.SentAt.AddDate(0, 0, 6))
 		}, false},
-		{"our mail on another thread", func(t *testing.T, e *integration.Env, p integration.PromiseThread) {
+		{"our mail on another thread", func(t *testing.T, e *recordfixture.Env, p recordfixture.PromiseThread) {
 			e.LogThreadMail(e.Admin(), t, p.Contact, "thread-other", p.Address, "outbound", p.SentAt.AddDate(0, 0, 6))
 		}, false},
-		{"no later mail", func(*testing.T, *integration.Env, integration.PromiseThread) {}, false},
+		{"no later mail", func(*testing.T, *recordfixture.Env, recordfixture.PromiseThread) {}, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -252,9 +253,9 @@ func TestATaskAsksOnlyTheRecipientOurMailReachedAndAReaderWhoMayCompleteIt(t *te
 		}
 	}
 
-	readOnly := integration.AdminPerms
+	readOnly := testworkspace.AdminPerms
 	readOnly.RoleKeys = nil
-	readOnly.Objects = maps.Clone(integration.AdminPerms.Objects)
+	readOnly.Objects = maps.Clone(testworkspace.AdminPerms.Objects)
 	readOnly.Objects["activity"] = principal.ObjectGrant{Read: true}
 	// The task's own holder, so the card is theirs to draw, on a role that may not complete it.
 	if got := contactMoment(e.As(e.AdminUser, nil, readOnly), t, contactPage, p.Contact); got.MayBeDone != nil || !citesTask(got, task) {

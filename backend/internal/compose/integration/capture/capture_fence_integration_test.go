@@ -17,7 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -61,7 +61,7 @@ func (c *interruptedConnector) BackfillPage(ctx context.Context, auth connector.
 
 // readConnectionSyncState reads the two facts a superseded cycle must not
 // touch: the connection's watermark and the sidecar's health verdict.
-func readConnectionSyncState(t *testing.T, e *integration.SearchEnv, connID ids.UUID) (status string, cursor []byte, lastSynced *time.Time) {
+func readConnectionSyncState(t *testing.T, e *testworkspace.TwoTeams, connID ids.UUID) (status string, cursor []byte, lastSynced *time.Time) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(e.Admin(), `
@@ -78,7 +78,7 @@ func readConnectionSyncState(t *testing.T, e *integration.SearchEnv, connID ids.
 
 func TestASyncDisconnectedMidFlightCommitsNothing(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	fake := &interruptedConnector{pagedConnector: &pagedConnector{messages: 25, pageSize: 10}}
@@ -116,7 +116,7 @@ func TestASyncDisconnectedMidFlightCommitsNothing(t *testing.T) {
 
 func TestABackfillPageDisconnectedMidFlightCommitsNothing(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	fake := &interruptedConnector{pagedConnector: &pagedConnector{messages: 25, pageSize: 10}}

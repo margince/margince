@@ -228,6 +228,31 @@ export function activityDaysAgo(
     : daysPast(Date.parse(at), now).days;
 }
 
+/**
+ * A meeting's start as a sentence: weekday, day and month, then the clock
+ * reading unless only the day is known. The year shows only outside `now`'s.
+ * A day entry reads in UTC, so `now` moves to the reader's own date first.
+ */
+export function activityStartReading(
+  at: string,
+  precision: OccurredPrecision,
+  locale: Locale,
+  zone: string,
+  now: Date,
+): string {
+  const today =
+    precision === "day" ? new Date(dayOccurredAt(calendarDay(now, zone))) : now;
+  const day = formatDayMonthNearYear(
+    at,
+    locale,
+    zoneOf(precision, zone),
+    today,
+    true,
+  );
+  const time = activityTimeOfDay(at, precision, locale, zone);
+  return time ? `${day}, ${time}` : day;
+}
+
 /** A meeting's start and end as one span, or null when only its day is known. */
 export function activityTimeSpan(
   start: string,

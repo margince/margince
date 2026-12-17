@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -42,7 +42,7 @@ type answeredRow struct {
 }
 
 // answeredRows answers each address's guest rows on one meeting.
-func answeredRows(t *testing.T, e *integration.SearchEnv, meeting ids.UUID) map[string][]answeredRow {
+func answeredRows(t *testing.T, e *testworkspace.TwoTeams, meeting ids.UUID) map[string][]answeredRow {
 	t.Helper()
 	out := map[string][]answeredRow{}
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -70,7 +70,7 @@ func answeredRows(t *testing.T, e *integration.SearchEnv, meeting ids.UUID) map[
 	return out
 }
 
-func readMeeting(t *testing.T, e *integration.SearchEnv, meeting ids.UUID) crmcontracts.Activity {
+func readMeeting(t *testing.T, e *testworkspace.TwoTeams, meeting ids.UUID) crmcontracts.Activity {
 	t.Helper()
 	read, err := activities.NewStore(e.DB()).GetActivity(importerCtx(e), ids.From[ids.ActivityKind](meeting), storekit.LiveOnly)
 	if err != nil {

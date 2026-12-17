@@ -9,6 +9,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Mail, Phone } from "lucide-react";
@@ -109,6 +110,31 @@ describe("a tip the pointer raised while focus sits elsewhere", () => {
     await user.keyboard("{Escape}");
 
     expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+});
+
+describe("a disclosure toggle that is expanded", () => {
+  it("keeps its tip on hover and takes the first Escape, as any other control does", async () => {
+    const user = userEvent.setup();
+    const onKeyDown = vi.fn();
+    render(
+      <>
+        <IconAction
+          label="Show detail"
+          icon={<Phone aria-hidden="true" />}
+          disclosure={{ expanded: true, controls: "detail" }}
+        />
+        <input aria-label="Search" onKeyDown={onKeyDown} />
+      </>,
+    );
+    act(() => screen.getByRole("textbox", { name: "Search" }).focus());
+    settleOn(tipAnchor("Show detail"));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Show detail");
+
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(onKeyDown).not.toHaveBeenCalled();
   });
 });
 
@@ -243,6 +269,42 @@ describe("a tip over another layer", () => {
 
     await user.keyboard("{Escape}");
     expect(menu).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("on the trigger of an open menu stays down and leaves Escape to the menu", async () => {
+    const user = userEvent.setup();
+    render(
+      <OverflowMenu label="More actions">
+        <button type="button">Merge</button>
+      </OverflowMenu>,
+    );
+    const menu = screen.getByRole("button", { name: "More actions" });
+    await user.click(menu);
+    expect(menu).toHaveAttribute("aria-expanded", "true");
+    settleOn(menu);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+
+    await user.keyboard("{Escape}");
+
+    expect(menu).toHaveAttribute("aria-expanded", "false");
+    expect(menu).toHaveFocus();
+  });
+
+  it("raised before the click hides once the click opens the menu", async () => {
+    const user = userEvent.setup();
+    render(
+      <OverflowMenu label="More actions">
+        <button type="button">Merge</button>
+      </OverflowMenu>,
+    );
+    const menu = screen.getByRole("button", { name: "More actions" });
+    settleOn(menu);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("More actions");
+
+    await user.click(menu);
+
+    expect(menu).toHaveAttribute("aria-expanded", "true");
+    expect(await waitFor(() => screen.queryByRole("tooltip"))).toBeNull();
   });
 
   it("over an open popover takes the first Escape, and the popover the second", async () => {

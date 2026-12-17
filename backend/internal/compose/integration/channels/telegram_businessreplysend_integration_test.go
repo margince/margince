@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
@@ -347,7 +348,9 @@ func (c *telegramEnv) teamMember(t *testing.T, team ids.UUID) ids.UUID {
 // admin.
 func (c *telegramEnv) harness(t *testing.T) *integration.Env {
 	t.Helper()
-	return &integration.Env{Pool: c.Pool, WS: c.workspaceID(t), AdminUser: ids.MustParse(c.admin)}
+	env := new(integration.Env)
+	env.Fixture = testworkspace.Fixture{Pool: c.Pool, WS: c.workspaceID(t), AdminUser: ids.MustParse(c.admin)}
+	return env
 }
 
 // readerSeat is a user reading as a member of team.

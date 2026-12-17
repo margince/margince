@@ -36,7 +36,7 @@ import (
 // production constructor (compose.NewCollectionsStore) wireExportSurface
 // wires the handler with, rather than a hand-built, catalogue-less store
 // that would leave this lane never exercising the real wiring at all.
-func dealEngine(ctx context.Context, t *testing.T, e *SearchEnv) storekit.Query {
+func dealEngine(ctx context.Context, t *testing.T, e *teamEnv) storekit.Query {
 	t.Helper()
 	engine, ok, err := compose.NewCollectionsStore(e.Pool).SegmentEngine(ctx, "deal")
 	if err != nil {
@@ -57,7 +57,7 @@ type filteredDealFixture struct {
 	matchOther ids.UUID // rep3, forecast 'commit' — the other team's matching deal
 }
 
-func (e *SearchEnv) seedFilteredDeals(t *testing.T) filteredDealFixture {
+func (e *teamEnv) seedFilteredDeals(t *testing.T) filteredDealFixture {
 	t.Helper()
 	pipelineID := e.SeedID(t, `INSERT INTO pipeline (id, name, is_default, position) VALUES ($1, 'Sales', true, 0)`)
 	stageID := e.SeedID(t, `INSERT INTO stage (id, pipeline_id, name, position, semantic, win_probability) VALUES ($1, $2, 'Qualify', 0, 'open', 10)`, pipelineID)
@@ -87,7 +87,7 @@ func commitDeals() storekit.Predicate {
 // an unpromoted capture belongs to its own owner alone.
 func TestFilteredExportIsScopedAndFiltered(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	company := func(owner ids.UUID, name, industry, visibility string) ids.UUID {
 		return e.SeedID(t, `INSERT INTO company (id, display_name, owner_id, industry, visibility, source, captured_by)
 			VALUES ($1, $2, $3, $4, $5, 'manual', 'human:x')`, name, owner, industry, visibility)
@@ -133,7 +133,7 @@ func TestFilteredExportIsScopedAndFiltered(t *testing.T) {
 // audit_log row describing what slice was exported.
 func TestFilteredExportOpenFormatsAndAudit(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	e.seedFilteredDeals(t)
 	writer := compose.NewFilteredExportWriter(e.Pool)
 	ctx := e.exportAdmin()
@@ -193,7 +193,7 @@ func TestFilteredExportOpenFormatsAndAudit(t *testing.T) {
 // yields a valid CSV with only the header row, not an error.
 func TestFilteredExportEmptyResultIsHonest(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	e.seedFilteredDeals(t)
 
 	ctx := e.exportAdmin()
@@ -221,7 +221,7 @@ func TestFilteredExportEmptyResultIsHonest(t *testing.T) {
 // 422 — the filter can never reach an arbitrary column.
 func TestFilteredExportRejectsOutOfVocabularyPredicate(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	e.seedFilteredDeals(t)
 
 	ctx := e.exportAdmin()
@@ -240,7 +240,7 @@ func TestFilteredExportRejectsOutOfVocabularyPredicate(t *testing.T) {
 
 // lastSystemLog reads the most recent system_log row for an action, so the
 // suite can assert the export was recorded.
-func lastSystemLog(t *testing.T, e *SearchEnv, action string) (gotAction string, detail map[string]any) {
+func lastSystemLog(t *testing.T, e *teamEnv, action string) (gotAction string, detail map[string]any) {
 	t.Helper()
 	ctx := context.Background()
 	tx, err := e.Owner.Begin(ctx)
@@ -462,7 +462,7 @@ func exportCSV(t *testing.T, e *apptest.AppEnv, body AnyMap) [][]string {
 // back out.
 func TestFilteredExportWithholdsAMaskedAmount(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	f := e.seedFilteredDeals(t)
 	for id, amount := range map[ids.UUID]int64{f.matchOwn: 100000, f.matchOther: 250000} {
 		if _, err := e.Owner.Exec(context.Background(),
