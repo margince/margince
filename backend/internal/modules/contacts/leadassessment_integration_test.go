@@ -7,6 +7,7 @@ package contacts
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"slices"
 	"testing"
@@ -17,6 +18,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -176,9 +178,12 @@ func TestLeadAssessmentUsesAddressedHumanMailAndVisibleCitations(t *testing.T) {
 	check(crmcontracts.LeadAssessmentStatusDeliveryFailed)
 	reply := mail(6, "I can join on Tuesday")
 	hidden := mail(7, "Automatic reply: Tuesday")
+	if row := check(crmcontracts.LeadAssessmentStatusReview); len(row.InboundIDs) == 0 || row.InboundIDs[0] != reply {
+		t.Fatal("the later notice displaced the buyer’s reply")
+	}
 	e.mustExec(t, `UPDATE activity SET audience='participants' WHERE id=$1`, hidden)
 	final := check(crmcontracts.LeadAssessmentStatusReview)
-	if !slices.Equal(final.ActivityIDs, []ids.UUID{reply, bounced, automatic}) || final.LastInboundAt == nil || final.LastActivityAt == nil || !final.LastActivityAt.Equal(*final.LastInboundAt) {
+	if len(final.InboundIDs) == 0 || final.InboundIDs[0] != reply || !slices.Equal(final.ActivityIDs, []ids.UUID{reply, bounced, automatic}) || final.LastInboundAt == nil || final.LastActivityAt == nil || !final.LastActivityAt.Equal(*final.LastInboundAt) {
 		t.Fatalf("wrong visible evidence: %+v", final)
 	}
 	mail(8, "Automatic reply: I can join on Tuesday")
@@ -262,5 +267,74 @@ func TestLeadAssessmentSeparatesEventTimeFromCaptureTime(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestLeadAssessmentArchiveChecksTheReviewedLeadUnderLock(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	at := clocktest.Now(t).Truncate(time.Second)
+	ctx := e.assessmentReader(t, at)
+	reason := ids.NewV7()
+	e.mustExec(t, `INSERT INTO lead_disqualify_reason (id,label) VALUES ($1,$2)`, reason, reason.String())
+	old := at.Add(-90 * 24 * time.Hour)
+	quiet := e.assessmentLead(t, "archive@example.test", "import", old)
+	active := e.assessmentLead(t, "active@example.test", "import", old)
+	review := func(id ids.LeadID) DisqualifyLeadInput {
+		t.Helper()
+		row, err := e.store.GetLead(ctx, id, storekit.LiveOnly)
+		if err != nil || row.Version == nil || row.AssessmentStatus == nil || *row.AssessmentStatus != crmcontracts.LeadAssessmentStatusDormant {
+			t.Fatalf("review %s: %+v %v", id, row, err)
+		}
+		return DisqualifyLeadInput{ReasonID: &reason, DormantVersion: row.Version}
+	}
+	in := review(quiet)
+	if _, err := e.store.DisqualifyLead(e.ctx, quiet, in); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Errorf("reader without activity grant: %v", err)
+	}
+	changed := review(active)
+	e.seedLeadTouch(t, active, "task", "", "human:x", "manual", at.Add(time.Hour))
+	if _, err := e.store.DisqualifyLead(ctx, active, changed); !errors.Is(err, apperrors.ErrVersionSkew) {
+		t.Errorf("new task did not block archive: %v", err)
+	}
+	if _, err := e.store.GetLead(ctx, active, storekit.LiveOnly); err != nil {
+		t.Errorf("changed lead left the active list: %v", err)
+	}
+	stale := in
+	stale.DormantVersion = new(*in.DormantVersion + 1)
+	if _, err := e.store.DisqualifyLead(ctx, quiet, stale); !errors.Is(err, apperrors.ErrVersionSkew) {
+		t.Errorf("stale version did not block archive: %v", err)
+	}
+	missing := in
+	missing.ReasonID = nil
+	if _, err := e.store.DisqualifyLead(ctx, quiet, missing); err == nil {
+		t.Error("missing reason did not block archive")
+	}
+	row, err := e.store.DisqualifyLead(ctx, quiet, in)
+	if err != nil || row.ArchivedAt == nil || row.Status != crmcontracts.LeadStatusDisqualified || row.DisqualifyReasonId == nil || ids.UUID(*row.DisqualifyReasonId) != reason {
+		t.Fatalf("reviewed archive: %+v %v", row, err)
+	}
+	if _, err := e.store.DisqualifyLead(ctx, quiet, in); !errors.Is(err, apperrors.ErrVersionSkew) {
+		t.Errorf("stale batch claimed another user's archive: %v", err)
+	}
+}
+
+func TestLeadAssessmentKeepsUpcomingBookingsSeparateFromPastActivity(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	at := clocktest.Now(t).UTC().Truncate(time.Second)
+	ctx := e.assessmentReader(t, at)
+	lead := e.assessmentLead(t, "host@example.test", "manual", at.Add(-24*time.Hour))
+	e.seedEvidence(t, &lead, evidenceSeed{kind: "meeting", meetingStatus: "booked", at: at.AddDate(0, 0, 60)})
+	e.seedEvidence(t, &lead, evidenceSeed{kind: "meeting", meetingStatus: "canceled", at: at.AddDate(0, 0, 1)})
+	if meeting := e.assessmentHome(ctx, t, at)[lead.UUID].UpcomingMeeting; meeting != nil {
+		t.Fatalf("canceled or outside review window: %v", meeting)
+	}
+	day := at.Truncate(24*time.Hour).Add(12*time.Hour).AddDate(0, 0, 7)
+	next := e.seedEvidence(t, &lead, evidenceSeed{kind: "meeting", meetingStatus: "booked", at: day})
+	e.mustExec(t, `UPDATE activity SET occurred_precision='day' WHERE id=$1`, next.UUID)
+	home := e.assessmentHome(ctx, t, at)[lead.UUID]
+	if home.UpcomingMeeting == nil || *home.UpcomingMeeting != next.UUID || home.LastActivityAt != nil || len(home.InboundIDs) != 0 {
+		t.Fatalf("booking %v, last touch %v, inbound %v", home.UpcomingMeeting, home.LastActivityAt, home.InboundIDs)
 	}
 }

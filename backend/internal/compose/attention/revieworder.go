@@ -134,18 +134,18 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 		}
 	}
 	if len(wanted) > 0 {
-		dropUnseenOffers(review, wanted)
+		dropDecisions(review, "sent:", wanted)
 	}
 }
 
-// dropUnseenOffers removes the reviewed offers no queue row can show, and says
-// the review covers only part of the day.
-func dropUnseenOffers(review *crmcontracts.HomeReview, unseen map[string]bool) {
-	review.Decisions = slices.DeleteFunc(review.Decisions, func(d crmcontracts.HomeDecision) bool {
-		id, sent := strings.CutPrefix(d.Obligation, "sent:")
-		return sent && unseen[id]
-	})
-	if review.First != nil && unseen[strings.TrimPrefix(*review.First, "sent:")] {
+// A saved first action must still have a supporting row.
+func dropDecisions(review *crmcontracts.HomeReview, prefix string, unseen map[string]bool) {
+	stale := func(key string) bool {
+		id, matches := strings.CutPrefix(key, prefix)
+		return matches && unseen[id]
+	}
+	review.Decisions = slices.DeleteFunc(review.Decisions, func(d crmcontracts.HomeDecision) bool { return stale(d.Obligation) })
+	if review.First != nil && stale(*review.First) {
 		review.First = nil
 	}
 	if review.Coverage != crmcontracts.HomeReviewCoveragePending {

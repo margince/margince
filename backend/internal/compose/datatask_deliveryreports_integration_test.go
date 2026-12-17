@@ -153,9 +153,11 @@ func TestTheDeliveryReportTaskStepsAnEngagedLeadBackAndKeepsEverythingElse(t *te
 	steps := f.lead(t, "Bounced Lead")
 	_, baseline := f.state(t, steps)
 	bounce := f.file(t, steps, "bounce-1", "postmaster@client.test", importer)
-	if status, score := f.state(t, steps); status != "engaged" || score <= baseline {
-		t.Fatalf("fixture: the stored bounce left the lead %q at score %d (baseline %d), so it would test nothing", status, score, baseline)
+	if status, score := f.state(t, steps); status != "new" || score != baseline {
+		t.Fatalf("a new bounce engaged the lead: %q at %d", status, score)
 	}
+	// Reproduce the stored effect of a bounce captured before the sender check.
+	f.e.WsExec(t, `UPDATE lead SET status='engaged', status_set_by='system', score=1 WHERE id=@id`, pgx.NamedArgs{"id": steps})
 
 	byHand := f.lead(t, "Human Placed Lead")
 	handBounce := f.file(t, byHand, "bounce-2", "mailer-daemon@client.test", importer)
@@ -251,9 +253,7 @@ func TestTheDeliveryReportTaskKeepsOnlyAStatusAHumanHandPlacedBeforeTheBounce(t 
 			t.Fatalf("%s moving the lead to contacted: %v", c.name, err)
 		}
 		f.file(t, lead, "bounce-"+c.name, "postmaster@client.test", new("mirror:hubspot"))
-		if status, _ := f.state(t, lead); status != "engaged" {
-			t.Fatalf("fixture: the bounce left the lead moved by %s at %q, so it would test nothing", c.name, status)
-		}
+		f.e.WsExec(t, `UPDATE lead SET status='engaged', status_set_by='system' WHERE id=@id`, pgx.NamedArgs{"id": lead})
 		leads = append(leads, moved{c.name, c.want, lead})
 	}
 

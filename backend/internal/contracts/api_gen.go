@@ -16057,6 +16057,27 @@ func (e HomeDealRowState) Valid() bool {
 	}
 }
 
+// Defines values for HomeDealRowWinProbabilitySource.
+const (
+	HomeDealRowWinProbabilitySourceHuman    HomeDealRowWinProbabilitySource = "human"
+	HomeDealRowWinProbabilitySourceMargince HomeDealRowWinProbabilitySource = "margince"
+	HomeDealRowWinProbabilitySourceStage    HomeDealRowWinProbabilitySource = "stage"
+)
+
+// Valid indicates whether the value is a known member of the HomeDealRowWinProbabilitySource enum.
+func (e HomeDealRowWinProbabilitySource) Valid() bool {
+	switch e {
+	case HomeDealRowWinProbabilitySourceHuman:
+		return true
+	case HomeDealRowWinProbabilitySourceMargince:
+		return true
+	case HomeDealRowWinProbabilitySourceStage:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for HomeDealSentenceMadeBy.
 const (
 	HomeDealSentenceMadeByModel HomeDealSentenceMadeBy = "model"
@@ -18583,6 +18604,39 @@ func (e LeadCompanyMatchMatchedBy) Valid() bool {
 	case LeadCompanyMatchMatchedByDomain:
 		return true
 	case LeadCompanyMatchMatchedByName:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LeadIntent.
+const (
+	LeadIntentBuyer       LeadIntent = "buyer"
+	LeadIntentNonSales    LeadIntent = "non_sales"
+	LeadIntentProspect    LeadIntent = "prospect"
+	LeadIntentRecruitment LeadIntent = "recruitment"
+	LeadIntentSpam        LeadIntent = "spam"
+	LeadIntentUnclear     LeadIntent = "unclear"
+	LeadIntentVendor      LeadIntent = "vendor"
+)
+
+// Valid indicates whether the value is a known member of the LeadIntent enum.
+func (e LeadIntent) Valid() bool {
+	switch e {
+	case LeadIntentBuyer:
+		return true
+	case LeadIntentNonSales:
+		return true
+	case LeadIntentProspect:
+		return true
+	case LeadIntentRecruitment:
+		return true
+	case LeadIntentSpam:
+		return true
+	case LeadIntentUnclear:
+		return true
+	case LeadIntentVendor:
 		return true
 	default:
 		return false
@@ -54843,9 +54897,11 @@ type DispactChannelEventReceipt struct {
 // DispactChannelEventReceiptStatus `pull_queued`: the channel's history is read soon. `link_paused`: the archived channel's link is paused. `ignored`: no live link has this channel. `already_taken`: this `webhook-id` was taken in the last 24 hours, so nothing changes.
 type DispactChannelEventReceiptStatus string
 
-// DisqualifyLeadRequest Why the lead is closed. Both fields are optional on the wire so an agent's governed disqualify still works; the UI always sends a reason.
+// DisqualifyLeadRequest Why the lead is closed. The fields are optional on the wire so an agent's governed disqualify still works; the UI always sends a reason.
 type DisqualifyLeadRequest struct {
-	Note *string `json:"note,omitempty"`
+	// DormantVersion When supplied, disqualify only if this version is still dormant. A change returns a conflict.
+	DormantVersion *int64  `json:"dormant_version,omitempty" minimum:"1"`
+	Note           *string `json:"note,omitempty"`
 
 	// ReasonId An ACTIVE lead_disqualify_reason; 422 otherwise.
 	ReasonId *openapi_types.UUID `json:"reason_id,omitempty"`
@@ -58292,8 +58348,14 @@ type HomeDealRow struct {
 	// UnchangedSinceBrief True when the passage this row rests on was already there at the brief before the newest one. It is never true together with `new_since_brief`.
 	UnchangedSinceBrief *bool `json:"unchanged_since_brief,omitempty"`
 
+	// WinChance The parts of one deal's win chance. `explanation` is the same fact as one English line for a tool or a brief; a screen words it from the fields.
+	WinChance *DealWinChance `json:"win_chance,omitempty"`
+
 	// WinProbability The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ.
 	WinProbability *int `json:"win_probability,omitempty" maximum:"100" minimum:"0"`
+
+	// WinProbabilitySource Source of the forecast at review time.
+	WinProbabilitySource *HomeDealRowWinProbabilitySource `json:"win_probability_source,omitempty"`
 }
 
 // HomeDealRowReaderRole `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
@@ -58304,6 +58366,9 @@ type HomeDealRowScoreBand string
 
 // HomeDealRowState defines model for HomeDealRow.State.
 type HomeDealRowState string
+
+// HomeDealRowWinProbabilitySource Source of the forecast at review time.
+type HomeDealRowWinProbabilitySource string
 
 // HomeDealRows The Home rows of the deals a reader asked for.
 type HomeDealRows struct {
@@ -58483,9 +58548,15 @@ type HomeDecision struct {
 	// Headline Short opening action from the reviewed reason. Show this or the full reason in compact lists.
 	Headline *string `json:"headline,omitempty"`
 
+	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
+	LeadIntent *LeadIntent `json:"lead_intent,omitempty"`
+
 	// Obligation Stable record kind and UUID separated by a colon.
 	Obligation string `json:"obligation"`
-	Why        string `json:"why"`
+
+	// SuggestDeal Review the buyer’s request for a potential deal. No conversion is automatic.
+	SuggestDeal *bool  `json:"suggest_deal,omitempty"`
+	Why         string `json:"why"`
 }
 
 // HomeDecisionAction defines model for HomeDecision.Action.
@@ -58602,11 +58673,14 @@ type HomeLeadRow struct {
 	AssessmentStatus *LeadAssessmentStatus `json:"assessment_status,omitempty"`
 
 	// Channels Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls.
-	Channels      HomeLeadChannels   `json:"channels"`
-	Company       *string            `json:"company,omitempty"`
-	Id            openapi_types.UUID `json:"id"`
-	Name          string             `json:"name"`
-	NewSinceBrief bool               `json:"new_since_brief"`
+	Channels HomeLeadChannels   `json:"channels"`
+	Company  *string            `json:"company,omitempty"`
+	Id       openapi_types.UUID `json:"id"`
+
+	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
+	LeadIntent    *LeadIntent `json:"lead_intent,omitempty"`
+	Name          string      `json:"name"`
+	NewSinceBrief bool        `json:"new_since_brief"`
 
 	// NextAttempt The earliest open task of the lead.
 	NextAttempt *HomeLeadAttempt `json:"next_attempt,omitempty"`
@@ -58629,6 +58703,9 @@ type HomeLeadRow struct {
 
 	// State `reply_due` waits for a first reply, `answered` is a lead who wrote again after the last message sent, `attempt_due` has an open task due today or earlier.
 	State HomeLeadRowState `json:"state"`
+
+	// SuggestDeal Review the buyer’s request for a potential deal. No conversion is automatic.
+	SuggestDeal *bool `json:"suggest_deal,omitempty"`
 
 	// Unassigned True for an unassigned lead whose first reply is overdue. The reader may take it.
 	Unassigned bool `json:"unassigned"`
@@ -58680,7 +58757,15 @@ type HomeLeadsFolded struct {
 
 // HomeMilestone defines model for HomeMilestone.
 type HomeMilestone struct {
-	EventId    openapi_types.UUID `json:"event_id"`
+	// AmountMinor Deal value in minor units at the milestone, when visible.
+	AmountMinor *int64 `json:"amount_minor,omitempty"`
+
+	// Currency Currency of the recorded deal value.
+	Currency *string            `json:"currency,omitempty"`
+	EventId  openapi_types.UUID `json:"event_id"`
+
+	// FromStage Current label of the stage the deal left.
+	FromStage  *string            `json:"from_stage,omitempty"`
 	Kind       HomeMilestoneKind  `json:"kind"`
 	OccurredAt time.Time          `json:"occurred_at"`
 	RecordId   openapi_types.UUID `json:"record_id"`
@@ -58688,6 +58773,9 @@ type HomeMilestone struct {
 	// RecordName Current name of the visible deal or lead when readable.
 	RecordName *string                 `json:"record_name,omitempty"`
 	RecordType HomeMilestoneRecordType `json:"record_type"`
+
+	// ToStage Current label of the stage the deal entered.
+	ToStage *string `json:"to_stage,omitempty"`
 }
 
 // HomeMilestoneKind defines model for HomeMilestone.Kind.
@@ -61505,6 +61593,9 @@ type Lead struct {
 	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. Absent when that is null.
 	LastActivityPrecision *OccurredPrecision `json:"last_activity_precision,omitempty"`
 
+	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
+	LeadIntent *LeadIntent `json:"lead_intent,omitempty"`
+
 	// LegalHold True while a litigation or investigation hold is preserving this record. A held record is never acted on by a retention sweep and an Art. 17 erasure against it is refused, so a screen that offers either action has to know. Placed and lifted through /retention/legal-holds, never by an ordinary edit.
 	LegalHold *bool `json:"legal_hold,omitempty"`
 
@@ -61609,9 +61700,12 @@ type Lead struct {
 
 	// StatusSetBy Who last placed the lead on its status: a human by hand (an agent acting for one counts as the human), or the system from captured activity. Null for a lead nobody has moved yet: one still on new, or one carried over from before the ladder existed.
 	StatusSetBy *LeadStatusSetBy `json:"status_set_by,omitempty"`
-	Tags        *[]RowTag        `json:"tags,omitempty"`
-	Title       *string          `json:"title,omitempty"`
-	UpdatedAt   time.Time        `json:"updated_at"`
+
+	// SuggestDeal Review the buyer’s request for a potential deal. No conversion is automatic.
+	SuggestDeal *bool     `json:"suggest_deal,omitempty"`
+	Tags        *[]RowTag `json:"tags,omitempty"`
+	Title       *string   `json:"title,omitempty"`
+	UpdatedAt   time.Time `json:"updated_at"`
 
 	// Version Monotonic row version, incremented by the server on every mutation (data-model §1.3a).
 	// Echoed back as the `version` field on every mutable entity. To make a write conditional,
@@ -61701,6 +61795,9 @@ type LeadDisqualifyReason struct {
 type LeadDisqualifyReasonListResponse struct {
 	Data []LeadDisqualifyReason `json:"data"`
 }
+
+// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
+type LeadIntent string
 
 // LeadListResponse defines model for LeadListResponse.
 type LeadListResponse struct {
@@ -83024,6 +83121,9 @@ type ListActivitiesParams struct {
 	// ThreadKey One provider conversation. The company view's timeline groups by thread client-side over the page it holds, so a group cut off by that page completes itself through this rather than by widening the page for every account that has no long thread.
 	ThreadKey *string `form:"thread_key,omitempty" json:"thread_key,omitempty"`
 
+	// MyMeetings Only readable meetings on the signed-in reader's schedule, including internal meetings. Combine with occurred_after and occurred_before for a calendar window.
+	MyMeetings *bool `form:"my_meetings,omitempty" json:"my_meetings,omitempty"`
+
 	// OccurredAfter Only activities that occurred at or after this instant (inclusive). A `day` entry is placed where its date begins in the installation's time zone. Pairs with `occurred_before` for a date range; either may stand alone.
 	OccurredAfter *time.Time `form:"occurred_after,omitempty" json:"occurred_after,omitempty"`
 
@@ -103773,6 +103873,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "last_activity_precision")
 	}
 
+	if raw, found := object["lead_intent"]; found {
+		err = json.Unmarshal(raw, &a.LeadIntent)
+		if err != nil {
+			return fmt.Errorf("error reading 'lead_intent': %w", err)
+		}
+		delete(object, "lead_intent")
+	}
+
 	if raw, found := object["legal_hold"]; found {
 		err = json.Unmarshal(raw, &a.LegalHold)
 		if err != nil {
@@ -104061,6 +104169,14 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "status_set_by")
 	}
 
+	if raw, found := object["suggest_deal"]; found {
+		err = json.Unmarshal(raw, &a.SuggestDeal)
+		if err != nil {
+			return fmt.Errorf("error reading 'suggest_deal': %w", err)
+		}
+		delete(object, "suggest_deal")
+	}
+
 	if raw, found := object["tags"]; found {
 		err = json.Unmarshal(raw, &a.Tags)
 		if err != nil {
@@ -104287,6 +104403,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["last_activity_precision"], err = json.Marshal(a.LastActivityPrecision)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'last_activity_precision': %w", err)
+		}
+	}
+
+	if a.LeadIntent != nil {
+		object["lead_intent"], err = json.Marshal(a.LeadIntent)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'lead_intent': %w", err)
 		}
 	}
 
@@ -104533,6 +104656,13 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["status_set_by"], err = json.Marshal(a.StatusSetBy)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'status_set_by': %w", err)
+		}
+	}
+
+	if a.SuggestDeal != nil {
+		object["suggest_deal"], err = json.Marshal(a.SuggestDeal)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'suggest_deal': %w", err)
 		}
 	}
 
@@ -120661,6 +120791,19 @@ func (siw *ServerInterfaceWrapper) ListActivities(w http.ResponseWriter, r *http
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "thread_key"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "thread_key", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "my_meetings" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "my_meetings", r.URL.Query(), &params.MyMeetings, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "my_meetings"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "my_meetings", Err: err})
 		}
 		return
 	}

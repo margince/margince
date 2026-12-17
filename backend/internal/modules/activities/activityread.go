@@ -169,6 +169,14 @@ func (s *Store) ListActivities(ctx context.Context, in ListActivitiesInput) ([]c
 	if in.AsOf == nil {
 		in.AsOf = new(s.now())
 	}
+	if in.MyMeetings {
+		actor, ok := principal.Actor(ctx)
+		if !ok || actor.UserID.IsZero() {
+			return nil, storekit.Page{}, apperrors.ErrPermissionDenied
+		}
+		reader := ids.From[ids.UserKind](actor.UserID)
+		in.OnMeetingOf, in.ReadableOnly = &reader, true
+	}
 	asReminderQueue(ctx, &in)
 	var activities []crmcontracts.Activity
 	var page storekit.Page
@@ -233,15 +241,8 @@ func (s *Store) ListActivitiesIn(ctx context.Context, tx pgx.Tx, in ListActiviti
 	return ListActivitiesTx(ctx, tx, in)
 }
 
-// readActivity is the module's ONE single-row activity read, and it
-// carries the row scope itself. An activity has no owner_id and the
-// workspace predicate bounds only the tenant, so its scope exists solely
-// as the link-walk in
-// auth.ActivityContentClause — a probe a call site can forget, and three
-// lifecycle mutators did. Anything that returns a record is a read, so the
-// gate lives here: an out-of-scope id reads as ErrNotFound, the same answer
-// a missing row gives, whether the caller is getting, updating, archiving
-// or relinking.
+// Activity visibility follows linked records. Keep the scope check here so
+// reads and mutation responses both hide missing and inaccessible IDs alike.
 func readActivity(ctx context.Context, tx pgx.Tx, id ids.ActivityID, archived storekit.ArchivedFilter) (crmcontracts.Activity, error) {
 	// DISCOVER-gated, like the list: a row the caller may know about is
 	// read, and the audience decides per row whether its content comes

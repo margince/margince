@@ -4,7 +4,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { buyerReview } from "../../testing/leadreview.fixture";
 import { playOpenView } from "../../testing/listview.play";
+import { WRITES_RECORDS } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -59,7 +61,12 @@ function leads(
 ) {
   return () => {
     installFetchStub({
-      "GET /me": meRoute({ lead: ["read", "update", "create"] }, identity),
+      "GET /me": meRoute(
+        rows.some((row) => row.suggest_deal)
+          ? WRITES_RECORDS
+          : { lead: ["read", "update", "create"] },
+        identity,
+      ),
       "GET /leads": () =>
         jsonResponse({ data: rows, page: { next_cursor: null } }),
       "GET /leads/settings": () =>
@@ -112,6 +119,19 @@ export const RepOpensOnTheirOwn: Story = {
 
 /** Nobody has routed a lead here yet. An empty queue is a real state and says
  *  so, rather than drawing a table with no rows. */
+export const BuyerAndVendor: Story = {
+  render: leads([
+    lead(buyerReview),
+    lead({
+      id: "l-2",
+      full_name: "Lena Klein",
+      email: "lena@example.test",
+      lead_intent: "vendor",
+      assessment_status: "review",
+      assessment_reason: "The sender offers training.",
+    }),
+  ]),
+};
 export const EmptyQueue: Story = { render: leads([]) };
 
 /** `#/leads/new`: the queue with its create form open, as `C` opens it. */

@@ -26,7 +26,7 @@ Someone is either a lead or a contact, never both. Open a deal when an existing 
 When a new lead carries an email or LinkedIn profile already held by a contact, Margince creates no lead. When you enter it by hand, the form refuses it and offers **View existing record**, which opens the contact. The form says "A contact already has this email address or LinkedIn profile." If someone else owns the contact, that owner gets a task on it to review what arrived. A contact with no owner, or one you own, gets none.
 ### The ladder
 
-A lead has five sales stages. The first three are open, the last two are final. An import over 60 days old with no activity can show **Dormant**. It keeps its stage. Find these leads under **Dormant** in the status filter or open the count on Home. A new visible activity brings a lead back.
+An import over 60 days old with no activity can show **Dormant** without changing stage. New activity brings it back. Open **Dormant**, select leads and choose **Review archive**. Check the names and choose a reason. **Disqualify and archive** closes them and removes tags and shortlist memberships. Margince skips changed leads.
 
 | What the screen says | What it means |
 |---|---|
@@ -36,9 +36,11 @@ A lead has five sales stages. The first three are open, the last two are final. 
 | **Qualified** | A contact now exists for this lead |
 | **Disqualified** | Closed, with a reason |
 
+Messages about failed delivery and out-of-office replies stay on the timeline. They earn no reply points. Home shows a failed delivery so you can check the address. An automatic reply leaves your own tasks in place.
+
 Captured activity sets Contacted and Engaged automatically. An imported reply already older than 30 days, or a meeting the lead declined, does not set Engaged. You can also set them by hand; the record tells you which. You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Press the status under the lead's name to open it. Margince itself only ever moves it forward.
 
-A lead's **Overview** opens on one card, whose first line says how long the lead has waited for a first touch, or what engaged it. A lead marked **Engaged** with no reply or meeting on record reads **Not confirmed**. The step under it is **Ready to qualify**, the next open task, or **Make the first touch**, each with its buttons. If you may only read the lead, the card says why in place of the buttons. Its figures are **First touch**, **Score** with the factor that adds the most, **Source**, and **Company** while no company is linked. **Details** holds the score's **Fit** and **Engagement** and the full figures, and the dated timeline opens the **History** tab.
+**Overview** shows the next step, first touch, score, source and company. **Details** shows fit and engagement. **History** opens the timeline. An **Engaged** lead with no reply or meeting reads **Not confirmed**. Your review shows whether the writer is a buyer or wants to sell or apply for a job. Choose **Review for a deal** to check a buyer’s request and decide whether to create a deal.
 
 On the leads board, the **Qualified** and **Disqualified** columns follow the board's filters, both their counts and their cards. When a filter cannot be counted, such as a search or tags, the count is withheld and the column says why. An open column lists a page of matching leads, and **Load more** at its foot adds the next page. If the owner filter names someone whose figures you may not see, it says "No count for this owner’s leads. Only an administrator can let you measure them." If the counts or the leads fail to load, the board offers **Retry**.
 
@@ -82,18 +84,9 @@ To reverse a lead qualification in Margince, open the qualified lead, choose **M
 1. Enter a **Reason (recorded in the audit trail)**. Without one the dialog says "Enter a reason first."
 2. Choose **Reverse**.
 
-The lead goes back to the open status Engaged. A contact the qualification created is archived, unless other records now depend on it.
+The lead returns to **Engaged**. Activities since qualification stay on the contact’s timeline. Margince archives the contact it created unless other records depend on it. In that case it removes only the link to the lead.
 
-A qualification that merged into an older contact cannot be reversed. Reversing it would make the same record both a lead and a contact.
-It is refused while the contact is a stakeholder on a live deal.
-
-What reversing does depends on how the lead was qualified:
-- If it **created** a contact: the contact is archived, unless other records now depend on it (see the last point). The lead comes back to the queue at Engaged. Activities captured since the qualification stay on the contact's timeline.
-- If it **merged** into an existing contact: it cannot be reversed. The contact
-  keeps the history and values the qualification carried into it.
-- **A stakeholder on a live deal blocks it.** If the contact is a stakeholder on a live deal, the qualification cannot be reversed, so the deal does not lose its contact. Being the deal's owner does not count; being a stakeholder does.
-- Other records may have come to depend on the contact. Then reversing only
-  removes the link to the lead, where it would have archived the contact.
+You cannot reverse a merge into an existing contact or reverse a qualification while the contact is a stakeholder on a live deal. An existing contact keeps its history and values.
 
 ### How do I disqualify a lead?
 To disqualify a lead in Margince, open the lead, choose **More actions**, then **Disqualify**.
@@ -150,6 +143,12 @@ it. A lead without one, or one from a data import, gets no deadline. Mail from a
 does not count.
 
 ## Deals
+
+### What does Home tell me about a deal?
+
+Home reviews your open deals and the deals at companies you own. A note about a colleague’s deal can explain what the buyer is waiting for. Check with the owner before you write to the buyer. Your own tasks stay on Home even when the deal is on hold.
+
+Open the forecast beside a deal to see where it came from at the last review. The deal page shows the current forecast. A later edit can change it.
 
 A deal is created on **Deals**, on a company page, on a project page, from the
 command palette, or by qualifying a lead. How a deal then moves through stages,
