@@ -13,18 +13,11 @@ import (
 	"strings"
 )
 
-// known are the methods RFC 5546 defines; activity.calendar_method's CHECK
-// holds the same eight.
-var known = map[string]bool{
-	"PUBLISH": true, "REQUEST": true, replyMethod: true, "ADD": true,
-	"CANCEL": true, "REFRESH": true, "COUNTER": true, "DECLINECOUNTER": true,
-}
-
 // Known normalises a declared method, or returns "" for one the RFC does not
 // define, so a sender cannot store a word of their choosing.
 func Known(value string) string {
 	method := strings.ToUpper(strings.TrimSpace(value))
-	if !known[method] {
+	if !IsResponse(method) && !IsInvitation(method) {
 		return ""
 	}
 	return method

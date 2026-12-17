@@ -21,6 +21,7 @@ func answerIDsSQL(inbound, until string) string { return storekit.AnswerIDsSQL(i
 func offThreadAnswersSQL(inbound, until string) string {
 	return storekit.OffThreadAnswersSQL(inbound, until)
 }
+
 func firstAnswerAtSQL(inbound, until string) string { return storekit.FirstAnswerAtSQL(inbound, until) }
 func normalisedSubject(column string) string        { return storekit.NormalisedSubjectSQL(column) }
 

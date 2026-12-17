@@ -107,6 +107,7 @@ func TestAFollowUpToADayEmailSaysItsTimeIsADate(t *testing.T) {
 		t.Errorf("precision = %q, want instant", got)
 	}
 }
+
 func (c *countingAwaiting) ReviewFollowUps(ctx context.Context, at time.Time) ([]AwaitedReply, bool, error) {
 	return c.AwaitingReplies(ctx, at)
 }

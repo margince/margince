@@ -38,7 +38,6 @@ func TestEveryWorklistRowStatesHowToReadItsTime(t *testing.T) {
 		got[title] = item.OccurredPrecision
 	}
 	want := map[string]crmcontracts.OccurredPrecision{
-
 		"Fair day two": day,
 		"Review":       crmcontracts.OccurredPrecisionOccurredPrecisionInstant,
 		"no-time":      crmcontracts.OccurredPrecisionOccurredPrecisionInstant,
