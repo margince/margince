@@ -181,8 +181,8 @@ func recordsWire(p reviewPacket, sight recordSight, out *crmcontracts.LegalRevie
 		}
 		contracts = append(contracts, crmcontracts.LegalReviewPacketContract{
 			Id: openapiUUID(c.ContractID), Title: title, ContractNumber: c.ContractNumber, Status: crmcontracts.LegalReviewPacketContractStatus(c.Status),
-			StartsOn: wireDate(c.StartsOn), EndsOn: wireDate(c.EndsOn), RenewalOn: wireDate(c.RenewalOn),
-			CancellationNoticeOn: wireDate(c.CancellationNoticeOn),
+			StartsOn: WireDate(c.StartsOn), EndsOn: WireDate(c.EndsOn), RenewalOn: WireDate(c.RenewalOn),
+			CancellationNoticeOn: WireDate(c.CancellationNoticeOn),
 			NoticePeriodDays:     c.NoticePeriodDays, AutoRenew: c.AutoRenew,
 		})
 	}

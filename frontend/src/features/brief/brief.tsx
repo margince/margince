@@ -28,7 +28,7 @@ import {
 import { taskName } from "./brief.taskcard";
 import { shownAddress } from "./brief.teamselect";
 import { addressFrom, paramsFor } from "./brief.view";
-import { HomeScreen } from "./home";
+import { DailyEdition, DailyHead } from "./daily";
 import { useLinkedFocus } from "./home.focuslink";
 import { rowKey } from "./home.otherdue";
 import "./brief.css";
@@ -61,12 +61,20 @@ export function BriefScreen() {
           <HomeMorning dials={dials} firstName={firstName} />
         ) : (
           <>
+            {/* The period dial keeps its place on the masthead. */}
+            <div className="daily" data-surface="daily">
+              <DailyHead
+                page="front"
+                firstName={firstName}
+                dials={dials}
+                weekly
+              />
+            </div>
             <BriefGlance
               view={address.view}
               day={undefined}
               week={address.team ? undefined : review.data}
               firstName={firstName}
-              controls={dials}
               titleAside={address.team ? undefined : <WeekStepper />}
             />
             <WeeklyPage team={address.team} />
@@ -114,7 +122,7 @@ function HomeMorning({
   }, []);
   return (
     <>
-      <HomeScreen
+      <DailyEdition
         dials={dials}
         firstName={firstName}
         doneForYou={<DoneBlock />}
