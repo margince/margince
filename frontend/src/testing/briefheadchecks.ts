@@ -3,9 +3,17 @@
 
 import { expect, waitFor, within } from "storybook/test";
 import { en } from "../i18n/en";
+import { PHONE_MAX_WIDTH, widthMedia } from "../lib/viewport";
 
 // The width at which brief.css stacks the head and drops the dial under it.
 const HEAD_STACK_MAX_PX = 640;
+
+function viewDial(canvas: HTMLElement) {
+  const phone = globalThis.matchMedia(widthMedia(PHONE_MAX_WIDTH)).matches;
+  return within(canvas).findByRole(phone ? "combobox" : "group", {
+    name: en["brief.view.label"],
+  });
+}
 
 function drawn(rect: DOMRect | null | undefined, what: string): DOMRect {
   if (!rect) throw new Error(`the head drew no ${what}`);
@@ -14,9 +22,7 @@ function drawn(rect: DOMRect | null | undefined, what: string): DOMRect {
 
 /** The view dial ends the head's last line, or stands under the head on a phone. */
 export async function expectDialPlacement(canvasElement: HTMLElement) {
-  const dial = await within(canvasElement).findByRole("group", {
-    name: en["brief.view.label"],
-  });
+  const dial = await viewDial(canvasElement);
   const at = dial.getBoundingClientRect();
   const glance = dial.closest(".glance");
   const head = drawn(
@@ -35,9 +41,7 @@ export async function expectDialPlacement(canvasElement: HTMLElement) {
 
 /** On Today the dial heads the page's top row, ending where the day's card ends. */
 export async function expectTodayHeadRow(canvasElement: HTMLElement) {
-  const dial = await within(canvasElement).findByRole("group", {
-    name: en["brief.view.label"],
-  });
+  const dial = await viewDial(canvasElement);
   const row = drawn(dial.closest(".hz-head")?.getBoundingClientRect(), "row");
   const card = await waitFor(() =>
     drawn(

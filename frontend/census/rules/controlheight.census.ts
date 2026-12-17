@@ -180,11 +180,6 @@ export const ACCEPTED = new Map<string, string>([
       "44px less the track's inset and reaches its edge with a touch layer",
   ],
   [
-    "rail-count-go",
-    "a digest chip takes the coarse-pointer 44px floor; it is a line of text for " +
-      "a mouse and a target for a thumb",
-  ],
-  [
     "button:has(> .visibility-opens)",
     "a visibility mark's button takes the coarse-pointer 44px floor; the pill " +
       "inside it keeps its own height, so a row of marks keeps one line",

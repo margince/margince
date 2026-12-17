@@ -153,6 +153,9 @@ if (typeof window !== "undefined") {
   // react-dom to register a hook with no DOM to unmount from.
   const { cleanup, configure } = await import("@testing-library/react");
   afterEach(cleanup);
+  // Clear the session between tests so a saved Focus round cannot affect the next case.
+
+  afterEach(() => window.sessionStorage.clear());
   configure({ asyncUtilTimeout: ASYNC_UTIL_TIMEOUT_MS });
 
   // Neither test DOM has the popover methods. A floating layer calls

@@ -1,11 +1,5 @@
-import { expect, type Page, type TestInfo, test } from "@playwright/test";
-import {
-  expectDealsHeader,
-  type HomeWalkAdapter,
-  homeWalk,
-  proposedDeals,
-  shootDeals,
-} from "./homewalk";
+import { expect, type Page, test } from "@playwright/test";
+import { type HomeWalkAdapter, homeWalk } from "./homewalk";
 import {
   browserLocale,
   type HomeLocale,
@@ -26,43 +20,48 @@ import { mockApi } from "./seed";
 const exactly = (text: string) =>
   new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
 
+// Home is the Margince Daily front page. A deal is one `.daily-deal` row; other
+// work keeps the Worklist's rows inside the section's folds.
 const productAdapter: HomeWalkAdapter = {
   async open(page: Page, size) {
     await page.setViewportSize(size);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    await page.locator(".home-row").first().waitFor();
+    await page.locator(".daily-deal").first().waitFor();
   },
-  summary: (page) => page.locator("#brief-today"),
-  prepared: (page) => page.locator(".home-meta"),
+  summary: (page) => page.locator(".daily-lead-title"),
+  prepared: (page) => page.locator(".daily-front-note"),
   section: (page, name) =>
     page
-      .locator(".panel")
+      .locator(".daily-section")
       .filter({ has: page.getByRole("heading", { name, exact: true }) }),
   sectionMeta(page, name) {
-    return this.section(page, name).locator(".home-section-meta");
+    return this.section(page, name).locator(".daily-section-head");
   },
-  rows: (section) => section.locator(".home-row"),
+  rows: (section) =>
+    section.locator(".daily-deal, .daily-lead-card, .home-row"),
   row: (page, title) =>
-    page.locator(".home-row").filter({
-      has: page.locator(".home-row-title", { hasText: exactly(title) }),
+    page.locator(".daily-deal").filter({
+      has: page.locator(".daily-deal-name", { hasText: exactly(title) }),
     }),
-  rowActions: (row) => row.locator(".home-row-action .btn"),
-  sentence: (row) => row.locator(".home-row-say"),
-  openQuietRow: (row) => row.locator(".home-row-title").click(),
+  rowActions: (row) => row.locator(".daily-deal-side .daily-arrow-link"),
+  sentence: (row) => row.locator(".daily-deal-say"),
+  openQuietRow: (row) =>
+    row.locator(".daily-deal-name a, .daily-deal-name button").click(),
   railCard: (page, name) =>
     page
-      .locator(".home-rail .panel")
+      .locator(".daily-deals-side > *")
       .filter({ has: page.getByRole("heading", { name, exact: true }) }),
   drawer: (page) => page.getByRole("dialog"),
-  queue: (drawer) => drawer.locator(".home-queue > li"),
+  queue: (drawer) => drawer.locator(".home-queue-rows > li"),
   detail: (drawer) => drawer.locator(".home-focus"),
   outcomeGroup: (detail, label) => detail.getByRole("group", { name: label }),
   field: (detail, name) => detail.getByRole("textbox", { name, exact: true }),
-  content: (page) => page.locator(".home-main"),
+  content: (page) => page.locator(".daily").first(),
 };
 
-const inScope = new Set(["W3", "W23"]);
+// W2 and W3 walk the classic Deals filters, which the Daily front page has not.
+const inScope = new Set(["W23"]);
 
 const queueOrder = [
   "Nordwind pilot",
@@ -77,48 +76,32 @@ const desktop = { width: 1440, height: 900 };
 
 const workThrough = (locale: HomeLocale) => say(locale, "home.workThrough");
 
+/** The first of the page's Open Worklist buttons; the lead and sections each carry one. */
+const worklistButton = (page: Page, locale: HomeLocale) =>
+  page.getByRole("button", { name: workThrough(locale), exact: true }).first();
+
+/** Opens every fold of Other work, which starts folded. */
+async function openFolds(page: Page) {
+  const folds = page.locator(
+    '#home-other .daily-fold-head[aria-expanded="false"]',
+  );
+  while ((await folds.count()) > 0) await folds.first().click();
+}
+
+const today = (
+  drawer: ReturnType<typeof productAdapter.drawer>,
+  locale: HomeLocale,
+) =>
+  drawer.getByRole("button", {
+    name: new RegExp(`^${say(locale, "worklist.view.today")}\\s*,`),
+  });
+
 async function openDrawer(page: Page, locale: HomeLocale) {
   await productAdapter.open(page, desktop);
-  await page
-    .getByRole("button", { name: workThrough(locale), exact: true })
-    .click();
+  await worklistButton(page, locale).click();
   const drawer = productAdapter.drawer(page);
   await expect(drawer).toBeInViewport();
   return drawer;
-}
-
-/**
- * The walk's W2 on the product. The reader owns all seven deals, and an owned
- * deal keeps the full row even while it waits. With nothing proposed, Open deal
- * fills it.
- */
-async function dealsLook(page: Page, locale: HomeLocale, info: TestInfo) {
-  const a = { ...productAdapter, words: walkWords(locale) };
-  await expectDealsHeader(page, a);
-  for (const title of proposedDeals) {
-    const actions = a.rowActions(a.row(page, title));
-    await expect(actions).toHaveCount(1);
-    await expect(actions).not.toHaveText(say(locale, "deal.openDeal"));
-  }
-  await expect(a.section(page, "Deals").locator(".home-row-quiet")).toHaveCount(
-    0,
-  );
-  for (const [id, title] of [
-    ["w5", "Tavola kickoff"],
-    ["w6", "Halden framework"],
-    ["w7", "Castell renewal"],
-  ]) {
-    const actions = a.rowActions(a.row(page, title));
-    await expect(actions).toHaveCount(1);
-    await expect(actions).toHaveAccessibleName(
-      say(locale, "home.row.verbFor", {
-        verb: say(locale, "deal.openDeal"),
-        title,
-      }),
-    );
-    await expect(actions).toHaveAttribute("href", new RegExp(`${id}$`));
-  }
-  await shootDeals(page, a, info);
 }
 
 const productSteps: Record<
@@ -138,6 +121,8 @@ const productSteps: Record<
         }),
       ).toBeVisible();
     }
+    await expect(productAdapter.queue(drawer)).toHaveCount(5);
+    await today(drawer, locale).click();
     const queue = productAdapter.queue(drawer);
     await expect(queue).toHaveCount(queueOrder.length);
     for (const [i, title] of queueOrder.entries()) {
@@ -179,6 +164,7 @@ const productSteps: Record<
   },
   async W16(page, locale) {
     const drawer = await openDrawer(page, locale);
+    await today(drawer, locale).click();
     await productAdapter
       .queue(drawer)
       .filter({ hasText: "Peltier audit" })
@@ -197,8 +183,9 @@ const productSteps: Record<
   },
   async W20(page, locale) {
     await productAdapter.open(page, desktop);
+    await openFolds(page);
     await page
-      .locator(".home-row")
+      .locator("#home-other .home-row")
       .filter({ hasText: "Send the follow-up to Anna Weber" })
       .getByText(say(locale, "home.other.review"), { exact: true })
       .click();
@@ -214,15 +201,10 @@ const productSteps: Record<
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(
-      page.getByRole("button", { name: workThrough(locale), exact: true }),
-    ).toBeVisible();
+    await expect(worklistButton(page, locale)).toBeVisible();
   },
   async W21(page, locale) {
-    const opener = page.getByRole("button", {
-      name: workThrough(locale),
-      exact: true,
-    });
+    const opener = worklistButton(page, locale);
     const drawer = await openDrawer(page, locale);
     const detail = productAdapter.detail(drawer);
     const shows = (title: string) =>
@@ -261,11 +243,6 @@ for (const locale of homeLocales) {
         await step.run(page, adapter, info);
       });
     }
-    test("W2 look: Deals: header, filters, one button on every row I own", async ({
-      page,
-    }, info) => {
-      await dealsLook(page, locale, info);
-    });
     for (const [id, run] of Object.entries(productSteps)) {
       const step = homeWalk.find((s) => s.id === id);
       test(`${id} ${step?.kind}: ${step?.title}`, async ({ page }) => {

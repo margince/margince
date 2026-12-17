@@ -29,7 +29,13 @@ function citedMessage(deal: HomeDealRow): string | undefined {
 export function HomeDraft({
   deal,
   onSent,
-}: Readonly<{ deal: HomeDealRow; onSent: () => void }>) {
+  generate = true,
+}: Readonly<{
+  deal: HomeDealRow;
+  onSent: () => void;
+  /** Draft the text on open; false opens an empty mail for the reader to write. */
+  generate?: boolean;
+}>) {
   const t = useT();
   const compose = useHostedCompose();
   const cited = citedMessage(deal);
@@ -58,7 +64,7 @@ export function HomeDraft({
     contactId: deal.contact?.id,
     activityId: answering,
     intent: deal.sentence.text,
-    draftOnOpen: true,
+    draftOnOpen: generate,
     pane: {
       title: t("home.draft.title"),
       send: answering ? t("home.draft.sendReply") : t("compose.send"),
