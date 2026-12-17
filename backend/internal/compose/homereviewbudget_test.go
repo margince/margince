@@ -23,7 +23,7 @@ func TestTheHomeBudgetAdmitsEveryFrontierRateTheSeedPrices(t *testing.T) {
 			continue
 		}
 		checked++
-		if err := ai.AdmitReviewRate(rate, runner.HomeInputLimit*budget.MaxSteps, budget.MaxOutputTokens); err != nil {
+		if err := ai.AdmitReviewRate(rate, runner.HomeBilledInput(budget.MaxSteps), budget.MaxOutputTokens); err != nil {
 			t.Errorf("%s %s: %v", rate.Provider, rate.ModelID, err)
 		}
 	}

@@ -19,11 +19,17 @@ import (
 // HomeInputLimit bounds each turn without silently dropping commitments.
 const HomeInputLimit = 24576
 
+// HomeBilledInput is the most input a review of steps calls can be billed:
+// each call at HomeInputLimit's byte bound, counted at billedBytesPerToken.
+func HomeBilledInput(steps int) int {
+	return HomeInputLimit * estimatedBytesPerToken / billedBytesPerToken * steps
+}
+
 // HomeReviewSpec leaves a final answer turn after two record reads. Its output
-// budget is about four times the most a full day was measured to write. It
+// budget is about three times the most a full day was measured to write. It
 // keeps a frontier model's worst case under the review's cost ceiling.
 func HomeReviewSpec() AgentSpec {
-	return AgentSpec{Name: "home_review", Budget: Budget{MaxSteps: 3, MaxOutputTokens: 16384}, Goal: `Review one seller's whole day. Rank all visible facts together. The clock is local.
+	return AgentSpec{Name: "home_review", Budget: Budget{MaxSteps: 3, MaxOutputTokens: 13000}, Goal: `Review one seller's whole day. Rank all visible facts together. The clock is local.
 Rank by what the seller can change today. A buyer deadline or personal promise due today leads. Then consider an unanswered offer ready for follow-up, an active buyer request, or a teammate who needs help. For comparable offers, prioritize the one where a yes lets work start over a request for general feedback. An undated internal handoff belongs below live buyer decisions. A task's recorded date is not a due date. An old task or idle deal alone is not urgent. Reconsider the previous order against the evidence.
 Prefer an open personal commitment over administrative checks with no deadline. When a later meeting names the same contact, check its outcome before relying on older email. Never assume that meeting concerned the deal. Flag past non-provisional forecasts to their owner for review, never as buyer deadlines.
 Distinguish a missed personal call from a calendar notice about a meeting whose date passed. Keep stale invitations, reminders and duplicate tasks as routine. Recommend one check at most for the same conversation. Never assume a meeting happened or was missed.

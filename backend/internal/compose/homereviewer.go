@@ -65,7 +65,7 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 			return review.Empty(), err
 		}
 		budget := runner.HomeReviewSpec().Budget
-		if err := brain.router.AdmitHomeReview(ctx, ai.NewRateStore(InstallationDB(s.pool)), running, runner.HomeInputLimit*budget.MaxSteps, budget.MaxOutputTokens); err != nil {
+		if err := brain.router.AdmitHomeReview(ctx, ai.NewRateStore(InstallationDB(s.pool)), running, runner.HomeBilledInput(budget.MaxSteps), budget.MaxOutputTokens); err != nil {
 			return review.Empty(), err
 		}
 	}

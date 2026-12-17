@@ -98,3 +98,16 @@ func TestAReviewAtTheEvidenceLimitStillGetsItsFirstRequest(t *testing.T) {
 		t.Errorf("the first request uses %d of %d tokens, leaving no room for a record read", used, HomeInputLimit)
 	}
 }
+
+// Dense JSON and Chinese text run near two bytes a token, so a call the input
+// limit admits must not be billed as English prose.
+func TestTheHomeBillCountsADenseCallAtTwoBytesAToken(t *testing.T) {
+	const piece = `{"见":1},`
+	text := strings.Repeat(piece, HomeInputLimit*estimatedBytesPerToken/len(piece))
+	if used := requestTokens("", nil, []model.Message{{Role: "user", Content: text}}); used > HomeInputLimit {
+		t.Fatalf("the call estimates %d tokens, over the %d limit", used, HomeInputLimit)
+	}
+	if billed, dense := HomeBilledInput(1), len(text)/2; billed < dense {
+		t.Errorf("one call is billed %d tokens; at two bytes a token it can hold %d", billed, dense)
+	}
+}
