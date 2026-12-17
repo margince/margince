@@ -6592,7 +6592,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.intent.unclear": "Chưa rõ nhu cầu",
   "lead.intent.reviewDeal": "Xem xét tạo deal",
   "lead.intent.withdrawn":
-    "Đề xuất giao dịch không còn khả dụng. Hãy kiểm tra hoạt động gần nhất trước khi xác nhận.",
+    "Đề xuất deal không còn hiệu lực. Hãy kiểm tra hoạt động gần nhất trước khi xác nhận.",
   "lead.intent.dealOptions":
     "Xem các lựa chọn cho liên hệ và deal. Chỉ khi bạn xác nhận thì thay đổi mới có hiệu lực.",
   "lead.assessment.dormant": "Tạm lắng",
