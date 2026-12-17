@@ -238,3 +238,78 @@ func tickReviewWorkers(t *testing.T, re *runnerEnv, other *compose.RunnerService
 		}
 	}
 }
+
+func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	owner := re.sessionUser(t)
+	setReviewHours(t, re)
+	now := time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC)
+	call := func(method, path string, body, out any, want int) {
+		t.Helper()
+		if status := re.Call(t, method, "/v1/"+path, body, nil, out); status != want {
+			t.Fatalf("%s %s returned %d", method, path, status)
+		}
+	}
+	var lead struct{ ID string }
+	call(http.MethodPost, "leads", integration.AnyMap{"owner_id": owner.String(), "source": "manual", "email": "buyer@acre.test", "full_name": "Casey Lane"}, &lead, http.StatusCreated)
+	note := func(subject string) {
+		t.Helper()
+		var saved struct{ ID string }
+		call(http.MethodPost, "activities", integration.AnyMap{"kind": "note", "subject": subject, "body": subject, "occurred_at": now.Add(-time.Hour).Format(time.RFC3339), "source": "manual", "links": []integration.AnyMap{{"entity_type": "lead", "entity_id": lead.ID}}}, &saved, http.StatusCreated)
+		// The scheduler runs on a fixed clock while capture uses the database clock.
+		if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET created_at=occurred_at WHERE id=$1`, saved.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	note("Casey asked about delivery dates.")
+	grant := func(active bool) {
+		call(http.MethodPut, "me/agent-grants/home_review", integration.AnyMap{"granted": active}, nil, http.StatusOK)
+	}
+	grant(true)
+	tick := func() {
+		t.Helper()
+		if err := re.svc.Tick(re.wsCtx, now); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const advice = "Check delivery dates for Casey."
+	re.brain.Script(`{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"` + advice + `","review":""}]}}`)
+	tick()
+	check := func(want string) {
+		t.Helper()
+		var item crmcontracts.Lead
+		call(http.MethodGet, "leads/"+lead.ID, nil, &item, http.StatusOK)
+		var page crmcontracts.LeadListResponse
+		call(http.MethodGet, "leads?owner_id="+owner.String(), nil, &page, http.StatusOK)
+		if len(page.Data) != 1 {
+			t.Fatalf("got %d leads", len(page.Data))
+		}
+		for _, l := range []crmcontracts.Lead{item, page.Data[0]} {
+			if l.AssessmentStatus == nil || (want == "" && l.AssessmentReason != nil) || (want != "" && (l.AssessmentReason == nil || *l.AssessmentReason != want)) {
+				t.Fatalf("wrong lead assessment for %q: %v", want, l.AssessmentReason)
+			}
+		}
+	}
+	check(advice)
+	var home crmcontracts.HomeDeals
+	call(http.MethodGet, "home/deals", nil, &home, http.StatusOK)
+	if len(home.Leads.Rows) != 1 || home.Leads.Rows[0].AssessmentReason == nil || *home.Leads.Rows[0].AssessmentReason != advice {
+		t.Fatalf("Home lead rows %+v", home.Leads)
+	}
+	calls := len(re.brain.Calls())
+	now = now.AddDate(0, 0, 1)
+	tick()
+	check(advice)
+	if len(re.brain.Calls()) != calls {
+		t.Fatal("unchanged lead reached model again")
+	}
+	now = now.Add(6 * time.Hour)
+	note("Casey needs a revised quote.")
+	re.brain.Script(`{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send Casey the revision.","review":""}]}}`)
+	tick()
+	check("Send Casey the revision.")
+	grant(false)
+	check("")
+}

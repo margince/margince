@@ -130,3 +130,9 @@ describe("the list's archived dial", () => {
     expect(leadsQueryParams(narrowed({})).include_archived).toBeUndefined();
   });
 });
+
+it("never sends Dormant to the board report as a workflow stage", () => {
+  expect(terminalCountsWithheldBecause(narrowed({ status: "dormant" }))).toBe(
+    "lead.boardCountsNoOtherFilter",
+  );
+});

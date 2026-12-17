@@ -8,7 +8,12 @@ package relstrength
 // capture stores on the row. A row with none of them counts, so mail of
 // unknown provenance is never dropped without proof.
 
-import "slices"
+import (
+	"fmt"
+	"slices"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/mailsubject"
+)
 
 // AutomaticKind names what sent an activity no human wrote. Empty means a
 // human wrote it.
@@ -117,4 +122,34 @@ func DirectionClockSQL(alias, now string) string {
 // contact page and the company page both ask it, so they cannot name two days.
 func HeardFromSQL(alias, now, wrote string) string {
 	return "(" + wrote + " AND " + DirectionClockSQL(alias, now) + ")"
+}
+
+// AutomaticReplySQL includes older mail captured before the sender stamp.
+func AutomaticReplySQL(alias string) string {
+	return inboundNoticeSQL(alias, mailsubject.AutomaticReplyPattern)
+}
+
+// DeliveryFailureSQL distinguishes a failed delivery from a buyer's reply.
+func DeliveryFailureSQL(alias string) string {
+	return inboundNoticeSQL(alias, mailsubject.DeliveryFailurePattern)
+}
+
+func inboundNoticeSQL(alias, pattern string) string {
+	return fmt.Sprintf(`(%[1]s.kind='email' AND coalesce(%[1]s.direction,'')='inbound' AND coalesce(%[1]s.subject,'') ~ '%[2]s')`, alias, pattern)
+}
+
+// LeadMessageSQL includes both mail and messages on a channel.
+func LeadMessageSQL(alias string) string {
+	return alias + ".kind IN ('email','message')"
+}
+
+// InboundMessageSQL includes requests whose classification a user has reviewed.
+func InboundMessageSQL(alias string) string {
+	return "(" + alias + ".direction = 'inbound' AND " + LeadMessageSQL(alias) + ")"
+}
+
+// InboundReplySQL is a reply someone sent us, on the activity row alias.
+func InboundReplySQL(alias string) string {
+	return "(" + InboundMessageSQL(alias) + " AND " + WrittenByHumanSQL(alias) +
+		" AND NOT " + AutomaticReplySQL(alias) + " AND NOT " + DeliveryFailureSQL(alias) + ")"
 }

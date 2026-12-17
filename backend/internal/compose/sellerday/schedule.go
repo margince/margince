@@ -224,7 +224,7 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 	if err := s.reviewMail(ctx, &input, stamp.reader, local); err != nil {
 		return input, err
 	}
-	if err := bindReview(&input, stamp.passport, local, body); err != nil {
+	if err := bindReview(&input, stamp, local, body); err != nil {
 		return input, err
 	}
 	input.Check = func(ctx context.Context) error {

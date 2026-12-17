@@ -51744,8 +51744,16 @@ export interface components {
              */
             attachment_ids?: string[];
         };
+        /**
+         * @description Current evidence about this open lead. Its workflow stage is independent.
+         * @enum {string}
+         */
+        LeadAssessmentStatus: "dormant" | "prospect" | "review" | "waiting" | "delivery_failed" | "automatic_reply";
         /** @description A thin, segregated prospect. Mirrors the `lead` table. */
         Lead: {
+            readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
+            /** @description The current reader’s review of this lead, when available. */
+            readonly assessment_reason?: string;
             salutation?: components["schemas"]["Salutation"];
             /** @description True while a litigation or investigation hold is preserving this record. A held record is never acted on by a retention sweep and an Art. 17 erasure against it is refused, so a screen that offers either action has to know. Placed and lifted through /retention/legal-holds, never by an ordinary edit. */
             readonly legal_hold?: boolean;
@@ -68058,9 +68066,11 @@ export interface components {
          * @description The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
          *     which every seat that may take a lead sees. Someone who is also a contact on an open
          *     deal of the reader is on that deal's row and not here. Leads that owe an action today are
-         *     `rows`, never cut. The rest are one `folded` line.
+         *     `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
          */
         HomeLeads: {
+            /** @description Dormant imports, excluded from the folded count. */
+            dormant_count?: number;
             /** @description Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score. */
             rows: components["schemas"]["HomeLeadRow"][];
             /** @description The leads with no action due today. Absent when there are none. */
@@ -68093,6 +68103,9 @@ export interface components {
         };
         /** @description One open lead as a finished row. */
         HomeLeadRow: {
+            readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
+            /** @description The current reader’s review of this lead, when available. */
+            readonly assessment_reason?: string;
             /** Format: uuid */
             id: string;
             /**
@@ -87106,7 +87119,7 @@ export interface operations {
                  *     itself), and not otherwise.
                  */
                 ai_written?: components["parameters"]["AiWritten"];
-                status?: "new" | "contacted" | "engaged" | "promoted" | "disqualified";
+                status?: "new" | "contacted" | "engaged" | "promoted" | "disqualified" | "dormant";
                 owner_id?: string;
                 /**
                  * @description Rows owned by any member of this team. NARROWS the caller's row scope, never widens it:

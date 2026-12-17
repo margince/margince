@@ -49,7 +49,7 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	if s.canReuseHome(ctx, now, input) {
 		return *input.Prior, nil
 	}
-	if len(input.Facts) == 0 {
+	if !review.NeedsModel() {
 		return review.Accept([]byte(`{"first":"","decisions":[]}`))
 	}
 	if s.home == nil {
