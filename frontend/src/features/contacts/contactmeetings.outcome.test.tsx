@@ -102,7 +102,7 @@ function mount(
 }
 
 async function heldPanel() {
-  const panel = await screen.findByRole("region", { name: "Held" });
+  const panel = await screen.findByRole("region", { name: "Past" });
   await within(panel).findByText("Discovery call");
   return panel;
 }

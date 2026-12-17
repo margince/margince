@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { NextMeeting } from "../../components/meetingrows";
+import { useMemo } from "react";
+import type { NextMeeting } from "../../components/meetingnext";
 import { RecordMeetings } from "../../components/recordmeetings";
 import { useCan } from "../../lib/capability";
 import { useCompanyZone } from "../../lib/companyzone";
@@ -48,6 +49,17 @@ export function CompanyMeetingsTab({
   // the strip never name two different meetings.
   const zone = useCompanyZone();
   const canReadActivity = useCan("activity", "read");
+  // The account's contacts on the read's first page name the faces on rows.
+  const known = useMemo(
+    () =>
+      new Map(
+        (view?.contacts?.data ?? []).map((contact) => [
+          contact.contact_id,
+          contact.full_name,
+        ]),
+      ),
+    [view],
+  );
   return (
     <RecordMeetings
       entity="company"
@@ -57,6 +69,8 @@ export function CompanyMeetingsTab({
       startListWhileLoading={loading && canReadActivity}
       next={view && nextMeetingOf(view, zone)}
       onBriefMeeting={onBriefMeeting}
+      knownContacts={known}
+      name={view?.company.display_name}
     />
   );
 }

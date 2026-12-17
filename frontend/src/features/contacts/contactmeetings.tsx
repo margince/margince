@@ -1,5 +1,5 @@
 import { Link } from "lucide-react";
-import { type Ref, useRef, useState } from "react";
+import { type Ref, useMemo, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import { useActivityGate } from "../../components/activitygate";
 import { RecordMeetings } from "../../components/recordmeetings";
@@ -73,6 +73,7 @@ export function ContactMeetingsTab({
   // record's front page opens.
   onAction?: (action: ContactMomentAction) => void;
 }>) {
+  const t = useT();
   const canReadActivity = useCan("activity", "read");
   // Reading past proposals does not attach anything to the contact.
   const proposals = useMeetingProposals(
@@ -85,6 +86,12 @@ export function ContactMeetingsTab({
   // which is about the next meeting. Other moments say nothing about one.
   const meetingPrep =
     view?.moment?.rule === "meeting_prep" ? view.moment : undefined;
+  const bookingLink = useBookingLink(copied);
+  const known = useMemo(
+    () =>
+      new Map(view ? [[view.contact.id, view.contact.full_name ?? ""]] : []),
+    [view],
+  );
   return (
     <RecordMeetings
       entity="contact"
@@ -93,14 +100,36 @@ export function ContactMeetingsTab({
       loading={loading}
       next={view?.next_meeting}
       onBriefMeeting={onBriefMeeting}
-      toolbar={
-        <MeetingsToolbar
-          view={view}
-          loading={loading}
-          copied={copied}
-          bookButton={bookButton}
-        />
-      }
+      knownContacts={known}
+      name={view?.contact.full_name}
+      booking={{
+        verbs: (lead) => (
+          <>
+            <BookMeeting
+              view={view}
+              loading={loading}
+              lead={lead}
+              ref={bookButton}
+            />
+            {bookingLink.url && (
+              <Button onClick={bookingLink.copy.copy}>
+                <Link aria-hidden="true" />
+                {t(
+                  copied.url === bookingLink.url
+                    ? "scheduling.copied"
+                    : "contact.meetings.copyBookingLink",
+                )}
+              </Button>
+            )}
+          </>
+        ),
+        notice: bookingLink.copy.notice && (
+          <div className="pe-copy-notice">
+            {bookingLink.copy.notice}
+            <p className="pe-copy-url">{bookingLink.url}</p>
+          </div>
+        ),
+      }}
       nextNote={meetingPrep && { by: "Margince", whyNow: meetingPrep.why_now }}
       nextVerbs={meetingPrep?.secondary_actions?.map((action) => (
         <MeetingMomentAction
@@ -110,7 +139,8 @@ export function ContactMeetingsTab({
         />
       ))}
       waiting={
-        view && (
+        view &&
+        (proposals.isError || Boolean(proposals.data?.length)) && (
           <WaitingSection
             contact={view.contact}
             proposals={proposals}
@@ -123,54 +153,17 @@ export function ContactMeetingsTab({
   );
 }
 
-// The two ways to start a meeting: book one, or hand the contact the reader's
-// own booking link.
-function MeetingsToolbar({
-  view,
-  loading,
-  copied,
-  bookButton,
-}: Readonly<{
-  view?: Contact360;
-  loading: boolean;
-  copied: CopiedLink;
-  bookButton: Ref<HTMLButtonElement>;
-}>) {
-  const t = useT();
-  const bookingLink = useBookingLink(copied);
-  return (
-    <div className="pe-meetings-toolbar">
-      <div className="pe-meetings-verbs">
-        <BookMeeting view={view} loading={loading} ref={bookButton} />
-        {bookingLink.url && (
-          <Button onClick={bookingLink.copy.copy}>
-            <Link aria-hidden="true" />
-            {t(
-              copied.url === bookingLink.url
-                ? "scheduling.copied"
-                : "contact.meetings.copyBookingLink",
-            )}
-          </Button>
-        )}
-      </div>
-      {bookingLink.copy.notice && (
-        <div className="pe-copy-notice">
-          {bookingLink.copy.notice}
-          <p className="pe-copy-url">{bookingLink.url}</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
 // The tab's own verb: a meeting with this contact, from the booking flow.
+// Filled only while nothing is booked; then it is the tab's next move.
 function BookMeeting({
   view,
   loading,
+  lead,
   ref,
 }: Readonly<{
   view?: Contact360;
   loading: boolean;
+  lead: boolean;
   ref: Ref<HTMLButtonElement>;
 }>) {
   const t = useT();
@@ -178,7 +171,7 @@ function BookMeeting({
   return (
     <Button
       ref={ref}
-      variant="primary"
+      variant={lead ? "primary" : undefined}
       disabled={loading || !view || gate.pending}
       reason={gate.refusalKey ? t(gate.refusalKey) : undefined}
       onClick={() => {

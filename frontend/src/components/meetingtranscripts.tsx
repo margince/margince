@@ -10,6 +10,7 @@ import {
 import { useId, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
+import type { ActionKey } from "../design-system/actionicons";
 import { Button, Field, Modal, Textarea } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
 import { Heading } from "../design-system/heading";
@@ -36,7 +37,11 @@ type Props = Readonly<{
 }>;
 
 /** Opens the existing meeting's notes and transcripts from either record list. */
-export function MeetingTranscripts({ activity, invalidateKeys }: Props) {
+export function MeetingTranscripts({
+  activity,
+  invalidateKeys,
+  action,
+}: Props & Readonly<{ action?: ActionKey }>) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const draft = useMeetingTranscriptDraft();
@@ -48,7 +53,9 @@ export function MeetingTranscripts({ activity, invalidateKeys }: Props) {
     return null;
   return (
     <>
-      <Button onClick={() => setOpen(true)}>{t("meeting.transcripts")}</Button>
+      <Button action={action} onClick={() => setOpen(true)}>
+        {t("meeting.transcripts")}
+      </Button>
       {open && (
         <MeetingTranscriptDialog
           id={activity.id}

@@ -159,7 +159,7 @@ describe("the spine", () => {
 
   it("heads its pane with the two counts", () => {
     draw();
-    expect(screen.getByText("Meeting rhythm")).toBeInTheDocument();
+    expect(screen.getByText(labels.title)).toBeInTheDocument();
     expect(
       screen.getByText("4 held in the past year · 2 missed"),
     ).toBeInTheDocument();

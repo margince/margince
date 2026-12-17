@@ -15,7 +15,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { stubClipboard } from "../../design-system/clipboard-testing";
 /** @vitest-environment happy-dom */
-import { formatDayMonth, MONEY_ABSENT } from "../../format/format";
+import { formatDayMonth } from "../../format/format";
 import { formatTimeRange } from "../../format/meetingtime";
 import { LocaleProvider, translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
@@ -109,12 +109,12 @@ function mount(
   return { client, requests };
 }
 
-it("lists the invitations still waiting on the contact, between upcoming and held", async () => {
+it("lists the invitations still waiting on the contact, between upcoming and past", async () => {
   const { requests } = mount(() => [proposed, personal]);
   expect(await screen.findByText("Project discovery")).toBeTruthy();
   expect(
     screen.getAllByRole("heading").map((heading) => heading.textContent),
-  ).toEqual(["Upcoming", "Waiting on Dana", "Held"]);
+  ).toEqual(["Upcoming", "Waiting on Dana", "Past"]);
   // A link that offers no times says what it is instead.
   const intro = screen.getByText("Intro call").closest("article");
   expect(intro?.textContent).toContain(
@@ -150,7 +150,7 @@ it("hides the waiting section when nothing is waiting", async () => {
     ),
   );
   expect(
-    screen.getByText(englishCopy["contact.meetings.noneBooked"]),
+    await screen.findByText(englishCopy["contact.meetings.emptyTitle"]),
   ).toBeTruthy();
   expect(screen.queryByRole("heading", { name: /Waiting on/ })).toBeNull();
 });
@@ -462,7 +462,7 @@ it("says what became of a meeting only where it is not the ordinary answer", asy
         }),
       ]),
   });
-  const held = await screen.findByRole("region", { name: "Held" });
+  const held = await screen.findByRole("region", { name: "Past" });
   await within(held).findByText("Intro call");
   expect(within(held).getAllByText("No-show")).toHaveLength(1);
   expect(
@@ -470,7 +470,7 @@ it("says what became of a meeting only where it is not the ordinary answer", asy
   ).toBeNull();
 });
 
-it("names the colleague who hosted a held meeting", async () => {
+it("shows the face of the colleague who hosted a held meeting, named", async () => {
   mount(() => [], {
     "GET /activities": () =>
       meetingsPage([
@@ -485,11 +485,46 @@ it("names the colleague who hosted a held meeting", async () => {
     "GET /users/names": () =>
       jsonResponse({ data: [{ id: "u-host", display_name: "Lena Fischer" }] }),
   });
-  const held = await screen.findByRole("region", { name: "Held" });
-  expect(await within(held).findByText(/Hosted by Lena Fischer/)).toBeTruthy();
+  const held = await screen.findByRole("region", { name: "Past" });
+  expect(
+    await within(held).findByRole("img", { name: "With Lena Fischer" }),
+  ).toBeTruthy();
 });
 
-it("names no host for a held meeting nobody hosted", async () => {
+it.each([
+  [2, false],
+  [3, true],
+])(
+  "draws the meeting rhythm once %i meetings make one: %s",
+  async (count, shown) => {
+    const days = ["2026-09-24", "2026-08-20", "2026-07-02"].slice(0, count);
+    mount(() => [], {
+      "GET /activities": () =>
+        meetingsPage(
+          days.map((day, index) =>
+            meeting({
+              id: `m-${index}`,
+              occurred_at: `${day}T08:00:00Z`,
+              meeting_status: "held",
+            }),
+          ),
+        ),
+    });
+    await within(
+      await screen.findByRole("region", { name: "Past" }),
+    ).findAllByText("Weekly call");
+    const rhythm = screen.queryByRole("region", {
+      name: englishCopy["contact.meetings.rhythm.title"],
+    });
+    expect(Boolean(rhythm)).toBe(shown);
+    if (rhythm)
+      expect(rhythm.textContent).toContain(
+        "3 held in the past year · 0 missed",
+      );
+  },
+);
+
+it("shows no faces for a held meeting nobody hosted or joined", async () => {
   mount(() => [], {
     "GET /activities": () =>
       meetingsPage([
@@ -501,9 +536,9 @@ it("names no host for a held meeting nobody hosted", async () => {
         }),
       ]),
   });
-  const held = await screen.findByRole("region", { name: "Held" });
+  const held = await screen.findByRole("region", { name: "Past" });
   await within(held).findByText("Site visit");
-  expect(within(held).queryByText(/Hosted by /)).toBeNull();
+  expect(within(held).queryByRole("img", { name: /^With / })).toBeNull();
 });
 
 it("reads older meetings when the reader asks for them", async () => {
@@ -559,15 +594,15 @@ it("does not ask for meetings the reader's role may not see", async () => {
     ...view,
     sections_omitted: ["activities"],
   });
-  const held = await screen.findByRole("region", { name: "Held" });
+  const held = await screen.findByRole("region", { name: "Past" });
   expect(within(held).getByText(englishCopy["state.withheld"])).toBeTruthy();
   expect(listed).not.toHaveBeenCalled();
-  // The figures claim no count they could not read: no zero, no "None yet".
-  const heldFigure = screen
-    .getByText("Held", { selector: ".stat-card-label-text" })
-    .closest(".stat-card");
-  expect(heldFigure?.textContent).toContain(MONEY_ABSENT);
-  expect(heldFigure?.textContent).not.toContain("0");
+  // No rhythm counts meetings it could not read.
+  expect(
+    screen.queryByRole("region", {
+      name: englishCopy["contact.meetings.rhythm.title"],
+    }),
+  ).toBeNull();
 });
 
 it("says how far off each meeting ahead is, on the read's own clock", async () => {
@@ -623,7 +658,7 @@ it("lists a meeting that was called off with what became of it, not as upcoming"
         }),
       ]),
   });
-  const held = await screen.findByRole("region", { name: "Held" });
+  const held = await screen.findByRole("region", { name: "Past" });
   await within(held).findByText("Site visit");
   expect(within(held).getByText("Canceled")).toBeTruthy();
   expect(
@@ -694,7 +729,7 @@ it("does not call the held list empty, or count what is ahead, while a page is s
   const upcoming = await screen.findByRole("region", { name: "Upcoming" });
   await within(upcoming).findByText("Planning");
   expect(within(upcoming).queryByText("2")).toBeNull();
-  const held = screen.getByRole("region", { name: "Held" });
+  const held = screen.getByRole("region", { name: "Past" });
   expect(
     within(held).queryByText(englishCopy["contact.meetings.noneLogged"]),
   ).toBeNull();
