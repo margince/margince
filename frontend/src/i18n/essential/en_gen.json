@@ -3899,7 +3899,7 @@
   "filters.matchDeals_one": "{count} deal matches",
   "filters.matchDeals_other": "{count} deals match",
   "nav.scheduled": "Scheduled messages",
-  "sched.sub": "Email you set to send later, and what became of it.",
+  "sched.sub": "Messages you set to send later, and what became of them.",
   "outbox.name": "Scheduled messages",
   "outbox.nameWaiting_one": "Scheduled messages, {count} waiting",
   "outbox.nameWaiting_other": "Scheduled messages, {count} waiting",

@@ -22501,10 +22501,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // l\u1ea7n g\u1eedi n\u00e0o \u0111\u1ec3 hu\u1ef7 v\u00e0 kh\u00f4ng c\u00f3 b\u1ea3n ghi n\u00e0o \u0111\u1ec3 xo\u00e1 \u2014 ng\u01b0\u1eddi vi\u1ebft l\u1ea5y tin nh\u1eafn
   // v\u1ec1 tr\u01b0\u1edbc khi n\u00f3 \u0111i.
   "nav.scheduled": "Tin nhắn hẹn giờ gửi",
-  "sched.sub": "Email bạn hẹn gửi sau và kết quả của chúng.",
+  "sched.sub": "Tin nhắn bạn hẹn gửi sau và kết quả của chúng.",
   "sched.empty": "Chưa có tin nhắn hẹn giờ",
   "sched.write": "Mở Liên hệ",
-  "sched.writeHow": "Soạn email cho một liên hệ, rồi chọn Hẹn giờ gửi.",
+  "sched.writeHow": "Soạn tin nhắn cho một liên hệ, rồi chọn Hẹn giờ gửi.",
   "sched.status.released": "Đang gửi",
   "sched.status.sent": "\u0110\u00e3 g\u1eedi",
   "sched.status.cancelled": "\u0110\u00e3 x\u00f3a",
@@ -22516,11 +22516,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.held.senderInactive":
     "Tài khoản hoặc hộp thư của bạn đã thay đổi sau khi hẹn giờ, nên không thể gửi tin nhắn này dưới tên bạn.",
   "sched.held.missedWindow":
-    "\u0110\u00e3 qua gi\u1edd g\u1eedi trong l\u00fac h\u1ec7 th\u1ed1ng kh\u00f4ng ch\u1ea1y, v\u00e0 gi\u1edd \u0111\u00e3 qu\u00e1 mu\u1ed9n \u0111\u1ec3 g\u1eedi. \u0110\u1ed5i gi\u1edd g\u1eedi ho\u1eb7c x\u00f3a tin nh\u1eafn.",
+    "Đã qua giờ gửi trong lúc Margince ngoại tuyến, và giờ đã quá muộn để gửi. Đổi giờ gửi hoặc xóa tin nhắn.",
   "sched.held.timerExhausted":
-    "Tác vụ gửi đã hết lượt thử. Đổi giờ gửi để thử lại.",
+    "Margince đã dùng hết lượt thử. Đổi giờ gửi để thử lại.",
   "sched.held.passportRevoked":
-    "Quyền của tác nhân đã bị thu hồi. Hãy xem lại thư trước khi chọn tài khoản gửi khác.",
+    "Passport của agent đã hẹn giờ tin nhắn này đã bị thu hồi. Hãy xem lại tin nhắn trước khi chọn tài khoản gửi khác.",
   "sched.held.followupSettled":
     "Yêu cầu đã được trả lời hoặc hoàn thành sau khi lên lịch. Hãy xem còn cần thư theo dõi này không.",
   "sched.held.meetingCanceled":
@@ -22538,12 +22538,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tin nh\u1eafn n\u00e0y kh\u00f4ng c\u00f3 ng\u01b0\u1eddi nh\u1eadn",
   "sched.recipientsMore": "{first} và {count} người khác",
   "sched.move": "Đổi giờ gửi",
-  "sched.moveSave": "\u0110\u1ed5i gi\u1edd g\u1eedi",
+  "sched.moveSave": "Lưu giờ mới",
   "sched.delete": "X\u00f3a",
-  "sched.deleteTitle": "X\u00f3a email \u0111\u00e3 h\u1eb9n gi\u1edd?",
-  "sched.deleteBody":
-    "Email n\u00e0y s\u1ebd kh\u00f4ng \u0111\u01b0\u1ee3c g\u1eedi.",
-  "sched.deleteConfirm": "X\u00f3a email",
+  "sched.deleteTitle": "Xóa tin nhắn đã hẹn giờ?",
+  "sched.deleteBody": "Tin nhắn này sẽ không được gửi.",
+  "sched.deleteConfirm": "Xóa tin nhắn",
   "sched.skewTitle": "Danh sách đã cũ",
   "sched.skew":
     "Tin nh\u1eafn \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi, x\u00f3a ho\u1eb7c \u0111\u1ed5i gi\u1edd. T\u1ea3i l\u1ea1i danh s\u00e1ch.",
@@ -22558,14 +22557,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.empty.history":
     "Ch\u01b0a c\u00f3 tin nh\u1eafn n\u00e0o \u0111\u01b0\u1ee3c g\u1eedi ho\u1eb7c x\u00f3a.",
   "sched.day.yesterday": "Hôm qua",
-  "sched.noMailbox": "Kết nối hộp thư để hẹn giờ gửi email.",
+  "sched.noMailbox": "Kết nối hộp thư để hẹn giờ gửi tin nhắn.",
   "sched.attentionTitle_one": "{count} tin nhắn cần bạn xử lý",
   "sched.attentionTitle_other": "{count} tin nhắn cần bạn xử lý",
   "sched.attentionReview": "Xem",
   "sched.loading": "Đang tải tin nhắn hẹn giờ…",
   "sched.zoneNote": "{time} theo {zone}",
-  "sched.moveRefused":
-    "Đổi giờ không gỡ được lệnh giữ này. Hãy sửa hoặc xóa tin nhắn.",
   "sched.openSentFor": "Mở bản đã gửi: {subject}",
   "sched.confirmTo": "Đến {recipient} · {when}",
   "sched.reloadList": "Tải lại danh sách",
@@ -22596,8 +22593,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.editStale.body":
     "Tin nh\u1eafn \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi, x\u00f3a, thay \u0111\u1ed5i ho\u1eb7c b\u1ecb g\u1ee1 sau khi t\u1ea3i danh s\u00e1ch.",
   "sched.editLoading": "Đang tải tin nhắn…",
-  "sched.sending":
-    "\u0110\u00e3 chuy\u1ec3n cho kh\u00e2u g\u1eedi. Nh\u00e0 cung c\u1ea5p ch\u01b0a x\u00e1c nh\u1eadn.",
+  "sched.sending": "Đang gửi đi. Nhà cung cấp email của bạn chưa xác nhận.",
   "sched.parked": "Ch\u01b0a g\u1eedi. {outcome}",
   "sched.unconfirmed": "Chưa xác nhận. {outcome}",
   "sched.status.notSent": "Ch\u01b0a g\u1eedi",
@@ -22609,24 +22605,22 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.retryNowFor": "Th\u1eed l\u1ea1i ngay: {subject}",
   "sched.cancelSending": "H\u1ee7y g\u1eedi",
   "sched.cancelSendingFor": "H\u1ee7y g\u1eedi: {subject}",
-  "sched.retryingNow":
-    "Lần thử tiếp theo đã vào hàng và chạy ngay. Dòng này cho biết kết quả.",
+  "sched.retryingNow": "Đang thử lại. Dòng này sẽ cập nhật kết quả.",
   "sched.sendingCancelled":
     "\u0110\u00e3 d\u1eebng. Th\u01b0 \u0111\u00e3 quay v\u1ec1 b\u1ea3n nh\u00e1p c\u1ee7a b\u1ea1n.",
   "sched.sendAgain": "G\u1eedi l\u1ea1i",
   "sched.sendAgainFor": "G\u1eedi l\u1ea1i: {subject}",
-  "sched.sentAgain":
-    "\u0110\u00e3 chuy\u1ec3n l\u1ea1i cho kh\u00e2u g\u1eedi. D\u00f2ng n\u00e0y cho bi\u1ebft k\u1ebft qu\u1ea3.",
+  "sched.sentAgain": "Đang gửi lại. Dòng này sẽ cập nhật kết quả.",
   "sched.noSendAgain":
     "Không thể gửi lại tin nhắn này. Hãy bỏ nó hoặc viết lại.",
   "sched.discard": "B\u1ecf",
   "sched.discardFor": "B\u1ecf: {subject}",
-  "sched.discardTitle": "B\u1ecf email n\u00e0y?",
+  "sched.discardTitle": "Bỏ tin nhắn này?",
   "sched.discardBody":
-    "Email chuy\u1ec3n v\u00e0o L\u1ecbch s\u1eed \u1edf tr\u1ea1ng th\u00e1i ch\u01b0a g\u1eedi. Kh\u00f4ng c\u00f3 g\u00ec \u0111\u01b0\u1ee3c g\u1eedi \u0111i.",
+    "Tin nhắn chuyển vào Lịch sử ở trạng thái chưa gửi. Không có gì được gửi đi.",
   "sched.discardBodyUnconfirmed":
     "Tin nh\u1eafn chuy\u1ec3n v\u00e0o L\u1ecbch s\u1eed \u1edf tr\u1ea1ng th\u00e1i ch\u01b0a x\u00e1c nh\u1eadn. Margince kh\u00f4ng g\u1eedi l\u1ea1i tin nh\u1eafn n\u00e0y.",
-  "sched.discardConfirm": "B\u1ecf email",
+  "sched.discardConfirm": "Bỏ tin nhắn",
   "deliveryReason.footer":
     "Ch\u00e2n email c\u1ee7a c\u00f4ng ty b\u1ea1n thi\u1ebfu m\u1ed9t th\u00f4ng tin b\u1eaft bu\u1ed9c. Qu\u1ea3n tr\u1ecb vi\u00ean b\u1ed5 sung trong th\u00f4ng tin c\u00f4ng ty.",
   "deliveryReason.legal":
@@ -22693,8 +22687,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "B\u01b0\u1edbc ki\u1ec3m tra tr\u01b0\u1edbc khi g\u1eedi \u0111\u00e3 t\u1eeb ch\u1ed1i email n\u00e0y. Qu\u1ea3n tr\u1ecb vi\u00ean c\u00f3 th\u1ec3 xem l\u00fd do.",
   "deliveryReason.other":
     "Kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c email. Qu\u1ea3n tr\u1ecb vi\u00ean c\u00f3 th\u1ec3 xem l\u00fd do.",
-  "sched.fromEntry":
-    "\u0110\u01b0\u1ee3c g\u1eedi t\u1eeb email \u0111\u00e3 h\u1eb9n gi\u1edd l\u00fac {when}",
+  "sched.fromEntry": "Được gửi từ tin nhắn đã hẹn giờ lúc {when}",
   "sched.notSentFromEntry":
     "Ch\u01b0a g\u1eedi: \u0111\u00e3 h\u1eb9n gi\u1edd l\u00fac {when}",
   "sched.unconfirmedFromEntry": "Chưa xác nhận: đã hẹn giờ lúc {when}",

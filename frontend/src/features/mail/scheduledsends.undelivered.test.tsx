@@ -257,7 +257,7 @@ it("keeps the sent-from line on the thread, with only Try again, once the handov
   stubQueue([HANDED_OVER]);
   mountWith(<ScheduledOrigin activityId={COPY} />);
   expect(
-    await screen.findByText(/^Sent from the scheduled email for/),
+    await screen.findByText(/^Sent from the scheduled message for/),
   ).toBeTruthy();
   expect(screen.queryByText(attemptLine)).toBeNull();
   expect(

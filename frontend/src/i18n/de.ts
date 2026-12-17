@@ -23116,11 +23116,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Chronik, also gibt es keinen Versand abzubrechen und keinen Datensatz zu
   // löschen — die Nachricht wird zurückgenommen, bevor sie geht.
   "nav.scheduled": "Geplante Nachrichten",
-  "sched.sub": "E-Mails, die du später senden lässt, und was aus ihnen wurde.",
+  "sched.sub":
+    "Nachrichten, die du später senden lässt, und was aus ihnen wurde.",
   "sched.empty": "Keine geplanten Nachrichten",
   "sched.write": "Kontakte öffnen",
   "sched.writeHow":
-    "Schreibe einem Kontakt eine E-Mail und wähle dann Senden planen.",
+    "Schreibe einem Kontakt eine Nachricht und wähle dann Senden planen.",
   "sched.status.released": "Wird gesendet",
   "sched.status.sent": "Gesendet",
   "sched.status.cancelled": "Gelöscht",
@@ -23132,11 +23133,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.held.senderInactive":
     "Die Nachricht kann nicht in deinem Namen gesendet werden, da sich dein Platz oder dein Postfach nach der Planung geändert hat.",
   "sched.held.missedWindow":
-    "Der Sendezeitpunkt ist verstrichen, während das System nicht lief, und für den Versand ist es jetzt zu spät. Plane die Nachricht neu oder lösche sie.",
+    "Der Sendezeitpunkt ist verstrichen, während Margince offline war, und für den Versand ist es jetzt zu spät. Plane die Nachricht neu oder lösche sie.",
   "sched.held.timerExhausted":
-    "Der Sendeauftrag hat keine Versuche mehr. Plane die Nachricht neu, um es erneut zu versuchen.",
+    "Margince hat alle Versuche aufgebraucht. Plane die Nachricht neu, um es erneut zu versuchen.",
   "sched.held.passportRevoked":
-    "Die Agenten-Berechtigung wurde widerrufen. Prüfe die Nachricht vor einem neuen Versand.",
+    "Der Agent-Passport, der diese Nachricht geplant hat, wurde widerrufen. Prüfe die Nachricht, bevor du eine andere Absenderadresse wählst.",
   "sched.held.followupSettled":
     "Die Anfrage wurde nach der Planung beantwortet oder erledigt. Prüfe, ob diese Nachfrage noch nötig ist.",
   "sched.held.meetingCanceled":
@@ -23153,11 +23154,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.recipientsUnknown": "Keine Empfangsadresse in dieser Nachricht",
   "sched.recipientsMore": "{first} und {count} weitere",
   "sched.move": "Neu planen",
-  "sched.moveSave": "Neu planen",
+  "sched.moveSave": "Neue Zeit speichern",
   "sched.delete": "Löschen",
-  "sched.deleteTitle": "Geplante E-Mail löschen?",
-  "sched.deleteBody": "Diese E-Mail wird nicht gesendet.",
-  "sched.deleteConfirm": "E-Mail löschen",
+  "sched.deleteTitle": "Geplante Nachricht löschen?",
+  "sched.deleteBody": "Diese Nachricht wird nicht gesendet.",
+  "sched.deleteConfirm": "Nachricht löschen",
   "sched.skewTitle": "Liste nicht mehr aktuell",
   "sched.skew":
     "Die Nachricht wurde bereits gesendet, gelöscht oder verschoben. Lade die Liste neu.",
@@ -23171,14 +23172,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.empty.attention": "Nichts braucht dich.",
   "sched.empty.history": "Noch nichts gesendet oder gelöscht.",
   "sched.day.yesterday": "Gestern",
-  "sched.noMailbox": "Verbinde ein Postfach, um E-Mails zu planen.",
+  "sched.noMailbox": "Verbinde ein Postfach, um Nachrichten zu planen.",
   "sched.attentionTitle_one": "{count} Nachricht braucht dich",
   "sched.attentionTitle_other": "{count} Nachrichten brauchen dich",
   "sched.attentionReview": "Ansehen",
   "sched.loading": "Geplante Nachrichten werden geladen …",
   "sched.zoneNote": "{time} in {zone}",
-  "sched.moveRefused":
-    "Eine neue Zeit hebt diese Sperre nicht auf. Bearbeite oder lösche die Nachricht.",
   "sched.openSentFor": "Gesendete Kopie öffnen: {subject}",
   "sched.confirmTo": "An {recipient} · {when}",
   "sched.reloadList": "Liste neu laden",
@@ -23210,7 +23209,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Nachricht wurde nach dem Laden der Liste gesendet, gelöscht, geändert oder entfernt.",
   "sched.editLoading": "Nachricht wird geladen…",
   "sched.sending":
-    "An den Versand übergeben. Der Anbieter hat es noch nicht bestätigt.",
+    "Unterwegs. Dein E-Mail-Anbieter hat es noch nicht bestätigt.",
   "sched.parked": "Nicht gesendet. {outcome}",
   "sched.unconfirmed": "Nicht bestätigt. {outcome}",
   "sched.status.notSent": "Nicht gesendet",
@@ -23222,24 +23221,22 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.retryNowFor": "Jetzt erneut versuchen: {subject}",
   "sched.cancelSending": "Senden abbrechen",
   "sched.cancelSendingFor": "Senden abbrechen: {subject}",
-  "sched.retryingNow":
-    "Der nächste Versuch ist eingereiht und startet jetzt. Die Zeile zeigt, wie es weitergeht.",
+  "sched.retryingNow": "Neuer Versuch läuft. Diese Zeile zeigt das Ergebnis.",
   "sched.sendingCancelled":
     "Gestoppt. Die Nachricht liegt wieder in deinen Entwürfen.",
   "sched.sendAgain": "Erneut senden",
   "sched.sendAgainFor": "Erneut senden: {subject}",
-  "sched.sentAgain":
-    "Erneut an den Versand übergeben. Die Zeile zeigt, wie es weitergeht.",
+  "sched.sentAgain": "Wird erneut gesendet. Diese Zeile zeigt das Ergebnis.",
   "sched.noSendAgain":
     "Diese Nachricht kann nicht erneut gesendet werden. Verwirf sie oder schreibe sie neu.",
   "sched.discard": "Verwerfen",
   "sched.discardFor": "Verwerfen: {subject}",
-  "sched.discardTitle": "Diese E-Mail verwerfen?",
+  "sched.discardTitle": "Diese Nachricht verwerfen?",
   "sched.discardBody":
-    "Die E-Mail kommt als nicht gesendet in den Verlauf. Es wird nichts gesendet.",
+    "Die Nachricht kommt als nicht gesendet in den Verlauf. Es wird nichts gesendet.",
   "sched.discardBodyUnconfirmed":
     "Die Nachricht kommt als nicht bestätigt in den Verlauf. Margince sendet sie nicht erneut.",
-  "sched.discardConfirm": "E-Mail verwerfen",
+  "sched.discardConfirm": "Nachricht verwerfen",
   "deliveryReason.footer":
     "In der E-Mail-Fußzeile deines Unternehmens fehlt eine Pflichtangabe. Ein Admin ergänzt sie in den Unternehmensdaten.",
   "deliveryReason.legal":
@@ -23306,7 +23303,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Versandprüfung hat diese Nachricht abgelehnt. Ein Admin kann den Grund prüfen.",
   "deliveryReason.other":
     "Die Nachricht konnte nicht gesendet werden. Ein Admin kann den Grund prüfen.",
-  "sched.fromEntry": "Gesendet aus der geplanten E-Mail für {when}",
+  "sched.fromEntry": "Gesendet aus der geplanten Nachricht für {when}",
   "sched.notSentFromEntry": "Nicht gesendet: geplant für {when}",
   "sched.unconfirmedFromEntry": "Nicht bestätigt: geplant für {when}",
   "sched.openQueue": "Geplante Nachrichten öffnen",

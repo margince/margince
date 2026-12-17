@@ -22776,10 +22776,10 @@ export const en = {
   // The verb is "delete": an unsent email has no send to cancel. The page and
   // the dialog use that one word so "withdraw" never reads as a second action.
   "nav.scheduled": "Scheduled messages",
-  "sched.sub": "Email you set to send later, and what became of it.",
+  "sched.sub": "Messages you set to send later, and what became of them.",
   "sched.empty": "No scheduled messages",
   "sched.write": "Open contacts",
-  "sched.writeHow": "Write an email to a contact, then choose Schedule send.",
+  "sched.writeHow": "Write a message to a contact, then choose Schedule send.",
   // "Released" is the wire's word for the step between waiting and sent: the
   // activity and the delivery exist and the provider has not answered yet. To a
   // rep that is a message on its way out, and there is nothing left to do to it.
@@ -22794,11 +22794,11 @@ export const en = {
   "sched.held.senderInactive":
     "Your seat or mailbox changed after you scheduled this, so it cannot be sent as you.",
   "sched.held.missedWindow":
-    "Its send time passed while the system was not running, and it is now too late to send. Reschedule or delete it.",
+    "Its send time passed while Margince was offline, and it is now too late to send. Reschedule or delete it.",
   "sched.held.timerExhausted":
-    "The send job ran out of attempts. Reschedule it to retry.",
+    "Margince used up all its attempts. Reschedule it to try again.",
   "sched.held.passportRevoked":
-    "The agent credential was revoked. Review the message before choosing another sender.",
+    "The agent passport that scheduled this message was revoked. Review the message before choosing another sender.",
   "sched.held.followupSettled":
     "The request was answered or completed after scheduling. Review whether this follow-up is still needed.",
   "sched.held.meetingCanceled":
@@ -22815,11 +22815,11 @@ export const en = {
   "sched.recipientsUnknown": "No recipient on this message",
   "sched.recipientsMore": "{first} and {count} more",
   "sched.move": "Reschedule",
-  "sched.moveSave": "Reschedule",
+  "sched.moveSave": "Save new time",
   "sched.delete": "Delete",
-  "sched.deleteTitle": "Delete scheduled email?",
-  "sched.deleteBody": "This email won’t be sent.",
-  "sched.deleteConfirm": "Delete email",
+  "sched.deleteTitle": "Delete scheduled message?",
+  "sched.deleteBody": "This message won’t be sent.",
+  "sched.deleteConfirm": "Delete message",
   "sched.skewTitle": "List out of date",
   "sched.skew":
     "The message was already sent, deleted or moved. Reload the list.",
@@ -22833,14 +22833,12 @@ export const en = {
   "sched.empty.attention": "Nothing needs you.",
   "sched.empty.history": "Nothing sent or deleted yet.",
   "sched.day.yesterday": "Yesterday",
-  "sched.noMailbox": "Connect a mailbox to schedule email.",
+  "sched.noMailbox": "Connect a mailbox to schedule messages.",
   "sched.attentionTitle_one": "{count} message needs you",
   "sched.attentionTitle_other": "{count} messages need you",
   "sched.attentionReview": "Review",
   "sched.loading": "Loading scheduled messages…",
   "sched.zoneNote": "{time} in {zone}",
-  "sched.moveRefused":
-    "A new time does not lift this hold. Edit or delete the message.",
   "sched.openSentFor": "Open sent copy: {subject}",
   "sched.confirmTo": "To {recipient} · {when}",
   "sched.reloadList": "Reload list",
@@ -22871,7 +22869,8 @@ export const en = {
   "sched.editStale.body":
     "It was sent, deleted, changed or removed after the list was loaded.",
   "sched.editLoading": "Loading message…",
-  "sched.sending": "Handed to delivery. The provider has not confirmed it yet.",
+  "sched.sending":
+    "On its way out. Your mail provider has not confirmed it yet.",
   "sched.parked": "Not sent. {outcome}",
   "sched.unconfirmed": "Not confirmed. {outcome}",
   "sched.status.notSent": "Not sent",
@@ -22883,21 +22882,21 @@ export const en = {
   "sched.retryNowFor": "Try again now: {subject}",
   "sched.cancelSending": "Cancel sending",
   "sched.cancelSendingFor": "Cancel sending: {subject}",
-  "sched.retryingNow":
-    "The next attempt is queued to run now. The row shows how it goes.",
+  "sched.retryingNow": "Trying again now. This line updates with the result.",
   "sched.sendingCancelled": "Stopped. The message is back in your drafts.",
   "sched.sendAgain": "Send again",
   "sched.sendAgainFor": "Send again: {subject}",
-  "sched.sentAgain": "Handed to delivery again. The row shows how it goes.",
+  "sched.sentAgain": "Sending again. This line updates with the result.",
   "sched.noSendAgain":
     "This message cannot be sent again. Discard it, or write it again.",
   "sched.discard": "Discard",
   "sched.discardFor": "Discard: {subject}",
-  "sched.discardTitle": "Discard this email?",
-  "sched.discardBody": "It moves to History as not sent. Nothing is sent.",
+  "sched.discardTitle": "Discard this message?",
+  "sched.discardBody":
+    "The message moves to History as not sent. Nothing is sent.",
   "sched.discardBodyUnconfirmed":
     "It moves to History as not confirmed. Margince does not send it again.",
-  "sched.discardConfirm": "Discard email",
+  "sched.discardConfirm": "Discard message",
   "deliveryReason.footer":
     "Your company’s mail footer is missing a required company detail. An admin adds it in the company details.",
   "deliveryReason.legal":
@@ -22963,7 +22962,7 @@ export const en = {
     "The send checks refused this message. An admin can look into why.",
   "deliveryReason.other":
     "The message could not be sent. An admin can look into why.",
-  "sched.fromEntry": "Sent from the scheduled email for {when}",
+  "sched.fromEntry": "Sent from the scheduled message for {when}",
   "sched.notSentFromEntry": "Not sent: scheduled for {when}",
   "sched.unconfirmedFromEntry": "Not confirmed: scheduled for {when}",
   "sched.openQueue": "Open scheduled messages",

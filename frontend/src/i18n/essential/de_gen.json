@@ -3899,7 +3899,7 @@
   "filters.matchDeals_one": "Passender Deal: {count}",
   "filters.matchDeals_other": "Passende Deals: {count}",
   "nav.scheduled": "Geplante Nachrichten",
-  "sched.sub": "E-Mails, die du später senden lässt, und was aus ihnen wurde.",
+  "sched.sub": "Nachrichten, die du später senden lässt, und was aus ihnen wurde.",
   "outbox.name": "Geplante Nachrichten",
   "outbox.nameWaiting_one": "Geplante Nachrichten, {count} offen",
   "outbox.nameWaiting_other": "Geplante Nachrichten, {count} offen",
