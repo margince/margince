@@ -157,6 +157,8 @@ ready before we need it, because the first date comes 24 hours after we learn of
 - [add-an-ai-task.md](how-to/add-an-ai-task.md): add a new AI task.
 - [write-a-certification-case.md](how-to/write-a-certification-case.md): write a test case that
   certifies a model.
+- [evaluate-the-home-reviewer.md](how-to/evaluate-the-home-reviewer.md): test a model and its prompt
+  on the daily review, in the morning and later in the day.
 - [design-a-bench-case.md](how-to/design-a-bench-case.md): add a screen to the daily-use speed test
   (`make bench-daily`).
 - [register-a-webhook.md](how-to/register-a-webhook.md): send events to your own HTTPS endpoint.

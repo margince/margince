@@ -142,6 +142,8 @@ type certifyHooks struct {
 	// decision model via ai.WithFakeDecider.
 	decisionOpts []ai.LocalOption
 	trace        *payloadTrace
+	// taskThinking is RunnerConfig.TaskThinking, set on each candidate router.
+	taskThinking string
 	// journal is this task's view of the resume journal. Its zero value is the
 	// disabled one, so a caller that resumes nothing leaves it alone.
 	journal taskJournal

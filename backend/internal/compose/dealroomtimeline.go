@@ -43,6 +43,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -54,7 +55,7 @@ const roomTimelineEntity = "deal_room"
 // roomTimelineSource marks these notes as this consumer's effect — greppable,
 // and never mistakable for a hand-written note. It is also the source_system
 // half of the idempotency key.
-const roomTimelineSource = "deal_room"
+const roomTimelineSource = provenance.DealRoomSource
 
 // roomTimelineDealEntity is the activity_link target every note carries: the
 // deal the room belongs to, which is the timeline it must appear on.
