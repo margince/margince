@@ -170,8 +170,8 @@ it("draws neither the milestone nor the recap on a day without progress", () => 
   const day: HomeDeals = homeDeals([bare("a")], [], { progress: [] });
   const { container } = render(
     <>
-      <DailyWin data={day} reads={false} />
-      <DailyMoved data={day} reads={false} />
+      <DailyWin data={day} />
+      <DailyMoved data={day} />
     </>,
   );
   expect(container.innerHTML).toBe("");
@@ -179,7 +179,7 @@ it("draws neither the milestone nor the recap on a day without progress", () => 
 
 it("titles the recap by what the reader moved forward", () => {
   const day = homeDeals([], [], { progress: [milestone] });
-  render(<DailyMoved data={day} reads={false} />);
+  render(<DailyMoved data={day} />);
   const recap = screen.getByRole("region", {
     name: en["daily.moved.title"],
   });

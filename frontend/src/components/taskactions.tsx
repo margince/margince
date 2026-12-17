@@ -20,16 +20,25 @@ import {
   PendingBody,
 } from "../design-system/atoms";
 import { focusableWithin } from "../design-system/dialogfocus";
+import { Disclosure } from "../design-system/disclosure";
 import { DrawerBody, DrawerHead } from "../design-system/drawerbands";
 import { Heading } from "../design-system/heading";
 import { MenuGroup } from "../design-system/overflowmenu";
+import { ProvenanceTag } from "../design-system/provenance";
+import { provenanceOf } from "../design-system/provenanceof";
 import { WriteRefused } from "../design-system/querystates";
 import { SourceEvidence } from "../design-system/sourceevidence";
 import { formatActivityWhen } from "../format/activitywhen";
+import { formatNumber } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import { useCanWriteRecord } from "../lib/capability";
 import { isWebsiteInquiryTask } from "../lib/websiteinquiries";
 import { TaskAssignee } from "./taskassignee";
+import {
+  TaskHomeHead,
+  type TaskHomeLook,
+  TaskHomeVerbs,
+} from "./taskdetail.home";
 import { TaskDetailReading, TaskDetailTitle } from "./taskdetailtext";
 import "./taskactions.css";
 import { ErrorLine } from "../design-system/errorline";
@@ -172,6 +181,7 @@ export function TaskDetailPanel({
   Head,
   Body,
   ref,
+  home,
 }: Readonly<{
   activityId: string;
   // An archived company takes no new activity, so the verbs below would only
@@ -189,6 +199,9 @@ export function TaskDetailPanel({
   Head: ComponentType<HeadProps>;
   Body: ComponentType<BodyProps>;
   ref?: Ref<TaskPanelHandle>;
+  // Home's drawer: the queue's title and deadline, the story, one filled verb,
+  // and the reasons and sources folded under them.
+  home?: TaskHomeLook;
 }>) {
   const t = useT();
   const query = useActivity(activityId);
@@ -221,14 +234,32 @@ export function TaskDetailPanel({
   };
   return (
     <CallStartProvider start={callLog.start}>
-      <Head className="task-detail-head">
-        <Heading size="medium" as="h2" id={titleId}>
-          {title ?? <TaskDetailTitle task={task} />}
-        </Heading>
+      <Head
+        className={home ? "task-detail-head task-home" : "task-detail-head"}
+      >
+        {home ? (
+          <TaskHomeHead task={task} look={home} titleId={titleId} />
+        ) : (
+          <Heading size="medium" as="h2" id={titleId}>
+            {title ?? <TaskDetailTitle task={task} />}
+          </Heading>
+        )}
+        {home?.story}
         {task && (
           <>
-            <TaskDetailMeta task={task} update={update} canAct={canAct} />
-            {!logging && (
+            {!home && (
+              <TaskDetailMeta task={task} update={update} canAct={canAct} />
+            )}
+            {!logging && home && (
+              <TaskHomeVerbs
+                task={task}
+                canAct={canAct}
+                update={update}
+                own={own}
+                onLog={() => setLogging(true)}
+              />
+            )}
+            {!logging && !home && (
               <TaskDetailVerbs
                 task={task}
                 canAct={canAct}
@@ -274,9 +305,15 @@ export function TaskDetailPanel({
                 onClose={callLog.close}
               />
             )}
-            {why}
-            <TaskDetailContext task={task} openerFor={openerFor} />
-            <TaskDetailFootnote task={task} />
+            {home ? (
+              <TaskHomeFolds task={task} look={home} openerFor={openerFor} />
+            ) : (
+              <>
+                {why}
+                <TaskDetailContext task={task} openerFor={openerFor} />
+                <TaskDetailFootnote task={task} />
+              </>
+            )}
           </div>
         )}
       </Body>
@@ -342,6 +379,61 @@ function TaskDetailVerbs({
         </MenuGroup>
         <MenuGroup>{next.others}</MenuGroup>
       </OverflowMenu>
+    </div>
+  );
+}
+
+/**
+ * Home folds what the head does not say: why the task is on the list, with
+ * who made it, then the records it rests on, its note and who holds it.
+ */
+function TaskHomeFolds({
+  task,
+  look,
+  openerFor,
+}: Readonly<{
+  task: Activity;
+  look: TaskHomeLook;
+  openerFor: SourceOpenerFor;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const origin = taskOriginKey(task);
+  const agent = provenanceOf(task.captured_by);
+  const count = (look.sourceCount ?? 0) + (task.source_activity_id ? 1 : 0);
+  return (
+    <div className="task-home-folds">
+      {(look.why || origin || agent.kind === "agent") && (
+        <Disclosure summary={t("worklist.why.title")}>
+          {look.why}
+          {origin ? (
+            <p className="t-caption task-home-hint">{t(origin)}</p>
+          ) : (
+            agent.kind === "agent" && <ProvenanceTag provenance={agent} />
+          )}
+        </Disclosure>
+      )}
+      <Disclosure
+        summary={
+          <span className="task-home-count">
+            {t("worklist.why.sources")}
+            {count > 0 && (
+              <span className="t-num">{formatNumber(count, locale)}</span>
+            )}
+          </span>
+        }
+      >
+        {look.sources}
+        {task.body && <TaskDetailReading task={task} />}
+        {task.source_activity_id && (
+          <SourceEvidence
+            activityId={task.source_activity_id}
+            openerFor={openerFor}
+          />
+        )}
+        <MeetingBriefLink task={task} />
+        <TaskDetailFootnote task={task} />
+      </Disclosure>
     </div>
   );
 }

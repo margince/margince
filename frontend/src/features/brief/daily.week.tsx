@@ -2,58 +2,207 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { dayStartIso } from "../../design-system/recordtimeline";
-import { SurfaceState } from "../../design-system/surfacestate";
+import { Popover } from "../../design-system/popover";
 import {
+  activityDate,
   activityTimeOfDay,
   formatActivityWhen,
 } from "../../format/activitywhen";
-import { calendarDay } from "../../format/calendarday";
-import { formatNumber } from "../../format/format";
+import { calendarDay, shiftCalendarDay } from "../../format/calendarday";
+import type { ISODate } from "../../format/datepattern";
+import { dateTileParts } from "../../format/datetile";
+import { formatDayLong, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
+import { startOfDayInZone } from "../../format/timezone";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
 import { useViewerId } from "../../lib/session";
-import { displayedSubject } from "../../lib/systemdisplay";
 import { replaceDial } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
-import { byStart, started } from "./brief.schedule";
 import { SectionHead } from "./daily.section";
 import { useSectionView } from "./home.currency";
+import "./daily.week.css";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
+type Activity = components["schemas"]["Activity"];
+type Precision = components["schemas"]["OccurredPrecision"];
 
-/** How many of today's meetings the strip names before "+N". */
-const SHOWN = 4;
+/** Working days the strip shows before and after today. */
+const BACK = 2;
+const AHEAD = 4;
+/** Above this many the server's page is cut, and the days it cut are unread. */
+const RANGE_LIMIT = 200;
 
-// Keep the next meeting visible even after a full morning.
+export type CalendarMeeting = Readonly<{
+  id: string;
+  at: string;
+  precision: Precision;
+  title: string;
+  minutes: number | null;
+}>;
 
-export function stripWindow(
-  sorted: readonly WorklistItem[],
-  now: number,
-): Readonly<{ shown: readonly WorklistItem[]; next: number; rest: number }> {
-  const upcoming = sorted.findIndex((item) => !started(item, now));
-  const from =
-    upcoming < 0
-      ? Math.max(0, sorted.length - SHOWN)
-      : Math.max(0, Math.min(upcoming - 1, sorted.length - SHOWN));
-  const shown = sorted.slice(from, from + SHOWN);
+/** A day on the strip; `meetings` is null when the day was not read. */
+export type CalendarDay = Readonly<{
+  day: ISODate;
+  meetings: readonly CalendarMeeting[] | null;
+}>;
+
+const weekend = (day: ISODate) => {
+  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
+  return weekday === 0 || weekday === 6;
+};
+
+function workdayFrom(day: ISODate, steps: number): ISODate {
+  let at = day;
+  for (let left = Math.abs(steps); left > 0; ) {
+    at = shiftCalendarDay(at, Math.sign(steps));
+    if (!weekend(at)) left -= 1;
+  }
+  return at;
+}
+
+/** The first and last day the one range read covers. */
+export function calendarSpan(today: ISODate) {
+  return { first: workdayFrom(today, -BACK), last: workdayFrom(today, AHEAD) };
+}
+
+const startOf = (meeting: CalendarMeeting) =>
+  meeting.precision === "day"
+    ? Number.POSITIVE_INFINITY
+    : Date.parse(meeting.at);
+
+type RangeRead = Readonly<{
+  meetings: readonly CalendarMeeting[];
+  cut: boolean;
+}>;
+
+/** The meetings the range read holds for a day, or null for a day it did not
+ *  reach: a cut page leaves its last day and those after it uncounted. */
+function rangeLookup(range: RangeRead, zone: string) {
+  const dayOf = (meeting: CalendarMeeting) =>
+    activityDate(meeting.at, meeting.precision, zone);
+  const byDay = new Map<string, CalendarMeeting[]>();
+  for (const meeting of range.meetings) {
+    byDay.set(dayOf(meeting), [...(byDay.get(dayOf(meeting)) ?? []), meeting]);
+  }
+  const lastRead = range.meetings.at(-1);
+  const cutFrom = range.cut && lastRead ? dayOf(lastRead) : undefined;
+  return (day: ISODate): CalendarMeeting[] | null =>
+    cutFrom !== undefined && day >= cutFrom ? null : (byDay.get(day) ?? []);
+}
+
+/**
+ * The strip's days from one range read. A weekend shows only when it holds a
+ * meeting, and today always. Today is Home's own list once Home answered,
+ * as the Meetings page shows it, with each meeting's length from the range;
+ * before the read answers every other day is unread.
+ */
+export function calendarDays(
+  today: ISODate,
+  zone: string,
+  home: readonly CalendarMeeting[] | undefined,
+  range: RangeRead | undefined,
+): readonly CalendarDay[] {
+  const { first, last } = calendarSpan(today);
+  const lookup = range ? rangeLookup(range, zone) : () => null;
+  const minutes = new Map(range?.meetings.map((m) => [m.id, m.minutes]));
+  const homeToday = home?.map((m) => ({
+    ...m,
+    minutes: minutes.get(m.id) ?? null,
+  }));
+  const days: CalendarDay[] = [];
+  for (let day = first; day <= last; day = shiftCalendarDay(day, 1)) {
+    const meetings = (day === today ? homeToday : undefined) ?? lookup(day);
+    if (weekend(day) && day !== today && !meetings?.length) continue;
+    days.push({
+      day,
+      meetings:
+        meetings && [...meetings].sort((a, b) => startOf(a) - startOf(b)),
+    });
+  }
+  return days;
+}
+
+/** Meetings that start before an earlier one of the day has ended. */
+export function overlapping(meetings: readonly CalendarMeeting[]): Set<string> {
+  const clash = new Set<string>();
+  let endsAt = Number.NEGATIVE_INFINITY;
+  for (const meeting of meetings) {
+    if (meeting.precision === "day") continue;
+    const start = Date.parse(meeting.at);
+    if (start < endsAt) clash.add(meeting.id);
+    if (meeting.minutes !== null) {
+      endsAt = Math.max(endsAt, start + meeting.minutes * 60_000);
+    }
+  }
+  return clash;
+}
+
+function fromActivity(activity: Activity, fallback: string): CalendarMeeting {
   return {
-    shown,
-    next: upcoming < 0 ? -1 : upcoming - from,
-    rest: sorted.length - shown.length,
+    id: activity.id,
+    at: activity.occurred_at,
+    precision: activity.occurred_precision,
+    title: activity.subject?.trim() || fallback,
+    minutes:
+      activity.duration_seconds == null
+        ? null
+        : Math.round(activity.duration_seconds / 60),
   };
 }
 
 /**
- * Today's meetings as one slim line under the tabs, earliest first, the past
- * ones quieter and the next one marked. Each opens its meeting; the rest are
- * on the Meetings page. Home reads today alone, so the strip shows no other
- * day. "No meetings" is said only for a calendar that answered.
+ * One read of the reader's meetings over the strip's days, after Home has
+ * answered, cached by reader and dates. Canceled and withheld meetings are left out.
+ */
+function useCalendarRange(
+  today: ISODate,
+  zone: string,
+  enabled: boolean,
+): RangeRead | "failed" | undefined {
+  const t = useT();
+  const reader = useViewerId();
+  const { first, last } = calendarSpan(today);
+  const query = useQuery({
+    queryKey: ["daily", "calendar", reader, first, last, zone],
+    enabled: enabled && reader !== undefined,
+    staleTime: 5 * 60_000,
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/activities", {
+          params: {
+            query: {
+              my_meetings: true,
+              kind: ["meeting"],
+              occurred_after: startOfDayInZone(first, zone),
+              occurred_before: startOfDayInZone(last, zone, 1),
+              sort: "occurred_at",
+              limit: RANGE_LIMIT,
+            },
+          },
+        }),
+      ),
+  });
+  if (!query.data) return query.isError ? "failed" : undefined;
+  const meetings = query.data.data
+    .filter(
+      (row) =>
+        !row.meeting_canceled_by &&
+        row.meeting_status !== "canceled" &&
+        row.content_state !== "withheld",
+    )
+    .map((row) => fromActivity(row, t("timeline.kind.meeting")));
+  return { meetings, cut: query.data.page.has_more };
+}
+
+/**
+ * The reader's meetings over seven working days, one line under the tabs: a
+ * day names its next meeting and counts the rest, and the count opens the
+ * day. A day not read stays blank rather than reading as free.
  */
 export function DailyWeek({
   meetings,
@@ -67,81 +216,281 @@ export function DailyWeek({
   onOpenMeeting: (activityId: string) => void;
 }>) {
   const t = useT();
-  const plural = usePlural();
   const { locale } = useLocale();
+  const zone = useViewerZone();
   const now = useNow(60_000);
-  const sorted = byStart([...(meetings ?? [])]);
-  const view = useSectionView(section, sorted.length, read);
-  const { shown, next, rest } = stripWindow(sorted, now);
+  const today = calendarDay(new Date(now), zone);
+  const home = meetings?.flatMap((item): CalendarMeeting[] =>
+    item.due_at
+      ? [
+          {
+            id: item.id,
+            at: item.due_at,
+            precision: item.occurred_precision,
+            title: itemTitle(item, t, locale),
+            minutes: null,
+          },
+        ]
+      : [],
+  );
+  // Home's list stands for today only once its calendar section answered.
+  const answered = useSectionView(section, home?.length ?? 0, read).answered;
+  const range = useCalendarRange(today, zone, meetings !== undefined);
+  const days = calendarDays(
+    today,
+    zone,
+    answered ? home : undefined,
+    range === "failed" ? undefined : range,
+  );
+  const next = days
+    .flatMap((day) => day.meetings ?? [])
+    .find((meeting) => startOf(meeting) > now);
+  // A narrow strip opens on today, the way the paper's reader looks first.
+  const strip = useRef<HTMLElement>(null);
+  const shownDays = days.length;
+  useEffect(() => {
+    const nav = strip.current;
+    const cell = nav?.querySelector<HTMLElement>("[data-today]");
+    if (nav && cell && shownDays > 0) nav.scrollLeft = cell.offsetLeft;
+  }, [shownDays]);
   return (
-    <nav className="daily-week" aria-label={t("daily.week.label")}>
-      <span className="daily-week-day">{t("daily.week.today")}</span>
-      <SurfaceState
-        state={view.state}
-        emptyLabel={t("daily.week.none")}
-        loadingLabel={t("daily.week.label")}
-        loadingLines={1}
-        detail={view.detail}
-      >
-        {shown.length > 0 && (
-          <ol className="daily-week-list">
-            {shown.map((item, at) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  className="daily-week-meeting"
-                  data-past={started(item, now) || undefined}
-                  data-next={at === next || undefined}
-                  title={itemTitle(item, t, locale)}
-                  onClick={() => onOpenMeeting(item.id)}
-                >
-                  <MeetingTime item={item} />
-                  <span className="daily-week-title">
-                    {itemTitle(item, t, locale)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ol>
-        )}
-      </SurfaceState>
-      {rest > 0 && (
-        <button
-          type="button"
-          className="daily-week-more t-num"
-          aria-label={plural("daily.week.moreLabel", rest, {
-            count: formatNumber(rest, locale),
-          })}
-          onClick={() => replaceDial("daily", "meetings")}
-        >
-          +{formatNumber(rest, locale)}
-        </button>
-      )}
+    <nav
+      ref={strip}
+      className="daily-cal"
+      aria-label={t("daily.week.stripLabel")}
+    >
+      <ol className="daily-cal-days">
+        {days.map((day) => (
+          <CalendarDayCell
+            key={day.day}
+            day={day}
+            today={today}
+            now={now}
+            nextId={next?.id}
+            onOpenMeeting={onOpenMeeting}
+          />
+        ))}
+      </ol>
     </nav>
   );
 }
 
-/** A meeting's start on the strip; a meeting known only by its day shows none. */
-function MeetingTime({ item }: Readonly<{ item: WorklistItem }>) {
+function CalendarDayCell({
+  day,
+  today,
+  now,
+  nextId,
+  onOpenMeeting,
+}: Readonly<{
+  day: CalendarDay;
+  today: ISODate;
+  now: number;
+  nextId: string | undefined;
+  onOpenMeeting: (activityId: string) => void;
+}>) {
+  const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  if (!item.due_at) return null;
-  const clock = activityTimeOfDay(
-    item.due_at,
-    item.occurred_precision,
-    locale,
-    zone,
-  );
-  if (!clock) return null;
+  const name = dateTileParts(day.day, locale, zone);
+  const isToday = day.day === today;
+  const list = day.meetings ?? [];
+  // Today names the meeting coming up, or the last one once all have begun.
+  const lead =
+    (isToday && list.find((meeting) => startOf(meeting) > now)) ||
+    (isToday ? list.at(-1) : list[0]);
   return (
-    <time className="t-num" dateTime={item.due_at}>
-      {clock}
-    </time>
+    <li
+      className="daily-cal-day"
+      data-today={isToday || undefined}
+      data-past={day.day < today || undefined}
+      data-busy={list.length > 0 || undefined}
+    >
+      <time
+        className="daily-cal-name"
+        dateTime={day.day}
+        aria-current={isToday ? "date" : undefined}
+      >
+        <span>{isToday ? t("daily.week.today") : name.weekday}</span>
+        <span className="t-num">{name.day}</span>
+      </time>
+      <span className="daily-cal-axis" aria-hidden="true" />
+      {lead && (
+        <DayChip
+          day={day.day}
+          meetings={list}
+          lead={lead}
+          today={isToday}
+          next={lead.id === nextId}
+          past={day.day < today || startOf(lead) <= now}
+          onOpenMeeting={onOpenMeeting}
+        />
+      )}
+    </li>
   );
 }
 
-// The front page needs only today's remaining meetings. Read the surrounding
-// dates only when the reader opens the Meetings page.
+function ChipFace({
+  meeting,
+  extra,
+}: Readonly<{ meeting: CalendarMeeting; extra: number }>) {
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const clock = activityTimeOfDay(meeting.at, meeting.precision, locale, zone);
+  return (
+    <>
+      {clock && (
+        <time className="daily-cal-time t-num" dateTime={meeting.at}>
+          {clock}
+        </time>
+      )}
+      <span className="daily-cal-title">{meeting.title}</span>
+      {extra > 0 && (
+        <span className="daily-cal-extra t-num" aria-hidden="true">
+          +{formatNumber(extra, locale)}
+        </span>
+      )}
+    </>
+  );
+}
+
+function DayChip({
+  day,
+  meetings,
+  lead,
+  today,
+  next,
+  past,
+  onOpenMeeting,
+}: Readonly<{
+  day: ISODate;
+  meetings: readonly CalendarMeeting[];
+  lead: CalendarMeeting;
+  today: boolean;
+  next: boolean;
+  past: boolean;
+  onOpenMeeting: (activityId: string) => void;
+}>) {
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const dayName = formatDayLong(day, locale, zone);
+  const line = (meeting: CalendarMeeting) =>
+    [
+      activityTimeOfDay(meeting.at, meeting.precision, locale, zone),
+      meeting.title,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  const flags = {
+    "data-next": next || undefined,
+    "data-past": past || undefined,
+  };
+  if (meetings.length === 1) {
+    return (
+      <button
+        type="button"
+        className="daily-cal-chip"
+        {...flags}
+        title={`${dayName}, ${line(lead)}`}
+        onClick={() => onOpenMeeting(lead.id)}
+      >
+        <ChipFace meeting={lead} extra={0} />
+      </button>
+    );
+  }
+  const extra = meetings.length - 1;
+  return (
+    <Popover
+      dialog
+      className="daily-cal-chip"
+      panelClassName="daily-cal-peek"
+      label={
+        <span
+          className="daily-cal-face"
+          {...flags}
+          title={meetings.map(line).join("\n")}
+        >
+          <ChipFace meeting={lead} extra={extra} />
+          <span className="sr-only">
+            {plural("daily.week.moreLabel", extra, {
+              count: formatNumber(extra, locale),
+            })}
+          </span>
+        </span>
+      }
+    >
+      <DayPeek
+        dayName={dayName}
+        meetings={meetings}
+        today={today}
+        onOpenMeeting={onOpenMeeting}
+      />
+    </Popover>
+  );
+}
+
+function DayPeek({
+  dayName,
+  meetings,
+  today,
+  onOpenMeeting,
+}: Readonly<{
+  dayName: string;
+  meetings: readonly CalendarMeeting[];
+  today: boolean;
+  onOpenMeeting: (activityId: string) => void;
+}>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const clash = overlapping(meetings);
+  return (
+    <>
+      <div className="daily-cal-peek-head">
+        <strong>{dayName}</strong>
+        <span>
+          {plural("daily.week.count", meetings.length, {
+            count: formatNumber(meetings.length, locale),
+          })}
+        </span>
+      </div>
+      <ul className="daily-cal-peek-rows">
+        {meetings.map((meeting) => (
+          <li key={meeting.id} className="daily-cal-peek-row">
+            <span className="daily-cal-peek-time t-num">
+              {activityTimeOfDay(meeting.at, meeting.precision, locale, zone)}
+            </span>
+            <button
+              type="button"
+              className="daily-cal-peek-open"
+              onClick={() => onOpenMeeting(meeting.id)}
+            >
+              {meeting.title} →
+            </button>
+            {clash.has(meeting.id) && (
+              <span className="daily-cal-clash">{t("daily.week.overlap")}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {today && (
+        <div className="daily-cal-peek-foot">
+          <button
+            type="button"
+            className="daily-cal-peek-open"
+            onClick={() => replaceDial("daily", "meetings")}
+          >
+            {t("daily.week.all")} →
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+// The Meetings page lists the strip's other days from the same range read,
+// so opening it sends no second request.
 export function DailyCalendar({
   meetings,
   onOpenMeeting,
@@ -153,47 +502,17 @@ export function DailyCalendar({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
-  const day = calendarDay(new Date(now), zone);
-  const reader = useViewerId();
+  const range = useCalendarRange(calendarDay(new Date(now), zone), zone, true);
   const title = useId();
-  const schedule = useQuery({
-    queryKey: ["activities", "daily-calendar", reader, day, zone],
-    enabled: !!reader,
-    queryFn: async ({ signal }) =>
-      unwrap(
-        await api.GET("/activities", {
-          signal,
-          params: {
-            query: {
-              kind: ["meeting"],
-              my_meetings: true,
-              occurred_after: dayStartIso(day, zone, -3),
-              occurred_before: dayStartIso(day, zone, 7),
-              limit: 100,
-              sort: "occurred_at",
-            },
-          },
-        }),
-      ),
-  });
-  if (schedule.isError && !schedule.data)
+  if (range === "failed")
     return <p className="daily-foot">{t("common.error")}</p>;
-  if (!schedule.data)
-    return <p className="daily-foot">{t("common.loading")}</p>;
+  if (!range) return <p className="daily-foot">{t("common.loading")}</p>;
   const shown = new Set(meetings.map((m) => m.id));
-  const rows = schedule.data.data.filter(
-    (row) =>
-      row.kind === "meeting" &&
-      !shown.has(row.id) &&
-      row.meeting_status !== "canceled" &&
-      row.content_state !== "withheld",
-  );
-  if (!rows.length && !schedule.data.page.has_more && !schedule.isError)
-    return null;
+  const rows = range.meetings.filter((row) => !shown.has(row.id));
+  if (!rows.length && !range.cut) return null;
   return (
     <section className="daily-section" aria-labelledby={title}>
       <SectionHead id={title} title={t("daily.calendar.range")} />
-      {schedule.isError && <p className="daily-foot">{t("state.stale")}</p>}
       <ul className="daily-next-list">
         {rows.map((row) => (
           <li key={row.id}>
@@ -202,24 +521,15 @@ export function DailyCalendar({
               className="daily-next-row"
               onClick={() => onOpenMeeting(row.id)}
             >
-              <span className="daily-entry-name">
-                {displayedSubject(row) || t("home.source.meeting")}
-              </span>
+              <span className="daily-entry-name">{row.title}</span>
               <span className="daily-entry-due t-num">
-                {formatActivityWhen(
-                  row.occurred_at,
-                  row.occurred_precision,
-                  locale,
-                  zone,
-                )}
+                {formatActivityWhen(row.at, row.precision, locale, zone)}
               </span>
             </button>
           </li>
         ))}
       </ul>
-      {schedule.data.page.has_more && (
-        <p className="daily-foot">{t("daily.calendar.partial")}</p>
-      )}
+      {range.cut && <p className="daily-foot">{t("daily.calendar.partial")}</p>}
     </section>
   );
 }

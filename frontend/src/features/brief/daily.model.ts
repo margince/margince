@@ -144,15 +144,13 @@ function wordsOf(why: string, headline: string | undefined) {
 }
 
 function adviceOf(
-  data: HomeDeals,
   review: Review,
-  queue: readonly QueueEntry[],
+  active: readonly Recommendation[],
   stale: boolean,
 ): DailyAdvice {
   if (review.coverage === "unavailable") return { state: "unavailable" };
   if (review.coverage === "pending" && !review.as_of)
     return { state: "pending" };
-  const active = recommendations(data, review, queue);
   const first = active.find((rec) => rec.obligation === review.first);
   return {
     state: "reviewed",
@@ -173,13 +171,14 @@ export function dailyFront(
   stale = false,
 ): DailyFront {
   const review = data?.review;
-  const advice: DailyAdvice =
-    !data || !review ? { state: "none" } : adviceOf(data, review, queue, stale);
+  // One list feeds both the advice and the round, so they never disagree.
+  const active = data && review ? recommendations(data, review, queue) : [];
+  const advice: DailyAdvice = review
+    ? adviceOf(review, active, stale)
+    : { state: "none" };
   const recommended =
-    advice.state === "reviewed" && data && review
-      ? recommendations(data, review, queue).flatMap((rec) =>
-          rec.entry ? [rec.entry.key] : [],
-        )
+    advice.state === "reviewed"
+      ? active.flatMap((rec) => (rec.entry ? [rec.entry.key] : []))
       : [];
   const round = [...new Set([...recommended, ...queue.map((e) => e.key)])];
   return { advice, round: round.slice(0, ROUND_ROWS) };
@@ -266,8 +265,24 @@ export function dealSaid(row: HomeDealRow, t: Translator): Said | undefined {
   return { text, voice: !!row.sentence.text && !row.source.email_excerpt };
 }
 
-// Only a complete, fresh read can confirm a clear day.
+/** Advice that leaves nothing to say: no review, or a whole, current one with no recommendation. */
+function adviceIsQuiet(advice: DailyAdvice): boolean {
+  if (advice.state === "none") return true;
+  return (
+    advice.state === "reviewed" &&
+    !advice.first &&
+    advice.upNext.length === 0 &&
+    !advice.previous &&
+    !advice.partial
+  );
+}
 
+/**
+ * A day with nothing in it: every source answered on a fresh read, the advice
+ * is quiet, and the Worklist, later work, the calendar, the deals, every kind
+ * of lead, recent milestones and system issues are all empty. Only then may
+ * the front page say the day is clear. Finance is read apart and never holds it.
+ */
 export function isClearDay(
   data: HomeDeals | undefined,
   front: DailyFront,
@@ -276,17 +291,15 @@ export function isClearDay(
 ): boolean {
   if (!data || stale || work > 0 || !everySourceAnswered(data.sections))
     return false;
-  const { advice } = front;
-  const { leads } = data;
+  const { leads, system } = data;
   return (
-    (advice.state === "none" ||
-      (advice.state === "reviewed" &&
-        !advice.first &&
-        !advice.partial &&
-        advice.upNext.length === 0)) &&
+    adviceIsQuiet(front.advice) &&
     data.other_work.length === 0 &&
+    data.sections.other_work.empty_reason !== "work_outside_today" &&
+    (data.progress?.length ?? 0) === 0 &&
+    system.issues.length === 0 &&
     !data.counts.system_issues &&
-    !data.progress?.length &&
+    system.state.state === "loaded" &&
     data.meetings.length === 0 &&
     data.deals.length === 0 &&
     leads.rows.length === 0 &&

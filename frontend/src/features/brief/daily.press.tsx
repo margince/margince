@@ -107,10 +107,13 @@ function usePress(
 export function DailyPress({
   data,
   firstName,
+  stale,
   onClose,
 }: Readonly<{
   data: HomeDeals;
   firstName: string | null;
+  /** The last refresh failed, so the edition prints what it still holds as such. */
+  stale: boolean;
   onClose: () => void;
 }>) {
   const t = useT();
@@ -123,7 +126,7 @@ export function DailyPress({
     const queue = buildQueue(data, now, locale, zone);
     return {
       day: calendarDay(new Date(now), zone),
-      edition: pressEdition(data, dailyFront(data, queue), {
+      edition: pressEdition(data, dailyFront(data, queue, stale), {
         t,
         plural,
         locale,

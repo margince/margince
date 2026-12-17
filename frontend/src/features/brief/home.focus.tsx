@@ -31,6 +31,8 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { worklistKey } from "../../lib/workkeys";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
 import { Quiet } from "./brief.deferred";
+import { useEntryWhen } from "./daily.entry";
+import { entryHeadline } from "./daily.model";
 import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
 import { HomeDealDetail, SentenceMadeBy } from "./home.detail";
 import { HomeDial } from "./home.dial";
@@ -196,10 +198,21 @@ function TaskDismiss({ item }: Readonly<{ item: WorklistItem }>) {
  */
 export function HomeTaskPane({
   activityId,
-  item,
-}: Readonly<{ activityId: string; item?: WorklistItem }>) {
+  entry,
+}: Readonly<{
+  activityId: string;
+  entry?: Extract<QueueEntry, { kind: "other" }>;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const when = useEntryWhen();
   const update = useTaskUpdate([worklistKey, ["deal-status"], ["contact360"]]);
   const canUpdate = useCanWrite("activity", "update");
+  const item = entry?.item;
+  // The queue's own words for the row, so the list and the detail read alike.
+  const home = entry
+    ? { title: entryHeadline(entry, t, locale), when: when(entry) }
+    : {};
   return (
     <div className="home-task">
       <TaskDetailPane
@@ -211,6 +224,7 @@ export function HomeTaskPane({
         update={update}
         Head={Head}
         Body={Body}
+        home={home}
       />
       {item && <TaskDismiss item={item} />}
     </div>
@@ -492,7 +506,7 @@ function OtherFocus({
 }>) {
   const { item } = entry;
   return item.source === "task" ? (
-    <HomeTaskPane activityId={item.id} item={item} />
+    <HomeTaskPane activityId={item.id} entry={entry} />
   ) : (
     <OtherItemFocus entry={entry} />
   );

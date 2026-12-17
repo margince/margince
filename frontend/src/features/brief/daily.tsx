@@ -2,7 +2,16 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowRight, Printer } from "lucide-react";
-import { type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Heading } from "../../design-system/heading";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { formatDayLong, formatNumber } from "../../format/format";
@@ -133,7 +142,11 @@ export function DailyEdition({
           </>
         )}
       </div>
-      <DailyColophon firstName={firstName} data={data} />
+      <DailyColophon
+        firstName={firstName}
+        data={data}
+        stale={read.refreshFailed}
+      />
     </div>
   );
 }
@@ -161,7 +174,7 @@ function FrontPage({
   const front = dailyFront(data, queue, read.refreshFailed);
   const aside = (
     <>
-      <DailyMoved data={data} reads={idle} />
+      <DailyMoved data={data} />
       {idle && <CustomerPaymentsCard />}
       {idle && doneForYou}
     </>
@@ -176,7 +189,7 @@ function FrontPage({
         read={read}
         onOpenMeeting={onOpenMeeting}
       />
-      <DailyWin data={data} reads={idle} />
+      <DailyWin data={data} />
       <DailyPriority
         data={data}
         front={front}
@@ -233,8 +246,45 @@ function MeetingsPage({
   );
 }
 
-// The period dial and New task stay visible when the dateline folds.
+/** The least room the wordmark keeps between the tools and their mirror. */
+const WORDMARK_ROOM_REM = 15;
 
+/**
+ * Sizes the nameplate's two side tracks to the tools' width, so the wordmark
+ * stays centred however long the labels run, and stacks the tools under it
+ * once the middle would fall below its least room.
+ */
+function useBalancedPlate(
+  plate: RefObject<HTMLDivElement | null>,
+  tools: RefObject<HTMLDivElement | null>,
+) {
+  useLayoutEffect(() => {
+    const host = plate.current;
+    const side = tools.current;
+    if (!host || !side || typeof ResizeObserver === "undefined") return;
+    const balance = () => {
+      const rem = Number.parseFloat(getComputedStyle(host).fontSize) || 16;
+      const gap = Number.parseFloat(getComputedStyle(host).columnGap) || 0;
+      const width = Math.ceil(side.getBoundingClientRect().width);
+      host.style.setProperty("--daily-side", `${width}px`);
+      const room = host.clientWidth - 2 * (width + gap);
+      host.toggleAttribute("data-stack", room < WORDMARK_ROOM_REM * rem);
+    };
+    balance();
+    const observer = new ResizeObserver(balance);
+    observer.observe(host);
+    observer.observe(side);
+    return () => observer.disconnect();
+  }, [plate, tools]);
+}
+
+/**
+ * The nameplate, the dateline and the section tabs. The period dial and New
+ * task stand beside the wordmark, outside the dateline, so folding the
+ * dateline on a section page moves nothing a reader can press. On Weekly the
+ * nameplate stays as the page's masthead, without the day's dateline or
+ * sections.
+ */
 export function DailyHead({
   page,
   firstName,
@@ -255,9 +305,12 @@ export function DailyHead({
   const now = useNow(60_000);
   const { replaceDial } = useAddressWriters();
   const folded = weekly || page !== "front";
+  const plate = useRef<HTMLDivElement>(null);
+  const tools = useRef<HTMLDivElement>(null);
+  useBalancedPlate(plate, tools);
   return (
     <header className="daily-head" data-compact={folded || undefined}>
-      <div className="daily-plate">
+      <div className="daily-plate" ref={plate}>
         {weekly ? (
           <div className="daily-plate-name">
             <span className="sr-only">{t("daily.name")}</span>
@@ -269,7 +322,7 @@ export function DailyHead({
             <DailyWordmark />
           </Heading>
         )}
-        <div className="daily-tools">
+        <div className="daily-tools" ref={tools}>
           {dials}
           {!weekly && <NewTask />}
         </div>
@@ -345,7 +398,12 @@ const DailyPress = lazy(async () => ({
 function DailyColophon({
   firstName,
   data,
-}: Readonly<{ firstName: string | null; data: HomeDeals | undefined }>) {
+  stale,
+}: Readonly<{
+  firstName: string | null;
+  data: HomeDeals | undefined;
+  stale: boolean;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -402,6 +460,7 @@ function DailyColophon({
           <DailyPress
             data={data}
             firstName={firstName}
+            stale={stale}
             onClose={() => setPrinting(false)}
           />
         </Suspense>

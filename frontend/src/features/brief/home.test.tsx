@@ -363,7 +363,7 @@ it("stops the new-row movement under reduced motion", () => {
   expect(moving.length).toBeGreaterThan(0);
 });
 
-it("draws today's meetings with a start time, and none for a day-only one", async () => {
+it("names today's next meeting on the strip and opens the day with every start time", async () => {
   const soon = new Date(Date.now() + 3 * 3_600_000).toISOString();
   answer(
     homeDeals([], [], {
@@ -378,12 +378,18 @@ it("draws today's meetings with a start time, and none for a day-only one", asyn
     }),
   );
   renderHome();
-  const timed = (
+  const chip = (
     await screen.findByText("Weber GmbH · quarterly review")
-  ).closest("li, div");
-  expect(timed?.textContent).toMatch(/\d{1,2}:\d{2}/);
-  const dayOnly = screen.getByText("Offsite day").closest("li, div");
-  expect(dayOnly?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
+  ).closest("button");
+  if (!chip) throw new Error("the day's chip is not drawn");
+  expect(chip.textContent).toMatch(/\d{1,2}:\d{2}/);
+  expect(screen.queryByText("Offsite day")).toBeNull();
+  fireEvent.click(chip);
+  const day = await screen.findByRole("dialog");
+  const rows = within(day).getAllByRole("listitem");
+  expect(rows[0]?.textContent).toMatch(/\d{1,2}:\d{2}/);
+  expect(rows[1]?.textContent).toContain("Offsite day");
+  expect(rows[1]?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
 });
 
 it("asks to prepare only a meeting that has not started", async () => {

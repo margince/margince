@@ -200,7 +200,6 @@ export const Won: Story = {
           ...day,
           progress: day.progress?.map((event) => ({ ...event, kind: "won" })),
         }}
-        reads={false}
       />
     </div>
   ),
@@ -277,6 +276,6 @@ export const ClearWithArtwork: Story = {
 };
 export const PrintEdition: Story = {
   render: ({ day }) => (
-    <DailyPress data={day} firstName="Sam" onClose={() => {}} />
+    <DailyPress data={day} firstName="Sam" stale={false} onClose={() => {}} />
   ),
 };

@@ -216,6 +216,15 @@ describe("the Focus round a front page proposes", () => {
     expect(round.length).toBeLessThanOrEqual(ROUND_ROWS);
   });
 
+  it("opens with the rows the advice itself recommends, in the same order", () => {
+    const { advice, round } = frontOf(morning(four, `sent:${id(2)}`));
+    if (advice.state !== "reviewed") throw new Error("expected a review");
+    const shown = [advice.first, ...advice.upNext].flatMap((rec) =>
+      rec?.entry ? [rec.entry.key] : [],
+    );
+    expect(new Set(round.slice(0, shown.length))).toEqual(new Set(shown));
+  });
+
   it("follows the queue's own order when no review ranks the day", () => {
     const queue = queueOf(dailyUnreviewed);
     expect(dailyFront(dailyUnreviewed, queue).round).toEqual(
@@ -284,6 +293,85 @@ describe("isClearDay", () => {
         sections: {
           ...empty.sections,
           meetings: { state: "failed", failed_sources: ["calendar"] },
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it("is not clear while the review is pending, partial or still recommends", () => {
+    const reviewed = (review: NonNullable<HomeDeals["review"]>) =>
+      clear({ ...empty, review });
+    expect(reviewed({ coverage: "complete", decisions: [] })).toBe(true);
+    expect(reviewed({ coverage: "pending", decisions: [] })).toBe(false);
+    expect(
+      reviewed({
+        coverage: "pending",
+        as_of: "2026-08-30T05:00:00Z",
+        decisions: [],
+      }),
+    ).toBe(false);
+    expect(reviewed({ coverage: "partial", decisions: [] })).toBe(false);
+    expect(reviewed({ coverage: "unavailable", decisions: [] })).toBe(false);
+  });
+
+  it("is not clear while a recommendation after the first still holds", () => {
+    const task = taskRow(id(9), "Send the contract");
+    const day = homeDeals([], [task], {
+      review: {
+        coverage: "complete",
+        decisions: [
+          { obligation: `activity:${id(9)}`, action: "act", why: "Due today." },
+        ],
+      },
+    });
+    const front = frontOf(day);
+    expect(
+      front.advice.state === "reviewed" && front.advice.upNext,
+    ).toHaveLength(1);
+    // Even with the Worklist count left out, the open recommendation keeps the day busy.
+    expect(isClearDay(day, front, 0, false)).toBe(false);
+  });
+
+  it("is not clear with a recent milestone, a system issue or later work", () => {
+    const milestone = {
+      event_id: id(20),
+      record_type: "deal" as const,
+      record_id: id(21),
+      occurred_at: "2026-08-30T10:00:00Z",
+      kind: "won" as const,
+    };
+    expect(clear({ ...empty, progress: [milestone] })).toBe(false);
+    expect(
+      clear({
+        ...empty,
+        system: {
+          ...empty.system,
+          issues: [
+            {
+              id: "s1",
+              kind: "capture",
+              occurrences: 1,
+              fix: { screen: "capture_settings" },
+            },
+          ],
+        },
+      }),
+    ).toBe(false);
+    expect(
+      clear({
+        ...empty,
+        system: {
+          ...empty.system,
+          state: { state: "partial", failed_sources: ["ai"] },
+        },
+      }),
+    ).toBe(false);
+    expect(
+      clear({
+        ...empty,
+        sections: {
+          ...empty.sections,
+          other_work: { state: "loaded", empty_reason: "work_outside_today" },
         },
       }),
     ).toBe(false);

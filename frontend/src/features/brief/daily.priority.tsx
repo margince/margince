@@ -35,10 +35,11 @@ import { subjectHref } from "../../lib/worklistcopy";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
 import { DailyStrip } from "./daily.empty";
-import { useEntryWhen } from "./daily.entry";
+import { entryAbout, useEntryWhen } from "./daily.entry";
 import { Kicker } from "./daily.kicker";
 import type { DailyAdvice, DailyFront, Recommendation } from "./daily.model";
 import { HOME_DAY_TIMING } from "./elementtiming";
+import { HomeForecast } from "./home.forecast";
 import { everySourceAnswered } from "./home.model";
 import type { QueueEntry } from "./home.queue";
 import { leadHref } from "./homeleadrow";
@@ -121,6 +122,42 @@ function RecommendationGo({ rec }: Readonly<{ rec: Recommendation }>) {
   }
 }
 
+/** The lead deal's stage, value and forecast, beside the story on a wide paper. */
+function LeadFacts({ deal }: Readonly<{ deal: HomeDealRow }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const amount = amountOf(deal, locale);
+  return (
+    <aside className="daily-lead-facts" aria-label={deal.name}>
+      <AppLink className="daily-lead-facts-deal" href={dealHref(deal)}>
+        {deal.name}
+      </AppLink>
+      <dl>
+        {deal.stage_label && (
+          <div>
+            <dt>{t("daily.lead.stage")}</dt>
+            <dd>{deal.stage_label}</dd>
+          </div>
+        )}
+        {amount?.kind === "amount" && (
+          <div>
+            <dt>{t("daily.lead.value")}</dt>
+            <dd className="t-num">{amount.text}</dd>
+          </div>
+        )}
+        {deal.win_probability != null && (
+          <div>
+            <dt>{t("daily.lead.probability")}</dt>
+            <dd>
+              <HomeForecast row={deal} compact />
+            </dd>
+          </div>
+        )}
+      </dl>
+    </aside>
+  );
+}
+
 /**
  * The front page's lead: Margince's first recommendation, its reason, and the
  * way into it.
@@ -138,32 +175,38 @@ function LeadStory({ rec }: Readonly<{ rec: Recommendation }>) {
   const titleId = useId();
   return (
     <article className="daily-lead" aria-labelledby={titleId}>
-      <div className="daily-lead-top">
-        <Kicker rec={rec} />
-        {amount?.kind === "amount" && (
-          <span className="daily-lead-amount t-num">{amount.text}</span>
+      <div>
+        <div className="daily-lead-top">
+          <div className="daily-lead-context">
+            <Kicker rec={rec} />
+            <ProvenanceTag provenance={{ kind: "agent" }} />
+          </div>
+          {amount?.kind === "amount" && (
+            <span className="daily-lead-amount t-num">{amount.text}</span>
+          )}
+        </div>
+        <Heading
+          size="large"
+          as="h2"
+          id={titleId}
+          className="daily-lead-title t-voice-headline"
+          data-voice
+          elementtiming={HOME_DAY_TIMING}
+        >
+          {rec.title}
+        </Heading>
+        {rec.more && (
+          <p className="daily-lead-dek t-voice-story" data-voice>
+            {rec.more}
+          </p>
         )}
+        <div className="daily-lead-go">
+          <RecommendationGo rec={rec} />
+          {rec.suggestDeal && lead && <LeadDealReview lead={lead} />}
+          {deal && <DealSource deal={deal} words={{ t, locale, zone, now }} />}
+        </div>
       </div>
-      <Heading
-        size="large"
-        as="h2"
-        id={titleId}
-        className="daily-lead-title t-voice-lead"
-        data-voice
-        elementtiming={HOME_DAY_TIMING}
-      >
-        <ProvenanceTag provenance={{ kind: "agent" }} /> {rec.title}
-      </Heading>
-      {rec.more && (
-        <p className="daily-lead-dek t-voice" data-voice>
-          {rec.more}
-        </p>
-      )}
-      <div className="daily-lead-go">
-        <RecommendationGo rec={rec} />
-        {rec.suggestDeal && lead && <LeadDealReview lead={lead} />}
-        {deal && <DealSource deal={deal} words={{ t, locale, zone, now }} />}
-      </div>
+      {deal && <LeadFacts deal={deal} />}
     </article>
   );
 }
@@ -246,6 +289,14 @@ function QuietLead({
   );
 }
 
+/** Where an Up next row's work sits, worded as the Worklist words its entry. */
+function contextOf(rec: Recommendation): string | undefined {
+  if (rec.entry) return entryAbout(rec.entry);
+  if (rec.deal)
+    return [rec.deal.company?.name, rec.deal.name].filter(Boolean).join(" · ");
+  return rec.lead?.company ?? rec.item?.subject?.label ?? undefined;
+}
+
 /** Titles past this length take two lines in the list, so only three are shown. */
 const LONG_TITLE = 60;
 
@@ -258,14 +309,23 @@ function UpNextRow({
   when,
 }: Readonly<{ rec: Recommendation; when: ReturnType<typeof useEntryWhen> }>) {
   const due = rec.entry ? when(rec.entry) : undefined;
+  const context = contextOf(rec);
   const title = (
     <>
-      <span className="daily-entry-name t-voice" data-voice>
+      <span className="daily-entry-name t-voice-row" data-voice>
         {rec.title}
       </span>
-      {due?.urgent && due.text && (
-        <span className="daily-entry-due t-num" data-urgent>
-          {due.text}
+      {(context || due?.text) && (
+        <span className="daily-entry-meta">
+          <span>{context}</span>
+          {due?.text && (
+            <span
+              className="daily-entry-due t-num"
+              data-urgent={due.urgent || undefined}
+            >
+              {due.text}
+            </span>
+          )}
         </span>
       )}
     </>
@@ -355,12 +415,7 @@ function UpNext({ recs }: Readonly<{ recs: readonly Recommendation[] }>) {
   return (
     <section className="daily-next" aria-labelledby={titleId}>
       <div className="daily-next-head">
-        <Heading
-          size="small"
-          as="h2"
-          id={titleId}
-          className="daily-next-title t-editorial"
-        >
+        <Heading size="small" as="h2" id={titleId} className="daily-next-title">
           {t("daily.upNext")}
         </Heading>
         <button
@@ -394,7 +449,13 @@ function UpNext({ recs }: Readonly<{ recs: readonly Recommendation[] }>) {
 function AdviceNote({
   advice,
   staleAsOf,
-}: Readonly<{ advice: DailyAdvice; staleAsOf?: string }>) {
+  led,
+}: Readonly<{
+  advice: DailyAdvice;
+  staleAsOf?: string;
+  /** A recommendation leads, so a healthy review needs no line under it. */
+  led: boolean;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -412,6 +473,7 @@ function AdviceNote({
             staleAsOf &&
             t("state.staleAsOf", { when: staleAsOf }),
         ].filter(Boolean);
+  if (led && notes.length === 0) return null;
   return (
     <p className="daily-front-note">
       {notes.join(" ")}
@@ -460,7 +522,7 @@ export function DailyPriority({
             work={front.round.length}
           />
         )}
-        <AdviceNote advice={advice} staleAsOf={staleAsOf} />
+        <AdviceNote advice={advice} staleAsOf={staleAsOf} led={!!first} />
       </div>
       {upNext.length > 0 && <UpNext recs={upNext} />}
     </div>
