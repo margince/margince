@@ -92338,6 +92338,7 @@ components:
           properties:
             id: { type: string, format: uuid }
             name: { type: string }
+        expected_close_date: { type: string, format: date, description: 'Confirmed forecast only. A task deadline is separate.' }
         stage_label: { type: [string, 'null'] }
         win_probability_source: { type: string, enum: [stage, human, margince], x-extensible-enum: true, description: 'Source of the forecast at review time.' }
         win_chance: { $ref: '#/components/schemas/DealWinChance' }
@@ -92451,7 +92452,23 @@ components:
       required: [count]
       properties:
         count: { type: integer, minimum: 1 }
+        entries:
+          type: array
+          maxItems: 50
+          description: 'Recent leads with no action due. The full count can exceed the number shown.'
+          items: { $ref: '#/components/schemas/HomeQuietLead' }
         next_due_at: { type: [string, 'null'], format: date-time, description: 'The earliest open task among them. Null when none has one.' }
+    HomeQuietLead:
+      type: object
+      required: [id, name, score]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        company: { type: [string, 'null'] }
+        score: { type: integer }
+        assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
+        lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
+        assessment_reason: { type: string, readOnly: true }
     HomeLeadRow:
       type: object
       description: One open lead as a finished row.

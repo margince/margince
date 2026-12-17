@@ -16,6 +16,7 @@ import { Panel, PanelBody } from "../../design-system/panel";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { floorFigure } from "../../format/figure";
 import { formatNumber } from "../../format/format";
+import { listFormat } from "../../format/formatters";
 import {
   type Locale,
   type Translator,
@@ -159,18 +160,7 @@ function TaskWhy({
             )
           }
         />
-        {reasons.length > 0 && (
-          <WhySection level={subLevel} heading={t("worklist.why.now")}>
-            <ol
-              className="worklist-why-reasons"
-              aria-label={t("worklist.why.reasons")}
-            >
-              {reasons.map((reason) => (
-                <li key={reason}>{reason}</li>
-              ))}
-            </ol>
-          </WhySection>
-        )}
+        <WhyNow reasons={reasons} level={subLevel} />
       </div>
     </WhyFrame>
   );
@@ -239,18 +229,7 @@ function RowWhy({
       {item.website_inquiry && (
         <WebsiteInquiryFacts facts={item.website_inquiry} />
       )}
-      {reasons.length > 0 && (
-        <WhySection level={subLevel} heading={t("worklist.why.now")}>
-          <ol
-            className="worklist-why-reasons"
-            aria-label={t("worklist.why.reasons")}
-          >
-            {reasons.map((reason) => (
-              <li key={reason}>{reason}</li>
-            ))}
-          </ol>
-        </WhySection>
-      )}
+      <WhyNow reasons={reasons} level={subLevel} />
       {todo && <p>{todo}</p>}
       <OurLastReply item={item} />
       {answer && <RowVerbs item={item} />}
@@ -364,6 +343,23 @@ const DATED_SOURCES = new Set<WorklistItem["source"]>([
 
 // A reason with no words in this language is left out, not drawn blank.
 // So is one that restates a date already told.
+// The reasons read as one plain line; a numbered list of two-word fragments
+// read as codes.
+function WhyNow({
+  reasons,
+  level,
+}: Readonly<{ reasons: readonly string[]; level: "h3" | "h4" }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  if (reasons.length === 0) return null;
+  const line = listFormat(locale, { type: "unit" }).format(reasons);
+  return (
+    <WhySection level={level} heading={t("worklist.why.now")}>
+      <p>{line}</p>
+    </WhySection>
+  );
+}
+
 function whyReasons(
   item: WorklistItem,
   dated: boolean,

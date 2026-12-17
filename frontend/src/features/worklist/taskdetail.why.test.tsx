@@ -2,13 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  within,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import { en } from "../../i18n/en";
 import { OpenSourceProvider } from "../../lib/opensource";
@@ -115,17 +109,9 @@ test("a reminder an automation wrote says which one and what it asks", async () 
     await screen.findByText(en["tasks.origin.no_activity_reminder"]),
   ).toBeTruthy();
   expect(screen.getByText(en["worklist.why.title"])).toBeTruthy();
-  const reasons = screen.getByRole("list", {
-    name: en["worklist.why.reasons"],
-  });
   expect(
-    within(reasons)
-      .getAllByRole("listitem")
-      .map((reason) => reason.textContent),
-  ).toEqual([
-    en["worklist.because.due_today"],
-    en["worklist.because.unassigned"],
-  ]);
+    screen.getByText(`due today, ${en["worklist.because.unassigned"]}`),
+  ).toBeTruthy();
 });
 
 test("the details leave out how the row ranks against the queue", async () => {
@@ -134,14 +120,10 @@ test("the details leave out how the row ranks against the queue", async () => {
     because: [{ kind: "due_today" }, { kind: "material" }, { kind: "routine" }],
   });
 
-  const reasons = await screen.findByRole("list", {
-    name: en["worklist.why.reasons"],
-  });
-  expect(
-    within(reasons)
-      .getAllByRole("listitem")
-      .map((reason) => reason.textContent),
-  ).toEqual([en["worklist.because.due_today"]]);
+  const now = await screen.findByText(en["worklist.why.now"]);
+  expect(now.closest("section")?.querySelector("p")?.textContent).toBe(
+    "due today",
+  );
 });
 
 test("an automation with no family of its own still says it was one", async () => {
@@ -201,10 +183,11 @@ test("an overdue task keeps its reason, since nothing else dates it", async () =
     because: [{ kind: "overdue" }, { kind: "unassigned" }],
   });
 
-  const reasons = await screen.findByRole("list", {
-    name: en["worklist.why.reasons"],
-  });
-  expect(within(reasons).getAllByRole("listitem")).toHaveLength(2);
+  expect(
+    await screen.findByText(
+      `${en["worklist.because.overdue"]}, ${en["worklist.because.unassigned"]}`,
+    ),
+  ).toBeTruthy();
 });
 
 test("a task opened from a record page has no list to explain it", async () => {
@@ -220,9 +203,7 @@ test("a row with no reasons still says what to do", async () => {
   expect(
     await screen.findByText(EXPLANATION.sentences[2]?.text ?? ""),
   ).toBeTruthy();
-  expect(
-    screen.queryByRole("list", { name: en["worklist.why.reasons"] }),
-  ).toBeNull();
+  expect(screen.queryByText(en["worklist.why.now"])).toBeNull();
 });
 
 const REQUEST_REMINDER = {

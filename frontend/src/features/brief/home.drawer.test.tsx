@@ -38,6 +38,8 @@ vi.mock("./brief.deferred", async (importOriginal) => ({
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
   window.location.hash = "";
 });
 
@@ -57,22 +59,30 @@ function answer(body: ReturnType<typeof homeDeals>) {
   return stubApi({ "GET /home/deals": () => jsonResponse(body) });
 }
 
+/** Opens the drawer on its Today list, from the front page's own Worklist link. */
 async function openDrawer() {
   const user = userEvent.setup();
-  const button = await screen.findByRole("button", {
+  const [button] = await screen.findAllByRole("button", {
     name: en["home.workThrough"],
   });
+  if (!button) throw new Error("Home offers no way into the Worklist");
   await user.click(button);
+  const today = await within(await screen.findByRole("dialog")).findByRole(
+    "button",
+    { name: new RegExp(`^${en["worklist.view.today"]}`) },
+  );
+  if (today.getAttribute("aria-pressed") !== "true") await user.click(today);
   const queue = await screen.findByRole("list", {
     name: en["brief.queue.title"],
   });
   return { user, button, queue };
 }
 
+/** Each row's first line: the step it asks for. */
 const titles = (queue: HTMLElement) =>
   within(queue)
-    .getAllByRole("button")
-    .map((row) => row.querySelector("b")?.textContent);
+    .queryAllByRole("button")
+    .map((row) => row.querySelector(".daily-entry-name")?.textContent);
 
 it("lists the earliest deadline first, then the rest in Home's order, and none of the waiting", async () => {
   answer(
@@ -98,6 +108,34 @@ it("lists the earliest deadline first, then the rest in Home's order, and none o
   expect(within(queue).queryByText("€12,000")).toBeNull();
 });
 
+it("sets each row as its step, then the company with its deadline at the end, in Margince's voice where Margince wrote it", async () => {
+  answer(
+    homeDeals(
+      [dealRow("a", "act_now", due(30))],
+      [
+        {
+          ...task("t1", "How did the call with Felix go?"),
+          system_display: { locale: "en", generated_parts: ["subject"] },
+        },
+        task("t2", "Book the room"),
+      ],
+    ),
+  );
+  render(<BriefScreen />);
+  const { queue } = await openDrawer();
+  const [deal, written, typed] = within(queue).getAllByRole("button");
+  const meta = deal?.querySelector(".daily-entry-meta");
+  expect(deal?.querySelector(".daily-entry-name")?.textContent).toBe("Deal a");
+  expect(meta?.firstElementChild?.textContent).toContain("Company a");
+  expect(meta?.lastElementChild?.classList).toContain("daily-entry-due");
+  expect(
+    written?.querySelector(".daily-entry-name")?.classList.contains("t-voice"),
+  ).toBe(true);
+  expect(
+    typed?.querySelector(".daily-entry-name")?.classList.contains("t-voice"),
+  ).toBe(false);
+});
+
 it("holds as many rows as the button counts and sends no read when it opens", async () => {
   const calls = answer(
     homeDeals(
@@ -106,7 +144,7 @@ it("holds as many rows as the button counts and sends no read when it opens", as
     ),
   );
   render(<BriefScreen />);
-  await screen.findByRole("button", { name: en["home.workThrough"] });
+  await screen.findAllByRole("button", { name: en["home.workThrough"] });
   const queueReads = () =>
     calls.filter(
       (call) => call.path === "/home/deals" || call.path === "/worklist",
@@ -279,8 +317,8 @@ it("says nothing is due now, and what comes next, rather than all clear", async 
   render(<BriefScreen />);
   window.location.hash = "#/home?queue=1";
   expect(await screen.findByText(en["home.drawer.nothingNow"])).toBeTruthy();
-  // The drawer and the top sentence both name the next commitment.
-  expect((await screen.findAllByText(/Next: Deal w, /)).length).toBe(2);
+  const drawer = screen.getByRole("dialog");
+  expect(await within(drawer).findByText(/Next: Deal w, /)).toBeTruthy();
 });
 
 it("says all clear only when every source answered", async () => {
@@ -368,8 +406,8 @@ it("drops a piece of other work from the queue and the count when it is put down
   await waitFor(() => expect(titles(queue)).toHaveLength(2));
   expect(within(queue).queryByText("Send the quote")).toBeNull();
   expect(
-    screen.getByRole("button", { name: en["home.workThrough"] }),
-  ).toBeTruthy();
+    screen.getAllByRole("button", { name: en["home.workThrough"] }).length,
+  ).toBeGreaterThan(0);
 });
 
 const decision = (id: string, source: string, title: string) =>
@@ -623,7 +661,7 @@ it("selects the row of the deal a link names, also when the queue is read after 
   expect(queue.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
 });
 
-it("opens a waiting deal outside the queue and keeps the next action available", async () => {
+it("opens a waiting deal on the Waiting list, as Home's view of it, with no mail to start", async () => {
   window.location.hash = "#/home?queue=1&queue_item=deal:w";
   answer(
     homeDeals([
@@ -637,18 +675,20 @@ it("opens a waiting deal outside the queue and keeps the next action available",
   });
   const link = await screen.findByRole("link", { name: "Open deal" });
   expect(link.getAttribute("href")).toContain("w");
-  expect(titles(queue)).toEqual(["Deal a"]);
-  expect(queue.textContent).toContain("The sentence for a.");
-  expect(queue.querySelector('[aria-current="true"]')).toBeNull();
-  fireEvent.keyDown(link, { key: "ArrowDown" });
-  await waitFor(() =>
-    expect(
-      queue.querySelector('[aria-current="true"]')?.getAttribute("data-key"),
-    ).toBe("deal:a"),
-  );
+  await waitFor(() => expect(titles(queue)).toEqual(["Deal w"]));
   expect(
-    screen.getByRole("button", { name: en["home.workThrough"] }),
-  ).toBeTruthy();
+    screen
+      .getByRole("button", {
+        name: new RegExp(`^${en["daily.drawer.waiting"]}`),
+      })
+      .getAttribute("aria-pressed"),
+  ).toBe("true");
+  expect(
+    queue.querySelector('[aria-current="true"]')?.getAttribute("data-key"),
+  ).toBe("deal:w");
+  expect(
+    screen.queryByRole("button", { name: en["daily.draft.start"] }),
+  ).toBeNull();
 });
 
 it("opens the detail for my review without a suggested action", async () => {

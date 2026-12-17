@@ -59818,6 +59818,7 @@ components:
           properties:
             id: {type: string, format: uuid}
             name: {type: string}
+        expected_close_date: {type: string, format: date, description: 'Confirmed forecast only. A task deadline is separate.'}
         stage_label: {type: [string, 'null']}
         win_probability_source: {type: string, enum: [stage, human, margince], description: 'Source of the forecast at review time.'}
         win_chance: {$ref: '#/components/schemas/DealWinChance'}

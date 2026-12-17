@@ -58376,9 +58376,12 @@ type HomeDealRow struct {
 	Contact *HomeDealContact `json:"contact,omitempty"`
 
 	// CountsForToday True for the reader’s own deal with a next action and either no contact or a permitted contact channel.
-	CountsForToday bool               `json:"counts_for_today"`
-	Due            *HomeDealDue       `json:"due,omitempty"`
-	Id             openapi_types.UUID `json:"id"`
+	CountsForToday bool         `json:"counts_for_today"`
+	Due            *HomeDealDue `json:"due,omitempty"`
+
+	// ExpectedCloseDate Confirmed forecast only. A task deadline is separate.
+	ExpectedCloseDate *openapi_types.Date `json:"expected_close_date,omitempty"`
+	Id                openapi_types.UUID  `json:"id"`
 
 	// MailCoveragePartial True when mail capture of this deal is partial, which is never read as silence of the buyer.
 	MailCoveragePartial bool `json:"mail_coverage_partial"`
@@ -58820,6 +58823,9 @@ type HomeLeads struct {
 type HomeLeadsFolded struct {
 	Count int `json:"count" minimum:"1"`
 
+	// Entries Recent leads with no action due. The full count can exceed the number shown.
+	Entries *[]HomeQuietLead `json:"entries,omitempty"`
+
 	// NextDueAt The earliest open task among them. Null when none has one.
 	NextDueAt *time.Time `json:"next_due_at,omitempty"`
 }
@@ -58852,6 +58858,21 @@ type HomeMilestoneKind string
 
 // HomeMilestoneRecordType defines model for HomeMilestone.RecordType.
 type HomeMilestoneRecordType string
+
+// HomeQuietLead defines model for HomeQuietLead.
+type HomeQuietLead struct {
+	AssessmentReason *string `json:"assessment_reason,omitempty"`
+
+	// AssessmentStatus Current evidence about this open lead. Its workflow stage is independent.
+	AssessmentStatus *LeadAssessmentStatus `json:"assessment_status,omitempty"`
+	Company          *string               `json:"company,omitempty"`
+	Id               openapi_types.UUID    `json:"id"`
+
+	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
+	LeadIntent *LeadIntent `json:"lead_intent,omitempty"`
+	Name       string      `json:"name"`
+	Score      int         `json:"score"`
+}
 
 // HomeRepairCounts defines model for HomeRepairCounts.
 type HomeRepairCounts struct {
