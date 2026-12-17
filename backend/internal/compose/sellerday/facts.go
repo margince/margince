@@ -47,7 +47,7 @@ const (
 )
 
 // reviewInput reads the reader's tasks, leads and deals as facts.
-func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) (homereview.Input, map[string]string, error) {
+func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, mail []ids.UUID) (homereview.Input, map[string]string, error) {
 	in := homereview.Input{Reader: reader.String(), Day: now.Format(time.DateOnly), Language: string(identity.ReaderLanguageForRecord(ctx, tx))}
 	record, err := dayrule.Zone(ctx, tx, occurredday.Combined, ids.Nil)
 	if err != nil {
@@ -85,7 +85,7 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 	if err := leadHistory(ctx, tx, &in, leads, now, openTasks); err != nil {
 		return in, nil, err
 	}
-	marked, err := s.includeDeals(ctx, tx, reader, now, openTasks, &in, record)
+	marked, err := s.includeDeals(ctx, tx, reader, now, openTasks, &in, record, mail)
 	return in, marked, err
 }
 

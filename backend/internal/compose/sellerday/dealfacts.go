@@ -6,6 +6,7 @@ package sellerday
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -21,9 +22,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
-// includeDeals adds the deal facts. It answers, by mail record, the "Not right"
-// note of the deal each mail is filed on, so the mail's own fact carries it.
-func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, openTasks map[string]bool, in *homereview.Input, record *time.Location) (map[string]string, error) {
+// includeDeals adds the deal facts. It answers, by record of the reader's mail,
+// the "Not right" note of the deal it is filed on, so the mail's fact carries it.
+func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, openTasks map[string]bool, in *homereview.Input, record *time.Location, mail []ids.UUID) (map[string]string, error) {
 	base, err := identity.BaseCurrencyShownTx(ctx, tx)
 	if err != nil {
 		return nil, err
@@ -66,7 +67,7 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	if err != nil {
 		return nil, err
 	}
-	marked := map[string]string{}
+	var noted []dealNote
 	for _, d := range portfolio {
 		in.Subjects.Deals = append(in.Subjects.Deals, d.ID)
 		if d.CompanyID != nil {
@@ -78,9 +79,9 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		note := DismissedNote(notRight[d.ID])
 		fact.Summary += note
 		in.Facts = append(in.Facts, fact)
-		markFiledMail(marked, touches[d.ID].Activities, note)
+		noted = append(noted, dealNote{d.ID, note})
 	}
-	return marked, nil
+	return markFiledMail(ctx, tx, noted, mail, now)
 }
 
 // notRightOf reads the reader's "Not right" reasons by deal, when a reader of
@@ -92,18 +93,50 @@ func (s Scheduler) notRightOf(ctx context.Context, tx pgx.Tx, reader ids.UUID, n
 	return s.NotRight(ctx, tx, reader, now, keys)
 }
 
-// markFiledMail gives each mail filed on a deal the deal's "Not right" note. A
-// mail with a fact of its own then tells the reviewer the same thing.
-func markFiledMail(marked map[string]string, history []crmcontracts.Activity, note string) {
-	if note == "" {
-		return
+type dealNote struct {
+	deal ids.UUID
+	note string
+}
+
+// markFiledMail gives each of the reader's mail filed on a noted deal that
+// deal's note, however far back in the deal's history it sits. A deal with no
+// note writes nothing. The first noted deal in portfolio order wins.
+func markFiledMail(ctx context.Context, tx pgx.Tx, noted []dealNote, mail []ids.UUID, now time.Time) (map[string]string, error) {
+	marked := map[string]string{}
+	noted = slices.DeleteFunc(noted, func(n dealNote) bool { return n.note == "" })
+	if len(noted) == 0 || len(mail) == 0 {
+		return marked, nil
 	}
-	for _, a := range history {
-		if a.Kind == crmcontracts.ActivityKindEmail {
-			marked[a.Id.String()] = note
+	deals := make([]ids.UUID, len(noted))
+	for i, n := range noted {
+		deals[i] = n.deal
+	}
+	email := string(crmcontracts.ActivityKindEmail)
+	for batch := range slices.Chunk(mail, filedMailBatch) {
+		wanted := make([]ids.ActivityID, len(batch))
+		for i, id := range batch {
+			wanted[i] = ids.From[ids.ActivityKind](id)
+		}
+		limit := len(batch)
+		filed, err := activities.ListActivitiesByDealTx(ctx, tx, deals, activities.ListActivitiesInput{
+			IDs: wanted, Kind: &email, Limit: &limit, AsOf: &now,
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, n := range noted {
+			for _, a := range filed[n.deal].Activities {
+				if _, ok := marked[a.Id.String()]; !ok {
+					marked[a.Id.String()] = n.note
+				}
+			}
 		}
 	}
+	return marked, nil
 }
+
+// filedMailBatch keeps each read of filed mail within one page of the list.
+const filedMailBatch = 200
 
 // notRightWords are the "Not right" reasons as the reviewer reads them.
 var notRightWords = map[string]string{

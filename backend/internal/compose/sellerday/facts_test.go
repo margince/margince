@@ -91,9 +91,7 @@ func TestAMailOnADealCalledNotRightCarriesItsNote(t *testing.T) {
 	t.Parallel()
 	sent, asked, other := storedMail("Offer", "Here is the offer."), storedMail("Form", "Send the form."), storedMail("Other", "Hello.")
 	note := DismissedNote(dealstatus.ReasonWrongContact)
-	marked := map[string]string{}
-	markFiledMail(marked, []crmcontracts.Activity{sent, asked}, note)
-	markFiledMail(marked, []crmcontracts.Activity{other}, DismissedNote(""))
+	marked := map[string]string{sent.Id.String(): note, asked.Id.String(): note}
 	in := homereview.Input{Subjects: &model.Subjects{}, Facts: []homereview.Fact{{ID: "activity:1", Kind: "task", Summary: "Send the form", SourceActivity: asked.Id.String()}}}
 	mail := personalMail{facts: []homereview.Fact{
 		{ID: "sent:1", Kind: "sent", Record: sent.Id.String(), Summary: "Offer"},

@@ -250,7 +250,7 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 	var marked map[string]string
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		input, marked, err = s.reviewInput(ctx, tx, stamp.reader, local)
+		input, marked, err = s.reviewInput(ctx, tx, stamp.reader, local, mail.activities)
 		return err
 	})
 	if err != nil {
