@@ -150,6 +150,9 @@ func TestTheReadsThatReuseGenericPlansBindNoPartialIndexPredicate(t *testing.T) 
 		if _, _, err := (attentionAwaiting{store: store}).AwaitingReplies(ctx, at); err != nil {
 			return err
 		}
+		if _, err := (attentionWaiting{store: store}).Hidden(ctx, at); err != nil {
+			return err
+		}
 		cards := newDealStatusService(pool, func() time.Time { return at })
 		advice := attentionDealMoves{cards: cards}
 		if _, err := advice.CurrentMoves(ctx, []ids.UUID{deal}); err != nil {
@@ -169,6 +172,9 @@ func TestTheReadsThatReuseGenericPlansBindNoPartialIndexPredicate(t *testing.T) 
 		}
 		return database.WithTx(ctx, pool, func(tx pgx.Tx) error {
 			if _, err := contact360.LastTouchFor(ctx, tx, []ids.ContactID{ids.From[ids.ContactKind](contact)}, contact360.AssembleOptions{AsOf: at}); err != nil {
+				return err
+			}
+			if _, err := activities.EmailStatesFor(ctx, tx, []ids.UUID{ids.UUID(mail.Id)}, at); err != nil {
 				return err
 			}
 			return activities.WithCommitmentAdmissions(ctx, tx, []crmcontracts.Activity{mail})
@@ -208,7 +214,7 @@ func TestTheReadsThatReuseGenericPlansBindNoPartialIndexPredicate(t *testing.T) 
 		"FROM activity_commitment_admission d", "FROM deal_suggestion s", "FROM tag_suggestion s",
 		"FROM brief_item bi", "r.kind = 'deal_stakeholder' AND r.contact_id", "'deal_stakeholder'", "wd.source = 'domain_question'", "pr.full_name, c.status, c.evidence_fingerprint",
 		"a.meeting_status IS NULL OR a.meeting_status = 'booked'", "NOT (a.captured_by = 'system'",
-		"al.entity_type = 'deal'",
+		"al.entity_type = 'deal'", "WITH email_state_candidates AS MATERIALIZED", "count(*) FILTER (WHERE waiting.judge_withheld)",
 	} {
 		if !slices.ContainsFunc(sent.sql, func(sql string) bool { return strings.Contains(sql, held) }) {
 			t.Fatalf("no statement %s was sent, so the check does not hold that read", held)

@@ -76,7 +76,14 @@ func (w attentionWaiting) Answered(
 func (w attentionWaiting) Hidden(
 	ctx context.Context, asOf time.Time,
 ) (attention.HiddenWork, error) {
-	got, err := w.store.HiddenWaiting(ctx, asOf)
+	// The five counts plan more slowly than they run. Each spells its cap as a
+	// literal LIMIT, so a reused generic plan still stops at it.
+	var got activities.HiddenBacklog
+	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
+		var err error
+		got, err = w.store.HiddenWaiting(ctx, asOf)
+		return err
+	})
 	if err != nil {
 		return attention.HiddenWork{}, err
 	}

@@ -385,7 +385,8 @@ const (
 	// Raised by 8 for the field masks on lead and deal names in Home milestones.
 	// Raised by 3 for the shared lead review reader on HTTP and agent surfaces.
 	// Raised by 1 so the Home day-version fold carries the access counter.
-	composeRootProductionLines = 239_029
+	// Raised by 7 so the Worklist's hidden counts reuse one generic plan.
+	composeRootProductionLines = 239_036
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -539,7 +540,8 @@ const (
 	// Raised by 166 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
 	// Raised by 74 for the replay, cap and unreadable-record cases of the handover list.
 	// Raised by 10 for reuse and rejection of saved Home reads.
-	composeRootTestLines = 377_042
+	// Raised by 6 for the hidden counts and email state in the plan-reuse census.
+	composeRootTestLines = 377_048
 )
 
 // A read under these floors stopped early or read the wrong place, and would

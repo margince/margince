@@ -24,6 +24,7 @@ package activities
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -328,7 +329,7 @@ func (s *Store) waitingStatement(
 		return "", err
 	}
 	responsibility := personalMailResponsibilitySQL(&relax.reader, identities, arg, fmt.Sprintf("$%d", instant), fmt.Sprint(horizon))
-	return fmt.Sprintf(waitingRepliesSQL, instant, content, linkVisible, waitingLimitSQL(arg, WaitingScanCap),
+	return fmt.Sprintf(waitingRepliesSQL, instant, content, linkVisible, strconv.Itoa(WaitingScanCap),
 		horizon,
 		liveRecord(openDealPredicate, "d"),
 		liveRecord(workingLeadPredicate, "ld"),

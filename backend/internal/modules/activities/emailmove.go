@@ -13,6 +13,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/mailresend"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -65,26 +66,49 @@ func EmailStatesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf
 	}
 	handReadable := InGatedSetSQL(emailStateReadable, "hand_sent")
 	retry := mailresend.HandSent(ctx, "delivery", "a", arg).EligibleSQL()
-	rows, err := tx.Query(ctx, `WITH `+emailStateCandidates+` AS MATERIALIZED (
+	query := `WITH ` + emailStateCandidates + ` AS MATERIALIZED (
   SELECT a.id, a.thread_key, a.kind, a.channel_provider FROM activity a
-   WHERE a.id = ANY(`+fmt.Sprintf("$%d", wanted)+`) AND a.restricted_at IS NULL),
-`+emailStateReadable+` AS MATERIALIZED (`+readable+`)
+   WHERE a.id = ANY(` + fmt.Sprintf("$%d", wanted) + `) AND a.restricted_at IS NULL),
+` + emailStateReadable + ` AS MATERIALIZED (` + readable + `)
 SELECT a.id, coalesce(delivery.status, ''), delivery.reason,
  delivery.sent_at, delivery.bounced_at, delivery.bounce_reason, coalesce(delivery.attachments, '[]'::jsonb),
- `+ControllerSendSQL+`, `+sendAgain+`,
- `+moveSQL(in, mailKinds)+`, `+openRequestReminderSQL+`,
- hand_sent.id, CASE WHEN hand_sent.id IS NOT NULL THEN delivery.provider END, hand_sent.occurred_at, coalesce((`+retry+`),false),
+ ` + ControllerSendSQL + `, ` + sendAgain + `,
+ ` + moveSQL(in, mailKinds) + `, ` + openRequestReminderSQL + `,
+ hand_sent.id, CASE WHEN hand_sent.id IS NOT NULL THEN delivery.provider END, hand_sent.occurred_at, coalesce((` + retry + `),false),
  our_reply.replied_at, our_reply.replied_precision, our_reply.still_asked, our_reply.reminder_id, our_reply.reminder_version, our_reply.by_reader
- FROM activity a LEFT JOIN LATERAL (`+spokenDeliverySQL("a")+`) delivery ON true
+ FROM activity a LEFT JOIN LATERAL (` + spokenDeliverySQL("a") + `) delivery ON true
  LEFT JOIN activity hand_sent ON hand_sent.id=delivery.sent_by_hand_activity_id
-  AND hand_sent.archived_at IS NULL AND hand_sent.restricted_at IS NULL AND `+handReadable+`
- LEFT JOIN LATERAL (`+ourReplySQL(in.asOf, InGatedSetSQL(emailStateReadable, "reminder_row"), in.replyByReader)+`) our_reply ON true
- WHERE a.id IN (SELECT id FROM `+emailStateCandidates+`)`, args...)
+  AND hand_sent.archived_at IS NULL AND hand_sent.restricted_at IS NULL AND ` + handReadable + `
+ LEFT JOIN LATERAL (` + ourReplySQL(in.asOf, InGatedSetSQL(emailStateReadable, "reminder_row"), in.replyByReader) + `) our_reply ON true
+ WHERE a.id IN (SELECT id FROM ` + emailStateCandidates + `)`
+	// The statement keys on the row ids and binds no partial-index predicate,
+	// so one generic plan serves every page it reads.
+	var out map[ids.UUID]EmailRowState
+	err = database.ReuseGenericPlansTx(ctx, tx, func() error {
+		out, err = readEmailStates(ctx, tx, query, args, len(activityIDs))
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	if err := keepWritableHandSent(ctx, tx, out); err != nil {
+		return nil, err
+	}
+	if err := keepWritableReminders(ctx, tx, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// readEmailStates runs EmailStatesFor's statement and keys each row's state by
+// its activity.
+func readEmailStates(ctx context.Context, tx pgx.Tx, query string, args []any, n int) (map[ids.UUID]EmailRowState, error) {
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading email states: %w", err)
 	}
 	defer rows.Close()
-	out := make(map[ids.UUID]EmailRowState, len(activityIDs))
+	out := make(map[ids.UUID]EmailRowState, n)
 	for rows.Next() {
 		var id ids.UUID
 		var state EmailRowState
@@ -102,13 +126,6 @@ SELECT a.id, coalesce(delivery.status, ''), delivery.reason,
 		out[id] = state
 	}
 	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	rows.Close()
-	if err := keepWritableHandSent(ctx, tx, out); err != nil {
-		return nil, err
-	}
-	if err := keepWritableReminders(ctx, tx, out); err != nil {
 		return nil, err
 	}
 	return out, nil
