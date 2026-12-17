@@ -54,6 +54,7 @@ export function DailyCalendar({
         ))}
       </ul>
       {range.cut && <p className="daily-foot">{t("daily.calendar.partial")}</p>}
+      {range.stale && <p className="daily-foot">{t("state.stale")}</p>}
     </section>
   );
 }

@@ -65,6 +65,8 @@ type RangeRead = Readonly<{
   cut: boolean;
   /** Whether the reader's own calendar feeds the list; absent when unknown. */
   diary: Diary | undefined;
+  /** The last refresh failed, so these meetings are the last good read. */
+  stale: boolean;
 }>;
 
 /** The meetings the range read holds for a day, or null for a day it did not
@@ -84,11 +86,20 @@ function rangeLookup(range: RangeRead, zone: string) {
     cutFrom !== undefined && day >= cutFrom ? null : (byDay.get(day) ?? none);
 }
 
+function todayOf(
+  range: readonly CalendarMeeting[] | null,
+  home: readonly CalendarMeeting[] | undefined,
+): CalendarMeeting[] | null {
+  if (!home) return range && [...range];
+  const listed = new Set(home.map((meeting) => meeting.id));
+  return [...(range ?? []).filter((m) => !listed.has(m.id)), ...home];
+}
+
 /**
  * The strip's days from one range read. A weekend shows only when it holds a
- * meeting, and today always. Once Home answered, today is Home's own list,
- * with each meeting's length from the range. Before the read answers, every
- * other day is unread.
+ * meeting, and today always. Today joins the range, which keeps the meetings
+ * already begun, with Home's own list, which is the fresher read. Before the
+ * range answers, every other day is unread.
  */
 export function calendarDays(
   today: ISODate,
@@ -105,7 +116,8 @@ export function calendarDays(
   }));
   const days: CalendarDay[] = [];
   for (let day = first; day <= last; day = shiftCalendarDay(day, 1)) {
-    const meetings = (day === today ? homeToday : undefined) ?? lookup(day);
+    const meetings =
+      day === today ? todayOf(lookup(day), homeToday) : lookup(day);
     if (weekend(day) && day !== today && !meetings?.length) continue;
     days.push({
       day,
@@ -198,7 +210,8 @@ export function useCalendarRange(
   const utcAfter = `${first}T00:00:00Z`;
   const utcBefore = `${shiftCalendarDay(last, 1)}T00:00:00Z`;
   const query = useQuery({
-    queryKey: ["daily", "calendar", reader, first, last, zone],
+    // Under "activities", so every meeting write that refreshes activities refreshes it.
+    queryKey: ["activities", "daily-calendar", reader, first, last, zone],
     enabled: enabled && reader !== undefined,
     staleTime: 5 * 60_000,
     queryFn: async () =>
@@ -234,5 +247,6 @@ export function useCalendarRange(
     meetings,
     cut: query.data.page.has_more,
     diary: query.data.calendar,
+    stale: query.isError,
   };
 }

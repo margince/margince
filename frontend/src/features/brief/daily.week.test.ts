@@ -49,6 +49,7 @@ describe("calendarDays", () => {
     const days = calendarDays("2026-12-16", ZONE, [], {
       cut: false,
       diary: "connected",
+      stale: false,
       meetings: [
         // 23:30 UTC on the 14th is already the 15th in Berlin.
         meeting("late", "2026-12-14T23:30:00Z"),
@@ -67,6 +68,7 @@ describe("calendarDays", () => {
     const days = calendarDays("2026-12-16", ZONE, [], {
       cut: true,
       diary: "connected",
+      stale: false,
       meetings: [meeting("a", "2026-12-17T09:00:00Z")],
     });
     expect(days.find((day) => day.day === "2026-12-16")?.meetings).toEqual([]);
@@ -74,10 +76,24 @@ describe("calendarDays", () => {
     expect(days.find((day) => day.day === "2026-12-22")?.meetings).toBeNull();
   });
 
+  it("keeps today's meetings already begun once the range answers", () => {
+    const later = meeting("later", "2026-12-16T15:00:00Z");
+    const days = calendarDays("2026-12-16", ZONE, [later], {
+      cut: false,
+      diary: "connected",
+      stale: false,
+      meetings: [meeting("early", "2026-12-16T07:00:00Z"), later],
+    });
+    expect(
+      days.find((day) => day.day === "2026-12-16")?.meetings?.map((m) => m.id),
+    ).toEqual(["early", "later"]);
+  });
+
   it("reads an empty day as unknown when no calendar feeds the list", () => {
     const days = calendarDays("2026-12-16", ZONE, undefined, {
       cut: false,
       diary: "not_connected",
+      stale: false,
       meetings: [meeting("saved", "2026-12-17T09:00:00Z")],
     });
     expect(days.find((day) => day.day === "2026-12-15")?.meetings).toBeNull();
@@ -101,6 +117,7 @@ describe("nextMeeting", () => {
     const days = calendarDays("2026-12-16", ZONE, [], {
       cut: false,
       diary: "connected",
+      stale: false,
       meetings: [
         dayOnly("offsite", "2026-12-15"),
         dayOnly("holiday", "2026-12-16"),
@@ -114,6 +131,7 @@ describe("nextMeeting", () => {
     const days = calendarDays("2026-12-16", ZONE, [], {
       cut: false,
       diary: "connected",
+      stale: false,
       meetings: [dayOnly("fair", "2026-12-17")],
     });
     expect(nextMeeting(days, "2026-12-16", now)?.id).toBe("fair");

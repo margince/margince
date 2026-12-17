@@ -60,6 +60,7 @@ export function useEntryWhen() {
     return {
       text: undated ? undefined : whenOther(entry.item, now),
       urgent: entry.item.overdue === true,
+      at: entry.item.due_at ?? null,
     };
   };
 }

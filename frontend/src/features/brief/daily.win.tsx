@@ -84,12 +84,15 @@ export function milestoneAmount(
   milestone: Milestone,
   row: HomeDealRow | undefined,
   locale: Locale,
+  recordedOnly = false,
 ): string | undefined {
   const permitted = row ? amountOf(row, locale) : undefined;
   if (row && permitted?.kind !== "amount") return undefined;
   if (milestone.amount_minor != null && milestone.currency) {
     return formatMoneyWhole(milestone.amount_minor, milestone.currency, locale);
   }
+  // A step told in the trail keeps the amount of its own moment, or none.
+  if (recordedOnly) return undefined;
   return permitted?.kind === "amount" ? permitted.text : undefined;
 }
 
@@ -239,7 +242,7 @@ function WinStory({
                   {formatDayMonth(step.occurred_at, locale, zone)}
                 </time>
                 <span className="daily-win-trail-detail">
-                  {[stagesOf(step, t), milestoneAmount(step, row, locale)]
+                  {[stagesOf(step, t), milestoneAmount(step, row, locale, true)]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>

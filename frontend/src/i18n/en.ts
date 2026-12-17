@@ -27362,7 +27362,7 @@ export const en = {
   "daily.page.meetings": "Meetings",
   "daily.week.label": "Today’s meetings",
   "daily.week.today": "Today",
-  "daily.week.none": "No meetings today",
+  "daily.week.none": "No meetings left today",
   "daily.week.moreLabel_one": "{count} more meeting",
   "daily.week.moreLabel_other": "{count} more meetings",
   "daily.week.stripLabel": "Your meetings by day",

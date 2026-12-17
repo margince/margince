@@ -27901,7 +27901,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.page.meetings": "Termine",
   "daily.week.label": "Heutige Termine",
   "daily.week.today": "Heute",
-  "daily.week.none": "Heute keine Termine",
+  "daily.week.none": "Heute keine Termine mehr",
   "daily.week.moreLabel_one": "{count} weiterer Termin",
   "daily.week.moreLabel_other": "{count} weitere Termine",
   "daily.week.stripLabel": "Deine Termine nach Tagen",

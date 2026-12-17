@@ -28,7 +28,8 @@ type Activity = components["schemas"]["Activity"];
 /** What Home's queue already says about the task, so the detail reads alike. */
 export type TaskHomeLook = Readonly<{
   title?: Readonly<{ text: string; voice: boolean }>;
-  when?: Readonly<{ text?: string; urgent: boolean }>;
+  /** The queue's words for the deadline, and the deadline they were said of. */
+  when?: Readonly<{ text?: string; urgent: boolean; at?: string | null }>;
   /** One or two sentences: what changed last, and what to do about it. */
   story?: ReactNode;
   /** Why it is on the list, past what the story says. */
@@ -80,14 +81,22 @@ function TaskHomeLine({
 }: Readonly<{ task: Activity; when: TaskHomeLook["when"] }>) {
   const t = useT();
   const due = useTaskDueWords(task);
-  const status = task.is_done ? t("tasks.isDone") : (when?.text ?? due);
+  // Once Move changes the deadline, the queue's words are old until Home reads again.
+  const queued =
+    when &&
+    (when.at === undefined ||
+      (when.at ?? null) === (task.due_at ?? null) ||
+      Date.parse(when.at ?? "") === Date.parse(task.due_at ?? ""));
+  const status = task.is_done
+    ? t("tasks.isDone")
+    : ((queued ? when.text : undefined) ?? due);
   return (
     <p className="task-home-line">
       <span>{t(taskTypeLabel(taskTypeOf(task)))}</span>
       {status && (
         <span
           className="task-home-when t-num"
-          data-urgent={(!task.is_done && when?.urgent) || undefined}
+          data-urgent={(!task.is_done && queued && when.urgent) || undefined}
         >
           {status}
         </span>

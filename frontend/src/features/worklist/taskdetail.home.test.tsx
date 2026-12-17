@@ -202,3 +202,13 @@ test("the reasons and sources are folded, and each sentence is said once", async
     screen.queryAllByText("A revised plan went out on Friday."),
   ).toHaveLength(0);
 });
+
+test("drops the queue's deadline words once the task's own deadline moved", async () => {
+  openHome({
+    title: { text: "Check the plan acceptance", voice: true },
+    when: { text: "Due Friday", urgent: true, at: "2026-09-11T23:59:59Z" },
+  });
+
+  await screen.findByRole("heading", { level: 2 });
+  expect(screen.queryByText("Due Friday")).toBeNull();
+});
