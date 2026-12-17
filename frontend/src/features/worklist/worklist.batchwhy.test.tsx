@@ -10,6 +10,7 @@ import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { en } from "../../i18n/en";
 import { renderWithQueryClient } from "../../testing/queryrender";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
 import { WorklistDetailPane } from "./taskdetailmodal";
@@ -66,7 +67,9 @@ describe("a group in the detail pane", () => {
   it("opens the domain list from a domain group", async () => {
     open(group({ key: "domain_questions" }));
     await userEvent.click(screen.getByRole("button", { name: "Review" }));
-    expect(await screen.findByText("Company questions")).toBeVisible();
+    expect(
+      await screen.findByText(en["worklist.domainReview.title"]),
+    ).toBeVisible();
   });
 
   it("opens the reader's own Decisions view from a duplicates group", async () => {

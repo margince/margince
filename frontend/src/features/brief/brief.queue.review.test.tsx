@@ -11,7 +11,6 @@ import { en } from "../../i18n/en";
 import { routeHash } from "../../lib/router";
 import { hashWithParams } from "../../lib/urlstate";
 import { worklistViewTarget } from "../../lib/worklistrouting";
-import type { WorklistView } from "../../lib/worklistviews";
 import { readingsDay, taskRow } from "../../testing/brief.fixtures";
 import { jsonResponse, render, stubApi } from "../../testing/brief.testkit";
 import { BriefQueue } from "./brief.queue";
@@ -22,7 +21,7 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-it.each<[WorklistView, string]>([
+it.each<[Parameters<typeof worklistViewTarget>[0], string]>([
   ["system", "Cron failed"],
   ["decisions", "Pair one"],
 ])(
