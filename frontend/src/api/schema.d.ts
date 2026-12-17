@@ -43717,7 +43717,7 @@ export interface components {
             next_meeting?: components["schemas"]["DealAdviceMeeting"];
             /** @description The newest exchange that counts as contact, and which side wrote it. */
             last_exchange?: components["schemas"]["DealAdviceExchange"];
-            /** @description Files the seller sent by mail on this deal that the reader may see, newest first. */
+            /** @description Proposals the seller emailed on this deal that the reader may see, newest first, and at most the 25 newest; there is no next page. A file marked Proposal/Offer counts whatever its name and type. A file that still carries the capture's Email attachment mark counts when it is a PDF or office document and its name says proposal, offer or quote, unless the name also says invoice, receipt, newsletter or the like. Any other mark set by hand keeps it off, and so does a name that says only contract. */
             proposals?: components["schemas"]["DealAdviceProposal"][];
         };
         DealAdviceTask: {
@@ -47588,6 +47588,33 @@ export interface components {
             left: components["schemas"]["HandoverCounts"];
             /** @description The member's saved drafts deleted because the receiver already had a draft in the same place. */
             mail_draft_discarded: number;
+            /**
+             * @description Records the handover could not move, each with what stayed and why. Only records the
+             *     caller may read are named. Leads, contacts, companies, deals and responsibilities on
+             *     companies, deals and projects are listed; the other kinds show in `left` alone.
+             */
+            left_records: components["schemas"]["UserHandoverStayed"][];
+            /** @description How many more records stayed beyond the ones in `left_records`. */
+            left_records_more: number;
+        };
+        UserHandoverStayed: {
+            /** @enum {string} */
+            record_type: "lead" | "contact" | "company" | "deal" | "project";
+            /** Format: uuid */
+            record_id: string;
+            /** @description The record's own name. */
+            name: string;
+            /** @description The responsibility that stayed, such as its role label. Absent when the record itself stayed with the member. */
+            stayed?: string;
+            /**
+             * @description `receiver_cannot_edit`: the receiving colleague may not edit the record.
+             *     `caller_cannot_edit`: the admin handing over may not edit it.
+             *     `role_unavailable`: the responsibility's role is turned off or no longer fits the record.
+             *     `other`: any other refusal; `message` holds the record's own text when there is one.
+             * @enum {string}
+             */
+            reason: "receiver_cannot_edit" | "caller_cannot_edit" | "role_unavailable" | "other";
+            message?: string;
         };
         /**
          * @description The kind of record a bulk change acts on. One change acts on one kind. A lead takes every
@@ -116296,7 +116323,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            /** @description `supersedes_cycle` when the pointer would close a loop; `unknown_category` for a value outside the closed vocabulary; `category_not_assertable` when the patch claims a provenance category (`email_attachment`, `message_attachment`) on an uploaded file, which has no arrival to claim. */
+            /** @description `supersedes_cycle` when the pointer would close a loop; `unknown_category` for a value outside the closed vocabulary; `category_not_assertable` when the patch claims a provenance category (`email_attachment`, `message_attachment`) on an uploaded file, which has no arrival to claim; `file_belongs_to_message` when a patch on a file of an email or chat message carries any field besides `category`, even one that repeats the stored value, so such a patch sends `category` alone. */
             422: {
                 headers: {
                     [name: string]: unknown;

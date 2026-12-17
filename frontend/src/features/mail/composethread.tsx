@@ -175,7 +175,7 @@ export function useRecentConversations(
   // messages are the ways in; the bulk groups are left where the History tab
   // draws them.
   const conversations = groupChronology(entries, false)
-    .filter((group) => group.kind !== "bulk" && group.kind !== "newsletters")
+    .filter((group) => group.kind === "thread" || group.kind === "single")
     .flatMap((group): Conversation[] => {
       // The newest member: continuing a conversation means answering its last
       // message, which is the same activity a Reply on the History tab names.

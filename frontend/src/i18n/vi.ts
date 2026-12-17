@@ -4377,6 +4377,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // says: the reader is scanning for an event, not a sentence.
   "timeline.group.newsletters_other": "{count} bản tin",
   "timeline.group.newsletters_one": "{count} bản tin",
+  "timeline.group.withheld_other": "{count} email không được chia sẻ với bạn",
+  "timeline.group.withheld_one": "{count} email không được chia sẻ với bạn",
   "timeline.group.thread_other": "{count} tin nhắn",
   "timeline.group.thread_one": "{count} tin nhắn",
   "timeline.group.sides": "{theirs} từ phía họ, {ours} từ nhóm của bạn",
@@ -8552,6 +8554,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tệp sẽ bị gỡ khỏi deal này và bên mua sẽ không còn thấy tệp trong bất kỳ Deal Room nào. Mục trong Deal Room vẫn còn cho đến khi bạn gỡ nó.",
   "files.edit": "Chỉnh sửa",
   "files.editTitle": "Chỉnh sửa {name}",
+  "files.changeCategory": "Đổi danh mục",
+  "files.changeCategoryTitle": "Đổi danh mục của {name}",
   "files.editState": "Trạng thái",
   "files.save": "Lưu",
   "files.deleteBodyRecord": "Tệp sẽ bị gỡ khỏi tài liệu của hồ sơ này.",
@@ -13418,6 +13422,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "homeReview.renew":
     "Quyền truy cập đã hết hạn hoặc thay đổi. Tắt rồi bật lại để cấp lại quyền đọc thông tin về deal, lead, việc cần làm và trích đoạn từ email cùng các hoạt động khác.",
   "homeReview.unavailable": "Chưa có đánh giá mới về các ưu tiên.",
+  "homeReview.previous":
+    "Lần đánh giá gần nhất vào {when}. Hoạt động mới sẽ được xem xét trong lần đánh giá tiếp theo.",
   "homeReview.pending": "Đang chờ đánh giá các ưu tiên.",
   "homeReview.access": "Xem quyền truy cập",
   "homeReview.more": "Các ưu tiên khác",
@@ -17904,8 +17910,27 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "users.handover.heldMail_other":
     "{name} cũng đang giữ lại {count} cuộc trao đổi kinh doanh khỏi nhóm. Đồng nghiệp bạn chọn có thể đọc và quyết định có chia sẻ hay không.",
   "users.handover.nothingMoved": "Không còn gì để bàn giao.",
-  "users.handover.left":
-    "Vẫn ở chỗ {name}: {records}. Bạn không được thay đổi những hồ sơ này.",
+  "users.handover.left": "Vẫn ở chỗ {name}: {records}.",
+  "users.handover.stayedTitle": "Những hồ sơ này vẫn ở chỗ {name}:",
+  "users.handover.stayedUnseen_one": "{count} hồ sơ vẫn ở chỗ {name}.",
+  "users.handover.stayedUnseen_other": "{count} hồ sơ vẫn ở chỗ {name}.",
+  "users.handover.stayedRole": "{role} vẫn ở chỗ {name}.",
+  "users.handover.stayedOwner": "Hồ sơ vẫn ở chỗ {name}.",
+  "users.handover.stayedMore_one": "Và {count} hồ sơ nữa.",
+  "users.handover.stayedMore_other": "Và {count} hồ sơ nữa.",
+  "users.handover.kind.lead": "lead này",
+  "users.handover.kind.contact": "liên hệ này",
+  "users.handover.kind.company": "công ty này",
+  "users.handover.kind.deal": "deal này",
+  "users.handover.kind.project": "dự án này",
+  "users.handover.reason.receiver_cannot_edit":
+    "{receiver} không được sửa {kind}. Hãy chia sẻ nó cho {receiver} với quyền sửa, hoặc chọn đồng nghiệp khác.",
+  "users.handover.reason.caller_cannot_edit":
+    "Bạn không được sửa {kind}. Hãy hỏi chủ sở hữu hoặc quản trị viên.",
+  "users.handover.reason.role_unavailable":
+    "Không thể giao vai trò {role} nữa. Hãy gỡ nó khỏi hồ sơ, hoặc bật lại vai trò.",
+  "users.handover.reason.other":
+    "{kind} đã từ chối thay đổi. Hãy mở nó để xem lý do.",
   "users.handover.leads_one": "{count} lead",
   "users.handover.leads_other": "{count} lead",
   "users.handover.contacts_one": "{count} liên hệ",
@@ -25892,7 +25917,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "health.code.providers_blocked":
     "Nhà cung cấp AI đã ghi nhận vấn đề khả dụng",
   "health.code.search_unverified": "Chưa kiểm tra độ đầy đủ của chỉ mục",
-  "health.code.search_checked": "Chỉ mục tìm kiếm khớp mô hình đã cấu hình",
+  "health.code.search_checked":
+    "Đã hoàn tất một lần kiểm tra toàn bộ chỉ mục tìm kiếm trong 48 giờ qua",
   "health.code.search_processing": "Đang lập chỉ mục tìm kiếm",
   "health.code.search_reindex": "Tìm kiếm cần cập nhật chỉ mục",
   "health.code.search_not_configured":

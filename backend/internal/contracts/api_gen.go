@@ -29536,6 +29536,57 @@ func (e UserStatus) Valid() bool {
 	}
 }
 
+// Defines values for UserHandoverStayedReason.
+const (
+	UserHandoverStayedReasonCallerCannotEdit   UserHandoverStayedReason = "caller_cannot_edit"
+	UserHandoverStayedReasonOther              UserHandoverStayedReason = "other"
+	UserHandoverStayedReasonReceiverCannotEdit UserHandoverStayedReason = "receiver_cannot_edit"
+	UserHandoverStayedReasonRoleUnavailable    UserHandoverStayedReason = "role_unavailable"
+)
+
+// Valid indicates whether the value is a known member of the UserHandoverStayedReason enum.
+func (e UserHandoverStayedReason) Valid() bool {
+	switch e {
+	case UserHandoverStayedReasonCallerCannotEdit:
+		return true
+	case UserHandoverStayedReasonOther:
+		return true
+	case UserHandoverStayedReasonReceiverCannotEdit:
+		return true
+	case UserHandoverStayedReasonRoleUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UserHandoverStayedRecordType.
+const (
+	UserHandoverStayedRecordTypeCompany UserHandoverStayedRecordType = "company"
+	UserHandoverStayedRecordTypeContact UserHandoverStayedRecordType = "contact"
+	UserHandoverStayedRecordTypeDeal    UserHandoverStayedRecordType = "deal"
+	UserHandoverStayedRecordTypeLead    UserHandoverStayedRecordType = "lead"
+	UserHandoverStayedRecordTypeProject UserHandoverStayedRecordType = "project"
+)
+
+// Valid indicates whether the value is a known member of the UserHandoverStayedRecordType enum.
+func (e UserHandoverStayedRecordType) Valid() bool {
+	switch e {
+	case UserHandoverStayedRecordTypeCompany:
+		return true
+	case UserHandoverStayedRecordTypeContact:
+		return true
+	case UserHandoverStayedRecordTypeDeal:
+		return true
+	case UserHandoverStayedRecordTypeLead:
+		return true
+	case UserHandoverStayedRecordTypeProject:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for VCardImportFieldAction.
 const (
 	VCardImportFieldActionVCardImportFieldActionImported  VCardImportFieldAction = "imported"
@@ -52927,7 +52978,7 @@ type DealAdviceEvidence struct {
 	// NextSteps Open tasks that a colleague set or the buyer agreed, soonest first.
 	NextSteps *[]DealAdviceTask `json:"next_steps,omitempty"`
 
-	// Proposals Files the seller sent by mail on this deal that the reader may see, newest first.
+	// Proposals Proposals the seller emailed on this deal that the reader may see, newest first, and at most the 25 newest; there is no next page. A file marked Proposal/Offer counts whatever its name and type. A file that still carries the capture's Email attachment mark counts when it is a PDF or office document and its name says proposal, offer or quote, unless the name also says invoice, receipt, newsletter or the like. Any other mark set by hand keeps it off, and so does a name that says only contract.
 	Proposals *[]DealAdviceProposal `json:"proposals,omitempty"`
 
 	// Review The open review the product filed on this deal. The advice opens or updates it and
@@ -78482,12 +78533,48 @@ type UserHandoverResult struct {
 	// Left Live records per kind.
 	Left HandoverCounts `json:"left"`
 
+	// LeftRecords Records the handover could not move, each with what stayed and why. Only records the
+	// caller may read are named. Leads, contacts, companies, deals and responsibilities on
+	// companies, deals and projects are listed; the other kinds show in `left` alone.
+	LeftRecords []UserHandoverStayed `json:"left_records"`
+
+	// LeftRecordsMore How many more records stayed beyond the ones in `left_records`.
+	LeftRecordsMore int `json:"left_records_more" minimum:"0"`
+
 	// MailDraftDiscarded The member's saved drafts deleted because the receiver already had a draft in the same place.
 	MailDraftDiscarded int `json:"mail_draft_discarded" minimum:"0"`
 
 	// Moved Live records per kind.
 	Moved HandoverCounts `json:"moved"`
 }
+
+// UserHandoverStayed defines model for UserHandoverStayed.
+type UserHandoverStayed struct {
+	Message *string `json:"message,omitempty"`
+
+	// Name The record's own name.
+	Name string `json:"name"`
+
+	// Reason `receiver_cannot_edit`: the receiving colleague may not edit the record.
+	// `caller_cannot_edit`: the admin handing over may not edit it.
+	// `role_unavailable`: the responsibility's role is turned off or no longer fits the record.
+	// `other`: any other refusal; `message` holds the record's own text when there is one.
+	Reason     UserHandoverStayedReason     `json:"reason"`
+	RecordId   openapi_types.UUID           `json:"record_id"`
+	RecordType UserHandoverStayedRecordType `json:"record_type"`
+
+	// Stayed The responsibility that stayed, such as its role label. Absent when the record itself stayed with the member.
+	Stayed *string `json:"stayed,omitempty"`
+}
+
+// UserHandoverStayedReason `receiver_cannot_edit`: the receiving colleague may not edit the record.
+// `caller_cannot_edit`: the admin handing over may not edit it.
+// `role_unavailable`: the responsibility's role is turned off or no longer fits the record.
+// `other`: any other refusal; `message` holds the record's own text when there is one.
+type UserHandoverStayedReason string
+
+// UserHandoverStayedRecordType defines model for UserHandoverStayed.RecordType.
+type UserHandoverStayedRecordType string
 
 // UserListResponse defines model for UserListResponse.
 type UserListResponse struct {

@@ -11,7 +11,7 @@ export type { TimelineGroup };
  * five-message thread is five. The reader is left reconstructing conversations
  * from fragments, which is the job the page exists to do for them.
  *
- * Three groupings, and no more:
+ * Four groupings, and no more:
  *
  *  - a THREAD is the provider's own conversation id. Not a subject match —
  *    grouping by subject merges two unrelated "Re: Update" exchanges and splits
@@ -25,6 +25,9 @@ export type { TimelineGroup };
  *    message after another with nothing else between them, whatever their
  *    subjects and days. A team's own mailing is something the team did, so an
  *    outbound one keeps the per-send rule above.
+ *
+ *  - a run of WITHHELD emails the reader may not open, with nothing readable
+ *    between them. A conversation with a readable message stays a thread.
  *
  * Everything else stays a single row. A grouping that guessed would hide a
  * message inside a summary nobody opened, which is worse than the repetition
@@ -117,6 +120,45 @@ function joinNewsletterRun(
   return started;
 }
 
+// isWithheldEmail is an email the reader may discover but not read.
+function isWithheldEmail(entry: TimelineEntry): boolean {
+  return entry.kind === "email" && entry.withheld === true;
+}
+
+// threadsWithReadable is every conversation holding a message the reader can
+// open. Its withheld members stay in that thread row and do not fold.
+function threadsWithReadable(entries: readonly TimelineEntry[]): Set<string> {
+  const keys = new Set<string>();
+  for (const entry of entries) {
+    if (entry.threadKey && !isWithheldEmail(entry)) {
+      keys.add(entry.threadKey);
+    }
+  }
+  return keys;
+}
+
+// joinWithheldRun adds a withheld email to the run the list is in. A run of one
+// stays a single row, so a lone withheld email looks as it always did.
+function joinWithheldRun(
+  run: TimelineGroup | undefined,
+  entry: TimelineEntry,
+  groups: TimelineGroup[],
+): TimelineGroup {
+  if (run) {
+    run.entries.push(entry);
+    run.kind = "withheld";
+    return run;
+  }
+  const started: TimelineGroup = {
+    id: entry.id,
+    kind: "single",
+    entries: [entry],
+    partial: false,
+  };
+  groups.push(started);
+  return started;
+}
+
 /**
  * groupChronology folds a newest-first entry list into groups, preserving that
  * order. A group takes the position of its newest member, so the reader's
@@ -136,8 +178,20 @@ export function groupChronology(
   const byKey = new Map<string, TimelineGroup>();
   // The run of newsletters the list is in, until any other entry ends it.
   let newsletters: TimelineGroup | undefined;
+  // Likewise the run of emails withheld from the reader.
+  let withheld: TimelineGroup | undefined;
+  const readableThreads = threadsWithReadable(entries);
 
   for (const entry of entries) {
+    if (
+      isWithheldEmail(entry) &&
+      !(entry.threadKey && readableThreads.has(entry.threadKey))
+    ) {
+      newsletters = undefined;
+      withheld = joinWithheldRun(withheld, entry, groups);
+      continue;
+    }
+    withheld = undefined;
     if (inboundBulk(entry)) {
       newsletters = joinNewsletterRun(newsletters, entry, groups);
       continue;

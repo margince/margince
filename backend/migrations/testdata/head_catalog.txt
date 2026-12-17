@@ -2444,6 +2444,11 @@ public.bulk_operation.undo_of uuid gen=- def=-
 public.bulk_operation.undone_by uuid gen=- def=-
 public.bulk_operation.verb text NOT NULL gen=- def=-
 public.bulk_operation_pkey CREATE UNIQUE INDEX bulk_operation_pkey ON public.bulk_operation USING btree (id)
+public.bump_home_access_version() secdef=false cfg=- acl=- 
+    INSERT INTO home_day_version_everyone (backend, access_version) VALUES (pg_backend_pid(), 1)
+    ON CONFLICT (backend) DO UPDATE SET version = home_day_version_everyone.version + 1,
+        access_version = home_day_version_everyone.access_version + 1, bumped_at = now()
+
 public.bump_home_day_version(sellers uuid[]) secdef=false cfg=- acl=- 
     INSERT INTO home_day_version (seller_id, backend)
     SELECT DISTINCT s, pg_backend_pid() FROM unnest(sellers) AS s WHERE s IS NOT NULL
@@ -6501,6 +6506,7 @@ public.embed_store_binding.embed_store_binding_pkey PRIMARY KEY (singleton)
 public.embed_store_binding.embed_store_binding_run_shape CHECK ((((status = 'reembedding'::text) = (reembedding_run IS NOT NULL)) AND ((reembedding_run IS NULL) = (reembedding_identity IS NULL))))
 public.embed_store_binding.embed_store_binding_singleton_check CHECK (singleton)
 public.embed_store_binding.embed_store_binding_status_check CHECK ((status = ANY (ARRAY['idle'::text, 'reembedding'::text])))
+public.embed_store_binding.index_checked_at timestamp with time zone gen=- def=-
 public.embed_store_binding.populated_identity text NOT NULL gen=- def=-
 public.embed_store_binding.reembedding_identity text gen=- def=-
 public.embed_store_binding.reembedding_run uuid gen=- def=-
@@ -7298,9 +7304,14 @@ END
 public.home_day_version_everyone acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.home_day_version_everyone() secdef=false cfg=- acl=- 
 BEGIN
-    PERFORM bump_home_day_version_all();
+    IF starts_with(TG_NAME, 'home_day_version_fence_') OR TG_TABLE_NAME IN ('record_grant','contact_consent','setting') THEN
+        PERFORM bump_home_access_version();
+    ELSE
+        PERFORM bump_home_day_version_all();
+    END IF;
     RETURN NULL;
 END 
+public.home_day_version_everyone.access_version bigint NOT NULL gen=- def=0
 public.home_day_version_everyone.backend integer NOT NULL gen=- def=-
 public.home_day_version_everyone.bumped_at timestamp with time zone NOT NULL gen=- def=now()
 public.home_day_version_everyone.home_day_version_everyone_pkey PRIMARY KEY (backend)
@@ -7362,7 +7373,7 @@ BEGIN
          WHERE (SELECT count(*) FROM activity_link l WHERE l.activity_id = n.activity_id)
              = (SELECT count(*) FROM added_links al WHERE al.activity_id = n.activity_id)
     ) THEN
-        PERFORM bump_home_day_version_all();
+        PERFORM bump_home_access_version();
     END IF;
     RETURN NULL;
 END 

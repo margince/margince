@@ -120,13 +120,21 @@ func (s *Service) addReviewedOffers(ctx context.Context, day *crmcontracts.Workl
 		}
 	}
 	if len(wanted) > 0 {
-		review.Decisions = slices.DeleteFunc(review.Decisions, func(d crmcontracts.HomeDecision) bool {
-			id, sent := strings.CutPrefix(d.Obligation, "sent:")
-			return sent && wanted[id]
-		})
-		if review.First != nil && wanted[strings.TrimPrefix(*review.First, "sent:")] {
-			review.First = nil
-		}
+		dropUnseenOffers(review, wanted)
+	}
+}
+
+// dropUnseenOffers removes the reviewed offers no queue row can show, and says
+// the review covers only part of the day.
+func dropUnseenOffers(review *crmcontracts.HomeReview, unseen map[string]bool) {
+	review.Decisions = slices.DeleteFunc(review.Decisions, func(d crmcontracts.HomeDecision) bool {
+		id, sent := strings.CutPrefix(d.Obligation, "sent:")
+		return sent && unseen[id]
+	})
+	if review.First != nil && unseen[strings.TrimPrefix(*review.First, "sent:")] {
+		review.First = nil
+	}
+	if review.Coverage != crmcontracts.HomeReviewCoveragePending {
 		review.Coverage = crmcontracts.HomeReviewCoveragePartial
 	}
 }

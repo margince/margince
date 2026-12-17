@@ -686,10 +686,11 @@ The 47 tables owned by `compose`, as the migrations build them. [Back to the ent
 
 ## home_day_version_everyone
 
-3 columns · primary key `(backend)` · referenced by 0 foreign keys
+4 columns · primary key `(backend)` · referenced by 0 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
+| `access_version` | `bigint`, default `0` | yes |  |
 | `backend` | `integer` | yes |  |
 | `bumped_at` | `timestamp with time zone`, default `now()` | yes |  |
 | `version` | `bigint`, default `1` | yes | Optimistic-concurrency counter. Every write bumps it, so an update built on a stale read is refused instead of overwriting. |
