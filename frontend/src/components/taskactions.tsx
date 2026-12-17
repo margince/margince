@@ -165,6 +165,7 @@ type BodyProps = HeadProps & Readonly<{ ref?: Ref<HTMLDivElement> }>;
  */
 export function TaskDetailPanel({
   personal = false,
+  contactMode,
   activityId,
   readOnly,
   update,
@@ -177,6 +178,7 @@ export function TaskDetailPanel({
   ref,
 }: Readonly<{
   personal?: boolean;
+  contactMode?: "menu" | "none";
   activityId: string;
   // An archived company takes no new activity, so the verbs below would only
   // be refused server-side — omitted here rather than disabled and left
@@ -239,6 +241,7 @@ export function TaskDetailPanel({
             <TaskDetailMeta task={task} update={update} canAct={canAct} />
             {!logging && !elsewhere && (
               <TaskDetailVerbs
+                contactMode={contactMode}
                 task={task}
                 canAct={canAct}
                 update={update}
@@ -298,6 +301,7 @@ export function TaskDetailPanel({
  * in one order: log what happened, the other way to reach them, open them.
  */
 function TaskDetailVerbs({
+  contactMode,
   task,
   canAct,
   update,
@@ -307,12 +311,18 @@ function TaskDetailVerbs({
   task: Activity;
   canAct: boolean;
   update: ReturnType<typeof useTaskUpdate>;
+  contactMode?: "menu" | "none";
   own: React.RefObject<HTMLSpanElement | null>;
   onLog: () => void;
 }>) {
   const t = useT();
   // The type's own step is the panel's one filled verb, so Done steps back.
-  const next = useTaskNextSteps(task, false, true);
+  const next = useTaskNextSteps(
+    contactMode === "none" ? undefined : task,
+    false,
+    true,
+    contactMode === "menu",
+  );
   if (!canAct && next.steps === null && !next.others) return null;
   return (
     <div className="task-detail-verbs">
