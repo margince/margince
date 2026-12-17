@@ -549,8 +549,8 @@ export const SearchMatchesOffScreen: Story = {
   },
 };
 
-// The same search inside the list surface that hosts the board: the stages run
-// edge to edge, and the note keeps a gutter of its own off the surface's edge.
+// The same search inside the list surface that hosts the board. The stages run
+// edge to edge; the note keeps its own gutter off the surface's edge.
 export const SearchMatchesOffScreenInSurface: Story = {
   render: () => (
     <div style={{ inlineSize: 640 }}>
