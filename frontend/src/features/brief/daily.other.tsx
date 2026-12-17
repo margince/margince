@@ -38,16 +38,19 @@ function groupOf(item: WorklistItem): Group {
 /** One fold: its name and count on a line that opens it, the rows under it. */
 function OtherFold({
   group,
+  open,
+  onToggle,
   rows,
   onHold,
 }: Readonly<{
   group: Group;
+  open: boolean;
+  onToggle: () => void;
   rows: readonly WorklistItem[];
   onHold: (item: WorklistItem, held: boolean) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const [open, setOpen] = useState(false);
   const listId = useId();
   return (
     <li className="daily-fold">
@@ -56,7 +59,7 @@ function OtherFold({
         className="daily-fold-head"
         aria-expanded={open}
         aria-controls={listId}
-        onClick={() => setOpen(!open)}
+        onClick={onToggle}
       >
         <span>
           {t(`daily.other.${group}`)}
@@ -92,6 +95,8 @@ export function DailyOther({
   const now = useNow(60_000);
   const when = useWhen();
   const titleId = useId();
+  // Undo can bring back the last row after its fold has left the page.
+  const [expanded, setExpanded] = useState<Partial<Record<Group, boolean>>>({});
   const [held, setHeld] = useState<Held>(new Map());
   const items = data?.other_work ?? [];
   const today = items.filter(dueToday);
@@ -150,6 +155,13 @@ export function DailyOther({
               <OtherFold
                 key={group}
                 group={group}
+                open={expanded[group] ?? false}
+                onToggle={() =>
+                  setExpanded((previous) => ({
+                    ...previous,
+                    [group]: !previous[group],
+                  }))
+                }
                 rows={inGroup}
                 onHold={hold}
               />

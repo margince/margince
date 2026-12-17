@@ -28,6 +28,7 @@ import {
   leadsInHomeOrder,
   replyOverdue,
 } from "./homeleadrow";
+import { LeadScoreMark } from "./leadscoremark";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
@@ -64,6 +65,7 @@ function LeadCard({ row }: Readonly<{ row: HomeLeadRow }>) {
             <span className="daily-lead-state">{assessment?.word}</span>
           ) : (
             <span className="daily-lead-score">
+              <LeadScoreMark score={row.score} />
               {assessment?.word ?? t("daily.leads.score")}
               <span className="daily-score t-num">
                 {formatNumber(row.score, locale)}
@@ -172,6 +174,7 @@ function QuietLeads({
                   </span>
                   {!isLeadNotice(row) && (
                     <span className="daily-lead-score">
+                      <LeadScoreMark score={row.score} />
                       {t("daily.leads.score")}{" "}
                       <span className="daily-score t-num">
                         {formatNumber(row.score, locale)}

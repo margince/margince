@@ -70,6 +70,7 @@ test("the title of a row opens the drawer on that deal", async ({ page }) => {
 test("a waiting deal opens beside the queue without displacing an action", async ({
   page,
 }) => {
+  await page.getByRole("button", { name: "Deals", exact: true }).click();
   const title = dealName(page, waiting.name);
   await title.click();
   const drawer = page.getByRole("dialog");
@@ -79,10 +80,14 @@ test("a waiting deal opens beside the queue without displacing an action", async
     pane.getByRole("heading", { level: 2, name: waiting.name }),
   ).toBeVisible();
   await expect(pane).toContainText(waiting.sentence.text);
+  await expect(drawer.locator(".home-q[aria-current='true']")).toContainText(
+    waiting.name,
+  );
   await expect(
-    drawer.locator(".home-q", { hasText: waiting.name }),
-  ).toHaveCount(0);
-  await expect(drawer.locator(".home-q[aria-current='true']")).toHaveCount(0);
+    drawer.getByRole("button", {
+      name: new RegExp(`^Today\\s*,\\s*${callDeals.length}$`),
+    }),
+  ).toBeVisible();
   await expect(pane.getByRole("link", { name: "Open deal" })).toHaveAttribute(
     "href",
     new RegExp(waiting.id),

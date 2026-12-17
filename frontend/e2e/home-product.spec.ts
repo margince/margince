@@ -53,7 +53,7 @@ const productAdapter: HomeWalkAdapter = {
       .locator(".daily-deals-side > *")
       .filter({ has: page.getByRole("heading", { name, exact: true }) }),
   drawer: (page) => page.getByRole("dialog"),
-  queue: (drawer) => drawer.locator(".home-queue > li"),
+  queue: (drawer) => drawer.locator(".home-queue-rows > li"),
   detail: (drawer) => drawer.locator(".home-focus"),
   outcomeGroup: (detail, label) => detail.getByRole("group", { name: label }),
   field: (detail, name) => detail.getByRole("textbox", { name, exact: true }),
@@ -88,6 +88,14 @@ async function openFolds(page: Page) {
   while ((await folds.count()) > 0) await folds.first().click();
 }
 
+const today = (
+  drawer: ReturnType<typeof productAdapter.drawer>,
+  locale: HomeLocale,
+) =>
+  drawer.getByRole("button", {
+    name: new RegExp(`^${say(locale, "worklist.view.today")}\\s*,`),
+  });
+
 async function openDrawer(page: Page, locale: HomeLocale) {
   await productAdapter.open(page, desktop);
   await worklistButton(page, locale).click();
@@ -113,6 +121,8 @@ const productSteps: Record<
         }),
       ).toBeVisible();
     }
+    await expect(productAdapter.queue(drawer)).toHaveCount(5);
+    await today(drawer, locale).click();
     const queue = productAdapter.queue(drawer);
     await expect(queue).toHaveCount(queueOrder.length);
     for (const [i, title] of queueOrder.entries()) {
@@ -154,6 +164,7 @@ const productSteps: Record<
   },
   async W16(page, locale) {
     const drawer = await openDrawer(page, locale);
+    await today(drawer, locale).click();
     await productAdapter
       .queue(drawer)
       .filter({ hasText: "Peltier audit" })

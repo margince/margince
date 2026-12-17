@@ -265,7 +265,7 @@ export function DailyHead({
             <DailyWordmark />
           </div>
         ) : (
-          <Heading size="xlarge" as="h1" className="daily-plate-name">
+          <Heading size="large" as="h1" className="daily-plate-name">
             <span className="sr-only">{t("daily.name")}</span>
             <DailyWordmark />
           </Heading>

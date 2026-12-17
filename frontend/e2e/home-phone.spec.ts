@@ -74,6 +74,7 @@ test("Back keeps the selected row and the place in the queue", async ({
   page,
 }) => {
   const drawer = await openDrawer(page);
+  await drawer.getByRole("button", { name: /^Today\s*,/ }).tap();
   const queue = drawer.locator(".home-queue");
   await queue.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
