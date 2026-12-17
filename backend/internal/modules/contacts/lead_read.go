@@ -170,7 +170,7 @@ func leadColumns(ctx context.Context, arg func(any) int) (string, error) {
 	           factor.position
 	  LIMIT 1),
 	legal_hold, ` + leadHasInboundSQL + `, company_id, ` + leadIndustryField + `, ` + leadCompanyFactsSQL(ctx) + `,
-	partner_company_id, partner_accepted_at, partner_accepted_by`, nil
+	partner_company_id, partner_accepted_at, partner_accepted_by, ` + leadAssessmentSQL(ctx, false), nil
 }
 
 // readLead resolves one lead row; active names the custom-field columns
@@ -280,6 +280,7 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 	var l crmcontracts.Lead
 	var id ids.UUID
 	var refs leadRefs
+	var assessment leadAssessment
 	var statusSetBy *string
 	var evidence []byte
 	var email *string
@@ -303,7 +304,7 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 		&l.LastActivityAt, &lastActivityPrecision,
 		pgtype.CompositeFields{&openTasks, &nextTask, &l.NextTaskDueAt},
 		&l.ScoreReason, &l.LegalHold, &hasInbound, &refs.company,
-		&l.Industry, &companyFacts, &refs.partner, &l.PartnerAcceptedAt, &l.PartnerAcceptedBy,
+		&l.Industry, &companyFacts, &refs.partner, &l.PartnerAcceptedAt, &l.PartnerAcceptedBy, assessment.scan(),
 	}
 	cf := storekit.ScanDests(active)
 	if err := row.Scan(append(append(dests, cf...), extra...)...); err != nil {
@@ -338,6 +339,9 @@ func scanLead(row pgx.Row, active []fieldcatalog.Column, policy leadSLAPolicy, n
 		l.Email = &e
 	}
 	l.Status = crmcontracts.LeadStatus(status)
+	if state := assessment.status(l.CreatedAt, now); state != "" && l.ArchivedAt == nil && refs.mergedInto == nil && LeadStatus(status).Open() {
+		l.AssessmentStatus = &state
+	}
 	l.Version = &version
 	l.OpenTaskCount = &openTasks
 	if lastActivityPrecision != nil {

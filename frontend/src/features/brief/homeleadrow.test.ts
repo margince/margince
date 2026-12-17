@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { en } from "../../i18n/en";
 import { leadRow } from "../../testing/home.fixtures";
-import { leadQueueTimes, leadSentence, replyTimerText } from "./homeleadrow";
+import {
+  leadMark,
+  leadQueueTimes,
+  leadSentence,
+  replyTimerText,
+} from "./homeleadrow";
 
 const t = (key: keyof typeof en, params?: Record<string, unknown>) =>
   Object.entries(params ?? {}).reduce(
@@ -72,4 +77,17 @@ describe("the lead order", () => {
       Date.parse(times.get("reply") ?? ""),
     );
   });
+});
+
+it("shows a personal review without inventing an attempt or deadline", () => {
+  const row = leadRow("review", {
+    state: "attempt_due",
+    assessment_status: "review",
+    assessment_reason: "Check who answered the request.",
+    action: { kind: "open_lead" },
+    reply: { sla_deadline_at: at(-5), state: "breached" },
+  });
+  expect(leadMark(row)).toBe("review");
+  expect(leadSentence(row, (key) => en[key])).toBe(row.assessment_reason);
+  expect(leadQueueTimes([row]).get(row.id)).toBeUndefined();
 });

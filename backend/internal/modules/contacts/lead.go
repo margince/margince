@@ -418,7 +418,7 @@ func (s *Store) GetLead(ctx context.Context, id ids.LeadID, archived storekit.Ar
 		if err := auth.EnsureVisible(ctx, tx, "lead", id.UUID); err != nil {
 			return err
 		}
-		out, err = readLeadOffered(ctx, tx, id, archived, active)
+		out, err = s.readLeadOffered(ctx, tx, id, archived, active)
 		return err
 	})
 	return out, err
@@ -434,7 +434,7 @@ func (s *Store) GetLeadTx(ctx context.Context, tx pgx.Tx, id ids.LeadID, archive
 	if err := auth.EnsureVisible(ctx, tx, "lead", id.UUID); err != nil {
 		return crmcontracts.Lead{}, err
 	}
-	return readLeadOffered(ctx, tx, id, archived, active.cols)
+	return s.readLeadOffered(ctx, tx, id, archived, active.cols)
 }
 
 // leadUniqueViolation maps a lead write's unique-index violation to the

@@ -57,6 +57,8 @@ function isCounted(dial: string): boolean {
 export function terminalCountsWithheldBecause(
   query: ListQuery,
 ): MessageKey | undefined {
+  if (query.filters.status === "dormant")
+    return "lead.boardCountsNoOtherFilter";
   const dials = narrowingDials(query);
   const uncounted = [...dials.keys()].filter((dial) => !isCounted(dial));
   if (uncounted.length === 0) return undefined;

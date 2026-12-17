@@ -80,3 +80,34 @@ export const ScoreWithItsReason: Story = {
     await within(document.body).findByRole("tooltip");
   },
 };
+
+export const AssessmentSignals: Story = {
+  render: () => {
+    const row = leads[0];
+    if (!row) throw new Error("Missing lead fixture");
+    const signal = leadColumns(
+      (key) => translate("en", key),
+      "en",
+      UTC_ZONE,
+      [],
+    ).find((column) => column.key === "nextTask");
+    return (
+      <LocaleProvider initial="en">
+        {(
+          [
+            "prospect",
+            "dormant",
+            "review",
+            "waiting",
+            "delivery_failed",
+            "automatic_reply",
+          ] as const
+        ).map((assessment_status) => (
+          <div key={assessment_status}>
+            {signal?.cell({ ...row, assessment_status })}
+          </div>
+        ))}
+      </LocaleProvider>
+    );
+  },
+};

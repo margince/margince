@@ -26,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 	"github.com/margince/margince/backend/internal/shared/ports/workflow"
 )
@@ -199,7 +200,7 @@ func recomputeUnderOverrideTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID,
 // waiting horizon.
 func leadBehavioralSignals(ctx context.Context, tx pgx.Tx, leadID ids.LeadID) ([]BehavioralSignal, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT a.id, a.kind, coalesce(a.direction, ''), coalesce(a.meeting_status, ''), a.occurred_at, `+leadDeclinedSQL("$1", "a")+`
+		SELECT a.id, a.kind, coalesce(`+relstrength.InboundReplySQL("a")+`,false), coalesce(a.meeting_status, ''), a.occurred_at, `+leadDeclinedSQL("$1", "a")+`
 		FROM activity a
 		JOIN activity_link l ON l.activity_id = a.id
 		WHERE l.lead_id = $1 AND a.archived_at IS NULL AND `+auth.ActivityExternalEvidenceClause("a")+`
@@ -212,15 +213,16 @@ func leadBehavioralSignals(ctx context.Context, tx pgx.Tx, leadID ids.LeadID) ([
 	var signals []BehavioralSignal
 	for rows.Next() {
 		var id ids.ActivityID
-		var kind, direction, meetingStatus string
+		var kind, meetingStatus string
+		var reply bool
 		var occurredAt time.Time
 		var declined bool
-		if err := rows.Scan(&id, &kind, &direction, &meetingStatus, &occurredAt, &declined); err != nil {
+		if err := rows.Scan(&id, &kind, &reply, &meetingStatus, &occurredAt, &declined); err != nil {
 			return nil, err
 		}
 		var signalKind string
 		switch proof, proves := meetingProof(meetingStatus, declined); {
-		case storekit.IsInboundReply(kind, direction):
+		case reply:
 			signalKind = "reply"
 		case kind == "meeting" && proves:
 			signalKind = string(proof)

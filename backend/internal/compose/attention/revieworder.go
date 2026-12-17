@@ -152,3 +152,16 @@ func dropUnseenOffers(review *crmcontracts.HomeReview, unseen map[string]bool) {
 		review.Coverage = crmcontracts.HomeReviewCoveragePartial
 	}
 }
+
+func leadDecisions(review *crmcontracts.HomeReview) map[string]crmcontracts.HomeDecision {
+	if review == nil {
+		return nil
+	}
+	out := make(map[string]crmcontracts.HomeDecision)
+	for _, d := range review.Decisions {
+		if key, ok := strings.CutPrefix(d.Obligation, "lead:"); ok {
+			out[key] = d
+		}
+	}
+	return out
+}

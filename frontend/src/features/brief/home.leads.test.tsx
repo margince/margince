@@ -202,3 +202,33 @@ it("shows a lead that was answered today as waiting for an answer, not as a row"
     screen.queryByRole("button", { name: /Reply: Answered Lead/ }),
   ).toBeNull();
 });
+
+it("keeps dormant leads out of the work count and links to the seller's list", async () => {
+  const day = homeWith(
+    leadRow("a", {
+      assessment_status: "automatic_reply",
+      assessment_reason: "The buyer is away until Monday.",
+      action: { kind: "open_lead" },
+      reply: { state: "breached", sla_deadline_at: minutesFromNow(-60) },
+    }),
+  );
+  day.leads.dormant_count = 4;
+  day.leads.folded = { count: 2 };
+  stubApi({ "GET /home/deals": () => jsonResponse(day) });
+  render(<BriefScreen />);
+  const dormant = await screen.findByRole("link", { name: "4 dormant leads" });
+  const params = new URLSearchParams(
+    dormant.getAttribute("href")?.split("?")[1],
+  );
+  expect(params.get("status")).toBe("dormant");
+  expect(params.get("owner_id")).toBe("00000000-0000-4000-8000-000000000001");
+  expect(screen.getByText("2 more leads, nothing due")).toBeTruthy();
+  expect(screen.getByText("Automatic reply")).toBeTruthy();
+  expect(screen.getByText("The buyer is away until Monday.")).toBeTruthy();
+  expect(screen.queryByText(/overdue by/)).toBeNull();
+  expect(
+    buildQueue(day, Date.now(), "en", browserZone()).filter(
+      (entry) => entry.kind === "lead",
+    ),
+  ).toHaveLength(1);
+});

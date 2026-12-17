@@ -3,11 +3,11 @@
 
 package capture
 
-// The reply half of the capture Sink (CAP-FORMULA-1): an INBOUND message in a
+// The reply half of the capture Sink (CAP-FORMULA-1): a human's INBOUND message in a
 // thread we previously wrote OUTBOUND in is a reply, and the engagement signal
 // scoring feeds on that fact.
 //
-// The formula keys on nothing but thread_key and direction, so it holds for any
+// The match keys on thread_key and direction, so it holds for any
 // threaded medium — mail and the channel connectors alike. What differs between
 // them is only how the record NAMES its human, and counterpartyShapeOf
 // (sinkchannel.go) is already the one place capture asks that question. This
@@ -54,12 +54,10 @@ type replyOrigin struct {
 	contactID *ids.ContactID
 }
 
-// emitReply is CAP-FORMULA-1: an inbound message in a thread we previously
-// wrote outbound in is a reply, the engagement signal scoring feeds on.
-// Emitted only when the activity row is new, so the at-least-once sync loop
-// cannot double-fire it; never a subject heuristic.
+// A notice can carry the same thread as a customer reply. Suppress it
+// before downstream automations see an engagement event.
 func (s *Sink) emitReply(ctx context.Context, tx pgx.Tx, auditID ids.UUID, id ids.ActivityID, rec connector.NormalizedRecord, fields ActivityFields) error {
-	if fields.Direction != connector.DirectionInbound || rec.ThreadKey == "" {
+	if fields.Direction != connector.DirectionInbound || rec.ThreadKey == "" || senderIsMachine(rec, fields) {
 		return nil
 	}
 	var matched ids.UUID

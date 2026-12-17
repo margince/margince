@@ -10,6 +10,11 @@ A lead is someone you may sell to. A deal is one opportunity with one company, a
 
 A lead needs no origin. Email and LinkedIn address are the fields used to find copies of one lead; a second live lead with the same email is refused.
 
+### What does Dormant mean on a lead?
+An untouched import more than 60 days old can show **Dormant**. It keeps its sales stage and history. A new visible activity brings the lead back. Select **Dormant** in the status filter on the Leads table or open the dormant count on Home.
+
+**Awaiting reply** means your team sent the last message. **Delivery failed** means you should check the address. **Automatic reply** gives no evidence of buying interest. When your personal review has advice for the lead, you can read it on the record.
+
 ### How do I create a lead?
 To create a lead in Margince, open **Leads** in the sidebar and choose **New lead**.
 1. Enter the **Full name** (required).

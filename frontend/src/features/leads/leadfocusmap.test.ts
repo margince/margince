@@ -161,3 +161,79 @@ describe("a lead's move", () => {
     ).toMatchObject({ kind: "task", urgent: true });
   });
 });
+
+describe("the assessment and the workflow stage", () => {
+  it.each([
+    ["dormant", "Dormant"],
+    ["waiting", "Awaiting reply"],
+    ["prospect", "Prospect"],
+    ["delivery_failed", "Delivery failed"],
+    ["automatic_reply", "Automatic reply"],
+  ] as const)(
+    "shows %s without inventing a missed first touch",
+    (assessment_status, label) => {
+      const record = newLead({
+        assessment_status,
+        sla_state: "breached",
+        sla_deadline_at: "2026-06-01T00:00:00Z",
+      });
+      const { status } = leadFocusStatus(record, ctx, []);
+      expect(status.word).toBe(label);
+      expect(status.driver).toBeTruthy();
+      expect(leadFocusMove(record, ctx)).toEqual({ kind: "none" });
+      expect(
+        leadFocusSignals(record, undefined, ctx).find((s) => s.key === "speed")
+          ?.tone,
+      ).toBeUndefined();
+    },
+  );
+  it("keeps the seller's promised task beside their own explanation", () => {
+    const record = newLead({
+      assessment_status: "review",
+      assessment_reason: "The buyer changed the delivery address.",
+      next_task_subject: "Check shipping costs",
+    });
+    expect(leadFocusStatus(record, ctx, []).status.driver).toBe(
+      record.assessment_reason,
+    );
+    expect(leadFocusMove(record, ctx)).toMatchObject({
+      kind: "task",
+      title: record.next_task_subject,
+    });
+  });
+});
+
+it("keeps an actual first-reply deadline visible alongside a personal review", () => {
+  const record = newLead({
+    assessment_status: "review",
+    assessment_reason: "The buyer wants two options.",
+    sla_state: "breached",
+    sla_deadline_at: "2026-06-03T09:00:00Z",
+  });
+  expect(leadFocusStatus(record, ctx, []).status.driver).toBe(
+    record.assessment_reason,
+  );
+  expect(
+    leadFocusSignals(record, undefined, ctx).find(
+      (signal) => signal.key === "speed",
+    )?.detail,
+  ).toBe("Was due 3 Jun");
+  expect(leadFocusMove(record, ctx)).toMatchObject({
+    kind: "firstTouch",
+    urgent: true,
+  });
+});
+
+it("keeps qualification available after the rep replies to an engaged buyer", () => {
+  const record = newLead({
+    status: "engaged",
+    email: "jonas@example.test",
+    assessment_status: "waiting",
+    qualification_evidence: {
+      trigger: "inbound_reply",
+      occurred_at: "2026-06-04T10:00:00Z",
+    },
+  });
+  expect(leadFocusStatus(record, ctx, []).status.word).toBe("Awaiting reply");
+  expect(leadFocusMove(record, ctx).kind).toBe("qualify");
+});
