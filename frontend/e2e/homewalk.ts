@@ -166,7 +166,6 @@ export async function shootDeals(
 async function openDrawer(page: Page, a: HomeWalkAdapter): Promise<Locator> {
   await page
     .getByRole("button", { name: (a.words ?? englishWords).workThrough })
-    .first()
     .click();
   const drawer = a.drawer(page);
   await expect(drawer).toBeInViewport();

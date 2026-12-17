@@ -323,7 +323,7 @@ function withLinked(
 }
 
 function Pipeline({ data }: Readonly<{ data: HomeDeals }>) {
-  const t = useT();
+  const plural = usePlural();
   const { locale } = useLocale();
   const { header, deals } = data;
   if (
@@ -338,7 +338,7 @@ function Pipeline({ data }: Readonly<{ data: HomeDeals }>) {
   if (priced <= 0 || !header.currency) return null;
   return (
     <span className="daily-foot t-num">
-      {t("daily.deals.total", {
+      {plural("daily.deals.total", header.open_deals, {
         priced: formatNumber(priced, locale),
         count: formatNumber(header.open_deals, locale),
         amount: formatMoney(header.amount_total_minor, header.currency, locale),

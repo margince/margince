@@ -137,7 +137,7 @@ export function DailyOther({
             className="link-button daily-arrow-link"
             onClick={() => openQueue()}
           >
-            {t("home.workThrough")}
+            {t("daily.other.today")}
             <ArrowRight aria-hidden="true" />
           </button>
         }

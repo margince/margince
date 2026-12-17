@@ -144,6 +144,7 @@ function QuietLeads({
 }: Readonly<{ folded: Fold; full: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
+  const plural = usePlural();
   const entries = folded.entries ?? [];
   const shown = full
     ? entries
@@ -152,7 +153,7 @@ function QuietLeads({
   return (
     <>
       <p className="daily-foot">
-        {t("daily.leads.context", {
+        {plural("daily.leads.context", folded.count, {
           shown: formatNumber(shown.length, locale),
           count: formatNumber(folded.count, locale),
         })}
