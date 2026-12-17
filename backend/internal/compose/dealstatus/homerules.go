@@ -22,8 +22,9 @@ import (
 var homeWords = struct {
 	Request, RequestOverdue, Task, TaskOverdue, FollowUp, FollowUpOverdue                   langcopy.Phrase
 	Meeting, Check, Readiness, Exchange, Waiting, WaitingSince, Held, Scheduled, ActNowNone langcopy.Phrase
-	WindowPassed, Pending, Paused                                                           langcopy.Phrase
+	WindowPassed, Pending, Paused, PastForecast                                             langcopy.Phrase
 }{
+	PastForecast:    langcopy.Phrase{En: "The expected close date of %s has passed.", De: "Das erwartete Abschlussdatum %s ist verstrichen.", Vi: "Đã qua ngày dự kiến chốt giao dịch %s."},
 	Pending:         langcopy.Phrase{En: "Not assessed yet.", De: "Noch nicht eingeschätzt.", Vi: "Chưa đánh giá."},
 	Paused:          langcopy.Phrase{En: "Follow-up resumes %s.", De: "Nachfassen geht %s weiter.", Vi: "Tiếp tục liên hệ %s."},
 	Request:         langcopy.Phrase{En: "The buyer's request is due %s.", De: "Die Anfrage der Käuferseite ist %s fällig.", Vi: "Yêu cầu của bên mua đến hạn %s."},
@@ -46,10 +47,11 @@ var homeWords = struct {
 
 // HomeEvidence records which facts can support the sentence for this reader.
 type HomeEvidence struct {
-	Withheld    bool
-	Stored      bool
-	Newest      time.Time
-	PauseEndsAt *time.Time
+	PastForecast *time.Time
+	Withheld     bool
+	Stored       bool
+	Newest       time.Time
+	PauseEndsAt  *time.Time
 }
 
 // HomeContext applies the visibility and pause of the deal before describing
@@ -61,6 +63,8 @@ func HomeContext(language string, now time.Time, loc *time.Location, shown Shown
 		return said.Say(homeWords.Held)
 	case facts.PauseEndsAt != nil:
 		return fmt.Sprintf(said.Say(homeWords.Paused), said.until(daysUntil(now, loc, facts.PauseEndsAt)))
+	case facts.PastForecast != nil && (shown.State == StateWaiting || shown.State == StateReview):
+		return fmt.Sprintf(said.Say(homeWords.PastForecast), facts.PastForecast.Format(time.DateOnly))
 	case !facts.Stored:
 		return said.Say(homeWords.Pending)
 	}

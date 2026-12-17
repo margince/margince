@@ -5807,6 +5807,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Chưa tạo việc từ các kết quả này. Xem lại nguồn và phản hồi sau đó trước khi thêm việc tiếp theo từ hồ sơ liên kết.",
   "commitment.review.noPromiser":
     "Không thể hỏi đồng nghiệp đã đưa ra cam kết này, nên không hỏi ai.",
+  "commitment.review.calendarNotice":
+    "Thông báo lịch họp chưa đủ để xác nhận cam kết.",
   "commitment.review.historical": "Cam kết cũ không có hạn chót hiện tại.",
   "commitment.review.beforeBaseline":
     "Gửi trước ngày hộp thư này bắt đầu gợi ý cam kết.",

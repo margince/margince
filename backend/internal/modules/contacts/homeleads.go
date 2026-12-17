@@ -62,9 +62,10 @@ type HomeLead struct {
 	InboundIDs     []ids.UUID
 	LastOutboundAt *time.Time
 	// NextTaskSubject and NextTaskDueAt describe the earliest open task.
-	NextTaskSubject *string
-	NextTaskDueAt   *time.Time
-	NextTaskHasTime bool
+	NextTaskSubject   *string
+	NextTaskDueAt     *time.Time
+	NextTaskDueIntent *crmcontracts.IntentTime
+	NextTaskHasTime   bool
 	// ContactIDs are the contacts that hold this lead's address.
 	ContactIDs []ids.UUID
 	// Masked names the fields the reader's role withholds, which are blank here.
@@ -214,6 +215,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 		return l, err
 	}
 	l.NextTaskSubject, l.NextTaskDueAt = task.NextTaskSubject, dueAt
+	l.NextTaskDueIntent = task.NextTaskDueIntent
 	l.NextTaskHasTime = task.NextTaskDueHasTime != nil && *task.NextTaskDueHasTime
 	return l, nil
 }
