@@ -147,6 +147,7 @@ func runOnce(ctx context.Context, lane runLane, sc Scenario, task ai.Task, censu
 	if err != nil {
 		return measuredRun{}, err
 	}
+	sizeOutput(bound.prepared, lane.candidate.BoundLadder(task), nowFunc())
 
 	recorder := &recordingCompleter{next: routedCompleter{router: lane.candidate, task: task}}
 	caseTrace, pooled, err := driveCandidate(ctx, bound.prepared, recorder, lane.candidateRec, task, sc, run, attempt, trace, log)

@@ -377,6 +377,14 @@ func (c *agentLoopCase) EvaluateRecovery(trace aitasks.Trace) (aitasks.Outcome, 
 	return c.withRecoveryMeasure(c.gradeRun(res), res, recorded.Replies)
 }
 
+// SizeOutput lowers a Home review's output budget to the room its routes can
+// pay for, as production admission does before every review.
+func (c *agentLoopCase) SizeOutput(room func(input, want int) int) {
+	if c.job.Home != nil {
+		c.job.Budget.MaxOutputTokens = room(runner.HomeBilledInput(c.job.Budget.MaxSteps), c.job.Budget.MaxOutputTokens)
+	}
+}
+
 // JudgedOutput is the run as its judge reads it: the steps and the final
 // answer the loop accepted. A reply the validator refused never reached the
 // seller, so it is replayed by Evaluate and kept from the judge.

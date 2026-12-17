@@ -229,6 +229,7 @@ func reevaluate(ctx context.Context, census *aitasks.Registry, task ai.Task, sc 
 	if err != nil {
 		return runOutcome{}, err
 	}
+	sizeOutput(bound.prepared, []ai.ModelRef{{Provider: kept.Provider, Model: kept.ServedModel}}, nowFunc())
 	replay := &replayCompleter{evidence: ev}
 	caseTrace, runErr := bound.prepared.Run(ctx, replay.forCase())
 	if err := replay.finished(runErr); err != nil {

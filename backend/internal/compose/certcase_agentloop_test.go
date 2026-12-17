@@ -20,7 +20,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/modules/agents"
+	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -325,5 +327,23 @@ func TestAnAgentRunShowsItsJudgeOnlyTheStepsAndTheAcceptedAnswer(t *testing.T) {
 		if !strings.Contains(judged, want) {
 			t.Fatalf("the judge is not shown %q: %s", want, judged)
 		}
+	}
+}
+
+func TestOnlyAHomeReviewTakesTheOutputItsRouteIsAdmitted(t *testing.T) {
+	review, err := homereview.Prepare(homereview.Input{Reader: "seller", Revision: "1", Day: "2026-06-17"}, time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	home := &agentLoopCase{job: homeJob(review, "en")}
+	var asked int
+	home.SizeOutput(func(input, want int) int { asked = input; return want - 3000 })
+	if asked != runner.HomeBilledInput(home.job.Budget.MaxSteps) || home.job.Budget.MaxOutputTokens != runner.HomeReviewSpec().Budget.MaxOutputTokens-3000 {
+		t.Fatalf("a Home review was sized from input %d to %d output tokens", asked, home.job.Budget.MaxOutputTokens)
+	}
+	other := &agentLoopCase{job: runner.Job{Budget: runner.Budget{MaxOutputTokens: 4000}}}
+	other.SizeOutput(func(int, int) int { return 1 })
+	if other.job.Budget.MaxOutputTokens != 4000 {
+		t.Fatalf("an agent that is no Home review was sized to %d", other.job.Budget.MaxOutputTokens)
 	}
 }
