@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package compose
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"time"
+
+	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/ports/authz"
+)
+
+// CaptureHome returns the Home input of one reader and what read_record answers
+// for each record it names. Local evaluation only: it is never part of a build.
+func (s *RunnerService) CaptureHome(ctx context.Context, reader ids.UUID, clock time.Time) (homereview.Input, []map[string]any, error) {
+	p, err := authz.MemberPrincipal(ctx, s.identity, reader)
+	if err != nil {
+		return homereview.Input{}, nil, err
+	}
+	agent := p
+	agent.Type, agent.PassportID, agent.OnBehalfOf = principal.PrincipalAgent, ids.NewV7(), reader
+	agent.ID, agent.Scopes = "agent:"+agent.PassportID.String(), principal.NewScopeSet(principal.ScopeRead)
+	in, err := s.sellerDay().CaptureInput(principal.WithActor(ctx, agent), reader, clock)
+	if err != nil {
+		return in, nil, err
+	}
+	body, err := json.Marshal(in.Facts)
+	if err != nil {
+		return in, nil, err
+	}
+	registry := registryWithDraftBrain(s.pool, nil, SendPath{}, s.features)
+	var tools []map[string]any
+	seen := map[ids.UUID]bool{}
+	for _, g := range []struct {
+		kind string
+		ids  []ids.UUID
+	}{{"deal", in.Subjects.Deals}, {"activity", in.Subjects.Activities}, {"lead", in.Subjects.Leads}} {
+		for _, id := range g.ids {
+			if seen[id] || !strings.Contains(string(body), id.String()) {
+				continue
+			}
+			seen[id] = true
+			args := map[string]string{"record_type": g.kind, "id": id.String()}
+			raw, err := json.Marshal(args)
+			if err != nil {
+				return in, nil, err
+			}
+			result, err := registry.Invoke(principal.WithActor(ctx, p), "read_record", raw)
+			if err != nil {
+				return in, nil, err
+			}
+			tools = append(tools, map[string]any{"tool": "read_record", "args": args, "result": result})
+		}
+	}
+	return in, tools, nil
+}

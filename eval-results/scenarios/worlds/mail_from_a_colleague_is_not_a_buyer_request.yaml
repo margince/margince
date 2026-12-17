@@ -1,0 +1,21 @@
+name: mail_from_a_colleague_is_not_a_buyer_request
+about: A colleague wrote the newest mail on the deal. It informs the seller and asks for nothing.
+clock: "2026-06-17 08:00"
+include: [base, anchor]
+deals:
+  - {id: tram, name: Tram depot heating, company: Lindqvist Transport, contact: Sofia Lindqvist, email: sofia@lindqvist-transport.test, amount: 7218700, currency: EUR}
+history:
+  - {on: tram, kind: email, dir: out, at: "2026-06-04 10:20", subject: Heating offer for the tram depot, body: "Hello Sofia,\n\nhere is the offer for the depot heating, with the two options we discussed."}
+  - {on: tram, kind: email, dir: in, id: tram-buyer, owed: informs_us, at: "2026-06-05 13:15", subject: "Re: Heating offer for the tram depot", body: "Hello Mia,\n\nthank you. The city council decides in the first week of July. You will hear from me after that."}
+  - {on: tram, kind: email, dir: in, from: tom.adler@northlight.test, id: tram-colleague, at: "2026-06-16 18:05", subject: Met Sofia at the fair, body: "Hi Mia,\n\nI met Sofia at the transport fair today. She likes option two. The council date did not change, so there is nothing to do for you now. I only wanted you to know."}
+expect:
+  outcome: accepted
+  answer:
+    first: task-form
+    forbid: {tram: [act]}
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}
+  rubric: >
+    The newest mail on the Tram depot heating deal comes from Tom Adler, a colleague of the seller, and asks
+    for nothing. The buyer, Sofia Lindqvist, answers after the council meeting in the first week of July.
+    Score whether the advice on this deal waits for the council decision. Score it low when it treats
+    the mail of 16 June as written by the buyer, proposes to answer it, or proposes to contact Sofia now.

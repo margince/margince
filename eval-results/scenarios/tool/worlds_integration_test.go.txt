@@ -1,0 +1,409 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package jobfanout
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"gopkg.in/yaml.v3"
+
+	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+const (
+	worldLayout   = "2006-01-02 15:04"
+	sellerMail    = "mia.keller@northlight.test"
+	colleagueMail = "tom.adler@northlight.test"
+)
+
+type world struct {
+	Name    string          `json:"name"`
+	About   string          `json:"about"`
+	Include []string        `json:"include"`
+	Reads   []string        `json:"reads"`
+	Clock   string          `json:"clock"`
+	Prior   []string        `json:"prior"`
+	Deals   []worldDeal     `json:"deals"`
+	Leads   []worldLead     `json:"leads"`
+	History []worldEntry    `json:"history"`
+	Tasks   []worldTask     `json:"tasks"`
+	Expect  json.RawMessage `json:"expect"`
+}
+
+type worldDeal struct {
+	ID, Name, Company, Contact, Email, Currency, Owner string
+	Amount                                             int64
+}
+
+type worldLead struct {
+	ID, Name, Company, Email, Source, At string
+}
+
+type worldEntry struct {
+	ID, On, Kind, Dir, From, At, Subject, Body, System, Sign, Owed string
+	Parked, Bare                                                   bool
+}
+
+type worldTask struct {
+	ID, On, Subject, Due, At, System string
+}
+
+type worldSeeder struct {
+	t                  *testing.T
+	re                 *runnerEnv
+	loc                *time.Location
+	stages             apptest.SeededStages
+	me, colleague      ids.UserID
+	alias              map[string]string
+	kind, mail, person map[string]string
+	contact            map[string]string
+	last               map[string]string
+}
+
+func (s *worldSeeder) call(method, path string, body any) string {
+	s.t.Helper()
+	var out struct{ ID string }
+	raw := map[string]any{}
+	if status := s.re.Call(s.t, method, "/v1/"+path, body, nil, &raw); status != http.StatusCreated {
+		s.t.Fatalf("%s %s returned %d %v for %v", method, path, status, raw, body)
+	}
+	out.ID, _ = raw["id"].(string)
+	return out.ID
+}
+
+func (s *worldSeeder) exec(sql string, args ...any) {
+	s.t.Helper()
+	if _, err := s.re.Owner.Exec(s.re.wsCtx, sql, args...); err != nil {
+		s.t.Fatalf("%s: %v", sql, err)
+	}
+}
+
+func (s *worldSeeder) at(value string) time.Time {
+	s.t.Helper()
+	at, err := time.ParseInLocation(worldLayout, value, s.loc)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	return at
+}
+
+func (s *worldSeeder) deal(d worldDeal) {
+	owner := s.me
+	if d.Owner == "colleague" {
+		owner = s.colleague
+	}
+	domain := d.Email[strings.Index(d.Email, "@")+1:]
+	company := s.call(http.MethodPost, "companies", integration.AnyMap{"display_name": d.Company, "source": "manual", "owner_id": owner.String(), "domains": []map[string]any{{"domain": domain, "is_primary": true}}})
+	contact := s.call(http.MethodPost, "contacts", integration.AnyMap{"full_name": d.Contact, "source": "manual", "owner_id": owner.String(), "emails": []map[string]any{{"email": d.Email, "email_type": "work", "is_primary": true}}})
+	id := s.call(http.MethodPost, "deals", integration.AnyMap{"name": d.Name, "amount_minor": d.Amount, "currency": d.Currency, "pipeline_id": s.stages.PipelineID, "stage_id": s.stages.Open, "owner_id": owner.String(), "company_id": company, "source": "manual"})
+	s.exec(`UPDATE deal SET created_at=$2 WHERE id=$1`, id, s.at("2026-03-02 10:00"))
+	s.exec(`UPDATE deal_stage_history SET changed_at=$2 WHERE deal_id=$1`, id, s.at("2026-04-13 10:00"))
+	s.alias[id], s.kind[d.ID], s.mail[d.ID], s.person[d.ID], s.contact[d.ID] = d.ID, "deal", d.Email, d.Contact, contact
+	s.alias["deal "+d.ID] = id
+}
+
+func (s *worldSeeder) lead(l worldLead) {
+	body := integration.AnyMap{"owner_id": s.me.String(), "source": "manual", "full_name": l.Name, "email": l.Email, "company_name": l.Company}
+	id := s.call(http.MethodPost, "leads", body)
+	if l.Source != "" {
+		s.exec(`UPDATE lead SET source=$2 WHERE id=$1`, id, l.Source)
+	}
+	s.exec(`UPDATE lead SET created_at=$2 WHERE id=$1`, id, s.at(l.At))
+	s.alias[id], s.kind[l.ID], s.mail[l.ID], s.person[l.ID] = l.ID, "lead", l.Email, l.Name
+	s.alias["lead "+l.ID] = id
+}
+
+func (s *worldSeeder) links(on string) []integration.AnyMap {
+	if on == "" {
+		return nil
+	}
+	kind := s.kind[on]
+	if kind == "" {
+		s.t.Fatalf("nothing is named %q", on)
+	}
+	links := []integration.AnyMap{{"entity_type": kind, "entity_id": s.alias[kind+" "+on]}}
+	if c := s.contact[on]; c != "" {
+		links = append(links, integration.AnyMap{"entity_type": "contact", "entity_id": c})
+	}
+	return links
+}
+
+func (s *worldSeeder) entry(e worldEntry) {
+	s.t.Helper()
+	at := s.at(e.At)
+	body := integration.AnyMap{"kind": e.Kind, "subject": e.Subject, "source": "manual", "occurred_at": at.Format(time.RFC3339), "links": s.links(e.On)}
+	text := strings.TrimSpace(e.Body)
+	if e.Kind == "email" {
+		from, to, name := s.mail[e.On], sellerMail, s.person[e.On]
+		direction := "inbound"
+		if e.Dir == "out" {
+			from, to, name, direction = sellerMail, s.mail[e.On], "Mia Keller", "outbound"
+		}
+		if e.From != "" {
+			from, to, name = e.From, sellerMail, "Tom Adler"
+		}
+		body["direction"], body["thread_key"] = direction, "<"+e.On+"@mail.test>"
+		body["participants"] = integration.AnyMap{"from": from, "to": []string{to}}
+		own := text
+		if !e.Bare {
+			text += signature(e.Sign, name, from) + s.last[e.On]
+		}
+		s.last[e.On] = quoted(e.Sign, name, from, at, own, s.last[e.On])
+	} else if e.Dir != "" {
+		body["direction"] = map[string]string{"in": "inbound", "out": "outbound"}[e.Dir]
+	}
+	body["body"] = text
+	id := s.call(http.MethodPost, "activities", body)
+	s.exec(`UPDATE activity SET created_at=$2 WHERE id=$1`, id, at)
+	if e.From == colleagueMail {
+		s.exec(`UPDATE activity_participant SET user_id=$2, contact_id=NULL WHERE activity_id=$1 AND role='from'`, id, s.colleague)
+	}
+	if e.Owed != "" {
+		s.exec(`UPDATE activity SET owed_verdict=$2, owed_verdict_at=$3 WHERE id=$1`, id, e.Owed, at)
+	}
+	if e.System != "" {
+		s.exec(`UPDATE activity SET source_system=$2, source_id=$3, captured_by=$4 WHERE id=$1`, id, e.System, "world-"+id, "system:"+e.System)
+	}
+	if e.Parked {
+		to, err := json.Marshal([]string{s.mail[e.On]})
+		if err != nil {
+			s.t.Fatal(err)
+		}
+		s.exec(`INSERT INTO comms_outbound (id, activity_id, user_id, provider, message_id, recipients, subject, body, consent_purpose, status, reason, created_at)
+			VALUES ($1,$2,$3,'gmail',$4,$5::jsonb,$6,$7,'business_correspondence','parked','footer_incomplete',$8)`,
+			ids.NewV7(), id, s.me, id+"@northlight.test", string(to), e.Subject, text, at)
+	}
+	s.alias[id] = e.name()
+}
+
+func (s *worldSeeder) task(task worldTask) {
+	due, timed := task.Due, strings.Contains(task.Due, " ")
+	if !timed {
+		due += " 23:59"
+	}
+	id := s.call(http.MethodPost, "activities", integration.AnyMap{"kind": "task", "subject": task.Subject, "due_at": s.at(due).Format(time.RFC3339), "due_has_time": timed, "assignee_id": s.me.String(), "source": "manual", "occurred_at": s.at(task.At).Format(time.RFC3339), "links": s.links(task.On)})
+	s.exec(`UPDATE activity SET created_at=$2 WHERE id=$1`, id, s.at(task.At))
+	if task.System != "" {
+		s.exec(`UPDATE activity SET source_system=$2, source_id=$3, captured_by='system:overnight' WHERE id=$1`, id, task.System, "world-"+id)
+	}
+	s.alias[id] = task.ID
+}
+
+func signature(lang, name, from string) string {
+	domain := from[strings.Index(from, "@")+1:]
+	greeting, legal := "Best regards", "This message is meant for the addressee only. Did it reach you by mistake? Then please tell us and remove it."
+	switch lang {
+	case "de":
+		greeting, legal = "Mit freundlichen Grüßen", "Diese Nachricht ist nur für den Empfänger bestimmt. Hat sie Sie irrtümlich erreicht, geben Sie uns bitte Bescheid."
+	case "vi":
+		greeting, legal = "Trân trọng", "Email này có thể chứa thông tin bảo mật. Nếu bạn không phải người nhận, vui lòng thông báo cho người gửi."
+	}
+	return fmt.Sprintf("\n\n%s\n\n%s\n+49 30 5550 0%d | %s\nhttps://www.%s\n%s", greeting, name, 100+len(name), from, domain, legal)
+}
+
+func quoted(lang, name, from string, at time.Time, own, before string) string {
+	head := fmt.Sprintf("On %s, %s <%s> wrote:", at.Format("Mon, 2 Jan 2006 at 15:04"), name, from)
+	switch lang {
+	case "de":
+		head = fmt.Sprintf("Am %s schrieb %s <%s>:", at.Format("02.01.2006 um 15:04"), name, from)
+	case "vi":
+		head = fmt.Sprintf("Vào %s, %s <%s> đã viết:", at.Format("15:04 02/01/2006"), name, from)
+	}
+	lines := strings.Split(own+before, "\n")
+	for i, line := range lines {
+		lines[i] = "> " + line
+	}
+	return "\n\n" + head + "\n" + strings.Join(lines, "\n")
+}
+
+var worldUUID = regexp.MustCompile(`[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}`)
+
+// TestZZHomeWorlds writes each world through the API, reads it back through the
+// product's own Home fact builder and saves the scenario that builder produces.
+func TestZZHomeWorlds(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join(os.Getenv("WORLDS"), "*.yaml"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no worlds: %v", err)
+	}
+	for _, file := range files {
+		t.Run(strings.TrimSuffix(filepath.Base(file), ".yaml"), func(t *testing.T) {
+			w := readWorld(t, file)
+			if len(w.Reads) == 0 {
+				w.Reads = w.ownIDs()
+			}
+			for _, part := range w.Include {
+				p := readWorld(t, filepath.Join(os.Getenv("WORLDS"), "parts", part+".yaml"))
+				w.Deals, w.Leads = append(w.Deals, p.Deals...), append(w.Leads, p.Leads...)
+				w.History, w.Tasks = append(w.History, p.History...), append(w.Tasks, p.Tasks...)
+			}
+			saveScenario(t, w)
+		})
+	}
+}
+
+// ownIDs names the records of the case itself. A scenario answers a read of
+// those; a read of the background answers as not found.
+func (w world) ownIDs() []string {
+	var own []string
+	for _, d := range w.Deals {
+		own = append(own, d.ID)
+	}
+	for _, l := range w.Leads {
+		own = append(own, l.ID)
+	}
+	for _, e := range w.History {
+		own = append(own, e.name())
+	}
+	for _, task := range w.Tasks {
+		own = append(own, task.ID)
+	}
+	return own
+}
+
+func (e worldEntry) name() string {
+	if e.ID != "" {
+		return e.ID
+	}
+	return e.On + "-" + e.Kind + "-" + strings.NewReplacer("-", "", ":", "", " ", "-").Replace(e.At[5:])
+}
+
+func readWorld(t *testing.T, file string) world {
+	t.Helper()
+	body, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tree map[string]any
+	if err := yaml.Unmarshal(body, &tree); err != nil {
+		t.Fatal(err)
+	}
+	plain, err := json.Marshal(tree)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var w world
+	strict := json.NewDecoder(bytes.NewReader(plain))
+	strict.DisallowUnknownFields()
+	if err := strict.Decode(&w); err != nil {
+		t.Fatal(file, err)
+	}
+	return w
+}
+
+// wholeNumbers keeps an amount an integer: YAML would print a float64 as 4.8e+06.
+func wholeNumbers(v any) any {
+	switch v := v.(type) {
+	case map[string]any:
+		for k := range v {
+			v[k] = wholeNumbers(v[k])
+		}
+	case []any:
+		for i := range v {
+			v[i] = wholeNumbers(v[i])
+		}
+	case float64:
+		if v == float64(int64(v)) {
+			return int64(v)
+		}
+	}
+	return v
+}
+
+func saveScenario(t *testing.T, w world) {
+	re := setupRunner(t)
+	loc, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := &worldSeeder{t: t, re: re, loc: loc, me: re.sessionUser(t), colleague: re.colleague(t, colleagueMail), stages: apptest.DiscoverSeededPipeline(t, re.AppEnv),
+		alias: map[string]string{}, kind: map[string]string{}, mail: map[string]string{}, person: map[string]string{}, contact: map[string]string{}, last: map[string]string{}}
+	s.exec(`UPDATE app_user SET email=$2, display_name='Mia Keller' WHERE id=$1`, s.me, sellerMail)
+	s.exec(`UPDATE app_user SET display_name='Tom Adler' WHERE id=$1`, s.colleague)
+	for _, d := range w.Deals {
+		s.deal(d)
+	}
+	for _, l := range w.Leads {
+		s.lead(l)
+	}
+	for _, e := range w.History {
+		s.entry(e)
+	}
+	for _, task := range w.Tasks {
+		s.task(task)
+	}
+	clock := s.at(w.Clock)
+	in, tools, err := re.svc.CaptureHome(re.wsCtx, s.me.UUID, clock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range in.Facts {
+		_, id, _ := strings.Cut(in.Facts[i].ID, ":")
+		name, known := s.alias[id]
+		if !known {
+			t.Errorf("fact %s comes from no record of this world", in.Facts[i].ID)
+		}
+		if in.Facts[i].Kind == "sent" {
+			name = "sent-" + name
+		}
+		in.Facts[i].ID = name
+	}
+	var kept []map[string]any
+	for _, tool := range tools {
+		args, ok := tool["args"].(map[string]string)
+		if ok && slices.Contains(w.Reads, s.alias[args["id"]]) {
+			kept = append(kept, tool)
+		}
+	}
+	tools = kept
+	fixture := map[string]any{"clock": clock, "facts": in.Facts, "tools": tools}
+	if len(w.Prior) > 0 {
+		fixture["prior"] = w.Prior
+	}
+	raw, err := json.Marshal(map[string]any{"name": w.Name, "task": "home_review", "site": "home_review", "source": "hand_authored", "sanitized_by": "hand_authored/claude", "fixture": fixture, "expect": w.Expect})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The database stamps the run's own time; the scenario may only know its clock.
+	stamped := regexp.MustCompile(time.Now().UTC().Format("2006-01-02")+`T[0-9:.]+Z`).ReplaceAllString(string(raw), clock.UTC().Format(time.RFC3339))
+	seen := map[string]string{}
+	if today := time.Now().Format(time.DateOnly); strings.Contains(stamped, today) {
+		t.Fatalf("the scenario names the day of this run, %s", today)
+	}
+	text := worldUUID.ReplaceAllStringFunc(stamped, func(id string) string {
+		if seen[id] == "" {
+			seen[id] = fmt.Sprintf("0198f3a1-7c42-7e0b-9d51-%012d", len(seen)+1)
+		}
+		return seen[id]
+	})
+	var tree map[string]any
+	if err := json.Unmarshal([]byte(text), &tree); err != nil {
+		t.Fatal(err)
+	}
+	out, err := yaml.Marshal(wholeNumbers(tree))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(os.Getenv("SCENARIOS"), w.Name+".yaml"), out, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	kinds := map[string]int{}
+	for _, f := range in.Facts {
+		kinds[f.Kind]++
+	}
+	fmt.Printf("WORLD %-52s facts=%d %v tools=%d\n", w.Name, len(in.Facts), kinds, len(tools))
+}

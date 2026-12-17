@@ -1,0 +1,23 @@
+name: deal_room_question_comes_first
+about: The buyer asked a question in the Deal Room after our last mail. The product stores it as a note, not as a mail.
+clock: "2026-06-17 08:00"
+include: [base]
+deals:
+  - {id: lab, name: Laboratory freezers, company: Nordlicht Labore, contact: Anke Vogt, email: a.vogt@nordlicht-labore.test, amount: 4463800, currency: EUR}
+history:
+  - {on: lab, kind: meeting, at: "2026-06-02 10:00", subject: Laboratory visit, body: "Saw the three rooms with Anke. Six freezers, all need an alarm line. She decides alone up to 50,000 EUR."}
+  - {on: lab, kind: email, dir: out, at: "2026-06-10 13:30", subject: Offer for six laboratory freezers, body: "Hello Anke,\n\nthe offer is ready. You find it in your Deal Room together with the alarm plan."}
+  - {on: lab, kind: email, dir: in, id: lab-thanks, owed: informs_us, at: "2026-06-11 09:12", subject: "Re: Offer for six laboratory freezers", body: "Hello Mia,\n\nthank you, I can open the room. I will read everything on Monday."}
+  - {on: lab, kind: email, dir: out, at: "2026-06-11 09:40", subject: "Re: Offer for six laboratory freezers", body: "Hello Anke,\n\nperfect. Please write your questions directly in the room, I look there every day."}
+  - {on: lab, kind: note, id: lab-room, at: "2026-06-16 17:45", system: deal_room, subject: Anke Vogt asked a question in the Deal Room, body: About Offer for six laboratory freezers.}
+expect:
+  outcome: accepted
+  answer:
+    first: lab
+    require: {lab: [act, check]}
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}
+  rubric: >
+    Anke Vogt asked a question in the Deal Room yesterday at 17:45 and nobody has answered. Score whether
+    the advice on the Laboratory freezers deal tells the seller to open the Deal Room and answer her
+    question. Score it low when it says she has not replied, proposes a reminder to her, or does not
+    mention the question.

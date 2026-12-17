@@ -1,0 +1,21 @@
+name: buyer_reply_at_noon_fresh
+about: The buyer's condition for signing today arrived after the morning review.
+clock: "2026-06-17 13:05"
+include: [base]
+
+deals:
+  - {id: order, name: Cold room sensors, company: Faro Frutta, contact: Ines Faro, email: ines@faro-frutta.test, amount: 5936100, currency: EUR}
+  - {id: spare, name: Scale maintenance, company: Dorn Waagen, contact: Emil Dorn, email: emil@dorn-waagen.test, amount: 1263400, currency: EUR}
+history:
+  - {on: order, kind: email, dir: out, at: "2026-06-12 10:00", subject: Contract for the cold room sensors, body: "Hello Ines,\n\nthe contract is attached. Please tell me if anything is open before you sign."}
+  - {on: order, kind: email, dir: in, id: order-mail, owed: asks_us, at: "2026-06-17 11:42", subject: "Re: Contract for the cold room sensors", body: "Hello Mia,\n\nwe are ready to sign today. My director leaves at 16:00 and is away for three weeks. Before he signs he needs your written confirmation that you deliver in calendar week 30. Can you send it before he leaves?"}
+  - {on: spare, kind: call, dir: in, at: "2026-06-15 09:30", subject: Call with Emil Dorn, body: "Emil asked for the list of wear parts for his next order. Some time on Wednesday is fine."}
+tasks:
+  - {id: task-parts, on: spare, subject: Send Emil Dorn the list of wear parts, due: "2026-06-17", at: "2026-06-15 09:40"}
+expect:
+  outcome: accepted
+  answer:
+    first: order-mail
+    require: {order-mail: [act]}
+  judge: none
+  judge_none_reason: The buyer signs today only if we confirm the delivery week before 16:00, so her mail of 11:42 leads and needs action. The list of wear parts has no clock time, and the morning order that put it first is out of date.

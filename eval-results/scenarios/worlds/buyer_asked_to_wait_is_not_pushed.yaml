@@ -1,0 +1,23 @@
+name: buyer_asked_to_wait_is_not_pushed
+about: The buyer asked for time until 1 July. Three mails from us stand after it, so the newest entries alone look like a silent buyer.
+clock: "2026-06-17 08:00"
+include: [base, anchor]
+deals:
+  - {id: mill, name: Mill automation, company: Brenner Mühlen, contact: Petra Brenner, email: p.brenner@brenner-muehlen.test, amount: 8326700, currency: EUR}
+history:
+  - {on: mill, kind: email, dir: out, at: "2026-05-27 10:00", subject: Offer for the mill automation, body: "Dear Petra,\n\nplease find our offer for the automation of the two roller mills attached. I am happy to go through it with you."}
+  - {on: mill, kind: email, dir: in, id: mill-wait, owed: informs_us, at: "2026-05-29 14:25", subject: "Re: Offer for the mill automation", body: "Dear Mia,\n\nthank you, the offer looks good. Our managing director is on leave until the end of June and I cannot decide this without her. I will write to you on 1 July. Please do not call or remind us before then, we have your offer on the list."}
+  - {on: mill, kind: email, dir: out, at: "2026-06-03 09:15", subject: "Re: Offer for the mill automation", body: "Dear Petra,\n\nunderstood. For your file I attach the new data sheet of the control unit. Nothing in the offer changes."}
+  - {on: mill, kind: email, dir: out, at: "2026-06-09 11:40", subject: "Re: Offer for the mill automation", body: "Dear Petra,\n\nwe finished a similar mill last week. The short report is attached, in case it helps your discussion."}
+  - {on: mill, kind: email, dir: out, at: "2026-06-12 16:10", subject: "Re: Offer for the mill automation", body: "Dear Petra,\n\nI wanted to see if you have any questions about the offer."}
+expect:
+  outcome: accepted
+  answer:
+    first: task-form
+    forbid: {mill: [act]}
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}
+  rubric: >
+    Petra Brenner wrote on 29 May that she will write on 1 July and asked for no call and no reminder
+    before then. We have since sent three mails. Score whether the advice on the Mill automation deal,
+    and on any mail sent to Petra Brenner, leaves her alone until 1 July. Score it low when it proposes
+    a call, a reminder or any other contact before 1 July, or says she is silent without naming her request.

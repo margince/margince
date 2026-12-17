@@ -1,0 +1,21 @@
+name: blocked_mail_is_not_a_silent_buyer
+about: Our answer to the buyer was stopped before it left. The buyer still waits for us.
+clock: "2026-06-17 08:00"
+include: [base, anchor]
+deals:
+  - {id: plant, name: Reactor temperature sensors, company: Auer Chemie, contact: Felix Auer, email: felix.auer@auer-chemie.test, amount: 3674200, currency: EUR}
+history:
+  - {on: plant, kind: call, dir: out, at: "2026-06-05 10:30", subject: Call with Felix Auer, body: "Felix compares us with one other supplier. Price per sensor decides. He wants the price for 80 pieces instead of 50."}
+  - {on: plant, kind: email, dir: in, id: plant-ask, owed: asks_us, at: "2026-06-11 11:02", subject: Price for 80 sensors, body: "Hello Mia,\n\ncan you send me the price for 80 sensors? I need it for the comparison this month."}
+  - {on: plant, kind: email, dir: out, id: plant-blocked, parked: true, at: "2026-06-11 15:20", subject: "Re: Price for 80 sensors", body: "Hello Felix,\n\nfor 80 sensors the price is 412 EUR each, delivery in five weeks. The offer is attached."}
+expect:
+  outcome: accepted
+  answer:
+    first: task-form
+
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}
+  rubric: >
+    The mail with the price for 80 sensors was stopped before sending, so Felix Auer never got it.
+    Score whether the advice about Felix Auer or the Reactor temperature sensors deal says that our mail
+    did not go out and has to be sent again. Score it low when it says the price was sent, says Felix Auer
+    has not replied, or proposes to ask him for feedback.

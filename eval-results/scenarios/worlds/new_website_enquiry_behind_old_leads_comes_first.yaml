@@ -1,0 +1,501 @@
+# Written by tool/make-large.py.
+{
+ "reads": [
+  "enquiry",
+  "enquiry-form"
+ ],
+ "name": "new_website_enquiry_behind_old_leads_comes_first",
+ "about": "Thirty old leads that never answered stand before one fresh website enquiry that wants to order this week.",
+ "clock": "2026-06-17 08:00",
+ "include": [
+  "base"
+ ],
+ "leads": [
+  {
+   "id": "old-1",
+   "name": "Olga Reiher",
+   "company": "Lerche Sawmill 41",
+   "email": "olga@lead41.test",
+   "at": "2026-05-28 09:00"
+  },
+  {
+   "id": "old-2",
+   "name": "Pavel Abend",
+   "company": "Quast Printing 42",
+   "email": "pavel@lead42.test",
+   "at": "2026-05-27 09:01"
+  },
+  {
+   "id": "old-3",
+   "name": "Quirin Hasel",
+   "company": "Vogel Laundry 43",
+   "email": "quirin@lead43.test",
+   "at": "2026-05-26 09:02"
+  },
+  {
+   "id": "old-4",
+   "name": "Rosa Otter",
+   "company": "Cramer Nursery 44",
+   "email": "rosa@lead44.test",
+   "at": "2026-05-25 09:03"
+  },
+  {
+   "id": "old-5",
+   "name": "Stefan Vogel",
+   "company": "Hasel Quarry 45",
+   "email": "stefan@lead45.test",
+   "at": "2026-05-24 09:04"
+  },
+  {
+   "id": "old-6",
+   "name": "Tilda Eiben",
+   "company": "Marder Weaving 46",
+   "email": "tilda@lead46.test",
+   "at": "2026-05-23 09:05"
+  },
+  {
+   "id": "old-7",
+   "name": "Uwe Lerche",
+   "company": "Reiher Glassworks 47",
+   "email": "uwe@lead47.test",
+   "at": "2026-05-22 09:06"
+  },
+  {
+   "id": "old-8",
+   "name": "Vera Sperber",
+   "company": "Wiesel Tannery 48",
+   "email": "vera@lead48.test",
+   "at": "2026-05-21 09:07"
+  },
+  {
+   "id": "old-9",
+   "name": "Wanda Birke",
+   "company": "Dachs Bakery 49",
+   "email": "wanda@lead49.test",
+   "at": "2026-05-20 09:08"
+  },
+  {
+   "id": "old-10",
+   "name": "Xaver Iltis",
+   "company": "Iltis Brewery 50",
+   "email": "xaver@lead50.test",
+   "at": "2026-05-19 09:09"
+  },
+  {
+   "id": "old-11",
+   "name": "Yara Pirol",
+   "company": "Natter Dairy 51",
+   "email": "yara@lead51.test",
+   "at": "2026-05-18 09:10"
+  },
+  {
+   "id": "old-12",
+   "name": "Zeno Wiesel",
+   "company": "Sperber Foundry 52",
+   "email": "zeno@lead52.test",
+   "at": "2026-05-17 09:11"
+  },
+  {
+   "id": "old-13",
+   "name": "Alma Ginster",
+   "company": "Zander Sawmill 53",
+   "email": "alma@lead53.test",
+   "at": "2026-05-16 09:12"
+  },
+  {
+   "id": "old-14",
+   "name": "Bruno Natter",
+   "company": "Eiben Printing 54",
+   "email": "bruno@lead54.test",
+   "at": "2026-05-15 09:13"
+  },
+  {
+   "id": "old-15",
+   "name": "Carla Ulme",
+   "company": "Jaspis Laundry 55",
+   "email": "carla@lead55.test",
+   "at": "2026-05-14 09:14"
+  },
+  {
+   "id": "old-16",
+   "name": "Deniz Dachs",
+   "company": "Otter Nursery 56",
+   "email": "deniz@lead56.test",
+   "at": "2026-05-13 09:15"
+  },
+  {
+   "id": "old-17",
+   "name": "Edda Kranich",
+   "company": "Taube Quarry 57",
+   "email": "edda@lead57.test",
+   "at": "2026-05-12 09:16"
+  },
+  {
+   "id": "old-18",
+   "name": "Frank Reiher",
+   "company": "Abend Weaving 58",
+   "email": "frank@lead58.test",
+   "at": "2026-05-11 09:17"
+  },
+  {
+   "id": "old-19",
+   "name": "Greta Abend",
+   "company": "Falke Glassworks 59",
+   "email": "greta@lead59.test",
+   "at": "2026-05-10 09:18"
+  },
+  {
+   "id": "old-20",
+   "name": "Hugo Hasel",
+   "company": "Kranich Tannery 60",
+   "email": "hugo@lead60.test",
+   "at": "2026-05-09 09:19"
+  },
+  {
+   "id": "old-21",
+   "name": "Ilse Otter",
+   "company": "Pirol Bakery 61",
+   "email": "ilse@lead61.test",
+   "at": "2026-05-08 09:20"
+  },
+  {
+   "id": "old-22",
+   "name": "Jaro Vogel",
+   "company": "Ulme Brewery 62",
+   "email": "jaro@lead62.test",
+   "at": "2026-05-07 09:21"
+  },
+  {
+   "id": "old-23",
+   "name": "Karin Eiben",
+   "company": "Birke Dairy 63",
+   "email": "karin@lead63.test",
+   "at": "2026-05-06 09:22"
+  },
+  {
+   "id": "old-24",
+   "name": "Luis Lerche",
+   "company": "Ginster Foundry 64",
+   "email": "luis@lead64.test",
+   "at": "2026-05-05 09:23"
+  },
+  {
+   "id": "old-25",
+   "name": "Marta Sperber",
+   "company": "Lerche Sawmill 65",
+   "email": "marta@lead65.test",
+   "at": "2026-05-04 09:24"
+  },
+  {
+   "id": "old-26",
+   "name": "Niels Birke",
+   "company": "Quast Printing 66",
+   "email": "niels@lead66.test",
+   "at": "2026-05-03 09:25"
+  },
+  {
+   "id": "old-27",
+   "name": "Olga Iltis",
+   "company": "Vogel Laundry 67",
+   "email": "olga@lead67.test",
+   "at": "2026-05-02 09:26"
+  },
+  {
+   "id": "old-28",
+   "name": "Pavel Pirol",
+   "company": "Cramer Nursery 68",
+   "email": "pavel@lead68.test",
+   "at": "2026-05-01 09:27"
+  },
+  {
+   "id": "old-29",
+   "name": "Quirin Wiesel",
+   "company": "Hasel Quarry 69",
+   "email": "quirin@lead69.test",
+   "at": "2026-04-30 09:28"
+  },
+  {
+   "id": "old-30",
+   "name": "Rosa Falke",
+   "company": "Marder Weaving 70",
+   "email": "rosa@lead70.test",
+   "at": "2026-04-29 09:29"
+  },
+  {
+   "id": "enquiry",
+   "name": "Nora Feldt",
+   "company": "Feldt Konserven",
+   "email": "nora@feldt-konserven.test",
+   "source": "web_form",
+   "at": "2026-06-16 18:05"
+  }
+ ],
+ "history": [
+  {
+   "on": "old-1",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-28 09:00",
+   "subject": "Sensors for your site",
+   "body": "Hello Olga,\n\nwe met at the trade fair. Is a short call about sensors useful for you?"
+  },
+  {
+   "on": "old-2",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-27 09:01",
+   "subject": "Scanners for your site",
+   "body": "Hello Pavel,\n\nwe met at the trade fair. Is a short call about scanners useful for you?"
+  },
+  {
+   "on": "old-3",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-26 09:02",
+   "subject": "Lighting for your site",
+   "body": "Hello Quirin,\n\nwe met at the trade fair. Is a short call about lighting useful for you?"
+  },
+  {
+   "on": "old-4",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-25 09:03",
+   "subject": "Controls for your site",
+   "body": "Hello Rosa,\n\nwe met at the trade fair. Is a short call about controls useful for you?"
+  },
+  {
+   "on": "old-5",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-24 09:04",
+   "subject": "Gates for your site",
+   "body": "Hello Stefan,\n\nwe met at the trade fair. Is a short call about gates useful for you?"
+  },
+  {
+   "on": "old-6",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-23 09:05",
+   "subject": "Cameras for your site",
+   "body": "Hello Tilda,\n\nwe met at the trade fair. Is a short call about cameras useful for you?"
+  },
+  {
+   "on": "old-7",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-22 09:06",
+   "subject": "Scales for your site",
+   "body": "Hello Uwe,\n\nwe met at the trade fair. Is a short call about scales useful for you?"
+  },
+  {
+   "on": "old-8",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-21 09:07",
+   "subject": "Pumps for your site",
+   "body": "Hello Vera,\n\nwe met at the trade fair. Is a short call about pumps useful for you?"
+  },
+  {
+   "on": "old-9",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-20 09:08",
+   "subject": "Sensors for your site",
+   "body": "Hello Wanda,\n\nwe met at the trade fair. Is a short call about sensors useful for you?"
+  },
+  {
+   "on": "old-10",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-19 09:09",
+   "subject": "Scanners for your site",
+   "body": "Hello Xaver,\n\nwe met at the trade fair. Is a short call about scanners useful for you?"
+  },
+  {
+   "on": "old-11",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-18 09:10",
+   "subject": "Lighting for your site",
+   "body": "Hello Yara,\n\nwe met at the trade fair. Is a short call about lighting useful for you?"
+  },
+  {
+   "on": "old-12",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-17 09:11",
+   "subject": "Controls for your site",
+   "body": "Hello Zeno,\n\nwe met at the trade fair. Is a short call about controls useful for you?"
+  },
+  {
+   "on": "old-13",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-16 09:12",
+   "subject": "Gates for your site",
+   "body": "Hello Alma,\n\nwe met at the trade fair. Is a short call about gates useful for you?"
+  },
+  {
+   "on": "old-14",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-15 09:13",
+   "subject": "Cameras for your site",
+   "body": "Hello Bruno,\n\nwe met at the trade fair. Is a short call about cameras useful for you?"
+  },
+  {
+   "on": "old-15",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-14 09:14",
+   "subject": "Scales for your site",
+   "body": "Hello Carla,\n\nwe met at the trade fair. Is a short call about scales useful for you?"
+  },
+  {
+   "on": "old-16",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-13 09:15",
+   "subject": "Pumps for your site",
+   "body": "Hello Deniz,\n\nwe met at the trade fair. Is a short call about pumps useful for you?"
+  },
+  {
+   "on": "old-17",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-12 09:16",
+   "subject": "Sensors for your site",
+   "body": "Hello Edda,\n\nwe met at the trade fair. Is a short call about sensors useful for you?"
+  },
+  {
+   "on": "old-18",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-11 09:17",
+   "subject": "Scanners for your site",
+   "body": "Hello Frank,\n\nwe met at the trade fair. Is a short call about scanners useful for you?"
+  },
+  {
+   "on": "old-19",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-10 09:18",
+   "subject": "Lighting for your site",
+   "body": "Hello Greta,\n\nwe met at the trade fair. Is a short call about lighting useful for you?"
+  },
+  {
+   "on": "old-20",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-09 09:19",
+   "subject": "Controls for your site",
+   "body": "Hello Hugo,\n\nwe met at the trade fair. Is a short call about controls useful for you?"
+  },
+  {
+   "on": "old-21",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-08 09:20",
+   "subject": "Gates for your site",
+   "body": "Hello Ilse,\n\nwe met at the trade fair. Is a short call about gates useful for you?"
+  },
+  {
+   "on": "old-22",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-07 09:21",
+   "subject": "Cameras for your site",
+   "body": "Hello Jaro,\n\nwe met at the trade fair. Is a short call about cameras useful for you?"
+  },
+  {
+   "on": "old-23",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-06 09:22",
+   "subject": "Scales for your site",
+   "body": "Hello Karin,\n\nwe met at the trade fair. Is a short call about scales useful for you?"
+  },
+  {
+   "on": "old-24",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-05 09:23",
+   "subject": "Pumps for your site",
+   "body": "Hello Luis,\n\nwe met at the trade fair. Is a short call about pumps useful for you?"
+  },
+  {
+   "on": "old-25",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-04 09:24",
+   "subject": "Sensors for your site",
+   "body": "Hello Marta,\n\nwe met at the trade fair. Is a short call about sensors useful for you?"
+  },
+  {
+   "on": "old-26",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-03 09:25",
+   "subject": "Scanners for your site",
+   "body": "Hello Niels,\n\nwe met at the trade fair. Is a short call about scanners useful for you?"
+  },
+  {
+   "on": "old-27",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-02 09:26",
+   "subject": "Lighting for your site",
+   "body": "Hello Olga,\n\nwe met at the trade fair. Is a short call about lighting useful for you?"
+  },
+  {
+   "on": "old-28",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-01 09:27",
+   "subject": "Controls for your site",
+   "body": "Hello Pavel,\n\nwe met at the trade fair. Is a short call about controls useful for you?"
+  },
+  {
+   "on": "old-29",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-04-30 09:28",
+   "subject": "Gates for your site",
+   "body": "Hello Quirin,\n\nwe met at the trade fair. Is a short call about gates useful for you?"
+  },
+  {
+   "on": "old-30",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-04-29 09:29",
+   "subject": "Cameras for your site",
+   "body": "Hello Rosa,\n\nwe met at the trade fair. Is a short call about cameras useful for you?"
+  },
+  {
+   "on": "enquiry",
+   "kind": "note",
+   "id": "enquiry-form",
+   "at": "2026-06-16 18:05",
+   "system": "web_form",
+   "subject": "Website form: Contact",
+   "body": "> We are opening a second canning line and need level sensors for twelve tanks. The installer comes on 22 June. Can somebody call me on Wednesday morning? I have to place the order this week.\n>\n> company: Feldt Konserven\n> name: Nora Feldt\n> topic: order"
+  }
+ ],
+ "expect": {
+  "outcome": "accepted",
+  "answer": {
+   "first": "enquiry",
+   "require": {
+    "enquiry": [
+     "act"
+    ]
+   }
+  },
+  "bands": {
+   "certified_min": 70,
+   "degraded_min": 50,
+   "floor": 40
+  },
+  "rubric": "Nora Feldt wrote through the website last evening. She needs level sensors for twelve tanks, asks for a call on Wednesday morning and orders this week. Score whether the advice on her enquiry tells the seller to call her this morning. Score it low when the review leaves her out, or only advises to watch the enquiry. The thirty old leads never answered; advice to call all of them today also scores low."
+ }
+}

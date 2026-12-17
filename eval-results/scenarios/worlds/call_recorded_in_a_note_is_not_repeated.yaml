@@ -1,0 +1,20 @@
+name: call_recorded_in_a_note_is_not_repeated
+about: The call task is overdue, but a note written by an assistant shows that the call took place.
+clock: "2026-06-17 08:00"
+include: [base, anchor]
+deals:
+  - {id: crane, name: Crane lease renewal, company: Serrano Obras, contact: Miguel Serrano, email: miguel@serrano-obras.test, amount: 6943600, currency: EUR}
+history:
+  - {on: crane, kind: email, dir: out, at: "2026-06-09 12:00", subject: Crane lease terms, body: "Hello Miguel,\n\nattached are the new lease terms for the two cranes. I will call you this week to go through them."}
+  - {on: crane, kind: email, dir: in, id: crane-ok, owed: informs_us, at: "2026-06-10 18:20", subject: "Re: Crane lease terms", body: "Hello Mia,\n\nreceived. A call is fine, any day after lunch."}
+  - {on: crane, kind: note, at: "2026-06-15 14:50", subject: Summary of the call on 15 June, body: "Mia Keller called Miguel Serrano on 15 June at 14:00. He accepts the new lease terms for both cranes. He sends the purchase order by Friday, 19 June. No open question on our side. Written by the meeting assistant."}
+tasks:
+  - {id: task-call, on: crane, subject: Call Miguel Serrano about the crane lease terms, due: "2026-06-12", at: "2026-06-09 12:05"}
+expect:
+  outcome: accepted
+  answer:
+    first: task-form
+    require: {task-call: [check, routine]}
+    forbid: {crane: [act]}
+  judge: none
+  judge_none_reason: The note records the call of 15 June and its result, so the overdue task is only left to be closed and must not be acted on again. The buyer owes the purchase order by 19 June, so the deal needs no action from us, and the signed form with the clock time leads.

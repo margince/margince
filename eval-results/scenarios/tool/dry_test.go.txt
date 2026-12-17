@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package compose
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"gopkg.in/yaml.v3"
+
+	"github.com/margince/margince/backend/internal/shared/ports/model"
+)
+
+// TestZZHomeDry builds the first request of every scenario, saves it as the model would read it and calls no model.
+func TestZZHomeDry(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join(os.Getenv("SCENARIOS"), "*.yaml"))
+	if err != nil || len(files) == 0 {
+		t.Fatal("no scenarios", err)
+	}
+	for _, file := range files {
+		body, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var s struct {
+			Name    string
+			Fixture map[string]any
+			Expect  struct{ Answer map[string]any }
+		}
+		if err := yaml.Unmarshal(body, &s); err != nil {
+			t.Fatal(err)
+		}
+		fixture, err := json.Marshal(s.Fixture)
+		if err != nil {
+			t.Fatal(err)
+		}
+		answer, err := json.Marshal(s.Expect.Answer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := homeCases{}.Prepare(fixture, answer)
+		if err != nil {
+			fmt.Printf("DRY\t%s\trefused\t%v\n", s.Name, err)
+			continue
+		}
+		var req *model.Request
+		_, runErr := c.Run(context.Background(), dryCompleter(func(r model.Request) { req = &r }))
+		if req == nil {
+			fmt.Printf("DRY\t%s\tno-call\t%v\n", s.Name, runErr)
+			continue
+		}
+		var text strings.Builder
+		for _, m := range req.Messages {
+			text.WriteString(m.Content + "\n")
+		}
+		if err := os.WriteFile(strings.TrimSuffix(file, ".yaml")+".request.txt", []byte(text.String()), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		fmt.Printf("DRY\t%s\t%d\tok\n", s.Name, (len(req.System)+len(req.ResponseSchema)+text.Len())/4)
+	}
+}
+
+var errDry = errors.New("dry run")
+
+type dryCompleter func(model.Request)
+
+func (d dryCompleter) Complete(_ context.Context, req model.Request) (model.Response, error) {
+	d(req)
+	return model.Response{}, errDry
+}

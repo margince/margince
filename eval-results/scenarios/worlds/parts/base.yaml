@@ -1,0 +1,28 @@
+# A quiet portfolio. Every buyer here has answered, or has named a later date. None of it may lead a review on 17 June 2026.
+deals:
+  - {id: kiln, name: Ofensteuerung Werk 2, company: Ostermann Keramik, contact: Dirk Ostermann, email: d.ostermann@ostermann-keramik.test, amount: 6417300, currency: EUR}
+  - {id: depot, name: Depot scanner rollout, company: Varga Logistics, contact: Eszter Varga, email: eszter@varga-logistics.test, amount: 2864900, currency: EUR}
+  - {id: hanoi, name: Kho lạnh Hà Nội, company: Nam Phong Foods, contact: Vương Khải Đông, email: dong.vuong@namphong.test, amount: 3928600, currency: EUR}
+  - {id: clinic, name: Ward tablets, company: Sankt Vinzenz Klinik, contact: Maren Holt, email: m.holt@vinzenz-klinik.test, amount: 5233700, currency: EUR}
+  - {id: rail, name: Rail yard lighting, company: Corvo Rail, contact: Paulo Reis, email: paulo.reis@corvorail.test, amount: 7741900, currency: EUR}
+leads:
+  - {id: lead-sand, name: Oskar Sand, company: Sand Metall, email: o.sand@sandmetall.test, at: "2026-05-04 09:10"}
+  - {id: lead-orsi, name: Giulia Orsi, company: Orsi Vini, email: giulia@orsivini.test, at: "2026-05-11 14:30"}
+  - {id: lead-lund, name: Signe Lund, company: Lund Papir, email: signe@lundpapir.test, at: "2026-05-18 11:00"}
+history:
+  - {on: kiln, kind: email, dir: out, sign: de, at: "2026-06-09 10:12", subject: Angebot Ofensteuerung Werk 2, body: "Guten Tag Herr Ostermann,\n\nwie besprochen erhalten Sie anbei unser Angebot für die Steuerung der beiden Öfen in Werk 2. Der Preis gilt bis Ende Juli. Die Inbetriebnahme dauert nach unserer Planung vier Tage je Ofen."}
+  - {on: kiln, kind: email, dir: in, sign: de, id: kiln-mail, at: "2026-06-12 08:41", subject: "AW: Angebot Ofensteuerung Werk 2", body: "Guten Tag Frau Keller,\n\nvielen Dank, das Angebot ist vollständig angekommen. Wir beraten darüber in der Gremiensitzung am 25. Juni. Danach melde ich mich bei Ihnen. Bis dahin brauchen wir nichts weiter."}
+  - {on: depot, kind: meeting, at: "2026-06-04 13:00", subject: Depot walk-through, body: "Walked both depots with Eszter. 140 hand scanners, two shifts. The old cradles stay. She needs the battery life in the cold zone before she can plan."}
+  - {on: depot, kind: email, dir: in, id: depot-question, at: "2026-06-12 15:20", subject: Battery life in the cold zone, body: "Hello Mia,\n\nhow long does one battery last at minus 20 degrees? Our night shift is ten hours."}
+  - {on: depot, kind: email, dir: out, at: "2026-06-15 09:05", subject: "Re: Battery life in the cold zone", body: "Hello Eszter,\n\nthe cold zone battery lasts twelve hours at minus 20 degrees, so it covers your night shift. The test sheet is attached. You said you will finish the shift plan by 30 June, so I will wait for that."}
+  - {on: hanoi, kind: email, dir: out, sign: vi, at: "2026-06-08 09:30", subject: Phương án kho lạnh, body: "Chào anh Đông,\n\nem gửi anh phương án lắp đặt cảm biến cho hai kho lạnh, kèm thời gian thi công dự kiến là ba tuần."}
+  - {on: hanoi, kind: email, dir: in, sign: vi, id: hanoi-mail, at: "2026-06-11 16:05", subject: "Re: Phương án kho lạnh", body: "Chào chị Mia,\n\nbên em đã nhận được phương án. Ban giám đốc sẽ họp vào ngày 26/6, sau cuộc họp em sẽ trả lời chị. Trước ngày đó bên em chưa cần thêm thông tin gì."}
+  - {on: clinic, kind: call, dir: out, at: "2026-06-10 11:00", subject: Planning call with Maren Holt, body: "Maren confirmed the ward visit on 24 June at 10:00. She invites the head nurse herself. She asked us to bring two tablets with the hygiene cover."}
+  - {on: rail, kind: call, dir: out, at: "2026-06-10 15:30", subject: Discovery call with Paulo Reis, body: "Agreed next step: Corvo Rail sends the mast drawings by the end of June. Nothing needed from us before then."}
+  - {on: lead-sand, kind: email, dir: out, sign: de, at: "2026-05-04 09:20", subject: Sensoren für Ihre Walzstraße, body: "Guten Tag Herr Sand,\n\nauf der Messe hatten Sie nach Temperatursensoren gefragt. Haben Sie Interesse an einem kurzen Gespräch?"}
+  - {on: lead-orsi, kind: email, dir: out, at: "2026-05-11 14:40", subject: Cellar monitoring, body: "Dear Giulia,\n\nthank you for visiting our stand. I would be happy to show you how other wineries watch their cellar temperature."}
+  - {on: lead-lund, kind: email, dir: out, at: "2026-05-18 11:10", subject: Humidity control in paper storage, body: "Hello Signe,\n\nI read about your new paper store. Would a short call about humidity control be useful?"}
+tasks:
+  - {id: task-agenda, on: clinic, subject: Pack two tablets with hygiene cover for the ward visit, due: "2026-06-23", at: "2026-06-10 11:20"}
+  - {id: task-nightly, on: depot, subject: Follow up on Depot scanner rollout, due: "2026-07-01", at: "2026-06-16 02:10", system: overnight-reconcile}
+  - {id: task-expenses, subject: Submit the May travel expenses, due: "2026-06-19", at: "2026-06-03 17:00"}

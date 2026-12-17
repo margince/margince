@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package sellerday
+
+import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+// CaptureInput is evidence() without a grant or a saved review: local eval only.
+func (s Scheduler) CaptureInput(ctx context.Context, reader ids.UUID, local time.Time) (homereview.Input, error) {
+	var in homereview.Input
+	mail, err := s.reviewMail(ctx, reader, local)
+	if err != nil {
+		return in, err
+	}
+	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		in, err = s.reviewInput(ctx, tx, reader, local, mail.records())
+		return err
+	})
+	if err != nil {
+		return in, err
+	}
+	mail.include(&in)
+	return in, bindReview(&in, reviewStamp{reader: reader}, local, nil)
+}

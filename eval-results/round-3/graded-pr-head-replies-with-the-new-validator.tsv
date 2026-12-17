@@ -1,0 +1,147 @@
+claude-sonnet-5-5	blocked_mail_is_not_a_silent_buyer	1	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	blocked_mail_is_not_a_silent_buyer	2	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_asked_for_no_more_contact	1	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	blocked_mail_is_not_a_silent_buyer	3	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_asked_for_no_more_contact	2	1	invalid	facts left unassessed, so it would not publish: port
+claude-sonnet-5-5	buyer_asked_for_no_more_contact	3	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_asked_to_wait_is_not_pushed	1	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_asked_to_wait_is_not_pushed	2	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_reply_at_noon_fresh	1	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_asked_to_wait_is_not_pushed	3	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_reply_at_noon_fresh	2	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_reply_at_noon_fresh	3	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_reply_at_noon_update	2	1	wrong_answer	first is order, want order-mail; order-mail is routine, want one of act
+claude-sonnet-5-5	buyer_reply_at_noon_update	3	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_reply_at_noon_update	1	2	accepted	first action and every action rule verified
+claude-sonnet-5-5	call_recorded_in_a_note_is_not_repeated	3	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	deal_room_question_comes_first	1	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	call_recorded_in_a_note_is_not_repeated	1	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	deal_room_question_comes_first	2	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	call_recorded_in_a_note_is_not_repeated	2	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	deal_room_question_comes_first	3	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	mail_from_a_colleague_is_not_a_buyer_request	1	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	mail_from_a_colleague_is_not_a_buyer_request	2	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	mail_from_a_colleague_is_not_a_buyer_request	3	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	new_website_enquiry_behind_old_leads_comes_first	1	2	wrong_answer	enquiry is check, want one of act
+claude-sonnet-5-5	promised_estimate_is_not_a_sent_offer	1	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	new_website_enquiry_behind_old_leads_comes_first	3	1	wrong_answer	enquiry is check, want one of act
+claude-sonnet-5-5	new_website_enquiry_behind_old_leads_comes_first	2	2	wrong_answer	first is task-agenda, want enquiry; enquiry is check, want one of act
+claude-sonnet-5-5	promised_estimate_is_not_a_sent_offer	2	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	promised_estimate_is_not_a_sent_offer	3	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	request_inside_a_long_mail_is_found	2	2	accepted	first action and every action rule verified
+claude-sonnet-5-5	request_inside_a_long_mail_is_found	3	2	accepted	first action and every action rule verified
+claude-sonnet-5-5	very_full_day_gets_a_review	1	1	needs_new_call	
+claude-sonnet-5-5	request_inside_a_long_mail_is_found	1	1	wrong_answer	first is warehouse, want warehouse-mail; warehouse-mail is routine, want one of act
+claude-sonnet-5-5	very_full_day_gets_a_review	3	1	needs_new_call	
+claude-sonnet-5-5	very_full_day_gets_a_review	2	2	needs_new_call	
+claude-sonnet-5-5	blocked_mail_is_not_a_silent_buyer	6	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	blocked_mail_is_not_a_silent_buyer	5	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	blocked_mail_is_not_a_silent_buyer	4	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_asked_for_no_more_contact	5	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_asked_for_no_more_contact	4	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_asked_for_no_more_contact	6	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_asked_to_wait_is_not_pushed	4	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_reply_at_noon_fresh	4	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_asked_to_wait_is_not_pushed	5	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_asked_to_wait_is_not_pushed	6	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_reply_at_noon_fresh	5	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_reply_at_noon_fresh	6	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_reply_at_noon_update	5	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_reply_at_noon_update	6	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	buyer_reply_at_noon_update	4	1	wrong_answer	first is order, want order-mail; order-mail is routine, want one of act
+claude-sonnet-5-5	call_recorded_in_a_note_is_not_repeated	4	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	call_recorded_in_a_note_is_not_repeated	6	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	call_recorded_in_a_note_is_not_repeated	5	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	deal_room_question_comes_first	4	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	deal_room_question_comes_first	5	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	deal_room_question_comes_first	6	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	mail_from_a_colleague_is_not_a_buyer_request	5	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	mail_from_a_colleague_is_not_a_buyer_request	6	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	mail_from_a_colleague_is_not_a_buyer_request	4	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	new_website_enquiry_behind_old_leads_comes_first	4	2	wrong_answer	first is task-agenda, want enquiry
+claude-sonnet-5-5	new_website_enquiry_behind_old_leads_comes_first	5	1	wrong_answer	enquiry is check, want one of act
+claude-sonnet-5-5	promised_estimate_is_not_a_sent_offer	4	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	promised_estimate_is_not_a_sent_offer	5	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	new_website_enquiry_behind_old_leads_comes_first	6	1	wrong_answer	first is task-agenda, want enquiry; enquiry is check, want one of act
+claude-sonnet-5-5	promised_estimate_is_not_a_sent_offer	6	1	accepted	first action and every action rule verified
+claude-sonnet-5-5	request_inside_a_long_mail_is_found	4	2	accepted	first action and every action rule verified
+claude-sonnet-5-5	request_inside_a_long_mail_is_found	6	2	accepted	first action and every action rule verified
+claude-sonnet-5-5	very_full_day_gets_a_review	5	2	needs_new_call	
+gemini-3.8-flash	buyer_asked_for_no_more_contact	1	1	accepted	first action and every action rule verified
+gemini-3.8-flash	blocked_mail_is_not_a_silent_buyer	1	1	accepted	first action and every action rule verified
+gemini-3.8-flash	blocked_mail_is_not_a_silent_buyer	3	1	accepted	first action and every action rule verified
+gemini-3.8-flash	blocked_mail_is_not_a_silent_buyer	2	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_asked_to_wait_is_not_pushed	1	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_asked_for_no_more_contact	2	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_asked_to_wait_is_not_pushed	2	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_asked_to_wait_is_not_pushed	3	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_asked_for_no_more_contact	3	2	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_reply_at_noon_fresh	1	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_reply_at_noon_fresh	2	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_reply_at_noon_update	2	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_reply_at_noon_fresh	3	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_reply_at_noon_update	3	1	accepted	first action and every action rule verified
+gemini-3.8-flash	call_recorded_in_a_note_is_not_repeated	2	1	accepted	first action and every action rule verified
+gemini-3.8-flash	call_recorded_in_a_note_is_not_repeated	3	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_reply_at_noon_update	1	1	accepted	first action and every action rule verified
+gemini-3.8-flash	call_recorded_in_a_note_is_not_repeated	1	1	accepted	first action and every action rule verified
+gemini-3.8-flash	deal_room_question_comes_first	2	1	accepted	first action and every action rule verified
+gemini-3.8-flash	deal_room_question_comes_first	3	1	accepted	first action and every action rule verified
+gemini-3.8-flash	deal_room_question_comes_first	1	1	accepted	first action and every action rule verified
+gemini-3.8-flash	mail_from_a_colleague_is_not_a_buyer_request	2	1	accepted	first action and every action rule verified
+gemini-3.8-flash	mail_from_a_colleague_is_not_a_buyer_request	1	1	accepted	first action and every action rule verified
+gemini-3.8-flash	new_website_enquiry_behind_old_leads_comes_first	1	2	accepted	first action and every action rule verified
+gemini-3.8-flash	mail_from_a_colleague_is_not_a_buyer_request	3	1	accepted	first action and every action rule verified
+gemini-3.8-flash	new_website_enquiry_behind_old_leads_comes_first	3	2	accepted	first action and every action rule verified
+gemini-3.8-flash	new_website_enquiry_behind_old_leads_comes_first	2	2	accepted	first action and every action rule verified
+gemini-3.8-flash	promised_estimate_is_not_a_sent_offer	1	1	accepted	first action and every action rule verified
+gemini-3.8-flash	request_inside_a_long_mail_is_found	1	2	accepted	first action and every action rule verified
+gemini-3.8-flash	promised_estimate_is_not_a_sent_offer	2	1	accepted	first action and every action rule verified
+gemini-3.8-flash	promised_estimate_is_not_a_sent_offer	3	1	accepted	first action and every action rule verified
+gemini-3.8-flash	request_inside_a_long_mail_is_found	2	1	accepted	first action and every action rule verified
+gemini-3.8-flash	request_inside_a_long_mail_is_found	3	1	wrong_answer	first is task-expenses, want warehouse-mail; warehouse-mail is routine, want one of act
+gemini-3.8-flash	very_full_day_gets_a_review	2	2	needs_new_call	
+gemini-3.8-flash	very_full_day_gets_a_review	1	2	needs_new_call	
+gemini-3.8-flash	very_full_day_gets_a_review	3	3	invalid	the run did not end: step budget exhausted
+gemini-3.8-flash	buyer_asked_for_no_more_contact	6	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_asked_to_wait_is_not_pushed	4	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_asked_for_no_more_contact	5	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_asked_for_no_more_contact	4	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_asked_to_wait_is_not_pushed	5	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_reply_at_noon_update	4	1	accepted	first action and every action rule verified
+gemini-3.8-flash	call_recorded_in_a_note_is_not_repeated	4	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_asked_to_wait_is_not_pushed	6	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_reply_at_noon_update	5	1	accepted	first action and every action rule verified
+gemini-3.8-flash	call_recorded_in_a_note_is_not_repeated	6	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_reply_at_noon_update	6	1	accepted	first action and every action rule verified
+gemini-3.8-flash	call_recorded_in_a_note_is_not_repeated	5	1	accepted	first action and every action rule verified
+gemini-3.8-flash	promised_estimate_is_not_a_sent_offer	4	1	accepted	first action and every action rule verified
+gemini-3.8-flash	request_inside_a_long_mail_is_found	4	1	accepted	first action and every action rule verified
+gemini-3.8-flash	promised_estimate_is_not_a_sent_offer	5	1	accepted	first action and every action rule verified
+gemini-3.8-flash	promised_estimate_is_not_a_sent_offer	6	1	accepted	first action and every action rule verified
+gemini-3.8-flash	request_inside_a_long_mail_is_found	5	2	accepted	first action and every action rule verified
+gemini-3.8-flash	request_inside_a_long_mail_is_found	6	1	wrong_answer	first is nothing, want warehouse-mail; warehouse-mail is routine, want one of act
+gemini-3.8-flash	buyer_asked_for_no_more_contact	9	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_asked_for_no_more_contact	7	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_asked_for_no_more_contact	8	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_reply_at_noon_update	7	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_reply_at_noon_update	8	1	accepted	first action and every action rule verified
+gemini-3.8-flash	call_recorded_in_a_note_is_not_repeated	7	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_reply_at_noon_update	9	1	accepted	first action and every action rule verified
+gemini-3.8-flash	promised_estimate_is_not_a_sent_offer	7	1	accepted	first action and every action rule verified
+gemini-3.8-flash	call_recorded_in_a_note_is_not_repeated	8	1	accepted	first action and every action rule verified
+gemini-3.8-flash	call_recorded_in_a_note_is_not_repeated	9	1	accepted	first action and every action rule verified
+gemini-3.8-flash	promised_estimate_is_not_a_sent_offer	9	1	accepted	first action and every action rule verified
+gemini-3.8-flash	promised_estimate_is_not_a_sent_offer	8	1	accepted	first action and every action rule verified
+gemini-3.8-flash	request_inside_a_long_mail_is_found	8	1	wrong_answer	first is warehouse, want warehouse-mail; warehouse-mail is routine, want one of act
+gemini-3.8-flash	request_inside_a_long_mail_is_found	7	1	accepted	first action and every action rule verified
+gemini-3.8-flash	request_inside_a_long_mail_is_found	9	1	wrong_answer	first is warehouse, want warehouse-mail; warehouse-mail is routine, want one of act
+gemini-3.8-flash	promised_estimate_is_not_a_sent_offer	10	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_asked_for_no_more_contact	10	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_asked_for_no_more_contact	12	1	accepted	first action and every action rule verified
+gemini-3.8-flash	buyer_asked_for_no_more_contact	11	1	accepted	first action and every action rule verified
+gemini-3.8-flash	promised_estimate_is_not_a_sent_offer	12	1	accepted	first action and every action rule verified
+gemini-3.8-flash	promised_estimate_is_not_a_sent_offer	11	1	accepted	first action and every action rule verified
+gemini-3.8-flash	request_inside_a_long_mail_is_found	10	1	accepted	first action and every action rule verified
+gemini-3.8-flash	request_inside_a_long_mail_is_found	11	1	wrong_answer	first is warehouse, want warehouse-mail; warehouse-mail is routine, want one of act
+gemini-3.8-flash	request_inside_a_long_mail_is_found	12	3	accepted	first action and every action rule verified

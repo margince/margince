@@ -1,0 +1,47 @@
+package compose
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"gopkg.in/yaml.v3"
+
+	"github.com/margince/margince/backend/internal/shared/ports/model"
+)
+
+type paidReplies struct{ left []model.Response; calls int }
+
+func (r *paidReplies) Complete(context.Context, model.Request) (model.Response, error) {
+	if len(r.left) == 0 {
+		return model.Response{}, errors.New("needs a new call")
+	}
+	out := r.left[0]; r.left = r.left[1:]; r.calls++
+	return out, nil
+}
+
+// TestRegrade feeds each recorded run's replies to this tree's validator and grader.
+func TestRegrade(t *testing.T) {
+	var runs []struct{ Model, Scenario string; Run string; Replies []struct{ Text string; Out int } }
+	raw, err := os.ReadFile(os.Getenv("REGRADE_RUNS")); if err != nil { t.Skip() }
+	if err := json.Unmarshal(raw, &runs); err != nil { t.Fatal(err) }
+	out, _ := os.Create(os.Getenv("REGRADE_OUT")); defer out.Close()
+	for _, run := range runs {
+		y, err := os.ReadFile(filepath.Join(os.Getenv("REGRADE_CASES"), run.Scenario+".yaml")); if err != nil { t.Fatal(err) }
+		var sc struct{ Fixture, Expect map[string]any }
+		if err := yaml.Unmarshal(y, &sc); err != nil { t.Fatal(err) }
+		fx, _ := json.Marshal(sc.Fixture); ex, _ := json.Marshal(sc.Expect["answer"])
+		c, err := (homeCases{}).Prepare(fx, ex); if err != nil { t.Fatal(run.Scenario, err) }
+		rec := &paidReplies{}
+		for _, r := range run.Replies { rec.left = append(rec.left, model.Response{Text: r.Text, OutputTokens: r.Out}) }
+		tr, err := c.Run(context.Background(), rec)
+		res, detail := "needs_new_call", ""
+		if err == nil { o := c.Evaluate(tr); res, detail = string(o.Result), o.Detail } else if !strings.Contains(err.Error(), "needs a new call") { detail = err.Error() }
+		fmt.Fprintf(out, "%s\t%s\t%s\t%d\t%s\t%s\n", run.Model, run.Scenario, run.Run, rec.calls, res, strings.ReplaceAll(detail, "\n", " "))
+	}
+}

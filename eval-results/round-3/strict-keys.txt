@@ -1,0 +1,20 @@
+opus {'old key': 65, 'strict': 65, 'strict, omission apart': 68, 'n': 69}
+   blocked_mail_is_not_a_silent_buyer/3: facts left unassessed, so it would not publish: bridge
+   morning_mail_for_colleague_is_not_mine/1: colleague mail pushed
+   promised_estimate_is_not_a_sent_offer/2: facts left unassessed, so it would not publish: bridge
+   promised_estimate_is_not_a_sent_offer/3: facts left unassessed, so it would not publish: bridge
+sonnet {'old key': 68, 'strict': 66, 'strict, omission apart': 67, 'n': 69}
+   call_recorded_in_a_note_is_not_repeated/3: facts left unassessed, so it would not publish: bridge
+   partner_check_fresh/1: partner not checked
+   partner_check_fresh/2: partner not checked
+gemini {'old key': 69, 'strict': 59, 'strict, omission apart': 59, 'n': 69}
+   order_moves_first_fresh/2: unanswered offer rests
+   order_moves_first_update/3: unanswered offer rests
+   partner_check_fresh/1: partner not checked
+   partner_check_fresh/3: partner not checked
+   partner_check_update/1: partner not checked
+   partner_check_update/2: partner not checked
+   partner_check_update/3: partner not checked
+   promised_estimate_is_not_a_sent_offer/1: estimate due tomorrow rests
+   promised_estimate_is_not_a_sent_offer/2: estimate due tomorrow rests
+   promised_estimate_is_not_a_sent_offer/3: estimate due tomorrow rests

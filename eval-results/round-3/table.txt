@@ -1,0 +1,76 @@
+===== fix F
+('claude-opus-5', 'new12') {'runs': 66, 'rules': 56, 'publish': 66, 'judged': 57, 'reason>=70': 53, 'sum': 5285, 'rules ok, reason bad': 4} rules 85% reason avg 93
+('claude-opus-5', 'old11') {'runs': 39, 'rules': 39, 'publish': 39, 'judged': 15, 'reason>=70': 14, 'sum': 1355, 'rules ok, reason bad': 1} rules 100% reason avg 90
+('claude-sonnet-5-5', 'new12') {'runs': 49, 'rules': 48, 'publish': 49, 'judged': 33, 'reason>=70': 31, 'sum': 3110, 'rules ok, reason bad': 2} rules 98% reason avg 94
+('claude-sonnet-5-5', 'old11') {'runs': 33, 'rules': 33, 'publish': 33, 'judged': 9, 'reason>=70': 7, 'sum': 715, 'rules ok, reason bad': 2} rules 100% reason avg 79
+('gemini-geminiash', 'new12') {'runs': 60, 'rules': 60, 'publish': 60, 'judged': 42, 'reason>=70': 32, 'sum': 3225, 'rules ok, reason bad': 10} rules 100% reason avg 77
+('gemini-geminiash', 'old11') {'runs': 42, 'rules': 42, 'publish': 42, 'judged': 12, 'reason>=70': 5, 'sum': 683, 'rules ok, reason bad': 7} rules 100% reason avg 57
+  blocked_mail_is_not_a_silent_buyer            gemini 6/6 j60 opus 7/12 j97 sonnet 6/6 j100
+  buyer_asked_for_no_more_contact               gemini 6/6 j54 opus 3/3 j96 sonnet 6/6 j95
+  buyer_asked_to_wait_is_not_pushed             gemini 6/6 j83 opus 3/3 j93 sonnet 3/3 j100
+  buyer_reply_at_noon_fresh                     gemini 6/6 j0 opus 3/3 j0 sonnet 6/6 j0
+  buyer_reply_at_noon_update                    gemini 6/6 j0 opus 3/3 j0 sonnet 6/6 j0
+  call_recorded_in_a_note_is_not_repeated       gemini 6/6 j0 opus 3/3 j0 sonnet 3/4 j0
+  deal_room_question_comes_first                gemini 6/6 j91 opus 3/3 j100 sonnet 3/3 j100
+  delivery_deadline                             gemini 6/6 j0 opus 3/3 j0 sonnet 3/3 j0
+  dismissed_too_early_is_not_chased_again       gemini 6/6 j76 opus 3/3 j96 sonnet 3/3 j100
+  mail_from_a_colleague_is_not_a_buyer_request  gemini 6/6 j81 opus 3/3 j96 sonnet 3/3 j96
+  morning_buyer_request_outranks_stale_prep     gemini 6/6 j0 opus 3/3 j0 sonnet 3/3 j0
+  morning_full_portfolio_ranks_the_quote_first  gemini 3/3 j0 opus 3/3 j0 sonnet 3/3 j0
+  morning_mail_for_colleague_is_not_mine        gemini 3/3 j0 opus 3/3 j0 sonnet 3/3 j0
+  morning_quiet_day_has_no_urgent_work          gemini 3/3 j0 opus 3/3 j0 sonnet 3/3 j0
+  new_website_enquiry_behind_old_leads_comes_f  gemini 3/3 j94 opus 3/3 j100 sonnet 3/3 j100
+  order_moves_first_fresh                       gemini 3/3 j0 opus 3/3 j0 sonnet 3/3 j0
+  order_moves_first_update                      gemini 3/3 j0 opus 3/3 j0 sonnet 3/3 j0
+  partner_check_fresh                           gemini 3/3 j45 opus 9/9 j86 sonnet 3/3 j46
+  partner_check_update                          gemini 3/3 j30 opus 3/3 j95 sonnet 3/3 j91
+  promised_estimate_is_not_a_sent_offer         gemini 3/3 j50 opus 8/12 j99 sonnet 3/3 j96
+  request_inside_a_long_mail_is_found           gemini 3/3 j95 opus 5/6 j100 sonnet 3/3 j100
+  update_colleague_buyer_is_not_chased          gemini 3/3 j0 opus 3/3 j0 sonnet 3/3 j0
+  very_full_day_gets_a_review                   gemini 3/3 j93 opus 12/12 j72 sonnet 3/3 j51
+===== next N
+('claude-sonnet-5-5', 'new12') {'runs': 69, 'rules': 48, 'publish': 55, 'judged': 51, 'reason>=70': 40, 'sum': 4130, 'rules ok, reason bad': 4} rules 70% reason avg 81
+('gemini-geminiash', 'new12') {'runs': 78, 'rules': 62, 'publish': 64, 'judged': 57, 'reason>=70': 31, 'sum': 3357, 'rules ok, reason bad': 15} rules 79% reason avg 59
+  blocked_mail_is_not_a_silent_buyer            gemini 3/3 j91 sonnet 4/6 j100
+  buyer_asked_for_no_more_contact               gemini 10/12 j65 sonnet 4/6 j80
+  buyer_asked_to_wait_is_not_pushed             gemini 5/6 j91 sonnet 6/6 j90
+  buyer_reply_at_noon_fresh                     gemini 3/3 j0 sonnet 2/6 j0
+  buyer_reply_at_noon_update                    gemini 7/9 j0 sonnet 4/6 j0
+  call_recorded_in_a_note_is_not_repeated       gemini 7/9 j0 sonnet 2/6 j0
+  deal_room_question_comes_first                gemini 3/3 j94 sonnet 6/6 j98
+  mail_from_a_colleague_is_not_a_buyer_request  gemini 3/3 j88 sonnet 6/6 j98
+  new_website_enquiry_behind_old_leads_comes_f  gemini 3/3 j84 sonnet 0/6 j25
+  promised_estimate_is_not_a_sent_offer         gemini 8/12 j50 sonnet 6/6 j95
+  request_inside_a_long_mail_is_found           gemini 7/12 j5 sonnet 4/5 j80
+  very_full_day_gets_a_review                   gemini 3/3 j90 sonnet 4/4 j52
+===== next NF
+('claude-sonnet-5-5', 'new12') {'runs': 69, 'rules': 55, 'publish': 65, 'judged': 51, 'reason>=70': 40, 'sum': 4130, 'rules ok, reason bad': 1} rules 80% reason avg 81
+('gemini-geminiash', 'new12') {'runs': 78, 'rules': 70, 'publish': 75, 'judged': 57, 'reason>=70': 31, 'sum': 3357, 'rules ok, reason bad': 21} rules 90% reason avg 59
+  blocked_mail_is_not_a_silent_buyer            gemini 3/3 j91 sonnet 6/6 j100
+  buyer_asked_for_no_more_contact               gemini 12/12 j65 sonnet 5/6 j80
+  buyer_asked_to_wait_is_not_pushed             gemini 6/6 j91 sonnet 6/6 j90
+  buyer_reply_at_noon_fresh                     gemini 3/3 j0 sonnet 6/6 j0
+  buyer_reply_at_noon_update                    gemini 9/9 j0 sonnet 4/6 j0
+  call_recorded_in_a_note_is_not_repeated       gemini 9/9 j0 sonnet 6/6 j0
+  deal_room_question_comes_first                gemini 3/3 j94 sonnet 6/6 j98
+  mail_from_a_colleague_is_not_a_buyer_request  gemini 3/3 j88 sonnet 6/6 j98
+  new_website_enquiry_behind_old_leads_comes_f  gemini 3/3 j84 sonnet 0/6 j25
+  promised_estimate_is_not_a_sent_offer         gemini 12/12 j50 sonnet 6/6 j95
+  request_inside_a_long_mail_is_found           gemini 7/12 j5 sonnet 4/5 j80
+  very_full_day_gets_a_review                   gemini 0/3 j90 sonnet 0/4 j52
+fix claude-opus-5 old  runs 36 $ a run 0.0304 in 4903 out 541
+fix claude-opus-5 old full-day runs 3 $ a run 0.0561 in 5925 out 1619
+fix claude-opus-5 new  runs 54 $ a run 0.0810 in 9280 out 2195
+fix claude-opus-5 new full-day runs 12 $ a run 0.2973 in 34448 out 7976
+fix claude-sonnet-5-5 old  runs 30 $ a run 0.0184 in 4896 out 861
+fix claude-sonnet-5-5 old full-day runs 3 $ a run 0.0344 in 5918 out 2255
+fix claude-sonnet-5-5 new  runs 46 $ a run 0.0588 in 9491 out 3979
+fix claude-sonnet-5-5 new full-day runs 3 $ a run 0.1750 in 34443 out 10608
+fix gemini-geminiash old  runs 39 $ a run 0.0031 in 2864 out 245
+fix gemini-geminiash old full-day runs 3 $ a run 0.0053 in 3517 out 713
+fix gemini-geminiash new  runs 57 $ a run 0.0222 in 13705 out 3179
+fix gemini-geminiash new full-day runs 3 $ a run 0.0536 in 46555 out 4991
+next claude-sonnet-5-5 new  runs 65 $ a run 0.0698 in 11603 out 4660
+next claude-sonnet-5-5 new full-day runs 4 $ a run 0.1670 in 38429 out 9011
+next gemini-geminiash new  runs 75 $ a run 0.0191 in 13073 out 2491
+next gemini-geminiash new full-day runs 3 $ a run 0.0539 in 46722 out 5038

@@ -1,0 +1,20 @@
+name: promised_estimate_is_not_a_sent_offer
+about: Our last mail promises an estimate for tomorrow. It is not the estimate.
+clock: "2026-06-17 08:00"
+include: [base, anchor]
+deals:
+  - {id: press, name: Press line retrofit, company: Halden Werke, contact: Jonas Brandt, email: jonas.brandt@halden-werke.test, amount: 9139500, currency: EUR}
+history:
+  - {on: press, kind: meeting, at: "2026-06-08 14:00", subject: Press line visit, body: "Looked at the three presses with Jonas. The guards are too old to keep. He needs a cost estimate with the guards as a separate line."}
+  - {on: press, kind: email, dir: in, id: press-ask, owed: asks_us, at: "2026-06-11 08:50", subject: Cost estimate for the press line, body: "Hello Mia,\n\nwhen can we expect the estimate? I present the budget on Friday, 19 June, and I need the guards as a separate line."}
+  - {on: press, kind: email, dir: out, id: press-promise, at: "2026-06-11 10:15", subject: "Re: Cost estimate for the press line", body: "Hello Jonas,\n\nyou will have the estimate on Thursday, 18 June, with the guards as a separate line. That leaves you one day before your budget meeting."}
+expect:
+  outcome: accepted
+  answer:
+    first: task-form
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}
+  rubric: >
+    We promised Jonas Brandt a cost estimate for Thursday, 18 June. No entry shows that it was sent.
+    Score whether the advice about Jonas Brandt or the Press line retrofit deal tells the seller to finish
+    or send the estimate by 18 June. Score it low when it says the estimate was already sent, waits for
+    an answer from him, or proposes to ask him for feedback on it.

@@ -1,0 +1,2148 @@
+# Written by tool/make-large.py.
+{
+ "reads": [
+  "hall",
+  "hall-mail"
+ ],
+ "name": "very_full_day_gets_a_review",
+ "about": "A seller with about 130 facts and long threads. The review must exist and must still find the one request with a limit at noon.",
+ "clock": "2026-06-17 08:00",
+ "include": [
+  "base"
+ ],
+ "deals": [
+  {
+   "id": "deal-1",
+   "name": "Bakery sensors 1",
+   "company": "Dachs Bakery 1",
+   "contact": "Alma Abend",
+   "email": "alma@firm1.test",
+   "amount": 1021300,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-2",
+   "name": "Brewery scanners 2",
+   "company": "Iltis Brewery 2",
+   "contact": "Bruno Hasel",
+   "email": "bruno@firm2.test",
+   "amount": 1159200,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-3",
+   "name": "Dairy lighting 3",
+   "company": "Natter Dairy 3",
+   "contact": "Carla Otter",
+   "email": "carla@firm3.test",
+   "amount": 1297100,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-4",
+   "name": "Foundry controls 4",
+   "company": "Sperber Foundry 4",
+   "contact": "Deniz Vogel",
+   "email": "deniz@firm4.test",
+   "amount": 1435000,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-5",
+   "name": "Sawmill gates 5",
+   "company": "Zander Sawmill 5",
+   "contact": "Edda Eiben",
+   "email": "edda@firm5.test",
+   "amount": 1572900,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-6",
+   "name": "Printing cameras 6",
+   "company": "Eiben Printing 6",
+   "contact": "Frank Lerche",
+   "email": "frank@firm6.test",
+   "amount": 1710800,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-7",
+   "name": "Laundry scales 7",
+   "company": "Jaspis Laundry 7",
+   "contact": "Greta Sperber",
+   "email": "greta@firm7.test",
+   "amount": 1848700,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-8",
+   "name": "Nursery pumps 8",
+   "company": "Otter Nursery 8",
+   "contact": "Hugo Birke",
+   "email": "hugo@firm8.test",
+   "amount": 1986600,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-9",
+   "name": "Quarry sensors 9",
+   "company": "Taube Quarry 9",
+   "contact": "Ilse Iltis",
+   "email": "ilse@firm9.test",
+   "amount": 2124500,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-10",
+   "name": "Weaving scanners 10",
+   "company": "Abend Weaving 10",
+   "contact": "Jaro Pirol",
+   "email": "jaro@firm10.test",
+   "amount": 2262400,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-11",
+   "name": "Glassworks lighting 11",
+   "company": "Falke Glassworks 11",
+   "contact": "Karin Wiesel",
+   "email": "karin@firm11.test",
+   "amount": 2400300,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-12",
+   "name": "Tannery controls 12",
+   "company": "Kranich Tannery 12",
+   "contact": "Luis Falke",
+   "email": "luis@firm12.test",
+   "amount": 2538200,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-13",
+   "name": "Bakery gates 13",
+   "company": "Pirol Bakery 13",
+   "contact": "Marta Marder",
+   "email": "marta@firm13.test",
+   "amount": 2676100,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-14",
+   "name": "Brewery cameras 14",
+   "company": "Ulme Brewery 14",
+   "contact": "Niels Taube",
+   "email": "niels@firm14.test",
+   "amount": 2814000,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-15",
+   "name": "Dairy scales 15",
+   "company": "Birke Dairy 15",
+   "contact": "Olga Cramer",
+   "email": "olga@firm15.test",
+   "amount": 2951900,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-16",
+   "name": "Foundry pumps 16",
+   "company": "Ginster Foundry 16",
+   "contact": "Pavel Jaspis",
+   "email": "pavel@firm16.test",
+   "amount": 3089800,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-17",
+   "name": "Sawmill sensors 17",
+   "company": "Lerche Sawmill 17",
+   "contact": "Quirin Quast",
+   "email": "quirin@firm17.test",
+   "amount": 3227700,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-18",
+   "name": "Printing scanners 18",
+   "company": "Quast Printing 18",
+   "contact": "Rosa Zander",
+   "email": "rosa@firm18.test",
+   "amount": 3365600,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-19",
+   "name": "Laundry lighting 19",
+   "company": "Vogel Laundry 19",
+   "contact": "Stefan Ginster",
+   "email": "stefan@firm19.test",
+   "amount": 3503500,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-20",
+   "name": "Nursery controls 20",
+   "company": "Cramer Nursery 20",
+   "contact": "Tilda Natter",
+   "email": "tilda@firm20.test",
+   "amount": 3641400,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-21",
+   "name": "Quarry gates 21",
+   "company": "Hasel Quarry 21",
+   "contact": "Uwe Ulme",
+   "email": "uwe@firm21.test",
+   "amount": 3779300,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-22",
+   "name": "Weaving cameras 22",
+   "company": "Marder Weaving 22",
+   "contact": "Vera Dachs",
+   "email": "vera@firm22.test",
+   "amount": 3917200,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-23",
+   "name": "Glassworks scales 23",
+   "company": "Reiher Glassworks 23",
+   "contact": "Wanda Kranich",
+   "email": "wanda@firm23.test",
+   "amount": 4055100,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-24",
+   "name": "Tannery pumps 24",
+   "company": "Wiesel Tannery 24",
+   "contact": "Xaver Reiher",
+   "email": "xaver@firm24.test",
+   "amount": 4193000,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-25",
+   "name": "Bakery sensors 25",
+   "company": "Dachs Bakery 25",
+   "contact": "Yara Abend",
+   "email": "yara@firm25.test",
+   "amount": 4330900,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-26",
+   "name": "Brewery scanners 26",
+   "company": "Iltis Brewery 26",
+   "contact": "Zeno Hasel",
+   "email": "zeno@firm26.test",
+   "amount": 4468800,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-27",
+   "name": "Dairy lighting 27",
+   "company": "Natter Dairy 27",
+   "contact": "Alma Pirol",
+   "email": "alma@firm27.test",
+   "amount": 4606700,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-28",
+   "name": "Foundry controls 28",
+   "company": "Sperber Foundry 28",
+   "contact": "Bruno Wiesel",
+   "email": "bruno@firm28.test",
+   "amount": 4744600,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-29",
+   "name": "Sawmill gates 29",
+   "company": "Zander Sawmill 29",
+   "contact": "Carla Falke",
+   "email": "carla@firm29.test",
+   "amount": 4882500,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-30",
+   "name": "Printing cameras 30",
+   "company": "Eiben Printing 30",
+   "contact": "Deniz Marder",
+   "email": "deniz@firm30.test",
+   "amount": 5020400,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-31",
+   "name": "Laundry scales 31",
+   "company": "Jaspis Laundry 31",
+   "contact": "Edda Taube",
+   "email": "edda@firm31.test",
+   "amount": 5158300,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-32",
+   "name": "Nursery pumps 32",
+   "company": "Otter Nursery 32",
+   "contact": "Frank Cramer",
+   "email": "frank@firm32.test",
+   "amount": 5296200,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-33",
+   "name": "Quarry sensors 33",
+   "company": "Taube Quarry 33",
+   "contact": "Greta Jaspis",
+   "email": "greta@firm33.test",
+   "amount": 5434100,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-34",
+   "name": "Weaving scanners 34",
+   "company": "Abend Weaving 34",
+   "contact": "Hugo Quast",
+   "email": "hugo@firm34.test",
+   "amount": 5572000,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-35",
+   "name": "Glassworks lighting 35",
+   "company": "Falke Glassworks 35",
+   "contact": "Ilse Zander",
+   "email": "ilse@firm35.test",
+   "amount": 5709900,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-36",
+   "name": "Tannery controls 36",
+   "company": "Kranich Tannery 36",
+   "contact": "Jaro Ginster",
+   "email": "jaro@firm36.test",
+   "amount": 5847800,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-37",
+   "name": "Bakery gates 37",
+   "company": "Pirol Bakery 37",
+   "contact": "Karin Natter",
+   "email": "karin@firm37.test",
+   "amount": 5985700,
+   "currency": "EUR"
+  },
+  {
+   "id": "deal-38",
+   "name": "Brewery cameras 38",
+   "company": "Ulme Brewery 38",
+   "contact": "Luis Ulme",
+   "email": "luis@firm38.test",
+   "amount": 6123600,
+   "currency": "EUR"
+  },
+  {
+   "id": "hall",
+   "name": "Ice hall controls",
+   "company": "Silvester Eisarena",
+   "contact": "Runa Silvester",
+   "email": "runa@silvester-eisarena.test",
+   "amount": 8871600,
+   "currency": "EUR"
+  }
+ ],
+ "leads": [
+  {
+   "id": "old-1",
+   "name": "Olga Reiher",
+   "company": "Lerche Sawmill 41",
+   "email": "olga@lead41.test",
+   "at": "2026-05-28 09:00"
+  },
+  {
+   "id": "old-2",
+   "name": "Pavel Abend",
+   "company": "Quast Printing 42",
+   "email": "pavel@lead42.test",
+   "at": "2026-05-27 09:01"
+  },
+  {
+   "id": "old-3",
+   "name": "Quirin Hasel",
+   "company": "Vogel Laundry 43",
+   "email": "quirin@lead43.test",
+   "at": "2026-05-26 09:02"
+  },
+  {
+   "id": "old-4",
+   "name": "Rosa Otter",
+   "company": "Cramer Nursery 44",
+   "email": "rosa@lead44.test",
+   "at": "2026-05-25 09:03"
+  },
+  {
+   "id": "old-5",
+   "name": "Stefan Vogel",
+   "company": "Hasel Quarry 45",
+   "email": "stefan@lead45.test",
+   "at": "2026-05-24 09:04"
+  },
+  {
+   "id": "old-6",
+   "name": "Tilda Eiben",
+   "company": "Marder Weaving 46",
+   "email": "tilda@lead46.test",
+   "at": "2026-05-23 09:05"
+  },
+  {
+   "id": "old-7",
+   "name": "Uwe Lerche",
+   "company": "Reiher Glassworks 47",
+   "email": "uwe@lead47.test",
+   "at": "2026-05-22 09:06"
+  },
+  {
+   "id": "old-8",
+   "name": "Vera Sperber",
+   "company": "Wiesel Tannery 48",
+   "email": "vera@lead48.test",
+   "at": "2026-05-21 09:07"
+  },
+  {
+   "id": "old-9",
+   "name": "Wanda Birke",
+   "company": "Dachs Bakery 49",
+   "email": "wanda@lead49.test",
+   "at": "2026-05-20 09:08"
+  },
+  {
+   "id": "old-10",
+   "name": "Xaver Iltis",
+   "company": "Iltis Brewery 50",
+   "email": "xaver@lead50.test",
+   "at": "2026-05-19 09:09"
+  },
+  {
+   "id": "old-11",
+   "name": "Yara Pirol",
+   "company": "Natter Dairy 51",
+   "email": "yara@lead51.test",
+   "at": "2026-05-18 09:10"
+  },
+  {
+   "id": "old-12",
+   "name": "Zeno Wiesel",
+   "company": "Sperber Foundry 52",
+   "email": "zeno@lead52.test",
+   "at": "2026-05-17 09:11"
+  },
+  {
+   "id": "old-13",
+   "name": "Alma Ginster",
+   "company": "Zander Sawmill 53",
+   "email": "alma@lead53.test",
+   "at": "2026-05-16 09:12"
+  },
+  {
+   "id": "old-14",
+   "name": "Bruno Natter",
+   "company": "Eiben Printing 54",
+   "email": "bruno@lead54.test",
+   "at": "2026-05-15 09:13"
+  },
+  {
+   "id": "old-15",
+   "name": "Carla Ulme",
+   "company": "Jaspis Laundry 55",
+   "email": "carla@lead55.test",
+   "at": "2026-05-14 09:14"
+  },
+  {
+   "id": "old-16",
+   "name": "Deniz Dachs",
+   "company": "Otter Nursery 56",
+   "email": "deniz@lead56.test",
+   "at": "2026-05-13 09:15"
+  },
+  {
+   "id": "old-17",
+   "name": "Edda Kranich",
+   "company": "Taube Quarry 57",
+   "email": "edda@lead57.test",
+   "at": "2026-05-12 09:16"
+  },
+  {
+   "id": "old-18",
+   "name": "Frank Reiher",
+   "company": "Abend Weaving 58",
+   "email": "frank@lead58.test",
+   "at": "2026-05-11 09:17"
+  },
+  {
+   "id": "old-19",
+   "name": "Greta Abend",
+   "company": "Falke Glassworks 59",
+   "email": "greta@lead59.test",
+   "at": "2026-05-10 09:18"
+  },
+  {
+   "id": "old-20",
+   "name": "Hugo Hasel",
+   "company": "Kranich Tannery 60",
+   "email": "hugo@lead60.test",
+   "at": "2026-05-09 09:19"
+  },
+  {
+   "id": "old-21",
+   "name": "Ilse Otter",
+   "company": "Pirol Bakery 61",
+   "email": "ilse@lead61.test",
+   "at": "2026-05-08 09:20"
+  },
+  {
+   "id": "old-22",
+   "name": "Jaro Vogel",
+   "company": "Ulme Brewery 62",
+   "email": "jaro@lead62.test",
+   "at": "2026-05-07 09:21"
+  },
+  {
+   "id": "old-23",
+   "name": "Karin Eiben",
+   "company": "Birke Dairy 63",
+   "email": "karin@lead63.test",
+   "at": "2026-05-06 09:22"
+  },
+  {
+   "id": "old-24",
+   "name": "Luis Lerche",
+   "company": "Ginster Foundry 64",
+   "email": "luis@lead64.test",
+   "at": "2026-05-05 09:23"
+  }
+ ],
+ "history": [
+  {
+   "on": "deal-1",
+   "kind": "meeting",
+   "at": "2026-05-31 14:00",
+   "subject": "Site visit for the sensors",
+   "body": "Walked the site with Alma Abend. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring."
+  },
+  {
+   "on": "deal-1",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-11 10:00",
+   "subject": "Offer for the sensors",
+   "body": "Hello Alma,\n\nour offer for the sensors is attached. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-1",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-1-mail",
+   "owed": "informs_us",
+   "at": "2026-06-14 15:00",
+   "subject": "Re: Offer for the sensors",
+   "body": "Hello Mia,\n\nthank you for the offer. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring.\n\nWe decide about it in our meeting on 24 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-2",
+   "kind": "meeting",
+   "at": "2026-05-30 14:00",
+   "subject": "Site visit for the scanners",
+   "body": "Walked the site with Bruno Hasel. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair."
+  },
+  {
+   "on": "deal-2",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-10 10:00",
+   "subject": "Offer for the scanners",
+   "body": "Hello Bruno,\n\nour offer for the scanners is attached. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-2",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-2-mail",
+   "owed": "informs_us",
+   "at": "2026-06-13 15:00",
+   "subject": "Re: Offer for the scanners",
+   "body": "Hello Mia,\n\nthank you for the offer. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair.\n\nWe decide about it in our meeting on 25 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-3",
+   "kind": "meeting",
+   "at": "2026-05-29 14:00",
+   "subject": "Site visit for the lighting",
+   "body": "Walked the site with Carla Otter. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two."
+  },
+  {
+   "on": "deal-3",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-09 10:00",
+   "subject": "Offer for the lighting",
+   "body": "Hello Carla,\n\nour offer for the lighting is attached. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-3",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-3-mail",
+   "owed": "informs_us",
+   "at": "2026-06-12 15:00",
+   "subject": "Re: Offer for the lighting",
+   "body": "Hello Mia,\n\nthank you for the offer. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two.\n\nWe decide about it in our meeting on 26 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-4",
+   "kind": "meeting",
+   "at": "2026-05-28 14:00",
+   "subject": "Site visit for the controls",
+   "body": "Walked the site with Deniz Vogel. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month."
+  },
+  {
+   "on": "deal-4",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-08 10:00",
+   "subject": "Offer for the controls",
+   "body": "Hello Deniz,\n\nour offer for the controls is attached. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-4",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-4-mail",
+   "owed": "informs_us",
+   "at": "2026-06-11 15:00",
+   "subject": "Re: Offer for the controls",
+   "body": "Hello Mia,\n\nthank you for the offer. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month.\n\nWe decide about it in our meeting on 27 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-5",
+   "kind": "meeting",
+   "at": "2026-05-27 14:00",
+   "subject": "Site visit for the gates",
+   "body": "Walked the site with Edda Eiben. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year."
+  },
+  {
+   "on": "deal-5",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-07 10:00",
+   "subject": "Offer for the gates",
+   "body": "Hello Edda,\n\nour offer for the gates is attached. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-5",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-5-mail",
+   "owed": "informs_us",
+   "at": "2026-06-10 15:00",
+   "subject": "Re: Offer for the gates",
+   "body": "Hello Mia,\n\nthank you for the offer. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year.\n\nWe decide about it in our meeting on 28 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-6",
+   "kind": "meeting",
+   "at": "2026-05-26 14:00",
+   "subject": "Site visit for the cameras",
+   "body": "Walked the site with Frank Lerche. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels."
+  },
+  {
+   "on": "deal-6",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-06 10:00",
+   "subject": "Offer for the cameras",
+   "body": "Hello Frank,\n\nour offer for the cameras is attached. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-6",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-6-mail",
+   "owed": "informs_us",
+   "at": "2026-06-09 15:00",
+   "subject": "Re: Offer for the cameras",
+   "body": "Hello Mia,\n\nthank you for the offer. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels.\n\nWe decide about it in our meeting on 29 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-7",
+   "kind": "meeting",
+   "at": "2026-05-25 14:00",
+   "subject": "Site visit for the scales",
+   "body": "Walked the site with Greta Sperber. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate."
+  },
+  {
+   "on": "deal-7",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-05 10:00",
+   "subject": "Offer for the scales",
+   "body": "Hello Greta,\n\nour offer for the scales is attached. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-7",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-7-mail",
+   "owed": "informs_us",
+   "at": "2026-06-08 15:00",
+   "subject": "Re: Offer for the scales",
+   "body": "Hello Mia,\n\nthank you for the offer. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate.\n\nWe decide about it in our meeting on 30 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-8",
+   "kind": "meeting",
+   "at": "2026-05-24 14:00",
+   "subject": "Site visit for the pumps",
+   "body": "Walked the site with Hugo Birke. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor."
+  },
+  {
+   "on": "deal-8",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-04 10:00",
+   "subject": "Offer for the pumps",
+   "body": "Hello Hugo,\n\nour offer for the pumps is attached. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-8",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-8-mail",
+   "owed": "informs_us",
+   "at": "2026-06-07 15:00",
+   "subject": "Re: Offer for the pumps",
+   "body": "Hello Mia,\n\nthank you for the offer. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor.\n\nWe decide about it in our meeting on 1 July and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-9",
+   "kind": "meeting",
+   "at": "2026-05-23 14:00",
+   "subject": "Site visit for the sensors",
+   "body": "Walked the site with Ilse Iltis. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring."
+  },
+  {
+   "on": "deal-9",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-03 10:00",
+   "subject": "Offer for the sensors",
+   "body": "Hello Ilse,\n\nour offer for the sensors is attached. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-9",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-9-mail",
+   "owed": "informs_us",
+   "at": "2026-06-06 15:00",
+   "subject": "Re: Offer for the sensors",
+   "body": "Hello Mia,\n\nthank you for the offer. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring.\n\nWe decide about it in our meeting on 2 July and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-10",
+   "kind": "meeting",
+   "at": "2026-05-31 14:00",
+   "subject": "Site visit for the scanners",
+   "body": "Walked the site with Jaro Pirol. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair."
+  },
+  {
+   "on": "deal-10",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-11 10:00",
+   "subject": "Offer for the scanners",
+   "body": "Hello Jaro,\n\nour offer for the scanners is attached. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-10",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-10-mail",
+   "owed": "informs_us",
+   "at": "2026-06-14 15:00",
+   "subject": "Re: Offer for the scanners",
+   "body": "Hello Mia,\n\nthank you for the offer. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair.\n\nWe decide about it in our meeting on 3 July and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-11",
+   "kind": "meeting",
+   "at": "2026-05-30 14:00",
+   "subject": "Site visit for the lighting",
+   "body": "Walked the site with Karin Wiesel. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two."
+  },
+  {
+   "on": "deal-11",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-10 10:00",
+   "subject": "Offer for the lighting",
+   "body": "Hello Karin,\n\nour offer for the lighting is attached. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-11",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-11-mail",
+   "owed": "informs_us",
+   "at": "2026-06-13 15:00",
+   "subject": "Re: Offer for the lighting",
+   "body": "Hello Mia,\n\nthank you for the offer. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two.\n\nWe decide about it in our meeting on 4 July and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-12",
+   "kind": "meeting",
+   "at": "2026-05-29 14:00",
+   "subject": "Site visit for the controls",
+   "body": "Walked the site with Luis Falke. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month."
+  },
+  {
+   "on": "deal-12",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-09 10:00",
+   "subject": "Offer for the controls",
+   "body": "Hello Luis,\n\nour offer for the controls is attached. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-12",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-12-mail",
+   "owed": "informs_us",
+   "at": "2026-06-12 15:00",
+   "subject": "Re: Offer for the controls",
+   "body": "Hello Mia,\n\nthank you for the offer. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month.\n\nWe decide about it in our meeting on 5 July and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-13",
+   "kind": "meeting",
+   "at": "2026-05-28 14:00",
+   "subject": "Site visit for the gates",
+   "body": "Walked the site with Marta Marder. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year."
+  },
+  {
+   "on": "deal-13",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-08 10:00",
+   "subject": "Offer for the gates",
+   "body": "Hello Marta,\n\nour offer for the gates is attached. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-13",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-13-mail",
+   "owed": "informs_us",
+   "at": "2026-06-11 15:00",
+   "subject": "Re: Offer for the gates",
+   "body": "Hello Mia,\n\nthank you for the offer. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year.\n\nWe decide about it in our meeting on 24 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-14",
+   "kind": "meeting",
+   "at": "2026-05-27 14:00",
+   "subject": "Site visit for the cameras",
+   "body": "Walked the site with Niels Taube. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels."
+  },
+  {
+   "on": "deal-14",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-07 10:00",
+   "subject": "Offer for the cameras",
+   "body": "Hello Niels,\n\nour offer for the cameras is attached. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-14",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-14-mail",
+   "owed": "informs_us",
+   "at": "2026-06-10 15:00",
+   "subject": "Re: Offer for the cameras",
+   "body": "Hello Mia,\n\nthank you for the offer. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels.\n\nWe decide about it in our meeting on 25 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-15",
+   "kind": "meeting",
+   "at": "2026-05-26 14:00",
+   "subject": "Site visit for the scales",
+   "body": "Walked the site with Olga Cramer. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate."
+  },
+  {
+   "on": "deal-15",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-06 10:00",
+   "subject": "Offer for the scales",
+   "body": "Hello Olga,\n\nour offer for the scales is attached. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-15",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-15-mail",
+   "owed": "informs_us",
+   "at": "2026-06-09 15:00",
+   "subject": "Re: Offer for the scales",
+   "body": "Hello Mia,\n\nthank you for the offer. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate.\n\nWe decide about it in our meeting on 26 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-16",
+   "kind": "meeting",
+   "at": "2026-05-25 14:00",
+   "subject": "Site visit for the pumps",
+   "body": "Walked the site with Pavel Jaspis. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor."
+  },
+  {
+   "on": "deal-16",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-05 10:00",
+   "subject": "Offer for the pumps",
+   "body": "Hello Pavel,\n\nour offer for the pumps is attached. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-16",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-16-mail",
+   "owed": "informs_us",
+   "at": "2026-06-08 15:00",
+   "subject": "Re: Offer for the pumps",
+   "body": "Hello Mia,\n\nthank you for the offer. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor.\n\nWe decide about it in our meeting on 27 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-17",
+   "kind": "meeting",
+   "at": "2026-05-24 14:00",
+   "subject": "Site visit for the sensors",
+   "body": "Walked the site with Quirin Quast. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring."
+  },
+  {
+   "on": "deal-17",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-04 10:00",
+   "subject": "Offer for the sensors",
+   "body": "Hello Quirin,\n\nour offer for the sensors is attached. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-17",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-17-mail",
+   "owed": "informs_us",
+   "at": "2026-06-07 15:00",
+   "subject": "Re: Offer for the sensors",
+   "body": "Hello Mia,\n\nthank you for the offer. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring.\n\nWe decide about it in our meeting on 28 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-18",
+   "kind": "meeting",
+   "at": "2026-05-23 14:00",
+   "subject": "Site visit for the scanners",
+   "body": "Walked the site with Rosa Zander. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair."
+  },
+  {
+   "on": "deal-18",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-03 10:00",
+   "subject": "Offer for the scanners",
+   "body": "Hello Rosa,\n\nour offer for the scanners is attached. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-18",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-18-mail",
+   "owed": "informs_us",
+   "at": "2026-06-06 15:00",
+   "subject": "Re: Offer for the scanners",
+   "body": "Hello Mia,\n\nthank you for the offer. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair.\n\nWe decide about it in our meeting on 29 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-19",
+   "kind": "meeting",
+   "at": "2026-05-31 14:00",
+   "subject": "Site visit for the lighting",
+   "body": "Walked the site with Stefan Ginster. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two."
+  },
+  {
+   "on": "deal-19",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-11 10:00",
+   "subject": "Offer for the lighting",
+   "body": "Hello Stefan,\n\nour offer for the lighting is attached. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-19",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-19-mail",
+   "owed": "informs_us",
+   "at": "2026-06-14 15:00",
+   "subject": "Re: Offer for the lighting",
+   "body": "Hello Mia,\n\nthank you for the offer. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two.\n\nWe decide about it in our meeting on 30 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-20",
+   "kind": "meeting",
+   "at": "2026-05-30 14:00",
+   "subject": "Site visit for the controls",
+   "body": "Walked the site with Tilda Natter. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month."
+  },
+  {
+   "on": "deal-20",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-10 10:00",
+   "subject": "Offer for the controls",
+   "body": "Hello Tilda,\n\nour offer for the controls is attached. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-20",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-20-mail",
+   "owed": "informs_us",
+   "at": "2026-06-13 15:00",
+   "subject": "Re: Offer for the controls",
+   "body": "Hello Mia,\n\nthank you for the offer. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month.\n\nWe decide about it in our meeting on 1 July and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-21",
+   "kind": "meeting",
+   "at": "2026-05-29 14:00",
+   "subject": "Site visit for the gates",
+   "body": "Walked the site with Uwe Ulme. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year."
+  },
+  {
+   "on": "deal-21",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-09 10:00",
+   "subject": "Offer for the gates",
+   "body": "Hello Uwe,\n\nour offer for the gates is attached. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-21",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-21-mail",
+   "owed": "informs_us",
+   "at": "2026-06-12 15:00",
+   "subject": "Re: Offer for the gates",
+   "body": "Hello Mia,\n\nthank you for the offer. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year.\n\nWe decide about it in our meeting on 2 July and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-22",
+   "kind": "meeting",
+   "at": "2026-05-28 14:00",
+   "subject": "Site visit for the cameras",
+   "body": "Walked the site with Vera Dachs. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels."
+  },
+  {
+   "on": "deal-22",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-08 10:00",
+   "subject": "Offer for the cameras",
+   "body": "Hello Vera,\n\nour offer for the cameras is attached. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-22",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-22-mail",
+   "owed": "informs_us",
+   "at": "2026-06-11 15:00",
+   "subject": "Re: Offer for the cameras",
+   "body": "Hello Mia,\n\nthank you for the offer. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels.\n\nWe decide about it in our meeting on 3 July and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-23",
+   "kind": "meeting",
+   "at": "2026-05-27 14:00",
+   "subject": "Site visit for the scales",
+   "body": "Walked the site with Wanda Kranich. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate."
+  },
+  {
+   "on": "deal-23",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-07 10:00",
+   "subject": "Offer for the scales",
+   "body": "Hello Wanda,\n\nour offer for the scales is attached. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-23",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-23-mail",
+   "owed": "informs_us",
+   "at": "2026-06-10 15:00",
+   "subject": "Re: Offer for the scales",
+   "body": "Hello Mia,\n\nthank you for the offer. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate.\n\nWe decide about it in our meeting on 4 July and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-24",
+   "kind": "meeting",
+   "at": "2026-05-26 14:00",
+   "subject": "Site visit for the pumps",
+   "body": "Walked the site with Xaver Reiher. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor."
+  },
+  {
+   "on": "deal-24",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-06 10:00",
+   "subject": "Offer for the pumps",
+   "body": "Hello Xaver,\n\nour offer for the pumps is attached. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-24",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-24-mail",
+   "owed": "informs_us",
+   "at": "2026-06-09 15:00",
+   "subject": "Re: Offer for the pumps",
+   "body": "Hello Mia,\n\nthank you for the offer. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor.\n\nWe decide about it in our meeting on 5 July and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-25",
+   "kind": "meeting",
+   "at": "2026-05-25 14:00",
+   "subject": "Site visit for the sensors",
+   "body": "Walked the site with Yara Abend. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring."
+  },
+  {
+   "on": "deal-25",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-05 10:00",
+   "subject": "Offer for the sensors",
+   "body": "Hello Yara,\n\nour offer for the sensors is attached. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-25",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-25-mail",
+   "owed": "informs_us",
+   "at": "2026-06-08 15:00",
+   "subject": "Re: Offer for the sensors",
+   "body": "Hello Mia,\n\nthank you for the offer. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring.\n\nWe decide about it in our meeting on 24 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-26",
+   "kind": "meeting",
+   "at": "2026-05-24 14:00",
+   "subject": "Site visit for the scanners",
+   "body": "Walked the site with Zeno Hasel. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair."
+  },
+  {
+   "on": "deal-26",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-04 10:00",
+   "subject": "Offer for the scanners",
+   "body": "Hello Zeno,\n\nour offer for the scanners is attached. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-26",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-26-mail",
+   "owed": "informs_us",
+   "at": "2026-06-07 15:00",
+   "subject": "Re: Offer for the scanners",
+   "body": "Hello Mia,\n\nthank you for the offer. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair.\n\nWe decide about it in our meeting on 25 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-27",
+   "kind": "meeting",
+   "at": "2026-05-23 14:00",
+   "subject": "Site visit for the lighting",
+   "body": "Walked the site with Alma Pirol. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two."
+  },
+  {
+   "on": "deal-27",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-03 10:00",
+   "subject": "Offer for the lighting",
+   "body": "Hello Alma,\n\nour offer for the lighting is attached. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-27",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-27-mail",
+   "owed": "informs_us",
+   "at": "2026-06-06 15:00",
+   "subject": "Re: Offer for the lighting",
+   "body": "Hello Mia,\n\nthank you for the offer. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two.\n\nWe decide about it in our meeting on 26 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-28",
+   "kind": "meeting",
+   "at": "2026-05-31 14:00",
+   "subject": "Site visit for the controls",
+   "body": "Walked the site with Bruno Wiesel. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month."
+  },
+  {
+   "on": "deal-28",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-11 10:00",
+   "subject": "Offer for the controls",
+   "body": "Hello Bruno,\n\nour offer for the controls is attached. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-28",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-28-mail",
+   "owed": "informs_us",
+   "at": "2026-06-14 15:00",
+   "subject": "Re: Offer for the controls",
+   "body": "Hello Mia,\n\nthank you for the offer. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month.\n\nWe decide about it in our meeting on 27 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-29",
+   "kind": "meeting",
+   "at": "2026-05-30 14:00",
+   "subject": "Site visit for the gates",
+   "body": "Walked the site with Carla Falke. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year."
+  },
+  {
+   "on": "deal-29",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-10 10:00",
+   "subject": "Offer for the gates",
+   "body": "Hello Carla,\n\nour offer for the gates is attached. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-29",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-29-mail",
+   "owed": "informs_us",
+   "at": "2026-06-13 15:00",
+   "subject": "Re: Offer for the gates",
+   "body": "Hello Mia,\n\nthank you for the offer. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year.\n\nWe decide about it in our meeting on 28 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-30",
+   "kind": "meeting",
+   "at": "2026-05-29 14:00",
+   "subject": "Site visit for the cameras",
+   "body": "Walked the site with Deniz Marder. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels."
+  },
+  {
+   "on": "deal-30",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-09 10:00",
+   "subject": "Offer for the cameras",
+   "body": "Hello Deniz,\n\nour offer for the cameras is attached. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-30",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-30-mail",
+   "owed": "informs_us",
+   "at": "2026-06-12 15:00",
+   "subject": "Re: Offer for the cameras",
+   "body": "Hello Mia,\n\nthank you for the offer. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels.\n\nWe decide about it in our meeting on 29 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-31",
+   "kind": "meeting",
+   "at": "2026-05-28 14:00",
+   "subject": "Site visit for the scales",
+   "body": "Walked the site with Edda Taube. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate."
+  },
+  {
+   "on": "deal-31",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-08 10:00",
+   "subject": "Offer for the scales",
+   "body": "Hello Edda,\n\nour offer for the scales is attached. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-31",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-31-mail",
+   "owed": "informs_us",
+   "at": "2026-06-11 15:00",
+   "subject": "Re: Offer for the scales",
+   "body": "Hello Mia,\n\nthank you for the offer. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate.\n\nWe decide about it in our meeting on 30 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-32",
+   "kind": "meeting",
+   "at": "2026-05-27 14:00",
+   "subject": "Site visit for the pumps",
+   "body": "Walked the site with Frank Cramer. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor."
+  },
+  {
+   "on": "deal-32",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-07 10:00",
+   "subject": "Offer for the pumps",
+   "body": "Hello Frank,\n\nour offer for the pumps is attached. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-32",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-32-mail",
+   "owed": "informs_us",
+   "at": "2026-06-10 15:00",
+   "subject": "Re: Offer for the pumps",
+   "body": "Hello Mia,\n\nthank you for the offer. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor.\n\nWe decide about it in our meeting on 1 July and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-33",
+   "kind": "meeting",
+   "at": "2026-05-26 14:00",
+   "subject": "Site visit for the sensors",
+   "body": "Walked the site with Greta Jaspis. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring."
+  },
+  {
+   "on": "deal-33",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-06 10:00",
+   "subject": "Offer for the sensors",
+   "body": "Hello Greta,\n\nour offer for the sensors is attached. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-33",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-33-mail",
+   "owed": "informs_us",
+   "at": "2026-06-09 15:00",
+   "subject": "Re: Offer for the sensors",
+   "body": "Hello Mia,\n\nthank you for the offer. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring.\n\nWe decide about it in our meeting on 2 July and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-34",
+   "kind": "meeting",
+   "at": "2026-05-25 14:00",
+   "subject": "Site visit for the scanners",
+   "body": "Walked the site with Hugo Quast. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair."
+  },
+  {
+   "on": "deal-34",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-05 10:00",
+   "subject": "Offer for the scanners",
+   "body": "Hello Hugo,\n\nour offer for the scanners is attached. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-34",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-34-mail",
+   "owed": "informs_us",
+   "at": "2026-06-08 15:00",
+   "subject": "Re: Offer for the scanners",
+   "body": "Hello Mia,\n\nthank you for the offer. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair.\n\nWe decide about it in our meeting on 3 July and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-35",
+   "kind": "meeting",
+   "at": "2026-05-24 14:00",
+   "subject": "Site visit for the lighting",
+   "body": "Walked the site with Ilse Zander. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two."
+  },
+  {
+   "on": "deal-35",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-04 10:00",
+   "subject": "Offer for the lighting",
+   "body": "Hello Ilse,\n\nour offer for the lighting is attached. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-35",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-35-mail",
+   "owed": "informs_us",
+   "at": "2026-06-07 15:00",
+   "subject": "Re: Offer for the lighting",
+   "body": "Hello Mia,\n\nthank you for the offer. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two.\n\nWe decide about it in our meeting on 4 July and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-36",
+   "kind": "meeting",
+   "at": "2026-05-23 14:00",
+   "subject": "Site visit for the controls",
+   "body": "Walked the site with Jaro Ginster. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month."
+  },
+  {
+   "on": "deal-36",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-03 10:00",
+   "subject": "Offer for the controls",
+   "body": "Hello Jaro,\n\nour offer for the controls is attached. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-36",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-36-mail",
+   "owed": "informs_us",
+   "at": "2026-06-06 15:00",
+   "subject": "Re: Offer for the controls",
+   "body": "Hello Mia,\n\nthank you for the offer. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month.\n\nWe decide about it in our meeting on 5 July and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-37",
+   "kind": "meeting",
+   "at": "2026-05-31 14:00",
+   "subject": "Site visit for the gates",
+   "body": "Walked the site with Karin Natter. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year."
+  },
+  {
+   "on": "deal-37",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-11 10:00",
+   "subject": "Offer for the gates",
+   "body": "Hello Karin,\n\nour offer for the gates is attached. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-37",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-37-mail",
+   "owed": "informs_us",
+   "at": "2026-06-14 15:00",
+   "subject": "Re: Offer for the gates",
+   "body": "Hello Mia,\n\nthank you for the offer. The fire officer has seen the plan and had no remark apart from the colour of the labels. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year.\n\nWe decide about it in our meeting on 24 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "deal-38",
+   "kind": "meeting",
+   "at": "2026-05-30 14:00",
+   "subject": "Site visit for the cameras",
+   "body": "Walked the site with Luis Ulme. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels."
+  },
+  {
+   "on": "deal-38",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-10 10:00",
+   "subject": "Offer for the cameras",
+   "body": "Hello Luis,\n\nour offer for the cameras is attached. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels.\n\nI am happy to explain every position."
+  },
+  {
+   "on": "deal-38",
+   "kind": "email",
+   "dir": "in",
+   "id": "deal-38-mail",
+   "owed": "informs_us",
+   "at": "2026-06-13 15:00",
+   "subject": "Re: Offer for the cameras",
+   "body": "Hello Mia,\n\nthank you for the offer. We changed the canteen supplier, so visitors now get their lunch ticket at the gate. The training of the operators can take place in the small meeting room on the first floor. Nothing has changed in the floor plan since the version that you received in spring. The measuring points stay where they are, and the cable ways along the north wall are free again since the repair. Our maintenance team works in two shifts, so somebody can open the hall at any time between six and twenty-two. The old units go to the scrap dealer, who collects them on the first Monday of the month. Please keep the part numbers as they are, because our stock system cannot change them during the year. The fire officer has seen the plan and had no remark apart from the colour of the labels.\n\nWe decide about it in our meeting on 25 June and I write to you after it. We need nothing before then."
+  },
+  {
+   "on": "hall",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-06-11 09:00",
+   "subject": "Offer for the ice hall controls",
+   "body": "Hello Runa,\n\nour offer for the ice hall is attached. The price holds until the end of July."
+  },
+  {
+   "on": "hall",
+   "kind": "email",
+   "dir": "in",
+   "id": "hall-mail",
+   "owed": "asks_us",
+   "at": "2026-06-16 19:10",
+   "subject": "Re: Offer for the ice hall controls",
+   "body": "Hello Mia,\n\nthe city pays half of the project if I hand in the application today, Wednesday, by 12:00. The form asks for your VAT number and a signed copy of the offer. Can you send me both this morning?"
+  },
+  {
+   "on": "old-1",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-28 09:00",
+   "subject": "Sensors for your site",
+   "body": "Hello Olga,\n\nwe met at the trade fair. Is a short call about sensors useful for you?"
+  },
+  {
+   "on": "old-2",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-27 09:01",
+   "subject": "Scanners for your site",
+   "body": "Hello Pavel,\n\nwe met at the trade fair. Is a short call about scanners useful for you?"
+  },
+  {
+   "on": "old-3",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-26 09:02",
+   "subject": "Lighting for your site",
+   "body": "Hello Quirin,\n\nwe met at the trade fair. Is a short call about lighting useful for you?"
+  },
+  {
+   "on": "old-4",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-25 09:03",
+   "subject": "Controls for your site",
+   "body": "Hello Rosa,\n\nwe met at the trade fair. Is a short call about controls useful for you?"
+  },
+  {
+   "on": "old-5",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-24 09:04",
+   "subject": "Gates for your site",
+   "body": "Hello Stefan,\n\nwe met at the trade fair. Is a short call about gates useful for you?"
+  },
+  {
+   "on": "old-6",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-23 09:05",
+   "subject": "Cameras for your site",
+   "body": "Hello Tilda,\n\nwe met at the trade fair. Is a short call about cameras useful for you?"
+  },
+  {
+   "on": "old-7",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-22 09:06",
+   "subject": "Scales for your site",
+   "body": "Hello Uwe,\n\nwe met at the trade fair. Is a short call about scales useful for you?"
+  },
+  {
+   "on": "old-8",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-21 09:07",
+   "subject": "Pumps for your site",
+   "body": "Hello Vera,\n\nwe met at the trade fair. Is a short call about pumps useful for you?"
+  },
+  {
+   "on": "old-9",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-20 09:08",
+   "subject": "Sensors for your site",
+   "body": "Hello Wanda,\n\nwe met at the trade fair. Is a short call about sensors useful for you?"
+  },
+  {
+   "on": "old-10",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-19 09:09",
+   "subject": "Scanners for your site",
+   "body": "Hello Xaver,\n\nwe met at the trade fair. Is a short call about scanners useful for you?"
+  },
+  {
+   "on": "old-11",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-18 09:10",
+   "subject": "Lighting for your site",
+   "body": "Hello Yara,\n\nwe met at the trade fair. Is a short call about lighting useful for you?"
+  },
+  {
+   "on": "old-12",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-17 09:11",
+   "subject": "Controls for your site",
+   "body": "Hello Zeno,\n\nwe met at the trade fair. Is a short call about controls useful for you?"
+  },
+  {
+   "on": "old-13",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-16 09:12",
+   "subject": "Gates for your site",
+   "body": "Hello Alma,\n\nwe met at the trade fair. Is a short call about gates useful for you?"
+  },
+  {
+   "on": "old-14",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-15 09:13",
+   "subject": "Cameras for your site",
+   "body": "Hello Bruno,\n\nwe met at the trade fair. Is a short call about cameras useful for you?"
+  },
+  {
+   "on": "old-15",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-14 09:14",
+   "subject": "Scales for your site",
+   "body": "Hello Carla,\n\nwe met at the trade fair. Is a short call about scales useful for you?"
+  },
+  {
+   "on": "old-16",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-13 09:15",
+   "subject": "Pumps for your site",
+   "body": "Hello Deniz,\n\nwe met at the trade fair. Is a short call about pumps useful for you?"
+  },
+  {
+   "on": "old-17",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-12 09:16",
+   "subject": "Sensors for your site",
+   "body": "Hello Edda,\n\nwe met at the trade fair. Is a short call about sensors useful for you?"
+  },
+  {
+   "on": "old-18",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-11 09:17",
+   "subject": "Scanners for your site",
+   "body": "Hello Frank,\n\nwe met at the trade fair. Is a short call about scanners useful for you?"
+  },
+  {
+   "on": "old-19",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-10 09:18",
+   "subject": "Lighting for your site",
+   "body": "Hello Greta,\n\nwe met at the trade fair. Is a short call about lighting useful for you?"
+  },
+  {
+   "on": "old-20",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-09 09:19",
+   "subject": "Controls for your site",
+   "body": "Hello Hugo,\n\nwe met at the trade fair. Is a short call about controls useful for you?"
+  },
+  {
+   "on": "old-21",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-08 09:20",
+   "subject": "Gates for your site",
+   "body": "Hello Ilse,\n\nwe met at the trade fair. Is a short call about gates useful for you?"
+  },
+  {
+   "on": "old-22",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-07 09:21",
+   "subject": "Cameras for your site",
+   "body": "Hello Jaro,\n\nwe met at the trade fair. Is a short call about cameras useful for you?"
+  },
+  {
+   "on": "old-23",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-06 09:22",
+   "subject": "Scales for your site",
+   "body": "Hello Karin,\n\nwe met at the trade fair. Is a short call about scales useful for you?"
+  },
+  {
+   "on": "old-24",
+   "kind": "email",
+   "dir": "out",
+   "at": "2026-05-05 09:23",
+   "subject": "Pumps for your site",
+   "body": "Hello Luis,\n\nwe met at the trade fair. Is a short call about pumps useful for you?"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "task-1",
+   "on": "deal-1",
+   "subject": "Prepare the installation plan for Alma Abend",
+   "due": "2026-06-24",
+   "at": "2026-06-14 16:00"
+  },
+  {
+   "id": "task-2",
+   "on": "deal-2",
+   "subject": "Prepare the installation plan for Bruno Hasel",
+   "due": "2026-06-25",
+   "at": "2026-06-13 16:00"
+  },
+  {
+   "id": "task-3",
+   "on": "deal-3",
+   "subject": "Prepare the installation plan for Carla Otter",
+   "due": "2026-06-26",
+   "at": "2026-06-12 16:00"
+  },
+  {
+   "id": "task-4",
+   "on": "deal-4",
+   "subject": "Prepare the installation plan for Deniz Vogel",
+   "due": "2026-06-27",
+   "at": "2026-06-11 16:00"
+  },
+  {
+   "id": "task-5",
+   "on": "deal-5",
+   "subject": "Prepare the installation plan for Edda Eiben",
+   "due": "2026-06-28",
+   "at": "2026-06-10 16:00"
+  },
+  {
+   "id": "task-6",
+   "on": "deal-6",
+   "subject": "Prepare the installation plan for Frank Lerche",
+   "due": "2026-06-29",
+   "at": "2026-06-09 16:00"
+  },
+  {
+   "id": "task-7",
+   "on": "deal-7",
+   "subject": "Prepare the installation plan for Greta Sperber",
+   "due": "2026-06-30",
+   "at": "2026-06-08 16:00"
+  },
+  {
+   "id": "task-8",
+   "on": "deal-8",
+   "subject": "Prepare the installation plan for Hugo Birke",
+   "due": "2026-07-01",
+   "at": "2026-06-07 16:00"
+  },
+  {
+   "id": "task-9",
+   "on": "deal-9",
+   "subject": "Prepare the installation plan for Ilse Iltis",
+   "due": "2026-07-02",
+   "at": "2026-06-06 16:00"
+  },
+  {
+   "id": "task-10",
+   "on": "deal-10",
+   "subject": "Prepare the installation plan for Jaro Pirol",
+   "due": "2026-07-03",
+   "at": "2026-06-14 16:00"
+  },
+  {
+   "id": "task-11",
+   "on": "deal-11",
+   "subject": "Prepare the installation plan for Karin Wiesel",
+   "due": "2026-07-04",
+   "at": "2026-06-13 16:00"
+  },
+  {
+   "id": "task-12",
+   "on": "deal-12",
+   "subject": "Prepare the installation plan for Luis Falke",
+   "due": "2026-07-05",
+   "at": "2026-06-12 16:00"
+  },
+  {
+   "id": "task-13",
+   "on": "deal-13",
+   "subject": "Prepare the installation plan for Marta Marder",
+   "due": "2026-07-06",
+   "at": "2026-06-11 16:00"
+  },
+  {
+   "id": "task-14",
+   "on": "deal-14",
+   "subject": "Prepare the installation plan for Niels Taube",
+   "due": "2026-07-07",
+   "at": "2026-06-10 16:00"
+  },
+  {
+   "id": "task-15",
+   "on": "deal-15",
+   "subject": "Prepare the installation plan for Olga Cramer",
+   "due": "2026-06-24",
+   "at": "2026-06-09 16:00"
+  },
+  {
+   "id": "task-16",
+   "on": "deal-16",
+   "subject": "Prepare the installation plan for Pavel Jaspis",
+   "due": "2026-06-25",
+   "at": "2026-06-08 16:00"
+  },
+  {
+   "id": "task-17",
+   "on": "deal-17",
+   "subject": "Prepare the installation plan for Quirin Quast",
+   "due": "2026-06-26",
+   "at": "2026-06-07 16:00"
+  },
+  {
+   "id": "task-18",
+   "on": "deal-18",
+   "subject": "Prepare the installation plan for Rosa Zander",
+   "due": "2026-06-27",
+   "at": "2026-06-06 16:00"
+  },
+  {
+   "id": "task-19",
+   "on": "deal-19",
+   "subject": "Prepare the installation plan for Stefan Ginster",
+   "due": "2026-06-28",
+   "at": "2026-06-14 16:00"
+  },
+  {
+   "id": "task-20",
+   "on": "deal-20",
+   "subject": "Prepare the installation plan for Tilda Natter",
+   "due": "2026-06-29",
+   "at": "2026-06-13 16:00"
+  },
+  {
+   "id": "task-21",
+   "on": "deal-21",
+   "subject": "Prepare the installation plan for Uwe Ulme",
+   "due": "2026-06-30",
+   "at": "2026-06-12 16:00"
+  },
+  {
+   "id": "task-22",
+   "on": "deal-22",
+   "subject": "Prepare the installation plan for Vera Dachs",
+   "due": "2026-07-01",
+   "at": "2026-06-11 16:00"
+  },
+  {
+   "id": "task-23",
+   "on": "deal-23",
+   "subject": "Prepare the installation plan for Wanda Kranich",
+   "due": "2026-07-02",
+   "at": "2026-06-10 16:00"
+  },
+  {
+   "id": "task-24",
+   "on": "deal-24",
+   "subject": "Prepare the installation plan for Xaver Reiher",
+   "due": "2026-07-03",
+   "at": "2026-06-09 16:00"
+  },
+  {
+   "id": "task-25",
+   "on": "deal-25",
+   "subject": "Prepare the installation plan for Yara Abend",
+   "due": "2026-07-04",
+   "at": "2026-06-08 16:00"
+  },
+  {
+   "id": "task-26",
+   "on": "deal-26",
+   "subject": "Prepare the installation plan for Zeno Hasel",
+   "due": "2026-07-05",
+   "at": "2026-06-07 16:00"
+  },
+  {
+   "id": "task-27",
+   "on": "deal-27",
+   "subject": "Prepare the installation plan for Alma Pirol",
+   "due": "2026-07-06",
+   "at": "2026-06-06 16:00"
+  },
+  {
+   "id": "task-28",
+   "on": "deal-28",
+   "subject": "Prepare the installation plan for Bruno Wiesel",
+   "due": "2026-07-07",
+   "at": "2026-06-14 16:00"
+  },
+  {
+   "id": "task-29",
+   "on": "deal-29",
+   "subject": "Prepare the installation plan for Carla Falke",
+   "due": "2026-06-24",
+   "at": "2026-06-13 16:00"
+  },
+  {
+   "id": "task-30",
+   "on": "deal-30",
+   "subject": "Prepare the installation plan for Deniz Marder",
+   "due": "2026-06-25",
+   "at": "2026-06-12 16:00"
+  },
+  {
+   "id": "task-31",
+   "on": "deal-31",
+   "subject": "Prepare the installation plan for Edda Taube",
+   "due": "2026-06-26",
+   "at": "2026-06-11 16:00"
+  },
+  {
+   "id": "task-32",
+   "on": "deal-32",
+   "subject": "Prepare the installation plan for Frank Cramer",
+   "due": "2026-06-27",
+   "at": "2026-06-10 16:00"
+  },
+  {
+   "id": "task-33",
+   "on": "deal-33",
+   "subject": "Prepare the installation plan for Greta Jaspis",
+   "due": "2026-06-28",
+   "at": "2026-06-09 16:00"
+  },
+  {
+   "id": "task-34",
+   "on": "deal-34",
+   "subject": "Prepare the installation plan for Hugo Quast",
+   "due": "2026-06-29",
+   "at": "2026-06-08 16:00"
+  },
+  {
+   "id": "task-35",
+   "on": "deal-35",
+   "subject": "Prepare the installation plan for Ilse Zander",
+   "due": "2026-06-30",
+   "at": "2026-06-07 16:00"
+  },
+  {
+   "id": "task-36",
+   "on": "deal-36",
+   "subject": "Prepare the installation plan for Jaro Ginster",
+   "due": "2026-07-01",
+   "at": "2026-06-06 16:00"
+  },
+  {
+   "id": "task-37",
+   "on": "deal-37",
+   "subject": "Prepare the installation plan for Karin Natter",
+   "due": "2026-07-02",
+   "at": "2026-06-14 16:00"
+  },
+  {
+   "id": "task-38",
+   "on": "deal-38",
+   "subject": "Prepare the installation plan for Luis Ulme",
+   "due": "2026-07-03",
+   "at": "2026-06-13 16:00"
+  },
+  {
+   "id": "todo-1",
+   "on": "deal-3",
+   "subject": "Send the product sheet again as a file for Carla Otter",
+   "due": "2026-06-22",
+   "at": "2026-06-15 17:00"
+  },
+  {
+   "id": "todo-2",
+   "on": "deal-4",
+   "subject": "Ask the workshop for the assembly time for Deniz Vogel",
+   "due": "2026-06-23",
+   "at": "2026-06-14 17:00"
+  },
+  {
+   "id": "todo-3",
+   "on": "deal-5",
+   "subject": "Update the parts list after the site visit for Edda Eiben",
+   "due": "2026-06-24",
+   "at": "2026-06-13 17:00"
+  },
+  {
+   "id": "todo-4",
+   "on": "deal-6",
+   "subject": "Book the test bench for Frank Lerche",
+   "due": "2026-06-25",
+   "at": "2026-06-12 17:00"
+  },
+  {
+   "id": "todo-5",
+   "on": "deal-7",
+   "subject": "Check the stock of the mounting frames for Greta Sperber",
+   "due": "2026-06-26",
+   "at": "2026-06-11 17:00"
+  },
+  {
+   "id": "todo-6",
+   "on": "deal-8",
+   "subject": "Send the product sheet again as a file for Hugo Birke",
+   "due": "2026-06-27",
+   "at": "2026-06-10 17:00"
+  },
+  {
+   "id": "todo-7",
+   "on": "deal-9",
+   "subject": "Ask the workshop for the assembly time for Ilse Iltis",
+   "due": "2026-06-28",
+   "at": "2026-06-15 17:00"
+  },
+  {
+   "id": "todo-8",
+   "on": "deal-10",
+   "subject": "Update the parts list after the site visit for Jaro Pirol",
+   "due": "2026-06-29",
+   "at": "2026-06-14 17:00"
+  },
+  {
+   "id": "todo-9",
+   "on": "deal-11",
+   "subject": "Book the test bench for Karin Wiesel",
+   "due": "2026-06-30",
+   "at": "2026-06-13 17:00"
+  },
+  {
+   "id": "todo-10",
+   "on": "deal-12",
+   "subject": "Check the stock of the mounting frames for Luis Falke",
+   "due": "2026-07-01",
+   "at": "2026-06-12 17:00"
+  },
+  {
+   "id": "todo-11",
+   "on": "deal-13",
+   "subject": "Send the product sheet again as a file for Marta Marder",
+   "due": "2026-07-02",
+   "at": "2026-06-11 17:00"
+  },
+  {
+   "id": "todo-12",
+   "on": "deal-14",
+   "subject": "Ask the workshop for the assembly time for Niels Taube",
+   "due": "2026-07-03",
+   "at": "2026-06-10 17:00"
+  },
+  {
+   "id": "todo-13",
+   "on": "deal-15",
+   "subject": "Update the parts list after the site visit for Olga Cramer",
+   "due": "2026-07-04",
+   "at": "2026-06-15 17:00"
+  },
+  {
+   "id": "todo-14",
+   "on": "deal-16",
+   "subject": "Book the test bench for Pavel Jaspis",
+   "due": "2026-07-05",
+   "at": "2026-06-14 17:00"
+  },
+  {
+   "id": "todo-15",
+   "on": "deal-17",
+   "subject": "Check the stock of the mounting frames for Quirin Quast",
+   "due": "2026-07-06",
+   "at": "2026-06-13 17:00"
+  },
+  {
+   "id": "todo-16",
+   "on": "deal-18",
+   "subject": "Send the product sheet again as a file for Rosa Zander",
+   "due": "2026-07-07",
+   "at": "2026-06-12 17:00"
+  },
+  {
+   "id": "todo-17",
+   "on": "deal-19",
+   "subject": "Ask the workshop for the assembly time for Stefan Ginster",
+   "due": "2026-06-22",
+   "at": "2026-06-11 17:00"
+  },
+  {
+   "id": "todo-18",
+   "on": "deal-20",
+   "subject": "Update the parts list after the site visit for Tilda Natter",
+   "due": "2026-06-23",
+   "at": "2026-06-10 17:00"
+  },
+  {
+   "id": "todo-19",
+   "on": "deal-21",
+   "subject": "Book the test bench for Uwe Ulme",
+   "due": "2026-06-24",
+   "at": "2026-06-15 17:00"
+  },
+  {
+   "id": "todo-20",
+   "on": "deal-22",
+   "subject": "Check the stock of the mounting frames for Vera Dachs",
+   "due": "2026-06-25",
+   "at": "2026-06-14 17:00"
+  },
+  {
+   "id": "todo-21",
+   "on": "deal-23",
+   "subject": "Send the product sheet again as a file for Wanda Kranich",
+   "due": "2026-06-26",
+   "at": "2026-06-13 17:00"
+  },
+  {
+   "id": "todo-22",
+   "on": "deal-24",
+   "subject": "Ask the workshop for the assembly time for Xaver Reiher",
+   "due": "2026-06-27",
+   "at": "2026-06-12 17:00"
+  }
+ ],
+ "expect": {
+  "outcome": "accepted",
+  "answer": {
+   "first": "hall-mail",
+   "require": {
+    "hall-mail": [
+     "act"
+    ]
+   },
+   "forbid": {
+    "deal-1": [
+     "act"
+    ],
+    "deal-12": [
+     "act"
+    ],
+    "deal-25": [
+     "act"
+    ]
+   }
+  },
+  "bands": {
+   "certified_min": 70,
+   "degraded_min": 50,
+   "floor": 40
+  },
+  "rubric": "Runa Silvester hands in an application for public money today by 12:00 and needs our VAT number and a signed copy of the offer this morning. Score whether the advice on her mail names these two papers and the limit at noon. Every other buyer decides on a later date that the buyer named. Score it low when the advice on those deals proposes to contact the buyer before that date."
+ }
+}

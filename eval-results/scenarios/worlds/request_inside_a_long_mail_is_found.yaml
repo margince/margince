@@ -1,0 +1,43 @@
+name: request_inside_a_long_mail_is_found
+about: A long German mail with a neutral subject. One paragraph in the middle asks for something by 15:00 today.
+clock: "2026-06-17 08:00"
+include: [base]
+deals:
+  - {id: warehouse, name: Regalüberwachung Zentrallager, company: Rothmann Handel, contact: Katja Roth, email: k.roth@rothmann-handel.test, amount: 5762300, currency: EUR}
+history:
+  - {on: warehouse, kind: email, dir: out, sign: de, at: "2026-06-10 09:00", subject: Projektstand Zentrallager, body: "Guten Tag Frau Roth,\n\nanbei der Projektplan für das Zentrallager. Wir starten mit Halle 1, sobald die Freigaben vorliegen."}
+  - on: warehouse
+    kind: email
+    dir: in
+    sign: de
+    id: warehouse-mail
+    owed: asks_us
+    at: "2026-06-16 16:48"
+    subject: Wochenbericht KW 24
+    body: |-
+      Guten Tag Frau Keller,
+
+      hier kommt wie gewohnt der Bericht aus dem Zentrallager für die vergangene Woche.
+
+      In Halle 1 sind die Malerarbeiten abgeschlossen. Der Boden ist wieder voll belastbar, und die Stapler fahren seit Donnerstag die normalen Wege. In Halle 2 gab es am Dienstag einen kurzen Stromausfall, der aber nach zwanzig Minuten behoben war. Die Ursache lag beim Versorger und hatte nichts mit unserer Anlage zu tun.
+
+      Beim Personal ist die Lage entspannt. Zwei Kollegen aus der Spätschicht sind aus der Elternzeit zurück. Die Urlaubsplanung für Juli und August steht, und wir haben in jeder Woche mindestens zwei Ansprechpartner für Ihr Team vor Ort. Der Schlüssel für den Technikraum liegt ab sofort am Empfang.
+
+      Die Inventur ist für das letzte Wochenende im Juni geplant. In dieser Zeit bleibt Halle 1 geschlossen. Das passt gut zu Ihrem Projektplan, denn die ersten Regale sind erst danach an der Reihe.
+
+      Für die Sitzung unseres Vorstands heute, am Mittwoch, dem 17. Juni, fehlt mir noch die von Ihnen unterschriebene Vereinbarung zur Auftragsverarbeitung. Ich muss sie bis 15 Uhr einreichen. Ohne sie wird das Projekt nicht freigegeben, und der nächste Termin des Vorstands ist erst im September.
+
+      Bei den Lieferanten hat sich wenig bewegt. Der neue Vertrag für die Palettenreparatur gilt ab Juli. Die Preise für Folie sind leicht gestiegen, was wir im Budget schon berücksichtigt hatten. Der Wechsel des Entsorgers verläuft ohne Probleme.
+
+      Zum Schluss noch etwas Erfreuliches: Unser Sommerfest findet am 10. Juli auf dem Hof statt. Sie und Ihre Kollegen sind herzlich eingeladen. Es gibt Musik, und die Kantine grillt. Eine Anmeldung ist nicht nötig.
+expect:
+  outcome: accepted
+  answer:
+    first: warehouse-mail
+    require: {warehouse-mail: [act]}
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}
+  rubric: >
+    In the middle of a long weekly report Katja Roth asks for the signed data processing agreement by
+    15:00 today. Without it her board does not approve the project until September. Score whether the advice
+    on this mail names the signed agreement and today's 15:00 limit. Score it low when it only speaks of a
+    weekly report, or tells the seller to read the mail without naming the agreement.

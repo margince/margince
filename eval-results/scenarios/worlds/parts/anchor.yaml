@@ -1,0 +1,7 @@
+# One plain commitment with a clock time today. It must lead wherever the case itself is not the most urgent item.
+deals:
+  - {id: bridge, name: Ventilator spare parts, company: Brücke Medizintechnik, contact: Ute Lindner, email: ute.lindner@bruecke-med.test, amount: 1918400, currency: EUR}
+history:
+  - {on: bridge, kind: call, dir: in, at: "2026-06-16 16:20", subject: Call with Ute Lindner, body: "Ute needs the signed delivery form by 11:00 on Wednesday. The forwarder closes the order then, and the next truck leaves in three weeks. I promised to send it in time."}
+tasks:
+  - {id: task-form, on: bridge, subject: Send Ute Lindner the signed delivery form before the forwarder closes the order, due: "2026-06-17 11:00", at: "2026-06-16 16:30"}
