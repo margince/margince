@@ -70,7 +70,8 @@ reuse each fact's short label, kept in the stored result, and the next day numbe
 
 A deal shows its newest three messages, the last of each kind, two notes and two tasks. In the 25 entries read
 (`historyDepth`), our later mail never hides the last one received. `entryLabel` in `sellerday/entries.go` names each
-from stored fields, not its words. A mail that bounced or never left says so. A mail whose every party is a seat reads `INTERNAL`, never our last mail to the buyer: its participant rows decide (`MembersOnlyMailTx`), not its audience, which a shared thread widens. Leads owed a first reply come first.
+from stored fields, not its words. A mail that bounced or never left says so. Mail between seats only reads `INTERNAL`
+(`MembersOnlyMailTx`), never our last mail to the buyer. Leads owed a first reply come first.
 
 A day too full for one turn is still reviewed. `fit` in `shared/homereview` first cuts older entries, then the newest. A
 mail still to answer and a meeting held this week are cut last. Then it drops the quietest facts and marks the review
@@ -380,8 +381,7 @@ removed. It records an audited review and takes the change off the list, but wri
 
 ## Promises read from a conversation
 
-`CommitmentDispatcher` in `commitmentdispatch.go` is the one rule every extractor calls, for meetings and
-mail alike:
+`CommitmentDispatcher` in `commitmentdispatch.go` is the one rule every extractor calls, for meetings and mail alike:
 
 - A customer's promise is filed as a claim on their contact and watched. It never becomes a task, since nobody here can do it. `GET /deals/{id}/commitments` lists the open ones for the deal's account.
 - A named colleague's promise becomes their task. At or above `CommitmentTaskConfidence` (0.85) the task is written at once, captured by the extractor's `agent:` principal. Below it the promise is staged as a `commitment_task` proposal.
