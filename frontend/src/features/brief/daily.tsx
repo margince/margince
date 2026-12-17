@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { ArrowRight, Printer } from "lucide-react";
+import { type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 import { Heading } from "../../design-system/heading";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { formatDayLong, formatNumber } from "../../format/format";
 import { formatTimeOfDay } from "../../format/format.dates";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { lazy } from "../../i18n/lazy";
 import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
 import { useAddressWriters, useUrlParams } from "../../lib/urlstate";
@@ -16,14 +18,16 @@ import { NewTask } from "./brief.newtask";
 import { CustomerPaymentsCard } from "./brief.payments";
 import { openQueue } from "./brief.queue";
 import { DailyDeals } from "./daily.deals";
+import { DailyClearDay, DailyStrip } from "./daily.empty";
 import { DailyLeads } from "./daily.leads";
-import { dailyFront } from "./daily.model";
+import { dailyFront, isClearDay } from "./daily.model";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
 import { DailyWeek } from "./daily.week";
 import { DailyMoved, DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
+import { useSectionView } from "./home.currency";
 import { HomeMeetings } from "./home.meetings";
 import { buildQueue } from "./home.queue";
 import "./daily.css";
@@ -114,17 +118,10 @@ export function DailyEdition({
         {page === "deals" && <DailyDeals data={data} read={read} full />}
         {page === "leads" && <DailyLeads data={data} read={read} full />}
         {page === "meetings" && (
-          <div className="daily-meetings">
-            <HomeMeetings
-              items={data?.meetings ?? []}
-              section={data?.sections.meetings}
-              read={read}
-              onOpenMeeting={onOpenMeeting}
-            />
-          </div>
+          <MeetingsPage data={data} read={read} onOpenMeeting={onOpenMeeting} />
         )}
       </div>
-      <DailyColophon firstName={firstName} />
+      <DailyColophon firstName={firstName} data={data} />
     </div>
   );
 }
@@ -150,6 +147,15 @@ function FrontPage({
     [data, now, locale, zone],
   );
   const front = dailyFront(data, queue, read.refreshFailed);
+  const aside = (
+    <>
+      <DailyMoved data={data} reads={idle} />
+      {idle && <CustomerPaymentsCard />}
+      {idle && doneForYou}
+    </>
+  );
+  if (data && isClearDay(data, front, queue.length, read.refreshFailed))
+    return <DailyClearDay checkedAt={data.as_of} aside={aside} />;
   return (
     <>
       <DailyWeek
@@ -166,20 +172,53 @@ function FrontPage({
         stale={read.refreshFailed}
         work={queue.length}
       />
-      <DailyDeals
-        data={data}
-        read={read}
-        aside={
-          <>
-            <DailyMoved data={data} reads={idle} />
-            {idle && <CustomerPaymentsCard />}
-            {idle && doneForYou}
-          </>
-        }
-      />
+      <DailyDeals data={data} read={read} aside={aside} />
       <DailyLeads data={data} read={read} />
       <DailyOther data={data} read={read} />
     </>
+  );
+}
+
+/** Today's meetings across the paper, or one band that says the calendar is clear. */
+function MeetingsPage({
+  data,
+  read,
+  onOpenMeeting,
+}: Readonly<{
+  data: HomeDeals | undefined;
+  read: SectionRead;
+  onOpenMeeting: (activityId: string) => void;
+}>) {
+  const t = useT();
+  const { replaceDial } = useAddressWriters();
+  const meetings = data?.meetings ?? [];
+  const view = useSectionView(data?.sections.meetings, meetings.length, read);
+  if (view.currency === "confirmed_empty")
+    return (
+      <DailyStrip
+        title={t("daily.empty.meetings")}
+        note={t("daily.empty.meetingsNote")}
+        action={
+          <button
+            type="button"
+            className="link-button daily-arrow-link"
+            onClick={() => replaceDial(DAILY_PAGE_PARAM, undefined)}
+          >
+            {t("daily.page.front")}
+            <ArrowRight aria-hidden="true" />
+          </button>
+        }
+      />
+    );
+  return (
+    <div className="daily-meetings">
+      <HomeMeetings
+        items={meetings}
+        section={data?.sections.meetings}
+        read={read}
+        onOpenMeeting={onOpenMeeting}
+      />
+    </div>
   );
 }
 
@@ -291,12 +330,21 @@ function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
   );
 }
 
-/** The foot of the paper: the edition's end, and the ways on from it. */
-function DailyColophon({ firstName }: Readonly<{ firstName: string | null }>) {
+// The press and its PDF load on the first press of their link, not with Home.
+const DailyPress = lazy(async () => ({
+  default: (await import("./daily.press")).DailyPress,
+}));
+
+/** The foot of the paper: the edition's end, the ways on from it, and its PDF. */
+function DailyColophon({
+  firstName,
+  data,
+}: Readonly<{ firstName: string | null; data: HomeDeals | undefined }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
+  const [printing, setPrinting] = useState(false);
   return (
     <footer className="daily-colophon">
       <Heading
@@ -332,7 +380,26 @@ function DailyColophon({ firstName }: Readonly<{ firstName: string | null }>) {
         >
           {t("daily.end.worklist")}
         </button>
+        {data && (
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => setPrinting(true)}
+          >
+            <Printer aria-hidden="true" />
+            {t("daily.press.open")}
+          </button>
+        )}
       </p>
+      {printing && data && (
+        <Suspense fallback={null}>
+          <DailyPress
+            data={data}
+            firstName={firstName}
+            onClose={() => setPrinting(false)}
+          />
+        </Suspense>
+      )}
     </footer>
   );
 }

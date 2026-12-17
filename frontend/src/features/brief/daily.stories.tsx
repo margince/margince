@@ -60,8 +60,28 @@ export const FrontPagePhone: Story = {
 /** No review ranks the day, so the queue's own first row leads. */
 export const WithoutReview: Story = { args: { day: dailyUnreviewed } };
 
-/** A read day with nothing to do: the lead says so and nothing else is drawn. */
-export const QuietDay: Story = { args: { day: dailyQuiet } };
+/** A read day with nothing in it: the clear-day band with its engraving. */
+export const ClearDay: Story = { args: { day: dailyQuiet } };
+
+export const ClearDayDark: Story = {
+  args: { day: dailyQuiet },
+  globals: { theme: "dark" },
+};
+
+export const ClearDayPhone: Story = {
+  args: { day: dailyQuiet },
+  globals: { viewport: { value: "phone" } },
+};
+
+/** Work is due but nothing leads, and no deal or lead is open: the quiet bands. */
+export const NoPriorities: Story = {
+  args: {
+    day: {
+      ...dailyQuiet,
+      other_work: dailyDay.other_work.slice(0, 2),
+    },
+  },
+};
 
 // The review's forecast on each deal: 0% is a figure, a missing one is not drawn.
 const forecastDay: HomeDeals = {

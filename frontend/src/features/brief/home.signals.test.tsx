@@ -216,8 +216,7 @@ it("says all clear only when nothing is planned", async () => {
   stubApi({ "GET /home/deals": () => jsonResponse(homeDeals([])) });
   render(<BriefScreen />);
   expect(
-    (await screen.findByRole("heading", { name: en["daily.priority.quiet"] }))
-      .id,
+    (await screen.findByRole("heading", { name: en["daily.clear.title"] })).id,
   ).toBe("brief-today");
   const drawer = await openWorklistFromFoot();
   expect(

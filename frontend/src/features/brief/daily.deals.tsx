@@ -34,6 +34,7 @@ import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
+import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { dealGroups, dealSaid } from "./daily.model";
 import { type SectionPage, useOpenSection } from "./daily.pages";
 import { useSectionView } from "./home.currency";
@@ -423,6 +424,15 @@ export function DailyDeals({
   );
   const view = useSectionView(data?.sections.deals, deals.length, read);
   const side = !full && aside;
+  const none = view.currency === "confirmed_empty";
+  if (none && full)
+    return (
+      <DailyStrip
+        title={t("daily.deals.empty")}
+        note={t("daily.deals.emptyNote")}
+        action={<DailyAdd kind="deal" />}
+      />
+    );
   return (
     <section
       className="daily-section"
@@ -446,38 +456,45 @@ export function DailyDeals({
       />
       <div className={side ? "daily-deals-cols" : undefined}>
         <div className="daily-deals-main">
-          <SurfaceState
-            state={view.state}
-            emptyLabel={t("daily.deals.empty")}
-            loadingLabel={t("daily.page.deals")}
-            detail={view.detail}
-          >
-            {anyFacts && (
-              <div className="daily-deals-tools">
-                <button
-                  type="button"
-                  className="link-button"
-                  onClick={toggleAll}
-                >
-                  {allOpen
-                    ? t("daily.deals.hideDetails")
-                    : t("daily.deals.allDetails")}
-                </button>
-              </div>
-            )}
-            <DealGroup
-              title={t("daily.deals.mine")}
-              rows={shownMine}
-              total={mine.length}
-              kit={kit}
+          {none ? (
+            <DailyEmptyLine
+              text={t("daily.deals.empty")}
+              action={<DailyAdd kind="deal" />}
             />
-            <DealGroup
-              title={t("daily.deals.others")}
-              rows={shownOthers}
-              total={others.length}
-              kit={kit}
-            />
-          </SurfaceState>
+          ) : (
+            <SurfaceState
+              state={view.state}
+              emptyLabel={t("daily.deals.empty")}
+              loadingLabel={t("daily.page.deals")}
+              detail={view.detail}
+            >
+              {anyFacts && (
+                <div className="daily-deals-tools">
+                  <button
+                    type="button"
+                    className="link-button"
+                    onClick={toggleAll}
+                  >
+                    {allOpen
+                      ? t("daily.deals.hideDetails")
+                      : t("daily.deals.allDetails")}
+                  </button>
+                </div>
+              )}
+              <DealGroup
+                title={t("daily.deals.mine")}
+                rows={shownMine}
+                total={mine.length}
+                kit={kit}
+              />
+              <DealGroup
+                title={t("daily.deals.others")}
+                rows={shownOthers}
+                total={others.length}
+                kit={kit}
+              />
+            </SurfaceState>
+          )}
         </div>
         {side && (
           <aside

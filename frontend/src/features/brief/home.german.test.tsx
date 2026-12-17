@@ -147,11 +147,11 @@ it("shows a German seller no English sentence on Home or in the drawer, except t
     if (!line?.textContent) throw new Error("the lead is not drawn");
     return line;
   });
-  expect(lead.textContent).toBe(de["daily.priority.list"]);
+  expect(lead.textContent).toBe(de["daily.priority.quiet"]);
   expect(document.body.textContent).toContain("Mira wollte:");
   expectNoEnglish(document.body);
-  const article = lead.closest("article");
-  if (!article) throw new Error("the lead is not an article");
+  const article = lead.closest("section");
+  if (!article) throw new Error("the lead is not a section");
   await user.click(
     within(article).getByRole("button", { name: de["home.workThrough"] }),
   );

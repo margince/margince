@@ -8,6 +8,7 @@ import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { subjectByMargince } from "../../lib/systemdisplay";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
+import { everySourceAnswered } from "./home.model";
 import { type QueueEntry, reviewKey } from "./home.queue";
 import { type HomeLeadRow, leadActionKind, leadSentence } from "./homeleadrow";
 
@@ -270,4 +271,31 @@ export function dealSaid(row: HomeDealRow, t: Translator): Said | undefined {
   const text = dealSentence(row, t);
   if (!text) return undefined;
   return { text, voice: !!row.sentence.text && !row.source.email_excerpt };
+}
+
+/**
+ * A day with nothing in it: every source answered on a fresh read, no advice
+ * leads, and the Worklist, the calendar, the deals and every kind of lead are
+ * all empty. Only then may the front page say the day is clear.
+ */
+export function isClearDay(
+  data: HomeDeals | undefined,
+  front: DailyFront,
+  work: number,
+  stale: boolean,
+): boolean {
+  if (!data || stale || work > 0 || !everySourceAnswered(data.sections))
+    return false;
+  const { advice } = front;
+  const { leads } = data;
+  return (
+    (advice.state === "none" ||
+      (advice.state === "reviewed" && !advice.first)) &&
+    data.meetings.length === 0 &&
+    data.deals.length === 0 &&
+    leads.rows.length === 0 &&
+    !leads.folded &&
+    (leads.waiting?.length ?? 0) === 0 &&
+    (leads.dormant_count ?? 0) === 0
+  );
 }

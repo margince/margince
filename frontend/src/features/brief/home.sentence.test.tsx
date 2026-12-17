@@ -34,8 +34,8 @@ async function sentence(): Promise<HTMLElement> {
 
 /** The lead's own Worklist button; the Other work section carries another. */
 async function leadButton(): Promise<HTMLElement | null> {
-  const lead = (await sentence()).closest("article");
-  if (!lead) throw new Error("the lead is not an article");
+  const lead = (await sentence()).closest("section");
+  if (!lead) throw new Error("the lead is not a section");
   return within(lead).queryByRole("button", { name: en["home.workThrough"] });
 }
 
@@ -52,7 +52,7 @@ it("sends the reader to the Worklist, without a count, when work is due and noth
   );
   renderHome();
   const line = await sentence();
-  expect(line.textContent).toBe(en["daily.priority.list"]);
+  expect(line.textContent).toBe(en["daily.priority.quiet"]);
   expect(line.textContent).not.toMatch(/\d/);
   const button = await leadButton();
   expect(button?.textContent).toBe(en["home.workThrough"]);
@@ -61,7 +61,7 @@ it("sends the reader to the Worklist, without a count, when work is due and noth
 it("offers the Worklist from the lead for a suggested call alone", async () => {
   answer(homeDeals([dealRow("s", "suggested")]));
   renderHome();
-  expect((await sentence()).textContent).toBe(en["daily.priority.list"]);
+  expect((await sentence()).textContent).toBe(en["daily.priority.quiet"]);
   expect(await leadButton()).toBeTruthy();
 });
 
@@ -89,10 +89,10 @@ it("never says all clear when a source could not be read", async () => {
   expect(line.textContent).not.toContain(en["daily.priority.quiet"]);
 });
 
-it("calls the day quiet, with no way to an empty Worklist, only when every source answered", async () => {
+it("calls the day clear, with no way to an empty Worklist, only when every source answered", async () => {
   answer(homeDeals());
   renderHome();
-  expect((await sentence()).textContent).toBe(en["daily.priority.quiet"]);
+  expect((await sentence()).textContent).toBe(en["daily.clear.title"]);
   expect(await leadButton()).toBeNull();
 });
 
@@ -145,7 +145,7 @@ it("says a part could not be read, not that the day is quiet, when the refresh f
         : jsonResponse(homeDeals()),
   });
   const { client } = renderHome();
-  expect((await sentence()).textContent).toBe(en["daily.priority.quiet"]);
+  expect((await sentence()).textContent).toBe(en["daily.clear.title"]);
   failing = true;
   await client.invalidateQueries({ queryKey: homeDealsKey });
   await waitFor(() =>

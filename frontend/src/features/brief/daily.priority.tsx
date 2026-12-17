@@ -36,6 +36,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
 import { waitingMessageHref } from "../../lib/worklistrouting";
 import { openQueue } from "./brief.queue";
+import { DailyStrip } from "./daily.empty";
 import { useEntryWhen } from "./daily.entry";
 import type { DailyAdvice, DailyFront, Recommendation } from "./daily.model";
 import { HOME_DAY_TIMING } from "./elementtiming";
@@ -252,8 +253,7 @@ function LeadStory({ rec }: Readonly<{ rec: Recommendation }>) {
   );
 }
 
-/** What stands in the lead's place when no recommendation leads, with the way to the list. */
-/** The quiet lead's sentence: why nothing is marked first, in the order that matters. */
+/** The quiet lead's title: why nothing is marked first, in the order that matters. */
 function quietWords(
   t: Translator,
   plural: PluralTranslator,
@@ -261,7 +261,6 @@ function quietWords(
   data: HomeDeals | undefined,
   advice: DailyAdvice,
   stale: boolean,
-  work: number,
 ): string {
   if (stale || !data || !everySourceAnswered(data.sections))
     return t("home.sentence.unread");
@@ -274,9 +273,10 @@ function quietWords(
     });
   const bounced = data.deals.find((row) => row.source.delivery_issue);
   if (bounced) return t("daily.priority.undelivered", { name: bounced.name });
-  return work > 0 ? t("daily.priority.list") : t("daily.priority.quiet");
+  return t("daily.priority.quiet");
 }
 
+/** What stands in the lead's place when no recommendation leads, with the way to the list. */
 function QuietLead({
   data,
   advice,
@@ -303,33 +303,31 @@ function QuietLead({
       </div>
     );
   return (
-    <article className="daily-lead daily-lead-quiet">
-      <Heading
-        size="large"
-        as="h2"
-        id="brief-today"
-        className="daily-lead-title t-editorial"
-        elementtiming={HOME_DAY_TIMING}
-      >
-        {quietWords(t, plural, locale, data, advice, stale, work)}
-      </Heading>
-      {work > 0 && (
-        <div className="daily-lead-go">
-          <Button
-            variant="primary"
-            aria-describedby={countId}
-            onClick={() => openQueue(undefined, "focus")}
-          >
-            {t("home.workThrough")}
-          </Button>
-          <span className="sr-only" id={countId}>
-            {plural("home.workThrough.count", work, {
-              count: formatNumber(work, locale),
-            })}
-          </span>
-        </div>
-      )}
-    </article>
+    <DailyStrip
+      titleId="brief-today"
+      title={quietWords(t, plural, locale, data, advice, stale)}
+      note={work > 0 ? t("daily.priority.inWorklist") : undefined}
+      action={
+        work > 0 && (
+          <>
+            <button
+              type="button"
+              className="link-button daily-arrow-link"
+              aria-describedby={countId}
+              onClick={() => openQueue(undefined, "focus")}
+            >
+              {t("home.workThrough")}
+              <ArrowRight aria-hidden="true" />
+            </button>
+            <span className="sr-only" id={countId}>
+              {plural("home.workThrough.count", work, {
+                count: formatNumber(work, locale),
+              })}
+            </span>
+          </>
+        )
+      }
+    />
   );
 }
 

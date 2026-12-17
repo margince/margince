@@ -16,6 +16,7 @@ import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
 import { SectionHead, SeeSection } from "./daily.deals";
+import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { entrySentence } from "./daily.model";
 import { useSectionView } from "./home.currency";
 import { FoldedLine, WaitingLines } from "./home.leads";
@@ -151,6 +152,20 @@ export function DailyLeads({
   const shown = full ? rows : rows.slice(0, LEADS_ON_FRONT);
   const view = useSectionView(data?.sections.leads, rows.length, read);
   const folded = data?.leads.folded;
+  const dormant = data?.leads.dormant_count ?? 0;
+  const none =
+    view.currency === "confirmed_empty" &&
+    !folded &&
+    !data?.leads.waiting?.length &&
+    dormant === 0;
+  if (none && full)
+    return (
+      <DailyStrip
+        title={t("daily.leads.empty")}
+        note={t("daily.leads.emptyNote")}
+        action={<DailyAdd kind="lead" />}
+      />
+    );
   // A confirmed empty day is one quiet line on the front page: the plain
   // answer and the ways to the leads that owe nothing today.
   if (!full && view.currency === "confirmed_empty")
@@ -165,11 +180,18 @@ export function DailyLeads({
           title={t("daily.page.leads")}
           more={<SeeSection page="leads" label={t("daily.leads.seeAll")} />}
         />
-        <div className="daily-leads-quiet-line">
-          <p className="daily-foot">{view.emptyLabel}</p>
-          {folded && <FoldedLine folded={folded} />}
-          <DormantLine count={data?.leads.dormant_count ?? 0} />
-        </div>
+        {none ? (
+          <DailyEmptyLine
+            text={t("daily.leads.empty")}
+            action={<DailyAdd kind="lead" />}
+          />
+        ) : (
+          <div className="daily-leads-quiet-line">
+            <p className="daily-foot">{view.emptyLabel}</p>
+            {folded && <FoldedLine folded={folded} />}
+            <DormantLine count={dormant} />
+          </div>
+        )}
       </section>
     );
   return (
@@ -210,7 +232,7 @@ export function DailyLeads({
         <WaitingLines waiting={data.leads.waiting} />
       )}
       {folded && <FoldedLine folded={folded} />}
-      <DormantLine count={data?.leads.dormant_count ?? 0} />
+      <DormantLine count={dormant} />
     </section>
   );
 }

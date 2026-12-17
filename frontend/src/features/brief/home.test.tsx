@@ -61,11 +61,12 @@ async function dealWithDetails(name: string) {
   return within(row);
 }
 
-/** The front page's lead, which holds the day's first recommendation. */
+/** The front page's lead: the day's first recommendation, or the band in its place. */
 async function lead() {
   const article = await waitFor(() => {
-    const title = document.querySelector(".daily-lead-title");
-    const found = title?.closest<HTMLElement>(".daily-lead");
+    const found = document
+      .querySelector(".daily-lead-title, .daily-strip-title")
+      ?.closest<HTMLElement>(".daily-lead, .daily-strip");
     if (!found) throw new Error("the lead is not drawn");
     return found;
   });

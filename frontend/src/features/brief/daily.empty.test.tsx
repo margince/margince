@@ -1,0 +1,75 @@
+/** @vitest-environment happy-dom */
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { cleanup, screen, within } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { formatTimeOfDay } from "../../format/format.dates";
+import { browserZone } from "../../format/timezone";
+import { en } from "../../i18n/en";
+import { jsonResponse, stubApi } from "../../testing/brief.testkit";
+import { homeDeals, taskRow } from "../../testing/home.fixtures";
+import { answer, renderHome } from "../../testing/home.testkit";
+import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
+
+vi.mock("./brief.deferred", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./brief.deferred")>()),
+  warmWhenIdle: () => {},
+}));
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.location.hash = "";
+});
+
+it("says the day is clear, with the time it was checked, only when nothing is in it", async () => {
+  const day = homeDeals();
+  answer(day);
+  renderHome();
+  expect(
+    await screen.findByRole("heading", { name: en["daily.clear.title"] }),
+  ).toBeTruthy();
+  const time = formatTimeOfDay(day.as_of, "en", browserZone());
+  expect(
+    screen.getByText(en["daily.clear.checked"].replace("{time}", time)),
+  ).toBeTruthy();
+  expect(document.getElementById("home-deals")).toBeNull();
+  expect(document.getElementById("home-leads")).toBeNull();
+});
+
+it("keeps the sections, each with one line and the way to add, when only work is due", async () => {
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeDeals([], [taskRow("t1", "Send scope")])),
+    "GET /me": () =>
+      jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),
+  });
+  renderHome();
+  const deals = await screen.findByText(en["daily.deals.empty"]);
+  const dealLine = deals.closest<HTMLElement>(".daily-empty-line");
+  if (!dealLine) throw new Error("the deals line is not drawn");
+  const add = await within(dealLine).findByRole("link", {
+    name: en["daily.add.deal"],
+  });
+  expect(add.getAttribute("href")).toBe("/#/deals/new");
+  const leads = screen.getByText(en["daily.leads.empty"]);
+  expect(leads.closest(".daily-empty-line")).toBeTruthy();
+  expect(
+    screen.queryByRole("heading", { name: en["daily.clear.title"] }),
+  ).toBeNull();
+});
+
+it("answers an empty Meetings page with a band back to the front page", async () => {
+  window.location.hash = "#/?daily=meetings";
+  answer(homeDeals([], [taskRow("t1", "Send scope")]));
+  renderHome();
+  const title = await screen.findByRole("heading", {
+    name: en["daily.empty.meetings"],
+  });
+  const band = title.closest<HTMLElement>(".daily-strip");
+  if (!band) throw new Error("the band is not drawn");
+  expect(
+    within(band).getByRole("button", { name: en["daily.page.front"] }),
+  ).toBeTruthy();
+});

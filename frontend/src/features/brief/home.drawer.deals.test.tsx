@@ -478,7 +478,7 @@ it.each([0, 2])(
   async (fresh) => {
     const brief = "2026-08-31T06:00:00Z";
     const reviewed = "2026-08-31T14:00:00Z";
-    const day = homeDeals([], [], {
+    const day = homeDeals([dealRow("a", "waiting")], [], {
       brief_generated_at: brief,
       review: { coverage: "complete", as_of: reviewed, decisions: [] },
     });

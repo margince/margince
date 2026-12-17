@@ -13,7 +13,13 @@ import {
   dailyUnreviewed,
 } from "../../testing/daily.fixtures";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
-import { dailyFront, dealSaid, entryHeadline, ROUND_ROWS } from "./daily.model";
+import {
+  dailyFront,
+  dealSaid,
+  entryHeadline,
+  isClearDay,
+  ROUND_ROWS,
+} from "./daily.model";
 import { buildQueue } from "./home.queue";
 
 const t: Translator = (key, params) => translate("en", key, params);
@@ -253,4 +259,35 @@ it("keeps the buyer's quoted words out of Margince's voice", () => {
   });
   expect(dealSaid(quoted, t)?.voice).toBe(false);
   expect(dealSaid(dealRow("b", "act_now"), t)?.voice).toBe(true);
+});
+
+describe("isClearDay", () => {
+  const clear = (data: HomeDeals, stale = false) =>
+    isClearDay(data, frontOf(data, stale), queueOf(data).length, stale);
+  const empty = homeDeals();
+
+  it("calls an answered day with nothing in it clear", () => {
+    expect(clear(empty)).toBe(true);
+  });
+
+  it("is not clear while a read failed or a source did not answer", () => {
+    expect(clear(empty, true)).toBe(false);
+    expect(
+      clear({
+        ...empty,
+        sections: {
+          ...empty.sections,
+          meetings: { state: "failed", failed_sources: ["calendar"] },
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it("is not clear with any deal, task or lead still on the books", () => {
+    expect(clear(homeDeals([dealRow("a", "waiting")]))).toBe(false);
+    expect(clear(homeDeals([], [taskRow(id(1), "Call back")]))).toBe(false);
+    expect(
+      clear({ ...empty, leads: { ...empty.leads, dormant_count: 3 } }),
+    ).toBe(false);
+  });
 });
