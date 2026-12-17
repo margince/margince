@@ -27400,8 +27400,8 @@ export const en = {
   "daily.add.lead": "Add a lead",
   "daily.clear.checked": "Checked at {time}",
   "daily.clear.title": "Your day is clear.",
-  "daily.clear.note":
-    "Nothing needs your attention right now. Your calendar is clear for today.",
+  "daily.clear.note": "Nothing needs your attention right now.",
+  "daily.clear.calendar": "Your calendar is clear for today.",
   "daily.upNext": "Up next",
   "daily.lead.stage": "Stage",
   "daily.lead.value": "Value",

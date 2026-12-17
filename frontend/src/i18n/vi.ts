@@ -27203,8 +27203,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.add.lead": "Thêm lead",
   "daily.clear.checked": "Đã kiểm tra lúc {time}",
   "daily.clear.title": "Hôm nay bạn rảnh.",
-  "daily.clear.note":
-    "Hiện không có việc gì cần bạn chú ý. Lịch của bạn hôm nay trống.",
+  "daily.clear.note": "Hiện không có việc gì cần bạn chú ý.",
+  "daily.clear.calendar": "Lịch của bạn hôm nay trống.",
   "daily.upNext": "Tiếp theo",
   "daily.lead.stage": "Giai đoạn",
   "daily.lead.value": "Giá trị",

@@ -27940,8 +27940,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.add.lead": "Lead erstellen",
   "daily.clear.checked": "Geprüft um {time}",
   "daily.clear.title": "Dein Tag ist frei.",
-  "daily.clear.note":
-    "Gerade braucht nichts deine Aufmerksamkeit. Dein Kalender ist heute frei.",
+  "daily.clear.note": "Gerade braucht nichts deine Aufmerksamkeit.",
+  "daily.clear.calendar": "Dein Kalender ist heute frei.",
   "daily.upNext": "Als Nächstes",
   "daily.lead.stage": "Phase",
   "daily.lead.value": "Wert",
