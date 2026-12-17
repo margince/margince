@@ -251,22 +251,7 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "%.100s %.100s; stage %.80s", d.Name, derefString(d.CompanyName), d.StageLabel)
-	if d.StageEnteredAt != nil {
-		fmt.Fprintf(&b, " since %s", d.StageEnteredAt.In(now.Location()).Format(time.DateOnly))
-	}
-	if d.ForecastClose != nil {
-		fmt.Fprintf(&b, "; forecast close %s", d.ForecastClose.Format(time.DateOnly))
-		if d.PastForecast(now) {
-			b.WriteString(" [past forecast]")
-		}
-	}
-	if d.AmountMinor != nil && d.Currency != nil {
-		fmt.Fprintf(&b, "; %s %s", values.MajorUnits(*d.AmountMinor, *d.Currency), *d.Currency)
-	}
-	if scope := values.CollapseSpace(derefString(d.Scope)); scope != "" {
-		fmt.Fprintf(&b, "; scope %.180s", scope)
-	}
+	appendDealTerms(&b, d, now)
 	for _, a := range touches {
 		appendTouch(&b, &f, a, false)
 		if a.Kind == crmcontracts.ActivityKindTask {
@@ -281,6 +266,25 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 	}
 	f.Summary = b.String()
 	return f
+}
+
+func appendDealTerms(b *strings.Builder, d deals.HomeDeal, now time.Time) {
+	fmt.Fprintf(b, "%.100s %.100s; stage %.80s", d.Name, derefString(d.CompanyName), d.StageLabel)
+	if d.StageEnteredAt != nil {
+		fmt.Fprintf(b, " since %s", d.StageEnteredAt.In(now.Location()).Format(time.DateOnly))
+	}
+	if d.ForecastClose != nil {
+		fmt.Fprintf(b, "; forecast close %s", d.ForecastClose.Format(time.DateOnly))
+		if d.PastForecast(now) {
+			b.WriteString(" [past forecast]")
+		}
+	}
+	if d.AmountMinor != nil && d.Currency != nil {
+		fmt.Fprintf(b, "; %s %s", values.MajorUnits(*d.AmountMinor, *d.Currency), *d.Currency)
+	}
+	if scope := values.CollapseSpace(derefString(d.Scope)); scope != "" {
+		fmt.Fprintf(b, "; scope %.180s", scope)
+	}
 }
 
 func appendTaskStatus(b *strings.Builder, a crmcontracts.Activity, reader ids.UUID, record *time.Location) {

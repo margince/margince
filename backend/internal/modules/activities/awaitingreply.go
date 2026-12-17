@@ -258,7 +258,7 @@ func awaitingRepliesStatement(
 	at := fmt.Sprintf("$%d", instant)
 	sentBy := sentByReaderSQL(fmt.Sprintf("$%d", reader), fmt.Sprintf("$%d", addresses))
 	customer := salesLinkSQL("a", g.customer)
-	direct := "FALSE"
+	direct := scopeNothing
 	if includeCommitments {
 		direct = "(a.capture_label = 'commitment' AND " + auth.WorkspaceAudienceSQL("a") +
 			" AND wl.contact_id IS NOT NULL AND " + recipientAddressedSQL("a", "wl.contact_id", "'to'") + ")"

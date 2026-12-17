@@ -32,11 +32,13 @@ func CalendarCommitmentsDataTask(now func() time.Time) datatask.Task {
 		ID: "core/1797493595_calendar_commitments", Version: 1,
 		Title:    systemtext.Literal("datatask.title.core.1797493595_calendar_commitments"),
 		Requires: []string{"core/" + CalendarMethodMigration, "core/1792393316"},
-		Steps: []datatask.Step{{Name: "withdraw_calendar_commitments", Limit: 50, MinLimit: 5,
+		Steps: []datatask.Step{{
+			Name: "withdraw_calendar_commitments", Limit: 50, MinLimit: 5,
 			Audit: datatask.AuditPolicy{PerRecord: true}, Estimate: estimateCalendarCommitments,
 			Batch: func(ctx context.Context, tx pgx.Tx, in datatask.BatchIn) (datatask.BatchOut, error) {
 				return withdrawCalendarCommitments(ctx, tx, in, now().UTC())
-			}}},
+			},
+		}},
 	}
 }
 
@@ -63,7 +65,7 @@ func withdrawCalendarCommitments(ctx context.Context, tx pgx.Tx, in datatask.Bat
 		return datatask.BatchOut{}, err
 	}
 	rows, err := tx.Query(ctx, `SELECT a.id,coalesce(a.calendar_method,''),coalesce(a.subject,''),coalesce(a.body,'')`+commitmentMailScope+`
- AND a.id>@after ORDER BY a.id LIMIT @page_size FOR UPDATE OF a`, pgx.NamedArgs{"after": after, "page_size": in.Limit})
+ AND a.id>@after ORDER BY a.id LIMIT @page_size FOR UPDATE OF a`, pgx.NamedArgs{repairAfterArg: after, "page_size": in.Limit})
 	if err != nil {
 		return datatask.BatchOut{}, err
 	}
