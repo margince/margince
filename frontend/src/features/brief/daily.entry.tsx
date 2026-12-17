@@ -63,14 +63,21 @@ export function useEntryWhen() {
 }
 
 /** The record an entry is about, in a few words under its headline. */
-export function entryAbout(entry: QueueEntry): string | undefined {
+function entryAbout(entry: QueueEntry, headline: string): string | undefined {
   if (entry.kind === "deal")
-    return [entry.deal.company?.name, entry.deal.name]
+    return [
+      entry.deal.company?.name,
+      entry.deal.name === headline ? undefined : entry.deal.name,
+    ]
       .filter(Boolean)
       .join(" · ");
   if (entry.kind === "lead") return entry.lead.company ?? undefined;
   const { subject, contact } = entry.item;
-  const about = [subject?.label, contact?.employer?.company_name];
+  const name =
+    entry.item.source === "awaiting_reply"
+      ? entry.item.email_summary?.counterparty || contact?.label
+      : undefined;
+  const about = [name || subject?.label, contact?.employer?.company_name];
   return [...new Set(about.filter(Boolean))].join(" · ") || undefined;
 }
 
@@ -88,15 +95,12 @@ export function DailyEntryLine({
   const { locale } = useLocale();
   const due = when(entry);
   const end = status ?? due.text;
+  const said = entryHeadline(entry, t, locale);
   return (
     <>
-      <Voiced
-        said={entryHeadline(entry, t, locale)}
-        as="span"
-        className="daily-entry-name"
-      />
+      <Voiced said={said} as="span" className="daily-entry-name" />
       <span className="daily-entry-meta">
-        <span>{entryAbout(entry)}</span>
+        <span>{entryAbout(entry, said.text)}</span>
         {end && (
           <span
             className="daily-entry-due t-num"

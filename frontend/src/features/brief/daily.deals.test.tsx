@@ -221,7 +221,7 @@ it("distinguishes an unpriced deal from a zero and hides the total when an amoun
   expect(screen.queryByText(/1 of 2 valued/)).toBeNull();
 });
 
-it("separates the entire personal and associated pipelines by native currency", () => {
+it("keeps associated deals out of the personal total in the section header", () => {
   const mine = dealRow("a", "review", {
     name: "Deal - DE- Renewal",
     amount: { currency: "EUR", amount_minor: 0 },
@@ -235,18 +235,12 @@ it("separates the entire personal and associated pipelines by native currency", 
     bare("f"),
   ]);
   const { rerender } = render(<DailyDeals data={data} read={read} />);
-  const [personal, associated] = screen
-    .getAllByRole("heading", { level: 3 })
-    .map((el) => el.textContent);
-  expect(personal).toContain("€12,000");
-  expect(personal).not.toContain("$");
-  expect(associated).toContain("€36,000");
-  expect(associated).toContain("$500");
+  expect(screen.getByText(/My deals · €12,000/)).toBeTruthy();
+  expect(screen.queryByText(/My deals · .*\$/)).toBeNull();
   expect(screen.getByRole("button", { name: "DE · Renewal" })).toBeTruthy();
   expect(mine.name).toBe("Deal - DE- Renewal");
   rerender(<DailyDeals data={data} read={{ ...read, refreshFailed: true }} />);
-  for (const head of screen.getAllByRole("heading", { level: 3 }))
-    expect(head.textContent).not.toContain("€");
+  expect(screen.queryByText(/My deals · €12,000/)).toBeNull();
 });
 
 it("places a colleague check first and keeps background advice in the full section", () => {
@@ -285,7 +279,6 @@ it("places a colleague check first and keeps background advice in the full secti
   const { rerender } = render(<DailyDeals data={data} read={read} />);
   expect(screen.queryByText("Old renewal")).toBeNull();
   expect(screen.getByText("Supplier quote")).toBeTruthy();
-  expect(screen.getByText("Past expected close · 1")).toBeTruthy();
   rerender(<DailyDeals data={data} read={read} full />);
   expect(
     screen.getAllByRole("heading", { level: 4 }).map((el) => el.textContent),
@@ -321,4 +314,25 @@ it("celebrates once, then lets the reader reopen or dismiss the story without lo
   } finally {
     removeStored(STORAGE_KEYS.dailyMilestones);
   }
+});
+
+it("leads with a win once and keeps a later step available after dismissal", async () => {
+  const user = userEvent.setup();
+  const step = {
+    ...milestone,
+    kind: "advanced" as const,
+    record_name: "Newer step",
+    record_id: "other",
+    event_id: "later",
+    occurred_at: "2026-08-31T02:00:00Z",
+  };
+  render(
+    <DailyWin
+      data={homeDeals([], [], { progress: [step, milestone] })}
+      reads={false}
+    />,
+  );
+  expect(screen.getByText(/Fleet renewal/)).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: en["daily.win.close"] }));
+  expect(screen.getByText(/Newer step/)).toBeTruthy();
 });

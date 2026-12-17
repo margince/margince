@@ -216,3 +216,17 @@ export function nextCommitment(
     .filter((c) => Date.parse(c.at) > now)
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0];
 }
+
+// A promise names the person who heard it. The next action can involve someone else.
+export function taskContactMode(data: HomeDeals | undefined, id: string) {
+  if (
+    activeDecisions(data?.review).some(
+      (d) => d.obligation === `activity:${id}` && d.action === "check",
+    )
+  )
+    return "none";
+  const task = data?.other_work.find(
+    (row) => row.source === "task" && row.id === id,
+  );
+  return task?.promise_recipients?.length ? "menu" : undefined;
+}

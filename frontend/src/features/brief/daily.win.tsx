@@ -16,6 +16,7 @@ import { valueFor } from "../../lib/labelfor";
 import { routeHash } from "../../lib/router";
 import { readStoredJson, STORAGE_KEYS, writeStored } from "../../lib/storage";
 import { useViewerZone } from "../../lib/viewerzone";
+import { waitingMessageHref } from "../../lib/worklistrouting";
 import { DailyPlate, sceneOf } from "./daily.art";
 
 type Milestone = NonNullable<HomeDeals["progress"]>[number];
@@ -168,8 +169,9 @@ export function DailyWin({
   reads,
 }: Readonly<{ data: HomeDeals | undefined; reads: boolean }>) {
   const [kept, keep] = useKept();
-  // Only the newest one: closing it never brings up an older one in its place.
-  const shown = newestFirst(data?.progress ?? [])[0];
+  const stories = newestFirst(data?.progress ?? []);
+  const win = stories.find((story) => story.kind === "won");
+  const shown = win && !kept[win.event_id] ? win : stories[0];
   if (!shown || kept[shown.event_id] === "closed") return null;
   return (
     <WinStrip
@@ -274,6 +276,39 @@ function WinStrip({
 /** How many milestones the Deals column looks back on. */
 const MOVED_ROWS = 3;
 
+// A sent file is work the reader completed. It says nothing about a buyer's response.
+function sentFiles(data: HomeDeals | undefined) {
+  if (!data) return [];
+  const now = Date.parse(data.as_of);
+  const sent = new Map<
+    string,
+    { at: string; subject: string; recipient: string }
+  >();
+  for (const item of data.other_work ?? []) {
+    const mail = item.email_summary;
+    if (
+      item.source !== "awaiting_reply" ||
+      mail?.direction !== "outbound" ||
+      mail.activity_id !== item.id ||
+      !item.actions.includes("open") ||
+      !item.because?.some((reason) => reason.kind === "you_wrote_last") ||
+      !mail.attachment_count ||
+      !mail.subject?.trim() ||
+      !mail.occurred_at
+    )
+      continue;
+    const age = now - Date.parse(mail.occurred_at);
+    if (age >= 0 && age < 14 * 86400000) {
+      sent.set(item.id, {
+        at: mail.occurred_at,
+        subject: mail.subject,
+        recipient: mail.counterparty ?? "",
+      });
+    }
+  }
+  return [...sent].sort(([, a], [, b]) => Date.parse(b.at) - Date.parse(a.at));
+}
+
 /** The look back beside the deals: the newest milestones, each linked to its record. */
 export function DailyMoved({
   data,
@@ -282,10 +317,15 @@ export function DailyMoved({
   const t = useT();
   const recent = newestFirst(data?.progress ?? []).slice(0, MOVED_ROWS);
   const titleId = useId();
-  if (recent.length === 0) return null;
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const files = sentFiles(data).slice(0, MOVED_ROWS - recent.length);
+  if (!recent.length && !files.length) return null;
   return (
     <section className="daily-moved" aria-labelledby={titleId}>
-      <p className="daily-moved-eyebrow">{t("daily.moved.eyebrow")}</p>
+      <p className="daily-moved-eyebrow">
+        {t(files.length ? "daily.moved.work" : "daily.moved.eyebrow")}
+      </p>
       <Heading
         size="medium"
         as="h3"
@@ -302,6 +342,23 @@ export function DailyMoved({
             data={data}
             reads={reads}
           />
+        ))}
+        {files.map(([id, file]) => (
+          <li key={id}>
+            <p className="daily-moved-when t-num">
+              {[formatDayMonth(file.at, locale, zone), file.recipient]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <p className="daily-moved-line">
+              <b>{file.subject}</b>
+              <span className="daily-moved-kind">{t("daily.moved.sent")}</span>
+            </p>
+            <AppLink className="daily-arrow-link" href={waitingMessageHref(id)}>
+              {t("daily.moved.mail")}
+              <ArrowRight aria-hidden="true" />
+            </AppLink>
+          </li>
         ))}
       </ul>
     </section>
