@@ -17,6 +17,7 @@ import {
   actionText,
   amountOf,
   colleagueNotes,
+  dealHref,
   dealSentence,
   dealStateWord,
   displayState,
@@ -300,6 +301,19 @@ function DealFocus({
   const updatedLine = updated
     ? adviceChangeLine(deal, t, locale, zone)
     : undefined;
+  if (entry.reviewAction === "check")
+    return (
+      <>
+        <Heading size="large" as="h2" tabIndex={-1}>
+          {deal.name}
+        </Heading>
+        <DealEvidence deal={deal} words={words} />
+        <AppLink href={dealHref(deal)}>{t("compose.why.openDeal")}</AppLink>
+        <DealClocks row={deal} />
+        <NotRight row={deal} />
+        <SentenceMadeBy row={deal} />
+      </>
+    );
   return (
     <>
       <div className="home-focus-meta">
@@ -430,7 +444,9 @@ function outcomeTarget(
       ? leadTarget(lead)
       : undefined;
   }
-  return entry.kind === "deal" && mayAct(entry.deal, "call", t)
+  return entry.kind === "deal" &&
+    entry.reviewAction !== "check" &&
+    mayAct(entry.deal, "call", t)
     ? dealTarget(entry.deal)
     : undefined;
 }
