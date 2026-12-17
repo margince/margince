@@ -306,7 +306,7 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 func (s Scheduler) reviewProbabilities(ctx context.Context, now time.Time, facts []homereview.Fact) map[string]int {
 	var keys []ids.UUID
 	for _, f := range facts {
-		if f.Kind == "deal" {
+		if f.Kind == dealKind {
 			id, err := ids.Parse(f.Record)
 			if err != nil {
 				slog.WarnContext(ctx, "invalid deal in review", "error", err)

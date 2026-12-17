@@ -29,6 +29,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
+const dealKind = "deal"
+
 func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) (homereview.Input, error) {
 	in := homereview.Input{Reader: reader.String(), Day: now.Format(time.DateOnly), Language: string(identity.ReaderLanguageForRecord(ctx, tx))}
 	tasks, more, err := s.Activities.ListOpenTasksTx(ctx, tx, activities.ListOpenTasksInput{AsOf: now, AssigneeID: &reader, Limit: 200})
@@ -168,7 +170,7 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homerevie
 	}
 	for _, about := range t.About {
 		f.Summary += "; " + about.EntityType + " " + about.Name
-		if about.EntityType == "deal" || about.EntityType == "lead" {
+		if about.EntityType == dealKind || about.EntityType == "lead" {
 			f.Record = about.EntityID.String()
 		}
 	}
@@ -201,7 +203,7 @@ func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, state crmco
 }
 
 func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity) homereview.Fact {
-	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: "deal", Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader)}
+	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: dealKind, Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader)}
 	if d.PauseEndsAt != nil {
 		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
 	}
