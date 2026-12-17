@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import type { Translator } from "../../i18n";
+import { looksLikeEmail } from "../../lib/emailshape";
+import type { HomeDealRow } from "../../lib/homedeals";
+
+// A named colleague in the evidence can disambiguate a check. Never address mail from prose.
+function mentions(text: string, name: string) {
+  const at = text.indexOf(name);
+  return (
+    at >= 0 &&
+    !/[\p{L}\p{N}]/u.test((text[at - 1] ?? "") + (text[at + name.length] ?? ""))
+  );
+}
+
+export function colleague(row: HomeDealRow) {
+  const c = row.colleague;
+  if (!c || row.sentence.made_by !== "model") return undefined;
+  const matches = [c.answering, c.holder?.by, c.last_contact?.by].filter(
+    (p) =>
+      p?.id &&
+      p.name.trim() &&
+      !looksLikeEmail(p.name) &&
+      mentions(row.sentence.text, p.name),
+  );
+  return matches.every((p) => p?.id === matches[0]?.id)
+    ? matches[0]
+    : undefined;
+}
+
+export function checkLabel(row: HomeDealRow, t: Translator) {
+  const who = colleague(row);
+  return who
+    ? t("daily.check.with", { name: who.name })
+    : t("daily.check.private");
+}

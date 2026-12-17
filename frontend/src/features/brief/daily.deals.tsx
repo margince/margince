@@ -36,9 +36,11 @@ import { openQueue } from "./brief.queue";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { dealGroups, dealSaid } from "./daily.model";
 import { SectionHead, SeeSection } from "./daily.section";
+import { checkLabel } from "./home.check";
 import { useSectionView } from "./home.currency";
 import { useLinkedDeal } from "./home.focuslink";
 import { HomeForecast } from "./home.forecast";
+import { activeDecisions, dealReviewAction } from "./home.queue";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
@@ -54,7 +56,8 @@ const TONE: Partial<Record<HomeDealRow["state"], "accent" | "ai">> = {
  * What the row's link does. A deal the reader works on opens in the Worklist,
  * on its task when the step is one; any other deal opens its record.
  */
-function rowGo(row: HomeDealRow) {
+function rowGo(row: HomeDealRow, check: boolean) {
+  if (check) return { press: () => openQueue(`deal:${row.id}`, "deals") };
   const task = row.action?.kind === "open_task" ? row.action.task_id : null;
   const opens =
     readersOwn(row) &&
@@ -86,6 +89,7 @@ export function dealDetails(row: HomeDealRow, words: RowWords): string[] {
  * and which rows the reader has opened.
  */
 type RowKit = Readonly<{
+  active: ReturnType<typeof activeDecisions>;
   words: RowWords;
   facts: ReadonlyMap<string, readonly string[]>;
   opened: ReadonlySet<string>;
@@ -94,8 +98,11 @@ type RowKit = Readonly<{
   linked: string | undefined;
 }>;
 
-function DealName({ row }: Readonly<{ row: HomeDealRow }>) {
-  const go = rowGo(row);
+function DealName({
+  row,
+  check,
+}: Readonly<{ row: HomeDealRow; check: boolean }>) {
+  const go = rowGo(row, check);
   if (go.href) return <AppLink href={go.href}>{row.name}</AppLink>;
   return (
     <button type="button" className="link-button" onClick={go.press}>
@@ -104,10 +111,15 @@ function DealName({ row }: Readonly<{ row: HomeDealRow }>) {
   );
 }
 
-function DealGo({ row }: Readonly<{ row: HomeDealRow }>) {
+function DealGo({
+  row,
+  check,
+}: Readonly<{ row: HomeDealRow; check: boolean }>) {
   const t = useT();
-  const go = rowGo(row);
-  const verb = actionText(row, t) ?? t("daily.deals.preview");
+  const go = rowGo(row, check);
+  const verb = check
+    ? checkLabel(row, t)
+    : (actionText(row, t) ?? t("daily.deals.preview"));
   if (go.href) {
     return (
       <AppLink className="daily-arrow-link" href={go.href}>
@@ -141,7 +153,7 @@ function DealSide({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
           <HomeForecast row={row} compact />
         </span>
       )}
-      <DealGo row={row} />
+      <DealGo row={row} check={dealReviewAction(row, kit.active) === "check"} />
     </div>
   );
 }
@@ -190,7 +202,10 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
     >
       <div className="daily-deal-main">
         <Heading size="small" as="h4" className="daily-deal-name">
-          <DealName row={row} />
+          <DealName
+            row={row}
+            check={dealReviewAction(row, kit.active) === "check"}
+          />
         </Heading>
         <DealCompany row={row} />
         <p className="daily-deal-who">
@@ -287,7 +302,11 @@ function DealGroup({
  * The rows' shared reading and which of them are open. The section's command
  * opens every row that has facts, or closes every row, whatever each was.
  */
-function useRowKit(rows: readonly HomeDealRow[], linked: string | undefined) {
+function useRowKit(
+  active: ReturnType<typeof activeDecisions>,
+  rows: readonly HomeDealRow[],
+  linked: string | undefined,
+) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -305,7 +324,7 @@ function useRowKit(rows: readonly HomeDealRow[], linked: string | undefined) {
     if (!next.delete(id)) next.add(id);
     setOpened(next);
   };
-  const kit: RowKit = { words, facts, opened, toggle, linked };
+  const kit: RowKit = { active, words, facts, opened, toggle, linked };
   return {
     kit,
     anyFacts: withFacts.length > 0,
@@ -390,6 +409,7 @@ export function DailyDeals({
       ?.scrollIntoView?.({ block: "center" });
   }, [linked]);
   const { kit, anyFacts, allOpen, toggleAll } = useRowKit(
+    activeDecisions(data?.review),
     [...shownMine, ...shownOthers],
     linked,
   );

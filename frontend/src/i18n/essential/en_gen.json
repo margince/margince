@@ -4750,6 +4750,8 @@
   "daily.win.close": "Close milestone",
   "daily.priority.followUp": "Review follow-up",
   "daily.priority.enquiry": "Review enquiry",
+  "daily.check.private": "Check privately",
+  "daily.check.with": "Check with {name}",
   "daily.priority.open": "Open task",
   "daily.priority.quiet": "No priorities right now.",
   "daily.priority.unassessed_one": "{count} deal is not assessed yet.",

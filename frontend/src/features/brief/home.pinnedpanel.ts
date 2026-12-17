@@ -70,6 +70,7 @@ export function usePinnedPanel(asked: string | null, view: string) {
         draft === null &&
         composes &&
         entry.kind === "deal" &&
+        entry.reviewAction !== "check" &&
         mayAct(entry.deal, "email", t) &&
         !isAnswered(entry)
       ) {

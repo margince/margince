@@ -9254,6 +9254,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.threadLeave": "Email mới",
   "compose.channelDraftUnavailable": "Kênh này không hỗ trợ soạn nháp bằng AI.",
   "compose.draftKept": "Đã giữ các chỉnh sửa. Soạn lại khi sẵn sàng.",
+  "compose.checkGroup":
+    "Email gốc liên kết với nhiều liên hệ. Kiểm tra các địa chỉ trong mục Đến và Cc trước khi gửi.",
   "compose.threadFailed":
     "Không thể tải tin nhắn. Chọn Thử lại trong chuỗi thư.",
   "compose.anchorGone": "Không thể trả lời tin nhắn đó nữa. Viết tin nhắn mới.",
@@ -27144,6 +27146,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.win.close": "Đóng cột mốc",
   "daily.priority.followUp": "Xem việc theo dõi",
   "daily.priority.enquiry": "Xem yêu cầu",
+  "daily.check.private": "Trao đổi riêng",
+  "daily.check.with": "Trao đổi với {name}",
+  "daily.check.copy": "Sao chép để trao đổi riêng",
+  "daily.check.both": "Sao chép cả hai nội dung",
+  "daily.check.copied": "Đã sao chép",
+  "daily.check.failed": "Chọn văn bản và sao chép thủ công.",
   "daily.priority.open": "Mở việc",
   "daily.priority.quiet": "Hiện không có ưu tiên nào.",
   "daily.priority.unassessed_one": "{count} deal chưa được đánh giá.",

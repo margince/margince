@@ -9512,6 +9512,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "KI-Entwürfe sind in diesem Kanal nicht verfügbar.",
   "compose.draftKept":
     "Deine Änderungen bleiben erhalten. Erstelle einen neuen Entwurf, wenn du so weit bist.",
+  "compose.checkGroup":
+    "Die ursprüngliche E-Mail ist mit mehreren Kontakten verknüpft. Prüfe An und Cc vor dem Versand.",
   "compose.threadFailed":
     "Die Nachricht konnte nicht geladen werden. Wähle im Thread „Erneut versuchen“.",
   "compose.anchorGone":
@@ -27880,6 +27882,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.win.close": "Meilenstein schließen",
   "daily.priority.followUp": "Nachfassen prüfen",
   "daily.priority.enquiry": "Anfrage prüfen",
+  "daily.check.private": "Intern klären",
+  "daily.check.with": "Mit {name} klären",
+  "daily.check.copy": "Für interne Rückfrage kopieren",
+  "daily.check.both": "Beide Rückfragen kopieren",
+  "daily.check.copied": "Kopiert",
+  "daily.check.failed": "Markiere den Text und kopiere ihn manuell.",
   "daily.priority.open": "Aufgabe öffnen",
   "daily.priority.quiet": "Gerade keine Prioritäten.",
   "daily.priority.unassessed_one": "{count} Deal ist noch nicht bewertet.",
