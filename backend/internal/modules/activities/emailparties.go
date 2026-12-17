@@ -197,7 +197,7 @@ func MembersOnlyMailTx(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activ
 	if len(wanted) == 0 {
 		return membersOnly, nil
 	}
-	rows, err := tx.Query(ctx, `SELECT a.id FROM activity a WHERE a.id = ANY($1) AND `+membersOnlyMailSQL("a"), wanted)
+	rows, err := tx.Query(ctx, `SELECT a.id FROM activity a WHERE a.id = ANY($1) AND a.restricted_at IS NULL AND `+membersOnlyMailSQL("a"), wanted)
 	if err != nil {
 		return nil, err
 	}
