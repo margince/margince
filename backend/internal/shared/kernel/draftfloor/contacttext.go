@@ -86,7 +86,7 @@ func FirstName(full string) string {
 // still reads wrong.
 // The screen applies the same rule in frontend/src/format/greetingname.ts.
 func GreetingName(greeting, display string) string {
-	if chosen := NameLine(greeting); chosen != "" {
+	if chosen := NameLine(greeting); chosen != "" && !strings.Contains(chosen, "@") {
 		return chosen
 	}
 	return GivenName(display)

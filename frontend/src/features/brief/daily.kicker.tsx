@@ -12,6 +12,7 @@ import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
 import type { Recommendation } from "./daily.model";
+import { conciseDealName } from "./daily.pipeline";
 import { type HomeLeadRow, leadHref } from "./homeleadrow";
 
 type WorklistItem = HomeDeals["other_work"][number];
@@ -77,7 +78,7 @@ function DealKicker({ deal }: Readonly<{ deal: HomeDealRow }>) {
           /
         </span>
       )}
-      <AppLink href={dealHref(deal)}>{deal.name}</AppLink>
+      <AppLink href={dealHref(deal)}>{conciseDealName(deal.name)}</AppLink>
     </p>
   );
 }

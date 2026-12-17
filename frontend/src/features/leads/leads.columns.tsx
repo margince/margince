@@ -36,10 +36,19 @@ import { LeadPartnerName } from "./leadpartner";
 import { LeadScore, scoreFactorLabel } from "./leadpresentation";
 import { leadSignal } from "./leadsignal";
 import { archivedMark } from "./leadstanding";
+import { isEngagementFactor, isFitFactor } from "./leadstandingparts";
 
 type Lead = components["schemas"]["Lead"];
 type Translate = ReturnType<typeof useT>;
 type Locale = ReturnType<typeof useLocale>["locale"];
+
+function scoreDimension(lead: Lead, t: Translate) {
+  const factor = lead.score_reason;
+  if (!factor || lead.score_override_reason) return undefined;
+  if (isFitFactor(factor)) return t("lead.dims.fit");
+  if (isEngagementFactor(factor)) return t("lead.dims.engagement");
+  return undefined;
+}
 
 export function leadColumns(
   t: Translate,
@@ -90,22 +99,27 @@ export function leadColumns(
     {
       key: "score",
       header: t("lead.score"),
-      cell: (lead: Lead) =>
-        unconfirmedReplyScore(lead) && !lead.score_override_reason ? (
+      cell: (lead: Lead) => {
+        const dimension = scoreDimension(lead, t);
+        return unconfirmedReplyScore(lead) && !lead.score_override_reason ? (
           <AbsentCell />
         ) : (
-          <ReadOnlyValue
-            reason={
-              lead.score_override_reason ||
-              (lead.score_reason
-                ? scoreFactorLabel(lead.score_reason, t)
-                : t("lead.scoreNoSignals"))
-            }
-            tabStop={false}
-          >
-            <LeadScore score={lead.score} />
-          </ReadOnlyValue>
-        ),
+          <CellStack>
+            <ReadOnlyValue
+              reason={
+                lead.score_override_reason ||
+                (lead.score_reason
+                  ? scoreFactorLabel(lead.score_reason, t)
+                  : t("lead.scoreNoSignals"))
+              }
+              tabStop={false}
+            >
+              <LeadScore score={lead.score} />
+            </ReadOnlyValue>
+            {dimension && <CellGloss title={dimension}>{dimension}</CellGloss>}
+          </CellStack>
+        );
+      },
       sort: "score",
       numeric: true,
       holds: "score",

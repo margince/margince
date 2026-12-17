@@ -48,8 +48,7 @@ export function drawerDeals(
   return [...active, ...previews];
 }
 
-/** The queue as the drawer holds it, from Home's own read: opening it asks for nothing. */
-export function useDrawerRead() {
+export function useDailyRead() {
   const query = useHomeDeals();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -59,6 +58,38 @@ export function useDrawerRead() {
     () => buildQueue(data, now, locale, zone),
     [data, now, locale, zone],
   );
+  // A cache patch moves dataUpdatedAt, so the age comes from the server's own read time.
+  const staleSince =
+    query.isRefetchError && data ? Date.parse(data.as_of) : undefined;
+  const day = calendarDay(new Date(now), zone);
+  const start = useRoundStart(day);
+  const stale = staleSince !== undefined;
+  const front = useMemo(
+    () => dailyFront(data, queue, stale),
+    [data, queue, stale],
+  );
+  return {
+    data,
+    queue,
+    query,
+    front,
+    now,
+    staleSince,
+    round: focusRound(
+      start,
+      front.round,
+      queue,
+      !!data && !stale && everySourceAnswered(data.sections),
+    ),
+    proposal: front.round,
+    day,
+  };
+}
+
+/** The queue as the drawer holds it, from Home's own read: opening it asks for nothing. */
+export function useDrawerRead() {
+  const read = useDailyRead();
+  const { data, queue } = read;
   const deals = useMemo(() => drawerDeals(data, queue), [data, queue]);
   const waiting = useMemo(
     () => [
@@ -69,32 +100,7 @@ export function useDrawerRead() {
     ],
     [queue, deals],
   );
-  // A cache patch moves dataUpdatedAt, so the age comes from the server's own read time.
-  const staleSince =
-    query.isRefetchError && data ? Date.parse(data.as_of) : undefined;
-  const day = calendarDay(new Date(now), zone);
-  const start = useRoundStart(day);
-  const stale = staleSince !== undefined;
-  const proposal = useMemo(
-    () => dailyFront(data, queue, stale).round,
-    [data, queue, stale],
-  );
-  return {
-    data,
-    queue,
-    deals,
-    waiting,
-    now,
-    staleSince,
-    round: focusRound(
-      start,
-      proposal,
-      queue,
-      !!data && !stale && everySourceAnswered(data.sections),
-    ),
-    proposal,
-    day,
-  };
+  return { ...read, deals, waiting };
 }
 
 export type DrawerRead = ReturnType<typeof useDrawerRead>;
