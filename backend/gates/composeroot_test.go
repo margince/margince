@@ -382,7 +382,8 @@ const (
 	// Raised by 48 for the replay filter that names the handover's records again and the cap after it.
 	// Raised by 13 for the header and imports of the handover's stayed-record file and its route.
 	// Raised by 19 to check records opened by the Home reviewer and drop a superseded first choice.
-	composeRootProductionLines = 239_017
+	// Raised by 8 for the field masks on lead and deal names in Home milestones.
+	composeRootProductionLines = 239_025
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that

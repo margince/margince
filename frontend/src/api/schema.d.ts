@@ -67669,11 +67669,15 @@ export interface components {
             obligation: string;
             /** @enum {string} */
             action: "act" | "check" | "routine" | "wait" | "skip" | "unknown";
+            /** @description Short opening action from the reviewed reason. Show this or the full reason in compact lists. */
+            headline?: string;
             why: string;
         };
         HomeMilestone: {
             /** Format: uuid */
             event_id: string;
+            /** @description Current name of the visible deal or lead when readable. */
+            record_name?: string;
             /** @enum {string} */
             record_type: "deal" | "lead";
             /** Format: uuid */
@@ -67988,6 +67992,8 @@ export interface components {
                 name: string;
             } | null;
             stage_label?: string | null;
+            /** @description The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ. */
+            win_probability?: number;
             /** @description The deal amount. Null with `amount_masked` true when the reader may not see it. */
             amount?: components["schemas"]["Money"];
             amount_masked?: boolean;
