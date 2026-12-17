@@ -7,7 +7,6 @@ import {
   ShieldQuestion,
   TriangleAlert,
 } from "lucide-react";
-import type { ReactNode } from "react";
 import {
   decidingRecipient,
   SendPermission,
@@ -40,8 +39,14 @@ import { DirectSendAction } from "./directsendaction";
 import { directSendOutcomeKey } from "./directsendmodal";
 import { ReviewRefusals, useHeldReview } from "./reviewrefusals";
 import { messageZone, otherZone } from "./scheduledmoment";
-import type { QueueTab, ScheduledSend, Status } from "./scheduledqueue";
+import {
+  type QueueTab,
+  type ScheduledSend,
+  STILL_MOVABLE,
+  sendTitle,
+} from "./scheduledqueue";
 import { isParkedRelease } from "./scheduledsends.parked";
+import { RowNote } from "./scheduledsends.parts";
 import type { Move } from "./scheduledsends.reschedule";
 import { SendStatusBadge, statusOf } from "./scheduledsends.status";
 import {
@@ -71,18 +76,6 @@ const HELD_REASON_LABEL: Record<
   recipient_replied: "sched.held.recipientReplied",
 };
 
-// Which statuses the server will still let a rep move or delete. It mirrors
-// the store's own `status IN ('scheduled','held')` predicate.
-export const STILL_MOVABLE: ReadonlySet<Status> = new Set<Status>([
-  "scheduled",
-  "held",
-]);
-
-/** What the row is called: the subject, or a channel reply's own name. */
-export function sendTitle(send: ScheduledSend, t: Translator): string {
-  return send.channel_provider ? t("sched.channelReply") : send.subject;
-}
-
 /** The To line, with the rest counted rather than listed. */
 export function recipientLine(
   send: ScheduledSend,
@@ -100,24 +93,6 @@ export function recipientLine(
         first,
         count: formatNumber(rest.length, locale),
       });
-}
-
-/** One quiet caption with its glyph: a note on the row, never louder than the subject. */
-export function RowNote({
-  icon: Icon,
-  tone,
-  children,
-}: Readonly<{
-  icon: typeof TriangleAlert;
-  tone?: "warning";
-  children: ReactNode;
-}>) {
-  return (
-    <p className="scheduledsends-note t-caption" data-tone={tone}>
-      <Icon aria-hidden="true" />
-      <span>{children}</span>
-    </p>
-  );
 }
 
 /**
@@ -204,7 +179,7 @@ function HeldExplanation({ send }: Readonly<{ send: ScheduledSend }>) {
 }
 
 /** Where a message that already fired stands: on its way, or not delivered. */
-export function DeliveryLine({ send }: Readonly<{ send: ScheduledSend }>) {
+function DeliveryLine({ send }: Readonly<{ send: ScheduledSend }>) {
   const t = useT();
   if (isUndelivered(send)) return <UndeliveredLine send={send} />;
   if (send.status === "released" && send.delivery_status === "in_progress") {
@@ -298,13 +273,11 @@ function SendCheck({ send }: Readonly<{ send: ScheduledSend }>) {
   }
   const { state } = decidingRecipient(permission.preview);
   if (state !== "unproven" && state !== "refused") return null;
-  const Icon = state === "refused" ? ShieldAlert : ShieldQuestion;
   return (
-    <div
-      className="scheduledsends-note t-caption"
-      data-tone={state === "refused" ? "warning" : undefined}
+    <RowNote
+      icon={state === "refused" ? ShieldAlert : ShieldQuestion}
+      tone={state === "refused" ? "warning" : undefined}
     >
-      <Icon aria-hidden="true" />
       <Popover
         label={t(
           state === "refused"
@@ -317,7 +290,7 @@ function SendCheck({ send }: Readonly<{ send: ScheduledSend }>) {
         {/* Read-only here: an override belongs where the message is written. */}
         <SendPermission preview={permission.preview} namesRecipients />
       </Popover>
-    </div>
+    </RowNote>
   );
 }
 
@@ -356,7 +329,7 @@ export function SendRow({
   // History reads as a log: who it went to, not what it said.
   const preview = tab === "history" ? null : previewOf(send.body);
   return (
-    <li>
+    <li data-send={send.id}>
       <PanelRow
         record
         className={[

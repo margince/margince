@@ -78,7 +78,7 @@ export const ThreeDays: Story = {
   ),
 };
 
-/** History's grouping: this week and last in words, an older week by its Monday. */
+/** History's grouping: this week and last in words, an older week by its first day. */
 export const Weeks: Story = {
   render: () => (
     <Days

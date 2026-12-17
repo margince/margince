@@ -3,9 +3,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import {
   mountQueue,
@@ -14,6 +15,8 @@ import {
   readerZone,
   WAITING,
 } from "../../testing/scheduledsends.testkit";
+import type { ScheduledSend } from "./scheduledqueue";
+import { type Move, RescheduleMenu } from "./scheduledsends.reschedule";
 
 // Only the clock's date is faked: the fixtures sit on 1 September, and "today",
 // "tomorrow" and the presets are read against now. Timers stay real so the
@@ -160,4 +163,67 @@ it("starts an overdue message's picker empty, ready for a new choice", async () 
   expect(
     picker().getByRole("textbox", { name: en["compose.scheduleTime"] }),
   ).toHaveProperty("value", "");
+});
+
+// A save moves the row the sender saw. A version that changed while the picker
+// was open is the server's to refuse, not the picker's to adopt.
+it("moves the version the row had when the picker opened", async () => {
+  const user = userEvent.setup();
+  const moves: Move[] = [];
+  const send: ScheduledSend = {
+    id: WAITING.id,
+    status: "scheduled",
+    scheduled_at: WAITING.scheduled_at,
+    scheduled_tz: WAITING.scheduled_tz,
+    subject: WAITING.subject,
+    to: WAITING.to,
+    version: 3,
+    created_at: WAITING.created_at,
+    updated_at: WAITING.updated_at,
+  };
+  const menu = (version: number) => (
+    <LocaleProvider initial="en">
+      <RescheduleMenu
+        send={{ ...send, version }}
+        now={new Date()}
+        pending={false}
+        onMove={(move) => moves.push(move)}
+      />
+    </LocaleProvider>
+  );
+  const { rerender } = render(menu(3));
+  await user.click(screen.getByRole("button", { name: /Reschedule: / }));
+  rerender(menu(4));
+  await user.click(
+    screen.getByRole("button", {
+      name: new RegExp(en["compose.scheduleTomorrow"]),
+    }),
+  );
+  expect(moves).toEqual([
+    expect.objectContaining({ id: WAITING.id, version: 3 }),
+  ]);
+});
+
+// The night of 24 to 25 October ends summer time in Berlin, so tomorrow's preset
+// keeps an offset today's does not. The caption names the zone and no offset.
+it("names the zone without an offset a preset across a clock change would contradict", async () => {
+  vi.setSystemTime(new Date("2026-10-24T10:00:00Z"));
+  const user = userEvent.setup();
+  mountQueue([
+    {
+      ...WAITING,
+      scheduled_at: "2026-10-30T09:00:00Z",
+      scheduled_tz: "Europe/Berlin",
+    },
+  ]);
+  await user.click(await screen.findByRole("button", { name: /Reschedule: / }));
+  const panel = picker();
+  expect(panel.getByText("Central European Time").textContent).not.toMatch(
+    /UTC/,
+  );
+  expect(
+    panel.getByRole("button", {
+      name: new RegExp(en["compose.scheduleTomorrow"]),
+    }).textContent,
+  ).toContain("08:00");
 });

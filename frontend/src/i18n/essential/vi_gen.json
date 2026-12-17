@@ -3900,6 +3900,7 @@
   "filters.matchDeals_other": "{count} deal khớp",
   "nav.scheduled": "Tin nhắn hẹn giờ gửi",
   "sched.sub": "Tin nhắn bạn hẹn gửi sau và kết quả của chúng.",
+  "sched.channelReply": "Trả lời qua kênh",
   "outbox.name": "Tin nhắn hẹn giờ gửi",
   "outbox.nameWaiting_one": "Tin nhắn đã hẹn giờ, {count} đang chờ",
   "outbox.nameWaiting_other": "Tin nhắn đã hẹn giờ, {count} đang chờ",

@@ -3900,6 +3900,7 @@
   "filters.matchDeals_other": "{count} deals match",
   "nav.scheduled": "Scheduled messages",
   "sched.sub": "Messages you set to send later, and what became of them.",
+  "sched.channelReply": "Channel reply",
   "outbox.name": "Scheduled messages",
   "outbox.nameWaiting_one": "Scheduled messages, {count} waiting",
   "outbox.nameWaiting_other": "Scheduled messages, {count} waiting",

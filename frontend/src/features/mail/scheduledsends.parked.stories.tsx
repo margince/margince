@@ -5,9 +5,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { browserZone } from "../../format/timezone";
 import { StoryProviders } from "../../testing/story-utils";
 import type { ScheduledSend } from "./scheduledqueue";
+import { DaySurface } from "./scheduledsends.days";
 import { ParkedVerbs } from "./scheduledsends.parked";
-import { DeliveryLine } from "./scheduledsends.row";
+import { SendRow } from "./scheduledsends.row";
 import { SendStatusBadge } from "./scheduledsends.status";
+import "./scheduledsends.css";
 
 // A message that fired and whose delivery the send checks parked. The status
 // badge and the two verbs are read side by side. A parked message offers Send
@@ -82,28 +84,43 @@ export const NotConfirmed: Story = {
   ),
 };
 
+/** One parked row as the Needs you tab draws it. */
+function ParkedRow({ send }: Readonly<{ send: ScheduledSend }>) {
+  return (
+    <StoryProviders>
+      <DaySurface>
+        <SendRow
+          send={send}
+          readerZone={browserZone()}
+          now={new Date("2026-08-20T10:00:00Z")}
+          tab="attention"
+          isNext={false}
+          movePending={false}
+          onMove={() => {}}
+          onEdit={() => {}}
+          onDelete={() => {}}
+        />
+      </DaySurface>
+    </StoryProviders>
+  );
+}
+
 /** The row's delivery line for an unconfirmed send names the outcome and asks to check the conversation. */
 export const NotConfirmedRow: Story = {
   render: () => (
-    <StoryProviders>
-      <DeliveryLine
-        send={{ ...parked, delivery_reason_code: "outcome_unknown" }}
-      />
-    </StoryProviders>
+    <ParkedRow send={{ ...parked, delivery_reason_code: "outcome_unknown" }} />
   ),
 };
 
 /** A Telegram reply whose bot token was refused names Replace token, not a mailbox. */
 export const BotTokenRefusedRow: Story = {
   render: () => (
-    <StoryProviders>
-      <DeliveryLine
-        send={{
-          ...parked,
-          channel_provider: "telegram",
-          delivery_reason_code: "connection_rejected",
-        }}
-      />
-    </StoryProviders>
+    <ParkedRow
+      send={{
+        ...parked,
+        channel_provider: "telegram",
+        delivery_reason_code: "connection_rejected",
+      }}
+    />
   ),
 };

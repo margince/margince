@@ -2,7 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { calendarDay, shiftCalendarDay } from "../../format/calendarday";
+import { formatTimeOfDay, formatWeekdayTime } from "../../format/format";
 import type { Weekday } from "../../format/weekstart";
+import type { Locale } from "../../i18n";
 import {
   partitionQueue,
   type QueueTab,
@@ -10,12 +12,13 @@ import {
   type ScheduledSend,
 } from "./scheduledqueue";
 
-// The waiting queue read as a timeline: one block per calendar day on the
-// reader's own wall clock, earliest first. Pure and clock-free; the caller
-// hands in `now`, so a test never races a real timer.
+// The queue read as a timeline on the reader's own wall clock. Each calendar
+// day is a block, earliest first; History is a block per week, latest first.
+// Weeks open on the locale's first day. Pure and clock-free: the caller hands
+// in `now`, so a test never races a real timer.
 
 export type Day = Readonly<{
-  /** `yyyy-mm-dd` on the reader's calendar: the day, or the Monday of the week. */
+  /** `yyyy-mm-dd` on the reader's calendar: the day, or the day that opens the week. */
   day: string;
   /** The first row's moment, which names the day in a heading. */
   at: string;
@@ -28,28 +31,22 @@ export function rowMoment(send: ScheduledSend, tab: QueueTab): string {
 }
 
 /**
- * A tab's rows grouped by the reader's calendar day, in time order: earliest
- * first, or latest first for History.
- */
-export function dayGroups(
-  sends: readonly ScheduledSend[],
-  zone: string,
-  tab: QueueTab = "upcoming",
-): readonly Day[] {
-  return groupsBy(sends, zone, tab, (day) => day);
-}
-
-/**
  * History by calendar week, so a long log reads as a few blocks and not one
  * heading per day. Other tabs keep a block per day.
  */
+export function groupingOf(tab: QueueTab): "day" | "week" {
+  return tab === "history" ? "week" : "day";
+}
+
+/** A tab's rows in blocks of `groupingOf(tab)`, in the tab's time order. */
 export function timelineGroups(
   sends: readonly ScheduledSend[],
   zone: string,
   tab: QueueTab,
   firstDay: Weekday,
 ): readonly Day[] {
-  if (tab !== "history") return dayGroups(sends, zone, tab);
+  if (groupingOf(tab) === "day")
+    return groupsBy(sends, zone, tab, (day) => day);
   return groupsBy(sends, zone, tab, (day) => weekOpening(day, firstDay));
 }
 
@@ -79,7 +76,7 @@ function groupsBy(
 }
 
 /** The day that opens a calendar day's week. */
-export function weekOpening(day: string, firstDay: Weekday): string {
+function weekOpening(day: string, firstDay: Weekday): string {
   const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
   return shiftCalendarDay(day, -((weekday - firstDay + 7) % 7));
 }
@@ -132,7 +129,19 @@ export function readQueue(sends: readonly ScheduledSend[]) {
   };
 }
 
+/** A moment in the coming days: its time when it is today, else its weekday and time. */
+export function nearMoment(
+  at: string,
+  now: Date,
+  zone: string,
+  locale: Locale,
+): string {
+  return calendarDay(new Date(at), zone) === calendarDay(now, zone)
+    ? formatTimeOfDay(at, locale, zone)
+    : formatWeekdayTime(at, locale, zone);
+}
+
 /** When a closed row closed: the delivery's time for a sent message, else its last change. */
-export function closedMoment(send: ScheduledSend): string {
+function closedMoment(send: ScheduledSend): string {
   return send.sent_at ?? send.updated_at;
 }

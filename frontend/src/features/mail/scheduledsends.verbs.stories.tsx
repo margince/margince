@@ -66,20 +66,11 @@ export const MenuOpen: Story = {
   },
 };
 
-/** A hold a new time can lift keeps Reschedule. */
+/** A held message keeps Reschedule: a move clears the hold and checks again. */
 export const HeldTimeCanLift: Story = {
   render: () => (
     <Verbs
       send={{ ...waiting, status: "held", held_reason: "missed_window" }}
-    />
-  ),
-};
-
-/** A hold a new time cannot lift refuses Reschedule and says why. */
-export const HeldTimeCannotLift: Story = {
-  render: () => (
-    <Verbs
-      send={{ ...waiting, status: "held", held_reason: "consent_withdrawn" }}
     />
   ),
 };

@@ -11,6 +11,7 @@ import { useLocale, useT } from "../../i18n";
 import { emailPresentationKey, isTimelineRead } from "../../lib/activitykeys";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import type { ScheduledSend } from "./scheduledqueue";
+import { Named, RowNote } from "./scheduledsends.parts";
 
 /**
  * A fired message whose delivery has not begun the handover to the provider.
@@ -38,7 +39,7 @@ export function offersTryAgain(send: ScheduledSend): boolean {
  * The server lets the caller stop this message: no attempt began the handover,
  * so the provider cannot hold it yet.
  */
-export function offersCancel(send: ScheduledSend): boolean {
+function offersCancel(send: ScheduledSend): boolean {
   return send.can_cancel_delivery === true;
 }
 
@@ -57,17 +58,14 @@ export function UndeliveredLine({ send }: Readonly<{ send: ScheduledSend }>) {
   const attempts = send.delivery_attempts ?? 0;
   const max = send.delivery_max_attempts;
   return (
-    <p className="scheduledsends-note t-caption" data-tone="warning">
-      <TriangleAlert aria-hidden="true" />
-      <span>
-        {attempts > 0 && max !== undefined
-          ? t("sched.notSentYet", {
-              attempt: formatNumber(attempts, locale),
-              max: formatNumber(max, locale),
-            })
-          : t("sched.notSentYetFirst")}
-      </span>
-    </p>
+    <RowNote icon={TriangleAlert} tone="warning">
+      {attempts > 0 && max !== undefined
+        ? t("sched.notSentYet", {
+            attempt: formatNumber(attempts, locale),
+            max: formatNumber(max, locale),
+          })
+        : t("sched.notSentYetFirst")}
+    </RowNote>
   );
 }
 
@@ -125,8 +123,10 @@ export function UndeliveredVerbs({
         pending={retry.isPending}
         onClick={() => retry.mutate({ id: send.id })}
       >
-        <span aria-hidden>{t("sched.retryNow")}</span>
-        <span className="sr-only">{t("sched.retryNowFor", { subject })}</span>
+        <Named
+          word={t("sched.retryNow")}
+          name={t("sched.retryNowFor", { subject })}
+        />
       </Button>
       {offersCancel(send) && (
         <OverflowMenu
@@ -139,10 +139,10 @@ export function UndeliveredVerbs({
             variant="danger"
             onClick={() => stop.mutate({ id: send.id })}
           >
-            <span aria-hidden>{t("sched.cancelSending")}</span>
-            <span className="sr-only">
-              {t("sched.cancelSendingFor", { subject })}
-            </span>
+            <Named
+              word={t("sched.cancelSending")}
+              name={t("sched.cancelSendingFor", { subject })}
+            />
           </Button>
         </OverflowMenu>
       )}

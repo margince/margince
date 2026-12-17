@@ -22841,6 +22841,7 @@ export const en = {
   "sched.zoneNote": "{time} in {zone}",
   "sched.openSentFor": "Open sent copy: {subject}",
   "sched.confirmTo": "To {recipient} · {when}",
+  "sched.confirmChannel": "To the conversation it answers · {when}",
   "sched.reloadList": "Reload list",
   "sched.deleteMessage": "Delete message",
   "sched.next": "Next: {subject} · {when} · in {countdown}",

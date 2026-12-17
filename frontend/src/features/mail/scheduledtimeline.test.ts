@@ -4,12 +4,10 @@
 import { describe, expect, it } from "vitest";
 import { queueCounts, type ScheduledSend } from "./scheduledqueue";
 import {
-  dayGroups,
   readQueue,
   relativeDay,
   relativeWeek,
   timelineGroups,
-  weekOpening,
 } from "./scheduledtimeline";
 
 const ZONE = "Europe/Berlin";
@@ -32,15 +30,19 @@ function send(
   };
 }
 
-describe("dayGroups", () => {
+const MONDAY = 1;
+
+describe("timelineGroups by day", () => {
   it("sorts by send time and breaks days on the reader's wall clock, not UTC", () => {
-    const days = dayGroups(
+    const days = timelineGroups(
       [
         send("late", "2026-10-21T22:30:00Z"),
         send("early", "2026-10-20T07:00:00Z"),
         send("same-day", "2026-10-20T15:00:00Z"),
       ],
       ZONE,
+      "upcoming",
+      MONDAY,
     );
     // 22:30Z is 00:30 on the 22nd in Berlin (CEST), so it is the next day's.
     expect(days.map((d) => [d.day, d.sends.map((s) => s.id)])).toEqual([
@@ -49,12 +51,12 @@ describe("dayGroups", () => {
     ]);
   });
 
-  it("groups History by the day each row closed, latest first", () => {
+  it("groups History by the week each row closed, latest first", () => {
     const closed = (id: string, at: string): ScheduledSend => ({
       ...send(id, "2026-10-01T09:00:00Z", "sent"),
       sent_at: at,
     });
-    const days = dayGroups(
+    const weeks = timelineGroups(
       [
         closed("older", "2026-10-18T09:00:00Z"),
         closed("newest", "2026-10-20T16:00:00Z"),
@@ -62,15 +64,16 @@ describe("dayGroups", () => {
       ],
       ZONE,
       "history",
+      MONDAY,
     );
-    expect(days.map((d) => [d.day, d.at, d.sends.map((s) => s.id)])).toEqual([
-      ["2026-10-20", "2026-10-20T16:00:00Z", ["newest", "morning"]],
-      ["2026-10-18", "2026-10-18T09:00:00Z", ["older"]],
+    expect(weeks.map((w) => [w.day, w.at, w.sends.map((s) => s.id)])).toEqual([
+      ["2026-10-19", "2026-10-20T16:00:00Z", ["newest", "morning"]],
+      ["2026-10-12", "2026-10-18T09:00:00Z", ["older"]],
     ]);
   });
 
   it("returns no days for an empty queue", () => {
-    expect(dayGroups([], ZONE)).toEqual([]);
+    expect(timelineGroups([], ZONE, "upcoming", MONDAY)).toEqual([]);
   });
 });
 
@@ -175,8 +178,6 @@ describe("readQueue", () => {
   });
 });
 
-const MONDAY = 1;
-
 describe("timelineGroups", () => {
   it("keeps a block per day outside History", () => {
     const sends = [
@@ -238,11 +239,25 @@ describe("timelineGroups", () => {
   });
 });
 
-describe("weekOpening", () => {
+describe("timelineGroups by week", () => {
   it("opens the week on the locale's first day", () => {
-    expect(weekOpening("2026-12-17", MONDAY)).toBe("2026-12-14");
-    expect(weekOpening("2026-12-14", MONDAY)).toBe("2026-12-14");
-    expect(weekOpening("2026-12-17", 0)).toBe("2026-12-13");
+    const thursday = [
+      {
+        ...send("thursday", "2026-12-01T09:00:00Z", "sent"),
+        sent_at: "2026-12-17T09:00:00Z",
+      },
+    ];
+    const monday = [
+      {
+        ...send("monday", "2026-12-01T09:00:00Z", "sent"),
+        sent_at: "2026-12-14T09:00:00Z",
+      },
+    ];
+    const opening = (sends: ScheduledSend[], firstDay: 0 | 1) =>
+      timelineGroups(sends, ZONE, "history", firstDay)[0]?.day;
+    expect(opening(thursday, MONDAY)).toBe("2026-12-14");
+    expect(opening(monday, MONDAY)).toBe("2026-12-14");
+    expect(opening(thursday, 0)).toBe("2026-12-13");
   });
 });
 

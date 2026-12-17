@@ -11,7 +11,11 @@ import { QuietVerbs } from "../../design-system/verbvolume";
 import { localDateTimeValue } from "../../format/calendarday";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
-import { momentInZone, scheduleFields } from "./composeschedule";
+import {
+  momentInZone,
+  type ScheduleFields,
+  scheduleFields,
+} from "./composeschedule";
 import {
   MomentFields,
   MomentPicker,
@@ -19,6 +23,7 @@ import {
   useMomentChoice,
 } from "./scheduledmoment";
 import type { ScheduledSend } from "./scheduledqueue";
+import { Named } from "./scheduledsends.parts";
 
 /** The write: the row's identity and version travel with the new moment. */
 export type Move = Readonly<{
@@ -52,16 +57,20 @@ export function RescheduleMenu({
   const t = useT();
   const { locale } = useLocale();
   const [open, setOpen] = useState(false);
+  // The row as it stood when the picker opened: a save moves that version.
+  const [opened, setOpened] = useState<Pick<Move, "id" | "version">>({
+    id: send.id,
+    version: send.version,
+  });
   const sentenceId = useId();
   const choiceZone = messageZone(send, readerZone);
   // The button refuses half a moment or a past one, which the server would 422.
   const choice = useMomentChoice(choiceZone, now);
 
-  const move = (chosen: ReturnType<typeof scheduleFields>) => {
+  const move = (chosen: ScheduleFields) => {
     if (chosen.scheduled_at === undefined) return;
     onMove({
-      id: send.id,
-      version: send.version,
+      ...opened,
       at: chosen.scheduled_at,
       tz: chosen.scheduled_tz,
       intent: chosen.scheduled_intent,
@@ -77,6 +86,7 @@ export function RescheduleMenu({
       open={open}
       onOpenChange={(next) => {
         if (next) {
+          setOpened({ id: send.id, version: send.version });
           // An overdue message starts empty: its own time is in the past and
           // the button refuses it, so the sender chooses a new one.
           const overdue =
@@ -100,12 +110,10 @@ export function RescheduleMenu({
       width="wide"
       align="end"
       label={
-        <>
-          <span aria-hidden>{t("sched.move")}</span>
-          <span className="sr-only">
-            {t("sched.moveFor", { subject: send.subject })}
-          </span>
-        </>
+        <Named
+          word={t("sched.move")}
+          name={t("sched.moveFor", { subject: send.subject })}
+        />
       }
     >
       {/* The panel is the surface in hand, so its save keeps its fill in a quiet row. */}

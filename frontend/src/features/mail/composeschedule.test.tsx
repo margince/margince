@@ -80,9 +80,14 @@ describe("the zone the dialog names", () => {
   // Not the runner's own zone, so a caption that read the browser's would differ.
   const away =
     browserZone() === "Pacific/Auckland"
-      ? { zone: "America/Lima", name: "Peru Standard Time · UTC-5" }
+      ? {
+          zone: "America/Lima",
+          caption: "Peru Standard Time",
+          name: "Peru Standard Time · UTC-5",
+        }
       : {
           zone: "Pacific/Auckland",
+          caption: "New Zealand Time",
           name: "New Zealand Standard Time · UTC+12",
         };
 
@@ -93,7 +98,7 @@ describe("the zone the dialog names", () => {
     });
     const user = userEvent.setup();
     render(<Dialog now={AFTERNOON} zone={away.zone} />);
-    expect(screen.getByText(away.name)).toBeTruthy();
+    expect(screen.getByText(away.caption)).toBeTruthy();
 
     await user.click(
       screen.getByRole("button", { name: englishCopy["compose.schedulePick"] }),
@@ -116,6 +121,7 @@ describe("the presets", () => {
   });
 
   // The zone is named once above them, so each preset is its day and hour alone.
+  // It names no offset, which a preset past a clock change would contradict.
   it("name the weekday, day and hour, and the zone once", () => {
     render(<Dialog now={AFTERNOON} />);
 
@@ -129,7 +135,8 @@ describe("the presets", () => {
         name: "Monday morning Mon 21 Sept · 08:00",
       }),
     ).toBeTruthy();
-    expect(screen.getAllByText(/UTC\+2/)).toHaveLength(1);
+    expect(screen.getAllByText("Central European Time")).toHaveLength(1);
+    expect(screen.queryByText(/UTC\+2/)).toBeNull();
   });
 
   it("write the year only for a moment in another year", () => {

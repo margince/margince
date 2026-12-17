@@ -22565,6 +22565,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.zoneNote": "{time} theo {zone}",
   "sched.openSentFor": "Mở bản đã gửi: {subject}",
   "sched.confirmTo": "Đến {recipient} · {when}",
+  "sched.confirmChannel": "Gửi tới cuộc trò chuyện mà nó trả lời · {when}",
   "sched.reloadList": "Tải lại danh sách",
   "sched.deleteMessage": "Xóa tin nhắn",
   "sched.next": "Tiếp theo: {subject} · {when} · sau {countdown}",

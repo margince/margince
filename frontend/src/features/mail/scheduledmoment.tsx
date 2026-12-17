@@ -12,7 +12,7 @@ import { Field } from "../../design-system/field";
 import { type ClockTime, TimeInput } from "../../design-system/timeinput";
 import { localDateTimeValue } from "../../format/calendarday";
 import { formatDateTime, isRenderableZone } from "../../format/format";
-import { zoneNameAndOffset } from "../../format/timezone";
+import { zoneNameAllYear, zoneNameAndOffset } from "../../format/timezone";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import {
   momentShort,
@@ -66,7 +66,7 @@ export function zoneAsideText(
   });
 }
 
-/** A message's moment as the reader reads it, with its own zone beside when different. */
+/** The toast after a move: the moment in the reader's zone, the message's own beside it. */
 export function readerMoment(
   send: ScheduledSend,
   readerZone: string,
@@ -159,7 +159,10 @@ export function MomentPicker({
   const { locale } = useLocale();
   return (
     <div className="momentpicker">
-      <p className="t-caption">{zoneNameAndOffset(locale, now, zone)}</p>
+      {/* No offset: a preset past a clock change would read against the wrong one. */}
+      <p className="t-caption">
+        {zoneNameAllYear(now.toISOString(), zone, locale)}
+      </p>
       {schedulePresets(now, zone).map((preset) => (
         <Button
           key={preset.key}

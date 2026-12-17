@@ -4,20 +4,14 @@
 import { CalendarClock } from "lucide-react";
 import { Badge, Button } from "../design-system/atoms";
 import {
-  queueCounts,
   SCHEDULED_SCREEN,
-  type ScheduledSend,
   useScheduledSends,
 } from "../features/mail/scheduledqueue";
+import { nearMoment, readQueue } from "../features/mail/scheduledtimeline";
 import { formatBadgeCount } from "../format/badgecount";
-import { calendarDay } from "../format/calendarday";
-import {
-  formatNumber,
-  formatTimeOfDay,
-  formatWeekdayTime,
-} from "../format/format";
+import { formatNumber } from "../format/format";
 import { useNow } from "../format/now";
-import { type Locale, useLocale, usePlural, useT } from "../i18n";
+import { useLocale, usePlural, useT } from "../i18n";
 import { useFirstScreenSettled } from "../lib/journeymarks";
 import { navigate } from "../lib/router";
 import { useViewerZone } from "../lib/viewerzone";
@@ -35,25 +29,6 @@ export function OutboxButton() {
   return useFirstScreenSettled() ? <Outbox /> : null;
 }
 
-/** The first waiting message's moment: its time today, else its weekday and time. */
-function nextMoment(
-  sends: readonly ScheduledSend[],
-  now: number,
-  zone: string,
-  locale: Locale,
-): string | undefined {
-  const at = sends
-    .filter((send) => send.status === "scheduled")
-    .map((send) => send.scheduled_at)
-    .sort((a, b) => Date.parse(a) - Date.parse(b))[0];
-  if (!at) return undefined;
-  const today =
-    calendarDay(new Date(at), zone) === calendarDay(new Date(now), zone);
-  return today
-    ? formatTimeOfDay(at, locale, zone)
-    : formatWeekdayTime(at, locale, zone);
-}
-
 function Outbox() {
   const t = useT();
   const plural = usePlural();
@@ -64,13 +39,15 @@ function Outbox() {
   // A chrome control must not take the shell down. An answer that is not a
   // list, from a client and server on other versions, draws nothing.
   if (!Array.isArray(queue.data)) return null;
-  const { upcoming: waiting, attention: held } = queueCounts(queue.data);
+  const { counts, next } = readQueue(queue.data);
+  const { upcoming: waiting, attention: held } = counts;
   const total = waiting + held;
 
   // The counts join the name, as the bell's do. `aria-label` replaces the
   // contents, so a figure left to the badge would never reach a screen reader.
-  const when = nextMoment(queue.data, now, zone, locale);
-  const counts = {
+  const when =
+    next && nearMoment(next.scheduled_at, new Date(now), zone, locale);
+  const figures = {
     waiting: formatNumber(waiting, locale),
     held: formatNumber(held, locale),
     count: formatNumber(waiting, locale),
@@ -78,12 +55,12 @@ function Outbox() {
   const name =
     held > 0
       ? when
-        ? t("outbox.nameHeldNext", { ...counts, when })
-        : t("outbox.nameHeld", counts)
+        ? t("outbox.nameHeldNext", { ...figures, when })
+        : t("outbox.nameHeld", figures)
       : waiting > 0
         ? when
-          ? plural("outbox.nameWaitingNext", waiting, { ...counts, when })
-          : plural("outbox.nameWaiting", waiting, counts)
+          ? plural("outbox.nameWaitingNext", waiting, { ...figures, when })
+          : plural("outbox.nameWaiting", waiting, figures)
         : t("outbox.name");
 
   return (

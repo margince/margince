@@ -3,65 +3,21 @@
 
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { QuietVerbs } from "../../design-system/verbvolume";
-import { type Translator, useT } from "../../i18n";
+import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { dropsOperatorReason, isEditable } from "./schedulededit";
-import type { ScheduledSend } from "./scheduledqueue";
+import { type ScheduledSend, STILL_MOVABLE, sendTitle } from "./scheduledqueue";
 import { isParkedRelease, ParkedVerbs } from "./scheduledsends.parked";
+import { Named } from "./scheduledsends.parts";
 import { type Move, RescheduleMenu } from "./scheduledsends.reschedule";
 import { offersTryAgain, UndeliveredVerbs } from "./scheduledsends.undelivered";
 
-// Holds a new moment cannot lift: the message would only be held again.
-const TIME_CANNOT_FIX: ReadonlySet<ScheduledSend["held_reason"]> = new Set<
-  ScheduledSend["held_reason"]
->([
-  "consent_withdrawn",
-  "sender_inactive",
-  "passport_revoked",
-  "recipient_stopped",
-]);
-
-function subjectOf(send: ScheduledSend, t: Translator): string {
-  return send.channel_provider ? t("sched.channelReply") : send.subject;
-}
-
-/** A verb's word on screen and its name with the row's subject for a screen reader. */
-function Named({ word, name }: Readonly<{ word: string; name: string }>) {
-  return (
-    <>
-      <span aria-hidden>{word}</span>
-      <span className="sr-only">{name}</span>
-    </>
-  );
-}
-
-/** Reschedule, or the reason a new moment would not help. */
-function MoveVerb({
-  send,
-  now,
-  pending,
-  onMove,
-}: Readonly<{
-  send: ScheduledSend;
-  now: Date;
-  pending: boolean;
-  onMove: (move: Move) => void;
-}>) {
-  const t = useT();
-  if (send.channel_provider) return null;
-  if (send.status === "held" && TIME_CANNOT_FIX.has(send.held_reason)) {
-    return (
-      <Button variant="ghost" reason={t("sched.moveRefused")}>
-        <Named
-          word={t("sched.move")}
-          name={t("sched.moveFor", { subject: send.subject })}
-        />
-      </Button>
-    );
-  }
-  return (
-    <RescheduleMenu send={send} now={now} pending={pending} onMove={onMove} />
-  );
-}
+// The words a row's leading verb can show: Try again now, Send again, Reschedule.
+const LEADING_VERBS = [
+  "sched.retryNow",
+  "sched.sendAgain",
+  "sched.move",
+] as const satisfies readonly MessageKey[];
 
 /** Edit and Delete for a message that still waits, behind the row's menu. */
 function WaitingMenu({
@@ -74,7 +30,7 @@ function WaitingMenu({
   onDelete: (send: ScheduledSend) => void;
 }>) {
   const t = useT();
-  const subject = subjectOf(send, t);
+  const subject = sendTitle(send, t);
   const refused = dropsOperatorReason(send);
   return (
     <OverflowMenu
@@ -116,16 +72,11 @@ export function VerbFaces() {
   const t = useT();
   return (
     <li className="scheduledsends-sizer" aria-hidden="true" inert>
-      <QuietVerbs>
-        <Button variant="primary" tabIndex={-1}>
-          {t("sched.retryNow")}
+      {LEADING_VERBS.map((key) => (
+        <Button key={key} tabIndex={-1}>
+          {t(key)}
         </Button>
-        <Button variant="primary" tabIndex={-1}>
-          {t("sched.sendAgain")}
-        </Button>
-        <Button tabIndex={-1}>{t("sched.move")}</Button>
-        <Button reason={t("sched.moveRefused")}>{t("sched.move")}</Button>
-      </QuietVerbs>
+      ))}
     </li>
   );
 }
@@ -150,8 +101,8 @@ export function RowVerbs({
   onDelete: (send: ScheduledSend) => void;
 }>) {
   const t = useT();
-  const subject = subjectOf(send, t);
-  const waiting = send.status === "scheduled" || send.status === "held";
+  const subject = sendTitle(send, t);
+  const waiting = STILL_MOVABLE.has(send.status);
   if (!waiting && !isParkedRelease(send) && !offersTryAgain(send)) return null;
   return (
     <div className="scheduledsends-verbs">
@@ -164,12 +115,14 @@ export function RowVerbs({
         )}
         {waiting && (
           <>
-            <MoveVerb
-              send={send}
-              now={now}
-              pending={movePending}
-              onMove={onMove}
-            />
+            {!send.channel_provider && (
+              <RescheduleMenu
+                send={send}
+                now={now}
+                pending={movePending}
+                onMove={onMove}
+              />
+            )}
             <WaitingMenu send={send} onEdit={onEdit} onDelete={onDelete} />
           </>
         )}

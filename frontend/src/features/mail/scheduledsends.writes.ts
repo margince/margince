@@ -57,6 +57,8 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
     },
     onSuccess: () => {
       onDeleted();
+      // The refused move may be the row just deleted; its banner would name nothing on screen.
+      move.reset();
       queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
     },
   });
@@ -103,6 +105,12 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
       : undefined;
   const writeError = failedMove ? problemMessageOf(failedMove.error, t) : null;
 
+  /** Drops what was said about one row: a refused move and the arrival mark. */
+  const forget = () => {
+    move.reset();
+    setArrivedId(undefined);
+  };
+
   return {
     move,
     remove,
@@ -111,5 +119,6 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
     failedMove,
     writeError,
     arrivedId,
+    forget,
   };
 }

@@ -20,6 +20,9 @@
    keep one line. The count already says what the waiting dot would. */
 .scheduledsends-tabs {
   container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 @container (max-width: 30rem) {
@@ -51,7 +54,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: calc(var(--space-3) - var(--space-4) - var(--space-2)) 0 0;
+  margin: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -403,21 +406,21 @@
   text-align: center;
 }
 
+/* No top inset of its own: the glyph above stands where it would be. */
 .scheduledsends-empty > .empty {
   align-items: center;
   text-align: center;
+  padding-block-start: 0;
   border: 0;
   box-shadow: none;
   background: none;
 }
 
-/* The empty state's own top inset would part the glyph from its heading. */
 .scheduledsends-empty-glyph {
   display: grid;
   place-items: center;
   inline-size: var(--space-10);
   block-size: var(--space-10);
-  margin-block-end: calc(var(--space-6) * -1);
   border-radius: var(--r-full);
   background: var(--accentLight);
   color: var(--accentText);
@@ -452,7 +455,7 @@
 .scheduledsends-ghost-row::before {
   content: "";
   position: absolute;
-  inset-block-start: calc(var(--space-3) + var(--space-1) - var(--space-1));
+  inset-block-start: var(--space-3);
   inset-inline-start: calc(var(--space-5) * -1 - var(--space-1) - 1px);
   inline-size: var(--space-2);
   block-size: var(--space-2);

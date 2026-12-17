@@ -669,10 +669,6 @@ it("tells a held row's reason once and names the recipient the dialog names", as
   // The review's recipient is on the row, from the review the dialog reads.
   const onRow = await screen.findAllByText("anna@acme.test");
   expect(onRow.length).toBeGreaterThan(0);
-  // A new moment cannot lift a withdrawn consent, so Reschedule says so instead.
-  expect(
-    screen.getByRole("button", { name: /^Reschedule: The follow-up/ }),
-  ).toBeDisabled();
   // No live preview beside the hold's own reason.
   expect(calls.some((call) => call.path.endsWith(":preview"))).toBe(false);
   await user.click(

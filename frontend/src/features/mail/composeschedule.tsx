@@ -136,7 +136,7 @@ export function momentOf(local: string, zone = browserZone()): Date | null {
   }
 }
 
-/** A scheduled moment, spelled the way every line in this drawer spells one. */
+/** The composer foot's scheduled line: the full date and time, then its zone. */
 export function momentLabel(at: Date, locale: Locale, zone: string): string {
   return `${formatDateTime(at.toISOString(), locale, zone)} · ${zoneNameAndOffset(locale, at, zone)}`;
 }
@@ -153,7 +153,7 @@ export function momentShort(
   return `${weekday} ${formatDayMonthNearYear(iso, locale, zone, now)} · ${formatTimeOfDay(iso, locale, zone)}`;
 }
 
-/** The moment a confirm commits: the short spelling, then its zone. */
+/** The confirm line of the schedule dialog and of Reschedule: the short spelling, then its zone. */
 export function momentInZone(
   at: Date,
   locale: Locale,

@@ -3900,6 +3900,7 @@
   "filters.matchDeals_other": "Passende Deals: {count}",
   "nav.scheduled": "Geplante Nachrichten",
   "sched.sub": "Nachrichten, die du später senden lässt, und was aus ihnen wurde.",
+  "sched.channelReply": "Antwort im Chat",
   "outbox.name": "Geplante Nachrichten",
   "outbox.nameWaiting_one": "Geplante Nachrichten, {count} offen",
   "outbox.nameWaiting_other": "Geplante Nachrichten, {count} offen",

@@ -8,6 +8,7 @@ import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import type { ScheduledSend } from "./scheduledqueue";
+import { Named } from "./scheduledsends.parts";
 
 /** A message that fired and whose delivery the send checks parked. */
 export function isParkedRelease(send: ScheduledSend): boolean {
@@ -49,10 +50,10 @@ export function ParkedVerbs({
           pending={again.isPending}
           onClick={() => again.mutate({ id: send.id })}
         >
-          <span aria-hidden>{t("sched.sendAgain")}</span>
-          <span className="sr-only">
-            {t("sched.sendAgainFor", { subject })}
-          </span>
+          <Named
+            word={t("sched.sendAgain")}
+            name={t("sched.sendAgainFor", { subject })}
+          />
         </Button>
       )}
       <OverflowMenu
@@ -65,8 +66,10 @@ export function ParkedVerbs({
           aria-haspopup="dialog"
           onClick={() => onDiscard(send)}
         >
-          <span aria-hidden>{t("sched.discard")}</span>
-          <span className="sr-only">{t("sched.discardFor", { subject })}</span>
+          <Named
+            word={t("sched.discard")}
+            name={t("sched.discardFor", { subject })}
+          />
         </Button>
       </OverflowMenu>
     </>

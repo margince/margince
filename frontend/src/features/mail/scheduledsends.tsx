@@ -9,7 +9,7 @@ import {
   History as HistoryGlyph,
   type LucideIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { PageHeadAction } from "../../components/pageheadaction";
 import { AppLink } from "../../design-system/applink";
 import {
@@ -24,13 +24,7 @@ import { ConfirmModal } from "../../design-system/confirmmodal";
 import { PanelRow } from "../../design-system/panel";
 import { QueryStates, WriteRefused } from "../../design-system/querystates";
 import { VisibilityBadge } from "../../design-system/visibility";
-import { calendarDay } from "../../format/calendarday";
-import {
-  formatDateTimeAbbrev,
-  formatNumber,
-  formatTimeOfDay,
-  formatWeekdayTime,
-} from "../../format/format";
+import { formatDateTimeAbbrev, formatNumber } from "../../format/format";
 import { formatCountdown, formatSpan, useNow } from "../../format/now";
 import { weekStart } from "../../format/weekstart";
 import {
@@ -49,15 +43,21 @@ import "./scheduledsends.css";
 import {
   type QueueTab,
   type ScheduledSend,
+  sendTitle,
   useScheduledSends,
 } from "./scheduledqueue";
 import { DaySurface, TimelineDays } from "./scheduledsends.days";
 import { EditComposer } from "./scheduledsends.edit";
 import { QueueSkewNotice } from "./scheduledsends.notices";
 import { isParkedRelease } from "./scheduledsends.parked";
-import { recipientLine, SendRow, sendTitle } from "./scheduledsends.row";
+import { recipientLine, SendRow } from "./scheduledsends.row";
 import { useQueueWrites } from "./scheduledsends.writes";
-import { readQueue, timelineGroups } from "./scheduledtimeline";
+import {
+  groupingOf,
+  nearMoment,
+  readQueue,
+  timelineGroups,
+} from "./scheduledtimeline";
 
 const VIEWS = [
   "upcoming",
@@ -96,17 +96,13 @@ function NextSend({
   const now = Math.max(coarse, useNow(near ? 1000 : 0));
   const remaining = Date.parse(at) - now;
   if (remaining <= 0) return null;
-  const today =
-    calendarDay(new Date(at), zone) === calendarDay(new Date(now), zone);
   return (
     <p className="scheduledsends-next t-caption">
       <Clock aria-hidden="true" />
       <span>
         {t("sched.next", {
           subject: sendTitle(send, t),
-          when: today
-            ? formatTimeOfDay(at, locale, zone)
-            : formatWeekdayTime(at, locale, zone),
+          when: nearMoment(at, new Date(now), zone, locale),
           countdown: timeLeft(remaining, t, locale),
         })}
       </span>
@@ -197,7 +193,7 @@ function QueueLoading() {
                   <Skeleton width="60%" />
                 </span>
                 <span className="scheduledsends-caption">
-                  <Skeleton width="35%" height={12} />
+                  <Skeleton width="35%" />
                 </span>
               </PanelRow>
             </li>
@@ -249,24 +245,37 @@ function RemovalSubject({
 }: Readonly<{ send: ScheduledSend; zone: string }>) {
   const t = useT();
   const { locale } = useLocale();
+  const when = formatDateTimeAbbrev(send.scheduled_at, locale, zone);
   return (
     <p className="scheduledsends-confirm-what">
       <strong>{sendTitle(send, t)}</strong>
       <span className="t-caption">
-        {t("sched.confirmTo", {
-          recipient: recipientLine(send, t, locale),
-          when: formatDateTimeAbbrev(send.scheduled_at, locale, zone),
-        })}
+        {/* A channel reply's line already says where it goes, with no "To" to add. */}
+        {send.channel_provider
+          ? t("sched.confirmChannel", { when })
+          : t("sched.confirmTo", {
+              recipient: recipientLine(send, t, locale),
+              when,
+            })}
       </span>
     </p>
   );
 }
 
-const GROUPING: Record<QueueTab, "day" | "week"> = {
-  upcoming: "day",
-  attention: "day",
-  history: "week",
-};
+/** The row's own menu, where focus goes back once its delete is closed. */
+function rowMenuTrigger(
+  send: ScheduledSend | null,
+  t: Translator,
+): HTMLElement | null {
+  if (!send) return null;
+  const label = t("table.rowActions", { name: sendTitle(send, t) });
+  const row = document.querySelector(`[data-send="${send.id}"]`);
+  return (
+    [...(row?.querySelectorAll("button") ?? [])].find(
+      (button) => button.getAttribute("aria-label") === label,
+    ) ?? null
+  );
+}
 
 // The queue behind "send later": without it, "send later" is a one-way door.
 // It lists only what the caller scheduled (ADR-0104/A155), since an unsent body
@@ -295,7 +304,14 @@ export function ScheduledSendsScreen() {
     failedMove,
     writeError,
     arrivedId,
+    forget,
   } = useQueueWrites(readerZone, () => setDeleting(null));
+  const tabsRef = useRef<HTMLDivElement>(null);
+  // A failed move and an arrival belong to the rows in view; another tab drops both.
+  const showView = (next: QueueTab) => {
+    forget();
+    setView(next);
+  };
 
   const queue = readQueue(query.data ?? []);
   const rows: Record<QueueTab, readonly ScheduledSend[]> = queue;
@@ -345,7 +361,10 @@ export function ScheduledSendsScreen() {
           }}
           pendingLabel={t("sched.loading")}
         >
-          {query.data?.length === 0 ? (
+          {queue.counts.upcoming +
+            queue.counts.attention +
+            queue.counts.history ===
+          0 ? (
             <EmptyQueue />
           ) : (
             <div className="scheduledsends-page">
@@ -357,15 +376,21 @@ export function ScheduledSendsScreen() {
               {queue.counts.attention > 0 && view !== "attention" && (
                 <AttentionNotice
                   count={queue.counts.attention}
-                  onReview={() => setView("attention")}
+                  onReview={() => {
+                    showView("attention");
+                    // The callout leaves with the press, so focus lands on the tab it opened.
+                    tabsRef.current
+                      ?.querySelectorAll("button")
+                      [VIEWS.indexOf("attention")]?.focus();
+                  }}
                 />
               )}
-              <div className="scheduledsends-tabs">
+              <div className="scheduledsends-tabs" ref={tabsRef}>
                 <SegmentedControl
                   label={t("sched.view")}
                   options={VIEWS}
                   value={view}
-                  onChange={setView}
+                  onChange={showView}
                   labels={{
                     upcoming: t("sched.view.upcoming"),
                     attention: t("sched.view.attention"),
@@ -374,20 +399,20 @@ export function ScheduledSendsScreen() {
                   counts={queue.counts}
                   marks={{ attention: queue.counts.attention > 0 }}
                 />
+                {view === "upcoming" && queue.next && (
+                  <NextSend send={queue.next} zone={readerZone} />
+                )}
               </div>
               <section
                 className="scheduledsends-view"
                 aria-label={t(`sched.view.${view}`)}
               >
-                {view === "upcoming" && queue.next && (
-                  <NextSend send={queue.next} zone={readerZone} />
-                )}
                 {days.length === 0 ? (
                   <EmptyState glyph={empty.glyph}>{t(empty.words)}</EmptyState>
                 ) : (
                   <TimelineDays
                     days={days}
-                    by={GROUPING[view]}
+                    by={groupingOf(view)}
                     now={now}
                     zone={readerZone}
                     renderRow={row}
@@ -421,6 +446,7 @@ export function ScheduledSendsScreen() {
           remove.reset();
           setDeleting(null);
         }}
+        returnFocusTo={() => rowMenuTrigger(deleting, t)}
         title={t(removal.title)}
         confirmLabel={t(removal.confirm)}
         confirmVariant="danger"
