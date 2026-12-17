@@ -8,18 +8,17 @@ import { api } from "../../api/client";
 import { useRecordOwnerOptions } from "../../components/assigneepicker";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { Button } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
+import { WriteRefused } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import { useClaimRecord } from "../../lib/claimrecord";
 import { homeDealsKey } from "../../lib/homedeals";
 import { labelFor } from "../../lib/labelfor";
-import { isLeadNotice } from "../../lib/leadassessment";
 import { leadKey } from "../../lib/leadkeys";
 import { ACTION_PARAM, CALL_ACTION } from "../../lib/leads.address";
 import { problemCodeOf, unwrap } from "../../lib/problem";
 import { navigate } from "../../lib/router";
 import { useWriteTo } from "../../lib/writeto";
-import type { HomeLeadRow } from "./homeleadrow";
+import { type HomeLeadRow, leadActionKind } from "./homeleadrow";
 
 /** Opens the composer filed under the lead, or the lead when nothing hosts one. */
 function useReply(id: string): () => void {
@@ -79,10 +78,7 @@ export function LeadAction({
   const reply = useReply(row.id);
   const [lost, setLost] = useState(false);
   const owner = useOwnerName(row.id, lost);
-  const kind =
-    row.action.kind === "email" && isLeadNotice(row)
-      ? "open_lead"
-      : row.action.kind;
+  const kind = leadActionKind(row);
   const go = () => {
     if (kind === "call") callLead(row.id);
     else if (kind === "open_lead") navigate({ screen: "leads", id: row.id });
@@ -131,7 +127,7 @@ export function LeadAction({
         <LeadDealReview lead={row} className="link-button" />
       )}
       {take.isError && !lost && (
-        <ErrorLine>{t("home.lead.takeFailed")}</ErrorLine>
+        <WriteRefused titleKey="home.lead.takeFailed" error={take.error} />
       )}
     </>
   );

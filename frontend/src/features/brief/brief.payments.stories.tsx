@@ -7,6 +7,7 @@ import {
   customerPayments,
   noCustomerPayments,
 } from "../../testing/customerpayments.fixtures";
+import type { GrantSpec } from "../../testing/mefixture";
 import {
   jsonResponse,
   StoryProviders,
@@ -23,13 +24,16 @@ const meta: Meta<typeof CustomerPaymentsCard> = {
 export default meta;
 type Story = StoryObj<typeof CustomerPaymentsCard>;
 
-function payments(over: Parameters<typeof customerPayments>[0] = {}) {
+function payments(
+  over: Parameters<typeof customerPayments>[0] = {},
+  extra: GrantSpec = {},
+) {
   stubWithSession(
     {
       "GET /finance/customer-payments": () =>
         jsonResponse(customerPayments(over)),
     },
-    { finance: ["read"], company: ["read"] },
+    { finance: ["read"], company: ["read"], ...extra },
   );
   return (
     <StoryProviders>
@@ -38,8 +42,41 @@ function payments(over: Parameters<typeof customerPayments>[0] = {}) {
   );
 }
 
+// Overdue money a current sync proves draws the card's warning ground.
 export const Overdue: Story = { render: () => payments() };
 export const OverdueDark: Story = { ...Overdue, globals: { theme: "dark" } };
+const twoCurrencies = {
+  invoice_count: 3,
+  company_count: 2,
+  totals: [
+    { currency: "EUR", amount_minor: 1840000 },
+    { currency: "USD", amount_minor: 720000 },
+  ],
+};
+export const WarningTwoCurrencies: Story = {
+  render: () => payments(twoCurrencies),
+};
+export const WarningTwoCurrenciesDark: Story = {
+  ...WarningTwoCurrencies,
+  globals: { theme: "dark" },
+};
+export const OnlyLongOverdue: Story = {
+  render: () =>
+    payments({
+      totals: [{ currency: "EUR", amount_minor: 3800000 }],
+      customers: [],
+      long_overdue_days: 365,
+      long_overdue: {
+        invoice_count: 1,
+        totals: [{ currency: "EUR", amount_minor: 3800000 }],
+        customers: [],
+      },
+    }),
+};
+// Only a reader who may connect a source is offered setup; others see nothing.
+export const SetupOffer: Story = {
+  render: () => payments(noCustomerPayments, { integrations: ["create"] }),
+};
 export const Phone: Story = {
   ...Overdue,
   globals: { viewport: { value: "phone" } },
