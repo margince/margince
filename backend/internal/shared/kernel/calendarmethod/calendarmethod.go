@@ -16,7 +16,7 @@ import (
 // known are the methods RFC 5546 defines; activity.calendar_method's CHECK
 // holds the same eight.
 var known = map[string]bool{
-	"PUBLISH": true, "REQUEST": true, "REPLY": true, "ADD": true,
+	"PUBLISH": true, "REQUEST": true, replyMethod: true, "ADD": true,
 	"CANCEL": true, "REFRESH": true, "COUNTER": true, "DECLINECOUNTER": true,
 }
 
@@ -33,7 +33,7 @@ func Known(value string) string {
 // responses answer the organizer; invitations come from the organizer. Every
 // known method is in one of the two, and none is in both.
 var (
-	responses   = []string{"REPLY", "COUNTER", "DECLINECOUNTER"}
+	responses   = []string{replyMethod, "COUNTER", "DECLINECOUNTER"}
 	invitations = []string{"REQUEST", "ADD", "CANCEL", "PUBLISH", "REFRESH"}
 )
 

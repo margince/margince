@@ -85,11 +85,13 @@ func priorityHeadline(why string) *string {
 	return &line
 }
 
+// Citation identifies the activity supporting the deal recommendation.
 func (p HomePriorities) Citation(deal ids.UUID) (ids.UUID, bool) {
 	source, ok := p.evidence["deal:"+deal.String()]
 	return source, ok
 }
 
+// CheckSources limits the live task lookup to cited private checks.
 func (p HomePriorities) CheckSources() []ids.UUID {
 	var out []ids.UUID
 	for _, decision := range p.Review.Decisions {
@@ -100,7 +102,7 @@ func (p HomePriorities) CheckSources() []ids.UUID {
 	return out
 }
 
-// A colleague can finish the cited task before the next scheduled review.
+// ReconcileChecks retires tasks a colleague finished between reviews.
 func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSource) {
 	for i := range p.Review.Decisions {
 		d := &p.Review.Decisions[i]

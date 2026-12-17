@@ -6,9 +6,10 @@
 package activities
 
 import (
+	"testing"
+
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
-	"testing"
 )
 
 func TestBookingKeepsTheMeetingWithoutCreatingPreparationWork(t *testing.T) {

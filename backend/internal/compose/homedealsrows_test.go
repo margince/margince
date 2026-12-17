@@ -118,7 +118,8 @@ func TestHomePrivateCheckOpensOnlyItsVisibleSupportingTask(t *testing.T) {
 		{ID: "deal:" + deal.String(), Action: "check", Why: why, Evidence: task.String()},
 	}}, true)
 	d := deals.HomeDeal{ID: deal, OwnerID: &rep}
-	f := homeFacts{reader: rep, now: signalsNow, priorities: priority, deals: []deals.HomeDeal{d},
+	f := homeFacts{
+		reader: rep, now: signalsNow, priorities: priority, deals: []deals.HomeDeal{d},
 		users:   map[ids.UUID]string{assignee: "Kim"},
 		sources: map[ids.UUID]activities.HomeSource{task: {ID: task, Kind: "task", TaskTitle: new("Confirm date"), TaskAssignee: &assignee, CreatedAt: signalsNow}},
 	}

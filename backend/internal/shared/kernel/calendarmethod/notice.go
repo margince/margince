@@ -11,6 +11,7 @@ import (
 // A guest can write a question in a REPLY. Only a bare response or a
 // provider's stock acknowledgement is safe to discard, never the subject alone.
 const (
+	replyMethod   = "REPLY"
 	responseTitle = `^(event )?(accepted|declined|tentative(ly accepted)?|zugesagt|abgelehnt|mit vorbehalt|[Đđ]ã chấp nhận|[Đđ]ã từ chối|có thể tham dự)\s*:`
 	headers       = `^\s*((from|to|cc|sent|subject|date):[^\r\n]*[\r\n]+)*\s*`
 	replyText     = `([^\r\n!?.]{1,100} )?((has )?(tentatively )?(accepted|declined)( (your|this|the) invitation( to the event)?)?|hat (die einladung )?(zugesagt|abgelehnt|mit vorbehalt zugesagt)|đã (chấp nhận|từ chối)( lời mời này)?)`
@@ -28,8 +29,9 @@ var (
 	bodyPattern  = regexp.MustCompile("(?i)" + responseBody)
 )
 
+// IsNotice separates calendar traffic from messages that need a human reply.
 func IsNotice(method, subject, body string) bool {
-	return IsInvitation(method) || (method == "REPLY" && titlePattern.MatchString(subject) && bodyPattern.MatchString(body))
+	return IsInvitation(method) || (method == replyMethod && titlePattern.MatchString(subject) && bodyPattern.MatchString(body))
 }
 
 // InvitationSQL is IsInvitation for the activity under alias.
@@ -39,5 +41,5 @@ func InvitationSQL(alias string) string {
 
 // NoticeSQL mirrors IsNotice. A CASE avoids reading the body of ordinary mail.
 func NoticeSQL(alias string) string {
-	return "(CASE WHEN " + alias + ".calendar_method='REPLY' THEN coalesce(" + alias + ".subject,'') ~* '" + responseTitle + "' AND coalesce(" + alias + ".body,'') ~* '" + responseBody + "' ELSE " + InvitationSQL(alias) + " END)"
+	return "(CASE WHEN " + alias + ".calendar_method='" + replyMethod + "' THEN coalesce(" + alias + ".subject,'') ~* '" + responseTitle + "' AND coalesce(" + alias + ".body,'') ~* '" + responseBody + "' ELSE " + InvitationSQL(alias) + " END)"
 }
