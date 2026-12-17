@@ -9,6 +9,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
@@ -37,4 +38,26 @@ func TestASelfVerifiedDealAnswerSkipsTheCompanyReachCheck(t *testing.T) {
 			wantFiling(t, e, activityOf(t, e, id), "ignored", "own_ref")
 		}
 	}
+}
+
+// A self-verified answer skips only the reach check. An archived deal is not
+// open, so it is still refused.
+//
+//testdb:serial registers the composed extension set, which the capture sink reads process-wide
+func TestASelfVerifiedDealAnswerCannotNameAnArchivedDeal(t *testing.T) {
+	env := newCaptureEnv(t)
+	e := env.e
+	w := newDealWorld(t, e)
+	w.employee(t, "alice@acme.example", w.customer)
+	only := w.deal(t, "Acme rollout")
+	retired := w.at(t, "Beta").deal(t, "Beta retired")
+	if _, err := w.store.ArchiveDeal(archiver(w), ids.From[ids.DealKind](retired), nil); err != nil {
+		t.Fatalf("archiving the deal: %v", err)
+	}
+	registerMailHooks(t, extension.MailHooks{Deal: func(_ context.Context, _ extension.MailView, _ extension.MailDeal) (extension.MailDeal, error) {
+		return extension.MailDeal{Outcome: "linked", Deal: retired.String(), Reason: "own_ref", SelfVerified: true}, nil
+	}})
+	env.sync(t, mailFrom("alice@acme.example", "selfv3@acme.example", "", "hello"))
+	wantDeals(t, e, "selfv3@acme.example", only)
+	wantFiling(t, e, activityOf(t, e, "selfv3@acme.example"), "ignored", "own_ref")
 }
