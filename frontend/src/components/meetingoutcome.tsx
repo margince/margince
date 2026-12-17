@@ -5,7 +5,10 @@ import type { QueryKey } from "@tanstack/react-query";
 import { useState } from "react";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
+import { OverflowMenu } from "../design-system/overflowmenu";
+import { Row } from "../design-system/stack";
 import { RowLine } from "../design-system/timelinerowline";
+import { MeetingNotesText } from "../design-system/timelinetext";
 import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
 import { useCanWriteRecord } from "../lib/capability";
@@ -21,6 +24,41 @@ import { MeetingTranscripts } from "./meetingtranscripts";
 import { useMeetingOutcome } from "./taskactions";
 
 type Activity = components["schemas"]["Activity"];
+
+export function MeetingRecordDetails({
+  activity,
+}: Readonly<{ activity: Activity }>) {
+  const t = useT();
+  const writable = useCanWriteRecord("activity", activity);
+  const invalidateKeys = [
+    ["activity", activity.id],
+    ["activities"],
+    worklistKey,
+  ];
+  if (activity.kind !== "meeting" || activity.content_state === "withheld")
+    return null;
+  return (
+    <>
+      {activity.meeting_notes && activity.meeting_notes !== activity.body && (
+        <MeetingNotesText notes={activity.meeting_notes} />
+      )}
+      <Row>
+        <RecordMeetingOutcome
+          activity={activity}
+          invalidateKeys={invalidateKeys}
+        />
+        {writable && activity.awaiting_outcome && (
+          <OverflowMenu glyphs="action" label={t("record.moreActions")}>
+            <MeetingMenuActions
+              activity={activity}
+              invalidateKeys={invalidateKeys}
+            />
+          </OverflowMenu>
+        )}
+      </Row>
+    </>
+  );
+}
 
 export function RecordMeetingOutcome({
   activity,

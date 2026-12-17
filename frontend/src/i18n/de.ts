@@ -2708,8 +2708,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.client_check_read": "Lesen des Schalters für die KI-Tool-Prüfung",
   "systemJob.client_registration_read": "Lesen der Registrierung von KI-Tools",
   "systemJob.erasure_replay": "Erneute Löschung nach einer Wiederherstellung",
-  "systemJob.first_meeting_prep":
-    "Verschieben der Vorbereitungsaufgabe für ein erstes Treffen",
   "systemJob.privacy_review": "Datenschutzprüfung nach einer Löschung",
   "systemJob.extension_inventory": "Bestandsaufnahme der Erweiterungen",
   "systemJob.extension_privacy": "Datenschutzprüfung der Erweiterungen",
@@ -7951,7 +7949,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.week.moved_other": "{count} Deals haben die Phase gewechselt.",
   "brief.week.sent_one": "Du hast {count} E-Mail gesendet.",
   "brief.week.sent_other": "Du hast {count} E-Mails gesendet.",
-  "daily.deals.pastOwner": "Abschluss für {date} geplant · Bestätigung durch die zuständige Person ausstehend",
+  "daily.deals.pastOwner":
+    "Abschluss für {date} geplant · Bestätigung durch den Vertrieb ausstehend",
   "daily.deals.estimate": "Phasenschätzung",
   "brief.week.met_one": "Du hast {count} Termin abgehalten.",
   "brief.week.met_other": "Du hast {count} Termine abgehalten.",
@@ -27929,9 +27928,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.win.trailTitle": "Was Margince erfasst hat",
   "daily.priority.followUp": "Nachfassen prüfen",
   "daily.priority.enquiry": "Anfrage prüfen",
-  "daily.check.meeting": "{name}, fand der Termin zu {deal} statt? Falls ja, was habt ihr vereinbart?",
-  "daily.check.task": "{name}, gibt es Neuigkeiten zu „{task}“ bei {deal}? Was ist der nächste Schritt?",
-  "daily.check.question": "{name}, wie steht es um {deal}? Was sollten wir als Nächstes tun?",
+  "daily.check.task":
+    "{name}, gibt es Neuigkeiten zu „{task}“ bei {deal}? Was ist der nächste Schritt?",
+  "daily.check.question":
+    "{name}, wie steht es um {deal}? Was sollten wir als Nächstes tun?",
   "daily.check.private": "Intern klären",
   "daily.check.with": "Mit {name} klären",
   "daily.check.copy": "Für interne Rückfrage kopieren",
@@ -27991,7 +27991,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.deals.total_one": "{priced} von {count} mit Wert · {amount}",
   "daily.deals.total_other": "{priced} von {count} mit Wert · {amount}",
   "daily.deals.close": "Geplanter Abschluss · {date}",
-  "daily.deals.past": "Abschluss für {date} geplant · Status prüfen und Datum aktualisieren",
+  "daily.deals.past":
+    "Abschluss für {date} geplant · Status prüfen und Datum aktualisieren",
   "daily.leads.context_one": "Nichts fällig · {shown} von {count}",
   "daily.leads.context_other": "Nichts fällig · {shown} von {count}",
   "daily.leads.missingCount_one": "Ohne Einschätzung: {count}",

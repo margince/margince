@@ -543,7 +543,7 @@ it("offers a combined private note only for checks naming the same colleague", a
   await user.type(first, "Any news yet?");
   await user.click(both);
   expect(await navigator.clipboard.readText()).toBe(
-    "Any news yet?\n\nPat Reed, did the meeting about Second opportunity go ahead? If so, what did you agree?",
+    "Any news yet?\n\nPat Reed, where do things stand on Second opportunity? What’s the next step?",
   );
 });
 

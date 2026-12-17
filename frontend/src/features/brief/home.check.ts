@@ -13,7 +13,7 @@ function mentions(text: string, name: string) {
   );
 }
 
-// A task has its own owner. Falling back to the deal owner could address the wrong person.
+// A task has its own owner. Falling back to the deal owner could address the wrong colleague.
 export function colleague(row: HomeDealRow) {
   const source = row.source;
   const task = source.kind === "task" || source.activity_kind === "task";

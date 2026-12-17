@@ -18,12 +18,7 @@ function question(row: HomeDealRow, name: string, t: Translator) {
   const task = row.source.task_title?.trim();
   if (task && row.source.task_assignee_id)
     return t("daily.check.task", { name, deal, task });
-  return t(
-    row.source.activity_kind === "meeting" || row.source.kind === "meeting"
-      ? "daily.check.meeting"
-      : "daily.check.question",
-    { name, deal },
-  );
+  return t("daily.check.question", { name, deal });
 }
 
 function CopyCheck({ text, label }: Readonly<{ text: string; label: string }>) {

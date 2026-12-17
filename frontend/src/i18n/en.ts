@@ -2608,7 +2608,6 @@ export const en = {
   "systemJob.client_check_read": "AI tool check switch read",
   "systemJob.client_registration_read": "AI tool registration read",
   "systemJob.erasure_replay": "Erasure replay after a restore",
-  "systemJob.first_meeting_prep": "Moving a first meeting’s preparation task",
   "systemJob.privacy_review": "Privacy review after an erasure",
   "systemJob.extension_inventory": "Extension inventory",
   "systemJob.extension_privacy": "Extension privacy check",
@@ -7894,7 +7893,8 @@ export const en = {
   "brief.week.moved_other": "{count} deals changed stage.",
   "brief.week.sent_one": "You sent {count} email.",
   "brief.week.sent_other": "You sent {count} emails.",
-  "daily.deals.pastOwner": "Expected close was {date} · Owner confirmation needed",
+  "daily.deals.pastOwner":
+    "Expected close was {date} · Owner confirmation needed",
   "daily.deals.estimate": "Stage estimate",
   "brief.week.met_one": "You held {count} meeting.",
   "brief.week.met_other": "You held {count} meetings.",
@@ -27390,9 +27390,10 @@ export const en = {
   "daily.win.trailTitle": "What Margince recorded",
   "daily.priority.followUp": "Review follow-up",
   "daily.priority.enquiry": "Review enquiry",
-  "daily.check.meeting": "{name}, did the meeting about {deal} go ahead? If so, what did you agree?",
-  "daily.check.task": "{name}, any update on “{task}” for {deal}? What’s the next step?",
-  "daily.check.question": "{name}, where do things stand on {deal}? What should we do next?",
+  "daily.check.task":
+    "{name}, any update on “{task}” for {deal}? What’s the next step?",
+  "daily.check.question":
+    "{name}, where do things stand on {deal}? What’s the next step?",
   "daily.check.private": "Check privately",
   "daily.check.with": "Check with {name}",
   "daily.check.copy": "Copy for private discussion",
@@ -27451,7 +27452,8 @@ export const en = {
   "daily.deals.total_one": "{priced} of {count} valued · {amount}",
   "daily.deals.total_other": "{priced} of {count} valued · {amount}",
   "daily.deals.close": "Expected close · {date}",
-  "daily.deals.past": "Expected close was {date} · Confirm status and update the date",
+  "daily.deals.past":
+    "Expected close was {date} · Confirm status and update the date",
   "daily.leads.context_one": "No action due · {shown} of {count}",
   "daily.leads.context_other": "No action due · {shown} of {count}",
   "daily.leads.missingCount_one": "Without assessment: {count}",

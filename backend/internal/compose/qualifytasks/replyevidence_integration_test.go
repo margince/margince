@@ -101,7 +101,7 @@ func TestLeadReplyEvidenceCorrectsTheScoreAndItsSourcesTogether(t *testing.T) {
 
 func legacyReply(ctx context.Context, t *testing.T, e *contactenv.Env, now time.Time, name, subject string) ids.LeadID {
 	t.Helper()
-	email := "person-" + name + "@buyer.test"
+	email := "contact-" + name + "@buyer.test"
 	row, _, err := e.Contacts.CreateLead(e.Admin(), contacts.CreateLeadInput{FullName: &name, Email: &email, Status: "new", Source: "manual"})
 	if err != nil {
 		t.Fatal(err)

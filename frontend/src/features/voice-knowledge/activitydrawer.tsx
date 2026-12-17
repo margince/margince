@@ -9,10 +9,7 @@ import {
   useObjectCustomFields,
 } from "../../components/customfields.form";
 import { EntityRef } from "../../components/entityref";
-import {
-  MeetingMenuActions,
-  RecordMeetingOutcome,
-} from "../../components/meetingoutcome";
+import { MeetingRecordDetails } from "../../components/meetingoutcome";
 import { mostSpecificFirst, RecordLinks } from "../../components/recordlinks";
 import { TaskDetailDialog, useTaskUpdate } from "../../components/taskactions";
 import { writtenAsMarkdown } from "../../design-system/activitytimeline";
@@ -23,7 +20,6 @@ import { Eyebrow } from "../../design-system/eyebrow";
 import { GeneratedText } from "../../design-system/generatedtext";
 import { Heading } from "../../design-system/heading";
 import { NoteMarkdown } from "../../design-system/markdown";
-import { OverflowMenu } from "../../design-system/overflowmenu";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { Row } from "../../design-system/stack";
 import { SurfaceState } from "../../design-system/surfacestate";
@@ -31,7 +27,6 @@ import {
   AiAssistedFlag,
   TIMELINE_KIND_LABEL,
 } from "../../design-system/timelineentry";
-import { MeetingNotesText } from "../../design-system/timelinetext";
 import { isTranscriptActivity } from "../../design-system/transcriptread";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { formatDue } from "../../format/format";
@@ -39,7 +34,7 @@ import { useLocale, useT } from "../../i18n";
 import { activityFollowUpsKey, TASK_QUEUE_KEY } from "../../lib/activitykeys";
 import { useActivity } from "../../lib/activityread";
 import { callOutcomeLabel } from "../../lib/calloutcome";
-import { useCanWrite, useCanWriteRecord } from "../../lib/capability";
+import { useCanWrite } from "../../lib/capability";
 import { taskDueClocks, useCompanyZone } from "../../lib/companyzone";
 import { labelFor } from "../../lib/labelfor";
 import { problemCodeOf } from "../../lib/problem";
@@ -220,39 +215,6 @@ function ActivityContent({
     >
       {null}
     </SurfaceState>
-  );
-}
-
-function MeetingRecordDetails({ activity }: Readonly<{ activity: Activity }>) {
-  const t = useT();
-  const writable = useCanWriteRecord("activity", activity);
-  const invalidateKeys = [
-    ["activity", activity.id],
-    ["activities"],
-    worklistKey,
-  ];
-  if (activity.kind !== "meeting" || activity.content_state === "withheld")
-    return null;
-  return (
-    <>
-      {activity.meeting_notes && activity.meeting_notes !== activity.body && (
-        <MeetingNotesText notes={activity.meeting_notes} />
-      )}
-      <Row>
-        <RecordMeetingOutcome
-          activity={activity}
-          invalidateKeys={invalidateKeys}
-        />
-        {writable && activity.awaiting_outcome && (
-          <OverflowMenu glyphs="action" label={t("record.moreActions")}>
-            <MeetingMenuActions
-              activity={activity}
-              invalidateKeys={invalidateKeys}
-            />
-          </OverflowMenu>
-        )}
-      </Row>
-    </>
   );
 }
 

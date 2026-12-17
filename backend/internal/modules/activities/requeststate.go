@@ -67,7 +67,7 @@ const notDismissedSQL = `NOT EXISTS (SELECT 1 FROM activity_sales_state dismisse
 // Taking a request records intent in the audited source-linked task. It does
 // not overwrite the classifier's verdict on somebody else's correspondence.
 var acceptedRequestSQL = `EXISTS (SELECT 1 FROM activity accepted
- WHERE ` + acceptedTaskSQL + ` AND accepted.source_activity_id = a.id)`
+ WHERE accepted.restricted_at IS NULL AND ` + acceptedTaskSQL + ` AND accepted.source_activity_id = a.id)`
 
 // acceptedRequestSetSQL is acceptedRequestSQL read once per statement into a
 // hashed set. Per message, the EXISTS is priced by the audit_log it walks, and on
@@ -77,7 +77,7 @@ var acceptedRequestSetSQL = acceptedRequestFor("a")
 
 func acceptedRequestFor(alias string) string {
 	return alias + `.id IN (SELECT accepted.source_activity_id FROM activity accepted
- WHERE ` + acceptedTaskSQL + ` AND accepted.source_activity_id IS NOT NULL)`
+ WHERE accepted.restricted_at IS NULL AND ` + acceptedTaskSQL + ` AND accepted.source_activity_id IS NOT NULL)`
 }
 
 var acceptedTaskSQL = `accepted.source_system = '` + EmailRequestTaskSource + `'
@@ -153,7 +153,7 @@ func reviewableRequestSQL(asOf string) string {
 	return `(` + acceptedRequestSQL + ` OR NOT ` + calendarNoticeSQL + `) AND ` + requestForAcceptanceSQL(asOf)
 }
 
-// A person can take responsibility for a classified request even when its
+// A rep can take responsibility for a classified request even when its
 // source is an invitation that would never be assigned automatically.
 func requestForAcceptanceSQL(asOf string) string {
 	return requestUnsettledSQL + ` AND (` + confirmedRequestSQL + `

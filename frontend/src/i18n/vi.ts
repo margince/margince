@@ -2632,7 +2632,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.client_check_read": "Đọc công tắc kiểm tra công cụ AI",
   "systemJob.client_registration_read": "Đọc cách đăng ký công cụ AI",
   "systemJob.erasure_replay": "Xóa lại dữ liệu sau khi khôi phục",
-  "systemJob.first_meeting_prep": "Dời việc chuẩn bị cho cuộc họp đầu tiên",
   "systemJob.privacy_review": "Kiểm tra quyền riêng tư sau khi xóa",
   "systemJob.extension_inventory": "Kiểm kê tiện ích mở rộng",
   "systemJob.extension_privacy": "Kiểm tra quyền riêng tư của tiện ích mở rộng",
@@ -7738,7 +7737,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.week.moved_other": "{count} deal đã đổi giai đoạn.",
   "brief.week.sent_one": "Bạn đã gửi {count} email.",
   "brief.week.sent_other": "Bạn đã gửi {count} email.",
-  "daily.deals.pastOwner": "Dự kiến chốt vào {date} · Cần người phụ trách xác nhận",
+  "daily.deals.pastOwner":
+    "Dự kiến chốt vào {date} · Cần xác nhận từ bên phụ trách",
   "daily.deals.estimate": "Ước tính theo giai đoạn",
   "brief.week.met_one": "Đã có {count} cuộc họp.",
   "brief.week.met_other": "Đã có {count} cuộc họp.",
@@ -27185,9 +27185,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.win.trailTitle": "Những gì Margince ghi nhận",
   "daily.priority.followUp": "Xem việc theo dõi",
   "daily.priority.enquiry": "Xem yêu cầu",
-  "daily.check.meeting": "{name} ơi, cuộc họp về {deal} đã diễn ra chưa? Nếu rồi, mọi người đã thống nhất điều gì?",
-  "daily.check.task": "{name} ơi, có tin gì về “{task}” cho {deal} chưa? Bước tiếp theo là gì?",
-  "daily.check.question": "{name} ơi, tình hình {deal} thế nào rồi? Chúng ta nên làm gì tiếp theo?",
+  "daily.check.task":
+    "{name} ơi, có tin gì về “{task}” cho {deal} chưa? Bước tiếp theo là gì?",
+  "daily.check.question":
+    "{name} ơi, tình hình {deal} thế nào rồi? Chúng ta nên làm gì tiếp theo?",
   "daily.check.private": "Trao đổi riêng",
   "daily.check.with": "Trao đổi với {name}",
   "daily.check.copy": "Sao chép để trao đổi riêng",
@@ -27247,7 +27248,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.deals.total_one": "{priced} trong {count} có giá trị · {amount}",
   "daily.deals.total_other": "{priced} trong {count} có giá trị · {amount}",
   "daily.deals.close": "Dự kiến chốt · {date}",
-  "daily.deals.past": "Dự kiến chốt vào {date} · Xác nhận trạng thái và cập nhật ngày",
+  "daily.deals.past":
+    "Dự kiến chốt vào {date} · Xác nhận trạng thái và cập nhật ngày",
   "daily.leads.context_one": "Chưa đến hạn · {shown} trong {count}",
   "daily.leads.context_other": "Chưa đến hạn · {shown} trong {count}",
   "daily.leads.missingCount_one": "Chưa đánh giá: {count}",

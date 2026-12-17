@@ -5643,6 +5643,9 @@ Available tools:
                   "deal_quote": {
                     "type": "string"
                   },
+                  "evidence": {
+                    "type": "string"
+                  },
                   "id": {
                     "type": "string"
                   },

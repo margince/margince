@@ -93,7 +93,7 @@ const (
 	// by the task's lifecycle.
 	currentByItsWriter
 	currentByLeadEngagement
-	// Retired tasks stay in history unless a person edits or pins them.
+	// Retired tasks stay in history unless a rep edits or pins them.
 	humanAdoptionOnly
 )
 
@@ -247,6 +247,6 @@ func taskSourcesWith(keep func(taskSourcePolicy) bool) []string {
 // TaskRepairPolicy derives repair scope from the same current-work policy as reads.
 func TaskRepairPolicy(source string) (supported, requiresSource bool) {
 	policy, known := taskSourceFamilies[source]
-	return known && (policy.currency == currentByLeadEngagement || policy.generatedDate),
+	return known && (policy.currency == currentByLeadEngagement || policy.currency == humanAdoptionOnly || policy.generatedDate),
 		known && policy.currency == currentByLeadEngagement
 }
