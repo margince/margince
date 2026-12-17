@@ -6588,6 +6588,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.terminalMerged": "Đã gộp. Lead này ở chế độ chỉ xem.",
   "lead.terminalArchived": "Trong kho lưu trữ. Lead này ở chế độ chỉ xem.",
   "lead.intent.buyer": "Nhu cầu mua",
+  "lead.intent.nonSales": "Liên hệ ngoài bán hàng",
   "lead.intent.vendor": "Chào bán",
   "lead.intent.recruitment": "Tuyển dụng",
   "lead.intent.spam": "Có thể là thư rác",

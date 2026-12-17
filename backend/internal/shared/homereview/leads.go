@@ -64,7 +64,7 @@ const (
 
 // LeadIntents supplies both the constrained answer schema and its reader.
 func LeadIntents() []string {
-	return []string{buyerIntent, "vendor", "recruitment", "spam", "prospect", unclearIntent}
+	return []string{buyerIntent, "vendor", "recruitment", "spam", "prospect", "non_sales", unclearIntent}
 }
 
 // The quotation is needed only while validating the model response.
