@@ -541,20 +541,20 @@ Article 17 transaction as the rest of the erasure:
 - **Edges**: `DELETE FROM graph_interaction_edge WHERE contact_id = $1`, **here**, not in the
   `cg:graph-edge` consumer.
 
-Erasure deletes edges in its own transaction. An Article 17 duty carried out by an event fails, and
-nobody sees it, when the bus is behind. The table-owner gate records this as the agreement
-for `privacy` writing a table `search` owns. The projection holds who interacted with the subject, how much and
-how recently.
+Erasure deletes edges in its own transaction. An Article 17 duty carried out by an event fails, and nobody
+sees it, when the bus is behind. The table-owner gate records this as the agreement for `privacy` writing a
+table `search` owns. The projection holds who interacted with the subject, how much and how recently.
 
 Two other rules follow the same shape:
 
 - **Deactivation** deletes the leaving member's imported LinkedIn network in the single deactivation
   transaction. It is all one transaction with the revoke of their sessions and passports. The rows are
   deleted, not turned into a tombstone, because a tombstone still holds the names.
-- **Retention** uses the *one* fold in its own transaction, and the consumer repeats it on
-  `retention.applied`. A delete statement of its own would leave a pair that lives on with old counts.
-  An archived or erased activity keeps its participants, so only the pairs on it are folded. Erasure can
-  cancel an update that is not sent yet and that moved the activity. It then folds every pair of everyone on it.
+- **Retention** of an activity uses the *one* fold in its own transaction. A delete statement would leave a
+  pair that lives on with old counts. The consumer repeats the fold on `retention.applied`, but not after a
+  controller's release. Only the pairs on the activity are folded. While any `activity.updated` for it is
+  not sent yet, or without `WithEdgeWithdrawal`, every pair of everyone on it is. Making a contact anonymous
+  deletes that contact's edges.
 
 Both tables are reached only through `database.WithTx`, as every other module statement is.
 See [authorization.md](authorization.md) and [privacy-and-consent.md](privacy-and-consent.md).
