@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, Suspense, useId, useState } from "react";
-import { Button, Modal } from "../design-system/atoms";
+import { Button, type ButtonVariant, Modal } from "../design-system/atoms";
 import {
   DrawerBody,
   DrawerFoot,
@@ -27,6 +27,7 @@ export function LogActivityAction({
   askedKind,
   openOnMount,
   triggerIcon,
+  triggerVariant,
   disabled,
   disabledReasonId,
   onClose,
@@ -44,6 +45,7 @@ export function LogActivityAction({
   // The glyph beside the trigger's words, `aria-hidden` at the call site: a
   // verb is found by its shape first. Optional: `openOnMount` draws no trigger.
   triggerIcon?: ReactNode;
+  triggerVariant?: ButtonVariant;
   // Blocks the press with no explanation, for a caller whose grant has not
   // resolved yet. A refusal the server has not decided is worse than a quiet
   // control. It is apart from `disabledReasonId` so a caller can tell the two.
@@ -76,6 +78,7 @@ export function LogActivityAction({
     <>
       {!openOnMount && (
         <Button
+          variant={triggerVariant}
           disabled={disabled}
           reasonId={disabledReasonId}
           onClick={() => setOpen(true)}

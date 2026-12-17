@@ -356,8 +356,10 @@ for (const record of records) {
   });
 }
 
+// The front page's lead and its sections may each carry one; the first is the
+// lead's, or the nearest the top.
 const queueToggle = (page: Page, _label: "show" | "hide") =>
-  page.getByRole("button", { name: de["home.workThrough"] });
+  page.getByRole("button", { name: de["home.workThrough"] }).first();
 
 const queueDrawer = (page: Page) =>
   page.getByRole("dialog", { name: de["brief.queue.title"] });

@@ -98,7 +98,8 @@ export function buildQueue(
   return queue.sort((a, b) => rank(a) - rank(b));
 }
 
-function reviewKey(entry: QueueEntry) {
+/** The obligation a published review names for this queue entry. */
+export function reviewKey(entry: QueueEntry): string {
   if (entry.kind === "deal" && entry.deal.action?.task_id)
     return `activity:${entry.deal.action.task_id}`;
   if (entry.kind === "other") {
