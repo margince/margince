@@ -330,7 +330,7 @@ describe("activityStartReading", () => {
   const read = (
     at: string,
     locale: "en" | "de" | "vi",
-    precision = "instant" as const,
+    precision: OccurredPrecision = "instant",
   ) => activityStartReading(at, precision, locale, "UTC", now);
 
   it.each([

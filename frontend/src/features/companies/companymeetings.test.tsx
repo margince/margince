@@ -195,8 +195,11 @@ describe("on the account's page", () => {
     renderPage();
     const tab = await screen.findByRole("button", { name: "Meetings" });
     expect(tab.getAttribute("aria-pressed")).toBe("true");
+    // The account has no meetings, so the tab settles on its empty state.
     expect(
-      await screen.findByRole("heading", { name: "Upcoming" }),
+      await screen.findByRole("heading", {
+        name: englishCopy["contact.meetings.emptyTitle"],
+      }),
     ).toBeTruthy();
     const strip = screen.getByTestId("co-tabs");
     const labels = within(strip)

@@ -28,7 +28,7 @@ import "./meetingrows.css";
 type Activity = components["schemas"]["Activity"];
 type InvitationStatus = components["schemas"]["MeetingInvitation"]["status"];
 
-/** One person a meeting row shows a face for: a contact or a colleague. */
+/** One face a meeting row shows: a contact or a colleague. */
 export type MeetingFace = Readonly<{
   name: string;
   identity: string;
@@ -149,12 +149,13 @@ export function MeetingTitle({
   lead?: boolean;
   children: string;
 }>) {
-  const tip = useTruncationTooltipAround<HTMLSpanElement>(children);
+  const { ref, trigger, tip } =
+    useTruncationTooltipAround<HTMLSpanElement>(children);
   const className = lead
     ? "meetingrows-title meetingrows-title-lead"
     : "meetingrows-title";
   return (
-    <span ref={tip.ref} {...tip.trigger} className={className}>
+    <span ref={ref} {...trigger} className={className}>
       {opens ? (
         <AppLink
           className="entity-link"
@@ -165,7 +166,7 @@ export function MeetingTitle({
       ) : (
         children
       )}
-      {tip.tip}
+      {tip}
     </span>
   );
 }
@@ -218,18 +219,18 @@ export function MeetingStatus({
 function MeetingFaces({ faces }: Readonly<{ faces: readonly MeetingFace[] }>) {
   const t = useT();
   const names = faces.map((face) => face.name).join(", ");
-  const tip = useDetailTooltip<HTMLSpanElement>(names);
+  const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(names);
   if (faces.length === 0) return null;
   return (
     <span
-      ref={tip.ref}
-      {...tip.trigger}
+      ref={ref}
+      {...trigger}
       className="meetingrows-faces"
       role="img"
       aria-label={t("contact.meetings.with", { names })}
     >
       <AvatarStack contacts={faces} max={3} />
-      {tip.tip}
+      {tip}
     </span>
   );
 }
