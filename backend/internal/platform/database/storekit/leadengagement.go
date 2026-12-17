@@ -49,7 +49,7 @@ func LeadNoticeTaskSQL(alias string) string {
 	return leadTaskSourceSQL(alias, " AND ")
 }
 
-// Negating a notice check would let a restricted source displace a buyer's reply.
+// LeadTaskCanReplaceSQL requires readable evidence because a negated notice check admits held mail.
 func LeadTaskCanReplaceSQL(alias string) string {
 	// Legacy tasks with no source reference still supersede earlier copies.
 	return alias + ".restricted_at IS NULL AND (" + provenance.TaskSourceActivitySQL(alias) + " IS NULL OR " + leadTaskSourceSQL(alias, " AND NOT ") + ")"

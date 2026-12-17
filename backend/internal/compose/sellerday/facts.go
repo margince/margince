@@ -255,18 +255,7 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 	for _, a := range touches {
 		appendTouch(&b, &f, a, false)
 		if a.Kind == crmcontracts.ActivityKindTask {
-			assigned := "unassigned"
-			if a.AssigneeId != nil {
-				assigned = "another seller"
-				if ids.UUID(*a.AssigneeId) == reader {
-					assigned = "reader"
-				}
-			}
-			fmt.Fprintf(&b, " [assigned to %s, done=%t", assigned, a.IsDone != nil && *a.IsDone)
-			if a.DueAt != nil {
-				fmt.Fprintf(&b, ", due %s", taskDue(a.DueAt, a.DueHasTime != nil && *a.DueHasTime, now))
-			}
-			b.WriteByte(']')
+			appendTaskStatus(&b, a, reader, now)
 		}
 		if d.OwnerID != nil && a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.UserId != nil && ids.UUID(*a.Voice.Author.UserId) == *d.OwnerID {
 			b.WriteString(" [author is deal owner]")
@@ -277,6 +266,21 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 	}
 	f.Summary = b.String()
 	return f
+}
+
+func appendTaskStatus(b *strings.Builder, a crmcontracts.Activity, reader ids.UUID, now time.Time) {
+	assigned := "unassigned"
+	if a.AssigneeId != nil {
+		assigned = "another seller"
+		if ids.UUID(*a.AssigneeId) == reader {
+			assigned = "reader"
+		}
+	}
+	fmt.Fprintf(b, " [assigned to %s, done=%t", assigned, a.IsDone != nil && *a.IsDone)
+	if a.DueAt != nil {
+		fmt.Fprintf(b, ", due %s", taskDue(a.DueAt, a.DueHasTime != nil && *a.DueHasTime, now))
+	}
+	b.WriteByte(']')
 }
 
 func touchHeader(b *strings.Builder, a crmcontracts.Activity) {

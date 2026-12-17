@@ -23,6 +23,7 @@ import (
 )
 
 const (
+	dealKind      = "deal"
 	leadKind      = "lead"
 	actNow        = "act"
 	checkFirst    = "check"
@@ -168,7 +169,7 @@ func (in Input) CanPublish(result Result) bool {
 		return false
 	}
 	return slices.ContainsFunc(in.Facts, func(f Fact) bool {
-		return f.ID == result.Unassessed[0] && f.Kind == "deal" && !f.Obligation
+		return f.ID == result.Unassessed[0] && f.Kind == dealKind && !f.Obligation
 	})
 }
 
@@ -229,7 +230,7 @@ func (d Decision) priority() bool { return d.Action == actNow || d.Action == che
 func (d Decision) hasAdvice() bool { return d.Action != skipAction && d.Action != unknownAction }
 
 func (d Decision) missingDealBrief(f Fact, day string) bool {
-	return f.Kind == "deal" && !f.Obligation && f.WaitingUntil <= day &&
+	return f.Kind == dealKind && !f.Obligation && f.WaitingUntil <= day &&
 		(!d.hasAdvice() || d.Action == "routine" && strings.TrimSpace(d.Why) == "")
 }
 
@@ -390,7 +391,7 @@ func (in *Input) IncludeSubject(kind string, id ids.UUID) error {
 	switch kind {
 	case "project":
 		s.Projects = append(s.Projects, id)
-	case "deal":
+	case dealKind:
 		s.Deals = append(s.Deals, id)
 	case leadKind:
 		s.Leads = append(s.Leads, id)
