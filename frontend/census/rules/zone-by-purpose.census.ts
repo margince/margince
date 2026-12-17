@@ -874,6 +874,10 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "The member's stored zone is served by the provider, and a mail set in another named zone must name it; both must differ from the host's.",
   },
   {
+    file: "features/mail/scheduledsends.reschedule.test.tsx",
+    why: "A preset past the end of summer time is asserted in a zone that has one, so the picker's zone caption is read where an offset would contradict a preset.",
+  },
+  {
     file: "features/mail/scheduledtimeline.test.ts",
     why: "Day boundaries are asserted on a named zone that sits ahead of UTC, so a message late in UTC is already the next day on the reader's wall clock.",
   },

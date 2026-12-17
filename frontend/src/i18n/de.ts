@@ -4086,6 +4086,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "filePreview.failed":
     "Lade die Datei herunter, um sie in einer anderen Anwendung zu öffnen.",
 
+  "list.cell.pending": "Wird geladen",
   "list.headActions": "Weitere Aktionen",
   "list.search": "Suchen",
   "list.searchUnit": "{unit} suchen",
@@ -4183,6 +4184,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "table.filterBack": "zurück zu allen Filtern",
 
   "contacts.name": "Name",
+  "contacts.employerNoneVisible": "Kein für dich sichtbarer Arbeitgeber",
   "contacts.email": "E-Mail",
   "list.owner": "Verantwortlich",
   "list.unowned": "Nicht zugewiesen",
@@ -4430,6 +4432,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "company.website": "Website",
   "company.contactCount": "Kontakte",
   "company.openDealCount": "Offene Deals",
+  "company.hiddenContactHolders_one":
+    "{count} Mitglied hat hier Kontakte, die du nicht sehen kannst",
+  "company.hiddenContactHolders_other":
+    "{count} Mitglieder haben hier Kontakte, die du nicht sehen kannst",
   // Nur dort angeboten, wo es noch kein Partnerprogramm gibt: der Tab mit dem
   // Formular erscheint erst, wenn eines besteht — so entsteht das erste.
   // Wo der Account bei uns steht, und was er für uns ist — die zwei Fragen,
@@ -10781,7 +10787,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "role.readOnly": "Nur Lesezugriff",
   "role.ops": "Ops",
   "inlineChoice.change": "Feld „{field}“ ändern",
-  "rbac.masked": "Verborgener Wert",
   "settings.passports": "Passports",
   "settings.passportsSub":
     "Skripte handeln in deinem Namen mit den Rechten, die du vergibst.",
@@ -22967,7 +22972,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lists.head.pulse":
     "Seit deinem letzten Besuch: {entered} hinzugekommen, {left} weggefallen",
   "lists.members.new": "Neu",
-  "lists.members.hidden": "Verborgen",
   "lists.members.addedBy": "Hinzugef\u00fcgt von",
   "lists.members.addedOn": "Hinzugef\u00fcgt am",
   "lists.members.note": "Notiz",
@@ -23165,11 +23169,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Chronik, also gibt es keinen Versand abzubrechen und keinen Datensatz zu
   // löschen — die Nachricht wird zurückgenommen, bevor sie geht.
   "nav.scheduled": "Geplante Nachrichten",
-  "sched.sub": "Nur du siehst diese Nachrichten.",
-  "sched.empty": "Keine Nachrichten geplant.",
-  "sched.write": "Nachricht schreiben",
-  "sched.writeHow": "Öffne einen Kontakt und wähle E-Mail.",
-  "sched.status.scheduled": "Geplant",
+  "sched.sub":
+    "Nachrichten, die du später senden lässt, und was aus ihnen wurde.",
+  "sched.empty": "Keine geplanten Nachrichten",
+  "sched.write": "Kontakte öffnen",
+  "sched.writeHow":
+    "Schreibe einem Kontakt eine Nachricht und wähle dann Senden planen.",
   "sched.status.released": "Wird gesendet",
   "sched.status.sent": "Gesendet",
   "sched.status.cancelled": "Gelöscht",
@@ -23181,11 +23186,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.held.senderInactive":
     "Die Nachricht kann nicht in deinem Namen gesendet werden, da sich dein Platz oder dein Postfach nach der Planung geändert hat.",
   "sched.held.missedWindow":
-    "Der Sendezeitpunkt ist verstrichen, während das System nicht lief, und für den Versand ist es jetzt zu spät. Plane die Nachricht neu oder lösche sie.",
+    "Der Sendezeitpunkt ist verstrichen, während Margince offline war, und für den Versand ist es jetzt zu spät. Plane die Nachricht neu oder lösche sie.",
   "sched.held.timerExhausted":
-    "Der Sendeauftrag hat keine Versuche mehr. Plane die Nachricht neu, um es erneut zu versuchen.",
+    "Margince hat alle Versuche aufgebraucht. Plane die Nachricht neu, um es erneut zu versuchen.",
   "sched.held.passportRevoked":
-    "Die Agenten-Berechtigung wurde widerrufen. Prüfe die Nachricht vor einem neuen Versand.",
+    "Der Agent-Passport, der diese Nachricht geplant hat, wurde widerrufen. Prüfe die Nachricht, bevor du eine andere Absenderadresse wählst.",
   "sched.held.followupSettled":
     "Die Anfrage wurde nach der Planung beantwortet oder erledigt. Prüfe, ob diese Nachfrage noch nötig ist.",
   "sched.held.meetingCanceled":
@@ -23202,13 +23207,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.recipientsUnknown": "Keine Empfangsadresse in dieser Nachricht",
   "sched.recipientsMore": "{first} und {count} weitere",
   "sched.move": "Neu planen",
-  "sched.moveToDay": "Neuer Tag für „{subject}“",
-  "sched.moveToTime": "Neuer Zeitpunkt für „{subject}“",
-  "sched.moveSave": "Neu planen",
+  "sched.moveSave": "Neue Zeit speichern",
   "sched.delete": "Löschen",
-  "sched.deleteTitle": "Geplante E-Mail löschen?",
-  "sched.deleteBody": "Diese E-Mail wird nicht gesendet.",
-  "sched.deleteConfirm": "E-Mail löschen",
+  "sched.deleteTitle": "Geplante Nachricht löschen?",
+  "sched.deleteBody": "Diese Nachricht wird nicht gesendet.",
+  "sched.deleteConfirm": "Nachricht löschen",
   "sched.skewTitle": "Liste nicht mehr aktuell",
   "sched.skew":
     "Die Nachricht wurde bereits gesendet, gelöscht oder verschoben. Lade die Liste neu.",
@@ -23216,15 +23219,30 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.reload": "Neu laden",
   "sched.view": "Ansicht",
   "sched.view.upcoming": "Anstehend",
-  "sched.view.attention": "Braucht Aufmerksamkeit",
+  "sched.view.attention": "Braucht dich",
   "sched.view.history": "Verlauf",
-  "sched.empty.upcoming": "Keine Nachrichten geplant.",
-  "sched.empty.attention": "Nichts braucht deine Aufmerksamkeit.",
+  "sched.empty.upcoming": "Nichts wartet auf den Versand.",
+  "sched.empty.attention": "Nichts braucht dich.",
   "sched.empty.history": "Noch nichts gesendet oder gelöscht.",
-  "sched.next": "Nächste Nachricht geht in {countdown} raus.",
+  "sched.day.yesterday": "Gestern",
+  "sched.noMailbox": "Verbinde ein Postfach, um Nachrichten zu planen.",
+  "sched.attentionTitle_one": "{count} Nachricht braucht dich",
+  "sched.attentionTitle_other": "{count} Nachrichten brauchen dich",
+  "sched.attentionReview": "Ansehen",
+  "sched.loading": "Geplante Nachrichten werden geladen …",
+  "sched.zoneNote": "{time} in {zone}",
+  "sched.openSentFor": "Gesendete Kopie öffnen: {subject}",
+  "sched.confirmTo": "An {recipient} · {when}",
+  "sched.confirmChannel": "An das Gespräch, auf das sie antwortet · {when}",
+  "sched.reloadList": "Liste neu laden",
+  "sched.deleteMessage": "Nachricht löschen",
+  "sched.next": "Als Nächstes: {subject} · {when} · in {countdown}",
   "sched.nextBadge": "Als Nächstes",
   "sched.day.today": "Heute",
   "sched.day.tomorrow": "Morgen",
+  "sched.week.this": "Diese Woche",
+  "sched.week.last": "Letzte Woche",
+  "sched.week.of": "Woche vom {date}",
   "sched.moved": "Nachricht auf {when} verschoben",
   "sched.undo": "Rückgängig",
   "sched.moveFor": "Neu planen: {subject}",
@@ -23244,11 +23262,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.editStale.body":
     "Die Nachricht wurde nach dem Laden der Liste gesendet, gelöscht, geändert oder entfernt.",
   "sched.editLoading": "Nachricht wird geladen…",
-  "sched.scheduledFor": "Geplant für {when}",
-  "sched.sentAt": "Gesendet {when}",
-  "sched.openSent": "Gesendete Kopie öffnen",
-  "sched.sending":
-    "An den Versand übergeben. Der Anbieter hat es noch nicht bestätigt.",
+  "sched.sending": "Unterwegs. Der Anbieter hat es noch nicht bestätigt.",
   "sched.parked": "Nicht gesendet. {outcome}",
   "sched.unconfirmed": "Nicht bestätigt. {outcome}",
   "sched.status.notSent": "Nicht gesendet",
@@ -23261,23 +23275,23 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.cancelSending": "Senden abbrechen",
   "sched.cancelSendingFor": "Senden abbrechen: {subject}",
   "sched.retryingNow":
-    "Der nächste Versuch ist eingereiht und startet jetzt. Die Zeile zeigt, wie es weitergeht.",
+    "Neuer Versuch läuft. Das Ergebnis steht in der Zeile der Nachricht.",
   "sched.sendingCancelled":
     "Gestoppt. Die Nachricht liegt wieder in deinen Entwürfen.",
   "sched.sendAgain": "Erneut senden",
   "sched.sendAgainFor": "Erneut senden: {subject}",
   "sched.sentAgain":
-    "Erneut an den Versand übergeben. Die Zeile zeigt, wie es weitergeht.",
+    "Wird erneut gesendet. Das Ergebnis steht in der Zeile der Nachricht.",
   "sched.noSendAgain":
     "Diese Nachricht kann nicht erneut gesendet werden. Verwirf sie oder schreibe sie neu.",
   "sched.discard": "Verwerfen",
   "sched.discardFor": "Verwerfen: {subject}",
-  "sched.discardTitle": "Diese E-Mail verwerfen?",
+  "sched.discardTitle": "Diese Nachricht verwerfen?",
   "sched.discardBody":
-    "Die E-Mail kommt als nicht gesendet in den Verlauf. Es wird nichts gesendet.",
+    "Die Nachricht kommt als nicht gesendet in den Verlauf. Es wird nichts gesendet.",
   "sched.discardBodyUnconfirmed":
     "Die Nachricht kommt als nicht bestätigt in den Verlauf. Margince sendet sie nicht erneut.",
-  "sched.discardConfirm": "E-Mail verwerfen",
+  "sched.discardConfirm": "Nachricht verwerfen",
   "deliveryReason.footer":
     "In der E-Mail-Fußzeile deines Unternehmens fehlt eine Pflichtangabe. Ein Admin ergänzt sie in den Unternehmensdaten.",
   "deliveryReason.legal":
@@ -23344,8 +23358,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Versandprüfung hat diese Nachricht abgelehnt. Ein Admin kann den Grund prüfen.",
   "deliveryReason.other":
     "Die Nachricht konnte nicht gesendet werden. Ein Admin kann den Grund prüfen.",
-  "sched.retryNote": "Behebe das Problem, bevor du den Versand neu planst.",
-  "sched.fromEntry": "Gesendet aus der geplanten E-Mail für {when}",
+  "sched.fromEntry": "Gesendet aus der geplanten Nachricht für {when}",
   "sched.notSentFromEntry": "Nicht gesendet: geplant für {when}",
   "sched.unconfirmedFromEntry": "Nicht bestätigt: geplant für {when}",
   "sched.openQueue": "Geplante Nachrichten öffnen",
@@ -23355,6 +23368,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "outbox.nameWaiting_other": "Geplante Nachrichten, {count} offen",
   "outbox.nameHeld":
     "Geplante Nachrichten, {waiting} offen, {held} mit Handlungsbedarf",
+  "outbox.nameWaitingNext_one":
+    "Geplante Nachrichten, {count} offen, nächste {when}",
+  "outbox.nameWaitingNext_other":
+    "Geplante Nachrichten, {count} offen, nächste {when}",
+  "outbox.nameHeldNext":
+    "Geplante Nachrichten, {waiting} offen, {held} mit Handlungsbedarf, nächste {when}",
   "nav.projects": "Projekte",
   "unit.projects": "Projekte",
   "companyProjects.title": "Projekte",
@@ -24976,6 +24995,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Es wird noch kein Kontakt erstellt. Wenn du diesen Lead qualifizierst, wird er ein Kontakt bei {name}.",
   "lead.company.matchedByDomain": "Gleiche Website-Domain",
   "lead.company.matchedByName": "Gleicher Unternehmensname",
+  "lead.company.noneVisible": "Kein für dich sichtbares Unternehmen",
   "lead.company.linkWhyDomain": "{name} nutzt die Website-Domain dieses Leads.",
   "lead.company.linkWhyName":
     "{name} trägt den Unternehmensnamen dieses Leads.",

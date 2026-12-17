@@ -170,6 +170,16 @@ describe("the lead table's columns", () => {
     ).not.toBeNull();
   });
 
+  // The wire drops a linked company the reader cannot open. So an empty cell
+  // may hide one, and never tells a screen reader there is none.
+  it("say no company the reader can see, never Not set, for an empty company", () => {
+    renderCell("company", { ...lead, company_name: null });
+    const cell = screen.getByTestId("cell");
+    expect(cell).toHaveTextContent(englishCopy["lead.company.noneVisible"]);
+    expect(cell).not.toHaveTextContent(englishCopy["field.unset"]);
+    expect(cell).not.toHaveTextContent(englishCopy["state.withheld"]);
+  });
+
   it("name the lead beside its monogram, with no company after it", () => {
     renderCell("name");
     const cell = screen.getByTestId("cell");

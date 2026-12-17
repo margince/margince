@@ -125,8 +125,42 @@ describe("DealCard amount", () => {
       </LocaleProvider>,
     );
     const value = document.querySelector(".deal-value");
-    expect(value).toHaveTextContent("••••");
+    expect(value).toHaveTextContent(englishCopy["state.withheld"]);
     expect(value).not.toHaveTextContent("—");
+  });
+});
+
+describe("DealCard withheld marks", () => {
+  it.each([
+    ["company", ".deal-company"],
+    ["amount", ".deal-value"],
+  ])("opens the deal from a press on the withheld %s", (_, slot) => {
+    const opened = vi.fn((event: React.MouseEvent) => event.preventDefault());
+    render(
+      <LocaleProvider initial="en">
+        <DealCard
+          deal={{
+            id: "d1",
+            name: "ERP connector",
+            company: "",
+            companyId: "",
+            companyWithheld: true,
+            valueMinor: null,
+            currency: null,
+            valueWithheld: true,
+            idleSince: "2026-06-01T12:00:00Z",
+            measuredAt: Date.parse("2026-06-10T12:00:00Z"),
+          }}
+          href="#/deals/d1"
+          zone="UTC"
+          onOpen={(_deal, event) => opened(event)}
+        />
+      </LocaleProvider>,
+    );
+    const mark = document.querySelector(`${slot} .withheld-mark`);
+    if (!mark) throw new Error(`no withheld mark in ${slot}`);
+    fireEvent.click(mark);
+    expect(opened).toHaveBeenCalledTimes(1);
   });
 });
 
