@@ -386,8 +386,8 @@ const (
 	// Raised by 8 for the field masks on lead and deal names in Home milestones.
 	// Raised by 3 for the shared lead review reader on HTTP and agent surfaces.
 	// Raised by 1 so the Home day-version fold carries the access counter.
-	// Raised by 158 for the Home certification case, the reviewer's "Not right" read and the Deal Room source name.
-	composeRootProductionLines = 239_187
+	// Raised by 219 for the Home certification case, the reviewer's "Not right" read, the Deal Room source name and the review's priced output.
+	composeRootProductionLines = 239_248
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -541,8 +541,8 @@ const (
 	// Raised by 166 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
 	// Raised by 74 for the replay, cap and unreadable-record cases of the handover list.
 	// Raised by 10 for reuse and rejection of saved Home reads.
-	// Raised by 231 for the Home certification case and the Home review's cost budget.
-	composeRootTestLines = 377_273
+	// Raised by 260 for the Home certification case, its answer keys and the Home review's cost budget.
+	composeRootTestLines = 377_302
 )
 
 // A read under these floors stopped early or read the wrong place, and would

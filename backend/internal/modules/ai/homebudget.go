@@ -10,8 +10,8 @@ import (
 )
 
 // AdmitHomeReview checks the whole loop against both token and cost limits.
-// It returns the output the run may write: want, lowered so that the worst case
-// fits the cost ceiling on every bound route, and never under least.
+// It returns the output the run may write: want, lowered until the worst case
+// fits the cost ceiling on every bound route. Less than least is refused.
 func (r *Router) AdmitHomeReview(ctx context.Context, rates *RateStore, running int64, input, least, want int) (int, error) {
 	room := want
 	if !r.ServesOnlyFake() {
