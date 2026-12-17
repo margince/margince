@@ -5065,6 +5065,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.coverage.source.recipient_suggestion": "Người trong cuộc trao đổi",
   "worklist.untitled.recipient_suggestion": "Người trong cuộc trao đổi",
   "worklist.ask.recipient_suggestion": "Bạn muốn thêm ai vào danh bạ?",
+  "deals.createExpected":
+    "Dự kiến {amount} với khả năng thường lệ {percent} ở {stage}.",
+  "deals.createChance": "{stage} thường có khả năng {percent}.",
+  "deals.closeThisMonth": "Cuối tháng này",
+  "deals.closeNextMonth": "Cuối tháng sau",
+  "deals.closeNextQuarter": "Cuối quý sau",
   "deals.workStarts": "Ngày bắt đầu công việc",
   "deals.winBillingMissingTotal":
     "Nhập tổng doanh thu và tiền tệ trên deal trước khi chọn cách thanh toán.",
@@ -8211,6 +8217,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "create.saveAnother": "Tạo và thêm liên hệ khác",
   "create.reachBy": "Liên lạc qua",
   "create.reachByHint": "Một mục là đủ.",
+  "create.ownerYou": "{name} (bạn)",
   "create.moreDetails": "Chi tiết khác",
   "create.moreDetailsHint":
     "Danh xưng, tên và họ, email khác, số điện thoại khác và hơn nữa",

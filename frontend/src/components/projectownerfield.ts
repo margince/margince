@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import type { Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import type { CreateField } from "./create";
 import type { CreateFieldOption } from "./create.fields";
@@ -17,7 +18,7 @@ export type ProjectOwnerPicker = Readonly<{
 // On create a blank means the creator.
 // On edit a blank is sent as null, which clears the owner.
 export function projectOwnerField(
-  t: (key: MessageKey) => string,
+  t: Translator,
   picker: ProjectOwnerPicker,
   opts: Readonly<{
     key: string;
@@ -30,7 +31,15 @@ export function projectOwnerField(
   const others = picker.owners.filter((option) => option.value !== picker.me);
   const options =
     opts.mode === "create"
-      ? [{ value: "", label: mine?.label ?? t("project.ownerMe") }, ...others]
+      ? [
+          {
+            value: "",
+            label: mine
+              ? t("create.ownerYou", { name: mine.label })
+              : t("project.ownerMe"),
+          },
+          ...others,
+        ]
       : [
           ...(mine ? [mine] : []),
           ...others,

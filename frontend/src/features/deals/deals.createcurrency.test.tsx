@@ -287,3 +287,31 @@ describe("a New deal amount typed in German", () => {
     expect(posted).toEqual([]);
   });
 });
+
+describe("the New deal stage and close", () => {
+  it("says what the stage's chance makes of the amount, and a quick pick sends a month's end", async () => {
+    const posted: unknown[] = [];
+    stubApi(posted);
+    renderDeals();
+    const user = userEvent.setup();
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(
+      await dialog.findByText("Qualify carries a usual 20% chance."),
+    ).toBeTruthy();
+    await user.type(dialog.getByLabelText("Deal name *"), "Fjord rollout");
+    await user.type(dialog.getByLabelText(englishCopy["deals.amount"]), "480");
+    expect(
+      dialog.getByText("Expected NOK 96 at Qualify's usual 20% chance.", {
+        normalizer: (text) => text.replace(/\s/g, " "),
+      }),
+    ).toBeTruthy();
+    await user.click(
+      dialog.getByRole("button", { name: englishCopy["deals.closeNextMonth"] }),
+    );
+    await user.click(dialog.getByRole("button", { name: "Create" }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({
+      expected_close_date: expect.stringMatching(/^\d{4}-\d{2}-(28|29|30|31)$/),
+    });
+  });
+});

@@ -79,12 +79,19 @@ export type CreateField = BoxHints & {
   // A required select's first pick on a fresh form, when not its first option:
   // the stage of the board column whose Add deal opened it.
   initial?: string;
+  // A required select whose few options all stay in view as one segmented row,
+  // each word led by its glyph when it has one.
+  segments?: Readonly<{ icons?: Record<string, ReactNode> }>;
+  // Dates one press fills in, offered over a date field's box.
+  presets?: readonly CreateFieldOption[];
   multiselectEncoding?: "json";
   placeholder?: string;
   maxLength?: number;
   requiredWhen?: (values: Record<string, string>) => boolean;
   // Already translated guidance beneath the control.
   hint?: ReactNode;
+  // Guidance read from the form's current answers, in place of `hint`.
+  hintFor?: (values: Record<string, string>) => ReactNode;
   // A validation refusal blocks Save and is announced through Field.error.
   // The server remains authoritative for uniqueness and cross-record rules.
   validate?: (

@@ -5213,6 +5213,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.untitled.recipient_suggestion": "Personen in einem Gespräch",
   "worklist.ask.recipient_suggestion":
     "Wen möchtest du als Kontakt hinzufügen?",
+  "deals.createExpected":
+    "Erwartet {amount} bei der üblichen Chance von {percent} in {stage}.",
+  "deals.createChance": "{stage} hat üblicherweise {percent} Chance.",
+  "deals.closeThisMonth": "Ende dieses Monats",
+  "deals.closeNextMonth": "Ende nächsten Monats",
+  "deals.closeNextQuarter": "Ende nächsten Quartals",
   "deals.workStarts": "Arbeitsbeginn",
   "deals.winBillingMissingTotal":
     "Trage zuerst die Vertragssumme und Währung am Deal ein.",
@@ -8428,6 +8434,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "create.saveAnother": "Erstellen und weiteren hinzufügen",
   "create.reachBy": "Erreichbar über",
   "create.reachByHint": "Eine Angabe genügt.",
+  "create.ownerYou": "{name} (du)",
   "create.moreDetails": "Weitere Angaben",
   "create.moreDetailsHint":
     "Anredeform, Namensteile, weitere E-Mails, Telefone und mehr",

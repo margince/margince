@@ -37,3 +37,10 @@
 .form-stack > .form-fold {
   margin-block-end: 0;
 }
+
+/* Quick dates sit over the box they fill. */
+.create-date-presets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

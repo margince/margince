@@ -5125,6 +5125,12 @@ export const en = {
   "brief.coverage.source.recipient_suggestion": "People in conversations",
   "worklist.untitled.recipient_suggestion": "People in a conversation",
   "worklist.ask.recipient_suggestion": "Add anyone to Contacts?",
+  "deals.createExpected":
+    "Expected {amount} at {stage}'s usual {percent} chance.",
+  "deals.createChance": "{stage} carries a usual {percent} chance.",
+  "deals.closeThisMonth": "End of this month",
+  "deals.closeNextMonth": "End of next month",
+  "deals.closeNextQuarter": "End of next quarter",
   "deals.workStarts": "Work starts on",
   "deals.winBillingMissingTotal":
     "Enter the total and currency on the deal before choosing billing.",
@@ -8396,6 +8402,7 @@ export const en = {
   "create.saveAnother": "Create and add another",
   "create.reachBy": "Reach them by",
   "create.reachByHint": "One is enough.",
+  "create.ownerYou": "{name} (you)",
   "create.moreDetails": "More details",
   "create.moreDetailsHint":
     "Salutation, name parts, extra emails and phones, and more",

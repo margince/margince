@@ -70,7 +70,12 @@ async function createWithAmount(amount: string) {
     screen.getByRole("textbox", { name: /^Deal-Name/ }),
     "Rollout",
   );
-  await user.type(screen.getByRole("textbox", { name: /^Wert/ }), amount);
+  await user.type(
+    screen.getByRole("textbox", {
+      name: /^Unser Umsatz über die gesamte Vertragslaufzeit/,
+    }),
+    amount,
+  );
   await user.click(screen.getByRole("button", { name: "Erstellen" }));
   return sent;
 }

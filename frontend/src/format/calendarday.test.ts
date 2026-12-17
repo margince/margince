@@ -12,6 +12,7 @@ import {
   isRealCalendarDay,
   localDateTimeValue,
   middayInstant,
+  monthEndAfter,
   sameCalendarDay,
   todayIn,
 } from "./calendarday";
@@ -418,5 +419,14 @@ describe("isoWeekOf", () => {
     expect(isoWeekOf("2026-12-31")).toBe(53);
     expect(isoWeekOf("2027-01-01")).toBe(53);
     expect(isoWeekOf("2021-01-03")).toBe(53);
+  });
+});
+
+describe("monthEndAfter", () => {
+  it("lands on the month's last day, across leap years and the year's end", () => {
+    expect(monthEndAfter("2026-12-17", 0)).toBe("2026-12-31");
+    expect(monthEndAfter("2026-12-17", 1)).toBe("2027-01-31");
+    expect(monthEndAfter("2028-01-31", 1)).toBe("2028-02-29");
+    expect(monthEndAfter("2026-11-30", 3)).toBe("2027-02-28");
   });
 });
