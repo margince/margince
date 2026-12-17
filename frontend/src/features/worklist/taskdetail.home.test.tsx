@@ -24,9 +24,9 @@ import type { WorklistItem } from "./worklist.queries";
 
 afterEach(cleanup);
 
-// Home's drawer shows a queue task as the queue names it: the kind and the
-// deadline over the step, the story Margince wrote, one filled verb, and the
-// reasons and sources folded until asked for.
+// Home's drawer shows a queue task as the queue names it. The kind and the
+// deadline sit over the step, then the story Margince wrote and one filled
+// verb. The reasons and sources stay folded until asked for.
 
 const TASK = {
   id: "task-1",

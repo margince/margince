@@ -114,8 +114,8 @@ export type TaskStoryParts = Readonly<{
 }>;
 
 /**
- * Home's split of the explanation: the latest fact and the first next step
- * lead, or the stakes when neither was said; the rest waits under a fold.
+ * Home's split of the explanation. The latest fact and the first next step
+ * lead, or the stakes when neither was said. The rest waits under a fold.
  */
 export function storyParts(
   sentences: readonly BriefSentence[],

@@ -104,9 +104,9 @@ const reviewNote = (advice: DailyAdvice, t: Translator) =>
     : undefined;
 
 /**
- * The leads column: the listed leads and those waiting on a reply; with none,
- * what is later and what is parked, each on its own line. A read that failed
- * prints nothing as empty.
+ * The leads column lists the leads and those waiting on a reply. With none,
+ * it prints what is later and what is parked, one line each. A read that
+ * failed prints nothing as empty.
  */
 function leadColumn(
   data: HomeDeals,

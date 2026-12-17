@@ -92,7 +92,7 @@ export function milestoneAmount(
 /**
  * The record a milestone is about: its name, amount and link, all from the
  * Home answer. A record the reader may not read comes without a name and is
- * named by its kind, so no milestone sends a read of its own.
+ * named by its kind. So no milestone sends a read of its own.
  */
 function useMilestoneRecord(milestone: Milestone, data: HomeDeals | undefined) {
   const { locale } = useLocale();

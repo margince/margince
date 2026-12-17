@@ -97,9 +97,9 @@ function rangeLookup(range: RangeRead, zone: string) {
 
 /**
  * The strip's days from one range read. A weekend shows only when it holds a
- * meeting, and today always. Today is Home's own list once Home answered,
- * as the Meetings page shows it, with each meeting's length from the range;
- * before the read answers every other day is unread.
+ * meeting, and today always. Once Home answered, today is Home's own list,
+ * with each meeting's length from the range. Before the read answers, every
+ * other day is unread.
  */
 export function calendarDays(
   today: ISODate,
@@ -200,9 +200,9 @@ function useCalendarRange(
 }
 
 /**
- * The reader's meetings over seven working days, one line under the tabs: a
- * day names its next meeting and counts the rest, and the count opens the
- * day. A day not read stays blank rather than reading as free.
+ * The reader's meetings over seven working days, one line under the tabs. A
+ * day names its next meeting and counts the rest; the count opens the day.
+ * A day not read stays blank rather than reading as free.
  */
 export function DailyWeek({
   meetings,

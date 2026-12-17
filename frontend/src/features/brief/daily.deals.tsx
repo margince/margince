@@ -382,8 +382,8 @@ function Pipeline({ data }: Readonly<{ data: HomeDeals }>) {
 }
 
 /**
- * The rows each group shows: all on the Deals page, the first few on the
- * front page, plus a deal a link points at, scrolled into view.
+ * The rows each group shows. The Deals page shows all, the front page the
+ * first few. A deal a link points at joins them and scrolls into view.
  */
 function useShownDeals(
   mine: readonly HomeDealRow[],

@@ -278,10 +278,10 @@ function adviceIsQuiet(advice: DailyAdvice): boolean {
 }
 
 /**
- * A day with nothing in it: every source answered on a fresh read, the advice
- * is quiet, and the Worklist, later work, the calendar, the deals, every kind
- * of lead, recent milestones and system issues are all empty. Only then may
- * the front page say the day is clear. Finance is read apart and never holds it.
+ * A day with nothing in it. Every source answered on a fresh read and the
+ * advice is quiet. The Worklist, later work, calendar, deals and leads are
+ * empty, and so are recent milestones and system issues. Only then may the
+ * front page say the day is clear. Finance is read apart and never holds it.
  */
 export function isClearDay(
   data: HomeDeals | undefined,

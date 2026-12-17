@@ -251,8 +251,8 @@ const WORDMARK_ROOM_REM = 15;
 
 /**
  * Sizes the nameplate's two side tracks to the tools' width, so the wordmark
- * stays centred however long the labels run, and stacks the tools under it
- * once the middle would fall below its least room.
+ * stays centred however long the labels run. Once the middle would fall below
+ * its least room, the tools stack under it.
  */
 function useBalancedPlate(
   plate: RefObject<HTMLDivElement | null>,
@@ -280,7 +280,7 @@ function useBalancedPlate(
 
 /**
  * The nameplate, the dateline and the section tabs. The period dial and New
- * task stand beside the wordmark, outside the dateline, so folding the
+ * task stand beside the wordmark, outside the dateline. So folding the
  * dateline on a section page moves nothing a reader can press. On Weekly the
  * nameplate stays as the page's masthead, without the day's dateline or
  * sections.

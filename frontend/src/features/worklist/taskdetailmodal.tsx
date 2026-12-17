@@ -62,8 +62,8 @@ type PaneProps = Omit<
 >;
 
 /**
- * A queue task on Home: its explanation split into the story under the title
- * and the fold under the verbs, read from the one cached explanation.
+ * A queue task on Home. Its explanation splits into the story under the title
+ * and the fold under the verbs, both read from the one cached explanation.
  */
 function HomeTaskDetail({
   item,

@@ -384,8 +384,8 @@ function TaskDetailVerbs({
 }
 
 /**
- * Home folds what the head does not say: why the task is on the list, with
- * who made it, then the records it rests on, its note and who holds it.
+ * Home folds what the head does not say. First why the task is on the list
+ * and who made it; then its records, its note and who holds it.
  */
 function TaskHomeFolds({
   task,
