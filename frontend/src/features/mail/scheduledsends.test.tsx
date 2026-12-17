@@ -523,7 +523,11 @@ it("deletes the message on confirm", async () => {
 });
 
 it("says the day a message goes out in words when it is tomorrow", async () => {
-  mountQueue([WAITING]);
+  // Today and tomorrow are the reader's calendar days, so both are built there.
+  vi.setSystemTime(new Date(2026, 7, 31, 12));
+  mountQueue([
+    { ...WAITING, scheduled_at: new Date(2026, 8, 1, 9).toISOString() },
+  ]);
   expect(
     await screen.findByRole("heading", { name: /^Tomorrow · / }),
   ).toBeTruthy();
@@ -774,6 +778,9 @@ it("reads each day's messages as one list", async () => {
 });
 
 it("groups History by week, newest first, and names each row's day", async () => {
+  // Clock and rows sit on the reader's own calendar. A week and a weekday then
+  // read the same in any zone the suite runs in.
+  vi.setSystemTime(new Date(2026, 7, 31, 12));
   const user = userEvent.setup();
   const closed = (id: string, subject: string, sentAt: string): Send => ({
     ...SENT,
@@ -785,17 +792,17 @@ it("groups History by week, newest first, and names each row's day", async () =>
     closed(
       "019f7e65-fbf7-7114-b114-40af4af63af1",
       "Older",
-      "2026-08-10T07:00:00Z",
+      new Date(2026, 7, 10, 9).toISOString(),
     ),
     closed(
       "019f7e65-fbf7-7114-b114-40af4af63af2",
       "Monday",
-      "2026-08-31T07:00:00Z",
+      new Date(2026, 7, 31, 9).toISOString(),
     ),
     closed(
       "019f7e65-fbf7-7114-b114-40af4af63af3",
       "Friday",
-      "2026-08-28T07:00:00Z",
+      new Date(2026, 7, 28, 9).toISOString(),
     ),
   ]);
   await openTab(user, /^History/);

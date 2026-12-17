@@ -23217,8 +23217,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.editStale.body":
     "Die Nachricht wurde nach dem Laden der Liste gesendet, gelöscht, geändert oder entfernt.",
   "sched.editLoading": "Nachricht wird geladen…",
-  "sched.sending":
-    "Unterwegs. Dein E-Mail-Anbieter hat es noch nicht bestätigt.",
+  "sched.sending": "Unterwegs. Der Anbieter hat es noch nicht bestätigt.",
   "sched.parked": "Nicht gesendet. {outcome}",
   "sched.unconfirmed": "Nicht bestätigt. {outcome}",
   "sched.status.notSent": "Nicht gesendet",
@@ -23230,12 +23229,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.retryNowFor": "Jetzt erneut versuchen: {subject}",
   "sched.cancelSending": "Senden abbrechen",
   "sched.cancelSendingFor": "Senden abbrechen: {subject}",
-  "sched.retryingNow": "Neuer Versuch läuft. Diese Zeile zeigt das Ergebnis.",
+  "sched.retryingNow":
+    "Neuer Versuch läuft. Das Ergebnis steht in der Zeile der Nachricht.",
   "sched.sendingCancelled":
     "Gestoppt. Die Nachricht liegt wieder in deinen Entwürfen.",
   "sched.sendAgain": "Erneut senden",
   "sched.sendAgainFor": "Erneut senden: {subject}",
-  "sched.sentAgain": "Wird erneut gesendet. Diese Zeile zeigt das Ergebnis.",
+  "sched.sentAgain":
+    "Wird erneut gesendet. Das Ergebnis steht in der Zeile der Nachricht.",
   "sched.noSendAgain":
     "Diese Nachricht kann nicht erneut gesendet werden. Verwirf sie oder schreibe sie neu.",
   "sched.discard": "Verwerfen",

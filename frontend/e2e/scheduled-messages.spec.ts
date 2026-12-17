@@ -18,6 +18,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("AC-scheduled-messages: the scheduled messages page", () => {
+  // The rows are a fixture, so a live stack's own list would be replaced, not read.
+  test.skip(Boolean(process.env.BASE_URL), "reads a mock fixture");
   const inHours = (hours: number) =>
     new Date(Date.now() + hours * 3_600_000).toISOString();
   const base = {

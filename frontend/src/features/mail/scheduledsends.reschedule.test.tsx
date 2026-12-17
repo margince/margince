@@ -84,6 +84,35 @@ it("undoes a move against the version the move returned", async () => {
   });
 });
 
+// Another tab drops what the page said about a row, never the move in flight.
+it("keeps a move in flight across a tab switch and confirms it on return", async () => {
+  const user = userEvent.setup();
+  let answer: (response: Response) => void = () => {};
+  const answered = new Promise<Response>((resolve) => {
+    answer = resolve;
+  });
+  mountQueue([WAITING], undefined, [], {
+    [`PATCH /scheduled-sends/${WAITING.id}`]: () => answered,
+  });
+  await user.click(await screen.findByRole("button", { name: /Reschedule: / }));
+  await user.click(
+    screen.getByRole("button", {
+      name: new RegExp(en["compose.scheduleTomorrow"]),
+    }),
+  );
+  await user.click(screen.getByRole("button", { name: /^Needs you/ }));
+  await user.click(screen.getByRole("button", { name: /^Upcoming/ }));
+  expect(
+    await screen.findByRole("button", { name: /Reschedule: / }),
+  ).toBeDisabled();
+  answer(
+    new Response(JSON.stringify({ ...WAITING, version: 4 }), {
+      headers: { "Content-Type": "application/json" },
+    }),
+  );
+  expect(await screen.findByRole("button", { name: "Undo" })).toBeTruthy();
+});
+
 it("refuses to move a message to nowhere", async () => {
   const user = userEvent.setup();
   const { calls } = mountQueue([WAITING]);

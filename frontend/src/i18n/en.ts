@@ -22877,8 +22877,7 @@ export const en = {
   "sched.editStale.body":
     "It was sent, deleted, changed or removed after the list was loaded.",
   "sched.editLoading": "Loading message…",
-  "sched.sending":
-    "On its way out. Your mail provider has not confirmed it yet.",
+  "sched.sending": "On its way out. The provider has not confirmed it yet.",
   "sched.parked": "Not sent. {outcome}",
   "sched.unconfirmed": "Not confirmed. {outcome}",
   "sched.status.notSent": "Not sent",
@@ -22890,11 +22889,11 @@ export const en = {
   "sched.retryNowFor": "Try again now: {subject}",
   "sched.cancelSending": "Cancel sending",
   "sched.cancelSendingFor": "Cancel sending: {subject}",
-  "sched.retryingNow": "Trying again now. This line updates with the result.",
+  "sched.retryingNow": "Trying again now. The message’s row shows the result.",
   "sched.sendingCancelled": "Stopped. The message is back in your drafts.",
   "sched.sendAgain": "Send again",
   "sched.sendAgainFor": "Send again: {subject}",
-  "sched.sentAgain": "Sending again. This line updates with the result.",
+  "sched.sentAgain": "Sending again. The message’s row shows the result.",
   "sched.noSendAgain":
     "This message cannot be sent again. Discard it, or write it again.",
   "sched.discard": "Discard",

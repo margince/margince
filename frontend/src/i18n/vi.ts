@@ -22600,7 +22600,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.editStale.body":
     "Tin nh\u1eafn \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi, x\u00f3a, thay \u0111\u1ed5i ho\u1eb7c b\u1ecb g\u1ee1 sau khi t\u1ea3i danh s\u00e1ch.",
   "sched.editLoading": "Đang tải tin nhắn…",
-  "sched.sending": "Đang gửi đi. Nhà cung cấp email của bạn chưa xác nhận.",
+  "sched.sending": "Đang gửi đi. Nhà cung cấp chưa xác nhận.",
   "sched.parked": "Ch\u01b0a g\u1eedi. {outcome}",
   "sched.unconfirmed": "Chưa xác nhận. {outcome}",
   "sched.status.notSent": "Ch\u01b0a g\u1eedi",
@@ -22612,12 +22612,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.retryNowFor": "Th\u1eed l\u1ea1i ngay: {subject}",
   "sched.cancelSending": "H\u1ee7y g\u1eedi",
   "sched.cancelSendingFor": "H\u1ee7y g\u1eedi: {subject}",
-  "sched.retryingNow": "Đang thử lại. Dòng này sẽ cập nhật kết quả.",
+  "sched.retryingNow": "Đang thử lại. Kết quả hiện ở dòng của tin nhắn.",
   "sched.sendingCancelled":
     "\u0110\u00e3 d\u1eebng. Th\u01b0 \u0111\u00e3 quay v\u1ec1 b\u1ea3n nh\u00e1p c\u1ee7a b\u1ea1n.",
   "sched.sendAgain": "G\u1eedi l\u1ea1i",
   "sched.sendAgainFor": "G\u1eedi l\u1ea1i: {subject}",
-  "sched.sentAgain": "Đang gửi lại. Dòng này sẽ cập nhật kết quả.",
+  "sched.sentAgain": "Đang gửi lại. Kết quả hiện ở dòng của tin nhắn.",
   "sched.noSendAgain":
     "Không thể gửi lại tin nhắn này. Hãy bỏ nó hoặc viết lại.",
   "sched.discard": "B\u1ecf",

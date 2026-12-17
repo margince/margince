@@ -13,6 +13,7 @@ import type { ScheduledSend } from "./scheduledqueue";
 import type { Move } from "./scheduledsends.reschedule";
 
 type Removal = Readonly<{ id: string }>;
+type FailedMove = Readonly<{ id: string; error: Error }>;
 
 /** The queue's two writes, and the one sentence a refusal of either becomes. */
 export function useQueueWrites(readerZone: string, onDeleted: () => void) {
@@ -21,6 +22,9 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [arrivedId, setArrivedId] = useState<string | undefined>();
+  // The refused move the page still names. Kept apart from the mutation so
+  // dropping it never detaches a move in flight from its toast and Undo.
+  const [failed, setFailed] = useState<FailedMove | undefined>();
 
   const move = useMutation({
     mutationFn: async ({ id, version, at, tz, intent }: Move) => {
@@ -42,6 +46,8 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
         t,
       );
     },
+    onMutate: () => setFailed(undefined),
+    onError: (error, { id }) => setFailed({ id, error }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] }),
   });
@@ -58,7 +64,7 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
     onSuccess: () => {
       onDeleted();
       // The refused move may be the row just deleted; its banner would name nothing on screen.
-      move.reset();
+      setFailed(undefined);
       queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
     },
   });
@@ -95,19 +101,16 @@ export function useQueueWrites(readerZone: string, onDeleted: () => void) {
   // All three want a re-read, not a retry against a version that is gone.
   // It is told apart because "reload" is useless advice for a 500.
   const skew =
-    isVersionSkewOf(move.error) || isVersionSkewOf(remove.error)
+    isVersionSkewOf(failed?.error) || isVersionSkewOf(remove.error)
       ? t("sched.skew")
       : null;
   // A refused move is said under its own row; the dialog says a refused delete.
-  const failedMove =
-    skew === null && move.isError
-      ? { id: move.variables.id, error: move.error }
-      : undefined;
+  const failedMove = skew === null ? failed : undefined;
   const writeError = failedMove ? problemMessageOf(failedMove.error, t) : null;
 
   /** Drops what was said about one row: a refused move and the arrival mark. */
   const forget = () => {
-    move.reset();
+    setFailed(undefined);
     setArrivedId(undefined);
   };
 

@@ -22,7 +22,7 @@ export const Notes: Story = {
     <StoryProviders>
       <div style={{ maxInlineSize: "20rem" }}>
         <RowNote icon={SendHorizontal}>
-          On its way out. Your mail provider has not confirmed it yet.
+          On its way out. The provider has not confirmed it yet.
         </RowNote>
         <RowNote icon={TriangleAlert} tone="warning">
           Not sent yet. Margince will try again (3 of 10 attempts made).
