@@ -78,6 +78,20 @@ make e2e-ai TASK=home_review MODEL=gemini:gemini-3.1-flash-lite RUNS=3 SCENARIO=
 A model ready for hourly updates gives the same outcome on both sides of each pair. Compare the cached and
 cache-write tokens of the two runs too: an update pays for cache writes that a first review may not.
 
+## Compare the cost of two settings
+
+A seller gets at most 9 reviews a day: the first of the day and 8 updates (`reviewsPerDay` in
+`backend/internal/compose/sellerday/schedule.go`). So the cost of one run, times 9, bounds the cost of a
+day.
+
+- **Model.** Run the corpus once for each candidate and compare the cost in each record.
+- **Thinking.** A routing file sets `thinking_level` on each tier, as `config/margince.dev.yaml` shows. Copy
+  it, change the level of the `frontier` tier, and pass it with `ROUTING=<file>`.
+- **Size.** Most scenarios hold three or four facts. `morning_full_portfolio_ranks_the_quote_first` holds 13,
+  so its tokens come closer to a real morning.
+
+Keep a setting only if the outcomes stay the same.
+
 ## Tune the prompt
 
 1. Read why a run failed. The lane writes every request and reply to a JSONL file under `.tmp/aicert/`.
