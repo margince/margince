@@ -7933,8 +7933,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   // Der Einstiegssatz des Wochen-Briefs, aus den eingefrorenen Zahlen gebaut.
   "brief.week.won_one": "Du hast {count} Deal gewonnen.",
   "brief.week.won_other": "Du hast {count} Deals gewonnen.",
-  "brief.week.moved_one": "Du hast {count} Deal vorangebracht.",
-  "brief.week.moved_other": "Du hast {count} Deals vorangebracht.",
+  "brief.week.wonNamed": "Du hast {name} gewonnen.",
+  "brief.week.kept_one": "Du hast {count} Zusage eingehalten.",
+  "brief.week.kept_other": "Du hast {count} Zusagen eingehalten.",
+  "brief.week.movedNamed": "{name} ist jetzt in der Phase „{stage}“.",
+  "brief.week.moved_one": "{count} Deal hat die Phase gewechselt.",
+  "brief.week.moved_other": "{count} Deals haben die Phase gewechselt.",
   "brief.week.met_one": "Du hast {count} Termin abgehalten.",
   "brief.week.met_other": "Du hast {count} Termine abgehalten.",
   "brief.week.carryPromises_one": "{count} Zusage übertragen.",
@@ -27955,7 +27959,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.round.caption": "Die Prioritäten von heute aus allen Listen.",
   "daily.round.done": "Runde geschafft",
   "daily.round.doneBody":
-    "{cleared} von {total} erledigt. Übersprungenes bleibt auf deiner Liste.",
+    "Gut gemacht. {cleared} von {total} abgehakt. Übersprungenes bleibt auf deiner Liste.",
   "daily.round.next_one": "Nächste Runde starten ({count})",
   "daily.round.next_other": "Nächste Runde starten ({count})",
   "daily.drawer.left.title": "Nicht mehr auf deiner Liste",

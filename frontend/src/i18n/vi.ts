@@ -7720,8 +7720,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // Câu mở đầu của Bản tin tuần, dựng từ các con số đã đóng băng.
   "brief.week.won_one": "Đã chốt {count} deal.",
   "brief.week.won_other": "Đã chốt {count} deal.",
-  "brief.week.moved_one": "Đã đưa {count} deal tiến lên.",
-  "brief.week.moved_other": "Đã đưa {count} deal tiến lên.",
+  "brief.week.wonNamed": "Đã chốt {name}.",
+  "brief.week.kept_one": "Đã thực hiện {count} cam kết.",
+  "brief.week.kept_other": "Đã thực hiện {count} cam kết.",
+  "brief.week.movedNamed": "{name} đã chuyển sang giai đoạn {stage}.",
+  "brief.week.moved_one": "{count} deal đã đổi giai đoạn.",
+  "brief.week.moved_other": "{count} deal đã đổi giai đoạn.",
   "brief.week.met_one": "Đã có {count} cuộc họp.",
   "brief.week.met_other": "Đã có {count} cuộc họp.",
   "brief.week.carryPromises_one": "{count} cam kết chuyển sang tuần sau.",
@@ -27219,7 +27223,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.round.caption": "Ưu tiên hôm nay từ mọi danh sách của bạn.",
   "daily.round.done": "Xong một vòng",
   "daily.round.doneBody":
-    "Đã xong {cleared}/{total}. Việc đã bỏ qua vẫn nằm trong danh sách.",
+    "Làm tốt lắm. Đã xong {cleared}/{total}. Việc đã bỏ qua vẫn nằm trong danh sách.",
   "daily.round.next_one": "Bắt đầu vòng tiếp theo ({count})",
   "daily.round.next_other": "Bắt đầu vòng tiếp theo ({count})",
   "daily.drawer.left.title": "Không còn trong danh sách",
