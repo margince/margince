@@ -7,36 +7,13 @@ package compose
 
 import (
 	"context"
-	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
-	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
-	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/pkg/extension"
 )
-
-// sevenThreads is the chat's boundary: one channel of seven roots in one page.
-type sevenThreads struct{ chatlinks.Chat }
-
-func (sevenThreads) Roots(context.Context, string, time.Time, string) (chatwire.RootPage, error) {
-	page := chatwire.RootPage{Roots: []chatwire.RootRef{}}
-	for i := range 7 {
-		page.Roots = append(page.Roots, chatwire.RootRef{ID: "R" + strconv.Itoa(i)})
-	}
-	return page, nil
-}
-
-func (sevenThreads) Thread(context.Context, string, string, string) (chatwire.ThreadPage, error) {
-	return chatwire.ThreadPage{}, nil
-}
-
-func (sevenThreads) Audience(context.Context, string) (messaging.Conversation, error) {
-	return messaging.Conversation{}, nil
-}
 
 func TestAUnitListsOnlyTheThreadsNoActiveLinkFollows(t *testing.T) {
 	t.Parallel()
@@ -56,7 +33,7 @@ func TestAUnitListsOnlyTheThreadsNoActiveLinkFollows(t *testing.T) {
 		VALUES ($1, 'teams', 'TEAM/CHANNEL', 'Old', $2, $3, 'R2', now())`, connection, w.mineDeal, w.user)
 
 	open := func(context.Context, string) (chatlinks.Session, error) {
-		return chatlinks.Session{Provider: "teams", ConnectionID: connection, Chat: sevenThreads{}}, nil
+		return chatlinks.Session{Provider: "teams", ConnectionID: connection, Chat: channelThreads{count: 7}}, nil
 	}
 	rt := runtimeFor(w.invocation(), coreUnit, coreVersion, coreVia, extensionRuntimeBinding{pool: w.pool, chats: open})
 	list := func(unlinked bool) string {

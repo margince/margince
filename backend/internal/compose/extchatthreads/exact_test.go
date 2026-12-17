@@ -61,7 +61,7 @@ func exactList(t *testing.T, chat countingThreads, allowed int, exact bool) (ext
 	}
 	q := teams
 	q.ExactReplies = exact
-	page, err := List(context.Background(), reads, q, 50)
+	page, err := list(context.Background(), reads, q, 50)
 	if err != nil || len(page.Items) != 1 {
 		t.Fatalf("page = %+v, %v", page, err)
 	}
@@ -114,7 +114,7 @@ func TestExactReadsThatUseTheAllowanceKeepTheCollectedThreads(t *testing.T) {
 	}
 	q := teams
 	q.ExactReplies = true
-	page, err := List(context.Background(), reads, q, 50)
+	page, err := list(context.Background(), reads, q, 50)
 	if err != nil || len(page.Items) != 3 || page.NextCursor == "" {
 		t.Fatalf("page = %+v, %v; want 3 threads and a cursor, not ErrRateLimited", page, err)
 	}
@@ -125,7 +125,7 @@ func TestExactRepliesWithoutACounterKeepsTheLowerBound(t *testing.T) {
 	reads := readsOf(chat.fakeThreads, 100)
 	q := teams
 	q.ExactReplies = true
-	page, err := List(context.Background(), reads, q, 50)
+	page, err := list(context.Background(), reads, q, 50)
 	if err != nil || len(page.Items) != 1 || !page.Items[0].MoreReplies || page.Items[0].Replies != 3 {
 		t.Fatalf("page = %+v, %v; want the lower bound kept", page, err)
 	}
@@ -140,7 +140,7 @@ func TestExactRepliesFaultsAreMapped(t *testing.T) {
 	}
 	q := teams
 	q.ExactReplies = true
-	if _, err := List(context.Background(), reads, q, 50); !errors.Is(err, extension.ErrNotFound) {
+	if _, err := list(context.Background(), reads, q, 50); !errors.Is(err, extension.ErrNotFound) {
 		t.Fatalf("err = %v, want ErrNotFound", err)
 	}
 }
