@@ -14,7 +14,15 @@ import { Eyebrow } from "../../design-system/eyebrow";
 import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { formatActivityWhen } from "../../format/activitywhen";
-import { type Locale, type Translator, useLocale, useT } from "../../i18n";
+import { floorFigure } from "../../format/figure";
+import { formatNumber } from "../../format/format";
+import {
+  type Locale,
+  type Translator,
+  useLocale,
+  usePlural,
+  useT,
+} from "../../i18n";
 import { useSourceOpener } from "../../lib/opensource";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
@@ -26,8 +34,10 @@ import {
 import { codedDetail } from "../../lib/worklistreader";
 import { TaskExplanationSections } from "./taskexplanation";
 import { WebsiteInquiryFacts } from "./websiteinquiryfacts";
+import { BatchReviewButton } from "./worklist.batchreview";
 import { useBriefAnswer, withFoldedBrief } from "./worklist.briefverbs";
 import { consequenceLine } from "./worklist.consequence";
+import { namedMembers } from "./worklist.destinations";
 import type { WorklistItem } from "./worklist.queries";
 import { inlineDecision, rowAnswer } from "./worklist.row.answer";
 import { saysOpen } from "./worklistask";
@@ -54,6 +64,9 @@ export function WorklistWhy({
   if (item.source === "task") {
     return <TaskWhy item={item} answer={answer} plain={plain} />;
   }
+  if (item.batch) {
+    return <BatchWhy item={item} plain={plain} />;
+  }
   return (
     <RowWhy
       item={item}
@@ -61,6 +74,52 @@ export function WorklistWhy({
       groundsShown={groundsShown}
       plain={plain}
     />
+  );
+}
+
+// A group has no subject, detail or verbs of its own: it names a few members
+// and leads to where they are answered.
+function BatchWhy({
+  item,
+  plain,
+}: Readonly<{ item: WorklistItem; plain: boolean }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const members = namedMembers(item);
+  const { count = 0, at_least } = item.batch ?? {};
+  const rest = count - members.length;
+  return (
+    <WhyFrame plain={plain}>
+      <div className="worklist-why">
+        {members.length > 0 && (
+          <WhySection
+            level={plain ? "h4" : "h3"}
+            heading={t("worklist.why.batch_members")}
+          >
+            <ul className="worklist-why-happened">
+              {members.map((name) => (
+                <li key={name}>{name}</li>
+              ))}
+            </ul>
+            {rest > 0 && (
+              <p>
+                {plural("worklist.why.batch_more", rest, {
+                  count: floorFigure(
+                    formatNumber(rest, locale),
+                    !!at_least,
+                    rest,
+                  ),
+                })}
+              </p>
+            )}
+          </WhySection>
+        )}
+        <div className="form-actions">
+          <BatchReviewButton item={item} />
+        </div>
+      </div>
+    </WhyFrame>
   );
 }
 
