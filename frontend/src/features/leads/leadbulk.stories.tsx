@@ -164,7 +164,10 @@ export const ReasonPicked: Story = {
     await userEvent.click(
       await within(document.body).findByRole("option", { name: "No budget" }),
     );
-    await dialog.findByText(/No budget/);
+    // The picker shows the reason too, so the sentence is matched whole.
+    await dialog.findByText(
+      englishCopy["lead.bulkDisqualifyBody"].replace("{reason}", "No budget"),
+    );
   },
 };
 

@@ -121,6 +121,26 @@ describe("a numeric column's floor", () => {
     ).toBeGreaterThan(INK);
   });
 
+  // A figure read before the web font lands is read in the fallback face.
+  it("lets go of a figure's width once a late font draws it narrower", async () => {
+    const { land } = stubFontSet();
+    let ink = 2 * INK;
+    laidOutText(() => ink);
+    const { container } = render(table(testRows(3)));
+    await waitFor(() =>
+      expect(
+        Number.parseFloat(widthOfColumn(container, 1) ?? ""),
+      ).toBeGreaterThan(2 * INK),
+    );
+
+    ink = INK;
+    act(land);
+
+    const width = Number.parseFloat(widthOfColumn(container, 1) ?? "");
+    expect(width).toBeGreaterThan(INK);
+    expect(width).toBeLessThan(2 * INK);
+  });
+
   it("lets a drag go under a figure that is no longer on screen", async () => {
     laidOutText((text) => text.length * PER_CHARACTER);
     const wide = { ...testRows(1)[0], value: 1_234_567_890_123_456 };

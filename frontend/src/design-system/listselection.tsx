@@ -204,7 +204,8 @@ export function PageSelectBox({ all }: Readonly<{ all: SelectAll }>) {
   return (
     <Checkbox
       className="lt-select"
-      label={<span className="sr-only">{t("bulk.selectPage")}</span>}
+      label={t("bulk.selectPage")}
+      labelHidden
       checked={all.page.checked}
       indeterminate={all.page.mixed}
       onChange={all.page.toggle}

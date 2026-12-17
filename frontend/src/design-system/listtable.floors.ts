@@ -296,7 +296,7 @@ function watchFloors(
   publish: (floors: string) => void,
   settled: Settled,
 ): () => void {
-  const figures: Record<string, number> = {};
+  let figures: Record<string, number> = {};
   const read = () => {
     const body = bodyOf(table);
     const last = settled.last();
@@ -342,7 +342,11 @@ function watchFloors(
       : new ResizeObserver(() => publish(read()));
   resizes?.observe(table);
   // A face that swaps in need not resize the table, so its words are read again.
-  const stopFonts = onFontsLoaded(publishNow);
+  // Figures held in the face it replaced no longer give a width, so they go.
+  const stopFonts = onFontsLoaded(() => {
+    figures = {};
+    publishNow();
+  });
   return () => {
     mutations.disconnect();
     resizes?.disconnect();
