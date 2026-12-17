@@ -359,6 +359,7 @@ describe("ProjectLinks", () => {
             detachTitle: "Remove company from project?",
             detachConfirm: "Remove company",
             search: "Search companies by name",
+            empty: "No companies to show",
           }}
         />
       </LocaleProvider>,
