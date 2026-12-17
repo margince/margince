@@ -7,6 +7,7 @@ import { AppLink } from "../../design-system/applink";
 import { attachmentCount } from "../../design-system/emailentry";
 import { EmailReference } from "../../design-system/emailreference";
 import { Heading } from "../../design-system/heading";
+import { activityDay } from "../../format/activitywhen";
 import { formatMoneyWhole } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
@@ -283,12 +284,12 @@ function WinStrip({
 const MOVED_ROWS = 3;
 
 // A sent file is work the reader completed. It says nothing about a buyer's response.
-function sentFiles(data: HomeDeals | undefined) {
+function sentFiles(data: HomeDeals | undefined, locale: Locale, zone: string) {
   if (!data) return [];
   const now = Date.parse(data.as_of);
   const sent = new Map<
     string,
-    { at: string; subject: string; recipient: string }
+    { age: number; date: string; subject: string; recipient: string }
   >();
   for (const item of data.other_work ?? []) {
     const mail = item.email_summary;
@@ -306,13 +307,20 @@ function sentFiles(data: HomeDeals | undefined) {
     const age = now - Date.parse(mail.occurred_at);
     if (age >= 0 && age < 14 * 86400000) {
       sent.set(item.id, {
-        at: mail.occurred_at,
+        age,
+        date: activityDay(
+          mail.occurred_at,
+          mail.occurred_precision,
+          locale,
+          zone,
+          formatDayMonth,
+        ),
         subject: mail.subject,
         recipient: mail.counterparty ?? "",
       });
     }
   }
-  return [...sent].sort(([, a], [, b]) => Date.parse(b.at) - Date.parse(a.at));
+  return [...sent].sort(([, a], [, b]) => a.age - b.age);
 }
 
 /** The look back beside the deals: the newest milestones, each linked to its record. */
@@ -325,7 +333,10 @@ export function DailyMoved({
   const titleId = useId();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const files = sentFiles(data).slice(0, MOVED_ROWS - recent.length);
+  const files = sentFiles(data, locale, zone).slice(
+    0,
+    MOVED_ROWS - recent.length,
+  );
   if (!recent.length && !files.length) return null;
   return (
     <section className="daily-moved" aria-labelledby={titleId}>
@@ -352,9 +363,7 @@ export function DailyMoved({
         {files.map(([id, file]) => (
           <li key={id}>
             <p className="daily-moved-when t-num">
-              {[formatDayMonth(file.at, locale, zone), file.recipient]
-                .filter(Boolean)
-                .join(" · ")}
+              {[file.date, file.recipient].filter(Boolean).join(" · ")}
             </p>
             <p className="daily-moved-line">
               <EmailReference subject={file.subject} />
