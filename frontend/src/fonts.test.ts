@@ -114,8 +114,12 @@ it("sets the serif in a face that has every letter of every shipped locale", asy
   expect([...uncovered].sort(stable)).toEqual([]);
   const subsets = own
     .filter((face) => face.family === "Newsreader")
-    .map((face) => face.file.replace(/.*newsreader-|-400-normal.*/g, ""));
-  expect(subsets.sort(stable)).toEqual(["latin", "latin-ext", "vietnamese"]);
+    .map((face) => face.file.replace(/.*newsreader-|-\d+-normal.*/g, ""));
+  expect([...new Set(subsets)].sort(stable)).toEqual([
+    "latin",
+    "latin-ext",
+    "vietnamese",
+  ]);
   const tokens = readFileSync(
     join(frontendRoot, "src/design-system/tokens.css"),
     "utf8",

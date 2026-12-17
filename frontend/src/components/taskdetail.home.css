@@ -122,9 +122,13 @@
 .task-home-folds > .disclosure > .disclosure-body {
   display: grid;
   justify-items: start;
-  gap: var(--space-3);
+  gap: var(
+    --space-3
+  ); /* ds:ignore the fold holds paragraphs, not one block of text */
   margin: 0;
-  padding-block-end: var(--space-4);
+  padding-block-end: var(
+    --space-4
+  ); /* ds:ignore the last fold closes the pane above its foot */
 }
 
 .task-home-folds > .disclosure > .disclosure-body > * {

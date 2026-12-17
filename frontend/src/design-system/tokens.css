@@ -712,24 +712,24 @@
   --fontVoice: var(--fontWeightRegular) 1rem / 1.5rem var(--fontFamilySerif);
   /* Home's Worklist: the task a row asks for, and the sentences under it. */
   --fontVoiceTask:
-    var(--fontWeightRegular) 1.375rem / 1.6875rem var(--fontFamilySerif);
+    var(--fontWeightRegular) 1.25rem / 1.75rem var(--fontFamilySerif);
   --fontVoiceStory:
-    var(--fontWeightRegular) 1.0625rem / 1.5rem var(--fontFamilySerif);
+    var(--fontWeightRegular) 1rem / 1.5rem var(--fontFamilySerif);
   /* The Daily's lead story: its headline (a phone's is smaller) and the
-     action rows of Up next. The serif's Bold face is its semibold drawing. */
+     action rows of Up next. */
   --fontVoiceHeadline:
     var(--fontWeightBold) 1.875rem / 2.125rem var(--fontFamilySerif);
   --fontVoiceHeadlinePhone:
     var(--fontWeightBold) 1.625rem / 1.875rem var(--fontFamilySerif);
   --fontVoiceRow:
-    var(--fontWeightMedium) 1.0625rem / 1.375rem var(--fontFamilySerif);
+    var(--fontWeightMedium) 1rem / 1.375rem var(--fontFamilySerif);
 
   /* The Daily's printed furniture: section titles, the section tabs at three
      widths, and the dateline. Type the paper sets, not Margince speaking. */
   --fontDailySection:
-    var(--fontWeightBold) 1.375rem / 1.625rem var(--fontFamilySerif);
+    var(--fontWeightBold) 1.5rem / 1.75rem var(--fontFamilySerif);
   --fontDailyTab:
-    var(--fontWeightMedium) 1.0625rem / 1.375rem var(--fontFamilySerif);
+    var(--fontWeightMedium) 1rem / 1.375rem var(--fontFamilySerif);
   --fontDailyTabNarrow:
     var(--fontWeightMedium) 1rem / 1.25rem var(--fontFamilySerif);
   --fontDailyTabSmall:
@@ -737,11 +737,10 @@
   --fontDailyDateline:
     var(--fontWeightMedium) 0.875rem / 1.25rem var(--fontFamilySerif);
   /* A sans label at the voice's size: a list's own title, a deal's name. */
-  --fontDailyLabel:
-    var(--fontWeightBold) 1.0625rem / 1.375rem var(--fontFamilyBody);
+  --fontDailyLabel: var(--fontWeightBold) 1rem / 1.375rem var(--fontFamilyBody);
   /* The paper's small print: a row's context and time, a count, a byline. */
   --fontDailyMeta:
-    var(--fontWeightRegular) 0.8125rem / 1.125rem var(--fontFamilyBody);
+    var(--fontWeightRegular) 0.75rem / 1.125rem var(--fontFamilyBody);
 
   /* The Focus card's state light: how much stronger its glow is in this
      theme (dark needs more to read on the dark pane), and the tint of the

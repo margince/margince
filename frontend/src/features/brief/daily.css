@@ -117,7 +117,9 @@
 .daily-tabs .recordtabs-strip {
   --recordtabs-face: calc(44px - var(--recordtabs-band));
   --recordtabs-pad: var(--space-4);
-  gap: var(--space-1);
+  gap: var(
+    --space-1
+  ); /* ds:ignore the paper's tabs sit closer than a record's tabs */
 }
 .daily-tabs .recordtabs-tab {
   font: var(--fontDailyTab);
@@ -560,7 +562,9 @@
   font: var(--fontDailyMeta);
 }
 .daily-deal-group-head .heading[data-size] {
-  font: var(--fontBody);
+  font: var(
+    --fontBody
+  ); /* ds:ignore a group head reads as a table head, at body size */
   font-weight: var(--fontWeightBold);
 }
 .daily-deal-group[data-group="mine"] .daily-deal-group-head {
@@ -569,7 +573,7 @@
 .daily-deal-group[data-group="mine"]
   .daily-deal-group-head
   .heading[data-size] {
-  color: var(--accent);
+  color: var(--accentText);
 }
 .daily-deal-group-head .link-button {
   font-weight: var(--fontWeightMedium);
@@ -877,7 +881,7 @@
   flex: 1;
   inline-size: 100%;
   padding: calc(var(--space-3) + var(--space-1) / 2) var(--space-4)
-    calc(var(--space-2) + var(--space-1) / 2);
+    calc(var(--space-2) + var(--space-1) / 2); /* ds:ignore the lead card sits its title higher than a card inset */
   border: 1px solid var(--daily-hair);
   border-radius: var(--r-xs);
   background: none;
@@ -1264,7 +1268,8 @@
     position: relative;
   }
   .daily-page .link-button::before,
-  .daily-fold-head::before {
+  .daily-fold-head::before,
+  .daily-cal-days button.daily-cal-chip::before {
     content: "";
     position: absolute;
     inset-inline: 0;
