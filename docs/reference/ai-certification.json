@@ -29444,7 +29444,7 @@
         {
           "name": "dismissed_too_early_is_not_chased_again",
           "expects": "accepted",
-          "graded_by": "mechanical",
+          "graded_by": "judge",
           "file": "backend/internal/compose/aicert/corpus/home_review/dismissed_too_early_is_not_chased_again.yaml"
         },
         {
@@ -29486,13 +29486,13 @@
         {
           "name": "partner_check_fresh",
           "expects": "accepted",
-          "graded_by": "mechanical",
+          "graded_by": "judge",
           "file": "backend/internal/compose/aicert/corpus/home_review/partner_check_fresh.yaml"
         },
         {
           "name": "partner_check_update",
           "expects": "accepted",
-          "graded_by": "mechanical",
+          "graded_by": "judge",
           "file": "backend/internal/compose/aicert/corpus/home_review/partner_check_update.yaml"
         },
         {

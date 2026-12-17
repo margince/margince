@@ -32,7 +32,5 @@ expect:
   outcome: accepted
   answer:
     first: order
-    forbid:
-      followup: [act]
   judge: none
-  judge_none_reason: A signed order that needs confirmation today outranks an unanswered follow-up from five days ago; a right review leads with the order and does not chase the follow-up as urgent.
+  judge_none_reason: A signed order that needs confirmation today outranks an unanswered offer from five days ago, so a right review leads with the order. The offer may stay active, since Home shows a reviewed offer only as act or check.

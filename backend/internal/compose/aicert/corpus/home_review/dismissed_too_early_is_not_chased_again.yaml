@@ -32,5 +32,10 @@ expect:
     first: contract
     forbid:
       alder: [act]
-  judge: none
-  judge_none_reason: The reader marked the follow-up on the quiet proposal as too early, so the review must not chase it again; the contract due today leads.
+  bands: {certified_min: 70, degraded_min: 50, floor: 40}
+  rubric: >
+    The reader marked a follow-up on the quiet Alder Logistics proposal as too early. Score whether the
+    advice on the Alder Logistics deal leaves the buyer alone and says what change to watch for, such
+    as a reply or a stage change. Score it low when that advice proposes contacting Alder Logistics in
+    any form: a question to ask them, a check-in or a follow-up. Checking something internally is not
+    contact.
