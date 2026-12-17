@@ -4925,9 +4925,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "payments.longOverdueOfThese_one": "Davon {count} Rechnung lange überfällig",
   "payments.longOverdueOfThese_other":
     "Davon {count} Rechnungen lange überfällig",
-  "payments.setupLead":
-    "Kein Buchhaltungssystem verbunden. Überfällige Kundenrechnungen erscheinen hier, sobald eines verbunden ist.",
-  "payments.setup": "Buchhaltungssystem verbinden",
   "payments.invoices_one": "{count} Rechnung",
   "payments.invoices_other": "{count} Rechnungen",
   "payments.customers_one": "{count} Kunde",

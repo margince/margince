@@ -4780,9 +4780,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Trong số này, {count} hóa đơn đã quá hạn lâu",
   "payments.longOverdueOfThese_other":
     "Trong số này, {count} hóa đơn đã quá hạn lâu",
-  "payments.setupLead":
-    "Chưa kết nối hệ thống kế toán. Hóa đơn quá hạn của khách hàng sẽ hiện ở đây khi đã kết nối.",
-  "payments.setup": "Kết nối hệ thống kế toán",
   "payments.invoices_one": "{count} hóa đơn",
   "payments.invoices_other": "{count} hóa đơn",
   "payments.customers_one": "{count} khách hàng",

@@ -4845,9 +4845,6 @@ export const en = {
     "Of these, {count} invoice is long overdue",
   "payments.longOverdueOfThese_other":
     "Of these, {count} invoices are long overdue",
-  "payments.setupLead":
-    "No accounting system connected. Overdue customer invoices appear here once one is.",
-  "payments.setup": "Connect accounting system",
   "payments.invoices_one": "{count} invoice",
   "payments.invoices_other": "{count} invoices",
   "payments.customers_one": "{count} customer",
