@@ -292,8 +292,8 @@ func TestLeadAssessmentReadsADayEntryByItsDate(t *testing.T) {
 		t.Fatalf("a reply dated today is not yet counted before noon UTC: %+v", row)
 	}
 	afternoon := anchor.Add(time.Hour)
-	if row := e.assessmentHome(e.assessmentReader(t, afternoon), t, afternoon)[meeting.UUID]; row.LastActivityAt != nil || len(row.ActivityIDs) != 0 {
-		t.Fatalf("a meeting dated today counted as held before its date ended: %+v", row)
+	if row := e.assessmentHome(e.assessmentReader(t, afternoon), t, afternoon)[meeting.UUID]; row.LastActivityAt == nil || len(row.ActivityIDs) != 1 {
+		t.Fatalf("a held meeting dated today is not counted once its date has begun: %+v", row)
 	}
 }
 
