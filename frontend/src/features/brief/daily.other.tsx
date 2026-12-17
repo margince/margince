@@ -8,6 +8,7 @@ import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { useHoldsOperatorSeat } from "../../lib/capability";
 import type { HomeDeals } from "../../lib/homedeals";
 import { dueToday } from "../../lib/homerows";
 import { navigate } from "../../lib/router";
@@ -18,6 +19,7 @@ import { SectionHead } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { earliest, rowKey, useWhen } from "./home.otherdue";
 import { OtherRow, withHeld } from "./home.otherwork";
+import { housekeeping } from "./home.queue";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
 
@@ -25,11 +27,19 @@ type SectionRead = Parameters<typeof useSectionView>[2];
 
 type Held = ReadonlyMap<string, Readonly<{ item: WorklistItem; at: number }>>;
 
-const GROUPS = ["tasks", "decisions", "waiting"] as const;
+const GROUPS = [
+  "tasks",
+  "waiting",
+  "decisions",
+  "outcomes",
+  "cleanup",
+] as const;
 type Group = (typeof GROUPS)[number];
 
 /** Which fold a row of other work sits in: a decision, a reply the reader waits for, or a task. */
 function groupOf(item: WorklistItem): Group {
+  const group = housekeeping(item);
+  if (group) return group;
   if (viewOfCategory(item.category) === "decisions") return "decisions";
   if (item.source === "awaiting_reply") return "waiting";
   return "tasks";
@@ -103,7 +113,7 @@ export function DailyOther({
   const rows = withHeld(today, held);
   const later = items.filter((item) => !dueToday(item));
   const next = earliest(later);
-  const issues = data?.counts.system_issues ?? 0;
+  const issues = useHoldsOperatorSeat() ? (data?.counts.system_issues ?? 0) : 0;
   const view = useSectionView(data?.sections.other_work, rows.length, read);
   const hold = (item: WorklistItem, on: boolean) =>
     setHeld((was) => {

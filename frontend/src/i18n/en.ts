@@ -2303,7 +2303,7 @@ export const en = {
   "aiAdmin.rates": "Input {input} · Output {output} per 1M tokens",
 
   "brief.weekly.tasksCompleted": "Tasks completed",
-  "brief.weekly.noMeetings": "No meetings recorded",
+  "brief.weekly.noMeetings": "No confirmed meeting outcomes",
   "brief.weekly.leadsUnavailable":
     "Lead figures are unavailable for this week.",
   "brief.weekly.noLeads": "None received",
@@ -8076,7 +8076,7 @@ export const en = {
   "brief.weekly.activity.total_other": "{count} things you did",
   "brief.weekly.activity.emails": "Emails sent",
   "brief.weekly.activity.calls": "Calls",
-  "brief.weekly.activity.meetings": "Meetings held",
+  "brief.weekly.activity.meetings": "Calendar meetings",
   "brief.weekly.activity.busiest": "Your busiest day was {day}.",
   "brief.report.next": "Next report on {date}",
   "brief.report.earlier": "Earlier week",
@@ -27393,6 +27393,8 @@ export const en = {
   "daily.leads.seeAll": "See all leads",
   "daily.other.today": "View today’s list",
   "daily.other.title": "Other work",
+  "daily.other.outcomes": "Meeting outcomes",
+  "daily.other.cleanup": "Record cleanup",
   "daily.other.tasks": "Other tasks",
   "daily.other.decisions": "Decisions",
   "daily.other.waiting": "Waiting",

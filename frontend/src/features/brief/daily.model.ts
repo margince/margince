@@ -9,7 +9,12 @@ import { subjectByMargince } from "../../lib/systemdisplay";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
 import { everySourceAnswered } from "./home.model";
-import { activeDecisions, type QueueEntry, reviewKey } from "./home.queue";
+import {
+  activeDecisions,
+  housekeeping,
+  type QueueEntry,
+  reviewKey,
+} from "./home.queue";
 import { type HomeLeadRow, leadActionKind, leadSentence } from "./homeleadrow";
 
 /** How many keys a Focus round begins with. */
@@ -180,9 +185,23 @@ export function dailyFront(
   const review = data?.review;
   const advice: DailyAdvice =
     !data || !review ? { state: "none" } : adviceOf(data, review, queue, stale);
+  const picked = new Set(
+    advice.state === "reviewed"
+      ? [advice.first, ...advice.upNext].map((rec) => rec?.entry?.key)
+      : [],
+  );
   return {
     advice,
-    round: queue.slice(0, ROUND_ROWS).map((entry) => entry.key),
+    round: queue
+      .filter(
+        (e) =>
+          e.kind !== "other" ||
+          e.item.urgent ||
+          picked.has(e.key) ||
+          !housekeeping(e.item),
+      )
+      .slice(0, ROUND_ROWS)
+      .map((entry) => entry.key),
   };
 }
 

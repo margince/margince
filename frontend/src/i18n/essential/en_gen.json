@@ -4807,6 +4807,8 @@
   "daily.leads.seeAll": "See all leads",
   "daily.other.today": "View today’s list",
   "daily.other.title": "Other work",
+  "daily.other.outcomes": "Meeting outcomes",
+  "daily.other.cleanup": "Record cleanup",
   "daily.other.tasks": "Other tasks",
   "daily.other.decisions": "Decisions",
   "daily.other.waiting": "Waiting",
