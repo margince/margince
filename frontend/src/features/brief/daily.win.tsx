@@ -169,9 +169,13 @@ export function DailyWin({
   reads,
 }: Readonly<{ data: HomeDeals | undefined; reads: boolean }>) {
   const [kept, keep] = useKept();
+  const [previousVisit] = useState(kept);
   const stories = newestFirst(data?.progress ?? []);
   const win = stories.find((story) => story.kind === "won");
-  const shown = win && !kept[win.event_id] ? win : stories[0];
+  const shown =
+    win && !previousVisit[win.event_id] && kept[win.event_id] !== "closed"
+      ? win
+      : stories[0];
   if (!shown || kept[shown.event_id] === "closed") return null;
   return (
     <WinStrip
