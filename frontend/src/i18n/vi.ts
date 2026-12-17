@@ -2920,6 +2920,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.guest_links_added": "Khách được liên kết từ lịch",
   "history.field.meeting_documents_added":
     "Ghi chú cuộc họp được liên kết từ lịch",
+  "history.field.meeting_work_carried": "Công việc được chuyển từ bản sao lịch",
   "history.field.guests_retired": "Khách bị lịch xóa",
   "history.field.meeting_guests_removed": "Khách được trả về cuộc họp của họ",
   "history.field.guest_answers_changed":
