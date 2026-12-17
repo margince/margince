@@ -51745,12 +51745,20 @@ export interface components {
             attachment_ids?: string[];
         };
         /**
+         * @description The direction and purpose of a lead conversation according to the current reader’s review.
+         * @enum {string}
+         */
+        LeadIntent: "buyer" | "vendor" | "recruitment" | "spam" | "prospect" | "unclear";
+        /**
          * @description Current evidence about this open lead. Its workflow stage is independent.
          * @enum {string}
          */
         LeadAssessmentStatus: "dormant" | "prospect" | "review" | "waiting" | "delivery_failed" | "automatic_reply";
         /** @description A thin, segregated prospect. Mirrors the `lead` table. */
         Lead: {
+            readonly lead_intent?: components["schemas"]["LeadIntent"];
+            /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
+            readonly suggest_deal?: boolean;
             readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
             /** @description The current reader’s review of this lead, when available. */
             readonly assessment_reason?: string;
@@ -52759,8 +52767,13 @@ export interface components {
              */
             unassigned_escalation_user_id?: string | null;
         };
-        /** @description Why the lead is closed. Both fields are optional on the wire so an agent's governed disqualify still works; the UI always sends a reason. */
+        /** @description Why the lead is closed. The fields are optional on the wire so an agent's governed disqualify still works; the UI always sends a reason. */
         DisqualifyLeadRequest: {
+            /**
+             * Format: int64
+             * @description When supplied, disqualify only if this version is still dormant. A change returns a conflict.
+             */
+            dormant_version?: number;
             /**
              * Format: uuid
              * @description An ACTIVE lead_disqualify_reason; 422 otherwise.
@@ -67673,6 +67686,9 @@ export interface components {
         };
         /** @description The record and reason to review, in priority order. The reason never supplies executable arguments. */
         HomeDecision: {
+            readonly lead_intent?: components["schemas"]["LeadIntent"];
+            /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
+            readonly suggest_deal?: boolean;
             /** @description Stable record kind and UUID separated by a colon. */
             obligation: string;
             /** @enum {string} */
@@ -68103,6 +68119,9 @@ export interface components {
         };
         /** @description One open lead as a finished row. */
         HomeLeadRow: {
+            readonly lead_intent?: components["schemas"]["LeadIntent"];
+            /** @description Review the buyer’s request for a potential deal. No conversion is automatic. */
+            readonly suggest_deal?: boolean;
             readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
             /** @description The current reader’s review of this lead, when available. */
             readonly assessment_reason?: string;

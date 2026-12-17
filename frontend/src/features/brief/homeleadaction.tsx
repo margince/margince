@@ -6,6 +6,7 @@ import { Mail, Phone } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { useRecordOwnerOptions } from "../../components/assigneepicker";
+import { LeadDealReview } from "../../components/leaddealreview";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
@@ -119,6 +120,9 @@ export function LeadAction({
         {Icon && <Icon aria-hidden="true" />}
         {label}
       </Button>
+      {row.suggest_deal && (
+        <LeadDealReview lead={row} className="link-button" />
+      )}
       {take.isError && !lost && (
         <ErrorLine>{t("home.lead.takeFailed")}</ErrorLine>
       )}

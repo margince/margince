@@ -9,8 +9,25 @@ import { valueFor } from "./labelfor";
 type Status = components["schemas"]["LeadAssessmentStatus"];
 type Assessed = Pick<
   components["schemas"]["Lead"],
-  "assessment_status" | "assessment_reason"
+  "assessment_status" | "assessment_reason" | "lead_intent"
 >;
+
+const intentLabels = {
+  buyer: "lead.intent.buyer",
+  vendor: "lead.intent.vendor",
+  recruitment: "lead.intent.recruitment",
+  spam: "lead.intent.spam",
+  prospect: "lead.assessment.prospect",
+  unclear: "lead.intent.unclear",
+} as const satisfies Record<components["schemas"]["LeadIntent"], MessageKey>;
+
+export function nonBuyer(lead: Assessed) {
+  return (
+    lead.lead_intent === "vendor" ||
+    lead.lead_intent === "recruitment" ||
+    lead.lead_intent === "spam"
+  );
+}
 
 const copy = {
   dormant: ["lead.assessment.dormant", "lead.assessment.dormantWhy"],
@@ -25,15 +42,20 @@ const copy = {
 } as const satisfies Record<Status, readonly [MessageKey, MessageKey]>;
 
 export function leadAssessment(lead: Assessed, t: Translator) {
-  const status = lead.assessment_status;
+  const intent =
+    lead.lead_intent && valueFor(intentLabels, lead.lead_intent, undefined);
+  const status = lead.assessment_status ?? (intent ? "review" : undefined);
   const words = status && valueFor(copy, status, undefined);
   if (!words) return undefined;
   const [label, reason] = words;
   const tone: "danger" | "neutral" =
     status === "delivery_failed" ? "danger" : "neutral";
+  const word = intent && status === "review" ? intent : label;
+  const driver = lead.assessment_reason?.trim() || t(reason);
   return {
-    word: t(label),
-    driver: lead.assessment_reason?.trim() || t(reason),
+    word: t(word),
+    driver:
+      intent && intent !== word ? [t(intent), driver].join(" · ") : driver,
     tone,
   };
 }

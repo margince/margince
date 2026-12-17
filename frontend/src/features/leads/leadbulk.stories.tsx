@@ -92,11 +92,25 @@ function stubBulkRoutes(): void {
   });
 }
 
-function Bar() {
+function Bar({ dormant = false }: { dormant?: boolean }) {
   return (
     <StoryProviders>
       <div className="lt-bulkbar">
-        <LeadBulkBar leads={leads} onDone={() => undefined} />
+        <LeadBulkBar
+          canDisqualify
+          leads={
+            dormant
+              ? leads.map((row) => ({
+                  ...row,
+                  source: "import",
+                  status: "new",
+                  assessment_status: "dormant",
+                  writable: true,
+                }))
+              : leads
+          }
+          onDone={() => undefined}
+        />
       </div>
     </StoryProviders>
   );
@@ -143,5 +157,24 @@ export const NoReasonsAdministered: Story = {
       "GET /lead-disqualify-reasons": () => jsonResponse({ data: [] }),
     });
     return <Bar />;
+  },
+};
+
+export const DormantReview: Story = {
+  render: () => {
+    stubBulkRoutes();
+    return <Bar dormant />;
+  },
+  play: async ({ canvasElement }) => {
+    // state: review opens after selecting a reason
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByLabelText("Reason"));
+    await userEvent.click(
+      await within(document.body).findByRole("option", { name: "Not a fit" }),
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Review archive" }),
+    );
+    await within(document.body).findByRole("dialog");
   },
 };

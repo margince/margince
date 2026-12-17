@@ -48,6 +48,7 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 			d.Why = ""
 		}
 		decision := crmcontracts.HomeDecision{Obligation: d.ID, Action: action, Why: d.Why}
+		decision.LeadIntent, decision.SuggestDeal = LeadAdvice(d)
 		if action == crmcontracts.HomeDecisionActionAct || action == crmcontracts.HomeDecisionActionCheck {
 			decision.Headline = priorityHeadline(d.Why)
 		}
@@ -157,4 +158,16 @@ func applyReviewAction(row *crmcontracts.HomeDealRow, action crmcontracts.HomeDe
 		row.Action = nil
 		row.CountsForToday = false
 	}
+}
+
+// LeadAdvice projects the same validated decision on Home and the lead.
+func LeadAdvice(d homereview.Decision) (*crmcontracts.LeadIntent, *bool) {
+	intent := crmcontracts.LeadIntent(d.LeadIntent)
+	if !intent.Valid() || !strings.HasPrefix(d.ID, "lead:") {
+		return nil, nil
+	}
+	if intent == crmcontracts.LeadIntentBuyer && d.SuggestDeal {
+		return &intent, new(true)
+	}
+	return &intent, nil
 }

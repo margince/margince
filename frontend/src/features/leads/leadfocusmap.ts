@@ -20,7 +20,11 @@ import {
   formatNumber,
 } from "../../format/format";
 import { translatePlural } from "../../i18n";
-import { allowsReplyClock, leadAssessment } from "../../lib/leadassessment";
+import {
+  allowsReplyClock,
+  leadAssessment,
+  nonBuyer,
+} from "../../lib/leadassessment";
 import type { LeadDisqualifyReason } from "../../lib/leaddisqualifyreasons";
 import { addedViaFor } from "../../lib/leadorigins";
 import { scoreFactorLabel } from "./leadpresentation";
@@ -74,7 +78,9 @@ export function leadFocusStatus(
       return {
         status: {
           ...assessment,
-          driver: lead.assessment_reason?.trim() || wait.words,
+          driver: lead.assessment_reason?.trim()
+            ? assessment.driver
+            : wait.words,
           tone: wait.tone,
         },
         driving: "speed",
@@ -302,6 +308,7 @@ export function leadFocusMove(lead: Lead, ctx: ReadingContext): LeadFocusMove {
   }
   if (
     lead.first_response_at ||
+    nonBuyer(lead) ||
     (lead.assessment_status !== "prospect" &&
       (!allowsReplyClock(lead) ||
         (lead.assessment_status && !firstResponseClock(lead))))

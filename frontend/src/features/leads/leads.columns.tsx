@@ -5,6 +5,7 @@
 import type { components } from "../../api/schema";
 import { ArchivedBadge } from "../../components/archivedbadge";
 import type { CreateFieldOption } from "../../components/create.fields";
+import { LeadDealReview } from "../../components/leaddealreview";
 import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import {
   createdColumn,
@@ -143,6 +144,7 @@ export function leadColumns(
                 {assessment.driver}
               </CellGloss>
             )}
+            {lead.suggest_deal && <LeadDealReview lead={lead} />}
           </CellStack>
         );
       },

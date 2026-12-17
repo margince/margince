@@ -6,9 +6,13 @@ package homereview
 import (
 	"crypto/sha256"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 // NeedsModel excludes leads whose current evidence has already been assessed.
@@ -50,4 +54,34 @@ func (r *Review) reuseLead(f Fact, prior map[string]Decision) bool {
 	}
 	r.reused = append(r.reused, d)
 	return true
+}
+
+// LeadIntents supplies both the constrained answer schema and its reader.
+func LeadIntents() []string {
+	return []string{"buyer", "vendor", "recruitment", "spam", "prospect", "unclear"}
+}
+
+// The quotation is checked in memory and never copied into the seller's saved review.
+type modelDecision struct {
+	Decision
+	DealQuote string `json:"deal_quote,omitempty"`
+}
+
+func (m modelDecision) grounded(f Fact) Decision {
+	d := m.Decision
+	if f.Kind != "lead" {
+		d.LeadIntent, d.SuggestDeal = "", false
+		return d
+	}
+	if d.LeadIntent != "" && !slices.Contains(LeadIntents(), d.LeadIntent) {
+		d.LeadIntent = "unclear"
+	}
+	if d.LeadIntent == "buyer" && !slices.ContainsFunc(f.BuyerEvidence, func(s string) bool { return strings.TrimSpace(s) != "" }) {
+		d.LeadIntent = "unclear"
+	}
+	// A seller's own offer, another lead's request or a stray word cannot
+	// support a deal. Keep the underlying action even if the citation fails.
+	d.SuggestDeal = d.SuggestDeal && d.LeadIntent == "buyer" && d.Action != skipAction && d.Action != unknownAction &&
+		utf8.RuneCountInString(values.CollapseSpace(m.DealQuote)) >= 8 && slices.ContainsFunc(f.BuyerEvidence, func(message string) bool { return values.Quoted(message, m.DealQuote) })
+	return d
 }

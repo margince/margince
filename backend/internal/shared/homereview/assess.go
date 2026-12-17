@@ -166,8 +166,8 @@ func (r *Review) Empty() Result {
 // Accept reconciles model advice with the original commitments and pauses.
 func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	var answer struct {
-		First     *string    `json:"first"`
-		Decisions []Decision `json:"decisions"`
+		First     *string         `json:"first"`
+		Decisions []modelDecision `json:"decisions"`
 	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
@@ -206,14 +206,15 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	return out, nil
 }
 
-func (r *Review) resolveDecisions(out *Result, first string, decisions []Decision) (map[string]bool, error) {
+func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDecision) (map[string]bool, error) {
 	seen := make(map[string]bool)
-	for i, d := range decisions {
-		id, ok := r.ids.ID(d.ID)
+	for i, answer := range decisions {
+		id, ok := r.ids.ID(answer.ID)
 		if !ok || seen[id] {
 			return nil, errors.New("use each visible fact label at most once")
 		}
 		f := r.facts[id]
+		d := answer.grounded(f)
 		if err := r.validateDecision(d, f); err != nil {
 			return nil, err
 		}

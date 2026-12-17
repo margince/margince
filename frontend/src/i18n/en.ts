@@ -6539,6 +6539,15 @@ export const en = {
   "lead.bulkOwnerPick": "Choose owner",
   "lead.bulkAssign": "Assign",
   "lead.bulkReturn": "Return to queue",
+  "lead.reviewArchive": "Review archive",
+  "lead.confirmArchive": "Disqualify and archive",
+  "lead.archiveHint":
+    "These imports are over 60 days old and have no recorded activity. Select the leads to review, then choose a reason. Nothing is archived automatically.",
+  "lead.archiveBody":
+    "This removes the selected leads from active work, tags and shortlists. You can reopen each lead separately. Dormant leads that changed since this review stay active.",
+  "lead.archiveChanged":
+    "The selection changed. Close this window and review the leads again.",
+  "lead.archiveSkipped": "Skipped {count}. Review the remaining leads.",
   "lead.bulkDisqualify": "Disqualify",
   "lead.bulkDisqualifyTitle_one": "Disqualify this lead?",
   "lead.bulkDisqualifyTitle_other": "Disqualify {count} leads?",
@@ -6647,6 +6656,16 @@ export const en = {
   "lead.terminalPromoted": "Qualified. This lead is read-only.",
   "lead.terminalMerged": "Merged. This lead is read-only.",
   "lead.terminalArchived": "Archived. This lead is read-only.",
+  "lead.intent.buyer": "Buyer enquiry",
+  "lead.intent.vendor": "Vendor pitch",
+  "lead.intent.recruitment": "Recruitment",
+  "lead.intent.spam": "Possible spam",
+  "lead.intent.unclear": "Intent unclear",
+  "lead.intent.reviewDeal": "Review for a deal",
+  "lead.intent.withdrawn":
+    "The deal suggestion is no longer available. Check the latest activity before you confirm.",
+  "lead.intent.dealOptions":
+    "Review the contact and deal options. Nothing changes until you confirm.",
   "lead.assessment.dormant": "Dormant",
   "lead.assessment.dormantWhy":
     "Imported lead with no recorded activity or open task.",

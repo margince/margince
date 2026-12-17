@@ -182,3 +182,19 @@ func TestDormantAndReviewedLeadsOnHome(t *testing.T) {
 		t.Fatal("older skip hid a new enquiry")
 	}
 }
+
+func TestDealReviewDoesNotPromptAnotherEmailDuringAWait(t *testing.T) {
+	day := leadDay()
+	at := day.asOf.Add(-48 * time.Hour)
+	sent := at.Add(time.Hour)
+	lead := contacts.HomeLead{ID: ids.NewV7(), OwnerID: new(ids.NewV7()), Status: "engaged", HasEmail: true, LastInboundAt: &at, LastOutboundAt: &sent}
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + lead.ID.String(), Action: crmcontracts.HomeDecisionActionWait, LeadIntent: new(crmcontracts.LeadIntentBuyer), SuggestDeal: new(true), Why: "Review the project while waiting for the reply."}}}
+	got := homeLeadSection([]contacts.HomeLead{lead}, day)
+	if len(got.Rows) != 1 || got.Rows[0].SuggestDeal == nil || !*got.Rows[0].SuggestDeal || got.Rows[0].Action.Kind != crmcontracts.HomeLeadActionKindOpenLead {
+		t.Fatalf("internal review missing: %+v", got)
+	}
+	lead.HasEmail = false
+	if len(homeLeadSection([]contacts.HomeLead{lead}, day).Rows) != 0 {
+		t.Fatal("a masked address still prompted qualification")
+	}
+}

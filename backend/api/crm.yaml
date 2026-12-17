@@ -71800,6 +71800,11 @@ components:
             split or shortened.
 
     # ---- Lead ----
+    LeadIntent:
+      type: string
+      x-extensible-enum: true
+      enum: [buyer, vendor, recruitment, spam, prospect, unclear]
+      description: The direction and purpose of a lead conversation according to the current reader’s review.
     LeadAssessmentStatus:
       x-extensible-enum: true
       type: string
@@ -71810,6 +71815,8 @@ components:
       description: A thin, segregated prospect. Mirrors the `lead` table.
       required: [id, status, score, source, captured_by, created_at, updated_at]
       properties:
+        lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
+        suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
         assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
         assessment_reason: { type: string, readOnly: true, description: 'The current reader’s review of this lead, when available.' }
         salutation: { $ref: '#/components/schemas/Salutation' }
@@ -72894,8 +72901,9 @@ components:
 
     DisqualifyLeadRequest:
       type: object
-      description: Why the lead is closed. Both fields are optional on the wire so an agent's governed disqualify still works; the UI always sends a reason.
+      description: Why the lead is closed. The fields are optional on the wire so an agent's governed disqualify still works; the UI always sends a reason.
       properties:
+        dormant_version: { type: integer, format: int64, minimum: 1, description: 'When supplied, disqualify only if this version is still dormant. A change returns a conflict.' }
         reason_id: { type: [string, 'null'], format: uuid, description: 'An ACTIVE lead_disqualify_reason; 422 otherwise.', x-names-record: false }
         note: { type: [string, 'null'] }
 
@@ -91877,6 +91885,8 @@ components:
       description: The record and reason to review, in priority order. The reason never supplies executable arguments.
       required: [obligation, action, why]
       properties:
+        lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
+        suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
         obligation: { type: string, description: 'Stable record kind and UUID separated by a colon.' }
         action: { type: string, enum: [act, check, routine, wait, skip, unknown], x-extensible-enum: true }
         headline: { type: string, maxLength: 72, description: 'Short opening action from the reviewed reason. Show this or the full reason in compact lists.' }
@@ -92374,6 +92384,8 @@ components:
       description: One open lead as a finished row.
       required: [id, version, name, state, rank, unassigned, new_since_brief, score, source, channels, action]
       properties:
+        lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
+        suggest_deal: { type: boolean, readOnly: true, description: 'Review the buyer’s request for a potential deal. No conversion is automatic.' }
         assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
         assessment_reason: { type: string, readOnly: true, description: 'The current reader’s review of this lead, when available.' }
         id: { type: string, format: uuid }

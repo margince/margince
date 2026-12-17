@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { ifMatch, requireVersion } from "../../api/version";
+import { LeadDealReview } from "../../components/leaddealreview";
 import type { ListQuery } from "../../components/listquery";
 import { Badge, Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
@@ -13,6 +14,7 @@ import {
 import { LoadMoreButton } from "../../design-system/querystates";
 import { StatusBadge } from "../../design-system/statusbadge";
 import { formatNumber } from "../../format/format";
+import { isOpenStatus } from "../../format/leadstatus";
 import { translatePlural, useLocale, useT } from "../../i18n";
 import { allowsReplyClock, leadAssessment } from "../../lib/leadassessment";
 import { leadWriteKeys } from "../../lib/leadkeys";
@@ -162,6 +164,9 @@ function LeadCard({
         {lead.title && <span>{lead.title}</span>}
       </span>
       {assessment && <span className="t-caption">{assessment.driver}</span>}
+      {lead.suggest_deal && (
+        <LeadDealReview lead={lead} className="deal-company-link" />
+      )}
       <span className="deal-flags">
         {origin && <Badge>{origin}</Badge>}
         <span>
@@ -430,13 +435,4 @@ export function LeadBoard({
       )}
     </>
   );
-}
-
-// The open ladder, as the page's open-step predicate reads it.
-export const LEAD_OPEN_STATUSES = ["new", "contacted", "engaged"] as const;
-
-type LeadOpenStatus = (typeof LEAD_OPEN_STATUSES)[number];
-
-export function isOpenStatus(status: Lead["status"]): status is LeadOpenStatus {
-  return status === "new" || status === "contacted" || status === "engaged";
 }

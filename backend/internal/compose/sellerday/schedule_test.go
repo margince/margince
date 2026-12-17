@@ -159,3 +159,39 @@ func TestNightlyAndHourlySlotsUseTheLocalDateAndElapsedTime(t *testing.T) {
 		t.Fatal("exhausted slots must reject delayed work")
 	}
 }
+
+func TestLeadReviewSeparatesBuyerWordsFromOurOutreach(t *testing.T) {
+	const request = "Please price a network audit."
+	var summary strings.Builder
+	var fact homereview.Fact
+	mail := crmcontracts.Activity{Body: new(request)}
+	appendTouch(&summary, &fact, mail, false)
+	if len(fact.BuyerEvidence) != 0 || !strings.Contains(summary.String(), request) {
+		t.Fatal("outreach became buyer evidence")
+	}
+	summary.Reset()
+	appendTouch(&summary, &fact, mail, true)
+	if len(fact.BuyerEvidence) != 1 || fact.BuyerEvidence[0] != request || strings.Contains(summary.String(), request) {
+		t.Fatal("inbound words missing or copied twice")
+	}
+	mail.Body = new("No thank you.\n\n> Please price a network audit.")
+	appendTouch(&summary, &fact, mail, true)
+	if len(fact.BuyerEvidence) != 2 || strings.Contains(fact.BuyerEvidence[1], request) {
+		t.Fatal("quoted seller words became a buyer request")
+	}
+	mail.EmailSummary = &crmcontracts.EmailSummary{DisplayStatus: crmcontracts.EmailAccessStatusWithheld}
+	fact = homereview.Fact{}
+	summary.Reset()
+	appendTouch(&summary, &fact, mail, true)
+	if len(fact.BuyerEvidence) != 0 || strings.Contains(summary.String(), request) {
+		t.Fatal("withheld mail entered the review")
+	}
+}
+
+func TestRetainsAnInquiryAfterThreeSellerUpdates(t *testing.T) {
+	request, ack := ids.NewV7(), ids.NewV7()
+	lead := contacts.HomeLead{ActivityIDs: []ids.UUID{ids.NewV7(), ids.NewV7(), ack}, InboundIDs: []ids.UUID{ack, request}}
+	if got := leadCitations(lead); len(got) != 4 || got[3] != request {
+		t.Fatalf("wrong citations: %v", got)
+	}
+}
