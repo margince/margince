@@ -72,6 +72,12 @@ type HomeLead struct {
 	Masked []string
 }
 
+// RecentEnquiry uses the buyer's message date. Import time, copies and a
+// seller's own mail say nothing about whether the buyer has been in touch.
+func (l HomeLead) RecentEnquiry(now time.Time) bool {
+	return l.LastInboundAt != nil && !l.LastInboundAt.Before(now.Add(-dormantAge))
+}
+
 // HomeLeadsTx lists the leads Home shows the reader, under the reader's own
 // row scope and field masks. now is the instant the reply clock is judged at.
 // onTeam is a SQL predicate on the reader, bound as $1, that holds for a seat on

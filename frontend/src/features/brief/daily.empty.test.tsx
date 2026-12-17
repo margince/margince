@@ -135,6 +135,7 @@ it("keeps the quiet summary when the only lead is outside sales", async () => {
   renderHome();
   expect(await screen.findByText(/Outside sales: 1/)).toBeTruthy();
   expect(screen.queryByText("Guest host")).toBeNull();
+  expect(screen.queryByText("Old import")).toBeNull();
   expect(
     screen.getByRole("button", { name: en["daily.leads.seeAll"] }),
   ).toBeTruthy();
@@ -146,7 +147,7 @@ it("summarizes quiet leads without featuring non-buyers or inventing assessments
       leads: {
         rows: [],
         folded: {
-          count: 2,
+          count: 3,
           entries: [
             {
               id: "a",
@@ -158,7 +159,14 @@ it("summarizes quiet leads without featuring non-buyers or inventing assessments
             },
             {
               id: "b",
-              name: "Imported",
+              name: "Old import",
+              score: 25,
+              assessment_status: "review",
+            },
+            {
+              id: "c",
+              preview: true,
+              name: "Recent enquiry",
               score: 15,
               assessment_status: "review",
             },
@@ -169,10 +177,11 @@ it("summarizes quiet leads without featuring non-buyers or inventing assessments
   );
   renderHome();
   expect(
-    await screen.findByText(/Without assessment: 1 · Outside sales: 1/),
+    await screen.findByText(/Without assessment: 2 · Outside sales: 1/),
   ).toBeTruthy();
   expect(screen.queryByText("Guest host")).toBeNull();
-  expect(screen.getByRole("link", { name: /Imported/ })).toBeTruthy();
+  expect(screen.queryByText("Old import")).toBeNull();
+  expect(screen.getByRole("link", { name: /Recent enquiry/ })).toBeTruthy();
   expect(screen.getByText(en["daily.leads.unassessed"])).toBeTruthy();
 });
 

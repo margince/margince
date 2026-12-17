@@ -298,6 +298,9 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 	}
 	part("sources", func() (err error) {
 		f.sources, err = activities.HomeSourcesTx(ctx, tx, homeCited(*f))
+		if err == nil {
+			f.priorities.ReconcileChecks(f.sources)
+		}
 		return err
 	})
 	f.reviewed = true
@@ -397,14 +400,14 @@ func (h homeDealSource) CurrentTaskTx(ctx context.Context, tx pgx.Tx, reader, de
 		return shown.Source.ActivityID, true, nil
 	}
 	if p := read.Pending; p != nil && p.Source.ActivityID != nil && (shown.State == dealstatus.StateSuggested || shown.State == dealstatus.StateReview) &&
-		(p.Source.Kind == dealstatus.SourceTask || p.Source.Kind == dealstatus.SourceFollowUp) {
+		p.Source.Kind == dealstatus.SourceTask {
 		return *p.Source.ActivityID, true, nil
 	}
 	return ids.UUID{}, false, nil
 }
 
 func isTaskSource(s dealstatus.Source) bool {
-	return !s.ActivityID.IsZero() && (s.Kind == dealstatus.SourceTask || s.Kind == dealstatus.SourceFollowUp)
+	return !s.ActivityID.IsZero() && s.Kind == dealstatus.SourceTask
 }
 
 func (h homeDealSource) PersonalReview(ctx context.Context) (crmcontracts.HomeReview, error) {
@@ -415,8 +418,16 @@ func (h homeDealSource) PersonalReview(ctx context.Context) (crmcontracts.HomeRe
 			return err
 		}
 		priorities, err := homePrioritiesFor(review)
+		if err != nil {
+			return err
+		}
+		sources, err := activities.HomeSourcesTx(ctx, tx, priorities.CheckSources())
+		if err != nil {
+			return err
+		}
+		priorities.ReconcileChecks(sources)
 		out = priorities.Review
-		return err
+		return nil
 	})
 	return out, err
 }

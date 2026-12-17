@@ -92333,6 +92333,7 @@ components:
       description: One open deal as a finished row. Nothing in it needs a second request.
       required: [id, name, state, rank, reader_role, sentence, source, more_requests, more_requests_at_least, mail_coverage_partial, new_since_brief, counts_for_today]
       properties:
+        private_check: { type: boolean, readOnly: true, description: The seller has an internal check even if the buyer is waiting. }
         id: { type: string, format: uuid }
         name: { type: string }
         company:
@@ -92384,7 +92385,7 @@ components:
           x-extensible-enum: true
           description: Null until the overnight score is stored for deals.
         new_since_brief: { type: boolean }
-        counts_for_today: { type: boolean, description: 'True for the reader’s own deal with a next action and either no contact or a permitted contact channel.' }
+        counts_for_today: { type: boolean, description: 'True for a private check assigned to the reader or a next action on their own deal with no contact or a permitted channel.' }
         recommendation_id:
           type: [string, 'null']
           pattern: '^[0-9a-f]{64}$'
@@ -92469,6 +92470,7 @@ components:
         name: { type: string }
         company: { type: [string, 'null'] }
         score: { type: integer }
+        preview: { type: boolean, readOnly: true, description: Eligible for the quiet lead preview based on recent sales evidence. }
         assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         assessment_reason: { type: string, readOnly: true }
@@ -92562,6 +92564,7 @@ components:
           description: 'Confirmed failure of the cited outbound email after accounting for successful resends.'
         task_title: { type: string, description: 'Subject of the cited open task when the reader may see it.' }
         task_assignee: { type: string, description: 'Visible name of the team member assigned the cited open task.' }
+        task_assignee_id: { type: string, format: uuid, description: Visible team member assigned the cited open task. }
         activity_kind:
           type: [string, 'null']
           description: 'What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it.'

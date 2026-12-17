@@ -58378,7 +58378,7 @@ type HomeDealRow struct {
 	} `json:"company,omitempty"`
 	Contact *HomeDealContact `json:"contact,omitempty"`
 
-	// CountsForToday True for the reader’s own deal with a next action and either no contact or a permitted contact channel.
+	// CountsForToday True for a private check assigned to the reader or a next action on their own deal with no contact or a permitted channel.
 	CountsForToday bool         `json:"counts_for_today"`
 	Due            *HomeDealDue `json:"due,omitempty"`
 
@@ -58400,6 +58400,9 @@ type HomeDealRow struct {
 
 	// PauseEndsAt The end of an active pause on the deal.
 	PauseEndsAt *time.Time `json:"pause_ends_at,omitempty"`
+
+	// PrivateCheck The seller has an internal check even if the buyer is waiting.
+	PrivateCheck *bool `json:"private_check,omitempty"`
 
 	// Rank The place of this row in the order of the whole list, from 0.
 	Rank int `json:"rank" minimum:"0"`
@@ -58500,6 +58503,9 @@ type HomeDealSource struct {
 
 	// TaskAssignee Visible name of the team member assigned the cited open task.
 	TaskAssignee *string `json:"task_assignee,omitempty"`
+
+	// TaskAssigneeId Visible team member assigned the cited open task.
+	TaskAssigneeId *openapi_types.UUID `json:"task_assignee_id,omitempty"`
 
 	// TaskTitle Subject of the cited open task when the reader may see it.
 	TaskTitle *string `json:"task_title,omitempty"`
@@ -58874,7 +58880,10 @@ type HomeQuietLead struct {
 	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
 	LeadIntent *LeadIntent `json:"lead_intent,omitempty"`
 	Name       string      `json:"name"`
-	Score      int         `json:"score"`
+
+	// Preview Eligible for the quiet lead preview based on recent sales evidence.
+	Preview *bool `json:"preview,omitempty"`
+	Score   int   `json:"score"`
 }
 
 // HomeRepairCounts defines model for HomeRepairCounts.

@@ -333,7 +333,7 @@ it("leaves the row in place when Review opens a decision", async () => {
   expect(writes(calls)).toEqual([]);
 });
 
-it("leaves every row in place when the system-issues line is used", async () => {
+it("keeps system issues behind one operator link without a sales task count", async () => {
   const user = userEvent.setup();
   const day = homeDeals(
     [dealRow("a", "act_now")],
@@ -345,6 +345,7 @@ it("leaves every row in place when the system-issues line is used", async () => 
   });
   renderHome();
   await openFolds();
+  expect(screen.queryByText(/2 system issues/)).toBeNull();
   await user.click(
     await screen.findByRole("button", { name: en["home.other.showSystem"] }),
   );

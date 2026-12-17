@@ -383,8 +383,7 @@ func (s *Store) ownDomainList(ctx context.Context, tx pgx.Tx) ([]string, error) 
 
 // ownDomainSenderAtSQL is "this message came from one of our own domains" under
 // a caller's activity alias. domains names the placeholder that holds Set's
-// folded domains. The waiting queue, the response reading and
-// invitationNeverOwedSQL share it so they agree on who is a colleague. It compares the sender's folded domain, never the address, so it
+// folded domains. It compares the sender's folded domain, so it
 // agrees with the reply path's owndomain.Set.Covers. An unfolded row stays in
 // the queue as an outside sender.
 //
