@@ -304,7 +304,8 @@ func (h *homeFixture) fillShapes() {
 	h.fillSystemReview()
 	h.fillHeld()
 	h.fillProposal()
-	h.e.WsExec(h.t, `UPDATE deal SET expected_close_date = $2 WHERE id = $1`, h.deal[shapeOldClose], h.now().AddDate(0, 0, -130).Format(time.DateOnly))
+	// A close date is a calendar day, not an instant, so the zone shift leaves it on the seller's day.
+	h.e.WsExec(h.t, `UPDATE deal SET expected_close_date = $2 WHERE id = $1`, h.deal[shapeOldClose], homeNow.AddDate(0, 0, -130).Format(time.DateOnly))
 	h.outbound(shapeOwnMail, h.words.ownMail, h.now().Add(-30*time.Hour), nil)
 	h.fillAutomatic()
 	h.fillDownload()
