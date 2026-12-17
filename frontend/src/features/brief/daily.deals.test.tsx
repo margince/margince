@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import { en } from "../../i18n/en";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
+import { removeStored, STORAGE_KEYS } from "../../lib/storage";
 import { render } from "../../testing/brief.testkit";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { DailyDeals } from "./daily.deals";
@@ -290,4 +291,34 @@ it("places a colleague check first and keeps background advice in the full secti
     screen.getAllByRole("heading", { level: 4 }).map((el) => el.textContent),
   ).toEqual(["Supplier quote", "Old renewal"]);
   expect(screen.getByText(background)).toBeTruthy();
+});
+
+it("celebrates once, then lets the reader reopen or dismiss the story without losing history", async () => {
+  const user = userEvent.setup();
+  const day = homeDeals([], [], { progress: [milestone] });
+  const story = <DailyWin data={day} reads={false} />;
+  const button = (name: string) => screen.getByRole("button", { name });
+  removeStored(STORAGE_KEYS.dailyMilestones);
+  try {
+    const first = render(story);
+    expect(button(en["daily.win.fold"])).toBeTruthy();
+    first.unmount();
+    const second = render(story);
+    await user.click(button(en["daily.win.unfold"]));
+    expect(button(en["daily.win.fold"])).toBeTruthy();
+    await user.click(button(en["daily.win.close"]));
+    second.unmount();
+    render(
+      <>
+        {story}
+        <DailyMoved data={day} reads={false} />
+      </>,
+    );
+    expect(
+      screen.queryByRole("button", { name: en["daily.win.close"] }),
+    ).toBeNull();
+    expect(screen.getByText("Fleet renewal")).toBeTruthy();
+  } finally {
+    removeStored(STORAGE_KEYS.dailyMilestones);
+  }
 });

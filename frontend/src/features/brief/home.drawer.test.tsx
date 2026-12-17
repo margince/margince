@@ -720,3 +720,54 @@ it("keeps a colleague's earlier deadline outside my work", async () => {
   const { queue } = await openDrawer();
   expect(titles(queue)).toEqual(["Deal a"]);
 });
+
+it("opens Focus in review order including a private check and returns to the paper", async () => {
+  const user = userEvent.setup();
+  const check = "00000000-0000-4000-8000-000000000001";
+  const send = "00000000-0000-4000-8000-000000000002";
+  answer(
+    homeDeals(
+      [
+        dealRow(send, "act_now", { name: "Offer", rank: 1 }),
+        dealRow(check, "waiting", {
+          name: "Renewal",
+          rank: 2,
+          action: undefined,
+        }),
+      ],
+      [],
+      {
+        review: {
+          coverage: "complete",
+          first: "deal:" + check,
+          decisions: [
+            {
+              obligation: "deal:" + send,
+              action: "act",
+              why: "Send updated terms.",
+            },
+            {
+              obligation: "deal:" + check,
+              action: "check",
+              why: "Ask the owner first.",
+            },
+          ],
+        },
+      },
+    ),
+  );
+  render(<BriefScreen />);
+  const [open] = await screen.findAllByRole("button", {
+    name: en["home.workThrough"],
+  });
+  if (!open) throw new Error("Missing Worklist link");
+  await user.click(open);
+  const dialog = await screen.findByRole("dialog");
+  const queue = await within(dialog).findByRole("list", {
+    name: en["brief.queue.title"],
+  });
+  expect(titles(queue)).toEqual(["Renewal", "Offer"]);
+  await user.keyboard("{Escape}");
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getAllByText(/Ask the owner first/).length).toBeGreaterThan(0);
+});

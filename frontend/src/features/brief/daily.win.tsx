@@ -28,7 +28,8 @@ const keptOf = (value: unknown): Record<string, Kept> | null => {
   const kept: Record<string, Kept> = {};
   for (const [id, state] of Object.entries(value)) {
     if (state === "seen" || state === "folded" || state === "closed") {
-      kept[id] = state;
+      // Only a new visit folds a seen story. The reader can reopen it here.
+      kept[id] = state === "seen" ? "folded" : state;
     }
   }
   return kept;
