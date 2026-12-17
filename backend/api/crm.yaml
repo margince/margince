@@ -71801,6 +71801,7 @@ components:
 
     # ---- Lead ----
     LeadAssessmentStatus:
+      x-extensible-enum: true
       type: string
       enum: [dormant, prospect, review, waiting, delivery_failed, automatic_reply]
       description: Current evidence about this open lead. Its workflow stage is independent.
