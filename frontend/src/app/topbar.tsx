@@ -1,12 +1,13 @@
-import { ArrowLeft, Search, X } from "lucide-react";
+import { ArrowLeft, ListChecks, Search, X } from "lucide-react";
 import { type RefObject, Suspense, useEffect, useId, useRef } from "react";
 import { AppLink } from "../design-system/applink";
-import { Kbd } from "../design-system/atoms";
+import { Button, Kbd } from "../design-system/atoms";
 import { SilentCardBoundary } from "../design-system/cardboundary";
 import { IconAction } from "../design-system/iconaction";
 import { worklistReturnHref } from "../features/worklist/worklist.return";
 import { useT } from "../i18n";
 import { lazy } from "../i18n/lazy";
+import { screenEnabled, useHiddenCoreFeatures } from "../lib/corefeatures";
 import { stepBackOutOf } from "../lib/historydepth";
 import { useFirstScreenSettled } from "../lib/journeymarks";
 import { ariaKeyShortcuts, binding, shortcutCaps } from "../lib/keymap";
@@ -19,6 +20,7 @@ import {
   useNeighbourRecord,
 } from "../lib/listreturn";
 import {
+  navigate,
   navigateReplacing,
   type Route,
   routeHash,
@@ -29,6 +31,7 @@ import { searchedTerm } from "../lib/searchkinds";
 import { useShortcutHandler } from "../lib/shortcuts";
 import { useUrlParams } from "../lib/urlstate";
 import { usePhoneViewport } from "../lib/viewport";
+import { WORKLIST_VIEW_PARAM } from "../lib/worklistrouting";
 import { AccountMenu } from "./account";
 import { recordKindOf, underSettings } from "./nav";
 import { NotificationBell } from "./notificationbell";
@@ -169,6 +172,44 @@ function TopBarHome() {
   );
 }
 
+const FOCUS_DIALS = new Map([[WORKLIST_VIEW_PARAM, "focus"]]);
+
+/** Home hosts the drawer, and openQueue keeps Home as it stands under it. Elsewhere
+ *  the rail's Worklist route opens it, so this page's dials stay off Home. */
+function openWorklistFocus(onHome: boolean): void {
+  const viaRoute = () => navigate({ screen: "worklist" }, FOCUS_DIALS);
+  if (!onHome) {
+    viaRoute();
+    return;
+  }
+  // Home has loaded this module already; a static import would put the drawer
+  // into the bar every page loads.
+  void import("../features/brief/brief.queue").then(
+    ({ openQueue }) => openQueue(undefined, "focus"),
+    (error: unknown) => {
+      console.warn("The top bar could not load the Worklist drawer", error);
+      viaRoute();
+    },
+  );
+}
+
+/** The quiet way to the Worklist from every page; the phone's bar has its own. */
+function TopBarWorklist({ route }: Readonly<{ route: Route }>) {
+  const t = useT();
+  const hidden = useHiddenCoreFeatures();
+  if (!screenEnabled("worklist", hidden)) return null;
+  return (
+    <Button
+      variant="ghost"
+      className="topbar-worklist"
+      onClick={() => openWorklistFocus(route.screen === "home")}
+    >
+      <ListChecks aria-hidden />
+      {t("nav.worklist")}
+    </Button>
+  );
+}
+
 export function TopBar({
   route,
   onOpenSearch,
@@ -220,6 +261,7 @@ export function TopBar({
             something waiting FOR the reader, and the chip is who the reader is.
             Reading right to left, identity is the anchor and everything that
             wants their attention stacks up before it. */}
+        {!phone && !held && <TopBarWorklist route={route} />}
         {/* Keyed on the route: a step's action navigates, and the new page
             should not open under a panel left over from the last one. */}
         {!phone && !held && sideReadsMayStart && (
