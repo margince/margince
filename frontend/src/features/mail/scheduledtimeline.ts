@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { calendarDay } from "../../format/calendarday";
+import { calendarDay, shiftCalendarDay } from "../../format/calendarday";
+import type { Weekday } from "../../format/weekstart";
 import {
   partitionQueue,
   type QueueTab,
@@ -14,7 +15,7 @@ import {
 // hands in `now`, so a test never races a real timer.
 
 export type Day = Readonly<{
-  /** `yyyy-mm-dd` on the reader's calendar. */
+  /** `yyyy-mm-dd` on the reader's calendar: the day, or the Monday of the week. */
   day: string;
   /** The first row's moment, which names the day in a heading. */
   at: string;
@@ -35,23 +36,52 @@ export function dayGroups(
   zone: string,
   tab: QueueTab = "upcoming",
 ): readonly Day[] {
+  return groupsBy(sends, zone, tab, (day) => day);
+}
+
+/**
+ * History by calendar week, so a long log reads as a few blocks and not one
+ * heading per day. Other tabs keep a block per day.
+ */
+export function timelineGroups(
+  sends: readonly ScheduledSend[],
+  zone: string,
+  tab: QueueTab,
+  firstDay: Weekday,
+): readonly Day[] {
+  if (tab !== "history") return dayGroups(sends, zone, tab);
+  return groupsBy(sends, zone, tab, (day) => weekOpening(day, firstDay));
+}
+
+function groupsBy(
+  sends: readonly ScheduledSend[],
+  zone: string,
+  tab: QueueTab,
+  keyOf: (day: string) => string,
+): readonly Day[] {
   const sign = tab === "history" ? -1 : 1;
   const ordered = [...sends].sort(
     (a, b) =>
       sign * (Date.parse(rowMoment(a, tab)) - Date.parse(rowMoment(b, tab))),
   );
-  const days: { day: string; at: string; sends: ScheduledSend[] }[] = [];
+  const groups: { day: string; at: string; sends: ScheduledSend[] }[] = [];
   for (const send of ordered) {
     const at = rowMoment(send, tab);
-    const day = calendarDay(new Date(at), zone);
-    const last = days.at(-1);
+    const day = keyOf(calendarDay(new Date(at), zone));
+    const last = groups.at(-1);
     if (last?.day === day) {
       last.sends.push(send);
     } else {
-      days.push({ day, at, sends: [send] });
+      groups.push({ day, at, sends: [send] });
     }
   }
-  return days;
+  return groups;
+}
+
+/** The day that opens a calendar day's week. */
+export function weekOpening(day: string, firstDay: Weekday): string {
+  const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
+  return shiftCalendarDay(day, -((weekday - firstDay + 7) % 7));
 }
 
 /** Whether a calendar day is the reader's yesterday, today or tomorrow, or none. */
@@ -62,14 +92,20 @@ export function relativeDay(
 ): "yesterday" | "today" | "tomorrow" | null {
   const today = calendarDay(now, zone);
   if (day === today) return "today";
-  const [year = 0, month = 1, date = 1] = today.split("-").map(Number);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  const shifted = (by: number) => {
-    const at = new Date(Date.UTC(year, month - 1, date + by));
-    return `${at.getUTCFullYear()}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())}`;
-  };
-  if (day === shifted(1)) return "tomorrow";
-  return day === shifted(-1) ? "yesterday" : null;
+  if (day === shiftCalendarDay(today, 1)) return "tomorrow";
+  return day === shiftCalendarDay(today, -1) ? "yesterday" : null;
+}
+
+/** Whether a week, by its opening day, is the reader's current week or the one before. */
+export function relativeWeek(
+  opening: string,
+  now: Date,
+  zone: string,
+  firstDay: Weekday,
+): "this" | "last" | null {
+  const current = weekOpening(calendarDay(now, zone), firstDay);
+  if (opening === current) return "this";
+  return opening === shiftCalendarDay(current, -7) ? "last" : null;
 }
 
 /**

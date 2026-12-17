@@ -1,24 +1,57 @@
-/* The page reads in time order, so time is the layout: one block per calendar
-   day, the day's messages on a rail down the start edge. */
+/* The page reads in time order, so time is the layout: one surface per calendar
+   day, the day's messages on a rail down its time gutter. */
 .scheduledsends-page {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  padding-block-start: var(--space-2);
 }
 
-.scheduledsends-toolbar {
+/* The scope mark reads with the subtitle, on its line at the head's end. */
+.pagetitle:has(.scheduledsends-scope) .pagehead-action {
+  align-self: flex-end;
+}
+
+.scheduledsends-scope {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+}
+
+/* Under 30rem the tabs fill the row, each as wide as its words, so all three
+   keep one line. The count already says what the waiting dot would. */
+.scheduledsends-tabs {
+  container-type: inline-size;
+}
+
+@container (max-width: 30rem) {
+  .scheduledsends-tabs > .segmented {
+    flex-wrap: nowrap;
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .scheduledsends-tabs .segmented button {
+    flex-basis: auto;
+    min-inline-size: 0;
+    max-inline-size: none;
+  }
+
+  .scheduledsends-tabs .segmented-mark {
+    display: none;
+  }
+}
+
+.scheduledsends-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin-block-start: var(--space-2);
 }
 
 .scheduledsends-next {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin: 0 0 var(--space-4);
+  margin: calc(var(--space-3) - var(--space-4) - var(--space-2)) 0 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -29,29 +62,13 @@
   block-size: var(--space-4);
 }
 
-/* The tabs keep one line: a count dropping under its name reads as a second row of tabs. */
-.scheduledsends-tabs {
-  position: relative;
-  max-inline-size: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.scheduledsends-tabs > .segmented {
-  flex-wrap: nowrap;
-}
-
-.scheduledsends-tabs .segmented button {
-  white-space: nowrap;
-}
-
 .scheduledsends-days {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-8);
 }
 
 .scheduledsends-day {
@@ -70,104 +87,154 @@
   color: var(--textPrimary);
 }
 
+.scheduledsends-surface {
+  container-type: inline-size;
+}
+
 .scheduledsends-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  container-type: inline-size;
-  gap: var(--space-2);
 }
 
-/* One unbroken rail per day: the list's own edge, through the gaps between rows. */
-.scheduledsends-day .scheduledsends-list,
-.scheduledsends-loading-rail {
-  padding-inline-start: var(--space-4);
-  border-inline-start: 2px solid var(--borderSubtle);
+/* Each row is first in its item, so the panel's own seam rule draws none. */
+.scheduledsends-list > li + li {
+  border-block-start: 1px solid var(--groundSeam);
 }
 
 .scheduledsends-send {
-  position: relative;
   display: grid;
-  grid-template-columns: 7.5rem minmax(0, 1fr) auto;
-  grid-template-areas: "when summary verbs";
-  gap: var(--space-1) var(--space-4);
+  grid-template-columns: var(--space-3) 4rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    "rail time head verbs"
+    "rail . caption verbs"
+    "rail . notes notes";
+  column-gap: var(--space-3);
   align-items: start;
 }
 
-/* Each row's dot sits on the rail: neutral, filled accent for the next message,
-   amber for a held one. The badge on the row says the same in words. */
-.scheduledsends-day .scheduledsends-send::before {
+.scheduledsends-rail {
+  grid-area: rail;
+  grid-row: 1 / -1;
+  align-self: stretch;
+  position: relative;
+}
+
+/* The day's line runs through the row's padding, so the dots join up. */
+.scheduledsends-rail::before {
   content: "";
   position: absolute;
-  inset-inline-start: calc(var(--space-4) * -1 - 6px);
-  inset-block-start: calc(var(--padCard) + var(--space-1));
-  inline-size: 10px;
-  block-size: 10px;
+  inset-block: calc(var(--space-3) * -1);
+  inset-inline-start: calc(50% - 1px);
+  inline-size: 2px;
+  background: var(--borderSubtle);
+}
+
+.scheduledsends-list > li:first-child .scheduledsends-rail::before {
+  inset-block-start: 0.5lh;
+}
+
+.scheduledsends-list > li:last-child .scheduledsends-rail::before {
+  inset-block-end: calc(100% - 0.5lh);
+}
+
+.scheduledsends-rail::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(0.5lh - var(--space-1));
+  inset-inline-start: calc(50% - var(--space-1));
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  box-sizing: border-box;
   border-radius: var(--r-full);
-  background: var(--ground);
   border: 2px solid var(--borderStrong);
+  background: var(--ground);
 }
 
-.scheduledsends-day .scheduledsends-send-next::before {
-  background: var(--accent);
+.scheduledsends-rail[data-dot="next"]::after {
   border-color: var(--accent);
+  background: var(--accent);
 }
 
-.scheduledsends-day .scheduledsends-send-held::before {
-  background: var(--warning);
+.scheduledsends-rail[data-dot="attention"]::after {
   border-color: var(--warning);
+  background: var(--warning);
 }
 
-.card.scheduledsends-send-next {
-  background-image: linear-gradient(
-    color-mix(in srgb, var(--accentLight) 40%, transparent),
-    color-mix(in srgb, var(--accentLight) 40%, transparent)
-  );
+.scheduledsends-rail[data-dot="failure"]::after {
+  border-color: var(--danger);
+  background: var(--danger);
 }
 
-.card.scheduledsends-send-held {
-  border-color: var(--warningBorder);
-}
-
-.scheduledsends-when {
-  grid-area: when;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
+.scheduledsends-rail[data-dot="done"]::after {
+  background: var(--borderStrong);
 }
 
 .scheduledsends-time {
+  grid-area: time;
   font-variant-numeric: tabular-nums;
   font-weight: var(--fontWeightMedium);
+  white-space: nowrap;
 }
 
-.scheduledsends-summary {
-  grid-area: summary;
+/* History names the day in the time column, so it needs the room of a date. */
+.scheduledsends-send-log {
+  grid-template-columns: var(--space-3) 6rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    "rail time head verbs"
+    "rail time caption verbs"
+    "rail . notes notes";
+}
+
+.scheduledsends-send-log .scheduledsends-time {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
+}
+
+.scheduledsends-clock {
+  font-weight: var(--fontWeightRegular);
+}
+
+.scheduledsends-head {
+  grid-area: head;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
   min-width: 0;
 }
 
-.scheduledsends-summary > * {
-  max-inline-size: 100%;
-}
-
 .scheduledsends-subject {
+  color: var(--textPrimary);
   font-weight: var(--fontWeightMedium);
   overflow-wrap: anywhere;
 }
 
-/* One line of the body, so the row says what the message is without the page
-   becoming a list of letters. */
-.scheduledsends-preview {
+/* Rows carry no colour: the subject shows it opens the sent copy only under the pointer. */
+.scheduledsends-subject.btn-link {
+  --btnInk: var(--textPrimary);
+  color: var(--textPrimary);
+}
+.scheduledsends-caption {
+  grid-area: caption;
+  margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.scheduledsends-notes {
+  grid-area: notes;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin-block-start: var(--space-1);
+  min-width: 0;
+}
+
+.scheduledsends-notes:empty {
+  display: none;
 }
 
 .scheduledsends-note {
@@ -185,6 +252,18 @@
   color: var(--warningText);
 }
 
+.scheduledsends-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.scheduledsends-review > p {
+  margin: 0;
+}
+
+/* On line 1's centre, while the row's height stays the text's. */
 .scheduledsends-verbs {
   grid-area: verbs;
   display: flex;
@@ -192,6 +271,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--gapActions);
+  margin-block-start: calc((1lh - var(--controlHeight)) / 2);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -207,6 +287,47 @@
   }
 }
 
+/* Keyed on the surface, not the window: beside the sidebar a tablet row is too
+   narrow for the verbs in a column of their own. */
+@container (max-width: 40rem) {
+  .scheduledsends-send {
+    grid-template-columns: var(--space-3) auto minmax(0, 1fr);
+    grid-template-areas:
+      "rail time badge"
+      "rail subject subject"
+      "rail caption caption"
+      "rail notes notes"
+      "rail verbs verbs";
+    column-gap: var(--space-2);
+  }
+
+  .scheduledsends-head {
+    display: contents;
+  }
+
+  .scheduledsends-send-log .scheduledsends-time {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+
+  .scheduledsends-head > .scheduledsends-subject {
+    grid-area: subject;
+    justify-self: start;
+  }
+
+  .scheduledsends-head > :not(.scheduledsends-subject) {
+    grid-area: badge;
+    justify-self: start;
+    align-self: center;
+  }
+
+  .scheduledsends-verbs {
+    justify-content: flex-start;
+    margin-block-start: var(--space-2);
+  }
+}
+
 .scheduledsends-confirm-what {
   display: flex;
   flex-direction: column;
@@ -214,68 +335,80 @@
   margin: 0;
 }
 
-/* The empty page: the instructions, and beside them where messages will stand. */
 .scheduledsends-empty {
-  container-type: inline-size;
-}
-
-.scheduledsends-empty-inner {
-  display: grid;
-  gap: var(--space-5);
-  align-items: center;
-}
-
-@container (min-width: 44rem) {
-  .scheduledsends-empty-inner {
-    grid-template-columns: minmax(0, 1fr) minmax(12rem, 16rem);
-  }
-}
-
-.scheduledsends-ghost {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-4);
+  max-inline-size: 36rem;
+  margin: var(--space-8) auto 0;
+  text-align: center;
 }
 
-.scheduledsends-ghost-glyph {
+.scheduledsends-empty > .empty {
+  align-items: center;
+  text-align: center;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+
+/* The empty state's own top inset would part the glyph from its heading. */
+.scheduledsends-empty-glyph {
   display: grid;
   place-items: center;
-  inline-size: var(--space-8);
-  block-size: var(--space-8);
+  inline-size: var(--space-10);
+  block-size: var(--space-10);
+  margin-block-end: calc(var(--space-6) * -1);
   border-radius: var(--r-full);
   background: var(--accentLight);
   color: var(--accentText);
 }
 
-.scheduledsends-ghost-glyph > svg {
-  inline-size: var(--controlIcon);
-  block-size: var(--controlIcon);
+.scheduledsends-empty-glyph > svg {
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
 }
 
-.scheduledsends-ghost-rail {
+.scheduledsends-ghost {
   list-style: none;
-  margin: 0 0 0 calc(var(--space-4) - 1px);
-  padding: var(--space-2) 0 0 var(--space-4);
+  margin: 0;
+  padding: 0 0 0 var(--space-5);
+  inline-size: min(100%, 24rem);
   border-inline-start: 2px dashed var(--borderSubtle);
+  text-align: start;
+}
+
+.scheduledsends-ghost-row {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  padding-block: var(--space-3);
 }
 
-.scheduledsends-ghost-plate {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 1px dashed var(--borderStrong);
-  border-radius: var(--r-md);
+.scheduledsends-ghost-row + .scheduledsends-ghost-row {
+  border-block-start: 1px dashed var(--borderSubtle);
 }
 
-.scheduledsends-ghost-plate:nth-child(2) {
+.scheduledsends-ghost-row::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(var(--space-3) + var(--space-1) - var(--space-1));
+  inset-inline-start: calc(var(--space-5) * -1 - var(--space-1) - 1px);
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  box-sizing: border-box;
+  border-radius: var(--r-full);
+  border: 2px solid var(--borderStrong);
+  background: var(--ground);
+}
+
+.scheduledsends-ghost-row:nth-child(2) {
   opacity: 0.7;
 }
 
-.scheduledsends-ghost-plate:nth-child(3) {
+.scheduledsends-ghost-row:nth-child(3) {
   opacity: 0.4;
 }
 
@@ -290,27 +423,6 @@
   inline-size: 45%;
 }
 
-.scheduledsends-loading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-/* Keyed on the list, not the window: beside the sidebar a tablet row is too
-   narrow for the verbs in a column of their own. */
-@container (max-width: 40rem) {
-  .scheduledsends-send {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "when" "summary" "verbs";
-  }
-
-  .scheduledsends-when {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .scheduledsends-verbs {
-    justify-content: flex-start;
-  }
+.scheduledsends-loading .scheduledsends-rail::after {
+  border-color: var(--borderSubtle);
 }

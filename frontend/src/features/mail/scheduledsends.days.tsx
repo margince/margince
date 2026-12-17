@@ -3,49 +3,85 @@
 
 import type { ReactNode } from "react";
 import { Eyebrow } from "../../design-system/eyebrow";
-import { formatDayLong } from "../../format/format";
+import { Panel } from "../../design-system/panel";
+import { middayInstant } from "../../format/calendarday";
+import { formatDayLong, formatDayMonthNearYear } from "../../format/format";
+import { weekStart } from "../../format/weekstart";
 import { useLocale, useT } from "../../i18n";
 import type { ScheduledSend } from "./scheduledqueue";
-import { type Day, relativeDay } from "./scheduledtimeline";
+import { type Day, relativeDay, relativeWeek } from "./scheduledtimeline";
 
-/** One block per calendar day. Yesterday, today and tomorrow are said in words,
- *  so the reader need not work out which day "Tuesday 20 October" is. */
+// Not role="list" on the rows: PanelRow passes no role through.
+export function DaySurface({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <Panel className="scheduledsends-surface">
+      <ul className="scheduledsends-list">{children}</ul>
+    </Panel>
+  );
+}
+
+/** A day's name, with yesterday, today and tomorrow said in words, so the
+ *  reader need not work out which day "Tuesday 20 October" is. */
+function DayName({ day, at, now, zone }: Readonly<GroupName>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const relative = relativeDay(day, now, zone);
+  const date = formatDayLong(at, locale, zone);
+  if (!relative) return date;
+  return (
+    <>
+      <span className="scheduledsends-relative">
+        {t(`sched.day.${relative}`)}
+      </span>
+      {" · "}
+      {date}
+    </>
+  );
+}
+
+function WeekName({ day, now, zone }: Readonly<GroupName>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const relative = relativeWeek(day, now, zone, weekStart(locale));
+  if (relative) {
+    return (
+      <span className="scheduledsends-relative">
+        {t(`sched.week.${relative}`)}
+      </span>
+    );
+  }
+  return t("sched.week.of", {
+    date: formatDayMonthNearYear(middayInstant(day, zone), locale, zone, now),
+  });
+}
+
+type GroupName = { day: string; at: string; now: Date; zone: string };
+
+/** One block per calendar day, or per week where a log would be all headings. */
 export function TimelineDays({
   days,
+  by = "day",
   now,
   zone,
   renderRow,
 }: Readonly<{
   days: readonly Day[];
+  by?: "day" | "week";
   now: Date;
   zone: string;
   renderRow: (send: ScheduledSend) => ReactNode;
 }>) {
-  const t = useT();
-  const { locale } = useLocale();
+  const Name = by === "week" ? WeekName : DayName;
   return (
     <ol className="scheduledsends-days">
-      {days.map(({ day, at, sends }) => {
-        const relative = relativeDay(day, now, zone);
-        const date = formatDayLong(at, locale, zone);
-        return (
-          <li key={day} className="scheduledsends-day">
-            <Eyebrow as="h2" size="xsmall" className="scheduledsends-dayname">
-              {relative ? (
-                <>
-                  <span className="scheduledsends-relative">
-                    {t(`sched.day.${relative}`)}
-                  </span>{" "}
-                  · {date}
-                </>
-              ) : (
-                date
-              )}
-            </Eyebrow>
-            <ol className="scheduledsends-list">{sends.map(renderRow)}</ol>
-          </li>
-        );
-      })}
+      {days.map(({ day, at, sends }) => (
+        <li key={day} className="scheduledsends-day">
+          <Eyebrow as="h2" size="xsmall" className="scheduledsends-dayname">
+            <Name day={day} at={at} now={now} zone={zone} />
+          </Eyebrow>
+          <DaySurface>{sends.map(renderRow)}</DaySurface>
+        </li>
+      ))}
     </ol>
   );
 }

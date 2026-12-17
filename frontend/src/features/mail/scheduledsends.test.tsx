@@ -3,7 +3,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { localDateTimeValue } from "../../format/calendarday";
@@ -299,7 +299,9 @@ it("leads a History row with the moment it was sent, and opens no copy it does n
   const user = userEvent.setup();
   mountQueue([{ ...SENT, sent_at: "2026-09-01T07:05:41Z" }]);
   await openTab(user, /^History/);
-  const row = (await screen.findByText(SENT.subject)).closest("li");
+  const row = (await screen.findByText(SENT.subject)).closest(
+    ".scheduledsends-send",
+  );
   expect(row?.querySelector("time")?.getAttribute("datetime")).toBe(
     "2026-09-01T07:05:41Z",
   );
@@ -751,6 +753,68 @@ it("says what an empty tab would hold, in that tab's words", async () => {
   expect(await screen.findByText(en["sched.empty.attention"])).toBeTruthy();
 });
 
+it("counts down to the next message in whole minutes, and in seconds only in its last minute", async () => {
+  const inMs = (ms: number) => new Date(Date.now() + ms).toISOString();
+  mountQueue([{ ...WAITING, scheduled_at: inMs(45 * 60_000 + 42_000) }]);
+  const next = await screen.findByText(/^Next:/);
+  expect(next.textContent).toMatch(/in 45m$/);
+  cleanup();
+  mountQueue([{ ...WAITING, scheduled_at: inMs(40_000) }]);
+  expect((await screen.findByText(/^Next:/)).textContent).toMatch(/in 0m 40s$/);
+});
+
+it("reads each day's messages as one list", async () => {
+  mountQueue([
+    WAITING,
+    {
+      ...WAITING,
+      id: "019f7e65-fbf7-7114-b114-40af4af63aeb",
+      subject: "Second",
+    },
+  ]);
+  const list = (await screen.findByText(WAITING.subject)).closest("ul");
+  expect(list).not.toBeNull();
+  expect(within(list as HTMLElement).getAllByRole("listitem")).toHaveLength(2);
+});
+
+it("groups History by week, newest first, and names each row's day", async () => {
+  const user = userEvent.setup();
+  const closed = (id: string, subject: string, sentAt: string): Send => ({
+    ...SENT,
+    id,
+    subject,
+    sent_at: sentAt,
+  });
+  mountQueue([
+    closed(
+      "019f7e65-fbf7-7114-b114-40af4af63af1",
+      "Older",
+      "2026-08-10T07:00:00Z",
+    ),
+    closed(
+      "019f7e65-fbf7-7114-b114-40af4af63af2",
+      "Monday",
+      "2026-08-31T07:00:00Z",
+    ),
+    closed(
+      "019f7e65-fbf7-7114-b114-40af4af63af3",
+      "Friday",
+      "2026-08-28T07:00:00Z",
+    ),
+  ]);
+  await openTab(user, /^History/);
+  const headings = (await screen.findAllByRole("heading", { level: 2 })).map(
+    (heading) => heading.textContent,
+  );
+  expect(headings).toEqual([
+    en["sched.week.this"],
+    en["sched.week.last"],
+    expect.stringMatching(/^Week of /),
+  ]);
+  const row = screen.getByText("Friday").closest(".scheduledsends-send");
+  expect(row?.querySelector("time")?.textContent).toMatch(/^Fri/);
+});
+
 it("says the list is loading while the first read is out", async () => {
   mountQueue([], allowedPreview, [], {
     "GET /scheduled-sends": () => new Promise<Response>(() => {}),
@@ -798,7 +862,9 @@ it("says a refused move under the row it was made on", async () => {
       name: new RegExp(en["compose.scheduleTomorrow"]),
     }),
   );
-  const row = (await screen.findByText(refusal)).closest("li");
+  const row = (await screen.findByText(refusal)).closest(
+    ".scheduledsends-send",
+  );
   expect(row?.textContent).toContain(WAITING.subject);
   expect(row?.textContent).not.toContain("Another one");
 });

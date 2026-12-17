@@ -10,10 +10,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { PageHeadAction } from "../../components/pageheadaction";
 import { AppLink } from "../../design-system/applink";
 import {
   Button,
-  Card,
   EmptyState,
   PendingBody,
   SegmentedControl,
@@ -21,6 +21,7 @@ import {
 } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { PanelRow } from "../../design-system/panel";
 import { QueryStates, WriteRefused } from "../../design-system/querystates";
 import { VisibilityBadge } from "../../design-system/visibility";
 import { calendarDay } from "../../format/calendarday";
@@ -30,8 +31,15 @@ import {
   formatTimeOfDay,
   formatWeekdayTime,
 } from "../../format/format";
-import { formatCountdown, useNow } from "../../format/now";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { formatCountdown, formatSpan, useNow } from "../../format/now";
+import { weekStart } from "../../format/weekstart";
+import {
+  type Locale,
+  type Translator,
+  useLocale,
+  usePlural,
+  useT,
+} from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useNoMailboxConnected } from "../../lib/connectors";
 import { deliveryUnconfirmed } from "../../lib/deliveryreason";
@@ -43,13 +51,13 @@ import {
   type ScheduledSend,
   useScheduledSends,
 } from "./scheduledqueue";
-import { TimelineDays } from "./scheduledsends.days";
+import { DaySurface, TimelineDays } from "./scheduledsends.days";
 import { EditComposer } from "./scheduledsends.edit";
 import { QueueSkewNotice } from "./scheduledsends.notices";
 import { isParkedRelease } from "./scheduledsends.parked";
 import { recipientLine, SendRow, sendTitle } from "./scheduledsends.row";
 import { useQueueWrites } from "./scheduledsends.writes";
-import { dayGroups, readQueue } from "./scheduledtimeline";
+import { readQueue, timelineGroups } from "./scheduledtimeline";
 
 const VIEWS = [
   "upcoming",
@@ -65,6 +73,15 @@ const EMPTY_TAB: Readonly<
   history: { words: "sched.empty.history", glyph: HistoryGlyph },
 };
 
+const MINUTE_MS = 60_000;
+
+/** The time left in whole minutes, and in seconds only within the last minute. */
+function timeLeft(remaining: number, t: Translator, locale: Locale): string {
+  return remaining > MINUTE_MS
+    ? formatSpan(remaining, t, locale, { wholeMinutes: true })
+    : formatCountdown(remaining, t, locale);
+}
+
 /** The next message and the time left, with a clock of its own so the page above it stays still. */
 function NextSend({
   send,
@@ -72,8 +89,11 @@ function NextSend({
 }: Readonly<{ send: ScheduledSend; zone: string }>) {
   const t = useT();
   const { locale } = useLocale();
-  const now = useNow(1000);
   const at = send.scheduled_at;
+  const coarse = useNow(30_000);
+  // The seconds clock runs only near the end, where seconds are shown.
+  const near = Date.parse(at) - coarse <= 1.5 * MINUTE_MS;
+  const now = Math.max(coarse, useNow(near ? 1000 : 0));
   const remaining = Date.parse(at) - now;
   if (remaining <= 0) return null;
   const today =
@@ -87,7 +107,7 @@ function NextSend({
           when: today
             ? formatTimeOfDay(at, locale, zone)
             : formatWeekdayTime(at, locale, zone),
-          countdown: formatCountdown(remaining, t, locale),
+          countdown: timeLeft(remaining, t, locale),
         })}
       </span>
     </p>
@@ -114,22 +134,17 @@ function AttentionNotice({
   );
 }
 
-/** Where messages will stand once there are some: three blank plates on the rail. */
+/** Where messages will stand once there are some: blank rows on the rail. */
 function GhostTimeline() {
   return (
-    <div className="scheduledsends-ghost" aria-hidden="true">
-      <span className="scheduledsends-ghost-glyph">
-        <CalendarClock />
-      </span>
-      <ol className="scheduledsends-ghost-rail">
-        {(["first", "second", "third"] as const).map((plate) => (
-          <li key={plate} className="scheduledsends-ghost-plate">
-            <span className="scheduledsends-ghost-line" />
-            <span className="scheduledsends-ghost-line" />
-          </li>
-        ))}
-      </ol>
-    </div>
+    <ol className="scheduledsends-ghost" aria-hidden="true">
+      {(["first", "second", "third"] as const).map((row) => (
+        <li key={row} className="scheduledsends-ghost-row">
+          <span className="scheduledsends-ghost-line" />
+          <span className="scheduledsends-ghost-line" />
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -139,51 +154,56 @@ function EmptyQueue() {
   const noMailbox = useNoMailboxConnected();
   return (
     <div className="scheduledsends-empty">
-      <div className="scheduledsends-empty-inner">
-        <EmptyState
-          title={t("sched.empty")}
-          action={
-            noMailbox ? (
-              <AppLink
-                className="btn btn-primary"
-                href="#/settings/connections"
-              >
-                {t("compose.mailboxNotConnectedGoto")}
-              </AppLink>
-            ) : (
-              <AppLink className="btn btn-primary" href="#/contacts">
-                {t("sched.write")}
-              </AppLink>
-            )
-          }
-        >
-          <p>{t("sched.writeHow")}</p>
-          {noMailbox && <p>{t("sched.noMailbox")}</p>}
-        </EmptyState>
-        <GhostTimeline />
-      </div>
+      <span className="scheduledsends-empty-glyph" aria-hidden="true">
+        <CalendarClock />
+      </span>
+      <EmptyState
+        title={t("sched.empty")}
+        action={
+          noMailbox ? (
+            <AppLink className="btn btn-primary" href="#/settings/connections">
+              {t("compose.mailboxNotConnectedGoto")}
+            </AppLink>
+          ) : (
+            <AppLink className="btn btn-primary" href="#/contacts">
+              {t("sched.write")}
+            </AppLink>
+          )
+        }
+      >
+        <p>{t(noMailbox ? "sched.noMailbox" : "sched.writeHow")}</p>
+      </EmptyState>
+      <GhostTimeline />
     </div>
   );
 }
 
-/** The first read, in the page's own shape: the tabs and three rows on the rail. */
+/** The first read, in the page's own shape: the tabs, a day, and its rows on the rail. */
 function QueueLoading() {
   const t = useT();
   return (
-    <div className="scheduledsends-loading">
+    <div className="scheduledsends-page scheduledsends-loading">
       <PendingBody label={t("sched.loading")} lines={0} />
       <Skeleton width="20rem" height="var(--controlHeight)" />
-      <ol className="scheduledsends-list scheduledsends-loading-rail">
-        {(["first", "second", "third"] as const).map((row) => (
-          <Card as="li" key={row} className="scheduledsends-send">
-            <Skeleton width="3rem" />
-            <span className="scheduledsends-summary">
-              <Skeleton width="60%" />
-              <Skeleton width="35%" height={12} />
-            </span>
-          </Card>
-        ))}
-      </ol>
+      <div className="scheduledsends-day" aria-hidden="true">
+        <Skeleton width="10rem" />
+        <DaySurface>
+          {(["first", "second", "third"] as const).map((row) => (
+            <li key={row}>
+              <PanelRow className="scheduledsends-send">
+                <span className="scheduledsends-rail" />
+                <Skeleton width="2.5rem" />
+                <span className="scheduledsends-head">
+                  <Skeleton width="60%" />
+                </span>
+                <span className="scheduledsends-caption">
+                  <Skeleton width="35%" height={12} />
+                </span>
+              </PanelRow>
+            </li>
+          ))}
+        </DaySurface>
+      </div>
     </div>
   );
 }
@@ -242,11 +262,18 @@ function RemovalSubject({
   );
 }
 
+const GROUPING: Record<QueueTab, "day" | "week"> = {
+  upcoming: "day",
+  attention: "day",
+  history: "week",
+};
+
 // The queue behind "send later": without it, "send later" is a one-way door.
 // It lists only what the caller scheduled (ADR-0104/A155), since an unsent body
 // is not workspace-readable, so it has no owner column and no sharing control.
 export function ScheduledSendsScreen() {
   const t = useT();
+  const { locale } = useLocale();
   // A moment a rep chose is a personal one, so the page reads in the viewer's
   // own zone unless the send names another.
   const readerZone = useViewerZone();
@@ -273,7 +300,7 @@ export function ScheduledSendsScreen() {
   const queue = readQueue(query.data ?? []);
   const rows: Record<QueueTab, readonly ScheduledSend[]> = queue;
   const shown = rows[view];
-  const days = dayGroups(shown, readerZone, view);
+  const days = timelineGroups(shown, readerZone, view, weekStart(locale));
   const failedInView =
     failedMove !== undefined && shown.some((send) => send.id === failedMove.id);
 
@@ -322,31 +349,36 @@ export function ScheduledSendsScreen() {
             <EmptyQueue />
           ) : (
             <div className="scheduledsends-page">
+              <PageHeadAction>
+                <span className="scheduledsends-scope">
+                  <VisibilityBadge state="private" />
+                </span>
+              </PageHeadAction>
               {queue.counts.attention > 0 && view !== "attention" && (
                 <AttentionNotice
                   count={queue.counts.attention}
                   onReview={() => setView("attention")}
                 />
               )}
-              <div className="scheduledsends-toolbar">
-                <div className="scheduledsends-tabs">
-                  <SegmentedControl
-                    label={t("sched.view")}
-                    options={VIEWS}
-                    value={view}
-                    onChange={setView}
-                    labels={{
-                      upcoming: t("sched.view.upcoming"),
-                      attention: t("sched.view.attention"),
-                      history: t("sched.view.history"),
-                    }}
-                    counts={queue.counts}
-                    marks={{ attention: queue.counts.attention > 0 }}
-                  />
-                </div>
-                <VisibilityBadge state="private" />
+              <div className="scheduledsends-tabs">
+                <SegmentedControl
+                  label={t("sched.view")}
+                  options={VIEWS}
+                  value={view}
+                  onChange={setView}
+                  labels={{
+                    upcoming: t("sched.view.upcoming"),
+                    attention: t("sched.view.attention"),
+                    history: t("sched.view.history"),
+                  }}
+                  counts={queue.counts}
+                  marks={{ attention: queue.counts.attention > 0 }}
+                />
               </div>
-              <section aria-label={t(`sched.view.${view}`)}>
+              <section
+                className="scheduledsends-view"
+                aria-label={t(`sched.view.${view}`)}
+              >
                 {view === "upcoming" && queue.next && (
                   <NextSend send={queue.next} zone={readerZone} />
                 )}
@@ -355,6 +387,7 @@ export function ScheduledSendsScreen() {
                 ) : (
                   <TimelineDays
                     days={days}
+                    by={GROUPING[view]}
                     now={now}
                     zone={readerZone}
                     renderRow={row}

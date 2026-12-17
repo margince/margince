@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   CircleAlert,
   Globe,
+  SendHorizontal,
   ShieldAlert,
   ShieldQuestion,
   TriangleAlert,
@@ -11,12 +12,15 @@ import {
   decidingRecipient,
   SendPermission,
 } from "../../components/sendpermission";
-import { Badge, Button, Card } from "../../design-system/atoms";
+import { Badge, Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { PanelRow } from "../../design-system/panel";
 import { Popover } from "../../design-system/popover";
 import { useToast } from "../../design-system/toast";
 import { calendarDay } from "../../format/calendarday";
+import { dateTileParts } from "../../format/datetile";
 import {
+  formatDayMonth,
   formatNumber,
   formatTimeOfDay,
   formatWeekdayTime,
@@ -39,7 +43,7 @@ import { messageZone, otherZone } from "./scheduledmoment";
 import type { QueueTab, ScheduledSend, Status } from "./scheduledqueue";
 import { isParkedRelease } from "./scheduledsends.parked";
 import type { Move } from "./scheduledsends.reschedule";
-import { SendStatusBadge } from "./scheduledsends.status";
+import { SendStatusBadge, statusOf } from "./scheduledsends.status";
 import {
   isStoppedBeforeSending,
   isUndelivered,
@@ -161,7 +165,7 @@ function HeldReview({ send }: Readonly<{ send: ScheduledSend }>) {
     return null;
   }
   return (
-    <>
+    <div className="scheduledsends-review">
       <p className="t-caption">{t("sched.held.confirmChoosesWhen")}</p>
       <DirectSendAction
         review={review}
@@ -171,7 +175,7 @@ function HeldReview({ send }: Readonly<{ send: ScheduledSend }>) {
           void queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
         }}
       />
-    </>
+    </div>
   );
 }
 
@@ -204,29 +208,30 @@ export function DeliveryLine({ send }: Readonly<{ send: ScheduledSend }>) {
   const t = useT();
   if (isUndelivered(send)) return <UndeliveredLine send={send} />;
   if (send.status === "released" && send.delivery_status === "in_progress") {
-    return <p className="t-caption">{t("sched.sending")}</p>;
+    return <RowNote icon={SendHorizontal}>{t("sched.sending")}</RowNote>;
   }
   if (send.delivery_status !== "parked") return null;
   return (
-    <>
-      <RowNote icon={CircleAlert} tone="warning">
-        {t(
-          deliveryUnconfirmed(send.delivery_reason_code)
-            ? "sched.unconfirmed"
-            : "sched.parked",
-          {
-            outcome: deliveryReasonSentence(
-              t,
-              send.delivery_reason_code,
-              send.channel_provider,
-            ),
-          },
-        )}
-      </RowNote>
-      {isParkedRelease(send) && !send.can_send_again && (
-        <p className="t-caption">{t("sched.noSendAgain")}</p>
+    <RowNote icon={CircleAlert} tone="warning">
+      {t(
+        deliveryUnconfirmed(send.delivery_reason_code)
+          ? "sched.unconfirmed"
+          : "sched.parked",
+        {
+          outcome: deliveryReasonSentence(
+            t,
+            send.delivery_reason_code,
+            send.channel_provider,
+          ),
+        },
       )}
-    </>
+      {isParkedRelease(send) && !send.can_send_again && (
+        <>
+          {" "}
+          <span>{t("sched.noSendAgain")}</span>
+        </>
+      )}
+    </RowNote>
   );
 }
 
@@ -348,52 +353,76 @@ export function SendRow({
   const t = useT();
   const { locale } = useLocale();
   const at = rowMoment(send, tab);
-  const preview = previewOf(send.body);
+  // History reads as a log: who it went to, not what it said.
+  const preview = tab === "history" ? null : previewOf(send.body);
   return (
-    <Card
-      as="li"
-      className={[
-        "scheduledsends-send",
-        isNext && "scheduledsends-send-next",
-        send.status === "held" && "scheduledsends-send-held",
-        arrived && "scheduledsends-send-arrived",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      <div className="scheduledsends-when">
+    <li>
+      <PanelRow
+        record
+        className={[
+          "scheduledsends-send",
+          tab === "history" && "scheduledsends-send-log",
+          arrived && "scheduledsends-send-arrived",
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      >
+        <span
+          className="scheduledsends-rail"
+          data-dot={isNext ? "next" : (statusOf(send)?.kind ?? "waiting")}
+          aria-hidden="true"
+        />
         <time className="scheduledsends-time" dateTime={at}>
-          {formatTimeOfDay(at, locale, readerZone)}
+          {tab === "history" ? (
+            <>
+              <span>
+                {dateTileParts(at, locale, readerZone).weekday}{" "}
+                {formatDayMonth(at, locale, readerZone)}
+              </span>
+              <span className="scheduledsends-clock t-caption">
+                {formatTimeOfDay(at, locale, readerZone)}
+              </span>
+            </>
+          ) : (
+            formatTimeOfDay(at, locale, readerZone)
+          )}
         </time>
-        {isNext ? (
-          <Badge tone="accent">{t("sched.nextBadge")}</Badge>
-        ) : (
-          <SendStatusBadge send={send} />
-        )}
-      </div>
-      <div className="scheduledsends-summary">
-        <Subject send={send} />
-        <span className="t-caption">{recipientLine(send, t, locale)}</span>
-        {preview && (
-          <span className="scheduledsends-preview t-caption">{preview}</span>
-        )}
-        {STILL_MOVABLE.has(send.status) && (
-          <ZoneNote send={send} readerZone={readerZone} />
-        )}
-        {send.status === "held" && <HeldExplanation send={send} />}
-        {send.status === "held" && <HeldReview send={send} />}
-        <DeliveryLine send={send} />
-        <SendCheck send={send} />
-        <ErrorLine error={error} />
-      </div>
-      <RowVerbs
-        send={send}
-        now={now}
-        movePending={movePending}
-        onMove={onMove}
-        onEdit={onEdit}
-        onDelete={onDelete}
-      />
-    </Card>
+        <div className="scheduledsends-head">
+          <Subject send={send} />
+          {isNext ? (
+            <Badge tone="accent">{t("sched.nextBadge")}</Badge>
+          ) : (
+            <SendStatusBadge send={send} />
+          )}
+        </div>
+        <p className="scheduledsends-caption t-caption">
+          <span>{recipientLine(send, t, locale)}</span>
+          {preview && (
+            <>
+              {" "}
+              <span aria-hidden="true">·</span> <span>{preview}</span>
+            </>
+          )}
+        </p>
+        <div className="scheduledsends-notes">
+          {STILL_MOVABLE.has(send.status) && (
+            <ZoneNote send={send} readerZone={readerZone} />
+          )}
+          {send.status === "held" && <HeldExplanation send={send} />}
+          {send.status === "held" && <HeldReview send={send} />}
+          <DeliveryLine send={send} />
+          <SendCheck send={send} />
+          <ErrorLine error={error} />
+        </div>
+        <RowVerbs
+          send={send}
+          now={now}
+          movePending={movePending}
+          onMove={onMove}
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
+      </PanelRow>
+    </li>
   );
 }

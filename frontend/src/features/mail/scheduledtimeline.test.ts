@@ -3,7 +3,14 @@
 
 import { describe, expect, it } from "vitest";
 import { queueCounts, type ScheduledSend } from "./scheduledqueue";
-import { dayGroups, readQueue, relativeDay } from "./scheduledtimeline";
+import {
+  dayGroups,
+  readQueue,
+  relativeDay,
+  relativeWeek,
+  timelineGroups,
+  weekOpening,
+} from "./scheduledtimeline";
 
 const ZONE = "Europe/Berlin";
 
@@ -165,5 +172,98 @@ describe("readQueue", () => {
 
   it("has no next message when nothing waits", () => {
     expect(readQueue([]).next).toBeUndefined();
+  });
+});
+
+const MONDAY = 1;
+
+describe("timelineGroups", () => {
+  it("keeps a block per day outside History", () => {
+    const sends = [
+      send("a", "2026-11-02T09:00:00Z"),
+      send("b", "2026-11-03T09:00:00Z"),
+    ];
+    expect(
+      timelineGroups(sends, ZONE, "upcoming", MONDAY).map((d) => d.day),
+    ).toEqual(["2026-11-02", "2026-11-03"]);
+  });
+
+  const closed = (id: string, at: string): ScheduledSend => ({
+    ...send(id, "2026-10-01T09:00:00Z", "sent"),
+    sent_at: at,
+  });
+  const weeks = (sends: ScheduledSend[], zone = ZONE) =>
+    timelineGroups(sends, zone, "history", MONDAY).map((w) => [
+      w.day,
+      w.sends.map((s) => s.id),
+    ]);
+
+  it("starts a week on the reader's Monday, latest week first", () => {
+    // 22:30Z is Sunday 23:30 in Berlin (CET); 23:30Z is already Monday 00:30.
+    expect(
+      weeks([
+        closed("sunday-night", "2026-11-01T22:30:00Z"),
+        closed("monday-early", "2026-11-01T23:30:00Z"),
+        closed("monday-noon", "2026-11-02T11:00:00Z"),
+      ]),
+    ).toEqual([
+      ["2026-11-02", ["monday-noon", "monday-early"]],
+      ["2026-10-26", ["sunday-night"]],
+    ]);
+  });
+
+  it("keeps one week across a month and a year change", () => {
+    expect(
+      weeks([
+        closed("sunday-2027", "2027-01-03T10:00:00Z"),
+        closed("new-year-eve", "2026-12-31T10:00:00Z"),
+        closed("october-friday", "2026-10-02T10:00:00Z"),
+        closed("september-wednesday", "2026-09-30T10:00:00Z"),
+      ]),
+    ).toEqual([
+      ["2026-12-28", ["sunday-2027", "new-year-eve"]],
+      ["2026-09-28", ["october-friday", "september-wednesday"]],
+    ]);
+  });
+
+  it("files an instant under the week of the reader's own calendar day", () => {
+    // Monday 01:30 in Auckland is Sunday 04:30 in Los Angeles.
+    const sent = [closed("instant", "2026-11-08T12:30:00Z")];
+    expect(weeks(sent, "Pacific/Auckland")).toEqual([
+      ["2026-11-09", ["instant"]],
+    ]);
+    expect(weeks(sent, "America/Los_Angeles")).toEqual([
+      ["2026-11-02", ["instant"]],
+    ]);
+  });
+});
+
+describe("weekOpening", () => {
+  it("opens the week on the locale's first day", () => {
+    expect(weekOpening("2026-12-17", MONDAY)).toBe("2026-12-14");
+    expect(weekOpening("2026-12-14", MONDAY)).toBe("2026-12-14");
+    expect(weekOpening("2026-12-17", 0)).toBe("2026-12-13");
+  });
+});
+
+describe("relativeWeek", () => {
+  it("names this week and the one before by their Mondays", () => {
+    const thursday = new Date("2026-12-17T10:00:00Z");
+    expect(relativeWeek("2026-12-14", thursday, ZONE, MONDAY)).toBe("this");
+    expect(relativeWeek("2026-12-07", thursday, ZONE, MONDAY)).toBe("last");
+    expect(relativeWeek("2026-11-30", thursday, ZONE, MONDAY)).toBeNull();
+  });
+
+  it("reads the week on the reader's calendar across a year change", () => {
+    // Saturday 2 January 2027 in Berlin: the week opened on Monday 28 December.
+    const saturday = new Date("2027-01-02T09:00:00Z");
+    expect(relativeWeek("2026-12-28", saturday, ZONE, MONDAY)).toBe("this");
+    expect(relativeWeek("2026-12-21", saturday, ZONE, MONDAY)).toBe("last");
+    // Sunday 23:30 in Berlin is already Monday 4 January in Auckland.
+    const sundayNight = new Date("2027-01-03T22:30:00Z");
+    expect(relativeWeek("2026-12-28", sundayNight, ZONE, MONDAY)).toBe("this");
+    expect(
+      relativeWeek("2027-01-04", sundayNight, "Pacific/Auckland", MONDAY),
+    ).toBe("this");
   });
 });

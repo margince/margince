@@ -10,6 +10,7 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { ScheduledSendsScreen } from "./scheduledsends";
+import { DaySurface } from "./scheduledsends.days";
 import { SendRow } from "./scheduledsends.row";
 
 // The sender's own queue, so none of these stories is about a role. Three tabs:
@@ -381,7 +382,7 @@ const rowProps = {
 export const ChangedContext: Story = {
   render: () => (
     <StoryProviders>
-      <ol className="scheduledsends-list">
+      <DaySurface>
         <SendRow
           {...rowProps}
           send={{ ...waiting, status: "held", held_reason: "followup_settled" }}
@@ -390,7 +391,7 @@ export const ChangedContext: Story = {
           {...rowProps}
           send={{ ...waiting, status: "held", held_reason: "meeting_canceled" }}
         />
-      </ol>
+      </DaySurface>
     </StoryProviders>
   ),
 };
@@ -404,7 +405,7 @@ export const ChangedContextPhone: Story = {
 export const Editable: Story = {
   render: () => (
     <StoryProviders>
-      <ol className="scheduledsends-list">
+      <DaySurface>
         <SendRow
           {...rowProps}
           send={{
@@ -413,7 +414,7 @@ export const Editable: Story = {
             links: [{ entity_type: "company", entity_id: "company-1" }],
           }}
         />
-      </ol>
+      </DaySurface>
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
@@ -427,7 +428,7 @@ export const Editable: Story = {
 export const EditRefused: Story = {
   render: () => (
     <StoryProviders>
-      <ol className="scheduledsends-list">
+      <DaySurface>
         <SendRow
           {...rowProps}
           send={{
@@ -438,7 +439,7 @@ export const EditRefused: Story = {
             operator_reason: "Asked for the brochure at the fair",
           }}
         />
-      </ol>
+      </DaySurface>
     </StoryProviders>
   ),
   play: async ({ canvasElement }) => {
