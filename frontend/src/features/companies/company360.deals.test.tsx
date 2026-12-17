@@ -32,7 +32,13 @@ const DEALS: Company360Deal[] = [
   },
 ];
 
-function renderCard(deals: Company360Deal[], locale: Locale = "en") {
+function renderCard(
+  deals: Company360Deal[],
+  locale: Locale = "en",
+  won?: Company360Deal[],
+  wonHasMore = false,
+  listOpenable?: boolean,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -54,6 +60,11 @@ function renderCard(deals: Company360Deal[], locale: Locale = "en") {
             deals: {
               data: deals,
               page: { has_more: false, next_cursor: null },
+              list_openable: listOpenable,
+              ...(won && {
+                won,
+                won_page: { has_more: wonHasMore, next_cursor: null },
+              }),
               won_lifetime: { amount_minor: 450_000, currency: "EUR" },
               lost_count: 1,
             },
@@ -110,9 +121,70 @@ describe("DealsCard: the account's deals as one table", () => {
   });
 
   it("draws no table for an account with no deals", () => {
-    renderCard([]);
+    renderCard([], "en", []);
 
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByText(englishCopy["co.deals.empty"])).toBeTruthy();
+  });
+
+  it("speaks only for open deals when the server sends no won list", () => {
+    renderCard([]);
+
+    expect(screen.getByText(englishCopy["co.deals.emptyOpen"])).toBeTruthy();
+    expect(screen.queryByText(englishCopy["co.deals.empty"])).toBeNull();
+  });
+
+  it("lists won deals after the open ones, with the day they closed", () => {
+    renderCard([DEALS[0]], "en", [
+      {
+        deal_id: "d-3",
+        name: "Pilot order",
+        status: "won",
+        stalled: false,
+        closed_at: "2026-03-12T12:00:00Z",
+      },
+    ]);
+
+    const names = screen
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+    expect(names.indexOf("Fleet retrofit")).toBeLessThan(
+      names.indexOf("Pilot order"),
+    );
+    const won = within(rowOf("Pilot order"));
+    expect(won.getByText("Won")).toBeTruthy();
+    expect(won.getByText("12 Mar")).toBeTruthy();
+    expect(
+      screen.getByText("Open deals").parentElement?.parentElement?.textContent,
+    ).toMatch(/1$/);
+  });
+
+  it("shows no empty text for an account with only won deals", () => {
+    renderCard([], "en", [{ ...DEALS[1], closed_at: "2026-03-12T12:00:00Z" }]);
+
+    expect(screen.queryByText(englishCopy["co.deals.empty"])).toBeNull();
+    expect(rowOf("Phase one licence")).toBeTruthy();
+  });
+
+  it("links to every won deal when the section holds only some", () => {
+    renderCard([], "en", [DEALS[1]], true);
+
+    const link = screen.getByRole("link", {
+      name: englishCopy["co.deals.moreWon"],
+    });
+    expect(link.getAttribute("href")).toContain("status=won");
+    expect(link.getAttribute("href")).toContain("company_id=o-1");
+  });
+
+  it("draws no link to the deals list when the reader may not filter it", () => {
+    renderCard([], "en", [DEALS[1]], true, false);
+
+    expect(
+      screen.queryByRole("link", { name: englishCopy["co.deals.moreWon"] }),
+    ).toBeNull();
+    expect(screen.getByText(englishCopy["co.deals.lost"])).toBeTruthy();
+    expect(
+      screen.getByText(englishCopy["co.deals.lost"]).closest("a"),
+    ).toBeNull();
   });
 });

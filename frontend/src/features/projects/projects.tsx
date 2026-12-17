@@ -17,6 +17,13 @@ import {
   useListQuery,
 } from "../../components/listquery";
 import { useOwnerChips } from "../../components/ownerdials";
+import { useProjectCreateForm } from "../../components/projectcreateform";
+import {
+  PHASE_LABEL,
+  PROJECT_PHASES,
+  type Project,
+  type ProjectPhase,
+} from "../../components/projectform";
 import {
   EmptyCreateLink,
   lastActivityColumn,
@@ -35,13 +42,6 @@ import {
   SaveViewAction,
   useSavedViewTabs,
 } from "../lists/savedviews";
-import { useProjectCreateForm } from "./projects.create";
-import {
-  PHASE_LABEL,
-  PROJECT_PHASES,
-  type Project,
-  type ProjectPhase,
-} from "./projects.form";
 import "./projects.css";
 
 // The projects list: every body of work the reader may see, newest activity

@@ -322,3 +322,28 @@ func TestHomeQueuesOnlyReviewedOffersStillWaitingForAReply(t *testing.T) {
 		t.Fatalf("reviewed offer lost the contact or account: %+v", c)
 	}
 }
+
+func TestPendingHomeRestoresOnlyVisibleUnansweredCommitments(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 9, 6, 9, 0, 0, 0, time.UTC)
+	visible := AwaitedReply{ActivityID: ids.NewV7(), DirectCommitment: true, SentAt: at, EmailSummary: &crmcontracts.EmailSummary{}}
+	withheld := AwaitedReply{ActivityID: ids.NewV7(), DirectCommitment: true, EmailSummary: &crmcontracts.EmailSummary{DisplayStatus: crmcontracts.EmailAccessStatusWithheld}}
+	ordinary := AwaitedReply{ActivityID: ids.NewV7(), EmailSummary: &crmcontracts.EmailSummary{}}
+	reader := &countingAwaiting{rows: []AwaitedReply{ordinary, withheld, visible, visible}}
+	s := Service{awaiting: reader}
+	for _, coverage := range []crmcontracts.HomeReviewCoverage{crmcontracts.HomeReviewCoverageComplete, crmcontracts.HomeReviewCoverageUnavailable, crmcontracts.HomeReviewCoveragePending} {
+		day := crmcontracts.Worklist{}
+		review := crmcontracts.HomeReview{Coverage: coverage}
+		s.addReviewedOffers(t.Context(), &day, &review, at, time.UTC)
+		s.addReviewedOffers(t.Context(), &day, &review, at, time.UTC)
+		if coverage != crmcontracts.HomeReviewCoveragePending {
+			if len(day.Queue) != 0 {
+				t.Fatalf("unreviewed mail with %s coverage", coverage)
+			}
+			continue
+		}
+		if len(day.Queue) != 1 || day.Queue[0].Id != visible.ActivityID.String() || review.First != nil || len(review.Decisions) != 0 {
+			t.Fatalf("pending queue %+v, review %+v", day.Queue, review)
+		}
+	}
+}

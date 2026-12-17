@@ -38,13 +38,14 @@ type Awaiting interface {
 
 // AwaitedReply is one message the reader sent and is still waiting on.
 type AwaitedReply struct {
-	ActivityID ids.UUID
-	Subject    string
-	ThreadKey  string
-	SentAt     time.Time
-	ContactID  ids.UUID
-	CompanyID  ids.UUID
-	DealID     ids.UUID
+	DirectCommitment bool
+	ActivityID       ids.UUID
+	Subject          string
+	ThreadKey        string
+	SentAt           time.Time
+	ContactID        ids.UUID
+	CompanyID        ids.UUID
+	DealID           ids.UUID
 	// Recipients is who a meeting follow-up goes to, ContactID first.
 	Recipients []ids.UUID
 	// Precision says SentAt is a date's anchor when it is day.

@@ -94,7 +94,7 @@ To filter deals by company or stage in Margince, open **Deals**, press **View** 
 3. **Stalled** shows open deals with no activity for more than 60 days.
 4. **Total we bill over the whole contract** takes a lowest or a highest amount, or both, in your main currency. An open deal in another currency counts at today's rate. A won or lost deal counts at the rate of the day it closed. A deal with no value, or with no rate for its currency, is left out.
 5. **Currency** shows deals priced in one currency. **Country** shows deals whose company has its address there; a deal with no company is left out.
-A company's own **Deals and projects** tab also lists its deals.
+A company's own **Deals and projects** tab lists open deals first. Won deals follow, each with its closing day. Lost deals are not listed; the **Lost** figure links to them.
 Also called: deals for a customer, deals for an account, deals in a stage.
 
 ### How do I filter contacts by company?

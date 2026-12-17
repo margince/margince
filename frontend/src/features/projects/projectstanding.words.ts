@@ -1,3 +1,4 @@
+import { isProjectPhase, PHASE_LABEL } from "../../components/projectform";
 import type { StandingDim } from "../../design-system/standingdims";
 import type {
   TimelineEvent,
@@ -12,7 +13,6 @@ import { labelFor } from "../../lib/labelfor";
 import type { StandingVerdict } from "../../lib/standingverdict";
 import type { ProjectHealthState } from "./projecthealth.queries";
 import { phaseMoverSentence } from "./projectphasemover";
-import { isProjectPhase, PHASE_LABEL } from "./projects.form";
 import type { Project360 } from "./projectsections";
 import {
   commitmentsReading,
