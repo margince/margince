@@ -18,8 +18,8 @@ fixture:
       owner: me
       summary: |-
         Your deal: Fleet telematics Northwind Tools (Negotiation) 96000.00 EUR
-        2026-06-17T10:10:00+02:00 email inbound by Lena Brandt (contact, seller=false) counterparty Brightline Integration Workshop proposal for Northwind To Mia Novak, copy to you: we propose a two-day installation workshop in the week of 6 July and will hold our team for it.
-        2026-06-16T15:00:00+02:00 call outbound by you (user, seller=true) Negotiation call Mia asked whether the start can move; I promised an answer on timing.
+        2026-06-17T10:10:00+02:00 email inbound by Lena Brandt (contact_record) counterparty Brightline Integration Workshop proposal for Northwind To Mia Novak, copy to you: we propose a two-day installation workshop in the week of 6 July and will hold our team for it.
+        2026-06-16T15:00:00+02:00 call outbound by you Negotiation call Mia asked whether the start can move; I promised an answer on timing.
     - id: renewal
       kind: task
       owner: me

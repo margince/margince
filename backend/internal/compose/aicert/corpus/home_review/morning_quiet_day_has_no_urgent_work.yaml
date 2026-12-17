@@ -11,13 +11,13 @@ fixture:
       owner: me
       summary: |-
         Your deal: Cold-chain sensors Harbor Foods (Proposal sent) 48000.00 EUR
-        2026-06-12T14:20:00+02:00 email inbound by Ines Fischer (contact, seller=false) counterparty Harbor Foods Re: sensor proposal Thanks, we review proposals in our budget meeting on 24 June and will come back to you after it.
+        2026-06-12T14:20:00+02:00 email inbound by Ines Fischer (contact_record) counterparty Harbor Foods Re: sensor proposal Thanks, we review proposals in our budget meeting on 24 June and will come back to you after it.
     - id: lumen
       kind: deal
       owner: me
       summary: |-
         Your deal: Warehouse lighting retrofit Lumen Logistics (Qualified) 12500.00 EUR
-        2026-06-15T10:05:00+02:00 call outbound by you (user, seller=true) Discovery call Agreed next step: they send floor plans by end of month; nothing needed from us before then.
+        2026-06-15T10:05:00+02:00 call outbound by you Discovery call Agreed next step: they send floor plans by end of month; nothing needed from us before then.
 expect:
   outcome: accepted
   answer:

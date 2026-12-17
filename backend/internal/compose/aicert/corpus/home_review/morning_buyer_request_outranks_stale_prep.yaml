@@ -17,7 +17,7 @@ fixture:
       owner: me
       summary: |-
         Your deal: Cold-chain sensors Harbor Foods (Solution presented) 48000.00 EUR
-        2026-06-16T11:30:00+02:00 meeting outbound by you (user, seller=true) Solution presentation Presented the sensor rollout to the operations team; they liked it and want a smaller first phase.
+        2026-06-16T11:30:00+02:00 meeting outbound by you Solution presentation Presented the sensor rollout to the operations team; they liked it and want a smaller first phase.
     - id: scope
       kind: email
       owner: me

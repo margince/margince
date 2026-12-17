@@ -27,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
@@ -34,7 +35,9 @@ import (
 const dealKind = "deal"
 const leadKind = "lead"
 
-func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, ownMail map[string]bool) (homereview.Input, error) {
+// reviewInput reads the reader's work as facts. ownFact names the activities
+// already given a fact of their own; it grows with each open task.
+func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, ownFact map[string]bool) (homereview.Input, error) {
 	in := homereview.Input{Reader: reader.String(), Day: now.Format(time.DateOnly), Language: string(identity.ReaderLanguageForRecord(ctx, tx))}
 	tasks, more, err := s.Activities.ListOpenTasksTx(ctx, tx, activities.ListOpenTasksInput{AsOf: now, AssigneeID: &reader, Limit: 200})
 	if err != nil {
@@ -53,16 +56,17 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 			}
 		}
 		in.Facts = append(in.Facts, reviewTask(task, reader, now))
+		ownFact[task.ID.String()] = true
 	}
 	leads, err := contacts.HomeLeadsTx(ctx, tx, reader, now.UTC(), s.SDRTeam)
 	if err != nil {
 		return in, err
 	}
 	includeLeads(&in, leads, reader, now)
-	if err := leadHistory(ctx, tx, &in, leads, now, ownMail); err != nil {
+	if err := leadHistory(ctx, tx, &in, leads, now, ownFact); err != nil {
 		return in, err
 	}
-	err = s.includeDeals(ctx, tx, reader, now, ownMail, &in)
+	err = s.includeDeals(ctx, tx, reader, now, ownFact, &in)
 	return in, err
 }
 
@@ -82,7 +86,7 @@ func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UU
 	}
 }
 
-func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, ownMail map[string]bool, in *homereview.Input) error {
+func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, ownFact map[string]bool, in *homereview.Input) error {
 	base, err := identity.BaseCurrencyShownTx(ctx, tx)
 	if err != nil {
 		return err
@@ -103,13 +107,16 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	if err != nil {
 		return err
 	}
-	marks, _, err := dealstatus.MovePreferencesTx(ctx, tx, keys)
-	if err != nil {
-		return err
+	notRight := map[ids.UUID]string{}
+	if s.NotRight != nil {
+		if notRight, err = s.NotRight(ctx, tx, reader, now, keys); err != nil {
+			return err
+		}
 	}
+	// Open tasks are facts of their own, so the three slots go to exchanges.
 	limit := 3
 	touches, err := activities.ListActivitiesByDealTx(ctx, tx, keys, activities.ListActivitiesInput{
-		Limit: &limit, AsOf: &now, ConversationAsOf: &now, WrittenByHuman: true, AuthorsOnly: true,
+		Kinds: relstrength.InteractionKinds(), Limit: &limit, AsOf: &now, ConversationAsOf: &now, WrittenByHuman: true, AuthorsOnly: true,
 	})
 	if err != nil {
 		return err
@@ -122,24 +129,37 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		for _, a := range touches[d.ID].Activities {
 			in.Subjects.Activities = append(in.Subjects.Activities, ids.UUID(a.Id))
 		}
-		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, ownMail)
+		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, ownFact)
 		if d.OwnerID != nil {
 			if name := names[*d.OwnerID]; name != "" && !strings.Contains(name, "@") {
 				fact.Owner = "colleague " + name
 			}
 		}
-		if mark, ok := marks[d.ID]; ok {
-			fact.Summary += DismissedNote(mark.Reason)
-		}
+		fact.Summary += DismissedNote(notRight[d.ID])
 		in.Facts = append(in.Facts, fact)
 	}
 	return nil
 }
 
+// notRightWords are the "Not right" reasons as the reviewer reads them.
+var notRightWords = map[string]string{
+	dealstatus.ReasonWrongContact: "it named the wrong contact",
+	dealstatus.ReasonAlreadyDone:  "it was already done",
+	dealstatus.ReasonTooEarly:     "it was too early",
+	dealstatus.ReasonNotRequest:   "the mail was not a request",
+}
+
 // DismissedNote is how a deal fact carries the reader's "Not right" answer to
-// the next review, whichever day it runs.
+// the next review. An empty reason is no answer and writes nothing.
 func DismissedNote(reason string) string {
-	return "; reader dismissed previous suggestion: " + reason
+	if reason == "" {
+		return ""
+	}
+	words, ok := notRightWords[reason]
+	if !ok {
+		words = reason
+	}
+	return "; reader dismissed the previous suggestion: " + words
 }
 
 func reviewOwner(owner *ids.UUID, reader ids.UUID) string {
@@ -152,18 +172,20 @@ func reviewOwner(owner *ids.UUID, reader ids.UUID) string {
 	return "colleague " + owner.String()
 }
 
-func reviewInstant(at *time.Time) string {
+// reviewInstant states a time on the reader's clock, as the goal promises. A
+// UTC time beside local dates was read as the local hour.
+func reviewInstant(at *time.Time, loc *time.Location) string {
 	if at == nil {
 		return ""
 	}
-	return at.Format(time.RFC3339)
+	return at.In(loc).Format(time.RFC3339)
 }
 
 func taskDue(at *time.Time, timed bool, now time.Time) string {
 	if at != nil && !timed {
 		return at.In(now.Location()).Format(time.DateOnly)
 	}
-	return reviewInstant(at)
+	return reviewInstant(at, now.Location())
 }
 
 func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homereview.Fact {
@@ -199,12 +221,23 @@ func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, state crmco
 		}
 
 	}
+	loc := now.Location()
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s %s (%s) status %s", l.Name, derefString(l.Company), l.Source, l.Status)
+	if l.LastInboundAt == nil && l.LastOutboundAt == nil {
+		b.WriteString("; no messages yet")
+	}
+	if l.LastInboundAt != nil {
+		fmt.Fprintf(&b, "; inbound %s", reviewInstant(l.LastInboundAt, loc))
+	}
+	if l.LastOutboundAt != nil {
+		fmt.Fprintf(&b, "; outbound %s", reviewInstant(l.LastOutboundAt, loc))
+	}
+	fmt.Fprintf(&b, "; first reply pending %t; Home state %s", l.OwesReply, detail)
 	f := homereview.Fact{
 		ID: "lead:" + l.ID.String(), Kind: leadKind, Record: l.ID.String(), Owner: reviewOwner(l.OwnerID, reader),
-		Due: reviewInstant(l.Deadline), Obligation: needsReview && l.Source != string(provenance.RecordSourceWebform) && l.OwnerID != nil && *l.OwnerID == reader,
-		Summary: fmt.Sprintf("%s %s (%s) status %s; inbound %s; outbound %s; first reply pending %t; Home state %s",
-			l.Name, derefString(l.Company), l.Source, l.Status, reviewInstant(l.LastInboundAt), reviewInstant(l.LastOutboundAt),
-			l.OwesReply, detail),
+		Due: reviewInstant(l.Deadline, loc), Obligation: needsReview && l.Source != string(provenance.RecordSourceWebform) && l.OwnerID != nil && *l.OwnerID == reader,
+		Summary: b.String(),
 	}
 	if l.NextTaskSubject != nil || l.NextTaskDueAt != nil {
 		f.Summary += "; linked task (assignee unverified) " + derefString(l.NextTaskSubject)
@@ -218,7 +251,7 @@ func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, state crmco
 	return f
 }
 
-func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, ownMail map[string]bool) homereview.Fact {
+func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, ownFact map[string]bool) homereview.Fact {
 	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: dealKind, Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader)}
 	if d.PauseEndsAt != nil {
 		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
@@ -232,23 +265,26 @@ func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmc
 		fmt.Fprintf(&b, " %s %s", values.MajorUnits(*d.AmountMinor, *d.Currency), *d.Currency)
 	}
 	for _, a := range touches {
-		appendTouch(&b, &f, a, ownMail[a.Id.String()])
+		appendTouch(&b, &f, a, ownFact[a.Id.String()], now.Location())
 	}
 	f.Summary = b.String()
 	return f
 }
 
 // appendTouch reads a mail through its preview, which drops the quoted earlier
-// mail and the signature that the stored body keeps. A mail with a fact of its
-// own keeps only its line here: repeating its text made the model advise twice.
-func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity, ownFact bool) {
-	fmt.Fprintf(b, "\n%s %s %s", a.OccurredAt.Format(time.RFC3339), a.Kind, a.Id.String())
+// mail and the signature that the stored body keeps. An activity with a fact of
+// its own keeps only its line here: repeating its text made the model advise twice.
+func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity, ownFact bool, loc *time.Location) {
+	fmt.Fprintf(b, "\n%s %s %s", a.OccurredAt.In(loc).Format(time.RFC3339), a.Kind, a.Id.String())
 	if side := activities.WriterSide(a); side != "" {
 		fmt.Fprintf(b, " %s", side)
 	}
-	if a.Voice != nil && a.Voice.Author != nil {
-		author := a.Voice.Author
-		fmt.Fprintf(b, " by %s (%s, seller=%t)", derefString(author.DisplayName), author.Kind, author.IsReader)
+	if author := a.Voice; author != nil && author.Author != nil {
+		if author.Author.IsReader {
+			b.WriteString(" by you")
+		} else {
+			fmt.Fprintf(b, " by %s (%s)", derefString(author.Author.DisplayName), author.Author.Kind)
+		}
 	}
 	detail := derefString(a.Body)
 	if mail := a.EmailSummary; mail != nil && mail.DisplayStatus != crmcontracts.EmailAccessStatusWithheld {
@@ -259,10 +295,10 @@ func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity
 		}
 	}
 	if ownFact {
-		fmt.Fprintf(b, " %s (text in the fact that names this mail)", derefString(a.Subject))
+		fmt.Fprintf(b, " %s (listed as its own fact)", derefString(a.Subject))
 		return
 	}
-	fmt.Fprintf(b, " %s %.400s", derefString(a.Subject), detail)
+	fmt.Fprintf(b, " %s %s", derefString(a.Subject), dealstatus.Clip(detail))
 }
 
 // A global counter can be raised by another seller. Reusing an assessment
@@ -353,8 +389,8 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 			ID: "mail:" + row.ActivityID.String(), Kind: row.Kind, Owner: "me", Recipient: "me",
 			Thread: row.ThreadKey, Record: row.ActivityID.String(),
 			Obligation: row.OwedVerdict == activities.OwedVerdictAsksUs,
-			Summary: fmt.Sprintf("%s direct from %s: %s %.400s", row.OccurredAt.Format(time.RFC3339),
-				row.Sender, row.Subject, derefString(summaries[row.ActivityID].Preview)),
+			Summary: fmt.Sprintf("%s direct from %s: %s %s", row.OccurredAt.In(now.Location()).Format(time.RFC3339),
+				row.Sender, row.Subject, dealstatus.Clip(derefString(summaries[row.ActivityID].Preview))),
 		})
 		m.activities = append(m.activities, row.ActivityID)
 		if !row.ContactID.IsZero() {
@@ -381,8 +417,8 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 		id := row.ActivityID.String()
 		m.facts = append(m.facts, homereview.Fact{
 			ID: "sent:" + id, Kind: "sent", Owner: "me", Record: id, Thread: row.ThreadKey,
-			Summary: fmt.Sprintf("%s sent by me to %s; no reply visible: %.180s %.400s", row.SentAt.In(now.Location()).Format(time.DateOnly),
-				derefString(mail.Counterparty), row.Subject, derefString(mail.Preview)),
+			Summary: fmt.Sprintf("%s sent by me to %s; no reply visible: %.180s %s", row.SentAt.In(now.Location()).Format(time.DateOnly),
+				derefString(mail.Counterparty), row.Subject, dealstatus.Clip(derefString(mail.Preview))),
 		})
 		m.activities = append(m.activities, row.ActivityID)
 		if mail.CounterpartyContactId != nil {

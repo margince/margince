@@ -36,7 +36,7 @@ func leadConversation(l contacts.HomeLead, now time.Time) bool {
 }
 
 // Hydrate citations through the timeline's own permission and content checks.
-func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []contacts.HomeLead, now time.Time, ownMail map[string]bool) error {
+func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []contacts.HomeLead, now time.Time, ownFact map[string]bool) error {
 	links := make(map[string][]ids.UUID)
 	for _, lead := range leads {
 		if len(lead.ActivityIDs) > 0 {
@@ -77,7 +77,7 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 		b.WriteString(f.Summary)
 		for _, id := range links[f.Record] {
 			if a, ok := touches[id]; ok {
-				appendTouch(&b, f, a, ownMail[a.Id.String()])
+				appendTouch(&b, f, a, ownFact[a.Id.String()], now.Location())
 			}
 		}
 		f.Summary = b.String()

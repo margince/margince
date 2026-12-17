@@ -44,6 +44,9 @@ type Scheduler struct {
 	Review     func(context.Context, time.Time, homereview.Input) (homereview.Result, error)
 	Sent       func(context.Context, time.Time) ([]attention.AwaitedReply, bool, error)
 	Mail       func(context.Context, time.Time, attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]crmcontracts.EmailSummary, bool, error)
+	// NotRight answers, by deal, the reason the reader called its advice not
+	// right, while the row still gives that advice.
+	NotRight func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]string, error)
 }
 
 // Seed starts each local day once. Only a seller on shift can receive updates.
