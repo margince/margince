@@ -197,7 +197,7 @@ function cellOf(figure: HTMLElement) {
 }
 
 /**
- * A count with the faces of the people it is about before it. Every figure
+ * A count with the faces of the members it is about before it. Every figure
  * keeps the column's end edge. Three faces and a "+N" widen the column to fit;
  * a sentence is cut, since an aside raises the floor by `ASIDE_FLOOR_CAP` at most.
  */

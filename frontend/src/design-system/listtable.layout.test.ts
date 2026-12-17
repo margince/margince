@@ -352,7 +352,7 @@ describe("the sizes a list's own columns ask for", () => {
     expect(px(layout.widthOf(contactsWithSignal[4]))).toBe(200);
   });
 
-  it("keeps a company's name beside the person's at 1024px, every column at its floor or past it", () => {
+  it("keeps a company's name beside the contact's at 1024px, every column at its floor or past it", () => {
     const layout = columnLayout(contactsWithSignal, {}, 960, shortSignals);
     expect(
       contactsWithSignal.map((column) => px(layout.widthOf(column))),
