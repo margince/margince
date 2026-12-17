@@ -13,9 +13,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -32,7 +32,7 @@ func TestSourceJournalWriteCosts(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
-	integration.SeedBeforeSourceCheck(t, o.owner, "deal", `INSERT INTO deal(id,name,status,pipeline_id,stage_id,source,captured_by)
+	testdb.SeedBeforeSourceCheck(t, o.owner, "deal", `INSERT INTO deal(id,name,status,pipeline_id,stage_id,source,captured_by)
  SELECT CASE WHEN n=1 THEN $1 ELSE public.uuidv7() END,'Journal correction '||n,'open',$2,$3,'seed','human:old'
  FROM generate_series(1,500) AS n`, o.pipeline, o.stage)
 	system := systemCtx(o.e)

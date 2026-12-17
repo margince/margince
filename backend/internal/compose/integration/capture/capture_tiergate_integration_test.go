@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -509,7 +509,7 @@ func TestCaptureTierGateReopensASenderWhoseNoiseVerdictHasAged(t *testing.T) {
 
 // resolveDispositionAged puts an address's disposition into a terminal state
 // resolved the given duration ago.
-func resolveDispositionAged(t *testing.T, e *integration.SearchEnv, email, status string, ago time.Duration) {
+func resolveDispositionAged(t *testing.T, e *testworkspace.TwoTeams, email, status string, ago time.Duration) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `

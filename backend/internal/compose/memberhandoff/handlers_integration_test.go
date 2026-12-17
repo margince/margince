@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -24,7 +24,7 @@ import (
 // archived, and the handoff's read offers none.
 func TestAHandoffOfAnArchivedProspectIsRefusedAsArchived(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	ctx := e.Admin()
 	contact := e.SeedContact(t, "Archived prospect", &e.Rep1)
 	handoff, err := e.Contacts.SubmitHandoff(ctx, contacts.NewSDRHandoff{ContactID: &contact, AssignedTo: &e.Rep1})

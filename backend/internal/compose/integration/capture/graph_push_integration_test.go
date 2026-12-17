@@ -28,6 +28,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -44,7 +45,7 @@ func graphNotification(email string) []byte {
 
 func TestGraphNotificationRoutesToTheConnection(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	const mailbox = "outlook-owner@ws.example"
 
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
@@ -199,7 +200,7 @@ func TestGraphNotificationRoutesToTheConnection(t *testing.T) {
 
 // graphSyncState reads the pacing clock and the enqueued sync count for one
 // connection.
-func graphSyncState(ctx context.Context, t *testing.T, e *integration.SearchEnv, connID interface{ String() string }) (time.Time, int) {
+func graphSyncState(ctx context.Context, t *testing.T, e *testworkspace.TwoTeams, connID interface{ String() string }) (time.Time, int) {
 	t.Helper()
 	var next time.Time
 	var jobRows int

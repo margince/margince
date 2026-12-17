@@ -13,7 +13,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -21,7 +21,7 @@ import (
 )
 
 type filesEnv struct {
-	*integration.Env
+	*contactenv.Env
 	blob blobstore.Store
 }
 
@@ -52,7 +52,7 @@ func (e filesEnv) reader(t *testing.T, scope principal.RowScope) context.Context
 
 func setupFiles(t *testing.T) filesEnv {
 	t.Helper()
-	return filesEnv{Env: integration.Setup(t), blob: blobstore.NewMemory()}
+	return filesEnv{Env: contactenv.Setup(t), blob: blobstore.NewMemory()}
 }
 
 // files is the reader of one unit, with a service member of its own.

@@ -17,27 +17,35 @@ import { useViewerZone } from "../lib/viewerzone";
 import { Badge } from "./atoms";
 import "./meetingchange.css";
 
-// The day as a small calendar page, as a meeting row on a record draws it.
-function DateTile({
+/** What became of a meeting, on its tile: ahead, held, called off (struck
+ *  through) or missed (an amber edge). A badge beside it says it in words. */
+export type DateTileLook = "accent" | "plain" | "off" | "missed";
+
+/** The day as a small calendar page: weekday over day over month. */
+export function DateTile({
   at,
   precision,
-  muted,
-}: Readonly<{ at: string; precision: OccurredPrecision; muted: boolean }>) {
+  look,
+  large = false,
+}: Readonly<{
+  at: string;
+  precision: OccurredPrecision;
+  look: DateTileLook;
+  // The next meeting's tile, a step larger than the rows under it.
+  large?: boolean;
+}>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
   const tile = activityDay(at, precision, locale, zone, dateTileParts);
   return (
     <time
-      className={
-        muted
-          ? "meetingchange__date meetingchange__date--off"
-          : "meetingchange__date"
-      }
+      className={large ? "datetile datetile--large" : "datetile"}
+      data-look={look}
       dateTime={at}
     >
-      <span className="meetingchange__date-edge">{tile.weekday}</span>
-      <span className="meetingchange__day">{tile.day}</span>
-      <span className="meetingchange__date-edge">{tile.month}</span>
+      <span className="datetile__edge">{tile.weekday}</span>
+      <span className="datetile__day">{tile.day}</span>
+      <span className="datetile__edge">{tile.month}</span>
     </time>
   );
 }
@@ -132,7 +140,7 @@ export function MeetingChange({
         <DateTile
           at={change.starts_at}
           precision={change.starts_precision ?? "instant"}
-          muted={canceled}
+          look={canceled ? "off" : "accent"}
         />
       )}
       <span className="meetingchange__body">

@@ -51,7 +51,7 @@ import (
 // state which object it is testing and hold every other one absent. The
 // one-object helper beside it cannot express "installation_settings but not
 // authentication_policy", which is the pair this split turns on.
-func (e *SearchEnv) authPolicyCtx(grants map[string]principal.ObjectGrant) context.Context {
+func (e *teamEnv) authPolicyCtx(grants map[string]principal.ObjectGrant) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -62,7 +62,7 @@ func (e *SearchEnv) authPolicyCtx(grants map[string]principal.ObjectGrant) conte
 
 func TestSignInPolicyAnswersItsOwnGrantAndRefusesWithoutIt(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 
 	// Admitted on the new grant alone: the projection does not also require the
@@ -92,7 +92,7 @@ func TestSignInPolicyAnswersItsOwnGrantAndRefusesWithoutIt(t *testing.T) {
 // permission error instead.
 func TestTheInstallationReadSurvivesWithoutTheSignInGrant(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 
 	rep := e.authPolicyCtx(map[string]principal.ObjectGrant{
@@ -116,7 +116,7 @@ func TestTheInstallationReadSurvivesWithoutTheSignInGrant(t *testing.T) {
 // pass.
 func TestTheInstallationGrantDoesNotOpenTheSignInPolicy(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 
 	rep := e.authPolicyCtx(map[string]principal.ObjectGrant{
@@ -133,7 +133,7 @@ func TestTheInstallationGrantDoesNotOpenTheSignInPolicy(t *testing.T) {
 // the three surfaces resolving one stored answer.
 func TestRequireSSORoundTripsThroughThePolicy(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 
 	writer := e.authPolicyCtx(map[string]principal.ObjectGrant{
@@ -193,7 +193,7 @@ func TestRequireSSORoundTripsThroughThePolicy(t *testing.T) {
 // nobody believes the split is finished, and no wider.
 func TestTheAggregateStillCarriesTheSignInProvidersUntilItIsDeprecated(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 
 	// A provider must actually be STORED first. With none stored the field is nil
@@ -237,7 +237,7 @@ func TestTheAggregateStillCarriesTheSignInProvidersUntilItIsDeprecated(t *testin
 // change that finally gates the write is told to come back and delete it.
 func TestTheSettingsPatchStillChangesSignInProvidersUntilItIsSplit(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 
 	// Deliberately WITHOUT authentication_policy: this is the caller the split is
@@ -353,7 +353,7 @@ func TestTheSignInScreenIsTheLoginScreensAnswer(t *testing.T) {
 // and an admin's grant does.
 func TestTheRegistrationSwitchesAskTheirOwnGrant(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := identity.NewInstallationSettings(e.DB(), compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 	off := false
 

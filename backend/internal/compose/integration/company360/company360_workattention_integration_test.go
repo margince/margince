@@ -19,7 +19,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -39,8 +39,8 @@ var (
 
 func TestCompany360_ADealCarriesItsMostOverdueTaskAsTheReason(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 	companyID := e.SeedCompany(t, "Overdue Account", nil)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Fleet retrofit", PipelineID: pipeline, StageID: stage,
@@ -70,8 +70,8 @@ func TestCompany360_ADealCarriesItsMostOverdueTaskAsTheReason(t *testing.T) {
 
 func TestCompany360_ADealCarriesNoReasonFromAnotherAccountsTask(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 	ours := e.SeedCompany(t, "Our Account", nil)
 	theirs := e.SeedCompany(t, "Their Account", nil)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
@@ -94,7 +94,7 @@ func TestCompany360_ADealCarriesNoReasonFromAnotherAccountsTask(t *testing.T) {
 
 func TestCompany360_AProjectCarriesTheOpenCommitmentTheyMade(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	companyID := e.SeedCompany(t, "Committed Account", nil)
 	project, err := e.Projects.CreateProject(e.Admin(), projects.CreateProjectInput{
 		Name: "Depot fit-out", CompanyID: ids.From[ids.CompanyKind](companyID), Source: "manual",
@@ -126,7 +126,7 @@ func TestCompany360_AProjectCarriesTheOpenCommitmentTheyMade(t *testing.T) {
 
 func TestCompany360_ASettledCommitmentIsNotStatedAsFact(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	companyID := e.SeedCompany(t, "Disputed Account", nil)
 	project, err := e.Projects.CreateProject(e.Admin(), projects.CreateProjectInput{
 		Name: "Telemetry pilot", CompanyID: ids.From[ids.CompanyKind](companyID), Source: "manual",
@@ -148,8 +148,8 @@ func TestCompany360_ASettledCommitmentIsNotStatedAsFact(t *testing.T) {
 
 func TestCompany360_AReaderWithoutTheActivityGrantGetsRowsAndIsToldTheReasonsAreMissing(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 	companyID := e.SeedCompany(t, "Blind Account", nil)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Fleet retrofit", PipelineID: pipeline, StageID: stage,
@@ -187,7 +187,7 @@ func TestCompany360_AReaderWithoutTheActivityGrantGetsRowsAndIsToldTheReasonsAre
 	}
 }
 
-func assemble(t *testing.T, e *integration.Env, companyID ids.UUID) crmcontracts.Company360 {
+func assemble(t *testing.T, e *recordfixture.Env, companyID ids.UUID) crmcontracts.Company360 {
 	t.Helper()
 	view, err := company360Service(e).Assemble(e.Admin(), ids.From[ids.CompanyKind](companyID))
 	if err != nil {
@@ -198,14 +198,14 @@ func assemble(t *testing.T, e *integration.Env, companyID ids.UUID) crmcontracts
 
 // logTask files an overdue task against the deal AND the account, which is how
 // a task on a deal actually reaches the company page.
-func logTask(t *testing.T, e *integration.Env, subject string, due time.Time, dealID ids.UUID) {
+func logTask(t *testing.T, e *recordfixture.Env, subject string, due time.Time, dealID ids.UUID) {
 	t.Helper()
 	logTaskUnder(t, e, subject, due,
 		activities.ActivityLinkInput{EntityType: "deal", EntityID: dealID})
 }
 
 func logTaskUnder(
-	t *testing.T, e *integration.Env, subject string, due time.Time,
+	t *testing.T, e *recordfixture.Env, subject string, due time.Time,
 	links ...activities.ActivityLinkInput,
 ) {
 	t.Helper()
@@ -221,7 +221,7 @@ func logTaskUnder(
 // recordClaim writes one commitment through the real writer, grounded in a
 // message filed under the project — the shape the extractor produces.
 func recordClaim(
-	t *testing.T, e *integration.Env, contactID, projectID ids.UUID,
+	t *testing.T, e *recordfixture.Env, contactID, projectID ids.UUID,
 	body, status string,
 ) {
 	t.Helper()
@@ -295,7 +295,7 @@ func projectAttention(t *testing.T, view crmcontracts.Company360, projectID ids.
 
 func TestCompany360_ACommitmentNeedsTheContactGrantAndNotOnlyTheRowScope(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	companyID := e.SeedCompany(t, "Contact-blind Account", nil)
 	project, err := e.Projects.CreateProject(e.Admin(), projects.CreateProjectInput{
 		Name: "Depot fit-out", CompanyID: ids.From[ids.CompanyKind](companyID), Source: "manual",
@@ -330,7 +330,7 @@ func TestCompany360_ACommitmentNeedsTheContactGrantAndNotOnlyTheRowScope(t *test
 
 func TestCompany360_ACommitmentByAnInvisibleContactIsReportedRatherThanDropped(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	companyID := e.SeedCompany(t, "Scoped Account", nil)
 	project, err := e.Projects.CreateProject(e.Admin(), projects.CreateProjectInput{
 		Name: "Depot fit-out", CompanyID: ids.From[ids.CompanyKind](companyID), Source: "manual",
@@ -399,7 +399,7 @@ var company360OwnScopePerms = principal.Permissions{
 
 func TestCompany360_ClosedProjectsOverflowingTheCapDoNotClaimMoreWorkInFlight(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	companyID := e.SeedCompany(t, "Portfolio Account", nil)
 	// One project in flight and enough closed ones to overflow the cap. The
 	// card's order puts the closed ones last, so the cap cuts only history —
@@ -443,7 +443,7 @@ func TestCompany360_ClosedProjectsOverflowingTheCapDoNotClaimMoreWorkInFlight(t 
 
 func TestCompany360_AnOldMachineCommitmentDoesNotStateAnObligation(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	now := time.Date(2026, 10, 21, 12, 0, 0, 0, time.UTC)
 	old := now.AddDate(-2, 0, 0)
 	e.Contacts.SetClock(func() time.Time { return now })

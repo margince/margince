@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/languages"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -22,9 +22,9 @@ const insertActivity = `INSERT INTO activity (kind, source, captured_by, languag
 
 func TestAUnitLanguageIsStoredWithNoCoreMigration(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	ctx := context.Background()
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	t.Cleanup(func() {
 		for _, q := range []string{`DELETE FROM activity WHERE language = 'ar'`, `DELETE FROM language WHERE code = 'ar'`} {
 			if _, err := owner.Exec(context.Background(), q); err != nil {
@@ -53,7 +53,7 @@ func TestAUnitLanguageIsStoredWithNoCoreMigration(t *testing.T) {
 
 func TestReconcileRefusesAUnitThatDeclaresACoreLanguageAndWritesNothing(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	units := []extension.Extension{{Name: "bad-pack", Languages: []extension.Language{
 		{Code: "ar", Label: "Arabic"}, {Code: "de", Label: "Deutsch"},
 	}}}
@@ -61,7 +61,7 @@ func TestReconcileRefusesAUnitThatDeclaresACoreLanguageAndWritesNothing(t *testi
 		t.Fatal("a unit redeclaring a core language was admitted")
 	}
 	var n int
-	if err := integration.OwnerConn(t).QueryRow(context.Background(), `SELECT count(*) FROM language WHERE code = 'ar'`).Scan(&n); err != nil || n != 0 {
+	if err := testworkspace.OwnerConn(t).QueryRow(context.Background(), `SELECT count(*) FROM language WHERE code = 'ar'`).Scan(&n); err != nil || n != 0 {
 		t.Fatalf("ar rows after a refused set = %d, %v; want 0", n, err)
 	}
 }
@@ -69,9 +69,9 @@ func TestReconcileRefusesAUnitThatDeclaresACoreLanguageAndWritesNothing(t *testi
 // The report lists a row the new keys would have refused, and changes nothing.
 func TestTheReportListsAnOldNoticeLanguageAndChangesNothing(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := testworkspace.Setup(t)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	err := pgx.BeginFunc(ctx, owner, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `ALTER TABLE consent_text_version DROP CONSTRAINT consent_text_version_locale_fkey`); err != nil {

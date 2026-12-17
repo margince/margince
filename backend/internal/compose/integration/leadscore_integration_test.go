@@ -28,7 +28,7 @@ import (
 
 func TestLeadScoreRecomputesFromLinkedActivities(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	engine := compose.NewWorkflowEngine(e.DB())
 	ctx := e.AsFullUser()
 
@@ -123,7 +123,7 @@ func dispatchActivityCaptured(t *testing.T, engine *automation.WorkflowEngine, w
 }
 
 // currentLeadScore reads the lead's score through the owner connection.
-func currentLeadScore(t *testing.T, e *SearchEnv, leadID ids.UUID) int {
+func currentLeadScore(t *testing.T, e *teamEnv, leadID ids.UUID) int {
 	t.Helper()
 	var score int
 	if err := e.Owner.QueryRow(context.Background(),
@@ -136,7 +136,7 @@ func currentLeadScore(t *testing.T, e *SearchEnv, leadID ids.UUID) int {
 // assertRecomputeRanExactlyOnce checks a redelivered event applied
 // nothing twice: one workflow run row and exactly one audited lead
 // score update.
-func assertRecomputeRanExactlyOnce(t *testing.T, e *SearchEnv) {
+func assertRecomputeRanExactlyOnce(t *testing.T, e *teamEnv) {
 	t.Helper()
 	var runs, audits int
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

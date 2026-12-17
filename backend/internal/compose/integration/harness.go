@@ -15,152 +15,41 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/extensionprivacy"
-	"github.com/margince/margince/backend/internal/compose/installseam"
-	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
-	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/platform/testdb"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// Env is the migrated-database fixture every integration suite starts
-// from: one workspace, three humans (Rep1+Rep2 share Team1, Rep3 sits in
-// Team2), and the core stores over the workspace-bound app pool.
+// Env adds contract and cross-module merge behavior to the record fixture.
 type Env struct {
-	Pool       *pgxpool.Pool
-	Contacts   *contacts.Store
-	Deals      *deals.Store
-	Projects   *projects.Store
-	Contracts  *contracts.Store
-	Activities *activities.Store
-	WS         ids.UUID
-	// three humans: Rep1+Rep2 share a team, Rep3 sits in another
-	Rep1, Rep2, Rep3 ids.UUID
-	// AdminUser is the seat Admin() binds: a real app_user, because a manual
-	// create stamps the caller as owner and the owner column is a foreign key.
-	//
-	// It is also the seat in NO TEAM: the membership seeding below covers Rep1,
-	// Rep2 and Rep3 and deliberately not this one, which is what lets a suite own
-	// a record by a real-but-teamless seat. Putting it in a team breaks
-	// TestARecordWhoseOwnerIsInNoTeamIsCoveredByNoTeam, which asserts the gap
-	// rather than assuming it — so the failure names this decision instead of
-	// reading as a filter bug.
-	AdminUser    ids.UUID
-	Team1, Team2 ids.UUID
-	// AgentPassport is the credential AgentCtx presents. A real passport row,
-	// because approval.passport_id is a foreign key AND because an agent staging
-	// without one writes the NULL that means "the server proposed this" — the
-	// row a credential is then allowed to release, since there is no passport to
-	// compare its own against. Every agent SURFACE carries one — the REST
-	// bearer, both MCP transports, the Surface-B runner — so a staging fixture
-	// that did not was modelling a caller none of them produces. (An agent
-	// principal without a passport does exist live, in compose/autoapply.go, and
-	// it only decides.)
-	//
-	// Lent by Rep1 rather than by a seat of its own: an extra app_user would
-	// move every seat count and seat-derived budget this package asserts, over a
-	// row those cases are not about.
-	AgentPassport ids.UUID
+	recordfixture.Env
+	Contracts *contracts.Store
 }
 
 // Setup gives the test a migrated database of its own (testdb.New) and seeds
 // the workspace/user/team fixture, returning the ready Env.
 func Setup(t *testing.T) *Env {
 	t.Helper()
-	db := testdb.New(t)
-	ctx := context.Background()
-
-	owner, err := pgx.Connect(ctx, db.OwnerDSN)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := owner.Close(context.Background()); err != nil {
-			t.Errorf("closing owner connection: %v", err)
-		}
-	})
-
-	e := &Env{
-		WS: ids.NewV7(), Rep1: ids.NewV7(), Rep2: ids.NewV7(), Rep3: ids.NewV7(),
-		AdminUser: ids.NewV7(),
-		Team1:     ids.NewV7(), Team2: ids.NewV7(),
-	}
-	seedCompany(ctx, t, owner, e.WS)
-	seedInstallationIdentity(ctx, t, owner)
-	for i, user := range []ids.UUID{e.Rep1, e.Rep2, e.Rep3, e.AdminUser} {
-		address := string(rune('a'+i)) + "@authz.test"
-		if _, err := owner.Exec(ctx,
-			`INSERT INTO app_user (id, email, display_name, email_domain_folded) VALUES ($1, $2, $3, $4)`,
-			user, address, "Rep", owndomain.StoredOfAddress(address)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	e.AgentPassport = ids.NewV7()
-	if _, err := owner.Exec(ctx, `
-		INSERT INTO passport (id, on_behalf_of, granted_by, token_hash, scopes, expires_at)
-		VALUES ($1, $2, $2, encode(sha256($1::uuid::text::bytea), 'hex'), ARRAY['read', 'write'], now() + interval '30 days')`,
-		e.AgentPassport, e.Rep1); err != nil {
-		t.Fatal(err)
-	}
-	for _, team := range []ids.UUID{e.Team1, e.Team2} {
-		if _, err := owner.Exec(ctx,
-			`INSERT INTO team (id, name) VALUES ($1, $2)`, team, team.String()); err != nil {
-			t.Fatal(err)
-		}
-	}
-	for user, team := range map[ids.UUID]ids.UUID{e.Rep1: e.Team1, e.Rep2: e.Team1, e.Rep3: e.Team2} {
-		if _, err := owner.Exec(ctx,
-			`INSERT INTO team_membership (team_id, user_id) VALUES ($1, $2)`,
-			team, user); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	seedSystemRoleRows(ctx, t, owner)
-
-	pool, err := testdb.Pool(ctx, db.AppDSN)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// Registered here, before the test adds any cleanup of its own, so it runs
-	// last and sees a package that has genuinely stopped.
-	testdb.AssertPoolsQuiesced(t)
-	e.Pool = pool
+	e := &Env{Env: *recordfixture.Setup(t)}
 	// The registry a composition of no units hands its merge doors: the core
 	// modules' declared tables.
 	core, err := extensionprivacy.Registry(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.bindStores(t, harnessDB(pool, e.WS), core)
+	e.bindStores(t, e.DB(), core)
 	return e
 }
 
-// ProjectsStore builds the projects store the way compose builds it, and is the
-// ONLY spelling a test should use.
-//
-// The company edges are the reason it exists. A store without them refuses
-// every create — deliberately, since a seam that failed open would produce
-// projects no company page can find — so a suite that calls projects.NewStore
-// directly is not testing a weaker store, it is testing one production never
-// builds. Five suites did, and every one of them broke the day the create path
-// started using the seam.
-//
-// The catalog is left to the caller: a suite that needs its own customfields
-// service chains WithFieldCatalog on the result, which is the only thing about
-// this store that legitimately varies between them.
-func ProjectsStore(db *database.DB) *projects.Store {
-	return projects.NewStore(db).
-		WithCompanyEdges(contacts.AttachCompanyToProjectTx, projects.CompaniesFrom(contacts.CompaniesOnProjectTx), contacts.FirstCustomersOnProjectsTx).
-		WithDealLink(installseam.ProjectDealLink(deals.NewStore(db, installseam.Deals())))
-}
+// ProjectsStore shares the same company and deal readers with narrower suites.
+func ProjectsStore(db *database.DB) *projects.Store { return recordfixture.ProjectsStore(db) }
 
 // ContractsStore builds the contract store the way compose builds it.
 //
@@ -192,32 +81,10 @@ func SchemaPool(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
-// As binds a full operation context for one human principal.
-func (e *Env) As(user ids.UUID, teams []ids.UUID, perms principal.Permissions) context.Context {
-	ctx := context.Background()
-	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
-	return principal.WithActor(ctx, principal.Principal{
-		Type: principal.PrincipalHuman, ID: "human:" + user.String(),
-		UserID: user, TeamIDs: teams, Permissions: perms,
-	})
-}
-
-// OnSeat puts ctx's actor on the seat named. As binds no seat, which reads as a
-// read seat: it may write through a store and is offered no write.
+// OnSeat binds the seat type a grant check must observe.
 func OnSeat(ctx context.Context, seat principal.SeatType) context.Context {
-	p, ok := principal.Actor(ctx)
-	if !ok {
-		panic("OnSeat: the context carries no actor")
-	}
-	p.SeatType = seat
-	return principal.WithActor(ctx, p)
+	return testworkspace.OnSeat(ctx, seat)
 }
-
-// Admin binds an unbounded admin context under the harness's admin seat. It
-// is one real user, not a fresh synthetic one per call: a row the admin
-// creates without naming an owner is stamped with this id, and the owner
-// column is a foreign key into app_user.
-func (e *Env) Admin() context.Context { return e.As(e.AdminUser, nil, AdminPerms) }
 
 // PartnerSeat is the seat the partner seeds write as. The harness's AdminPerms
 // deliberately carries no `partner` grant, so a suite borrowing its own context
@@ -235,120 +102,9 @@ func (e *Env) PartnerSeat() context.Context {
 	})
 }
 
-// AutomationCtx binds the principal a workflow firing stages under: the system
-// actor, acting on behalf of the automation's owner.
-//
-// Both halves matter and they say different things. The system actor is what
-// makes the row a SERVER proposal the approve-side executor may run — an
-// agent-minted one deliberately reaches no executor. on_behalf_of names the
-// human whose decision it waits on, which the authority predicate narrows a held
-// draft by: releasing one SENDS it from the approver's own mailbox, so only the
-// contact it goes out as may release it.
-//
-// A staging that omitted the owner would model a row production no longer
-// writes, and it would be decidable by nobody — so a suite using it would prove
-// the release path works against a card no one can press.
-func (e *Env) AutomationCtx(owner ids.UUID) context.Context {
-	ctx := context.Background()
-	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
-	return principal.WithActor(ctx, principal.Principal{
-		Type: principal.PrincipalSystem, ID: "system", OnBehalfOf: owner,
-	})
-}
-
-// AgentCtx binds a synthetic agent principal for staging (the staging
-// path itself is not what a suite using this is testing).
-//
-// It presents e.AgentPassport, as every agent that STAGES does: a staging with
-// none writes a NULL passport_id, which is what a SERVER proposal looks like,
-// and the credential may then release its own proposal.
-func (e *Env) AgentCtx() context.Context {
-	ctx := context.Background()
-	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
-	return principal.WithActor(ctx, principal.Principal{
-		Type: principal.PrincipalAgent, ID: "agent:test", SeatType: principal.SeatFull,
-		PassportID: e.AgentPassport, OnBehalfOf: e.Rep1,
-	})
-}
-
-// AgentFor binds the principal a passport granted by `human` presents: their own
-// user id, teams, seat and merged policy, carried under PrincipalAgent.
-//
-// It calls identity.AgentIdentity.Principal() rather than assembling the struct,
-// because that method IS the thing under test in the agent suites. A
-// hand-written copy would keep agreeing with production only until the two
-// drifted, and the drift would look exactly like a passing test.
-//
-// The permission arguments are the SAME ones As() takes, so a human and their
-// agent differ in what Principal() decides and in nothing the caller chose. A
-// helper with its own permission fixture could make the pair agree by
-// construction, which would prove nothing about the product.
-//
-// AgentCtx and AgentCtxWithPassport are NOT this: they mint a synthetic agent
-// carrying no user, teams or permissions at all, for suites where the staging
-// path rather than the scope is what is under test. Either would pass a scope
-// assertion vacuously.
-func (e *Env) AgentFor(t *testing.T, human ids.UUID, teams []ids.UUID, perms principal.Permissions) context.Context {
-	t.Helper()
-	return e.AgentOnPassport(t, human, teams, perms, ids.New[ids.PassportKind]())
-}
-
-// AgentOnPassport is AgentFor acting under a passport the test seeded, so the
-// audit row resolves the tool the passport was granted to.
-func (e *Env) AgentOnPassport(t *testing.T, human ids.UUID, teams []ids.UUID, perms principal.Permissions, passport ids.PassportID) context.Context {
-	t.Helper()
-	teamIDs := make([]ids.TeamID, 0, len(teams))
-	for _, team := range teams {
-		teamIDs = append(teamIDs, ids.From[ids.TeamKind](team))
-	}
-	agent := identity.AgentIdentity{
-		PassportID:  passport,
-		WorkspaceID: ids.From[ids.WorkspaceKind](e.WS),
-		OnBehalfOf:  ids.From[ids.UserKind](human),
-		SeatType:    string(principal.SeatFull),
-		Scopes:      principal.ScopeSet{principal.ScopeRead: {}, principal.ScopeWrite: {}},
-		Teams:       teamIDs,
-		Permissions: perms,
-	}
-	ctx := context.Background()
-	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
-	return principal.WithActor(ctx, agent.Principal())
-}
-
-// AgentCtxWithPassport is AgentCtx carrying a passport id, which is what a
-// real agent principal always holds. The distinction matters wherever
-// provenance decides authority — a staging with a passport was minted by an
-// agent asserting one, not by a server-side proposal flow. Pass an id from
-// SeedPassport: rows that record it are foreign-keyed to the real table.
-func (e *Env) AgentCtxWithPassport(passportID ids.UUID) context.Context {
-	ctx := context.Background()
-	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
-	return principal.WithActor(ctx, principal.Principal{
-		Type: principal.PrincipalAgent, ID: "agent:test", SeatType: principal.SeatFull,
-		PassportID: passportID, OnBehalfOf: e.Rep1,
-	})
-}
-
-// AgentWithCompanyRead binds an agent principal holding the same object grants
-// the rep does, unbounded, and CARRYING the granting human's user id — the
-// shape identity/passport.go actually mints, where OnBehalfOf becomes
-// UserID for row scope. An agent with no user id would be refused for the
-// wrong reason and would prove nothing about the human-only rule.
+// AgentWithCompanyRead represents the human granting access to the agent.
 func AgentWithCompanyRead(e *Env) context.Context {
-	// Deep copy, not `perms := AccountRepPerms`: a plain struct copy shares the
-	// Objects map, and this fixture is now read from other packages. A later
-	// grant added here would widen it for every suite at once, which is exactly
-	// how a negative test starts passing without testing anything.
-	perms := AccountRepPerms
-	perms.Objects = make(map[string]principal.ObjectGrant, len(AccountRepPerms.Objects))
-	maps.Copy(perms.Objects, AccountRepPerms.Objects)
-	perms.RowScope = principal.RowScopeAll
-	ctx := context.Background()
-	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
-	return principal.WithActor(ctx, principal.Principal{
-		Type: principal.PrincipalAgent, ID: "agent:test", SeatType: principal.SeatFull,
-		UserID: e.Rep1, OnBehalfOf: e.Rep1, Permissions: perms,
-	})
+	return testworkspace.AgentWithCompanyRead(&e.Fixture)
 }
 
 // SchedulerPerms is RepPerms plus the activity grant the booking write
@@ -393,68 +149,4 @@ func withFullSignalGrant(base principal.Permissions) principal.Permissions {
 		Create: true, Read: true, Update: true, Delete: true,
 	}
 	return out
-}
-
-// SeedWonDealLinkedTo files the given activities against a WON deal, which is
-// what makes them Handelsbriefe under the statutory correspondence floor
-// (A165/ADR-0114).
-//
-// Before A165 the floor shielded by exclusion — every activity that was not a
-// task or a note — so a fixture testing it needed no deal at all. The floor now
-// covers correspondence about an actual commercial transaction, so a test that
-// wants a shielded record has to supply the transaction. A fixture that skips
-// it does not test a weaker floor; it tests the erasure path, because the
-// records go.
-//
-// The deal is written directly rather than through the store because the store
-// stamps the correspondence itself on the winning transition, and a fixture
-// that used it would prove the stamp works by using the stamp.
-func (e *Env) SeedWonDealLinkedTo(t *testing.T, activities ...ids.UUID) ids.UUID {
-	t.Helper()
-	pipeline, stage, deal := ids.NewV7(), ids.NewV7(), ids.NewV7()
-	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
-		ctx := context.Background()
-		if _, err := tx.Exec(ctx, `INSERT INTO pipeline (id, name, is_default, position)
-			VALUES ($1, 'Floor fixture', false, 90)`, pipeline); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO stage (id, pipeline_id, name, position, semantic, win_probability)
-			VALUES ($1, $2, 'Closed Won', 0, 'won', 100)`, stage, pipeline); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(ctx, `INSERT INTO deal (id, name, status, pipeline_id, stage_id, closed_at, source, captured_by)
-			VALUES ($1, 'Floor fixture deal', 'won', $2, $3, now(), 'manual', 'human:x')`,
-			deal, pipeline, stage); err != nil {
-			return err
-		}
-		for _, a := range activities {
-			if _, err := tx.Exec(ctx, `INSERT INTO activity_link (activity_id, entity_type, deal_id)
-				VALUES ($1, 'deal', $2)`, a, deal); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("seeding the qualifying deal: %v", err)
-	}
-	return deal
-}
-
-// ShareForWriting is the admin sharing one record at `write` with each
-// subject, a user or a team, through the real grant writer. A fixture uses it
-// so a seat may file onto a record it does not own. A user subject gets the
-// rep role first, because a share follows the subject's role.
-func (e *Env) ShareForWriting(t *testing.T, recordType string, record ids.UUID, subjectType string, subjects ...ids.UUID) {
-	t.Helper()
-	for _, subject := range subjects {
-		if subjectType == "user" {
-			e.GrantRole(t, subject, "rep")
-		}
-		if _, err := identity.NewService(e.Pool).CreateRecordGrant(e.Admin(), identity.CreateGrantInput{
-			RecordType: recordType, RecordID: record, SubjectType: subjectType, SubjectID: subject, Access: "write",
-		}); err != nil {
-			t.Fatalf("sharing the %s for writing: %v", recordType, err)
-		}
-	}
 }
