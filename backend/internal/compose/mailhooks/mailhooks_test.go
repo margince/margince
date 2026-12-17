@@ -128,3 +128,19 @@ func TestDealFromHookCarriesTheSelfVerifiedMark(t *testing.T) {
 		t.Fatal("an answer that did not claim the mark got it")
 	}
 }
+
+func TestASelfVerifiedMarkStaysWhenALaterHookReturnsTheSameDeal(t *testing.T) {
+	deal := ids.NewV7()
+	prev := capture.DealVerdict{Outcome: capture.DealLinked, Deal: deal, SelfVerified: true}
+	if next, ok := dealFromHook(prev, extension.MailDeal{Outcome: "linked", Deal: deal.String()}); ok || !next.SelfVerified {
+		t.Fatalf("got %+v ok=%v, want the mark kept on an unchanged answer", next, ok)
+	}
+	other := ids.NewV7()
+	if next, _ := dealFromHook(prev, extension.MailDeal{Outcome: "linked", Deal: other.String()}); next.SelfVerified {
+		t.Fatal("the mark followed a different deal")
+	}
+	plain := capture.DealVerdict{Outcome: capture.DealLinked, Deal: deal}
+	if next, ok := dealFromHook(plain, extension.MailDeal{Outcome: "linked", Deal: deal.String(), SelfVerified: true}); !ok || !next.SelfVerified {
+		t.Fatalf("got %+v ok=%v, want a newly added mark to count as a change", next, ok)
+	}
+}

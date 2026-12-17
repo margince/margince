@@ -25,7 +25,7 @@ func TestASelfVerifiedDealAnswerSkipsTheCompanyReachCheck(t *testing.T) {
 	acme := w.deal(t, "Acme rollout")
 	elsewhere := w.at(t, "Beta").deal(t, "Beta rollout")
 	for i, selfVerified := range []bool{false, true} {
-		registerMailHooks(t, extension.MailHooks{Deal: func(_ context.Context, _ extension.MailView, _ extension.MailDeal) (extension.MailDeal, error) {
+		registerMailHooks(t, extension.MailHooks{Reasons: []string{"own_ref"}, Deal: func(_ context.Context, _ extension.MailView, _ extension.MailDeal) (extension.MailDeal, error) {
 			return extension.MailDeal{Outcome: "linked", Deal: elsewhere.String(), Reason: "own_ref", SelfVerified: selfVerified}, nil
 		}})
 		id := []string{"selfv1@acme.example", "selfv2@acme.example"}[i]
@@ -54,7 +54,7 @@ func TestASelfVerifiedDealAnswerCannotNameAnArchivedDeal(t *testing.T) {
 	if _, err := w.store.ArchiveDeal(archiver(w), ids.From[ids.DealKind](retired), nil); err != nil {
 		t.Fatalf("archiving the deal: %v", err)
 	}
-	registerMailHooks(t, extension.MailHooks{Deal: func(_ context.Context, _ extension.MailView, _ extension.MailDeal) (extension.MailDeal, error) {
+	registerMailHooks(t, extension.MailHooks{Reasons: []string{"own_ref"}, Deal: func(_ context.Context, _ extension.MailView, _ extension.MailDeal) (extension.MailDeal, error) {
 		return extension.MailDeal{Outcome: "linked", Deal: retired.String(), Reason: "own_ref", SelfVerified: true}, nil
 	}})
 	env.sync(t, mailFrom("alice@acme.example", "selfv3@acme.example", "", "hello"))
