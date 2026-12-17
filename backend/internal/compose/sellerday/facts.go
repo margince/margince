@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -27,6 +28,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
+
+const dealKind = "deal"
 
 func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) (homereview.Input, error) {
 	in := homereview.Input{Reader: reader.String(), Day: now.Format(time.DateOnly), Language: string(identity.ReaderLanguageForRecord(ctx, tx))}
@@ -167,7 +170,7 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time) homerevie
 	}
 	for _, about := range t.About {
 		f.Summary += "; " + about.EntityType + " " + about.Name
-		if about.EntityType == "deal" || about.EntityType == "lead" {
+		if about.EntityType == dealKind || about.EntityType == "lead" {
 			f.Record = about.EntityID.String()
 		}
 	}
@@ -200,7 +203,7 @@ func reviewLead(l contacts.HomeLead, reader ids.UUID, now time.Time, state crmco
 }
 
 func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity) homereview.Fact {
-	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: "deal", Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader)}
+	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: dealKind, Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader)}
 	if d.PauseEndsAt != nil {
 		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
 	}
@@ -250,7 +253,7 @@ func bindReview(in *homereview.Input, passport ids.UUID, local time.Time, prior 
 			crossed++
 		}
 	}
-	digest := sha256.Sum256(fmt.Appendf(body, "/%s/%d", passport, crossed))
+	digest := sha256.Sum256(fmt.Appendf(body, "/%s/%d/%s", passport, crossed, runner.HomeReviewSpec().Goal))
 	in.Revision = ids.UUID(digest[:16]).String()
 	if len(prior) == 0 {
 		return nil

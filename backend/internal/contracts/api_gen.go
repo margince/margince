@@ -58268,6 +58268,9 @@ type HomeDealRow struct {
 
 	// UnchangedSinceBrief True when the passage this row rests on was already there at the brief before the newest one. It is never true together with `new_since_brief`.
 	UnchangedSinceBrief *bool `json:"unchanged_since_brief,omitempty"`
+
+	// WinProbability The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ.
+	WinProbability *int `json:"win_probability,omitempty" maximum:"100" minimum:"0"`
 }
 
 // HomeDealRowReaderRole `viewer` is a reader who owns neither the deal nor its account. Only the deal overview reads such a row.
@@ -58453,6 +58456,9 @@ type HomeDealsStateCounts struct {
 // HomeDecision The record and reason to review, in priority order. The reason never supplies executable arguments.
 type HomeDecision struct {
 	Action HomeDecisionAction `json:"action"`
+
+	// Headline Short opening action from the reviewed reason. Show this or the full reason in compact lists.
+	Headline *string `json:"headline,omitempty"`
 
 	// Obligation Stable record kind and UUID separated by a colon.
 	Obligation string `json:"obligation"`
@@ -58642,10 +58648,13 @@ type HomeLeadsFolded struct {
 
 // HomeMilestone defines model for HomeMilestone.
 type HomeMilestone struct {
-	EventId    openapi_types.UUID      `json:"event_id"`
-	Kind       HomeMilestoneKind       `json:"kind"`
-	OccurredAt time.Time               `json:"occurred_at"`
-	RecordId   openapi_types.UUID      `json:"record_id"`
+	EventId    openapi_types.UUID `json:"event_id"`
+	Kind       HomeMilestoneKind  `json:"kind"`
+	OccurredAt time.Time          `json:"occurred_at"`
+	RecordId   openapi_types.UUID `json:"record_id"`
+
+	// RecordName Current name of the visible deal or lead when readable.
+	RecordName *string                 `json:"record_name,omitempty"`
 	RecordType HomeMilestoneRecordType `json:"record_type"`
 }
 

@@ -51,6 +51,7 @@ type ReadProof struct {
 
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
+	WinProbability        map[string]int `json:"win_probability,omitempty"`
 	UsedTools             bool
 	Reads                 []ReadProof `json:"reads,omitempty"`
 	Reader, Day, Revision string

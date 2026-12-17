@@ -91881,12 +91881,14 @@ components:
       properties:
         obligation: { type: string, description: 'Stable record kind and UUID separated by a colon.' }
         action: { type: string, enum: [act, check, routine, wait, skip, unknown], x-extensible-enum: true }
+        headline: { type: string, maxLength: 72, description: 'Short opening action from the reviewed reason. Show this or the full reason in compact lists.' }
         why: { type: string }
     HomeMilestone:
       type: object
       required: [event_id, record_type, record_id, occurred_at, kind]
       properties:
         event_id: { type: string, format: uuid }
+        record_name: { type: string, description: 'Current name of the visible deal or lead when readable.' }
         record_type: { type: string, enum: [deal, lead], x-extensible-enum: true }
         record_id: { type: string, format: uuid }
         occurred_at: { type: string, format: date-time }
@@ -92258,6 +92260,7 @@ components:
             id: { type: string, format: uuid }
             name: { type: string }
         stage_label: { type: [string, 'null'] }
+        win_probability: { type: integer, minimum: 0, maximum: 100, description: 'The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ.' }
         amount:
           description: The deal amount. Null with `amount_masked` true when the reader may not see it.
           allOf: [{ $ref: '#/components/schemas/Money' }]
