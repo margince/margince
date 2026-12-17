@@ -223,25 +223,21 @@ export function Skeleton({
   /** What the bar waits for, spoken to a screen reader while it is busy. */
   label?: string;
 }>) {
-  const bar = inline ? (
-    <span className="skeleton skeleton-inline" style={{ width, height }} />
-  ) : (
-    <div className="skeleton" style={{ width, height }} />
+  const Box = inline ? "span" : "div";
+  const bar = (
+    <Box
+      className={inline ? "skeleton skeleton-inline" : "skeleton"}
+      style={{ width, height }}
+    />
   );
   if (label === undefined) {
     return bar;
   }
-  const spoken = <span className="sr-only">{label}</span>;
-  return inline ? (
-    <span aria-busy="true">
+  return (
+    <Box aria-busy="true">
       {bar}
-      {spoken}
-    </span>
-  ) : (
-    <div aria-busy="true">
-      {bar}
-      {spoken}
-    </div>
+      <span className="sr-only">{label}</span>
+    </Box>
   );
 }
 

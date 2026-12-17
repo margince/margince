@@ -4178,6 +4178,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "table.filterBack": "zurück zu allen Filtern",
 
   "contacts.name": "Name",
+  "contacts.employerNoneVisible": "Kein für dich sichtbarer Arbeitgeber",
   "contacts.email": "E-Mail",
   "list.owner": "Verantwortlich",
   "list.unowned": "Nicht zugewiesen",
@@ -10757,7 +10758,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "role.readOnly": "Nur Lesezugriff",
   "role.ops": "Ops",
   "inlineChoice.change": "Feld „{field}“ ändern",
-  "rbac.masked": "Verborgener Wert",
   "settings.passports": "Passports",
   "settings.passportsSub":
     "Skripte handeln in deinem Namen mit den Rechten, die du vergibst.",

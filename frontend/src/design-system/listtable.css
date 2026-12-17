@@ -914,17 +914,9 @@
 .lt-mark {
   color: var(--textSecondary);
 }
-.lt-withheld,
 .lt-pending {
   display: inline-flex;
   vertical-align: middle;
-}
-.lt-withheld {
-  cursor: help;
-}
-.lt-withheld > svg {
-  inline-size: 14px;
-  block-size: 14px;
 }
 
 /* `CellStrip` — several pills in one cell, on one line. A strip that grew a
@@ -1175,6 +1167,9 @@
  * is nothing behind it, and a shadow over open space reads as a seam.
  */
 .lt-freeze {
+  /* Both edge shadows read these, so the two edges cannot drift apart. */
+  --lt-edge-width: 14px;
+  --lt-edge-shade: color-mix(in srgb, var(--overlayScrim) 30%, transparent);
   position: sticky;
   left: 0;
   top: 0;
@@ -1187,15 +1182,11 @@
   position: absolute;
   top: 0;
   left: var(--lt-freeze, 0);
-  width: 14px;
+  width: var(--lt-edge-width);
   height: var(--lt-body, 0);
   opacity: 0;
   transition: opacity var(--dur-state) var(--ease-in-out);
-  background: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--overlayScrim) 30%, transparent),
-    transparent
-  );
+  background: linear-gradient(to right, var(--lt-edge-shade), transparent);
 }
 .lt-scroll.shifted .lt-freeze::after {
   opacity: 1;
@@ -1208,15 +1199,11 @@
   position: absolute;
   top: 0;
   right: 0;
-  width: 14px;
+  width: var(--lt-edge-width);
   height: var(--lt-body, 0);
   opacity: var(--lt-more, 0);
   transition: opacity var(--dur-state) var(--ease-in-out);
-  background: linear-gradient(
-    to left,
-    color-mix(in srgb, var(--overlayScrim) 30%, transparent),
-    transparent
-  );
+  background: linear-gradient(to left, var(--lt-edge-shade), transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

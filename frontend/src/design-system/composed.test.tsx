@@ -29,8 +29,8 @@ import { RecordView } from "./recordview";
 // B-EP09.3b acceptance: the composed surfaces consume the 3a primitives and
 // the staged / real / human-typed three-way distinction carries through.
 
-/** What `FieldGuard mode="masked"` announces itself as (`rbac.masked`). */
-const MASK = "Masked value";
+/** What a withheld value's eye says to a screen reader. */
+const MASK = englishCopy["state.withheld"];
 
 afterEach(cleanup);
 
@@ -193,7 +193,7 @@ describe("DealCard + PipelineBoard", () => {
     render(<DealCard deal={deal} href="#/deals/d1" zone="Europe/Berlin" />);
     expect(screen.getByText("Brandt Automotive")).toBeTruthy();
     expect(screen.queryByText("BA")).toBeNull();
-    expect(screen.queryByLabelText(MASK)).toBeNull();
+    expect(screen.queryByText(MASK)).toBeNull();
   });
 
   it("draws the mask over a withheld company, never words for it", () => {
@@ -204,7 +204,7 @@ describe("DealCard + PipelineBoard", () => {
         zone="Europe/Berlin"
       />,
     );
-    expect(screen.getByLabelText(MASK)).toBeTruthy();
+    expect(screen.getByText(MASK)).toBeTruthy();
     // No name and no mark beside it: a monogram cut from the word for
     // "withheld" would be a mark no company has.
     expect(container.querySelector(".deal-company-name")).toBeNull();
@@ -282,7 +282,7 @@ describe("DealCard + PipelineBoard", () => {
         zone="Europe/Berlin"
       />,
     );
-    expect(screen.queryByLabelText(MASK)).toBeNull();
+    expect(screen.queryByText(MASK)).toBeNull();
     expect(container.querySelector(".deal-company")).toBeNull();
   });
 

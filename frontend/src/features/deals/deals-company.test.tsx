@@ -40,8 +40,7 @@ type CompanyRow = {
   logo_url?: string | null;
 };
 
-const MASK = "Masked value";
-// What a table cell says for a value the reader's role may not see.
+// What a withheld value's eye says, on the board and in the table alike.
 const WITHHELD = englishCopy["state.withheld"];
 
 const stages: Stage[] = [
@@ -450,9 +449,8 @@ describe("the board past the picker's first page", () => {
   });
 
   // The per-id read may never name a withheld company: there is no id on the
-  // wire to read. The card draws the MASK for it — the same control the table's
-  // company cell draws — and never words, which would be a second spelling of
-  // one reading.
+  // wire to read. The card draws the eye the table's company cell draws, and
+  // never words, which would be a second spelling of one reading.
   it("draws the mask over a withheld company, with no id to resolve", async () => {
     vi.stubGlobal(
       "fetch",
@@ -464,7 +462,7 @@ describe("the board past the picker's first page", () => {
     render(<DealsScreen />);
 
     const card = await boardCard("Fleet retrofit");
-    expect(within(card).getByLabelText(MASK)).toBeTruthy();
+    expect(within(card).getByText(WITHHELD)).toBeTruthy();
     expect(screen.queryByText(englishCopy["deal.companyWithheld"])).toBeNull();
   });
 
@@ -482,7 +480,7 @@ describe("the board past the picker's first page", () => {
     render(<DealsScreen />);
 
     const card = await boardCard("Fleet retrofit");
-    expect(within(card).queryByLabelText(MASK)).toBeNull();
+    expect(within(card).queryByText(WITHHELD)).toBeNull();
     expect(screen.queryByText("o-gone")).toBeNull();
   });
 
@@ -506,7 +504,7 @@ describe("the board past the picker's first page", () => {
     expect(
       await within(card).findByText(englishCopy["ref.nameLoadFailed"]),
     ).toBeTruthy();
-    expect(within(card).queryByLabelText(MASK)).toBeNull();
+    expect(within(card).queryByText(WITHHELD)).toBeNull();
     expect(screen.queryByText("o-refused")).toBeNull();
   });
 
@@ -836,7 +834,7 @@ describe("a deal's fact line", () => {
     vi.stubGlobal("fetch", stubBackend({ deals: [single], single }));
     render(<DealScreen id="d1" />);
 
-    const masks = await screen.findAllByRole("img", { name: MASK });
+    const masks = await screen.findAllByText(WITHHELD);
     const mask = masks.find((candidate) =>
       candidate.closest(".record-split-head"),
     );

@@ -27,6 +27,7 @@ import { Avatar } from "../../design-system/avatar";
 import { CallAction } from "../../design-system/callaction";
 import { ContactLink, CopyEmail } from "../../design-system/contactlink";
 import {
+  AbsentCell,
   type ListRefusal,
   useListRefusal,
   WithheldCell,
@@ -254,13 +255,12 @@ function ContactsList({
             phoneOnly: true,
           },
           {
-            // Who they work for TODAY, from the row itself: the wire carries
-            // the current primary employment resolved to its account, so the
-            // column costs no lookup and shows no company the reader has no
-            // grant for.
+            // Who they work for TODAY, from the row itself, so the column costs
+            // no lookup and shows no company the reader has no grant for.
             //
             // A role without the edge or company grant is sent no employer at
-            // all. One outside the reader's company scope is absent like none.
+            // all. One outside the reader's company scope is absent like none,
+            // so an absent one is "none you can see", never "Not set".
             key: "company",
             header: t("create.relatedCompany"),
             holds: "company",
@@ -293,7 +293,9 @@ function ContactsList({
                     name={contact.employer.company_name}
                   />
                 </span>
-              ) : employerReadable ? null : (
+              ) : employerReadable ? (
+                <AbsentCell label={t("contacts.employerNoneVisible")} />
+              ) : (
                 <WithheldCell />
               ),
           },

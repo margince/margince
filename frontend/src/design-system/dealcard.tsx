@@ -17,7 +17,7 @@ import { OverflowMenu } from "./overflowmenu";
 import type { BoardDeal } from "./pipelineboard";
 import { Popover } from "./popover";
 import { ProbabilityRing } from "./probabilityring";
-import { FieldGuard } from "./rbac";
+import { WithheldMark } from "./rbac";
 import { Chip } from "./readings";
 import { useTooltip, useTruncationTooltipAround } from "./tooltip";
 
@@ -62,8 +62,8 @@ export type DealCardHooks = Readonly<{
 /**
  * The company's name on a deal card, in the four readings a company has.
  *
- * Withheld is the MASK — the same `FieldGuard` control the deals table's
- * company cell draws, so one refusal has one spelling wherever it is read. A
+ * Withheld is the `WithheldMark` the deals table's company cell draws too, so
+ * one refusal has one spelling wherever it is read. A
  * name that could not be read says so, in the same words the shared reference
  * resolver uses for its own failed read. A named company shows its name, as a
  * caption under the deal's. A deal with no company draws nothing.
@@ -81,7 +81,7 @@ function DealCardCompany({
   if (deal.companyWithheld) {
     return (
       <span className="deal-company">
-        <FieldGuard mode="masked" />
+        <WithheldMark />
       </span>
     );
   }
@@ -432,7 +432,7 @@ export function DealCard({
         <span className="deal-worth">
           <span className="deal-value">
             {deal.valueWithheld ? (
-              <FieldGuard mode="masked" />
+              <WithheldMark />
             ) : (
               listMoney(deal.valueMinor, deal.currency, locale)
             )}

@@ -105,17 +105,15 @@ describe("a withheld value", () => {
     expect(cell.querySelector("[tabindex]")).toBeNull();
   });
 
-  it("keeps a press for its tip, and the rest of the row still opens", async () => {
+  it("opens the row on a press, as the rest of its cell does", async () => {
     const user = userEvent.setup();
     const open = vi.fn();
     people([<WithheldCell key="withheld" />], {}, open);
-    const mark = valueCell("Person 0").querySelector(".lt-withheld");
+    const mark = valueCell("Person 0").querySelector(".withheld-mark");
     if (!(mark instanceof HTMLElement)) {
       throw new Error("no withheld mark");
     }
     await user.click(mark);
-    expect(open).not.toHaveBeenCalled();
-    await user.click(screen.getByText("Person 0").closest("td") ?? mark);
     expect(open).toHaveBeenCalledTimes(1);
   });
 });
@@ -247,13 +245,35 @@ describe("a blank a column draws itself", () => {
   });
 
   it("passes over the name, a verb column and a cell that draws a glyph", () => {
-    const { container } = people([<WithheldCell key="w" />]);
+    const { container } = render(
+      <ListTable
+        rows={[{ id: "p0", name: "Person 0" }]}
+        columns={[
+          { key: "name", header: "Name", fixed: true, cell: (row) => row.name },
+          { key: "value", header: "Value", cell: () => <WithheldCell /> },
+          {
+            key: "verbs",
+            header: "Actions",
+            verbs: true,
+            cell: () => <span />,
+          },
+        ]}
+        rowKey={(row) => row.id}
+        unit="people"
+      />,
+    );
     const table = container.querySelector("table");
     if (!table) {
       throw new Error("no table");
     }
+    // The verb column's cell is the blank the scan must pass over.
+    expect(table.querySelectorAll("tbody td")[2]?.textContent).toBe("");
     expect(
-      blankColumns(table, [{ key: "name", fixed: true }, { key: "value" }]),
+      blankColumns(table, [
+        { key: "name", fixed: true },
+        { key: "value" },
+        { key: "verbs", verbs: true },
+      ]),
     ).toEqual([]);
   });
 

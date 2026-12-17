@@ -208,17 +208,18 @@ function readFigures(
 }
 
 /**
- * Raises `held` to the widest value each fitted column draws on screen now:
- * its text with the glyphs and badges around it.
+ * The widest value each fitted column draws on screen now: its text with the
+ * glyphs and badges around it. A cut cell's text keeps its whole width, so a
+ * narrowed column reads back what it holds and the width settles.
  */
 function readFits(
   table: HTMLTableElement,
   places: string,
-  held: Record<string, number>,
-) {
+): Record<string, number> {
+  const held: Record<string, number> = {};
   const rows = table.tBodies[0]?.rows;
   if (!rows || typeof Range.prototype.getBoundingClientRect !== "function") {
-    return;
+    return held;
   }
   for (const [index, key] of eachPlace(places)) {
     for (const row of rows) {
@@ -232,6 +233,7 @@ function readFits(
       held[key] = Math.max(held[key] ?? 0, inkWidth(cell, drawn));
     }
   }
+  return held;
 }
 
 /**
@@ -269,14 +271,13 @@ function watchFloors(
   publish: (floors: string) => void,
 ): () => void {
   const figures: Record<string, number> = {};
-  const fit: Record<string, number> = {};
   const read = () => {
     const onScreen = readFigures(table, places.numeric, figures);
-    // Headers start over on each read, so a shorter language lets go of the
-    // longer one's words; only figures keep what earlier pages held.
+    // Headers and fits start over on each read, so a shorter language or page
+    // gives back the room; only figures keep what earlier pages held.
     const held = { ...figures };
     readHeaders(table, places.headed, held);
-    readFits(table, places.fitted, fit);
+    const fit = readFits(table, places.fitted);
     return JSON.stringify({ held, onScreen, fit } satisfies ColumnFloors);
   };
   publish(read());

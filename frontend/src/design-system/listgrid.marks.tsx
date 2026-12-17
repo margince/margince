@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { EyeOff } from "lucide-react";
 import {
   createContext,
-  type MouseEvent,
   type ReactNode,
   type RefObject,
   useContext,
@@ -15,8 +13,9 @@ import { ABSENT } from "../format/absent";
 import { useT } from "../i18n";
 import { Skeleton } from "./atoms";
 import type { ListColumn } from "./listcolumn";
+import { BLANK_CELL_REPORT } from "./listgrid.report";
 import { CELL_MARK_CLASS } from "./listtable.floors";
-import { useDetailTooltip } from "./tooltip";
+import { WithheldMark } from "./rbac";
 
 /**
  * Where a cell is drawn: a table row, a row folded into a labelled card, or a
@@ -34,10 +33,11 @@ function useMarkShown(): boolean {
 }
 
 /**
- * A cell whose value is known to be empty: a quiet dash, "Not set" to a screen
- * reader. An element, so a value that reads as the dash stays a value.
+ * A cell with no value to show: a quiet dash, "Not set" to a screen reader. An
+ * element, so a value that reads as the dash stays a value. `label` says why
+ * it is empty when "Not set" would claim more than the reader is told.
  */
-export function AbsentCell() {
+export function AbsentCell({ label }: Readonly<{ label?: string }>) {
   const t = useT();
   if (!useMarkShown()) {
     return null;
@@ -45,38 +45,17 @@ export function AbsentCell() {
   return (
     <span className={CELL_MARK_CLASS}>
       <span aria-hidden="true">{ABSENT}</span>
-      <span className="sr-only">{t("field.unset")}</span>
+      <span className="sr-only">{label ?? t("field.unset")}</span>
     </span>
   );
 }
 
 /** A value this reader's role may not see: a glyph, never a blank or a dash. */
 export function WithheldCell() {
-  const t = useT();
-  const label = t("state.withheld");
-  const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(label, false);
   if (!useMarkShown()) {
     return null;
   }
-  return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: not a control; it only keeps a press for its tip
-    // biome-ignore lint/a11y/useKeyWithClickEvents: a key never reaches it, and its words are in the cell
-    <span
-      ref={ref}
-      className={`${CELL_MARK_CLASS} lt-withheld`}
-      {...trigger}
-      onClick={keepFromRow}
-    >
-      <EyeOff aria-hidden />
-      <span className="sr-only">{label}</span>
-      {tip}
-    </span>
-  );
-}
-
-// A press that raised the tip on a touch screen is not a press on the row.
-function keepFromRow(event: MouseEvent<HTMLSpanElement>) {
-  event.stopPropagation();
+  return <WithheldMark className={CELL_MARK_CLASS} />;
 }
 
 /** A value still on its way: a sliver the width of a short word. */
@@ -163,7 +142,7 @@ export function useBlankCellReport(
       if (!told.current.has(key)) {
         told.current.add(key);
         console.error(
-          `ListTable "${unit}": column "${key}" drew a blank cell. Return null for an empty value, or AbsentCell, WithheldCell or PendingCell.`,
+          `ListTable "${unit}": column "${key}" ${BLANK_CELL_REPORT}. Return null for an empty value, or AbsentCell, WithheldCell or PendingCell.`,
         );
       }
     }

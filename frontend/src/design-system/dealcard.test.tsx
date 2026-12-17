@@ -125,7 +125,7 @@ describe("DealCard amount", () => {
       </LocaleProvider>,
     );
     const value = document.querySelector(".deal-value");
-    expect(value).toHaveTextContent("••••");
+    expect(value).toHaveTextContent(englishCopy["state.withheld"]);
     expect(value).not.toHaveTextContent("—");
   });
 });

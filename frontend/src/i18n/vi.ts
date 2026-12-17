@@ -4044,6 +4044,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "table.filterBack": "quay lại tất cả bộ lọc",
 
   "contacts.name": "Tên",
+  "contacts.employerNoneVisible": "Không có nơi làm việc bạn xem được",
   "contacts.email": "Email",
   "list.owner": "Người phụ trách",
   "list.unowned": "Chưa phân công",
@@ -4282,9 +4283,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "company.contactCount": "Liên hệ",
   "company.openDealCount": "Deal đang mở",
   "company.hiddenContactHolders_one":
-    "{count} đồng nghiệp có liên hệ ở đây mà bạn không xem được",
+    "{count} thành viên có liên hệ ở đây mà bạn không xem được",
   "company.hiddenContactHolders_other":
-    "{count} đồng nghiệp có liên hệ ở đây mà bạn không xem được",
+    "{count} thành viên có liên hệ ở đây mà bạn không xem được",
   // Offered only where there is no partner programme yet: the tab that holds
   // the form appears once one exists, so this is how the first one is made.
   // Where the account stands with us, and what it is to us — the two
@@ -10455,7 +10456,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "role.readOnly": "Chỉ đọc",
   "role.ops": "Vận hành",
   "inlineChoice.change": "Đổi {field}",
-  "rbac.masked": "Giá trị đã che",
   "settings.passports": "Passport",
   "settings.passportsSub":
     "Tập lệnh thay mặt bạn thực hiện các thao tác được cấp phép.",

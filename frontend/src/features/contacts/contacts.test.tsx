@@ -225,15 +225,6 @@ describe("ContactsScreen (B-EP09.10a)", () => {
                 company_name: "Brandt AG",
               },
             },
-            // Dated, so the row's one empty cell is the employer's: an empty
-            // date cell shows the list's absent mark.
-            {
-              ...anna,
-              id: "p-2",
-              full_name: "Bruno Klein",
-              last_activity_at: "2026-07-01T09:00:00Z",
-              created_at: "2026-06-01T09:00:00Z",
-            },
           ],
           page: { next_cursor: null },
         });
@@ -244,9 +235,23 @@ describe("ContactsScreen (B-EP09.10a)", () => {
     // The name rides on the contact row, so the column costs no second read:
     // one company per contact would otherwise be one fetch per row.
     expect(urls.filter((url) => url.includes("/companies"))).toHaveLength(0);
-    expect(companyCellOf("Bruno Klein")).toHaveTextContent(
-      englishCopy["field.unset"],
+  });
+
+  // The wire also leaves out an employer outside the reader's company scope. So
+  // a reader with every grant is told only that none is theirs to see.
+  it("says no employer the reader can see, never Not set, for an absent one", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({ data: [anna], page: { next_cursor: null } }),
+      ),
     );
+    render(<ContactsScreen />, READS_EMPLOYERS);
+    await screen.findByText("Anna Weber");
+    const cell = companyCellOf("Anna Weber");
+    expect(cell).toHaveTextContent(englishCopy["contacts.employerNoneVisible"]);
+    expect(cell).not.toHaveTextContent(englishCopy["field.unset"]);
+    expect(cell).not.toHaveTextContent(englishCopy["state.withheld"]);
   });
 
   // The wire sends no employer at all to a role without the edge grant, so an

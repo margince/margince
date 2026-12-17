@@ -303,7 +303,7 @@ describe("CompaniesScreen — how many work here, how many deals are open", () =
 
     await user.click(
       within(contacts).getByRole("button", {
-        name: "1 colleague has contacts here you cannot see",
+        name: "1 member has contacts here you cannot see",
       }),
     );
     expect(
@@ -331,7 +331,7 @@ describe("CompaniesScreen — how many work here, how many deals are open", () =
         englishCopy["company.contactCount"],
       ),
     ).getByRole("button", {
-      name: "5 colleagues have contacts here you cannot see",
+      name: "5 members have contacts here you cannot see",
     });
     expect(holders).toHaveTextContent("DK");
     expect(holders).toHaveTextContent("RA");
@@ -351,7 +351,7 @@ describe("CompaniesScreen — how many work here, how many deals are open", () =
     render(<CompaniesScreen />);
     await rowOf("Brandt Automotive GmbH");
     const press = screen.getByRole("button", {
-      name: "2 colleagues have contacts here you cannot see",
+      name: "2 members have contacts here you cannot see",
     });
     press.focus();
     await user.keyboard("{Enter}");
@@ -376,7 +376,7 @@ describe("CompaniesScreen — how many work here, how many deals are open", () =
     await rowOf("Brandt Automotive GmbH");
     await user.click(
       screen.getByRole("button", {
-        name: "1 colleague has contacts here you cannot see",
+        name: "1 member has contacts here you cannot see",
       }),
     );
     const sentence = await screen.findByText(

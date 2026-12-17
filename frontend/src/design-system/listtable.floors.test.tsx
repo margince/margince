@@ -10,7 +10,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { StrictMode } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { stubFontSet } from "./fontsloaded-testing";
 import {
@@ -246,6 +246,43 @@ describe("a numeric column's floor", () => {
     };
     const { container } = render(table(testRows(3), [name, marked]));
     await waitFor(() => expect(widthOfColumn(container, 1)).toBe("110px"));
+  });
+});
+
+describe("a fitted column's width", () => {
+  const signalled = (signal: string): ListColumn<Row>[] => [
+    { key: "name", header: "Name", fixed: true, cell: (row) => row.name },
+    { key: "signal", header: "Signal", holds: "signal", cell: () => signal },
+    { key: "note", header: "Note", cell: () => "-" },
+  ];
+
+  // jsdom lays out no box, so the body is given room for the long value.
+  beforeEach(() => {
+    Object.defineProperty(HTMLDivElement.prototype, "clientWidth", {
+      configurable: true,
+      get: () => 1800,
+    });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLDivElement.prototype, "clientWidth");
+  });
+
+  // A new page or search rewrites the cells in place, with the table mounted.
+  it("gives the room back once a long value is replaced by short ones", async () => {
+    laidOutText((text) => text.length * PER_CHARACTER);
+    const { container, rerender } = render(
+      table(testRows(3), signalled("Reply owed for nine days")),
+    );
+    await waitFor(() =>
+      expect(
+        Number.parseFloat(widthOfColumn(container, 1) ?? ""),
+      ).toBeGreaterThan(200),
+    );
+
+    rerender(table(testRows(3), signalled("Won")));
+
+    // The signal's 140px least width, far under the long value's.
+    await waitFor(() => expect(widthOfColumn(container, 1)).toBe("140px"));
   });
 });
 

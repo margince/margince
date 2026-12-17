@@ -4,6 +4,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ListTable } from "../../design-system/listtable";
+import {
+  ASIDE_FLOOR_CAP,
+  CELL_ASIDE_CLASS,
+} from "../../design-system/listtable.floors";
 import { UTC_ZONE } from "../../format/timezone";
 import { LocaleProvider, translate } from "../../i18n";
 import type { Company } from "./companies";
@@ -128,13 +132,48 @@ export const HiddenContactHolders: Story = {
     // browser: portal-focus, Escape closes the sentence and focus returns
     const canvas = within(canvasElement);
     const press = await canvas.findByRole("button", {
-      name: "4 colleagues have contacts here you cannot see",
+      name: "4 members have contacts here you cannot see",
     });
     await userEvent.click(press);
     const body = within(canvasElement.ownerDocument.body);
     await body.findByText(/Ask for an introduction\./);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(press).toHaveFocus());
+  },
+};
+
+const manyHolders: Company[] = [
+  {
+    ...touched,
+    id: "many-holders",
+    contact_count: 1234,
+    hidden_contact_holders: Array.from({ length: 102 }, (_, index) =>
+      holder(`u-${index}`, `Member ${index + 1}`),
+    ),
+  },
+];
+
+// The widest aside a count takes: the eye, three faces and "+99", which the
+// column's floor makes room for whole.
+export const HoldersAtTheirWidest: Story = {
+  render: () => <CompanyTable rows={manyHolders} />,
+  play: async ({ canvasElement }) => {
+    // browser: layout, the eye, three faces and "+99" fit inside ASIDE_FLOOR_CAP
+    const canvas = within(canvasElement);
+    await canvas.findByText("+99");
+    const aside = canvasElement.querySelector(`.${CELL_ASIDE_CLASS}`);
+    const line = aside?.parentElement;
+    if (!(aside instanceof HTMLElement) || !line) {
+      throw new Error("the count draws no aside");
+    }
+    const style = getComputedStyle(aside);
+    // Its whole width, cut or not, less the padding its margin gives back.
+    const ink =
+      aside.scrollWidth -
+      Number.parseFloat(style.paddingLeft) -
+      Number.parseFloat(style.paddingRight);
+    const gap = Number.parseFloat(getComputedStyle(line).columnGap);
+    await expect(ink + gap).toBeLessThanOrEqual(ASIDE_FLOOR_CAP);
   },
 };
 

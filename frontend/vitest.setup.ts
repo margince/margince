@@ -6,6 +6,7 @@ import { forgetEffectiveLocale } from "./src/i18n/locale";
 import { settleFirstScreen } from "./src/lib/journeymarks";
 import { forgetListAddresses } from "./src/lib/listreturn";
 import { removeStored, STORAGE_KEYS } from "./src/lib/storage";
+import { blankCellGate } from "./src/testing/blankcells";
 import { logPastTheRunner } from "./src/testing/lateconsole";
 import { fetchTheNetwork } from "./src/testing/no-network";
 import {
@@ -315,23 +316,14 @@ afterEach(() => {
   }
 });
 
-// A list cell that drew a blank FAILS its case. ListTable names it only in the
-// browser log, which a passing run never shows.
-const blankCells: string[] = [];
+// A list cell that drew a blank FAILS its case.
+const blankCells = blankCellGate();
 const consoleError = console.error;
 console.error = (...args: unknown[]) => {
-  const said = args.map(String).join(" ");
-  if (said.includes("drew a blank cell")) {
-    blankCells.push(said);
-  }
+  blankCells.hear(args);
   consoleError(...args);
 };
-afterEach(() => {
-  const drawn = blankCells.splice(0);
-  if (drawn.length > 0) {
-    throw new Error(drawn.join("\n"));
-  }
-});
+afterEach(() => blankCells.settle());
 // A thread runs many files on one console, so each file hands it back.
 afterAll(() => {
   console.error = consoleError;

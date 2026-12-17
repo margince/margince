@@ -4083,6 +4083,7 @@ export const en = {
   "table.filterBack": "back to all filters",
 
   "contacts.name": "Name",
+  "contacts.employerNoneVisible": "No employer you can see",
   "contacts.email": "Email",
   "list.owner": "Owner",
   "list.unowned": "Unassigned",
@@ -4328,9 +4329,9 @@ export const en = {
   "company.contactCount": "Contacts",
   "company.openDealCount": "Open deals",
   "company.hiddenContactHolders_one":
-    "{count} colleague has contacts here you cannot see",
+    "{count} member has contacts here you cannot see",
   "company.hiddenContactHolders_other":
-    "{count} colleagues have contacts here you cannot see",
+    "{count} members have contacts here you cannot see",
   // Where the account stands with us, and what it is to us — the two
   // questions the retired classification answered with one value.
   "company.lifecycle": "Lifecycle",
@@ -10639,7 +10640,6 @@ export const en = {
   "role.readOnly": "Read-only",
   "role.ops": "Ops",
   "inlineChoice.change": "Change {field}",
-  "rbac.masked": "Masked value",
   "settings.passports": "Passports",
   "settings.passportsSub":
     "Scripts act on your behalf with the permissions you grant.",

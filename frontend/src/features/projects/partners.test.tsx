@@ -539,7 +539,7 @@ describe("PartnerTab — the margin tier", () => {
     expect(
       await screen.findByText(englishCopy["partner.marginTier.tier2"]),
     ).toBeTruthy();
-    expect(screen.queryByLabelText(englishCopy["rbac.masked"])).toBeNull();
+    expect(screen.queryByText(englishCopy["state.withheld"])).toBeNull();
   });
 
   it("reads a withheld tier as withheld, never as a partner with no tier", async () => {
@@ -552,7 +552,7 @@ describe("PartnerTab — the margin tier", () => {
     render(<PartnerTab companyId="o-1" />);
 
     expect(await screen.findByText("Margin tier")).toBeTruthy();
-    expect(screen.getByLabelText(englishCopy["rbac.masked"])).toBeTruthy();
+    expect(screen.getByText(englishCopy["state.withheld"])).toBeTruthy();
   });
 
   it("omits the row for a partner who agreed no tier", async () => {
@@ -562,7 +562,7 @@ describe("PartnerTab — the margin tier", () => {
 
     await screen.findByText("Renew certification");
     expect(screen.queryByText("Margin tier")).toBeNull();
-    expect(screen.queryByLabelText(englishCopy["rbac.masked"])).toBeNull();
+    expect(screen.queryByText(englishCopy["state.withheld"])).toBeNull();
   });
 });
 
