@@ -7,9 +7,11 @@ import type { components } from "../api/schema";
 import { Button, OverflowMenu } from "../design-system/atoms";
 import { Heading } from "../design-system/heading";
 import { MenuGroup } from "../design-system/overflowmenu";
+import { taskDueOnDay } from "../format/calendarday";
 import { formatNumber } from "../format/format";
 import { useNow } from "../format/now";
 import { useLocale, usePlural, useT } from "../i18n";
+import { useTaskDueClocks } from "../lib/companyzone";
 import { recordEnabled, useHiddenCoreFeatures } from "../lib/corefeatures";
 import { taskTypeLabel, taskTypeOf } from "../lib/tasktype";
 import { isWebsiteInquiryTask } from "../lib/websiteinquiries";
@@ -85,6 +87,18 @@ function queueWordsHold(
   return Date.parse(when.at ?? "") === Date.parse(dueAt ?? "");
 }
 
+/** Whether the task's deadline has passed; a dated one ends on the day its clock names. */
+function taskLate(task: Activity, dayZone: string, now: number) {
+  if (!task.due_at) return false;
+  const due = taskDueOnDay(
+    task.due_at,
+    task.due_has_time,
+    task.due_intent,
+    dayZone,
+  );
+  return Date.parse(due) < now;
+}
+
 /** The task's kind on the left; on the right whether it is done, else when it is due. */
 function TaskHomeLine({
   task,
@@ -93,9 +107,10 @@ function TaskHomeLine({
   const t = useT();
   const due = useTaskDueWords(task);
   const now = useNow(60_000);
+  const { day } = useTaskDueClocks()(task.due_has_time, task.due_intent);
   const queued = when && queueWordsHold(when, task.due_at) ? when : undefined;
   const status = task.is_done ? t("tasks.isDone") : (queued?.text ?? due);
-  const late = queued ? queued.urgent : Date.parse(task.due_at ?? "") < now;
+  const late = queued ? queued.urgent : taskLate(task, day, now);
   return (
     <p className="task-home-line">
       <span>{t(taskTypeLabel(taskTypeOf(task)))}</span>

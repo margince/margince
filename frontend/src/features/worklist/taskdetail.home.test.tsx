@@ -106,7 +106,7 @@ const EXPLANATION = {
 
 function openHome(
   home: Parameters<typeof TaskDetailPane>[0]["home"],
-  task: Omit<typeof TASK, "due_at"> & { due_at: string | null } = TASK,
+  task: object = TASK,
 ) {
   installFetchStub({
     ...recordNamesRoutes({
@@ -231,4 +231,25 @@ test("marks a deadline moved into the past as late from the task's own date", as
   const when = document.querySelector(".task-home-when");
   expect(when?.textContent).not.toContain("Due Friday");
   expect(when?.hasAttribute("data-urgent")).toBe(true);
+});
+
+test("marks a dated deadline late by the day it names, not by its stored instant", async () => {
+  // The stored instant can still lie ahead in another zone; the day named has passed.
+  openHome(
+    { when: { text: "Due Friday", urgent: false, at: "2999-09-11T23:59:59Z" } },
+    {
+      ...TASK,
+      due_at: "2999-01-05T23:59:59Z",
+      due_has_time: false,
+      due_intent: {
+        wall_clock: "2026-01-05T23:59:59",
+        timezone: "Pacific/Honolulu",
+      },
+    },
+  );
+
+  await screen.findByText(en["task.type.review"]);
+  expect(
+    document.querySelector(".task-home-when")?.hasAttribute("data-urgent"),
+  ).toBe(true);
 });
