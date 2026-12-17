@@ -134,10 +134,7 @@ func elsewhere() error {
 // declare a bare string field bound to the wire name `source`, sorted.
 func contractBodiesWithARequiredSource(t *testing.T) []string {
 	t.Helper()
-	file, err := gatekit.ParseFile(generatedContract, 0)
-	if err != nil {
-		t.Fatalf("parsing %s: %v", generatedContract, err)
-	}
+	file := contractModels(t)
 	var out []string
 	ast.Inspect(file, func(n ast.Node) bool {
 		spec, ok := n.(*ast.TypeSpec)

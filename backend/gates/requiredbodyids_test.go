@@ -188,10 +188,7 @@ func TestEveryContractBodyWithARequiredIDIsAccountedFor(t *testing.T) {
 // carries none of this hazard.
 func contractBodiesWithARequiredID(t *testing.T) map[string][]string {
 	t.Helper()
-	file, err := gatekit.ParseFile(generatedContract, 0)
-	if err != nil {
-		t.Fatalf("parsing %s: %v", generatedContract, err)
-	}
+	file := contractModels(t)
 	out := map[string][]string{}
 	ast.Inspect(file, func(n ast.Node) bool {
 		spec, ok := n.(*ast.TypeSpec)

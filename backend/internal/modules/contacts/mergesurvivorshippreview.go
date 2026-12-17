@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/contracts/notifications"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/recordmerge"
@@ -34,7 +35,7 @@ type MergeSurvivorship struct {
 	Claims                   []crmcontracts.ConversationClaim
 	Handoffs                 []SDRHandoff
 	Commitments              []crmcontracts.WeeklyPlanCommitment
-	Notices                  []crmcontracts.NotificationItem
+	Notices                  []notifications.NotificationItem
 	Files                    []recordfiles.CarriedFile
 	Draft                    *MergeDraft
 	ProviderRuns             []MergeProviderRun

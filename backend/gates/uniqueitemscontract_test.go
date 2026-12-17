@@ -7,7 +7,6 @@ package gates
 
 import (
 	"go/ast"
-	"go/parser"
 	"reflect"
 	"slices"
 	"strconv"
@@ -42,7 +41,7 @@ func TestEveryUniqueItemsListIsTaggedForTheDecoders(t *testing.T) {
 	if len(declared) == 0 {
 		t.Fatal("found no `uniqueItems: true` in the contract; the scan no longer reads it")
 	}
-	tagged := uniqueTaggedFields(t, "internal/contracts/api_gen.go")
+	tagged := uniqueTaggedFields(t)
 	for _, site := range sortedKeys(declared) {
 		if !tagged[site] {
 			t.Errorf("%s declares uniqueItems and no generated field carries `%s:\"items\"` for it; "+
@@ -90,12 +89,9 @@ func uniqueItemsSite(path []string) string {
 
 // uniqueTaggedFields names each generated struct field tagged unique as
 // Type.json_name.
-func uniqueTaggedFields(t *testing.T, path string) map[string]bool {
+func uniqueTaggedFields(t *testing.T) map[string]bool {
 	t.Helper()
-	file, err := gatekit.ParseFile(path, parser.SkipObjectResolution)
-	if err != nil {
-		t.Fatal(err)
-	}
+	file := contractModels(t)
 	tagged := map[string]bool{}
 	ast.Inspect(file, func(n ast.Node) bool {
 		spec, ok := n.(*ast.TypeSpec)
