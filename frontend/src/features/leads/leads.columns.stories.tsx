@@ -84,7 +84,7 @@ export const ScoreWithItsReason: Story = {
   },
 };
 
-// Each assessment in its own cell beside the Signal, one line per row: the
+// Each assessment in its own cell beside the Signal, one line per row. The
 // reason stands in where the row has no fact, and a task keeps its place.
 export const AssessmentSignals: Story = {
   render: () => {

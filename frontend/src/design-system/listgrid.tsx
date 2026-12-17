@@ -24,12 +24,7 @@ import { type RowFocusProps, useRowFocus } from "./listgrid.rowfocus";
 import { HeaderCell, useSortStop } from "./listheader";
 import { PageSelectBox, type SelectAll, SelectSlot } from "./listselection";
 import type { SortControl } from "./listsurface";
-import {
-  CELL_ASIDE_CLASS,
-  CELL_GLOSS_CLASS,
-  CELL_STRIP_CLASS,
-  PLACEHOLDER_ROW_CLASS,
-} from "./listtable.floors";
+import { PLACEHOLDER_ROW_CLASS } from "./listtable.floors";
 import {
   type ColumnLayout,
   type ColumnResize,
@@ -132,59 +127,6 @@ function IdentityCell<Row>({
 }
 
 /**
- * Several pills in one cell, on the row's one line.
- *
- * It does not wrap, and that is the whole of why it exists. A cell that grows
- * a second line pushes every row below it down. A page of fifty rows then
- * stops being a scannable grid (`RowTags` states the same reason for a tag
- * strip). What does not fit ends in an ellipsis, text before badges (why, in
- * listtable.css). The reader's answer to a strip cut short is to widen the
- * column, and every other answer costs the rows their rhythm.
- *
- * A `<span>`, so a column renderer can return it wherever it returns text.
- * Offered rather than applied: the table wraps the identity cell and nothing
- * else, so a column that carries one value keeps whatever layout it returns.
- */
-export function CellStrip({ children }: Readonly<{ children: ReactNode }>) {
-  return <span className={CELL_STRIP_CLASS}>{children}</span>;
-}
-
-/**
- * A caption line under a figure that explains it, such as the amount it
- * converts to. It wraps at its spaces in a narrow column. So a long gloss never
- * widens the column past what its figure needs, nor the table past its box.
- */
-export function CellGloss({
-  children,
-  title,
-}: Readonly<{ children: ReactNode; title?: string }>) {
-  return (
-    <span className={`t-caption ${CELL_GLOSS_CLASS}`} title={title}>
-      {children}
-    </span>
-  );
-}
-
-/**
- * A figure with what stands before it on its line, such as the faces a count
- * is about. The figure keeps the cell's end edge, and the aside raises the
- * column's floor by at most `ASIDE_FLOOR_CAP`. Past that it is cut, never the
- * figure. The figure comes first in the DOM, so a screen reader hears the
- * value before the aside.
- */
-export function CellAside({
-  figure,
-  children,
-}: Readonly<{ figure: ReactNode; children: ReactNode }>) {
-  return (
-    <span className="lt-beside">
-      <span>{figure}</span>
-      <span className={CELL_ASIDE_CLASS}>{children}</span>
-    </span>
-  );
-}
-
-/**
  * The scrolling body and its table: the frozen edge, the column widths and the
  * header row. The rows come in as children.
  */
@@ -222,8 +164,8 @@ export function ListGrid<Row>({
   children: ReactNode;
 }>) {
   const stop = useSortStop(shown, sort);
-  // The header keeps the box's place wherever the rows do, so its words start
-  // over the names: while the rows load, and over a page that refuses them all.
+  // The header keeps the box's place wherever the rows do. So its words start
+  // over the names while rows load, and over a page that refuses them all.
   const box = !ticks ? undefined : all?.page.shown && !pending ? (
     <PageSelectBox all={all} />
   ) : (
@@ -379,8 +321,8 @@ function placeholderKeys(count: number): number[] {
 }
 
 /**
- * One row's stand-in while the page loads. On a desktop row a selectable
- * list's box keeps its place, so the names do not shift when the rows land.
+ * One row's stand-in while the page loads. A selectable list's box keeps its
+ * place, on a phone row too, so the names do not shift when the rows land.
  */
 function PlaceholderRow<Row>({
   shown,
@@ -397,7 +339,7 @@ function PlaceholderRow<Row>({
       {/* A phone row's placeholder: the name's line and one caption line. */}
       {(phone ? shown.slice(0, 2) : shown).map((column) => (
         <td key={column.key} role="cell">
-          {column.fixed && selectable && !phone ? (
+          {column.fixed && selectable ? (
             <span className="lt-identity-row">
               <SelectSlot loading />
               {bone}

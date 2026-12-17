@@ -8,7 +8,7 @@ import { Badge } from "./atoms";
 import type { AvatarKind } from "./avatarfallback";
 import { type ListColumn, ListName, ListTable } from "./listtable";
 
-// One record of each kind, as each record list draws its identity cell: the
+// One record of each kind, as each record list draws its identity cell. The
 // chip's outline names the kind, and the marks after a name keep their width.
 const meta: Meta = {
   title: "Components/Text and data display/List name",

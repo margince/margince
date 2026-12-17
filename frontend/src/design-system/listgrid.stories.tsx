@@ -8,7 +8,7 @@ import { LocaleProvider } from "../i18n";
 import { Badge } from "./atoms";
 import { AvatarStack } from "./avatarstack";
 import { CellStack } from "./cellstack";
-import { CellAside, CellGloss, CellStrip } from "./listgrid";
+import { CellAside, CellGloss, CellStrip } from "./listgrid.cells";
 import { type ListColumn, ListTable } from "./listtable";
 import { ASIDE_FLOOR_CAP } from "./listtable.floors";
 

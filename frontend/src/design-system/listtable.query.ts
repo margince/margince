@@ -78,8 +78,8 @@ export type ListOrder = Readonly<{ column: string } | { words: string }>;
 
 /**
  * The order the rows are in, as the count line names it. An empty value sorts
- * last, so a first row without one means no row has one, and the rows stand in
- * the server's order for ties rather than in the column's.
+ * last, so a first row without one means no row has one. The rows then stand
+ * in the server's order for ties rather than in the column's.
  */
 export function orderOf<Row>(
   columns: readonly OrderedColumn<Row>[],

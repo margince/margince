@@ -69,7 +69,7 @@ import { useDrawnColumns } from "./listgrid.phone";
 import type { ListTableProps } from "./listtable.props";
 
 export type { ListColumn, ListSelection } from "./listcolumn";
-export { CellAside, CellGloss, CellStrip } from "./listgrid";
+export { CellAside, CellGloss, CellStrip } from "./listgrid.cells";
 export { AbsentCell, PendingCell, WithheldCell } from "./listgrid.marks";
 export { ListName } from "./listname";
 

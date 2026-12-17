@@ -153,7 +153,7 @@ export const TableMarks: Story = {
 };
 
 // A closing stage is a badge, so a won or lost deal does not read as one more
-// step of the funnel; an open stage stays plain words.
+// step of the funnel. An open stage stays plain words.
 const STAGE_LABELS = new Map<string, StageLabel>([
   ["proposal", { name: "Proposal", semantic: "open" }],
   ["won", { name: "Won", semantic: "won" }],

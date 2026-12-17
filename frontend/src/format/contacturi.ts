@@ -159,7 +159,7 @@ export function groupedPhone(number: string): string {
 }
 
 // Without each country's numbering plan the groups cannot be the national
-// ones, so they are threes, with fours at the end so no digit stands alone.
+// ones. So they are threes, with fours at the end so no digit stands alone.
 function digitGroups(national: string): string[] {
   const fours = national.length % 3;
   const sizes =

@@ -1241,6 +1241,15 @@
   width: 20px;
   height: 20px;
 }
+/* A 20px chip's monogram fills it edge to edge, so a stack's overlap cut a
+ * letter ("RO" read as "RC"). In a cell the faces stand a gap apart instead,
+ * with no ring in the ground, which a hovered or ticked row would show. */
+.lt-table td .avatar-stack-item {
+  box-shadow: none;
+}
+.lt-table td .avatar-stack-item + .avatar-stack-item {
+  margin-left: calc(var(--space-1) / 2);
+}
 /* The name's own chip at 24px, the one a 44px row holds. */
 .lt-table:not(.dense) td.lt-identity .avatar {
   width: 24px;
@@ -1327,6 +1336,9 @@
    * label that fits is never broken for an arrow hidden until the column sorts. */
   margin-inline-end: calc(var(--lt-grip-w) - var(--space-3));
   max-inline-size: 100%;
+  /* Top, not baseline: a reversed row takes its baseline from the arrow, which
+   * lifted a figure's label 1px above the plain headers. */
+  vertical-align: top;
   cursor: pointer;
 }
 .lt-sort:hover {
@@ -1742,6 +1754,10 @@
   .lt-table.lt-phonerows .lt-identity-row > .lt-select {
     grid-column: box;
   }
+  /* A loading row is no grid, so its box's place and bone stay one flex row. */
+  .lt-table.lt-phonerows tr.lt-loading .lt-identity-row {
+    display: flex;
+  }
   .lt-table.lt-phonerows .lt-identity-row > :not(.lt-select) {
     grid-column: name / fill;
   }
@@ -2109,9 +2125,9 @@
  * family that shares a ring is a family a reader can recognise. Spelling them
  * apart is how a tree ends up with ten rings for one promise.
  *
- * Inset by 2px rather than outset: each of these sits flush inside a toolbar, a
- * menu, or a table header that clips its own overflow, and an outset ring there
- * is drawn half underneath the neighbour.
+ * Inset by 2px rather than outset: each of these sits flush inside a toolbar or
+ * a menu that clips its own overflow, and an outset ring there is drawn half
+ * underneath the neighbour. A sort handle is the one exception, below.
  */
 .lt-vtab:focus-visible,
 .lt-mback:focus-visible,
@@ -2124,6 +2140,11 @@
   outline: var(--focus-ring);
   outline-offset: -2px;
   border-radius: var(--r-sm);
+}
+/* A header cell clips only past its padding, which holds the ring outside the
+ * sort button, so the ring clears the label's glyphs. */
+.lt-sort:focus-visible {
+  outline-offset: 2px;
 }
 
 /*

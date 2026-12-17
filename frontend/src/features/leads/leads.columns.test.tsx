@@ -573,7 +573,8 @@ describe("the lead's assessment", () => {
       UTC_ZONE,
       undefined,
     );
-    expect(crowdedOut(columns, 910)).toEqual(["assessment"]);
-    expect(crowdedOut(columns, 1030)).toEqual([]);
+    // The signal counts the 180px its short values take before the name grows.
+    expect(crowdedOut(columns, 950)).toEqual(["assessment"]);
+    expect(crowdedOut(columns, 1070)).toEqual([]);
   });
 });

@@ -45,11 +45,27 @@ export function widthWorthAdopting(
 function boundsOf(column: SizedColumn, floors: ColumnFloors): ColumnSize {
   const size = fittedSize(sizeOf(column), floors.fit?.[column.key]);
   const floor = floors.held[column.key] ?? 0;
+  const measured =
+    size.floorsMeasured === true && floors.onScreen[column.key] !== undefined;
   return {
     ...size,
-    min: Math.max(size.min, floor),
+    min: measured
+      ? Math.max(floor, MIN_COLUMN_WIDTH)
+      : Math.max(size.min, floor),
     max: size.max === undefined ? undefined : Math.max(size.max, floor),
   };
+}
+
+/** The width a column's widest value takes before the first room is split. */
+function aheadOf(
+  column: SizedColumn,
+  floors: ColumnFloors,
+): number | undefined {
+  const { fitsFirst } = sizeOf(column);
+  const widest = floors.fit?.[column.key];
+  return fitsFirst === undefined || widest === undefined
+    ? undefined
+    : Math.min(widest, fitsFirst);
 }
 
 function fittedSize(size: ColumnSize, widest: number | undefined): ColumnSize {
@@ -179,7 +195,12 @@ export function columnLayout(
   const firstWidths = splitFirstRoom(
     shown.filter(growsFirst).map((column) => {
       const { min, first } = boundsAt(column);
-      return { key: column.key, min, first: Math.max(first ?? min, min) };
+      return {
+        key: column.key,
+        min,
+        first: Math.max(first ?? min, min),
+        ahead: aheadOf(column, floors),
+      };
     }),
     shown
       .filter((column) => !growsFirst(column))

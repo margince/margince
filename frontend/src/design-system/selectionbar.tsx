@@ -51,8 +51,8 @@ export function SelectionCount({ count }: Readonly<{ count: number }>) {
 
 /**
  * A picker and the verb it arms, such as a new owner and Assign owner. The verb
- * is outlined until a value is picked, so it never competes with the head's one
- * filled verb for a press it cannot take yet.
+ * is outlined until a value is picked. It never competes with the head's filled
+ * verb for a press it cannot take yet.
  */
 export function PickVerb({
   pick,

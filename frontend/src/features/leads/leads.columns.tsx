@@ -51,8 +51,8 @@ function scoreDimension(lead: Lead, t: Translate) {
   return undefined;
 }
 
-// A lead with no factor on record reads 0 exactly as one whose factors net to
-// nothing; only the second names a main factor, so only its 0 is a score.
+// A lead with no factor on record reads 0, as does one whose factors net to
+// nothing. Only the second names a main factor, so only its 0 is a score.
 function scoreUnfounded(lead: Lead): boolean {
   if (lead.score_override_reason) return false;
   return (

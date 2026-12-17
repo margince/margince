@@ -13,6 +13,7 @@ import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { stubFontSet } from "./fontsloaded-testing";
+import { MIN_COLUMN_WIDTH } from "./listheader";
 import {
   AbsentCell,
   CellAside,
@@ -176,8 +177,11 @@ describe("a numeric column's floor", () => {
       cell: (row) => row.name,
     };
     const { container } = render(table(testRows(3), [name, glossed]));
-    // "€9,000" inks 60px, under the 110px default; the gloss would ink 220px.
-    await waitFor(() => expect(widthOfColumn(container, 1)).toBe("110px"));
+    // "€9,000" inks 63px, so the column is drawn at its narrowest; the gloss
+    // would ink 220px.
+    await waitFor(() =>
+      expect(widthOfColumn(container, 1)).toBe(`${MIN_COLUMN_WIDTH}px`),
+    );
   });
 
   describe("with an aside before its figure", () => {
@@ -253,7 +257,9 @@ describe("a numeric column's floor", () => {
       cell: (row) => row.name,
     };
     const { container } = render(table(testRows(3), [name, marked]));
-    await waitFor(() => expect(widthOfColumn(container, 1)).toBe("110px"));
+    await waitFor(() =>
+      expect(widthOfColumn(container, 1)).toBe(`${MIN_COLUMN_WIDTH}px`),
+    );
   });
 });
 
