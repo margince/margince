@@ -9243,7 +9243,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.channelDraftUnavailable": "Kênh này không hỗ trợ soạn nháp bằng AI.",
   "compose.draftKept": "Đã giữ các chỉnh sửa. Soạn lại khi sẵn sàng.",
   "compose.checkGroup":
-    "Email gốc liên kết với nhiều liên hệ. Kiểm tra người nhận và Cc trước khi gửi.",
+    "Email gốc liên kết với nhiều liên hệ. Kiểm tra các địa chỉ trong mục Đến và Cc trước khi gửi.",
   "compose.threadFailed":
     "Không thể tải tin nhắn. Chọn Thử lại trong chuỗi thư.",
   "compose.anchorGone": "Không thể trả lời tin nhắn đó nữa. Viết tin nhắn mới.",
