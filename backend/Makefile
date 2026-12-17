@@ -341,6 +341,16 @@ vet: composition ## Run go vet over every package, untagged (composed workspace)
 	# is excluded there. `lint-untagged` lints it; in backend/gates only this reads it.
 	$(GOWORK_COMPOSED) $(GO) vet ./...
 
+.PHONY: test-plan test-affected
+test-plan test-affected: export UNCACHED_TEST_PKGS := $(UNCACHED_TEST_PKGS)
+test-plan test-affected: export SOLO_TEST_PKGS := $(SOLO_TEST_PKGS)
+test-plan test-affected: export GATES_GOMEMLIMIT := $(GATES_GOMEMLIMIT)
+test-plan test-affected: export PLAN_BASE = $(CHECK_BASE_REF)
+test-plan: composition ## Explain which local tests the diff reaches [FILE=repo/path] [INTEGRATION=1] [FOCUS=1|smoke]
+test-affected: composition ## Explain and run the local tests the diff reaches [INTEGRATION=1] [FOCUS=1|smoke]
+test-plan test-affected:
+	@$(GOWORK_COMPOSED) python3 ../scripts/test-plan.py "$$PLAN_BASE" $(if $(filter test-affected,$@),--run) $(if $(filter 1,$(INTEGRATION)),--integration) $(if $(filter 1,$(FOCUS)),--focus) $(if $(filter smoke,$(FOCUS)),--smoke)
+
 # The passes are separate targets so `-j4` runs them side by side: the
 # uncached gates package is the longest single leg of the gate, and queued
 # behind the cached pass it put that pass's whole wall time on the critical path.

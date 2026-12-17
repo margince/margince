@@ -33,7 +33,7 @@ const isSweep = (path: string) => path.endsWith(".sweep.ts");
 
 // The modules each module is imported by, over everything `entries` reach,
 // and which of them import the compiler themselves.
-function importGraph(entries: readonly string[]) {
+export function importGraph(entries: readonly string[]) {
   const importers = new Map<string, string[]>();
   const loaders: string[] = [];
   const seen = new Set(entries);

@@ -17,6 +17,7 @@ import (
 // side. A deletion has no new line of its own, so it is kept as the line it
 // follows.
 type fileChange struct {
+	wholeFile    bool
 	changed      map[int]bool
 	deletedAfter []int
 }
@@ -25,6 +26,9 @@ type fileChange struct {
 // deletion counts only when both of its neighbours are in the range, so lines
 // removed between two declarations touch neither.
 func (c *fileChange) touches(first, last int) bool {
+	if c.wholeFile {
+		return true
+	}
 	for line := first; line <= last; line++ {
 		if c.changed[line] {
 			return true

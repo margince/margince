@@ -351,3 +351,29 @@ func TestANewIntegrationTestCostsTheListedTestsItsDiffDeletesInItsPackage(t *tes
 		}
 	}
 }
+
+func TestUnitFilesIncludeCallersAndExcludeOtherLanes(t *testing.T) {
+	const selected = "backend/thing/selected_test.go"
+	const tagged = "backend/thing/integration_test.go"
+	root := plantedTree(t, map[string]string{
+		selected: `package thing
+import "testing"
+func helper(t *testing.T) { t.Helper() }
+func TestDirect(t *testing.T) { t.Log("direct") }
+`,
+		"backend/thing/caller_test.go": `package thing
+import "testing"
+func wrap(t *testing.T) { helper(t) }
+func TestCaller(t *testing.T) { wrap(t) }
+func TestOther(t *testing.T) { t.Log("unrelated") }
+`,
+		tagged: integrationFile,
+	})
+	var out bytes.Buffer
+	if err := listUnitTests(&out, root, []string{selected, tagged}); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := strings.TrimSpace(out.String()), `{"backend/thing":["TestCaller","TestDirect"]}`; got != want {
+		t.Fatalf("unit tests = %s, want %s", got, want)
+	}
+}

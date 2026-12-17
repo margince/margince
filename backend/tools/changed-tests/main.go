@@ -21,6 +21,7 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -30,11 +31,36 @@ import (
 func main() {
 	root := flag.String("root", ".", "the repository root the diff's paths are relative to")
 	timing := flag.String("timing", "", "the integration lane's test times (scripts/integration-test-timing.txt)")
+	unitFiles := flag.Bool("unit-files", false, "list unit tests reached by the named test files, without repeat budgets")
 	flag.Parse()
-	if err := run(os.Stdin, os.Stdout, os.Stderr, *root, *timing); err != nil {
+	var err error
+	if *unitFiles {
+		err = listUnitTests(os.Stdout, *root, flag.Args())
+	} else {
+		err = run(os.Stdin, os.Stdout, os.Stderr, *root, *timing)
+	}
+	if err != nil {
 		fmt.Fprintf(os.Stderr, "changed-tests: %v\n", err)
 		os.Exit(2)
 	}
+}
+
+func listUnitTests(out io.Writer, root string, files []string) error {
+	changes := make(map[string]*fileChange, len(files))
+	for _, file := range files {
+		changes[file] = &fileChange{wholeFile: true}
+	}
+	tests, err := changedGoTests(root, changes)
+	if err != nil {
+		return err
+	}
+	units := map[string][]string{}
+	for _, test := range tests {
+		if test.lane == unitLane {
+			units[test.dir] = append(units[test.dir], test.name)
+		}
+	}
+	return json.NewEncoder(out).Encode(units)
 }
 
 func run(diff io.Reader, out, notes io.Writer, root, timing string) error {
