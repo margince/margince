@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { toMinorUnits } from "../format/minorunits";
 import type { HomeDealRow, HomeDeals } from "../lib/homedeals";
 import { meetingRow, taskRow } from "./brief.fixtures";
 import { dealRow, homeDeals, leadRow, withLeads } from "./home.fixtures";
@@ -34,7 +35,7 @@ const say = (text: string, madeBy: "rule" | "model" = "model") => ({
 });
 
 const money = (major: number) => ({
-  amount_minor: major * 100,
+  amount_minor: toMinorUnits(major, "EUR"),
   currency: "EUR",
 });
 

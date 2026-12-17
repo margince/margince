@@ -110,7 +110,7 @@ export function DailyLeads({
   const folded = data?.leads.folded;
   return (
     <section
-      className="daily-section daily-leads"
+      className="daily-section"
       id={HOME_LEADS_ID}
       aria-labelledby={titleId}
     >

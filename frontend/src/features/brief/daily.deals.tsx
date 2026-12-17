@@ -5,6 +5,7 @@ import { ArrowRight, Minus, Plus } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
+import { Heading } from "../../design-system/heading";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
@@ -40,13 +41,10 @@ type SectionRead = Parameters<typeof useSectionView>[2];
 /** How many deals of the account owner's kind the front page lists before "See all". */
 const OTHERS_ON_FRONT = 4;
 
-const TONE = {
+const TONE: Partial<Record<HomeDealRow["state"], "accent" | "ai">> = {
   act_now: "accent",
   suggested: "ai",
-  review: "default",
-  scheduled: "default",
-  waiting: "default",
-} as const satisfies Record<HomeDealRow["state"], string>;
+};
 
 /**
  * What the row's link does. A deal the reader works on opens in the Worklist,
@@ -135,9 +133,9 @@ function DealRow({
   return (
     <li className="daily-deal">
       <div className="daily-deal-main">
-        <h4 className="daily-deal-name">
+        <Heading size="small" as="h4" className="daily-deal-name">
           <DealName row={row} />
-        </h4>
+        </Heading>
         {company && companyRoute && (
           <AppLink
             className="daily-deal-company"
@@ -147,7 +145,7 @@ function DealRow({
           </AppLink>
         )}
         <p className="daily-deal-who">
-          <Badge job="status" tone={TONE[state]}>
+          <Badge job="status" tone={TONE[state] ?? "default"}>
             {dealStateWord(row, t)}
           </Badge>
           <span>{ownerText(row, t) ?? t("daily.deals.yours")}</span>
@@ -213,22 +211,23 @@ function DealGroup({
   onAllOpen?: () => void;
 }>) {
   const t = useT();
+  const plural = usePlural();
   const { locale } = useLocale();
   if (total === 0) return null;
   return (
     <div className="daily-deal-group">
       <div className="daily-deal-group-head">
-        <h3>
+        <Heading size="xxsmall" as="h3">
           {title}
           <span className="daily-count t-num">
             {rows.length < total
-              ? t("daily.deals.shown", {
+              ? plural("daily.deals.shown", total, {
                   shown: formatNumber(rows.length, locale),
                   count: formatNumber(total, locale),
                 })
               : formatNumber(total, locale)}
           </span>
-        </h3>
+        </Heading>
         {onAllOpen && (
           <button
             type="button"
@@ -259,9 +258,15 @@ export function SectionHead({
 }: Readonly<{ id: string; title: string; more?: ReactNode }>) {
   return (
     <div className="daily-section-head">
-      <h2 id={id} className="daily-section-title t-voice-lead" tabIndex={-1}>
+      <Heading
+        size="large"
+        as="h2"
+        id={id}
+        className="daily-section-title t-voice-lead"
+        tabIndex={-1}
+      >
         {title}
-      </h2>
+      </Heading>
       {more}
     </div>
   );
@@ -298,7 +303,7 @@ export function DailyDeals({
   const open = data?.header.open_deals ?? 0;
   return (
     <section
-      className="daily-section daily-deals"
+      className="daily-section"
       id={HOME_DEALS_ID}
       aria-labelledby={titleId}
     >

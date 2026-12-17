@@ -2,8 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowRight } from "lucide-react";
+import { useId } from "react";
 import { AppLink } from "../../design-system/applink";
-import { Button } from "../../design-system/atoms";
+import { Button, PendingBody } from "../../design-system/atoms";
+import { Heading } from "../../design-system/heading";
 import { ProvenanceTag } from "../../design-system/provenance";
 import { useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
@@ -163,21 +165,24 @@ function LeadStory({
     : entrySentence(entry, t);
   const amount =
     entry.kind === "deal" ? amountOf(entry.deal, locale) : undefined;
+  const titleId = useId();
   return (
-    <article className="daily-lead" aria-labelledby="daily-lead-title">
+    <article className="daily-lead" aria-labelledby={titleId}>
       <div className="daily-lead-top">
         <Kicker entry={entry} />
         {amount?.kind === "amount" && (
           <span className="daily-lead-amount t-num">{amount.text}</span>
         )}
       </div>
-      <h2
-        id="daily-lead-title"
-        className={`daily-lead-title${headline.voice ? " t-voice-lead" : ""}`}
+      <Heading
+        size="large"
+        as="h2"
+        id={titleId}
+        className={`daily-lead-title${headline.voice ? " t-voice-greeting" : ""}`}
         data-voice={headline.voice || undefined}
       >
         {headline.text}
-      </h2>
+      </Heading>
       {sentence && (
         <p
           className={`daily-lead-dek${sentence.voice ? " t-voice" : ""}`}
@@ -203,13 +208,23 @@ function QuietLead({
   pending,
 }: Readonly<{ data: HomeDeals | undefined; pending: boolean }>) {
   const t = useT();
-  if (pending) return <div className="daily-lead" aria-busy="true" />;
+  if (pending)
+    return (
+      <div className="daily-lead">
+        <PendingBody label={t("common.loading")} lines={2} />
+      </div>
+    );
   const answered = data ? everySourceAnswered(data.sections) : false;
   return (
     <article className="daily-lead daily-lead-quiet">
-      <h2 className="daily-lead-title t-voice-lead" data-voice>
+      <Heading
+        size="large"
+        as="h2"
+        className="daily-lead-title t-voice-lead"
+        data-voice
+      >
         {answered ? t("daily.priority.quiet") : t("home.sentence.unread")}
-      </h2>
+      </Heading>
     </article>
   );
 }
@@ -256,12 +271,18 @@ function UpNext({ entries }: Readonly<{ entries: readonly QueueEntry[] }>) {
   const t = useT();
   const { locale } = useLocale();
   const when = useRowWhen();
+  const titleId = useId();
   return (
-    <section className="daily-next" aria-labelledby="daily-next-title">
+    <section className="daily-next" aria-labelledby={titleId}>
       <div className="daily-next-head">
-        <h2 id="daily-next-title" className="daily-next-title t-voice">
+        <Heading
+          size="small"
+          as="h2"
+          id={titleId}
+          className="daily-next-title t-voice"
+        >
           {t("daily.upNext")}
-        </h2>
+        </Heading>
         <button
           type="button"
           className="link-button daily-arrow-link"

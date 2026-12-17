@@ -27263,10 +27263,11 @@ export const en = {
   "daily.page.deals": "Deals",
   "daily.page.leads": "Leads",
   "daily.page.meetings": "Meetings",
-  "daily.week.label": "Today's meetings",
+  "daily.week.label": "Today’s meetings",
   "daily.week.today": "Today",
   "daily.week.none": "No meetings today",
-  "daily.week.moreLabel": "{count} more meetings today",
+  "daily.week.moreLabel_one": "{count} more meeting today",
+  "daily.week.moreLabel_other": "{count} more meetings today",
   "daily.win.label": "Milestone",
   "daily.win.advanced": "moved forward.",
   "daily.win.won": "was won.",
@@ -27288,7 +27289,8 @@ export const en = {
   "daily.deals.others": "Other deals at my companies",
   "daily.deals.seeAll_one": "See {count} deal",
   "daily.deals.seeAll_other": "See all {count} deals",
-  "daily.deals.shown": "{shown} of {count}",
+  "daily.deals.shown_one": "{shown} of {count}",
+  "daily.deals.shown_other": "{shown} of {count}",
   "daily.deals.yours": "Your deal",
   "daily.deals.preview": "Preview",
   "daily.deals.details": "Details",
@@ -27314,7 +27316,7 @@ export const en = {
   "daily.drawer.keys": "↑↓ in list",
   "daily.draft.to": "To {name}",
   "daily.draft.start": "Draft email",
-  "daily.draft.self": "Write it myself",
+  "daily.draft.self": "Write it yourself",
 } as const;
 
 export type MessageKey = keyof typeof en;

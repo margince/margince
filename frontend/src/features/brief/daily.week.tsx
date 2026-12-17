@@ -2,9 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
-import { formatNumber, formatTimeOfDay } from "../../format/format";
+import { activityTimeOfDay } from "../../format/activitywhen";
+import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { replaceDial } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
@@ -28,8 +29,8 @@ export function DailyWeek({
   onOpenMeeting: (activityId: string) => void;
 }>) {
   const t = useT();
+  const plural = usePlural();
   const { locale } = useLocale();
-  const zone = useViewerZone();
   const now = useNow(60_000);
   if (!meetings) return <div className="daily-week" aria-hidden="true" />;
   const sorted = byStart([...meetings]);
@@ -49,11 +50,7 @@ export function DailyWeek({
                 data-past={started(item, now) || undefined}
                 onClick={() => onOpenMeeting(item.id)}
               >
-                {item.due_at && item.occurred_precision !== "day" && (
-                  <time className="t-num" dateTime={item.due_at}>
-                    {formatTimeOfDay(item.due_at, locale, zone)}
-                  </time>
-                )}
+                <MeetingTime item={item} />
                 <span className="daily-week-title">
                   {itemTitle(item, t, locale)}
                 </span>
@@ -66,7 +63,7 @@ export function DailyWeek({
         <button
           type="button"
           className="daily-week-more t-num"
-          aria-label={t("daily.week.moreLabel", {
+          aria-label={plural("daily.week.moreLabel", rest, {
             count: formatNumber(rest, locale),
           })}
           onClick={() => replaceDial("daily", "meetings")}
@@ -75,5 +72,24 @@ export function DailyWeek({
         </button>
       )}
     </nav>
+  );
+}
+
+/** A meeting's start on the strip; a meeting known only by its day shows none. */
+function MeetingTime({ item }: Readonly<{ item: WorklistItem }>) {
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  if (!item.due_at) return null;
+  const clock = activityTimeOfDay(
+    item.due_at,
+    item.occurred_precision,
+    locale,
+    zone,
+  );
+  if (!clock) return null;
+  return (
+    <time className="t-num" dateTime={item.due_at}>
+      {clock}
+    </time>
   );
 }

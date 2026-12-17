@@ -112,7 +112,7 @@ export function DailyOther({
     return null;
   return (
     <section
-      className="daily-section daily-other"
+      className="daily-section"
       id={HOME_OTHER_ID}
       aria-labelledby={titleId}
     >

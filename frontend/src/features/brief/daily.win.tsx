@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowRight, Minus, X } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { AppLink } from "../../design-system/applink";
+import { Heading } from "../../design-system/heading";
 import { formatMoneyWhole } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
 import { type Translator, useLocale, useT } from "../../i18n";
@@ -146,7 +147,10 @@ function WinStrip({
     >
       {!folded && <DailyPlate scene={sceneOf(milestone)} />}
       <div className="daily-win-text">
-        <p className="daily-win-title t-voice-lead" data-voice>
+        <p
+          className={`daily-win-title ${folded ? "t-voice" : "t-voice-lead"}`}
+          data-voice
+        >
           {said.name} <em>{said.outcome}</em>
         </p>
         {!folded && (
@@ -204,13 +208,19 @@ export function DailyMoved({
 }: Readonly<{ data: HomeDeals | undefined }>) {
   const t = useT();
   const recent = newestFirst(data?.progress ?? []).slice(0, MOVED_ROWS);
+  const titleId = useId();
   if (recent.length === 0) return null;
   return (
-    <section className="daily-moved" aria-labelledby="daily-moved-title">
+    <section className="daily-moved" aria-labelledby={titleId}>
       <p className="daily-moved-eyebrow">{t("daily.moved.eyebrow")}</p>
-      <h3 id="daily-moved-title" className="daily-moved-title t-voice-lead">
+      <Heading
+        size="medium"
+        as="h3"
+        id={titleId}
+        className="daily-moved-title t-voice-lead"
+      >
         {t("daily.moved.title")}
-      </h3>
+      </Heading>
       <ul>
         {recent.map((milestone) => (
           <MovedRow

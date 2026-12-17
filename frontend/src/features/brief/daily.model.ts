@@ -138,7 +138,9 @@ export function entrySentence(
     return { text: leadSentence(entry.lead, t), voice: !typed };
   }
   return undefined;
-} /**
+}
+
+/**
  * A deal's sentence. Margince's own reading is its voice; a task title or the
  * buyer's quoted words, which stand in for it, are not.
  */

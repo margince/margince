@@ -778,13 +778,15 @@ a:not([class]):focus-visible {
    label, the buyer's own words and anything the user wrote stay in the sans.
    These rules are the only reads of the voice tokens outside tokens.css
    (census/rules/voice.census.ts), so a sentence changes face in one place. */
-.t-voice {
+/* A Heading sizes itself on `[data-size]`, which outweighs a bare class. */
+.t-voice,
+.heading[data-size].t-voice {
   font: var(--fontVoice);
 }
-.t-voice-lead {
+.t-voice-lead,
+.heading[data-size].t-voice-lead {
   font: var(--fontVoiceLead);
 }
-/* A Heading sizes itself on `[data-size]`, which outweighs a bare class. */
 .t-voice-greeting,
 .heading[data-size].t-voice-greeting {
   font: var(--fontVoiceGreeting);

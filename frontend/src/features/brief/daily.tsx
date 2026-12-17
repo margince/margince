@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { Heading } from "../../design-system/heading";
 import { RecordTabs } from "../../design-system/recordtabs";
 import { formatDayLong } from "../../format/format";
 import { useNow } from "../../format/now";
@@ -196,10 +197,10 @@ function DailyHead({
   const { replaceDial } = useAddressWriters();
   return (
     <header className="daily-head" data-compact={page !== "front" || undefined}>
-      <h1 className="daily-plate-name">
+      <Heading size="xlarge" as="h1" className="daily-plate-name">
         <span className="sr-only">{t("daily.name")}</span>
         <DailyWordmark />
-      </h1>
+      </Heading>
       <div className="daily-dateline" inert={page !== "front"}>
         <div className="daily-dateline-row">
           <span className="daily-date t-voice">
@@ -242,9 +243,13 @@ function DailyColophon({ firstName }: Readonly<{ firstName: string | null }>) {
   const now = useNow(60_000);
   return (
     <footer className="daily-colophon">
-      <h2 className="daily-colophon-title t-voice-lead">
+      <Heading
+        size="medium"
+        as="h2"
+        className="daily-colophon-title t-voice-lead"
+      >
         {t("daily.end.title")}
-      </h2>
+      </Heading>
       <p className="daily-colophon-meta">
         {firstName
           ? t("daily.edition", { name: firstName })

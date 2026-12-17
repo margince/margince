@@ -34,11 +34,13 @@ type Shape = Readonly<{
 }>;
 
 /** Three plates for each kind of milestone; one event keeps its plate. */
-const SERIES = {
-  advanced: ["advance", "funicular", "viaduct"],
+const ADVANCED: readonly Scene[] = ["advance", "funicular", "viaduct"];
+/** A kind this build does not know draws as a step forward, the plainest of them. */
+const SERIES: Partial<Record<Milestone["kind"], readonly Scene[]>> = {
+  advanced: ADVANCED,
   qualified: ["flight", "beacon", "post"],
   won: ["bridge", "arch", "cup"],
-} as const satisfies Record<Milestone["kind"], readonly Scene[]>;
+};
 
 type Scene =
   | "advance"
@@ -70,10 +72,10 @@ const RAYS = Array.from({ length: 23 }, (_, index) => index);
 export function sceneOf(
   milestone: Pick<Milestone, "kind" | "event_id">,
 ): Scene {
-  const series = SERIES[milestone.kind];
+  const series = SERIES[milestone.kind] ?? ADVANCED;
   let sum = 0;
   for (const char of milestone.event_id) sum = (sum + char.charCodeAt(0)) % 997;
-  return series[sum % series.length] ?? series[0];
+  return series[sum % series.length] ?? "advance";
 }
 
 const paint = (tone: Tone | undefined, hatch: string) =>
@@ -138,7 +140,7 @@ export function DailyPlate({ scene }: Readonly<{ scene: Scene }>) {
           />
         </pattern>
       </defs>
-      <g className="daily-plate-dawn">
+      <g>
         <circle cx={sun} cy="54" r="32" style={{ fill: "var(--artSun)" }} />
         <g style={{ stroke: "var(--artGold)", strokeWidth: 1.3 }}>
           {RAYS.map((ray) => (
