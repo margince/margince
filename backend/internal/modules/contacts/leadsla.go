@@ -88,7 +88,9 @@ func leadSLAFields(now time.Time, policy leadSLAPolicy, routedAt *time.Time, cre
 // arriving through creation or import.
 var leadHasInboundSQL = auth.LiveLeadInquiryClause("lead")
 
-var leadOwesAReplySQL = "archived_at IS NULL AND first_response_at IS NULL AND " + leadHasInboundSQL
+const liveUnansweredLead = "archived_at IS NULL AND first_response_at IS NULL"
+
+var leadOwesAReplySQL = liveUnansweredLead + " AND " + leadHasInboundSQL
 
 // firstResponseAtSQL is the stamp a response at `at` earns on the lead under
 // alias, firstResponseStamp in SQL: a predicate over many leads cannot call Go.

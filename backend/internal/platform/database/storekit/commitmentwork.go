@@ -58,7 +58,7 @@ func scopedTaskClause(alias string, asOf time.Time, identities string, arg func(
 	// answered. They ask it once: the answer test is the largest part of
 	// this clause, and Postgres keeps a plan of every copy per connection.
 	unanswered := `NOT EXISTS (SELECT 1 FROM activity answered_source WHERE answered_source.id = ` + provenance.TaskSourceActivitySQL(alias) + `
- AND ` + InboundReplySQL("answered_source") + ` AND ` + AnsweredSQL("answered_source", instant) + `)`
+ AND ` + relstrength.InboundMessageSQL("answered_source") + ` AND ` + AnsweredSQL("answered_source", instant) + `)`
 	ahead := `EXISTS (SELECT 1 FROM activity prepared_meeting WHERE prepared_meeting.id = ` + alias + `.source_activity_id
  AND prepared_meeting.archived_at IS NULL AND NOT ` + occurredday.BegunSQL("prepared_meeting", instant) + `)`
 	return fmt.Sprintf(`(`+HumanOrImportedTaskSQL(alias)+` OR `+HumanWroteActivityClause(alias)+`

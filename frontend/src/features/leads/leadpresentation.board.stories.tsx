@@ -11,6 +11,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
+import type { Lead } from "./leadpresentation";
 import { LeadBoard } from "./leadpresentation.board";
 
 // A German board. A built-in origin reads in the reader's language, not as the
@@ -73,7 +74,7 @@ const eventOrigin = {
   updated_at: "2026-01-01T00:00:00Z",
 };
 
-function board(locale: Locale, shown: typeof rows) {
+function board(locale: Locale, shown: Lead[]) {
   return () => {
     installFetchStub({
       "GET /me": meRoute({ lead: ["read"] }),
@@ -121,4 +122,8 @@ export const ScoresAndCompanies: Story = { render: board("en", scored) };
 export const ScoresAndCompaniesDark: Story = {
   render: board("en", scored),
   globals: { theme: "dark" },
+};
+
+export const WaitingInTheNewStage: Story = {
+  render: board("en", [{ ...lead, assessment_status: "waiting" }]),
 };

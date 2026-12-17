@@ -66,15 +66,12 @@ internal/modules/consent/qualifyingground.go
 internal/modules/contacts/acquiredhistory.go
 internal/modules/contacts/domainvendor.go
 internal/modules/contacts/enrichcandidates.go
-internal/modules/contacts/ensureactivity.go
 internal/modules/contacts/initialsrepair.go
 internal/modules/contacts/leadslaworkflow.go
 internal/modules/deals/championcover.go
 internal/modules/deals/evidenceauthorship.go
 internal/modules/privacy/sarjudgements.go
-internal/platform/auth/leadinquiry.go
 internal/platform/database/storekit/answered.go
 internal/platform/database/storekit/commitmentwork.go
-internal/platform/database/storekit/leadengagement.go
 internal/platform/database/storekit/mailresponsibility.go
 internal/shared/kernel/correspondence/conversation.go

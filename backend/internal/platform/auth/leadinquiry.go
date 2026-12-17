@@ -3,7 +3,15 @@
 
 package auth
 
-import "github.com/margince/margince/backend/internal/shared/kernel/provenance"
+import (
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
+)
+
+// WebFormInquirySQL distinguishes an enquiry sent through a form from an internal note.
+func WebFormInquirySQL(alias string) string {
+	return "(" + alias + ".kind = 'note' AND " + alias + ".source_system = '" + provenance.WebFormSource + "')"
+}
 
 // LiveLeadInquiryClause excludes imported history and requires an incoming
 // message before automatic intake work can claim a first-response obligation.
@@ -12,8 +20,8 @@ import "github.com/margince/margince/backend/internal/shared/kernel/provenance"
 func LiveLeadInquiryClause(alias string) string {
 	return "NOT starts_with(COALESCE(" + alias + ".source_system, ''), '" + provenance.ReservedSourceSystemPrefix + "') AND EXISTS (SELECT 1 FROM activity_link incoming" +
 		" JOIN activity request ON request.id = incoming.activity_id WHERE incoming.lead_id = " + alias + ".id" +
-		" AND ((request.kind = 'email' AND request.direction = 'inbound')" +
-		" OR (request.kind = 'note' AND request.source_system = '" + provenance.WebFormSource + "'))" +
+		" AND ((request.kind = 'email' AND " + relstrength.InboundReplySQL("request") + ")" +
+		" OR " + WebFormInquirySQL("request") + ")" +
 		" AND request.archived_at IS NULL AND request.restricted_at IS NULL" +
 		" AND NOT starts_with(COALESCE(request.source_system, ''), '" + provenance.ReservedSourceSystemPrefix + "'))"
 }

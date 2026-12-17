@@ -12,6 +12,7 @@ import (
 
 // Input binds a visible snapshot to the authority needed to read it again.
 type Input struct {
+	Policy                string `json:"-"`
 	Subjects              *model.Subjects
 	Language              string
 	Check                 func(context.Context) error `json:"-"`
@@ -51,6 +52,8 @@ type ReadProof struct {
 
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
+	LeadEvidence          map[string]string `json:"lead_evidence,omitempty"`
+	WinProbability        map[string]int    `json:"win_probability,omitempty"`
 	UsedTools             bool
 	Reads                 []ReadProof `json:"reads,omitempty"`
 	Reader, Day, Revision string

@@ -961,7 +961,7 @@ Payload for email_signature.changed. A member wrote, edited or cleared the sign-
 
 Record: `activity` · version 1
 
-Payload for engagement.reply (CAP-FORMULA-1). An inbound message in a thread where we already wrote outbound is a reply. It feeds the engagement signal scoring (capture/sinkreply.go's emitReply).
+Payload for engagement.reply (CAP-FORMULA-1). A human message in a thread where we already wrote outbound is a reply. It feeds the engagement signal scoring (capture/sinkreply.go's emitReply).
 
 | Field | Type | Always present | What it is |
 |---|---|---|---|

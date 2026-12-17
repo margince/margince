@@ -47,6 +47,7 @@ here: put it in the area's word list instead. A name that no plain page uses mus
 | Docs | Google Docs, the Google editor where Meet writes meeting notes and transcripts. |
 | Docker | The container tool used to run the local stack and the images. |
 | Drive | Google Drive, where a Google account keeps its files. |
+| Dormant | A lead kept out of the active list after a long time without activity. |
 | English | The language the docs and the source catalog are written in. |
 | entity | A legal entity: one of the companies an installation trades as, each with its own name and address. |
 | EU | The European Union, whose laws several pages refer to. |

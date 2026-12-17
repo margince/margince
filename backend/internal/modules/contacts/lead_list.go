@@ -162,7 +162,7 @@ func (s *Store) ListLeads(ctx context.Context, in ListLeadsInput) ([]crmcontract
 		scan: func(rows pgx.Rows, active []fieldcatalog.Column, sorted *storekit.ListSort) ([]crmcontracts.Lead, []*string, error) {
 			return scanLeadPage(rows, active, sorted, policy, slaNow(ctx), systemtext.Locale(ctx))
 		},
-		attach: attachLeadRows,
+		attach: s.attachLeadRows,
 		cursorKey: func(last crmcontracts.Lead) (time.Time, ids.UUID) {
 			return last.CreatedAt, ids.UUID(last.Id)
 		},
@@ -269,7 +269,9 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 	if q, ok := storekit.QuickFindQuery(in.Query); ok {
 		where = append(where, leadQuickFindClause(q, arg))
 	}
-	if in.Status != nil {
+	if in.Status != nil && *in.Status == string(crmcontracts.LeadAssessmentStatusDormant) {
+		where = append(where, dormantLeadSQL(ctx, arg))
+	} else if in.Status != nil {
 		where = append(where, storekit.SQLf(leadStatusColumn+" = $%d", arg(*in.Status)))
 	}
 	if in.OwedAReply != nil && *in.OwedAReply {
@@ -310,11 +312,14 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 // attachLeadRows is what a page of leads owes each row beyond its own columns:
 // whether this caller may change it, and the tags it carries. Both reads of
 // the list attach through here.
-func attachLeadRows(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
+func (s *Store) attachLeadRows(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
 	if err := stampLeadsWritable(ctx, tx, leads); err != nil {
 		return err
 	}
 	if err := withholdUnreadableLinks(ctx, tx, leads); err != nil {
+		return err
+	}
+	if err := s.reviewPage(ctx, tx, leads); err != nil {
 		return err
 	}
 	return storekit.AttachRowTags(ctx, tx, leadEntity, leads,

@@ -6,7 +6,9 @@ package attention
 import (
 	"cmp"
 	"slices"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/homereview"
@@ -14,8 +16,9 @@ import (
 
 // HomePriorities keeps the review and the deal rows in the same order.
 type HomePriorities struct {
-	Review   crmcontracts.HomeReview
-	position map[string]int
+	Review        crmcontracts.HomeReview
+	position      map[string]int
+	probabilities map[string]int
 }
 
 // PersonalPriorities leaves unassessed work visible when a review is missing or partial.
@@ -24,6 +27,7 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 	if !found {
 		return p
 	}
+	p.probabilities = result.WinProbability
 	p.Review.Revision = &result.Revision
 	p.Review.AsOf = &result.At
 	if !result.Next.IsZero() {
@@ -43,13 +47,27 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 		if action == crmcontracts.HomeDecisionActionSkip {
 			d.Why = ""
 		}
-		p.Review.Decisions = append(p.Review.Decisions, crmcontracts.HomeDecision{Obligation: d.ID, Action: action, Why: d.Why})
+		decision := crmcontracts.HomeDecision{Obligation: d.ID, Action: action, Why: d.Why}
+		if action == crmcontracts.HomeDecisionActionAct || action == crmcontracts.HomeDecisionActionCheck {
+			decision.Headline = priorityHeadline(d.Why)
+		}
+		p.Review.Decisions = append(p.Review.Decisions, decision)
 		p.position[d.ID] = len(p.Review.Decisions)
 		if d.ID == result.First && (action == crmcontracts.HomeDecisionActionAct || action == crmcontracts.HomeDecisionActionCheck) {
 			p.Review.First = &result.First
 		}
 	}
 	return p
+}
+
+// The action is already in the reason. Older reviews may have no separate opening line.
+func priorityHeadline(why string) *string {
+	line, _, ok := strings.Cut(strings.TrimSpace(why), "\n")
+	line = strings.TrimSpace(line)
+	if !ok || line == "" || utf8.RuneCountInString(line) > 72 {
+		return nil
+	}
+	return &line
 }
 
 func reviewKey(row crmcontracts.HomeDealRow) string {
@@ -81,6 +99,9 @@ func sellerOwesAction(row *crmcontracts.HomeDealRow) bool {
 
 // Describe may explain a task, but cannot replace or dismiss a recorded obligation.
 func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow, received time.Time) {
+	if percent, ok := p.probabilities[row.Id.String()]; ok {
+		row.WinProbability = &percent
+	}
 	if row.NotRight != nil || row.PauseEndsAt != nil || row.Source.DeliveryIssue != nil {
 		return
 	}
@@ -95,6 +116,7 @@ func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow, received time.Ti
 	if newer && row.Sentence.Text != "" {
 		p.Review.Decisions[at-1].Action = crmcontracts.HomeDecisionActionUnknown
 		p.Review.Decisions[at-1].Why = ""
+		p.Review.Decisions[at-1].Headline = nil
 		return
 	}
 	if !canDescribe(row, d.Action) {

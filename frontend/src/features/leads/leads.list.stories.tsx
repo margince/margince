@@ -316,3 +316,31 @@ export const ViewPanelPhone: Story = {
   render: leads([lead(), lead({ id: "l-2", status: "contacted" })]),
   play: layoutInView,
 };
+
+export const Assessments: Story = {
+  render: leads([
+    lead({
+      assessment_status: "waiting",
+      assessment_reason: "You sent the updated order yesterday.",
+    }),
+    lead({
+      id: "l-2",
+      full_name: "Lea Meyer",
+      assessment_status: "dormant",
+      created_at: "2025-12-03T08:00:00Z",
+      updated_at: "2025-12-03T08:00:00Z",
+      score: 0,
+      score_reason: null,
+      source: "import",
+    }),
+    lead({
+      id: "l-3",
+      full_name: "Ben Hahn",
+      assessment_status: "automatic_reply",
+    }),
+  ]),
+};
+export const AssessmentsDark: Story = {
+  ...Assessments,
+  globals: { theme: "dark" },
+};

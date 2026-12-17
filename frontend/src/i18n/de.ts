@@ -6760,6 +6760,22 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.terminalPromoted": "Qualifiziert. Dieser Lead ist schreibgeschützt.",
   "lead.terminalMerged": "Zusammengeführt. Dieser Lead ist schreibgeschützt.",
   "lead.terminalArchived": "Archiviert. Dieser Lead ist schreibgeschützt.",
+  "lead.assessment.dormant": "Ruhend",
+  "lead.assessment.dormantWhy":
+    "Importierter Lead ohne erfasste Aktivität oder offene Aufgabe.",
+  "lead.assessment.prospect": "Potenzieller Kunde",
+  "lead.assessment.prospectWhy": "Noch kein laufendes Gespräch.",
+  "lead.assessment.review": "Prüfen",
+  "lead.assessment.reviewWhy":
+    "Prüfe vor der Kontaktaufnahme die letzte Aktivität.",
+  "lead.assessment.waiting": "Antwort ausstehend",
+  "lead.assessment.waitingWhy": "Dein Team hat die letzte Nachricht gesendet.",
+  "lead.assessment.failed": "Zustellung fehlgeschlagen",
+  "lead.assessment.failedWhy":
+    "Prüfe vor dem nächsten Versuch die E-Mail-Adresse.",
+  "lead.assessment.automatic": "Automatische Antwort",
+  "lead.assessment.automaticWhy":
+    "Eine automatische Antwort bestätigt kein Interesse.",
   "lead.statusNew": "Neu",
   "lead.statusContacted": "Kontaktiert",
   "lead.statusEngaged": "Im Gespräch",
@@ -27373,6 +27389,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.amount.masked": "Betrag verborgen",
   "home.row.new": "Neu",
   "home.row.verbFor": "{verb}: {title}",
+  "home.leads.dormant_one": "{count} ruhender Lead",
+  "home.leads.dormant_other": "{count} ruhende Leads",
   "home.leads.title": "Leads",
   "home.leads.meta_one": "{count} Lead für heute",
   "home.leads.meta_other": "{count} Leads für heute",
