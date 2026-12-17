@@ -86,14 +86,22 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.Ag
 		if err != nil {
 			return err
 		}
-		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !stamp.revision.IsZero() || !day.canDefer() {
+		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !stamp.revision.IsZero() || day.last == nil || day.nextTrigger() == "" {
 			return err
 		}
 		// Privacy cleanups invalidate every publication. Wait for the burst to end
 		// before spending the next hourly slot.
-		return tx.QueryRow(runCtx, `SELECT EXISTS(SELECT 1 FROM audit_log
- WHERE occurred_at>@since AND occurred_at<=@now AND action IN ('erase','anonymize','restrict'))`,
-			pgx.NamedArgs{"since": now.Add(-2 * time.Minute), "now": now}).Scan(&clearing)
+		var first, latest *time.Time
+		if err := tx.QueryRow(runCtx, `WITH changes AS (
+ SELECT occurred_at,lag(occurred_at) OVER (ORDER BY occurred_at) AS prior
+ FROM audit_log WHERE occurred_at>@since AND occurred_at<=@now AND action IN ('erase','anonymize','restrict')
+)
+SELECT max(occurred_at) FILTER (WHERE prior IS NULL OR occurred_at-prior>=@quiet::interval), max(occurred_at)
+ FROM changes`, pgx.NamedArgs{"since": now.Add(-cleanupLimit - cleanupQuiet), "now": now, "quiet": cleanupQuiet}).Scan(&first, &latest); err != nil {
+			return err
+		}
+		clearing = cleanupActive(now, first, latest)
+		return nil
 	})
 	if err != nil || clearing || day.local.IsZero() {
 		return err
@@ -168,9 +176,14 @@ func (d reviewDay) nextTrigger() string {
 	return d.triggers[d.used]
 }
 
-// Continuous erasures must not starve the first review or defer an update indefinitely.
-func (d reviewDay) canDefer() bool {
-	return d.last != nil && d.nextTrigger() != "" && d.local.Sub(*d.last) < time.Hour+10*time.Minute
+const (
+	cleanupLimit = 10 * time.Minute
+	cleanupQuiet = 2 * time.Minute
+)
+
+// Allow two quiet minutes after a cleanup, but never wait through a continuous stream.
+func cleanupActive(now time.Time, first, latest *time.Time) bool {
+	return first != nil && latest != nil && now.Sub(*latest) < cleanupQuiet && now.Sub(*first) < cleanupLimit
 }
 
 func (d reviewDay) current(trigger string) bool {

@@ -137,7 +137,7 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		}
 		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, record)
 		nameDealOwner(&fact, d, names)
-		addLaterMeeting(in, &fact, touches[d.ID].Activities, meetings)
+		addLaterMeeting(in, &fact, touches[d.ID].Activities, meetings, record)
 		if mark, ok := marks[d.ID]; ok {
 			fact.Summary += "; reader dismissed previous suggestion: " + mark.Reason
 		}

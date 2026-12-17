@@ -305,17 +305,15 @@ func TestReviewKeepsTaskDateAcrossTimeZones(t *testing.T) {
 }
 
 func TestReviewDeferralAfterErasureIsBounded(t *testing.T) {
-	last := time.Date(2026, 1, 5, 10, 0, 0, 0, time.UTC)
-	d := reviewDay{local: last.Add(time.Hour), onShift: true, triggers: dayTriggers("day")}
-	if d.canDefer() {
-		t.Fatal("first review delayed")
+	start := time.Date(2026, 1, 5, 10, 0, 0, 0, time.UTC)
+	if cleanupActive(start, nil, nil) || !cleanupActive(start, &start, &start) {
+		t.Fatal("expected a delay only for a fresh erasure")
 	}
-	d.used, d.last = 2, &last
-	if !d.canDefer() {
-		t.Fatal("did not wait for cleanup")
+	if cleanupActive(start.Add(2*time.Minute), &start, &start) {
+		t.Fatal("quiet period ended")
 	}
-	d.local = d.local.Add(10 * time.Minute)
-	if d.canDefer() || d.nextTrigger() == "" {
+	end := start.Add(10 * time.Minute)
+	if cleanupActive(end, &start, &end) {
 		t.Fatal("cleanup starved review")
 	}
 }

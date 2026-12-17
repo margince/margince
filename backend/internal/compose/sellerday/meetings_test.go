@@ -23,6 +23,17 @@ func TestOnlyALaterCalendarEntryWithTheSameVisibleSenderQualifiesTheAdvice(t *te
 	email := crmcontracts.Activity{Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindEmail, OccurredAt: mailAt, Direction: new(crmcontracts.ActivityDirectionInbound), EmailSummary: &crmcontracts.EmailSummary{CounterpartyContactId: &contact}}
 	link := crmcontracts.ActivityLink{EntityType: crmcontracts.ActivityLinkEntityTypeContact, EntityId: contact}
 	meeting := crmcontracts.Activity{Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindMeeting, OccurredAt: mailAt.AddDate(0, 0, 2), Links: &[]crmcontracts.ActivityLink{link}, Subject: new("private subject"), Body: new("private body")}
+	sameDay := meeting
+	sameDay.OccurredPrecision = crmcontracts.OccurredPrecisionOccurredPrecisionDay
+	sameDay.OccurredAt = mailAt.Add(2 * time.Hour)
+	timed := meeting
+	timed.OccurredAt = mailAt.Add(time.Hour)
+	for _, rows := range [][]crmcontracts.Activity{{sameDay, timed}, {timed, sameDay}} {
+		if got := contactMeetings(rows, time.UTC)[ids.UUID(contact)]; got.OccurredAt != timed.OccurredAt {
+			t.Fatal("date-only meeting hid a later timed entry")
+		}
+	}
+	meeting.OccurredPrecision = crmcontracts.OccurredPrecisionOccurredPrecisionDay
 	older := meeting
 	older.OccurredAt = mailAt.AddDate(0, 0, -2)
 	other := meeting
@@ -31,17 +42,17 @@ func TestOnlyALaterCalendarEntryWithTheSameVisibleSenderQualifiesTheAdvice(t *te
 	filed.Links = &[]crmcontracts.ActivityLink{link, {EntityType: crmcontracts.ActivityLinkEntityTypeDeal, EntityId: openapi_types.UUID(ids.NewV7())}}
 	hidden := meeting
 	hidden.ContentState = new(crmcontracts.ActivityContentStateWithheld)
-	for _, row := range []crmcontracts.Activity{older, other, filed, hidden} {
+	for _, row := range []crmcontracts.Activity{older, other, filed, hidden, sameDay} {
 		in := homereview.Input{Subjects: &model.Subjects{}}
 		var f homereview.Fact
-		addLaterMeeting(&in, &f, []crmcontracts.Activity{email}, contactMeetings([]crmcontracts.Activity{row}))
+		addLaterMeeting(&in, &f, []crmcontracts.Activity{email}, contactMeetings([]crmcontracts.Activity{row}, time.UTC), time.UTC)
 		if f.Summary != "" || len(in.Subjects.Activities) > 0 || len(in.Subjects.Contacts) > 0 {
 			t.Fatal("unrelated evidence", f.Summary)
 		}
 	}
 	in := homereview.Input{Subjects: &model.Subjects{}}
 	var f homereview.Fact
-	addLaterMeeting(&in, &f, []crmcontracts.Activity{email}, contactMeetings([]crmcontracts.Activity{meeting, older}))
+	addLaterMeeting(&in, &f, []crmcontracts.Activity{email}, contactMeetings([]crmcontracts.Activity{meeting, older}, time.UTC), time.UTC)
 	if !strings.Contains(f.Summary, "2026-01-07") || !strings.Contains(f.Summary, "Outcome unknown") || strings.Contains(f.Summary, "private") || f.Obligation || f.Due != "" {
 		t.Fatal(f)
 	}
