@@ -93,7 +93,10 @@ export function LogActivityForm({
   // Opened as Add task: no other kind is offered, so no date stops at today.
   onlyTasks?: boolean;
   onlyNotes?: boolean;
-  initialDraft?: Readonly<{ subject: string; body: string }>;
+  initialDraft?: Readonly<
+    Pick<ActivityDraft, "subject" | "body"> &
+      Partial<Pick<ActivityDraft, "taskType" | "aiAssisted">>
+  >;
 
   sourceActivityId?: string;
   taskToComplete?: Readonly<{ id: string; version?: number }>;

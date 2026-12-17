@@ -24,15 +24,40 @@ import {
 import type { HomeDealRow } from "../../lib/homedeals";
 import { homeDealsKey } from "../../lib/homedeals";
 import { useOpenTasks } from "../../lib/opentasks";
+import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
 import { HomeForecast } from "./home.forecast";
 import { notRightNote } from "./home.notright";
 
-function DealTasks({
-  id,
+function taskDraft(row: HomeDealRow) {
+  const suggested =
+    row.sentence.made_by === "model" ? row.sentence.text.trim() : "";
+  const [headline, ...details] = suggested.split("\n");
+  return suggested
+    ? {
+        subject: headline && headline.length <= 120 ? headline : row.name,
+        body:
+          headline && headline.length <= 120
+            ? details.join("\n").trim()
+            : suggested,
+        aiAssisted: true,
+        taskType: "review" as const,
+      }
+    : undefined;
+}
+
+export function DealTasks({
+  row,
+  check = false,
   open,
-}: Readonly<{ id: string; open: (id: string) => void }>) {
+}: Readonly<{
+  row: HomeDealRow;
+  check?: boolean;
+  open: (id: string) => void;
+}>) {
+  const id = row.id;
+  const viewer = useViewerId();
   const t = useT();
   const client = useQueryClient();
   const canRead = useCan("activity", "read");
@@ -42,28 +67,37 @@ function DealTasks({
   // elsewhere never shows Add task. A later read keeps an open form mounted.
   if (!canRead || !tasks.isSuccess) return null;
   if (tasks.isFetching && !tasks.isFetchedAfterMount) return null;
-  if (tasks.data.length)
-    return (
-      <>
-        {tasks.data.map((task) => (
-          <Button key={task.id} onClick={() => open(task.id)}>
-            {t("deal360.openTask")} · {task.subject}
-          </Button>
-        ))}
-      </>
-    );
-  return canAdd ? (
-    <LogActivityAction
-      entityType="deal"
-      entityId={id}
-      askedKind="task"
-      onLogged={() => {
-        client.invalidateQueries({ queryKey: homeDealsKey });
-        client.invalidateQueries({ queryKey: ["deal-status", id] });
-        client.invalidateQueries({ queryKey: ["activities", "deal", id] });
-      }}
-    />
-  ) : null;
+  const canPlan =
+    canAdd &&
+    (tasks.data.length === 0 ||
+      (check &&
+        viewer &&
+        tasks.data.every(
+          (task) => task.assignee_id && task.assignee_id !== viewer,
+        )));
+  return (
+    <>
+      {tasks.data.map((task) => (
+        <Button key={task.id} onClick={() => open(task.id)}>
+          {t("deal360.openTask")} · {task.subject}
+        </Button>
+      ))}
+      {canPlan && (
+        <LogActivityAction
+          initialDraft={taskDraft(row)}
+          about={row.name}
+          entityType="deal"
+          entityId={id}
+          askedKind="task"
+          onLogged={() => {
+            client.invalidateQueries({ queryKey: homeDealsKey });
+            client.invalidateQueries({ queryKey: ["deal-status", id] });
+            client.invalidateQueries({ queryKey: ["activities", "deal", id] });
+          }}
+        />
+      )}
+    </>
+  );
 }
 
 export function HomeDealDetail({
@@ -107,7 +141,7 @@ export function HomeDealDetail({
           {t("compose.why.openDeal")}
         </AppLink>
         {onOpenTask && readersOwn(row) && (
-          <DealTasks key={row.id} id={row.id} open={onOpenTask} />
+          <DealTasks key={row.id} row={row} open={onOpenTask} />
         )}
       </div>
       <dl className="home-detail-facts">

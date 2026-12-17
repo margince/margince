@@ -4748,6 +4748,8 @@
   "daily.win.close": "Đóng cột mốc",
   "daily.priority.followUp": "Xem việc theo dõi",
   "daily.priority.enquiry": "Xem yêu cầu",
+  "daily.check.private": "Trao đổi riêng",
+  "daily.check.with": "Trao đổi với {name}",
   "daily.priority.open": "Mở việc",
   "daily.priority.quiet": "Hiện không có ưu tiên nào.",
   "daily.priority.unassessed_one": "{count} deal chưa được đánh giá.",

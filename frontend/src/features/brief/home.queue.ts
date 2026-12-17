@@ -65,6 +65,19 @@ export function activeDecisions(review: HomeDeals["review"]) {
     );
 }
 
+export function dealReviewAction(
+  deal: HomeDealRow,
+  active: ReturnType<typeof activeDecisions>,
+) {
+  if (deal.pause_ends_at || deal.state === "scheduled") return undefined;
+  const task = deal.action?.task_id;
+  return active.find(
+    (d) =>
+      d.obligation === `deal:${deal.id}` ||
+      (task && d.obligation === `activity:${task}`),
+  )?.action;
+}
+
 function dealEntries(
   rows: HomeDeals["deals"],
   active: ReturnType<typeof activeDecisions>,
@@ -73,11 +86,7 @@ function dealEntries(
   for (const deal of [...rows].sort((a, b) => a.rank - b.rank)) {
     if (deal.pause_ends_at || deal.state === "scheduled") continue;
     const key = `deal:${deal.id}`;
-    const task = deal.action?.task_id;
-    const action = active.find(
-      (d) =>
-        d.obligation === key || (task && d.obligation === `activity:${task}`),
-    )?.action;
+    const action = dealReviewAction(deal, active);
     // An internal check needs no permission to contact the buyer.
     if (
       action !== "check" &&
