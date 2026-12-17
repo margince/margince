@@ -27951,7 +27951,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.check.task":
     "{name}, gibt es Neuigkeiten zu „{task}“ bei {deal}? Was ist der nächste Schritt?",
   "daily.check.question":
-    "{name}, wie steht es um {deal}? Was sollten wir als Nächstes tun?",
+    "{name}, wie steht es um {deal}? Was ist der nächste Schritt?",
   "daily.check.private": "Intern klären",
   "daily.check.with": "Mit {name} klären",
   "daily.check.copy": "Für interne Rückfrage kopieren",

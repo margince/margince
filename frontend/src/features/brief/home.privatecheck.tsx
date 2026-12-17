@@ -28,9 +28,10 @@ function CopyCheck({ text, label }: Readonly<{ text: string; label: string }>) {
     copied: t("daily.check.copied"),
     remedy: t("daily.check.failed"),
   });
+  if (!text) return null;
   return (
     <div>
-      <Button disabled={!text.trim() || copy.pending} onClick={copy.copy}>
+      <Button disabled={copy.pending} onClick={copy.copy}>
         {copy.label}
       </Button>
       {copy.notice}

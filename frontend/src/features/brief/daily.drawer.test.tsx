@@ -5,6 +5,7 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { stubClipboard } from "../../design-system/clipboard-testing";
 import { messageText } from "../../design-system/richtext-testing";
 import { en } from "../../i18n/en";
 import type { HomeDealRow } from "../../lib/homedeals";
@@ -531,9 +532,7 @@ it("offers a combined private note only for checks naming the same colleague", a
     await screen.findByRole("button", { name: "Check with Pat Reed" }),
   );
   const drawer = within(await screen.findByRole("dialog"));
-  const both = await drawer.findByRole("button", {
-    name: en["daily.check.both"],
-  });
+  const clipboard = stubClipboard("accepts");
   const first = drawer.getByRole("textbox", { name: en["daily.check.copy"] });
   expect(first).toHaveProperty(
     "value",
@@ -541,10 +540,13 @@ it("offers a combined private note only for checks naming the same colleague", a
   );
   await user.clear(first);
   await user.type(first, "Any news yet?");
+  const both = await drawer.findByRole("button", {
+    name: en["daily.check.both"],
+  });
   await user.click(both);
-  expect(await navigator.clipboard.readText()).toBe(
+  expect(clipboard.written).toEqual([
     "Any news yet?\n\nPat Reed, where do things stand on Second opportunity? What’s the next step?",
-  );
+  ]);
 });
 
 it("keeps a verified deal attachment separate from milestones and active follow-ups", () => {

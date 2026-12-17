@@ -27206,7 +27206,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.check.task":
     "{name} ơi, có tin gì về “{task}” cho {deal} chưa? Bước tiếp theo là gì?",
   "daily.check.question":
-    "{name} ơi, tình hình {deal} thế nào rồi? Chúng ta nên làm gì tiếp theo?",
+    "{name} ơi, tình hình {deal} thế nào rồi? Bước tiếp theo là gì?",
   "daily.check.private": "Trao đổi riêng",
   "daily.check.with": "Trao đổi với {name}",
   "daily.check.copy": "Sao chép để trao đổi riêng",
