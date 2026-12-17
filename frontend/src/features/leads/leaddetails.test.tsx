@@ -152,7 +152,7 @@ describe("a lead's company facts", () => {
       within(group).getByText(en["industry.logisticsTransport"]),
     ).toBeTruthy();
     expect(within(group).getByText("Germany")).toBeTruthy();
-    expect(within(group).getByText("51–200 employees")).toBeTruthy();
+    expect(within(group).getByText("51-200 employees")).toBeTruthy();
     const about = await editSection(userEvent.setup(), "About");
     expect(
       within(about).queryByRole("combobox", { name: "Industry" }),
@@ -167,7 +167,7 @@ describe("a lead's company facts", () => {
     });
     render(<LeadScreen id="l-1" />);
     const group = await openMoreDetails(userEvent.setup());
-    expect(group.getByText("1–10 employees")).toBeTruthy();
+    expect(group.getByText("1-10 employees")).toBeTruthy();
     expect(group.queryByText("Country")).toBeNull();
     expect(group.queryByText("Industry")).toBeNull();
 
@@ -204,7 +204,9 @@ describe("a lead's phone", () => {
   it("dials the number from its row", async () => {
     serve({ ...lead, phone: "+49301234567" });
     render(<LeadScreen id="l-1" />);
-    const number = await screen.findByRole("link", { name: "+49301234567" });
+    const number = await screen.findByRole("link", {
+      name: "+49\u00a0301\u00a0234\u00a0567",
+    });
     expect(number).toHaveAttribute("href", "tel:+49301234567");
   });
 });

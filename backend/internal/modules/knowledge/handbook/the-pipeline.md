@@ -367,7 +367,7 @@ A deal is single-threaded when you have exchanged messages with only one contact
 
 A deal card leads with the deal's name, with the company's name under it, then the owner's picture and the **…** menu. The picture is left out when every deal on the board has one owner, as on **Mine**. Next comes the deal's value with its win probability. A value or company you may not see shows a sign with a line through it, as a list does. Hold the mouse over it to read "Hidden for your role".
 
-At the end of that line is one warning, or the close date. A stalled deal shows the days since its last activity, such as "Stalled · 64d idle". Else a deal past its close date shows the days since that date, such as "Overdue 5d". Else the card shows the day the deal is expected to close. An open deal with no close date shows nothing there.
+At the end of that line is one warning, or the close date. A stalled deal shows the days since its last activity, such as "Stalled, idle 64 days". Else a deal past its close date shows the days since that date, such as "Overdue 5 days". Else the card shows the day the deal is expected to close. An open deal with no close date shows nothing there.
 
 A line of flags follows only when something needs you: **single-threaded**, and when mail last moved. Last, under a line, comes the one contact to reach. It shows the name, **+N** for more contacts on the deal, their buying role, and a button to write an email. The contact is the deal's champion first, then the economic buyer, then other roles; you see only contacts you may see. **Deal summary** and **Add task** are in the **…** menu.
 

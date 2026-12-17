@@ -136,7 +136,18 @@ export function createdColumn<Row extends OwnedRecord>(
     cell: (row) =>
       row.created_at ? listDay(row.created_at, locale, recordZone) : null,
     sort: "created_at",
+    // The column is often hidden, and the order means more than its header.
+    sortWords: { asc: t("table.oldestFirst"), desc: t("table.newestFirst") },
   };
+}
+
+/**
+ * The order a record list's server keeps with no sort and among ties: newest
+ * first, by creation and then id (`storekit` `ListSort.OrderBy`).
+ */
+export function recordListOrder(t: Translate) {
+  const newest = t("table.newestFirst");
+  return { unsorted: newest, ties: newest };
 }
 
 /**

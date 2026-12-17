@@ -1074,13 +1074,20 @@
   background: var(--groundHover);
 }
 
-/* A ticked row keeps a tint of the accent, lighter than the hover, so the rows
- * a bulk verb will act on can be told from the rest at a glance. */
+/* A ticked row stands above a hovered one: the accent mixed into the hover
+ * ground, a step deeper under the pointer, and an accent edge at its start.
+ * The shares stop where secondary ink still clears 4.5:1 in the light theme. */
 .lt-table tbody tr:has(> td .lt-select input:checked) td {
-  background: color-mix(in srgb, var(--accentLight) 55%, var(--ground));
+  background: color-mix(in srgb, var(--accent) 4%, var(--groundHover));
 }
 .lt-table tbody tr:has(> td .lt-select input:checked):hover td {
-  background: var(--groundHover);
+  background: color-mix(in srgb, var(--accent) 7%, var(--groundHover));
+}
+.lt-table:where(:not(.lt-phonerows))
+  tbody
+  tr:has(> td .lt-select input:checked)
+  > td:first-child {
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .lt-rowlink {
@@ -1338,6 +1345,19 @@
 }
 .lt-sort.on .lt-arrow {
   visibility: visible;
+}
+/* A header that sorts shows its arrow faintly under a pointer and on keyboard
+ * focus, so it reads apart from one that does not. No hover on touch, where a
+ * tap sorts at once and a stuck hover would linger. */
+.lt-sort:not(.on):focus-visible .lt-arrow {
+  visibility: visible;
+  opacity: 0.5;
+}
+@media (hover: hover) {
+  .lt-sort:not(.on):hover .lt-arrow {
+    visibility: visible;
+    opacity: 0.5;
+  }
 }
 .lt-arrow.up {
   transform: rotate(180deg);
@@ -1986,9 +2006,21 @@
 .lt-select > input[type="checkbox"] {
   inline-size: var(--space-4);
   block-size: var(--space-4);
+  margin: 0;
+}
+/* `SelectSlot`: the box's place where no box is drawn (a refused row, a row
+   still loading), so its name starts where the others do. The box above has no
+   browser margin, so the two are one width in every browser. */
+.lt-select-slot {
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
+  border-radius: var(--r-xs);
 }
 .lt-select {
   margin-inline-end: var(--space-3);
+}
+.lt-identity-row > .lt-bone {
+  flex: 1;
 }
 /* On a phone a press that misses the box lands on the row and opens the
    record, so a thumb gets a 44px target from a layer of the label that draws
@@ -2018,6 +2050,13 @@
   border-radius: var(--r-md);
   background: var(--bgField);
   margin-bottom: var(--space-2);
+}
+
+/* The count is what the bar is about, so it reads at body size, not as a note. */
+.lt-bulkcount {
+  font: var(--fontBody);
+  color: var(--textPrimary);
+  white-space: nowrap;
 }
 
 /* A picker is one item beside its verb. At `.input`'s full width each one took

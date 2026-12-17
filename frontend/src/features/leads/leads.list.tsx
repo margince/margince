@@ -19,6 +19,7 @@ import {
   EmptyCreateLink,
   mineEmptyLine,
   ownerColumnUnlessOneOwner,
+  recordListOrder,
   standardViews,
   useOwnerTagChips,
 } from "../../components/recordlist";
@@ -273,6 +274,7 @@ function LeadsWorkbench({
       bodyEmpty={!state.isPending && state.rows.length === 0}
       state={state}
       unit="unit.leads"
+      order={{ ...recordListOrder(t), unsorted: t("lead.queueOrder") }}
       emptyAction={
         <EmptyCreateLink
           screen="leads"
@@ -343,6 +345,7 @@ function LeadsWorkbench({
         limit: chosen.limit,
         // A closed lead takes no writes (STATE-4a): no checkbox, no verb.
         selectable: (lead) => !lead.archived_at,
+        unselectableReason: () => t("lead.closedNoBulk"),
         onChange: chosen.onChange,
         label: (lead) =>
           t("lead.bulkSelectRow", {

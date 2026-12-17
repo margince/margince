@@ -35,10 +35,10 @@ const COLUMN_SIZES = {
   numeric: { share: 0.9, min: 110, max: 200 },
   // "28. Sept. 2027" in German, the longest abbreviated date this tree ships.
   date: { share: 0.8, min: 120, max: 150 },
-  // A date led by a warning badge, "Überfällig seit 12 T" in German before it.
+  // A date led by a warning badge, "12 Tage überfällig" in German before it.
   flaggedDate: { share: 0.8, min: 210, max: 290 },
-  // A row's live signal: "Touched 13d ago", or a warning badge such as
-  // "Antwort überfällig seit 12 T", the longest in German.
+  // A row's live signal: "Touched 13 days ago", or a warning badge such as
+  // "Antwort 12 Stunden überfällig", the longest in German.
   // It grows beside the name before the name takes all the room it could:
   // "13 Dec · Send the pricing sheet" is read whole.
   signal: { share: 1.2, min: 140, max: 280, first: 280, fitsContent: true },

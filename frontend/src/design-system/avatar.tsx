@@ -15,6 +15,7 @@ export function Avatar({
   size = "sm",
   badge,
   kind = "human",
+  decorative = false,
 }: Readonly<{
   name: string;
   /**
@@ -45,6 +46,8 @@ export function Avatar({
   /** What the record is, which picks the chip's outline for its tone, logo
    *  and photo alike. A contact and a seat are both a human. */
   kind?: AvatarKind;
+  /** The name stands beside the chip, so its initials are not read out too. */
+  decorative?: boolean;
 }>) {
   const picture = photo || src;
   // An image that fails to load falls back to the monogram for the rest of
@@ -80,6 +83,7 @@ export function Avatar({
       className={classes}
       data-tone={fallback ? toneOf(identity || name) : undefined}
       data-shape={avatarShapeOf(kind)}
+      aria-hidden={decorative || undefined}
     >
       {logo ? (
         // The monogram stays underneath: it is what the chip shows until the

@@ -121,6 +121,8 @@ export function HeaderCell<Row>({
     { field: column.sort, numeric: column.numeric },
     state,
   );
+  // Unsorted, the faint arrow on hover and focus points the way a press sorts.
+  const pointing = state ?? sortState(column, next);
   return (
     <th
       className={className}
@@ -150,7 +152,7 @@ export function HeaderCell<Row>({
           size={12}
           strokeWidth={2}
           aria-hidden="true"
-          className={`lt-arrow${state === "asc" ? " up" : ""}`}
+          className={`lt-arrow${pointing === "asc" ? " up" : ""}`}
         />
       </button>
       {grip}

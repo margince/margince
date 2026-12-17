@@ -359,7 +359,7 @@ export function useColumnWidths(
     );
   };
   const { widths, ...resize } = useResizedWidths(widthsKey, measured);
-  const floorsRead = useColumnFloors(shown, head);
+  const floorsRead = useColumnFloors(shown, head, widthsKey);
   const floors = useMemo(() => floorsIn(JSON.parse(floorsRead)), [floorsRead]);
   return { ...columnLayout(shown, widths, available, floors), ...resize };
 }

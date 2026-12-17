@@ -10,6 +10,7 @@ import {
   EmptyCreateLink,
   mineEmptyLine,
   ownerColumnUnlessOneOwner,
+  recordListOrder,
   sharedEmptyLine,
   sharedWithMeView,
   signalColumn,
@@ -28,6 +29,7 @@ import { CallAction } from "../../design-system/callaction";
 import { ContactLink, CopyEmail } from "../../design-system/contactlink";
 import {
   AbsentCell,
+  ListName,
   type ListRefusal,
   useListRefusal,
   WithheldCell,
@@ -64,14 +66,14 @@ function ContactName({
   title,
 }: Readonly<{ contact: Contact; title?: string | null }>) {
   return (
-    <span className="avatar-row">
-      <Avatar identity={contact.id} name={contact.full_name} />
-      <span>
-        <strong title={contact.full_name}>{contact.full_name}</strong>
-        {title && <span className="t-caption"> · {title}</span>}
-      </span>
+    <ListName
+      kind="human"
+      identity={contact.id}
+      name={contact.full_name}
+      caption={title}
+    >
       {contact.archived_at && <ArchivedBadge />}
-    </span>
+    </ListName>
   );
 }
 
@@ -165,6 +167,7 @@ function ContactsList({
         title={pageName}
         state={state}
         unit="unit.contacts"
+        order={recordListOrder(t)}
         emptyLine={
           mineEmptyLine({ t, state, viewerId, unit: "unit.contacts" }) ??
           sharedEmptyLine({ t, state, unit: "unit.contacts" })

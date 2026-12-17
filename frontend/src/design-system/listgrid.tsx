@@ -5,7 +5,7 @@
 // biome-ignore-all lint/a11y/noRedundantRoles: display:block drops implicit table roles
 // biome-ignore-all lint/a11y/useSemanticElements: the semantic element is already in use
 
-import { type ReactNode, type RefObject, useEffect } from "react";
+import { type ReactNode, type RefObject, useEffect, useId } from "react";
 import { opensRow } from "../lib/linkclick";
 import { rememberListOrder } from "../lib/listreturn";
 import { useHash } from "../lib/router";
@@ -22,12 +22,13 @@ import {
 import "./listgrid.css";
 import { type RowFocusProps, useRowFocus } from "./listgrid.rowfocus";
 import { HeaderCell, useSortStop } from "./listheader";
-import { PageSelectBox, type SelectAll } from "./listselection";
+import { PageSelectBox, type SelectAll, SelectSlot } from "./listselection";
 import type { SortControl } from "./listsurface";
 import {
   CELL_ASIDE_CLASS,
   CELL_GLOSS_CLASS,
   CELL_STRIP_CLASS,
+  PLACEHOLDER_ROW_CLASS,
 } from "./listtable.floors";
 import {
   type ColumnLayout,
@@ -45,13 +46,18 @@ function RowSelect<Row>({
   row,
   rowKey,
   selection,
+  refusal,
 }: Readonly<{
   row: Row;
   rowKey: (row: Row) => string;
   selection?: ListSelection<Row>;
+  refusal: SlotRefusal;
 }>) {
-  if (!selection || selection.selectable?.(row) === false) {
+  if (!selection) {
     return null;
+  }
+  if (selection.selectable?.(row) === false) {
+    return <SelectSlot {...refusal} />;
   }
   return (
     <Checkbox
@@ -66,6 +72,8 @@ function RowSelect<Row>({
     />
   );
 }
+
+type SlotRefusal = Readonly<{ reason?: string; reasonId: string }>;
 
 /**
  * The identity cell's own row: the selection box and the name side by side,
@@ -85,17 +93,24 @@ function IdentityCell<Row>({
   rowKey,
   rowHref,
   selection,
+  refusal,
   children,
 }: Readonly<{
   row: Row;
   rowKey: (row: Row) => string;
   rowHref?: (row: Row) => string;
   selection?: ListSelection<Row>;
+  refusal: SlotRefusal;
   children: ReactNode;
 }>) {
   return (
     <span className="lt-identity-row">
-      <RowSelect row={row} rowKey={rowKey} selection={selection} />
+      <RowSelect
+        row={row}
+        rowKey={rowKey}
+        selection={selection}
+        refusal={refusal}
+      />
       {rowHref ? (
         // The identity cell is a real link. So the row opens every way a link
         // can (new tab, new window, bookmark, keyboard). Only the
@@ -169,9 +184,6 @@ export function CellAside({
   );
 }
 
-/** Placeholder rows while the first page loads: enough to read as a list. */
-const PLACEHOLDER_ROWS = [0, 1, 2, 3, 4];
-
 /**
  * The scrolling body and its table: the frozen edge, the column widths and the
  * header row. The rows come in as children.
@@ -187,6 +199,8 @@ export function ListGrid<Row>({
   shown,
   sort,
   all,
+  pending,
+  ticks,
   children,
 }: Readonly<{
   scrollerRef: (node: HTMLDivElement | null) => void;
@@ -201,9 +215,20 @@ export function ListGrid<Row>({
   sort?: SortControl;
   /** The selection's page box, drawn in the identity column's header. */
   all?: SelectAll;
+  /** The rows are loading. */
+  pending: boolean;
+  /** The list has a selection, so its rows take a tick or keep the box's place. */
+  ticks: boolean;
   children: ReactNode;
 }>) {
   const stop = useSortStop(shown, sort);
+  // The header keeps the box's place wherever the rows do, so its words start
+  // over the names: while the rows load, and over a page that refuses them all.
+  const box = !ticks ? undefined : all?.page.shown && !pending ? (
+    <PageSelectBox all={all} />
+  ) : (
+    <SelectSlot loading={pending} />
+  );
   return (
     <div
       className={`lt-scroll${frozen.shifted ? " shifted" : ""}`}
@@ -247,9 +272,7 @@ export function ListGrid<Row>({
                 onResizeEnd={layout.onResizeEnd}
                 tabStop={stop.key === column.key}
                 onStop={() => stop.set(column.key)}
-                lead={
-                  column.fixed && all ? <PageSelectBox all={all} /> : undefined
-                }
+                lead={column.fixed ? box : undefined}
               />
             ))}
             <td className="lt-slack" aria-hidden="true" />
@@ -278,6 +301,7 @@ export function GridBody<Row>({
   rows,
   pageRows,
   pending,
+  placeholders,
   problem,
   empty,
   ...row
@@ -286,6 +310,8 @@ export function GridBody<Row>({
     rows: readonly Row[];
     pageRows: readonly Row[];
     pending: boolean;
+    /** How many placeholder rows stand in while `pending`: a full page's. */
+    placeholders: number;
     problem?: ReactNode;
     empty: ReactNode;
   }>) {
@@ -312,16 +338,13 @@ export function GridBody<Row>({
   return (
     <>
       {pending &&
-        PLACEHOLDER_ROWS.map((placeholder) => (
-          <tr key={placeholder} className="lt-loading" role="row">
-            {/* A phone row's placeholder: the name's line and one caption line. */}
-            {(row.phone ? row.shown.slice(0, 2) : row.shown).map((column) => (
-              <td key={column.key} role="cell">
-                <span className="skeleton lt-bone" />
-              </td>
-            ))}
-            <td className="lt-slack" aria-hidden="true" />
-          </tr>
+        placeholderKeys(placeholders).map((placeholder) => (
+          <PlaceholderRow
+            key={placeholder}
+            shown={row.shown}
+            phone={row.phone}
+            selectable={selection !== undefined}
+          />
         ))}
       {!pending &&
         pageRows.map((one) => (
@@ -347,6 +370,45 @@ export function GridBody<Row>({
         </tr>
       )}
     </>
+  );
+}
+
+/** One key per placeholder row: the rows are alike and never reorder. */
+function placeholderKeys(count: number): number[] {
+  return Array.from({ length: count }, (_, index) => index);
+}
+
+/**
+ * One row's stand-in while the page loads. On a desktop row a selectable
+ * list's box keeps its place, so the names do not shift when the rows land.
+ */
+function PlaceholderRow<Row>({
+  shown,
+  phone,
+  selectable,
+}: Readonly<{
+  shown: readonly ListColumn<Row>[];
+  phone: boolean;
+  selectable: boolean;
+}>) {
+  const bone = <span className="skeleton lt-bone" />;
+  return (
+    <tr className={PLACEHOLDER_ROW_CLASS} role="row">
+      {/* A phone row's placeholder: the name's line and one caption line. */}
+      {(phone ? shown.slice(0, 2) : shown).map((column) => (
+        <td key={column.key} role="cell">
+          {column.fixed && selectable && !phone ? (
+            <span className="lt-identity-row">
+              <SelectSlot loading />
+              {bone}
+            </span>
+          ) : (
+            bone
+          )}
+        </td>
+      ))}
+      <td className="lt-slack" aria-hidden="true" />
+    </tr>
   );
 }
 
@@ -379,6 +441,13 @@ function DataRow<Row>({
   folded,
 }: RowProps<Row> & Readonly<{ row: Row; focus?: RowFocusProps }>) {
   const place: CellPlace = phone ? "phone" : folded ? "card" : "table";
+  const refusal = {
+    reasonId: useId(),
+    reason:
+      selection?.selectable?.(row) === false
+        ? selection.unselectableReason?.(row) || undefined
+        : undefined,
+  };
   const identity = (column: ListColumn<Row>) => (
     <td key={column.key} role="cell" className={cellClass(column)}>
       <IdentityCell
@@ -386,6 +455,7 @@ function DataRow<Row>({
         rowKey={rowKey}
         rowHref={rowHref}
         selection={selection}
+        refusal={refusal}
       >
         {phone
           ? asElement(cellShows(column, row, place))
@@ -398,6 +468,7 @@ function DataRow<Row>({
       <tr
         role="row"
         {...focus}
+        aria-describedby={refusal.reason ? refusal.reasonId : undefined}
         className={onRowClick ? "lt-rowlink" : undefined}
         // A control in a cell (an address, a company link) acts on its own,
         // the same rule a DataTable row keeps.

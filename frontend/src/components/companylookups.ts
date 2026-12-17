@@ -14,6 +14,7 @@ import {
 } from "../design-system/readingtone";
 import { activityDay } from "../format/activitywhen";
 import { formatDate, formatDateAbbrev, formatNumber } from "../format/format";
+import { sizeBandRange } from "../format/sizeband";
 import {
   type Locale,
   type PluralBase,
@@ -45,17 +46,16 @@ export const SIZE_BAND_OPTIONS = [
 ] as const;
 
 /**
- * One size band as a count of employees: "51–200 employees". The wire value is
+ * One size band as a count of employees: "51-200 employees". The wire value is
  * a bare range, so every screen that draws a band goes through here to say what
  * the range counts.
  */
-export function formatSizeBand(t: Translator, band: string): string {
-  return t("company.sizeBandValue", { band: sizeBandRange(band) });
-}
-
-/** A size band as a range alone, for a place whose label already says "employees". */
-export function sizeBandRange(band: string): string {
-  return band.replace("-", "–");
+export function formatSizeBand(
+  t: Translator,
+  band: string,
+  locale: Locale,
+): string {
+  return t("company.sizeBandValue", { band: sizeBandRange(band, locale) });
 }
 
 export const HEALTH_RATING_LABEL: Record<HealthRating, MessageKey> = {

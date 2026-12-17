@@ -68,7 +68,11 @@ function dragValueTo(container: HTMLElement, width: number) {
   fireEvent.pointerUp(grip, { pointerId: 1 });
 }
 
-function table(rows: Row[], shown: readonly ListColumn<Row>[] = columns) {
+function table(
+  rows: Row[],
+  shown: readonly ListColumn<Row>[] = columns,
+  widthsKey?: string,
+) {
   return (
     <StrictMode>
       <LocaleProvider initial="en">
@@ -78,6 +82,7 @@ function table(rows: Row[], shown: readonly ListColumn<Row>[] = columns) {
           columns={shown}
           rowKey={(row) => row.id}
           unit="rows"
+          widthsKey={widthsKey}
         />
       </LocaleProvider>
     </StrictMode>
@@ -286,6 +291,77 @@ describe("a fitted column's width", () => {
 
     // The signal's 140px least width, far under the long value's.
     await waitFor(() => expect(widthOfColumn(container, 1)).toBe("140px"));
+  });
+
+  it("keeps its width while the next page loads", async () => {
+    laidOutText((text) => text.length * PER_CHARACTER);
+    const shown = signalled("Reply owed for nine days");
+    const { container, rerender } = render(table(testRows(3), shown));
+    await waitFor(() =>
+      expect(
+        Number.parseFloat(widthOfColumn(container, 1) ?? ""),
+      ).toBeGreaterThan(200),
+    );
+    const loaded = widthOfColumn(container, 1);
+
+    rerender(table([], shown));
+    // The mutation observer reads the placeholder rows as a microtask.
+    await Promise.resolve();
+
+    expect(container.querySelector("tr.lt-loading")).not.toBeNull();
+    expect(widthOfColumn(container, 1)).toBe(loaded);
+  });
+
+  // A bone has no ink, and read as a value it would hold the column at 140px.
+  it("takes its kind's first width while no rows have been read", () => {
+    laidOutText((text) => text.length * PER_CHARACTER);
+    const { container } = render(table([], signalled("Won")));
+    expect(widthOfColumn(container, 1)).toBe("280px");
+  });
+});
+
+describe("a list opened again", () => {
+  it("loads into the widths its rows gave the last time", async () => {
+    laidOutText();
+    const { container, unmount } = render(
+      table(testRows(3), columns, "floors-reopened"),
+    );
+    await waitFor(() =>
+      expect(
+        Number.parseFloat(widthOfColumn(container, 1) ?? ""),
+      ).toBeGreaterThan(INK),
+    );
+    const loaded = Array.from(container.querySelectorAll("col"), (col) =>
+      col.style.getPropertyValue("width"),
+    );
+    unmount();
+
+    const again = render(table([], columns, "floors-reopened"));
+
+    expect(again.container.querySelector("tr.lt-loading")).not.toBeNull();
+    expect(
+      Array.from(again.container.querySelectorAll("col"), (col) =>
+        col.style.getPropertyValue("width"),
+      ),
+    ).toEqual(loaded);
+  });
+
+  it("leaves another list's widths alone", async () => {
+    laidOutText();
+    const { container, unmount } = render(
+      table(testRows(3), columns, "floors-measured"),
+    );
+    await waitFor(() =>
+      expect(
+        Number.parseFloat(widthOfColumn(container, 1) ?? ""),
+      ).toBeGreaterThan(INK),
+    );
+    unmount();
+
+    const other = render(table([], columns, "floors-never-loaded"));
+
+    // The numeric column's 110px default: no figure has been read for this list.
+    expect(widthOfColumn(other.container, 1)).toBe("110px");
   });
 });
 

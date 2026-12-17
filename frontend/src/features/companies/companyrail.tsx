@@ -24,7 +24,7 @@ import {
 } from "../../design-system/recorddetails";
 import type { RecordRename } from "../../design-system/recordview";
 import { CERT_LABELS, MARGIN_TIER_LABELS } from "../../format/partnervocab";
-import { type Translator, useT } from "../../i18n";
+import { type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useIndustryOptions } from "../../lib/industryoptions";
 import { labelFor } from "../../lib/labelfor";
@@ -269,6 +269,7 @@ function useAboutSection(company: Company, edit: RailEdit) {
 // fields live on the Profile tab (companyprofiledetails.tsx).
 function useAboutRows(company: Company): DetailRow[] {
   const t = useT();
+  const { locale } = useLocale();
   const industries = useIndustryOptions(company.industry);
   const optionLabel = (
     options: readonly { value: string; label: string }[],
@@ -288,7 +289,7 @@ function useAboutRows(company: Company): DetailRow[] {
   const size = optionLabel(
     SIZE_BAND_OPTIONS.map((band) => ({
       value: band,
-      label: formatSizeBand(t, band),
+      label: formatSizeBand(t, band, locale),
     })),
     company.size_band,
   );

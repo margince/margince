@@ -15,10 +15,13 @@ import {
   CellGloss,
   CellStrip,
   type ListColumn,
+  ListName,
   PendingCell,
   WithheldCell,
 } from "../../design-system/listtable";
 import type { BoardMoneyColumn } from "../../design-system/pipelineboard";
+import { StatusBadge } from "../../design-system/statusbadge";
+import { dealOutcomeKind } from "../../format/dealstatus";
 import { formatPercent } from "../../format/format";
 import { listDay, listMoney } from "../../format/listformat";
 import type { Locale, useT } from "../../i18n";
@@ -181,15 +184,28 @@ function amountCell(
   );
 }
 
-// Every deal has a stage, so a name not loaded yet is a wait, not a dash.
+/** A stage as the table names it: its words, and whether it closes a deal. */
+export type StageLabel = Pick<Stage, "name" | "semantic">;
+
+// Every deal has a stage, so a name not loaded yet is a wait, not a dash. A
+// closing stage is a status badge, so Won and Lost do not read as one more step.
 function stageCell(
   deal: Deal,
-  stageName: ReadonlyMap<string, string> | undefined,
+  stageLabels: ReadonlyMap<string, StageLabel> | undefined,
 ): ReactNode {
   if (!deal.stage_id) {
     return null;
   }
-  return stageName ? stageName.get(deal.stage_id) : <PendingCell />;
+  if (!stageLabels) {
+    return <PendingCell />;
+  }
+  const stage = stageLabels.get(deal.stage_id);
+  if (!stage || stage.semantic === "open") {
+    return stage?.name;
+  }
+  return (
+    <StatusBadge kind={dealOutcomeKind(stage.semantic)} label={stage.name} />
+  );
 }
 
 /** The close day, led by the warning when an open deal is past it. */
@@ -217,7 +233,7 @@ export function dealColumns(
   locale: Locale,
   recordZone: string,
   // Undefined while the pipeline's stages are still loading.
-  stageName: ReadonlyMap<string, string> | undefined,
+  stageLabels: ReadonlyMap<string, StageLabel> | undefined,
   owner: readonly ListColumn<Deal>[] = [ownerColumn<Deal>(t)],
 ): ListColumn<Deal>[] {
   return [
@@ -225,10 +241,9 @@ export function dealColumns(
       key: "name",
       header: t("contacts.name"),
       cell: (deal) => (
-        <span className="avatar-row">
-          <span>{deal.name}</span>
+        <ListName kind="deal" identity={deal.id} name={deal.name}>
           {deal.archived_at && <ArchivedBadge />}
-        </span>
+        </ListName>
       ),
       // Alphabetical, which a list of deals had no way to offer until the
       // API's sort vocabulary took the columns this list draws.
@@ -260,7 +275,7 @@ export function dealColumns(
       // the funnel shuffled, which is never what somebody sorting by stage
       // means.
       sort: "stage_id",
-      cell: (deal) => stageCell(deal, stageName),
+      cell: (deal) => stageCell(deal, stageLabels),
       phone: "caption",
     },
     {
@@ -306,13 +321,19 @@ export function dealColumns(
       ...signalColumn<Deal>(
         t,
         recordZone,
-        (deal, now, zone) =>
-          dealRowSignal(
+        (deal, now, zone) => {
+          const signal = dealRowSignal(
             dealSignalFacts(deal),
             lastActivityMoment(deal),
             now,
             zone,
-          ),
+          );
+          // A won or lost deal asks nothing more of anyone, so an untouched one
+          // warns of nothing.
+          return signal.kind === "neverTouched" && deal.status !== "open"
+            ? null
+            : signal;
+        },
         { key: "last_signal", sort: "last_activity_at" },
       ),
       phone: "caption",

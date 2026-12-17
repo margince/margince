@@ -1,4 +1,5 @@
 import type { Locale } from "../i18n";
+import type { AgeParts } from "./format";
 import { relativeTimeFormat } from "./formatters";
 
 /**
@@ -22,4 +23,18 @@ export function formatRelativeTime(
   return relativeTimeFormat(locale, {
     numeric: "auto",
   }).format(Math.trunc(seconds / size), unit);
+}
+
+// Always a number: the words "yesterday" and "today" are the caller's, since
+// some languages capitalize them ("Hôm qua") and they sit inside a sentence.
+const COUNTED = { numeric: "always" } as const;
+
+/** An age as a time before now: "3 days ago", "5 hours ago". */
+export function formatAgeAgo(age: AgeParts, locale: Locale): string {
+  return relativeTimeFormat(locale, COUNTED).format(-age.count, age.unit);
+}
+
+/** A span still to run as a time from now: "in 3 hours". */
+export function formatAgeAhead(age: AgeParts, locale: Locale): string {
+  return relativeTimeFormat(locale, COUNTED).format(age.count, age.unit);
 }

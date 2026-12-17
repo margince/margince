@@ -33,8 +33,8 @@ const EXTENSIONS: ReadonlyMap<string, readonly string[]> = new Map([
 ]);
 
 // Fields History words by another route, so no second table is demanded.
-// `industry` goes through industryWords. A size band is a number range that
-// reads as it is stored. `stage_meaning` is read from the stage a partner
+// `industry` goes through industryWords, a size band through sizeBandRange.
+// `stage_meaning` is read from the stage a partner
 // stands on and is never a column, so no history row holds it.
 const WORDED_ELSEWHERE = new Set(["industry", "size_band", "stage_meaning"]);
 
