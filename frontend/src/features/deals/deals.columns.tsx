@@ -15,9 +15,10 @@ import {
   CellGloss,
   CellStrip,
   type ListColumn,
+  PendingCell,
+  WithheldCell,
 } from "../../design-system/listtable";
 import type { BoardMoneyColumn } from "../../design-system/pipelineboard";
-import { FieldGuard } from "../../design-system/rbac";
 import { formatPercent } from "../../format/format";
 import { listDay, listMoney } from "../../format/listformat";
 import type { Locale, useT } from "../../i18n";
@@ -117,7 +118,7 @@ function companyCell(
   field: "company_id" | "partner_company_id",
 ): ReactNode {
   if (deal.masked_fields?.includes(field)) {
-    return <FieldGuard mode="masked" />;
+    return <WithheldCell />;
   }
   const id = deal[field];
   if (!id) {
@@ -136,7 +137,7 @@ function amountCell(
   t: ReturnType<typeof useT>,
 ): ReactNode {
   if (dealAmountWithheld(deal)) {
-    return <FieldGuard mode="masked" />;
+    return <WithheldCell />;
   }
   if (deal.amount_minor == null || !deal.currency) {
     return <AbsentCell />;
@@ -180,6 +181,17 @@ function amountCell(
   );
 }
 
+// Every deal has a stage, so a name not loaded yet is a wait, not a dash.
+function stageCell(
+  deal: Deal,
+  stageName: ReadonlyMap<string, string> | undefined,
+): ReactNode {
+  if (!deal.stage_id) {
+    return null;
+  }
+  return stageName ? stageName.get(deal.stage_id) : <PendingCell />;
+}
+
 /** The close day, led by the warning when an open deal is past it. */
 function closeCell(deal: Deal, locale: Locale, zone: string): ReactNode {
   const day = closeDayOf(deal);
@@ -204,7 +216,8 @@ export function dealColumns(
   t: ReturnType<typeof useT>,
   locale: Locale,
   recordZone: string,
-  stageName: Map<string, string>,
+  // Undefined while the pipeline's stages are still loading.
+  stageName: ReadonlyMap<string, string> | undefined,
   owner: readonly ListColumn<Deal>[] = [ownerColumn<Deal>(t)],
 ): ListColumn<Deal>[] {
   return [
@@ -238,6 +251,7 @@ export function dealColumns(
       sort: "company_id",
       cell: (deal) => companyCell(deal, "company_id"),
       phone: "caption",
+      holds: "company",
     },
     {
       key: "stage",
@@ -246,8 +260,7 @@ export function dealColumns(
       // the funnel shuffled, which is never what somebody sorting by stage
       // means.
       sort: "stage_id",
-      // Every deal has a stage, so a name not loaded yet is a wait, not a dash.
-      cell: (deal) => (deal.stage_id && stageName.get(deal.stage_id)) || "",
+      cell: (deal) => stageCell(deal, stageName),
       phone: "caption",
     },
     {
@@ -316,6 +329,7 @@ export function dealColumns(
       header: t("deal.partnerCompany"),
       sort: "partner_company_id",
       cell: (deal) => companyCell(deal, "partner_company_id"),
+      holds: "company",
     },
     { ...lastMailColumn(t, recordZone), initiallyHidden: true },
     {

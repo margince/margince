@@ -256,51 +256,154 @@ describe("CompaniesScreen — how many work here, how many deals are open", () =
     expect(within(quiet).getAllByText("0").length).toBe(2);
   });
 
-  it("says who holds the contacts a reader cannot see beside a count of 0", async () => {
+  function listOne(row: Partial<typeof company>) {
     stubFetch(async () =>
       jsonResponse({
-        data: [
-          {
-            ...company,
-            contact_count: 0,
-            hidden_contact_holders: [{ user_id: "u-1", display_name: "Dana" }],
-          },
-        ],
+        data: [{ ...company, ...row }],
         page: { next_cursor: null, has_more: false },
       }),
     );
-    render(<CompaniesScreen />);
-    await screen.findByText(
-      "Dana has contacts here you cannot see. Ask for an introduction.",
-    );
-  });
+  }
 
-  it("leaves the deal count blank when the server withheld it", async () => {
-    // A role without computed_field:read gets no key at all (STATE-4), and
-    // the column must not turn that absence into a confident 0.
-    stubFetch(async () =>
-      jsonResponse({
-        data: [{ ...company, contact_count: 3 }],
-        page: { next_cursor: null, has_more: false },
-      }),
-    );
-    render(<CompaniesScreen />);
-    const row = (await screen.findByText("Brandt Automotive GmbH")).closest(
-      "tr",
-    );
+  async function rowOf(name: string): Promise<HTMLElement> {
+    const row = (await screen.findByText(name)).closest("tr");
     if (!row) {
       throw new Error("row must render inside a table row");
     }
-    expect(within(row).getByText("3")).toBeTruthy();
-    expect(within(row).queryByText("0")).toBeNull();
-    // Blank, not the dash: the dash says a count is known to be empty.
+    return row;
+  }
+
+  function cellOf(row: HTMLElement, header: string): HTMLElement {
     const column = screen
       .getAllByRole("columnheader")
-      .findIndex((header) =>
-        header.textContent?.startsWith(englishCopy["company.openDealCount"]),
+      .findIndex((cell) => cell.textContent?.startsWith(header));
+    const cell = row.querySelectorAll("td")[column];
+    if (column < 0 || !cell) {
+      throw new Error(`no "${header}" cell in the row`);
+    }
+    return cell;
+  }
+
+  it("keeps a count of 0 beside a press that names who holds the hidden contacts", async () => {
+    const user = userEvent.setup();
+    listOne({
+      contact_count: 0,
+      hidden_contact_holders: [{ user_id: "u-1", display_name: "Dana" }],
+    });
+    render(<CompaniesScreen />);
+    const contacts = cellOf(
+      await rowOf("Brandt Automotive GmbH"),
+      englishCopy["company.contactCount"],
+    );
+    expect(contacts).toHaveTextContent(/^0/);
+    // The sentence waits behind the press, so it never sets the column's width.
+    expect(
+      screen.queryByText(/have contacts here you cannot see/),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      within(contacts).getByRole("button", {
+        name: "1 colleague has contacts here you cannot see",
+      }),
+    );
+    expect(
+      await screen.findByText(
+        "Dana has contacts here you cannot see. Ask for an introduction.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows three holders’ faces and folds the rest into +N", async () => {
+    listOne({
+      contact_count: 2,
+      hidden_contact_holders: [
+        { user_id: "u-1", display_name: "Dana Kroll" },
+        { user_id: "u-2", display_name: "Minh Tran" },
+        { user_id: "u-3", display_name: "Rosie Abel" },
+        { user_id: "u-4", display_name: "Max Ude" },
+        { user_id: "u-5", display_name: "Rep Two" },
+      ],
+    });
+    render(<CompaniesScreen />);
+    const holders = within(
+      cellOf(
+        await rowOf("Brandt Automotive GmbH"),
+        englishCopy["company.contactCount"],
+      ),
+    ).getByRole("button", {
+      name: "5 colleagues have contacts here you cannot see",
+    });
+    expect(holders).toHaveTextContent("DK");
+    expect(holders).toHaveTextContent("RA");
+    expect(holders).not.toHaveTextContent("MU");
+    expect(holders).toHaveTextContent("+2");
+  });
+
+  it("closes the holders’ sentence on Escape and gives focus back to its press", async () => {
+    const user = userEvent.setup();
+    listOne({
+      contact_count: 1,
+      hidden_contact_holders: [
+        { user_id: "u-1", display_name: "Dana" },
+        { user_id: "u-2", display_name: "Minh" },
+      ],
+    });
+    render(<CompaniesScreen />);
+    await rowOf("Brandt Automotive GmbH");
+    const press = screen.getByRole("button", {
+      name: "2 colleagues have contacts here you cannot see",
+    });
+    press.focus();
+    await user.keyboard("{Enter}");
+    const sentence =
+      "Dana and Minh have contacts here you cannot see. Ask for an introduction.";
+    expect(await screen.findByText(sentence)).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByText(sentence)).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(press).toHaveFocus());
+  });
+
+  it("opens the holders’ sentence without opening the company", async () => {
+    const user = userEvent.setup();
+    listOne({
+      contact_count: 0,
+      hidden_contact_holders: [{ user_id: "u-1", display_name: "Dana" }],
+    });
+    render(<CompaniesScreen />);
+    await rowOf("Brandt Automotive GmbH");
+    await user.click(
+      screen.getByRole("button", {
+        name: "1 colleague has contacts here you cannot see",
+      }),
+    );
+    const sentence = await screen.findByText(
+      "Dana has contacts here you cannot see. Ask for an introduction.",
+    );
+    await user.click(sentence);
+    expect(window.location.hash).not.toContain(company.id);
+    // The same row still opens from any other cell.
+    await user.click(screen.getByText("Brandt Automotive GmbH"));
+    await waitFor(() => expect(window.location.hash).toContain(company.id));
+  });
+
+  it("marks the counts the server withheld as hidden, never as 0 or the dash", async () => {
+    // A role without the grants gets no key at all, and the column must not
+    // turn that absence into a confident 0.
+    listOne({ contact_count: undefined, open_deal_count: undefined });
+    render(<CompaniesScreen />);
+    const row = await rowOf("Brandt Automotive GmbH");
+    for (const header of [
+      englishCopy["company.contactCount"],
+      englishCopy["company.openDealCount"],
+    ]) {
+      expect(cellOf(row, header)).toHaveTextContent(
+        englishCopy["state.withheld"],
       );
-    expect(column).toBeGreaterThan(0);
-    expect(row.querySelectorAll("td")[column]).toHaveTextContent(/^$/);
+    }
+    expect(within(row).queryByText("0")).toBeNull();
   });
 });
 

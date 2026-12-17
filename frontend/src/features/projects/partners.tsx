@@ -14,8 +14,7 @@ import {
 } from "../../components/listquery";
 import { Badge } from "../../design-system/atoms";
 import type { ListChip } from "../../design-system/listsurface";
-import { CellStrip } from "../../design-system/listtable";
-import { FieldGuard } from "../../design-system/rbac";
+import { CellStrip, WithheldCell } from "../../design-system/listtable";
 import { useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
 import { isOption } from "../../lib/options";
@@ -162,20 +161,15 @@ export function PartnersScreen() {
           {
             key: "tier",
             header: t("partner.marginTier"),
-            // A withheld tier is not an empty one, so it reads as masked.
-            cell: (partner: Partner) => (
-              <FieldGuard
-                mode={
-                  partner.masked_fields?.includes("margin_tier")
-                    ? "masked"
-                    : "visible"
-                }
-              >
-                {partner.margin_tier
-                  ? t(labelFor(MARGIN_TIER_LABELS, partner.margin_tier))
-                  : null}
-              </FieldGuard>
-            ),
+            // A withheld tier is not an empty one.
+            cell: (partner: Partner) => {
+              if (partner.masked_fields?.includes("margin_tier")) {
+                return <WithheldCell />;
+              }
+              return partner.margin_tier
+                ? t(labelFor(MARGIN_TIER_LABELS, partner.margin_tier))
+                : null;
+            },
           },
           {
             key: "stage",

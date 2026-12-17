@@ -185,6 +185,17 @@ export const LongNames: Story = {
   ]),
 };
 
+/**
+ * A lead linked to a company this seat may not read reads hidden, as no typed
+ * name stands in. A lead that names no company reads not set.
+ */
+export const CompanyHidden: Story = {
+  render: leads([
+    lead({ company_id: "o-hidden", company_name: null }),
+    lead({ id: "l-2", full_name: "Mira Hoang", company_name: null }),
+  ]),
+};
+
 // A worked lead, and one known only by its address with nothing on it yet.
 const phoneQueue = [
   lead({

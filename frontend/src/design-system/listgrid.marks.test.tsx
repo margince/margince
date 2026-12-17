@@ -8,6 +8,8 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../i18n/en";
+import { FOLD_MAX_WIDTH } from "../lib/viewport";
+import { stubWindowWidth } from "../testing/phonerow.testkit";
 import { blankColumns, cellShows } from "./listgrid.marks";
 import {
   AbsentCell,
@@ -21,6 +23,7 @@ import { render } from "./listtable.testkit";
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 type Person = { id: string; name: string; value: ReactNode };
@@ -136,14 +139,8 @@ describe("cellShows", () => {
     folded?: () => ReactNode,
   ): ListColumn<null> => ({ key: "value", header: "Value", cell, folded });
 
-  it("leaves every mark and every empty value out of a card and a phone row", () => {
-    for (const content of [
-      <AbsentCell key="a" />,
-      <WithheldCell key="w" />,
-      <PendingCell key="p" />,
-      null,
-      "",
-    ]) {
+  it("leaves every empty value out of a card and a phone row", () => {
+    for (const content of [null, undefined, "", false]) {
       expect(
         cellShows(
           column(() => content),
@@ -172,12 +169,73 @@ describe("cellShows", () => {
   });
 });
 
+// A column's own component, such as one that asks the reader's grants: the
+// grid sees only this element, never the mark it draws.
+function Filed({ mark }: Readonly<{ mark: ReactNode }>) {
+  return mark;
+}
+
+const MARKS = [
+  <AbsentCell key="a" />,
+  <WithheldCell key="w" />,
+  <PendingCell key="p" />,
+];
+
+describe("a mark off a table row", () => {
+  it("is drawn in a table row, from inside a column's own component too", () => {
+    people(MARKS.map((mark) => <Filed key={mark.key} mark={mark} />));
+    for (const index of [0, 1, 2]) {
+      expect(
+        valueCell(`Person ${index}`).querySelector(".lt-mark"),
+      ).not.toBeNull();
+    }
+  });
+
+  it("leaves a folded card's cell empty, however deep it is drawn", () => {
+    stubWindowWidth(FOLD_MAX_WIDTH);
+    people([
+      ...MARKS,
+      ...MARKS.map((mark) => <Filed key={mark.key} mark={mark} />),
+    ]);
+    for (const index of [0, 1, 2, 3, 4, 5]) {
+      expect(valueCell(`Person ${index}`)).toBeEmptyDOMElement();
+    }
+  });
+
+  it("leaves a phone row's caption without the fact", () => {
+    stubWindowWidth(FOLD_MAX_WIDTH);
+    const { container } = render(
+      <ListTable
+        rows={MARKS.map((mark, index) => ({ id: `p${index}`, mark }))}
+        columns={[
+          { key: "name", header: "Name", fixed: true, cell: (row) => row.id },
+          {
+            key: "mark",
+            header: "Tags",
+            phone: "caption",
+            cell: (row) => <Filed mark={row.mark} />,
+          },
+        ]}
+        rowKey={(row) => row.id}
+        unit="people"
+      />,
+    );
+    const facts = container.querySelectorAll(".lt-fact");
+    expect(facts).toHaveLength(3);
+    for (const fact of facts) {
+      expect(fact).toBeEmptyDOMElement();
+    }
+  });
+});
+
 describe("a blank a column draws itself", () => {
   const wrapsNothing: Partial<Pick<ListColumn<Person>, "cell" | "verbs">> = {
     cell: () => <span title="nothing">{null}</span>,
   };
 
   it("is named by its column", () => {
+    // The blank is this case's subject, so its report is not a failure here.
+    vi.spyOn(console, "error").mockImplementation(() => {});
     const { container } = people(["x"], wrapsNothing);
     const table = container.querySelector("table");
     if (!table) {

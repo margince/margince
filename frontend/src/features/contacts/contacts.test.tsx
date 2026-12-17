@@ -52,14 +52,17 @@ const WRITES_CONTACTS: GrantSpec = {
   contact: ["read", "create", "update"],
 };
 
-function render(ui: ReactNode) {
+// A seat that may also read relationship edges, the grant an employer rides on.
+const READS_EMPLOYERS: GrantSpec = {
+  ...WRITES_CONTACTS,
+  relationship: ["read"],
+};
+
+function render(ui: ReactNode, allow: GrantSpec = WRITES_CONTACTS) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  client.setQueryData(
-    ["me"],
-    meFixture({ rowScope: "all", allow: WRITES_CONTACTS }),
-  );
+  client.setQueryData(["me"], meFixture({ rowScope: "all", allow }));
   return rtlRender(
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">{ui}</LocaleProvider>
@@ -236,19 +239,30 @@ describe("ContactsScreen (B-EP09.10a)", () => {
         });
       }),
     );
-    render(<ContactsScreen />);
+    render(<ContactsScreen />, READS_EMPLOYERS);
     await waitFor(() => expect(screen.getByText("Brandt AG")).toBeTruthy());
     // The name rides on the contact row, so the column costs no second read:
     // one company per contact would otherwise be one fetch per row.
     expect(urls.filter((url) => url.includes("/companies"))).toHaveLength(0);
-    // A contact whose employer the wire withheld — no edge grant, no grant on
-    // that account, or nobody has recorded one — states nothing. A dash would
-    // read as "works nowhere", which is the one thing an absent field does
-    // not say.
-    const bruno = screen.getByText("Bruno Klein").closest("tr");
-    const headers = screen.getAllByRole("columnheader");
-    const company = headers.findIndex((th) => th.textContent === "Company");
-    expect(bruno?.children[company]?.textContent).toBe("");
+    expect(companyCellOf("Bruno Klein")).toHaveTextContent(
+      englishCopy["field.unset"],
+    );
+  });
+
+  // The wire sends no employer at all to a role without the edge grant, so an
+  // absent one there is hidden, not empty.
+  it("marks the employer hidden for a reader who may not read edges", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({ data: [anna], page: { next_cursor: null } }),
+      ),
+    );
+    render(<ContactsScreen />);
+    await screen.findByText("Anna Weber");
+    expect(companyCellOf("Anna Weber")).toHaveTextContent(
+      englishCopy["state.withheld"],
+    );
   });
 
   // The row opens the CONTACT; the company cell opens the COMPANY. Two
@@ -765,3 +779,11 @@ describe("ContactsScreen — a row on a phone", () => {
     }
   });
 });
+
+// The Company cell of the row that names `contact`.
+function companyCellOf(contact: string): Element | undefined {
+  const row = screen.getByText(contact).closest("tr");
+  const headers = screen.getAllByRole("columnheader");
+  const company = headers.findIndex((th) => th.textContent === "Company");
+  return row?.children[company];
+}

@@ -62,7 +62,8 @@ export { narrowingSignature } from "./listtable.paging";
 // Generic on purpose: nothing here knows what a CRM record is, which is why
 // contacts, companies, leads, deals, products and partners share it.
 import { useDisplayRows } from "./listdisplaymenu";
-import { EmptyRow, GridBody, ListGrid } from "./listgrid";
+import { GridBody, ListGrid } from "./listgrid";
+import { EmptyRow } from "./listgrid.empty";
 import { useBlankCellReport } from "./listgrid.marks";
 import { useDrawnColumns } from "./listgrid.phone";
 import type { ListTableProps } from "./listtable.props";

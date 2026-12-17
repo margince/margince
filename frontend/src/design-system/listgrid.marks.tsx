@@ -3,10 +3,11 @@
 
 import { EyeOff } from "lucide-react";
 import {
-  isValidElement,
+  createContext,
   type MouseEvent,
   type ReactNode,
   type RefObject,
+  useContext,
   useEffect,
   useRef,
 } from "react";
@@ -18,11 +19,29 @@ import { CELL_MARK_CLASS } from "./listtable.floors";
 import { useDetailTooltip } from "./tooltip";
 
 /**
+ * Where a cell is drawn: a table row, a row folded into a labelled card, or a
+ * phone row. A phone row says what `folded` gives in place of the cell.
+ */
+export type CellPlace = "table" | "card" | "phone";
+
+/** The place of the row a mark is drawn in; outside a list row, a table's. */
+export const CellPlaceContext = createContext<CellPlace>("table");
+
+// A card or a phone row has no column for a mark to hold. Each mark asks here,
+// so one a column's own component draws deep in its cell leaves itself out too.
+function useMarkShown(): boolean {
+  return useContext(CellPlaceContext) === "table";
+}
+
+/**
  * A cell whose value is known to be empty: a quiet dash, "Not set" to a screen
  * reader. An element, so a value that reads as the dash stays a value.
  */
 export function AbsentCell() {
   const t = useT();
+  if (!useMarkShown()) {
+    return null;
+  }
   return (
     <span className={CELL_MARK_CLASS}>
       <span aria-hidden="true">{ABSENT}</span>
@@ -36,6 +55,9 @@ export function WithheldCell() {
   const t = useT();
   const label = t("state.withheld");
   const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(label, false);
+  if (!useMarkShown()) {
+    return null;
+  }
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: not a control; it only keeps a press for its tip
     // biome-ignore lint/a11y/useKeyWithClickEvents: a key never reaches it, and its words are in the cell
@@ -60,21 +82,14 @@ function keepFromRow(event: MouseEvent<HTMLSpanElement>) {
 /** A value still on its way: a sliver the width of a short word. */
 export function PendingCell() {
   const t = useT();
+  if (!useMarkShown()) {
+    return null;
+  }
   return (
     <span className={`${CELL_MARK_CLASS} lt-pending`}>
       <Skeleton inline width="3em" height={10} label={t("list.cell.pending")} />
     </span>
   );
-}
-
-const MARKS: ReadonlySet<unknown> = new Set([
-  AbsentCell,
-  WithheldCell,
-  PendingCell,
-]);
-
-function isMark(content: ReactNode): boolean {
-  return isValidElement(content) && MARKS.has(content.type);
 }
 
 function isBlank(content: ReactNode): boolean {
@@ -87,14 +102,8 @@ function isBlank(content: ReactNode): boolean {
 }
 
 /**
- * Where a cell is drawn: a table row, a row folded into a labelled card, or a
- * phone row. A phone row says what `folded` gives in place of the cell.
- */
-export type CellPlace = "table" | "card" | "phone";
-
-/**
  * A table cell with a value to mark never draws a blank. A card or a phone row
- * has no column for a mark to hold, so it leaves every mark out.
+ * leaves an empty value out, and each mark leaves itself out there.
  */
 export function cellShows<Row>(
   column: ListColumn<Row>,
@@ -104,7 +113,7 @@ export function cellShows<Row>(
   const said = place === "phone" ? column.folded?.(row) : undefined;
   const content = said === undefined ? column.cell(row) : said;
   if (place !== "table") {
-    return isBlank(content) || isMark(content) ? null : content;
+    return isBlank(content) ? null : content;
   }
   return isBlank(content) && !column.verbs ? <AbsentCell /> : content;
 }

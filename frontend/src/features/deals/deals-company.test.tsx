@@ -41,6 +41,8 @@ type CompanyRow = {
 };
 
 const MASK = "Masked value";
+// What a table cell says for a value the reader's role may not see.
+const WITHHELD = englishCopy["state.withheld"];
 
 const stages: Stage[] = [
   {
@@ -597,9 +599,7 @@ describe("the deals table's company columns", () => {
       expect(screen.getByText("Fleet retrofit")).toBeTruthy(),
     );
     expect(
-      within(cellUnder("Company", "Fleet retrofit")).getByRole("img", {
-        name: MASK,
-      }),
+      within(cellUnder("Company", "Fleet retrofit")).getByText(WITHHELD),
     ).toBeTruthy();
   });
 
@@ -628,8 +628,8 @@ describe("the deals table's company columns", () => {
       expect(screen.getByText("Fleet retrofit")).toBeTruthy(),
     );
     const cell = cellUnder("Company", "Fleet retrofit");
-    expect(cell.textContent).toBe("—");
-    expect(within(cell).queryByRole("img", { name: MASK })).toBeNull();
+    expect(within(cell).getByText(englishCopy["field.unset"])).toBeTruthy();
+    expect(within(cell).queryByText(WITHHELD)).toBeNull();
   });
 
   // The partner column carries the same refusal: a commission is priced from
@@ -659,9 +659,7 @@ describe("the deals table's company columns", () => {
     expect(
       within(
         cellUnder(englishCopy["deal.partnerCompany"], "Fleet retrofit"),
-      ).getByRole("img", {
-        name: MASK,
-      }),
+      ).getByText(WITHHELD),
     ).toBeTruthy();
   });
 });
@@ -820,7 +818,7 @@ describe("the deals table", () => {
     render(<DealsScreen />);
 
     expect(await screen.findByText("Fleet retrofit")).toBeTruthy();
-    expect(screen.getByRole("img", { name: MASK })).toBeTruthy();
+    expect(screen.getByText(WITHHELD)).toBeTruthy();
   });
 });
 

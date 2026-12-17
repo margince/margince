@@ -4281,6 +4281,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "company.website": "Trang web",
   "company.contactCount": "Liên hệ",
   "company.openDealCount": "Deal đang mở",
+  "company.hiddenContactHolders_one":
+    "{count} đồng nghiệp có liên hệ ở đây mà bạn không xem được",
+  "company.hiddenContactHolders_other":
+    "{count} đồng nghiệp có liên hệ ở đây mà bạn không xem được",
   // Offered only where there is no partner programme yet: the tab that holds
   // the form appears once one exists, so this is how the first one is made.
   // Where the account stands with us, and what it is to us — the two
@@ -22284,7 +22288,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lists.head.pulse":
     "Kể từ lần truy cập gần nhất: {entered} vào, {left} rời đi",
   "lists.members.new": "Mới",
-  "lists.members.hidden": "\u0110\u00e3 \u1ea9n",
   "lists.members.addedBy": "Người thêm",
   "lists.members.addedOn": "Ng\u00e0y th\u00eam",
   "lists.members.note": "Ghi ch\u00fa",

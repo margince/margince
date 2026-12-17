@@ -237,7 +237,8 @@ export function ProductsAdmin() {
     key: "status",
     header: t("product.status"),
     sort: "active",
-    cell: (p: Product) => <ProductStatus product={p} />,
+    cell: (p: Product) =>
+      productStatus(p) === null ? null : <ProductStatus product={p} />,
   };
 
   // The per-row affordances, in a column that exists only while at least one of

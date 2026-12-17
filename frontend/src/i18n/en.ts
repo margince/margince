@@ -4327,6 +4327,10 @@ export const en = {
   "company.website": "Website",
   "company.contactCount": "Contacts",
   "company.openDealCount": "Open deals",
+  "company.hiddenContactHolders_one":
+    "{count} colleague has contacts here you cannot see",
+  "company.hiddenContactHolders_other":
+    "{count} colleagues have contacts here you cannot see",
   // Where the account stands with us, and what it is to us — the two
   // questions the retired classification answered with one value.
   "company.lifecycle": "Lifecycle",
@@ -22557,7 +22561,6 @@ export const en = {
     "Last checked {when}. It matched too many records to record who joined and left.",
   "lists.head.pulse": "Since your last visit: {entered} joined, {left} left",
   "lists.members.new": "New",
-  "lists.members.hidden": "Hidden",
   "lists.members.addedBy": "Added by",
   "lists.members.addedOn": "Added on",
   "lists.members.note": "Note",

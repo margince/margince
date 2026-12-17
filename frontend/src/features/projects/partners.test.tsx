@@ -631,7 +631,7 @@ describe("PartnersScreen", () => {
     ).toBeTruthy();
   });
 
-  it("shows each partner's margin tier, and a withheld tier as masked", async () => {
+  it("shows each partner's margin tier, and a withheld tier as hidden", async () => {
     stubFetch(async () =>
       jsonResponse({
         data: [
@@ -652,9 +652,7 @@ describe("PartnersScreen", () => {
       await screen.findByRole("columnheader", { name: "Margin tier" }),
     ).toBeTruthy();
     await waitFor(() => expect(screen.getByText("o-2")).toBeTruthy());
-    expect(screen.getAllByLabelText(englishCopy["rbac.masked"])).toHaveLength(
-      1,
-    );
+    expect(screen.getAllByText(englishCopy["state.withheld"])).toHaveLength(1);
   });
 
   it("says how to add a partner when there is none, on the empty line itself", async () => {

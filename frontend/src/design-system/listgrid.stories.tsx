@@ -153,6 +153,8 @@ const counted: Counted[] = [
       { name: "Rep One", identity: "u1" },
       { name: "Rep Two", identity: "u2" },
       { name: "Lars Weber", identity: "u3" },
+      { name: "Ines Roth", identity: "u4" },
+      { name: "Tomas Berg", identity: "u5" },
     ],
   },
   { id: "c2", name: "Nordlicht Logistik GmbH", contacts: "3", holders: [] },
@@ -185,7 +187,7 @@ export const AsideBesideAFigure: Story = {
                   <span>{company.contacts}</span>
                   {company.holders.length > 0 && (
                     <CellAside>
-                      <AvatarStack contacts={company.holders} max={2} />
+                      <AvatarStack contacts={company.holders} max={5} />
                     </CellAside>
                   )}
                 </>
@@ -199,14 +201,17 @@ export const AsideBesideAFigure: Story = {
     </LocaleProvider>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, the figure keeps the column's width and stays whole
+    // browser: layout, an aside wider than the room is cut, not the figure
     const figure = await within(canvasElement).findByText("12");
     const cell = figure.closest("td");
-    await waitFor(() =>
+    await waitFor(() => {
+      expect(cell?.scrollWidth).toBeGreaterThan(cell?.clientWidth ?? 0);
       expect(figure.getBoundingClientRect().left).toBeGreaterThanOrEqual(
         cell?.getBoundingClientRect().left ?? 0,
-      ),
-    );
+      );
+    });
+    // An ellipsis on the cell would end the line at the figure and drop the aside.
+    expect(cell ? getComputedStyle(cell).textOverflow : "").toBe("clip");
   },
 };
 

@@ -881,6 +881,11 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+/* An aside is cut at the column's edge. An ellipsis on the cell would instead
+ * end the line at the figure, which it eats into, and drop the aside. */
+.lt-table td:has(> .lt-aside) {
+  text-overflow: clip;
+}
 /* A gloss under a figure wraps instead: the figure holds the column's floor. */
 .lt-table td .lt-gloss {
   white-space: normal;

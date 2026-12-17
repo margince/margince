@@ -4425,6 +4425,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "company.website": "Website",
   "company.contactCount": "Kontakte",
   "company.openDealCount": "Offene Deals",
+  "company.hiddenContactHolders_one":
+    "{count} Mitglied hat hier Kontakte, die du nicht sehen kannst",
+  "company.hiddenContactHolders_other":
+    "{count} Mitglieder haben hier Kontakte, die du nicht sehen kannst",
   // Nur dort angeboten, wo es noch kein Partnerprogramm gibt: der Tab mit dem
   // Formular erscheint erst, wenn eines besteht — so entsteht das erste.
   // Wo der Account bei uns steht, und was er für uns ist — die zwei Fragen,
@@ -22895,7 +22899,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lists.head.pulse":
     "Seit deinem letzten Besuch: {entered} hinzugekommen, {left} weggefallen",
   "lists.members.new": "Neu",
-  "lists.members.hidden": "Verborgen",
   "lists.members.addedBy": "Hinzugef\u00fcgt von",
   "lists.members.addedOn": "Hinzugef\u00fcgt am",
   "lists.members.note": "Notiz",

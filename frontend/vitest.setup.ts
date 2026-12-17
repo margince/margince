@@ -315,6 +315,28 @@ afterEach(() => {
   }
 });
 
+// A list cell that drew a blank FAILS its case. ListTable names it only in the
+// browser log, which a passing run never shows.
+const blankCells: string[] = [];
+const consoleError = console.error;
+console.error = (...args: unknown[]) => {
+  const said = args.map(String).join(" ");
+  if (said.includes("drew a blank cell")) {
+    blankCells.push(said);
+  }
+  consoleError(...args);
+};
+afterEach(() => {
+  const drawn = blankCells.splice(0);
+  if (drawn.length > 0) {
+    throw new Error(drawn.join("\n"));
+  }
+});
+// A thread runs many files on one console, so each file hands it back.
+afterAll(() => {
+  console.error = consoleError;
+});
+
 // Work a case started and never awaited may still log after its last assertion.
 // A worker that closes with that line on the wire fails the whole shard, every
 // test green. So a file yields once for that work to log in the open, then
