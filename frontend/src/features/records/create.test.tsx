@@ -510,7 +510,7 @@ describe("deal create flow", () => {
       captured,
     );
     render(<DealsScreen startCreating />);
-    // won/lost stages are not creatable targets — deals are born open.
+    // Won and lost stages are not creatable targets: deals are born open.
     const stages = await screen.findByRole("group", { name: "Stage" });
     expect(
       within(stages)
