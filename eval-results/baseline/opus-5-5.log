@@ -1,0 +1,106 @@
+set -a; [ -f <repo>/backend/../.env.local ] && . <repo>/backend/../.env.local; set +a; MARGINCE_AICERT=1 MARGINCE_AICERT_TASK=home_review \
+	  MARGINCE_AICERT_ROUTING= \
+	  MARGINCE_AICERT_MODEL=anthropic:claude-opus-5-5 \
+	  MARGINCE_AICERT_BASE_URL= \
+	  MARGINCE_AICERT_JUDGE_MODEL=gemini:gemini-3.1-flash-lite MARGINCE_AICERT_JUDGE_BASE_URL= \
+	  MARGINCE_AICERT_PROFILE=cloud_frontier \
+	  MARGINCE_AICERT_UPSTREAM='' \
+	  MARGINCE_AICERT_JUDGE_UPSTREAM='' \
+	  MARGINCE_AICERT_RUNS=3 MARGINCE_AICERT_TRACE="<repo>/backend/../.tmp/aicert" MARGINCE_AICERT_RESUME="" MARGINCE_AICERT_STALE_ONLY=0 \
+	  MARGINCE_AICERT_PARALLEL=4 MARGINCE_AICERT_SITE='' MARGINCE_AICERT_SCENARIO='' \
+	  GOWORK=<repo>/build/composition/go.work go test -tags e2e_llm ./internal/compose/aicert/ -run TestE2ECertify -v -count=1 -timeout 90m
+=== RUN   TestE2ECertify
+aicert: payload trace → <repo>/.tmp/aicert/aicert-trace-20261217T021425Z.jsonl
+2026/12/17 09:14:28 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=19 tokens_out=6 latency_ms=3473 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:14:28 INFO aicert: pre-flight served role=candidate model=claude-opus-5-5
+2026/12/17 09:14:30 INFO ai.call task=cert_judge tier=premium provider=gemini tokens_in=9 tokens_out=2 latency_ms=1611 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:14:30 INFO aicert: pre-flight served role=judge model=gemini-3.1-flash-lite
+2026/12/17 09:14:30 INFO aicert: certifying task=home_review tier="" rung=0 model=claude-opus-5-5 judge=gemini-3.1-flash-lite
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:30 WARN agent run degraded trigger_ref=home_review reason="model output failed validation 3 times — the server log carries the parser's error" cause="expected {\"tool\":..., \"args\":{...}} or {\"final\":{...}}: invalid character '(' looking for beginning of value"
+2026/12/17 09:14:34 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3453 tokens_out=163 latency_ms=4377 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:14:34 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3437 tokens_out=170 latency_ms=4500 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:14:36 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3449 tokens_out=389 latency_ms=5771 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:14:38 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3652 tokens_out=484 latency_ms=7559 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:14:42 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3669 tokens_out=515 latency_ms=6150 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:14:43 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3656 tokens_out=657 latency_ms=8148 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:14:43 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3660 tokens_out=632 latency_ms=8184 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:14:44 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3745 tokens_out=546 latency_ms=6266 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:14:47 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3757 tokens_out=435 latency_ms=4867 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:14:48 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3665 tokens_out=458 latency_ms=5002 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:14:49 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3661 tokens_out=573 latency_ms=6603 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:14:51 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3608 tokens_out=510 latency_ms=6991 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:14:53 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3760 tokens_out=510 latency_ms=5497 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:14:59 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3550 tokens_out=488 latency_ms=5324 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:02 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=4709 tokens_out=1442 latency_ms=14283 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:04 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3538 tokens_out=501 latency_ms=5366 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:05 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=4721 tokens_out=1528 latency_ms=14082 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:06 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=4721 tokens_out=1871 latency_ms=17096 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:06 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=morning_full_portfolio_ranks_the_quote_first site=home_review outcome=wrong_answer want_outcome=accepted detail="an owned deal was left as skip or unknown" cap_failures=[]
+2026/12/17 09:15:07 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3546 tokens_out=532 latency_ms=5528 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:10 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3603 tokens_out=476 latency_ms=5155 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:11 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3615 tokens_out=594 latency_ms=6756 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:12 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3603 tokens_out=614 latency_ms=6352 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:15 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3781 tokens_out=773 latency_ms=8127 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:18 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3785 tokens_out=675 latency_ms=7446 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:19 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3785 tokens_out=890 latency_ms=9121 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:22 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3802 tokens_out=1017 latency_ms=10396 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:23 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3794 tokens_out=712 latency_ms=7884 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:23 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=order_moves_first_update site=home_review outcome=wrong_answer want_outcome=accepted detail="followup is act, which it must never be" cap_failures=[]
+2026/12/17 09:15:25 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3719 tokens_out=520 latency_ms=5704 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:28 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3794 tokens_out=855 latency_ms=9756 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:29 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3703 tokens_out=538 latency_ms=6149 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:30 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3711 tokens_out=683 latency_ms=7225 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:31 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3716 tokens_out=561 latency_ms=6341 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:35 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3588 tokens_out=466 latency_ms=4995 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:36 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3716 tokens_out=674 latency_ms=7659 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:36 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3716 tokens_out=630 latency_ms=6456 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:36 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3588 tokens_out=377 latency_ms=4718 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:37 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3584 tokens_out=113 latency_ms=2138 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:37 INFO aicert: extending a borderline case by another round task=home_review scenario=order_moves_first_update runs_so_far=3
+2026/12/17 09:15:37 INFO aicert: extending a borderline case by another round task=home_review scenario=morning_full_portfolio_ranks_the_quote_first runs_so_far=3
+2026/12/17 09:15:45 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3790 tokens_out=758 latency_ms=8268 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:45 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=order_moves_first_update site=home_review outcome=wrong_answer want_outcome=accepted detail="followup is act, which it must never be" cap_failures=[]
+2026/12/17 09:15:51 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=4729 tokens_out=1411 latency_ms=14472 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:52 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=4713 tokens_out=1625 latency_ms=15621 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:53 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=4721 tokens_out=1602 latency_ms=15765 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:53 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3794 tokens_out=876 latency_ms=8433 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:15:53 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=order_moves_first_update site=home_review outcome=wrong_answer want_outcome=accepted detail="followup is act, which it must never be" cap_failures=[]
+2026/12/17 09:16:01 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3806 tokens_out=927 latency_ms=9461 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:16:01 INFO aicert: extending a borderline case by another round task=home_review scenario=order_moves_first_update runs_so_far=6
+2026/12/17 09:16:09 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3790 tokens_out=788 latency_ms=7857 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:16:09 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=order_moves_first_update site=home_review outcome=wrong_answer want_outcome=accepted detail="followup is act, which it must never be" cap_failures=[]
+2026/12/17 09:16:09 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3806 tokens_out=775 latency_ms=7966 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:16:09 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=order_moves_first_update site=home_review outcome=wrong_answer want_outcome=accepted detail="followup is act, which it must never be" cap_failures=[]
+2026/12/17 09:16:12 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3806 tokens_out=986 latency_ms=11009 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:16:12 INFO aicert: extending a borderline case by another round task=home_review scenario=order_moves_first_update runs_so_far=9
+2026/12/17 09:16:19 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3778 tokens_out=732 latency_ms=7244 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:16:19 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=order_moves_first_update site=home_review outcome=wrong_answer want_outcome=accepted detail="followup is act, which it must never be" cap_failures=[]
+2026/12/17 09:16:21 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3798 tokens_out=891 latency_ms=9459 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:16:21 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=order_moves_first_update site=home_review outcome=wrong_answer want_outcome=accepted detail="followup is act, which it must never be" cap_failures=[]
+2026/12/17 09:16:23 INFO ai.call task=home_review tier=frontier provider=anthropic tokens_in=3790 tokens_out=1049 latency_ms=11358 cache_hit=false degraded=false error="" attempts=1
+2026/12/17 09:16:23 WARN aicert: run did not pass its validator/caps gate task=home_review scenario=order_moves_first_update site=home_review outcome=wrong_answer want_outcome=accepted detail="followup is act, which it must never be" cap_failures=[]
+    e2e_test.go:201: home_review: supported_degraded (reliability=0.80 [0.71, 0.87] judge_score_p50=not judged self_judged=false)
+--- PASS: TestE2ECertify (118.43s)
+PASS
+ok  	github.com/margince/margince/backend/internal/compose/aicert	119.701s
