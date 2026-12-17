@@ -139,7 +139,7 @@ export function DailyEmptyTab({
     round.cleared === round.total;
   return (
     <section className="daily-drawer-note">
-      <Heading size="medium" as="h2">
+      <Heading size="medium" as="h2" tabIndex={-1}>
         {view === "focus" && round.cleared === null
           ? t("state.partial")
           : finished

@@ -549,8 +549,8 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
         review: {
           coverage: "pending",
           as_of: asOf,
-          first: "deal:" + id,
-          decisions: [{ obligation: "deal:" + id, action: "check", why }],
+          first: `deal:${id}`,
+          decisions: [{ obligation: `deal:${id}`, action: "check", why }],
         },
       },
     ),
@@ -558,13 +558,15 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
   render(<BriefScreen />);
   const mine = await dealGroup(en["daily.deals.mine"]);
   expect(mine.getByText(why)).toBeTruthy();
-  expect(mine.getByText("Company " + id)).toBeTruthy();
-  // The review's pick leads the front page and opens its deal.
-  expect(
-    screen
-      .getByRole("link", { name: en["deal.openDeal"] })
-      .getAttribute("href"),
-  ).toContain(id);
+  expect(mine.getByText(`Company ${id}`)).toBeTruthy();
   expect(screen.getAllByText(why)).toHaveLength(2);
   expect(screen.getByText(/Last reviewed/)).toBeTruthy();
+  fireEvent.click(
+    screen.getByRole("button", { name: en["daily.priority.open"] }),
+  );
+  const drawer = within(await screen.findByRole("dialog"));
+  const link = await drawer.findByRole("link", {
+    name: en["compose.why.openDeal"],
+  });
+  expect(link.getAttribute("href")).toContain(id);
 });

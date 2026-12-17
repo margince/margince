@@ -17,6 +17,7 @@ import {
   actionText,
   amountOf,
   colleagueNotes,
+  dealHref,
   dealSentence,
   dealStateWord,
   displayState,
@@ -76,11 +77,6 @@ type Props = Readonly<{
   onOpenTask: (id: string) => void;
 }>;
 
-/**
- * The selected item: who and what, the sentence Margince wrote, its source, the
- * main action. The draft and the outcome panel keep their place under it. A
- * row settled elsewhere then changes the text above them, not what was typed.
- */
 export function HomeFocus({
   entry,
   settled,
@@ -137,7 +133,6 @@ export function HomeFocus({
   );
 }
 
-/** On a phone the queue and the item are two steps, and this goes one back. */
 function BackToQueue({ onBack }: Readonly<{ onBack: () => void }>) {
   const t = useT();
   return (
@@ -181,19 +176,11 @@ const Body = ({
   </div>
 );
 
-/** Dismiss for a queue task, through the same write and receipt as every other row. */
 function TaskDismiss({ item }: Readonly<{ item: WorklistItem }>) {
   const { aside } = useOtherVerbs(item, () => {}, undefined, undefined, true);
   return <div className="home-task-dismiss">{aside}</div>;
 }
 
-/**
- * A task in the drawer's panel.
- * It shows what the task is, when it is due, who owns it, what it is filed on
- * and its note.
- * Done and Snooze show where they are offered.
- * It is the task's own detail without its window, so a task has one view.
- */
 export function HomeTaskPane({
   activityId,
   item,
@@ -217,7 +204,6 @@ export function HomeTaskPane({
   );
 }
 
-/** A task that is not a queue row, opened from a deal or a link: the same view, in view mode. */
 export function HomeTaskViewFocus({
   activityId,
   onBack,
@@ -230,7 +216,6 @@ export function HomeTaskViewFocus({
   );
 }
 
-/** A preview stays outside the queue and never starts a draft. */
 export function HomeViewFocus({
   row,
   onBack,
@@ -300,6 +285,19 @@ function DealFocus({
   const updatedLine = updated
     ? adviceChangeLine(deal, t, locale, zone)
     : undefined;
+  if (entry.reviewAction === "check")
+    return (
+      <>
+        <Heading size="large" as="h2" tabIndex={-1}>
+          {deal.name}
+        </Heading>
+        <DealEvidence deal={deal} words={words} />
+        <AppLink href={dealHref(deal)}>{t("compose.why.openDeal")}</AppLink>
+        <DealClocks row={deal} />
+        <NotRight row={deal} />
+        <SentenceMadeBy row={deal} />
+      </>
+    );
   return (
     <>
       <div className="home-focus-meta">
@@ -373,10 +371,6 @@ function DealFocus({
   );
 }
 
-/**
- * Before a mail exists: whom it goes to, and the two ways to begin it. Only
- * "Draft email" asks the model for a text; "Write it myself" opens it empty.
- */
 function DraftStart({
   deal,
   onStart,
@@ -402,7 +396,6 @@ function DraftStart({
   );
 }
 
-/** The softer signal the buyer gave, said once and linked to its message. */
 function SoftSignalLine({ row }: Readonly<{ row: HomeDealRow }>) {
   const t = useT();
   const soft = row.soft_signal;
@@ -430,7 +423,9 @@ function outcomeTarget(
       ? leadTarget(lead)
       : undefined;
   }
-  return entry.kind === "deal" && mayAct(entry.deal, "call", t)
+  return entry.kind === "deal" &&
+    entry.reviewAction !== "check" &&
+    mayAct(entry.deal, "call", t)
     ? dealTarget(entry.deal)
     : undefined;
 }
