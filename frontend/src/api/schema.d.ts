@@ -67708,6 +67708,17 @@ export interface components {
             why: string;
         };
         HomeMilestone: {
+            /** @description Current label of the stage the deal left. */
+            from_stage?: string;
+            /** @description Current label of the stage the deal entered. */
+            to_stage?: string;
+            /**
+             * Format: int64
+             * @description Deal value in minor units at the milestone, when visible.
+             */
+            amount_minor?: number;
+            /** @description Currency of the recorded deal value. */
+            currency?: string;
             /** Format: uuid */
             event_id: string;
             /** @description Current name of the visible deal or lead when readable. */
@@ -68026,6 +68037,12 @@ export interface components {
                 name: string;
             } | null;
             stage_label?: string | null;
+            /**
+             * @description Source of the forecast at review time.
+             * @enum {string}
+             */
+            win_probability_source?: "stage" | "human" | "margince";
+            win_chance?: components["schemas"]["DealWinChance"];
             /** @description The Deals forecast at review.as_of. Absent without a reviewed forecast. A later change can make the live Deals figure differ. */
             win_probability?: number;
             /** @description The deal amount. Null with `amount_masked` true when the reader may not see it. */
@@ -82215,6 +82232,8 @@ export interface operations {
                 source_activity_id?: string;
                 /** @description One provider conversation. The company view's timeline groups by thread client-side over the page it holds, so a group cut off by that page completes itself through this rather than by widening the page for every account that has no long thread. */
                 thread_key?: string;
+                /** @description Only readable meetings on the signed-in reader's schedule, including internal meetings. Combine with occurred_after and occurred_before for a calendar window. */
+                my_meetings?: boolean;
                 /** @description Only activities that occurred at or after this instant (inclusive). A `day` entry is placed where its date begins in the installation's time zone. Pairs with `occurred_before` for a date range; either may stand alone. */
                 occurred_after?: string;
                 /** @description Only activities that occurred strictly before this instant (exclusive), a `day` entry placed where its date begins in the installation's time zone. So a day range is `occurred_after=<day 00:00>&occurred_before=<next day 00:00>`, both in that zone. */

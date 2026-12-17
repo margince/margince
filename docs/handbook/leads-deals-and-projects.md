@@ -36,7 +36,7 @@ An import over 60 days old with no activity can show **Dormant** without changin
 | **Qualified** | A contact now exists for this lead |
 | **Disqualified** | Closed, with a reason |
 
-A failed delivery or an out-of-office message stays on the timeline. Neither earns reply points. Home shows a failed delivery so you can check the address. An automatic reply leaves your own tasks in place.
+Messages about failed delivery and out-of-office replies stay on the timeline. They earn no reply points. Home shows a failed delivery so you can check the address. An automatic reply leaves your own tasks in place.
 
 Captured activity sets Contacted and Engaged automatically. An imported reply already older than 30 days, or a meeting the lead declined, does not set Engaged. You can also set them by hand; the record tells you which. You may move an open lead to any open step, forward or back, on its **Lead status** ladder. Press the status under the lead's name to open it. Margince itself only ever moves it forward.
 
@@ -65,7 +65,9 @@ The contact's company comes from the lead. Without a company link, the lead's wo
 
 A personal address such as Gmail names no company. The dialog then offers **Add … as the employer**, which links or creates the company with the typed name. Left unticked, the contact gets no job link, and its page offers the typed name to link or create.
 
-Margince does not qualify a lead on its own. Mail and chat stay on the lead, and a booking is filed there too. A current reply, booking or held meeting gives the lead's owner a task to review qualification. A lead keeps at most one open qualification task until you qualify or disqualify them.
+Margince does not qualify a lead on its own. Mail and chat stay on the lead, and a booking is filed there too.
+A current reply, booking or held meeting gives the lead's owner a task to review qualification.
+A lead keeps at most one open qualification task until you qualify or disqualify them.
 
 This advice has no automatic deadline. Old imported mail creates no new task. A reply you already answered creates no new task. An open qualification task remains after you answer its source mail.
 
@@ -82,18 +84,9 @@ To reverse a lead qualification in Margince, open the qualified lead, choose **M
 1. Enter a **Reason (recorded in the audit trail)**. Without one the dialog says "Enter a reason first."
 2. Choose **Reverse**.
 
-The lead goes back to the open status Engaged. A contact the qualification created is archived, unless other records now depend on it.
+The lead returns to **Engaged**. Activities since qualification stay on the contact’s timeline. Margince archives the contact it created unless other records depend on it. In that case it removes only the link to the lead.
 
-A qualification that merged into an older contact cannot be reversed. Reversing it would make the same record both a lead and a contact.
-It is refused while the contact is a stakeholder on a live deal.
-
-What reversing does depends on how the lead was qualified:
-- If it **created** a contact: the contact is archived, unless other records now depend on it (see the last point). The lead comes back to the queue at Engaged. Activities captured since the qualification stay on the contact's timeline.
-- If it **merged** into an existing contact: it cannot be reversed. The contact
-  keeps the history and values the qualification carried into it.
-- **A stakeholder on a live deal blocks it.** If the contact is a stakeholder on a live deal, the qualification cannot be reversed, so the deal does not lose its contact. Being the deal's owner does not count; being a stakeholder does.
-- Other records may have come to depend on the contact. Then reversing only
-  removes the link to the lead, where it would have archived the contact.
+You cannot reverse a merge into an existing contact or reverse a qualification while the contact is a stakeholder on a live deal. An existing contact keeps its history and values.
 
 ### How do I disqualify a lead?
 To disqualify a lead in Margince, open the lead, choose **More actions**, then **Disqualify**.
@@ -150,6 +143,12 @@ it. A lead without one, or one from a data import, gets no deadline. Mail from a
 does not count.
 
 ## Deals
+
+### What does Home tell me about a deal?
+
+Home reviews your open deals and the deals at companies you own. A note about a colleague’s deal can explain what the buyer is waiting for. Check with the owner before you write to the buyer. Your own tasks stay on Home even when the deal is on hold.
+
+Open the forecast beside a deal to see where it came from at the last review. The deal page shows the current forecast. A later edit can change it.
 
 A deal is created on **Deals**, on a company page, on a project page, from the
 command palette, or by qualifying a lead. How a deal then moves through stages,
@@ -318,13 +317,13 @@ Click another phase on a closed project to reopen it.
 Also called: close a project, finish delivery, reopen a project.
 
 ### How do I start delivery when a deal is won?
-To start delivery on a won deal in Margince, open the deal and press **Start delivery** in the box on its page. The box appears when the deal is won, is not archived, names no project, and you may edit the deal. What it offers depends on the company's live projects, and no project is created until you press the button:
-- **No live project:** a closed project does not count. **Start delivery** opens the new project form with the deal's name, company and owner filled in and the phase set to **Delivering**. Saving creates the project with the deal attached and opens it. If you may not create projects, the box says who can.
-- **One or several live projects:** with one, the box reads "This deal is won and names no project. Attach it to {project} and move the project into delivery?" With several, pick one of them, or **New project** if you may create projects. You can change the pick until you press **Start delivery**.
+To start delivery on a won deal in Margince, open the deal and press **Start delivery** in the box on its page.
+The box appears when the deal is won, names no project, and its company has one live project. It reads "This deal is won and names no project. Attach it to {project} and move the project into delivery?"
 
-With an existing project, pressing it opens a review of the project owner, target date, open promises and missing information. An existing project channel stays linked; if there is none, the deal channel carries into the project. You can manage the project channel before confirming. When automatic CRM posts are enabled, the review also checks the channel audience and shows the content to be sent. A channel that only sends updates to CRM does not need this check, and starting delivery does not turn automatic posts on.
+Pressing it opens a review of the project owner, target date, open promises and missing information. An existing project channel stays linked; if there is none, the deal channel carries into the project. You can manage the project channel before confirming. When automatic CRM posts are enabled, the review also checks the channel audience and shows the content to be sent. A channel that only sends updates to CRM does not need this check, and starting delivery does not turn automatic posts on.
 
-Confirm with **Start delivery** to attach the deal, move the project to **Delivering** and open it. A deal already on a project needs nothing: winning it moves an Initiative or Pursuing project to Delivering by itself. Also called: hand over to delivery, kick off the project.
+Confirm with **Start delivery** to attach the deal, move the project to **Delivering** and open it.
+A deal already on a project needs nothing: winning it moves an Initiative or Pursuing project to Delivering by itself. Also called: hand over to delivery, kick off the project.
 
 ### Phases
 

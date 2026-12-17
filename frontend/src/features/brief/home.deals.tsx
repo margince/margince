@@ -42,6 +42,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { openQueue } from "./brief.queue";
 import { useSectionView } from "./home.currency";
 import { useLinkedDeal } from "./home.focuslink";
+import { HomeForecast } from "./home.forecast";
 import {
   barSegments,
   DEAL_STATES,
@@ -134,6 +135,7 @@ function DealRow({
   const common = {
     mark: displayState(row),
     title: row.name,
+    forecast: <HomeForecast row={row} compact />,
     owner: ownerText(row, t),
     sentence: dealSentence(row, t),
     amount,
@@ -143,7 +145,7 @@ function DealRow({
     return (
       <HomeRow
         {...common}
-        quiet
+        quiet={row.sentence.made_by !== "model"}
         {...quietFacts(row, words)}
         onTitle={() => openQueue(`deal:${row.id}`)}
       />
