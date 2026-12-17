@@ -26,7 +26,7 @@ Someone is either a lead or a contact, never both. Open a deal when an existing 
 When a new lead carries an email or LinkedIn profile already held by a contact, Margince creates no lead. When you enter it by hand, the form refuses it and offers **View existing record**, which opens the contact. The form says "A contact already has this email address or LinkedIn profile." If someone else owns the contact, that owner gets a task on it to review what arrived. A contact with no owner, or one you own, gets none.
 ### The ladder
 
-A lead has five statuses. The first three are open, the last two are final.
+A lead has five sales stages. The first three are open, the last two are final. An import over 60 days old with no activity can show **Dormant**. It keeps its stage. Find these leads under **Dormant** in the status filter or open the count on Home. A new visible activity brings a lead back.
 
 | What the screen says | What it means |
 |---|---|

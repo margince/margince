@@ -11,8 +11,10 @@ import {
   PipelineBoard,
 } from "../../design-system/pipelineboard";
 import { LoadMoreButton } from "../../design-system/querystates";
+import { StatusBadge } from "../../design-system/statusbadge";
 import { formatNumber } from "../../format/format";
 import { translatePlural, useLocale, useT } from "../../i18n";
+import { allowsReplyClock, leadAssessment } from "../../lib/leadassessment";
 import { leadWriteKeys } from "../../lib/leadkeys";
 import { leadIdentityName } from "../../lib/leadname";
 import { originLabelFor, useLeadOrigins } from "../../lib/leadorigins";
@@ -125,6 +127,7 @@ function LeadCard({
 }>) {
   const t = useT();
   const { locale } = useLocale();
+  const assessment = !lead.archived_at && leadAssessment(lead, t);
   const origin = originLabelFor(lead, useLeadOrigins().data);
   // A div with a stretched opener, as the deal card has. A company link inside
   // a button would be invalid markup and would not take its own click.
@@ -149,9 +152,16 @@ function LeadCard({
           <span className="sr-only">{t("lead.score")} </span>
           <LeadScore score={lead.score} />
         </span>
-        <SlaBadge state={lead.sla_state} />
+        {assessment && (
+          <StatusBadge
+            kind={assessment.tone === "danger" ? "failure" : "neutral"}
+            label={assessment.word}
+          />
+        )}
+        {allowsReplyClock(lead) && <SlaBadge state={lead.sla_state} />}
         {lead.title && <span>{lead.title}</span>}
       </span>
+      {assessment && <span className="t-caption">{assessment.driver}</span>}
       <span className="deal-flags">
         {origin && <Badge>{origin}</Badge>}
         <span>

@@ -23,19 +23,24 @@ import (
 )
 
 const (
-	actNow     = "act"
-	checkFirst = "check"
+	actNow        = "act"
+	checkFirst    = "check"
+	waitAction    = "wait"
+	unknownAction = "unknown"
+	skipAction    = "skip"
 )
 
 // Review holds the temporary aliases for one private assessment.
 type Review struct {
-	input    Input
-	now      time.Time
-	facts    map[string]Fact
-	ids      *promptref.Refs
-	records  *promptref.Refs
-	Evidence string
-	Reads    []ReadProof
+	reused       []Decision
+	leadEvidence map[string]string
+	input        Input
+	now          time.Time
+	facts        map[string]Fact
+	ids          *promptref.Refs
+	records      *promptref.Refs
+	Evidence     string
+	Reads        []ReadProof
 }
 
 // Prepare rejects ambiguous sources before sending anything to a model.
@@ -54,6 +59,9 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 	}
 	r := &Review{input: in, now: now, ids: promptref.New("f"), facts: make(map[string]Fact)}
 	rows := make([]Fact, 0, len(in.Facts))
+	prior := in.leadAdvice(now)
+	r.input.Facts = make([]Fact, 0, len(in.Facts))
+	leadSlots := 24
 	for _, f := range in.Facts {
 		if _, ok := r.facts[f.ID]; ok || f.ID == "" {
 			return nil, errors.New("each source needs its own identifier")
@@ -71,6 +79,22 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 			}
 		}
 		r.facts[f.ID] = f
+		if f.Kind == "lead" {
+			if r.reuseLead(f, prior) {
+				r.input.Facts = append(r.input.Facts, f)
+				continue
+			}
+			// Keep real obligations visible even during a large import.
+			if !f.Obligation {
+				if leadSlots == 0 {
+					r.input.Partial = true
+					delete(r.leadEvidence, f.ID)
+					continue
+				}
+				leadSlots--
+			}
+		}
+		r.input.Facts = append(r.input.Facts, f)
 		f.ID = r.ids.For(f.ID)
 		rows = append(rows, f)
 	}
@@ -79,7 +103,7 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 		Facts      []Fact
 		PriorOrder []string
 		Partial    bool
-	}{now.Format(time.RFC3339), rows, r.previous(), in.Partial})
+	}{now.Format(time.RFC3339), rows, r.previous(), r.input.Partial})
 	if err != nil {
 		return nil, err
 	}
@@ -159,6 +183,14 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	if err != nil {
 		return r.Empty(), err
 	}
+	out.LeadEvidence = r.leadEvidence
+	for _, d := range r.reused {
+		seen[d.ID] = true
+		out.Decisions = append(out.Decisions, d)
+		if out.First == "" && (d.Action == actNow || d.Action == checkFirst) {
+			out.First = d.ID
+		}
+	}
 	for _, f := range r.input.Facts {
 		if due, err := time.Parse(time.RFC3339, f.Due); err == nil && !deadline.Arrived(&due, r.now) && deadline.Passed(&due, out.Next) {
 			out.Next = due
@@ -191,7 +223,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []Decisio
 		if i == 0 && d.ID == first && (d.Action == actNow || d.Action == checkFirst) {
 			out.First = id
 		}
-		if f.Kind == "deal" && f.Owner == "me" && (d.Action == "skip" || d.Action == "unknown") { //nolint:goconst // the wire value; a constant here would restamp AI output checks
+		if f.Kind == "deal" && f.Owner == "me" && (d.Action == skipAction || d.Action == unknownAction) {
 			out.Partial = true
 			seen[id] = true
 			continue
@@ -207,7 +239,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []Decisio
 }
 
 func (r *Review) validateDecision(d Decision, f Fact) error {
-	if (strings.TrimSpace(d.Why) == "" && d.Action != "skip") || utf8.RuneCountInString(d.Why) > 240 || r.redact(d.Why) != d.Why {
+	if (strings.TrimSpace(d.Why) == "" && d.Action != skipAction) || utf8.RuneCountInString(d.Why) > 240 || r.redact(d.Why) != d.Why {
 		return errors.New("give a brief reason without identifiers")
 	}
 	if r.records != nil {
@@ -240,7 +272,7 @@ func (r *Review) checkPause(d Decision, f Fact) error {
 		}
 		return errors.New("flag the commitment due during the pause")
 	}
-	if d.Action != "wait" || d.Review != f.WaitingUntil {
+	if d.Action != waitAction || d.Review != f.WaitingUntil {
 		return errors.New("respect the recorded pause until its return date")
 	}
 	return nil
@@ -250,11 +282,11 @@ func checkAction(d Decision, f Fact) error {
 	switch d.Action {
 	case actNow, checkFirst, "routine":
 		return nil
-	case "wait":
+	case waitAction:
 		if d.Review == "" || f.Obligation {
 			return errors.New("keep pending obligations visible and date any wait")
 		}
-	case "skip", "unknown":
+	case skipAction, unknownAction:
 		if f.Obligation {
 			return errors.New("never suppress a personal obligation")
 		}
@@ -281,6 +313,12 @@ func (r *Review) Observation(args, raw json.RawMessage) string {
 	if r.records != nil && json.Unmarshal(args, &request) == nil {
 		if ref, ok := r.records.RefOf(request.ID); ok {
 			digest := sha256.Sum256(fmt.Appendf(nil, "%s\x00%s", args, stableObservation(raw)))
+			// A tool can reveal evidence outside a lead's bounded timeline.
+			for id := range r.leadEvidence {
+				if f := r.facts[id]; f.Record == request.ID || strings.Contains(f.Summary, request.ID) {
+					delete(r.leadEvidence, id)
+				}
+			}
 			r.Reads = append(r.Reads, ReadProof{Ref: ref, Kind: request.Kind, Digest: fmt.Sprintf("%x", digest)})
 		}
 	}

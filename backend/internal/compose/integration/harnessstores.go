@@ -14,6 +14,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/installseam"
 	"github.com/margince/margince/backend/internal/compose/profileverdicts"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -39,7 +40,7 @@ func (e *Env) bindStores(t testing.TB, db *database.DB, data extprivacy.Registry
 	// A no-op rename: the installation-name edge is compose's, which this package
 	// cannot import, and compose's installationname suites prove it.
 	// Merge readers use stored plan dates; no current-week calculation is needed.
-	e.Contacts = contacts.NewStore(db).WithCompanyReferenceCarrier(chatlinks.MoveCompanyRefsTx).WithConsumerMail(capture.MatcherTx).
+	e.Contacts = contacts.NewStore(db).WithLeadReview(sellerday.LeadReviewTx).WithCompanyReferenceCarrier(chatlinks.MoveCompanyRefsTx).WithConsumerMail(capture.MatcherTx).
 		WithSenderStamp(activities.StampProvenSendersTx).
 		WithParticipantRosterReader(activities.EnsureParticipantRosterVisibleTx).
 		WithProviderRunReader(integrations.ReadRunForContactTx).

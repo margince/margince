@@ -26,7 +26,7 @@ func TestAMachineSenderIsNotACustomerWaiting(t *testing.T) {
 	}
 	// The stamp capture writes on each mail, by the one machine-sender rule.
 	for i := range rows {
-		rows[i].SenderIsMachine = mailidentity.InboundFromSendingSystem("email", "inbound", rows[i].Sender)
+		rows[i].SenderIsMachine = mailidentity.InboundFromSendingSystem("email", "inbound", rows[i].Sender, rows[i].Subject)
 	}
 
 	kept := keepWaitingCustomers(rows)

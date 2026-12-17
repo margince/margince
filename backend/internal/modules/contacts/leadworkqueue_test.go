@@ -33,7 +33,7 @@ func TestLeadQueueCursorRoundTrip(t *testing.T) {
 
 func TestLeadQueueCursorRejectsMalformedAndImpossibleValues(t *testing.T) {
 	outOfRange, err := encodeLeadQueueCursor(leadQueueCursor{
-		AsOf: time.Date(2026, 8, 18, 12, 0, 0, 0, time.UTC), Rank: leadQueueRankInactive + 1, Score: 50,
+		AsOf: time.Date(2026, 8, 18, 12, 0, 0, 0, time.UTC), Rank: leadQueueRankDormant + 1, Score: 50,
 		CreatedAt: time.Date(2026, 8, 18, 10, 0, 0, 0, time.UTC), ID: ids.NewV7(),
 	})
 	if err != nil {

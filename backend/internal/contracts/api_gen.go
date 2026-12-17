@@ -18418,6 +18418,36 @@ func (e LeadStatusSetBy) Valid() bool {
 	}
 }
 
+// Defines values for LeadAssessmentStatus.
+const (
+	LeadAssessmentStatusAutomaticReply LeadAssessmentStatus = "automatic_reply"
+	LeadAssessmentStatusDeliveryFailed LeadAssessmentStatus = "delivery_failed"
+	LeadAssessmentStatusDormant        LeadAssessmentStatus = "dormant"
+	LeadAssessmentStatusProspect       LeadAssessmentStatus = "prospect"
+	LeadAssessmentStatusReview         LeadAssessmentStatus = "review"
+	LeadAssessmentStatusWaiting        LeadAssessmentStatus = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the LeadAssessmentStatus enum.
+func (e LeadAssessmentStatus) Valid() bool {
+	switch e {
+	case LeadAssessmentStatusAutomaticReply:
+		return true
+	case LeadAssessmentStatusDeliveryFailed:
+		return true
+	case LeadAssessmentStatusDormant:
+		return true
+	case LeadAssessmentStatusProspect:
+		return true
+	case LeadAssessmentStatusReview:
+		return true
+	case LeadAssessmentStatusWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LeadCompanyFactsIndustry.
 const (
 	LeadCompanyFactsIndustryAerospaceDefense          LeadCompanyFactsIndustry = "aerospace_defense"
@@ -34925,6 +34955,7 @@ func (e ListLeadsParamsCapturedByKind) Valid() bool {
 const (
 	ListLeadsParamsStatusContacted    ListLeadsParamsStatus = "contacted"
 	ListLeadsParamsStatusDisqualified ListLeadsParamsStatus = "disqualified"
+	ListLeadsParamsStatusDormant      ListLeadsParamsStatus = "dormant"
 	ListLeadsParamsStatusEngaged      ListLeadsParamsStatus = "engaged"
 	ListLeadsParamsStatusNew          ListLeadsParamsStatus = "new"
 	ListLeadsParamsStatusPromoted     ListLeadsParamsStatus = "promoted"
@@ -34936,6 +34967,8 @@ func (e ListLeadsParamsStatus) Valid() bool {
 	case ListLeadsParamsStatusContacted:
 		return true
 	case ListLeadsParamsStatusDisqualified:
+		return true
+	case ListLeadsParamsStatusDormant:
 		return true
 	case ListLeadsParamsStatusEngaged:
 		return true
@@ -58367,7 +58400,7 @@ type HomeDeals struct {
 	// Leads The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
 	// which every seat that may take a lead sees. Someone who is also a contact on an open
 	// deal of the reader is on that deal's row and not here. Leads that owe an action today are
-	// `rows`, never cut. The rest are one `folded` line.
+	// `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
 	Leads HomeLeads `json:"leads"`
 
 	// Meetings The meetings of the reader's day, for the right column, as Worklist rows.
@@ -58572,6 +58605,12 @@ type HomeLeadReplyState string
 type HomeLeadRow struct {
 	Action HomeLeadAction `json:"action"`
 
+	// AssessmentReason The current reader’s review of this lead, when available.
+	AssessmentReason *string `json:"assessment_reason,omitempty"`
+
+	// AssessmentStatus Current evidence about this open lead. Its workflow stage is independent.
+	AssessmentStatus *LeadAssessmentStatus `json:"assessment_status,omitempty"`
+
 	// Channels Which means of reaching the lead are on file. The send gate still applies consent when the reader writes or calls.
 	Channels      HomeLeadChannels   `json:"channels"`
 	Company       *string            `json:"company,omitempty"`
@@ -58624,8 +58663,11 @@ type HomeLeadWaiting struct {
 // HomeLeads The open leads the reader owns, plus the unassigned leads whose first reply is overdue,
 // which every seat that may take a lead sees. Someone who is also a contact on an open
 // deal of the reader is on that deal's row and not here. Leads that owe an action today are
-// `rows`, never cut. The rest are one `folded` line.
+// `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
 type HomeLeads struct {
+	// DormantCount Dormant imports, excluded from the folded count.
+	DormantCount *int `json:"dormant_count,omitempty" minimum:"1"`
+
 	// Folded The leads with no action due today. Absent when there are none.
 	Folded *HomeLeadsFolded `json:"folded,omitempty"`
 
@@ -61411,6 +61453,12 @@ type LawfulBasisConfirmationSubjectEntityType string
 type Lead struct {
 	ArchivedAt *time.Time `json:"archived_at,omitempty"`
 
+	// AssessmentReason The current reader’s review of this lead, when available.
+	AssessmentReason *string `json:"assessment_reason,omitempty"`
+
+	// AssessmentStatus Current evidence about this open lead. Its workflow stage is independent.
+	AssessmentStatus *LeadAssessmentStatus `json:"assessment_status,omitempty"`
+
 	// Author Who created this lead in the system it came FROM, present only on a record imported from another system whose importer named the author. Null on everything else, which is most rows: a lead somebody entered here has no author but the one `captured_by` already names.
 	// It does not replace `captured_by`, and a reader needs both. `captured_by` is who recorded the row in THIS installation: the authenticated principal, server-stamped, the value every trust decision reads. `author` is who created it in the system it was migrated out of. On an imported row those are different colleagues, and showing only the first is how a migration comes to claim one colleague entered a decade of everybody else's records.
 	Author *SourceAuthor `json:"author,omitempty"`
@@ -61600,6 +61648,9 @@ type LeadStatus string
 
 // LeadStatusSetBy Who last placed the lead on its status: a human by hand (an agent acting for one counts as the human), or the system from captured activity. Null for a lead nobody has moved yet: one still on new, or one carried over from before the ladder existed.
 type LeadStatusSetBy string
+
+// LeadAssessmentStatus Current evidence about this open lead. Its workflow stage is independent.
+type LeadAssessmentStatus string
 
 // LeadCompanyFacts What the company the lead is linked to (`company_id`) records, read from the company record and never written through the lead. Sent only while `company_id` is set and the reader may open that company. Absent otherwise, including for a seat that may not read companies.
 type LeadCompanyFacts struct {
@@ -103548,6 +103599,22 @@ func (a *Lead) UnmarshalJSON(b []byte) error {
 		delete(object, "archived_at")
 	}
 
+	if raw, found := object["assessment_reason"]; found {
+		err = json.Unmarshal(raw, &a.AssessmentReason)
+		if err != nil {
+			return fmt.Errorf("error reading 'assessment_reason': %w", err)
+		}
+		delete(object, "assessment_reason")
+	}
+
+	if raw, found := object["assessment_status"]; found {
+		err = json.Unmarshal(raw, &a.AssessmentStatus)
+		if err != nil {
+			return fmt.Errorf("error reading 'assessment_status': %w", err)
+		}
+		delete(object, "assessment_status")
+	}
+
 	if raw, found := object["author"]; found {
 		err = json.Unmarshal(raw, &a.Author)
 		if err != nil {
@@ -104075,6 +104142,20 @@ func (a Lead) MarshalJSON() ([]byte, error) {
 		object["archived_at"], err = json.Marshal(a.ArchivedAt)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'archived_at': %w", err)
+		}
+	}
+
+	if a.AssessmentReason != nil {
+		object["assessment_reason"], err = json.Marshal(a.AssessmentReason)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'assessment_reason': %w", err)
+		}
+	}
+
+	if a.AssessmentStatus != nil {
+		object["assessment_status"], err = json.Marshal(a.AssessmentStatus)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'assessment_status': %w", err)
 		}
 	}
 

@@ -9164,7 +9164,7 @@ paths:
         - $ref: '#/components/parameters/AiWritten'
         - name: status
           in: query
-          schema: {type: string, enum: [new, contacted, engaged, promoted, disqualified]}
+          schema: {type: string, enum: [new, contacted, engaged, promoted, disqualified, dormant]}
         - name: owner_id
           in: query
           schema: {type: string, format: uuid}
@@ -45864,11 +45864,17 @@ components:
             never uploaded here. Each is snapshotted at staging so
             archiving or superseding one later cannot rewrite what the timeline says a
             sent message carried.
+    LeadAssessmentStatus:
+      type: string
+      enum: [dormant, prospect, review, waiting, delivery_failed, automatic_reply]
+      description: Current evidence about this open lead. Its workflow stage is independent.
     Lead:
       type: object
       description: A thin, segregated prospect. Mirrors the `lead` table.
       required: [id, status, score, source, captured_by, created_at, updated_at]
       properties:
+        assessment_status: {$ref: '#/components/schemas/LeadAssessmentStatus'}
+        assessment_reason: {type: string, readOnly: true, description: 'The current reader’s review of this lead, when available.'}
         salutation: {$ref: '#/components/schemas/Salutation'}
         legal_hold:
           type: boolean
