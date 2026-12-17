@@ -95,6 +95,11 @@ function resultOf(
   ) {
     return { key: "brief.week.workRecorded", values: {} };
   }
+  const sent = review.daily_activity?.reduce(
+    (n, day) => n + day.emails_sent,
+    0,
+  );
+  if (sent) return counted(locale, "brief.week.sent", sent);
   return null;
 }
 

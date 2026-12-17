@@ -236,7 +236,9 @@ export function entryHeadline(
     const { deal } = entry;
     const kind = deal.action?.kind;
     const asked =
-      kind === "call" || kind === "email" ? actionText(deal, t) : undefined;
+      entry.reviewAction !== "check" && (kind === "call" || kind === "email")
+        ? actionText(deal, t)
+        : undefined;
     return asked
       ? { text: asked, voice: true }
       : { text: deal.name, voice: false };
