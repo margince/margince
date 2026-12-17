@@ -743,15 +743,15 @@ it("opens Focus in review order including a private check and returns to the pap
       {
         review: {
           coverage: "complete",
-          first: "deal:" + check,
+          first: `deal:${check}`,
           decisions: [
             {
-              obligation: "deal:" + send,
+              obligation: `deal:${send}`,
               action: "act",
               why: "Send updated terms.",
             },
             {
-              obligation: "deal:" + check,
+              obligation: `deal:${check}`,
               action: "check",
               why: "Ask the owner first.",
             },
