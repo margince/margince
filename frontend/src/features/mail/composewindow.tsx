@@ -2,13 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useId, useMemo, useState } from "react";
-import type { components } from "../../api/schema";
 import { useT } from "../../i18n";
 import type { Transport } from "../../lib/contacttransports";
 import { useVoiceProfile } from "../../lib/voice-profile";
 import { ChannelDraftNotice, ReadOnlyRecordNotice } from "./compose.notices";
 import { useComposeAccess } from "./composeaccess";
 import {
+  severalContacts,
   useComposeThread,
   useConversationNames,
   windowTitle,
@@ -487,19 +487,4 @@ function startsInTo(
   to: readonly string[],
 ): boolean {
   return newMessage && account.nothingOffered && to.length === 0;
-}
-
-// A link is evidence of involvement, never permission to add someone to To or Cc.
-function severalContacts(
-  activity: components["schemas"]["Activity"] | undefined,
-) {
-  if (
-    activity?.direction !== "outbound" ||
-    activity.content_state === "withheld"
-  )
-    return false;
-  const ids = activity.links
-    ?.filter((link) => link.entity_type === "contact")
-    .map((link) => link.entity_id);
-  return new Set(ids).size > 1;
 }
