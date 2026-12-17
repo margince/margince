@@ -18,8 +18,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -61,7 +65,16 @@ func bookedMeetingStoredTwice(t *testing.T) storedTwice {
 func (p storedTwice) runBookedMeetingsTask(t *testing.T) {
 	t.Helper()
 	ctx := principal.SystemActing(context.Background(), "system:datatask-test")
-	runDataTask(ctx, t, p.e.Pool, compose.BookedMeetingsDataTask(p.e.Pool), nil)
+	now := clocktest.Now(t)
+	engine, err := datatask.New(p.e.Pool, []datatask.Task{compose.BookedMeetingsDataTask(p.e.Pool)}, "test",
+		func() time.Time { return now }, func(context.Context, pgx.Tx, datatask.Progress) error { return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := engine.Seed(ctx); err != nil {
+		t.Fatal(err)
+	}
+	DrainDataTask(ctx, t, engine, &now, nil)
 }
 
 // patchOn writes fields on a meeting as the seat.
