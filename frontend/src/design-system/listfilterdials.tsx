@@ -2,12 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ListFilter } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { useT } from "../i18n";
 import { OptionCount } from "./atoms";
 import { Button } from "./button";
 import { DrawerBody, DrawerFoot, DrawerHead } from "./drawerbands";
 import { type QuickFilter, QuickFilters } from "./filterpills";
+import { useFocusHandoff } from "./focushandoff";
 import { Heading } from "./heading";
 import { FilterStep, PinnedFilter } from "./listfilter";
 import type { ListSearchControl } from "./listsearch";
@@ -48,6 +49,7 @@ export function FilterDials({
   const t = useT();
   const titleId = useId();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const filtersButton = useRef<HTMLButtonElement>(null);
   const applied = chips.filter((chip) => chosen[chip.key]);
   const unpinned = chips.filter((chip) => !pinned.includes(chip.key));
   const count = unpinned.filter((chip) => chosen[chip.key]).length;
@@ -71,6 +73,7 @@ export function FilterDials({
         );
       })}
       <Button
+        ref={filtersButton}
         variant="ghost"
         aria-haspopup="dialog"
         onClick={() => {
@@ -84,9 +87,9 @@ export function FilterDials({
       </Button>
       {children}
       {(applied.length > 0 || search?.value) && (
-        <Button
-          variant="link"
-          onClick={() => {
+        <ClearFilters
+          landing={() => filtersButton.current}
+          onClear={() => {
             for (const chip of applied) {
               onDelete(chip.key);
             }
@@ -94,9 +97,7 @@ export function FilterDials({
               search.onChange("");
             }
           }}
-        >
-          {t("list.clear")}
-        </Button>
+        />
       )}
       {/* Mounted only while open: a closed drawer costs no render. */}
       {drawerOpen && (
@@ -131,5 +132,20 @@ export function FilterDials({
         </Modal>
       )}
     </>
+  );
+}
+
+// Clear leaves once nothing narrows, so focus moves on to Filters with it.
+function ClearFilters({
+  landing,
+  onClear,
+}: Readonly<{ landing: () => HTMLElement | null; onClear: () => void }>) {
+  const t = useT();
+  const self = useRef<HTMLButtonElement>(null);
+  useFocusHandoff(self, landing);
+  return (
+    <Button ref={self} variant="link" onClick={onClear}>
+      {t("list.clear")}
+    </Button>
   );
 }

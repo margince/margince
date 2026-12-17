@@ -42,7 +42,7 @@ The command palette (`⌘K` or `Ctrl+K`) finds a contact by its whole address to
 Also called: look up by email, search by email, who is this address, find a sender.
 
 ### How do I filter a list?
-To filter a list in Margince, open the list and press **View** → **Filters**. Pick what to filter by, then pick the value.
+To filter a list in Margince, open the list and press **View** → **Filters**. Pick what to filter by, then pick the value. On **Deals**, press **Filters** on the toolbar instead: every step below happens in its drawer, and **Owner** has its own button.
 1. Press **View**, then **Filters**; **Search attributes** makes the list of choices shorter.
 2. Pick a field, such as **Owner** or **Tag**, then a value, such as **You**.
 3. The filter stands under the search as a chip ("Owner is You"). Add another from **View** → **Filters**.

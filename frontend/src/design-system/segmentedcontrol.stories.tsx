@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Columns3, Table2 } from "lucide-react";
 import type { CSSProperties } from "react";
 import { useState } from "react";
 import { expect, waitFor } from "storybook/test";
@@ -322,5 +323,28 @@ export const GermanWrap: Story = {
         await expect(Math.abs(shortfall)).toBeLessThanOrEqual(1);
       }
     });
+  },
+};
+
+// A glyph before each word where the word names a shape: a list's Board and
+// Table layouts.
+export const WithIcons: Story = {
+  render: function WithIconsStory() {
+    const [layout, setLayout] = useState<"board" | "table">("board");
+    return (
+      <StoryProviders>
+        <SegmentedControl
+          label="Layout"
+          options={["board", "table"]}
+          labels={{ board: "Board", table: "Table" }}
+          icons={{
+            board: <Columns3 strokeWidth={1.5} aria-hidden="true" />,
+            table: <Table2 strokeWidth={1.5} aria-hidden="true" />,
+          }}
+          value={layout}
+          onChange={setLayout}
+        />
+      </StoryProviders>
+    );
   },
 };
