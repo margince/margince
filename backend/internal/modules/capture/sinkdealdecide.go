@@ -178,8 +178,8 @@ func undeclinedDeals(ctx context.Context, tx pgx.Tx, mail ids.ActivityID, deals 
 	return kept, nil
 }
 
-// declinedSQL is true when a colleague said the mail is not about the deal,
-// or said so for the whole proven conversation the mail belongs to. Both
+// declinedSQL is true when a colleague declined the deal for the mail itself,
+// or for the mail's whole proven conversation. Both
 // arguments are compile-time SQL expressions.
 func declinedSQL(mail, deal string) string {
 	return `(` + provenance.DealDeclinedSQL(mail, deal) + ` OR EXISTS (

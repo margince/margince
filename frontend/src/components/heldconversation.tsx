@@ -33,7 +33,7 @@ export function heldDealId(task: Activity): string | undefined {
 /**
  * The three answers to "who may read this conversation on this deal". Each
  * covers every mail of the conversation and closes the task. Share and Keep
- * private are the same write as the choice on the email itself; Not about this
+ * private are the same write as the choice on the email itself. Not about this
  * deal needs the right to change the deal, so it is left out without it.
  */
 export function HeldConversationAnswers({

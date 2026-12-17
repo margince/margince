@@ -127,7 +127,7 @@ func TestAReviewUnderTheOldKeyIsSettledAndTheConversationAskedOnce(t *testing.T)
 	}
 }
 
-// captureShared files a mail the way a shared mailbox's import does: no seat
+// captureShared files a mail the way a shared mailbox's import does. No seat
 // imported it, and the mailbox's backup owner is the colleague who works it.
 func (h *holderReviewEnv) captureShared(t *testing.T, thread string, ago time.Duration, box ids.UUID) ids.ActivityID {
 	t.Helper()

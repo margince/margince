@@ -16,11 +16,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// WithHeldAnswers names, on each open question to its holder about who may
-// read a conversation, the answers the caller may give. Sharing and keeping
-// private are the thread's own audience, which only a mailbox that imported the
-// conversation can decide, so the colleague who works a shared mailbox is
-// offered the decline alone. Everyone but the holder is offered none.
+// WithHeldAnswers names the answers the caller may give to each open question
+// to its holder about who may read a conversation. Sharing and keeping private
+// set the thread's own audience. Only a mailbox that imported the conversation
+// can decide that, so a shared mailbox's colleague is offered the decline alone.
+// Everyone but the holder is offered none.
 func WithHeldAnswers(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
 	actor, ok := principal.Actor(ctx)
 	if !ok || !actor.HumanOrItsAgent() || actor.UserID == ids.Nil {

@@ -108,8 +108,8 @@ func ConversationAnchorTx(ctx context.Context, tx pgx.Tx, message, seat ids.UUID
 // HolderConversationTx names the conversation a question to holder is about,
 // and says whether holder imported it. A mailbox seat's conversation is its
 // ConversationAnchorTx. For the colleague who works a shared mailbox it is the
-// oldest message of the conversation that a shared mailbox imported, since
-// that colleague imported nothing. A mail with no thread is its own.
+// oldest message of the conversation that a shared mailbox imported. That
+// colleague imported nothing. A mail with no thread is its own.
 func HolderConversationTx(ctx context.Context, tx pgx.Tx, message, holder ids.UUID) (anchor ids.UUID, imported bool, err error) {
 	anchor, imported, err = ConversationAnchorTx(ctx, tx, message, holder)
 	if err != nil || imported {
