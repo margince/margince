@@ -11348,6 +11348,10 @@
           "body": {
             "additionalProperties": false,
             "properties": {
+              "conversation": {
+                "description": "With `deal_id`, the whole conversation of the message is not about the deal. Every message of it is declined there, a later reply is not filed on the deal by an automatic pass, and the caller's open question about who may read the conversation closes. Needs `deal_id`.",
+                "type": "boolean"
+              },
               "deal_id": {
                 "description": "The deal the message is not about. Leave it out to answer \"none of them\".",
                 "format": "uuid",
