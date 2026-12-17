@@ -345,7 +345,16 @@ test("choosing a meeting shows the record and its outcomes in the same drawer", 
     }),
   );
   await page.goto("/");
-  await opener(page).click();
+  // A meeting outcome is no sales work for Focus; the reader finds it under
+  // Other work.
+  const other = page.locator("#home-other");
+  await other.getByRole("button", { name: /^Meeting outcomes/ }).click();
+  await other
+    .getByRole("button", {
+      name: `Record the outcome of ${title}`,
+      exact: true,
+    })
+    .click();
   const panel = page.locator(".home-focus");
   await expect(
     panel.getByText("Check the renewal schedule.", { exact: false }),
