@@ -30,9 +30,9 @@ export const CELL_ASIDE_CLASS = "lt-aside";
 
 /**
  * The most an aside adds to its column's floor, its 8px gap included. The
- * withheld eye, three 20px faces and a "+99" take 111 to 113px, as browser
- * builds draw the text a little wider or narrower, so 7px over that keeps the
- * widest aside a count draws whole. A longer aside widens the column no more.
+ * withheld eye, three 20px faces and a "+99" take 111 to 113px. Browser builds
+ * draw the text a little wider or narrower. So 7px over the widest keeps that
+ * aside whole. A longer aside widens the column no more.
  */
 export const ASIDE_FLOOR_CAP = 120;
 
