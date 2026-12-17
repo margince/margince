@@ -147,7 +147,7 @@ func TestEditingAMessageRetiresItsRecordedLanguage(t *testing.T) {
 
 	store := activities.NewStore(e.DB())
 	german := "Guten Tag, ich melde mich wegen der Rechnung, die seit Dezember offen ist."
-	if _, err := store.UpdateActivity(writerCtx(e, e.Rep1),
+	if _, err := store.UpdateActivity(writerCtx(e.Rep1),
 		ids.From[ids.ActivityKind](activityID),
 		activities.UpdateActivityInput{Body: &german}); err != nil {
 		t.Fatalf("editing the message: %v", err)
@@ -158,7 +158,7 @@ func TestEditingAMessageRetiresItsRecordedLanguage(t *testing.T) {
 }
 
 // writerCtx is one seat editing correspondence they may write.
-func writerCtx(e *testworkspace.TwoTeams, user ids.UUID) context.Context {
+func writerCtx(user ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{

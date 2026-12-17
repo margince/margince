@@ -61,7 +61,7 @@ func (e *Env) LogThreadMail(as context.Context, t *testing.T, contact ids.Contac
 	row, _, err := e.Activities.LogActivity(as, activities.LogActivityInput{
 		Kind: "email", Subject: &subject, SystemText: &systemtext.Message{Subject: systemtext.Prose(systemtext.Quote, "")}, Direction: &direction, OccurredAt: &at, Source: provenance.RecordSourceManual,
 		ThreadKey: thread, CounterpartyEmail: counterparty, EmailFrom: from, EmailTo: []string{to}, CounterpartyOutboundAttested: direction == "outbound",
-		Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: contact.UUID}},
+		Links: []activities.ActivityLinkInput{{EntityType: objContact, EntityID: contact.UUID}},
 	})
 	if err != nil {
 		t.Fatalf("logging a %s email on %s: %v", direction, thread, err)
@@ -77,9 +77,9 @@ func (e *Env) SeedPromiseTask(t *testing.T, p PromiseThread, linked ...ids.Conta
 	t.Helper()
 	promise := ids.UUID(p.Claim.SourceActivityId)
 	due := p.SentAt.AddDate(0, 0, 2)
-	links := []activities.ActivityLinkInput{{EntityType: "contact", EntityID: p.Contact.UUID}}
+	links := []activities.ActivityLinkInput{{EntityType: objContact, EntityID: p.Contact.UUID}}
 	for _, contact := range linked {
-		links = append(links, activities.ActivityLinkInput{EntityType: "contact", EntityID: contact.UUID})
+		links = append(links, activities.ActivityLinkInput{EntityType: objContact, EntityID: contact.UUID})
 	}
 	task, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
 		Kind: "task", Subject: new("Send the listing details"), SystemText: &systemtext.Message{Subject: systemtext.Prose(systemtext.Quote, "")}, Source: provenance.RecordSourceManual,

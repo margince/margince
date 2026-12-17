@@ -31,7 +31,7 @@ import (
 )
 
 // readerCtx is one seat asking a question about correspondence they may read.
-func readerCtx(e *testworkspace.TwoTeams, user ids.UUID) context.Context {
+func readerCtx(user ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -67,7 +67,7 @@ func TestAReplyNamesTheMailboxThatTookDelivery(t *testing.T) {
 	// Rep3 never had this message; Rep1's connector landed it. The question is
 	// answered the same way for both, because it describes the ROW rather than
 	// the asker — what changes by reader is whether they may ask at all.
-	seats, err := store.MailboxesFor(readerCtx(e, e.Rep3), ids.From[ids.ActivityKind](activityID))
+	seats, err := store.MailboxesFor(readerCtx(e.Rep3), ids.From[ids.ActivityKind](activityID))
 	if err != nil {
 		t.Fatalf("asking whose mailbox took delivery: %v", err)
 	}
@@ -91,7 +91,7 @@ func TestEveryImportingMailboxIsNamedOnce(t *testing.T) {
 
 	activityID := oneActivityID(t, e)
 	store := activities.NewStore(e.DB())
-	seats, err := store.MailboxesFor(readerCtx(e, e.Rep1), ids.From[ids.ActivityKind](activityID))
+	seats, err := store.MailboxesFor(readerCtx(e.Rep1), ids.From[ids.ActivityKind](activityID))
 	if err != nil {
 		t.Fatalf("asking whose mailboxes took delivery: %v", err)
 	}
@@ -112,7 +112,7 @@ func TestAHandLoggedMessageNamesNoMailbox(t *testing.T) {
 	e := env.e
 
 	store := activities.NewStore(e.DB())
-	ctx := readerCtx(e, e.Rep1)
+	ctx := readerCtx(e.Rep1)
 	writeCtx := principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.Rep1.String(), UserID: e.Rep1,
 		SeatType: principal.SeatFull,
@@ -152,7 +152,7 @@ func TestTheProvenanceStampIsReadOnlyWhenNoImportRowStands(t *testing.T) {
 	dropImportRows(t, e, activityID)
 
 	store := activities.NewStore(e.DB())
-	ctx := readerCtx(e, e.Rep1)
+	ctx := readerCtx(e.Rep1)
 	seats, err := store.MailboxesFor(ctx, ids.From[ids.ActivityKind](activityID))
 	if err != nil {
 		t.Fatalf("reading the provenance stamp: %v", err)
@@ -212,7 +212,7 @@ func TestAWithheldMessageRefusesToNameItsMailbox(t *testing.T) {
 	store := activities.NewStore(e.DB())
 	// Rep3's mailbox never took this message and they are not on it, so the
 	// content is not theirs — and neither is the name of the seat who has it.
-	_, err := store.MailboxesFor(readerCtx(e, e.Rep3), ids.From[ids.ActivityKind](activityID))
+	_, err := store.MailboxesFor(readerCtx(e.Rep3), ids.From[ids.ActivityKind](activityID))
 	if !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("a withheld message answered %v, want not-found", err)
 	}
@@ -220,7 +220,7 @@ func TestAWithheldMessageRefusesToNameItsMailbox(t *testing.T) {
 	// The positive control: the seat whose own mailbox delivered it still gets
 	// the answer, so the refusal above is about audience and not about the
 	// read being broken for everyone.
-	seats, err := store.MailboxesFor(readerCtx(e, e.Rep1), ids.From[ids.ActivityKind](activityID))
+	seats, err := store.MailboxesFor(readerCtx(e.Rep1), ids.From[ids.ActivityKind](activityID))
 	if err != nil {
 		t.Fatalf("the delivering seat was refused their own message: %v", err)
 	}

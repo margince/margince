@@ -20,7 +20,7 @@ import (
 func TestAnIntroDraftGreetsTheColleagueByTheirGreetingName(t *testing.T) {
 	t.Parallel()
 	e := recordfixture.Setup(t)
-	company, contact := seedIntroducibleContact(t, e, "Ute Sommer")
+	company, contact := seedIntroducibleContact(t, e)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, company360NoDealPerms)
 
 	body, err := draftIntro(rep, t, e, company, contact)

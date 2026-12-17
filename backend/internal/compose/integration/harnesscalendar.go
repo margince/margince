@@ -16,8 +16,10 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// CalendarSystem matches the provider used for captured meetings.
 const CalendarSystem = recordfixture.CalendarSystem
 
+// CalendarMeeting accepts the full harness for suites that also exercise merging.
 type CalendarMeeting recordfixture.CalendarMeeting
 
 func (m CalendarMeeting) Capture(t *testing.T, e *Env) ids.UUID {

@@ -96,19 +96,19 @@ func TestAReauthOfTheSameAccountLetsAnInFlightPageCommit(t *testing.T) {
 	}
 }
 
-// readConnectionAccount reads what a connection is currently bound to and where
-// it is up to.
-func readConnectionAccount(t *testing.T, e *testworkspace.TwoTeams, connID ids.UUID) (label *string, cursor []byte) {
+// A nonempty cursor proves that the sync reached a checkpoint before reconnection.
+func readConnectionCursor(t *testing.T, e *testworkspace.TwoTeams, connID ids.UUID) []byte {
+	var cursor []byte
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(e.Admin(), `
-			SELECT account_label, sync_cursor FROM capture_connection WHERE id = $1`, connID).
-			Scan(&label, &cursor)
+			SELECT sync_cursor FROM capture_connection WHERE id = $1`, connID).
+			Scan(&cursor)
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return label, cursor
+	return cursor
 }
 
 // connectAndSync grants the provider under the given account and pulls once, so
@@ -123,7 +123,7 @@ func connectAndSync(t *testing.T, registry *capturemod.Registry, e *testworkspac
 	if err := registry.SyncOnce(context.Background(), connID); err != nil {
 		t.Fatalf("SyncOnce: %v", err)
 	}
-	if _, cursor := readConnectionAccount(t, e, connID); len(cursor) == 0 {
+	if cursor := readConnectionCursor(t, e, connID); len(cursor) == 0 {
 		t.Fatal("the fixture precondition does not hold: the first account left no watermark to inherit")
 	}
 	return connID
@@ -143,7 +143,7 @@ func TestReconnectingTheSameAccountKeepsItsWatermark(t *testing.T) {
 		t.Fatalf("re-granting the same account: %v", err)
 	}
 
-	if _, cursor := readConnectionAccount(t, e, connID); len(cursor) == 0 {
+	if cursor := readConnectionCursor(t, e, connID); len(cursor) == 0 {
 		t.Fatal("re-granting the same mailbox threw away its watermark — a routine reauth would re-read the whole history")
 	}
 }

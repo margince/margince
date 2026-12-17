@@ -16,6 +16,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+const objContact = "contact"
+
 // DealFixture provisions the workspace with the seeded default pipeline
 // and returns the pipeline plus the open + won stage ids.
 func DealFixture(t *testing.T, e *Env) (pipeline ids.PipelineID, open, won ids.StageID) {
@@ -66,7 +68,7 @@ func SeedStakeholder(t *testing.T, e *Env, owner *pgx.Conn, deal ids.UUID, direc
 			touch, stakeholderTouchedAt, direction); err != nil {
 			t.Fatalf("seeding %q touch: %v", direction, err)
 		}
-		LinkActivity(t, owner, touch, "contact", contact)
+		LinkActivity(t, owner, touch, objContact, contact)
 		if direction == "inbound" {
 			// Strength counts an inbound touch only when the contact wrote it.
 			LinkActivitySender(t, owner, touch, contact)
@@ -81,7 +83,7 @@ func LinkActivity(t *testing.T, owner *pgx.Conn, activity ids.UUID, entityType s
 	t.Helper()
 	column := "deal_id"
 	switch entityType {
-	case "contact":
+	case objContact:
 		column = "contact_id"
 	case "company":
 		column = "company_id"
@@ -126,7 +128,7 @@ func LinkToCompany(t *testing.T, e *Env, activity, company ids.UUID) {
 		VALUES ($1, 'company', $2)`, activity, company)
 }
 
-// Last-touch assertions distinguish who wrote the message.
+// AccountMailDirectedAt distinguishes who wrote the message for last-touch assertions.
 func AccountMailDirectedAt(t *testing.T, owner *pgx.Conn, ws ids.UUID, subject, direction string, at time.Time) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()

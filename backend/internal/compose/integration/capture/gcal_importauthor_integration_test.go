@@ -83,7 +83,7 @@ func TestAnImporterWhoCannotChangeTheMeetingFilesItsOwn(t *testing.T) {
 	env := newCaptureEnv(t)
 	e := env.e
 	ensureGuestContact(t, e, guestKnown)
-	own, err := contacts.NewStore(e.DB()).CreateContact(declaredImporterCtx(e, e.Rep3, principal.RowScopeOwn),
+	own, err := contacts.NewStore(e.DB()).CreateContact(declaredImporterCtx(e.Rep3, principal.RowScopeOwn),
 		contacts.CreateContactInput{FullName: "Importer's own contact", Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
@@ -150,7 +150,7 @@ func TestTheImportedCopiesTaskFoldsOnlyTheAuthorsCalendarCopy(t *testing.T) {
 			e := env.e
 			ensureGuestContact(t, e, guestKnown)
 			grantImporterRole(t, e, e.Rep3, tc.scope)
-			own, err := contacts.NewStore(e.DB()).CreateContact(declaredImporterCtx(e, e.Rep3, tc.scope),
+			own, err := contacts.NewStore(e.DB()).CreateContact(declaredImporterCtx(e.Rep3, tc.scope),
 				contacts.CreateContactInput{FullName: "Importer's own contact", Source: "manual"})
 			if err != nil {
 				t.Fatal(err)
@@ -194,7 +194,7 @@ func TestTheImportedCopiesTaskKeepsTheCalendarMeetingsProject(t *testing.T) {
 	e := env.e
 	ensureGuestContact(t, e, guestKnown)
 	grantImporterRole(t, e, e.Rep3, principal.RowScopeAll)
-	own, err := contacts.NewStore(e.DB()).CreateContact(declaredImporterCtx(e, e.Rep3, principal.RowScopeAll),
+	own, err := contacts.NewStore(e.DB()).CreateContact(declaredImporterCtx(e.Rep3, principal.RowScopeAll),
 		contacts.CreateContactInput{FullName: "Importer's own contact", Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
@@ -344,14 +344,14 @@ func importTitledMeeting(
 	if err != nil {
 		t.Fatalf("mapping the import: %v", err)
 	}
-	created, _, err := activities.NewStore(e.DB()).LogActivity(declaredImporterCtx(e, e.Rep3, scope), in)
+	created, _, err := activities.NewStore(e.DB()).LogActivity(declaredImporterCtx(e.Rep3, scope), in)
 	if err != nil {
 		t.Fatalf("importing the meeting: %v", err)
 	}
 	return ids.UUID(created.Id)
 }
 
-func declaredImporterCtx(e *testworkspace.TwoTeams, seat ids.UUID, scope principal.RowScope) context.Context {
+func declaredImporterCtx(seat ids.UUID, scope principal.RowScope) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{

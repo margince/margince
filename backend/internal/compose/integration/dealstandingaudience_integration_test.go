@@ -63,7 +63,7 @@ func TestACachedStandingStopsRestatingAMessageTheReaderMayNoLongerRead(t *testin
 		VALUES ($1, 'email', 'Vertragsentwurf', 'die Rechtsabteilung prüft noch', now(), 'inbound',
 		        'gmail', 'connector:gmail:x', 'workspace')`)
 
-	reader := dealReader(e)
+	reader := dealReader()
 	svc := dealstatus.NewService(e.Pool, deals.NewStore(e.DB(), installseam.Deals()), nil, nil, nil)
 	seedCachedStanding(t, e, readerOf(reader, t), deal, mail,
 		"blocked", "Legal has not returned the contract they promised on Tuesday.")
@@ -121,7 +121,7 @@ func TestACachedStandingStopsWhenTheSeatLosesActivitiesEntirely(t *testing.T) {
 		        'gmail', 'connector:gmail:x', 'workspace')`)
 
 	svc := dealstatus.NewService(e.Pool, deals.NewStore(e.DB(), installseam.Deals()), nil, nil, nil)
-	granted := dealReader(e)
+	granted := dealReader()
 	seedCachedStanding(t, e, readerOf(granted, t), deal, mail,
 		"blocked", "Legal has not returned the contract they promised on Tuesday.")
 
@@ -135,7 +135,7 @@ func TestACachedStandingStopsWhenTheSeatLosesActivitiesEntirely(t *testing.T) {
 	}
 
 	// The same reader, the same card, one grant fewer.
-	revoked := dealReaderWithoutActivities(e, readerOf(granted, t))
+	revoked := dealReaderWithoutActivities(readerOf(granted, t))
 	after, err := svc.CachedCards(revoked, []ids.UUID{deal})
 	if err != nil {
 		t.Fatalf("reading the cached standings without the activity grant: %v", err)
@@ -170,7 +170,7 @@ func TestACachedStandingCitingNoMessageIsUnaffectedByAnAudience(t *testing.T) {
 		VALUES ($1, 'email', 'Intern', 'nicht fuer alle', now(), 'inbound',
 		        'gmail', 'connector:gmail:x', 'participants')`)
 
-	reader := dealReader(e)
+	reader := dealReader()
 	svc := dealstatus.NewService(e.Pool, deals.NewStore(e.DB(), installseam.Deals()), nil, nil, nil)
 	// The standing rests on the DEAL's own dates, which every reader holding
 	// deal.read has already reached.

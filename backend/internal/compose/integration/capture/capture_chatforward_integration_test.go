@@ -57,14 +57,14 @@ func verifyTelegram(t *testing.T, e *testworkspace.TwoTeams) {
 }
 
 // connectorCtx is the company account's ingest principal for the binding's provider.
-func connectorCtx(e *testworkspace.TwoTeams, binding connector.ChatBinding) context.Context {
-	ctx := workspaceConnectorCtx(e)
+func connectorCtx(binding connector.ChatBinding) context.Context {
+	ctx := workspaceConnectorCtx()
 	actor, _ := principal.Actor(ctx)
 	actor.ID = binding.CapturedBy
 	return principal.WithActor(ctx, actor)
 }
 
-func humanCtx(e *testworkspace.TwoTeams, member ids.UUID) context.Context {
+func humanCtx(member ids.UUID) context.Context {
 	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalHuman, ID: "human:" + member.String(), UserID: member})
 }
@@ -76,7 +76,7 @@ func TestAVerifiedMembersForwardWithAnAuthorFilesOnTheAuthorsContact(t *testing.
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
 	origin := chatChangeEpoch.Add(-3 * time.Hour)
 	forward := &connector.ChatForward{Author: &connector.ChatParty{UserID: "6002", DisplayName: "Anna Weber"}, OriginalAt: origin}
-	ref, err := capturemod.FileChatMessage(workspaceConnectorCtx(e), sink, forwardBinding, forwardedMessage("1", forward))
+	ref, err := capturemod.FileChatMessage(workspaceConnectorCtx(), sink, forwardBinding, forwardedMessage("1", forward))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestAVerifiedWhatsAppMembersForwardWithNoAuthorIsHeldForThatMemberAlone(t *
 	wsExec(t, e, `UPDATE app_user SET chat_whatsapp_phone = '491701234567', chat_whatsapp_verified_at = now() WHERE id = $1`, e.Rep1)
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
 	msg := chatFrom("491701234567", "2", "price for 20 seats?", &connector.ChatForward{})
-	ref, err := capturemod.FileChatMessage(connectorCtx(e, whatsappForwardBinding), sink, whatsappForwardBinding, msg)
+	ref, err := capturemod.FileChatMessage(connectorCtx(whatsappForwardBinding), sink, whatsappForwardBinding, msg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,12 +115,12 @@ func TestAVerifiedWhatsAppMembersForwardWithNoAuthorIsHeldForThatMemberAlone(t *
 func TestAnUnverifiedAccountNeverRecognisesAMember(t *testing.T) {
 	t.Parallel()
 	e := newCaptureEnv(t).e
-	if _, _, err := identity.NewServiceFor(compose.InstallationDB(e.Pool)).StartChatVerification(humanCtx(e, e.Rep1), identity.ChatTelegram); err != nil {
+	if _, _, err := identity.NewServiceFor(compose.InstallationDB(e.Pool)).StartChatVerification(humanCtx(e.Rep1), identity.ChatTelegram); err != nil {
 		t.Fatal(err)
 	}
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
 	forward := &connector.ChatForward{Author: &connector.ChatParty{UserID: "6002", DisplayName: "Anna Weber"}}
-	if _, err := capturemod.FileChatMessage(workspaceConnectorCtx(e), sink, forwardBinding, forwardedMessage("3", forward)); err != nil {
+	if _, err := capturemod.FileChatMessage(workspaceConnectorCtx(), sink, forwardBinding, forwardedMessage("3", forward)); err != nil {
 		t.Fatal(err)
 	}
 	if n := wsCount(t, e, `SELECT count(*) FROM contact_channel_identity WHERE channel_user_id = '5001'`); n != 1 {
@@ -136,17 +136,17 @@ func TestAPendingForwardExpiresWithItsRawRow(t *testing.T) {
 	e := newCaptureEnv(t).e
 	verifyTelegram(t, e)
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
-	fresh, err := capturemod.FileChatMessage(workspaceConnectorCtx(e), sink, forwardBinding, forwardedMessage("4", &connector.ChatForward{}))
+	fresh, err := capturemod.FileChatMessage(workspaceConnectorCtx(), sink, forwardBinding, forwardedMessage("4", &connector.ChatForward{}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	old, err := capturemod.FileChatMessage(workspaceConnectorCtx(e), sink, forwardBinding, forwardedMessage("5", &connector.ChatForward{}))
+	old, err := capturemod.FileChatMessage(workspaceConnectorCtx(), sink, forwardBinding, forwardedMessage("5", &connector.ChatForward{}))
 	if err != nil {
 		t.Fatal(err)
 	}
 	wsExec(t, e, `UPDATE activity SET created_at = now() - $2::interval WHERE id = $1`, old.ID, (pendingforward.Window + time.Hour).String())
 	purger := compose.NewCapturePurger(e.Pool, compose.NewRetentionServiceFor(compose.InstallationDB(e.Pool), nil, slog.Default()))
-	if err := tracesweep.ExpireForwards(principal.SystemActing(workspaceConnectorCtx(e), "system:test-forward-expiry"), e.Pool, purger); err != nil {
+	if err := tracesweep.ExpireForwards(principal.SystemActing(workspaceConnectorCtx(), "system:test-forward-expiry"), e.Pool, purger); err != nil {
 		t.Fatal(err)
 	}
 	if n := wsCount(t, e, `SELECT count(*) FROM activity WHERE id = $1 AND body IS NOT NULL`, fresh.ID); n != 1 {
@@ -184,19 +184,19 @@ func TestACodeSentFromAnAccountVerifiesItForTheMemberWhoAskedAndFilesNothing(t *
 		t.Run(string(c.network), func(t *testing.T) {
 			e := newCaptureEnv(t).e
 			svc := identity.NewServiceFor(compose.InstallationDB(e.Pool))
-			code, _, err := svc.StartChatVerification(humanCtx(e, e.Rep1), c.network)
+			code, _, err := svc.StartChatVerification(humanCtx(e.Rep1), c.network)
 			if err != nil {
 				t.Fatal(err)
 			}
 			sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
-			if _, err := capturemod.FileChatMessage(connectorCtx(e, c.binding), sink, c.binding, chatFrom(c.sender, "wrong", "ABCDEFGH", nil)); err != nil {
+			if _, err := capturemod.FileChatMessage(connectorCtx(c.binding), sink, c.binding, chatFrom(c.sender, "wrong", "ABCDEFGH", nil)); err != nil {
 				t.Fatalf("a message that is no code: %v", err)
 			}
 			if n := wsCount(t, e, `SELECT count(*) FROM app_user WHERE `+c.verified+` IS NOT NULL`); n != 0 {
 				t.Fatal("a wrong code verified an account")
 			}
 			before := wsCount(t, e, `SELECT count(*) FROM activity WHERE kind = 'message'`)
-			_, err = capturemod.FileChatMessage(connectorCtx(e, c.binding), sink, c.binding, chatFrom(c.sender, "code", " "+code+" ", nil))
+			_, err = capturemod.FileChatMessage(connectorCtx(c.binding), sink, c.binding, chatFrom(c.sender, "code", " "+code+" ", nil))
 			if !errors.Is(err, capturemod.ErrChatCodeRedeemed) {
 				t.Fatalf("filing the code = %v, want it redeemed", err)
 			}
@@ -206,11 +206,11 @@ func TestACodeSentFromAnAccountVerifiesItForTheMemberWhoAskedAndFilesNothing(t *
 			if after := wsCount(t, e, `SELECT count(*) FROM activity WHERE kind = 'message'`); after != before {
 				t.Fatal("the code was filed as a message")
 			}
-			mine, err := svc.MyChatIdentities(humanCtx(e, e.Rep1))
+			mine, err := svc.MyChatIdentities(humanCtx(e.Rep1))
 			if err != nil || len(mine) != 1 || mine[0].Network != c.network {
 				t.Fatalf("identities = %+v, %v", mine, err)
 			}
-			if err := svc.RemoveChatIdentity(humanCtx(e, e.Rep1), c.network); err != nil {
+			if err := svc.RemoveChatIdentity(humanCtx(e.Rep1), c.network); err != nil {
 				t.Fatal(err)
 			}
 			if n := wsCount(t, e, `SELECT count(*) FROM app_user WHERE `+c.verified+` IS NOT NULL`); n != 0 {
@@ -225,23 +225,23 @@ func TestAnExpiredCodeAndATakenAccountVerifyNothing(t *testing.T) {
 	e := newCaptureEnv(t).e
 	svc := identity.NewServiceFor(compose.InstallationDB(e.Pool))
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
-	code, _, err := svc.StartChatVerification(humanCtx(e, e.Rep1), identity.ChatTelegram)
+	code, _, err := svc.StartChatVerification(humanCtx(e.Rep1), identity.ChatTelegram)
 	if err != nil {
 		t.Fatal(err)
 	}
 	wsExec(t, e, `UPDATE app_user SET chat_telegram_code_expires_at = now() - interval '1 minute' WHERE id = $1`, e.Rep1)
-	if _, err := capturemod.FileChatMessage(workspaceConnectorCtx(e), sink, forwardBinding, chatFrom("5001", "late", code, nil)); err != nil {
+	if _, err := capturemod.FileChatMessage(workspaceConnectorCtx(), sink, forwardBinding, chatFrom("5001", "late", code, nil)); err != nil {
 		t.Fatalf("an expired code is an ordinary message: %v", err)
 	}
 	if n := wsCount(t, e, `SELECT count(*) FROM app_user WHERE chat_telegram_user_id IS NOT NULL`); n != 0 {
 		t.Fatal("an expired code verified an account")
 	}
 	verifyTelegram(t, e)
-	second, _, err := svc.StartChatVerification(humanCtx(e, e.Rep3), identity.ChatTelegram)
+	second, _, err := svc.StartChatVerification(humanCtx(e.Rep3), identity.ChatTelegram)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := capturemod.FileChatMessage(workspaceConnectorCtx(e), sink, forwardBinding, chatFrom("5001", "taken", second, nil)); !errors.Is(err, capturemod.ErrChatCodeRedeemed) {
+	if _, err := capturemod.FileChatMessage(workspaceConnectorCtx(), sink, forwardBinding, chatFrom("5001", "taken", second, nil)); !errors.Is(err, capturemod.ErrChatCodeRedeemed) {
 		t.Fatalf("the code is consumed, not filed: %v", err)
 	}
 	if n := wsCount(t, e, `SELECT count(*) FROM app_user WHERE id = $1 AND chat_telegram_user_id IS NOT NULL`, e.Rep3); n != 0 {

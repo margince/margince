@@ -157,7 +157,7 @@ func TestAGeminiNotesMailLandsAsTheTranscriptOfItsMeeting(t *testing.T) {
 		`SELECT id FROM activity WHERE source_system = 'email' AND source_id = 'notes1@google.com'`).Scan(&mail); err != nil {
 		t.Fatal(err)
 	}
-	outsider := readerCtx(e, e.Rep3)
+	outsider := readerCtx(e.Rep3)
 	err := database.WithTx(outsider, e.Pool, func(tx pgx.Tx) error {
 		return auth.EnsureActivityContentVisible(outsider, tx, mail)
 	})

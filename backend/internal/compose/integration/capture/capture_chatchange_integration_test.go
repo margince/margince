@@ -263,7 +263,7 @@ func TestADeletionOnACompanyAccountRemovesNothing(t *testing.T) {
 		Ownership: connector.ChatOwnedByWorkspace, SeatID: chatSeatFor(t, e, "shared", true),
 	}
 	c := chatChangeEnv{e: e, sink: sink, binding: binding}
-	ctx := workspaceConnectorCtx(e)
+	ctx := workspaceConnectorCtx()
 	if _, err := capturemod.FileChatMessage(ctx, sink, binding, chatOriginal("12", "for the team")); err != nil {
 		t.Fatalf("filing: %v", err)
 	}

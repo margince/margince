@@ -24,6 +24,7 @@ type Env struct {
 	Projects *projects.Store
 }
 
+// Setup uses the production deal and project links, including installation settings.
 func Setup(t *testing.T) *Env {
 	t.Helper()
 	records := contactenv.Setup(t)

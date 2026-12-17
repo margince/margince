@@ -64,7 +64,7 @@ func TestACalendarInvitationNamesAContactItsAddressCouldNot(t *testing.T) {
 	// correctly refused — the test asserted the opposite of what its own setup
 	// described.
 	store := contacts.NewStore(e.DB())
-	buyer, err := store.EnsureContactByEmail(connectorCreator(e), "Buyer", "buyer@acme.com", "manual", storekit.RefuseErased)
+	buyer, err := store.EnsureContactByEmail(connectorCreator(), "Buyer", "buyer@acme.com", "manual", storekit.RefuseErased)
 	if err != nil {
 		t.Fatalf("seeding the attendee: %v", err)
 	}

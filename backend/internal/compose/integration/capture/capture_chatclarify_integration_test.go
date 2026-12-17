@@ -317,7 +317,7 @@ type clarifyCase struct {
 func newClarifyCase(t *testing.T, n clarifyNetwork, e *testworkspace.TwoTeams, sink connector.Sink) *clarifyCase {
 	t.Helper()
 	verifyColleague(t, e, n)
-	return &clarifyCase{t: t, e: e, n: n, sink: sink, ctx: connectorCtx(e, n.bindingOf())}
+	return &clarifyCase{t: t, e: e, n: n, sink: sink, ctx: connectorCtx(n.bindingOf())}
 }
 
 // forward files one held forward with its stored original and returns the
@@ -688,7 +688,7 @@ func TestAnUnansweredQuestionExpiresWithItsBatch(t *testing.T) {
 		c.sweep()
 		wsExec(t, c.e, `UPDATE activity SET created_at = now() - $2::interval WHERE id = $1`, a, (pendingforward.Window + time.Hour).String())
 		purger := compose.NewCapturePurger(c.e.Pool, compose.NewRetentionServiceFor(compose.InstallationDB(c.e.Pool), nil, slog.Default()))
-		if err := tracesweep.ExpireForwards(principal.SystemActing(workspaceConnectorCtx(c.e), "system:test-forward-expiry"), c.e.Pool, purger); err != nil {
+		if err := tracesweep.ExpireForwards(principal.SystemActing(workspaceConnectorCtx(), "system:test-forward-expiry"), c.e.Pool, purger); err != nil {
 			t.Fatal(err)
 		}
 		if n := wsCount(t, c.e, `SELECT count(*) FROM activity WHERE id = $1 AND body IS NOT NULL`, a); n != 0 {

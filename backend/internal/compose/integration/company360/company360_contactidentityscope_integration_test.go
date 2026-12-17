@@ -38,10 +38,10 @@ import (
 // seedIntroducibleContact puts one contact on one account with everything the
 // intro draft needs to write about them: an employment, a message they
 // authored, and a colleague who corresponds with them.
-func seedIntroducibleContact(t *testing.T, e *recordfixture.Env, name string) (company, contact ids.UUID) {
+func seedIntroducibleContact(t *testing.T, e *recordfixture.Env) (company, contact ids.UUID) {
 	t.Helper()
 	company = e.SeedCompany(t, "Brandt GmbH", &e.Rep1)
-	contact = e.SeedContact(t, name, nil)
+	contact = e.SeedContact(t, "Ute Sommer", nil)
 	employ(t, e, contact, company, "Chief Financial Officer")
 	wrote(t, e, contact, company, "Re: Angebot", "We will review the scope this week.", 2)
 	e.WsExec(t, `INSERT INTO graph_interaction_edge
@@ -69,7 +69,7 @@ func draftIntro(as context.Context, t *testing.T, e *recordfixture.Env, company,
 func TestAnIntroDraftWillNotNameAColleaguesUnpromotedContact(t *testing.T) {
 	t.Parallel()
 	e := recordfixture.Setup(t)
-	company, contact := seedIntroducibleContact(t, e, "Ute Sommer")
+	company, contact := seedIntroducibleContact(t, e)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, company360NoDealPerms)
 
 	body, err := draftIntro(rep, t, e, company, contact)
@@ -99,7 +99,7 @@ func TestAnIntroDraftWillNotNameAColleaguesUnpromotedContact(t *testing.T) {
 func TestNotEvenAnAdminDraftsAboutAColleaguesUnpromotedContact(t *testing.T) {
 	t.Parallel()
 	e := recordfixture.Setup(t)
-	company, contact := seedIntroducibleContact(t, e, "Ute Sommer")
+	company, contact := seedIntroducibleContact(t, e)
 
 	if _, err := draftIntro(e.Admin(), t, e, company, contact); err != nil {
 		t.Fatalf("the baseline draft was refused for an admin, so this fixture proves nothing: %v", err)
@@ -122,7 +122,7 @@ func TestNotEvenAnAdminDraftsAboutAColleaguesUnpromotedContact(t *testing.T) {
 func TestAnIntroDraftWillNotNameAnArchivedContact(t *testing.T) {
 	t.Parallel()
 	e := recordfixture.Setup(t)
-	company, contact := seedIntroducibleContact(t, e, "Ute Sommer")
+	company, contact := seedIntroducibleContact(t, e)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, company360NoDealPerms)
 
 	if _, err := draftIntro(rep, t, e, company, contact); err != nil {

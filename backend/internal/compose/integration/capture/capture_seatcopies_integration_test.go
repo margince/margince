@@ -153,7 +153,7 @@ func TestAReaderOfBothMailboxCopiesSeesOneEntry(t *testing.T) {
 		t.Errorf("a list that does not collapse returns %d rows, want both copies", got)
 	}
 	project := fileUnderProject(t, s.e)
-	work, err := projectPage(s.e).Assemble(projectReader(s.e, s.e.Rep3), project)
+	work, err := projectPage(s.e).Assemble(projectReader(s.e.Rep3), project)
 	if err != nil {
 		t.Fatalf("assembling the project page: %v", err)
 	}
@@ -161,7 +161,7 @@ func TestAReaderOfBothMailboxCopiesSeesOneEntry(t *testing.T) {
 		t.Errorf("the project page's timeline should hold one entry with copies=2, got %d entries", entries(work.Activities))
 	}
 	fileCopiesUnder(t, s.e, "contact", s.contact.UUID)
-	page, err := contactPage(s.e).Assemble(readerCtx(s.e, s.e.Rep3), s.contact)
+	page, err := contactPage(s.e).Assemble(readerCtx(s.e.Rep3), s.contact)
 	if err != nil {
 		t.Fatalf("assembling the sender's page: %v", err)
 	}
@@ -216,7 +216,7 @@ func seatWriter(e *testworkspace.TwoTeams) context.Context {
 }
 
 // projectReader is readerCtx with the records a project page reads.
-func projectReader(e *testworkspace.TwoTeams, user ids.UUID) context.Context {
+func projectReader(user ids.UUID) context.Context {
 	read := principal.ObjectGrant{Read: true}
 	return principal.WithActor(principal.WithCorrelationID(context.Background(), ids.NewV7()),
 		principal.Principal{
@@ -360,7 +360,7 @@ func linksTo(a crmcontracts.Activity, entity ids.UUID) int {
 func emailTimeline(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, collapse bool) []crmcontracts.Activity {
 	t.Helper()
 	kind := "email"
-	rows, _, err := activities.NewStore(e.DB()).ListActivities(readerCtx(e, user), activities.ListActivitiesInput{
+	rows, _, err := activities.NewStore(e.DB()).ListActivities(readerCtx(user), activities.ListActivitiesInput{
 		Kind: &kind, CollapseSeatCopies: collapse,
 	})
 	if err != nil {

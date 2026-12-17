@@ -37,7 +37,7 @@ import (
 // registry, so the fixture exercises the gate the product ships.
 func setPosture(t *testing.T, env captureEnv, user ids.UUID, posture string) {
 	t.Helper()
-	if _, err := env.registry.SetMailPosture(seatContext(env.e, user), capturemod.ProviderMailbox("gmail"), posture, false); err != nil {
+	if _, err := env.registry.SetMailPosture(seatContext(user), capturemod.ProviderMailbox("gmail"), posture, false); err != nil {
 		t.Fatalf("setting the mailbox posture to %s: %v", posture, err)
 	}
 }
@@ -108,7 +108,7 @@ func TestASharedMailboxNeedsTheWorkspaceOptIn(t *testing.T) {
 	// Refused while the workspace has not opted in. Not a 403: the seat's
 	// authority over their own mailbox is not in question, the workspace's
 	// posture is.
-	_, err := env.registry.SetMailPosture(seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureShared, false)
+	_, err := env.registry.SetMailPosture(seatContext(e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureShared, false)
 	if _, ok := errors.AsType[*capturemod.SharedPostureNotAllowedError](err); !ok {
 		t.Fatalf("asking for shared without the opt-in gave %v, want the opt-in refusal", err)
 	}
@@ -118,7 +118,7 @@ func TestASharedMailboxNeedsTheWorkspaceOptIn(t *testing.T) {
 
 	// And admitted once an admin turns it on.
 	allowSharedPosture(t, e)
-	if _, err := env.registry.SetMailPosture(seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureShared, false); err != nil {
+	if _, err := env.registry.SetMailPosture(seatContext(e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureShared, false); err != nil {
 		t.Fatalf("asking for shared WITH the opt-in: %v", err)
 	}
 	if got := postureOf(t, e, e.Rep1); got != capturemod.PostureShared {
@@ -134,7 +134,7 @@ func TestNarrowingAMailboxNeverNeedsTheOptIn(t *testing.T) {
 	// Making them ask an admin first would be a product that argues with
 	// somebody protecting their own mail.
 	for _, posture := range []string{capturemod.PostureHeld, capturemod.PostureClassified} {
-		if _, err := env.registry.SetMailPosture(seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), posture, false); err != nil {
+		if _, err := env.registry.SetMailPosture(seatContext(e.Rep1), capturemod.ProviderMailbox("gmail"), posture, false); err != nil {
 			t.Fatalf("narrowing to %s without the opt-in: %v", posture, err)
 		}
 	}
@@ -180,11 +180,11 @@ func TestAnOwnerHoldOnAMessageBornOpenStillShowsItsEvidence(t *testing.T) {
 	// The hold path, not the share one: this thread never went through
 	// EnsureTx (a shared mailbox births its messages open, with no verdict
 	// row at all), so DecideAsOwner is the row's very first writer.
-	if _, err := compose.NewThreadAudienceSetter(e.Pool).Decide(sharingContext(e, e.Rep1), threadKey, false); err != nil {
+	if _, err := compose.NewThreadAudienceSetter(e.Pool).Decide(sharingContext(e.Rep1), threadKey, false); err != nil {
 		t.Fatalf("holding the thread as its owner: %v", err)
 	}
 
-	heldPage, err := capturemod.HeldThreadsFor(seatContext(e, e.Rep1), e.DB(), capturemod.HeldThreadQuery{})
+	heldPage, err := capturemod.HeldThreadsFor(seatContext(e.Rep1), e.DB(), capturemod.HeldThreadQuery{})
 	if err != nil {
 		t.Fatalf("listing held threads: %v", err)
 	}
@@ -366,7 +366,7 @@ func customerMailFrom(from, msgID string) []byte {
 func holdCounterparty(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, kind, value string) {
 	t.Helper()
 	store := capturemod.NewCounterpartyHoldStore(e.DB())
-	if _, err := store.Add(seatContext(e, user), kind, value); err != nil {
+	if _, err := store.Add(seatContext(user), kind, value); err != nil {
 		t.Fatalf("holding %s %q: %v", kind, value, err)
 	}
 }
@@ -394,7 +394,7 @@ func TestApplyingAPostureToHistoryNarrowsOnlyBackwards(t *testing.T) {
 	// Narrowing with apply_to_history answers at once, and reaches back over
 	// them once the background narrowing has run.
 	view, err := env.registry.SetMailPosture(
-		seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true)
+		seatContext(e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true)
 	if err != nil {
 		t.Fatalf("narrowing with apply_to_history: %v", err)
 	}
@@ -413,7 +413,7 @@ func TestApplyingAPostureToHistoryNarrowsOnlyBackwards(t *testing.T) {
 	// And widening back does NOT reach: the messages were held for reasons that
 	// were true when they landed, and a posture change is not a review of them.
 	if _, err := env.registry.SetMailPosture(
-		seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureShared, true); err != nil {
+		seatContext(e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureShared, true); err != nil {
 		t.Fatalf("widening with apply_to_history: %v", err)
 	}
 	if batches := integration.NarrowHistoryToTheEnd(t, e.WS, env.registry); batches != 0 {
@@ -448,7 +448,7 @@ func TestNarrowingToClassifiedNeverLoosensAHeldMessage(t *testing.T) {
 
 	// Held over the whole history.
 	if _, err := env.registry.SetMailPosture(
-		seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
+		seatContext(e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
 		t.Fatalf("holding the history: %v", err)
 	}
 	integration.NarrowHistoryToTheEnd(t, e.WS, env.registry)
@@ -461,7 +461,7 @@ func TestNarrowingToClassifiedNeverLoosensAHeldMessage(t *testing.T) {
 	// Reaching it would be a widening wearing a narrowing's name, and the batch
 	// predicate is the only thing standing in the way.
 	if _, err := env.registry.SetMailPosture(
-		seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureClassified, true); err != nil {
+		seatContext(e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureClassified, true); err != nil {
 		t.Fatalf("applying classified to history: %v", err)
 	}
 	integration.NarrowHistoryToTheEnd(t, e.WS, env.registry)
@@ -509,7 +509,7 @@ func TestASecondMailboxDoesNotLendItsPostureToTheFirst(t *testing.T) {
 		t.Fatalf("connecting the second mailbox: %v", err)
 	}
 	if _, err := secondRegistry.SetMailPosture(
-		seatContext(e, e.Rep1), capturemod.ProviderMailbox("graph"), capturemod.PostureShared, false); err != nil {
+		seatContext(e.Rep1), capturemod.ProviderMailbox("graph"), capturemod.PostureShared, false); err != nil {
 		t.Fatalf("sharing the second mailbox: %v", err)
 	}
 
@@ -743,7 +743,7 @@ func recordThreadVerdict(
 	t *testing.T, e *testworkspace.TwoTeams, seat, activityID ids.UUID, status, kind string,
 ) {
 	t.Helper()
-	ctx := seatContext(e, seat)
+	ctx := seatContext(seat)
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		var threadKey string
 		if err := tx.QueryRow(ctx,
@@ -776,7 +776,7 @@ func recordThreadVerdict(
 // recompute in one transaction, and this asks for all three.
 func shareThreadAsOwner(t *testing.T, e *testworkspace.TwoTeams, seat, activityID ids.UUID) {
 	t.Helper()
-	ctx := sharingContext(e, seat)
+	ctx := sharingContext(seat)
 	var threadKey string
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx,
@@ -792,8 +792,8 @@ func shareThreadAsOwner(t *testing.T, e *testworkspace.TwoTeams, seat, activityI
 // sharingContext is one seat with the grant the endpoint checks. Decide asks
 // for activity:update before it writes anything, so a context without it would
 // prove only that the gate is there.
-func sharingContext(e *testworkspace.TwoTeams, user ids.UUID) context.Context {
-	ctx := seatContext(e, user)
+func sharingContext(user ids.UUID) context.Context {
+	ctx := seatContext(user)
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
 		SeatType: principal.SeatFull,
@@ -813,7 +813,7 @@ func sharingContext(e *testworkspace.TwoTeams, user ids.UUID) context.Context {
 // lives.
 func recomputeAudience(t *testing.T, e *testworkspace.TwoTeams, seat, activityID ids.UUID) {
 	t.Helper()
-	ctx := seatContext(e, seat)
+	ctx := seatContext(seat)
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		return activitiesmod.RecomputeAudienceTx(
 			ctx, tx, ids.From[ids.ActivityKind](activityID))
@@ -909,7 +909,7 @@ func setImportVerdictReason(
 	t *testing.T, e *testworkspace.TwoTeams, seat, activityID ids.UUID, reason string,
 ) {
 	t.Helper()
-	ctx := seatContext(e, seat)
+	ctx := seatContext(seat)
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `
 			UPDATE capture_import SET verdict_reason = $3
@@ -938,7 +938,7 @@ func TestAnAgentHoldsAThreadOfItsUsersMailbox(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("reading the thread to hold: %v", err)
 	}
-	seat := sharingContext(e, e.Rep1)
+	seat := sharingContext(e.Rep1)
 	agent, ok := principal.Actor(seat)
 	if !ok {
 		t.Fatal("no actor")
@@ -948,7 +948,7 @@ func TestAnAgentHoldsAThreadOfItsUsersMailbox(t *testing.T) {
 	if _, err := compose.NewThreadAudienceSetter(e.Pool).Decide(principal.WithActor(seat, agent), threadKey, false); err != nil {
 		t.Fatalf("the agent holding the thread: %v", err)
 	}
-	heldPage, err := capturemod.HeldThreadsFor(seatContext(e, e.Rep1), e.DB(), capturemod.HeldThreadQuery{})
+	heldPage, err := capturemod.HeldThreadsFor(seatContext(e.Rep1), e.DB(), capturemod.HeldThreadQuery{})
 	if err != nil {
 		t.Fatalf("listing held threads: %v", err)
 	}

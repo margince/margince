@@ -26,6 +26,7 @@ type Env struct {
 	Activities *activities.Store
 }
 
+// Setup binds both sides of captured mail to one test database.
 func Setup(t *testing.T) *Env {
 	t.Helper()
 	ws := testworkspace.Setup(t)

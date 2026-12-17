@@ -57,8 +57,8 @@ func seedSharedContact(t *testing.T, name string) sharedContactFixture {
 	return sharedContactFixture{
 		env:     e,
 		contact: contact,
-		owner:   recordActor(e, e.Rep3, principal.RowScopeOwn, nil),
-		holder:  recordActor(e, e.Rep1, principal.RowScopeTeam, []ids.UUID{e.Team1}),
+		owner:   recordActor(e.Rep3, principal.RowScopeOwn, nil),
+		holder:  recordActor(e.Rep1, principal.RowScopeTeam, []ids.UUID{e.Team1}),
 	}
 }
 
@@ -66,7 +66,7 @@ func seedSharedContact(t *testing.T, name string) sharedContactFixture {
 // scope. Delete is included because the archive and erasure arms need it, and
 // leaving it out would make those refusals ambiguous — an object-grant miss and
 // a row-authority miss are both refusals, and only one of them is under test.
-func recordActor(e *teamEnv, user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
+func recordActor(user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -116,7 +116,7 @@ func TestAWriteShareIsInertOnAReadSeat(t *testing.T) {
 	f.share(t, "write")
 
 	onSeat := func(seat principal.SeatType) error {
-		ctx := recordActor(f.env, f.env.Rep1, principal.RowScopeTeam, []ids.UUID{f.env.Team1})
+		ctx := recordActor(f.env.Rep1, principal.RowScopeTeam, []ids.UUID{f.env.Team1})
 		actor, _ := principal.Actor(ctx)
 		actor.SeatType = seat
 		to := "Renamed On A " + string(seat) + " Seat"
@@ -225,8 +225,8 @@ func TestAReadShareOfALeadCannotScoreIt(t *testing.T) {
 	lead := e.SeedID(t,
 		`INSERT INTO lead (id, full_name, owner_id, source, captured_by)
 		 VALUES ($1, 'Shared Lead', $2, 'manual', 'human:x')`, e.Rep3)
-	owner := leadActor(e, e.Rep3, principal.RowScopeOwn, nil)
-	holder := leadActor(e, e.Rep1, principal.RowScopeTeam, []ids.UUID{e.Team1})
+	owner := leadActor(e.Rep3, principal.RowScopeOwn, nil)
+	holder := leadActor(e.Rep1, principal.RowScopeTeam, []ids.UUID{e.Team1})
 	store := contacts.NewStore(e.DB())
 
 	score := func() error {
@@ -267,7 +267,7 @@ func TestAReadShareOfALeadCannotScoreIt(t *testing.T) {
 }
 
 // leadActor mints a human who may read and update leads at one row scope.
-func leadActor(e *teamEnv, user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
+func leadActor(user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -409,8 +409,8 @@ func TestAReadShareOfADealCannotEditItsOffer(t *testing.T) {
 		t.Fatalf("seeding the offer: %v", err)
 	}
 
-	owner := dealActor(e, e.Rep3, principal.RowScopeOwn, nil)
-	holder := dealActor(e, e.Rep1, principal.RowScopeTeam, []ids.UUID{e.Team1})
+	owner := dealActor(e.Rep3, principal.RowScopeOwn, nil)
+	holder := dealActor(e.Rep1, principal.RowScopeTeam, []ids.UUID{e.Team1})
 	store := deals.NewStore(e.DB(), deals.Installation{})
 	intro := "Rewritten by a reader"
 	editOffer := func() error {
@@ -448,7 +448,7 @@ func TestAReadShareOfADealCannotEditItsOffer(t *testing.T) {
 // dealActor mints a human who may read and update deals and offers at one row
 // scope — the grants an offer edit needs, and nothing else, so a refusal can
 // only come from the rule under test.
-func dealActor(e *teamEnv, user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
+func dealActor(user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{

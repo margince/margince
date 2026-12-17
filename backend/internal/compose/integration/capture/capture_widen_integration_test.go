@@ -270,7 +270,7 @@ func TestACounterpartyHoldSurvivesAnOpeningVerdictOnTheSameMessage(t *testing.T)
 func shareHistory(t *testing.T, e *testworkspace.TwoTeams, seat ids.UUID) int {
 	t.Helper()
 	store := capturemod.NewCounterpartyHoldStore(e.DB())
-	reopened, err := store.ShareHistory(seatContext(e, seat),
+	reopened, err := store.ShareHistory(seatContext(seat),
 		activities.RecomputeAudienceTx, activities.ClearCounterpartyHoldTx)
 	if err != nil {
 		t.Fatalf("sharing a hold's history: %v", err)

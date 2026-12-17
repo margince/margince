@@ -55,7 +55,7 @@ func TestAColleaguesInvitationNamesTheColleagueAsItsAuthor(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
-	claimOwnDomain(t, e, "search.test")
+	claimOwnDomain(t, e)
 
 	env.sync(t, authenticated(colleagueInvite(colleagueLogin, "invite-1@search.test"), "search.test"))
 	env.sync(t, colleagueInvite(colleagueLogin, "invite-unauth@search.test"))
@@ -94,7 +94,8 @@ func TestAColleaguesInvitationNamesTheColleagueAsItsAuthor(t *testing.T) {
 
 // claimOwnDomain adds domain to the installation's own company, as a human
 // confirming it in settings would.
-func claimOwnDomain(t *testing.T, e *testworkspace.TwoTeams, domain string) {
+func claimOwnDomain(t *testing.T, e *testworkspace.TwoTeams) {
+	const domain = "search.test"
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `

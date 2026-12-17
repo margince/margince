@@ -131,7 +131,7 @@ func TestTheSenderCheckDoesNotMintAContactRemovedAfterItCouldNotTell(t *testing.
 	t.Parallel()
 	env := newCaptureEnv(t)
 	syncExchange(t, env)
-	parkThroughAnOutage(t, env.e, capturemod.NewPendingStore(env.e.DB()))
+	parkThroughAnOutage(t, capturemod.NewPendingStore(env.e.DB()))
 	if got := ledgerOf(t, env.e, removedCorrespondent).status; got != capturemod.PendingStatusUnsure {
 		t.Fatalf("the parked question is %q, want unsure: the case is not set up", got)
 	}

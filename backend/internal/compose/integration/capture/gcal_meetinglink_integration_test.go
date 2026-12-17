@@ -49,7 +49,7 @@ import (
 // and refuses to move it — so a fixture that seeds a capture-shaped contact
 // under contactCreator is asserting a human typed the name it then expects to be
 // replaced.
-func connectorCreator(e *testworkspace.TwoTeams) context.Context {
+func connectorCreator() context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{

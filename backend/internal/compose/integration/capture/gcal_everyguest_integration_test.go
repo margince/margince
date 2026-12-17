@@ -490,7 +490,7 @@ func importMeetingUnder(
 	if err != nil {
 		t.Fatalf("mapping the import: %v", err)
 	}
-	created, _, err := activities.NewStore(e.DB()).LogActivity(importerCtxFor(e, importer), in)
+	created, _, err := activities.NewStore(e.DB()).LogActivity(importerCtxFor(importer), in)
 	if err != nil {
 		t.Fatalf("importing the meeting: %v", err)
 	}
@@ -498,10 +498,10 @@ func importMeetingUnder(
 }
 
 func importerCtx(e *testworkspace.TwoTeams) context.Context {
-	return importerCtxFor(e, e.Rep1)
+	return importerCtxFor(e.Rep1)
 }
 
-func importerCtxFor(e *testworkspace.TwoTeams, seat ids.UUID) context.Context {
+func importerCtxFor(seat ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -531,7 +531,7 @@ func deref1(s *string) string {
 }
 
 // guestReaderCtx is a seat reading activities, and contacts unless told not to.
-func guestReaderCtx(e *testworkspace.TwoTeams, seat ids.UUID, readsContacts bool) context.Context {
+func guestReaderCtx(seat ids.UUID, readsContacts bool) context.Context {
 	objects := map[string]principal.ObjectGrant{"activity": {Read: true}}
 	if readsContacts {
 		objects["contact"] = principal.ObjectGrant{Read: true}
@@ -549,7 +549,7 @@ func guestReaderCtx(e *testworkspace.TwoTeams, seat ids.UUID, readsContacts bool
 
 func seatReads(t *testing.T, e *testworkspace.TwoTeams, seat, meeting ids.UUID) bool {
 	t.Helper()
-	_, err := activities.NewStore(e.DB()).GetActivityContent(guestReaderCtx(e, seat, true),
+	_, err := activities.NewStore(e.DB()).GetActivityContent(guestReaderCtx(seat, true),
 		ids.From[ids.ActivityKind](meeting), storekit.LiveOnly)
 	if errors.Is(err, apperrors.ErrNotFound) {
 		return false
@@ -663,7 +663,7 @@ func TestAGuestNoVisibleLinkShowsIsStillListed(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	all, err := store.GetActivity(guestReaderCtx(e, e.Rep1, true), ids.From[ids.ActivityKind](meeting), storekit.LiveOnly)
+	all, err := store.GetActivity(guestReaderCtx(e.Rep1, true), ids.From[ids.ActivityKind](meeting), storekit.LiveOnly)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -677,7 +677,7 @@ func TestAGuestNoVisibleLinkShowsIsStillListed(t *testing.T) {
 		}
 	}
 
-	own, err := store.GetActivity(guestReaderCtx(e, e.Rep3, true), ids.From[ids.ActivityKind](meeting), storekit.LiveOnly)
+	own, err := store.GetActivity(guestReaderCtx(e.Rep3, true), ids.From[ids.ActivityKind](meeting), storekit.LiveOnly)
 	if err != nil {
 		t.Fatal(err)
 	}

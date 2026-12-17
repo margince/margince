@@ -81,7 +81,7 @@ func TestACapturedMailStoresItsCredentialsMasked(t *testing.T) {
 		t.Errorf("raw_capture.payload lost the original: %q", raw)
 	}
 
-	owner := readerCtx(e, e.Rep1)
+	owner := readerCtx(e.Rep1)
 	for query, want := range map[string]int{"Kolibri": 1, "Quokka7Body": 0, "Quokka7Subject": 0} {
 		page, err := search.NewStore(e.DB()).Search(owner, search.Input{Query: query, Types: []string{"activity"}})
 		if err != nil {

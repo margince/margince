@@ -56,7 +56,7 @@ func signalStore(e *teamEnv) *signals.Store {
 // Without the grant Warmth refuses rather than reporting cold — refusing is the
 // honest answer, since a cold verdict reached by not being allowed to look for
 // warmth would be a false one.
-func signalActor(e *teamEnv, user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
+func signalActor(user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
 	grants := map[string]principal.ObjectGrant{}
 	for _, o := range []string{"signal", "contact", "company", "deal", "lead", "relationship"} {
 		grants[o] = principal.ObjectGrant{Read: true, Create: true, Update: true, Delete: true}
@@ -74,7 +74,7 @@ func signalActor(e *teamEnv, user ids.UUID, scope principal.RowScope, teams []id
 }
 
 func (e *teamEnv) adminSignals() context.Context {
-	return signalActor(e, ids.NewV7(), principal.RowScopeAll, nil)
+	return signalActor(ids.NewV7(), principal.RowScopeAll, nil)
 }
 
 func contactCount(t *testing.T, owner *pgx.Conn) int {
@@ -182,11 +182,11 @@ func TestSignalRowScopeFollowsSubjectEntity(t *testing.T) {
 		t.Fatalf("capturing the subject privately: %v", err)
 	}
 
-	rep := signalActor(e, e.Rep1, principal.RowScopeTeam, []ids.UUID{e.Team1})
+	rep := signalActor(e.Rep1, principal.RowScopeTeam, []ids.UUID{e.Team1})
 	if _, err := store.GetSignal(rep, ids.From[ids.SignalKind](ids.UUID(sig.Id)), 0); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("colleague's read of a private-subject signal = %v, want ErrNotFound (existence-hiding)", err)
 	}
-	captor := signalActor(e, e.Rep3, principal.RowScopeTeam, []ids.UUID{e.Team2})
+	captor := signalActor(e.Rep3, principal.RowScopeTeam, []ids.UUID{e.Team2})
 	if _, err := store.GetSignal(captor, ids.From[ids.SignalKind](ids.UUID(sig.Id)), 0); err != nil {
 		t.Fatalf("captor read of the same signal = %v, want it visible", err)
 	}
@@ -217,7 +217,7 @@ func TestResolverDoesNotAttributeToAnInvisibleCompany(t *testing.T) {
 	admin := e.adminSignals()
 	sigID := createRaw(t, store, admin, "inbound:hi@foreign.example")
 
-	rep := signalActor(e, e.Rep1, principal.RowScopeTeam, []ids.UUID{e.Team1})
+	rep := signalActor(e.Rep1, principal.RowScopeTeam, []ids.UUID{e.Team1})
 	resolved, err := store.Resolve(rep, sigID)
 	if err != nil {
 		t.Fatalf("resolve by team-scoped rep: %v", err)
@@ -230,7 +230,7 @@ func TestResolverDoesNotAttributeToAnInvisibleCompany(t *testing.T) {
 	}
 
 	// The captor, who CAN see the company, resolves the same class of signal to it.
-	captor := signalActor(e, e.Rep3, principal.RowScopeTeam, []ids.UUID{e.Team2})
+	captor := signalActor(e.Rep3, principal.RowScopeTeam, []ids.UUID{e.Team2})
 	captorSig := createRaw(t, store, admin, "inbound:hi@foreign.example")
 	captorResolved, err := store.Resolve(captor, captorSig)
 	if err != nil {

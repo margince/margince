@@ -45,7 +45,7 @@ func quietLog() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, n
 
 // parkThroughAnOutage spends every pending row's attempts on failed answers and
 // retires them, exactly as a provider that never answered does.
-func parkThroughAnOutage(t *testing.T, e *testworkspace.TwoTeams, store *capturemod.PendingStore) {
+func parkThroughAnOutage(t *testing.T, store *capturemod.PendingStore) {
 	t.Helper()
 	wsCtx := context.Background()
 	for range capturemod.PendingMaxAttempts {
@@ -130,7 +130,7 @@ func seedParkedSenders(t *testing.T, env captureEnv) {
 			t.Fatal(err)
 		}
 	}
-	parkThroughAnOutage(t, e, store)
+	parkThroughAnOutage(t, store)
 	backdateResolution(t, e, "old@stranger.example")
 
 	// A stranger's mail is held from colleagues, and the review queue offers

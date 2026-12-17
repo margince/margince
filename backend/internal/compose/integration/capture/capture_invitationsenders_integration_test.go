@@ -151,7 +151,7 @@ func TestAnOlderInvitationNamesItsColleagueFromItsOriginal(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
-	claimOwnDomain(t, e, "search.test")
+	claimOwnDomain(t, e)
 	olderInvitations(t, env)
 	if author := listedAuthor(t, e, e.Rep1, "old-invite@search.test"); author != nil &&
 		author.Kind == crmcontracts.ActivityAuthorKindColleague {
@@ -209,7 +209,7 @@ func TestAGroupRelayedInvitationNamesNoColleague(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
-	claimOwnDomain(t, e, "search.test")
+	claimOwnDomain(t, e)
 	env.sync(t, authenticated(groupInvite(colleagueLogin, "group-invite@search.test"), "search.test"))
 	activityIDOf(t, e, "group-invite@search.test")
 	if n := countRows(t, e, namedSenders); n != 0 {
@@ -252,7 +252,7 @@ func TestTheProjectToolNamesTheSideThatWroteARow(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
-	claimOwnDomain(t, e, "search.test")
+	claimOwnDomain(t, e)
 	env.sync(t, authenticated(colleagueInvite(colleagueLogin, "project-invite@search.test"), "search.test"))
 	invitation := activityIDOf(t, e, "project-invite@search.test")
 	project := fileUnderProject(t, e)
@@ -268,7 +268,7 @@ func TestTheProjectToolNamesTheSideThatWroteARow(t *testing.T) {
 	if readsContent(t, e, e.Rep3, invitation) {
 		t.Fatal("the second seat may open the invitation, so the withheld case below proves nothing")
 	}
-	side, listed = projectRows(projectReader(e, e.Rep3), t, e, project)[invitation]
+	side, listed = projectRows(projectReader(e.Rep3), t, e, project)[invitation]
 	if !listed {
 		t.Fatal("read_project_360 does not list the withheld invitation to the second seat")
 	}

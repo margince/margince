@@ -33,7 +33,7 @@ import (
 
 // captureSettingsCtx builds a human principal in the env workspace with a
 // specific capture_settings grant.
-func captureSettingsCtx(e *testworkspace.TwoTeams, grant principal.ObjectGrant) context.Context {
+func captureSettingsCtx(grant principal.ObjectGrant) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -50,9 +50,9 @@ func TestCaptureSettingsStore(t *testing.T) {
 	e := testworkspace.SetupTwoTeams(t)
 	store := capturemod.NewSettings(compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
 
-	admin := captureSettingsCtx(e, principal.ObjectGrant{Read: true, Update: true})
-	rep := captureSettingsCtx(e, principal.ObjectGrant{Read: true})
-	none := captureSettingsCtx(e, principal.ObjectGrant{})
+	admin := captureSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
+	rep := captureSettingsCtx(principal.ObjectGrant{Read: true})
+	none := captureSettingsCtx(principal.ObjectGrant{})
 
 	auditCount := func() int {
 		var n int
@@ -127,8 +127,8 @@ func TestTheWebsiteReadingLimitsAreSettingsOnlyTheUpdateGrantChanges(t *testing.
 	t.Parallel()
 	e := testworkspace.SetupTwoTeams(t)
 	store := capturemod.NewSettings(compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
-	admin := captureSettingsCtx(e, principal.ObjectGrant{Read: true, Update: true})
-	rep := captureSettingsCtx(e, principal.ObjectGrant{Read: true})
+	admin := captureSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
+	rep := captureSettingsCtx(principal.ObjectGrant{Read: true})
 
 	got, err := store.Get(rep)
 	if err != nil {
@@ -192,8 +192,8 @@ func TestTheConfidentialityPassCapIsASettingOnlyTheUpdateGrantChanges(t *testing
 	t.Parallel()
 	e := testworkspace.SetupTwoTeams(t)
 	store := capturemod.NewSettings(compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
-	admin := captureSettingsCtx(e, principal.ObjectGrant{Read: true, Update: true})
-	rep := captureSettingsCtx(e, principal.ObjectGrant{Read: true})
+	admin := captureSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
+	rep := captureSettingsCtx(principal.ObjectGrant{Read: true})
 
 	got, err := store.Get(rep)
 	if err != nil {
@@ -247,8 +247,8 @@ func TestTheOtherPassCapsAreSettingsOnlyTheUpdateGrantChanges(t *testing.T) {
 	t.Parallel()
 	e := testworkspace.SetupTwoTeams(t)
 	store := capturemod.NewSettings(compose.NewSettingsStore(e.Pool), compose.StoredConfig(e.Pool))
-	admin := captureSettingsCtx(e, principal.ObjectGrant{Read: true, Update: true})
-	rep := captureSettingsCtx(e, principal.ObjectGrant{Read: true})
+	admin := captureSettingsCtx(principal.ObjectGrant{Read: true, Update: true})
+	rep := captureSettingsCtx(principal.ObjectGrant{Read: true})
 
 	got, err := store.Get(rep)
 	if err != nil {

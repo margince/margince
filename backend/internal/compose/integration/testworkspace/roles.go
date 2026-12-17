@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// GrantRole assigns a shipped role to a seeded user.
 func (e *Fixture) GrantRole(t *testing.T, user ids.UUID, roleKey string) {
 	t.Helper()
 	GrantSystemRole(e.Admin(), t, e.Pool, user, roleKey)
@@ -36,6 +37,7 @@ func (e *Fixture) MoveToRole(t *testing.T, user ids.UUID, roleKey string) {
 	e.GrantRole(t, user, roleKey)
 }
 
+// GrantSystemRole fails when a fixture names a role the installation does not ship.
 func GrantSystemRole(admin context.Context, t *testing.T, pool *pgxpool.Pool, user ids.UUID, roleKey string) {
 	t.Helper()
 	if !TryGrantSystemRole(admin, t, pool, user, roleKey) {
@@ -44,6 +46,7 @@ func GrantSystemRole(admin context.Context, t *testing.T, pool *pgxpool.Pool, us
 	}
 }
 
+// TryGrantSystemRole lets tests check a refusal without stopping the test.
 func TryGrantSystemRole(admin context.Context, t *testing.T, pool *pgxpool.Pool, user ids.UUID, roleKey string) bool {
 	t.Helper()
 	var assigned int
@@ -64,6 +67,7 @@ func TryGrantSystemRole(admin context.Context, t *testing.T, pool *pgxpool.Pool,
 	return assigned > 0 || HoldsSystemRole(admin, t, pool, user, roleKey)
 }
 
+// HoldsSystemRole distinguishes existing grants from unknown roles.
 func HoldsSystemRole(admin context.Context, t *testing.T, pool *pgxpool.Pool, user ids.UUID, roleKey string) bool {
 	t.Helper()
 	var held bool

@@ -79,8 +79,8 @@ func claimStore(e *testworkspace.TwoTeams) *capturemod.OwnerIdentityStore {
 
 // claimSeat is the member as the app sees them: a human seat holding the
 // grants the claim needs to archive a contact it may write.
-func claimSeat(e *testworkspace.TwoTeams, user ids.UUID) context.Context {
-	return principal.WithActor(seatContext(e, user), principal.Principal{
+func claimSeat(user ids.UUID) context.Context {
+	return principal.WithActor(seatContext(user), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
 		SeatType: principal.SeatFull, Permissions: integration.AdminPerms,
 	})
@@ -90,7 +90,7 @@ func claimSeat(e *testworkspace.TwoTeams, user ids.UUID) context.Context {
 // product asks first about an address a contact already holds.
 func claimAsOwn(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID) capturemod.OwnerIdentity {
 	t.Helper()
-	identity, err := claimStore(e).AddConfirmed(claimSeat(e, user), capturemod.IdentityKindAddress, claimedFormer, true)
+	identity, err := claimStore(e).AddConfirmed(claimSeat(user), capturemod.IdentityKindAddress, claimedFormer, true)
 	if err != nil {
 		t.Fatalf("claiming %s: %v", claimedFormer, err)
 	}
@@ -248,7 +248,7 @@ func TestRefilingKeepsWhoMayReadTheMail(t *testing.T) {
 	env := newCaptureEnv(t)
 	e := env.e
 	claimMintFormerContact(t, env)
-	colleague := principal.WithActor(seatContext(e, e.Rep3), principal.Principal{
+	colleague := principal.WithActor(seatContext(e.Rep3), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.Rep3.String(), UserID: e.Rep3,
 		SeatType: principal.SeatFull, Permissions: integration.AdminPerms,
 	})
@@ -550,7 +550,7 @@ func TestWithdrawingAClaimPutsTheContactAndItsMailBack(t *testing.T) {
 	audience := claimText(t, e, audiences)
 	identity := claimProvenFormer(t, e)
 
-	if err := claimStore(e).Remove(claimSeat(e, e.Rep1), identity.ID); err != nil {
+	if err := claimStore(e).Remove(claimSeat(e.Rep1), identity.ID); err != nil {
 		t.Fatalf("withdrawing the claim: %v", err)
 	}
 
@@ -595,7 +595,7 @@ func TestWithdrawingAClaimPutsAnOlderAddressBackInLowercase(t *testing.T) {
 	participants := claimCount(t, e, `SELECT count(*) FROM activity_participant WHERE contact_id = $1`, contact)
 	identity := claimProvenFormer(t, e)
 
-	if err := claimStore(e).Remove(claimSeat(e, e.Rep1), identity.ID); err != nil {
+	if err := claimStore(e).Remove(claimSeat(e.Rep1), identity.ID); err != nil {
 		t.Fatalf("withdrawing a claim over older rows: %v", err)
 	}
 	if n := claimCount(t, e, `SELECT count(*) FROM activity_participant WHERE contact_id = $1`, contact); n != participants {
@@ -615,12 +615,12 @@ func TestPuttingAWithdrawnClaimBackAsksAboutTheLiveContact(t *testing.T) {
 	contact := claimMintFormerContact(t, env)
 	identity := claimProvenFormer(t, e)
 	store := claimStore(e)
-	if err := store.Remove(claimSeat(e, e.Rep1), identity.ID); err != nil {
+	if err := store.Remove(claimSeat(e.Rep1), identity.ID); err != nil {
 		t.Fatalf("withdrawing the claim: %v", err)
 	}
 	links := contactLinkCount(t, e, contact)
 
-	if _, err := store.RestoreRemoval(claimSeat(e, e.Rep1), identity.ID); err == nil {
+	if _, err := store.RestoreRemoval(claimSeat(e.Rep1), identity.ID); err == nil {
 		t.Fatal("putting the claim back did not ask about the contact that holds the address")
 	}
 

@@ -26,6 +26,7 @@ func OnSeat(ctx context.Context, seat principal.SeatType) context.Context {
 	return principal.WithActor(ctx, p)
 }
 
+// AutomationCtx acts as the system on behalf of the specified owner.
 func (e *Fixture) AutomationCtx(owner ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
@@ -34,20 +35,18 @@ func (e *Fixture) AutomationCtx(owner ids.UUID) context.Context {
 	})
 }
 
+// AgentCtx acts on behalf of Rep1 with the seeded passport.
 func (e *Fixture) AgentCtx() context.Context {
-	ctx := context.Background()
-	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
-	return principal.WithActor(ctx, principal.Principal{
-		Type: principal.PrincipalAgent, ID: "agent:test", SeatType: principal.SeatFull,
-		PassportID: e.AgentPassport, OnBehalfOf: e.Rep1,
-	})
+	return e.AgentCtxWithPassport(e.AgentPassport)
 }
 
+// AgentFor gives each acting agent a distinct passport.
 func (e *Fixture) AgentFor(t *testing.T, human ids.UUID, teams []ids.UUID, perms principal.Permissions) context.Context {
 	t.Helper()
 	return e.AgentOnPassport(t, human, teams, perms, ids.New[ids.PassportKind]())
 }
 
+// AgentOnPassport binds a known passport when the test needs to follow its writes.
 func (e *Fixture) AgentOnPassport(t *testing.T, human ids.UUID, teams []ids.UUID, perms principal.Permissions, passport ids.PassportID) context.Context {
 	t.Helper()
 	teamIDs := make([]ids.TeamID, 0, len(teams))
@@ -68,6 +67,7 @@ func (e *Fixture) AgentOnPassport(t *testing.T, human ids.UUID, teams []ids.UUID
 	return principal.WithActor(ctx, agent.Principal())
 }
 
+// AgentCtxWithPassport varies the passport while keeping Rep1 as the human.
 func (e *Fixture) AgentCtxWithPassport(passportID ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
@@ -77,6 +77,7 @@ func (e *Fixture) AgentCtxWithPassport(passportID ids.UUID) context.Context {
 	})
 }
 
+// AgentWithCompanyRead grants the agent company reads across teams.
 func AgentWithCompanyRead(e *Fixture) context.Context {
 	// A shared grant map would silently widen other tests’ permissions.
 	perms := AccountRepPerms
@@ -91,6 +92,7 @@ func AgentWithCompanyRead(e *Fixture) context.Context {
 	})
 }
 
+// ShareForWriting gives the listed subjects write access to one record.
 func (e *Fixture) ShareForWriting(t *testing.T, recordType string, record ids.UUID, subjectType string, subjects ...ids.UUID) {
 	t.Helper()
 	for _, subject := range subjects {

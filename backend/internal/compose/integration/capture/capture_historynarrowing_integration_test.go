@@ -19,7 +19,7 @@ import (
 // rep1Connection is Rep1's connection of one provider, as the seat lists it.
 func rep1Connection(t *testing.T, env captureEnv, provider string) capturemod.ConnectionView {
 	t.Helper()
-	views, err := env.registry.Connections(seatContext(env.e, env.e.Rep1))
+	views, err := env.registry.Connections(seatContext(env.e.Rep1))
 	if err != nil {
 		t.Fatalf("listing the seat's connections: %v", err)
 	}
@@ -57,7 +57,7 @@ func TestHistoryNarrowsOneBatchAtATimeAndResumes(t *testing.T) {
 		t.Fatalf("%d open messages before the change, want %d", n, messages)
 	}
 	if _, err := env.registry.SetMailPosture(
-		seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
+		seatContext(e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
 		t.Fatalf("narrowing with apply_to_history: %v", err)
 	}
 	if !integration.NarrowHistoryBatch(t, e.WS, env.registry) {
@@ -102,7 +102,7 @@ func TestAPendingHeldNarrowingIsNeitherLoosenedNorDropped(t *testing.T) {
 
 	for _, posture := range []string{capturemod.PostureHeld, capturemod.PostureClassified, capturemod.PostureShared} {
 		if _, err := env.registry.SetMailPosture(
-			seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), posture, true); err != nil {
+			seatContext(e.Rep1), capturemod.ProviderMailbox("gmail"), posture, true); err != nil {
 			t.Fatalf("setting %s with apply_to_history: %v", posture, err)
 		}
 	}
@@ -131,7 +131,7 @@ func TestNarrowingOneMailboxLeavesTheSeatsOtherMailboxAlone(t *testing.T) {
 		t.Fatalf("connecting the second mailbox: %v", err)
 	}
 	if _, err := env.registry.SetMailPosture(
-		seatContext(e, e.Rep1), capturemod.ProviderMailbox("graph"), capturemod.PostureShared, false); err != nil {
+		seatContext(e.Rep1), capturemod.ProviderMailbox("graph"), capturemod.PostureShared, false); err != nil {
 		t.Fatalf("sharing the second mailbox: %v", err)
 	}
 	sync(t, customerMail("first-1@acme.example"), customerMail("first-2@acme.example"))
@@ -142,7 +142,7 @@ func TestNarrowingOneMailboxLeavesTheSeatsOtherMailboxAlone(t *testing.T) {
 	secondMail := activityIDOf(t, e, "second-1@acme.example")
 
 	if _, err := env.registry.SetMailPosture(
-		seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
+		seatContext(e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
 		t.Fatalf("narrowing the first mailbox: %v", err)
 	}
 	if pending := pendingNarrowing(t, env); pending == nil || pending.Remaining != 2 {
@@ -178,7 +178,7 @@ func TestANarrowedImportLeavesATrailWhenTheAudienceStays(t *testing.T) {
 	connection := rep1Connection(t, env, "gmail").ID
 
 	if _, err := env.registry.SetMailPosture(
-		seatContext(e, e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
+		seatContext(e.Rep1), capturemod.ProviderMailbox("gmail"), capturemod.PostureHeld, true); err != nil {
 		t.Fatalf("narrowing with apply_to_history: %v", err)
 	}
 	integration.NarrowHistoryToTheEnd(t, e.WS, env.registry)

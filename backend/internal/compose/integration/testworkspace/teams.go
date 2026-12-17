@@ -71,6 +71,7 @@ func SetupTwoTeams(t *testing.T) *TwoTeams {
 	return e
 }
 
+// SeedID seeds through the owner connection so the test can exercise a read-only seat.
 func (e *TwoTeams) SeedID(t *testing.T, sql string, args ...any) ids.UUID {
 	t.Helper()
 	return SeedIDRow(t, e.Owner, sql, args...)
@@ -78,9 +79,10 @@ func (e *TwoTeams) SeedID(t *testing.T, sql string, args ...any) ids.UUID {
 
 // Read and write grants cover the same objects so only the operation changes.
 var teamObjects = []string{
-	"contact", "company", "deal", "lead", "activity", "relationship", "installation_settings", "product", "offer_template",
+	objContact, objCompany, objDeal, "lead", objActivity, objRelationship, objInstallationSettings, "product", "offer_template",
 }
 
+// TeamReadGrants returns a fresh map so one seat can narrow its access independently.
 func TeamReadGrants() map[string]principal.ObjectGrant {
 	grants := map[string]principal.ObjectGrant{}
 	for _, object := range teamObjects {
@@ -98,6 +100,7 @@ func (e *TwoTeams) Admin() context.Context {
 	})
 }
 
+// AsTeamRep uses the same grants as Admin within one team.
 func (e *TwoTeams) AsTeamRep(user, team ids.UUID) context.Context {
 	ctx := context.Background()
 	return principal.WithActor(ctx, principal.Principal{
@@ -107,7 +110,7 @@ func (e *TwoTeams) AsTeamRep(user, team ids.UUID) context.Context {
 	})
 }
 
-// Writes need a seeded user because the captured owner is a foreign key.
+// AsFullUser writes as Rep1 because the captured owner is a foreign key.
 func (e *TwoTeams) AsFullUser() context.Context {
 	grants := map[string]principal.ObjectGrant{}
 	for _, object := range teamObjects {
@@ -121,6 +124,7 @@ func (e *TwoTeams) AsFullUser() context.Context {
 	})
 }
 
+// DB binds the pool to the seeded workspace.
 func (e *TwoTeams) DB() *database.DB {
 	return database.BindTo(e.Pool, ids.From[ids.WorkspaceKind](e.WS))
 }

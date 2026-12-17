@@ -15,14 +15,16 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// MakeCapturePrivate restricts a contact or company to its owner.
 func (e *Fixture) MakeCapturePrivate(t *testing.T, table string, id, owner ids.UUID) {
 	t.Helper()
-	if table != "contact" && table != "company" {
+	if table != objContact && table != objCompany {
 		t.Fatalf("MakeCapturePrivate: %s carries no visibility column", table)
 	}
 	e.WsExec(t, `UPDATE `+table+` SET visibility = 'owner', owner_id = $2 WHERE id = $1`, id, owner)
 }
 
+// SeedWonDealLinkedTo links activities to one win in the same transaction.
 func (e *Fixture) SeedWonDealLinkedTo(t *testing.T, activities ...ids.UUID) ids.UUID {
 	t.Helper()
 	pipeline, stage, deal := ids.NewV7(), ids.NewV7(), ids.NewV7()
@@ -55,6 +57,7 @@ func (e *Fixture) SeedWonDealLinkedTo(t *testing.T, activities ...ids.UUID) ids.
 	return deal
 }
 
+// SeedIDRow reserves the first argument for a new ID.
 func SeedIDRow(t *testing.T, owner *pgx.Conn, sql string, args ...any) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()

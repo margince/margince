@@ -40,13 +40,13 @@ const (
 func declareIdentity(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, kind, value string) {
 	t.Helper()
 	store := capturemod.NewOwnerIdentityStore(e.DB())
-	if _, err := store.Add(seatContext(e, user), kind, value); err != nil {
+	if _, err := store.Add(seatContext(user), kind, value); err != nil {
 		t.Fatalf("declaring %s %q: %v", kind, value, err)
 	}
 }
 
 // seatContext is one human seat, which is all declaring your own address takes.
-func seatContext(e *testworkspace.TwoTeams, user ids.UUID) context.Context {
+func seatContext(user ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -168,7 +168,7 @@ func TestWithdrawingAnIdentityJudgesTheAddressLikeAnyOther(t *testing.T) {
 	env := newCaptureEnv(t)
 	e, sync := env.e, env.sync
 	store := capturemod.NewOwnerIdentityStore(e.DB())
-	seat := seatContext(e, e.Rep1)
+	seat := seatContext(e.Rep1)
 
 	identity, err := store.Add(seat, capturemod.IdentityKindAddress, ownerAlias)
 	if err != nil {
@@ -197,11 +197,11 @@ func TestAnotherSeatsIdentityIsNotListedOrRemovable(t *testing.T) {
 	e := env.e
 	store := capturemod.NewOwnerIdentityStore(e.DB())
 
-	theirs, err := store.Add(seatContext(e, e.Rep3), capturemod.IdentityKindAddress, ownerAlias)
+	theirs, err := store.Add(seatContext(e.Rep3), capturemod.IdentityKindAddress, ownerAlias)
 	if err != nil {
 		t.Fatalf("Rep3 declaring their own alias: %v", err)
 	}
-	mine, err := store.List(seatContext(e, e.Rep1))
+	mine, err := store.List(seatContext(e.Rep1))
 	if err != nil {
 		t.Fatalf("listing Rep1's identities: %v", err)
 	}
@@ -209,7 +209,7 @@ func TestAnotherSeatsIdentityIsNotListedOrRemovable(t *testing.T) {
 		t.Errorf("Rep1 sees %d of Rep3's identities — a colleague's alias says which of THEIR mail is private, "+
 			"which is the thing the list exists to protect", len(mine))
 	}
-	if err := store.Remove(seatContext(e, e.Rep1), theirs.ID); err == nil {
+	if err := store.Remove(seatContext(e.Rep1), theirs.ID); err == nil {
 		t.Error("Rep1 withdrew Rep3's claim")
 	}
 }
@@ -222,7 +222,7 @@ func TestTheAuditTrailNamesNoDeclaredAddress(t *testing.T) {
 	env := newCaptureEnv(t)
 	e := env.e
 	store := capturemod.NewOwnerIdentityStore(e.DB())
-	if _, err := store.Add(seatContext(e, e.Rep1), capturemod.IdentityKindAddress, ownerAlias); err != nil {
+	if _, err := store.Add(seatContext(e.Rep1), capturemod.IdentityKindAddress, ownerAlias); err != nil {
 		t.Fatalf("declaring the alias: %v", err)
 	}
 

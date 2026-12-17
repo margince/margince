@@ -19,7 +19,7 @@ import (
 func TestAHoldOrOwnerAddressRefusesAContainerNamingTheKindsItTakes(t *testing.T) {
 	t.Parallel()
 	e := testworkspace.SetupTwoTeams(t)
-	ctx := seatContext(e, e.Rep1)
+	ctx := seatContext(e.Rep1)
 	adds := map[string]func(kind, value string) error{
 		"hold": func(kind, value string) error {
 			_, err := capturemod.NewCounterpartyHoldStore(e.DB()).Add(ctx, kind, value)

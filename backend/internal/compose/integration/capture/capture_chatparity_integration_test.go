@@ -161,7 +161,7 @@ func newChatFixture(t *testing.T, posture string, team bool) chatFixture {
 	ctx := connectorSeatCtx(e)
 	if team {
 		binding.Ownership, binding.OwnerUserID = connector.ChatOwnedByWorkspace, ids.Nil
-		ctx = workspaceConnectorCtx(e)
+		ctx = workspaceConnectorCtx()
 	}
 	return chatFixture{env: env, e: e, mail: mail, contact: contact, binding: binding, ctx: ctx}
 }
@@ -253,7 +253,7 @@ func connectorSeatCtx(e *testworkspace.TwoTeams) context.Context {
 
 // workspaceConnectorCtx is the connector principal the chat ingest runs as for a
 // company account: it acts for no member.
-func workspaceConnectorCtx(e *testworkspace.TwoTeams) context.Context {
+func workspaceConnectorCtx() context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{

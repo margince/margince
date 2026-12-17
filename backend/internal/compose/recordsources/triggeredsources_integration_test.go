@@ -81,7 +81,7 @@ func TestOrdinaryEditsPublishTheSourceTheTriggerStored(t *testing.T) {
 				}
 				return
 			}
-			assertStoredSourcePublished(t, o.e, ctx, table, id, old, want)
+			assertStoredSourcePublished(ctx, t, o.e, table, id, old, want)
 			if table == "contact" || table == "company" {
 				system := "gmail"
 				if table == "company" {
@@ -95,7 +95,7 @@ func TestOrdinaryEditsPublishTheSourceTheTriggerStored(t *testing.T) {
 	}
 }
 
-func assertStoredSourcePublished(t *testing.T, e *recordfixture.Env, ctx context.Context, table string, id ids.UUID, before, after string) {
+func assertStoredSourcePublished(ctx context.Context, t *testing.T, e *recordfixture.Env, table string, id ids.UUID, before, after string) {
 	t.Helper()
 	actor, ok := principal.Actor(ctx)
 	if !ok {
@@ -118,7 +118,7 @@ func TestAnActivityClockPublishesTheContactsTriggeredSourceChange(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertStoredSourcePublished(t, o.e, ctx, "contact", contact, "gmail:clock-41", "capture")
+	assertStoredSourcePublished(ctx, t, o.e, "contact", contact, "gmail:clock-41", "capture")
 }
 
 func TestARolledBackEditKeepsTheLegacySourceAndWritesNoSourceEvent(t *testing.T) {
@@ -145,7 +145,7 @@ func TestARolledBackEditKeepsTheLegacySourceAndWritesNoSourceEvent(t *testing.T)
 	if _, err := o.e.Contacts.UpdateCompany(ctx, ids.From[ids.CompanyKind](company), contacts.UpdateCompanyInput{DisplayName: new("Committed")}); err != nil {
 		t.Fatal(err)
 	}
-	assertStoredSourcePublished(t, o.e, ctx, "company", company, "coldstart", "automation")
+	assertStoredSourcePublished(ctx, t, o.e, "company", company, "coldstart", "automation")
 }
 
 func TestABeforeCommitFailureRollsBackTheSourceAuditAndEvent(t *testing.T) {
