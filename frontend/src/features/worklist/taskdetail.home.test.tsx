@@ -10,7 +10,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { en } from "../../i18n/en";
 import { recordNamesRoutes } from "../../testing/recordnames.testkit";
 import {
@@ -22,7 +22,10 @@ import {
 import { TaskDetailPane } from "./taskdetailmodal";
 import type { WorklistItem } from "./worklist.queries";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 // Home's drawer shows a queue task as the queue names it. The kind and the
 // deadline sit over the step, then the story Margince wrote and one filled
@@ -218,11 +221,19 @@ test("drops the queue's deadline words once the task's own deadline moved", asyn
   expect(screen.queryByText("Due Friday")).toBeNull();
 });
 
+// Friday 9 January 2026 in Berlin, the company zone these tests run in.
+const QUEUED_FRIDAY = {
+  text: "Due Friday",
+  urgent: false,
+  at: "2026-01-09T22:59:59Z",
+};
+
 test("marks a deadline moved into the past as late from the task's own date", async () => {
+  vi.setSystemTime(new Date("2026-01-06T05:00:00Z"));
   openHome(
     {
       title: { text: "Check the plan acceptance", voice: true },
-      when: { text: "Due Friday", urgent: false, at: "2999-09-11T23:59:59Z" },
+      when: QUEUED_FRIDAY,
     },
     { ...TASK, due_at: "2026-01-05T09:00:00Z" },
   );
@@ -234,12 +245,13 @@ test("marks a deadline moved into the past as late from the task's own date", as
 });
 
 test("marks a dated deadline late by the day it names, not by its stored instant", async () => {
-  // The stored instant can still lie ahead in another zone; the day named has passed.
+  // Monday's end in Honolulu, where it was set, is still ahead; in Berlin it has passed.
+  vi.setSystemTime(new Date("2026-01-06T05:00:00Z"));
   openHome(
-    { when: { text: "Due Friday", urgent: false, at: "2999-09-11T23:59:59Z" } },
+    { when: QUEUED_FRIDAY },
     {
       ...TASK,
-      due_at: "2999-01-05T23:59:59Z",
+      due_at: "2026-01-06T09:59:59Z",
       due_has_time: false,
       due_intent: {
         wall_clock: "2026-01-05T23:59:59",
