@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -26,7 +27,7 @@ import (
 
 // heldForwardOlderThanItsWindow files a held forward for the member behind
 // Telegram account 5001 and ages it past its window.
-func heldForwardOlderThanItsWindow(t *testing.T, e *integration.SearchEnv, id string) string {
+func heldForwardOlderThanItsWindow(t *testing.T, e *testworkspace.TwoTeams, id string) string {
 	t.Helper()
 	verifyTelegram(t, e)
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})

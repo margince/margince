@@ -9,7 +9,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 )
 
@@ -18,7 +18,7 @@ import (
 // is never taught a value format the store then refuses.
 func TestAHoldOrOwnerAddressRefusesAContainerNamingTheKindsItTakes(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	ctx := seatContext(e, e.Rep1)
 	adds := map[string]func(kind, value string) error{
 		"hold": func(kind, value string) error {

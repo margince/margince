@@ -68,17 +68,7 @@ const (
 // permissions fixtures mirror the RBAC matrix rows the suites
 // exercise; the seeded JSONB↔these shapes is identity's policy tests.
 var (
-	RepPerms = principal.Permissions{
-		RoleKeys: []string{roleRep},
-		Objects: map[string]principal.ObjectGrant{
-			objContact:         {Create: true, Read: true, Update: true},
-			objDeal:            {Create: true, Read: true, Update: true},
-			objPipeline:        {Read: true},
-			objRelationship:    {Create: true, Read: true, Update: true},
-			objInstallSettings: {Read: true},
-		},
-		RowScope: principal.RowScopeTeam,
-	}
+	RepPerms = testworkspace.RepPerms
 	// ContractRepPerms is a rep who may read agreements as well as the account
 	// and deal they hang off. Its own fixture rather than a delta on the two
 	// above, for the reason stated there: RepPerms is read by suites as a rep
@@ -105,22 +95,8 @@ var (
 	// see a company, and widening it would make those pass while proving
 	// nothing. Row scope stays team for the same reason: the interesting failures
 	// here are row-scope ones, and an unbounded admin short-circuits every clause.
-	AccountRepPerms = principal.Permissions{
-		RoleKeys: []string{roleRep},
-		Objects: map[string]principal.ObjectGrant{
-			objCompany:         {Read: true},
-			objContact:         {Create: true, Read: true, Update: true},
-			objDeal:            {Create: true, Read: true, Update: true},
-			objActivity:        {Create: true, Read: true, Update: true},
-			objPipeline:        {Read: true},
-			objRelationship:    {Create: true, Read: true, Update: true},
-			"tag":              {Read: true},
-			"list":             {Read: true},
-			objInstallSettings: {Read: true},
-		},
-		RowScope: principal.RowScopeTeam,
-	}
-	ReadOnlyPerms = principal.Permissions{
+	AccountRepPerms = testworkspace.AccountRepPerms
+	ReadOnlyPerms   = principal.Permissions{
 		RoleKeys: []string{roleReadOnly},
 		Objects: map[string]principal.ObjectGrant{
 			objContact: {Read: true}, objDeal: {Read: true}, objPipeline: {Read: true},
@@ -217,10 +193,7 @@ func ReadingOnly(perms principal.Permissions) principal.Permissions {
 	return perms
 }
 
-// ActivityReadOnly takes the activity write grants out of perms, so the actor
-// still sees and changes every row perms reaches and may write no activity.
+// ActivityReadOnly removes only the activity write grants.
 func ActivityReadOnly(perms principal.Permissions) principal.Permissions {
-	perms.Objects = maps.Clone(perms.Objects)
-	perms.Objects["activity"] = principal.ObjectGrant{Read: true}
-	return perms
+	return testworkspace.ActivityReadOnly(perms)
 }

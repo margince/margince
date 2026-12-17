@@ -23,7 +23,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/companyscan"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -51,7 +52,7 @@ func (l *failingLane) Complete(_ context.Context, request model.Request) (model.
 
 // databaseNow is the database's clock. The scan stamps its rows with now() and
 // judges them by its own clock, so these tests hand it that same clock.
-func databaseNow(t *testing.T, e *integration.Env) time.Time {
+func databaseNow(t *testing.T, e *recordfixture.Env) time.Time {
 	t.Helper()
 	return nowOn(t, e.Pool)
 }
@@ -60,7 +61,7 @@ func databaseNow(t *testing.T, e *integration.Env) time.Time {
 // transaction on e.Pool, so it reads through its own connection and never
 // waits for the pool the scan holds.
 func databaseClock(t *testing.T) func() time.Time {
-	conn := integration.OwnerConn(t)
+	conn := testworkspace.OwnerConn(t)
 	return func() time.Time { return nowOn(t, conn) }
 }
 
@@ -78,7 +79,7 @@ func nowOn(t *testing.T, db interface {
 
 // scanClocked is scanFor with the clock the ensure rule reads, for the
 // branches that turn on how long ago the last read settled.
-func scanClocked(e *integration.Env, lane companyscan.Completer, queued *[]companyscan.Queued, now func() time.Time) *companyscan.Service {
+func scanClocked(e *recordfixture.Env, lane companyscan.Completer, queued *[]companyscan.Queued, now func() time.Time) *companyscan.Service {
 	view := company360Service(e)
 	svc := companyscan.NewService(e.Pool, view, view, lane,
 		func(_ context.Context, _ pgx.Tx, scan companyscan.Queued) error {
@@ -123,13 +124,13 @@ func readOnce(rep context.Context, t *testing.T, svc *companyscan.Service, compa
 
 func TestAnUnchangedAccountIsServedFromWhatWasReadAndAChangedOneIsMarkedStale(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	message := seedInboundAsk(t, e, company.UUID, "workspace", databaseNow(t, e))
 	lane := &quotingLane{messageID: message.String(), quote: "wants to see a sample of the driver reports"}
 	var queued []companyscan.Queued
 	svc := scanClocked(e, lane, &queued, databaseClock(t))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	// Before any open, the honest answer is that nobody asked.
 	before, err := svc.Get(rep, company)
@@ -181,7 +182,7 @@ func TestAnUnchangedAccountIsServedFromWhatWasReadAndAChangedOneIsMarkedStale(t 
 
 func TestAChangedAccountPastTheFloorIsReadAgainOnItsOwn(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	message := seedInboundAsk(t, e, company.UUID, "workspace", databaseNow(t, e))
 	lane := &quotingLane{messageID: message.String(), quote: "wants to see a sample of the driver reports"}
@@ -189,7 +190,7 @@ func TestAChangedAccountPastTheFloorIsReadAgainOnItsOwn(t *testing.T) {
 	clock := databaseClock(t)
 	later := func() time.Time { return clock().Add(companyscan.RescanFloor + time.Minute) }
 	svc := scanClocked(e, lane, &queued, later)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	readOnce(rep, t, svc, company, &queued)
 	seedInboundAsk(t, e, company.UUID, "workspace", databaseNow(t, e))
@@ -206,7 +207,7 @@ func TestAChangedAccountPastTheFloorIsReadAgainOnItsOwn(t *testing.T) {
 // claimed `ago` before now, with nobody coming back for it.
 func killWorker(t *testing.T, scanID ids.UUID, ago time.Duration) {
 	t.Helper()
-	if _, err := integration.OwnerConn(t).Exec(context.Background(), `
+	if _, err := testworkspace.OwnerConn(t).Exec(context.Background(), `
 		UPDATE company_scan SET status = 'running', started_at = now() - ($2 * interval '1 microsecond')
 		 WHERE id = $1`, scanID, ago.Microseconds()); err != nil {
 		t.Fatalf("leave the read running with a dead worker: %v", err)
@@ -216,7 +217,7 @@ func killWorker(t *testing.T, scanID ids.UUID, ago time.Duration) {
 func scanAttempt(t *testing.T, scanID ids.UUID) int {
 	t.Helper()
 	var attempt int
-	if err := integration.OwnerConn(t).QueryRow(context.Background(),
+	if err := testworkspace.OwnerConn(t).QueryRow(context.Background(),
 		`SELECT attempt FROM company_scan WHERE id = $1`, scanID).Scan(&attempt); err != nil {
 		t.Fatalf("read the attempt: %v", err)
 	}
@@ -230,12 +231,12 @@ func scanAttempt(t *testing.T, scanID ids.UUID) int {
 // and past it the open re-arms the same occurrence as a later attempt.
 func TestAReadWhoseWorkerDiedIsReadAgainWhenTheAccountIsOpened(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	seedInboundAsk(t, e, company.UUID, "workspace", databaseNow(t, e))
 	var queued []companyscan.Queued
 	svc := scanClocked(e, &failingLane{}, &queued, databaseClock(t))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	if _, err := svc.Ensure(rep, company, false); err != nil {
 		t.Fatalf("ensure: %v", err)
@@ -267,13 +268,13 @@ func TestAReadWhoseWorkerDiedIsReadAgainWhenTheAccountIsOpened(t *testing.T) {
 // twice — and one past it is taken over as a new attempt and read to the end.
 func TestTheWorkerReclaimsAReadItsDeadPredecessorLeftRunning(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	message := seedInboundAsk(t, e, company.UUID, "workspace", databaseNow(t, e))
 	lane := &quotingLane{messageID: message.String(), quote: "wants to see a sample of the driver reports"}
 	var queued []companyscan.Queued
 	svc := scanClocked(e, lane, &queued, databaseClock(t))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	if _, err := svc.Ensure(rep, company, false); err != nil {
 		t.Fatalf("ensure: %v", err)
@@ -311,11 +312,11 @@ func TestTheWorkerReclaimsAReadItsDeadPredecessorLeftRunning(t *testing.T) {
 
 func TestWithNoWorkerTheOpenSettlesOnTheRulesFloorAtOnce(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	view := company360Service(e)
 	svc := companyscan.NewService(e.Pool, view, view, nil, nil, nil, databaseClock(t), nil)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	got, err := svc.Ensure(rep, company, false)
 	if err != nil {
@@ -331,13 +332,13 @@ func TestWithNoWorkerTheOpenSettlesOnTheRulesFloorAtOnce(t *testing.T) {
 
 func TestALaneThatBreaksLeavesTheRulesAdviceStanding(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	seedInboundAsk(t, e, company.UUID, "workspace", databaseNow(t, e))
 	lane := &failingLane{}
 	var queued []companyscan.Queued
 	svc := scanClocked(e, lane, &queued, databaseClock(t))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	got := readOnce(rep, t, svc, company, &queued)
 	if got.State != crmcontracts.CompanyScanStateDegraded || got.DegradeReason == nil || !strings.Contains(*got.DegradeReason, "did not match the records") {
@@ -350,14 +351,14 @@ func TestALaneThatBreaksLeavesTheRulesAdviceStanding(t *testing.T) {
 
 func TestABudgetDeferralPutsTheReadOffRatherThanFailingIt(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	seedInboundAsk(t, e, company.UUID, "workspace", databaseNow(t, e))
 	resumes := databaseNow(t, e).Add(45 * time.Minute).UTC().Truncate(time.Second)
 	lane := &failingLane{err: &ai.BudgetDeferralError{Task: ai.TaskAccountScan, NextAttemptAt: resumes}}
 	var queued []companyscan.Queued
 	svc := scanClocked(e, lane, &queued, databaseClock(t))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	if _, err := svc.Ensure(rep, company, false); err != nil {
 		t.Fatalf("ensure: %v", err)
@@ -387,14 +388,14 @@ func TestABudgetDeferralPutsTheReadOffRatherThanFailingIt(t *testing.T) {
 // reason must not say the budget put it off.
 func TestAProviderOutageNamesItselfAsTheReasonTheReadWaits(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	seedInboundAsk(t, e, company.UUID, "workspace", databaseNow(t, e))
 	resumes := databaseNow(t, e).Add(45 * time.Minute).UTC().Truncate(time.Second)
 	lane := &failingLane{err: &ai.ProviderDownError{Provider: "gemini", Health: model.HealthOutOfCredit, RetryAfter: resumes}}
 	var queued []companyscan.Queued
 	svc := scanClocked(e, lane, &queued, databaseClock(t))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	if _, err := svc.Ensure(rep, company, false); err != nil {
 		t.Fatalf("ensure: %v", err)
@@ -414,7 +415,7 @@ func TestAProviderOutageNamesItselfAsTheReasonTheReadWaits(t *testing.T) {
 
 func TestAReaderTheAccountRefusesGetsNoRead(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	seedInboundAsk(t, e, company.UUID, "workspace", databaseNow(t, e))
 	theirsRaw := e.SeedCompany(t, "Other Rep's Private Account", &e.Rep3)
@@ -423,7 +424,7 @@ func TestAReaderTheAccountRefusesGetsNoRead(t *testing.T) {
 	lane := &quotingLane{}
 	var queued []companyscan.Queued
 	svc := scanClocked(e, lane, &queued, databaseClock(t))
-	owner := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	owner := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	// An open on another rep's private account refuses before any row
 	// exists, as not-found: its existence stays hidden.
@@ -468,9 +469,9 @@ func TestAReaderTheAccountRefusesGetsNoRead(t *testing.T) {
 
 // permsWithout is the account rep's grants less one object.
 func permsWithout(object string) principal.Permissions {
-	perms := integration.AccountRepPerms
+	perms := testworkspace.AccountRepPerms
 	perms.Objects = map[string]principal.ObjectGrant{}
-	for granted, grant := range integration.AccountRepPerms.Objects {
+	for granted, grant := range testworkspace.AccountRepPerms.Objects {
 		if granted != object {
 			perms.Objects[granted] = grant
 		}
@@ -480,7 +481,7 @@ func permsWithout(object string) principal.Permissions {
 
 func TestAReaderWithoutTheActivityGrantIsReadFromTheRecordsAlone(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	seedInboundAsk(t, e, company.UUID, "workspace", databaseNow(t, e))
 	lane := &quotingLane{}
@@ -508,12 +509,12 @@ func TestAReaderWithoutTheActivityGrantIsReadFromTheRecordsAlone(t *testing.T) {
 // warning for being new.
 func TestAnAccountWithNothingSaidToItYetIsReadCleanly(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	lane := &quotingLane{}
 	var queued []companyscan.Queued
 	svc := scanClocked(e, lane, &queued, databaseClock(t))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	got := readOnce(rep, t, svc, company, &queued)
 	if got.State != crmcontracts.CompanyScanStateDone || got.DegradeReason != nil || lane.calls != 0 {
@@ -527,7 +528,7 @@ func TestAnAccountWithNothingSaidToItYetIsReadCleanly(t *testing.T) {
 	// Both counts, because a read that announced nothing at all would satisfy
 	// "no faults" on its own and the orb would be right by accident.
 	var announced, faulted int
-	if err := integration.OwnerConn(t).QueryRow(context.Background(), `
+	if err := testworkspace.OwnerConn(t).QueryRow(context.Background(), `
 		SELECT count(*), count(*) FILTER (WHERE envelope->'payload'->>'state' IN ('degraded', 'failed'))
 		  FROM event_outbox
 		 WHERE envelope->>'type' = 'ai_task.state_changed'
@@ -543,13 +544,13 @@ func TestAnAccountWithNothingSaidToItYetIsReadCleanly(t *testing.T) {
 
 func TestPuttingOffAFindingNobodyRaisedStoresNothing(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	message := seedInboundAsk(t, e, company.UUID, "workspace", company360Clock)
 	lane := &quotingLane{messageID: message.String(), quote: "wants to see a sample of the driver reports"}
 	var queued []companyscan.Queued
 	svc, view := scanFor(e, lane, &queued)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	readOnce(rep, t, svc, company, &queued)
 	// Well-formed, so it passes the shape check and is looked for among the
@@ -560,7 +561,7 @@ func TestPuttingOffAFindingNobodyRaisedStoresNothing(t *testing.T) {
 		t.Fatalf("dismissing a finding nobody raised: %v, want a quiet success", err)
 	}
 	var stored int
-	if err := integration.OwnerConn(t).QueryRow(context.Background(),
+	if err := testworkspace.OwnerConn(t).QueryRow(context.Background(),
 		`SELECT count(*) FROM suggestion_dismissal WHERE fingerprint = $1`, unraised).Scan(&stored); err != nil {
 		t.Fatalf("count dismissals: %v", err)
 	}
@@ -574,13 +575,13 @@ func TestPuttingOffAFindingNobodyRaisedStoresNothing(t *testing.T) {
 // the timeline is for the same reader.
 func TestAReaderWithEveryRowReadsTheWholeCorrespondence(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Nordlicht", &e.Rep1))
 	message := seedInboundAsk(t, e, company.UUID, "workspace", databaseNow(t, e))
 	lane := &quotingLane{messageID: message.String(), quote: "wants to see a sample of the driver reports"}
 	var queued []companyscan.Queued
 	svc := scanClocked(e, lane, &queued, databaseClock(t))
-	everyRow := integration.AccountRepPerms
+	everyRow := testworkspace.AccountRepPerms
 	everyRow.RowScope = principal.RowScopeAll
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, everyRow)
 

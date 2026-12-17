@@ -47,7 +47,7 @@ import (
 
 func TestACachedStandingStopsRestatingAMessageTheReaderMayNoLongerRead(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := context.Background()
 
 	pipeline := e.SeedID(t, `INSERT INTO pipeline (id, name, is_default, position)
@@ -104,7 +104,7 @@ func TestACachedStandingStopsRestatingAMessageTheReaderMayNoLongerRead(t *testin
 // row filter answers "which of them", never "may this seat read any".
 func TestACachedStandingStopsWhenTheSeatLosesActivitiesEntirely(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 
 	pipeline := e.SeedID(t, `INSERT INTO pipeline (id, name, is_default, position)
 		VALUES ($1, 'Sales', true, 0)`)
@@ -153,7 +153,7 @@ func TestACachedStandingStopsWhenTheSeatLosesActivitiesEntirely(t *testing.T) {
 // above would still pass — the feature gone, and the leak closed by deleting it.
 func TestACachedStandingCitingNoMessageIsUnaffectedByAnAudience(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 
 	pipeline := e.SeedID(t, `INSERT INTO pipeline (id, name, is_default, position)
 		VALUES ($1, 'Sales', true, 0)`)
@@ -198,7 +198,7 @@ func TestACachedStandingCitingNoMessageIsUnaffectedByAnAudience(t *testing.T) {
 // seedCachedStanding writes the card a deal page would have written for this
 // reader while they could still read the message: a verdict whose sentence
 // cites that message.
-func seedCachedStanding(t *testing.T, e *SearchEnv, userID, deal, activity ids.UUID, standing, line string) {
+func seedCachedStanding(t *testing.T, e *teamEnv, userID, deal, activity ids.UUID, standing, line string) {
 	t.Helper()
 	seedCachedStandingCiting(t, e, userID, deal, standing, line,
 		crmcontracts.CompanyBriefEvidence{
@@ -212,7 +212,7 @@ func seedCachedStanding(t *testing.T, e *SearchEnv, userID, deal, activity ids.U
 // these suites test READ semantics, and writing through the service under test
 // would make the fixture depend on it.
 func seedCachedStandingCiting(
-	t *testing.T, e *SearchEnv, userID, deal ids.UUID,
+	t *testing.T, e *teamEnv, userID, deal ids.UUID,
 	standing, line string, cites ...crmcontracts.CompanyBriefEvidence,
 ) {
 	t.Helper()

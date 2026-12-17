@@ -348,7 +348,9 @@ func (c *telegramEnv) teamMember(t *testing.T, team ids.UUID) ids.UUID {
 // admin.
 func (c *telegramEnv) harness(t *testing.T) *integration.Env {
 	t.Helper()
-	return &integration.Env{Fixture: testworkspace.Fixture{Pool: c.Pool, WS: c.workspaceID(t), AdminUser: ids.MustParse(c.admin)}}
+	env := new(integration.Env)
+	env.Fixture = testworkspace.Fixture{Pool: c.Pool, WS: c.workspaceID(t), AdminUser: ids.MustParse(c.admin)}
+	return env
 }
 
 // readerSeat is a user reading as a member of team.

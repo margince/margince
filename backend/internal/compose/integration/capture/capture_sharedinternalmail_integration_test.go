@@ -20,6 +20,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/config/configtest"
@@ -59,7 +60,7 @@ func opsDesk(t *testing.T, env captureEnv, team ids.UUID) (ids.UUID, *mailBatchC
 }
 
 // colleague seeds a live seat at the workspace's own domain.
-func colleague(t *testing.T, e *integration.SearchEnv, address string) ids.UUID {
+func colleague(t *testing.T, e *testworkspace.TwoTeams, address string) ids.UUID {
 	t.Helper()
 	return e.SeedID(t, `INSERT INTO app_user (id, email, display_name, email_domain_folded) VALUES ($1, $2, $2, $3)`,
 		address, owndomain.StoredOfAddress(address))
@@ -67,7 +68,7 @@ func colleague(t *testing.T, e *integration.SearchEnv, address string) ids.UUID 
 
 // internalMailAdmin is an admin seat that may change the internal-mail policy
 // and read every activity a row scope allows.
-func internalMailAdmin(e *integration.SearchEnv, user ids.UUID) context.Context {
+func internalMailAdmin(e *testworkspace.TwoTeams, user ids.UUID) context.Context {
 	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user, SeatType: principal.SeatFull,
@@ -80,13 +81,13 @@ func internalMailAdmin(e *integration.SearchEnv, user ids.UUID) context.Context 
 	})
 }
 
-func internalMailSettings(t *testing.T, e *integration.SearchEnv) *capturemod.SettingsStore {
+func internalMailSettings(t *testing.T, e *testworkspace.TwoTeams) *capturemod.SettingsStore {
 	t.Helper()
 	raw, cfg := configtest.StoredOverWith(t, e.Pool, capturemod.Definitions(), capturemod.ConfigSettings())
 	return capturemod.NewSettings(raw, cfg)
 }
 
-func storedAuthorization(t *testing.T, e *integration.SearchEnv, id ids.UUID) json.RawMessage {
+func storedAuthorization(t *testing.T, e *testworkspace.TwoTeams, id ids.UUID) json.RawMessage {
 	t.Helper()
 	var raw json.RawMessage
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

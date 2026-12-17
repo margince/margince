@@ -13,12 +13,13 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -61,11 +62,11 @@ func TestOrdinaryEditsPublishTheSourceTheTriggerStored(t *testing.T) {
 			case "project":
 				old, want = "mcp", "manual"
 				company := o.e.SeedCompany(t, "Project account", nil)
-				id = integration.SeedBeforeSourceCheck(t, o.owner, "project", `INSERT INTO project(id,name,key,phase,company_id,source,captured_by) VALUES($1,'Older project','SOURCE1','delivering',$2,$3,'human:old')`, company, old)
+				id = testdb.SeedBeforeSourceCheck(t, o.owner, "project", `INSERT INTO project(id,name,key,phase,company_id,source,captured_by) VALUES($1,'Older project','SOURCE1','delivering',$2,$3,'human:old')`, company, old)
 				_, err = o.e.Projects.UpdateProject(ctx, ids.From[ids.ProjectKind](id), projects.UpdateProjectInput{Name: new("Changed project")})
 			case "lead":
 				old, want = "legacy-producer", "api"
-				id = integration.SeedBeforeSourceCheck(t, o.owner, "lead", `INSERT INTO lead(id,full_name,source,captured_by) VALUES($1,'Older Lead',$2,'human:old')`, old)
+				id = testdb.SeedBeforeSourceCheck(t, o.owner, "lead", `INSERT INTO lead(id,full_name,source,captured_by) VALUES($1,'Older Lead',$2,'human:old')`, old)
 				_, err = o.e.Contacts.UpdateLead(ctx, ids.From[ids.LeadKind](id), contacts.UpdateLeadInput{FullName: new("Changed lead")})
 			}
 			if err != nil {
@@ -94,7 +95,7 @@ func TestOrdinaryEditsPublishTheSourceTheTriggerStored(t *testing.T) {
 	}
 }
 
-func assertStoredSourcePublished(t *testing.T, e *integration.Env, ctx context.Context, table string, id ids.UUID, before, after string) {
+func assertStoredSourcePublished(t *testing.T, e *recordfixture.Env, ctx context.Context, table string, id ids.UUID, before, after string) {
 	t.Helper()
 	actor, ok := principal.Actor(ctx)
 	if !ok {

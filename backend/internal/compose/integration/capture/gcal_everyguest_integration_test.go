@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
@@ -125,7 +126,7 @@ func connectFeedWith(
 	}
 }
 
-func seatFor(t *testing.T, e *integration.SearchEnv, address string) ids.UUID {
+func seatFor(t *testing.T, e *testworkspace.TwoTeams, address string) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
 	if _, err := e.Owner.Exec(context.Background(),
@@ -135,7 +136,7 @@ func seatFor(t *testing.T, e *integration.SearchEnv, address string) ids.UUID {
 	return id
 }
 
-func ensureGuestContact(t *testing.T, e *integration.SearchEnv, address string) ids.ContactID {
+func ensureGuestContact(t *testing.T, e *testworkspace.TwoTeams, address string) ids.ContactID {
 	t.Helper()
 	contact, err := contacts.NewStore(e.DB()).WithSenderStamp(activities.StampProvenSendersTx).EnsureContactByEmail(contactCreator(e), "", address, "manual", storekit.RefuseErased)
 	if err != nil {
@@ -168,7 +169,7 @@ type guestRow struct {
 
 // guestRows answers each address's participant rows on one meeting, with the
 // seat or contact each resolved to.
-func guestRows(t *testing.T, e *integration.SearchEnv, meeting ids.UUID) map[string][]guestRow {
+func guestRows(t *testing.T, e *testworkspace.TwoTeams, meeting ids.UUID) map[string][]guestRow {
 	t.Helper()
 	out := map[string][]guestRow{}
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -196,14 +197,14 @@ func guestRows(t *testing.T, e *integration.SearchEnv, meeting ids.UUID) map[str
 	return out
 }
 
-func meetingLinkedTo(t *testing.T, e *integration.SearchEnv, meeting ids.UUID, contact ids.ContactID) bool {
+func meetingLinkedTo(t *testing.T, e *testworkspace.TwoTeams, meeting ids.UUID, contact ids.ContactID) bool {
 	t.Helper()
 	return countRows(t, e, `SELECT count(*) FROM activity_link WHERE activity_id = '`+meeting.String()+
 		`' AND contact_id = '`+contact.String()+`'`) == 1
 }
 
 // gcalMeeting is the meeting captured from the event every test here calls "review".
-func gcalMeeting(t *testing.T, e *integration.SearchEnv) ids.UUID {
+func gcalMeeting(t *testing.T, e *testworkspace.TwoTeams) ids.UUID {
 	t.Helper()
 	var id ids.UUID
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -458,7 +459,7 @@ func TestACalendarEventMatchedOntoAnImportBringsItsGuests(t *testing.T) {
 
 // importMeetingFor files a meeting through the import door, as another CRM's
 // export states it: one contact, and the calendar's identity for the meeting.
-func importMeetingFor(t *testing.T, e *integration.SearchEnv, contact ids.ContactID, uid string, start time.Time) ids.UUID {
+func importMeetingFor(t *testing.T, e *testworkspace.TwoTeams, contact ids.ContactID, uid string, start time.Time) ids.UUID {
 	t.Helper()
 	return importMeetingUnder(t, e, e.Rep1, "meeting-1", contact, uid, start)
 }
@@ -466,7 +467,7 @@ func importMeetingFor(t *testing.T, e *integration.SearchEnv, contact ids.Contac
 // importMeetingUnder is importMeetingFor by the importer seat, under the
 // export's own record id.
 func importMeetingUnder(
-	t *testing.T, e *integration.SearchEnv, importer ids.UUID, sourceID string, contact ids.ContactID, uid string, start time.Time,
+	t *testing.T, e *testworkspace.TwoTeams, importer ids.UUID, sourceID string, contact ids.ContactID, uid string, start time.Time,
 ) ids.UUID {
 	t.Helper()
 	instance := start.UTC().Format(time.RFC3339)
@@ -496,11 +497,11 @@ func importMeetingUnder(
 	return ids.UUID(created.Id)
 }
 
-func importerCtx(e *integration.SearchEnv) context.Context {
+func importerCtx(e *testworkspace.TwoTeams) context.Context {
 	return importerCtxFor(e, e.Rep1)
 }
 
-func importerCtxFor(e *integration.SearchEnv, seat ids.UUID) context.Context {
+func importerCtxFor(e *testworkspace.TwoTeams, seat ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -530,7 +531,7 @@ func deref1(s *string) string {
 }
 
 // guestReaderCtx is a seat reading activities, and contacts unless told not to.
-func guestReaderCtx(e *integration.SearchEnv, seat ids.UUID, readsContacts bool) context.Context {
+func guestReaderCtx(e *testworkspace.TwoTeams, seat ids.UUID, readsContacts bool) context.Context {
 	objects := map[string]principal.ObjectGrant{"activity": {Read: true}}
 	if readsContacts {
 		objects["contact"] = principal.ObjectGrant{Read: true}
@@ -546,7 +547,7 @@ func guestReaderCtx(e *integration.SearchEnv, seat ids.UUID, readsContacts bool)
 	})
 }
 
-func seatReads(t *testing.T, e *integration.SearchEnv, seat, meeting ids.UUID) bool {
+func seatReads(t *testing.T, e *testworkspace.TwoTeams, seat, meeting ids.UUID) bool {
 	t.Helper()
 	_, err := activities.NewStore(e.DB()).GetActivityContent(guestReaderCtx(e, seat, true),
 		ids.From[ids.ActivityKind](meeting), storekit.LiveOnly)

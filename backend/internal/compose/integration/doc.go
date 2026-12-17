@@ -11,19 +11,16 @@
 // its own stores, as searchtext does. Importing this package also pulls in
 // every store the full fixture binds.
 //
-//   - testworkspace.Fixture holds the workspace, seats, teams and database pool.
-//   - Env, here — a migrated database plus the core stores.
-//   - SearchEnv, in searchenv.go — lighter, and despite the name mostly taken
-//     for the database rather than the search store.
-//   - apptest.AppEnv, in the apptest subpackage — the booted application behind
-//     a TLS test server.
+//   - testworkspace.SetupTwoTeams seeds two representatives with separate teams.
+//   - testworkspace.Setup also provides the full set of seats and shipped roles.
+//   - contactenv.Setup adds contact and activity stores.
+//   - recordfixture.Setup also binds deals and projects.
+//   - Setup adds contract and cross-module merge wiring.
+//   - apptest.AppEnv boots the application behind a TLS test server.
 //
-// Env and SearchEnv live here because the white-box suites that must stay in
-// their own package (compose root, briefs) import them, so neither may import
-// compose. AppEnv boots a compose handler stack and therefore CANNOT live here:
-// that would close a cycle through those same white-box tests. It sits one level
-// down instead, and nothing in apptest may import this package, or the cycle
-// closes from the other side.
+// White-box suites in compose import this package, so it cannot import compose.
+// AppEnv needs compose and lives in a separate package to avoid that cycle.
+// Search suites bind their store in test files so other imports stay independent.
 //
 // That rule is what decides where a promoted helper goes, and it is the first
 // thing a split runs into. A helper this package can hold becomes exported here

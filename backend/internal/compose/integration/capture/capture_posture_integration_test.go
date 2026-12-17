@@ -23,6 +23,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	activitiesmod "github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -42,7 +43,7 @@ func setPosture(t *testing.T, env captureEnv, user ids.UUID, posture string) {
 }
 
 // allowSharedPosture is the admin turning on the workspace opt-in.
-func allowSharedPosture(t *testing.T, e *integration.SearchEnv) {
+func allowSharedPosture(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
@@ -62,7 +63,7 @@ func allowSharedPosture(t *testing.T, e *integration.SearchEnv) {
 }
 
 // postureOf reads what one seat's mailbox currently asks for.
-func postureOf(t *testing.T, e *integration.SearchEnv, user ids.UUID) string {
+func postureOf(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID) string {
 	t.Helper()
 	var posture string
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -362,7 +363,7 @@ func customerMailFrom(from, msgID string) []byte {
 
 // holdCounterparty records one seat's decision that a party's mail is nobody
 // else's, through the real store.
-func holdCounterparty(t *testing.T, e *integration.SearchEnv, user ids.UUID, kind, value string) {
+func holdCounterparty(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, kind, value string) {
 	t.Helper()
 	store := capturemod.NewCounterpartyHoldStore(e.DB())
 	if _, err := store.Add(seatContext(e, user), kind, value); err != nil {
@@ -371,7 +372,7 @@ func holdCounterparty(t *testing.T, e *integration.SearchEnv, user ids.UUID, kin
 }
 
 // composeSettingsStore is the settings store the capture settings sit on.
-func composeSettingsStore(e *integration.SearchEnv) *settings.Store {
+func composeSettingsStore(e *testworkspace.TwoTeams) *settings.Store {
 	return compose.NewSettingsStore(e.Pool)
 }
 
@@ -424,7 +425,7 @@ func TestApplyingAPostureToHistoryNarrowsOnlyBackwards(t *testing.T) {
 }
 
 // openActivityCount is how many captured emails colleagues can currently read.
-func openActivityCount(t *testing.T, e *integration.SearchEnv) int {
+func openActivityCount(t *testing.T, e *testworkspace.TwoTeams) int {
 	t.Helper()
 	var n int
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -470,7 +471,7 @@ func TestNarrowingToClassifiedNeverLoosensAHeldMessage(t *testing.T) {
 }
 
 // importPostureOf reads what one seat's import row records for a message.
-func importPostureOf(t *testing.T, e *integration.SearchEnv, activityID, user ids.UUID) string {
+func importPostureOf(t *testing.T, e *testworkspace.TwoTeams, activityID, user ids.UUID) string {
 	t.Helper()
 	var posture *string
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -575,7 +576,7 @@ func TestACounterpartyHoldSurvivesAnotherSeatsClearedVerdict(t *testing.T) {
 // clearRowReason wipes the activity's own audience_reason, leaving the truth
 // only on the import rows. That is the state a derivation reaches whenever a
 // different contributor's answer wins, and the state a hold has to survive.
-func clearRowReason(t *testing.T, e *integration.SearchEnv, activityID ids.UUID) {
+func clearRowReason(t *testing.T, e *testworkspace.TwoTeams, activityID ids.UUID) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
@@ -590,7 +591,7 @@ func clearRowReason(t *testing.T, e *integration.SearchEnv, activityID ids.UUID)
 // WITHOUT disturbing the posture and reason the capture wrote. That is the state
 // the classifier reaches: it judges a thread and writes its answer beside what
 // the capture already decided, rather than replacing it.
-func setImportVerdictKeepingPosture(t *testing.T, e *integration.SearchEnv, activityID, user ids.UUID, status string) {
+func setImportVerdictKeepingPosture(t *testing.T, e *testworkspace.TwoTeams, activityID, user ids.UUID, status string) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
@@ -645,7 +646,7 @@ func TestAClearedThreadIsInheritedOnlyBySendersTheVerdictSaw(t *testing.T) {
 // seedThreadVerdict writes what a classifier concluded about one thread for one
 // seat. The engine that writes these lands with the classifier; this is the
 // shape it must produce, asserted now so that change inherits a spec.
-func seedThreadVerdict(t *testing.T, e *integration.SearchEnv, user ids.UUID, threadKey, status string, seen []string) {
+func seedThreadVerdict(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, threadKey, status string, seen []string) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
@@ -658,7 +659,7 @@ func seedThreadVerdict(t *testing.T, e *integration.SearchEnv, user ids.UUID, th
 }
 
 // threadVerdictStatus reads one seat's ledger row for a thread.
-func threadVerdictStatus(t *testing.T, e *integration.SearchEnv, user ids.UUID, threadKey string) string {
+func threadVerdictStatus(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, threadKey string) string {
 	t.Helper()
 	var status string
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -739,7 +740,7 @@ func TestAClassifierVerdictIsNotASendersMarking(t *testing.T) {
 // The translation under test lives inside that method, so a seeded row would
 // bypass exactly the code this scenario is about.
 func recordThreadVerdict(
-	t *testing.T, e *integration.SearchEnv, seat, activityID ids.UUID, status, kind string,
+	t *testing.T, e *testworkspace.TwoTeams, seat, activityID ids.UUID, status, kind string,
 ) {
 	t.Helper()
 	ctx := seatContext(e, seat)
@@ -773,7 +774,7 @@ func recordThreadVerdict(
 // between them, so a defect living in the seam was invisible to it while the
 // product had it. The setter runs the ledger write, the hold clear and the
 // recompute in one transaction, and this asks for all three.
-func shareThreadAsOwner(t *testing.T, e *integration.SearchEnv, seat, activityID ids.UUID) {
+func shareThreadAsOwner(t *testing.T, e *testworkspace.TwoTeams, seat, activityID ids.UUID) {
 	t.Helper()
 	ctx := sharingContext(e, seat)
 	var threadKey string
@@ -791,7 +792,7 @@ func shareThreadAsOwner(t *testing.T, e *integration.SearchEnv, seat, activityID
 // sharingContext is one seat with the grant the endpoint checks. Decide asks
 // for activity:update before it writes anything, so a context without it would
 // prove only that the gate is there.
-func sharingContext(e *integration.SearchEnv, user ids.UUID) context.Context {
+func sharingContext(e *testworkspace.TwoTeams, user ids.UUID) context.Context {
 	ctx := seatContext(e, user)
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
@@ -810,7 +811,7 @@ func sharingContext(e *integration.SearchEnv, user ids.UUID) context.Context {
 // row with no actor behind it is a change nobody made. That context is threaded
 // into the call rather than a fresh Background one, which is where the actor
 // lives.
-func recomputeAudience(t *testing.T, e *integration.SearchEnv, seat, activityID ids.UUID) {
+func recomputeAudience(t *testing.T, e *testworkspace.TwoTeams, seat, activityID ids.UUID) {
 	t.Helper()
 	ctx := seatContext(e, seat)
 	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
@@ -905,7 +906,7 @@ func TestAnOwnerShareLiftsAVerdictHoldAndNothingElse(t *testing.T) {
 // reproduces are the ones already captured, which is exactly why the share has
 // to work on them.
 func setImportVerdictReason(
-	t *testing.T, e *integration.SearchEnv, seat, activityID ids.UUID, reason string,
+	t *testing.T, e *testworkspace.TwoTeams, seat, activityID ids.UUID, reason string,
 ) {
 	t.Helper()
 	ctx := seatContext(e, seat)

@@ -30,7 +30,7 @@ type searchEnv struct {
 func setup(t *testing.T) *searchEnv {
 	t.Helper()
 	ws := testworkspace.Setup(t)
-	return &searchEnv{Fixture: ws, Activities: activityfixture.Store(ws.DB())}
+	return &searchEnv{Fixture: *ws, Activities: activityfixture.Store(ws.DB())}
 }
 
 // found is the predicate lexical search asks of an activity row.

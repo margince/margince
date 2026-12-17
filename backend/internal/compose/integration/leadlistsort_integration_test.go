@@ -29,7 +29,7 @@ func listedLeadName(name *string) string {
 
 func TestLeadListSortsByScoreAndPagesUnderIt(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.AsFullUser()
 
 	// Seeded out of score order, so a list that ignored the sort would
@@ -79,7 +79,7 @@ func TestLeadListSortsByScoreAndPagesUnderIt(t *testing.T) {
 // in it.
 func TestLeadListNarrowsToTheRequestedMinimumScore(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.AsFullUser()
 
 	e.SeedID(t, `INSERT INTO lead (id, full_name, status, source, score, captured_by)
@@ -108,7 +108,7 @@ func TestLeadListNarrowsToTheRequestedMinimumScore(t *testing.T) {
 // so a client cannot order by a column the list does not publish.
 func TestLeadListRefusesAnUnknownSortField(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	ctx := e.AsFullUser()
 
 	store := contacts.NewStore(e.DB())

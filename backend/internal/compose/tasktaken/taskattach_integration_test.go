@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -92,7 +92,7 @@ func TestAGiverWhoSeesAPrivateContactThroughAReadShareGrantsNothing(t *testing.T
 	w := newPrivateWorld(t)
 	e := w.e
 	w.shareRead(t, e.AdminUser)
-	admin := integration.OnSeat(e.As(e.AdminUser, nil, integration.AdminPerms), principal.SeatFull)
+	admin := testworkspace.OnSeat(e.As(e.AdminUser, nil, testworkspace.AdminPerms), principal.SeatFull)
 	task := w.fileTask(t, e.Rep1, e.Rep1, w.contact)
 	if err := w.writeNote(admin, w.contact); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("the giver's own note through a read share: %v, want a permission refusal", err)
@@ -176,7 +176,7 @@ func TestAMeetingFollowUpOffersAContactThroughAHandedOverTask(t *testing.T) {
 	perms.Objects = maps.Clone(workPerms.Objects)
 	perms.Objects["company"] = principal.ObjectGrant{Read: true}
 	perms.Objects["relationship"] = principal.ObjectGrant{Read: true}
-	assignee := integration.OnSeat(e.As(e.Rep2, nil, perms), principal.SeatFull)
+	assignee := testworkspace.OnSeat(e.As(e.Rep2, nil, perms), principal.SeatFull)
 	if got := w.followUpRecipients(assignee, t, meeting, asOf); slices.Contains(got, w.contact) {
 		t.Fatalf("the follow-up offers a contact the reader sees only through a read share: %v", got)
 	}
@@ -222,7 +222,7 @@ func TestTheCompanyRosterOffersAContactThroughAHandedOverTask(t *testing.T) {
 	perms := assigneePerms
 	perms.Objects = maps.Clone(assigneePerms.Objects)
 	perms.Objects["relationship"] = principal.ObjectGrant{Read: true}
-	assignee := integration.OnSeat(e.As(e.Rep2, nil, perms), principal.SeatFull)
+	assignee := testworkspace.OnSeat(e.As(e.Rep2, nil, perms), principal.SeatFull)
 	if w.rosterAttachFlag(assignee, t, company) {
 		t.Fatal("the roster offers a note on a contact the reader sees only through a read share")
 	}
@@ -239,7 +239,7 @@ func TestTheCompanyRosterOffersAContactThroughAHandedOverTask(t *testing.T) {
 func (w workWorld) adminEdits(t *testing.T, contact ids.UUID) (edit error, flag bool) {
 	t.Helper()
 	e := w.e
-	admin := integration.OnSeat(e.As(e.AdminUser, nil, integration.AdminPerms), principal.SeatFull)
+	admin := testworkspace.OnSeat(e.As(e.AdminUser, nil, testworkspace.AdminPerms), principal.SeatFull)
 	id := ids.From[ids.ContactKind](contact)
 	_, edit = e.Contacts.UpdateContact(admin, id, contacts.UpdateContactInput{Title: new("Head of Sales")})
 	read, err := e.Contacts.GetContact(admin, id, storekit.LiveOnly)

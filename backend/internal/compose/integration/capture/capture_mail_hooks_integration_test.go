@@ -22,6 +22,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/mailhooks"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -157,7 +158,7 @@ func TestTheActivityReadNamesWhoFiledAMailOnItsDeal(t *testing.T) {
 
 // filedBy reads the mail as the deal world's colleague and spells the filer of
 // its link to deal as actor/hook/reason, or "" when it names none.
-func filedBy(t *testing.T, e *integration.SearchEnv, w dealWorld, mail, deal ids.UUID) string {
+func filedBy(t *testing.T, e *testworkspace.TwoTeams, w dealWorld, mail, deal ids.UUID) string {
 	t.Helper()
 	got, err := activities.NewStore(e.DB()).GetActivity(w.ctx, ids.From[ids.ActivityKind](mail), storekit.LiveOnly)
 	if err != nil {
@@ -440,7 +441,7 @@ func TestAPartiesHookCannotNameACompanyTheMailboxOwnerCannotSee(t *testing.T) {
 
 // wantHookLog asserts how many system log rows record a deal-rules answer of
 // this result and reason on the mail.
-func wantHookLog(t *testing.T, e *integration.SearchEnv, mail ids.UUID, result, reason string, want int) {
+func wantHookLog(t *testing.T, e *testworkspace.TwoTeams, mail ids.UUID, result, reason string, want int) {
 	t.Helper()
 	if n := countRows(t, e, `SELECT count(*) FROM system_log WHERE action = 'extension_mail_hook'
 		AND detail->>'activity_id' = '`+mail.String()+`' AND detail->>'unit' = 'deal-rules'
@@ -450,7 +451,7 @@ func wantHookLog(t *testing.T, e *integration.SearchEnv, mail ids.UUID, result, 
 }
 
 // wantFiling asserts what the mail's capture trace says the deal-rules unit did.
-func wantFiling(t *testing.T, e *integration.SearchEnv, mail ids.UUID, result, reason string) {
+func wantFiling(t *testing.T, e *testworkspace.TwoTeams, mail ids.UUID, result, reason string) {
 	t.Helper()
 	if n := countRows(t, e, `SELECT count(*) FROM capture_trace WHERE activity_id = '`+mail.String()+`'
 		AND filing->>'actor' = 'deal-rules' AND filing->>'result' = '`+result+`'

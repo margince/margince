@@ -17,6 +17,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/invitationsenders"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -46,7 +47,7 @@ func groupInvite(original, msgID string) []byte {
 }
 
 // ownerExec runs one statement on the harness's owner connection.
-func ownerExec(t *testing.T, e *integration.SearchEnv, sql string, args ...any) {
+func ownerExec(t *testing.T, e *testworkspace.TwoTeams, sql string, args ...any) {
 	t.Helper()
 	if _, err := e.Owner.Exec(context.Background(), sql, args...); err != nil {
 		t.Fatalf("%s: %v", sql, err)
@@ -54,7 +55,7 @@ func ownerExec(t *testing.T, e *integration.SearchEnv, sql string, args ...any) 
 }
 
 // seedSeatSince adds a seat holding login since the given time.
-func seedSeatSince(t *testing.T, e *integration.SearchEnv, login string, since time.Time) ids.UUID {
+func seedSeatSince(t *testing.T, e *testworkspace.TwoTeams, login string, since time.Time) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
 	ownerExec(t, e, `INSERT INTO app_user (id, email, display_name, email_domain_folded, created_at) VALUES ($1, $2, 'Rep', $3, $4)`,
@@ -63,7 +64,7 @@ func seedSeatSince(t *testing.T, e *integration.SearchEnv, login string, since t
 }
 
 // wsExec runs one statement in the workspace as its admin.
-func wsExec(t *testing.T, e *integration.SearchEnv, sql string, args ...any) {
+func wsExec(t *testing.T, e *testworkspace.TwoTeams, sql string, args ...any) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), sql, args...)
@@ -73,7 +74,7 @@ func wsExec(t *testing.T, e *integration.SearchEnv, sql string, args ...any) {
 	}
 }
 
-func runInvitationSenders(t *testing.T, e *integration.SearchEnv) {
+func runInvitationSenders(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	now := captureNow
@@ -88,7 +89,7 @@ func runInvitationSenders(t *testing.T, e *integration.SearchEnv) {
 	integration.DrainDataTask(ctx, t, engine, &now, nil)
 }
 
-func senderAudits(t *testing.T, e *integration.SearchEnv) int {
+func senderAudits(t *testing.T, e *testworkspace.TwoTeams) int {
 	t.Helper()
 	return countRows(t, e, `SELECT count(*) FROM audit_log WHERE entity_type = 'activity'
 		AND after ? 'invitation_sender' AND evidence ? 'data_task_run'`)
@@ -217,7 +218,7 @@ func TestAGroupRelayedInvitationNamesNoColleague(t *testing.T) {
 }
 
 // projectRows is what read_project_360 tells one reader about each timeline row.
-func projectRows(reader context.Context, t *testing.T, e *integration.SearchEnv, project ids.ProjectID) map[ids.UUID]string {
+func projectRows(reader context.Context, t *testing.T, e *testworkspace.TwoTeams, project ids.ProjectID) map[ids.UUID]string {
 	t.Helper()
 	out, err := compose.NewRegistry(e.Pool, compose.SendPath{}).
 		Invoke(reader, "read_project_360", fmt.Appendf(nil, `{"project_id":%q}`, project.String()))

@@ -42,7 +42,7 @@ import (
 // is what makes a share rep1's only path to it, and every outcome below is
 // attributable to the grant rather than to the scope tier.
 type sharedContactFixture struct {
-	env     *SearchEnv
+	env     *teamEnv
 	contact ids.UUID
 	owner   context.Context // rep3, who may share it
 	holder  context.Context // rep1, who holds whatever share is current
@@ -50,7 +50,7 @@ type sharedContactFixture struct {
 
 func seedSharedContact(t *testing.T, name string) sharedContactFixture {
 	t.Helper()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	contact := e.SeedID(t,
 		`INSERT INTO contact (id, full_name, owner_id, visibility, source, captured_by)
 		 VALUES ($1, $3, $2, 'owner', 'manual', 'human:x')`, e.Rep3, name)
@@ -66,7 +66,7 @@ func seedSharedContact(t *testing.T, name string) sharedContactFixture {
 // scope. Delete is included because the archive and erasure arms need it, and
 // leaving it out would make those refusals ambiguous — an object-grant miss and
 // a row-authority miss are both refusals, and only one of them is under test.
-func recordActor(e *SearchEnv, user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
+func recordActor(e *teamEnv, user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -221,7 +221,7 @@ func TestAReadShareCannotArchiveOrEraseTheContactItOpens(t *testing.T) {
 // and it changes what the pipeline says a lead is worth.
 func TestAReadShareOfALeadCannotScoreIt(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	lead := e.SeedID(t,
 		`INSERT INTO lead (id, full_name, owner_id, source, captured_by)
 		 VALUES ($1, 'Shared Lead', $2, 'manual', 'human:x')`, e.Rep3)
@@ -267,7 +267,7 @@ func TestAReadShareOfALeadCannotScoreIt(t *testing.T) {
 }
 
 // leadActor mints a human who may read and update leads at one row scope.
-func leadActor(e *SearchEnv, user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
+func leadActor(e *teamEnv, user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -337,7 +337,7 @@ func TestAMergeNeedsWriteAuthorityOnBothEnds(t *testing.T) {
 // goes through SQL rather than the revoke endpoint because what it is setting
 // up is the absence of a grant, not the revocation path — which has its own
 // suite in grants_integration_test.go.
-func revokeShare(t *testing.T, e *SearchEnv, record, subject ids.UUID) {
+func revokeShare(t *testing.T, e *teamEnv, record, subject ids.UUID) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
@@ -348,7 +348,7 @@ func revokeShare(t *testing.T, e *SearchEnv, record, subject ids.UUID) {
 	}
 }
 
-func shareWith(owner context.Context, t *testing.T, e *SearchEnv, record, subject ids.UUID, access string) {
+func shareWith(owner context.Context, t *testing.T, e *teamEnv, record, subject ids.UUID, access string) {
 	t.Helper()
 	e.GrantRole(t, subject, "rep")
 	if _, err := identity.NewService(e.Pool).CreateRecordGrant(owner, identity.CreateGrantInput{
@@ -393,7 +393,7 @@ func TestAnExpiredWriteShareConfersNothing(t *testing.T) {
 // not on the record being written but on the record it belongs to.
 func TestAReadShareOfADealCannotEditItsOffer(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	pipeline := e.SeedID(t, `INSERT INTO pipeline (id, name, is_default, position)
 		VALUES ($1, 'Sales', true, 0)`)
 	stage := e.SeedID(t, `INSERT INTO stage (id, pipeline_id, name, position, semantic, win_probability)
@@ -448,7 +448,7 @@ func TestAReadShareOfADealCannotEditItsOffer(t *testing.T) {
 // dealActor mints a human who may read and update deals and offers at one row
 // scope — the grants an offer edit needs, and nothing else, so a refusal can
 // only come from the rule under test.
-func dealActor(e *SearchEnv, user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
+func dealActor(e *teamEnv, user ids.UUID, scope principal.RowScope, teams []ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{

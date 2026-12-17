@@ -24,7 +24,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
@@ -81,8 +81,8 @@ func enumKey(members map[string]bool) string {
 // set; profile fields and writing evidence retain their independent LinkedIn meaning.
 func TestNoContractEnumSpellsARegisteredTransport(t *testing.T) {
 	t.Parallel()
-	integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	testworkspace.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	ctx := context.Background()
 
 	rows, err := owner.Query(ctx, `SELECT provider FROM channel_provider ORDER BY provider`)
@@ -142,8 +142,8 @@ func TestNoContractEnumSpellsARegisteredTransport(t *testing.T) {
 // which node to look at is a list again.
 func TestActivityKindTableMatchesTheContractKindEnum(t *testing.T) {
 	t.Parallel()
-	integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	testworkspace.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	ctx := context.Background()
 
 	rows, err := owner.Query(ctx, `SELECT kind FROM activity_kind ORDER BY kind`)

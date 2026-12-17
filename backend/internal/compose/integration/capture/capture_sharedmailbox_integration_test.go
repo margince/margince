@@ -22,6 +22,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -68,7 +69,7 @@ func mailTo(msgID, body string, to ...string) []byte {
 
 // readerAs is a member reading the timeline with an ordinary role, its teams
 // as identity's loadGrants hands them over.
-func readerAs(e *integration.SearchEnv, user ids.UUID, teams ...ids.UUID) context.Context {
+func readerAs(e *testworkspace.TwoTeams, user ids.UUID, teams ...ids.UUID) context.Context {
 	ctx := context.Background()
 	return principal.WithActor(ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user, TeamIDs: teams,
@@ -81,7 +82,7 @@ func readerAs(e *integration.SearchEnv, user ids.UUID, teams ...ids.UUID) contex
 
 // readsMail answers whether the reader may open the message, and how many
 // emails a list of readable mail counts for them.
-func readsMail(reader context.Context, t *testing.T, e *integration.SearchEnv, id ids.UUID) (bool, int) {
+func readsMail(reader context.Context, t *testing.T, e *testworkspace.TwoTeams, id ids.UUID) (bool, int) {
 	t.Helper()
 	var readable bool
 	var listed int
@@ -107,7 +108,7 @@ func readsMail(reader context.Context, t *testing.T, e *integration.SearchEnv, i
 
 // discoversMail counts the emails the reader may learn exist, the gate the
 // timeline lists by.
-func discoversMail(reader context.Context, t *testing.T, e *integration.SearchEnv, id ids.UUID) int {
+func discoversMail(reader context.Context, t *testing.T, e *testworkspace.TwoTeams, id ids.UUID) int {
 	t.Helper()
 	var listed int
 	if err := database.WithTx(reader, e.Pool, func(tx pgx.Tx) error {
@@ -124,7 +125,7 @@ func discoversMail(reader context.Context, t *testing.T, e *integration.SearchEn
 	return listed
 }
 
-func adminCount(t *testing.T, e *integration.SearchEnv, query string, args ...any) int {
+func adminCount(t *testing.T, e *testworkspace.TwoTeams, query string, args ...any) int {
 	t.Helper()
 	var n int
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -136,12 +137,12 @@ func adminCount(t *testing.T, e *integration.SearchEnv, query string, args ...an
 }
 
 // outsider is a live member in no team at all.
-func outsider(t *testing.T, e *integration.SearchEnv) ids.UUID {
+func outsider(t *testing.T, e *testworkspace.TwoTeams) ids.UUID {
 	t.Helper()
 	return e.SeedID(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, 'outsider@search.test', 'Outsider')`)
 }
 
-func emailIDs(t *testing.T, e *integration.SearchEnv) []ids.UUID {
+func emailIDs(t *testing.T, e *testworkspace.TwoTeams) []ids.UUID {
 	t.Helper()
 	var out []ids.UUID
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

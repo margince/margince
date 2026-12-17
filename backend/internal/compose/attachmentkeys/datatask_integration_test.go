@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/attachmentkeys"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,14 +23,14 @@ import (
 
 func TestAttachmentOwnerTaskBoundsRepairAndPreservesUnknownOwners(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := contactenv.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	contact := e.SeedContact(t, "Buyer", nil)
 	live, orphan, unsupported, blocked := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
-	pipeline := integration.SeedIDRow(t, owner, `INSERT INTO pipeline(id,name) VALUES($1,'Files')`)
-	stage := integration.SeedIDRow(t, owner, `INSERT INTO stage(id,pipeline_id,name,position,semantic,win_probability) VALUES($1,$2,'Open',0,'open',10)`, pipeline)
-	deal := integration.SeedIDRow(t, owner, `INSERT INTO deal(id,name,pipeline_id,stage_id,source,captured_by) VALUES($1,'Files',$2,$3,'manual','human:test')`, pipeline, stage)
-	room := integration.SeedIDRow(t, owner, `INSERT INTO deal_room(id,deal_id,title,source,captured_by) VALUES($1,$2,'Files','manual','human:test')`, deal)
+	pipeline := testworkspace.SeedIDRow(t, owner, `INSERT INTO pipeline(id,name) VALUES($1,'Files')`)
+	stage := testworkspace.SeedIDRow(t, owner, `INSERT INTO stage(id,pipeline_id,name,position,semantic,win_probability) VALUES($1,$2,'Open',0,'open',10)`, pipeline)
+	deal := testworkspace.SeedIDRow(t, owner, `INSERT INTO deal(id,name,pipeline_id,stage_id,source,captured_by) VALUES($1,'Files',$2,$3,'manual','human:test')`, pipeline, stage)
+	room := testworkspace.SeedIDRow(t, owner, `INSERT INTO deal_room(id,deal_id,title,source,captured_by) VALUES($1,$2,'Files','manual','human:test')`, deal)
 	ctx := principal.SystemActing(e.Admin(), "attachment-owner-task-test")
 	err := pgx.BeginFunc(ctx, owner, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `ALTER TABLE attachment DISABLE TRIGGER trg_attachment_owner_keys;

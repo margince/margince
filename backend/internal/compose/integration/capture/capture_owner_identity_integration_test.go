@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -37,7 +37,7 @@ const (
 // declareIdentity records one of the acting seat's own addresses through the
 // real store, so the fixture exercises the gate the product ships rather than
 // a row hand-inserted in a shape no writer produces.
-func declareIdentity(t *testing.T, e *integration.SearchEnv, user ids.UUID, kind, value string) {
+func declareIdentity(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, kind, value string) {
 	t.Helper()
 	store := capturemod.NewOwnerIdentityStore(e.DB())
 	if _, err := store.Add(seatContext(e, user), kind, value); err != nil {
@@ -46,7 +46,7 @@ func declareIdentity(t *testing.T, e *integration.SearchEnv, user ids.UUID, kind
 }
 
 // seatContext is one human seat, which is all declaring your own address takes.
-func seatContext(e *integration.SearchEnv, user ids.UUID) context.Context {
+func seatContext(e *testworkspace.TwoTeams, user ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{

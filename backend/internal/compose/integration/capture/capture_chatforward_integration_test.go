@@ -18,7 +18,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/tracesweep"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/identity"
@@ -51,20 +51,20 @@ func forwardedMessage(id string, forward *connector.ChatForward) connector.ChatM
 }
 
 // verifyTelegram confirms Telegram account 5001 as the first rep's own.
-func verifyTelegram(t *testing.T, e *integration.SearchEnv) {
+func verifyTelegram(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	wsExec(t, e, `UPDATE app_user SET chat_telegram_user_id = '5001', chat_telegram_verified_at = now() WHERE id = $1`, e.Rep1)
 }
 
 // connectorCtx is the company account's ingest principal for the binding's provider.
-func connectorCtx(e *integration.SearchEnv, binding connector.ChatBinding) context.Context {
+func connectorCtx(e *testworkspace.TwoTeams, binding connector.ChatBinding) context.Context {
 	ctx := workspaceConnectorCtx(e)
 	actor, _ := principal.Actor(ctx)
 	actor.ID = binding.CapturedBy
 	return principal.WithActor(ctx, actor)
 }
 
-func humanCtx(e *integration.SearchEnv, member ids.UUID) context.Context {
+func humanCtx(e *testworkspace.TwoTeams, member ids.UUID) context.Context {
 	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{Type: principal.PrincipalHuman, ID: "human:" + member.String(), UserID: member})
 }

@@ -11,7 +11,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -25,8 +26,8 @@ import (
 // again to someone already waiting on them.
 func TestStrengthFoldDatesEachDirectionSeparately(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
 	contact := e.SeedContact(t, "Dietmar Rietsch", nil)
@@ -38,14 +39,14 @@ func TestStrengthFoldDatesEachDirectionSeparately(t *testing.T) {
 	firstReply := company360Clock.AddDate(0, 0, -60)
 	replied := company360Clock.AddDate(0, 0, -40)
 	chased := company360Clock.AddDate(0, 0, -5)
-	stale := integration.AccountMailDirectedAt(t, owner, e.WS, "First contact", "inbound", firstReply)
-	integration.LinkActivity(t, owner, stale, "contact", contact)
-	integration.LinkActivitySender(t, owner, stale, contact)
-	inbound := integration.AccountMailDirectedAt(t, owner, e.WS, "Re: your proposal", "inbound", replied)
-	integration.LinkActivity(t, owner, inbound, "contact", contact)
-	integration.LinkActivitySender(t, owner, inbound, contact)
-	outbound := integration.AccountMailDirectedAt(t, owner, e.WS, "Following up", "outbound", chased)
-	integration.LinkActivity(t, owner, outbound, "contact", contact)
+	stale := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "First contact", "inbound", firstReply)
+	recordfixture.LinkActivity(t, owner, stale, "contact", contact)
+	recordfixture.LinkActivitySender(t, owner, stale, contact)
+	inbound := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "Re: your proposal", "inbound", replied)
+	recordfixture.LinkActivity(t, owner, inbound, "contact", contact)
+	recordfixture.LinkActivitySender(t, owner, inbound, contact)
+	outbound := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "Following up", "outbound", chased)
+	recordfixture.LinkActivity(t, owner, outbound, "contact", contact)
 
 	got := foldOneContact(t, e, company, contact)
 
@@ -69,16 +70,16 @@ func TestStrengthFoldDatesEachDirectionSeparately(t *testing.T) {
 // is the composer opening a reply to nothing.
 func TestStrengthFoldLeavesTheInboundAnchorEmptyWhenNobodyWroteIn(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
 	contact := e.SeedContact(t, "Philipp Königs", nil)
 	employ(t, e, contact, company, "CFO")
 
 	sent := company360Clock.AddDate(0, 0, -12)
-	outbound := integration.AccountMailDirectedAt(t, owner, e.WS, "Introduction", "outbound", sent)
-	integration.LinkActivity(t, owner, outbound, "contact", contact)
+	outbound := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "Introduction", "outbound", sent)
+	recordfixture.LinkActivity(t, owner, outbound, "contact", contact)
 
 	got := foldOneContact(t, e, company, contact)
 
@@ -105,17 +106,17 @@ func TestStrengthFoldLeavesTheInboundAnchorEmptyWhenNobodyWroteIn(t *testing.T) 
 // last year would still contradict the same page's own summary.
 func TestStrengthFoldDropsAnInboundAnchorOlderThanTheWindow(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 
 	company := e.SeedCompany(t, "Brandt GmbH", nil)
 	contact := e.SeedContact(t, "Ute Sommer", nil)
 	employ(t, e, contact, company, "Procurement")
 
 	longAgo := company360Clock.AddDate(0, 0, -400)
-	stale := integration.AccountMailDirectedAt(t, owner, e.WS, "Re: 2025 tender", "inbound", longAgo)
-	integration.LinkActivity(t, owner, stale, "contact", contact)
-	integration.LinkActivitySender(t, owner, stale, contact)
+	stale := recordfixture.AccountMailDirectedAt(t, owner, e.WS, "Re: 2025 tender", "inbound", longAgo)
+	recordfixture.LinkActivity(t, owner, stale, "contact", contact)
+	recordfixture.LinkActivitySender(t, owner, stale, contact)
 
 	got := foldOneContact(t, e, company, contact)
 
@@ -135,7 +136,7 @@ func TestStrengthFoldDropsAnInboundAnchorOlderThanTheWindow(t *testing.T) {
 // foldOneContact runs the account roster read and returns the one contact's
 // §4 fold — through the real read rather than a hand-built row, so the test
 // measures what the page is served.
-func foldOneContact(t *testing.T, e *integration.Env, company, contact ids.UUID) contacts.RelationshipStrength {
+func foldOneContact(t *testing.T, e *recordfixture.Env, company, contact ids.UUID) contacts.RelationshipStrength {
 	t.Helper()
 	var found *contacts.RelationshipStrength
 	ctx := e.Admin()

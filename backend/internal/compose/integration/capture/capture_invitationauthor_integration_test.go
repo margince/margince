@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -94,7 +94,7 @@ func TestAColleaguesInvitationNamesTheColleagueAsItsAuthor(t *testing.T) {
 
 // claimOwnDomain adds domain to the installation's own company, as a human
 // confirming it in settings would.
-func claimOwnDomain(t *testing.T, e *integration.SearchEnv, domain string) {
+func claimOwnDomain(t *testing.T, e *testworkspace.TwoTeams, domain string) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
@@ -108,7 +108,7 @@ func claimOwnDomain(t *testing.T, e *integration.SearchEnv, domain string) {
 
 // listedAuthor is the author the activity list names on one captured mail,
 // read as seat.
-func listedAuthor(t *testing.T, e *integration.SearchEnv, seat ids.UUID, sourceID string) *crmcontracts.ActivityAuthor {
+func listedAuthor(t *testing.T, e *testworkspace.TwoTeams, seat ids.UUID, sourceID string) *crmcontracts.ActivityAuthor {
 	t.Helper()
 	reader := principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalHuman, ID: principal.HumanIDPrefix + seat.String(), UserID: seat, SeatType: principal.SeatFull,

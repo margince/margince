@@ -21,7 +21,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	"github.com/margince/margince/backend/internal/compose/installseam"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/meetingbrief"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -151,7 +151,7 @@ func TestTheContextGraphWalksEveryReadableCopy(t *testing.T) {
 			deal := seedDeals(t, s, "Hangar booking")[0]
 			fileCopyUnder(t, s, s.e.Rep1, rows[0].ID, "contact", s.contact.UUID)
 			fileCopyUnder(t, s, s.e.Rep3, rows[1].ID, "deal", deal.UUID)
-			picture, err := search.NewRetriever(s.e.Store, nil).AssembleContext(briefReader(s.e, c.reader(s)),
+			picture, err := search.NewRetriever(search.NewStore(s.e.DB()), nil).AssembleContext(briefReader(s.e, c.reader(s)),
 				datasource.EntityRef{Type: datasource.EntityContact, ID: s.contact.UUID}, retrieval.AssembleOptions{MaxItems: 10})
 			if err != nil {
 				t.Fatalf("assembling the sender's context: %v", err)
@@ -288,7 +288,7 @@ func seedDeals(t *testing.T, s seatCopyEnv, names ...string) []ids.DealID {
 }
 
 // briefReader is a seat that may read what a meeting brief reads.
-func briefReader(e *integration.SearchEnv, user ids.UUID) context.Context {
+func briefReader(e *testworkspace.TwoTeams, user ids.UUID) context.Context {
 	read := principal.ObjectGrant{Read: true}
 	return principal.WithActor(principal.WithCorrelationID(context.Background(), ids.NewV7()),
 		principal.Principal{

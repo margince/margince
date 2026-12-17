@@ -36,12 +36,12 @@ type Fixture struct {
 }
 
 // Setup leaves the admin off both teams so tests can distinguish unassigned seats.
-func Setup(t *testing.T) Fixture {
+func Setup(t *testing.T) *Fixture {
 	t.Helper()
 	db := testdb.New(t)
 	ctx := context.Background()
 	owner := FreshOwnerConn(t)
-	e := Fixture{
+	e := &Fixture{
 		WS: ids.NewV7(), Rep1: ids.NewV7(), Rep2: ids.NewV7(), Rep3: ids.NewV7(),
 		AdminUser: ids.NewV7(),
 		Team1:     ids.NewV7(), Team2: ids.NewV7(),

@@ -68,7 +68,7 @@ func fileCopyUnder(t *testing.T, s seatCopyEnv, seat, copyID ids.UUID, entityTyp
 func assertEveryReaderShowsOnly(t *testing.T, s seatCopyEnv, reader, want ids.UUID, readable ...ids.UUID) {
 	t.Helper()
 	ctx := readerCtx(s.e, reader)
-	page, err := s.e.Store.Search(ctx, search.Input{Query: "Telematics", Types: []string{"activity"}, Limit: 10})
+	page, err := search.NewStore(s.e.DB()).Search(ctx, search.Input{Query: "Telematics", Types: []string{"activity"}, Limit: 10})
 	if err != nil {
 		t.Fatalf("searching as %s: %v", reader, err)
 	}
@@ -89,7 +89,7 @@ func assertEveryReaderShowsOnly(t *testing.T, s seatCopyEnv, reader, want ids.UU
 // assistant reads them.
 func recentTouches(t *testing.T, s seatCopyEnv, reader ids.UUID) []ids.UUID {
 	t.Helper()
-	picture, err := search.NewRetriever(s.e.Store, nil).AssembleContext(readerCtx(s.e, reader),
+	picture, err := search.NewRetriever(search.NewStore(s.e.DB()), nil).AssembleContext(readerCtx(s.e, reader),
 		datasource.EntityRef{Type: datasource.EntityContact, ID: s.contact.UUID}, retrieval.AssembleOptions{MaxItems: 10})
 	if err != nil {
 		t.Fatalf("assembling the sender's context as %s: %v", reader, err)

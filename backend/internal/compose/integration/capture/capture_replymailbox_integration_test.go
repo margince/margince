@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -31,7 +31,7 @@ import (
 )
 
 // readerCtx is one seat asking a question about correspondence they may read.
-func readerCtx(e *integration.SearchEnv, user ids.UUID) context.Context {
+func readerCtx(e *testworkspace.TwoTeams, user ids.UUID) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{
@@ -231,7 +231,7 @@ func TestAWithheldMessageRefusesToNameItsMailbox(t *testing.T) {
 
 // dropImportRows removes the per-mailbox provenance, leaving only the stamp —
 // the shape of a row captured before capture_import existed.
-func dropImportRows(t *testing.T, e *integration.SearchEnv, activityID ids.UUID) {
+func dropImportRows(t *testing.T, e *testworkspace.TwoTeams, activityID ids.UUID) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
@@ -245,7 +245,7 @@ func dropImportRows(t *testing.T, e *integration.SearchEnv, activityID ids.UUID)
 
 // setCapturedBy rewrites one row's provenance stamp, for the historical shapes
 // the current writer can no longer produce.
-func setCapturedBy(t *testing.T, e *integration.SearchEnv, activityID ids.UUID, stamp string) {
+func setCapturedBy(t *testing.T, e *testworkspace.TwoTeams, activityID ids.UUID, stamp string) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),
