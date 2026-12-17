@@ -88,7 +88,6 @@ export function dealDetails(row: HomeDealRow, words: RowWords): string[] {
  */
 type RowKit = Readonly<{
   words: RowWords;
-  background: ReadonlySet<string>;
   facts: ReadonlyMap<string, readonly string[]>;
   opened: ReadonlySet<string>;
   toggle: (id: string) => void;
@@ -186,7 +185,7 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
   const details = kit.facts.get(row.id) ?? [];
   const open = details.length > 0 && kit.opened.has(row.id);
   const detailsId = useId();
-  const said = kit.background.has(row.id) ? undefined : dealSaid(row, t);
+  const said = dealSaid(row, t);
   const due = dueText(row, words);
   const state = displayState(row);
   return (
@@ -313,25 +312,14 @@ function DealGroup({
  * The rows' shared reading and which of them are open. The section's command
  * opens every row that has facts, or closes every row, whatever each was.
  */
-function useRowKit(
-  rows: readonly HomeDealRow[],
-  linked: string | undefined,
-  background: ReadonlySet<string>,
-) {
+function useRowKit(rows: readonly HomeDealRow[], linked: string | undefined) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const now = useNow(60_000);
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
   const words: RowWords = { t, locale, zone, now };
-  const facts = new Map(
-    rows.map((row) => {
-      const details = dealDetails(row, words);
-      const context = background.has(row.id) && dealSaid(row, t);
-      if (context) details.unshift(context.text);
-      return [row.id, details] as const;
-    }),
-  );
+  const facts = new Map(rows.map((row) => [row.id, dealDetails(row, words)]));
   const withFacts = rows
     .filter((row) => (facts.get(row.id)?.length ?? 0) > 0)
     .map((row) => row.id);
@@ -342,7 +330,7 @@ function useRowKit(
     if (!next.delete(id)) next.add(id);
     setOpened(next);
   };
-  const kit: RowKit = { words, facts, opened, toggle, linked, background };
+  const kit: RowKit = { words, facts, opened, toggle, linked };
   return {
     kit,
     anyFacts: withFacts.length > 0,
@@ -439,7 +427,6 @@ export function DailyDeals({
   const { kit, anyFacts, allOpen, toggleAll } = useRowKit(
     [...shownMine, ...shownOthers],
     linked,
-    background,
   );
   const view = useSectionView(data?.sections.deals, deals.length, read);
   const current = view.currency === "current" ? data : undefined;

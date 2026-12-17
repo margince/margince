@@ -248,8 +248,7 @@ it("separates the entire personal and associated pipelines by native currency", 
     expect(head.textContent).not.toContain("€");
 });
 
-it("places a colleague check first and keeps background advice in the full section", async () => {
-  const user = userEvent.setup();
+it("places a colleague check first and keeps background advice in the full section", () => {
   const active = "01a00000-aaaa-7000-8000-000000000001";
   const quiet = "01a00000-aaaa-7000-8000-000000000002";
   const background = "No task for you.";
@@ -290,9 +289,5 @@ it("places a colleague check first and keeps background advice in the full secti
   expect(
     screen.getAllByRole("heading", { level: 4 }).map((el) => el.textContent),
   ).toEqual(["Supplier quote", "Old renewal"]);
-  expect(screen.queryByText(background)).toBeNull();
-  await user.click(
-    screen.getByRole("button", { name: en["daily.deals.details"] }),
-  );
   expect(screen.getByText(background)).toBeTruthy();
 });
