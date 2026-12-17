@@ -58,20 +58,21 @@ function draw(adapter: Partial<ProjectLinksAdapter> = {}, bare = false) {
 }
 
 describe("ProjectLinks", () => {
-  it("draws no body for an empty pane, whose head holds the verbs", () => {
+  it("says there are no projects in an empty pane, beside the head's verbs", () => {
     const { container } = draw();
     expect(screen.getByRole("button", { name: /attach/i })).toBeTruthy();
     expect(
-      screen.queryByText(englishCopy["projectLinks.emptyTitle"]),
-    ).toBeNull();
-    expect(container.querySelector(".panel-body")).toBeNull();
-    expect(container.querySelector(".surfacestate-empty")).toBeNull();
+      screen.getByText(englishCopy["projectLinks.emptyTitle"]),
+    ).toBeTruthy();
+    expect(container.querySelector(".panel-body")).not.toBeNull();
   });
 
-  it("draws no body and no verb for an empty read-only pane", () => {
-    const { container } = draw({ readOnly: true });
+  it("says there are no projects in an empty read-only pane, with no verb", () => {
+    draw({ readOnly: true });
     expect(screen.queryByRole("button")).toBeNull();
-    expect(container.querySelector(".panel-body")).toBeNull();
+    expect(
+      screen.getByText(englishCopy["projectLinks.emptyTitle"]),
+    ).toBeTruthy();
   });
 
   // Bare, the section is a group inside a pane the caller holds. It draws a
@@ -358,6 +359,7 @@ describe("ProjectLinks", () => {
             detachTitle: "Remove company from project?",
             detachConfirm: "Remove company",
             search: "Search companies by name",
+            empty: "No companies to show",
           }}
         />
       </LocaleProvider>,
