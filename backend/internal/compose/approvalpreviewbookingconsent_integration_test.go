@@ -43,7 +43,7 @@ func TestBookingConsentPreviewPreservesRecordedDecisions(t *testing.T) {
 				}
 			}
 			before := e.WsCount(t, `SELECT count(*) FROM consent_event`)
-			payload := fmt.Sprintf(`{"operation":"bookMeeting","body":{"start":"2027-01-12T09:00:00Z","end":"2027-01-12T10:00:00Z","links":[{"entity_type":"contact","entity_id":%q}],"consent":{"purpose_id":%q,"policy_version":%q,"wording":%q}}}`, contact, purpose.ID, request.PolicyVersion, request.Wording)
+			payload := fmt.Sprintf(`{"operation":"integration.BookMeeting","body":{"start":"2027-01-12T09:00:00Z","end":"2027-01-12T10:00:00Z","links":[{"entity_type":"contact","entity_id":%q}],"consent":{"purpose_id":%q,"policy_version":%q,"wording":%q}}}`, contact, purpose.ID, request.PolicyVersion, request.Wording)
 			raw, hash, err := diffhash.Canonical([]byte(payload))
 			if err != nil {
 				t.Fatal(err)

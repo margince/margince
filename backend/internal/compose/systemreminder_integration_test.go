@@ -35,7 +35,7 @@ import (
 func TestASystemMintedReminderIsNeverTheOwedPromise(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	contact := seedLinkedContact(t, e, "erinnert@kunde.example")
+	contact := integration.SeedLinkedContact(t, e, "erinnert@kunde.example")
 	company := seedEmployerOf(t, e, contact, "Erinnert GmbH")
 	now := time.Now()
 
@@ -107,7 +107,7 @@ func TestASystemMintedReminderIsNeverTheOwedPromise(t *testing.T) {
 func TestAPageOfRemindersDoesNotBuryTheOnePromise(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	contact := seedLinkedContact(t, e, "verschuettet@kunde.example")
+	contact := integration.SeedLinkedContact(t, e, "verschuettet@kunde.example")
 	company := seedEmployerOf(t, e, contact, "Verschuettet GmbH")
 	now := time.Now()
 
@@ -165,7 +165,7 @@ func TestAPageOfRemindersDoesNotBuryTheOnePromise(t *testing.T) {
 func TestTheAccountCardSeesThePromiseThatSlippedLast(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	contact := seedLinkedContact(t, e, "vielversprochen@kunde.example")
+	contact := integration.SeedLinkedContact(t, e, "vielversprochen@kunde.example")
 	company := seedEmployerOf(t, e, contact, "Vielversprochen GmbH")
 	now := time.Now()
 

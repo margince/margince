@@ -78,7 +78,7 @@ func seedQuietRelationship(t *testing.T) quietRelationship {
 	t.Helper()
 	e := integration.Setup(t)
 	e.GrantRole(t, e.Rep1, "rep")
-	now := quietLaneNow
+	now := integration.QuietLaneNow
 	seat := sharedMailbox(t, e, e.Rep1)
 	owner := ids.From[ids.UserKind](e.Rep1)
 	const address = "quiet@prospect.example"

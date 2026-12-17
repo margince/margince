@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/mailcapture"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -78,7 +79,7 @@ func captureStaffMail(t *testing.T, e *integration.Env, mail staffMail) {
 		Addresses:    append(append([]string{mail.from}, mail.to...), mail.cc...),
 		Source:       "gmail:" + mail.sourceID, CapturedBy: "connector:gmail",
 	}
-	if _, err := newCaptureSink(e.Pool, CaptureConfig{}).Upsert(mailboxOwnerCtx(e, mail.mailbox), record.WithProviderAttestedParticipants(true)); err != nil {
+	if _, err := newCaptureSink(e.Pool, CaptureConfig{}).Upsert(mailcapture.MailboxOwnerCtx(mail.mailbox), record.WithProviderAttestedParticipants(true)); err != nil {
 		t.Fatalf("capturing %s: %v", mail.sourceID, err)
 	}
 }

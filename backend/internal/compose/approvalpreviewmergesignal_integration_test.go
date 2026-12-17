@@ -27,7 +27,7 @@ func TestMergePreviewNamesEveryCarriedSignal(t *testing.T) {
 			allowed.Objects = maps.Clone(allowed.Objects)
 			allowed.Objects["signal"] = principal.ObjectGrant{Create: true, Read: true, Update: true, Delete: true}
 			ctx := e.As(e.Rep1, nil, allowed)
-			source, target := mergeContentPair(t, e, kind)
+			source, target := integration.MergeContentPair(t, e, kind)
 			store := signals.NewStore(e.DB(), nil)
 			signal, err := store.CreateSignal(ctx, signals.CreateSignalInput{Kind: "other", SourceChannel: "derived", EntityType: &kind, EntityID: &source, Severity: "info", Summary: "Buyer asked for a review", Source: "manual"})
 			if err != nil {

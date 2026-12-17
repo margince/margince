@@ -27,7 +27,7 @@ func agendaInvite(t *testing.T, e *integration.Env, description string) {
 	organizer := seatEmail(t, e.Rep1)
 	ev := meetingmap.Event{
 		ID: agendaEventID, Subject: "Pricing review", Description: description,
-		StartsAt: laneDay.Add(2 * time.Hour), EndsAt: laneDay.Add(3 * time.Hour),
+		StartsAt: integration.LaneDay.Add(2 * time.Hour), EndsAt: integration.LaneDay.Add(3 * time.Hour),
 		Organizer: meetingmap.Actor{Email: organizer}, Attendees: []meetingmap.Actor{{Email: "buyer@customer.test"}},
 	}
 	record := meetingmap.Classify(ev, organizer).ToRecord(integration.CalendarSystem, []byte(`{"id":"`+agendaEventID+`"}`))
@@ -113,8 +113,8 @@ func captureOccurrence(t *testing.T, e *integration.Env, eventID string, start t
 func TestTwoOccurrencesOfOneSeriesNeverShareReadiness(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	thisWeek := captureOccurrence(t, e, "evt-weekly-1", laneDay.Add(2*time.Hour))
-	nextWeek := captureOccurrence(t, e, "evt-weekly-2", laneDay.AddDate(0, 0, 7).Add(2*time.Hour))
+	thisWeek := captureOccurrence(t, e, "evt-weekly-1", integration.LaneDay.Add(2*time.Hour))
+	nextWeek := captureOccurrence(t, e, "evt-weekly-2", integration.LaneDay.AddDate(0, 0, 7).Add(2*time.Hour))
 	rep := e.As(e.Rep1, nil, integration.AdminPerms)
 	store := activities.NewStore(InstallationDB(e.Pool))
 

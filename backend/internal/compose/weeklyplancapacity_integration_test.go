@@ -43,15 +43,13 @@ func TestCapacityCountsOnlyBookedMeetingsInTheNamedWeeksLocalWindow(t *testing.T
 	// in each, a seam reading the wrong week answers 1 either way and the
 	// assertion cannot tell them apart — which is exactly how this test first
 	// passed with the window shifted a week off.
-	bookMeeting(t, e, "This week — too early", capacityClock.AddDate(0, 0, 1), "booked")
-	bookMeeting(t, e, "This week — also too early", capacityClock.AddDate(0, 0, 2), "booked")
-	bookMeeting(t, e, "Next week — counts", time.Date(2026, 6, 16, 10, 0, 0, 0, time.UTC), "booked")
-	bookMeeting(t, e, "Next week but held", time.Date(2026, 6, 17, 10, 0, 0, 0, time.UTC), "held")
-	bookMeeting(t, e, "The week after — too late", time.Date(2026, 6, 23, 10, 0, 0, 0, time.UTC), "booked")
+	integration.BookMeeting(t, e, "This week — too early", capacityClock.AddDate(0, 0, 1), "booked")
+	integration.BookMeeting(t, e, "This week — also too early", capacityClock.AddDate(0, 0, 2), "booked")
+	integration.BookMeeting(t, e, "Next week — counts", time.Date(2026, 6, 16, 10, 0, 0, 0, time.UTC), "booked")
+	integration.BookMeeting(t, e, "Next week but held", time.Date(2026, 6, 17, 10, 0, 0, 0, time.UTC), "held")
+	integration.BookMeeting(t, e, "The week after — too late", time.Date(2026, 6, 23, 10, 0, 0, 0, time.UTC), "booked")
 
-	// The shared bookMeeting helper logs as the ADMIN, so the meetings above are
-	// attributed to them; asking about Rep1 would count a week nobody booked
-	// and pass at zero whatever the window did.
+	// BookMeeting logs as the admin. Reading another seat would always return zero.
 	seam := weeklyPlanCapacity{pool: e.Pool}
 	// The week is NAMED by the caller, which is the plan's own
 	// local_week_start in production. Derived from the clock instead, the
@@ -79,9 +77,9 @@ func TestCapacityPricesTheWeekItIsGiven(t *testing.T) {
 	e := integration.Setup(t)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 
-	bookMeeting(t, e, "This week — one", capacityClock.AddDate(0, 0, 1), "booked")
-	bookMeeting(t, e, "This week — two", capacityClock.AddDate(0, 0, 2), "booked")
-	bookMeeting(t, e, "Next week — one", time.Date(2026, 6, 16, 10, 0, 0, 0, time.UTC), "booked")
+	integration.BookMeeting(t, e, "This week — one", capacityClock.AddDate(0, 0, 1), "booked")
+	integration.BookMeeting(t, e, "This week — two", capacityClock.AddDate(0, 0, 2), "booked")
+	integration.BookMeeting(t, e, "Next week — one", time.Date(2026, 6, 16, 10, 0, 0, 0, time.UTC), "booked")
 
 	seam := weeklyPlanCapacity{pool: e.Pool}
 	thisWeek := time.Date(2026, 6, 8, 0, 0, 0, 0, time.UTC)
@@ -207,11 +205,11 @@ func TestCapacityCountsAMeetingNobodyRecordedAStatusFor(t *testing.T) {
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 
 	// "" leaves meeting_status NULL, which is what the capture sink writes.
-	bookMeeting(t, e, "Synced from the rep's calendar",
+	integration.BookMeeting(t, e, "Synced from the rep's calendar",
 		time.Date(2026, 6, 16, 10, 0, 0, 0, time.UTC), "")
 	// And one the strict form already counted, so a seam that dropped BOTH
 	// would fail here rather than passing with a plausible zero.
-	bookMeeting(t, e, "Booked by hand",
+	integration.BookMeeting(t, e, "Booked by hand",
 		time.Date(2026, 6, 17, 10, 0, 0, 0, time.UTC), "booked")
 
 	seam := weeklyPlanCapacity{pool: e.Pool}

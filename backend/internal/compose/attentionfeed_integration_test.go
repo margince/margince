@@ -340,6 +340,7 @@ func TestARecentReceiptIsNotBuriedByNewerStagings(t *testing.T) {
 		  WHERE id = $1`, old)
 	// Enough newer stagings, decided outside the window, to fill any page the
 	// lane would ask for.
+	const doneLaneWidth = 8
 	for i := range doneLaneWidth + 4 {
 		id := stageFor(t, e, svc, contact, fmt.Sprintf("An older act %d", i))
 		e.WsExec(t, `UPDATE approval

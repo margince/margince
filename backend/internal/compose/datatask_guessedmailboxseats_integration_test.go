@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/mailcapture"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -71,7 +72,7 @@ func limitToParticipants(t *testing.T, conn *pgx.Conn, id ids.UUID) {
 // only the connector: the sink's rows, restamped bare, with no ledger row left.
 func legacyCapturedMail(t *testing.T, e *integration.Env, conn *pgx.Conn, sourceID string, seat ids.UUID) ids.UUID {
 	t.Helper()
-	id := captureMail(t, e, seat, sourceID, connector.DirectionInbound, "pat@counterparty.test")
+	id := mailcapture.CaptureMail(t, e, seat, sourceID, connector.DirectionInbound, "pat@counterparty.test")
 	if _, err := conn.Exec(context.Background(), `UPDATE activity SET captured_by = 'connector:gmail' WHERE id = $1`, id); err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +127,7 @@ func TestAGuessedParticipantGrantsNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	creator := legacyCapturedMail(t, e, conn, "gm-read-creator", e.Rep1)
-	stamped := captureMail(t, e, e.Rep2, "gm-read-stamped", connector.DirectionInbound, "pat@counterparty.test")
+	stamped := mailcapture.CaptureMail(t, e, e.Rep2, "gm-read-stamped", connector.DirectionInbound, "pat@counterparty.test")
 	granted := seedGuessedSeat(t, e, conn, "gm-read-granted", e.Rep2)
 	for _, id := range []ids.UUID{guessed, ledger, creator, stamped, granted} {
 		limitToParticipants(t, conn, id)
@@ -198,7 +199,7 @@ func TestAGuessedParticipantIsNoEvidenceOfPresence(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	seat := mailboxOwnerCtx(e, e.Rep1)
+	seat := mailcapture.MailboxOwnerCtx(e.Rep1)
 
 	for name, c := range map[string]struct {
 		activity ids.UUID
@@ -273,7 +274,7 @@ func TestTheGuessedMailboxRepairRemovesOnlyUnprovenOwners(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	stamped := captureMail(t, e, e.Rep2, "gm-stamped", connector.DirectionInbound, "pat@counterparty.test")
+	stamped := mailcapture.CaptureMail(t, e, e.Rep2, "gm-stamped", connector.DirectionInbound, "pat@counterparty.test")
 
 	if got := guessedMailboxPreview(ctx, t, e); got != 2 {
 		t.Errorf("the preview counts %d messages, want the two with an unproven owner", got)

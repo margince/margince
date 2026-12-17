@@ -62,7 +62,7 @@ func TestAMeetingAheadIsNoGraphEdgesLastInteraction(t *testing.T) {
 func TestTheContactPageReadsLastTouchByItsOwnClock(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	contact := seedLinkedContact(t, e, "uhr@kanzlei.example")
+	contact := integration.SeedLinkedContact(t, e, "uhr@kanzlei.example")
 	pageNow := time.Now().Add(-72 * time.Hour).Truncate(time.Microsecond)
 	before := pageNow.Add(-24 * time.Hour)
 	seedLinkedActivityAt(t, e, contact, "workspace", before)

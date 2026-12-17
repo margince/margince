@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/attention"
+	"github.com/margince/margince/backend/internal/compose/correspondence"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/worklistsnap"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -136,7 +137,7 @@ func (w *waitingBacklog) mail(t *testing.T, seat ids.UUID, from, subject, thread
 	}
 	id := ids.UUID(row.Id)
 	if asks {
-		confirmWaitingRequest(t, w.r.e, id, at)
+		integration.ConfirmWaitingRequest(t, w.r.e, id, at)
 	}
 	if w.cards[seat] == nil {
 		w.cards[seat] = map[string]bool{}
@@ -348,13 +349,13 @@ func assertTailOrder(t *testing.T, served []servedRow, frozen map[string]bool) {
 func (w *waitingBacklog) assertTailIsTheFold(t *testing.T) {
 	r := w.r
 	ctx := w.seat(r.e.Rep1)
-	seam := attentionWaiting{store: activities.NewStore(r.e.DB())}
+	seam := correspondence.Waiting{Activities: activities.NewStore(r.e.DB())}
 	owner := r.e.Rep1
 	narrow := attention.WaitingFor{Owner: &owner}
 	var scanned []activities.WaitingReply
 	var before activities.WaitingPosition
 	for {
-		rows, err := seam.store.WaitingRepliesNarrowedBefore(ctx, r.now, before, waitingNarrow(narrow))
+		rows, err := seam.Activities.WaitingRepliesNarrowedBefore(ctx, r.now, before, correspondence.WaitingNarrow(narrow))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -366,7 +367,7 @@ func (w *waitingBacklog) assertTailIsTheFold(t *testing.T) {
 		before = activities.WaitingPosition{At: last.OccurredAt, ID: last.ActivityID}
 	}
 	folded := map[ids.UUID]bool{}
-	for _, row := range keepWaitingCustomers(scanned) {
+	for _, row := range correspondence.KeepWaitingCustomers(scanned) {
 		folded[row.ActivityID] = true
 	}
 	tailed := map[ids.UUID]bool{}
@@ -416,9 +417,9 @@ func TestNoTailPositionNamesAMessageTheReaderCannotRead(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := r.e.As(r.e.Rep1, []ids.UUID{r.e.Team1}, integration.AdminPerms)
-	seam := attentionWaiting{store: activities.NewStore(r.e.DB())}
+	seam := correspondence.Waiting{Activities: activities.NewStore(r.e.DB())}
 	narrow := attention.WaitingFor{Team: true, Seats: []ids.UUID{r.e.Rep1, r.e.Rep2}}
-	scanned, err := seam.store.WaitingRepliesNarrowedBefore(ctx, r.now, activities.WaitingPosition{}, waitingNarrow(narrow))
+	scanned, err := seam.Activities.WaitingRepliesNarrowedBefore(ctx, r.now, activities.WaitingPosition{}, correspondence.WaitingNarrow(narrow))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -450,7 +451,7 @@ func TestNoTailPositionNamesAMessageTheReaderCannotRead(t *testing.T) {
 		}
 		after = read.Through
 	}
-	if folded := len(keepWaitingCustomers(scanned)); tailed != folded || tailed != 5 {
+	if folded := len(correspondence.KeepWaitingCustomers(scanned)); tailed != folded || tailed != 5 {
 		t.Errorf("the tail drew %d cards, the lane's fold %d, want the 5 the reader may read", tailed, folded)
 	}
 }
