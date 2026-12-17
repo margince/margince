@@ -68,6 +68,7 @@ func TestASelfVerifiedDealAnswerCannotNameAnArchivedDeal(t *testing.T) {
 // IsOpenDeal answers for the seat's own reads. An open deal is open, an archived
 // one is not, and the repair's narrowed reader answers only its one deal.
 func TestIsOpenDealAnswersForTheSeatAndTheRepairScope(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	w := newDealWorld(t, e)
