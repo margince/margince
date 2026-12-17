@@ -23,7 +23,7 @@ import "./taskactions.css";
 // step as the queue names it, its records, one filled verb and the footnote.
 
 const meta: Meta = {
-  title: "Patterns/Task detail on Home",
+  title: "Patterns/Task detail from the queue",
   parameters: { layout: "padded" },
 };
 export default meta;
