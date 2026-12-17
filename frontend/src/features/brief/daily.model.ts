@@ -9,7 +9,7 @@ import { subjectByMargince } from "../../lib/systemdisplay";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
 import { everySourceAnswered } from "./home.model";
-import { type QueueEntry, reviewKey } from "./home.queue";
+import { activeDecisions, type QueueEntry, reviewKey } from "./home.queue";
 import { type HomeLeadRow, leadActionKind, leadSentence } from "./homeleadrow";
 
 /** How many keys a Focus round begins with. */
@@ -76,7 +76,10 @@ function targetOf(
   id: string,
   obligation: string,
 ) {
-  const entry = queue.find((candidate) => reviewKey(candidate) === obligation);
+  const entry = queue.find(
+    (candidate) =>
+      candidate.key === obligation || reviewKey(candidate) === obligation,
+  );
   const item = data.other_work.find(
     (row) =>
       row.id === id &&
@@ -102,7 +105,7 @@ export function recommendations(
   queue: readonly QueueEntry[],
 ): Recommendation[] {
   const seen = new Set<string>();
-  return review.decisions.flatMap((decision) => {
+  return activeDecisions(review).flatMap((decision) => {
     const { obligation, action } = decision;
     const why = decision.why.trim();
     if ((action !== "act" && action !== "check") || !why) return [];
@@ -111,7 +114,9 @@ export function recommendations(
       : parseObligation(obligation);
     const target =
       named && targetOf(data, queue, named.kind, named.id, obligation);
-    if (!named || !target) return [];
+    if (!named || !target || (target.entry && seen.has(target.entry.key)))
+      return [];
+    if (target.entry) seen.add(target.entry.key);
     seen.add(obligation);
     return [
       {
@@ -144,13 +149,15 @@ function wordsOf(why: string, headline: string | undefined) {
 }
 
 function adviceOf(
+  data: HomeDeals,
   review: Review,
-  active: readonly Recommendation[],
+  queue: readonly QueueEntry[],
   stale: boolean,
 ): DailyAdvice {
   if (review.coverage === "unavailable") return { state: "unavailable" };
   if (review.coverage === "pending" && !review.as_of)
     return { state: "pending" };
+  const active = recommendations(data, review, queue);
   const first = active.find((rec) => rec.obligation === review.first);
   return {
     state: "reviewed",
@@ -171,17 +178,12 @@ export function dailyFront(
   stale = false,
 ): DailyFront {
   const review = data?.review;
-  // One list feeds both the advice and the round, so they never disagree.
-  const active = data && review ? recommendations(data, review, queue) : [];
-  const advice: DailyAdvice = review
-    ? adviceOf(review, active, stale)
-    : { state: "none" };
-  const recommended =
-    advice.state === "reviewed"
-      ? active.flatMap((rec) => (rec.entry ? [rec.entry.key] : []))
-      : [];
-  const round = [...new Set([...recommended, ...queue.map((e) => e.key)])];
-  return { advice, round: round.slice(0, ROUND_ROWS) };
+  const advice: DailyAdvice =
+    !data || !review ? { state: "none" } : adviceOf(data, review, queue, stale);
+  return {
+    advice,
+    round: queue.slice(0, ROUND_ROWS).map((entry) => entry.key),
+  };
 }
 
 /** The reader's own deals and the deals at accounts the reader owns, each in Home's order. */

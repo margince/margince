@@ -39,6 +39,7 @@ import { Kicker } from "./daily.kicker";
 import type { DailyAdvice, DailyFront, Recommendation } from "./daily.model";
 import { UpNext } from "./daily.upnext";
 import { HOME_DAY_TIMING } from "./elementtiming";
+import { checkLabel } from "./home.check";
 import { HomeForecast } from "./home.forecast";
 import { everySourceAnswered } from "./home.model";
 import type { QueueEntry } from "./home.queue";
@@ -48,6 +49,7 @@ import { leadHref } from "./homeleadrow";
 function openWords(entry: QueueEntry, t: Translator): string {
   if (entry.kind === "lead") return t("daily.priority.enquiry");
   if (entry.kind === "deal") {
+    if (entry.reviewAction === "check") return checkLabel(entry.deal, t);
     const kind = entry.deal.action?.kind;
     return kind === "call" || kind === "email"
       ? t("daily.priority.followUp")

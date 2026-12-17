@@ -143,7 +143,11 @@ async function openPriority() {
   await user.click(
     await screen.findByRole("button", { name: en["daily.priority.followUp"] }),
   );
-  expect(await screen.findByRole("heading", { name: "Deal a" })).not.toBeNull();
+  // The Daily's own row behind the drawer carries the same name.
+  const drawer = await screen.findByRole("dialog");
+  expect(
+    await within(drawer).findByRole("heading", { name: "Deal a" }),
+  ).not.toBeNull();
   return user;
 }
 
@@ -290,6 +294,7 @@ it("asks the model for nothing when a lead opens, on a tab switch, or when the r
 
 it("offers no customer draft for a recommendation to check a deal", async () => {
   const check = dealRow(A, "review", {
+    ...mailRow(A),
     name: "Deal a",
     sentence: {
       text: "Check the discount with finance before Ana hears back.",
@@ -307,7 +312,7 @@ it("offers no customer draft for a recommendation to check a deal", async () => 
     </ChannelReplyHost>,
   );
   await user.click(
-    await screen.findByRole("button", { name: en["daily.priority.open"] }),
+    await screen.findByRole("button", { name: en["daily.check.private"] }),
   );
   const drawer = await screen.findByRole("dialog");
   expect(
@@ -457,4 +462,49 @@ it("withholds round progress while missing rows may be a read failure", () => {
   const start = { day: "2026-12-01", keys: ["deal:one"] };
   expect(focusRound(start, [], [], false).cleared).toBeNull();
   expect(focusRound(start, [], [], true).cleared).toBe(1);
+});
+
+it("offers a combined private note only for checks naming the same colleague", async () => {
+  const rows = [A, B].map((id, rank) =>
+    dealRow(id, "review", {
+      name: rank ? "Second opportunity" : "First opportunity",
+      rank,
+      sentence: {
+        text: rank ? "Ask Pat Reed for scope." : "Ask Pat Reed for timing.",
+        made_by: "model",
+        made_at: "2026-08-31T05:00:00Z",
+      },
+      colleague: {
+        last_contact: {
+          by: { id: uuid(8), name: "Pat Reed" },
+          kind: "call",
+          at: "2026-08-31T05:00:00Z",
+        },
+      },
+    }),
+  );
+  stubMorning(
+    homeDeals(rows, [], {
+      review: {
+        ...reviewFirst(`deal:${A}`, "check"),
+        decisions: rows.map((row) => ({
+          obligation: `deal:${row.id}`,
+          action: "check",
+          why: row.sentence.text,
+        })),
+      },
+    }),
+  );
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  render(<BriefScreen />);
+  await user.click(
+    await screen.findByRole("button", { name: "Check with Pat Reed" }),
+  );
+  const drawer = within(await screen.findByRole("dialog"));
+  expect(
+    await drawer.findByRole("button", { name: en["daily.check.both"] }),
+  ).toBeTruthy();
+  expect(
+    drawer.getByText("Ask Pat Reed for scope.", { selector: "p" }),
+  ).toBeTruthy();
 });

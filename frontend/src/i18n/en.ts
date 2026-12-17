@@ -9429,6 +9429,8 @@ export const en = {
   "compose.threadLeave": "New email",
   "compose.channelDraftUnavailable": "No AI drafts for this channel",
   "compose.draftKept": "Your edits were kept. Draft again when ready.",
+  "compose.checkGroup":
+    "The original email is linked to several contacts. Check To and Cc before sending.",
   "compose.threadFailed":
     "The message could not be loaded. Select Retry in the thread.",
   // The message a reply anchors on is gone — archived, or no longer this
@@ -27336,6 +27338,12 @@ export const en = {
   "daily.win.trailTitle": "How it happened",
   "daily.priority.followUp": "Review follow-up",
   "daily.priority.enquiry": "Review enquiry",
+  "daily.check.private": "Check privately",
+  "daily.check.with": "Check with {name}",
+  "daily.check.copy": "Copy for private discussion",
+  "daily.check.both": "Copy both checks",
+  "daily.check.copied": "Copied",
+  "daily.check.failed": "Select the text and copy it manually.",
   "daily.priority.open": "Open task",
   "daily.priority.quiet": "No priorities right now.",
   "daily.priority.unassessed_one": "{count} deal is not assessed yet.",

@@ -170,7 +170,15 @@ function PaymentsCard({
               titleKey="payments.moreFailed"
               error={query.isFetchNextPageError ? query.error : null}
             />
-            <LoadMoreButton query={query} />
+            {/* A press during a restart from the first page would cancel it
+                and append the next page to the one kept on screen. */}
+            <LoadMoreButton
+              query={{
+                hasNextPage: query.hasNextPage,
+                isFetchingNextPage: query.isFetching,
+                fetchNextPage: query.fetchNextPage,
+              }}
+            />
           </DrawerBody>
         </Modal>
       )}

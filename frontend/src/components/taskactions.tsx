@@ -42,6 +42,7 @@ import { ErrorLine } from "../design-system/errorline";
 import { useActivity } from "../lib/activityread";
 import { CallStartProvider } from "../lib/callstart";
 import type { SourceOpenerFor } from "../lib/opensource";
+import { useViewerId } from "../lib/session";
 import { useTaskContact } from "../lib/taskcontact";
 import { CallLogInline, useCallLogFor } from "./calllog.host";
 import { useCompleteTask } from "./taskcomplete";
@@ -167,6 +168,7 @@ type BodyProps = HeadProps & Readonly<{ ref?: Ref<HTMLDivElement> }>;
  * The caller names the two bands, so each host keeps its own spacing.
  */
 export function TaskDetailPanel({
+  personal = false,
   activityId,
   readOnly,
   update,
@@ -179,6 +181,7 @@ export function TaskDetailPanel({
   ref,
   home,
 }: Readonly<{
+  personal?: boolean;
   activityId: string;
   // An archived company takes no new activity, so the verbs below would only
   // be refused server-side — omitted here rather than disabled and left
@@ -210,7 +213,12 @@ export function TaskDetailPanel({
   const [logging, setLogging] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   const own = useRef<HTMLSpanElement>(null);
-  const canAct = Boolean(task && !task.is_done && !readOnly && rowWritable);
+  const viewer = useViewerId(personal);
+  const elsewhere =
+    personal && task?.assignee_id && task.assignee_id !== viewer;
+  const canAct = Boolean(
+    task && !task.is_done && !readOnly && rowWritable && !elsewhere,
+  );
   // Done, else the box: Enter on a first-focused step could send mail or
   // start a call, and on More it would open a menu.
   const firstFocus = () =>
@@ -246,7 +254,7 @@ export function TaskDetailPanel({
             {!home && (
               <TaskDetailMeta task={task} update={update} canAct={canAct} />
             )}
-            {!logging && home && (
+            {!logging && home && !elsewhere && (
               <TaskHomeVerbs
                 task={task}
                 canAct={canAct}
@@ -255,7 +263,7 @@ export function TaskDetailPanel({
                 onLog={() => setLogging(true)}
               />
             )}
-            {!logging && !home && (
+            {!logging && !home && !elsewhere && (
               <TaskDetailVerbs
                 task={task}
                 canAct={canAct}
