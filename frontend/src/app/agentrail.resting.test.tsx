@@ -66,6 +66,22 @@ describe("stillNews", () => {
   // The bound is what stops the rail announcing breakfast after lunch, and it
   // is the whole reason this function exists — so it is asserted at the hour
   // rather than only at the extremes.
+  it("retires a superseded review failure and keeps unrelated activity", () => {
+    const base = {
+      kind: "home_review",
+      started_at: "2026-01-02T07:00:00Z",
+      state: "failed",
+    };
+    const recovered = {
+      ...base,
+      state: "done",
+      started_at: "2026-01-02T08:00:00Z",
+    };
+    const other = { ...base, kind: "summarize" };
+    expect(
+      stillNews([base, recovered, other], Date.parse("2026-01-02T08:01:00Z")),
+    ).toEqual([recovered, other]);
+  });
   it("keeps a run from two hours ago and drops one from four", () => {
     const now = 0;
     expect(stillNews([run(2 * HOUR, now)], now)).toHaveLength(1);

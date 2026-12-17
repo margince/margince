@@ -65,6 +65,7 @@ const READING_HOLD_MS = 6_000;
  * testable only by building one.
  */
 type Settled = Readonly<{
+  kind?: string;
   started_at: string;
   finished_at?: string | null;
 }>;
@@ -88,9 +89,17 @@ export function stillNews<T extends Settled>(
   items: readonly T[],
   now: number,
 ): readonly T[] {
+  // The recap retains every run. The rail reports only the latest Home refresh.
+  const finished = (item: T) => Date.parse(item.finished_at ?? item.started_at);
+  const latestReview = items
+    .filter(
+      (item) => item.kind === "home_review" && Number.isFinite(finished(item)),
+    )
+    .sort((a, b) => finished(b) - finished(a))[0];
   return items
     .filter((item) => {
-      const at = Date.parse(item.finished_at ?? item.started_at);
+      if (item.kind === "home_review" && item !== latestReview) return false;
+      const at = finished(item);
       return Number.isFinite(at) && now - at < STILL_NEWS_MS;
     })
     .slice(0, SETTLED_DEPTH);

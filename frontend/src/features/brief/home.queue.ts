@@ -45,6 +45,13 @@ export type QueueEntry =
 export const isDecision = (entry: QueueEntry): boolean =>
   entry.kind === "other" && viewOfCategory(entry.item.category) === "decisions";
 
+export function housekeeping(item: WorklistItem) {
+  if (item.source === "meeting_outcome") return "outcomes";
+  if (item.source === "domain_question" || item.batch?.key === "duplicates")
+    return "cleanup";
+  return undefined;
+}
+
 /** Both surfaces start with the published first pick, even if its decision came later. */
 export function activeDecisions(review: HomeDeals["review"]) {
   if (
