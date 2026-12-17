@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { type ReactNode, Suspense, useId, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  Suspense,
+  useId,
+  useState,
+} from "react";
 import { Button, type ButtonVariant, Modal } from "../design-system/atoms";
 import {
   DrawerBody,
@@ -25,6 +31,7 @@ export function LogActivityAction({
   entityType,
   entityId,
   askedKind,
+  initialDraft,
   openOnMount,
   triggerIcon,
   triggerVariant,
@@ -39,6 +46,7 @@ export function LogActivityAction({
   entityId?: string;
   // A suggestion opens the kind it already asked for.
   askedKind?: OpeningKind;
+  initialDraft?: ComponentProps<typeof LogActivityForm>["initialDraft"];
   // Rendered already open, with no trigger button, for a caller that is itself
   // the trigger (a suggestion's action) rather than a toolbar offering the verb.
   openOnMount?: boolean;
@@ -112,6 +120,7 @@ export function LogActivityAction({
               entityType={entityType}
               entityId={entityId}
               askedKind={askedKind}
+              initialDraft={initialDraft}
               frame={(body, submit) => (
                 <>
                   <DrawerBody>{body}</DrawerBody>

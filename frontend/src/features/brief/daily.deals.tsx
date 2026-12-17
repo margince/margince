@@ -14,9 +14,7 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { recordRoute } from "../../lib/entity";
 import {
-  actionText,
   amountOf,
-  dealHref,
   dealStateWord,
   displayState,
   dueText,
@@ -25,21 +23,21 @@ import {
   isUrgent,
   ownerText,
   type RowWords,
-  readersOwn,
   softNotes,
   sourceText,
 } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
-import { openQueue } from "./brief.queue";
+import { DealGo, DealName } from "./daily.dealactions";
 import { DailyAdd, DailyEmptyLine, DailyStrip } from "./daily.empty";
 import { dealGroups, dealSaid, recommendations } from "./daily.model";
-import { conciseDealName, pipelineValue } from "./daily.pipeline";
+import { pipelineValue } from "./daily.pipeline";
 import { SectionHead, SeeSection } from "./daily.section";
 import { useSectionView } from "./home.currency";
 import { useLinkedDeal } from "./home.focuslink";
 import { HomeForecast } from "./home.forecast";
+import { activeDecisions, dealReviewAction } from "./home.queue";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
@@ -50,25 +48,6 @@ const TONE: Partial<Record<HomeDealRow["state"], "accent" | "ai">> = {
   act_now: "accent",
   suggested: "ai",
 };
-
-/**
- * What the row's link does. A deal the reader works on opens in the Worklist,
- * on its task when the step is one; any other deal opens its record.
- */
-function rowGo(row: HomeDealRow) {
-  const task = row.action?.kind === "open_task" ? row.action.task_id : null;
-  const opens =
-    readersOwn(row) &&
-    (row.counts_for_today || !row.action || row.action.kind === "create_task");
-  return opens
-    ? {
-        press: () =>
-          task
-            ? openQueue(`task:${task}`)
-            : openQueue(`deal:${row.id}`, "deals"),
-      }
-    : { href: dealHref(row) };
-}
 
 // Keep supporting facts off the face of the row so each appears once.
 
@@ -87,6 +66,7 @@ export function dealDetails(row: HomeDealRow, words: RowWords): string[] {
  * and which rows the reader has opened.
  */
 type RowKit = Readonly<{
+  active: ReturnType<typeof activeDecisions>;
   words: RowWords;
   facts: ReadonlyMap<string, readonly string[]>;
   opened: ReadonlySet<string>;
@@ -94,45 +74,6 @@ type RowKit = Readonly<{
   /** The deal a mailed link selects. */
   linked: string | undefined;
 }>;
-
-function DealName({ row }: Readonly<{ row: HomeDealRow }>) {
-  const go = rowGo(row);
-  const name = conciseDealName(row.name);
-  if (go.href) return <AppLink href={go.href}>{name}</AppLink>;
-  return (
-    <button type="button" className="link-button" onClick={go.press}>
-      {name}
-    </button>
-  );
-}
-
-function DealGo({ row }: Readonly<{ row: HomeDealRow }>) {
-  const t = useT();
-  const go = rowGo(row);
-  const verb = actionText(row, t) ?? t("daily.deals.preview");
-  if (go.href) {
-    return (
-      <AppLink className="daily-arrow-link" href={go.href}>
-        {verb}
-        <ArrowRight aria-hidden="true" />
-      </AppLink>
-    );
-  }
-  return (
-    <button
-      type="button"
-      className="link-button daily-arrow-link"
-      aria-label={t("home.row.verbFor", {
-        verb,
-        title: conciseDealName(row.name),
-      })}
-      onClick={go.press}
-    >
-      {verb}
-      <ArrowRight aria-hidden="true" />
-    </button>
-  );
-}
 
 function DealSide({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
   const amount = amountOf(row, kit.words.locale);
@@ -146,7 +87,7 @@ function DealSide({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
           <HomeForecast row={row} compact />
         </span>
       )}
-      <DealGo row={row} />
+      <DealGo row={row} check={dealReviewAction(row, kit.active) === "check"} />
     </div>
   );
 }
@@ -195,7 +136,10 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
     >
       <div className="daily-deal-main">
         <Heading size="small" as="h4" className="daily-deal-name">
-          <DealName row={row} />
+          <DealName
+            row={row}
+            check={dealReviewAction(row, kit.active) === "check"}
+          />
         </Heading>
         <DealCompany row={row} />
         <p className="daily-deal-who">
@@ -312,7 +256,11 @@ function DealGroup({
  * The rows' shared reading and which of them are open. The section's command
  * opens every row that has facts, or closes every row, whatever each was.
  */
-function useRowKit(rows: readonly HomeDealRow[], linked: string | undefined) {
+function useRowKit(
+  active: ReturnType<typeof activeDecisions>,
+  rows: readonly HomeDealRow[],
+  linked: string | undefined,
+) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -330,7 +278,7 @@ function useRowKit(rows: readonly HomeDealRow[], linked: string | undefined) {
     if (!next.delete(id)) next.add(id);
     setOpened(next);
   };
-  const kit: RowKit = { words, facts, opened, toggle, linked };
+  const kit: RowKit = { active, words, facts, opened, toggle, linked };
   return {
     kit,
     anyFacts: withFacts.length > 0,
@@ -425,6 +373,7 @@ export function DailyDeals({
       ?.scrollIntoView?.({ block: "center" });
   }, [linked]);
   const { kit, anyFacts, allOpen, toggleAll } = useRowKit(
+    activeDecisions(data?.review),
     [...shownMine, ...shownOthers],
     linked,
   );

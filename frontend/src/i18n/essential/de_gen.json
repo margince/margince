@@ -4748,6 +4748,8 @@
   "daily.win.close": "Meilenstein schließen",
   "daily.priority.followUp": "Nachfassen prüfen",
   "daily.priority.enquiry": "Anfrage prüfen",
+  "daily.check.private": "Intern klären",
+  "daily.check.with": "Mit {name} klären",
   "daily.priority.open": "Aufgabe öffnen",
   "daily.priority.quiet": "Gerade keine Prioritäten.",
   "daily.priority.unassessed_one": "{count} Deal ist noch nicht bewertet.",

@@ -134,6 +134,7 @@ function WorkPane({
   }
   return (
     <HomeFocus
+      queue={queue}
       entry={entry}
       settled={settledOf(data, held)}
       target={held && !panel.mail ? held.target : undefined}
