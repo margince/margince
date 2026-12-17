@@ -178,7 +178,6 @@ export const PartialRefresh: Story = {
         front={dailyFront(day, queue, true)}
         pending={false}
         stale
-        work={queue.length}
       />
       <DailyDeals data={day} read={{ ...read, refreshFailed: true }} />
       <DailyLeads data={day} read={{ ...read, refreshFailed: true }} />

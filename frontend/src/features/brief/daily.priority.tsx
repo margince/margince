@@ -204,7 +204,7 @@ function QuietLead({
   pending: boolean;
   /** The last refresh failed, so what shows may be out of date. */
   stale: boolean;
-  /** How many entries the Worklist holds for today. */
+  /** The number of items proposed for Focus. */
   work: number;
 }>) {
   const t = useT();
@@ -433,14 +433,12 @@ export function DailyPriority({
   front,
   pending,
   stale,
-  work,
 }: Readonly<{
   data: HomeDeals | undefined;
   front: DailyFront;
   pending: boolean;
   /** The last refresh failed, so what shows may be out of date. */
   stale: boolean;
-  work: number;
 }>) {
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -459,7 +457,7 @@ export function DailyPriority({
             advice={advice}
             pending={pending}
             stale={stale}
-            work={work}
+            work={front.round.length}
           />
         )}
         <AdviceNote advice={advice} staleAsOf={staleAsOf} />

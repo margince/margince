@@ -34,6 +34,7 @@ const sideways = (page: Page) =>
 test("the deals stack, their summary column follows, nothing scrolls sideways", async ({
   page,
 }) => {
+  await expect(page.locator(".daily-deals-side")).toBeVisible();
   expect(await sideways(page)).toBeLessThanOrEqual(0);
   const main = await page.locator(".daily-deals-main").boundingBox();
   const rail = await page.locator(".daily-deals-side").boundingBox();

@@ -182,7 +182,6 @@ function FrontPage({
         front={front}
         pending={read.pending}
         stale={read.refreshFailed}
-        work={queue.length}
       />
       <DailyDeals data={data} read={read} aside={aside} />
       <DailyLeads data={data} read={read} />
