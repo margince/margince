@@ -1,5 +1,5 @@
 import { Link } from "lucide-react";
-import { type Ref, useMemo, useRef, useState } from "react";
+import { type Ref, useCallback, useRef, useState } from "react";
 import type { components } from "../../api/schema";
 import { useActivityGate } from "../../components/activitygate";
 import type { BriefMeeting } from "../../components/meetingbrief/facts";
@@ -10,6 +10,7 @@ import { useCopyBookingLink } from "../../lib/bookinglinkcopy";
 import { useCan } from "../../lib/capability";
 import { navigate } from "../../lib/router";
 import { useSchedulingProfile } from "../../lib/scheduling-profile-query";
+import { useKnownContacts } from "./contactmeetings.names";
 import {
   type CopiedLink,
   useMeetingProposals,
@@ -80,7 +81,19 @@ export function ContactMeetingsTab({
   const proposals = useMeetingProposals(
     canReadActivity ? view?.contact.id : undefined,
   );
-  const bookButton = useRef<HTMLButtonElement>(null);
+  const bookButton = useRef<HTMLButtonElement | null>(null);
+  // The booking verb that focus was handed to after a withdrawal. The last
+  // withdrawal can turn the tab empty, which draws the verb again elsewhere.
+  // Focus follows it if the first copy left it on the page.
+  const handedFocus = useRef<HTMLButtonElement | null>(null);
+  const bookRef = useCallback((node: HTMLButtonElement | null) => {
+    bookButton.current = node;
+    const left = handedFocus.current;
+    if (node && left && !left.isConnected) {
+      handedFocus.current = null;
+      if (document.activeElement === document.body) node.focus();
+    }
+  }, []);
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
   const copied: CopiedLink = { url: copiedUrl, onCopied: setCopiedUrl };
   // The prep chip and its agenda verb belong only to a meeting-prep moment,
@@ -88,11 +101,7 @@ export function ContactMeetingsTab({
   const meetingPrep =
     view?.moment?.rule === "meeting_prep" ? view.moment : undefined;
   const bookingLink = useBookingLink(copied);
-  const known = useMemo(
-    () =>
-      new Map(view ? [[view.contact.id, view.contact.full_name ?? ""]] : []),
-    [view],
-  );
+  const known = useKnownContacts(view?.contact.id, view?.contact.full_name);
   return (
     <RecordMeetings
       entity="contact"
@@ -115,7 +124,7 @@ export function ContactMeetingsTab({
               view={view}
               loading={loading}
               lead={lead}
-              ref={bookButton}
+              ref={bookRef}
             />
             {bookingLink.url && (
               <Button onClick={bookingLink.copy.copy}>
@@ -151,7 +160,10 @@ export function ContactMeetingsTab({
             contact={view.contact}
             proposals={proposals}
             copied={copied}
-            afterWithdraw={() => bookButton.current}
+            afterWithdraw={() => {
+              handedFocus.current = bookButton.current;
+              return bookButton.current;
+            }}
           />
         )
       }

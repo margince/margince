@@ -10,7 +10,6 @@
 import type { components } from "../api/schema";
 import type { Locale, Translator } from "../i18n";
 import { calendarDay } from "./calendarday";
-import { dateTileParts } from "./datetile";
 import { calendarDaysUntil } from "./daysuntil";
 import { type AgeParts, ageParts } from "./format";
 import {
@@ -230,17 +229,26 @@ export function activityDaysAgo(
 }
 
 /**
- * A meeting's start as its row draws it: the date tile's weekday, day and
- * month, then the clock reading unless only the day is known.
+ * A meeting's start as a sentence: weekday, day and month, then the clock
+ * reading unless only the day is known. The year shows only outside `now`'s.
+ * A day entry reads in UTC, so `now` moves to the reader's own date first.
  */
 export function activityStartReading(
   at: string,
   precision: OccurredPrecision,
   locale: Locale,
   zone: string,
+  now: Date,
 ): string {
-  const tile = activityDay(at, precision, locale, zone, dateTileParts);
-  const day = `${tile.weekday} ${tile.day} ${tile.month}`;
+  const today =
+    precision === "day" ? new Date(dayOccurredAt(calendarDay(now, zone))) : now;
+  const day = formatDayMonthNearYear(
+    at,
+    locale,
+    zoneOf(precision, zone),
+    today,
+    true,
+  );
   const time = activityTimeOfDay(at, precision, locale, zone);
   return time ? `${day}, ${time}` : day;
 }

@@ -191,11 +191,11 @@ export function SidesKey({
   if (present.size === 0) {
     return null;
   }
-  const toned = new Map<TimelineMarkTone, TimelineMark>();
+  const toned = new Map<TimelineMarkTone, [TimelineMark, string]>();
   for (const mark of marks) {
-    const tone = mark.state?.tone;
-    if (tone && !toned.has(tone)) {
-      toned.set(tone, mark);
+    const state = mark.state;
+    if (state?.tone && !toned.has(state.tone)) {
+      toned.set(state.tone, [mark, state.word]);
     }
   }
   return (
@@ -214,13 +214,13 @@ export function SidesKey({
           {bookedName}
         </span>
       )}
-      {[...toned].map(([tone, mark]) => (
+      {[...toned].map(([tone, [mark, word]]) => (
         <KeyItem
           key={tone}
           lane={laneOf(mark)}
           tone={tone}
           kind={mark.kind}
-          name={mark.state?.word ?? ""}
+          name={word}
         />
       ))}
     </span>

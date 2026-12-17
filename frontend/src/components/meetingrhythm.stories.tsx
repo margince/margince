@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactElement } from "react";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import type { components } from "../api/schema";
 import { UTC_ZONE } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
@@ -180,7 +180,7 @@ export const OlderThanAYear: Story = {
 
 const narrowPane = [
   (Story: () => ReactElement) => (
-    <div style={{ maxWidth: "22rem" }}>
+    <div style={{ inlineSize: "22rem" }}>
       <Story />
     </div>
   ),
@@ -191,10 +191,13 @@ export const NarrowPane: Story = {
   decorators: narrowPane,
   play: async ({ canvasElement }) => {
     // browser: layout, the zoom is chosen by the pane's measured width
+    // The line keeps its default width until the first measurement lands.
     const quarter = await within(canvasElement).findByRole("button", {
       name: "Quarter",
     });
-    await expect(quarter).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() =>
+      expect(quarter).toHaveAttribute("aria-pressed", "true"),
+    );
   },
 };
 
@@ -217,7 +220,12 @@ const bookedWeeks: Activity[] = [
     "2027-01-08",
     "2027-01-14",
   ].map((day, index) =>
-    row(day, `Booked ${index + 1}`, "booked", `${9 + index}:00`),
+    row(
+      day,
+      `Booked ${index + 1}`,
+      "booked",
+      `${String(9 + index).padStart(2, "0")}:00`,
+    ),
   ),
 ];
 

@@ -36,6 +36,7 @@ import { ActivityBodyField } from "./activitybodyfield";
 import { FollowUpTaskFields } from "./followuptaskfields";
 import { useMeetingCustomFields } from "./meetingoutcome.custom";
 import { type OutcomeDraft, OutcomeEditFields } from "./meetingoutcome.fields";
+import { meetingTitle } from "./meetingrows";
 import {
   writeMeetingNotes,
   writeMeetingOutcome,
@@ -104,7 +105,7 @@ function dialogHeading(
   title: string | undefined,
   t: ReturnType<typeof useT>,
 ): string {
-  return title?.trim() || t("contact.meetings.untitled");
+  return meetingTitle(title) ?? t("contact.meetings.untitled");
 }
 
 type MovedStart = {

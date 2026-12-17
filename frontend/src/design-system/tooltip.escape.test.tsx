@@ -113,6 +113,31 @@ describe("a tip the pointer raised while focus sits elsewhere", () => {
   });
 });
 
+describe("a disclosure toggle that is expanded", () => {
+  it("keeps its tip on hover and takes the first Escape, as any other control does", async () => {
+    const user = userEvent.setup();
+    const onKeyDown = vi.fn();
+    render(
+      <>
+        <IconAction
+          label="Show detail"
+          icon={<Phone aria-hidden="true" />}
+          disclosure={{ expanded: true, controls: "detail" }}
+        />
+        <input aria-label="Search" onKeyDown={onKeyDown} />
+      </>,
+    );
+    act(() => screen.getByRole("textbox", { name: "Search" }).focus());
+    settleOn(tipAnchor("Show detail"));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Show detail");
+
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(onKeyDown).not.toHaveBeenCalled();
+  });
+});
+
 describe("the press a tip takes", () => {
   it("never reaches the control that holds focus", async () => {
     const user = userEvent.setup();

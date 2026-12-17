@@ -32,8 +32,9 @@ const labels: MeetingRhythmLabels = {
   noShow: "No-show",
   canceled: "Canceled",
   awaiting: "Outcome missing",
-  held: (count) => `${count} held in the past year`,
-  noShows: (count) => `${count} ${count === 1 ? "no-show" : "no-shows"}`,
+  held: (count, more) => `${count}${more ? "+" : ""} held in the past year`,
+  noShows: (count, more) =>
+    `${count}${more ? "+" : ""} ${count === 1 ? "no-show" : "no-shows"}`,
   booked: "Booked",
   silence: (days) => `${days} days quiet`,
 };
@@ -107,8 +108,79 @@ describe("the two counts", () => {
     const old = held("old", "2025-11-30T09:00:00Z");
     const awaiting = meeting("w", "2026-12-01T09:00:00Z", "Lunch", "booked");
     const { past } = rhythmMeetings([...year, old, awaiting], READ);
-    expect(rhythmCounts(past, READ)).toEqual({ held: 4, noShows: 1 });
+    expect(rhythmCounts(past, READ)).toMatchObject({ held: 4, noShows: 1 });
   });
+});
+
+describe("a list not read back a year", () => {
+  const partial = { ...READ, readBackTo: Date.parse("2026-06-01T00:00:00Z") };
+
+  it("marks both counts as partial until the list is read back past the year", () => {
+    const { past } = rhythmMeetings(year, READ);
+    expect(rhythmCounts(past, READ).partial).toBe(false);
+    expect(rhythmCounts(past, partial).partial).toBe(true);
+    expect(
+      rhythmCounts(past, { ...READ, readBackTo: Date.parse("2025-12-01Z") })
+        .partial,
+    ).toBe(false);
+  });
+
+  it("heads the pane with counts that pages unread may still raise", () => {
+    draw({ readBackTo: partial.readBackTo });
+    expect(
+      screen.getByText("4+ held in the past year · 1+ no-show"),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing of a year it has not read when no meeting held was read", () => {
+    const booked = ["2026-12-21", "2026-12-22", "2026-12-23"].map((day, i) =>
+      meeting(`b${i}`, `${day}T10:00:00Z`, `Booked ${i}`, "booked"),
+    );
+    draw({ meetings: booked, readBackTo: Date.parse("2026-12-21T00:00:00Z") });
+    expect(screen.queryByText(/held in the past year/)).toBeNull();
+  });
+
+  it("names a silence only between meetings that were read", () => {
+    const rows = [held("a", "2026-09-01T09:00:00Z"), ...year.slice(5)];
+    const { past } = rhythmMeetings(rows, partial);
+    expect(longestSilence(past, partial)).toEqual({
+      from: "2026-09-01T09:00:00Z",
+      to: "2026-11-02T09:00:00Z",
+      days: 62,
+    });
+  });
+});
+
+describe("a meeting whose invitation was called off", () => {
+  const off = meeting("off", "2026-12-24T10:00:00Z", "Lunch", "booked", {
+    invitation_status: "canceling",
+  });
+
+  it("is not booked ahead and is drawn as canceled", () => {
+    const { past, ahead } = rhythmMeetings([...year.slice(0, 3), off], READ);
+    expect(ahead).toEqual([]);
+    expect(past.map((row) => row.id)).toContain("off");
+    draw({ meetings: [...year.slice(0, 3), off] });
+    expect(
+      screen.getByRole("button", { name: "Canceled, 24 Dec" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not end a silence", () => {
+    const rows = [held("a", "2026-05-01T09:00:00Z"), off];
+    expect(
+      longestSilence(rhythmMeetings(rows, READ).past, READ)?.to,
+    ).toBeUndefined();
+  });
+});
+
+it("leaves out a meeting whose start does not parse, and draws the rest", () => {
+  const rows = [...year, meeting("bad", "2026-12-9T09:00:00Z", "Bad", "held")];
+  expect(rhythmMeetings(rows, READ).past.map((row) => row.id)).not.toContain(
+    "bad",
+  );
+  draw({ meetings: rows });
+  expect(screen.getByText(labels.title)).toBeInTheDocument();
 });
 
 describe("the longest silence", () => {

@@ -122,8 +122,8 @@ export function MeetingBriefDrawer({
         titleId="meeting-brief-title"
         onClose={onClose}
         formatDay={(utcIso) => formatDate(utcIso, locale, zone)}
-        formatStart={(utcIso, precision) =>
-          activityStartReading(utcIso, precision, locale, zone)
+        formatStart={(utcIso, precision, now) =>
+          activityStartReading(utcIso, precision, locale, zone, now)
         }
         scopeSlot={
           <>

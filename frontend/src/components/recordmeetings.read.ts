@@ -38,7 +38,6 @@ export function splitMeetings(
 ): Readonly<{
   ahead: Activity[];
   held: Activity[];
-  pastReached: boolean;
 }> {
   const now = Date.parse(asOf);
   const at = (activity: Activity) => Date.parse(activity.occurred_at);
@@ -49,13 +48,26 @@ export function splitMeetings(
   const held = others
     .filter((activity) => !isAhead(activity))
     .sort((a, b) => at(b) - at(a));
-  return {
-    ahead: others.filter(isAhead).sort((a, b) => at(a) - at(b)),
-    held,
-    // The list arrives newest first. Once a page reaches the past, every
-    // meeting still ahead is on the pages read so far.
-    pastReached: listed.some((activity) => at(activity) <= now),
-  };
+  return { ahead: others.filter(isAhead).sort((a, b) => at(a) - at(b)), held };
+}
+
+// The oldest instant the list is read back to. The list arrives newest first,
+// so a page not read yet holds only meetings at or before it. Once every page
+// is read nothing is out of reach.
+export function listedBackTo(
+  listed: readonly Activity[],
+  hasNextPage: boolean,
+): number {
+  if (!hasNextPage) return -Infinity;
+  return Math.min(...listed.map((row) => Date.parse(row.occurred_at)));
+}
+
+// Nothing to draw from: a failed older page or background refresh leaves the
+// rows already read standing.
+export function readFailed(
+  listed: Readonly<{ isError: boolean; activities: readonly unknown[] }>,
+): boolean {
+  return listed.isError && listed.activities.length === 0;
 }
 
 // The past list pages through the record's own meetings read. The composite
@@ -69,7 +81,7 @@ export function pastState(
   if (!view) return loading ? "loading" : "unavailable";
   if (omitted(view, "activities")) return "withheld";
   if (count > 0) return "ready";
-  if (listed.isError) return "failed";
+  if (readFailed(listed)) return "failed";
   // A first page of meetings still ahead says nothing yet about those past:
   // the panel offers the next page rather than calling itself empty.
   if (listed.hasNextPage) return "ready";
@@ -98,8 +110,8 @@ export function timelineRead(
   };
 }
 
-// A count only once it is the whole count. Until the list reaches the past,
-// meetings still ahead can sit on a page not read yet.
+// A count only once it is the whole count. Until the list reaches the past
+// (`pastReached`), meetings still ahead can sit on a page not read yet.
 export function bookedCount(
   upcoming: string,
   listed: Readonly<{ isSuccess: boolean; hasNextPage: boolean }>,
@@ -141,35 +153,44 @@ export function useFaces(
   };
 }
 
-// An answer just given on a row, so that row asks what comes next. Its Undo
+// Answers just given, by meeting, so each row asks what comes next. An Undo
 // puts the meeting back to asking how it went.
 export function useAnswers(invalidateKeys: readonly QueryKey[]) {
   const t = useT();
   const toast = useToast();
   const undo = useUndoMeetingOutcome(invalidateKeys);
-  const [answered, setAnswered] = useState<
-    Readonly<{ id: string; status: Answer }> | undefined
-  >();
+  const [answered, setAnswered] = useState<ReadonlyMap<string, Answer>>(
+    new Map(),
+  );
+  const settle = (id: string) =>
+    setAnswered((now) => {
+      const rest = new Map(now);
+      rest.delete(id);
+      return rest;
+    });
   const onAnswered =
     (before: Activity) => (saved: Activity, status: Answer) => {
-      setAnswered({ id: saved.id, status });
+      setAnswered((now) => new Map(now).set(saved.id, status));
       const back = before.meeting_status === "booked" ? "booked" : null;
       toast.show(t("worklist.verb.meetingOutcomeRecorded"), {
-        // A calendar invitation holds the status of a meeting it manages.
-        action: saved.calendar_managed
-          ? undefined
-          : undoAction(t("common.undo"), () => {
-              setAnswered(undefined);
-              undo.mutate({ id: saved.id, status: back });
-            }),
+        // A calendar invitation holds the status of a meeting it manages. The
+        // saved row cannot say so: a past meeting's cancel releases the
+        // invitation, so the row before the answer is asked too.
+        action:
+          before.calendar_managed || saved.calendar_managed
+            ? undefined
+            : undoAction(t("common.undo"), () => {
+                settle(saved.id);
+                undo.mutate({ id: saved.id, status: back });
+              }),
       });
     };
   const followUpOf = (meeting: Activity): FollowUp | undefined => {
-    if (answered?.id !== meeting.id) return undefined;
-    if (meeting.meeting_status !== answered.status) return undefined;
-    if (answered.status === "canceled" && meeting.meeting_canceled_by)
+    const status = answered.get(meeting.id);
+    if (status === undefined || meeting.meeting_status !== status)
       return undefined;
-    return { status: answered.status, onDone: () => setAnswered(undefined) };
+    if (status === "canceled" && meeting.meeting_canceled_by) return undefined;
+    return { status, onDone: () => settle(meeting.id) };
   };
   return { onAnswered, followUpOf };
 }
@@ -180,8 +201,12 @@ export function useRhythmLabels(name: string | undefined): MeetingRhythmLabels {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const count = (base: Parameters<typeof plural>[0]) => (n: number) =>
-    plural(base, n, { count: formatNumber(n, locale) });
+  const count =
+    (base: Parameters<typeof plural>[0]) =>
+    (n: number, more = false) =>
+      plural(base, n, {
+        count: `${formatNumber(n, locale)}${more ? "+" : ""}`,
+      });
   const title = t("contact.meetings.rhythm.title");
   return {
     title,

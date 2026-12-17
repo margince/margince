@@ -199,6 +199,35 @@ it("withdraws an invitation by archiving it, then reads the list and the timelin
   expect(client.getQueryState(["contact360", "p-1"])?.isInvalidated).toBe(true);
 });
 
+it("leaves focus on the booking verb when withdrawing the last invitation turns the tab empty", async () => {
+  const user = userEvent.setup();
+  let open = [proposed];
+  mount(() => open, {
+    [`DELETE /activities/${proposed.id}`]: () => {
+      open = [];
+      return jsonResponse({ id: proposed.id });
+    },
+  });
+  await user.click(
+    await screen.findByRole("button", { name: "Withdraw, Project discovery" }),
+  );
+  const dialog = await screen.findByRole("dialog");
+  await user.click(
+    within(dialog).getByRole("button", {
+      name: englishCopy["contact.meetings.withdrawConfirm"],
+    }),
+  );
+
+  await screen.findByText(englishCopy["contact.meetings.emptyTitle"]);
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", {
+        name: englishCopy["scheduling.bookContact"],
+      }),
+    ),
+  );
+});
+
 it("takes a withdrawn invitation's files out of the contact's Documents count", async () => {
   const user = userEvent.setup();
   const docs = contactDocuments(2);

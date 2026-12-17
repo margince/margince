@@ -25,22 +25,23 @@ import {
 import { formatNumber } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import { entityTimelineKeys } from "../lib/activitykeys";
-import { useActivity } from "../lib/activityread";
 import {
   type BriefMeeting,
   factsOfActivity,
   factsOfNext,
 } from "./meetingbrief/facts";
 import type { MeetingFacts } from "./meetingbrief/header";
-import { type NextMeeting, NextMeetingCard } from "./meetingnext";
+import { type NextMeeting, NextMeetingLead } from "./meetingnext";
 import { MeetingRhythm } from "./meetingrhythm";
-import { MeetingRow, MeetingRowsPending } from "./meetingrows";
+import { MeetingRow, MeetingRowsPending, meetingTitle } from "./meetingrows";
 import { HeldMeetingsList, PastMeetingRow } from "./meetingsheld";
 import {
   bookedCount,
   canStartMeetingList,
+  listedBackTo,
   type MeetingsView,
   pastState,
+  readFailed,
   splitMeetings,
   timelineRead,
   useAnswers,
@@ -162,11 +163,14 @@ export function RecordMeetings({
     knownContacts,
     entity === "contact" ? recordId : undefined,
   );
-  const { ahead, held, pastReached } = splitMeetings(
+  const asOf = view?.as_of ?? "";
+  const { ahead, held } = splitMeetings(
     listed.activities,
-    view?.as_of ?? "",
+    asOf,
     next?.activity_id,
   );
+  const backTo = listedBackTo(listed.activities, listed.hasNextPage);
+  const failed = readFailed(listed);
   const upcoming = sectionState(
     view,
     "next_meeting",
@@ -176,8 +180,9 @@ export function RecordMeetings({
   );
   const past = pastState(view, loading, listed, held.length);
   const { withheld, ...timeline } = timelineRead(view, listed);
+  const pastReached = backTo <= Date.parse(asOf);
   const booked = bookedCount(upcoming, timeline, pastReached, [next, ...ahead]);
-  if (upcoming === "empty" && past === "empty" && !listed.isError && !waiting)
+  if (upcoming === "empty" && past === "empty" && !failed && !waiting)
     return (
       <div className="record-stack meetingrows-tab">
         <EmptyState
@@ -189,8 +194,7 @@ export function RecordMeetings({
         {booking?.notice}
       </div>
     );
-  const rhythmed =
-    (upcoming === "ready" || upcoming === "empty") && !listed.isError;
+  const rhythmed = (upcoming === "ready" || upcoming === "empty") && !failed;
   const briefOf = (activity: Activity, past: boolean) => (
     <MeetingBriefAction
       activity={activity}
@@ -207,6 +211,7 @@ export function RecordMeetings({
           meetings={listed.activities}
           next={next}
           asOf={view.as_of}
+          readBackTo={backTo}
           labels={rhythmLabels}
           withheld={withheld}
         />
@@ -233,6 +238,7 @@ export function RecordMeetings({
                 next={next}
                 asOf={view.as_of}
                 listed={listed}
+                withheld={withheld}
                 note={nextNote}
                 verbs={
                   <>
@@ -293,8 +299,8 @@ export function RecordMeetings({
   );
 }
 
-// What is behind the reader, month by month. Its count shows once every page
-// that may hold one is read.
+// What is behind the reader, month by month. Its count grows with each page
+// read, and a trailing + says more may follow.
 function PastPanel({
   state,
   held,
@@ -332,7 +338,18 @@ function PastPanel({
       }
     >
       {ready ? (
-        <HeldMeetingsList held={held} row={row} />
+        <>
+          <HeldMeetingsList held={held} row={row} />
+          {listed.isError && (
+            <PanelState
+              state="failed"
+              label={t("contact.meetings.past")}
+              emptyLabel={t("contact.meetings.noneLogged")}
+              onRetry={() => void listed.refetch()}
+              asRow
+            />
+          )}
+        </>
       ) : (
         <PanelState
           state={state}
@@ -355,7 +372,8 @@ function RowMenu({
   return (
     <OverflowMenu
       label={t("record.moreActionsFor", {
-        subject: activity.subject ?? t("contact.meetings.untitled"),
+        subject:
+          meetingTitle(activity.subject) ?? t("contact.meetings.untitled"),
       })}
       glyphs="action"
     >
@@ -424,7 +442,7 @@ function UpcomingBody({
     />
   );
   if (state !== "ready") {
-    if (state === "empty" && listed.isError) return failed(false);
+    if (state === "empty" && readFailed(listed)) return failed(false);
     const waiting = state === "empty" && listed.isPending;
     return (
       <PanelState
@@ -438,41 +456,7 @@ function UpcomingBody({
     <>
       {lead}
       {listed.isPending ? <MeetingRowsPending rows={2} /> : children}
-      {listed.isError && failed(true)}
+      {readFailed(listed) && failed(true)}
     </>
-  );
-}
-
-// The booked meeting, drawn large. The meeting's own row says whether it was
-// booked through Margince. The record's list carries it unless a busy
-// calendar pushed it past the first page; then it is read on its own.
-function NextMeetingLead({
-  next,
-  asOf,
-  listed,
-  note,
-  verbs,
-}: Readonly<{
-  next: NextMeeting;
-  asOf: string;
-  listed: Listed;
-  note?: Readonly<{ by: string; whyNow: string }>;
-  verbs: ReactNode;
-}>) {
-  const listedRow = listed.activities.find(
-    (activity) => activity.id === next.activity_id,
-  );
-  const ownRow = useActivity(
-    next.activity_id,
-    !listedRow && listed.isSuccess && listed.hasNextPage,
-  );
-  return (
-    <NextMeetingCard
-      next={next}
-      asOf={asOf}
-      activity={listedRow ?? ownRow.data}
-      note={note}
-      verbs={verbs}
-    />
   );
 }

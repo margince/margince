@@ -20,6 +20,7 @@ import { type Locale, useLocale, useT } from "../i18n";
 import { recordsAnotherMeeting } from "../lib/meetingrecord";
 import { isBookedMeeting, readerOpens } from "../lib/standingmarks";
 import { useViewerZone } from "../lib/viewerzone";
+import { calledOff, meetingTitle } from "./meetingrows";
 
 type Activity = components["schemas"]["Activity"];
 
@@ -44,8 +45,9 @@ export type MeetingRhythmLabels = Readonly<{
   canceled: string;
   // A past meeting whose outcome nobody recorded ("Outcome missing").
   awaiting: string;
-  held: (count: number) => string;
-  noShows: (count: number) => string;
+  // `more` marks a count that pages not read yet may still raise ("17+").
+  held: (count: number, more?: boolean) => string;
+  noShows: (count: number, more?: boolean) => string;
   // The key's entry for a booked meeting's hollow ring ("Booked").
   booked: string;
   silence: (days: number) => string;
@@ -61,7 +63,15 @@ type RhythmRead = Readonly<{
   // The zone a date-only meeting's day is read in.
   record: string;
   next?: RhythmNextMeeting;
+  // The oldest instant the list is read back to: older meetings may sit on a
+  // page not read yet. Absent once every page is read.
+  readBackTo?: number;
 }>;
+
+// A booked meeting that nobody called off.
+function standsBooked(row: Activity): boolean {
+  return isBookedMeeting(row) && !calledOff(row);
+}
 
 /** The meetings the spine draws, past whatever their outcome and booked ahead.
  *  A moved meeting, another meeting's transcript and a withheld row are not. */
@@ -73,6 +83,9 @@ export function rhythmMeetings(
   const drawn = rows.filter(
     (row) =>
       row.kind === "meeting" &&
+      // A start that does not parse has no place on the line; one such row
+      // must not blank the rest.
+      Number.isFinite(Date.parse(row.occurred_at)) &&
       readerOpens(row) &&
       !row.archived_at &&
       !recordsAnotherMeeting(row) &&
@@ -81,12 +94,12 @@ export function rhythmMeetings(
   const isAhead = (row: Activity) =>
     activityIsAhead(row.occurred_at, row.occurred_precision, now, record);
   const ahead: TimelineEvent[] = drawn
-    .filter((row) => isAhead(row) && isBookedMeeting(row))
+    .filter((row) => isAhead(row) && standsBooked(row))
     .map((row) => ({
       key: `ahead-${row.id}`,
       at: row.occurred_at,
       precision: row.occurred_precision,
-      title: row.subject?.trim() ?? "",
+      title: meetingTitle(row.subject) ?? "",
       kind: "ahead",
     }));
   if (next && !drawn.some((row) => row.id === next.activity_id)) {
@@ -94,11 +107,15 @@ export function rhythmMeetings(
       key: `ahead-${next.activity_id}`,
       at: next.starts_at,
       precision: next.occurred_precision,
-      title: next.subject?.trim() ?? "",
+      title: meetingTitle(next.subject) ?? "",
       kind: "ahead",
     });
   }
-  return { past: drawn.filter((row) => !isAhead(row)), ahead };
+  // A meeting called off keeps its date but is never ahead.
+  return {
+    past: drawn.filter((row) => !isAhead(row) || calledOff(row)),
+    ahead,
+  };
 }
 
 /** Whether the record has meetings enough for the spine to show a rhythm. */
@@ -112,16 +129,21 @@ export function showsMeetingRhythm(
 
 /** Meetings held and no-shows in the twelve months before `asOf`. A meeting
  *  the team called off is neither: "missed" would blame the contact. One whose
- *  outcome nobody recorded is in neither count. */
+ *  outcome nobody recorded is in neither count. `partial` says the list is not
+ *  read back to the start of those months, so a page unread may add to both. */
 export function rhythmCounts(
   past: readonly Activity[],
-  { asOf, record }: RhythmRead,
-): Readonly<{ held: number; noShows: number }> {
+  { asOf, record, readBackTo = -Infinity }: RhythmRead,
+): Readonly<{ held: number; noShows: number; partial: boolean }> {
   const from = zoomStart("year", Date.parse(asOf), []);
   const inYear = past.filter((row) => placed(row, record) >= from);
   const count = (statuses: readonly string[]) =>
     inYear.filter((row) => statuses.includes(row.meeting_status ?? "")).length;
-  return { held: count(["held"]), noShows: count(["no_show"]) };
+  return {
+    held: count(["held"]),
+    noShows: count(["no_show"]),
+    partial: readBackTo >= from,
+  };
 }
 
 /** The longest stretch of `QUIET_DAYS` or more with no meeting that took place.
@@ -131,7 +153,7 @@ export function longestSilence(
   { asOf, record }: RhythmRead,
 ): Readonly<{ from: string; to?: string; days: number }> | undefined {
   const met = past
-    .filter((row) => row.meeting_status === "held" || isBookedMeeting(row))
+    .filter((row) => row.meeting_status === "held" || standsBooked(row))
     .sort((a, b) => placed(a, record) - placed(b, record));
   let longest: { from: string; to?: string; days: number } | undefined;
   met.forEach((row, index) => {
@@ -160,6 +182,7 @@ export function MeetingRhythm({
   next,
   asOf,
   labels,
+  readBackTo,
   withheld = false,
 }: Readonly<{
   meetings: readonly Activity[];
@@ -167,16 +190,17 @@ export function MeetingRhythm({
   // The instant the record was read at: where today stands. Never the clock.
   asOf: string;
   labels: MeetingRhythmLabels;
+  // Where the list stops reading back; see `RhythmRead`. A count that older
+  // pages may still raise shows a "+".
+  readBackTo?: number;
   withheld?: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const read: RhythmRead = { asOf, record: zone, next };
+  const read: RhythmRead = { asOf, record: zone, next, readBackTo };
+  if (withheld || !showsMeetingRhythm(meetings, read)) return null;
   const { past, ahead } = rhythmMeetings(meetings, read);
-  if (withheld || past.length + ahead.length < RHYTHM_MIN_MEETINGS) {
-    return null;
-  }
   const words: RhythmWords = { labels, locale, zone, now: new Date(asOf) };
   const counts = rhythmCounts(past, read);
   const silence = longestSilence(past, read);
@@ -197,8 +221,11 @@ export function MeetingRhythm({
       titleAction={
         <span className="t-caption t-num">
           {[
-            labels.held(counts.held),
-            counts.noShows > 0 && labels.noShows(counts.noShows),
+            // "0+" claims nothing the head can use, so an unread year is silent.
+            (!counts.partial || counts.held > 0) &&
+              labels.held(counts.held, counts.partial),
+            counts.noShows > 0 &&
+              labels.noShows(counts.noShows, counts.partial),
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -259,7 +286,7 @@ function stateOf(
   if (row.meeting_status === "no_show") {
     return { word: labels.noShow, tone: "warning" };
   }
-  if (row.meeting_status === "canceled") {
+  if (row.meeting_status === "canceled" || calledOff(row)) {
     return { word: labels.canceled, tone: "muted" };
   }
   return isBookedMeeting(row) ? { word: labels.awaiting } : undefined;
@@ -273,7 +300,7 @@ function meetingMark(row: Activity, words: RhythmWords): TimelineMark {
     precision: row.occurred_precision,
     kind: "meeting",
     what: meeting,
-    title: row.subject?.trim() || meeting,
+    title: meetingTitle(row.subject) ?? meeting,
     when: dayOf(row.occurred_at, row.occurred_precision, words),
     state: stateOf(row, words),
   };
@@ -283,7 +310,7 @@ function meetingMark(row: Activity, words: RhythmWords): TimelineMark {
 // open on every meeting, and a missed one is named by how it went.
 function pastEvent(row: Activity, words: RhythmWords): TimelineEvent {
   const state = stateOf(row, words);
-  const title = row.subject?.trim() || words.labels.meeting;
+  const title = meetingTitle(row.subject) ?? words.labels.meeting;
   return {
     key: `meeting-${row.id}`,
     at: row.occurred_at,

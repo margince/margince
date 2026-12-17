@@ -244,11 +244,16 @@ export function useDetailTooltip<T extends HTMLElement = HTMLElement>(
   return useTip<T>(text, always, tabStop);
 }
 
+// Only a control that opens a menu or popover claims `aria-haspopup`; a
+// disclosure toggle is `aria-expanded` alone, and its tip must stay.
+const OPEN_POPUP =
+  '[aria-expanded="true"][aria-haspopup]:not([aria-haspopup="false"])';
+
 // Whether the anchor is, or holds, the control whose menu or popover is open.
 function hasOpenPopup(anchor: HTMLElement | null): boolean {
   return (
-    anchor?.matches('[aria-expanded="true"]') === true ||
-    anchor?.querySelector('[aria-expanded="true"]') != null
+    anchor?.matches(OPEN_POPUP) === true ||
+    anchor?.querySelector(OPEN_POPUP) != null
   );
 }
 

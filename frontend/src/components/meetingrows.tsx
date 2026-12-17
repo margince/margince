@@ -119,6 +119,13 @@ export function DaysAway({
   );
 }
 
+/** The name a meeting goes by: a blank or whitespace subject names nothing. */
+export function meetingTitle(
+  subject: string | null | undefined,
+): string | undefined {
+  return subject?.trim() || undefined;
+}
+
 // The subject a row shows, redacted the same way the timeline's own row is.
 export function meetingSubject(
   activity: Pick<Activity, "content_state" | "subject">,
@@ -126,7 +133,7 @@ export function meetingSubject(
 ): string {
   return activity.content_state === "withheld"
     ? t("timeline.withheld")
-    : (activity.subject ?? t("contact.meetings.untitled"));
+    : (meetingTitle(activity.subject) ?? t("contact.meetings.untitled"));
 }
 
 // The subject, and the way into the meeting's own page where it has one. Two

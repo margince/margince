@@ -36,6 +36,7 @@ import {
   useChronologyCut,
 } from "../records/recordconversations";
 import { RowAnswerActions, TimelineActions } from "../records/timelineactions";
+import { useKnownContacts } from "./contactmeetings.names";
 import { callBackNumber } from "./contactmemory.rows";
 import { timelineState } from "./contacttimelinestate";
 import "./contact360.css";
@@ -72,6 +73,7 @@ function ContactRowActions({
   answerOnly?: boolean;
 }>) {
   const t = useT();
+  const known = useKnownContacts(contactId, view?.contact.full_name);
   const Verbs = answerOnly ? RowAnswerActions : TimelineActions;
   return (
     <Verbs
@@ -85,10 +87,7 @@ function ContactRowActions({
           <MeetingBriefAction
             activity={row}
             onBriefMeeting={onBriefMeeting}
-            facts={factsOfActivity(
-              row,
-              new Map([[contactId, view?.contact.full_name ?? ""]]),
-            )}
+            facts={factsOfActivity(row, known)}
           />
           <CallAction
             appearance="button"

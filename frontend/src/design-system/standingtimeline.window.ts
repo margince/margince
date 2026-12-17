@@ -141,7 +141,10 @@ export function chipAnchors(
     }
   }
   const anchors = new Map<string, number>();
-  for (const event of shown) {
+  // An event drawn as a marker stands at its own day, whatever chip holds
+  // some of its logged items.
+  const markers = new Set(unchipped(shown, lane));
+  for (const event of shown.filter((one) => !markers.has(one))) {
     const px = event.activityIds
       ?.map((id) => pxOfMark.get(id))
       .find((at) => at !== undefined);
