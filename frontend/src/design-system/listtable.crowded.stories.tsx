@@ -31,7 +31,10 @@ const LISTED: readonly DealRow[] = Array.from({ length: 5 }, (_, index) => ({
   created: "11 Dec 2026",
 }));
 
-function Deals({ width }: Readonly<{ width: number }>) {
+function Deals({
+  width,
+  givesWay = true,
+}: Readonly<{ width: number; givesWay?: boolean }>) {
   return (
     <div style={{ inlineSize: width }}>
       <ListTable<DealRow>
@@ -49,14 +52,14 @@ function Deals({ width }: Readonly<{ width: number }>) {
             key: "owner",
             header: "Owner",
             holds: "colleague",
-            narrowHidden: 2,
+            narrowHidden: givesWay ? 2 : undefined,
             cell: (row) => row.owner,
           },
           {
             key: "created",
             header: "Created",
             holds: "date",
-            narrowHidden: 1,
+            narrowHidden: givesWay ? 1 : undefined,
             cell: (row) => row.created,
           },
         ]}
@@ -94,4 +97,24 @@ export const CrowdedOut: Story = {
     // browser: layout, the measured box is too narrow for Owner and Created
     await settlesOn(canvasElement, ["Name", "Stage"]);
   },
+};
+
+/** No column gives way, so the row scrolls sideways. The end edge shades while
+ * columns wait past it, and clears at the end of the scroll. */
+export const ColumnsPastTheEnd: Story = {
+  render: () => <Deals width={520} givesWay={false} />,
+  play: async ({ canvasElement }) => {
+    // browser: layout, the end edge shades until the row is scrolled to its end
+    const scroller = canvasElement.querySelector<HTMLElement>(".lt-scroll");
+    const edge = scroller?.querySelector<HTMLElement>(".lt-freeze");
+    const shade = () => edge?.style.getPropertyValue("--lt-more");
+    await waitFor(() => expect(shade()).toBe("1"));
+    scroller?.scrollTo({ left: scroller.scrollWidth });
+    await waitFor(() => expect(shade()).toBe("0"));
+  },
+};
+
+export const ColumnsPastTheEndDark: Story = {
+  ...ColumnsPastTheEnd,
+  globals: { theme: "dark" },
 };

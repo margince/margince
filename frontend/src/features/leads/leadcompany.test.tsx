@@ -230,6 +230,22 @@ describe("LeadCompanyName", () => {
     ).toBeTruthy();
     expect(screen.queryByText("Nordwind Logistik")).toBeNull();
   });
+
+  it("marks a hidden company with no typed name as hidden in a table cell", () => {
+    vi.stubGlobal("fetch", vi.fn());
+    const hidden = { ...lead, company_id: "c-7", company_name: null };
+    render(<LeadCompanyName lead={hidden} markWithheld />, { lead: ["read"] });
+    expect(screen.getByText(englishCopy["state.withheld"])).toBeTruthy();
+  });
+
+  it("draws nothing for a lead that names no company, even in a table cell", () => {
+    vi.stubGlobal("fetch", vi.fn());
+    const { container } = render(
+      <LeadCompanyName lead={{ ...lead, company_name: null }} markWithheld />,
+      { lead: ["read"] },
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
 });
 
 describe("useLeadCompanyName", () => {

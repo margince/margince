@@ -172,7 +172,9 @@ export function DealsScreen({
 
   const advance = useAdvanceDeal();
 
-  const stageName = new Map(stages.map((stage) => [stage.id, stage.name]));
+  const stageName = pipelinesQuery.isPending
+    ? undefined
+    : new Map(stages.map((stage) => [stage.id, stage.name]));
   // Cleared after any bulk run except for the rows that refused, since every
   // other row's version has moved.
   const chosen = useRowSelection({

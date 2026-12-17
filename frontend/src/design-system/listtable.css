@@ -886,6 +886,39 @@
   white-space: normal;
 }
 
+/* A figure with its aside: reversed, so the figure keeps the cell's end edge
+ * and the aside stands before it. Never wider than the cell, so the aside
+ * shrinks and is cut while the figure stays whole. */
+.lt-beside {
+  display: inline-flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  column-gap: var(--space-2);
+  max-inline-size: 100%;
+  vertical-align: middle;
+}
+.lt-beside > :first-child {
+  flex: none;
+}
+/* The padding, given back by the margin, keeps a focus ring inside the clip. */
+.lt-aside {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  overflow: hidden;
+  padding: var(--space-1);
+  margin: calc(var(--space-1) * -1);
+}
+
+/* An empty, withheld or pending value is quiet, so it never reads as data. */
+.lt-mark {
+  color: var(--textSecondary);
+}
+.lt-pending {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
 /* `CellStrip` — several pills in one cell, on one line. A strip that grew a
  * second line would push every row below it down; clipped at the column edge
  * the reader widens the column instead, which is the answer this table already
@@ -1134,6 +1167,9 @@
  * is nothing behind it, and a shadow over open space reads as a seam.
  */
 .lt-freeze {
+  /* Both edge shadows read these, so the two edges cannot drift apart. */
+  --lt-edge-width: 14px;
+  --lt-edge-shade: color-mix(in srgb, var(--overlayScrim) 30%, transparent);
   position: sticky;
   left: 0;
   top: 0;
@@ -1146,22 +1182,33 @@
   position: absolute;
   top: 0;
   left: var(--lt-freeze, 0);
-  width: 14px;
+  width: var(--lt-edge-width);
   height: var(--lt-body, 0);
   opacity: 0;
   transition: opacity var(--dur-state) var(--ease-in-out);
-  background: linear-gradient(
-    to right,
-    color-mix(in srgb, var(--overlayScrim) 30%, transparent),
-    transparent
-  );
+  background: linear-gradient(to right, var(--lt-edge-shade), transparent);
 }
 .lt-scroll.shifted .lt-freeze::after {
   opacity: 1;
 }
 
+/* The end edge shades the same way while columns wait past it, so a reader
+ * sees that the row goes on. The box spans the visible width, so it ends there. */
+.lt-freeze::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--lt-edge-width);
+  height: var(--lt-body, 0);
+  opacity: var(--lt-more, 0);
+  transition: opacity var(--dur-state) var(--ease-in-out);
+  background: linear-gradient(to left, var(--lt-edge-shade), transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .lt-freeze::after {
+  .lt-freeze::after,
+  .lt-freeze::before {
     transition: none;
   }
 }

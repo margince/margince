@@ -6,6 +6,7 @@ import { forgetEffectiveLocale } from "./src/i18n/locale";
 import { settleFirstScreen } from "./src/lib/journeymarks";
 import { forgetListAddresses } from "./src/lib/listreturn";
 import { removeStored, STORAGE_KEYS } from "./src/lib/storage";
+import { blankCellGate } from "./src/testing/blankcells";
 import { logPastTheRunner } from "./src/testing/lateconsole";
 import { fetchTheNetwork } from "./src/testing/no-network";
 import {
@@ -316,6 +317,19 @@ afterEach(() => {
         "if the denied branch is the point, take the count with takeUnroutedSessionProbes() to say so.",
     );
   }
+});
+
+// A list cell that drew a blank FAILS its case.
+const blankCells = blankCellGate();
+const consoleError = console.error;
+console.error = (...args: unknown[]) => {
+  blankCells.hear(args);
+  consoleError(...args);
+};
+afterEach(() => blankCells.settle());
+// A thread runs many files on one console, so each file hands it back.
+afterAll(() => {
+  console.error = consoleError;
 });
 
 // Work a case started and never awaited may still log after its last assertion.

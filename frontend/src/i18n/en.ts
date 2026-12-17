@@ -3991,6 +3991,7 @@ export const en = {
   "filePreview.failedTitle": "File cannot be previewed",
   "filePreview.failed": "Download the file to open it in another application.",
 
+  "list.cell.pending": "Loading",
   "list.headActions": "More actions",
   "list.search": "Search",
   "list.searchUnit": "Search {unit}",
@@ -4088,6 +4089,7 @@ export const en = {
   "table.filterBack": "back to all filters",
 
   "contacts.name": "Name",
+  "contacts.employerNoneVisible": "No employer you can see",
   "contacts.email": "Email",
   "list.owner": "Owner",
   "list.unowned": "Unassigned",
@@ -4332,6 +4334,10 @@ export const en = {
   "company.website": "Website",
   "company.contactCount": "Contacts",
   "company.openDealCount": "Open deals",
+  "company.hiddenContactHolders_one":
+    "{count} member has contacts here you cannot see",
+  "company.hiddenContactHolders_other":
+    "{count} members have contacts here you cannot see",
   // Where the account stands with us, and what it is to us — the two
   // questions the retired classification answered with one value.
   "company.lifecycle": "Lifecycle",
@@ -10659,7 +10665,6 @@ export const en = {
   "role.readOnly": "Read-only",
   "role.ops": "Ops",
   "inlineChoice.change": "Change {field}",
-  "rbac.masked": "Masked value",
   "settings.passports": "Passports",
   "settings.passportsSub":
     "Scripts act on your behalf with the permissions you grant.",
@@ -22625,7 +22630,6 @@ export const en = {
     "Last checked {when}. It matched too many records to record who joined and left.",
   "lists.head.pulse": "Since your last visit: {entered} joined, {left} left",
   "lists.members.new": "New",
-  "lists.members.hidden": "Hidden",
   "lists.members.addedBy": "Added by",
   "lists.members.addedOn": "Added on",
   "lists.members.note": "Note",
@@ -24552,6 +24556,7 @@ export const en = {
     "No contact is created now. When you qualify this lead, it becomes a contact at {name}.",
   "lead.company.matchedByDomain": "Same website domain",
   "lead.company.matchedByName": "Same company name",
+  "lead.company.noneVisible": "No company you can see",
   "lead.company.linkWhyDomain": "{name} uses the website domain on this lead.",
   "lead.company.linkWhyName": "{name} has the company name on this lead.",
   "lead.company.nameFollowsLink":

@@ -3955,6 +3955,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filePreview.failedTitle": "Không thể xem trước tệp",
   "filePreview.failed": "Tải tệp xuống để mở bằng ứng dụng khác.",
 
+  "list.cell.pending": "Đang tải",
   "list.headActions": "Thao tác khác",
   "list.search": "Tìm kiếm",
   "list.searchUnit": "Tìm {unit}",
@@ -4049,6 +4050,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "table.filterBack": "quay lại tất cả bộ lọc",
 
   "contacts.name": "Tên",
+  "contacts.employerNoneVisible": "Không có nơi làm việc bạn xem được",
   "contacts.email": "Email",
   "list.owner": "Người phụ trách",
   "list.unowned": "Chưa phân công",
@@ -4286,6 +4288,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "company.website": "Trang web",
   "company.contactCount": "Liên hệ",
   "company.openDealCount": "Deal đang mở",
+  "company.hiddenContactHolders_one":
+    "{count} thành viên có liên hệ ở đây mà bạn không xem được",
+  "company.hiddenContactHolders_other":
+    "{count} thành viên có liên hệ ở đây mà bạn không xem được",
   // Offered only where there is no partner programme yet: the tab that holds
   // the form appears once one exists, so this is how the first one is made.
   // Where the account stands with us, and what it is to us — the two
@@ -10475,7 +10481,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "role.readOnly": "Chỉ đọc",
   "role.ops": "Vận hành",
   "inlineChoice.change": "Đổi {field}",
-  "rbac.masked": "Giá trị đã che",
   "settings.passports": "Passport",
   "settings.passportsSub":
     "Tập lệnh thay mặt bạn thực hiện các thao tác được cấp phép.",
@@ -22351,7 +22356,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lists.head.pulse":
     "Kể từ lần truy cập gần nhất: {entered} vào, {left} rời đi",
   "lists.members.new": "Mới",
-  "lists.members.hidden": "\u0110\u00e3 \u1ea9n",
   "lists.members.addedBy": "Người thêm",
   "lists.members.addedOn": "Ng\u00e0y th\u00eam",
   "lists.members.note": "Ghi ch\u00fa",
@@ -24329,6 +24333,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Chưa có liên hệ nào được tạo. Khi bạn xác nhận lead này đủ điều kiện, lead sẽ trở thành liên hệ tại {name}.",
   "lead.company.matchedByDomain": "Cùng tên miền trang web",
   "lead.company.matchedByName": "Cùng tên công ty",
+  "lead.company.noneVisible": "Không có công ty bạn xem được",
   "lead.company.linkWhyDomain": "{name} dùng tên miền trang web của lead này.",
   "lead.company.linkWhyName": "{name} có cùng tên công ty với lead này.",
   "lead.company.nameFollowsLink":

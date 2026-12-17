@@ -273,7 +273,7 @@ export const TableInListSurface: Story = {
 };
 
 // At 390px line one ends in the amount; under it the company, the stage and
-// the close day. A withheld company stays withheld; a missing close day goes.
+// the close day. A withheld company and a missing close day both leave it.
 export const TablePhone: Story = {
   ...TableInListSurface,
   parameters: { layout: "fullscreen" },

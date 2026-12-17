@@ -27,11 +27,14 @@ import { Avatar } from "../../design-system/avatar";
 import { CallAction } from "../../design-system/callaction";
 import { ContactLink, CopyEmail } from "../../design-system/contactlink";
 import {
+  AbsentCell,
   type ListRefusal,
   useListRefusal,
+  WithheldCell,
 } from "../../design-system/listtable";
 import { primaryPhone } from "../../format/contacturi";
 import { useLocale, useT } from "../../i18n";
+import { useCan } from "../../lib/capability";
 import { salutationFilter } from "../../lib/contactsalutation";
 import { CONTACTS_INITIAL_SORT } from "../../lib/listopenings";
 import { leaveReservedPage } from "../../lib/listreturn";
@@ -151,6 +154,9 @@ function ContactsList({
     labelOf: (contact) => contact.full_name,
   });
   const { refusal, importRefused, createRefused } = useContactListRefusal();
+  const edgesReadable = useCan("relationship", "read");
+  const companiesReadable = useCan("company", "read");
+  const employerReadable = edgesReadable && companiesReadable;
 
   return (
     <div className="wrap">
@@ -249,17 +255,15 @@ function ContactsList({
             phoneOnly: true,
           },
           {
-            // Who they work for TODAY, from the row itself: the wire carries
-            // the current primary employment resolved to its account, so the
-            // column costs no lookup and shows no company the reader has no
-            // grant for.
+            // Who they work for TODAY, from the row itself, so the column costs
+            // no lookup and shows no company the reader has no grant for.
             //
-            // Empty is not "works nowhere" — the field is also absent when the
-            // caller may not read edges or that account — so the cell states
-            // nothing rather than drawing a dash a reader would take for an
-            // answer.
+            // A role without the edge or company grant is sent no employer at
+            // all. One outside the reader's company scope is absent like none,
+            // so an absent one is "none you can see", never "Not set".
             key: "company",
             header: t("create.relatedCompany"),
+            holds: "company",
             // By the company's NAME, walking the same edge the row walked. A
             // reader who may see no employer at all is ordered by none.
             sort: "employer",
@@ -289,7 +293,11 @@ function ContactsList({
                     name={contact.employer.company_name}
                   />
                 </span>
-              ) : null,
+              ) : employerReadable ? (
+                <AbsentCell label={t("contacts.employerNoneVisible")} />
+              ) : (
+                <WithheldCell />
+              ),
           },
           {
             ...signalColumn<Contact>(t, readerZone, contactSignal, {
