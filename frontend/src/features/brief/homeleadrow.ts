@@ -13,6 +13,8 @@ import {
   allowsReplyClock,
   isLeadNotice,
   leadAssessment,
+  missingAssessment,
+  nonBuyer,
 } from "../../lib/leadassessment";
 import { routeHash } from "../../lib/router";
 
@@ -25,9 +27,7 @@ export type HomeLeadRow = components["schemas"]["HomeLeadRow"];
 export function leadActionKind(
   row: HomeLeadRow,
 ): HomeLeadRow["action"]["kind"] {
-  return row.action.kind === "email" && isLeadNotice(row)
-    ? "open_lead"
-    : row.action.kind;
+  return nonBuyer(row) || isLeadNotice(row) ? "open_lead" : row.action.kind;
 }
 
 /** Where the lead opens. */
@@ -158,10 +158,29 @@ export function foldedLeadText(
 ) {
   const count = formatNumber(folded.count, words.locale);
   const next = folded.next_due_at;
-  return next
+  const later = next
     ? words.plural("home.leads.later", folded.count, {
         count,
         when: whenText(next, true, words),
       })
     : words.plural("home.leads.laterUndated", folded.count, { count });
+  const rows = folded.entries;
+  if (!rows || rows.length !== folded.count) return later;
+  const missing = rows.filter(missingAssessment).length;
+  const outside = rows.filter(nonBuyer).length;
+  return [
+    next || missing + outside < folded.count ? later : undefined,
+    missing
+      ? words.plural("daily.leads.missingCount", missing, {
+          count: formatNumber(missing, words.locale),
+        })
+      : undefined,
+    outside
+      ? words.plural("daily.leads.outsideCount", outside, {
+          count: formatNumber(outside, words.locale),
+        })
+      : undefined,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }

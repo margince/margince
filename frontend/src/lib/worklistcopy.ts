@@ -326,6 +326,12 @@ function batchCause(item: WorklistItem, t: T): string {
   );
 }
 
+function workSubject(item: WorklistItem) {
+  return item.source === "meeting_outcome"
+    ? item.contact?.label || item.subject?.label
+    : item.subject?.label;
+}
+
 // One item's headline.
 //
 // The server sends a sentence where it HAS one — an approval summary composed
@@ -365,7 +371,7 @@ export function itemTitle(
     }
     return translatePlural(locale, base, item.batch.count, { count, cause });
   }
-  const named = subjectNamed ? undefined : item.subject?.label;
+  const named = subjectNamed ? undefined : workSubject(item);
   const own = ownTitle(item, t);
   if (own) {
     // A title that names no record, on a row that HAS one, gets the record's

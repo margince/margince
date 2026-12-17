@@ -14,7 +14,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -30,7 +31,7 @@ import (
 // audit row says happened.
 func TestTheAuditExceptionRefusesAChangeToWhatTheRowSaysHappened(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	_, auditRow := seedAMailWithACredentialInItsAuditImage(t, e)
 
 	for _, change := range []struct {
@@ -80,7 +81,7 @@ func TestTheAuditExceptionRefusesAChangeToWhatTheRowSaysHappened(t *testing.T) {
 func ownerStatementUnderTheRepairSetting(t *testing.T, statement string, auditRow ids.UUID) error {
 	t.Helper()
 	ctx := context.Background()
-	tx, err := integration.FreshOwnerConn(t).Begin(ctx)
+	tx, err := testworkspace.FreshOwnerConn(t).Begin(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +105,7 @@ func ownerStatementUnderTheRepairSetting(t *testing.T, statement string, auditRo
 // owner holds every grant, so no privilege stands in front of it.
 func TestTheAuditExceptionNeverAdmitsADelete(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	_, auditRow := seedAMailWithACredentialInItsAuditImage(t, e)
 
 	err := ownerStatementUnderTheRepairSetting(t, `DELETE FROM audit_log WHERE id = $1`, auditRow)
@@ -118,7 +119,7 @@ func TestTheAuditExceptionNeverAdmitsADelete(t *testing.T) {
 // shape, with every changed string holding the marker. Each refusal misses one.
 func TestTheAuditExceptionRefusesAnImageThatIsNotMasked(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	_, auditRow := seedAMailWithACredentialInItsAuditImage(t, e)
 	shaped := ids.NewV7()
 	e.WsExec(t, `
@@ -272,7 +273,7 @@ func TestTheAuditExceptionRefusesAnImageThatIsNotMasked(t *testing.T) {
 // trigger knows admits rewrites of a trail the rules never mask.
 func TestTheTriggerAdmitsExactlyTheRecordTypesTheRulesMask(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	definition := e.WsScalar(t, `SELECT pg_get_functiondef('audit_log_immutable'::regproc)`)
 	list := regexp.MustCompile(`OLD\.entity_type IN \(([^)]*)\)`).FindStringSubmatch(definition)
 	if list == nil {

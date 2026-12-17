@@ -46,3 +46,32 @@ it.each([
     buildQueue(home, 0, "en", browserZone()).map((entry) => entry.key),
   ).toEqual([`${source}:m`, "task:m"]);
 });
+
+it("opens a task filed on a deal once and leaves the other task available", () => {
+  const task = taskRow("job", "Discuss terms");
+  const row = dealRow("deal", "act_now", {
+    counts_for_today: true,
+    action: { kind: "open_task", task_id: "job", label: { verb: "Open" } },
+  });
+  const day = homeDeals([row], [task, taskRow("other", "Confirm dates")]);
+  expect(buildQueue(day, 0, "en", browserZone()).map((e) => e.key)).toEqual([
+    "deal:deal",
+    "task:other",
+  ]);
+});
+
+it("respects a pause even when the previous review proposed a check", () => {
+  const row = dealRow("a", "waiting", {
+    pause_ends_at: "2026-10-01T00:00:00Z",
+  });
+  const day = homeDeals([row], [], {
+    review: {
+      coverage: "complete",
+      first: "deal:a",
+      decisions: [
+        { obligation: "deal:a", action: "check", why: "Check with sales." },
+      ],
+    },
+  });
+  expect(buildQueue(day, 0, "en", browserZone())).toEqual([]);
+});

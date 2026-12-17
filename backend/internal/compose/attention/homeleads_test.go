@@ -240,3 +240,31 @@ func TestFoldedLeadsKeepReviewedContextOutsideTheQueue(t *testing.T) {
 		t.Fatal("new evidence kept old advice")
 	}
 }
+
+func TestRoutineNonBuyerDoesNotCreateSalesWorkOrHideAPromise(t *testing.T) {
+	t.Parallel()
+	for _, intent := range []crmcontracts.LeadIntent{crmcontracts.LeadIntentNonSales, crmcontracts.LeadIntentVendor, crmcontracts.LeadIntentRecruitment, crmcontracts.LeadIntentSpam, crmcontracts.LeadIntentBuyer} {
+		lead := waitingLead("Sender", 30, 15)
+		day := leadDay()
+		day.review = &crmcontracts.HomeReview{AsOf: &day.asOf, Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + lead.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadIntent: &intent, Why: "Review the invitation."}}}
+		section := func() crmcontracts.HomeLeads { return homeLeadSection([]contacts.HomeLead{lead}, day) }
+		if intent == crmcontracts.LeadIntentBuyer {
+			if len(section().Rows) != 1 {
+				t.Fatal("buyer deadline hidden")
+			}
+			continue
+		}
+		if got := section(); len(got.Rows) != 0 || got.Folded == nil || got.Folded.Count != 1 {
+			t.Fatalf("%s created buyer work", intent)
+		}
+		lead.NextTaskDueAt = &day.asOf
+		if rows := section().Rows; len(rows) != 1 || rows[0].Action.Kind != crmcontracts.HomeLeadActionKindOpenLead {
+			t.Fatalf("%s lost a planned task or encouraged outreach", intent)
+		}
+		lead.NextTaskDueAt = nil
+		lead.LastCaptureAt = new(day.asOf.Add(time.Minute))
+		if rows := section().Rows; len(rows) != 1 || rows[0].LeadIntent != nil {
+			t.Fatalf("%s suppressed newer evidence", intent)
+		}
+	}
+}

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -27,7 +27,7 @@ type employerWorld struct {
 	carol, training, rollout ids.UUID
 }
 
-func newEmployerWorld(t *testing.T, e *integration.SearchEnv) employerWorld {
+func newEmployerWorld(t *testing.T, e *testworkspace.TwoTeams) employerWorld {
 	t.Helper()
 	w := newDealWorld(t, e)
 	advisory := w.at(t, "Example Advisory")

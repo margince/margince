@@ -37,7 +37,7 @@ func TestEmailDetailsNameTheMailboxAMessageArrivedIn(t *testing.T) {
 		t.Fatalf("reading the seat's login: %v", err)
 	}
 	id := oneActivityID(t, e)
-	got, err := activities.NewStore(e.DB()).GetEmailPresentation(readerCtx(e, e.Rep3), ids.From[ids.ActivityKind](id), nil)
+	got, err := activities.NewStore(e.DB()).GetEmailPresentation(readerCtx(e.Rep3), ids.From[ids.ActivityKind](id), nil)
 	if err != nil {
 		t.Fatalf("reading the email details: %v", err)
 	}

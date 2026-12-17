@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/testdb"
@@ -68,7 +68,7 @@ type racingImport struct {
 	err        error
 }
 
-func beginImport(t *testing.T, e *integration.SearchEnv, activityID, seat ids.UUID, posture string) *racingImport {
+func beginImport(t *testing.T, e *testworkspace.TwoTeams, activityID, seat ids.UUID, posture string) *racingImport {
 	t.Helper()
 	r := &racingImport{
 		start: make(chan struct{}), commit: make(chan struct{}),
@@ -133,7 +133,7 @@ func (r *racingImport) wait() error {
 
 // awaitRecomputeDoneOrQueued returns once seat's recompute has returned or
 // some backend waits on holder, whichever the lock modes produce.
-func awaitRecomputeDoneOrQueued(t *testing.T, e *integration.SearchEnv, seat *racingImport, holder int32, racer string) {
+func awaitRecomputeDoneOrQueued(t *testing.T, e *testworkspace.TwoTeams, seat *racingImport, holder int32, racer string) {
 	t.Helper()
 	testdb.WaitForContention(t, nil, "",
 		racer+" neither returned nor waited on the other seat within the budget",

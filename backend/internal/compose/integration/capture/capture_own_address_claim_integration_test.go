@@ -20,6 +20,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/ownaddress"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
@@ -36,7 +37,7 @@ const (
 	claimedBuyer  = "buyer@acme.example"
 )
 
-func claimCount(t *testing.T, e *integration.SearchEnv, query string, args ...any) int {
+func claimCount(t *testing.T, e *testworkspace.TwoTeams, query string, args ...any) int {
 	t.Helper()
 	var n int
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -48,7 +49,7 @@ func claimCount(t *testing.T, e *integration.SearchEnv, query string, args ...an
 	return n
 }
 
-func claimText(t *testing.T, e *integration.SearchEnv, query string) string {
+func claimText(t *testing.T, e *testworkspace.TwoTeams, query string) string {
 	t.Helper()
 	var out string
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -60,7 +61,7 @@ func claimText(t *testing.T, e *integration.SearchEnv, query string) string {
 	return out
 }
 
-func claimExec(t *testing.T, e *integration.SearchEnv, query string, args ...any) {
+func claimExec(t *testing.T, e *testworkspace.TwoTeams, query string, args ...any) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), query, args...)
@@ -72,14 +73,14 @@ func claimExec(t *testing.T, e *integration.SearchEnv, query string, args ...any
 }
 
 // claimStore is the owner-identity store as the app builds it.
-func claimStore(e *integration.SearchEnv) *capturemod.OwnerIdentityStore {
+func claimStore(e *testworkspace.TwoTeams) *capturemod.OwnerIdentityStore {
 	return compose.NewOwnerIdentityStore(e.Pool, contacts.NewStore(e.DB()))
 }
 
 // claimSeat is the member as the app sees them: a human seat holding the
 // grants the claim needs to archive a contact it may write.
-func claimSeat(e *integration.SearchEnv, user ids.UUID) context.Context {
-	return principal.WithActor(seatContext(e, user), principal.Principal{
+func claimSeat(user ids.UUID) context.Context {
+	return principal.WithActor(seatContext(user), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + user.String(), UserID: user,
 		SeatType: principal.SeatFull, Permissions: integration.AdminPerms,
 	})
@@ -87,9 +88,9 @@ func claimSeat(e *integration.SearchEnv, user ids.UUID) context.Context {
 
 // claimAsOwn declares the former address as the user's own, answering the question the
 // product asks first about an address a contact already holds.
-func claimAsOwn(t *testing.T, e *integration.SearchEnv, user ids.UUID) capturemod.OwnerIdentity {
+func claimAsOwn(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID) capturemod.OwnerIdentity {
 	t.Helper()
-	identity, err := claimStore(e).AddConfirmed(claimSeat(e, user), capturemod.IdentityKindAddress, claimedFormer, true)
+	identity, err := claimStore(e).AddConfirmed(claimSeat(user), capturemod.IdentityKindAddress, claimedFormer, true)
 	if err != nil {
 		t.Fatalf("claiming %s: %v", claimedFormer, err)
 	}
@@ -98,7 +99,7 @@ func claimAsOwn(t *testing.T, e *integration.SearchEnv, user ids.UUID) capturemo
 
 // claimProve connects a mailbox for the address, which is what proves it is the
 // member's own. A typed claim proves nothing.
-func claimProve(t *testing.T, e *integration.SearchEnv, user ids.UUID, address string) {
+func claimProve(t *testing.T, e *testworkspace.TwoTeams, user ids.UUID, address string) {
 	t.Helper()
 	claimExec(t, e, `INSERT INTO capture_connection (provider, user_id, status, account_label) VALUES ('graph', $1, 'connected', $2)`, user, address)
 }
@@ -131,30 +132,30 @@ func claimMintFormerContact(t *testing.T, env captureEnv) ids.UUID {
 	return id
 }
 
-func contactLinkCount(t *testing.T, e *integration.SearchEnv, contact ids.UUID) int {
+func contactLinkCount(t *testing.T, e *testworkspace.TwoTeams, contact ids.UUID) int {
 	t.Helper()
 	return claimCount(t, e, `SELECT count(*) FROM activity_link WHERE contact_id = $1`, contact)
 }
 
-func claimContactLive(t *testing.T, e *integration.SearchEnv, contact ids.UUID) bool {
+func claimContactLive(t *testing.T, e *testworkspace.TwoTeams, contact ids.UUID) bool {
 	t.Helper()
 	return claimCount(t, e, `SELECT count(*) FROM contact WHERE id = $1 AND archived_at IS NULL`, contact) == 1
 }
 
-func claimBuyerRows(t *testing.T, e *integration.SearchEnv) int {
+func claimBuyerRows(t *testing.T, e *testworkspace.TwoTeams) int {
 	t.Helper()
 	return claimCount(t, e, `SELECT count(*) FROM activity_participant WHERE address = $1`, claimedBuyer)
 }
 
 // claimProvenFormer proves the address and claims it, the way a member who
 // connected the mailbox does.
-func claimProvenFormer(t *testing.T, e *integration.SearchEnv) capturemod.OwnerIdentity {
+func claimProvenFormer(t *testing.T, e *testworkspace.TwoTeams) capturemod.OwnerIdentity {
 	t.Helper()
 	claimProve(t, e, e.Rep1, claimedFormer)
 	return claimAsOwn(t, e, e.Rep1)
 }
 
-func archiveRows(t *testing.T, e *integration.SearchEnv, contact ids.UUID) int {
+func archiveRows(t *testing.T, e *testworkspace.TwoTeams, contact ids.UUID) int {
 	t.Helper()
 	return claimCount(t, e, `SELECT count(*) FROM audit_log WHERE entity_type = 'contact' AND entity_id = $1 AND action = 'archive'`, contact)
 }
@@ -219,7 +220,7 @@ func TestATypedClaimOfACustomersAddressArchivesNothing(t *testing.T) {
 	}
 }
 
-func readableBy(reader context.Context, t *testing.T, e *integration.SearchEnv) []bool {
+func readableBy(reader context.Context, t *testing.T, e *testworkspace.TwoTeams) []bool {
 	t.Helper()
 	var ids_ []ids.UUID
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -247,7 +248,7 @@ func TestRefilingKeepsWhoMayReadTheMail(t *testing.T) {
 	env := newCaptureEnv(t)
 	e := env.e
 	claimMintFormerContact(t, env)
-	colleague := principal.WithActor(seatContext(e, e.Rep3), principal.Principal{
+	colleague := principal.WithActor(seatContext(e.Rep3), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.Rep3.String(), UserID: e.Rep3,
 		SeatType: principal.SeatFull, Permissions: integration.AdminPerms,
 	})
@@ -478,7 +479,7 @@ func TestAContactPublishedToTheWorkspaceIsLeftWhole(t *testing.T) {
 }
 
 // seedBulkMail links n more of the member's own captured messages to the contact.
-func seedBulkMail(t *testing.T, e *integration.SearchEnv, contact ids.UUID, n int) {
+func seedBulkMail(t *testing.T, e *testworkspace.TwoTeams, contact ids.UUID, n int) {
 	t.Helper()
 	claimExec(t, e, `
 		INSERT INTO activity (kind, subject, body, raw, direction, source_system, source_id, source, captured_by, counterparty_email)
@@ -549,7 +550,7 @@ func TestWithdrawingAClaimPutsTheContactAndItsMailBack(t *testing.T) {
 	audience := claimText(t, e, audiences)
 	identity := claimProvenFormer(t, e)
 
-	if err := claimStore(e).Remove(claimSeat(e, e.Rep1), identity.ID); err != nil {
+	if err := claimStore(e).Remove(claimSeat(e.Rep1), identity.ID); err != nil {
 		t.Fatalf("withdrawing the claim: %v", err)
 	}
 
@@ -594,7 +595,7 @@ func TestWithdrawingAClaimPutsAnOlderAddressBackInLowercase(t *testing.T) {
 	participants := claimCount(t, e, `SELECT count(*) FROM activity_participant WHERE contact_id = $1`, contact)
 	identity := claimProvenFormer(t, e)
 
-	if err := claimStore(e).Remove(claimSeat(e, e.Rep1), identity.ID); err != nil {
+	if err := claimStore(e).Remove(claimSeat(e.Rep1), identity.ID); err != nil {
 		t.Fatalf("withdrawing a claim over older rows: %v", err)
 	}
 	if n := claimCount(t, e, `SELECT count(*) FROM activity_participant WHERE contact_id = $1`, contact); n != participants {
@@ -614,12 +615,12 @@ func TestPuttingAWithdrawnClaimBackAsksAboutTheLiveContact(t *testing.T) {
 	contact := claimMintFormerContact(t, env)
 	identity := claimProvenFormer(t, e)
 	store := claimStore(e)
-	if err := store.Remove(claimSeat(e, e.Rep1), identity.ID); err != nil {
+	if err := store.Remove(claimSeat(e.Rep1), identity.ID); err != nil {
 		t.Fatalf("withdrawing the claim: %v", err)
 	}
 	links := contactLinkCount(t, e, contact)
 
-	if _, err := store.RestoreRemoval(claimSeat(e, e.Rep1), identity.ID); err == nil {
+	if _, err := store.RestoreRemoval(claimSeat(e.Rep1), identity.ID); err == nil {
 		t.Fatal("putting the claim back did not ask about the contact that holds the address")
 	}
 

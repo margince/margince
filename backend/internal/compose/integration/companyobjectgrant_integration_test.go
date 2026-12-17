@@ -112,7 +112,7 @@ func TestAProjectsCompanySectionIsServedWithTheCompanyGrant(t *testing.T) {
 // one.
 func TestAnIntroPathIsRefusedWithoutTheCompanyGrant(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	store := signalStore(e)
 	admin := e.adminSignals()
 
@@ -123,7 +123,7 @@ func TestAnIntroPathIsRefusedWithoutTheCompanyGrant(t *testing.T) {
 		t.Fatalf("resolve: %v", err)
 	}
 
-	narrow := signalActorWithout(e, ids.NewV7(), "company")
+	narrow := signalActorWithout(ids.NewV7(), "company")
 	if _, err := store.IntroPath(narrow, sigID, time.Now().UTC()); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("intro path for a seat with no company grant = %v, want ErrPermissionDenied", err)
 	}
@@ -131,7 +131,7 @@ func TestAnIntroPathIsRefusedWithoutTheCompanyGrant(t *testing.T) {
 
 // signalActorWithout is signalActor's seat minus the named objects, so a test
 // can isolate one grant without respelling the rest of the fixture.
-func signalActorWithout(e *SearchEnv, user ids.UUID, without ...string) context.Context {
+func signalActorWithout(user ids.UUID, without ...string) context.Context {
 	dropped := map[string]bool{}
 	for _, o := range without {
 		dropped[o] = true

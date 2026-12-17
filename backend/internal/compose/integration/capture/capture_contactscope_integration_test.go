@@ -21,7 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -32,7 +32,7 @@ import (
 // contactVisibility answers how a captured contact is scoped. It fails when
 // there is no such contact: a test that meant to find one and silently read the
 // empty string would pass for the wrong reason.
-func contactVisibility(t *testing.T, e *integration.SearchEnv, email string) string {
+func contactVisibility(t *testing.T, e *testworkspace.TwoTeams, email string) string {
 	t.Helper()
 	var visibility string
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -47,7 +47,7 @@ func contactVisibility(t *testing.T, e *integration.SearchEnv, email string) str
 }
 
 // contactOwnerOf answers whose the contact is.
-func contactOwnerOf(t *testing.T, e *integration.SearchEnv, email string) ids.UUID {
+func contactOwnerOf(t *testing.T, e *testworkspace.TwoTeams, email string) ids.UUID {
 	t.Helper()
 	var owner *ids.UUID
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -123,7 +123,7 @@ func TestAVerdictPromotesTheContactItJudged(t *testing.T) {
 
 // promoteByVerdict ensures the counterparty the way the verdict path does —
 // workspace-scoped, because something judged the sender.
-func promoteByVerdict(t *testing.T, e *integration.SearchEnv, email string, activityID ids.UUID) {
+func promoteByVerdict(t *testing.T, e *testworkspace.TwoTeams, email string, activityID ids.UUID) {
 	t.Helper()
 	store := contacts.NewStore(e.DB()).WithSenderStamp(activities.StampProvenSendersTx)
 	// The grants the verdict engine runs with: it mints and links records, and

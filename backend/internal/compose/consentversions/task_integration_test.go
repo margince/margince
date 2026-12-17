@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/consentversions"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -24,7 +24,7 @@ import (
 
 type consentVersionSeed struct{ Lead, Withdrawn bool }
 
-func seedConsentVersion(t *testing.T, e *integration.Env, seed consentVersionSeed) ids.UUID {
+func seedConsentVersion(t *testing.T, e *contactenv.Env, seed consentVersionSeed) ids.UUID {
 	t.Helper()
 	subject := e.SeedContact(t, "Consent subject", nil)
 	column := "contact_id"
@@ -50,14 +50,14 @@ func seedConsentVersion(t *testing.T, e *integration.Env, seed consentVersionSee
 	return id
 }
 
-func consentVersion(t *testing.T, e *integration.Env, id ids.UUID) string {
+func consentVersion(t *testing.T, e *contactenv.Env, id ids.UUID) string {
 	t.Helper()
 	return e.WsScalar(t, `SELECT COALESCE(policy_version, '<unknown>') FROM contact_consent WHERE id = $1`, id)
 }
 
 func TestConsentVersionTaskUsesOnlyTheMatchingLatestProof(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	contact, lead := seedConsentVersion(t, e, consentVersionSeed{}), seedConsentVersion(t, e, consentVersionSeed{Lead: true})
 	withdrawal := seedConsentVersion(t, e, consentVersionSeed{Withdrawn: true})
@@ -126,7 +126,7 @@ func TestConsentVersionTaskUsesOnlyTheMatchingLatestProof(t *testing.T) {
 
 func TestConsentVersionTaskRollsBackWithItsExecutorTransaction(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	id := seedConsentVersion(t, e, consentVersionSeed{})
 	abort := errors.New("abort the batch")
@@ -160,7 +160,7 @@ func TestConsentVersionTaskRollsBackWithItsExecutorTransaction(t *testing.T) {
 
 func TestConsentVersionTaskBoundsItsEstimateAndPagesPastUnknownProof(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	for range 3 {
 		seedConsentVersion(t, e, consentVersionSeed{Withdrawn: true})
@@ -205,7 +205,7 @@ func TestConsentVersionTaskBoundsItsEstimateAndPagesPastUnknownProof(t *testing.
 	}
 }
 
-func consentVersionEngine(ctx context.Context, t *testing.T, e *integration.Env, task datatask.Task) (*datatask.Engine, *time.Time) {
+func consentVersionEngine(ctx context.Context, t *testing.T, e *contactenv.Env, task datatask.Task) (*datatask.Engine, *time.Time) {
 	t.Helper()
 	now := clocktest.Now(t)
 	engine, err := datatask.New(e.Pool, []datatask.Task{task}, "test", func() time.Time { return now }, func(context.Context, pgx.Tx, datatask.Progress) error { return nil })

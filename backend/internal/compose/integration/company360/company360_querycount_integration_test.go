@@ -27,7 +27,8 @@ import (
 
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/installseam"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -117,12 +118,12 @@ func tracedPool(t *testing.T, tracer pgx.QueryTracer) *pgxpool.Pool {
 
 func TestCompany360CostDoesNotGrowWithTheAccount(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 
 	// One pipeline for both accounts: the fixture seeds the workspace
 	// default, and seeding it twice is a conflict, not a second pipeline.
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 	small := seedAccount(t, e, owner, "Small Account", 1, pipeline, stage)
 	large := seedAccount(t, e, owner, "Large Account", 12, pipeline, stage)
 
@@ -130,7 +131,7 @@ func TestCompany360CostDoesNotGrowWithTheAccount(t *testing.T) {
 	pool := tracedPool(t, tracer)
 	traced := database.BindTo(pool, ids.From[ids.WorkspaceKind](e.WS))
 	svc := company360svc.NewService(pool, contacts.NewStore(traced),
-		deals.NewStore(traced, installseam.Deals()), integration.ProjectsStore(traced),
+		deals.NewStore(traced, installseam.Deals()), recordfixture.ProjectsStore(traced),
 		approvals.NewService(traced), func() time.Time { return company360Clock })
 	ctx := e.Admin()
 
@@ -178,7 +179,7 @@ func TestCompany360CostDoesNotGrowWithTheAccount(t *testing.T) {
 	// At the present the strength fold reads the dates each contact stores.
 	// The page then spends fewer statements than at a past instant.
 	present := company360svc.NewService(pool, contacts.NewStore(traced),
-		deals.NewStore(traced, installseam.Deals()), integration.ProjectsStore(traced),
+		deals.NewStore(traced, installseam.Deals()), recordfixture.ProjectsStore(traced),
 		approvals.NewService(traced), time.Now)
 	before = tracer.total()
 	if _, err := present.Assemble(ctx, large); err != nil {
@@ -192,7 +193,7 @@ func TestCompany360CostDoesNotGrowWithTheAccount(t *testing.T) {
 
 // seedAccount builds one company with n employed contacts (each with
 // an interaction, so strength is real work) and n open deals.
-func seedAccount(t *testing.T, e *integration.Env, owner *pgx.Conn, name string, n int,
+func seedAccount(t *testing.T, e *recordfixture.Env, owner *pgx.Conn, name string, n int,
 	pipeline ids.PipelineID, stage ids.StageID,
 ) ids.CompanyID {
 	t.Helper()
@@ -201,9 +202,9 @@ func seedAccount(t *testing.T, e *integration.Env, owner *pgx.Conn, name string,
 		contact := e.SeedContact(t, name+" contact", &e.Rep1)
 		e.WsExec(t, `INSERT INTO relationship (kind, contact_id, company_id, source, captured_by)
 			VALUES ('employment', $1, $2, 'manual', 'human:x')`, contact, company)
-		activity := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by)
+		activity := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by)
 			VALUES ($1, 'email', 'touch', '2026-05-28T09:00:00Z', 'inbound', 'manual', 'human:x')`)
-		integration.LinkActivity(t, owner, activity, "contact", contact)
+		recordfixture.LinkActivity(t, owner, activity, "contact", contact)
 
 		deal := e.SeedDeal(t, name+" deal", pipeline, stage, &e.Rep1)
 		e.WsExec(t, `UPDATE deal SET company_id = $2 WHERE id = $1`, deal, company)

@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -78,7 +78,7 @@ func TestASecondMailboxDeliveringKnownMailStoresNoContentAndStaysWithinItsBudget
 	}
 }
 
-func tableCounts(t *testing.T, e *integration.SearchEnv, tables []string) map[string]int {
+func tableCounts(t *testing.T, e *testworkspace.TwoTeams, tables []string) map[string]int {
 	t.Helper()
 	counts := make(map[string]int, len(tables))
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

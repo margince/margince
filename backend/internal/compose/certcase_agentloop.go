@@ -210,6 +210,7 @@ type agentLoopCase struct {
 	job      runner.Job
 	tools    agentLoopToolSurface
 	expected string
+	home     homeExpectation
 }
 
 // agentLoopRun is a run as Output carries it: what the judge grades, and the

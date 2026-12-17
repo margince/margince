@@ -48,7 +48,7 @@ store writes, which step 3 needs: [explanation/write-backbone.md](../explanation
    no archive needs none either, because its kind has no archive.
    `TestEveryRequestIdStatesTheRecordItNames` fails an id without it.
 
-   `TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice1` and its two sibling tests then send the write
+   `TestEveryWriteOnAnArchivedRecordAnswersArchivedSlice1` and its three sibling tests then send the write
    twice: on a live record and on an archived one. The archived one must answer `409 record_archived`.
 
    When the sampled request cannot reach a live record, add the missing fields in `censusRequestFixes`. Some

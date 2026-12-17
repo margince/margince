@@ -143,13 +143,12 @@ type Record struct {
 	// record without them predates the product default being applied here.
 	CandidateUpstream *ai.OpenRouterRouting `json:"candidate_upstream,omitempty"`
 	JudgeUpstream     *ai.OpenRouterRouting `json:"judge_upstream,omitempty"`
-	// WireRule is the provider's wire translation the runs went through
-	// (ai.WireRule), absent for a provider that declares none.
-	WireRule string `json:"wire_rule,omitempty"`
-	// ThinkingLevel is the candidate binding's own `thinking_level`, absent where
-	// it names none. It changes how the model answers, so a record carrying one
-	// speaks only for a preset whose rung sets the same level.
+	WireRule          string                `json:"wire_rule,omitempty"` // ai.WireRule the runs went through; absent where none is declared
+	// ThinkingLevel is the candidate binding's own `thinking_level`, and TaskThinking
+	// the per-task level a THINKING= run sent. Each changes how the model answers,
+	// so a record speaks only for the same levels; a TaskThinking one stays out of records/.
 	ThinkingLevel string `json:"thinking_level,omitempty"`
+	TaskThinking  string `json:"task_thinking,omitempty"`
 	// SiteThinking is each site's thinking floor from api/ai-tasks.yaml, on a
 	// rung whose adapter maps one (ai.SiteThinkingLevels). It names the floor
 	// ASKED, not the wire sent: a model already thinking deeper is sent nothing

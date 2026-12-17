@@ -26,7 +26,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -56,7 +56,7 @@ type mailRow struct {
 }
 
 // capturedMailRows answers every captured email, oldest first.
-func capturedMailRows(t *testing.T, e *integration.SearchEnv) []mailRow {
+func capturedMailRows(t *testing.T, e *testworkspace.TwoTeams) []mailRow {
 	t.Helper()
 	var out []mailRow
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -225,7 +225,7 @@ func TestTheSeatsOwnRowNamesItsOwnProviderOriginal(t *testing.T) {
 }
 
 // rawOriginalOf answers the provider original one activity names.
-func rawOriginalOf(t *testing.T, e *integration.SearchEnv, activityID ids.UUID) ids.UUID {
+func rawOriginalOf(t *testing.T, e *testworkspace.TwoTeams, activityID ids.UUID) ids.UUID {
 	t.Helper()
 	var raw *ids.UUID
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
