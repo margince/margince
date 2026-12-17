@@ -16,7 +16,11 @@ import { mostSpecificFirst, RecordLinkChips } from "./recordlinks";
 import { useTaskDueWords } from "./taskdetailmeta";
 import { TaskDetailTitle } from "./taskdetailtext";
 import { TaskDueDatePick } from "./taskduedatepick";
-import { TaskNextStepsPending, useTaskNextSteps } from "./tasknextsteps";
+import {
+  type TaskContactMode,
+  TaskNextStepsPending,
+  useTaskDetailSteps,
+} from "./tasknextsteps";
 import { TaskQuickActions } from "./taskquickactions";
 import { TaskReminderLines, useRemindsReader } from "./taskreminder";
 import type { useTaskUpdate } from "./taskwrite";
@@ -130,12 +134,14 @@ function TaskHomeLinks({
  * step, and More holds the rest: log, the other ways, move, snooze, remind.
  */
 export function TaskHomeVerbs({
+  contactMode,
   task,
   canAct,
   update,
   own,
   onLog,
 }: Readonly<{
+  contactMode?: TaskContactMode;
   task: Activity;
   canAct: boolean;
   update: ReturnType<typeof useTaskUpdate>;
@@ -143,7 +149,7 @@ export function TaskHomeVerbs({
   onLog: () => void;
 }>) {
   const t = useT();
-  const next = useTaskNextSteps(task, false, true);
+  const next = useTaskDetailSteps(task, contactMode);
   const reminds = useRemindsReader(task.assignee_id);
   const [moving, setMoving] = useState(false);
   if (!canAct && next.steps === null && !next.others) return null;

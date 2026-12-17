@@ -48,7 +48,11 @@ import { CallLogInline, useCallLogFor } from "./calllog.host";
 import { useCompleteTask } from "./taskcomplete";
 import { MeetingBriefLink, TaskDetailFootnote } from "./taskdetailfoot";
 import { TaskDetailMeta } from "./taskdetailmeta";
-import { TaskNextStepsPending, useTaskNextSteps } from "./tasknextsteps";
+import {
+  type TaskContactMode,
+  TaskNextStepsPending,
+  useTaskDetailSteps,
+} from "./tasknextsteps";
 import { taskOriginKey } from "./taskorigin";
 import { TaskOutcomeForm } from "./taskoutcome";
 import { TaskQuickActions } from "./taskquickactions";
@@ -183,7 +187,7 @@ export function TaskDetailPanel({
   home,
 }: Readonly<{
   personal?: boolean;
-  contactMode?: "menu" | "none";
+  contactMode?: TaskContactMode;
   activityId: string;
   // An archived company takes no new activity, so the verbs below would only
   // be refused server-side — omitted here rather than disabled and left
@@ -258,6 +262,7 @@ export function TaskDetailPanel({
             )}
             {!logging && home && !elsewhere && (
               <TaskHomeVerbs
+                contactMode={contactMode}
                 task={task}
                 canAct={canAct}
                 update={update}
@@ -343,18 +348,13 @@ function TaskDetailVerbs({
   task: Activity;
   canAct: boolean;
   update: ReturnType<typeof useTaskUpdate>;
-  contactMode?: "menu" | "none";
+  contactMode?: TaskContactMode;
   own: React.RefObject<HTMLSpanElement | null>;
   onLog: () => void;
 }>) {
   const t = useT();
   // The type's own step is the panel's one filled verb, so Done steps back.
-  const next = useTaskNextSteps(
-    contactMode === "none" ? undefined : task,
-    false,
-    true,
-    contactMode === "menu",
-  );
+  const next = useTaskDetailSteps(task, contactMode);
   if (!canAct && next.steps === null && !next.others) return null;
   return (
     <div className="task-detail-verbs">

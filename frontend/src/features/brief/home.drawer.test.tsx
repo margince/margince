@@ -28,6 +28,8 @@ import {
   MEETING_ID,
   stubWithMeetingRead,
 } from "../../testing/meetingoutcome.testkit";
+import { meFixture, WRITES_RECORDS } from "../../testing/mefixture";
+import { recordNamesRoutes } from "../../testing/recordnames.testkit";
 import { BriefScreen } from "./brief";
 
 vi.mock("./brief.deferred", async (importOriginal) => ({
@@ -771,3 +773,107 @@ it("opens Focus in review order including a private check and returns to the pap
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(screen.getAllByText(/Ask the owner first/).length).toBeGreaterThan(0);
 });
+
+const CONTACT_ID = "00000000-0000-4000-8000-0000000000c1";
+
+/** A reach-out task on Home, as a private check, a promise, or plain work. */
+function stubReachOut(mode: "check" | "promise" | "plain") {
+  const row = {
+    ...task("t1", "Call back Alice"),
+    ...(mode === "promise" && {
+      promise_recipients: [
+        {
+          claim_id: "claim",
+          contact_id: CONTACT_ID,
+          display_name: "Alice",
+          status: "open" as const,
+        },
+      ],
+    }),
+  };
+  stubApi({
+    // A writer, so the drawer offers its verbs at all.
+    "GET /me": () =>
+      jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),
+    "GET /installation/settings": () => jsonResponse(emptyPage),
+    ...recordNamesRoutes({ contact: { [CONTACT_ID]: "Alice Brandt" } }),
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals([], [row], {
+          review: {
+            coverage: "complete",
+            first: "activity:t1",
+            decisions: [
+              {
+                obligation: "activity:t1",
+                action: mode === "check" ? "check" : "act",
+                why: "Alice asked for a call back.",
+              },
+            ],
+          },
+        }),
+      ),
+    "GET /activities/t1": () =>
+      jsonResponse({
+        id: "t1",
+        kind: "task",
+        writable: true,
+        subject: "Call back Alice",
+        task_type: "reach_out",
+        occurred_at: "2026-09-13T08:00:00Z",
+        is_done: false,
+        version: 1,
+        links: [{ entity_type: "contact", entity_id: CONTACT_ID }],
+      }),
+    [`GET /contacts/${CONTACT_ID}`]: () =>
+      jsonResponse({
+        id: CONTACT_ID,
+        full_name: "Alice Brandt",
+        primary_email: "alice@example.com",
+        phones: [{ id: "ph-1", phone: "+49 30 1234567", is_primary: true }],
+        archived_at: null,
+      }),
+  });
+}
+
+/** Every way to reach the task's contact the drawer shows right now. */
+const contactWays = () =>
+  screen.queryAllByRole("link", {
+    name: new RegExp(
+      `^(${en["record.verb.call"]}|${en["record.verb.email"]}|${en["task.next.openContact"]})$`,
+    ),
+  });
+
+it.each([
+  ["plain work", "plain", true, true],
+  ["a private check", "check", false, false],
+  ["a promise", "promise", false, true],
+] as const)(
+  "offers %s's contact ways in the Home drawer as its contact mode says",
+  async (_, mode, inRow, inMore) => {
+    stubReachOut(mode);
+    render(<BriefScreen />);
+    const { user } = await openDrawer();
+    const panel = await waitFor(() => {
+      const home = document.querySelector<HTMLElement>(".home-task");
+      if (!home?.querySelector(".task-home-verbs"))
+        throw new Error("the panel has no task verbs yet");
+      return home;
+    });
+    await waitFor(() =>
+      expect(
+        panel.querySelector(".task-home-verbs .task-next-pending"),
+      ).toBeNull(),
+    );
+    const row = within(panel).queryAllByRole("link", {
+      name: en["record.verb.call"],
+    });
+    expect(row.length > 0).toBe(inRow);
+    // Each mode still lets the reader finish the task.
+    within(panel).getByRole("button", { name: en["tasks.complete"] });
+    await user.click(
+      within(panel).getByRole("button", { name: en["tasks.more"] }),
+    );
+    expect(contactWays().length > 0).toBe(inMore);
+  },
+);
