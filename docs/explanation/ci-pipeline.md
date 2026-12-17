@@ -491,7 +491,7 @@ What each job of `ci.yml` checks: [ci-jobs.md](../reference/ci-jobs.md). `determ
 - **`deterministic-gates (unit)` stages `crm-hello` last.** After the merge gate it copies the fixture
   into `extensions/`, then runs the composed build, the tests of `cmd/` and every unit's own tests. Its
   coverage profile goes to `sonarcloud`, because the shard profiles cannot reach a unit's module.
-- **`INTEGRATION_JOBS=8`** and **`LANE_TEST_PARALLEL=1`**: 8 packages at once, one test each. More tests at once measured slower on a 4-core runner, and 16 jobs ran out of memory. A local run keeps 3 tests at once.
+- **`INTEGRATION_JOBS=8`**, **`LANE_TEST_PARALLEL=1`** and **`LANE_ADMIN_CONNS=6`**: 8 packages at once, one test each; a local run keeps 3 tests at once. On a 4-core runner, 2 or 3 tests at once were no faster, and the largest requests passed their time limit. 16 jobs ran out of memory. Each `DROP DATABASE` waits for a checkpoint, and drops that wait together share one. So each package drops on five connections and copies on one more, which measured 8% faster than three. A `WAL_LOG` copy, with no checkpoint, measured slower than `FILE_COPY`.
 - **`deterministic-gates (unit)` and `deterministic-gates (solo)` measure coverage** when the integration
   lane runs, since the shards run only the integration packages. Go caches no run with `-shuffle`, so
   this costs one pass over the tests, where a separate job ran every package again. A local run

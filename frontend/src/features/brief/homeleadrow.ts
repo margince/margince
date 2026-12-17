@@ -57,7 +57,8 @@ export function replyTimerText(
 
 /** The row's one sentence, from its state, or the task the lead waits on. */
 export function leadSentence(row: HomeLeadRow, t: Translator): string {
-  const reason = row.assessment_reason?.trim();
+  const why = row.assessment_reason?.trim();
+  const reason = why ? (leadAssessment(row, t)?.driver ?? why) : undefined;
   const task = row.state === "attempt_due" && row.next_attempt?.subject;
   if (task)
     return reason && reason !== task ? [task, reason].join(" · ") : task;

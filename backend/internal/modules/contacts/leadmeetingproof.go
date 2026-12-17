@@ -46,7 +46,7 @@ func meetingProofSQL(alias, leadRef string) string {
 // meetingCountsSQL keeps the activity rows under alias a lead's meeting proof
 // reads. A transcript of another meeting proves nothing beside it.
 func meetingCountsSQL(alias string) string {
-	return "NOT " + meetingoutcome.RecordsMeetingSQL(alias)
+	return "(NOT " + meetingoutcome.RecordsMeetingSQL(alias) + " AND NOT " + relstrength.GuestInvitationSQL(alias) + ")"
 }
 
 // leadDeclinedSQL is whether the lead leadRef names answered the calendar

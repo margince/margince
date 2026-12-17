@@ -5435,9 +5435,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "co.suggest.commitment.overdueAtLeast": "{count}+ quá hạn",
   "co.suggest.commitment.openAtLeast": "{count}+ đang mở",
   "co.deals.title": "Deal",
-  "co.deals.empty": "Công ty này không có deal nào đang mở.",
+  "co.deals.empty": "Công ty này không có deal nào đang mở hoặc đã chốt.",
+  "co.deals.emptyOpen": "Công ty này không có deal nào đang mở.",
   "co.deals.wonLifetime": "Đã chốt đến nay",
   "co.deals.lost": "Deal thua",
+  "co.deals.moreWon": "Xem thêm deal đã chốt của công ty này",
   "co.deals.noStage": "Chưa có giai đoạn",
   "co.deals.col.deal": "Deal",
   "co.deals.col.stage": "Giai đoạn",
@@ -5811,6 +5813,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Chưa tạo việc từ các kết quả này. Xem lại nguồn và phản hồi sau đó trước khi thêm việc tiếp theo từ hồ sơ liên kết.",
   "commitment.review.noPromiser":
     "Không thể hỏi đồng nghiệp đã đưa ra cam kết này, nên không hỏi ai.",
+  "commitment.review.calendarNotice":
+    "Thông báo lịch họp chưa đủ để xác nhận cam kết.",
   "commitment.review.historical": "Cam kết cũ không có hạn chót hiện tại.",
   "commitment.review.beforeBaseline":
     "Gửi trước ngày hộp thư này bắt đầu gợi ý cam kết.",
@@ -6473,6 +6477,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.bulkOwnerPick": "Chọn người chịu trách nhiệm",
   "lead.bulkAssign": "Giao",
   "lead.bulkReturn": "Trả về hàng chờ",
+  "lead.reviewArchive": "Xem lại trước khi chuyển vào kho lưu trữ",
+  "lead.confirmArchive": "Loại và chuyển vào kho lưu trữ",
+  "lead.archiveHint":
+    "Những lead này đã được nhập hơn 60 ngày trước và chưa có hoạt động nào được ghi nhận. Chọn lead cần kiểm tra và lý do. Không lead nào tự động chuyển vào kho lưu trữ.",
+  "lead.archiveBody":
+    "Các lead đã chọn sẽ bị gỡ khỏi danh sách công việc và danh sách chọn tay, đồng thời mất các thẻ. Bạn có thể mở lại từng lead. Những lead thay đổi sau khi xem lại sẽ được bỏ qua.",
+  "lead.archiveChanged":
+    "L\u1ef1a ch\u1ecdn \u0111\u00e3 thay \u0111\u1ed5i. H\u00e3y \u0111\u00f3ng c\u1eeda s\u1ed5 v\u00e0 xem l\u1ea1i c\u00e1c m\u1ee5c.",
+  "lead.archiveSkipped_one":
+    "Đã bỏ qua {count} lead. Hãy kiểm tra các lead còn lại.",
+  "lead.archiveSkipped_other":
+    "Đã bỏ qua {count} lead. Hãy kiểm tra các lead còn lại.",
   "lead.bulkDisqualify": "Lo\u1ea1i",
   "lead.bulkDisqualifyTitle_one": "Loại 1 lead?",
   "lead.bulkDisqualifyTitle_other": "Loại {count} lead?",
@@ -6581,6 +6597,17 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.terminalPromoted": "Đủ điều kiện. Lead này ở chế độ chỉ xem.",
   "lead.terminalMerged": "Đã gộp. Lead này ở chế độ chỉ xem.",
   "lead.terminalArchived": "Trong kho lưu trữ. Lead này ở chế độ chỉ xem.",
+  "lead.intent.buyer": "Nhu cầu mua",
+  "lead.intent.nonSales": "Liên hệ ngoài bán hàng",
+  "lead.intent.vendor": "Chào bán",
+  "lead.intent.recruitment": "Tuyển dụng",
+  "lead.intent.spam": "Có thể là thư rác",
+  "lead.intent.unclear": "Chưa rõ nhu cầu",
+  "lead.intent.reviewDeal": "Xem xét tạo deal",
+  "lead.intent.withdrawn":
+    "Đề xuất deal không còn hiệu lực. Hãy kiểm tra hoạt động gần nhất trước khi xác nhận.",
+  "lead.intent.dealOptions":
+    "Xem các lựa chọn cho liên hệ và deal. Chỉ khi bạn xác nhận thì thay đổi mới có hiệu lực.",
   "lead.assessment.dormant": "Tạm lắng",
   "lead.assessment.dormantWhy":
     "Lead đã nhập chưa có hoạt động hay việc cần làm nào.",
@@ -6620,6 +6647,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.shortfall.noTitle": "Chưa ghi nhận chức danh.",
   "lead.shortfall.titleNotSenior":
     "“{title}” không phải chức danh cấp cao mà mô hình nhận ra.",
+  "lead.scoreReplyUnconfirmed":
+    "Điểm đã lưu tính cả một phản hồi chưa được xác nhận.",
   "lead.scoreNotStoredYet":
     "Chưa lưu phần phân tích của điểm này. Lần cập nhật tới sẽ hiển thị.",
   "lead.scoreLoading": "Đang tải các yếu tố tính điểm…",
@@ -6868,10 +6897,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Deal đã đóng, nên {stage} cố định con số này.",
   "deal.winProbability.reason.you": "Bạn đã đặt con số này thủ công.",
   "deal.winProbability.reason.colleague": "{name} đã đặt con số này thủ công.",
-  "deal.winProbability.reason.human":
-    "Một đồng nghiệp đã đặt con số này thủ công.",
+  "deal.winProbability.reason.human": "Con số này được đặt thủ công.",
   "deal.winProbability.reason.stageGives":
-    "Nếu không, {stage} đưa ra {percent}.",
+    "Mức đã đặt cho {stage} là {percent}.",
   "deal.winProbability.reason.margince": "Margince đã đặt con số này.",
   "deal.winProbability.reason.marginceRule":
     "Margince có thể hạ xác suất không ai đặt thủ công khi deal im lặng hoặc email cho thấy khả năng thấp hơn.",
@@ -6879,6 +6907,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.winProbability.reason.clear": "Xóa con số để theo lại giai đoạn.",
   "deal.winProbability.reason.stageNamed": "giai đoạn {name}",
   "deal.winProbability.reason.stageUnnamed": "giai đoạn của deal",
+  "deal.winChance.unavailable": "Không có thông tin về cách tính tỷ lệ này.",
+  "deal.winChance.noEvidence":
+    "Không có deal đã đóng nào từ giai đoạn này được dùng để dự báo.",
+  "deal.winChance.blended":
+    "Kết hợp mức đã đặt cho giai đoạn với các kết quả này cho tỷ lệ {percent}.",
+  "deal.winChance.atReview": "Dự báo tại lần đánh giá gần nhất.",
   "deal.winChance.typed": "Được đặt ở mức {percent} cho {stage}.",
   "deal.winChance.evidence_one":
     "{count} deal từ đây đã đóng, {percent} thắng.",
@@ -6955,10 +6989,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.question.obligation.next": "Tiếp theo: {what}",
   "deal.question.obligation.nothingDated": "Chưa có việc nào có hạn",
   "deal.verdict.noNextStep": "Chưa thống nhất bước tiếp theo",
-  "deal.value.probability.stage": "Mặc định của giai đoạn",
-  "deal.value.probability.human": "Do {name} đặt",
-  "deal.value.probability.humanUnnamed": "Đặt thủ công",
-  "deal.value.probability.margince": "Do Margince đặt",
   "deal.value.probability": "Xác suất {percent}",
   "deal.value.closeProvisional": "Ngày chốt là tạm thời",
   "deal.value.closeSet": "Ngày chốt {date}",
@@ -22707,6 +22737,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "projectCompanies.detachTitle": "Gỡ công ty khỏi dự án?",
   "projectCompanies.detachConfirm": "Gỡ công ty",
   "projectCompanies.searchLabel": "Tìm công ty theo tên",
+  "projectCompanies.empty": "Không có công ty nào để hiển thị",
   "projectRole.customer": "Khách hàng",
   "projectRole.partner": "Đối tác",
   "projectRole.subcontractor": "Nhà thầu phụ",
@@ -22881,6 +22912,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Deal này đã gắn với {project}, nhưng dự án chưa sang giai đoạn triển khai. Chuyển ngay?",
   "deal.startDeliveryBody":
     "Deal này đã chốt và chưa gắn dự án. Gắn vào {project} và chuyển dự án sang triển khai?",
+  "deal.startDeliveryNoProject":
+    "Deal này đã chốt và công ty không có dự án nào đang hoạt động. Hãy bắt đầu triển khai bằng một dự án mới cho deal này.",
+  "deal.startDeliveryNoRight":
+    "Deal này đã chốt và công ty không có dự án nào đang hoạt động. Ai có quyền tạo dự án thì có thể bắt đầu triển khai.",
+  "deal.startDeliveryChoose":
+    "Deal này đã chốt và chưa thuộc dự án nào. Chọn dự án để triển khai hoặc bắt đầu một dự án mới.",
+  "deal.startDeliveryChooseNoRight":
+    "Deal này đã chốt và chưa thuộc dự án nào. Chọn dự án để triển khai.",
+  "deal.startDeliveryPick": "Dự án",
+  "deal.startDeliveryPickPlaceholder": "Chọn một dự án",
+  "deal.startDeliveryNew": "Dự án mới",
+  "deal.startDeliveryNewTitle": "Bắt đầu triển khai bằng một dự án mới",
   "deal.offers.rowTitle": "{number} · phiên bản {revision}",
   "deal.offers.rowSub": "Tạo ngày {date} · chưa thuế {net}",
   "deal.committee.seatSub": "{role} · {engagement}",

@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package homereview
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestDealSuggestionsRequireTheBuyersOwnRequest(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	const request = "Please quote the\nwarehouse rollout."
+	const quote = "quote the warehouse rollout"
+	for _, tc := range []struct {
+		name, kind, evidence, intent, passage, wantIntent string
+		wantDeal                                          bool
+	}{
+		{"specific scope", "lead", request, "buyer", quote, "buyer", true},
+		{"outbound only", "lead", "", "buyer", quote, "unclear", false},
+		{"uncited", "lead", request, "buyer", "", "buyer", false},
+		{"fragment", "lead", request, "buyer", "the", "buyer", false},
+		{"wrong enquiry", "lead", request, "buyer", "budget for training", "buyer", false},
+		{"vendor", "lead", request, "vendor", quote, "vendor", false},
+		{"hiring", "lead", request, "recruitment", quote, "recruitment", false},
+		{"prospect", "lead", "", "prospect", quote, "prospect", false},
+		{"guest appearance", "lead", "", "non_sales", quote, "non_sales", false},
+		{"spam", "lead", request, "spam", quote, "spam", false},
+		{"unrecognized", "lead", request, "hot", quote, "unclear", false},
+		{"non-lead", "task", request, "buyer", quote, "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			in := Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "current", Facts: []Fact{
+				{ID: "subject", Kind: tc.kind, Summary: "Seller sent: quote the warehouse rollout. Budget for training.", BuyerEvidence: []string{tc.evidence}, Obligation: true},
+			}}
+			r, err := Prepare(in, now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			answer := json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send the promised diagram today.","review":"","lead_intent":"` + tc.intent + `","suggest_deal":true,"deal_quote":"` + tc.passage + `"}]}`)
+			out, err := r.Accept(answer)
+			if err != nil || out.First != "subject" || out.Partial || len(out.Decisions) != 1 {
+				t.Fatalf("lost the promise: %+v, %v", out, err)
+			}
+			if d := out.Decisions[0]; d.LeadIntent != tc.wantIntent || d.SuggestDeal != tc.wantDeal || d.Action != "act" {
+				t.Fatalf("wrong classification: %+v", d)
+			}
+			if _, err := r.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"Vendor.","review":"","lead_intent":"vendor"}]}`)); err == nil {
+				t.Fatal("intent overrode an obligation")
+			}
+		})
+	}
+}
+
+func TestLeadSuggestionReusedOnlyWhileTheEvidenceIsVisible(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	in := Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "current", Facts: []Fact{
+		{ID: "lead", Kind: "lead", BuyerEvidence: []string{"Tuesday works.", "Budget for the rollout?"}},
+	}}
+	r, err := Prepare(in, now)
+	if err != nil || !strings.Contains(r.Evidence, `"buyer_evidence":["Tuesday works.","Budget for the rollout?"]`) {
+		t.Fatalf("missing enquiry: %v", err)
+	}
+	out, err := r.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"Discuss scope.","review":"","lead_intent":"buyer","suggest_deal":true,"deal_quote":"Budget for the rollout?"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := json.Marshal(out)
+	if err != nil || strings.Contains(string(saved), "Budget for") || strings.Contains(string(saved), "deal_quote") {
+		t.Fatalf("raw quotation persisted: %s, %v", saved, err)
+	}
+	if err := json.Unmarshal(saved, &in.Prior); err != nil {
+		t.Fatal(err)
+	}
+	next := now.AddDate(0, 0, 1)
+	in.Day = next.Format(time.DateOnly)
+	r, err = Prepare(in, next)
+	if err != nil || r.NeedsModel() {
+		t.Fatalf("unchanged lead sent for another assessment: %v", err)
+	}
+	cached, err := r.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
+	if err != nil || len(cached.Decisions) != 1 || !cached.Decisions[0].SuggestDeal || cached.Decisions[0].LeadIntent != "buyer" {
+		t.Fatalf("lost validated assessment: %+v %v", cached, err)
+	}
+	in.Facts[0].BuyerEvidence = nil
+	r, err = Prepare(in, next)
+	if err != nil || !r.NeedsModel() || strings.Contains(r.Evidence, "rollout") {
+		t.Fatalf("a hidden enquiry still authorized a deal: %v", err)
+	}
+}
+
+func TestWithheldLeadDoesNotSpendAnotherReviewUntilEvidenceChanges(t *testing.T) {
+	now := time.Date(2026, 6, 15, 10, 0, 0, 0, time.UTC)
+	in := Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "first", Facts: []Fact{{ID: "lead:a", Kind: "lead", Summary: "Withheld"}}}
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"unknown","why":"The message is withheld.","review":"","lead_intent":"unclear"}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.Prior = &saved
+	in.Revision = "other work changed"
+	again, err := Prepare(in, now)
+	if err != nil || again.NeedsModel() {
+		t.Fatalf("repeated unchanged review: %v", err)
+	}
+	in.Facts[0].BuyerEvidence = []string{"Please quote the network audit."}
+	changed, err := Prepare(in, now)
+	if err != nil || !changed.NeedsModel() {
+		t.Fatalf("new message not reviewed: %v", err)
+	}
+}

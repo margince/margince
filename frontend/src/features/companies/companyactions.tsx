@@ -5,6 +5,7 @@ import { useAddedNotice } from "../../components/addednotice";
 import { CreateAction, type CreateField } from "../../components/create";
 import { amountField, currencyField } from "../../components/currencyfield";
 import { useDealCreateFields } from "../../components/dealcreatefields";
+import { useProjectCreateForm } from "../../components/projectcreateform";
 import { useOwnerPicker } from "../../components/recordowners";
 import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
@@ -17,7 +18,6 @@ import {
 } from "../../lib/pipelines.queries";
 import { unwrap } from "../../lib/problem";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
-import { useProjectCreateForm } from "../projects/projects.create";
 
 /**
  * NewDealAction opens a deal on THIS company.

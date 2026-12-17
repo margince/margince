@@ -352,6 +352,7 @@ func (h Handlers) DisqualifyLead(w http.ResponseWriter, r *http.Request, id crmc
 			in.ReasonID = &reason
 		}
 		in.Note = req.Note
+		in.DormantVersion = req.DormantVersion
 	}
 	lead, err := h.store.DisqualifyLead(r.Context(), pathID[ids.LeadKind](id), in)
 	if err != nil {

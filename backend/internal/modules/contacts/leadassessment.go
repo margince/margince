@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
@@ -77,28 +78,35 @@ type leadAssessment struct {
 	capture                                    *time.Time
 	last, inbound, outbound, failed, automatic *time.Time
 	activityIDs                                []ids.UUID
+	inboundIDs                                 []ids.UUID
+	upcoming                                   *ids.UUID
 }
 
 func (v *leadAssessment) scan() pgtype.CompositeFields {
-	return pgtype.CompositeFields{&v.clean, &v.imported, &v.capture, &v.last, &v.inbound, &v.outbound, &v.failed, &v.automatic, &v.activityIDs}
+	return pgtype.CompositeFields{&v.clean, &v.imported, &v.capture, &v.last, &v.inbound, &v.outbound, &v.failed, &v.automatic, &v.activityIDs, &v.inboundIDs, &v.upcoming}
 }
 
 // Home also needs the latest citations. Both reads use the same activity
 // scan and exclude copies to a lead from the conversation clocks.
 func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string {
 	if !auth.ReadGranted(ctx, "activity") {
-		return `ROW(NULL::boolean,FALSE,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::uuid[])`
+		return `ROW(NULL::boolean,FALSE,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::uuid[],NULL::uuid[],NULL::uuid)`
 	}
 	asOf := storekit.SQLf("$%d::timestamptz", arg(slaNow(ctx)))
-	citations := "NULL::uuid[]"
+	begun := occurredday.BegunSQL("a", asOf)
+	citations := "NULL::uuid[],NULL::uuid[],NULL::uuid"
+	upcoming := "FALSE"
 	if home {
-		citations = `(array_agg(id ORDER BY occurred_at DESC,id DESC) FILTER (WHERE elapsed AND kind IN ('note','email','meeting','call','message')))[1:3]`
+		upcoming = "a.kind='meeting' AND " + relstrength.MeetingAheadSQL("a", asOf) + " AND " +
+			occurredday.BeforeSQL("a", "("+asOf+" + interval '60 days')") + " AND NOT " + leadDeclinedSQL("lead.id", "a")
+		citations = `(array_agg(id ORDER BY occurred_at DESC,id DESC) FILTER (WHERE elapsed AND kind IN ('note','email','meeting','call','message')))[1:3],
+        (array_agg(id ORDER BY occurred_at DESC,id DESC) FILTER (WHERE mark='inbound'))[1:2], (array_agg(id ORDER BY occurred_at,id) FILTER (WHERE upcoming))[1]`
 	}
 	return `(SELECT ROW((` + cleanLead + `),` + importedLead + `,max(created_at),max(occurred_at) FILTER (WHERE elapsed),
         max(occurred_at) FILTER (WHERE mark='inbound'), max(occurred_at) FILTER (WHERE mark='outbound'),
         max(occurred_at) FILTER (WHERE mark='failed'),max(occurred_at) FILTER (WHERE mark='automatic'),` + citations + `)
-        FROM (SELECT a.id,a.kind,a.created_at,a.occurred_at,a.occurred_at<=` + asOf + ` AS elapsed,CASE
-        WHEN a.occurred_at>` + asOf + ` THEN NULL
+        FROM (SELECT a.id,a.kind,a.created_at,a.occurred_at,` + begun + ` AS elapsed,` + upcoming + ` AS upcoming,CASE
+        WHEN NOT ` + begun + ` THEN NULL
         WHEN ` + auth.WebFormInquirySQL("a") + ` THEN 'inbound'
         WHEN NOT ` + relstrength.LeadMessageSQL("a") + ` THEN NULL
         WHEN ` + relstrength.DeliveryFailureSQL("a") + ` THEN 'failed'
@@ -173,4 +181,9 @@ func LeadEvidenceChangedTx(ctx context.Context, tx pgx.Tx, keys []ids.UUID, sinc
 		changed[id] = true
 	}
 	return changed, rows.Err()
+}
+
+// LeadNotice keeps a mechanical delivery result separate from buyer intent.
+func LeadNotice(status crmcontracts.LeadAssessmentStatus) bool {
+	return status == crmcontracts.LeadAssessmentStatusAutomaticReply || status == crmcontracts.LeadAssessmentStatusDeliveryFailed
 }

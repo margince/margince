@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -23,11 +24,14 @@ import (
 )
 
 func leadConversation(l contacts.HomeLead, now time.Time) bool {
+	if l.OwnerID != nil && l.UpcomingMeeting != nil && l.AssessmentStatus == string(crmcontracts.LeadAssessmentStatusReview) {
+		return true
+	}
 	if l.OwnerID == nil || l.LastActivityAt == nil || l.LastActivityAt.Before(now.AddDate(0, 0, -60)) {
 		return false
 	}
 	switch crmcontracts.LeadAssessmentStatus(l.AssessmentStatus) {
-	case crmcontracts.LeadAssessmentStatusWaiting, crmcontracts.LeadAssessmentStatusDeliveryFailed, crmcontracts.LeadAssessmentStatusAutomaticReply:
+	case crmcontracts.LeadAssessmentStatusWaiting:
 		return true
 	case crmcontracts.LeadAssessmentStatusReview:
 		return l.LastInboundAt != nil || l.Source != string(provenance.RecordSourceImport)
@@ -35,18 +39,33 @@ func leadConversation(l contacts.HomeLead, now time.Time) bool {
 	return false
 }
 
+// A seller's later notes must not crowd the request out of the review.
+func leadCitations(lead contacts.HomeLead) []ids.UUID {
+	keys := slices.Clip(lead.ActivityIDs)
+	for _, id := range lead.InboundIDs {
+		if !slices.Contains(keys, id) {
+			keys = append(keys, id)
+		}
+	}
+	if id := lead.UpcomingMeeting; id != nil && !slices.Contains(keys, *id) {
+		keys = append(keys, *id)
+	}
+	return keys
+}
+
 // Hydrate citations through the timeline's own permission and content checks.
 func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []contacts.HomeLead, now time.Time) error {
-	links := make(map[string][]ids.UUID)
+	links := make(map[string]contacts.HomeLead)
 	for _, lead := range leads {
-		if len(lead.ActivityIDs) > 0 {
-			links[lead.ID.String()] = lead.ActivityIDs
+		if len(lead.ActivityIDs) > 0 || lead.UpcomingMeeting != nil {
+			lead.ActivityIDs = leadCitations(lead)
+			links[lead.ID.String()] = lead
 		}
 	}
 	var keys []ids.ActivityID
 	for _, f := range in.Facts {
 		if f.Kind == leadKind {
-			for _, id := range links[f.Record] {
+			for _, id := range links[f.Record].ActivityIDs {
 				keys = append(keys, ids.From[ids.ActivityKind](id))
 			}
 		}
@@ -75,9 +94,13 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 		}
 		var b strings.Builder
 		b.WriteString(f.Summary)
-		for _, id := range links[f.Record] {
+		for _, id := range links[f.Record].ActivityIDs {
 			if a, ok := touches[id]; ok {
-				appendTouch(&b, f, a)
+				if meeting := links[f.Record].UpcomingMeeting; meeting != nil && id == *meeting {
+					b.WriteString("\nUpcoming booking only")
+					a.Body = bookingDescription(a.Body)
+				}
+				appendTouch(&b, f, a, slices.Contains(links[f.Record].InboundIDs, id))
 			}
 		}
 		f.Summary = b.String()
@@ -85,11 +108,23 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 	return nil
 }
 
+// Calendar headers use the excerpt budget for addresses instead of the agenda.
+func bookingDescription(body *string) *string {
+	if body == nil || !strings.HasPrefix(*body, "Organizer:") {
+		return body
+	}
+	_, description, ok := strings.Cut(strings.ReplaceAll(*body, "\r\n", "\n"), "\n\n")
+	if !ok {
+		return nil
+	}
+	return &description
+}
+
 // LeadReviewTx uses the same reader, grant and access checks as Home.
 func LeadReviewTx(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
 	actor, ok := principal.Actor(ctx)
 	if !ok || !slices.ContainsFunc(leads, func(l crmcontracts.Lead) bool {
-		return l.OwnerId != nil && ids.UUID(*l.OwnerId) == actor.UserID && l.AssessmentStatus != nil && *l.AssessmentStatus != crmcontracts.LeadAssessmentStatusDormant
+		return canShowLeadAdvice(&l, actor.UserID.String())
 	}) {
 		return nil
 	}
@@ -103,7 +138,7 @@ func LeadReviewTx(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) err
 }
 
 func canShowLeadAdvice(l *crmcontracts.Lead, reader string) bool {
-	return l.OwnerId != nil && l.OwnerId.String() == reader && l.AssessmentStatus != nil && *l.AssessmentStatus != crmcontracts.LeadAssessmentStatusDormant
+	return l.ArchivedAt == nil && l.OwnerId != nil && l.OwnerId.String() == reader && l.AssessmentStatus != nil && *l.AssessmentStatus != crmcontracts.LeadAssessmentStatusDormant && !contacts.LeadNotice(*l.AssessmentStatus)
 }
 
 func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) error {
@@ -115,15 +150,15 @@ func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) 
 	if err != nil || !ok {
 		return err
 	}
-	reasons := make(map[string]string)
+	reasons := make(map[string]homereview.Decision)
 	for _, d := range result.Decisions {
 		if key, ok := strings.CutPrefix(d.ID, "lead:"); ok {
-			reasons[key] = d.Why
+			reasons[key] = d
 		}
 	}
 	var candidates []ids.UUID
 	for _, l := range leads {
-		if reasons[l.Id.String()] != "" {
+		if _, found := reasons[l.Id.String()]; found {
 			candidates = append(candidates, ids.UUID(l.Id))
 		}
 	}
@@ -136,8 +171,14 @@ func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) 
 		if !canShowLeadAdvice(l, result.Reader) {
 			continue
 		}
-		if why := reasons[l.Id.String()]; why != "" && !changed[ids.UUID(l.Id)] {
-			l.AssessmentReason = &why
+		if d, found := reasons[l.Id.String()]; found && !changed[ids.UUID(l.Id)] {
+			if d.Why != "" {
+				l.AssessmentReason = &d.Why
+			}
+			l.LeadIntent, l.SuggestDeal = attention.LeadAdvice(d)
+			if l.Email == nil || l.QualifiedDealId != nil || !contacts.LeadStatus(l.Status).Open() {
+				l.SuggestDeal = nil
+			}
 		}
 	}
 	return nil
