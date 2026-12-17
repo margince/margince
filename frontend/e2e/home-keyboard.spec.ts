@@ -86,11 +86,13 @@ test("five items finished with the keyboard only, focus on the next item each ti
     ).toBeVisible();
     await tabTo(page, "no_answer");
     await page.keyboard.press("Enter");
+    // A Focus round holds five rows, so the fifth one ends the round.
+    const next = done < 4 ? names[done + 1] : "Round done";
     await expect(
-      drawer.getByRole("heading", { name: names[done + 1], level: 2 }),
+      drawer.getByRole("heading", { name: next, level: 2 }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: names[done + 1], level: 2 }),
+      page.getByRole("heading", { name: next, level: 2 }),
     ).toBeFocused();
   }
   const pointer = await page.evaluate(

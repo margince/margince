@@ -1109,6 +1109,25 @@
   gap: var(--space-4);
 }
 
+/* A thumb presses the Daily's text controls through an invisible 44px layer.
+   A deal name stays unpositioned: its cover takes the size of the whole row. */
+@media (pointer: coarse) {
+  .daily-page .link-button:not(.daily-deal-name .link-button),
+  .daily-fold-head {
+    position: relative;
+  }
+  .daily-page .link-button::before,
+  .daily-fold-head::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+  }
+  .daily-week-meeting {
+    padding-block: calc(var(--space-3) + 2px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .daily-deal,
   .daily-lead-card {

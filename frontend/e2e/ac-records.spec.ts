@@ -310,10 +310,11 @@ test.describe("calling a contact", () => {
     });
 
     // Home opens a task in the Worklist drawer, beside the list, as its task
-    // panel.
+    // panel. The Daily lists a task under its Other work fold.
     async function openTask(page: Page, subject: string) {
       await page.goto("/#/home");
       await expectShellRendered(page);
+      await page.getByRole("button", { name: de["daily.other.tasks"] }).click();
       const opener = page.getByRole("button", { name: subject, exact: true });
       await opener.click();
       const panel = page.getByRole("dialog").locator(".home-task");
