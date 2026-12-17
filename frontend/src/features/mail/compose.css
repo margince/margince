@@ -129,21 +129,6 @@
   min-inline-size: 0;
 }
 
-/* The three moments, each a row: what it is on the left, the moment it lands
-   on at the right. The absolute date is the half a rep checks — "Monday
-   morning" is the name of a decision and "Mon 31 Aug, 08:00" is the decision —
-   so the two sit at opposite ends and the moments line up in one margin. */
-.schedule-presets {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-1);
-}
-/* The Button's own face, with the moment pushed to the end edge. */
-.btn.schedule-preset {
-  justify-content: space-between;
-  gap: var(--space-4);
-}
 /* The calendar beside the readout it fills in, because the month is the thing
    being read and the date and hour are what it produces. Stacked on a narrow
    screen, where two columns would each be too tight to hold a week. */

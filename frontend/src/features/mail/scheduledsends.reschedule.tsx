@@ -1,21 +1,23 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { isoOrBlank } from "../../design-system/dateinput";
 import { Popover } from "../../design-system/popover";
 import { clockOrBlank } from "../../design-system/timeinput";
+import { QuietVerbs } from "../../design-system/verbvolume";
 import { localDateTimeValue } from "../../format/calendarday";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
+import { momentInZone, scheduleFields } from "./composeschedule";
 import {
-  momentLabel,
-  scheduleFields,
-  schedulePresets,
-} from "./composeschedule";
-import { MomentFields, messageZone, useMomentChoice } from "./scheduledmoment";
+  MomentFields,
+  MomentPicker,
+  messageZone,
+  useMomentChoice,
+} from "./scheduledmoment";
 import type { ScheduledSend } from "./scheduledqueue";
 
 /** The write: the row's identity and version travel with the new moment. */
@@ -29,9 +31,8 @@ export type Move = Readonly<{
 }>;
 
 /**
- * Rescheduling in one press: the composer's own three moments, and a picker.
- * The presets come from the composer's function, so "Tomorrow morning" is the
- * same hour in both places.
+ * Rescheduling in one press: the composer's own moment picker, with a day and
+ * a time of the sender's own under it.
  *
  * Only the time can change, because the approval is bound to the content.
  * The picker reads back through `scheduleFields`, as the composer does.
@@ -51,6 +52,7 @@ export function RescheduleMenu({
   const t = useT();
   const { locale } = useLocale();
   const [open, setOpen] = useState(false);
+  const sentenceId = useId();
   const choiceZone = messageZone(send, readerZone);
   // The button refuses half a moment or a past one, which the server would 422.
   const choice = useMomentChoice(choiceZone, now);
@@ -95,7 +97,8 @@ export function RescheduleMenu({
         }
         setOpen(next);
       }}
-      panelClassName="scheduledsends-menu"
+      width="wide"
+      align="end"
       label={
         <>
           <span aria-hidden>{t("sched.move")}</span>
@@ -105,57 +108,53 @@ export function RescheduleMenu({
         </>
       }
     >
-      <div className="scheduledsends-presets">
-        {schedulePresets(now, choiceZone).map((preset) => (
-          <Button
-            key={preset.key}
-            variant="ghost"
-            onClick={() =>
-              move(
-                scheduleFields(
-                  localDateTimeValue(preset.at.toISOString(), choiceZone),
-                  undefined,
-                  choiceZone,
-                ),
-              )
-            }
-          >
-            <span>{t(preset.key)}</span>
-            <span className="t-caption">
-              {momentLabel(preset.at, locale, choiceZone)}
-            </span>
-          </Button>
-        ))}
-      </div>
-      <div className="scheduledsends-custom">
-        <MomentFields
-          choice={choice}
-          dayLabel={t("sched.moveToDay", { subject: send.subject })}
-          timeLabel={t("sched.moveToTime", { subject: send.subject })}
-        />
-        {choice.ready && choice.fields.scheduled_at && (
-          <p className="t-caption" role="status">
-            {t("sched.willSend", {
-              when: momentLabel(
-                new Date(choice.fields.scheduled_at),
-                locale,
-                choiceZone,
-              ),
-            })}
-          </p>
-        )}
-        <Button
-          variant="primary"
-          disabled={!choice.ready}
-          reason={choice.past ? t("compose.schedulePast") : undefined}
-          pending={pending}
-          onClick={() => {
-            if (choice.ready) move(choice.fields);
-          }}
+      {/* The panel is the surface in hand, so its save keeps its fill in a quiet row. */}
+      <QuietVerbs quiet={false}>
+        <MomentPicker
+          now={now}
+          zone={choiceZone}
+          onPick={(local) => move(scheduleFields(local, undefined, choiceZone))}
         >
-          {t("sched.moveSave")}
-        </Button>
-      </div>
+          <div className="momentpicker-custom">
+            <MomentFields
+              choice={choice}
+              dayLabel={t("compose.scheduleDate")}
+              timeLabel={t("compose.scheduleTime")}
+            />
+            {(choice.ready || choice.past) && (
+              <p
+                id={sentenceId}
+                className="t-caption momentpicker-sentence"
+                role="status"
+              >
+                {choice.ready && choice.fields.scheduled_at
+                  ? t("sched.willSend", {
+                      when: momentInZone(
+                        new Date(choice.fields.scheduled_at),
+                        locale,
+                        choiceZone,
+                        now,
+                      ),
+                    })
+                  : t("compose.schedulePast")}
+              </p>
+            )}
+            <div className="momentpicker-commit">
+              <Button
+                variant="primary"
+                disabled={!choice.ready}
+                reasonId={choice.past ? sentenceId : undefined}
+                pending={pending}
+                onClick={() => {
+                  if (choice.ready) move(choice.fields);
+                }}
+              >
+                {t("sched.moveSave")}
+              </Button>
+            </div>
+          </div>
+        </MomentPicker>
+      </QuietVerbs>
     </Popover>
   );
 }
