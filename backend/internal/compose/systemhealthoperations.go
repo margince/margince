@@ -35,12 +35,12 @@ func (s Server) searchSummary(ctx context.Context) (crmcontracts.HealthSource, [
 		source.Condition, source.Code = healthWaitingHuman, "search_reindex"
 	}
 	if source.Condition == healthUnknown {
-		return source, nil, nil
+		err := s.embedReindexHandlers.engine.store.PassIfIndexChecked(ctx, report.ConfiguredIdentity, &source)
+		return source, nil, err
 	}
 	f := healthFinding(source, source.Code, source.Condition, report.EntitiesPending, "records")
 	f.Count, f.Unit = nil, nil
-	f.Responsible = crmcontracts.HealthFindingResponsibleAdministrator
-	f.Urgency = 3
+	f.Responsible, f.Urgency = crmcontracts.HealthFindingResponsibleAdministrator, 3
 	if source.Condition == healthWaitingHuman {
 		f.Urgency = 1
 	}

@@ -26134,7 +26134,8 @@ export const en = {
   "health.code.providers_blocked":
     "An AI provider has recorded availability problems",
   "health.code.search_unverified": "Index completeness has not been checked",
-  "health.code.search_checked": "The search index matches its configured model",
+  "health.code.search_checked":
+    "A full check of the search index finished in the last 48 hours",
   "health.code.search_processing": "Search records are being indexed",
   "health.code.search_reindex": "Search needs an index update",
   "health.code.search_not_configured":

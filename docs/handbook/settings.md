@@ -333,7 +333,7 @@ A canceled run is not a failed run. Deleted runs do not prove the work is done. 
 **System health > Schedules and sending** holds background schedules and mail send limits. Edits use the page save bar. The read-only [Configuration](configuration.md) page is separate. Moving to another view asks you to save a draft first. **Search settings** opens the view with the control you asked for.
 
 - **Data import**: a ZIP of CSV files, or one CSV, of companies, contacts, leads, deals and activities. The limit is 10 MB unless the installation sets another. Nothing is written until you check the test run.
-- **Search index**: building the index again, behind search and behind what the AI finds.
+- **Search index**: building the index again, behind search and behind what the AI finds. The **Search** check passes when a daily check in the last 48 hours went through the whole index and added what was missing. After you build the index again, it waits for the next daily check.
 - **Data updates**: progress and controls for background changes. Work that needs review waits until an authorized user starts it. A step marked **Done, action needed** finished but left records for someone. It says why, what to do and how many records are left. Once that is done, choose **Retry** on the step to handle the records again.
 - **Background jobs**: jobs that wait to run, and jobs that failed, by owner. Admin and Ops.
 - **AI provider status**: recorded provider problems. An empty list does not prove that a provider recently answered. The **AI availability** check passes when no provider is blocked and at least one model tier in use answered its last call. That call must be from the last 7 days. See [AI providers](ai-providers.md).
