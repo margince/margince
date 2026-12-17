@@ -881,23 +881,33 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* An aside is cut at the column's edge. An ellipsis on the cell would instead
- * end the line at the figure, which it eats into, and drop the aside. */
-.lt-table td:has(> .lt-aside) {
-  text-overflow: clip;
-}
 /* A gloss under a figure wraps instead: the figure holds the column's floor. */
 .lt-table td .lt-gloss {
   white-space: normal;
 }
 
-/* What stands beside a figure keeps to the figure's line and is cut at the
- * column's edge, since only the figure sets the column's floor. */
+/* A figure with its aside: reversed, so the figure keeps the cell's end edge
+ * and the aside stands before it. Never wider than the cell, so the aside
+ * shrinks and is cut while the figure stays whole. */
+.lt-beside {
+  display: inline-flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  column-gap: var(--space-2);
+  max-inline-size: 100%;
+  vertical-align: middle;
+}
+.lt-beside > :first-child {
+  flex: none;
+}
+/* The padding, given back by the margin, keeps a focus ring inside the clip. */
 .lt-aside {
   display: inline-flex;
   align-items: center;
-  vertical-align: middle;
-  margin-inline-start: var(--space-2);
+  min-inline-size: 0;
+  overflow: hidden;
+  padding: var(--space-1);
+  margin: calc(var(--space-1) * -1);
 }
 
 /* An empty, withheld or pending value is quiet, so it never reads as data. */

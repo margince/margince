@@ -120,8 +120,8 @@ const withHolders: Company[] = [
   },
 ];
 
-// Colleagues hold contacts the reader cannot see: the count, then their faces
-// (three, then +N). The sentence naming them opens on a press.
+// Colleagues hold contacts the reader cannot see: their faces (three, then
+// +N) before the count. The sentence naming them opens on a press.
 export const HiddenContactHolders: Story = {
   render: () => <CompanyTable rows={withHolders} />,
   play: async ({ canvasElement }) => {

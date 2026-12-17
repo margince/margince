@@ -9,6 +9,7 @@ import { AvatarStack } from "./avatarstack";
 import { CellStack } from "./cellstack";
 import { CellAside, CellGloss, CellStrip } from "./listgrid";
 import { type ListColumn, ListTable } from "./listtable";
+import { ASIDE_FLOOR_CAP } from "./listtable.floors";
 
 // The grid a list table draws, through the parts a column renderer takes from
 // it. `CellStrip` puts a cell's values on one line; `CellGloss` is a caption
@@ -142,6 +143,7 @@ type Counted = {
   name: string;
   contacts: string;
   holders: { name: string; identity: string }[];
+  note?: string;
 };
 
 const counted: Counted[] = [
@@ -149,6 +151,14 @@ const counted: Counted[] = [
     id: "c1",
     name: "Zentrum für Robotik Aachen",
     contacts: "12",
+    holders: [],
+    note: "Rep One, Rep Two, Lars Weber, Ines Roth and Tomas Berg hold contacts here",
+  },
+  { id: "c2", name: "Nordlicht Logistik GmbH", contacts: "3", holders: [] },
+  {
+    id: "c3",
+    name: "Quantenwerk Software GmbH",
+    contacts: "5",
     holders: [
       { name: "Rep One", identity: "u1" },
       { name: "Rep Two", identity: "u2" },
@@ -157,18 +167,45 @@ const counted: Counted[] = [
       { name: "Tomas Berg", identity: "u5" },
     ],
   },
-  { id: "c2", name: "Nordlicht Logistik GmbH", contacts: "3", holders: [] },
 ];
 
+function besideOf(company: Counted) {
+  if (company.note) {
+    return <span>{company.note}</span>;
+  }
+  if (company.holders.length > 0) {
+    return <AvatarStack contacts={company.holders} max={3} />;
+  }
+  return null;
+}
+
+/** The cell a figure stands in, and where that cell's content ends. */
+function cellOf(figure: HTMLElement) {
+  const cell = figure.closest("td");
+  if (!cell) {
+    throw new Error(`"${figure.textContent}" stands in no cell`);
+  }
+  const style = getComputedStyle(cell);
+  const box = cell.getBoundingClientRect();
+  const padding = (side: string) => Number.parseFloat(side) || 0;
+  return {
+    cell,
+    aside: cell.querySelector(".lt-aside"),
+    end: box.right - padding(style.paddingRight),
+    padding: padding(style.paddingLeft) + padding(style.paddingRight),
+  };
+}
+
 /**
- * A count with the faces of the people it is about beside it. The figure sets
- * the column's width; the faces are cut at its edge.
+ * A count with the faces of the people it is about before it. Every figure
+ * keeps the column's end edge. Three faces and a "+N" widen the column to fit;
+ * a sentence is cut, since an aside raises the floor by `ASIDE_FLOOR_CAP` at most.
  */
 export const AsideBesideAFigure: Story = {
   name: "Aside beside a figure",
   render: () => (
     <LocaleProvider initial="en">
-      <div style={{ maxWidth: "420px" }}>
+      <div style={{ maxWidth: "360px" }}>
         <ListTable
           rows={counted}
           columns={[
@@ -182,16 +219,14 @@ export const AsideBesideAFigure: Story = {
               key: "contacts",
               header: "Contacts",
               numeric: true,
-              cell: (company) => (
-                <>
+              cell: (company) => {
+                const beside = besideOf(company);
+                return beside ? (
+                  <CellAside figure={company.contacts}>{beside}</CellAside>
+                ) : (
                   <span>{company.contacts}</span>
-                  {company.holders.length > 0 && (
-                    <CellAside>
-                      <AvatarStack contacts={company.holders} max={5} />
-                    </CellAside>
-                  )}
-                </>
-              ),
+                );
+              },
             },
           ]}
           rowKey={(company) => company.id}
@@ -201,17 +236,31 @@ export const AsideBesideAFigure: Story = {
     </LocaleProvider>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, an aside wider than the room is cut, not the figure
-    const figure = await within(canvasElement).findByText("12");
-    const cell = figure.closest("td");
-    await waitFor(() => {
-      expect(cell?.scrollWidth).toBeGreaterThan(cell?.clientWidth ?? 0);
-      expect(figure.getBoundingClientRect().left).toBeGreaterThanOrEqual(
-        cell?.getBoundingClientRect().left ?? 0,
+    // browser: layout, every figure keeps the end edge and a long aside is capped
+    const canvas = within(canvasElement);
+    const twelve = await canvas.findByText("12");
+    const three = canvas.getByText("3");
+    const five = canvas.getByText("5");
+    for (const figure of [twelve, three, five]) {
+      await waitFor(() =>
+        expect(
+          Math.abs(figure.getBoundingClientRect().right - cellOf(figure).end),
+        ).toBeLessThan(0.5),
       );
-    });
-    // An ellipsis on the cell would end the line at the figure and drop the aside.
-    expect(cell ? getComputedStyle(cell).textOverflow : "").toBe("clip");
+    }
+    // Three faces and a "+2" fit whole beside their figure.
+    const faces = cellOf(five).aside;
+    await expect(faces?.scrollWidth).toBe(faces?.clientWidth);
+
+    const { cell, aside, padding } = cellOf(twelve);
+    await expect(aside?.scrollWidth).toBeGreaterThan(aside?.clientWidth ?? 0);
+    const figureFloor =
+      Math.ceil(twelve.getBoundingClientRect().width + padding) + 1;
+    // A floor never falls, so a figure first drawn in the fallback face, before
+    // the font loads, may hold it a few pixels past this.
+    await expect(cell.getBoundingClientRect().width).toBeLessThan(
+      figureFloor + ASIDE_FLOOR_CAP + 4,
+    );
   },
 };
 

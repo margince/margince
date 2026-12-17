@@ -23,6 +23,7 @@ import {
   PendingCell,
   WithheldCell,
 } from "./listtable";
+import { ASIDE_FLOOR_CAP } from "./listtable.floors";
 import { columns, type Row, testRows } from "./listtable.testkit";
 
 afterEach(() => {
@@ -174,30 +175,55 @@ describe("a numeric column's floor", () => {
     await waitFor(() => expect(widthOfColumn(container, 1)).toBe("110px"));
   });
 
-  it("takes its floor from the figure and not from what stands beside it", async () => {
-    laidOutText((text) => text.length * PER_CHARACTER);
-    const counted: ListColumn<Row> = {
-      key: "value",
-      header: "Value",
-      numeric: true,
-      cell: () => (
-        <>
-          <span>12</span>
-          <CellAside>
-            <span>Rep One, Rep Two and Rep Three</span>
+  describe("with an aside before its figure", () => {
+    const beside = (figure: string, aside: string): ListColumn<Row>[] => [
+      { key: "name", header: "Name", fixed: true, cell: (row) => row.name },
+      {
+        key: "value",
+        header: "Value",
+        numeric: true,
+        cell: () => (
+          <CellAside figure={figure}>
+            <span>{aside}</span>
           </CellAside>
-        </>
-      ),
-    };
-    const name: ListColumn<Row> = {
-      key: "name",
-      header: "Name",
-      fixed: true,
-      cell: (row) => row.name,
-    };
-    const { container } = render(table(testRows(3), [name, counted]));
-    // The aside would ink 300px; "12" inks 20px, under the 110px default.
-    await waitFor(() => expect(widthOfColumn(container, 1)).toBe("110px"));
+        ),
+      },
+      // The last column draws no grip, and the drag below needs Value's.
+      { key: "note", header: "Note", cell: () => "-" },
+    ];
+
+    it("widens the column to the figure and the whole of a short aside", async () => {
+      laidOutText((text) => text.length * PER_CHARACTER);
+      const { container } = render(
+        table(testRows(3), beside("€9,000,000", "Ines")),
+      );
+      // The figure inks 100px, jsdom pads a cell 1px a side and rounding adds
+      // 1px: 103px, and the aside's 40px beside it.
+      await waitFor(() => expect(widthOfColumn(container, 1)).toBe("143px"));
+    });
+
+    it("raises the floor by no more than the cap for a long aside", async () => {
+      laidOutText((text) => text.length * PER_CHARACTER);
+      const { container } = render(
+        table(testRows(3), beside("12", "Rep One, Rep Two and Rep Three")),
+      );
+      // The aside would ink 300px; "12" takes 23px.
+      await waitFor(() =>
+        expect(widthOfColumn(container, 1)).toBe(`${23 + ASIDE_FLOOR_CAP}px`),
+      );
+    });
+
+    it("lets a drag go under the aside but not under the figure", async () => {
+      laidOutText((text) => text.length * PER_CHARACTER);
+      const { container } = render(
+        table(testRows(3), beside("€9,000,000", "Rep One, Rep Two")),
+      );
+      await waitFor(() =>
+        expect(widthOfColumn(container, 1)).toBe(`${103 + ASIDE_FLOOR_CAP}px`),
+      );
+      dragValueTo(container, 60);
+      await waitFor(() => expect(widthOfColumn(container, 1)).toBe("103px"));
+    });
   });
 
   it("sets no floor from an empty, withheld or pending value", async () => {

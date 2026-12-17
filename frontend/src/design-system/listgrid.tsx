@@ -151,11 +151,22 @@ export function CellGloss({
 }
 
 /**
- * Beside a figure on its line, such as the faces a count is about. It sets no
- * floor, so the figure alone decides the column's width.
+ * A figure with what stands before it on its line, such as the faces a count
+ * is about. The figure keeps the cell's end edge, and the aside raises the
+ * column's floor by at most `ASIDE_FLOOR_CAP`. Past that it is cut, never the
+ * figure. The figure comes first in the DOM, so a screen reader hears the
+ * value before the aside.
  */
-export function CellAside({ children }: Readonly<{ children: ReactNode }>) {
-  return <span className={CELL_ASIDE_CLASS}>{children}</span>;
+export function CellAside({
+  figure,
+  children,
+}: Readonly<{ figure: ReactNode; children: ReactNode }>) {
+  return (
+    <span className="lt-beside">
+      <span>{figure}</span>
+      <span className={CELL_ASIDE_CLASS}>{children}</span>
+    </span>
+  );
 }
 
 /** Placeholder rows while the first page loads: enough to read as a list. */

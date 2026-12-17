@@ -23,10 +23,17 @@ export const CELL_STRIP_CLASS = "lt-strip";
 export const CELL_GLOSS_CLASS = "lt-gloss";
 
 /**
- * The class of `CellAside`. An aside sits after the figure on its line and is
- * cut at the column's edge, so only the figure decides the column's width.
+ * The class of `CellAside`'s aside. It is no figure, so it raises the floor
+ * only by `ASIDE_FLOOR_CAP` at most, and it is cut where it runs longer.
  */
 export const CELL_ASIDE_CLASS = "lt-aside";
+
+/**
+ * The most an aside adds to its column's floor, its 8px gap included: the
+ * withheld eye, three 20px faces and a "+99" take 111px. So a longer aside
+ * can never widen the column past its figure by more than this.
+ */
+export const ASIDE_FLOOR_CAP = 112;
 
 /** The class of the marks for an empty, withheld or pending value: none is a figure. */
 export const CELL_MARK_CLASS = "lt-mark";
@@ -35,10 +42,16 @@ const NOT_INK = [CELL_GLOSS_CLASS, CELL_ASIDE_CLASS, CELL_MARK_CLASS, "sr-only"]
   .map((name) => `.${name}`)
   .join(", ");
 
-const inkOnly: NodeFilter = (text) =>
-  text.parentElement?.closest(NOT_INK)
-    ? NodeFilter.FILTER_REJECT
-    : NodeFilter.FILTER_ACCEPT;
+// A glyph or a badge draws past its text. A badge in a strip gives way only
+// once the words beside it have, so its box is its own width.
+const DRAWN = "svg, img, .badge";
+
+const inkOnly =
+  (unread: string): NodeFilter =>
+  (text) =>
+    text.parentElement?.closest(unread)
+      ? NodeFilter.FILTER_REJECT
+      : NodeFilter.FILTER_ACCEPT;
 
 /**
  * The ink width of a cell's text plus its padding. Text, not boxes: a box that
@@ -49,7 +62,17 @@ function inkWidth(
   cell: HTMLTableCellElement,
   drawn: readonly Element[] = [],
 ): number {
-  const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT, inkOnly);
+  const span = inkSpan(cell, inkOnly(NOT_INK), drawn);
+  return span === 0 ? 0 : Math.ceil(span + paddingOf(cell)) + 1;
+}
+
+/** From the leftmost to the rightmost ink of the text `read` takes and of `drawn`. */
+function inkSpan(
+  root: Element,
+  read: NodeFilter,
+  drawn: readonly Element[],
+): number {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, read);
   const range = document.createRange();
   const boxes: DOMRect[] = drawn.map((element) =>
     element.getBoundingClientRect(),
@@ -64,10 +87,28 @@ function inkWidth(
     left = Math.min(left, box.left);
     right = Math.max(right, box.right);
   }
-  if (right <= left) {
+  return right <= left ? 0 : right - left;
+}
+
+/** What an aside adds to its figure's width: its ink and gap, up to the cap. */
+function asideWidth(cell: HTMLTableCellElement): number {
+  const aside = cell.querySelector(`.${CELL_ASIDE_CLASS}`);
+  if (!aside) {
     return 0;
   }
-  return Math.ceil(right - left + paddingOf(cell)) + 1;
+  // A screen reader's words are laid out on one line, though never seen.
+  const drawn = Array.from(aside.querySelectorAll(`${DRAWN}, .avatar`)).filter(
+    (element) => element.closest(".sr-only") === null,
+  );
+  const ink = inkSpan(aside, inkOnly(".sr-only"), drawn);
+  if (ink === 0) {
+    return 0;
+  }
+  const line = aside.parentElement;
+  const gap = line
+    ? Number.parseFloat(getComputedStyle(line).columnGap) || 0
+    : 0;
+  return Math.min(Math.ceil(ink + gap), ASIDE_FLOOR_CAP);
 }
 
 function paddingOf(cell: HTMLTableCellElement): number {
@@ -137,8 +178,8 @@ type Places = Readonly<{ numeric: string; headed: string; fitted: string }>;
 
 /**
  * The widest figure each numeric column holds on screen now. It raises `held`,
- * which never falls, so smaller figures paged in never narrow an undragged
- * column.
+ * with the figure's aside, and `held` never falls, so smaller figures paged in
+ * never narrow an undragged column. A dragged width answers to the figure alone.
  */
 function readFigures(
   table: HTMLTableElement,
@@ -152,20 +193,19 @@ function readFigures(
     return onScreen;
   }
   for (const [index, key] of eachPlace(places)) {
+    let widest = 0;
     for (const row of rows) {
       const cell = row.cells[index];
       if (cell && !cell.querySelector(`.${CELL_STRIP_CLASS}`)) {
-        onScreen[key] = Math.max(onScreen[key] ?? 0, inkWidth(cell));
+        const figure = inkWidth(cell);
+        onScreen[key] = Math.max(onScreen[key] ?? 0, figure);
+        widest = Math.max(widest, figure + asideWidth(cell));
       }
     }
-    held[key] = Math.max(held[key] ?? 0, onScreen[key] ?? 0);
+    held[key] = Math.max(held[key] ?? 0, widest);
   }
   return onScreen;
 }
-
-// A glyph or a badge draws past its text. A badge in a strip gives way only
-// once the words beside it have, so its box is its own width.
-const DRAWN = "svg, img, .badge";
 
 /**
  * Raises `held` to the widest value each fitted column draws on screen now:

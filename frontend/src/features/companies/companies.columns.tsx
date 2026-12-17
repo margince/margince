@@ -113,13 +113,11 @@ export function companyColumns({
         company.contact_count === undefined ? (
           <WithheldCell />
         ) : (
-          <>
-            {formatNumber(company.contact_count, locale)}
-            <HiddenHolders
-              holders={company.hidden_contact_holders}
-              locale={locale}
-            />
-          </>
+          <ContactCount
+            count={company.contact_count}
+            holders={company.hidden_contact_holders}
+            locale={locale}
+          />
         ),
       // A reader shown no count is ordered by none: such rows go last.
       sort: "contact_count",
@@ -229,22 +227,25 @@ export function companyColumns({
 }
 
 /**
- * The colleagues who hold contacts here that this reader cannot see. Their
- * faces sit beside the count; a press opens the sentence naming whom to ask.
+ * The count, led by the colleagues who hold contacts here that this reader
+ * cannot see. A press on their faces opens the sentence naming whom to ask.
  */
-function HiddenHolders({
+function ContactCount({
+  count,
   holders,
   locale,
 }: Readonly<{
+  count: number;
   holders: Company["hidden_contact_holders"];
   locale: Locale;
 }>) {
+  const figure = formatNumber(count, locale);
   const notice = hiddenHoldersNotice(holders, locale);
   if (!holders || !notice) {
-    return null;
+    return figure;
   }
   return (
-    <CellAside>
+    <CellAside figure={figure}>
       <Popover
         className="company-holders"
         label={
