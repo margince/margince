@@ -6578,7 +6578,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.assessment.dormant": "Tạm lắng",
   "lead.assessment.dormantWhy":
     "Lead đã nhập chưa có hoạt động hay việc cần làm nào.",
-  "lead.assessment.prospect": "Khách hàng tiềm năng",
+  "lead.assessment.prospect": "Lead chưa liên hệ",
   "lead.assessment.prospectWhy": "Chưa có cuộc trao đổi nào đang diễn ra.",
   "lead.assessment.review": "Cần xem lại",
   "lead.assessment.reviewWhy": "Xem hoạt động gần nhất trước khi liên hệ.",

@@ -4,6 +4,7 @@
 import type { components } from "../api/schema";
 import type { Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
+import { valueFor } from "./labelfor";
 
 type Status = components["schemas"]["LeadAssessmentStatus"];
 type Assessed = Pick<
@@ -25,8 +26,9 @@ const copy = {
 
 export function leadAssessment(lead: Assessed, t: Translator) {
   const status = lead.assessment_status;
-  if (!status || !Object.hasOwn(copy, status)) return undefined;
-  const [label, reason] = copy[status];
+  const words = status && valueFor(copy, status, undefined);
+  if (!words) return undefined;
+  const [label, reason] = words;
   const tone: "danger" | "neutral" =
     status === "delivery_failed" ? "danger" : "neutral";
   return {

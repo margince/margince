@@ -465,7 +465,7 @@ it("keeps the workflow stage separate from the assessment and its reason", () =>
   cleanup();
   renderCell("nextTask", row);
   const cell = within(screen.getByTestId("cell"));
-  expect(cell.getByText("Awaiting reply")).toBeVisible();
+  expect(cell.getByText(englishCopy["lead.assessment.waiting"])).toBeVisible();
   expect(cell.getByText("The team sent the requested quote.")).toBeVisible();
 });
 
@@ -475,6 +475,6 @@ it("keeps a promised task visible under the assessment", () => {
     assessment_status: "waiting",
     next_task_subject: "Send the diagram",
   });
-  expect(screen.getByText("Awaiting reply")).toBeVisible();
+  expect(screen.getByText(englishCopy["lead.assessment.waiting"])).toBeVisible();
   expect(screen.getByText(/Send the diagram/)).toBeVisible();
 });

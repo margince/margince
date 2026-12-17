@@ -223,7 +223,7 @@ it("keeps dormant leads out of the work count and links to the seller's list", a
   expect(params.get("status")).toBe("dormant");
   expect(params.get("owner_id")).toBe("00000000-0000-4000-8000-000000000001");
   expect(screen.getByText("2 more leads, nothing due")).toBeTruthy();
-  expect(screen.getByText("Automatic reply")).toBeTruthy();
+  expect(screen.getByText(en["lead.assessment.automatic"])).toBeTruthy();
   expect(screen.getByText("The buyer is away until Monday.")).toBeTruthy();
   expect(screen.queryByText(/overdue by/)).toBeNull();
   expect(
