@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/homereview"
@@ -58,6 +59,10 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 	}
 	in.Subjects = &model.Subjects{}
 	in.Partial = more
+	closed, err := deals.ClosedAmongTx(ctx, tx, taskDeals(tasks))
+	if err != nil {
+		return in, err
+	}
 	openTasks := make(map[string]bool, len(tasks))
 	for _, task := range tasks {
 		in.Subjects.Activities = append(in.Subjects.Activities, task.ID)
@@ -69,7 +74,7 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 				return in, err
 			}
 		}
-		in.Facts = append(in.Facts, reviewTask(task, reader, now, record))
+		in.Facts = append(in.Facts, reviewTask(task, reader, now, record, closed))
 		openTasks[task.ID.String()] = true
 	}
 	leads, err := contacts.HomeLeadsTx(ctx, tx, reader, now.UTC(), s.SDRTeam)
@@ -161,7 +166,22 @@ func taskDue(at *time.Time, timed bool, intent *crmcontracts.IntentTime, record,
 	return reviewInstant(at, clock)
 }
 
-func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time, record *time.Location) homereview.Fact {
+// taskDeals lists the deals the tasks are about.
+func taskDeals(tasks []activities.OpenTask) []ids.UUID {
+	var out []ids.UUID
+	for _, task := range tasks {
+		for _, about := range task.About {
+			if about.EntityType == dealKind {
+				out = append(out, about.EntityID)
+			}
+		}
+	}
+	return out
+}
+
+// reviewTask states a task, and the closed status of a deal it is about, so a
+// task for a lost buyer is not read as work still to do.
+func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time, record *time.Location, closed map[ids.UUID]string) homereview.Fact {
 	f := homereview.Fact{
 		ID: "activity:" + t.ID.String(), Kind: "task", Owner: reviewOwner(t.AssigneeID, reader),
 		Summary: t.Subject, Due: taskDue(t.DueAt, t.DueHasTime, t.DueIntent, record, now.Location()), Obligation: true,
@@ -177,6 +197,9 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time, record *t
 	}
 	for _, about := range t.About {
 		f.Summary += "; " + about.EntityType + " " + about.Name
+		if status := closed[about.EntityID]; about.EntityType == dealKind && status != "" {
+			f.Summary += " (closed as " + status + ")"
+		}
 		if about.EntityType == dealKind || about.EntityType == leadKind {
 			f.Record = about.EntityID.String()
 		}

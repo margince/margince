@@ -370,6 +370,32 @@ func TestHomeReviewReadsMailBetweenColleaguesAsInternal(t *testing.T) {
 	}
 }
 
+// A task about a deal the seller lost says so, so the review never sends the
+// seller to prepare work for a buyer who said no.
+func TestHomeReviewTellsATaskItsDealWasLost(t *testing.T) {
+	t.Parallel()
+	re := setupReviewer(t)
+	owner := re.sessionUser(t)
+	deal := apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	task := ids.NewV7()
+	for _, step := range []struct {
+		sql  string
+		args []any
+	}{
+		{`UPDATE deal SET status = 'lost', closed_at = $2, lost_reason = 'price', fx_rate_to_base = 1 WHERE id = $1`, []any{deal, reviewDay.AddDate(0, 0, -1)}},
+		{`INSERT INTO activity (id, kind, subject, occurred_at, due_at, source, captured_by, assignee_id)
+			VALUES ($1, 'task', 'Prepare the demo', $2, $3, 'manual', 'human:seed', $4)`, []any{task, reviewDay.AddDate(0, 0, -3), reviewDay.AddDate(0, 0, 1), owner}},
+		{`INSERT INTO activity_link (activity_id, entity_type, deal_id) VALUES ($1, 'deal', $2)`, []any{task, deal}},
+	} {
+		if _, err := re.Owner.Exec(re.wsCtx, step.sql, step.args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if payload := re.firstReviewPayload(t); !strings.Contains(payload, "(closed as lost)") {
+		t.Errorf("the task does not say its deal was lost: %s", payload)
+	}
+}
+
 // reviewDay is the first review's clock: Monday midnight in Kolkata, the zone
 // setupReviewer gives the seller.
 var reviewDay = time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC)

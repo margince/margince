@@ -342,15 +342,15 @@ func TestReviewKeepsTaskDateAcrossTimeZones(t *testing.T) {
 	reader := ids.NewV7()
 	now := due.In(time.FixedZone("viewer", 7*3600))
 	task := activities.OpenTask{DueAt: &due}
-	if got := reviewTask(task, reader, now, record).Due; got != "2026-01-05" {
+	if got := reviewTask(task, reader, now, record, nil).Due; got != "2026-01-05" {
 		t.Fatalf("record date %s", got)
 	}
 	task.DueIntent = &crmcontracts.IntentTime{WallClock: "2026-01-06T23:59:59"}
-	if got := reviewTask(task, reader, now, record).Due; got != "2026-01-06" {
+	if got := reviewTask(task, reader, now, record, nil).Due; got != "2026-01-06" {
 		t.Fatalf("chosen day %s", got)
 	}
 	task.DueHasTime = true
-	if got := reviewTask(task, reader, now, record).Due; got != due.In(now.Location()).Format(time.RFC3339) {
+	if got := reviewTask(task, reader, now, record, nil).Due; got != due.In(now.Location()).Format(time.RFC3339) {
 		t.Fatalf("timed task %s", got)
 	}
 }
