@@ -45,6 +45,35 @@
   background: var(--standing-timeline-axis-chip);
   box-shadow: 0 0 0 2px var(--ground);
 }
+/* A meeting that did not go as booked: amber for a no-show, hollow on a
+   dashed edge for one called off. */
+.standing-timeline-mark[data-tone="warning"] {
+  border-color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 22%, var(--ground));
+  color: var(--warningText);
+}
+.standing-timeline-mark[data-tone="muted"] {
+  border-style: dashed;
+  border-color: var(--borderStrong);
+  background: var(--ground);
+}
+/* A shared chip with such a meeting among others takes only its edge. */
+.standing-timeline-mark[data-tone-part="warning"] {
+  border-color: var(--warning);
+}
+.standing-timeline-mark[data-tone-part="muted"] {
+  border-style: dashed;
+  border-color: var(--borderStrong);
+}
+.standing-timeline-mark:is([data-tone], [data-tone-part]):hover:where(
+  :not(:disabled, [aria-disabled="true"])
+),
+.standing-timeline-mark:is(
+  [data-tone],
+  [data-tone-part]
+)[aria-expanded="true"] {
+  border-color: var(--textPrimary);
+}
 .standing-timeline-mark::after {
   content: "";
   position: absolute;
@@ -138,6 +167,35 @@
 )::before,
 .standing-timeline-marker[aria-expanded="true"]::before {
   transform: scale(1.3);
+}
+/* A marker that stands for several dates writes how many, in the chips' own
+   pill, so the ring is not mistaken for one date. */
+.standing-timeline-marker[data-counted] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: auto;
+  min-inline-size: 24px;
+  padding-inline: var(--space-2);
+  color: var(--textPrimary);
+}
+.standing-timeline-marker[data-counted][data-kind="done"] {
+  color: var(--textOnAccentControl);
+}
+.standing-timeline-marker[data-counted]::before {
+  inset-block: 2px;
+  inset-inline: 0;
+  border-radius: var(--r-full);
+}
+.standing-timeline-marker[data-counted]:hover:where(
+  :not(:disabled, [aria-disabled="true"])
+)::before,
+.standing-timeline-marker[data-counted][aria-expanded="true"]::before {
+  transform: none;
+}
+.standing-timeline-marker[data-counted] .standing-timeline-mark-count {
+  position: relative;
+  padding-inline-end: 0;
 }
 /* A deal's result: a pole up from the axis with a pennant, in the accent for
    won and grey for lost. */

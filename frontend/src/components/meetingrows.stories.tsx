@@ -9,7 +9,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../testing/story-utils";
-import { MeetingRow } from "./meetingrows";
+import { MeetingRow, MeetingRowsPending } from "./meetingrows";
 
 type Activity = components["schemas"]["Activity"];
 
@@ -60,4 +60,83 @@ export const DateOnly: Story = {
 export const DateOnlyDark: Story = {
   ...DateOnly,
   globals: { theme: "dark" },
+};
+
+const FACES = [
+  { name: "Lena Fischer", identity: "u-host" },
+  { name: "Dana Buyer", identity: "contact-1" },
+  { name: "Ben Ito", identity: "contact-2" },
+  { name: "Mara Klein", identity: "contact-3" },
+];
+
+/** Who was there, three faces and the rest as a count, names on hover. */
+export const WithFaces: Story = {
+  args: {
+    activity: {
+      ...meeting,
+      meeting_notes: "Agreed the pilot runs at Site 2 first.\n\nNext: pricing.",
+    },
+    faces: FACES,
+  },
+};
+
+/** Called off: the day struck through, and who called it off in the badge. */
+export const CanceledByThem: Story = {
+  args: {
+    activity: {
+      ...meeting,
+      meeting_status: "canceled",
+      meeting_canceled_by: "them",
+    },
+    faces: FACES.slice(0, 2),
+  },
+};
+
+/** A contact who did not come: an amber edge on the tile, and the badge. */
+export const NoShow: Story = {
+  args: { activity: { ...meeting, meeting_status: "no_show" } },
+};
+
+export const NoShowDark: Story = { ...NoShow, globals: { theme: "dark" } };
+
+/** Two lines at most; the badge keeps its place on the title's line. */
+export const LongTitle: Story = {
+  args: {
+    activity: {
+      ...meeting,
+      subject:
+        "Quarterly review with the buying committee, the plant leads and finance, covering the retrofit rollout, the service contract renewal and the training plan",
+      meeting_status: "no_show",
+    },
+    faces: FACES,
+  },
+};
+
+export const LongTitlePhone: Story = { ...LongTitle, tags: ["uat-phone"] };
+
+/** Invitations still on their way, in one short word each. */
+export const InvitationStates: Story = {
+  render: () => (
+    <>
+      {(
+        ["pending", "needs_attention", "rescheduling", "canceling"] as const
+      ).map((status) => (
+        <MeetingRow
+          key={status}
+          activity={{
+            ...meeting,
+            id: status,
+            meeting_status: "booked",
+            invitation_status: status,
+          }}
+          asOf="2026-09-20T08:00:00Z"
+        />
+      ))}
+    </>
+  ),
+};
+
+/** While the rows load: a tile and two lines each. */
+export const Pending: StoryObj<typeof MeetingRowsPending> = {
+  render: () => <MeetingRowsPending label="Upcoming" />,
 };

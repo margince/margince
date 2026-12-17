@@ -15,7 +15,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { stubClipboard } from "../../design-system/clipboard-testing";
 /** @vitest-environment happy-dom */
-import { formatDayMonth, MONEY_ABSENT } from "../../format/format";
+import { formatDayMonth } from "../../format/format";
 import { formatTimeRange } from "../../format/meetingtime";
 import { LocaleProvider, translate } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
@@ -109,12 +109,12 @@ function mount(
   return { client, requests };
 }
 
-it("lists the invitations still waiting on the contact, between upcoming and held", async () => {
+it("lists the invitations still waiting on the contact, between upcoming and past", async () => {
   const { requests } = mount(() => [proposed, personal]);
   expect(await screen.findByText("Project discovery")).toBeTruthy();
   expect(
     screen.getAllByRole("heading").map((heading) => heading.textContent),
-  ).toEqual(["Upcoming", "Waiting on Dana", "Held"]);
+  ).toEqual(["Upcoming", "Waiting on Dana", "Past"]);
   // A link that offers no times says what it is instead.
   const intro = screen.getByText("Intro call").closest("article");
   expect(intro?.textContent).toContain(
@@ -150,7 +150,7 @@ it("hides the waiting section when nothing is waiting", async () => {
     ),
   );
   expect(
-    screen.getByText(englishCopy["contact.meetings.noneBooked"]),
+    await screen.findByText(englishCopy["contact.meetings.emptyTitle"]),
   ).toBeTruthy();
   expect(screen.queryByRole("heading", { name: /Waiting on/ })).toBeNull();
 });
@@ -197,6 +197,35 @@ it("withdraws an invitation by archiving it, then reads the list and the timelin
   );
   // The archived proposal still sits on the contact's timeline until it is read again.
   expect(client.getQueryState(["contact360", "p-1"])?.isInvalidated).toBe(true);
+});
+
+it("leaves focus on the booking verb when withdrawing the last invitation turns the tab empty", async () => {
+  const user = userEvent.setup();
+  let open = [proposed];
+  mount(() => open, {
+    [`DELETE /activities/${proposed.id}`]: () => {
+      open = [];
+      return jsonResponse({ id: proposed.id });
+    },
+  });
+  await user.click(
+    await screen.findByRole("button", { name: "Withdraw, Project discovery" }),
+  );
+  const dialog = await screen.findByRole("dialog");
+  await user.click(
+    within(dialog).getByRole("button", {
+      name: englishCopy["contact.meetings.withdrawConfirm"],
+    }),
+  );
+
+  await screen.findByText(englishCopy["contact.meetings.emptyTitle"]);
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", {
+        name: englishCopy["scheduling.bookContact"],
+      }),
+    ),
+  );
 });
 
 it("takes a withdrawn invitation's files out of the contact's Documents count", async () => {
@@ -462,7 +491,7 @@ it("says what became of a meeting only where it is not the ordinary answer", asy
         }),
       ]),
   });
-  const held = await screen.findByRole("region", { name: "Held" });
+  const held = await screen.findByRole("region", { name: "Past" });
   await within(held).findByText("Intro call");
   expect(within(held).getAllByText("No-show")).toHaveLength(1);
   expect(
@@ -470,7 +499,7 @@ it("says what became of a meeting only where it is not the ordinary answer", asy
   ).toBeNull();
 });
 
-it("names the colleague who hosted a held meeting", async () => {
+it("shows the face of the colleague who hosted a held meeting, named", async () => {
   mount(() => [], {
     "GET /activities": () =>
       meetingsPage([
@@ -485,11 +514,43 @@ it("names the colleague who hosted a held meeting", async () => {
     "GET /users/names": () =>
       jsonResponse({ data: [{ id: "u-host", display_name: "Lena Fischer" }] }),
   });
-  const held = await screen.findByRole("region", { name: "Held" });
-  expect(await within(held).findByText(/Hosted by Lena Fischer/)).toBeTruthy();
+  const held = await screen.findByRole("region", { name: "Past" });
+  expect(
+    await within(held).findByRole("img", { name: "With Lena Fischer" }),
+  ).toBeTruthy();
 });
 
-it("names no host for a held meeting nobody hosted", async () => {
+it.each([
+  [2, false],
+  [3, true],
+])(
+  "draws the meeting rhythm once %i meetings make one: %s",
+  async (count, shown) => {
+    const days = ["2026-09-24", "2026-08-20", "2026-07-02"].slice(0, count);
+    mount(() => [], {
+      "GET /activities": () =>
+        meetingsPage(
+          days.map((day, index) =>
+            meeting({
+              id: `m-${index}`,
+              occurred_at: `${day}T08:00:00Z`,
+              meeting_status: "held",
+            }),
+          ),
+        ),
+    });
+    await within(
+      await screen.findByRole("region", { name: "Past" }),
+    ).findAllByText("Weekly call");
+    const rhythm = screen.queryByRole("region", {
+      name: englishCopy["contact.meetings.rhythm.title"],
+    });
+    expect(Boolean(rhythm)).toBe(shown);
+    if (rhythm) expect(rhythm.textContent).toContain("3 held in the past year");
+  },
+);
+
+it("shows no faces for a held meeting nobody hosted or joined", async () => {
   mount(() => [], {
     "GET /activities": () =>
       meetingsPage([
@@ -501,9 +562,105 @@ it("names no host for a held meeting nobody hosted", async () => {
         }),
       ]),
   });
-  const held = await screen.findByRole("region", { name: "Held" });
+  const held = await screen.findByRole("region", { name: "Past" });
   await within(held).findByText("Site visit");
-  expect(within(held).queryByText(/Hosted by /)).toBeNull();
+  expect(within(held).queryByRole("img", { name: /^With / })).toBeNull();
+});
+
+it("leaves the contact and the signed-in host out of the faces on the contact's own page", async () => {
+  const me = "00000000-0000-4000-8000-000000000001";
+  mount(() => [], {
+    "GET /activities": () =>
+      meetingsPage([
+        meeting({
+          id: "m-own",
+          subject: "Site visit",
+          occurred_at: "2026-09-24T08:00:00Z",
+          meeting_status: "held",
+          host_user_id: me,
+          links: [{ entity_type: "contact", entity_id: "p-1" }],
+        }),
+        meeting({
+          id: "m-colleague",
+          subject: "Budget review",
+          occurred_at: "2026-09-17T08:00:00Z",
+          meeting_status: "held",
+          host_user_id: "u-host",
+          links: [{ entity_type: "contact", entity_id: "p-1" }],
+        }),
+      ]),
+    "GET /users/names": () =>
+      jsonResponse({
+        data: [
+          { id: me, display_name: "Test User" },
+          { id: "u-host", display_name: "Lena Fischer" },
+        ],
+      }),
+  });
+  const held = await screen.findByRole("region", { name: "Past" });
+  expect(
+    await within(held).findByRole("img", { name: "With Lena Fischer" }),
+  ).toBeTruthy();
+  expect(within(held).getAllByRole("img", { name: /^With / })).toHaveLength(1);
+});
+
+it("tells a failed meetings list once, with one Retry, and draws no second Past panel", async () => {
+  mount(() => [], {
+    "GET /activities": () =>
+      jsonResponse(
+        { title: "Internal error", status: 500, code: "internal" },
+        500,
+      ),
+  });
+  const upcoming = await screen.findByRole("region", { name: "Upcoming" });
+  await within(upcoming).findByRole("button", { name: "Retry" });
+  expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(1);
+  expect(screen.queryByRole("region", { name: "Past" })).toBeNull();
+});
+
+it("words the empty tab for booking alone while the reader has no booking link", async () => {
+  mount(() => [], { "GET /activities": () => meetingsPage([]) });
+  expect(
+    await screen.findByText(
+      englishCopy["contact.meetings.emptyNote.contactNoLink"],
+    ),
+  ).toBeTruthy();
+});
+
+it("names the notes door by what it opens, with no check mark", async () => {
+  mount(
+    () => [],
+    {
+      "GET /activities": () =>
+        meetingsPage([
+          meeting({
+            id: "m-noted",
+            subject: "Site visit",
+            occurred_at: "2026-09-24T08:00:00Z",
+            meeting_status: "held",
+            writable: true,
+            meeting_notes: "Agreed the pilot.",
+          }),
+          meeting({
+            id: "m-bare",
+            subject: "Budget review",
+            occurred_at: "2026-09-17T08:00:00Z",
+            meeting_status: "held",
+            writable: true,
+          }),
+        ]),
+    },
+    { activity: ["read", "update"] },
+  );
+  const held = await screen.findByRole("region", { name: "Past" });
+  const withNotes = await within(held).findByRole("button", {
+    name: /Edit notes on Site visit/,
+  });
+  expect(withNotes.textContent).toBe("Notes");
+  const without = within(held).getByRole("button", {
+    name: /Add notes to Budget review/,
+  });
+  expect(without.textContent).toBe("Add notes");
 });
 
 it("reads older meetings when the reader asks for them", async () => {
@@ -533,9 +690,17 @@ it("reads older meetings when the reader asks for them", async () => {
   });
   await screen.findByText("Review");
   expect(screen.queryByText("Kick-off")).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Load more" }));
+  await user.click(
+    screen.getByRole("button", {
+      name: englishCopy["contact.meetings.showOlder"],
+    }),
+  );
   expect(await screen.findByText("Kick-off")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  expect(
+    screen.queryByRole("button", {
+      name: englishCopy["contact.meetings.showOlder"],
+    }),
+  ).toBeNull();
   // Both reads are this contact's meetings; the second continues from the
   // first page's cursor.
   const asked = requests.mock.calls
@@ -559,15 +724,15 @@ it("does not ask for meetings the reader's role may not see", async () => {
     ...view,
     sections_omitted: ["activities"],
   });
-  const held = await screen.findByRole("region", { name: "Held" });
+  const held = await screen.findByRole("region", { name: "Past" });
   expect(within(held).getByText(englishCopy["state.withheld"])).toBeTruthy();
   expect(listed).not.toHaveBeenCalled();
-  // The figures claim no count they could not read: no zero, no "None yet".
-  const heldFigure = screen
-    .getByText("Held", { selector: ".stat-card-label-text" })
-    .closest(".stat-card");
-  expect(heldFigure?.textContent).toContain(MONEY_ABSENT);
-  expect(heldFigure?.textContent).not.toContain("0");
+  // No rhythm counts meetings it could not read.
+  expect(
+    screen.queryByRole("region", {
+      name: englishCopy["contact.meetings.rhythm.title"],
+    }),
+  ).toBeNull();
 });
 
 it("says how far off each meeting ahead is, on the read's own clock", async () => {
@@ -623,7 +788,7 @@ it("lists a meeting that was called off with what became of it, not as upcoming"
         }),
       ]),
   });
-  const held = await screen.findByRole("region", { name: "Held" });
+  const held = await screen.findByRole("region", { name: "Past" });
   await within(held).findByText("Site visit");
   expect(within(held).getByText("Canceled")).toBeTruthy();
   expect(
@@ -694,11 +859,15 @@ it("does not call the held list empty, or count what is ahead, while a page is s
   const upcoming = await screen.findByRole("region", { name: "Upcoming" });
   await within(upcoming).findByText("Planning");
   expect(within(upcoming).queryByText("2")).toBeNull();
-  const held = screen.getByRole("region", { name: "Held" });
+  const held = screen.getByRole("region", { name: "Past" });
   expect(
     within(held).queryByText(englishCopy["contact.meetings.noneLogged"]),
   ).toBeNull();
-  expect(within(held).getByRole("button", { name: "Load more" })).toBeTruthy();
+  expect(
+    within(held).getByRole("button", {
+      name: englishCopy["contact.meetings.showOlder"],
+    }),
+  ).toBeTruthy();
 });
 
 it.each([false, undefined])(

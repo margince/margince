@@ -163,6 +163,22 @@ export const HeldDialog: Story = {
       </StoryProviders>
     );
   },
+  play: async () => {
+    // browser: portal-focus, the notes take focus once the meeting is read
+    const dialog = await within(document.body).findByRole("dialog");
+    const notes = await within(dialog).findByRole("textbox", { name: "Notes" });
+    await waitFor(() => expect(notes).toHaveFocus());
+    await expect(
+      within(dialog).getByRole("heading", {
+        name: "Discovery call with Turbinenbau",
+      }),
+    ).toBeVisible();
+    await expect(
+      within(dialog).getAllByRole("button", {
+        name: englishCopy["worklist.verb.meetingSaveHeld"],
+      }),
+    ).toHaveLength(1);
+  },
 };
 
 /** "Edit notes" on a meeting already held: the notes alone. */
