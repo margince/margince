@@ -529,7 +529,7 @@ Home shows activities in many lists. Each list first finds the ids it can show, 
 
 ## The new Home screen
 
-Home draws from one read, `GET /home/deals`. It answers the deals that need the reader, the open leads and the other work due today. It also carries today's meetings, the header values and the counts.
+The front page draws from one read, `GET /home/deals`. The Meetings page also reads the member’s calendar through `GET /activities` with `my_meetings`. It answers the deals that need the reader, the open leads and the other work due today. It also carries today's meetings, the header values and the counts.
 
 The read is in `frontend/src/lib/homedeals.ts`. Its key sits under the Worklist's own key, so a write that refreshes the Worklist refreshes Home too. The screen is the Daily, in `frontend/src/features/brief/daily*.tsx`; the read, the queue and the drawer are in `home.*`.
 

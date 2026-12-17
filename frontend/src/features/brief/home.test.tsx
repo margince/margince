@@ -388,28 +388,23 @@ it("draws today's meetings with a start time, and none for a day-only one", asyn
 
 it("asks to prepare only a meeting that has not started", async () => {
   const hour = 3_600_000;
-  answer(
-    homeDeals([], [], {
-      meetings: [
-        {
-          ...meetingRow(
-            "past",
-            false,
-            new Date(Date.now() - hour).toISOString(),
-          ),
-          title: "Morning call",
-        },
-        {
-          ...meetingRow(
-            "next",
-            false,
-            new Date(Date.now() + hour).toISOString(),
-          ),
-          title: "Afternoon review",
-        },
-      ],
-    }),
-  );
+  const body = homeDeals([], [], {
+    meetings: [
+      {
+        ...meetingRow("past", false, new Date(Date.now() - hour).toISOString()),
+        title: "Morning call",
+      },
+      {
+        ...meetingRow("next", false, new Date(Date.now() + hour).toISOString()),
+        title: "Afternoon review",
+      },
+    ],
+  });
+  stubApi({
+    "GET /home/deals": () => jsonResponse(body),
+    "GET /activities": () =>
+      jsonResponse({ data: [], page: { has_more: false } }),
+  });
   // The paper's Meetings page lists each meeting with what it asks for.
   window.location.hash = "#/home?daily=meetings";
   renderHome();
@@ -533,27 +528,29 @@ it("asks a company question on Other work instead of repeating why the machine s
 it("links the first action to its record without turning a progress event into a new section", async () => {
   const id = "456f07ca-bbe2-47d6-98a5-6ef1fad00abc";
   const why = "Check delivery dates before the buyer's noon call.";
-  answer(
-    withLeads(
-      homeDeals([], [], {
-        review: {
-          coverage: "partial",
-          first: `lead:${id}`,
-          decisions: [{ obligation: `lead:${id}`, action: "act", why }],
+  const body = withLeads(
+    homeDeals([], [], {
+      review: {
+        coverage: "partial",
+        first: `lead:${id}`,
+        decisions: [{ obligation: `lead:${id}`, action: "act", why }],
+      },
+      progress: [
+        {
+          event_id: id,
+          record_id: id,
+          record_type: "deal",
+          occurred_at: "2026-08-31T06:41:00Z",
+          kind: "won",
         },
-        progress: [
-          {
-            event_id: id,
-            record_id: id,
-            record_type: "deal",
-            occurred_at: "2026-08-31T06:41:00Z",
-            kind: "won",
-          },
-        ],
-      }),
-      [leadRow(id, { name: "Ines Brandt" })],
-    ),
+      ],
+    }),
+    [leadRow(id, { name: "Ines Brandt" })],
   );
+  stubApi({
+    "GET /home/deals": () => jsonResponse(body),
+    [`GET /deals/${id}`]: () => jsonResponse({ id, name: "Completed sale" }),
+  });
   renderHome();
   const story = await lead();
   expect(

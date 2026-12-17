@@ -99,7 +99,7 @@ export function DailyOther({
   const later = items.filter((item) => !dueToday(item));
   const next = earliest(later);
   const issues = data?.counts.system_issues ?? 0;
-  const view = useSectionView(data?.sections.other_work, today.length, read);
+  const view = useSectionView(data?.sections.other_work, rows.length, read);
   const hold = (item: WorklistItem, on: boolean) =>
     setHeld((was) => {
       const key = rowKey(item);

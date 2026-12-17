@@ -31,6 +31,7 @@ import {
 } from "../../testing/home.fixtures";
 import { CONNECTED_ROSTER } from "../../testing/mailroster.testkit";
 import { BriefScreen } from "./brief";
+import { focusRound } from "./daily.round";
 // The drawer loads on first open; a module transform outlasts the fake clock's wait.
 import "./home.drawer";
 
@@ -450,4 +451,10 @@ it("says what Waiting lists when nothing waits on anyone", async () => {
       name: en["daily.drawer.empty.waiting"],
     }),
   ).not.toBeNull();
+});
+
+it("withholds round progress while missing rows may be a read failure", () => {
+  const start = { day: "2026-12-01", keys: ["deal:one"] };
+  expect(focusRound(start, [], [], false).cleared).toBeNull();
+  expect(focusRound(start, [], [], true).cleared).toBe(1);
 });

@@ -62,7 +62,12 @@ it("keeps the sections, each with one line and the way to add, when only work is
 
 it("answers an empty Meetings page with a band back to the front page", async () => {
   window.location.hash = "#/?daily=meetings";
-  answer(homeDeals([], [taskRow("t1", "Send scope")]));
+  stubApi({
+    "GET /home/deals": () =>
+      jsonResponse(homeDeals([], [taskRow("t1", "Send scope")])),
+    "GET /activities": () =>
+      jsonResponse({ data: [], page: { has_more: false } }),
+  });
   renderHome();
   const title = await screen.findByRole("heading", {
     name: en["daily.empty.meetings"],
@@ -72,4 +77,36 @@ it("answers an empty Meetings page with a band back to the front page", async ()
   expect(
     within(band).getByRole("button", { name: en["daily.page.front"] }),
   ).toBeTruthy();
+});
+
+it("keeps a non-sales contact out of today's tasks and distinguishes an unassessed lead", async () => {
+  window.location.hash = "#/?daily=leads";
+  answer(
+    homeDeals([], [], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 2,
+          entries: [
+            {
+              id: "a",
+              name: "Host",
+              score: 0,
+              assessment_status: "review",
+              lead_intent: "non_sales",
+              assessment_reason: "An invitation to speak.",
+            },
+            { id: "b", name: "Other", score: 0, assessment_status: "review" },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  const host = await screen.findByRole("link", { name: /Host/ });
+  expect(host.getAttribute("href")).toContain("leads/a");
+  expect(host.textContent).toContain("An invitation to speak.");
+  expect(screen.getByRole("link", { name: /Other/ }).textContent).toContain(
+    en["daily.leads.unassessed"],
+  );
 });

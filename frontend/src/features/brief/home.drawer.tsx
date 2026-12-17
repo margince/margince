@@ -410,7 +410,7 @@ function QueuePanel({
   );
 }
 
-/** How many rows the tab holds, and the way to the whole Worklist. */
+/** How many items remain today, and the way to the whole Worklist. */
 function DrawerFoot({
   count,
   onLeave,
@@ -499,7 +499,7 @@ function HomeQueue({ view }: Readonly<{ view: ListView }>) {
           next={place.beside(1)}
           onSkip={(next) => go(next.key)}
         />
-        <DrawerFoot count={shown.length} onLeave={panel.leave} />
+        <DrawerFoot count={queue.length} onLeave={panel.leave} />
       </div>
     </div>
   );

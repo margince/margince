@@ -7,7 +7,8 @@ import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { formatNumber } from "../../format/format";
+import { calendarDay } from "../../format/calendarday";
+import { formatDate, formatMoney, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { recordRoute } from "../../lib/entity";
@@ -158,6 +159,22 @@ function DealCompany({ row }: Readonly<{ row: HomeDealRow }>) {
   );
 }
 
+function CloseDate({
+  row,
+  words,
+}: Readonly<{ row: HomeDealRow; words: RowWords }>) {
+  const close = row.expected_close_date;
+  if (!close) return null;
+  const past = close < calendarDay(new Date(words.now), words.zone);
+  return (
+    <span data-urgent={past || undefined}>
+      {words.t(past ? "daily.deals.past" : "daily.deals.close", {
+        date: formatDate(close, words.locale, words.zone),
+      })}
+    </span>
+  );
+}
+
 function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
   const { words } = kit;
   const { t, now } = words;
@@ -192,6 +209,7 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
           </p>
         )}
         <p className="daily-deal-meta">
+          <CloseDate row={row} words={words} />
           {due && (
             <span data-urgent={isUrgent(row, now) || undefined}>{due}</span>
           )}
@@ -352,6 +370,31 @@ export function SeeSection({
  * The front page lists the first few beside its summary column; the Deals
  * page lists them all across the paper.
  */
+function Pipeline({ data }: Readonly<{ data: HomeDeals }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const { header, deals } = data;
+  if (
+    !header ||
+    header.masked_amounts_left_out ||
+    deals.some((row) => row.amount_masked) ||
+    header.open_deals !== deals.length
+  )
+    return null;
+  const priced =
+    deals.filter((row) => row.amount != null).length - header.unpriced_deals;
+  if (priced <= 0 || !header.currency) return null;
+  return (
+    <span className="daily-foot t-num">
+      {t("daily.deals.total", {
+        priced: formatNumber(priced, locale),
+        count: formatNumber(header.open_deals, locale),
+        amount: formatMoney(header.amount_total_minor, header.currency, locale),
+      })}
+    </span>
+  );
+}
+
 export function DailyDeals({
   data,
   read,
@@ -377,7 +420,7 @@ export function DailyDeals({
   const shownOthers = full
     ? others
     : withLinked(
-        others.slice(0, DEALS_ON_FRONT - shownMine.length),
+        others.slice(0, Math.max(0, DEALS_ON_FRONT - shownMine.length)),
         others,
         linked,
       );
@@ -413,7 +456,15 @@ export function DailyDeals({
       id="home-deals"
       aria-labelledby={titleId}
     >
-      <SectionHead id={titleId} title={t("daily.page.deals")} />
+      <SectionHead
+        id={titleId}
+        title={t("daily.page.deals")}
+        more={
+          data &&
+          view.answered &&
+          !read.refreshFailed && <Pipeline data={data} />
+        }
+      />
       <div className={side ? "daily-deals-cols" : undefined}>
         <div className="daily-deals-main">
           {none ? (

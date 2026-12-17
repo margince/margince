@@ -27,6 +27,8 @@ const meta: Meta<{ day: HomeDeals }> = {
     installFetchStub({
       "GET /me": meRoute({}),
       "GET /home/deals": () => jsonResponse(args.day),
+      "GET /activities": () =>
+        jsonResponse({ data: [], page: { has_more: false } }),
     });
   },
   decorators: [
@@ -111,5 +113,35 @@ export const DealsSection: Story = {
     return () => {
       window.location.hash = "";
     };
+  },
+};
+
+export const NoActionDue: Story = {
+  args: {
+    day: {
+      ...dailyDay,
+      leads: {
+        rows: [],
+        folded: {
+          count: 2,
+          entries: [
+            {
+              id: "00000000-0000-4000-8000-000000000081",
+              name: "Casey Lane",
+              score: 0,
+              lead_intent: "non_sales",
+              assessment_status: "review",
+              assessment_reason: "Casey invited you to join a panel.",
+            },
+            {
+              id: "00000000-0000-4000-8000-000000000082",
+              name: "Taylor Hill",
+              score: 0,
+              assessment_status: "review",
+            },
+          ],
+        },
+      },
+    },
   },
 };

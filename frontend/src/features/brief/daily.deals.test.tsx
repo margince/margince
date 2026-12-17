@@ -11,6 +11,7 @@ import { render } from "../../testing/brief.testkit";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
 import { DailyDeals } from "./daily.deals";
 import { DailyMoved, DailyWin } from "./daily.win";
+import { drawerDeals } from "./home.drawerread";
 
 afterEach(() => {
   cleanup();
@@ -183,4 +184,38 @@ it("titles the recap by what the reader moved forward", () => {
     name: en["daily.moved.title"],
   });
   expect(within(recap).getByText("Fleet renewal")).not.toBeNull();
+});
+
+it("includes owned preview rows once without adding colleagues or changing today's work", () => {
+  const data = homeDeals([
+    dealRow("a", "waiting"),
+    dealRow("b", "review"),
+    bare("c"),
+  ]);
+  const rows = drawerDeals(data, [
+    { kind: "deal", key: "deal:b", deal: data.deals[1] },
+  ]);
+  expect(rows.map((row) => row.key)).toEqual(["deal:b", "deal:a"]);
+});
+
+it("distinguishes an unpriced deal from a zero and hides the total when an amount is masked", () => {
+  const day = homeDeals([
+    dealRow("zero", "waiting", {
+      amount: { currency: "EUR", amount_minor: 0 },
+    }),
+    dealRow("unknown", "review", { amount: undefined }),
+  ]);
+  day.header.amount_total_minor = 0;
+  const { rerender } = render(<DailyDeals data={day} read={read} />);
+  expect(screen.getByText(/1 of 2 valued/)).toBeTruthy();
+  rerender(
+    <DailyDeals
+      data={{
+        ...day,
+        header: { ...day.header, masked_amounts_left_out: true },
+      }}
+      read={read}
+    />,
+  );
+  expect(screen.queryByText(/1 of 2 valued/)).toBeNull();
 });

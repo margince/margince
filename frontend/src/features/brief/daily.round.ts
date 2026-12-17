@@ -61,7 +61,7 @@ export type Round = Readonly<{
   /** How many rows the round began with. */
   total: number;
   /** Rows that left the queue since: done, reassigned or gone. */
-  cleared: number;
+  cleared: number | null;
   /** Whether the rows are a begun round rather than today's proposal. */
   begun: boolean;
 }>;
@@ -75,6 +75,7 @@ export function focusRound(
   start: RoundStart | null,
   proposal: readonly string[],
   queue: readonly QueueEntry[],
+  complete = true,
 ): Round {
   const keys = start?.keys ?? proposal;
   const byKey = new Map(queue.map((entry) => [entry.key, entry]));
@@ -85,7 +86,7 @@ export function focusRound(
   return {
     rows,
     total: keys.length,
-    cleared: keys.length - rows.length,
+    cleared: complete ? keys.length - rows.length : null,
     begun: start !== null,
   };
 }

@@ -24,7 +24,7 @@ import { dailyFront, isClearDay } from "./daily.model";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
-import { DailyWeek } from "./daily.week";
+import { DailyCalendar, DailyWeek } from "./daily.week";
 import { DailyMoved, DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
 import { useSectionView } from "./home.currency";
@@ -118,7 +118,19 @@ export function DailyEdition({
         {page === "deals" && <DailyDeals data={data} read={read} full />}
         {page === "leads" && <DailyLeads data={data} read={read} full />}
         {page === "meetings" && (
-          <MeetingsPage data={data} read={read} onOpenMeeting={onOpenMeeting} />
+          <>
+            <MeetingsPage
+              data={data}
+              read={read}
+              onOpenMeeting={onOpenMeeting}
+            />
+            {data?.sections.meetings.state === "loaded" && (
+              <DailyCalendar
+                meetings={data.meetings}
+                onOpenMeeting={onOpenMeeting}
+              />
+            )}
+          </>
         )}
       </div>
       <DailyColophon firstName={firstName} data={data} />

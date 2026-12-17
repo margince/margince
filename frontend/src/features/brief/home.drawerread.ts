@@ -10,6 +10,7 @@ import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { useViewerZone } from "../../lib/viewerzone";
 import { dailyFront } from "./daily.model";
 import { focusRound, type Round, useRoundStart } from "./daily.round";
+import { everySourceAnswered } from "./home.model";
 import { buildQueue, isDecision, type QueueEntry } from "./home.queue";
 
 export type DrawerView =
@@ -28,16 +29,15 @@ export type ListView = Exclude<DrawerView, "system">;
 const awaitsReply = (entry: QueueEntry): boolean =>
   entry.kind === "other" && entry.item.source === "awaiting_reply";
 
-/**
- * Work that waits on someone else: the day's sent mails still unanswered, then
- * the reader's own deals in Waiting, which the day's queue leaves out.
- */
-function waitingOf(
+/** Keep the queue's action order and append the reader’s other deals as previews. */
+export function drawerDeals(
   data: HomeDeals | undefined,
   queue: readonly QueueEntry[],
 ): QueueEntry[] {
-  const deals = [...(data?.deals ?? [])]
-    .filter((deal) => deal.state === "waiting" && readersOwn(deal))
+  const active = queue.filter((entry) => entry.kind === "deal");
+  const keys = new Set(active.map((entry) => entry.key));
+  const previews = (data?.deals ?? [])
+    .filter((deal) => readersOwn(deal) && !keys.has(`deal:${deal.id}`))
     .sort((a, b) => a.rank - b.rank)
     .map((deal) => ({
       key: `deal:${deal.id}`,
@@ -45,7 +45,7 @@ function waitingOf(
       deal,
       at: deal.due?.at,
     }));
-  return [...queue.filter(awaitsReply), ...deals];
+  return [...active, ...previews];
 }
 
 /** The queue as the drawer holds it, from Home's own read: opening it asks for nothing. */
@@ -59,7 +59,16 @@ export function useDrawerRead() {
     () => buildQueue(data, now, locale, zone),
     [data, now, locale, zone],
   );
-  const waiting = useMemo(() => waitingOf(data, queue), [data, queue]);
+  const deals = useMemo(() => drawerDeals(data, queue), [data, queue]);
+  const waiting = useMemo(
+    () => [
+      ...queue.filter(awaitsReply),
+      ...deals.filter(
+        (entry) => entry.kind === "deal" && entry.deal.state === "waiting",
+      ),
+    ],
+    [queue, deals],
+  );
   // A cache patch moves dataUpdatedAt, so the age comes from the server's own read time.
   const staleSince =
     query.isRefetchError && data ? Date.parse(data.as_of) : undefined;
@@ -73,10 +82,16 @@ export function useDrawerRead() {
   return {
     data,
     queue,
+    deals,
     waiting,
     now,
     staleSince,
-    round: focusRound(start, proposal, queue),
+    round: focusRound(
+      start,
+      proposal,
+      queue,
+      !!data && !stale && everySourceAnswered(data.sections),
+    ),
     proposal,
     day,
   };
@@ -91,6 +106,7 @@ export function rowsOf(
     queue: readonly QueueEntry[];
     round: Round;
     waiting: readonly QueueEntry[];
+    deals: readonly QueueEntry[];
   }>,
 ): readonly QueueEntry[] {
   const { queue } = read;
@@ -98,7 +114,7 @@ export function rowsOf(
     case "focus":
       return read.round.rows;
     case "deals":
-      return queue.filter((entry) => entry.kind === "deal");
+      return read.deals;
     case "leads":
       return queue.filter((entry) => entry.kind === "lead");
     case "decisions":

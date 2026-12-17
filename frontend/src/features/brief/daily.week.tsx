@@ -1,16 +1,28 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useQuery } from "@tanstack/react-query";
+import { useId } from "react";
+import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { dayStartIso } from "../../design-system/recordtimeline";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { activityTimeOfDay } from "../../format/activitywhen";
+import {
+  activityTimeOfDay,
+  formatActivityWhen,
+} from "../../format/activitywhen";
+import { calendarDay } from "../../format/calendarday";
 import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { unwrap } from "../../lib/problem";
+import { useViewerId } from "../../lib/session";
+import { displayedSubject } from "../../lib/systemdisplay";
 import { replaceDial } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { itemTitle } from "../../lib/worklistcopy";
 import { byStart, started } from "./brief.schedule";
+import { SectionHead } from "./daily.deals";
 import { useSectionView } from "./home.currency";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
@@ -128,5 +140,89 @@ function MeetingTime({ item }: Readonly<{ item: WorklistItem }>) {
     <time className="t-num" dateTime={item.due_at}>
       {clock}
     </time>
+  );
+}
+
+// The front page needs only today's remaining meetings. Read the surrounding
+// dates only when the reader opens the Meetings page.
+export function DailyCalendar({
+  meetings,
+  onOpenMeeting,
+}: Readonly<{
+  meetings: readonly WorklistItem[];
+  onOpenMeeting: (id: string) => void;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  const day = calendarDay(new Date(now), zone);
+  const reader = useViewerId();
+  const title = useId();
+  const schedule = useQuery({
+    queryKey: ["activities", "daily-calendar", reader, day, zone],
+    enabled: !!reader,
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await api.GET("/activities", {
+          signal,
+          params: {
+            query: {
+              kind: ["meeting"],
+              my_meetings: true,
+              occurred_after: dayStartIso(day, zone, -3),
+              occurred_before: dayStartIso(day, zone, 7),
+              limit: 100,
+              sort: "occurred_at",
+            },
+          },
+        }),
+      ),
+  });
+  if (schedule.isError && !schedule.data)
+    return <p className="daily-foot">{t("common.error")}</p>;
+  if (!schedule.data)
+    return <p className="daily-foot">{t("common.loading")}</p>;
+  const shown = new Set(meetings.map((m) => m.id));
+  const rows = schedule.data.data.filter(
+    (row) =>
+      row.kind === "meeting" &&
+      !shown.has(row.id) &&
+      row.meeting_status !== "canceled" &&
+      row.content_state !== "withheld",
+  );
+  if (!rows.length && !schedule.data.page.has_more && !schedule.isError)
+    return null;
+  return (
+    <section className="daily-section" aria-labelledby={title}>
+      <SectionHead id={title} title={t("daily.calendar.range")} />
+      {schedule.isError && <p className="daily-foot">{t("state.stale")}</p>}
+      <ul className="daily-next-list">
+        {rows.map((row) => (
+          <li key={row.id}>
+            <button
+              type="button"
+              className="daily-next-row"
+              onClick={() => onOpenMeeting(row.id)}
+            >
+              <span className="daily-entry-name">
+                {displayedSubject(row) || t("home.source.meeting")}
+              </span>
+              <span className="daily-entry-due t-num">
+                {formatActivityWhen(
+                  row.occurred_at,
+                  row.occurred_precision,
+                  locale,
+                  zone,
+                )}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {schedule.data.page.has_more && (
+        <p className="daily-foot">{t("daily.calendar.partial")}</p>
+      )}
+    </section>
   );
 }

@@ -629,6 +629,7 @@
   font: var(--fontBodySmall);
 }
 .daily-deal-say {
+  white-space: pre-line;
   margin: var(--space-2) 0 0;
 }
 .daily-deal-meta {

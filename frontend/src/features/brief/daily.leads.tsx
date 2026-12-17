@@ -23,6 +23,7 @@ import { FoldedLine, WaitingLines } from "./home.leads";
 import {
   type HomeLeadRow,
   leadDueText,
+  leadHref,
   leadSourceText,
   leadsInHomeOrder,
   replyOverdue,
@@ -133,6 +134,77 @@ function DormantLine({ count }: Readonly<{ count: number }>) {
   );
 }
 
+type Fold = NonNullable<HomeDeals["leads"]["folded"]>;
+
+function QuietLeads({
+  folded,
+  full,
+}: Readonly<{ folded: Fold; full: boolean }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const entries = folded.entries ?? [];
+  const shown = full
+    ? entries
+    : entries.filter((row) => row.assessment_reason).slice(0, LEADS_ON_FRONT);
+  if (!shown.length) return <FoldedLine folded={folded} />;
+  return (
+    <>
+      <p className="daily-foot">
+        {t("daily.leads.context", {
+          shown: formatNumber(shown.length, locale),
+          count: formatNumber(folded.count, locale),
+        })}
+      </p>
+      <ul className="daily-lead-cards">
+        {shown.map((row) => {
+          const assessment = leadAssessment(row, t);
+          const reason = row.assessment_reason?.trim();
+          return (
+            <li key={row.id}>
+              <AppLink
+                href={leadHref(row)}
+                className="daily-lead-card"
+                data-tone={assessment?.tone}
+              >
+                <span className="daily-lead-card-top">
+                  <span className="daily-lead-state">
+                    {assessment?.word ?? t("daily.leads.unassessed")}
+                  </span>
+                  {!isLeadNotice(row) && (
+                    <span className="daily-lead-score">
+                      {t("daily.leads.score")}{" "}
+                      <span className="daily-score t-num">
+                        {formatNumber(row.score, locale)}
+                      </span>
+                    </span>
+                  )}
+                </span>
+                <span className="daily-lead-name">{row.name}</span>
+                {row.company && (
+                  <span className="daily-lead-company">{row.company}</span>
+                )}
+                {reason ? (
+                  <span className="daily-lead-say t-voice">
+                    {assessment?.driver ?? reason}
+                  </span>
+                ) : (
+                  !row.lead_intent &&
+                  row.assessment_status === "review" && (
+                    <span className="daily-lead-foot">
+                      {t("daily.leads.unassessed")}
+                    </span>
+                  )
+                )}
+              </AppLink>
+            </li>
+          );
+        })}
+      </ul>
+      {folded.next_due_at && <FoldedLine folded={folded} />}
+    </>
+  );
+}
+
 /**
  * Leads: on the front page the first three as cards, on the Leads page every
  * lead Home lists, then the ones that owe nothing today.
@@ -153,12 +225,10 @@ export function DailyLeads({
   const view = useSectionView(data?.sections.leads, rows.length, read);
   const folded = data?.leads.folded;
   const dormant = data?.leads.dormant_count ?? 0;
-  const none =
-    view.currency === "confirmed_empty" &&
-    !folded &&
-    !data?.leads.waiting?.length &&
-    dormant === 0;
-  if (none && full)
+  const quiet =
+    view.currency === "confirmed_empty" && !data?.leads.waiting?.length;
+  const none = !folded && dormant === 0;
+  if (quiet && none && full)
     return (
       <DailyStrip
         title={t("daily.leads.empty")}
@@ -168,7 +238,7 @@ export function DailyLeads({
     );
   // A confirmed empty day is one quiet line on the front page: the plain
   // answer and the ways to the leads that owe nothing today.
-  if (!full && view.currency === "confirmed_empty")
+  if (!full && quiet && !folded?.entries?.some((row) => row.assessment_reason))
     return (
       <section
         className="daily-section"
@@ -180,18 +250,12 @@ export function DailyLeads({
           title={t("daily.page.leads")}
           more={<SeeSection page="leads" label={t("daily.leads.seeAll")} />}
         />
-        {none ? (
-          <DailyEmptyLine
-            text={t("daily.leads.empty")}
-            action={<DailyAdd kind="lead" />}
-          />
-        ) : (
-          <div className="daily-leads-quiet-line">
-            <p className="daily-foot">{view.emptyLabel}</p>
-            {folded && <FoldedLine folded={folded} />}
-            <DormantLine count={dormant} />
-          </div>
-        )}
+        <QuietLine
+          folded={folded}
+          dormant={dormant}
+          none={none}
+          label={view.emptyLabel}
+        />
       </section>
     );
   return (
@@ -216,23 +280,45 @@ export function DailyLeads({
           )
         }
       />
-      <SurfaceState
-        state={view.state}
-        emptyLabel={view.emptyLabel}
-        loadingLabel={t("daily.page.leads")}
-        detail={view.detail}
-      >
-        <ul className="daily-lead-cards">
-          {shown.map((row) => (
-            <LeadCard key={row.id} row={row} />
-          ))}
-        </ul>
-      </SurfaceState>
-      {(full || rows.length <= LEADS_ON_FRONT) && data?.leads.waiting && (
-        <WaitingLines waiting={data.leads.waiting} />
+      {(view.currency !== "confirmed_empty" || !folded?.entries?.length) && (
+        <SurfaceState
+          state={view.state}
+          emptyLabel={view.emptyLabel}
+          loadingLabel={t("daily.page.leads")}
+          detail={view.detail}
+        >
+          <ul className="daily-lead-cards">
+            {shown.map((row) => (
+              <LeadCard key={row.id} row={row} />
+            ))}
+          </ul>
+        </SurfaceState>
       )}
-      {folded && <FoldedLine folded={folded} />}
+      {data?.leads.waiting && <WaitingLines waiting={data.leads.waiting} />}
+      {folded && <QuietLeads folded={folded} full={full} />}
       <DormantLine count={dormant} />
     </section>
+  );
+}
+
+function QuietLine({
+  folded,
+  dormant,
+  label,
+  none,
+}: Readonly<{ none: boolean; folded?: Fold; dormant: number; label: string }>) {
+  const t = useT();
+
+  return none ? (
+    <DailyEmptyLine
+      text={t("daily.leads.empty")}
+      action={<DailyAdd kind="lead" />}
+    />
+  ) : (
+    <div className="daily-leads-quiet-line">
+      <p className="daily-foot">{label}</p>
+      {folded && <FoldedLine folded={folded} />}
+      <DormantLine count={dormant} />
+    </div>
   );
 }

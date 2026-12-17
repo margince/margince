@@ -36,9 +36,11 @@ export function DailyRoundHead({ round }: Readonly<{ round: Round }>) {
     <div className="daily-round-head">
       <p className="daily-round-line">
         <span>{t("daily.round.title")}</span>
-        <span className="t-num">{words}</span>
+        <span className="t-num">
+          {round.cleared === null ? t("state.partial") : words}
+        </span>
       </p>
-      {round.total > 0 && (
+      {round.total > 0 && round.cleared !== null && (
         <ProgressBar
           fraction={round.cleared / round.total}
           label={t("daily.round.title")}
@@ -132,18 +134,24 @@ export function DailyEmptyTab({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const finished = view === "focus" && round.begun && round.total > 0;
+  const finished =
+    view === "focus" &&
+    round.begun &&
+    round.total > 0 &&
+    round.cleared === round.total;
   return (
     <section className="daily-drawer-note">
       <Heading size="medium" as="h2">
-        {finished
-          ? t("daily.round.done")
-          : t(view === "focus" ? "daily.drawer.empty.focus" : EMPTY[view])}
+        {view === "focus" && round.cleared === null
+          ? t("state.partial")
+          : finished
+            ? t("daily.round.done")
+            : t(view === "focus" ? "daily.drawer.empty.focus" : EMPTY[view])}
       </Heading>
       {finished && (
         <p className="t-body">
           {t("daily.round.doneBody", {
-            cleared: formatNumber(round.cleared, locale),
+            cleared: formatNumber(round.total, locale),
             total: formatNumber(round.total, locale),
           })}
         </p>

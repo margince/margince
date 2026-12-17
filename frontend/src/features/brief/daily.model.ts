@@ -291,7 +291,13 @@ export function isClearDay(
   const { leads } = data;
   return (
     (advice.state === "none" ||
-      (advice.state === "reviewed" && !advice.first)) &&
+      (advice.state === "reviewed" &&
+        !advice.first &&
+        !advice.partial &&
+        advice.upNext.length === 0)) &&
+    data.other_work.length === 0 &&
+    !data.counts.system_issues &&
+    !data.progress?.length &&
     data.meetings.length === 0 &&
     data.deals.length === 0 &&
     leads.rows.length === 0 &&

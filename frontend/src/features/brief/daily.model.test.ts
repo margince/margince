@@ -270,6 +270,12 @@ describe("isClearDay", () => {
     expect(clear(empty)).toBe(true);
   });
 
+  it("keeps system issues visible on a day without tasks", () => {
+    expect(
+      clear({ ...empty, counts: { ...empty.counts, system_issues: 1 } }),
+    ).toBe(false);
+  });
+
   it("is not clear while a read failed or a source did not answer", () => {
     expect(clear(empty, true)).toBe(false);
     expect(
