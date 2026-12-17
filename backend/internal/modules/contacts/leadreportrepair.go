@@ -23,8 +23,8 @@ import (
 var endOfTime = time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC)
 
 // ReDeriveLeadFromRemainingTouchesTx corrects the score, stage and first response.
-// A later system advance can mask a human choice, so the last stage a person
-// set in the audit trail is the floor. A person's response stamp also stands.
+// A later system advance can mask a human choice, so the last stage a seller
+// set in the audit trail is the floor. A seller’s response stamp also stands.
 func ReDeriveLeadFromRemainingTouchesTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now time.Time) error {
 	return repairLeadTouchesTx(ctx, tx, leadID, now, false)
 }

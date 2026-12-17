@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/compose"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -17,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -167,6 +170,26 @@ func TestHomeProgressKeepsTheRecordedSellerAndPriceWhileTheEventIsVisible(t *tes
 	if len(got) != 1 || got[0].Kind != crmcontracts.HomeMilestoneKindAdvanced || got[0].AmountMinor == nil || *got[0].AmountMinor != 450000 || got[0].FromStage == nil || *got[0].FromStage != open[0].Name || got[0].ToStage == nil || *got[0].ToStage != open[1].Name {
 		t.Fatalf("advance must preserve event owner and value: %+v", got)
 	}
+	checkStage := func(perms principal.Permissions, masked bool) {
+		t.Helper()
+		ctx := e.As(e.Rep2, []ids.UUID{e.Team1}, perms)
+		var row *deals.HomeDeal
+		if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+			var err error
+			row, err = e.Deals.HomeDealTx(ctx, tx, e.Rep2, "EUR", id.UUID)
+			return err
+		}); err != nil || row == nil {
+			t.Fatalf("deal evidence: %v, %v", row, err)
+		}
+		if masked {
+			if row.StageLabel != "" || row.StageEnteredAt != nil {
+				t.Fatalf("masked stage leaked: %+v", row)
+			}
+		} else if row.StageLabel != open[1].Name || row.StageEnteredAt == nil || !row.StageEnteredAt.Equal(got[0].OccurredAt) {
+			t.Fatalf("stage evidence must use the advance: %+v", row)
+		}
+	}
+	checkStage(AdminPerms, false)
 	if got := progress(e.Rep2, AdminPerms); len(got) != 0 {
 		t.Fatalf("reassignment manufactured a milestone: %+v", got)
 	}
@@ -175,6 +198,7 @@ func TestHomeProgressKeepsTheRecordedSellerAndPriceWhileTheEventIsVisible(t *tes
 		masked.FieldMasks = []principal.FieldMask{{Object: "deal", Field: field, Condition: principal.MaskAlways}}
 		got := progress(e.Rep1, masked)
 		if field == "stage_id" {
+			checkStage(masked, true)
 			if len(got) > 0 {
 				t.Fatalf("revealed a masked stage: %+v", got)
 			}

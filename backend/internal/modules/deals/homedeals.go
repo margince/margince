@@ -136,7 +136,7 @@ func (s *Store) listHomeDealsTx(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	rows, err := tx.Query(ctx, `SELECT d.id, d.name, d.owner_id,
 			CASE WHEN `+visibleCompany+` THEN c.id END, CASE WHEN `+visibleCompany+` THEN c.display_name END,
 			CASE WHEN `+visibleCompany+` THEN c.owner_id END,
-			st.name, `+columns+`
+			`+columns+`
 		FROM deal d
 		JOIN stage st ON st.id = d.stage_id
 		LEFT JOIN company c ON c.id = d.company_id
@@ -187,7 +187,12 @@ func homeDealColumns(ctx context.Context, tx pgx.Tx, base string, arg func(any) 
 	if err != nil {
 		return "", err
 	}
-	entered, err := auth.MaskedColumnSQL(ctx, tx, maskObject, "entered_at", "d", "entered_at", arg)
+	label, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, stageIDColumn, "d", "st.name", arg)
+	if err != nil {
+		return "", err
+	}
+	entered, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, stageIDColumn, "d",
+		"(SELECT max(h.changed_at) FROM deal_stage_history h WHERE h.deal_id=d.id AND h.to_stage_id=d.stage_id)", arg)
 	if err != nil {
 		return "", err
 	}
@@ -200,5 +205,5 @@ func homeDealColumns(ctx context.Context, tx pgx.Tx, base string, arg func(any) 
 	if err != nil {
 		return "", err
 	}
-	return entered + `, ` + forecast + `, ` + detail + `, ` + PauseEndsSQL("d") + `, ` + amount + `, ` + currency + `, d.amount_minor IS NOT NULL AND ` + amount + ` IS NULL, ` + value, nil
+	return "coalesce(" + label + ", ''), " + entered + `, ` + forecast + `, ` + detail + `, ` + PauseEndsSQL("d") + `, ` + amount + `, ` + currency + `, d.amount_minor IS NOT NULL AND ` + amount + ` IS NULL, ` + value, nil
 }

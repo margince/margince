@@ -45,10 +45,19 @@ func humanSetDueSQL(alias string) string {
  AND ` + AuditNotFromAnImport("dated") + `)`
 }
 
-// LeadNoticeTaskSQL identifies advice that cannot supersede a buyer reply.
 func LeadNoticeTaskSQL(alias string) string {
-	return "EXISTS (SELECT 1 FROM activity notice WHERE notice.id=" + provenance.TaskSourceActivitySQL(alias) +
-		" AND (" + relstrength.AutomaticReplySQL("notice") + " OR " + relstrength.DeliveryFailureSQL("notice") + "))"
+	return leadTaskSourceSQL(alias, " AND ")
+}
+
+// Negating a notice check would let a restricted source displace a buyer's reply.
+func LeadTaskCanReplaceSQL(alias string) string {
+	// Legacy tasks with no source reference still supersede earlier copies.
+	return alias + ".restricted_at IS NULL AND (" + provenance.TaskSourceActivitySQL(alias) + " IS NULL OR " + leadTaskSourceSQL(alias, " AND NOT ") + ")"
+}
+
+func leadTaskSourceSQL(alias, condition string) string {
+	return "EXISTS (SELECT 1 FROM activity notice WHERE notice.restricted_at IS NULL AND notice.id=" + provenance.TaskSourceActivitySQL(alias) +
+		condition + "(" + relstrength.AutomaticReplySQL("notice") + " OR " + relstrength.DeliveryFailureSQL("notice") + "))"
 }
 
 // Later advice replaces an automatic cue even if its original source becomes current again.
@@ -58,6 +67,6 @@ func latestLeadAdviceSQL(alias string) string {
  JOIN activity_link successor_link ON successor_link.activity_id = successor.id
  JOIN activity_link original_link ON original_link.lead_id = successor_link.lead_id
  WHERE original_link.activity_id = ` + alias + `.id AND successor.source_system = ` + alias + `.source_system
- AND NOT ` + LeadNoticeTaskSQL("successor") + `
+ AND ` + LeadTaskCanReplaceSQL("successor") + `
  AND (successor.created_at, successor.id) > (` + alias + `.created_at, ` + alias + `.id))`
 }
