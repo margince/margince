@@ -66,7 +66,6 @@
   border-bottom: 3px double var(--daily-ink);
   padding-block: var(--space-2);
 }
-.daily-date.t-voice,
 .daily-edition {
   justify-self: end;
 }
@@ -570,8 +569,13 @@
   margin: var(--space-1) 0 0;
   font: var(--fontBodySmall);
 }
-.daily-moved-say {
-  margin: var(--space-1) 0 var(--space-1);
+.daily-moved-kind {
+  flex: none;
+  color: var(--accent);
+  font-weight: var(--fontWeightMedium);
+}
+.daily-moved-line + .daily-arrow-link {
+  margin-top: var(--space-1);
 }
 
 /* A grid column that holds long words lets them wrap instead of widening it. */

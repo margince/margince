@@ -83,13 +83,31 @@ function useMilestoneRecord(milestone: Milestone, data: HomeDeals | undefined) {
 }
 
 /** The milestone as one sentence, its outcome set apart. */
+const OUTCOME = {
+  advanced: "daily.win.advanced",
+  won: "daily.win.won",
+  qualified: "daily.win.qualified",
+} as const;
+
+const KIND = {
+  advanced: "daily.moved.advanced",
+  won: "daily.moved.won",
+  qualified: "daily.moved.qualified",
+} as const;
+
+/** A kind this build does not know reads as a step forward, the plainest claim. */
+const kindOf = (milestone: Milestone): keyof typeof OUTCOME =>
+  Object.hasOwn(OUTCOME, milestone.kind) ? milestone.kind : "advanced";
+
 function headline(
   milestone: Milestone,
   name: string | undefined,
   t: Translator,
 ) {
-  const outcome = t(`daily.win.${milestone.kind}`);
-  return { name: name ?? t(`daily.win.${milestone.record_type}`), outcome };
+  const outcome = t(OUTCOME[kindOf(milestone)]);
+  const unnamed =
+    milestone.record_type === "lead" ? "daily.win.lead" : "daily.win.deal";
+  return { name: name ?? t(unnamed), outcome };
 }
 
 const viewWord = (milestone: Milestone, t: Translator) =>
@@ -245,15 +263,14 @@ function MovedRow({
   const said = headline(milestone, record.name, t);
   return (
     <li>
-      <p className="daily-moved-when">
-        {formatDayMonth(milestone.occurred_at, locale, zone)}
+      <p className="daily-moved-when t-num">
+        {[formatDayMonth(milestone.occurred_at, locale, zone), record.amount]
+          .filter(Boolean)
+          .join(" · ")}
       </p>
       <p className="daily-moved-line">
         <b>{said.name}</b>
-        {record.amount && <span className="t-num">{record.amount}</span>}
-      </p>
-      <p className="daily-moved-say t-voice" data-voice>
-        {said.outcome}
+        <span className="daily-moved-kind">{t(KIND[kindOf(milestone)])}</span>
       </p>
       {record.href && (
         <AppLink className="daily-arrow-link" href={record.href}>
