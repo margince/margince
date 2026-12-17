@@ -5653,6 +5653,7 @@ Available tools:
                       "recruitment",
                       "spam",
                       "prospect",
+                      "non_sales",
                       "unclear"
                     ],
                     "type": "string"

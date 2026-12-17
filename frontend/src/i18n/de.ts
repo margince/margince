@@ -6776,6 +6776,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.terminalMerged": "Zusammengeführt. Dieser Lead ist schreibgeschützt.",
   "lead.terminalArchived": "Archiviert. Dieser Lead ist schreibgeschützt.",
   "lead.intent.buyer": "Kaufanfrage",
+  "lead.intent.nonSales": "Kein Vertriebsanlass",
   "lead.intent.vendor": "Anbieterangebot",
   "lead.intent.recruitment": "Personalgewinnung",
   "lead.intent.spam": "Möglicher Spam",

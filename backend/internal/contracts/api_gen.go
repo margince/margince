@@ -18613,6 +18613,7 @@ func (e LeadCompanyMatchMatchedBy) Valid() bool {
 // Defines values for LeadIntent.
 const (
 	LeadIntentBuyer       LeadIntent = "buyer"
+	LeadIntentNonSales    LeadIntent = "non_sales"
 	LeadIntentProspect    LeadIntent = "prospect"
 	LeadIntentRecruitment LeadIntent = "recruitment"
 	LeadIntentSpam        LeadIntent = "spam"
@@ -18624,6 +18625,8 @@ const (
 func (e LeadIntent) Valid() bool {
 	switch e {
 	case LeadIntentBuyer:
+		return true
+	case LeadIntentNonSales:
 		return true
 	case LeadIntentProspect:
 		return true

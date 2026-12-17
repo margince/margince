@@ -345,3 +345,23 @@ func TestLeadAssessmentArchiveChecksTheReviewedLeadUnderLock(t *testing.T) {
 		t.Errorf("stale batch claimed another user's archive: %v", err)
 	}
 }
+
+func TestLeadAssessmentKeepsUpcomingBookingsSeparateFromPastActivity(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	at := clocktest.Now(t).UTC().Truncate(time.Second)
+	ctx := e.assessmentReader(t, at)
+	lead := e.assessmentLead(t, "host@example.test", "manual", at.Add(-24*time.Hour))
+	e.seedEvidence(t, &lead, evidenceSeed{kind: "meeting", meetingStatus: "booked", at: at.AddDate(0, 0, 60)})
+	e.seedEvidence(t, &lead, evidenceSeed{kind: "meeting", meetingStatus: "canceled", at: at.AddDate(0, 0, 1)})
+	if meeting := e.assessmentHome(ctx, t, at)[lead.UUID].UpcomingMeeting; meeting != nil {
+		t.Fatalf("canceled or outside review window: %v", meeting)
+	}
+	day := at.Truncate(24*time.Hour).Add(12*time.Hour).AddDate(0, 0, 7)
+	next := e.seedEvidence(t, &lead, evidenceSeed{kind: "meeting", meetingStatus: "booked", at: day})
+	e.mustExec(t, `UPDATE activity SET occurred_precision='day' WHERE id=$1`, next.UUID)
+	home := e.assessmentHome(ctx, t, at)[lead.UUID]
+	if home.UpcomingMeeting == nil || *home.UpcomingMeeting != next.UUID || home.LastActivityAt != nil || len(home.InboundIDs) != 0 {
+		t.Fatalf("booking %v, last touch %v, inbound %v", home.UpcomingMeeting, home.LastActivityAt, home.InboundIDs)
+	}
+}

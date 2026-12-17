@@ -24,6 +24,9 @@ import (
 )
 
 func leadConversation(l contacts.HomeLead, now time.Time) bool {
+	if l.OwnerID != nil && l.UpcomingMeeting != nil && l.AssessmentStatus == string(crmcontracts.LeadAssessmentStatusReview) {
+		return true
+	}
 	if l.OwnerID == nil || l.LastActivityAt == nil || l.LastActivityAt.Before(now.AddDate(0, 0, -60)) {
 		return false
 	}
@@ -44,6 +47,9 @@ func leadCitations(lead contacts.HomeLead) []ids.UUID {
 			keys = append(keys, id)
 		}
 	}
+	if id := lead.UpcomingMeeting; id != nil && !slices.Contains(keys, *id) {
+		keys = append(keys, *id)
+	}
 	return keys
 }
 
@@ -51,7 +57,7 @@ func leadCitations(lead contacts.HomeLead) []ids.UUID {
 func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []contacts.HomeLead, now time.Time) error {
 	links := make(map[string]contacts.HomeLead)
 	for _, lead := range leads {
-		if len(lead.ActivityIDs) > 0 {
+		if len(lead.ActivityIDs) > 0 || lead.UpcomingMeeting != nil {
 			lead.ActivityIDs = leadCitations(lead)
 			links[lead.ID.String()] = lead
 		}
@@ -90,12 +96,28 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 		b.WriteString(f.Summary)
 		for _, id := range links[f.Record].ActivityIDs {
 			if a, ok := touches[id]; ok {
+				if meeting := links[f.Record].UpcomingMeeting; meeting != nil && id == *meeting {
+					b.WriteString("\nUpcoming booking only")
+					a.Body = bookingDescription(a.Body)
+				}
 				appendTouch(&b, f, a, slices.Contains(links[f.Record].InboundIDs, id))
 			}
 		}
 		f.Summary = b.String()
 	}
 	return nil
+}
+
+// Calendar headers use the excerpt budget for addresses instead of the agenda.
+func bookingDescription(body *string) *string {
+	if body == nil || !strings.HasPrefix(*body, "Organizer:") {
+		return body
+	}
+	_, description, ok := strings.Cut(strings.ReplaceAll(*body, "\r\n", "\n"), "\n\n")
+	if !ok {
+		return nil
+	}
+	return &description
 }
 
 // LeadReviewTx uses the same reader, grant and access checks as Home.

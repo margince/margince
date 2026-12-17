@@ -51758,7 +51758,7 @@ export interface components {
          * @description The direction and purpose of a lead conversation according to the current reader’s review.
          * @enum {string}
          */
-        LeadIntent: "buyer" | "vendor" | "recruitment" | "spam" | "prospect" | "unclear";
+        LeadIntent: "buyer" | "vendor" | "recruitment" | "spam" | "prospect" | "non_sales" | "unclear";
         /**
          * @description Current evidence about this open lead. Its workflow stage is independent.
          * @enum {string}

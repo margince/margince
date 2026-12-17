@@ -27,6 +27,7 @@ func TestDealSuggestionsRequireTheBuyersOwnRequest(t *testing.T) {
 		{"vendor", "lead", request, "vendor", quote, "vendor", false},
 		{"hiring", "lead", request, "recruitment", quote, "recruitment", false},
 		{"prospect", "lead", "", "prospect", quote, "prospect", false},
+		{"guest appearance", "lead", "", "non_sales", quote, "non_sales", false},
 		{"spam", "lead", request, "spam", quote, "spam", false},
 		{"unrecognized", "lead", request, "hot", quote, "unclear", false},
 		{"non-lead", "task", request, "buyer", quote, "", false},

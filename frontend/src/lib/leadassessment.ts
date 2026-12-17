@@ -14,6 +14,7 @@ type Assessed = Pick<
 
 const intentLabels = {
   buyer: "lead.intent.buyer",
+  non_sales: "lead.intent.nonSales",
   vendor: "lead.intent.vendor",
   recruitment: "lead.intent.recruitment",
   spam: "lead.intent.spam",
@@ -43,6 +44,7 @@ export function unconfirmedReplyScore(
 
 export function nonBuyer(lead: Assessed) {
   return (
+    lead.lead_intent === "non_sales" ||
     lead.lead_intent === "vendor" ||
     lead.lead_intent === "recruitment" ||
     lead.lead_intent === "spam"
