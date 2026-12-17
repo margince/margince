@@ -516,6 +516,62 @@ it("starts with one fresh page after a long absence instead of replaying the who
   expect(requests).toBe(3);
 });
 
+it("holds Load more while the list starts over, so no later page lands on the kept one", async () => {
+  const cursors: string[] = [];
+  let releaseRestart = () => {};
+  const restart = new Promise<void>((release) => {
+    releaseRestart = release;
+  });
+  const page = (number: string, next?: string) =>
+    jsonResponse(
+      customerPayments({
+        data: customerPayments().data.map((invoice) => ({
+          ...invoice,
+          invoice_id: `00000000-0000-4000-8000-00000000${number.slice(-4)}`,
+          number,
+        })),
+        page: { has_more: next !== undefined, next_cursor: next },
+      }),
+    );
+  stubApi({
+    "GET /me": () => jsonResponse(allowed),
+    "GET /finance/customer-payments": (_body, query) => {
+      const cursor = query.get("cursor") ?? "";
+      cursors.push(cursor);
+      if (cursor === "b") return page("INV-0002", "c");
+      if (cursor === "c") return page("INV-0003");
+      return cursors.length === 1
+        ? page("INV-0001", "b")
+        : restart.then(() => page("INV-0001", "b"));
+    },
+  });
+  const user = userEvent.setup();
+  const { client } = render(<CustomerPaymentsCard />);
+  await user.click(
+    await screen.findByRole("button", { name: en["payments.viewInvoices"] }),
+  );
+  await user.click(screen.getByRole("button", { name: en["list.loadMore"] }));
+  const drawer = screen.getByRole("dialog", {
+    name: en["payments.viewInvoices"],
+  });
+  await within(drawer).findByText("INV-0002");
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  focusManager.setFocused(false);
+  clock.mockReturnValue(now + PAYMENTS_AWAY_MS + 1);
+  focusManager.setFocused(true);
+  clock.mockRestore();
+  await waitFor(() => expect(cursors).toEqual(["", "b", ""]));
+  await user.click(
+    within(drawer).getByRole("button", { name: en["list.loadMore"] }),
+  );
+  releaseRestart();
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(cursors).toEqual(["", "b", ""]);
+  expect(within(drawer).getByText("INV-0001")).toBeTruthy();
+  expect(within(drawer).queryByText("INV-0002")).toBeNull();
+});
+
 it("does not introduce an accounting panel when the first read fails", async () => {
   stubApi({
     "GET /me": () => jsonResponse(allowed),

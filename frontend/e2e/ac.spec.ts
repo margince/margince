@@ -500,6 +500,25 @@ test.describe("§3.8: 390px mobile", () => {
       expect(targets.queue.small).toEqual([]);
       expect(targets.main.counted).toBeGreaterThan(0);
       expect(targets.main.small).toEqual([]);
+
+      // A press layer must not make the deal name the box its row cover sizes
+      // against, or a thumb on the rest of the row opens nothing.
+      const covers = await page.evaluate(() =>
+        Array.from(
+          document.querySelectorAll(".daily-deal-name :is(a, button)"),
+        ).map((name) => ({
+          name: (name.textContent ?? "").trim(),
+          cover: Math.round(
+            Number.parseFloat(getComputedStyle(name, "::after").height),
+          ),
+          row: Math.round(
+            name.closest(".daily-deal")?.getBoundingClientRect().height ?? 0,
+          ),
+        })),
+      );
+      expect(covers.length).toBeGreaterThan(0);
+      // The row's top hairline sits outside the box the cover fills.
+      expect(covers.filter(({ cover, row }) => row - cover > 1)).toEqual([]);
     });
   });
 
