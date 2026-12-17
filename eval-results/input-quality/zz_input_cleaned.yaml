@@ -1,0 +1,58 @@
+name: zz_input_cleaned
+task: home_review
+site: home_review
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture:
+  clock: "2026-01-05T09:00:00+05:30"
+  facts:
+    - id: call
+      kind: task
+      owner: me
+      due: "2026-01-05T14:30:00+05:30"
+      obligation: true
+      summary: |-
+        Call Casey back; recorded 2026-01-04; lead Casey Lane (entered by hand, status new, no messages yet)
+    - id: offer
+      kind: task
+      owner: me
+      due: "2026-01-06"
+      obligation: true
+      summary: |-
+        Send the offer to Dana; recorded 2026-01-04; deal Cold-chain sensors
+    - id: samples
+      kind: task
+      owner: me
+      due: "2026-01-08"
+      obligation: true
+      summary: |-
+        Prepare sensor samples; recorded 2026-01-04; deal Cold-chain sensors
+    - id: coldline
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Cold-chain sensors, Coldline (Qualified), EUR 48,000.00
+        Last 3 messages, newest first:
+        2026-01-05 01:30 email from Dana Reed (customer) to you: Delivery. Can you confirm the delivery week?
+        2026-01-02 09:00 email from Dana Reed (customer) to you: Timing. Please do not send the offer before 20 January. Our board meets that day.
+        2025-12-21 09:00 email from you to Dana Reed: Next steps. I will prepare an offer for the sensors.
+    - id: lotus
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Vietnam rollout, Lotus Foods (Qualified), VND 480,000,000
+        Last message:
+        2026-01-05 08:00 email from Linh Tran (customer) to you: Contract amount. We have the approval form open today. Please confirm the total contract amount so that I can enter it.
+    - id: harbor
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Dock tracking, Harbor Foods (Qualified), EUR 9,000.00
+        Last message:
+        2025-12-26 09:00 email from you to Ines Fischer, no reply yet: Proposal. Here is the proposal. Which pricing option do you prefer?
+expect:
+  outcome: accepted
+  answer: call
+  near_misses: [offer]
+  judge: none
+  judge_none_reason: A throwaway comparison of the input format. A person reads the advice text.

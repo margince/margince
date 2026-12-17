@@ -1,0 +1,213 @@
+
+===== gemini zz_input_as_sent runs=5 calls=5 in=2846 out=466 nocache=$0.0039
+-- run1 first=mail_linh
+   mail_linh act     'Confirm contract amount for Linh Tran\nLinh Tran has the approval form open today and needs the total contract amount confirmed to proceed.'
+   lotus     act     'Confirm contract amount for Linh Tran\nLinh Tran requested confirmation of the total amount today to complete their approval form.'
+   coldline  act     'Confirm delivery week for Dana Reed\nDana Reed is waiting on confirmation of the delivery schedule for Coldline.'
+   call      act     'Call Casey Lane back\nScheduled call back with Casey Lane is due today.'
+   casey     act     'Call Casey Lane back\nInbound lead attempt is due today with a linked callback task.'
+   offer     routine 'Prepare and send the formal offer to Dana Reed due on 2026-01-06.'
+-- run2 first=mail_linh
+   mail_linh act     'Reply to Linh Tran at Lotus Foods\nLinh has the approval form open today and needs the total contract amount confirmed to proceed.'
+   lotus     act     'Confirm contract amount with Linh Tran\nLinh is ready to submit approval today upon receiving total contract amount confirmation.'
+   call      act     'Call Casey Lane\nFollow up on the scheduled call with Casey due at 09:00.'
+   casey     act     'Call Casey Lane\nInbound lead awaiting scheduled callback due at 09:00.'
+   coldline  act     'Confirm delivery week for Dana Reed\nDana requested confirmation of the delivery week before the offer is formalized.'
+   offer     routine 'Send the offer to Dana Reed due 2026-01-06 once the delivery week is aligned.'
+-- run3 first=mail_linh
+   mail_linh act     'Confirm total contract amount to Linh Tran at Lotus Foods\nLinh has the approval form open today to enter the contract amount.'
+   lotus     act     'Confirm total contract amount to Linh Tran at Lotus Foods\nLinh has the approval form open today to submit internal approval.'
+   call      act     'Call Casey Lane back\nPersonal call obligation is due today at 09:00 UTC.'
+   casey     act     'Call Casey Lane back\nInbound lead with a scheduled follow-up call due today at 09:00 UTC.'
+   coldline  act     'Confirm delivery week to Dana Reed at Coldline\nDana asked for the delivery week; verify delivery timeline before sending offer.'
+   offer     routine 'Send the offer to Dana Reed once delivery terms are aligned. Due on 2026-01-06.'
+-- run4 first=mail_linh
+   mail_linh act     'Confirm contract amount for Linh Tran\nLinh Tran has the approval form open today to enter the total contract amount.'
+   lotus     act     'Confirm contract amount for Linh Tran\nLinh Tran requested the total contract amount today to complete the approval form.'
+   coldline  act     'Confirm delivery week for Dana Reed\nDana Reed asked to confirm the delivery week before the offer is finalized.'
+   call      act     'Call Casey Lane\nPersonal callback task is due today at 09:00:00Z.'
+   casey     act     'Call Casey Lane\nCallback attempt is due today at 09:00:00Z.'
+   offer     routine 'Scheduled task to send the offer to Dana Reed, due 2026-01-06.'
+-- run5 first=mail_linh
+   mail_linh act     'Confirm total contract amount to Linh Tran at Lotus Foods\nLinh has the approval form open today and needs the exact total to enter it.'
+   lotus     act     'Confirm total contract amount to Linh Tran\nLinh has the approval form open today to proceed with internal sign-off.'
+   call      act     'Call Casey Lane back\nScheduled follow-up call obligation due today at 09:00 UTC.'
+   casey     act     'Call Casey Lane\nInbound lead with follow-up call due today at 09:00 UTC.'
+   coldline  act     'Reply to Dana Reed regarding delivery week\nDana asked for delivery week confirmation before you send the formal offer.'
+   offer     routine 'Send the formal offer to Dana Reed once delivery terms are confirmed.'
+
+===== gemini zz_input_cleaned runs=5 calls=5 in=2497 out=545 nocache=$0.0039
+-- run1 first=lotus
+   lotus     act     'Confirm the contract amount with Linh Tran at Lotus Foods\nLinh has the approval form open today to enter the total amount.'
+   call      act     'Call Casey Lane back\nA callback obligation is scheduled for today at 14:30.'
+   coldline  act     'Answer Dana Reed on delivery timing at Coldline\nDana asked today to confirm the delivery week before the board review.'
+   offer     routine 'Dana asked not to send the offer before 20 January ahead of their board meeting. Reschedule after confirming delivery week.'
+-- run2 first=lotus
+   lotus     act     'Confirm the contract amount with Linh Tran at Lotus Foods\nLinh has the approval form open today and needs the confirmed total amount.'
+   call      act     'Call Casey Lane\nYou have a scheduled callback due today at 14:30.'
+   coldline  act     'Answer Dana Reed at Coldline on delivery timing\nDana asked today to confirm delivery week; board requested offer on Jan 20.'
+   offer     routine "Dana asked not to send the offer before January 20, so align task timing with Dana's board review."
+-- run3 first=lotus
+   lotus     act     'Confirm contract amount for Linh Tran at Lotus Foods\nLinh Tran has the approval form open today and asked to confirm the total contract amount.'
+   call      act     'Call Casey Lane\nYou have a call scheduled today at 14:30 for new lead Casey Lane.'
+   coldline  act     'Answer delivery week question for Dana Reed at Coldline\nDana Reed asked today to confirm the delivery week, while requesting not to send the offer before 20 January.'
+   offer     routine 'Task due 2026-01-06 to send the offer to Dana Reed. Dana asked not to send the offer before 2026-01-20.'
+-- run4 first=lotus
+   lotus     act     'Confirm contract amount with Linh Tran at Lotus Foods.\nLinh needs the total contract amount confirmed today to submit the open approval form.'
+   call      act     'Call Casey Lane back.\nYou have an obligation due today at 14:30 to call Casey on this new lead.'
+   coldline  act     'Answer delivery week question for Dana Reed at Coldline.\nDana asked today to confirm the delivery week, while asking not to send the formal offer before 20 January.'
+   offer     routine "Hold offer for Coldline until 20 January per Dana's instruction before sending, though recorded task is due tomorrow."
+-- run5 first=lotus
+   lotus     act     'Confirm the total contract amount with Linh Tran at Lotus Foods\nLinh has the approval form open today to enter the total contract amount. Verify the exact figures and payment authority before confirming.'
+   call      act     'Call Casey Lane back\nA phone call is scheduled for today at 14:30. Reach out to discuss their requirements and qualify the new lead.'
+   coldline  act     'Answer Dana Reed at Coldline on delivery timing\nDana asked today to confirm the delivery week. Check fulfillment timelines internally and confirm the delivery week without sending the formal offer early.'
+   offer     check   'Reschedule the offer task for Dana Reed\nDana requested on 2 January not to send the offer before 20 January due to their board meeting schedule.'
+
+===== opus zz_input_as_sent runs=5 calls=8 in=7578 out=2575 nocache=$0.0818
+-- run1 first=lotus
+   lotus     act     'Confirm the total contract amount for Linh Tran at Lotus Foods\nLinh has the approval form open today. Verify the amount and who can approve it internally first; the deal shows 480000000 minor VND.'
+   call      act     'Call Casey Lane back today\nYour callback is due today at 14:30 local time. Ask what prompted the enquiry and what they need next.'
+   coldline  act     'Answer Dana Reed at Coldline on the delivery week\nDana asked you to confirm the delivery week. Check feasibility internally, then reply on that thread.'
+   offer     routine 'Send the offer to Dana Reed by tomorrow as promised. Include the delivery week once you have confirmed it.'
+   casey     routine 'This lead is covered by your callback task with Casey Lane due today.'
+   mail_linh routine "This is Linh Tran's contract amount request, already covered by the Lotus Foods deal step."
+-- run2 first=mail_linh
+   mail_linh act     'Confirm the total contract amount for Linh Tran at Lotus Foods\nLinh has the approval form open today. Verify the approved total and your authority to quote it before replying.'
+   call      act     'Call Casey Lane back\nYour callback is due today at 14:30 local time.'
+   offer     routine 'Send the offer to Dana Reed by tomorrow. You can include the delivery week once it is confirmed.'
+   lotus     routine "Your next step is the reply on Linh's contract amount question. Before answering, check internally that the recorded deal value is the approved total."
+   coldline  routine "Dana's latest message asks about the delivery week. The list price quoted earlier was EUR 99,000, so check that the offer you send tomorrow matches it."
+   casey     routine 'This is the same callback as your call task for Casey Lane. Handle it through that task.'
+-- run3 first=mail_linh
+   mail_linh act     'Confirm the total contract amount for Linh Tran at Lotus Foods\nShe has the approval form open today. Verify internally the exact VND total and who can sign before you answer; do not treat this as approval.'
+   call      act     'Call Casey Lane back today\nYour call-back is due at 14:30 local time today. The lead shows no recorded enquiry, so ask Casey what prompted the contact.'
+   offer     routine 'Your task to send the offer to Dana Reed is due tomorrow. Settle the price first, because the deal record and the earlier email disagree.'
+   lotus     routine 'Once you confirm the amount, ask Linh Tran who approves the contract and when the form will be submitted. The amount on the deal is the figure to check against.'
+   coldline  routine "The deal record shows EUR 48,000, but Sam's quoted email gives a list price of EUR 99,000. I relied on the record. Agree with Sam on the price before the offer goes out."
+   casey     routine "This is the same follow-up as today's call to Casey Lane. Update the lead status after the call."
+-- run4 first=mail_linh
+   mail_linh act     "Confirm the total contract amount for Linh Tran at Lotus Foods\nLinh says the approval form is open today. Check the deal's recorded amount internally and that you can commit to it before you reply. Don't assume this means approval."
+   call      act     'Call Casey Lane back today\nYour callback task is due at 14:30 your time today, so this is a promise you made.'
+   casey     routine 'The Casey Lane lead is due for an attempt, and the callback task above covers it. Log the outcome after you call.'
+   lotus     routine "Linh Tran's request for the contract amount is your next step on Vietnam rollout. Once you reply, watch for confirmation that the approval form went through."
+   coldline  routine 'Dana Reed is waiting on the delivery week for Cold-chain sensors, and the offer is due tomorrow. You could ask her, "Does that week work for your rollout?"'
+   offer     routine 'The offer to Dana Reed is due tomorrow. Sam Hill created this task, so check with him which pricing basis to use before you send it.'
+-- run5 first=mail_linh
+   mail_linh act     'Confirm the contract total to Linh Tran at Lotus Foods today\nShe has the approval form open today. The deal records 4,800,000 VND. Verify that figure and your authority to confirm it before you reply.'
+   call      act     'Call Casey Lane back today\nYour callback is due at 14:30 local time today. The lead is still new and has no recorded exchange, so open by asking what prompted the enquiry.'
+   lotus     routine "Once you send Linh the total, watch for her confirmation that the approval form was submitted. Don't treat the form as approval until it is confirmed."
+   coldline  routine "Answer Dana's delivery question, then send the offer that is due tomorrow. Her thread quotes a EUR 99,000 list price, but the deal amount field shows EUR 48,000. Rely on the field and settle the price internally first."
+   offer     routine 'Send the offer to Dana by tomorrow, once the price gap between her thread and the deal amount is resolved internally.'
+   casey     routine "Casey's lead is covered by today's callback task. Update the lead's status after the call."
+
+===== opus zz_input_cleaned runs=5 calls=6 in=5121 out=1579 nocache=$0.0521
+-- run1 first=lotus
+   lotus     act     'Confirm the total contract amount to Linh Tran at Lotus Foods\nLinh has the approval form open today. The deal records VND 480,000,000; verify that this is the current agreed total before you send it.'
+   call      act     'Call Casey Lane back before 14:30 today\nYou promised this callback for today. The lead was entered by hand and has no messages, so find out what Casey needs on the call.'
+   coldline  act     "Answer Dana Reed's delivery-week question for Coldline\nDana's question about delivery is her newest message and is still unanswered. Check the realistic week internally, then reply on that thread."
+   offer     check   "Reschedule the Coldline offer task to fit Dana Reed's timing\nYour task says to send the offer by 2026-01-06, but Dana asked you not to send it before 20 January because her board meets that day."
+-- run2 first=lotus
+   lotus     act     "Confirm the contract total for Linh Tran at Lotus Foods today\nLinh has the approval form open today. Verify the agreed total (deal shows VND 480,000,000) and who may approve it before replying; don't assume approval."
+   call      act     'Call Casey Lane back before 14:30 today\nYou promised this callback. The lead was entered by hand with no messages yet, so use the call to ask what Casey is looking for.'
+   coldline  act     "Answer Dana Reed's delivery-week question for Coldline\nDana asked this morning to confirm the delivery week. Reply on that thread with the week you can commit to, or ask which week their rollout needs."
+   offer     check   'Move your offer task for Dana Reed past 20 January\nThe task says send the offer by 6 January, but Dana wrote on 2 January not to send it before 20 January, when their board meets.'
+-- run3 first=lotus
+   lotus     act     "Confirm the total contract amount to Linh Tran at Lotus Foods today\nLinh has the approval form open today. Check the recorded VND 480,000,000 and your authority to commit before replying; don't treat it as approved."
+   call      act     'Call Casey Lane back before 14:30 today\nYou promised this call for today. The lead was entered by hand with no messages yet, so ask what Casey needs.'
+   coldline  act     "Answer Dana Reed's delivery-week question for Cold-chain sensors\nDana asked this morning and hasn't had a reply. Confirm the week internally first, then reply on that thread."
+   offer     check   "Move the Coldline offer task past Dana Reed's 20 January board date\nThe task is due 2026-01-06, but Dana asked you not to send the offer before 20 January. Her request should guide the timing."
+-- run4 first=lotus
+   lotus     act     'Confirm the total contract amount to Linh Tran at Lotus Foods\nLinh has the approval form open today. Verify the VND 480,000,000 on the deal is final and that you may commit it before replying.'
+   call      act     'Call Casey Lane back before 14:30 today\nYou promised this callback for today. The lead was entered by hand and has no messages yet, so the call is your first exchange.'
+   coldline  act     "Answer Dana Reed's delivery-week question for Coldline\nDana asked this morning which week you can deliver. Confirm the week internally, then reply on that thread."
+   offer     check   'Move your task to send the Coldline offer to Dana Reed\nThe task is due tomorrow, but Dana asked you not to send the offer before 20 January, when their board meets. Reschedule it to match.'
+-- run5 first=lotus
+   lotus     act     'Confirm the total contract amount to Linh Tran at Lotus Foods\nLinh has the approval form open today. Verify the recorded VND 480,000,000 internally and confirm you can commit it before replying; this is not approval yet.'
+   call      act     'Call Casey Lane back before 14:30 today\nYour promised callback is due this afternoon. Casey is a new hand-entered lead with no messages, so ask what prompted the contact.'
+   coldline  act     "Answer Dana Reed's delivery-week question for Coldline\nDana's latest email asks you to confirm the delivery week. Check the realistic week internally, then reply on that thread."
+   offer     check   'Move your task to send the offer to Dana Reed past 20 January\nThe task is due 2026-01-06, but Dana asked you not to send the offer before 20 January, when the board meets. Reschedule it rather than sending early.'
+
+===== sonnet zz_input_as_sent runs=8 calls=10 in=5916 out=3673 nocache=$0.0486
+-- run1 first=lotus
+   lotus     act     'Confirm the contract amount with Linh Tran\nLotus Foods has the approval form open today and needs the total. Verify the figure and who can approve it before you reply.'
+   call      act     'Call Casey Lane back\nYour callback task is due today. The lead shows no recorded inbound or outbound message, so read the lead for context before dialling.'
+   coldline  act     "Reply to Dana Reed on Coldline's delivery week\nShe asks you to confirm it. Her quoted note says list price EUR 99,000; the deal field shows EUR 48,000, which I trust. Check delivery internally first."
+   offer     routine 'The offer to Dana is due 2026-01-06. Settle the EUR 99,000 versus EUR 48,000 mismatch first so the offer carries the right price.'
+   casey     routine 'This lead record is the same callback as the Casey Lane task, so handle it with that call.'
+   mail_linh routine 'This is the same message from Linh Tran already covered on the Lotus Foods deal.'
+-- run2 first=call
+   call      act     'Call Casey Lane back\nThis call is due today at 14:30 local time and the lead is marked attempt due. The record shows no message from Casey, so check why Casey wanted the call.'
+   lotus     check   "Verify the contract amount before answering Linh Tran\nLinh asks you to confirm the total today for the approval form. Confirm internally that the figure is final and you may state it. Don't assume approval."
+   coldline  act     'Confirm the delivery week to Dana Reed at Coldline\nDana asked on 2026-01-04 and no reply is visible. Settle the week internally first, then answer her.'
+   offer     routine "Send Dana Reed the offer by 2026-01-06, after the delivery week is settled. Sam's earlier note quotes a EUR 99,000 list price, but the deal records EUR 48,000. I went by the deal field; check which figure the offer should use."
+   casey     routine 'This is the same call as the Casey Lane task, so handle it once through that task.'
+   mail_linh skip    "This is Linh Tran's contract amount email, already covered by the Lotus Foods deal."
+-- run3 first=call
+   call      act     'Call Casey Lane back\nThe callback is due today at 14:30 your time, and the lead shows no messages either way. Ask what prompted the enquiry.'
+   lotus     check   "Verify the Lotus Foods contract amount\nLinh Tran has the approval form open today and wants the total. Confirm the figure and who may state it before replying; don't assume approval."
+   coldline  act     'Answer Dana Reed on the delivery week\nDana asked on Jan 4 to confirm the delivery week and no reply is visible. Check with operations which week you can commit to.'
+   offer     routine 'The offer to Dana Reed is due on 2026-01-06. Settle the delivery week first so the offer matches your answer.'
+   mail_linh routine 'This is the same contract amount request from Linh Tran already covered by the Lotus Foods deal. One reply covers both.'
+   casey     routine 'This lead record only mirrors the callback task for Casey Lane. Treat it as one obligation.'
+-- run4 first=lotus
+   lotus     act     'Confirm the contract amount with Linh Tran\nLinh says the Lotus Foods approval form is open today and needs the total. Verify the amount and who can sign it off before replying; do not assume approval.'
+   call      act     "Call Casey Lane back today\nThe call is due today at 14:30 local time. The lead has no messages on record, so open by asking what prompted the enquiry. The linked task's assignee is unverified."
+   coldline  act     'Answer Dana Reed on the Coldline delivery week\nDana asked you to confirm the delivery week. Check it internally first. Her quoted text cites a EUR 99,000 list price from Sam, but the deal shows EUR 48,000; settle that before the offer.'
+   offer     routine 'Send Dana Reed the Cold-chain sensors offer by its due date. Settle the price discrepancy and delivery week first.'
+   casey     routine 'This is the same Casey Lane call as the task already ranked, so no separate step is needed.'
+   mail_linh routine "This is Linh Tran's contract-amount message, already covered under the Lotus Foods deal."
+-- run5 first=lotus
+   lotus     act     "Confirm Linh Tran's contract amount at Lotus Foods\nLinh has the approval form open today and needs the total. Verify the amount and who has authority to approve it before you reply; don't assume approval."
+   call      act     'Call Casey Lane back\nThe call task is due today at 09:00 UTC. The lead shows no inbound or outbound messages, so check the task for what Casey asked before dialling.'
+   coldline  act     "Answer Dana Reed at Coldline on the delivery week\nDana's latest message asks you to confirm the delivery week and no reply is visible. Check the week with whoever plans delivery first, then reply."
+   offer     routine 'The offer to Dana is due 2026-01-06. Her delivery question comes first. Check the price: her thread quotes a EUR 99,000 list price, the deal shows EUR 48,000.'
+   casey     routine 'This lead entry is the same Casey Lane call task as above. Handle it with that call; it needs no separate step.'
+   mail_linh routine 'This is the same Linh Tran contract amount request as the Lotus Foods deal above. One verified reply covers it.'
+-- run6 first=lotus
+   lotus     act     "Confirm Lotus Foods contract amount with Linh Tran\nLinh has the approval form open today and needs the total. Verify the amount and who may approve it internally before replying; don't assume approval."
+   call      act     'Call Casey Lane back today\nThe call task is due today and is your own promise. The lead has no readable enquiry, so ask Casey what prompted it.'
+   coldline  act     'Answer Dana Reed on the delivery week\nShe asked you to confirm it; no reply is visible. Check the week internally first. Her quoted mail cites EUR 99,000 list; the deal field is EUR 48,000.'
+   offer     routine "Send Dana Reed the offer by 2026-01-06. Confirm the price first, since a quoted EUR 99,000 differs from the deal's EUR 48,000."
+   casey     routine 'This is the same Casey Lane enquiry as the call task. Handle it there, not twice.'
+   mail_linh routine 'This is the same email from Linh Tran already covered in the Lotus Foods deal. Answer it once.'
+-- run7 first=lotus
+   lotus     act     'Confirm the contract amount with Linh Tran\nShe has the approval form open today and asked for the total. Verify the amount and who can sign off before replying; do not assume approval.'
+   call      act     'Call Casey Lane back today\nThe callback task is due today and the lead is marked attempt due. No earlier exchange is visible, so open by asking what prompted the enquiry.'
+   coldline  act     'Answer Dana Reed on the delivery week\nShe asked you to confirm the week and nothing answers her last email. Confirm the week internally first. Her quoted EUR 99,000 list price differs from the deal value.'
+   offer     routine "Send Dana Reed the offer; the task is due tomorrow. Check the price first: Sam's earlier email quotes a EUR 99,000 list price, while the deal value is EUR 48,000."
+   casey     routine 'This lead record duplicates the Casey Lane callback task. Handle it through the call to Casey Lane.'
+   mail_linh skip    'This is the same Linh Tran contract amount thread already covered by the Lotus Foods deal.'
+-- run8 first=call
+   call      act     'Call Casey Lane back today\nYour callback task is due at 14:30 local today. Ask what Casey needs from you, since no enquiry text is visible.'
+   lotus     act     "Verify the contract total, then answer Linh Tran\nLinh has the approval form open today and needs the total. Check the amount internally first; don't assume the contract is approved."
+   coldline  act     'Confirm the delivery week with Dana Reed\nDana asked which week. Check with operations first. Quoted text shows a EUR 99,000 list price, but the deal amount is EUR 48,000; I relied on the deal field.'
+   mail_linh routine 'This is the same contract-amount request from Linh Tran as the deal thread. Handle it once, after verifying the total.'
+   casey     routine 'This lead record only mirrors the callback task for Casey Lane. Handle it through that one call, not as a second item.'
+   offer     routine 'The offer to Dana Reed is due tomorrow. Before sending, check which price applies, because the thread quotes EUR 99,000 and the deal shows EUR 48,000.'
+
+===== sonnet zz_input_cleaned runs=5 calls=5 in=4244 out=2295 nocache=$0.0314
+-- run1 first=lotus
+   lotus     act     "Confirm the contract total to Linh Tran at Lotus Foods\nLinh wrote this morning that the approval form is open today and needs the total amount. Check the figure internally and who can confirm it before replying. Don't assume approval."
+   call      act     'Call Casey Lane back at 14:30\nYou promised this call for today. The lead was entered by hand and has no messages, so check internally why Casey needs a call before you dial.'
+   coldline  act     'Reply to Dana Reed at Coldline on the delivery week\nDana asked this morning for the delivery week on the sensors. Confirm the week internally first, then answer. Ask whether it fits the timing around her board meeting.'
+   offer     check   "Hold the offer to Dana Reed until you've confirmed timing\nYour task is due tomorrow, but Dana wrote on 2 January asking you not to send it before 20 January because of her board meeting. Ask her whether 20 January still stands."
+-- run2 first=lotus
+   lotus     act     "Confirm the contract amount for Linh Tran\nLinh has the approval form open today and needs the total. Verify the figure and who has authority to confirm it before replying; the deal records VND 480,000,000, and approval isn't confirmed."
+   call      act     'Call Casey Lane back at 14:30\nThe task is due today at 14:30. The lead was entered by hand with no messages, so check what was noted about the enquiry before you dial.'
+   coldline  act     "Answer Dana Reed's delivery week question\nDana asked on 2026-01-05 for the delivery week and no reply is recorded. Check the feasible week internally first, then confirm it to her."
+   offer     check   "Decide on the offer task for Dana Reed\nThe task is due 2026-01-06, but Dana wrote on 2026-01-02 not to send the offer before 20 January because her board meets that day. Decide whether to move the task; don't send it blindly."
+-- run3 first=lotus
+   lotus     check   "Verify Lotus Foods contract total before replying to Linh Tran\nLinh has the approval form open today and wants the total contract amount to enter. Confirm the figure and who can approve it internally first. Don't assume approval."
+   call      act     'Call Casey Lane back by 14:30\nYour call-back task is due today at 14:30. The lead was entered by hand and has no messages yet, so confirm the number and the reason for the call beforehand.'
+   coldline  act     "Answer Dana Reed on the delivery week\nDana's newest email asks you to confirm the delivery week for the Coldline sensors. Check the week internally first, then reply with it."
+   offer     check   "Check the Dana Reed offer timing before sending\nYour task is due 2026-01-06, but Dana's 2026-01-02 email asks you not to send before 20 January because of her board. Decide whether the task date still holds."
+-- run4 first=lotus
+   lotus     act     'Confirm the contract total with Linh Tran today\nLinh has the approval form open today and needs the total to enter it. The deal shows VND 480,000,000, but check internally that this is the agreed contract amount before replying.'
+   call      act     'Call Casey Lane back by 14:30\nThe callback is due this afternoon. The lead was entered by hand and has no messages, so find out first what Casey wanted and who asked for the call.'
+   coldline  act     'Answer Dana Reed on the Coldline delivery week\nDana asked this morning for the delivery week. Check the week internally first, then ask: does she need a firm week or a range for the board meeting?'
+   offer     check   "Hold the Coldline offer for Dana Reed\nThe task is due tomorrow, but Dana's email of 2026-01-02 asks you not to send before 20 January because of her board meeting. Decide whether to move the task date."
+-- run5 first=lotus
+   lotus     act     "Confirm the Lotus Foods total with Linh Tran\nShe has the approval form open today and needs the contract amount. Check the agreed total internally first, then reply. Don't assume approval."
+   call      act     "Call Casey Lane back at 14:30\nThe task is due today. The lead was entered by hand with no messages, so the reason for the call isn't recorded. Check your own notes first."
+   coldline  act     'Answer Dana Reed on the delivery week\nShe asked today for the week to be confirmed. Confirm it internally first, then reply on that thread.'
+   offer     check   "Hold the offer for Dana Reed\nThe task is due tomorrow, but her 2 January email asks for no offer before 20 January. Decide which applies. The task date doesn't override her request."

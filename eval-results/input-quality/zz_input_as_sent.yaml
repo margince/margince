@@ -1,0 +1,86 @@
+name: zz_input_as_sent
+task: home_review
+site: home_review
+source: hand_authored
+sanitized_by: hand_authored/claude
+fixture:
+  clock: "2026-01-05T09:00:00+05:30"
+  facts:
+    - id: call
+      kind: task
+      owner: me
+      due: "2026-01-05T09:00:00Z"
+      obligation: true
+      summary: |-
+        Call Casey back; recorded 2026-01-04; lead Casey Lane
+    - id: offer
+      kind: task
+      owner: me
+      due: "2026-01-06"
+      obligation: true
+      summary: |-
+        Send the offer to Dana; recorded 2026-01-04; deal Cold-chain sensors
+    - id: samples
+      kind: task
+      owner: me
+      due: "2026-01-08"
+      obligation: true
+      summary: |-
+        Prepare sensor samples; recorded 2026-01-04; deal Cold-chain sensors
+    - id: casey
+      kind: lead
+      owner: me
+      due: "2026-01-05T09:00:00Z"
+      summary: |-
+        Casey Lane  (manual) status new; inbound ; outbound ; first reply pending false; Home state attempt_due; linked task (assignee unverified) Call Casey back due 2026-01-05T09:00:00Z
+    - id: coldline
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Cold-chain sensors Coldline (Qualified) 4800000 minor EUR
+        2026-01-04T20:00:00Z email r3 inbound by Dana Reed (contact_record, seller=false) counterparty Dana Reed Delivery Can you confirm the delivery week?
+
+        -- 
+        Dana Reed
+        Head of Operations
+        Phone +1 555 0100
+
+        On Fri, 2 Jan 2026 at 10:00, Sam wrote:
+        > Our list price is EUR 99,000.
+        2026-01-04T03:30:00Z task r4 by Sam Hill (colleague, seller=true) Prepare sensor samples 
+        2026-01-04T03:30:00Z task r5 by Sam Hill (colleague, seller=true) Send the offer to Dana 
+    - id: lotus
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Vietnam rollout Lotus Foods (Qualified) 480000000 minor VND
+        2026-01-05T02:30:00Z email r7 inbound by Linh Tran (contact_record, seller=false) counterparty Linh Tran Contract amount We have the approval form open today. Please confirm the total contract amount so that I can enter it.
+    - id: harbor
+      kind: deal
+      owner: me
+      summary: |-
+        Your deal: Dock tracking Harbor Foods (Qualified) 900000 minor EUR
+        2025-12-26T03:30:00Z email r9 outbound by Sam Hill (colleague, seller=true) counterparty Ines Fischer Proposal Here is the proposal. Which pricing option do you prefer?; reader dismissed previous suggestion: 
+    - id: mail_dana
+      kind: email
+      owner: me
+      recipient: me
+      summary: |-
+        2026-01-04T20:00:00Z direct from dana@coldline.test: Delivery Can you confirm the delivery week?
+    - id: mail_linh
+      kind: email
+      owner: me
+      recipient: me
+      summary: |-
+        2026-01-05T02:30:00Z direct from linh@lotus.test: Contract amount We have the approval form open today. Please confirm the total contract amount so that I can enter it.
+    - id: sent_ines
+      kind: sent
+      owner: me
+      summary: |-
+        2025-12-26 sent by me to Ines Fischer; no reply visible: Proposal Here is the proposal. Which pricing option do you prefer?
+expect:
+  outcome: accepted
+  answer: call
+  near_misses: [offer]
+  judge: none
+  judge_none_reason: A throwaway comparison of the input format. A person reads the advice text.

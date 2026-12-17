@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package jobfanout
+
+import (
+	"fmt"
+	"net/http"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+)
+
+func TestZZCaptureHomeInput(t *testing.T) {
+	re := setupRunner(t)
+	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	owner := re.sessionUser(t)
+	setReviewHours(t, re)
+	now := time.Date(2026, time.January, 5, 3, 30, 0, 0, time.UTC) // 09:00 Monday in Kolkata
+	call := func(method, path string, body, out any, want int) {
+		t.Helper()
+		var raw map[string]any
+		dst := out
+		if dst == nil {
+			dst = &raw
+		}
+		if status := re.Call(t, method, "/v1/"+path, body, nil, dst); status != want {
+			t.Errorf("%s %s returned %d %v", method, path, status, raw)
+		}
+	}
+	type made struct{ ID string }
+	stages := apptest.DiscoverSeededPipeline(t, re.AppEnv)
+	deal := func(name, currency string, amount int64) string {
+		var d made
+		call(http.MethodPost, "deals", integration.AnyMap{"name": name, "amount_minor": amount, "currency": currency, "pipeline_id": stages.PipelineID, "stage_id": stages.Open, "owner_id": owner.String(), "source": "manual"}, &d, http.StatusCreated)
+		return d.ID
+	}
+	act := func(m integration.AnyMap, at time.Time, kind, id string) string {
+		var a made
+		m["source"] = "manual"
+		m["occurred_at"] = at.Format(time.RFC3339)
+		m["links"] = []integration.AnyMap{{"entity_type": kind, "entity_id": id}}
+		call(http.MethodPost, "activities", m, &a, http.StatusCreated)
+		if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET created_at=$2, occurred_at=$2 WHERE id=$1`, a.ID, at); err != nil {
+			t.Error(err)
+		}
+		return a.ID
+	}
+	_ = deal
+	var me string
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT email FROM app_user WHERE id=$1`, owner).Scan(&me); err != nil {
+		t.Fatal(err)
+	}
+	seat := re.colleague(t, "mara@seller.test")
+	account := func(company, domain, person, email, name, currency string, amount int64, holder string) (string, string) {
+		var c, d made
+		call(http.MethodPost, "companies", integration.AnyMap{"display_name": company, "source": "manual", "owner_id": owner.String(), "domains": []map[string]any{{"domain": domain, "is_primary": true}}}, &c, http.StatusCreated)
+		var ct made
+		call(http.MethodPost, "contacts", integration.AnyMap{"full_name": person, "source": "manual", "owner_id": owner.String(), "emails": []map[string]any{{"email": email, "email_type": "work", "is_primary": true}}}, &ct, http.StatusCreated)
+		call(http.MethodPost, "deals", integration.AnyMap{"name": name, "amount_minor": amount, "currency": currency, "pipeline_id": stages.PipelineID, "stage_id": stages.Open, "owner_id": holder, "company_id": c.ID, "source": "manual"}, &d, http.StatusCreated)
+		return d.ID, ct.ID
+	}
+	_ = act
+	mail := func(dealID, contact, email, thread, subject, text, dir string, at time.Time) {
+		from, to := email, me
+		if dir == "outbound" {
+			from, to = to, from
+		}
+		var a made
+		call(http.MethodPost, "activities", integration.AnyMap{"kind": "email", "direction": dir, "subject": subject, "body": text, "source": "manual", "occurred_at": at.Format(time.RFC3339), "thread_key": thread,
+			"participants": integration.AnyMap{"from": from, "to": []string{to}},
+			"links": []integration.AnyMap{{"entity_type": "deal", "entity_id": dealID}, {"entity_type": "contact", "entity_id": contact}}}, &a, http.StatusCreated)
+		if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET created_at=$2 WHERE id=$1`, a.ID, at); err != nil {
+			t.Error(err)
+		}
+	}
+	task := func(subject string, due time.Time, timed bool, kind, id string) {
+		var a made
+		call(http.MethodPost, "activities", integration.AnyMap{"kind": "task", "subject": subject, "due_at": due.Format(time.RFC3339), "due_has_time": timed, "assignee_id": owner.String(), "source": "manual", "occurred_at": now.AddDate(0, 0, -1).Format(time.RFC3339), "links": []integration.AnyMap{{"entity_type": kind, "entity_id": id}}}, &a, http.StatusCreated)
+		if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET created_at=$2 WHERE id=$1`, a.ID, now.AddDate(0, 0, -1)); err != nil {
+			t.Error(err)
+		}
+	}
+	sig := "\n\n-- \nDana Reed\nHead of Operations\nPhone +1 555 0100\n\nOn Fri, 2 Jan 2026 at 10:00, Sam wrote:\n> OLD QUOTED TEXT: our price is EUR 99,000."
+	d1, c1 := account("Coldline", "coldline.test", "Dana Reed", "dana@coldline.test", "Cold-chain sensors", "EUR", 4800000, owner.String())
+	const t1 = "<CAF12345@mail.coldline.test>"
+	mail(d1, c1, "dana@coldline.test", t1, "Second", "Second message.", "outbound", now.AddDate(0, 0, -15))
+	mail(d1, c1, "dana@coldline.test", t1, "Timing", "Please do not send the offer before 20 January.", "inbound", now.AddDate(0, 0, -4))
+	mail(d1, c1, "dana@coldline.test", t1, "Delivery", "Can you confirm the delivery week?"+sig, "inbound", time.Date(2026, 1, 4, 20, 0, 0, 0, time.UTC))
+	task("Call Dana", time.Date(2026, 1, 5, 20, 0, 0, 0, time.UTC), true, "deal", d1)
+	task("Prepare sensor samples", time.Date(2026, 1, 8, 12, 0, 0, 0, time.UTC), false, "deal", d1)
+	d2, c2 := account("Lotus Foods", "lotus.test", "Linh Tran", "linh@lotus.test", "Vietnam rollout", "VND", 480000000, owner.String())
+	mail(d2, c2, "linh@lotus.test", "<B777@mail.lotus.test>", "Options", "Hi Sam, thanks for the call. "+strings.Repeat("We compared the two options with the operations team and looked at cost. ", 5)+"Please send nothing before 20 January.", "inbound", now.AddDate(0, 0, -3))
+	d3, c3 := account("Harbor Foods", "harbor.test", "Ines Fischer", "ines@harbor.test", "Dock tracking", "EUR", 900000, owner.String())
+	mail(d3, c3, "ines@harbor.test", "<C888@mail.harbor.test>", "Proposal", "Here is the proposal. Which pricing option do you prefer?", "outbound", now.AddDate(0, 0, -10))
+	account("Fjord Transport", "fjord.test", "Nils Berg", "nils@fjord.test", "Fleet planning", "EUR", 4300000, seat.String())
+	call(http.MethodPost, "deals/"+d3+"/move/dismiss", integration.AnyMap{"fingerprint": strings.Repeat("a", 64)}, nil, http.StatusNoContent)
+	var lead made
+	call(http.MethodPost, "leads", integration.AnyMap{"owner_id": owner.String(), "source": "manual", "email": "buyer@acre.test", "full_name": "Casey Lane"}, &lead, http.StatusCreated)
+	task("Ring Casey", time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC), true, "lead", lead.ID)
+	call(http.MethodPut, "me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, http.StatusOK)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Log("tick:", err)
+	}
+	var b strings.Builder
+	for i, c := range re.brain.Calls() {
+		if c.Op == "complete" {
+			fmt.Fprintf(&b, "### call %d\n%s\n", i, string(c.Payload))
+			break
+		}
+	}
+	if b.Len() == 0 {
+		t.Error("no model call captured")
+	}
+	if err := os.WriteFile(os.Getenv("CAPTURE_OUT"), []byte(b.String()), 0o600); err != nil {
+		t.Error(err)
+	}
+}
