@@ -240,7 +240,6 @@ function QuietLead({
     <DailyStrip
       titleId="brief-today"
       title={quietWords(t, plural, locale, data, advice, stale)}
-      note={work > 0 ? t("daily.priority.inWorklist") : undefined}
       action={
         work > 0 && (
           <>

@@ -141,6 +141,15 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 			t.Fatal("unrelated change repeated inference")
 		}
 	}
+	if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
+		t.Fatal(err)
+	}
+	read(seller, false)
+	tickReviewWorkers(t, re, other, now)
+	if restored := read(seller, true); !restored.At.Equal(current.At) || restored.Revision != current.Revision || len(re.brain.Calls()) != count {
+		t.Fatal("rechecking unchanged access replaced the last review")
+	}
+	home(true, "")
 	var jobs int
 	if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM runner_job WHERE agent_spec='home_review'`).Scan(&jobs); err != nil || jobs != 3 {
 		t.Fatalf("unrelated changes consumed review slots: jobs=%d, want kickoff, failed attempt and retry: %v", jobs, err)

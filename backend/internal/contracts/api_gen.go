@@ -37871,6 +37871,9 @@ type AiActivityItem struct {
 	// item carries none.
 	Processed *int `json:"processed,omitempty" minimum:"0"`
 
+	// Recovered True on a fault when a later successful Home review replaced it for this caller.
+	Recovered *bool `json:"recovered,omitempty"`
+
 	// StartedAt When the current attempt became current: its claim, or its enqueue while queued.
 	// An occurrence can start on one day and settle on the next, so this is NOT what
 	// `recent` is bounded by.
