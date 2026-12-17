@@ -16,11 +16,11 @@ func TestHomeReservesThroughTheFinalTurn(t *testing.T) {
 		t.Fatal("overlapping runs exceeded the balance")
 	}
 	rate := ModelRate{InputPerMTokMicroUSD: 1_000_000}
-	if err := admitReviewRate(rate, 1_000_000, 0); err != nil {
+	if err := AdmitReviewRate(rate, 1_000_000, 0); err != nil {
 		t.Fatal(err)
 	}
 	rate.CacheWritePerMTokMicroUSD = rate.InputPerMTokMicroUSD + 1
-	if err := admitReviewRate(rate, 1_000_000, 0); err == nil {
+	if err := AdmitReviewRate(rate, 1_000_000, 0); err == nil {
 		t.Fatal("cache creation exceeded the reservation")
 	}
 }

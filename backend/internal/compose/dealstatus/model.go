@@ -363,17 +363,18 @@ func ParseStatus(reply string, in StatusInput) (WrittenStatus, error) {
 // excerpt keeps the opening and sign-off within one bounded contribution.
 // A prefix alone loses the speaker's name at the end of a longer mail, leaving
 // the model to confuse the account's best-known contact with its author.
-func excerpt(body string) string { return Clip(textlang.CurrentMessage(body)) }
+func excerpt(body string) string { return Clip(textlang.CurrentMessage(body), maxExcerptLen) }
 
-// Clip bounds a message already cut to its own text the way excerpt does, and
-// marks the cut. Every prompt that quotes correspondence reads the same shape.
-func Clip(trimmed string) string {
+// Clip bounds a message already cut to its own text to limit runes the way
+// excerpt does, and marks the cut. Every prompt that quotes correspondence
+// reads the same shape.
+func Clip(trimmed string, limit int) string {
 	runes := []rune(trimmed)
-	if len(runes) <= maxExcerptLen {
+	if len(runes) <= limit {
 		return trimmed
 	}
-	tail := maxExcerptLen / 3
-	return textcut.Runes(trimmed, maxExcerptLen-tail-1) + "…" + string(runes[len(runes)-tail:])
+	tail := limit / 3
+	return textcut.Runes(trimmed, limit-tail-1) + "…" + string(runes[len(runes)-tail:])
 }
 
 // dealIn projects the deal's own fields.

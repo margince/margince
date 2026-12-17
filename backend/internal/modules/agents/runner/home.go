@@ -19,9 +19,11 @@ import (
 // HomeInputLimit bounds each turn without silently dropping commitments.
 const HomeInputLimit = 24576
 
-// HomeReviewSpec leaves a final answer turn after two record reads.
+// HomeReviewSpec leaves a final answer turn after two record reads. Its output
+// budget is about four times the most a full day was measured to write. It
+// keeps a frontier model's worst case under the review's cost ceiling.
 func HomeReviewSpec() AgentSpec {
-	return AgentSpec{Name: "home_review", Budget: Budget{MaxSteps: 3, MaxOutputTokens: 32768}, Goal: `Review one seller's whole day. Rank all visible facts together. The clock is local.
+	return AgentSpec{Name: "home_review", Budget: Budget{MaxSteps: 3, MaxOutputTokens: 16384}, Goal: `Review one seller's whole day. Rank all visible facts together. The clock is local.
 Rank by what the seller can change today. A buyer deadline or personal promise due today leads. Then consider an unanswered offer ready for follow-up, an active buyer request, or a teammate who needs help. For comparable offers, prioritize the one where a yes lets work start over a request for general feedback. An undated internal handoff belongs below live buyer decisions. A task's recorded date is not a due date. An old task or idle deal alone is not urgent. Reconsider the previous order against the evidence.
 Distinguish a missed personal call from a calendar notice about a meeting whose date passed. Keep stale invitations, reminders and duplicate tasks as routine. Recommend one check at most for the same conversation. Never assume a meeting happened or was missed.
 Sent means the seller wrote last. For an unanswered offer, name the recipient and propose a specific question on that thread. Ignore receipts, invitations and messages that need no reply. For contracts, payments or signatures recommend verifying status and authority, never assume approval. Do not chase a colleague's buyer. A private check needs a concrete reason.

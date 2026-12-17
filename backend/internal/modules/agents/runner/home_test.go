@@ -5,10 +5,13 @@ package runner
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/ports/mcp"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -63,4 +66,35 @@ type portfolioBrain struct {
 func (b *portfolioBrain) Complete(_ context.Context, req model.Request) (model.Response, Meta, error) {
 	b.limit = req.MaxTokens
 	return model.Response{Text: `{"final":{"first":"","decisions":[{"id":"f1","action":"skip","why":"","review":""}]}}`, OutputTokens: perCallOutputCeiling + 1, FinishReason: "stop"}, Meta{}, nil
+}
+
+// The evidence limit and the turn limit are one budget. A review at the
+// evidence limit gets its first request, with room left for record reads.
+func TestAReviewAtTheEvidenceLimitStillGetsItsFirstRequest(t *testing.T) {
+	now := time.Date(2026, 6, 17, 8, 0, 0, 0, time.UTC)
+	summary := strings.Repeat("x", 1000)
+	var facts []homereview.Fact
+	for i := range homereview.EvidenceLimit / 1200 {
+		facts = append(facts, homereview.Fact{ID: fmt.Sprintf("task:%d", i), Kind: "task", Owner: "me", Obligation: true, Summary: summary})
+	}
+	review, err := homereview.Prepare(homereview.Input{
+		Reader: "seller", Day: now.Format(time.DateOnly), Revision: "day", Check: func(context.Context) error { return nil }, Facts: facts,
+	}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	spec := HomeReviewSpec()
+	// Grounded as compose's homeJob grounds a review.
+	job := Job{
+		Goal: spec.Goal, Tools: []string{"read_record"}, Home: review, Budget: spec.Budget,
+		Grounding: []Grounding{{SourceID: "portfolio", TrustTier: "T2", Content: review.Evidence}},
+	}
+	w := newWindow(job, []mcp.ToolSpec{{Name: "read_record", Description: "Read one record"}}, nil)
+	if _, err := job.request(t.Context(), w, spec.Budget.MaxOutputTokens, 1<<20, 1); err != nil {
+		t.Fatalf("a review at the evidence limit was refused: %v", err)
+	}
+	const readRoom = 4000
+	if used := requestTokens(w.system, w.schema, w.msgs); used > HomeInputLimit-readRoom {
+		t.Errorf("the first request uses %d of %d tokens, leaving no room for a record read", used, HomeInputLimit)
+	}
 }

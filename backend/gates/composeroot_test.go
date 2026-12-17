@@ -155,8 +155,8 @@ const (
 	// Raised by 1 for the personal Home replay.
 	// Raised by 2 for the mail share cases: the ask, the answer, and the evidence an approval stands on.
 	// Raised by 1 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
-	// Raised by 1 for the Home certification case's update and action-rule cases.
-	composeRootTestFiles = 1_984
+	// Raised by 2 for the Home certification case and the Home review's cost budget.
+	composeRootTestFiles = 1_985
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -540,8 +540,8 @@ const (
 	// Raised by 166 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
 	// Raised by 74 for the replay, cap and unreadable-record cases of the handover list.
 	// Raised by 10 for reuse and rejection of saved Home reads.
-	// Raised by 198 for the Home certification case's update, dismissal and action-rule cases.
-	composeRootTestLines = 377_240
+	// Raised by 231 for the Home certification case and the Home review's cost budget.
+	composeRootTestLines = 377_273
 )
 
 // A read under these floors stopped early or read the wrong place, and would

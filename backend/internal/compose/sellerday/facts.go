@@ -33,6 +33,11 @@ import (
 )
 
 const dealKind = "deal"
+
+// touchRunes bounds the text of one message in a fact. A date or a missing
+// document often sits late in a note; the evidence limit drops calm facts
+// before a full day stops fitting.
+const touchRunes = 800
 const leadKind = "lead"
 
 // reviewInput reads the reader's work as facts. ownFact names the activities
@@ -298,7 +303,7 @@ func appendTouch(b *strings.Builder, f *homereview.Fact, a crmcontracts.Activity
 		fmt.Fprintf(b, " %s (listed as its own fact)", derefString(a.Subject))
 		return
 	}
-	fmt.Fprintf(b, " %s %s", derefString(a.Subject), dealstatus.Clip(detail))
+	fmt.Fprintf(b, " %s %s", derefString(a.Subject), dealstatus.Clip(detail, touchRunes))
 }
 
 // A global counter can be raised by another seller. Reusing an assessment
@@ -390,7 +395,7 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 			Thread: row.ThreadKey, Record: row.ActivityID.String(),
 			Obligation: row.OwedVerdict == activities.OwedVerdictAsksUs,
 			Summary: fmt.Sprintf("%s direct from %s: %s %s", row.OccurredAt.In(now.Location()).Format(time.RFC3339),
-				row.Sender, row.Subject, dealstatus.Clip(derefString(summaries[row.ActivityID].Preview))),
+				row.Sender, row.Subject, dealstatus.Clip(derefString(summaries[row.ActivityID].Preview), touchRunes)),
 		})
 		m.activities = append(m.activities, row.ActivityID)
 		if !row.ContactID.IsZero() {
@@ -418,7 +423,7 @@ func (s Scheduler) reviewMail(ctx context.Context, reader ids.UUID, now time.Tim
 		m.facts = append(m.facts, homereview.Fact{
 			ID: "sent:" + id, Kind: "sent", Owner: "me", Record: id, Thread: row.ThreadKey,
 			Summary: fmt.Sprintf("%s sent by me to %s; no reply visible: %.180s %s", row.SentAt.In(now.Location()).Format(time.DateOnly),
-				derefString(mail.Counterparty), row.Subject, dealstatus.Clip(derefString(mail.Preview))),
+				derefString(mail.Counterparty), row.Subject, dealstatus.Clip(derefString(mail.Preview), touchRunes)),
 		})
 		m.activities = append(m.activities, row.ActivityID)
 		if mail.CounterpartyContactId != nil {

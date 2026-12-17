@@ -62,4 +62,14 @@ type Result struct {
 	Decisions             []Decision
 	Unassessed            []string
 	Partial               bool
+	Labels                Labels `json:"labels"`
+}
+
+// Labels are the short names one day's reviews give a reader's facts, records
+// and threads. A later review that day gives each the same name, so its
+// transcript reads against the one before.
+type Labels struct {
+	Facts   map[string]string `json:"facts,omitempty"`
+	Records map[string]string `json:"records,omitempty"`
+	Threads map[string]string `json:"threads,omitempty"`
 }

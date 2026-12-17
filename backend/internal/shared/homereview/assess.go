@@ -37,8 +37,9 @@ type Review struct {
 	input        Input
 	now          time.Time
 	facts        map[string]Fact
-	ids          *promptref.Refs
-	records      *promptref.Refs
+	ids          *dayLabels
+	records      *dayLabels
+	threads      *dayLabels
 	Evidence     string
 	Reads        []ReadProof
 }
@@ -57,7 +58,11 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 		copyOf.Companies = slices.Clone(copyOf.Companies)
 		in.Subjects = &copyOf
 	}
-	r := &Review{input: in, now: now, ids: promptref.New("f"), facts: make(map[string]Fact)}
+	kept := in.keptLabels()
+	r := &Review{
+		input: in, now: now, facts: make(map[string]Fact),
+		ids: keepLabels("f", kept.Facts), records: keepLabels("r", kept.Records), threads: keepLabels("t", kept.Threads),
+	}
 	rows := make([]Fact, 0, len(in.Facts))
 	prior := in.leadAdvice(now)
 	r.input.Facts = make([]Fact, 0, len(in.Facts))
@@ -95,8 +100,14 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 			}
 		}
 		r.input.Facts = append(r.input.Facts, f)
-		f.ID = r.ids.For(f.ID)
 		rows = append(rows, f)
+	}
+	rows = r.fit(rows)
+	for i := range rows {
+		rows[i].ID = r.ids.For(rows[i].ID)
+		if rows[i].Thread != "" {
+			rows[i].Thread = r.threads.For(rows[i].Thread)
+		}
 	}
 	body, err := json.Marshal(struct {
 		Clock      string
@@ -107,9 +118,81 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 	if err != nil {
 		return nil, err
 	}
-	r.records = promptref.Mint(string(body), nil, map[string]string{"": "r"})[""]
+	r.records.mintIn(string(body))
 	r.Evidence = r.redact(string(body))
 	return r, nil
+}
+
+// EvidenceLimit is the most fact text one review sends, in bytes. The rest of a
+// turn's limit holds the goal and room for the record reads.
+const EvidenceLimit = 64 << 10
+
+// fit drops the calmest facts until the evidence fits, so a full day is
+// reviewed in part instead of refused whole. An obligation is never dropped.
+func (r *Review) fit(rows []Fact) []Fact {
+	size := 0
+	for _, f := range rows {
+		size += factBytes(f)
+	}
+	for size > EvidenceLimit {
+		at := calmest(rows)
+		if at < 0 {
+			break
+		}
+		size -= factBytes(rows[at])
+		r.drop(rows[at].ID)
+		rows = slices.Delete(rows, at, at+1)
+	}
+	return rows
+}
+
+// factBytes is a fact's share of the evidence: its text plus the keys around it.
+func factBytes(f Fact) int {
+	return 160 + len(f.ID) + len(f.Kind) + len(f.Record) + len(f.Summary) + len(f.Owner) + len(f.Recipient) +
+		len(f.SourceActivity) + len(f.Thread) + len(f.Due) + len(f.WaitingUntil)
+}
+
+// calmest is the fact a full day gives up first. That is work a colleague
+// holds, then a lead, then a sent follow-up, then the reader's own quiet work,
+// the latest listed first. It answers -1 when only obligations are left.
+func calmest(rows []Fact) int {
+	at, rank := -1, 0
+	for i, f := range slices.Backward(rows) {
+		if n := calmRank(f); n > rank {
+			at, rank = i, n
+		}
+	}
+	return at
+}
+
+func calmRank(f Fact) int {
+	switch {
+	case f.Obligation:
+		return 0
+	case f.Owner != "me":
+		return 4
+	case f.Kind == "lead":
+		return 3
+	case f.Kind == "sent":
+		return 2
+	}
+	return 1
+}
+
+// drop leaves a fact out of this review and says the review is partial.
+func (r *Review) drop(id string) {
+	r.input.Partial = true
+	delete(r.leadEvidence, id)
+	r.input.Facts = slices.DeleteFunc(r.input.Facts, func(f Fact) bool { return f.ID == id })
+}
+
+// keptLabels are the names this reader's earlier review gave today. Numbering
+// starts again each day, so a label stays short.
+func (in Input) keptLabels() Labels {
+	if p := in.Prior; p != nil && p.Reader == in.Reader && p.Day == in.Day {
+		return p.Labels
+	}
+	return Labels{}
 }
 
 // Retain ordering only. Prior prose can describe sources the reader lost.
@@ -131,7 +214,7 @@ func (r *Review) redact(text string) string {
 	if r.records == nil {
 		return text
 	}
-	return promptref.Rewrite(text, r.records)
+	return promptref.Rewrite(text, r.records.refs)
 }
 
 // Record resolves only labels issued during this review.
@@ -157,6 +240,7 @@ func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
 // Empty keeps all sources outstanding when a run fails.
 func (r *Review) Empty() Result {
 	out := Result{Reader: r.input.Reader, Revision: r.input.Revision, Day: r.input.Day, At: r.now, Partial: true}
+	out.Labels = Labels{Facts: r.ids.kept(), Records: r.records.kept(), Threads: r.threads.kept()}
 	for _, f := range r.input.Facts {
 		out.Unassessed = append(out.Unassessed, f.ID)
 	}
@@ -243,11 +327,11 @@ func (r *Review) validateDecision(d Decision, f Fact) error {
 		return errors.New("give a brief reason without identifiers")
 	}
 	if r.records != nil {
-		if _, ok := r.records.NamedIn(d.Why); ok {
+		if _, ok := r.records.refs.NamedIn(d.Why); ok {
 			return errors.New("keep record labels out of the reason")
 		}
 	}
-	if _, ok := r.ids.NamedIn(d.Why); ok {
+	if _, ok := r.ids.refs.NamedIn(d.Why); ok {
 		return errors.New("keep source labels out of the reason")
 	}
 	if d.Review != "" {
@@ -322,18 +406,7 @@ func (r *Review) Observation(args, raw json.RawMessage) string {
 			r.Reads = append(r.Reads, ReadProof{Ref: ref, Kind: request.Kind, Digest: fmt.Sprintf("%x", digest)})
 		}
 	}
-	if r.records == nil {
-		r.records = promptref.New("r")
-	}
-	for _, refs := range promptref.Mint(string(raw), nil, map[string]string{"": "r"}) {
-		for _, ref := range refs.All() {
-			id, ok := refs.ID(ref)
-			if !ok {
-				continue
-			}
-			r.records.For(id)
-		}
-	}
+	r.records.mintIn(string(raw))
 	return r.redact(string(raw))
 }
 

@@ -37,7 +37,7 @@ func (r *Router) AdmitHomeReview(ctx context.Context, rates *RateStore, running 
 		if rate == nil {
 			return fmt.Errorf("missing Home review rate for %s", route.Model)
 		}
-		if err := admitReviewRate(*rate, input, output); err != nil {
+		if err := AdmitReviewRate(*rate, input, output); err != nil {
 			return err
 		}
 	}
@@ -51,7 +51,9 @@ func admitReviewTokens(available, running, tokens int64) error {
 	return nil
 }
 
-func admitReviewRate(rate ModelRate, input, output int) error {
+// AdmitReviewRate refuses a Home review whose worst case costs more than one
+// US dollar on this rate.
+func AdmitReviewRate(rate ModelRate, input, output int) error {
 	// Charge every input at the highest applicable cache rate. The ceiling
 	// bounds admission for the whole loop, not a forecast of the usual cost.
 	const maxMicroUSD = 1_000_000

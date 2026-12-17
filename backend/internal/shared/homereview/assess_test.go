@@ -5,6 +5,7 @@ package homereview
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -174,5 +175,94 @@ func TestLeadRechecksOnlyWhenCrossingDeadlineOrChangingPolicy(t *testing.T) {
 		if err != nil || r.NeedsModel() != tc.want {
 			t.Fatalf("review %+v: %v", tc, err)
 		}
+	}
+}
+
+// A later review the same day names each fact, record and thread as the one
+// before did. Two transcripts then read side by side. The next day starts at 1.
+func TestADayKeepsEachLabelAcrossReviews(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	const dealRecord, mailRecord = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01", "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d02"
+	deal := Fact{ID: "deal:" + dealRecord, Kind: "deal", Owner: "me", Record: dealRecord, Summary: "Your deal", Thread: "<a@example.test>"}
+	mail := Fact{ID: "sent:" + mailRecord, Kind: "sent", Owner: "me", Record: mailRecord, Summary: "sent by me", Thread: "<b@example.test>"}
+	task := Fact{ID: "activity:task", Kind: "task", Owner: "me", Summary: "Send the confirmation", Record: dealRecord}
+	morning, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{deal, mail}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prior := morning.Empty()
+	later, err := Prepare(Input{Reader: "rep", Revision: "2", Day: "2026-06-17", Prior: &prior, Facts: []Fact{task, deal, mail}}, now.Add(time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"id":"f1","kind":"deal","record":"r1"`, `"thread":"t1"`, `"id":"f2","kind":"sent","record":"r2"`, `"thread":"t2"`, `"id":"f3","kind":"task","record":"r1"`} {
+		if !strings.Contains(later.Evidence, want) {
+			t.Errorf("the later review lacks %s: %s", want, later.Evidence)
+		}
+	}
+	if strings.Contains(later.Evidence, "example.test") {
+		t.Errorf("a raw thread id reached the model: %s", later.Evidence)
+	}
+	tomorrow, err := Prepare(Input{Reader: "rep", Revision: "3", Day: "2026-06-18", Prior: &prior, Facts: []Fact{task}}, now.AddDate(0, 0, 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(tomorrow.Evidence, `"id":"f1","kind":"task"`) {
+		t.Errorf("a new day kept yesterday's numbering: %s", tomorrow.Evidence)
+	}
+}
+
+// A day too full for one turn is reviewed in part. Obligations stay, work a
+// colleague holds goes before the reader's own, and the result says partial.
+func TestAFullDayIsReviewedInPartAndKeepsEveryObligation(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	long := strings.Repeat("A long exchange about the rollout plan. ", 25)
+	var facts []Fact
+	for i := range 120 {
+		facts = append(facts,
+			Fact{ID: fmt.Sprintf("task:%d", i), Kind: "task", Owner: "me", Obligation: true, Summary: "Send the order confirmation"},
+			Fact{ID: fmt.Sprintf("colleague:%d", i), Kind: "deal", Owner: "colleague Sam", Summary: long},
+			Fact{ID: fmt.Sprintf("own:%d", i), Kind: "deal", Owner: "me", Summary: long},
+		)
+	}
+	review, err := Prepare(Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: facts}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(review.Evidence) > EvidenceLimit+1024 {
+		t.Errorf("the evidence is %d bytes, over the %d limit", len(review.Evidence), EvidenceLimit)
+	}
+	if got := strings.Count(review.Evidence, "Send the order confirmation"); got != 120 {
+		t.Errorf("%d of 120 obligations reached the model", got)
+	}
+	if strings.Contains(review.Evidence, "colleague Sam") {
+		t.Error("a colleague's deal stayed while the reader's own deals were dropped")
+	}
+	if !strings.Contains(review.Evidence, `"owner":"me","obligation":true`) || !strings.Contains(review.Evidence, `"kind":"deal"`) {
+		t.Errorf("the reader's own deals were all dropped though room was left: %.300s", review.Evidence)
+	}
+	if !strings.HasSuffix(review.Evidence, `"Partial":true}`) || len(review.Empty().Unassessed) >= len(facts) {
+		t.Errorf("a review that left facts out must tell the model it is partial and track only what it sent")
+	}
+}
+
+// A label kept from an earlier review names nothing this one showed, so a
+// reply that cites it is refused.
+func TestALabelKeptFromEarlierTodayCannotBeCitedWhenItsFactIsGone(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	prior := Result{Reader: "rep", Day: "2026-06-17", Labels: Labels{Facts: map[string]string{"deal:gone": "f1", "deal:here": "f2"}}}
+	review, err := Prepare(Input{Reader: "rep", Revision: "2", Day: "2026-06-17", Prior: &prior, Facts: []Fact{{ID: "deal:here", Kind: "deal", Owner: "colleague Sam", Summary: "Quiet"}}}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(review.Evidence, `"id":"f2"`) {
+		t.Fatalf("the kept label was not reused: %s", review.Evidence)
+	}
+	cited := json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"","review":""},{"id":"f2","action":"skip","why":"","review":""}]}`)
+	if _, err := review.Accept(cited); err == nil {
+		t.Fatal("a reply cited a fact this review never showed")
+	}
+	if got := review.Empty().Labels.Facts["deal:gone"]; got != "f1" {
+		t.Errorf("the day lost a label its fact may need again: %q", got)
 	}
 }
