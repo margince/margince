@@ -106,3 +106,15 @@ func (e *Fixture) ShareForWriting(t *testing.T, recordType string, record ids.UU
 		}
 	}
 }
+
+// ActivityLifecyclePerms is a bounded rep who holds every object grant
+// the three mutators ask for. The flaw is inverted — an unbounded admin
+// short-circuits the scope clause — so the fixture must be team-scoped.
+var ActivityLifecyclePerms = principal.Permissions{
+	RoleKeys: []string{"rep"},
+	Objects: map[string]principal.ObjectGrant{
+		"contact":  {Create: true, Read: true, Update: true},
+		"activity": {Create: true, Read: true, Update: true, Delete: true},
+	},
+	RowScope: principal.RowScopeTeam,
+}

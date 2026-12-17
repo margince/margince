@@ -8,6 +8,7 @@ package compose
 import (
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -20,7 +21,7 @@ func TestABookingCalendarsBlockerComesFromItsConnection(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	e.GrantRole(t, e.Rep1, "rep")
-	calendar := newSchedulingCalendar(e.Pool, captureHealthRegistry(e.DB()))
+	calendar := newSchedulingCalendar(e.Pool, capturehealth.Registry(e.DB()))
 	host := ids.From[ids.UserKind](e.Rep1)
 	blocker := func() crmcontracts.SchedulingProfileBlocker {
 		t.Helper()
@@ -48,7 +49,7 @@ func TestHomePausesABookingPageWhoseHostMayNotBook(t *testing.T) {
 	e.GrantRole(t, e.Rep1, "read_only")
 	e.WsExec(t, `INSERT INTO capture_connection (provider, user_id, status, provider_scopes)
 		VALUES ('gcal', $1, 'connected', ARRAY['https://www.googleapis.com/auth/calendar'])`, e.Rep1)
-	lane := bookingGrantCalendar{newSchedulingCalendar(e.Pool, captureHealthRegistry(e.DB()))}
+	lane := bookingGrantCalendar{newSchedulingCalendar(e.Pool, capturehealth.Registry(e.DB()))}
 	host := ids.From[ids.UserKind](e.Rep1)
 	blocker := func() crmcontracts.SchedulingProfileBlocker {
 		t.Helper()

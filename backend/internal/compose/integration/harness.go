@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/testdb"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -86,22 +87,6 @@ func OnSeat(ctx context.Context, seat principal.SeatType) context.Context {
 	return testworkspace.OnSeat(ctx, seat)
 }
 
-// PartnerSeat is the seat the partner seeds write as. The harness's AdminPerms
-// deliberately carries no `partner` grant, so a suite borrowing its own context
-// to seed one would grow a permission it is not testing.
-func (e *Env) PartnerSeat() context.Context {
-	return e.As(e.AdminUser, nil, principal.Permissions{
-		RoleKeys: []string{"admin"},
-		Objects: map[string]principal.ObjectGrant{
-			"partner": {Create: true, Read: true, Update: true},
-			// Becoming a partner also stamps the company's relationship
-			// types, so the seat needs the company as well as the programme.
-			objCompany: {Read: true, Update: true},
-		},
-		RowScope: principal.RowScopeAll,
-	})
-}
-
 // AgentWithCompanyRead represents the human granting access to the agent.
 func AgentWithCompanyRead(e *Env) context.Context {
 	return testworkspace.AgentWithCompanyRead(&e.Fixture)
@@ -149,4 +134,21 @@ func withFullSignalGrant(base principal.Permissions) principal.Permissions {
 		Create: true, Read: true, Update: true, Delete: true,
 	}
 	return out
+}
+
+func SeedMailFrom(t *testing.T, address string, at time.Time) ids.UUID {
+	t.Helper()
+	owner := OwnerConn(t)
+	id := SeedIDRow(t, owner, `INSERT INTO activity (id, kind, direction, subject, occurred_at, source, captured_by)
+		VALUES ($1, 'email', 'inbound', 'hello', $2, 'gmail', 'connector:gmail')`, at)
+	SeedIDRow(t, owner, `INSERT INTO activity_participant (id, activity_id, role, address)
+		VALUES ($1, $2, 'from', $3)`, id, address)
+	return id
+}
+
+func SameInstant(a, b *time.Time) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return a.Equal(*b)
 }

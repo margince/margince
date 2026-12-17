@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -212,7 +213,7 @@ func TestWonProjectAndCompanyValuesKeepTheActualCloseTimeFreeze(t *testing.T) {
 	if len(rows) != 1 || cell(rows[0], "won_deal_value_minor") != "10001" || cell(rows[0], "won_deal_unpriced") != "0" {
 		t.Fatalf("won project report = %v", rows)
 	}
-	page, err := companySurfaceService(f.e).Assemble(f.e.Admin(), f.company)
+	page, err := viewfixture.Company(&f.e.Env).Assemble(f.e.Admin(), f.company)
 	if err != nil || page.Deals == nil || page.Deals.WonLifetime.AmountMinor == nil || *page.Deals.WonLifetime.AmountMinor != 10001 {
 		t.Fatalf("company won lifetime disagrees with project: %+v, %v", page.Deals, err)
 	}
@@ -277,7 +278,7 @@ func TestLegacyUnpriceableWinsStayUnknownAcrossProjectAndCompanyTotals(t *testin
 	if got := f.totals(f.e.Admin(), t); got.WonMinor != nil || got.WonUnpriced != 1 {
 		t.Fatalf("unpriced project = %+v", got)
 	}
-	page, err := companySurfaceService(f.e).Assemble(f.e.Admin(), f.company)
+	page, err := viewfixture.Company(&f.e.Env).Assemble(f.e.Admin(), f.company)
 	if err != nil || page.Deals == nil || page.Deals.WonLifetime.AmountMinor != nil {
 		t.Fatalf("unpriced company = %+v, %v", page.Deals, err)
 	}

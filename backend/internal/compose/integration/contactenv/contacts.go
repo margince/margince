@@ -57,3 +57,33 @@ func (e *Env) ConnectorOwnerCtx(owner ids.UUID, connectorName string) context.Co
 		},
 	})
 }
+
+// PartnerSeat is the seat the partner seeds write as. The harness's AdminPerms
+// deliberately carries no `partner` grant, so a suite borrowing its own context
+// to seed one would grow a permission it is not testing.
+func (e *Env) PartnerSeat() context.Context {
+	return e.As(e.AdminUser, nil, principal.Permissions{
+		RoleKeys: []string{"admin"},
+		Objects: map[string]principal.ObjectGrant{
+			"partner": {Create: true, Read: true, Update: true},
+			// Becoming a partner also stamps the company's relationship
+			// types, so the seat needs the company as well as the programme.
+			"company": {Read: true, Update: true},
+		},
+		RowScope: principal.RowScopeAll,
+	})
+}
+
+// SeedPartnerCompany leaves the margin unset when the partner has no agreed tier.
+func (e *Env) SeedPartnerCompany(t *testing.T, name string, tier *string, owner *ids.UUID) ids.UUID {
+	t.Helper()
+	company := e.SeedCompany(t, name, owner)
+	if _, err := e.Contacts.UpsertPartner(e.PartnerSeat(), contacts.UpsertPartnerInput{
+		CompanyID:   ids.From[ids.CompanyKind](company),
+		PartnerRole: "consulting",
+		MarginTier:  tier,
+	}); err != nil {
+		t.Fatalf("giving %s a partner programme: %v", name, err)
+	}
+	return company
+}

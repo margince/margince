@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/recordexport"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -68,7 +69,7 @@ func TestAMaskedAmountOrCurrencyHidesTheBaseFigureWithIt(t *testing.T) {
 
 	for _, field := range []string{"amount_minor", "currency"} {
 		t.Run(field, func(t *testing.T) {
-			perms := activityLifecyclePerms
+			perms := testworkspace.ActivityLifecyclePerms
 			perms.Objects = map[string]principal.ObjectGrant{"deal": {Read: true}, "pipeline": {Read: true}}
 			perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: field, Condition: principal.MaskAlways}}
 			rep := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)

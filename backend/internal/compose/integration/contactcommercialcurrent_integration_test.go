@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -35,7 +36,7 @@ func TestContactCommercialContextExcludesEndedStakeholderSeats(t *testing.T) {
 			}
 		}
 	}
-	service := contactRoomService(e)
+	service := viewfixture.Contact(&e.Env)
 	current, err := service.Assemble(ctx, buyer)
 	if err != nil {
 		t.Fatal(err)

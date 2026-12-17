@@ -15,6 +15,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
@@ -92,7 +93,7 @@ func TestAnEmailListCarriesNoCalendarAnswer(t *testing.T) {
 func TestAListOfEveryKindReadsAsTheDiaryOnlyOverAWindow(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	calendar := activityListCalendar(captureHealthRegistry(e.DB()))
+	calendar := activityListCalendar(capturehealth.Registry(e.DB()))
 	ctx := horizonReader(e)
 
 	for _, tc := range []struct {

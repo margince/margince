@@ -9,6 +9,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,8 +23,8 @@ import (
 func TestAManualCreateIsOwnedByItsCreatorAndAnOwnerlessRecordMustBeClaimed(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
-	stranger := e.As(e.Rep3, []ids.UUID{e.Team2}, activityLifecyclePerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
+	stranger := e.As(e.Rep3, []ids.UUID{e.Team2}, testworkspace.ActivityLifecyclePerms)
 
 	// The create stamps the creator.
 	mine, err := e.Contacts.CreateContact(rep, contacts.CreateContactInput{FullName: "Mine Byhand", Source: "manual"})

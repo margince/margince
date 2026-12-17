@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -69,7 +70,7 @@ func TestASeatWithoutInstallationSettingsCanSortDealsByValue(t *testing.T) {
 	e.Deals.SetClock(func() time.Time { return fxTestNow })
 	pipeline := seedValueSortDeals(t, e, fxTestNow.Truncate(24*time.Hour), valueSortRates(), valueSortDeals)
 
-	perms := activityLifecyclePerms
+	perms := testworkspace.ActivityLifecyclePerms
 	perms.Objects = map[string]principal.ObjectGrant{"deal": {Read: true}, "pipeline": {Read: true}}
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)
 
@@ -88,7 +89,7 @@ func TestACurrencyMaskRefusesTheValueSort(t *testing.T) {
 	e.Deals.SetClock(func() time.Time { return fxTestNow })
 	pipeline := seedValueSortDeals(t, e, fxTestNow.Truncate(24*time.Hour), valueSortRates(), valueSortDeals)
 
-	perms := activityLifecyclePerms
+	perms := testworkspace.ActivityLifecyclePerms
 	perms.Objects = map[string]principal.ObjectGrant{"deal": {Read: true, Update: true}, "pipeline": {Read: true}}
 	perms.FieldMasks = []principal.FieldMask{
 		{Object: "deal", Field: "currency", Condition: principal.MaskOutsideWriteAuthority},

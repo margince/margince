@@ -27,7 +27,7 @@ import (
 func TestDealLastEmail_TheNewestWorkspaceMailAndOnlyThat(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	mailed, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Mailed deal", AmountMinor: new(int64(100)), Currency: new("EUR"),
 		PipelineID: pipeline, StageID: open, Source: "manual",
@@ -136,7 +136,7 @@ func listDealsByID(t *testing.T, e *Env) map[ids.UUID]crmcontracts.Deal {
 func TestDealLastEmailPassesOverMailNoHumanWrote(t *testing.T) {
 	t.Parallel()
 	e := Setup(t)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Deal with notices", AmountMinor: new(int64(100)), Currency: new("EUR"),
 		PipelineID: pipeline, StageID: open, Source: "manual",

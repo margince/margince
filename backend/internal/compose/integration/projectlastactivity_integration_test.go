@@ -140,7 +140,7 @@ func TestProjectLastActivity_CountsOnlyDirectlyLinkedActivities(t *testing.T) {
 	e := Setup(t)
 	company := e.SeedCompany(t, "Deal-Reached Client", nil)
 	project := seedProject(e.Admin(), t, e, "Programme", company, nil)
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Phase one", AmountMinor: new(int64(100)), Currency: new("EUR"),
 		PipelineID: pipeline, StageID: open, CompanyID: new(companyIDOf(company)),

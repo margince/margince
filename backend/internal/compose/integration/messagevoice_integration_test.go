@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/companybrief"
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
+	"github.com/margince/margince/backend/internal/compose/integration/viewfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -61,7 +62,7 @@ func captureVoiceFixture(t *testing.T) voiceFixture {
 
 func (f voiceFixture) row(t *testing.T, contact ids.UUID, reader ids.UUID) (crmcontracts.Contact360, crmcontracts.Activity) {
 	t.Helper()
-	view, err := contactRoomService(f.e).Assemble(f.e.As(reader, []ids.UUID{f.e.Team1}, AccountRepPerms), ids.From[ids.ContactKind](contact))
+	view, err := viewfixture.Contact(&f.e.Env).Assemble(f.e.As(reader, []ids.UUID{f.e.Team1}, AccountRepPerms), ids.From[ids.ContactKind](contact))
 	if err != nil {
 		t.Fatalf("assembling the contact: %v", err)
 	}

@@ -459,14 +459,14 @@ func TestUndoRemovesTheCallAndRestoresTheTaskTime(t *testing.T) {
 	before := a.taskNow().DueAt
 	a.clock.set(a.utc(6, 9, 0))
 	out := a.mustOutcome(a.onDeal("no_answer", nil))
-	if due := a.taskNow().DueAt; sameInstant(due, before) {
+	if due := a.taskNow().DueAt; SameInstant(due, before) {
 		t.Fatal("the outcome did not move the task")
 	}
 	undone := a.undo(out.Receipt)
 	if undone.Status != crmcontracts.CallOutcomeResultStatusUndone || undone.Attempts != 0 {
 		t.Fatalf("undo answered %s with %d attempts, want undone with 0", undone.Status, undone.Attempts)
 	}
-	if due := a.taskNow().DueAt; !sameInstant(due, before) {
+	if due := a.taskNow().DueAt; !SameInstant(due, before) {
 		t.Errorf("the task is due %v after undo, want %v", due, before)
 	}
 	if calls := a.activitiesOf("call"); len(calls) != 0 {

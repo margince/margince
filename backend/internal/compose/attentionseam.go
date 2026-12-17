@@ -20,6 +20,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/briefs"
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/completedchanges"
 	"github.com/margince/margince/backend/internal/compose/dayrule"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
@@ -227,7 +228,7 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 		attentionMeetings{store: activities.NewStore(db)},
 		attentionFailedEffects{svc: svc},
 		attentionDSRs{store: consent.NewStore(db)},
-		attentionCaptureHealth{registry: captureHealthRegistry(db)},
+		attentionCaptureHealth{registry: capturehealth.Registry(db)},
 		attentionAIWork{store: aiactivity.NewStore(db)},
 		comms.NewStore(db, time.Now, activities.NewStore(db)),
 		attentionAutomations{store: automation.NewAutomationStore(db)},
@@ -262,7 +263,7 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 		WithUndelivered(attentionUndelivered{store: comms.NewStore(db, time.Now, activities.NewStore(db))}).
 		WithMachineSender(capture.IsMachineAddress).
 		WithMeetingHorizon(attentionMeetingHorizon{
-			registry: captureHealthRegistry(db), store: activities.NewStore(db),
+			registry: capturehealth.Registry(db), store: activities.NewStore(db),
 		}).
 		WithDomainQuestions(attentionDomainQuestions{store: newContactsStore(db)}).
 		WithRecipientSuggestions(attentionRecipientSuggestions(pool, cfg...)).

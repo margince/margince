@@ -21,6 +21,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/briefs"
+	"github.com/margince/margince/backend/internal/compose/capturehealth"
 	"github.com/margince/margince/backend/internal/compose/completedchanges"
 	"github.com/margince/margince/backend/internal/compose/magic"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -50,7 +51,7 @@ func newMagicService(
 	}, now).
 		WithTroubledRuns(automation.NewAutomationStore(db)).
 		WithPendingDecisions(magicPendingDecisions{svc: staged}).
-		WithSourceHealth(magicSourceHealth{registry: captureHealthRegistry(db)}).
+		WithSourceHealth(magicSourceHealth{registry: capturehealth.Registry(db)}).
 		WithDecidedReceipts(HomeDecidedReceipts(pool, staged)).
 		WithReferenceNames(newAttentionNames(db))
 }

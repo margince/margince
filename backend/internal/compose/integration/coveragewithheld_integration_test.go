@@ -72,7 +72,7 @@ func TestCoverageIsWithheldRatherThanReportedCleanWithoutTheEdgeGrant(t *testing
 		t.Fatalf("recording the ended employment: %v", err)
 	}
 
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: "Renewal", PipelineID: pipeline, StageID: open,
 		CompanyID: &companyID, Source: "manual",

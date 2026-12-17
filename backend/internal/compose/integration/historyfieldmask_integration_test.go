@@ -19,6 +19,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -78,7 +79,7 @@ func maskedMoneyReader(t *testing.T, e *Env) (reader context.Context, mine, thei
 	mine = seedRepricedDeal(t, e, "Mine", pipeline, open, e.Rep1)
 	theirs = seedRepricedDeal(t, e, "Theirs", pipeline, open, e.Rep3)
 
-	perms := activityLifecyclePerms
+	perms := testworkspace.ActivityLifecyclePerms
 	perms.Objects = map[string]principal.ObjectGrant{
 		objDeal: {Read: true, Update: true}, objPipeline: {Read: true},
 	}
@@ -225,7 +226,7 @@ func maskedTierReader(t *testing.T, e *Env) (reader context.Context, company ids
 		t.Fatalf("re-tiering the partner: %v", err)
 	}
 
-	perms := activityLifecyclePerms
+	perms := testworkspace.ActivityLifecyclePerms
 	perms.Objects = map[string]principal.ObjectGrant{objCompany: {Read: true}}
 	perms.FieldMasks = []principal.FieldMask{
 		{Object: partnerObject, Field: marginTierField, Condition: principal.MaskAlways},

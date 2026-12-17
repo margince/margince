@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -22,11 +23,16 @@ const objContact = "contact"
 // and returns the pipeline plus the open + won stage ids.
 func DealFixture(t *testing.T, e *Env) (pipeline ids.PipelineID, open, won ids.StageID) {
 	t.Helper()
-	admin := e.Admin()
-	if err := e.Deals.SeedDefaults(admin); err != nil {
+	return PipelineStages(e.Admin(), t, e.Deals)
+}
+
+// PipelineStages uses the caller's authority when a test reads the pipeline as a representative.
+func PipelineStages(admin context.Context, t *testing.T, store *deals.Store) (pipeline ids.PipelineID, open, won ids.StageID) {
+	t.Helper()
+	if err := store.SeedDefaults(admin); err != nil {
 		t.Fatal(err)
 	}
-	p, err := e.Deals.DefaultPipeline(admin)
+	p, err := store.DefaultPipeline(admin)
 	if err != nil {
 		t.Fatal(err)
 	}

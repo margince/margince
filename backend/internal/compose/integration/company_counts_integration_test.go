@@ -44,7 +44,7 @@ func TestCompanyCounts_ListAndSingleReadAgreeWithTheEdges(t *testing.T) {
 	// A departed contact is outside the current roster.
 	employ(leaver, acme, &left)
 
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	for _, name := range []string{"D1", "D2", "D3"} {
 		if _, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 			Name: name, AmountMinor: new(int64(1000)), Currency: new("EUR"),
@@ -177,7 +177,7 @@ func TestCompanyCounts_FollowTheCallersRowScope(t *testing.T) {
 	// captor and could not link to a private contact.
 	e.MakeCapturePrivate(t, "contact", theirs, e.Rep3)
 
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	for _, owner := range []ids.UUID{e.Rep1, e.Rep3} {
 		ownerID := ids.From[ids.UserKind](owner)
 		if _, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{

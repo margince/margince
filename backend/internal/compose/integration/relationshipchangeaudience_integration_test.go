@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
@@ -38,7 +39,7 @@ func TestALimitedReplyIsNotDerivedIntoARelationshipChange(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := Setup(t)
-			author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+			author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 			readers := map[string]context.Context{"author": author, "colleague": e.As(e.Rep3, []ids.UUID{e.Team2}, AdminPerms)}
 			contact := e.SeedContact(t, "Ines Wieder", &e.Rep1)
 
@@ -130,7 +131,7 @@ func TestAHeldMessageDoesNotShortenTheGapAReplyBroke(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			e := Setup(t)
-			author := e.As(e.Rep1, []ids.UUID{e.Team1}, activityLifecyclePerms)
+			author := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.ActivityLifecyclePerms)
 			readers := map[string]context.Context{"author": author, "colleague": e.As(e.Rep3, []ids.UUID{e.Team2}, AdminPerms)}
 			contact := e.SeedContact(t, "Wenke Dazwischen", &e.Rep1)
 

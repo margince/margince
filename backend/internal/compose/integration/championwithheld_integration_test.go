@@ -397,7 +397,7 @@ func seedRepDeal(
 	t *testing.T, e *Env, companyID ids.CompanyID, owner ids.UUID, name string,
 ) ids.DealID {
 	t.Helper()
-	pipeline, open := pipelineFixtureFor(e.Admin(), t, e.Deals)
+	pipeline, open := PipelineFixtureFor(e.Admin(), t, e.Deals)
 	holder := ids.From[ids.UserKind](owner)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
 		Name: name, PipelineID: pipeline, StageID: open,
