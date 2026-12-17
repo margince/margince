@@ -268,13 +268,16 @@ const summary = (agoMs: number) =>
   settledRun("summarize", agoMs, { subject_label: "Sabine Mayer" });
 
 /** Every read the section makes, with the feed answered by the case. */
-function stubRail(recent: readonly AiActivityItem[]) {
+function stubRail(
+  recent: readonly AiActivityItem[],
+  faults: readonly AiActivityItem[] = [],
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (request: Request) => {
       const { pathname } = new URL(request.url);
       if (pathname.endsWith("/me/ai-activity")) {
-        return jsonResponse({ running: [], recent, faults: [] });
+        return jsonResponse({ running: [], recent, faults });
       }
       if (pathname.endsWith("/me")) {
         return jsonResponse(meFixture({ allow: {} }));
@@ -321,6 +324,16 @@ describe("the rail's resting line", () => {
     }
     return seen;
   }
+
+  it("keeps a recovered Home failure out of the rail after the retry leaves recent activity", async () => {
+    steppedClock();
+    stubRail(
+      [summary(2 * MINUTE)],
+      [settledRun("home_review", HOUR, { state: "failed", recovered: true })],
+    );
+    const { container } = mountRail();
+    await waitFor(() => expect(shown(container)).toBe(SUMMARY_LINE));
+  });
 
   it("says a summary that has just landed", async () => {
     steppedClock();

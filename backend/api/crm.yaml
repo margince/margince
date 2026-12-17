@@ -82587,6 +82587,9 @@ components:
             declared how long a live attempt stays believable, and this one is past it. It is
             what stops a worker that died without saying so from being displayed as working:
             a row cannot be left stalled by a writer that forgot, because no writer writes it.
+        recovered:
+          type: boolean
+          description: True on a fault when a later successful Home review replaced it for this caller.
         started_at:
           type: string
           format: date-time
