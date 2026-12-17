@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, userEvent, within } from "storybook/test";
+import type { Project } from "../../components/projectform";
 import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
@@ -11,7 +12,6 @@ import {
   StoryProviders,
 } from "../../testing/story-utils";
 import { AssignProjectOwnerAction } from "./projectowner";
-import type { Project } from "./projects.form";
 
 // The one path that hands a project directly to a NAMED colleague, via the
 // server's existing owner_id field rather than the bulk transfer endpoint.

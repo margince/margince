@@ -460,3 +460,28 @@ func TestAChannelMessageFromTheLeadIsReplyEvidence(t *testing.T) {
 		t.Errorf("audit evidence = %q, want the channel message %s", got, message)
 	}
 }
+
+func TestGuestAppearanceIsNotSalesEngagement(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	lead := e.seedLead(t, "host@evidence.test")
+	meeting := e.seedEvidence(t, &lead, bookedMeeting)
+	e.mustExec(t, `UPDATE activity SET body=$2 WHERE id=$1`, meeting.UUID, "Thank you for being our guest on the engineering podcast. Recording link follows.")
+	if proof, score, engaged := e.readEngagementThreeWays(t, lead); proof != "" || score != "" || engaged {
+		t.Fatalf("guest: %q %q %t", proof, score, engaged)
+	}
+	e.seedEvidence(t, &lead, evidenceSeed{kind: "email", direction: "inbound", ago: time.Minute})
+	read, err := e.store.GetLead(e.ctx, lead, storekit.LiveOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if read.QualificationEvidence == nil || PromoteTrigger(read.QualificationEvidence.Trigger) != TriggerInboundReply {
+		t.Fatalf("separate reply: %+v", read.QualificationEvidence)
+	}
+	other := e.seedLead(t, "buyer@evidence.test")
+	call := e.seedEvidence(t, &other, bookedMeeting)
+	e.mustExec(t, `UPDATE activity SET body=$2 WHERE id=$1`, call.UUID, "Thanks for being a guest on our podcast last month. We need a CRM for 40 users and would like a demo.")
+	if proof, score, engaged := e.readEngagementThreeWays(t, other); proof != TriggerMeetingBooked || score != "meeting_booked" || !engaged {
+		t.Fatalf("purchase: %q %q %t", proof, score, engaged)
+	}
+}

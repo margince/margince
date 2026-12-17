@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -313,6 +314,78 @@ func TestFoldingDeadBackendsKeepsEverySumAndLeavesLiveBackendsAlone(t *testing.T
 	e.WsExec(t, `SELECT bump_home_day_version(ARRAY[$1::uuid])`, e.Rep1)
 	if raised := (dayVersions{e: e, seats: seats}).read(t); raised["rep1"] == before["rep1"] || raised["rep2"] != before["rep2"] {
 		t.Errorf("after a fold a raise for rep1 gave rep1 %s (was %s) and rep2 %s (was %s)", raised["rep1"], before["rep1"], raised["rep2"], before["rep2"])
+	}
+}
+
+// The tables and their counter columns come from the catalog, so a counter
+// added later fails here until the fold carries it.
+func TestFoldingDeadBackendsKeepsTheSumOfEveryCounterColumn(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	ctx := context.Background()
+	seedDeadBackends := map[string]func(){
+		"home_day_version": func() {
+			e.WsExec(t, `INSERT INTO home_day_version (seller_id, backend) VALUES ($1, 2000000001), ($1, 2000000002), ($2, 2000000001)`, e.Rep1, e.Rep2)
+		},
+		"home_day_version_everyone": func() {
+			e.WsExec(t, `INSERT INTO home_day_version_everyone (backend) VALUES (2000000001), (2000000002)`)
+		},
+	}
+	tables := strings.Split(e.WsScalar(t, `SELECT string_agg(table_name::text, ',' ORDER BY table_name) FROM information_schema.columns
+		WHERE table_schema = current_schema() AND column_name = 'backend' AND table_name::text LIKE 'home_day_version%'`), ",")
+	if len(tables) != len(seedDeadBackends) {
+		t.Fatalf("per-backend counter tables = %v, this test seeds %d", tables, len(seedDeadBackends))
+	}
+	sums := map[string]string{}
+	readSums := func(table string, columns []string, key string) map[string]string {
+		out := map[string]string{}
+		for _, column := range columns {
+			out[column] = e.WsScalar(t, `SELECT COALESCE(string_agg(k || ':' || s, ',' ORDER BY k), '') FROM (SELECT (`+key+`)::text AS k, sum(`+
+				pgx.Identifier{column}.Sanitize()+`)::text AS s FROM `+pgx.Identifier{table}.Sanitize()+` GROUP BY 1) x`)
+		}
+		return out
+	}
+	type counterTable struct {
+		columns []string
+		key     string
+	}
+	counters := map[string]counterTable{}
+	for _, table := range tables {
+		seed, ok := seedDeadBackends[table]
+		if !ok {
+			t.Fatalf("table %s has a backend column, and this test does not seed it", table)
+		}
+		seed()
+		columns := strings.Split(e.WsScalar(t, `SELECT string_agg(column_name::text, ',' ORDER BY column_name) FROM information_schema.columns
+			WHERE table_schema = current_schema() AND table_name = $1 AND data_type = 'bigint' AND column_name <> 'backend'`, table), ",")
+		key := `''`
+		if owner := e.WsScalar(t, `SELECT COALESCE(string_agg(a.attname::text, ',' ORDER BY a.attname), '') FROM pg_index i
+			JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey)
+			WHERE i.indrelid = $1::regclass AND i.indisprimary AND a.attname <> 'backend'`, table); owner != "" {
+			key = pgx.Identifier{owner}.Sanitize()
+		}
+		for step, column := range columns {
+			e.WsExec(t, `UPDATE `+pgx.Identifier{table}.Sanitize()+` SET `+pgx.Identifier{column}.Sanitize()+` = `+
+				pgx.Identifier{column}.Sanitize()+` + $1 WHERE backend >= 2000000000`, step+3)
+		}
+		counters[table] = counterTable{columns: columns, key: key}
+		for column, sum := range readSums(table, columns, key) {
+			sums[table+"."+column] = sum
+		}
+	}
+
+	if err := compose.CompactHomeDayVersion(ctx, e.Pool); err != nil {
+		t.Fatal(err)
+	}
+	for table, counter := range counters {
+		if left := e.WsCount(t, `SELECT count(*) FROM `+pgx.Identifier{table}.Sanitize()+` WHERE backend >= 2000000000`); left != 0 {
+			t.Errorf("%s keeps %d rows of backends that no longer run", table, left)
+		}
+		for column, sum := range readSums(table, counter.columns, counter.key) {
+			if sums[table+"."+column] != sum {
+				t.Errorf("%s.%s summed to %s before the fold and %s after", table, column, sums[table+"."+column], sum)
+			}
+		}
 	}
 }
 

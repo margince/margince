@@ -5493,9 +5493,11 @@ export const en = {
   "co.suggest.commitment.overdueAtLeast": "{count}+ overdue",
   "co.suggest.commitment.openAtLeast": "{count}+ open",
   "co.deals.title": "Deals",
-  "co.deals.empty": "No open deals for this company.",
+  "co.deals.empty": "No open or won deals for this company.",
+  "co.deals.emptyOpen": "No open deals for this company.",
   "co.deals.wonLifetime": "Won to date",
   "co.deals.lost": "Lost",
+  "co.deals.moreWon": "More won deals of this company",
   "co.deals.noStage": "No stage",
   "co.deals.col.deal": "Deal",
   "co.deals.col.stage": "Stage",
@@ -5877,6 +5879,8 @@ export const en = {
     "No task was created from these readings. Review the source and later replies before adding a follow-up from a linked record.",
   "commitment.review.noPromiser":
     "No colleague who made this commitment can be asked, so nobody was.",
+  "commitment.review.calendarNotice":
+    "A calendar notice alone does not establish a commitment.",
   "commitment.review.historical":
     "Historical commitment without a current deadline.",
   "commitment.review.beforeBaseline":
@@ -6539,6 +6543,18 @@ export const en = {
   "lead.bulkOwnerPick": "Choose owner",
   "lead.bulkAssign": "Assign",
   "lead.bulkReturn": "Return to queue",
+  "lead.reviewArchive": "Review archive",
+  "lead.confirmArchive": "Disqualify and archive",
+  "lead.archiveHint":
+    "These imports are over 60 days old and have no recorded activity. Select the leads to review, then choose a reason. Nothing is archived automatically.",
+  "lead.archiveBody":
+    "This removes the selected leads from active work, tags and shortlists. You can reopen each lead separately. Dormant leads that changed since this review stay active.",
+  "lead.archiveChanged":
+    "The selection changed. Close this window and review the leads again.",
+  "lead.archiveSkipped_one":
+    "Skipped {count} lead. Review the remaining leads.",
+  "lead.archiveSkipped_other":
+    "Skipped {count} leads. Review the remaining leads.",
   "lead.bulkDisqualify": "Disqualify",
   "lead.bulkDisqualifyTitle_one": "Disqualify this lead?",
   "lead.bulkDisqualifyTitle_other": "Disqualify {count} leads?",
@@ -6647,6 +6663,17 @@ export const en = {
   "lead.terminalPromoted": "Qualified. This lead is read-only.",
   "lead.terminalMerged": "Merged. This lead is read-only.",
   "lead.terminalArchived": "Archived. This lead is read-only.",
+  "lead.intent.buyer": "Buyer enquiry",
+  "lead.intent.nonSales": "Non-sales contact",
+  "lead.intent.vendor": "Vendor pitch",
+  "lead.intent.recruitment": "Recruitment",
+  "lead.intent.spam": "Possible spam",
+  "lead.intent.unclear": "Intent unclear",
+  "lead.intent.reviewDeal": "Review for a deal",
+  "lead.intent.withdrawn":
+    "The deal suggestion is no longer available. Check the latest activity before you confirm.",
+  "lead.intent.dealOptions":
+    "Review the contact and deal options. Nothing changes until you confirm.",
   "lead.assessment.dormant": "Dormant",
   "lead.assessment.dormantWhy":
     "Imported lead with no recorded activity or open task.",
@@ -6686,6 +6713,8 @@ export const en = {
   "lead.shortfall.noTitle": "No job title on record.",
   "lead.shortfall.titleNotSenior":
     "“{title}” is not a senior title the model recognizes.",
+  "lead.scoreReplyUnconfirmed":
+    "The saved score counts a reply that the latest evidence does not confirm.",
   "lead.scoreNotStoredYet":
     "The breakdown for this score is not stored yet. The next update shows it.",
   "lead.scoreLoading": "Loading score factors…",
@@ -6997,9 +7026,9 @@ export const en = {
     "The deal is closed, so {stage} fixes the figure.",
   "deal.winProbability.reason.you": "You set this by hand.",
   "deal.winProbability.reason.colleague": "{name} set this by hand.",
-  "deal.winProbability.reason.human": "A colleague set this by hand.",
+  "deal.winProbability.reason.human": "This figure was set manually.",
   "deal.winProbability.reason.stageGives":
-    "Without it, {stage} gives {percent}.",
+    "The setting for {stage} is {percent}.",
   "deal.winProbability.reason.margince": "Margince set this.",
   "deal.winProbability.reason.marginceRule":
     "Margince may lower a figure nobody set by hand when the deal goes quiet or its emails point lower.",
@@ -7008,16 +7037,22 @@ export const en = {
     "Clear the figure to follow the stage again.",
   "deal.winProbability.reason.stageNamed": "the stage {name}",
   "deal.winProbability.reason.stageUnnamed": "the deal’s stage",
+  "deal.winChance.unavailable": "The basis for this figure is unavailable.",
+  "deal.winChance.noEvidence":
+    "No closed deals from this stage contributed to the forecast.",
+  "deal.winChance.blended":
+    "Combining the stage setting and those results gives {percent}.",
+  "deal.winChance.atReview": "Forecast at the last review.",
   "deal.winChance.typed": "Typed at {percent} on {stage}.",
   "deal.winChance.evidence_one":
     "{count} deal from here has closed, {percent} won.",
   "deal.winChance.evidence_other":
     "{count} deals from here have closed, {percent} won.",
   "deal.winChance.learningOff": "Learning from closed deals is switched off.",
-  "deal.winChance.signal.quiet": "quiet for {days} days",
-  "deal.winChance.signal.close_pushed": "the close date was pushed",
-  "deal.winChance.signal.no_next_step": "no next step",
-  "deal.winChance.signal.stuck": "stuck for {days} days",
+  "deal.winChance.signal.quiet": "No reply for {days} days",
+  "deal.winChance.signal.close_pushed": "A postponed close date",
+  "deal.winChance.signal.no_next_step": "A missing next step",
+  "deal.winChance.signal.stuck": "A delay of {days} days in this stage",
   "deal.winChance.effect.lowers_one":
     "{signal} lowers it (learned from {count} closed deal).",
   "deal.winChance.effect.lowers_other":
@@ -7081,10 +7116,6 @@ export const en = {
   "deal.question.obligation.next": "Next: {what}",
   "deal.question.obligation.nothingDated": "No dated obligation on file",
   "deal.verdict.noNextStep": "No next step agreed",
-  "deal.value.probability.stage": "Stage default",
-  "deal.value.probability.human": "Set by {name}",
-  "deal.value.probability.humanUnnamed": "Set by hand",
-  "deal.value.probability.margince": "Set by Margince",
   "deal.value.probability": "Probability {percent}",
   "deal.value.closeProvisional": "Close date is provisional",
   "deal.value.closeSet": "Close date {date}",
@@ -22951,6 +22982,7 @@ export const en = {
   "projectCompanies.detachTitle": "Remove company from project?",
   "projectCompanies.detachConfirm": "Remove company",
   "projectCompanies.searchLabel": "Search companies by name",
+  "projectCompanies.empty": "No companies to show",
   "projectRole.customer": "Customer",
   "projectRole.partner": "Partner",
   "projectRole.subcontractor": "Subcontractor",
@@ -23122,6 +23154,18 @@ export const en = {
     "This deal is attached to {project}, but the project is not in delivery yet. Move it now?",
   "deal.startDeliveryBody":
     "This deal is won and names no project. Attach it to {project} and move the project into delivery?",
+  "deal.startDeliveryNoProject":
+    "This deal is won and its company has no live project. Start delivery with a new project for this deal.",
+  "deal.startDeliveryNoRight":
+    "This deal is won and its company has no live project. Someone who may create projects can start delivery.",
+  "deal.startDeliveryChoose":
+    "This deal is won and names no project. Pick the project to deliver it in, or start a new one.",
+  "deal.startDeliveryChooseNoRight":
+    "This deal is won and names no project. Pick the project to deliver it in.",
+  "deal.startDeliveryPick": "Project",
+  "deal.startDeliveryPickPlaceholder": "Choose a project",
+  "deal.startDeliveryNew": "New project",
+  "deal.startDeliveryNewTitle": "Start delivery with a new project",
 
   // The Worklist's own words: the ranked queue, its dials, and the phrase
   // for every fact the server sends as a closed vocabulary.

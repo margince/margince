@@ -5,6 +5,7 @@
 import type { components } from "../../api/schema";
 import { ArchivedBadge } from "../../components/archivedbadge";
 import type { CreateFieldOption } from "../../components/create.fields";
+import { LeadDealReview } from "../../components/leaddealreview";
 import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import {
   createdColumn,
@@ -24,7 +25,10 @@ import {
 import { ReadOnlyValue } from "../../design-system/readonlyvalue";
 import { StatusBadge } from "../../design-system/statusbadge";
 import type { useLocale, useT } from "../../i18n";
-import { leadAssessment } from "../../lib/leadassessment";
+import {
+  leadAssessment,
+  unconfirmedReplyScore,
+} from "../../lib/leadassessment";
 import { leadIdentityName } from "../../lib/leadname";
 import { type LeadOrigin, originLabelFor } from "../../lib/leadorigins";
 import { LeadCompanyName } from "./leadcompany";
@@ -86,18 +90,22 @@ export function leadColumns(
     {
       key: "score",
       header: t("lead.score"),
-      cell: (lead: Lead) => (
-        <ReadOnlyValue
-          reason={
-            lead.score_reason
-              ? scoreFactorLabel(lead.score_reason, t)
-              : t("lead.scoreNoSignals")
-          }
-          tabStop={false}
-        >
-          <LeadScore score={lead.score} />
-        </ReadOnlyValue>
-      ),
+      cell: (lead: Lead) =>
+        unconfirmedReplyScore(lead) && !lead.score_override_reason ? (
+          <AbsentCell />
+        ) : (
+          <ReadOnlyValue
+            reason={
+              lead.score_override_reason ||
+              (lead.score_reason
+                ? scoreFactorLabel(lead.score_reason, t)
+                : t("lead.scoreNoSignals"))
+            }
+            tabStop={false}
+          >
+            <LeadScore score={lead.score} />
+          </ReadOnlyValue>
+        ),
       sort: "score",
       numeric: true,
       holds: "score",
@@ -143,6 +151,7 @@ export function leadColumns(
                 {assessment.driver}
               </CellGloss>
             )}
+            {lead.suggest_deal && <LeadDealReview lead={lead} />}
           </CellStack>
         );
       },

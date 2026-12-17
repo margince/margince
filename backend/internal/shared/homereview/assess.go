@@ -23,6 +23,8 @@ import (
 )
 
 const (
+	dealKind      = "deal"
+	leadKind      = "lead"
 	actNow        = "act"
 	checkFirst    = "check"
 	waitAction    = "wait"
@@ -79,7 +81,7 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 			}
 		}
 		r.facts[f.ID] = f
-		if f.Kind == "lead" {
+		if f.Kind == leadKind {
 			if r.reuseLead(f, prior) {
 				r.input.Facts = append(r.input.Facts, f)
 				continue
@@ -154,6 +156,23 @@ func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
 	return len(p.Reads) > 0 && verify != nil && verify(p.Reads)
 }
 
+// CanPublish tolerates one missing deal brief alongside useful work.
+// Advice can draw on the whole portfolio, so never splice in stale prose.
+func (in Input) CanPublish(result Result) bool {
+	if result.Reader != in.Reader || result.Revision != in.Revision || result.Day != in.Day {
+		return false
+	}
+	if len(result.Unassessed) == 0 {
+		return len(in.Facts) == 0 || len(result.Decisions) > 0
+	}
+	if !result.Partial || len(result.Unassessed) != 1 || len(result.Decisions) == 0 {
+		return false
+	}
+	return slices.ContainsFunc(in.Facts, func(f Fact) bool {
+		return f.ID == result.Unassessed[0] && f.Kind == dealKind && !f.Obligation
+	})
+}
+
 // Empty keeps all sources outstanding when a run fails.
 func (r *Review) Empty() Result {
 	out := Result{Reader: r.input.Reader, Revision: r.input.Revision, Day: r.input.Day, At: r.now, Partial: true}
@@ -166,8 +185,8 @@ func (r *Review) Empty() Result {
 // Accept reconciles model advice with the original commitments and pauses.
 func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	var answer struct {
-		First     *string    `json:"first"`
-		Decisions []Decision `json:"decisions"`
+		First     *string         `json:"first"`
+		Decisions []modelDecision `json:"decisions"`
 	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
@@ -187,7 +206,7 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	for _, d := range r.reused {
 		seen[d.ID] = true
 		out.Decisions = append(out.Decisions, d)
-		if out.First == "" && (d.Action == actNow || d.Action == checkFirst) {
+		if out.First == "" && d.priority() {
 			out.First = d.ID
 		}
 	}
@@ -206,27 +225,37 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	return out, nil
 }
 
-func (r *Review) resolveDecisions(out *Result, first string, decisions []Decision) (map[string]bool, error) {
+func (d Decision) priority() bool { return d.Action == actNow || d.Action == checkFirst }
+
+func (d Decision) hasAdvice() bool { return d.Action != skipAction && d.Action != unknownAction }
+
+func (d Decision) missingDealBrief(f Fact, day string) bool {
+	return f.Kind == dealKind && !f.Obligation && f.WaitingUntil <= day &&
+		(!d.hasAdvice() || d.Action == "routine" && strings.TrimSpace(d.Why) == "")
+}
+
+func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDecision) (map[string]bool, error) {
 	seen := make(map[string]bool)
-	for i, d := range decisions {
-		id, ok := r.ids.ID(d.ID)
-		if !ok || seen[id] {
+	for i, answer := range decisions {
+		id, ok := r.ids.ID(answer.ID)
+		if _, duplicate := seen[id]; !ok || duplicate {
 			return nil, errors.New("use each visible fact label at most once")
 		}
 		f := r.facts[id]
+		d := answer.grounded(f)
+		if d.missingDealBrief(f, r.input.Day) {
+			// Reserve the label against duplicates but report the gap.
+			seen[id] = false
+			continue
+		}
 		if err := r.validateDecision(d, f); err != nil {
 			return nil, err
 		}
 		if first == "" && d.Action == actNow {
 			return nil, errors.New("place the urgent action first")
 		}
-		if i == 0 && d.ID == first && (d.Action == actNow || d.Action == checkFirst) {
+		if i == 0 && d.ID == first && d.priority() {
 			out.First = id
-		}
-		if f.Kind == "deal" && f.Owner == "me" && (d.Action == skipAction || d.Action == unknownAction) {
-			out.Partial = true
-			seen[id] = true
-			continue
 		}
 		d.ID = id
 		seen[id] = true
@@ -362,9 +391,9 @@ func (in *Input) IncludeSubject(kind string, id ids.UUID) error {
 	switch kind {
 	case "project":
 		s.Projects = append(s.Projects, id)
-	case "deal":
+	case dealKind:
 		s.Deals = append(s.Deals, id)
-	case "lead":
+	case leadKind:
 		s.Leads = append(s.Leads, id)
 	case "activity":
 		s.Activities = append(s.Activities, id)

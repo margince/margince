@@ -7,6 +7,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -24,25 +25,29 @@ type Input struct {
 
 // Fact keeps each obligation separate even when several share a deal.
 type Fact struct {
-	ID             string `json:"id"`
-	Kind           string `json:"kind"`
-	Record         string `json:"record,omitempty"`
-	Summary        string `json:"summary"`
-	Owner          string `json:"owner,omitempty"`
-	Recipient      string `json:"recipient,omitempty"`
-	SourceActivity string `json:"source_activity,omitempty"`
-	Thread         string `json:"thread,omitempty"`
-	Due            string `json:"due,omitempty"`
-	Obligation     bool   `json:"obligation,omitempty"`
-	WaitingUntil   string `json:"waiting_until,omitempty"`
+	ID             string   `json:"id"`
+	Kind           string   `json:"kind"`
+	Record         string   `json:"record,omitempty"`
+	Summary        string   `json:"summary"`
+	BuyerEvidence  []string `json:"buyer_evidence,omitempty"`
+	Owner          string   `json:"owner,omitempty"`
+	ReaderRole     string   `json:"reader_role,omitempty"`
+	Recipient      string   `json:"recipient,omitempty"`
+	SourceActivity string   `json:"source_activity,omitempty"`
+	Thread         string   `json:"thread,omitempty"`
+	Due            string   `json:"due,omitempty"`
+	Obligation     bool     `json:"obligation,omitempty"`
+	WaitingUntil   string   `json:"waiting_until,omitempty"`
 }
 
 // Decision links advice to a source without granting authority to act.
 type Decision struct {
-	ID     string `json:"id"`
-	Action string `json:"action"`
-	Why    string `json:"why"`
-	Review string `json:"review"`
+	ID          string `json:"id"`
+	Action      string `json:"action"`
+	Why         string `json:"why"`
+	Review      string `json:"review"`
+	LeadIntent  string `json:"lead_intent,omitempty"`
+	SuggestDeal bool   `json:"suggest_deal,omitempty"`
 }
 
 // ReadProof binds an offered alias to the resolved request and response without retaining the record.
@@ -52,8 +57,9 @@ type ReadProof struct {
 
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
-	LeadEvidence          map[string]string `json:"lead_evidence,omitempty"`
-	WinProbability        map[string]int    `json:"win_probability,omitempty"`
+	LeadEvidence          map[string]string                `json:"lead_evidence,omitempty"`
+	WinChance             map[string]winprobability.Chance `json:"win_chance,omitempty"`
+	WinProbability        map[string]int                   `json:"win_probability,omitempty"`
 	UsedTools             bool
 	Reads                 []ReadProof `json:"reads,omitempty"`
 	Reader, Day, Revision string

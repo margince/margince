@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
 )
 
 // The nightly slot and eight updates are shared across workers, retries
@@ -74,6 +75,7 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.Ag
 	runCtx := principal.WithActor(ctx, agent.Principal())
 	var stamp reviewStamp
 	var day reviewDay
+	var clearing bool
 	err = s.DB.Tx(runCtx, func(tx pgx.Tx) error {
 		var err error
 		stamp, _, err = readReviewStamp(runCtx, tx, now, false)
@@ -84,9 +86,24 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.Ag
 		if err != nil {
 			return err
 		}
-		return day.loadSlots(runCtx, tx, ref(day.local))
+		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !stamp.revision.IsZero() || day.last == nil || day.nextTrigger() == "" {
+			return err
+		}
+		// Privacy cleanups invalidate every publication. Wait for the burst to end
+		// before spending the next hourly slot.
+		var first, latest *time.Time
+		if err := tx.QueryRow(runCtx, `WITH changes AS (
+ SELECT occurred_at,lag(occurred_at) OVER (ORDER BY occurred_at) AS prior
+ FROM audit_log WHERE occurred_at>@since AND occurred_at<=@now AND action IN ('erase','anonymize','restrict')
+)
+SELECT max(occurred_at) FILTER (WHERE prior IS NULL OR occurred_at-prior>=@quiet::interval), max(occurred_at)
+ FROM changes`, pgx.NamedArgs{"since": now.Add(-cleanupLimit - cleanupQuiet), "now": now, "quiet": cleanupQuiet}).Scan(&first, &latest); err != nil {
+			return err
+		}
+		clearing = cleanupActive(now, first, latest)
+		return nil
 	})
-	if err != nil || day.local.IsZero() {
+	if err != nil || clearing || day.local.IsZero() {
 		return err
 	}
 	trigger := day.nextTrigger()
@@ -157,6 +174,16 @@ func (d reviewDay) nextTrigger() string {
 		return ""
 	}
 	return d.triggers[d.used]
+}
+
+const (
+	cleanupLimit = 10 * time.Minute
+	cleanupQuiet = 2 * time.Minute
+)
+
+// Allow two quiet minutes after a cleanup, but never wait through a continuous stream.
+func cleanupActive(now time.Time, first, latest *time.Time) bool {
+	return first != nil && latest != nil && now.Sub(*latest) < cleanupQuiet && now.Sub(*first) < cleanupLimit
 }
 
 func (d reviewDay) current(trigger string) bool {
@@ -291,19 +318,19 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if err != nil {
 		return err
 	}
-	if len(result.Unassessed) > 0 || result.Revision != input.Revision || result.Day != input.Day {
+	if !input.CanPublish(result) {
 		return errors.New("review did not cover the submitted work")
 	}
 	next := time.Date(local.Year(), local.Month(), local.Day()+1, 0, 0, 0, 0, local.Location())
 	if result.Next.After(local) && result.Next.Before(next) {
 		next = result.Next
 	}
-	result.WinProbability = s.reviewProbabilities(ctx, local, input.Facts)
+	result.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
 	return s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.publish(ctx, tx, result, local, next) })
 }
 
 // Read the forecast once per review outside the model and the interactive Home request.
-func (s Scheduler) reviewProbabilities(ctx context.Context, now time.Time, facts []homereview.Fact) map[string]int {
+func (s Scheduler) reviewProbabilities(ctx context.Context, now time.Time, facts []homereview.Fact) map[string]winprobability.Chance {
 	var keys []ids.UUID
 	for _, f := range facts {
 		if f.Kind == dealKind {
@@ -318,15 +345,15 @@ func (s Scheduler) reviewProbabilities(ctx context.Context, now time.Time, facts
 	if len(keys) == 0 || s.Forecast == nil {
 		return nil
 	}
-	var result map[string]int
+	var result map[string]winprobability.Chance
 	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		resolved, err := s.Forecast(ctx, tx, now, keys)
 		if err != nil {
 			return err
 		}
-		result = make(map[string]int, len(resolved))
+		result = make(map[string]winprobability.Chance, len(resolved))
 		for id, chance := range resolved {
-			result[id.String()] = chance.Percent
+			result[id.String()] = chance
 		}
 		return nil
 	})

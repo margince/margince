@@ -51,7 +51,9 @@ type CreateProjectInput struct {
 	Phase string
 	// DealID is the deal this project comes from, attached in the create's
 	// transaction under the deal-side link's own check (AttachDeal).
-	DealID        *ids.DealID
+	DealID *ids.DealID
+	// DealStatuses is which deals DealID may name; an import takes open ones only.
+	DealStatuses  DealStatuses
 	CompanyID     ids.CompanyID
 	OwnerID       *ids.UserID
 	Description   *string
@@ -154,7 +156,7 @@ func createProjectTx(
 	// After the project's own write shape, so the deal's update audit row
 	// names a project that already exists in this transaction.
 	if in.DealID != nil {
-		if err := seams.attachDeal(ctx, tx, *in.DealID, id, in.CompanyID); err != nil {
+		if err := seams.attachDeal(ctx, tx, *in.DealID, id, in.CompanyID, in.DealStatuses); err != nil {
 			return crmcontracts.Project{}, err
 		}
 	}

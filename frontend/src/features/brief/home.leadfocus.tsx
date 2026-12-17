@@ -5,7 +5,7 @@ import { AppLink } from "../../design-system/applink";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
-import { leadAssessment } from "../../lib/leadassessment";
+import { isLeadNotice, leadAssessment } from "../../lib/leadassessment";
 import { useViewerZone } from "../../lib/viewerzone";
 import { HomeDial } from "./home.dial";
 import { HomeNumber } from "./home.number";
@@ -61,7 +61,7 @@ export function LeadFocus({
         <Heading size="large" as="h2" tabIndex={-1}>
           {lead.name}
         </Heading>
-        <LeadScoreMark score={lead.score} />
+        {!isLeadNotice(lead) && <LeadScoreMark score={lead.score} />}
       </div>
       <p className="home-focus-say t-voice-lead">{leadSentence(lead, t)}</p>
       <p className="home-focus-source t-caption">
