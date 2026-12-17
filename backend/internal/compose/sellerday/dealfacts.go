@@ -62,12 +62,16 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	}
 	in.Partial = in.Partial || moreMeetings
 	filings := dealFilings(in, keys, touches)
+	team, err := teamMailOf(ctx, tx, touches)
+	if err != nil {
+		return err
+	}
 	for _, d := range portfolio {
 		in.Subjects.Deals = append(in.Subjects.Deals, d.ID)
 		if d.CompanyID != nil {
 			in.Subjects.Companies = append(in.Subjects.Companies, *d.CompanyID)
 		}
-		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, openTasks, record)
+		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, team, openTasks, record)
 		nameDealOwner(&fact, d, names)
 		addLaterMeeting(in, &fact, touches[d.ID].Activities, meetings, record)
 		fact.Summary += DismissedNote(notRight[d.ID])
@@ -111,6 +115,15 @@ func dealFilings(in *homereview.Input, deals []ids.UUID, touches map[ids.UUID]ac
 	return filings
 }
 
+// teamMailOf reads which of the deals' touches only members of the team took part in.
+func teamMailOf(ctx context.Context, tx pgx.Tx, touches map[ids.UUID]activities.DealActivityList) (teamMail, error) {
+	var page []crmcontracts.Activity
+	for _, list := range touches {
+		page = append(page, list.Activities...)
+	}
+	return activities.MembersOnlyMailTx(ctx, tx, page)
+}
+
 func nameDealOwner(f *homereview.Fact, d deals.HomeDeal, names map[ids.UUID]string) {
 	if d.OwnerID == nil || f.Owner == "me" {
 		return
@@ -120,14 +133,14 @@ func nameDealOwner(f *homereview.Fact, d deals.HomeDeal, names map[ids.UUID]stri
 	}
 }
 
-func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]int, openTasks map[string]bool, record *time.Location) homereview.Fact {
+func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]int, team teamMail, openTasks map[string]bool, record *time.Location) homereview.Fact {
 	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: dealKind, Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader), ReaderRole: string(d.ReaderRole(reader))}
 	if d.PauseEndsAt != nil {
 		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
 	}
-	f.Summary = dealSummary(d, now) + lastExchange(exchangeOf(touches), now.Location())
-	for _, a := range exchangeOf(touches) {
-		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), now.Location())
+	f.Summary = dealSummary(d, now) + lastExchange(exchangeOf(touches, team), team, now.Location())
+	for _, a := range exchangeOf(touches, team) {
+		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), team, now.Location())
 		e.Open = justHeld(a, now)
 		if a.Kind == crmcontracts.ActivityKindTask {
 			e.Head += taskStatus(a, reader, now, record)

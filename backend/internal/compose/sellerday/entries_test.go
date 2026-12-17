@@ -38,7 +38,7 @@ func TestADealKeepsTheLastReceivedMessageUnderOurLaterMail(t *testing.T) {
 			touchAt(crmcontracts.ActivityKindNote, out, at.Add(time.Duration(10+i)*time.Hour), "Call notes."),
 			touchAt(crmcontracts.ActivityKindTask, out, at.Add(time.Duration(20+i)*time.Hour), "Send the plan."))
 	}
-	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, time.UTC))
+	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, nil, time.UTC))
 	if !strings.Contains(text, "Not before 20 January") || !strings.Contains(text, "last message received 2026-01-05T09:00,") {
 		t.Errorf("the last received message was pushed out: %s", text)
 	}
@@ -47,6 +47,25 @@ func TestADealKeepsTheLastReceivedMessageUnderOurLaterMail(t *testing.T) {
 	}
 	if strings.Count(text, "\nNOTE") != newestNotes || strings.Count(text, "\nTASK") != newestTasks {
 		t.Errorf("notes or tasks outside their places: %s", text)
+	}
+}
+
+// Mail only members of the team took part in is INTERNAL whichever way it
+// went. A colleague's mail never stands as our last word to the buyer.
+func TestMailBetweenColleaguesIsNeverOurLastWordToTheBuyer(t *testing.T) {
+	t.Parallel()
+	at := time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC)
+	in, out := crmcontracts.ActivityDirectionInbound, crmcontracts.ActivityDirectionOutbound
+	ours := touchAt(crmcontracts.ActivityKindEmail, out, at, "Here is the offer.")
+	asked := touchAt(crmcontracts.ActivityKindEmail, out, at.Add(time.Hour), "Can you check the price?")
+	answered := touchAt(crmcontracts.ActivityKindEmail, in, at.Add(2*time.Hour), "The price is fine.")
+	team := teamMail{ids.UUID(asked.Id): true, ids.UUID(answered.Id): true}
+	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, []crmcontracts.Activity{ours, asked, answered}, nil, team, nil, time.UTC))
+	if !strings.Contains(text, "last message received none in the last 25 entries, sent 2026-01-05T09:00") {
+		t.Errorf("a colleague's mail stood as the last exchange with the buyer: %s", text)
+	}
+	if strings.Count(text, "\n"+entryInternal+" ") != 2 || strings.Count(text, "\n"+entrySent+" ") != 1 {
+		t.Errorf("want two INTERNAL entries and one SENT: %s", text)
 	}
 }
 
@@ -65,7 +84,7 @@ func TestAnOpenTaskStaysPastTheTaskCap(t *testing.T) {
 		task.IsDone = &done
 		history = append(history, task)
 	}
-	if text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, time.UTC)); !strings.Contains(text, "Send the signed quote.") {
+	if text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, nil, time.UTC)); !strings.Contains(text, "Send the signed quote.") {
 		t.Errorf("an open task was cut by the cap on done ones: %s", text)
 	}
 }
@@ -103,7 +122,7 @@ func TestATouchIsLabelledFromItsRecordedFields(t *testing.T) {
 func TestALinkInAMessageIsNamedNotCopied(t *testing.T) {
 	t.Parallel()
 	mail := storedMail("Slides", "The deck is at https://example.test/very/long/tracking?id=123 for review.")
-	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC))
+	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, nil, time.UTC))
 	if strings.Contains(text, "example.test") || !strings.Contains(text, "The deck is at [link] for review.") ||
 		!strings.Contains(text, "received none in the last 25 entries") {
 		t.Fatalf("the link reached the reviewer: %s", text)
@@ -151,7 +170,7 @@ func TestAMailSentByHandIsTheLastMailSent(t *testing.T) {
 	byHand.EmailSummary.Delivery = &crmcontracts.EmailDelivery{
 		State: crmcontracts.EmailDeliveryStateParked, ReasonCode: new(deliveryreason.SentByHand), SentByHandAt: &left,
 	}
-	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), left, []crmcontracts.Activity{byHand}, nil, nil, time.UTC))
+	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), left, []crmcontracts.Activity{byHand}, nil, nil, nil, time.UTC))
 	if !strings.Contains(text, "sent 2026-01-06T14:30") {
 		t.Fatalf("the hand-sent mail is not the last sent: %s", text)
 	}
@@ -173,7 +192,7 @@ func TestAMeetingJustHeldIsReadToItsActionList(t *testing.T) {
 		"cancelled": {now.AddDate(0, 0, -1), cancelled, false}, "later today": {now.Add(time.Hour), held, false},
 	} {
 		meeting := crmcontracts.Activity{Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindMeeting, OccurredAt: c.at, MeetingStatus: &c.status, Body: &recap}
-		fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{meeting}, nil, nil, time.UTC)
+		fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{meeting}, nil, nil, nil, time.UTC)
 		if fact.Entries[0].Open != c.open || !strings.Contains(fact.Entries[0].Text, "you send the safety form") {
 			t.Errorf("%s: open=%t, text %q", name, fact.Entries[0].Open, fact.Entries[0].Text)
 		}
@@ -186,11 +205,11 @@ func TestAMailNamesItsWriterOnce(t *testing.T) {
 	mail.EmailSummary.Counterparty = new("Ana Berg")
 	mail.Voice = &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindUnresolved, DisplayName: new("Ana Berg")}}
 	var f homereview.Fact
-	if head := touchEntry(&f, mail, touchText, time.UTC).Head; strings.Count(head, "Ana Berg") != 1 {
+	if head := touchEntry(&f, mail, touchText, nil, time.UTC).Head; strings.Count(head, "Ana Berg") != 1 {
 		t.Errorf("head %q", head)
 	}
 	mail.Voice.Author.DisplayName = new("Ana")
-	if head := touchEntry(&f, mail, touchText, time.UTC).Head; !strings.Contains(head, "counterparty Ana Berg") {
+	if head := touchEntry(&f, mail, touchText, nil, time.UTC).Head; !strings.Contains(head, "counterparty Ana Berg") {
 		t.Errorf("another writer hid who the mail is with: %q", head)
 	}
 }
@@ -202,7 +221,7 @@ func TestAWebsiteEnquiryKeepsItsText(t *testing.T) {
 	form := touchAt(crmcontracts.ActivityKindNote, crmcontracts.ActivityDirectionInbound, time.Time{}, "> Hello, we need twelve level sensors.\n>\n> Company: Feldt")
 	form.SourceSystem = new(provenance.WebFormSource)
 	lead := homereview.Fact{Kind: leadKind}
-	touchEntry(&lead, form, touchBuyer, time.UTC)
+	touchEntry(&lead, form, touchBuyer, nil, time.UTC)
 	if len(lead.BuyerEvidence) != 1 || lead.BuyerEvidence[0] != "Hello, we need twelve level sensors.\n\nCompany: Feldt" {
 		t.Fatalf("buyer evidence %q", lead.BuyerEvidence)
 	}

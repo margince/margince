@@ -339,42 +339,84 @@ func TestHomeReviewReadsALeadsReplyAsTheAnswerToOurMail(t *testing.T) {
 // It returns what the first review sent the model.
 func reviewPayloadAfterLeadMail(t *testing.T, replied bool) string {
 	t.Helper()
-	re := setupRunner(t)
-	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	re := setupReviewer(t)
 	owner := re.sessionUser(t)
-	setReviewHours(t, re)
-	now := time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC)
 	var lead struct{ ID string }
 	if status := re.Call(t, http.MethodPost, "/v1/leads", integration.AnyMap{"owner_id": owner.String(), "source": "manual", "email": "lead@acre.test", "full_name": "Casey Lane"}, nil, &lead); status != http.StatusCreated {
 		t.Fatalf("creating the lead returned %d", status)
 	}
 	thread := "thread-" + lead.ID
-	seed := func(direction string, at time.Time, fromSeat *ids.UserID, fromAddress *string) {
-		t.Helper()
-		mail := ids.NewV7()
-		for _, statement := range []struct {
-			sql  string
-			args []any
-		}{
-			{`INSERT INTO activity (id, kind, direction, subject, body, occurred_at, created_at, thread_key, source, captured_by)
-				VALUES ($1, 'email', $2, 'The proposal', 'Here is the proposal.', $3, $3, $4, 'manual', 'human:seed')`, []any{mail, direction, at, thread}},
-			{`INSERT INTO activity_participant (activity_id, role, user_id, address) VALUES ($1, 'from', $2, $3)`, []any{mail, fromSeat, fromAddress}},
-			{`INSERT INTO activity_link (activity_id, entity_type, lead_id) VALUES ($1, 'lead', $2)`, []any{mail, lead.ID}},
-		} {
-			if _, err := re.Owner.Exec(re.wsCtx, statement.sql, statement.args...); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
-	seed("outbound", now.AddDate(0, 0, -4), &owner, nil)
+	re.seedMail(t, "lead", lead.ID, "outbound", thread, reviewDay.AddDate(0, 0, -4), mailParty{role: "from", seat: &owner})
 	if replied {
 		address := "lead@acre.test"
-		seed("inbound", now.AddDate(0, 0, -2), nil, &address)
+		re.seedMail(t, "lead", lead.ID, "inbound", thread, reviewDay.AddDate(0, 0, -2), mailParty{role: "from", address: &address})
 	}
+	return re.firstReviewPayload(t)
+}
+
+// Mail between two members of the team is filed on the deal. It is no exchange
+// with the buyer, and the review never reads it as our last mail to them.
+func TestHomeReviewReadsMailBetweenColleaguesAsInternal(t *testing.T) {
+	t.Parallel()
+	re := setupReviewer(t)
+	owner := re.sessionUser(t)
+	deal := apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	colleague := re.colleague(t, "colleague@example.test")
+	re.seedMail(t, "deal", deal, "outbound", "thread-"+deal, reviewDay.AddDate(0, 0, -2),
+		mailParty{role: "from", seat: &owner}, mailParty{role: "to", seat: &colleague})
+	payload := re.firstReviewPayload(t)
+	if !strings.Contains(payload, "INTERNAL 2026-") || !strings.Contains(payload, ", sent none in the last 25 entries") {
+		t.Errorf("a mail to a colleague read as our last mail to the buyer: %s", payload)
+	}
+}
+
+// reviewDay is the first review's clock: Monday midnight in Kolkata, the zone
+// setupReviewer gives the seller.
+var reviewDay = time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC)
+
+// setupReviewer is a runner whose seller works Kolkata hours and is reviewed by
+// the scripted model.
+func setupReviewer(t *testing.T) *runnerEnv {
+	t.Helper()
+	re := setupRunner(t)
+	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	setReviewHours(t, re)
+	return re
+}
+
+// mailParty is one participant row of a seeded mail: a seat or a bare address.
+type mailParty struct {
+	role    string
+	seat    *ids.UserID
+	address *string
+}
+
+// seedMail files a mail under one record of kind entity, as of at.
+func (re *runnerEnv) seedMail(t *testing.T, entity, record, direction, thread string, at time.Time, parties ...mailParty) {
+	t.Helper()
+	mail := ids.NewV7()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := re.Owner.Exec(re.wsCtx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`INSERT INTO activity (id, kind, direction, subject, body, occurred_at, created_at, thread_key, source, captured_by)
+		VALUES ($1, 'email', $2, 'The proposal', 'Here is the proposal.', $3, $3, $4, 'manual', 'human:seed')`, mail, direction, at, thread)
+	for _, p := range parties {
+		exec(`INSERT INTO activity_participant (activity_id, role, user_id, address) VALUES ($1, $2, $3, $4)`, mail, p.role, p.seat, p.address)
+	}
+	exec(`INSERT INTO activity_link (activity_id, entity_type, `+entity+`_id) VALUES ($1, $2, $3)`, mail, entity, record)
+}
+
+// firstReviewPayload grants the Home review and returns what its first run on
+// reviewDay sent the model.
+func (re *runnerEnv) firstReviewPayload(t *testing.T) string {
+	t.Helper()
 	if status := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
 		t.Fatalf("Home review permission returned %d", status)
 	}
-	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+	if err := re.svc.Tick(re.wsCtx, reviewDay); err != nil {
 		t.Fatal(err)
 	}
 	calls := re.brain.Calls()

@@ -21,9 +21,12 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+// participantRow is one participant row: a role and a seat, a contact or, on a
+// row a test seeds rather than reads, a bare address.
 type participantRow struct {
 	user    *ids.UUID
 	contact *ids.UUID
+	address *string
 	role    string
 }
 

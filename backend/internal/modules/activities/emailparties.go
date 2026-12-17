@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/contactaddress"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // emptyParties is an empty list rather than a nil one: a viewer that sees no
@@ -176,6 +177,52 @@ func receivedFromArmSQL(alias string) string {
 		AND coalesce(` + alias + `.counterparty_email, '') <> ''
 		AND NOT EXISTS (SELECT 1 FROM activity_participant ap
 		      WHERE ap.activity_id = ` + alias + `.id AND ap.role = 'from' AND NOT ` + auth.ParticipantUnstatedSQL("ap") + `))`
+}
+
+// MembersOnlyMailTx names the mail and chat messages of page that only members
+// of the team took part in. Someone received it, and a seat stands for every
+// party. The audience is no test, since sharing the thread lifts its hold. A
+// withheld row is never named, because who it was with is content.
+func MembersOnlyMailTx(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) (map[ids.UUID]bool, error) {
+	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
+		return nil, err
+	}
+	var wanted []ids.UUID
+	for _, a := range page {
+		if (a.Kind == crmcontracts.ActivityKindEmail || a.Kind == crmcontracts.ActivityKindMessage) && contentReadable(a) {
+			wanted = append(wanted, ids.UUID(a.Id))
+		}
+	}
+	membersOnly := map[ids.UUID]bool{}
+	if len(wanted) == 0 {
+		return membersOnly, nil
+	}
+	parties, err := readEmailPartiesOf(ctx, tx, wanted)
+	if err != nil {
+		return nil, err
+	}
+	for id, message := range parties {
+		if message.membersOnly() {
+			membersOnly[id] = true
+		}
+	}
+	return membersOnly, nil
+}
+
+// membersOnly is true when the message reached someone and every party to it
+// is a seat. A bare address, even one at our own domain, is nobody's seat.
+func (p emailParties) membersOnly() bool {
+	if len(p.to)+len(p.cc)+len(p.bcc) == 0 {
+		return false
+	}
+	for _, role := range [][]crmcontracts.EmailParty{p.from, p.to, p.cc, p.bcc} {
+		for _, party := range role {
+			if party.UserId == nil {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // rowCounterparty is whom a message row was with: the far side of the
