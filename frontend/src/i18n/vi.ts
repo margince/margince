@@ -6886,10 +6886,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Deal đã đóng, nên {stage} cố định con số này.",
   "deal.winProbability.reason.you": "Bạn đã đặt con số này thủ công.",
   "deal.winProbability.reason.colleague": "{name} đã đặt con số này thủ công.",
-  "deal.winProbability.reason.human":
-    "Một đồng nghiệp đã đặt con số này thủ công.",
+  "deal.winProbability.reason.human": "Con số này được đặt thủ công.",
   "deal.winProbability.reason.stageGives":
-    "Nếu không, {stage} đưa ra {percent}.",
+    "Mức đã đặt cho {stage} là {percent}.",
   "deal.winProbability.reason.margince": "Margince đã đặt con số này.",
   "deal.winProbability.reason.marginceRule":
     "Margince có thể hạ xác suất không ai đặt thủ công khi deal im lặng hoặc email cho thấy khả năng thấp hơn.",
@@ -6897,6 +6896,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.winProbability.reason.clear": "Xóa con số để theo lại giai đoạn.",
   "deal.winProbability.reason.stageNamed": "giai đoạn {name}",
   "deal.winProbability.reason.stageUnnamed": "giai đoạn của deal",
+  "deal.winChance.unavailable": "Không có thông tin về cách tính tỷ lệ này.",
+  "deal.winChance.noEvidence":
+    "Không có deal đã đóng nào từ giai đoạn này được dùng để dự báo.",
+  "deal.winChance.blended":
+    "Kết hợp mức đã đặt cho giai đoạn với các kết quả này cho tỷ lệ {percent}.",
+  "deal.winChance.atReview": "Dự báo tại lần đánh giá gần nhất.",
   "deal.winChance.typed": "Được đặt ở mức {percent} cho {stage}.",
   "deal.winChance.evidence_one":
     "{count} deal từ đây đã đóng, {percent} thắng.",
@@ -6973,10 +6978,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.question.obligation.next": "Tiếp theo: {what}",
   "deal.question.obligation.nothingDated": "Chưa có việc nào có hạn",
   "deal.verdict.noNextStep": "Chưa thống nhất bước tiếp theo",
-  "deal.value.probability.stage": "Mặc định của giai đoạn",
-  "deal.value.probability.human": "Do {name} đặt",
-  "deal.value.probability.humanUnnamed": "Đặt thủ công",
-  "deal.value.probability.margince": "Do Margince đặt",
   "deal.value.probability": "Xác suất {percent}",
   "deal.value.closeProvisional": "Ngày chốt là tạm thời",
   "deal.value.closeSet": "Ngày chốt {date}",

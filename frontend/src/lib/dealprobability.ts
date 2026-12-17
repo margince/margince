@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { components } from "../../api/schema";
-import { formatAnalyticsNumber, formatPercent } from "../../format/format";
-import { type Locale, type Translator, translatePlural } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
+import type { components } from "../api/schema";
+import { formatAnalyticsNumber, formatPercent } from "../format/format";
+import { type Locale, type Translator, translatePlural } from "../i18n";
+import type { MessageKey } from "../i18n/en";
+import { valueFor } from "./labelfor";
 
 type Deal = components["schemas"]["Deal"];
 type Stage = components["schemas"]["Stage"];
@@ -85,19 +86,21 @@ function openReason(
         stageGives,
         editable && t("deal.winProbability.reason.clear"),
       ];
-    default:
+    case "stage":
       return deal.win_chance
         ? [...winChanceSentences(deal, stage, t, locale), override]
         : [t("deal.winProbability.reason.stage", { stage }), override];
+    default:
+      return [t("deal.winChance.unavailable")];
   }
 }
 
-const SIGNAL_WORDS: Record<string, MessageKey> = {
+const SIGNAL_WORDS = {
   quiet: "deal.winChance.signal.quiet",
   close_pushed: "deal.winChance.signal.close_pushed",
   no_next_step: "deal.winChance.signal.no_next_step",
   stuck: "deal.winChance.signal.stuck",
-};
+} satisfies Record<string, MessageKey>;
 
 // How the one win chance was made, from the structured parts the server sends.
 // They are the typed stage figure, what closed deals from the stage show, the
@@ -116,6 +119,8 @@ function winChanceSentences(
   let learned: string | false = false;
   if (!chance.self_correcting) {
     learned = t("deal.winChance.learningOff");
+  } else if (chance.evidence_n === 0) {
+    learned = t("deal.winChance.noEvidence");
   } else if (chance.evidence_n && chance.won_share != null) {
     learned = translatePlural(
       locale,
@@ -130,6 +135,8 @@ function winChanceSentences(
   return [
     t("deal.winChance.typed", { stage, percent: percent(chance.typed) }),
     learned,
+    chance.in_use !== chance.typed &&
+      t("deal.winChance.blended", { percent: percent(chance.in_use) }),
     effectSentence(chance, deal.win_probability, t, locale),
     t("deal.winChance.result", { percent: percent(deal.win_probability) }),
   ];
@@ -141,8 +148,16 @@ function effectSentence(
   t: Translator,
   locale: Locale,
 ): string | false {
-  const signalKey = chance.effect_signal && SIGNAL_WORDS[chance.effect_signal];
-  if (!signalKey) {
+  const signalKey =
+    chance.effect_signal &&
+    valueFor(SIGNAL_WORDS, chance.effect_signal, undefined);
+  if (
+    !signalKey ||
+    result === chance.in_use ||
+    chance.effect_learned == null ||
+    ((chance.effect_signal === "quiet" || chance.effect_signal === "stuck") &&
+      chance.effect_days == null)
+  ) {
     return false;
   }
   const signal = t(signalKey, {
@@ -151,7 +166,8 @@ function effectSentence(
   if (!chance.effect_learned) {
     return t("deal.winChance.effect.halved", { signal });
   }
-  const count = chance.effect_sample ?? 0;
+  const count = chance.effect_sample;
+  if (!count) return false;
   const params = { signal, count: formatAnalyticsNumber(count, locale) };
   return result > chance.in_use
     ? translatePlural(locale, "deal.winChance.effect.raises", count, params)
@@ -167,7 +183,7 @@ function setterSentence(
   if (viewerId && setter === viewerId) {
     return t("deal.winProbability.reason.you");
   }
-  const name = setter ? deal.win_probability_set_by_name : undefined;
+  const name = deal.win_probability_set_by_name;
   return name
     ? t("deal.winProbability.reason.colleague", { name })
     : t("deal.winProbability.reason.human");
