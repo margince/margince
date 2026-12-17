@@ -423,20 +423,19 @@ index 3db6bd9f47..7a2b6fb54b 100644
  }
  
 diff --git a/docs/explanation/home-and-worklist.md b/docs/explanation/home-and-worklist.md
-index 7ea93d782b..c94a1f2561 100644
+index 7ea93d782b..5d8c3500e2 100644
 --- a/docs/explanation/home-and-worklist.md
 +++ b/docs/explanation/home-and-worklist.md
-@@ -74,9 +74,10 @@ never hides the last message received. `entryLabel` in `sellerday/entries.go` na
+@@ -74,9 +74,9 @@ never hides the last message received. `entryLabel` in `sellerday/entries.go` na
  from its words. A mail that bounced or never left says so. Leads that wait for our first reply are read first.
  
  A day too full for one turn is still reviewed. `fit` in `shared/homereview` first cuts each message shorter: older
 -entries first, then the newest, and a mail still to answer last. Only then does it drop the quietest facts and mark the
 -review partial, never a promise or a reply owed. A colleague's work goes first, then leads that do not wait for us, then
 -sent mail.
-+entries first, then the newest. A mail still to answer and a meeting held this week keep their text longest. Only then
-+does it drop the quietest facts and mark the review partial. It never drops a promise or a reply owed. A colleague's
-+work goes first, then leads that do not wait for us, then sent mail. A deal that belongs to a task or an owed mail goes
-+last.
++entries first, then the newest, and a mail still to answer or a meeting held this week last. Only then does it drop the
++quietest facts and mark the review partial, never a promise or a reply owed. A colleague's work goes first, then leads
++that do not wait for us, then sent mail. A deal behind a task or an owed mail goes last.
  
  The validator cuts a reason that is too long instead of refusing the day. A `wait` on the reader's own task becomes
  `routine`, so the task stays listed. A mail that asks for nothing may be left to its deal's brief.
