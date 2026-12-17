@@ -39,11 +39,11 @@ func seedLead(t *testing.T, e *Env, name, email string, owner *ids.UUID) ids.Lea
 	return leadIDOf(ids.UUID(l.Id))
 }
 
-func seedHistoricalLeadAtContactEmail(t *testing.T, e *Env, name, email string, owner *ids.UUID) ids.LeadID {
+func seedImportedLeadAtContactEmail(t *testing.T, e *Env, name, email string, owner *ids.UUID) ids.LeadID {
 	t.Helper()
-	leadID := seedLead(t, e, name, ids.NewV7().String()+"@fixture.example", owner)
-	e.WsExec(t, `UPDATE lead SET email = $2 WHERE id = $1`, leadID, email)
-	return leadID
+	return SeedHistoricalLeadAtContactEmail(e.Admin(), t, e, contacts.CreateLeadInput{
+		Source: "import", FullName: &name, OwnerID: userIDPtr(owner),
+	}, email)
 }
 
 func TestPromoteCreatesAContactCarryingProvenance(t *testing.T) {
@@ -143,7 +143,7 @@ func TestPromoteMergesIntoAnExistingContactNotADuplicate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	leadID := seedHistoricalLeadAtContactEmail(t, e, "G. Known", "grace@known.test", &e.Rep2)
+	leadID := seedImportedLeadAtContactEmail(t, e, "G. Known", "grace@known.test", &e.Rep2)
 
 	contact, merged, err := e.Contacts.PromoteLead(admin, leadID, contacts.PromoteLeadInput{Trigger: "human_qualify"})
 	if err != nil {
@@ -180,7 +180,7 @@ func TestPromoteDoesNotDiscloseAnOutOfScopeMergeTarget(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	leadID := seedHistoricalLeadAtContactEmail(t, e, "Mine", "match@foreign.test", &e.Rep1)
+	leadID := seedImportedLeadAtContactEmail(t, e, "Mine", "match@foreign.test", &e.Rep1)
 
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, repPermsWithCapture())
 	if _, _, err := e.Contacts.PromoteLead(rep, leadID, contacts.PromoteLeadInput{Trigger: "human_qualify"}); !errors.Is(err, apperrors.ErrConflict) {
