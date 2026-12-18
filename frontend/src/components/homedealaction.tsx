@@ -7,6 +7,7 @@ import { Button } from "../design-system/atoms";
 import { useT } from "../i18n";
 import { actionText, dealHref } from "../lib/homedealrow";
 import type { HomeDealRow } from "../lib/homedeals";
+import { threadMove } from "../lib/salesactions";
 
 import { ReviewConversation } from "./tasknextsteps.review";
 
@@ -31,6 +32,7 @@ export function dealConversation(
     !row.source.delivery_issue &&
     row.action?.task_id &&
     row.action.follow_up_move &&
+    threadMove(row.action.follow_up_move) &&
     row.action.task_id === row.action.follow_up_move.task_id
   ) {
     return (

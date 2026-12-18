@@ -81,6 +81,7 @@ describe("the worklist's hosted reply", () => {
       row({
         id: "01a05500-0000-7000-8000-0000000000d3",
         source: "meeting_follow_up",
+        move: { action: "draft_email", intent: "new_email" },
         title: "Pricing review",
         contact: { id: CONTACT, label: "A buyer" },
       }),
@@ -88,7 +89,7 @@ describe("the worklist's hosted reply", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: en["worklist.verb.draft_follow_up_now"],
+        name: en["compose.newEmail"],
       }),
     );
     const opened = composes.at(-1);

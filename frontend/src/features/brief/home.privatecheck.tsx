@@ -41,9 +41,17 @@ function CopyCheck({ text, label }: Readonly<{ text: string; label: string }>) {
 
 function Questions({
   draft,
+  row,
+  open,
   related,
   second,
-}: Readonly<{ draft: string; related?: HomeDealRow; second?: string }>) {
+}: Readonly<{
+  row: HomeDealRow;
+  open: (id: string) => void;
+  draft: string;
+  related?: HomeDealRow;
+  second?: string;
+}>) {
   const t = useT();
   const [text, setText] = useState(draft);
   const [extra, setExtra] = useState(second ?? "");
@@ -55,6 +63,7 @@ function Questions({
         onChange={(e) => setText(e.currentTarget.value)}
       />
       <CopyCheck text={text.trim()} label={t("daily.check.copy")} />
+      <DealTasks row={row} open={open} check question={text.trim()} />
       {related && second && (
         <div>
           <AppLink href={dealHref(related)}>{related.name}</AppLink>
@@ -103,12 +112,13 @@ export function PrivateCheck({
   return (
     <>
       <div className="form-actions">
-        <AppLink href={dealHref(row)}>{t("compose.why.openDeal")}</AppLink>
-        <DealTasks key={row.id} row={row} open={onOpenTask} check />
+        {!draft && <DealTasks key={row.id} row={row} open={onOpenTask} check />}
       </div>
       {draft && (
         <Questions
           key={JSON.stringify([row.id, draft, other?.id, second])}
+          row={row}
+          open={onOpenTask}
           draft={draft}
           related={other}
           second={second}

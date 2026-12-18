@@ -133,7 +133,7 @@ describe("a meeting the reader has sent nothing after", () => {
 
     await screen.findByText(/Discovery workshop/);
     const draft = await screen.findByRole("button", {
-      name: /draft follow-up/i,
+      name: /new email/i,
     });
     expect(screen.queryByRole("button", { name: /^reply$/i })).toBeNull();
     await userEvent.click(draft);
@@ -186,7 +186,7 @@ describe("a meeting the reader has sent nothing after", () => {
     renderWorklist();
 
     await userEvent.click(
-      await screen.findByRole("button", { name: /draft follow-up/i }),
+      await screen.findByRole("button", { name: /new email/i }),
     );
     await userEvent.click(await waitFor(() => draftButton()));
     await screen.findByDisplayValue("Thanks for today");
@@ -220,8 +220,6 @@ describe("a meeting the reader has sent nothing after", () => {
     expect(title.getAttribute("href")).toContain(
       "01a05500-0000-7000-8000-0000000000e1",
     );
-    expect(
-      screen.queryByRole("button", { name: /draft follow-up/i }),
-    ).toBeNull();
+    expect(screen.queryByRole("button", { name: /new email/i })).toBeNull();
   });
 });

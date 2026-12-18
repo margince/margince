@@ -14,8 +14,8 @@ import {
   activeDecisions,
   dealDeferred,
   housekeeping,
+  namesEntry,
   type QueueEntry,
-  reviewKey,
 } from "./home.queue";
 import { type HomeLeadRow, leadActionKind, leadSentence } from "./homeleadrow";
 
@@ -86,10 +86,7 @@ function targetOf(
   id: string,
   obligation: string,
 ) {
-  const entry = queue.find(
-    (candidate) =>
-      candidate.key === obligation || reviewKey(candidate) === obligation,
-  );
+  const entry = queue.find((candidate) => namesEntry(candidate, obligation));
   const item = data.other_work.find(
     (row) =>
       row.id === id &&

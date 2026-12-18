@@ -12,12 +12,12 @@ import {
 import type { ListView } from "./home.drawerread";
 import { useLoggedOutcomes } from "./home.outcomelog";
 import { usePinnedPanel } from "./home.pinnedpanel";
-import { isDecision, type QueueEntry } from "./home.queue";
+import { isDecision, namesEntry, type QueueEntry } from "./home.queue";
 
 export const TASK_KEY = "task:";
 
 const holds = (rows: readonly QueueEntry[], key: string | null) =>
-  key !== null && rows.some((entry) => entry.key === key);
+  key !== null && rows.some((entry) => namesEntry(entry, key));
 
 // The row each tab last showed. Kept with the query client that read the rows,
 // so it lasts as long as the page load and a new session starts with none.
@@ -116,7 +116,7 @@ function useAskedTab(
   const listed = holds(shown, viewKey);
   const elsewhere = listed
     ? undefined
-    : known.find((entry) => entry.key === viewKey);
+    : known.find((entry) => namesEntry(entry, viewKey));
   const target = elsewhere ? listOf(elsewhere) : undefined;
   useEffect(() => {
     if (target && target !== view) {
@@ -202,7 +202,7 @@ function useSelection(
 ) {
   const settled = useLoggedOutcomes();
   const [place, setPlace] = useState(0);
-  const found = shown.findIndex((entry) => entry.key === picked);
+  const found = shown.findIndex((entry) => namesEntry(entry, picked));
   if (found >= 0 && found !== place) setPlace(found);
   const mine = settled.some(
     (entry) => `${entry.item_kind}:${entry.item_id}` === picked,

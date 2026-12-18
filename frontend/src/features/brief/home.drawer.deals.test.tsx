@@ -583,9 +583,7 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
   );
   const drawer = within(await screen.findByRole("dialog"));
   expect(
-    (
-      await drawer.findByRole("link", { name: en["deal.openDeal"] })
-    ).getAttribute("href"),
+    (await drawer.findByRole("link", { name: "Pilot" })).getAttribute("href"),
   ).toContain(id);
 });
 

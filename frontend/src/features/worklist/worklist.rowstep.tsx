@@ -6,7 +6,9 @@ import {
   useTaskNextSteps,
 } from "../../components/tasknextsteps";
 import { useActivity } from "../../lib/activityread";
+import { panelFor } from "../../lib/salesactions";
 import type { WorklistItem } from "./worklist.queries";
+import { replyTarget } from "./worklist.reply";
 
 /**
  * The step a task's type asks for, on a queue row, as Home's card offers it.
@@ -17,7 +19,10 @@ export function RowTaskStep({ item }: Readonly<{ item: WorklistItem }>) {
     item.source === "task" &&
     !item.batch &&
     item.task_type !== undefined &&
-    item.task_type !== "do";
+    item.task_type !== "do" &&
+    !!panelFor(item) &&
+    !replyTarget(item) &&
+    !item.move?.task_id;
   return typed ? <TypedStep activityId={item.id} /> : null;
 }
 
