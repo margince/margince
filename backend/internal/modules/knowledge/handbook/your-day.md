@@ -232,6 +232,8 @@ A later reply on the promise's thread may keep a promise that rule did not close
 
 When nobody answered the email a promise came from, Home and the Worklist show one item. The promise names it, and the email shows under it with **Draft follow-up** and **Done**. **Done** finishes the task and ends the reminder for that email. Another email to the same contact or company stays its own item. The item stays in today's list while the email waits for an answer, even when the task is due later. Snoozing the task moves only its due date.
 
+A deal review can point to the same email. Choose **Draft follow-up** to continue the thread you started or **Draft reply** to answer the customer. Check the recipients and the original message before you send. If someone has already replied or you lose access, Margince checks again before sending and keeps your edits. Marking the review **Done** leaves any separate promises open.
+
 ### What happens to a request in an email?
 When a customer email asks you for something and nobody answered, Margince files a task for you.
 It is due on a day the email names, such as "Deadline: 27 October", and has **No due date** if it names none.
