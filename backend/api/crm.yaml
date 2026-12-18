@@ -24477,7 +24477,7 @@ paths:
         confirming that the thread exists. A key named twice is decided once.
       x-agent-access: human-only
       x-human-only-reason: covered   # an agent decides each thread through set_thread_audience
-      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      security: [ { cookieAuth: [] } ]
       requestBody:
         required: true
         content:
