@@ -70,7 +70,7 @@ func GradeRecordedMail(in RecordedMailCase) (MailGrade, error) {
 	outcome := route.assess(context.Background(), in.Snapshot, in.At)
 	d := outcome.Assessment
 	grade := aitasks.OutcomeAccepted
-	if outcome.Stop != mailAccepted && outcome.Stop != mailLocal {
+	if (outcome.Stop != mailAccepted && outcome.Stop != mailLocal) || d.Suggestions.Unresolved > 0 {
 		grade = aitasks.OutcomeInvalid
 	} else if d.Work != in.ExpectedWork || d.Suggestions.Requests != in.Requests || d.Suggestions.Promises != in.Promises {
 		grade = aitasks.OutcomeWrongAnswer

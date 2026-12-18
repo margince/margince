@@ -182,6 +182,11 @@ func TestMailRouteCase(t *testing.T) {
 	if got, err := GradeRecordedMail(c); err != nil || got.Result != aitasks.OutcomeWrongAnswer {
 		t.Fatal("wrong actor count accepted")
 	}
+	c.Snapshot.Evidence.DocumentState = "unread"
+	got, err = GradeRecordedMail(c)
+	if err != nil || got.Result != aitasks.OutcomeInvalid || got.Assessment.Work != "work" || got.Assessment.Suggestions.Unresolved != 1 {
+		t.Fatalf("an unverified obligation cannot pass as no action: %v %+v", err, got)
+	}
 }
 
 func recordedRequest() model.Response {

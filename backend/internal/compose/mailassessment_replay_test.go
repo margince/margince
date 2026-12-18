@@ -174,6 +174,8 @@ func (m replayMail) candidate(t *testing.T, e activities.MailEvidence, p maileva
 	p.Unresolved, p.Duplicates, p.Withdrawn = acts.Unresolved, acts.Duplicates, acts.Withdrawn
 	if acts.Requests+acts.Promises > 0 {
 		p.Action = "yes"
+	} else if acts.Unresolved > 0 {
+		p.Action = "abstain"
 	}
 	spend := result.Spend
 	if spend.Unknown > 0 || result.Stop == "deferred" {
