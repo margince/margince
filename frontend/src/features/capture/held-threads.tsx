@@ -16,9 +16,11 @@ import {
   CAPTURE_CONTACT_PARAM,
   withoutCaptureContact,
 } from "../../lib/capturereview";
+import { useOpenEmail } from "../../lib/openemail";
 import { problemCodeOf, unwrap } from "../../lib/problem";
 import { useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
+import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import {
   HELD_STATUSES,
   type HeldStatus,
@@ -92,6 +94,7 @@ export function useHeldThreads(filters: HeldFilters = {}) {
 export function HeldThreads() {
   const t = useT();
   const zone = useViewerZone();
+  const [openEmail, setOpenEmail] = useOpenEmail();
   const [params, setParams] = useUrlParams();
   const contact = params.get(CAPTURE_CONTACT_PARAM);
   const [typed, setTyped] = useState("");
@@ -221,10 +224,16 @@ export function HeldThreads() {
               decide={decide}
               failed={held.isError}
               onLoadMore={loadMore}
+              onOpenMail={setOpenEmail}
             />
           }
         />
       )}
+      <OpenEmailDrawer
+        activityId={openEmail}
+        zone={zone}
+        onClose={() => setOpenEmail(null)}
+      />
       <WriteRefused titleKey="heldThreads.notSaved" error={decide.error} />
       {active && held.hasNextPage && (
         <Button

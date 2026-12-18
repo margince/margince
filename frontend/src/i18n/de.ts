@@ -13970,9 +13970,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "heldThreads.kept_one": "{count} Unterhaltung bleibt privat.",
   "heldThreads.kept_other": "{count} Unterhaltungen bleiben privat.",
   "heldThreads.stillHeld_one":
-    "{count} bleibt verborgen, weil eine Kollegin oder ein Kollege sie ebenfalls privat hält.",
+    "{count} bleibt verborgen, weil ein anderes Teammitglied sie ebenfalls privat hält.",
   "heldThreads.stillHeld_other":
-    "{count} bleiben verborgen, weil eine Kollegin oder ein Kollege sie ebenfalls privat hält.",
+    "{count} bleiben verborgen, weil ein anderes Teammitglied sie ebenfalls privat hält.",
   "heldThreads.skipped_one": "{count} ließ sich nicht ändern.",
   "heldThreads.skipped_other": "{count} ließen sich nicht ändern.",
   "heldThreads.loadMore": "Mehr laden",

@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useId } from "react";
-import { Button } from "../../design-system/atoms";
+import { Button, Checkbox } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable } from "../../design-system/datatable";
 import { IconAction } from "../../design-system/iconaction";
-import type { ListSelection } from "../../design-system/listcolumn";
-import { RowSelect } from "../../design-system/listgrid";
 import {
   PageSelectBox,
   SelectAllControls,
@@ -18,9 +15,6 @@ import { SelectionBar } from "../../design-system/selectionbar";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { THREAD_BATCH_LIMIT } from "../../lib/audienceservice";
-import { useOpenEmail } from "../../lib/openemail";
-import { useViewerZone } from "../../lib/viewerzone";
-import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import type { HeldDecide } from "./held-threads.decide";
 import { StandInCaption } from "./held-threads.standin";
 import "./held-threads.css";
@@ -42,17 +36,17 @@ export function HeldThreadTable({
   decide,
   failed,
   onLoadMore,
+  onOpenMail,
 }: Readonly<{
   rows: HeldThread[];
   decide: HeldDecide;
   failed: boolean;
   onLoadMore?: () => void;
+  onOpenMail: (activityId: string) => void;
 }>) {
-  const zone = useViewerZone();
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const [openEmail, setOpenEmail] = useOpenEmail();
   const picked = useRowSelection({
     rows,
     keyOf: rowKey,
@@ -118,9 +112,20 @@ export function HeldThreadTable({
             grow: true,
             render: (row) => (
               <div className="held-threads-row">
-                <HeldRowSelect row={row} selection={selection} />
+                <Checkbox
+                  className="lt-select"
+                  label={selection.label(row)}
+                  labelHidden
+                  checked={selection.selected.has(rowKey(row))}
+                  onChange={() =>
+                    selection.onChange(
+                      [row],
+                      !selection.selected.has(rowKey(row)),
+                    )
+                  }
+                />
                 <CellStack>
-                  <ThreadSubject row={row} onOpen={setOpenEmail} />
+                  <ThreadSubject row={row} onOpen={onOpenMail} />
                   <ThreadParticipants row={row} beside />
                   <StandInCaption row={row} />
                 </CellStack>
@@ -145,11 +150,6 @@ export function HeldThreadTable({
             render: (row) => <RowDecision row={row} decide={decide} />,
           },
         ]}
-      />
-      <OpenEmailDrawer
-        activityId={openEmail}
-        zone={zone}
-        onClose={() => setOpenEmail(null)}
       />
     </>
   );
@@ -176,22 +176,5 @@ function RowDecision({
         onClick={() => decide.run([row], false)}
       />
     </span>
-  );
-}
-
-// Every held row can be ticked, so the refusal place never shows a reason. It
-// still gets its own id, as the list's identity cell gives each row one.
-function HeldRowSelect({
-  row,
-  selection,
-}: Readonly<{ row: HeldThread; selection: ListSelection<HeldThread> }>) {
-  const reasonId = useId();
-  return (
-    <RowSelect
-      row={row}
-      rowKey={rowKey}
-      selection={selection}
-      refusal={{ reasonId }}
-    />
   );
 }

@@ -98,7 +98,7 @@ export function HeldReview({
     </Button>
   );
   return (
-    <div className="form-stack held-review">
+    <div className="form-stack">
       <div className="held-review-head">
         {back}
         <span className="t-caption" aria-live="polite">

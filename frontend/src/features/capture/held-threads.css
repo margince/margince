@@ -91,7 +91,7 @@
 
 .held-threads-decision {
   display: inline-flex;
-  gap: var(--space-1);
+  gap: var(--gapActions);
 }
 
 .held-review-head {

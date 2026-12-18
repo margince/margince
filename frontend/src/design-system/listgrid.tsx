@@ -37,7 +37,7 @@ import { sortState } from "./listtable.query";
  * The selection checkbox in the identity cell. Its click is its own: it must
  * not open the row.
  */
-export function RowSelect<Row>({
+function RowSelect<Row>({
   row,
   rowKey,
   selection,

@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { en as englishCopy } from "../../i18n/en";
 import {
   heldThreadList,
   heldThreadPresentation,
@@ -76,7 +77,7 @@ function withRoutes(children: () => ReactNode) {
 }
 
 const meta = {
-  title: "Settings/You/Connections/Held threads/Parts",
+  title: "Settings/You/Connections/Held thread parts",
   component: HeldThreadTable,
 } satisfies Meta<typeof HeldThreadTable>;
 export default meta;
@@ -87,12 +88,12 @@ const tableDecide = decision();
 
 // Every row answers for itself, and the row's share asks for that row alone.
 export const RowAnswers: Story = {
-  args: { rows: ROWS, decide: tableDecide, failed: false },
+  args: { rows: ROWS, decide: tableDecide, failed: false, onOpenMail: fn() },
   render: (args) => withRoutes(() => <HeldThreadTable {...args} />)(),
   play: async ({ canvasElement }) => {
     // state: one row's share sends that row and nothing else
     const [first] = await within(canvasElement).findAllByRole("button", {
-      name: "Share with the team",
+      name: englishCopy["heldThreads.share"],
     });
     if (!first) throw new Error("no row offers a share");
     await userEvent.click(first);
@@ -104,7 +105,7 @@ const reviewDecide = decision();
 
 // The queue's first thread, its mail read in place, and S shares it.
 export const ReviewQueue: Story = {
-  args: { rows: ROWS, decide: reviewDecide, failed: false },
+  args: { rows: ROWS, decide: reviewDecide, failed: false, onOpenMail: fn() },
   render: () =>
     withRoutes(() => (
       <HeldReview
@@ -126,7 +127,7 @@ export const ReviewQueue: Story = {
 
 // The two reasons side by side: a judged kind and a classifier still asking.
 export const WhyBadges: Story = {
-  args: { rows: ROWS, decide: decision(), failed: false },
+  args: { rows: ROWS, decide: decision(), failed: false, onOpenMail: fn() },
   render: () =>
     withRoutes(() => (
       <div className="held-threads-decision">

@@ -55,7 +55,9 @@ export function WhyCell({ row }: Readonly<{ row: HeldThread }>) {
       <CellStack>
         {/* `info`: pending below the ceiling is ordinary latency, which the
             stalled-backlog callout above already refuses to cry wolf about. */}
-        <Badge tone="info">{t("heldThreads.pending")}</Badge>
+        <Badge job="status" tone="info">
+          {t("heldThreads.pending")}
+        </Badge>
         <span className="t-caption">{asked}</span>
       </CellStack>
     );
@@ -63,13 +65,13 @@ export function WhyCell({ row }: Readonly<{ row: HeldThread }>) {
   if (row.status === "unsure") {
     return (
       <CellStack>
-        <Badge>{t("heldThreads.kind.unsure")}</Badge>
+        <Badge job="status">{t("heldThreads.kind.unsure")}</Badge>
         <span className="t-caption">{asked}</span>
       </CellStack>
     );
   }
   const kindKey = row.kind ? kindLabel[row.kind] : undefined;
-  return <Badge>{t(kindKey ?? "heldThreads.kind.other")}</Badge>;
+  return <Badge job="category">{t(kindKey ?? "heldThreads.kind.other")}</Badge>;
 }
 
 // A held thread's subject as a citation, with no date beside the Arrived column.
