@@ -2,6 +2,7 @@ import { Suspense, useState } from "react";
 import type { components } from "../../api/schema";
 import { useWritingVerbOffered } from "../../components/activitygate";
 import { Button } from "../../design-system/atoms";
+import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import type { ChannelReplyProps } from "../../lib/channelreply";
@@ -230,6 +231,6 @@ function composerRecord({
 function FollowUpWarning({ refused }: Readonly<{ refused: boolean }>) {
   const t = useT();
   return refused ? (
-    <span role="alert">{t("worklist.ask.task_unchecked")}</span>
+    <ErrorLine inline>{t("worklist.ask.task_unchecked")}</ErrorLine>
   ) : null;
 }

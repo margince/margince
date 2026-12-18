@@ -11,7 +11,7 @@ import {
 import { DealGo, DealName } from "./daily.dealactions";
 
 const meta: Meta = {
-  title: "Home/Deal actions",
+  title: "Shell/Home/Deal actions",
   parameters: { layout: "padded" },
 };
 export default meta;

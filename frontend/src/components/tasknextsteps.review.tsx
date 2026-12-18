@@ -5,7 +5,7 @@ import { ClipboardCheck } from "lucide-react";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
 import { linkVerb } from "../design-system/callaction";
-import { formatDate } from "../format/format.dates";
+import { activityDay } from "../format/activitywhen";
 import { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { followUpGuard, useChannelReply } from "../lib/channelreply";
@@ -73,10 +73,11 @@ export function ReviewConversation({
             ? "task.followUp.received"
             : "task.followUp.email",
         {
-          when: formatDate(
+          when: activityDay(
             evidence.source_at,
+            evidence.source_precision,
             locale,
-            evidence.source_precision === "day" ? "UTC" : zone,
+            zone,
           ),
         },
       )}

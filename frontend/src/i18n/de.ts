@@ -23903,17 +23903,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.deal_suggestion": "Möglicher neuer Deal",
   "worklist.ask.tag_suggestion": "Tag-Vorschlag",
   "task.followUp.source_unavailable":
-    "Die ursprüngliche E-Mail ist nicht verfügbar. Prüfen Sie die Aufgabe und die Zuständigkeit.",
+    "Die ursprüngliche E-Mail ist nicht verfügbar. Prüfe, wer für die Aufgabe zuständig ist.",
   "task.followUp.unknown_direction":
-    "Prüfen Sie vor der Antwort, wer die E-Mail gesendet hat.",
+    "Prüfe vor der Antwort, wer die E-Mail gesendet hat.",
   "task.followUp.ambiguous_recipient":
-    "Prüfen Sie vor dem Schreiben die Empfänger der ursprünglichen E-Mail.",
+    "Prüfe, an welche Adressen die ursprüngliche E-Mail ging.",
   "task.followUp.cannot_send":
-    "Sie benötigen die Berechtigung, diesem Kontakt zu schreiben.",
+    "Dir fehlt die Berechtigung, diesem Kontakt zu schreiben.",
   "task.followUp.no_longer_waiting":
-    "Prüfen Sie vor dem Nachfassen die letzte Antwort und den Zustellstatus.",
-  "task.followUp.sent": "Sie haben am {when} eine E-Mail gesendet",
-  "task.followUp.received": "Sie haben am {when} eine E-Mail erhalten",
+    "Prüfe vor dem Nachfassen die letzte Antwort und den Zustellstatus.",
+  "task.followUp.sent": "Du hast am {when} eine E-Mail gesendet",
+  "task.followUp.received": "Du hast am {when} eine E-Mail erhalten",
   "task.followUp.email": "E-Mail vom {when}",
   "worklist.ask.task_unchecked":
     "E-Mail nicht verfügbar. Prüfe, ob du schon geantwortet hast.",
