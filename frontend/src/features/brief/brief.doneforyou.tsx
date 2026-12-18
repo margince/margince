@@ -40,20 +40,23 @@ import { worklistHistoryHref } from "../../lib/worklistrouting";
 import { ChangeRow, CLOSE_LOST } from "./brief.doneforyou.change";
 import { DealCard, undoableBundle } from "./brief.doneforyou.deal";
 import "./brief.feed.css";
+import { DailyDone, DoneLines } from "./daily.done";
 import { useSourceNames } from "./home.currency";
 
 /** How many changed deals Home shows before "See all". */
 export const DONE_PREVIEW_DEALS = 5;
 
-export function DoneForYou() {
+export function DoneForYou({
+  compact = false,
+}: Readonly<{ compact?: boolean }>) {
   return (
     <UndoSettlesFromHome>
-      <DoneSection />
+      <DoneSection compact={compact} />
     </UndoSettlesFromHome>
   );
 }
 
-function DoneSection() {
+function DoneSection({ compact }: Readonly<{ compact: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
   const query = useHomeDone();
@@ -65,7 +68,32 @@ function DoneSection() {
   const lastRun = useRememberedUndoRun() !== null;
   const state = doneState(query.isError, query.isRefetchError, data);
   const zone = useViewerZone();
-  if (query.isPending || (state === "empty" && !lastRun)) return null;
+  if (query.isPending || (state === "empty" && (compact || !lastRun)))
+    return null;
+  const content = state !== "empty" && (
+    <SurfaceState
+      state={state}
+      emptyLabel=""
+      loadingLabel={t("worklist.handled.loading")}
+      detail={{
+        onRetry: () => void query.refetch(),
+        sources: state === "partial" ? sources : undefined,
+        staleAsOf: formatDateTime(
+          new Date(query.dataUpdatedAt).toISOString(),
+          locale,
+          zone,
+        ),
+      }}
+    >
+      {data &&
+        (compact ? (
+          <CompactChanges data={data} />
+        ) : (
+          <FullChanges data={data} />
+        ))}
+    </SurfaceState>
+  );
+  if (compact) return <DailyDone>{content}</DailyDone>;
   const changed = data?.deals_total ?? 0;
   // The count is said once, by See all.
   return (
@@ -80,41 +108,37 @@ function DoneSection() {
       foot={
         data && changed > 0 ? (
           <AllChanges data={data} />
-        ) : state === "empty" && lastRun ? (
+        ) : state === "empty" ? (
           <BundleUndo bundles={[]} remember label="" />
         ) : undefined
       }
     >
-      {state !== "empty" && (
-        <SurfaceState
-          state={state}
-          emptyLabel=""
-          loadingLabel={t("worklist.handled.loading")}
-          detail={{
-            onRetry: () => void query.refetch(),
-            sources: state === "partial" ? sources : undefined,
-            staleAsOf: formatDateTime(
-              new Date(query.dataUpdatedAt).toISOString(),
-              locale,
-              zone,
-            ),
-          }}
-        >
-          {data && (
-            <>
-              {data.deals.length > 0 && (
-                <DealChangeList
-                  deals={data.deals.slice(0, DONE_PREVIEW_DEALS)}
-                  currency={data.base_currency}
-                  asOf={data.as_of}
-                />
-              )}
-              <OtherDealChanges data={data} />
-            </>
-          )}
-        </SurfaceState>
-      )}
+      {content}
     </OverviewCard>
+  );
+}
+
+function CompactChanges({ data }: Readonly<{ data: HomeDone }>) {
+  return (
+    <>
+      <DoneLines data={data} />
+      {data.truncated && <AllChanges data={data} />}
+    </>
+  );
+}
+
+function FullChanges({ data }: Readonly<{ data: HomeDone }>) {
+  return (
+    <>
+      {data.deals.length > 0 && (
+        <DealChangeList
+          deals={data.deals.slice(0, DONE_PREVIEW_DEALS)}
+          currency={data.base_currency}
+          asOf={data.as_of}
+        />
+      )}
+      <OtherDealChanges data={data} />
+    </>
   );
 }
 

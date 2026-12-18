@@ -127,7 +127,12 @@ export function DailyEdition({
             onOpenMeeting={onOpenMeeting}
           />
         )}
-        {page === "deals" && <DailyDeals data={data} read={read} full />}
+        {page === "deals" && (
+          <>
+            <DailyDeals data={data} read={read} full />
+            {idle && doneForYou}
+          </>
+        )}
         {page === "leads" && <DailyLeads data={data} read={read} full />}
         {page === "meetings" && (
           <>
@@ -177,9 +182,9 @@ function FrontPage({
   const front = dailyFront(data, queue, read.refreshFailed);
   const aside = (
     <>
+      {idle && doneForYou}
       <DailyMoved data={data} />
       {idle && <CustomerPaymentsCard />}
-      {idle && doneForYou}
     </>
   );
   if (data && isClearDay(data, front, queue.length, read.refreshFailed))

@@ -192,9 +192,11 @@ The counts come from one read of your day. Each minute, and when you return to t
 Under **Decisions** in the Worklist, press **Decide** beside the change and its record. While one waits, Home does not show "All caught up". When nothing is left to restore or finish, Home does not show **Since your last brief**. If recent changes fail to load, **Done for you** offers **Retry** and only deal cards keep **Undo**. A change that covers several records lists each record with its time, its full values before and after, and the **Undo** its change allows.
 
 ### Done for you
-**Done for you** shows the deals Margince changed. The card shows the most recent change, including moves from one stage to another. Open a deal by name or open the card for the reason and the source. **Change history** opens the recent changes in the Worklist.
+On the **Front page**, **Done for you** shows one line per deal. It names the deal and the most recent change. A number beside it counts the other changes. Press the line to open **Changes by Margince** on that deal. Read why it changed and press **Undo** there if the change can still be undone.
 
-A deal Margince marked lost leaves your open deals. Home shows the first two recent changes outside the open deals by name with the reason you may read. Open the list to see the rest. Routine work such as a lead score update stays in **Change history**. If that is all that changed, Home leaves out this section.
+**Change history** opens the recent changes in the Worklist. Routine work such as a lead score update stays there. If that is all that changed, Home leaves out this section.
+
+On the **Deals** page of the Daily, open a card to read the changes together. A deal Margince marked lost leaves the open deals. Its change stays on the page.
 
 An open card lists every change on the deal, newest first: what moved and when, and why Margince did it. When a change rests on the customer's own words, they show under "The customer wrote:". A deal Margince closed reads **Marked lost**, and "Reason unavailable" when you may not read why. Only the deal's owner reads why. A change a later one replaced is grey and reads "Replaced by a later change".
 
@@ -202,7 +204,7 @@ An open card lists every change on the deal, newest first: what moved and when, 
 
 **Undo** under a change puts that change back. Margince does not ask you to approve a change it already made: keep it, or undo it. A deal with two or more changes also offers **Undo 2 changes**, which takes back the changes listed and none that arrived since.
 
-Home shows the first five changed open deals. **See all 6 deals** opens a list of every changed open deal, in the same cards, each with a tick. Every deal starts ticked, and **Select all** ticks or clears them all. Open a deal from the list and press Back, and the list is open again. A change leaves **Done for you** after 7 days and stays in the deal's history with its **Undo**.
+The Deals page shows cards for the first five changed open deals. **See all 6 deals** opens a list of every changed open deal, in the same cards, each with a tick. Every deal starts ticked, and **Select all** ticks or clears them all. Open a deal from the list and press Back, and the list is open again. A change leaves **Done for you** after 7 days and stays in the deal's history with its **Undo**.
 
 At the foot of that list, **Undo changes on 6 deals** takes back the ticked deals, from those listed when you opened it. When some deals cannot be sent, the answer counts them, and **Send again** sends only those that still have a change to undo. A deal Margince took back while the answer failed counts as undone, and one with no change left to undo is counted apart. The answer stays when you refresh the page, until you press **Clear this result**. Only this browser keeps it. See [Approvals](approvals.md#can-i-undo-what-the-ai-changed).
 
