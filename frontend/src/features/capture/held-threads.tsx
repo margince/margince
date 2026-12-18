@@ -163,7 +163,11 @@ export function HeldThreads() {
       <div className="held-threads-lead">
         <p>{t("heldThreads.sub")}</p>
         {rows.length > 0 && !held.isPlaceholderData && (
-          <Button variant="primary" onClick={() => setReviewing(true)}>
+          <Button
+            variant="primary"
+            disabled={decide.running !== null}
+            onClick={() => setReviewing(true)}
+          >
             {t("heldThreads.review")}
           </Button>
         )}
