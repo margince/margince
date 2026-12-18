@@ -88,3 +88,43 @@ func TestMailPromiseEscalation(t *testing.T) {
 		t.Fatal("assigned a copied promise")
 	}
 }
+
+func TestMailActCannotDropAConditionOrQuotation(t *testing.T) {
+	const negated = "Do not send the draft."
+	if completeMailClause(negated, negated, mailRequest) {
+		t.Fatal("negative instruction admitted as an action")
+	}
+	const reminder = "Please don't forget to sign."
+	if !completeMailClause(reminder, reminder, mailRequest) {
+		t.Fatal("lost an explicit reminder")
+	}
+	const conditional = "Please send the invoice if it arrived."
+	if completeMailClause(conditional, conditional, mailRequest) {
+		t.Fatal("conditional request accepted")
+	}
+	const bullet = "I will send it."
+	if !completeMailClause("Next steps:\n- "+bullet, bullet, "promise") || !completeMailClause("• "+bullet, bullet, "promise") {
+		t.Fatal("lost a standalone bullet")
+	}
+	const check = "Can you check if the invoice arrived?"
+	if !completeMailClause(check, check, mailRequest) {
+		t.Fatal("an indirect question is still a request")
+	}
+	for _, tc := range []struct{ body, clause string }{
+		{"I will send it. As long as they pay.", "I will send it."},
+		{"She wrote:\nI will send it.", "I will send it."},
+		{"I will send it once approved.", "I will send it once approved."},
+		{"I will send it. Unless they object.", "I will send it."},
+		{"Ich werde es nicht schicken.", "Ich werde es nicht schicken."},
+		{"If approved, I will send it.", "I will send it."},
+		{"I will send it if approved.", "I will send it"},
+		{"I will send it if approved.", "I will send it if approved."},
+		{"Sie schrieb: Ich werde das prüfen.", "Ich werde das prüfen."},
+		{"Ich werde das prüfen, falls nötig.", "Ich werde das prüfen, falls nötig."},
+		{"I will not send it.", "I will not send it."},
+	} {
+		if completeMailClause(tc.body, tc.clause, "promise") {
+			t.Errorf("accepted unsupported act %q", tc.clause)
+		}
+	}
+}

@@ -49,7 +49,11 @@ func (p *mailProvider) Decide(_ context.Context, q decision.Request) (decision.R
 	if p.first == "unclear_action" {
 		answers[mailActionKey] = decision.Answer{Choice: mailActionNo, Confidence: .4}
 	}
-	return decision.Response{InputTokens: 500, Answers: answers}, nil
+	tokens := 500
+	if p.first == "missing_usage" {
+		tokens = 0
+	}
+	return decision.Response{InputTokens: tokens, Answers: answers}, nil
 }
 
 func (p *mailProvider) Complete(_ context.Context, q model.Request) (model.Response, error) {
@@ -61,6 +65,12 @@ func (p *mailProvider) Complete(_ context.Context, q model.Request) (model.Respo
 	r := recordedRequest()
 	if p.escalated == 1 {
 		switch p.first {
+		case "weak_work":
+			r.Text = `{"choice":"work","confidence":0.4,"acts":[]}`
+		case "weak_spam":
+			r.Text = `{"choice":"spam","confidence":0.4,"acts":[]}`
+		case "unclear_actor":
+			r.Text = `{"choice":"uncertain","confidence":0.4,"acts":[]}`
 		case "length":
 			r.FinishReason = "length"
 		case "malformed":
@@ -84,12 +94,16 @@ func TestMailRoute(t *testing.T) {
 		cheap, strong      int
 	}{
 		{"direct", "work", "accepted", 1, 0},
+		{"missing_usage", "work", mailFailed, 1, 0},
 		{"escalate", "request", "accepted", 1, 1},
 		{"malformed", "uncertain", "accepted", 1, 2},
 		{"length", "promise", "accepted", 1, 2},
 		{"missing_action", "work", "malformed", 2, 0},
 		{"bad_action", "work", "malformed", 2, 0},
 		{"unclear_action", "work", "accepted", 1, 1},
+		{"unclear_actor", "request", "accepted", 1, 1},
+		{"weak_spam", "request", mailUncertain, 1, 1},
+		{"weak_work", "request", mailAccepted, 1, 1},
 		{"excerpt", "work", "accepted", 1, 0},
 		{"excerpt_noise", "noise", "incomplete", 1, 0},
 		{"off_enum", "invalid", "malformed", 2, 0},
@@ -149,11 +163,11 @@ func TestMailRoute(t *testing.T) {
 			if got.Stop != tc.stop || p.asked != tc.cheap || p.escalated != tc.strong || r.run.Spend().Calls != tc.cheap+tc.strong {
 				t.Fatalf("result %+v, spend %+v", got, r.run.Spend())
 			}
-			if s.Evidence.PartialMail() {
+			if s.Evidence.PartialMail() || tc.name == "unclear_actor" || tc.name == "weak_work" {
 				if got.Assessment.Suggestions.Requests+got.Assessment.Suggestions.Promises != 0 || (tc.stop == mailAccepted && (got.Assessment.Work != "work" || got.Assessment.Suggestions.Unresolved != 1)) {
 					t.Fatalf("unread files: %+v", got)
 				}
-			} else if tc.strong > 0 && got.Assessment.Suggestions.Requests != 1 {
+			} else if tc.stop == mailAccepted && tc.strong > 0 && got.Assessment.Suggestions.Requests != 1 {
 				t.Fatal("explicit request lost")
 			}
 			if tc.name == "timeout" && r.run.Spend().Unknown != 1 {

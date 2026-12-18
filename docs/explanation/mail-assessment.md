@@ -50,6 +50,17 @@ if the encoded evidence is too large. Completed tasks go before open ones. If th
 text still needs a cut, the request marks it as an excerpt. Only the current author's own
 words can support a new request. The model cannot complete the proposal task.
 
+The [clause check](../../backend/internal/modules/activities/mailobligation.go) keeps the
+surrounding sentence intact. For example, “If the buyer agrees, I will send it” cannot
+become an unconditional promise by quoting only “I will send it”. A repeated clause leaves
+the source ambiguous. The reader can still see the message when the check finds no task.
+
+In a paid replay the first model can establish useful work and leave the next action open.
+If the second model is unsure or agrees on work below its confidence floor, the owner keeps the work label
+with an unresolved action. A conflicting category does not get this fallback.
+Missing usage on an otherwise successful call prevents the queue from marking the import
+complete. The reservation stays charged.
+
 ## Control the pass
 
 All four switches start off. See [configuration](../reference/configuration.md) for their values.

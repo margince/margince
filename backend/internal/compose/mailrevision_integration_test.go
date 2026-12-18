@@ -9,10 +9,12 @@ import (
 	"context"
 	"log/slog"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/config"
@@ -158,6 +160,22 @@ func TestMailQueueRecovery(t *testing.T) {
 	}); err != nil || n != 1 {
 		t.Fatalf("expected one checkpoint, got %d (%v)", n, err)
 	}
+
+	// The queue must not checkpoint an unpriced prediction as completed work.
+	exec(`UPDATE activity SET body='The buyer approved the schedule.' WHERE id=@id`)
+	queue()
+	provider := &mailProvider{choice: "work", action: mailActionNo, confidence: .99, first: "missing_usage"}
+	at := time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)
+	route := &mailRoute{run: ai.NewMailRun(100000, at, ai.SeedModelRates(at)), cheap: mailStage{"gemini_decision", "gemini-decision-2"}, decide: provider, floor: .95, permit: func(context.Context, mailStage, string, string) bool { return true }}
+	if err := drainOwnerMail(ctx, db, route, func(*database.DB) bool { return false }); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT count(*) FROM activity_mail_assessment m JOIN capture_import i ON i.activity_id=m.activity_id AND i.user_id=m.reader_id WHERE i.activity_id=@id AND i.mail_due_at>now() AND m.version=1 AND m.work='automation'`, args).Scan(&n)
+	}); err != nil || n != 1 || provider.asked != 1 || route.run.Spend().Unknown != 1 {
+		t.Fatalf("unpriced call changed work or left the queue: rows=%d calls=%d spend=%+v err=%v", n, provider.asked, route.run.Spend(), err)
+	}
+
 }
 
 func TestMailRevisionLateAttachment(t *testing.T) {
