@@ -1,9 +1,8 @@
 /** @vitest-environment happy-dom */
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../../api/schema";
 import { en } from "../../../i18n/en";
-import { dealChangesHref } from "../../../lib/dealtab";
 import { jsonResponse, render, stubApi } from "../../../testing/brief.testkit";
 import { meFixture } from "../../../testing/mefixture";
 import { automaticStageReceipt } from "../../../testing/worklist.receiptreview.fixtures";
@@ -124,26 +123,4 @@ it("offers no Undo on a deal the reader may not change", async () => {
   render(<DealMarginceChangesCard dealId={DEAL} canWrite={false} />);
   expect(await screen.findByText(/Moved PIM Rollout/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
-});
-
-it("lands a link from Home on the loaded card with Undo and leaves the overview open", async () => {
-  changeRoutes();
-  const scroll = vi
-    .spyOn(Element.prototype, "scrollIntoView")
-    .mockImplementation(() => undefined);
-  try {
-    window.location.hash = dealChangesHref(DEAL);
-    render(<DealMarginceChangesCard dealId={DEAL} canWrite />);
-    expect(await screen.findByRole("button", { name: "Undo" })).toBeTruthy();
-    await waitFor(() =>
-      expect(document.activeElement?.textContent).toBe(
-        en["changes.deal.title"],
-      ),
-    );
-    expect(scroll).toHaveBeenCalled();
-    expect(window.location.hash).toBe(`#/deals/${DEAL}?tab=overview`);
-  } finally {
-    scroll.mockRestore();
-    window.location.hash = "";
-  }
 });

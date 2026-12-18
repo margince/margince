@@ -8,7 +8,7 @@
 // The first five deals show here and every one shows in the drawer of all.
 // Both draw the same rows, so a sixth deal loses nothing a third one had.
 
-import { type ComponentProps, useId, useState } from "react";
+import { type ComponentProps, useEffect, useId, useState } from "react";
 import {
   BundleUndo,
   UndoSettlesFromHome,
@@ -22,6 +22,7 @@ import {
   DrawerHead,
 } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
+import { useJumpTo } from "../../design-system/jumpbar";
 import { OverviewCard } from "../../design-system/overviewcard";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { stable } from "../../format/collate";
@@ -39,6 +40,7 @@ import { subjectHref } from "../../lib/worklistcopy";
 import { worklistHistoryHref } from "../../lib/worklistrouting";
 import { ChangeRow, CLOSE_LOST } from "./brief.doneforyou.change";
 import { DealCard, undoableBundle } from "./brief.doneforyou.deal";
+import { DONE_DEAL_PARAM } from "./daily.pages";
 import "./brief.feed.css";
 import { DailyDone, DoneLines } from "./daily.done";
 import { useSourceNames } from "./home.currency";
@@ -128,17 +130,37 @@ function CompactChanges({ data }: Readonly<{ data: HomeDone }>) {
 }
 
 function FullChanges({ data }: Readonly<{ data: HomeDone }>) {
+  const [params] = useUrlParams();
+  const [selected] = useState(params.get(DONE_DEAL_PARAM));
+  const target = useId();
+  const jump = useJumpTo();
+  useEffect(() => {
+    if (!selected || params.get(DONE_DEAL_PARAM) !== selected) return;
+    jump(target);
+    replaceDial(DONE_DEAL_PARAM, undefined);
+  }, [selected, params, jump, target]);
+  const deal = data.deals.find((row) => row.deal_id === selected);
+  const changes = data.other_deal_changes ?? [];
+  const linked = changes.filter((row) => row.subject?.id === selected);
+  const others = changes.filter((row) => row.subject?.id !== selected);
+  const ordered = deal
+    ? [deal, ...data.deals.filter((row) => row !== deal)]
+    : data.deals;
   return (
-    <>
-      {data.deals.length > 0 && (
+    <div id={target} tabIndex={-1}>
+      {linked.length > 0 && (
+        <OtherDealChanges data={data} changes={linked} expanded />
+      )}
+      {ordered.length > 0 && (
         <DealChangeList
-          deals={data.deals.slice(0, DONE_PREVIEW_DEALS)}
+          initialOpen={selected}
+          deals={ordered.slice(0, DONE_PREVIEW_DEALS)}
           currency={data.base_currency}
           asOf={data.as_of}
         />
       )}
-      <OtherDealChanges data={data} />
-    </>
+      <OtherDealChanges data={data} changes={others} />
+    </div>
   );
 }
 
@@ -157,11 +179,18 @@ function doneState(
     : "ready";
 }
 
-function OtherDealChanges({ data }: Readonly<{ data: HomeDone }>) {
+function OtherDealChanges({
+  data,
+  changes,
+  expanded,
+}: Readonly<{
+  data: HomeDone;
+  changes: NonNullable<HomeDone["other_deal_changes"]>;
+  expanded?: boolean;
+}>) {
   const plural = usePlural();
   const { locale } = useLocale();
   const t = useT();
-  const changes = data.other_deal_changes ?? [];
   const rows = changes.map((receipt) => {
     const href = receipt.subject?.label && subjectHref(receipt);
     return (
@@ -181,6 +210,7 @@ function OtherDealChanges({ data }: Readonly<{ data: HomeDone }>) {
       </Card>
     );
   });
+  if (expanded) return rows;
   const rest = rows.slice(2);
   const more = changes
     .slice(2)
@@ -346,18 +376,20 @@ function undoableBundles(deals: readonly HomeDoneDeal[]): HomeDoneDeal[] {
 
 /** The changed deals as previews, with one open at a time. */
 function DealChangeList({
+  initialOpen = null,
   deals,
   currency,
   asOf,
   pick,
 }: Readonly<{
+  initialOpen?: string | null;
   deals: readonly HomeDoneDeal[];
   currency: string;
   asOf: string;
   pick?: (dealId: string) => ComponentProps<typeof DealCard>["pick"];
 }>) {
   const t = useT();
-  const [openId, choose] = useState<string | null>(null);
+  const [openId, choose] = useState(initialOpen);
   return (
     <ul className="brief-done-deals" aria-label={t("brief.done.dealsLabel")}>
       {deals.map((deal) => (
