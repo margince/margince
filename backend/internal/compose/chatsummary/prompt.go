@@ -300,7 +300,7 @@ var confirmAsk = regexp.MustCompile(`(?i)\breconfirm|^\W*confirm\b|\b(?:please|k
 
 // confirmStatusQuestion opens a question about whether something was
 // confirmed or asked for, which asks the reader to do nothing.
-var confirmStatusQuestion = regexp.MustCompile(`(?i)^\W*(?:has|have|had|is|are|was|were|did)\b`)
+var confirmStatusQuestion = regexp.MustCompile(`(?i)^\W*(?:has|had|is|are|was|were|did)\b`)
 
 func withoutConfirmAsks(items []string) []string {
 	kept := items[:0]

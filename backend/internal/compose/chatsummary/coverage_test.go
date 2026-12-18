@@ -126,7 +126,7 @@ func TestParseKeepsTheNoteWhenTheModelStillSendsAReconfirmation(t *testing.T) {
 func TestOpenQuestionsThatAskSomeoneToConfirmAreDropped(t *testing.T) {
 	asks := []string{
 		"Can you confirm the 12 June date?", "Could the record owner confirm the rate?", "Please reconfirm the day rate", "Deal owner to confirm EUR 800/day?",
-		"Please confirm the 12 June date.", "Confirm whether the pilot starts in June", "Kindly confirm the rate", "The rate, please confirm.",
+		"Please confirm the 12 June date.", "Confirm whether the pilot starts in June", "Kindly confirm the rate", "The rate, please confirm.", "Have the record owner confirm the rate.",
 	}
 	kept := []string{
 		"Has the customer confirmed the date?", "Is the 12 June date confirmed?", "Who will confirm the rate with the customer?",
