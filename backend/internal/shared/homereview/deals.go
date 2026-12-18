@@ -26,28 +26,33 @@ func dealScope(subjects model.Subjects, previous map[string]bool) string {
 var relativeTime = regexp.MustCompile(`(?i)\b(today|tomorrow|tonight|yesterday|hours?|minutes?|(this|next|last) (morning|afternoon|evening|week|month)|monday|tuesday|wednesday|thursday|friday|saturday|sunday|days? ago)\b`)
 
 func (r *Review) priorBriefs() map[string]Decision {
-	in, p := r.input, r.input.Prior
+	in := r.input
 	if in.Partial || in.Subjects == nil || len(in.QuietDeals) == 0 || in.Policy == "" {
 		return nil
 	}
 	r.dealScope = dealScope(*in.Subjects, nil)
 	r.dealEvidence = make(map[string]string, len(in.QuietDeals))
-	if p == nil || p.Reader != in.Reader || p.Day != in.Day || p.Partial || p.UsedTools || len(p.Reads) > 0 || len(p.Unassessed) > 0 ||
-		p.ActivitySources == nil || p.At.After(r.now) || !p.Next.After(r.now) || p.DealScope == "" || p.DealScope != dealScope(*in.Subjects, p.ActivitySources) {
+	if !r.canReuseBriefs() {
 		return nil
 	}
 	prior := make(map[string]Decision)
-	for _, d := range p.Decisions {
-		if d.Action == "routine" && d.Review == "" && d.Evidence != "" && d.Why != "" && !relativeTime.MatchString(d.Why) {
+	for _, d := range in.Prior.Decisions {
+		if d.Action == routineAction && d.Review == "" && d.Evidence != "" && d.Why != "" && !relativeTime.MatchString(d.Why) {
 			prior[d.ID] = d
 		}
 	}
 	return prior
 }
 
+func (r *Review) canReuseBriefs() bool {
+	in, p := r.input, r.input.Prior
+	return p != nil && p.Reader == in.Reader && p.Day == in.Day && !p.Partial && !p.UsedTools && len(p.Reads) == 0 && len(p.Unassessed) == 0 &&
+		p.ActivitySources != nil && !p.At.After(r.now) && p.Next.After(r.now) && p.DealScope != "" && p.DealScope == dealScope(*in.Subjects, p.ActivitySources)
+}
+
 func (r *Review) reuseDeal(f Fact, prior map[string]Decision, shared map[string]bool) bool {
 	owner := r.input.QuietDeals[f.ID]
-	if owner == "" || r.dealEvidence == nil || f.Obligation || f.Due != "" || f.Recipient != "" || f.WaitingUntil != "" ||
+	if owner == "" || r.dealEvidence == nil || f.needsReview() ||
 		shared[f.Record] || shared[f.Thread] {
 		return false
 	}
@@ -89,4 +94,8 @@ func sharedSources(facts []Fact) map[string]bool {
 		}
 	}
 	return shared
+}
+
+func (f Fact) needsReview() bool {
+	return f.Obligation || f.Due != "" || f.Recipient != "" || f.WaitingUntil != ""
 }

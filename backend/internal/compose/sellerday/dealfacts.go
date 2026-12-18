@@ -238,12 +238,19 @@ func quietDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmco
 			filings[ids.UUID(a.Id)].count != 1 || a.ContentState != nil && *a.ContentState == crmcontracts.ActivityContentStateWithheld {
 			return false
 		}
-		if a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.IsReader {
+		if !quietSource(a) {
 			return false
 		}
-		if mail := a.EmailSummary; mail != nil && (mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld || mail.Move != crmcontracts.EmailSummaryMoveNone) {
-			return false
-		}
+	}
+	return true
+}
+
+func quietSource(a crmcontracts.Activity) bool {
+	if a.Voice != nil && a.Voice.Author != nil && a.Voice.Author.IsReader {
+		return false
+	}
+	if mail := a.EmailSummary; mail != nil && (mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld || mail.Move != crmcontracts.EmailSummaryMoveNone) {
+		return false
 	}
 	return true
 }

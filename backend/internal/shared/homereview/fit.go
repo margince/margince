@@ -52,17 +52,8 @@ func (r *Review) selectFacts(in Input, now time.Time) ([]Fact, error) {
 		if _, ok := r.facts[f.ID]; ok || f.ID == "" {
 			return nil, errors.New("each source needs its own identifier")
 		}
-		if f.WaitingUntil != "" {
-			if _, err := time.Parse(time.DateOnly, f.WaitingUntil); err != nil {
-				return nil, errors.New("invalid pause date")
-			}
-		}
-		if f.Due != "" {
-			if _, err := time.Parse(time.RFC3339, f.Due); err != nil {
-				if _, dateErr := time.Parse(time.DateOnly, f.Due); dateErr != nil {
-					return nil, errors.New("invalid obligation deadline")
-				}
-			}
+		if err := f.checkDates(); err != nil {
+			return nil, err
 		}
 		r.facts[f.ID] = f
 		if f.Kind == dealKind && r.reuseDeal(f, briefs, shared) || f.Kind == leadKind && r.reuseLead(f, prior) {
@@ -273,4 +264,20 @@ func (r *Review) drop(id string) {
 	r.input.Partial = true
 	delete(r.leadEvidence, id)
 	r.input.Facts = slices.DeleteFunc(r.input.Facts, func(f Fact) bool { return f.ID == id })
+}
+
+func (f Fact) checkDates() error {
+	if f.WaitingUntil != "" {
+		if _, err := time.Parse(time.DateOnly, f.WaitingUntil); err != nil {
+			return errors.New("invalid pause date")
+		}
+	}
+	if f.Due != "" {
+		if _, err := time.Parse(time.RFC3339, f.Due); err != nil {
+			if _, dateErr := time.Parse(time.DateOnly, f.Due); dateErr != nil {
+				return errors.New("invalid obligation deadline")
+			}
+		}
+	}
+	return nil
 }

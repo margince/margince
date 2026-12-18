@@ -18,9 +18,11 @@ func reviewedDeal(t *testing.T) (Input, time.Time) {
 	now := time.Date(2026, 6, 15, 9, 0, 0, 0, time.UTC)
 	deal := ids.MustParse("0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01")
 	note := ids.MustParse("0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d02")
-	in := Input{Reader: "member", Day: "2026-06-15", Revision: "first", Language: "en", Policy: "rank", QuietDeals: map[string]string{"deal:a": "teammate"},
+	in := Input{
+		Reader: "member", Day: "2026-06-15", Revision: "first", Language: "en", Policy: "rank", QuietDeals: map[string]string{"deal:a": "teammate"},
 		Subjects: &model.Subjects{Deals: []ids.UUID{deal}, Activities: []ids.UUID{note}},
-		Facts:    []Fact{{ID: "deal:a", Kind: "deal", ReaderRole: "account_owner", Owner: "colleague", Record: deal.String(), Summary: "Inspection", Thread: "shared-mail", Entries: []Entry{{Record: note.String(), Text: "Budget frozen."}}}}}
+		Facts:    []Fact{{ID: "deal:a", Kind: "deal", ReaderRole: "account_owner", Owner: "colleague", Record: deal.String(), Summary: "Inspection", Thread: "shared-mail", Entries: []Entry{{Record: note.String(), Text: "Budget frozen."}}}},
+	}
 	r, err := Prepare(in, now)
 	if err != nil {
 		t.Fatal(err)

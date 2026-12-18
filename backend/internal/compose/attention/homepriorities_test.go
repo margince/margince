@@ -278,7 +278,6 @@ func TestRoutineContextDoesNotTurnAccountOwnershipIntoOutreach(t *testing.T) {
 	if updated.Sentence.Text != "" || updated.Action == nil || !updated.CountsForToday {
 		t.Fatalf("stale assessment cleared newer work: %+v", updated)
 	}
-
 }
 
 func TestDealContextNeverReplacesTheTaskButton(t *testing.T) {

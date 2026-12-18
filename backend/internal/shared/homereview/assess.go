@@ -28,6 +28,7 @@ const (
 	sentKind      = "sent"
 	actNow        = "act"
 	checkFirst    = "check"
+	routineAction = "routine"
 	waitAction    = "wait"
 	unknownAction = "unknown"
 	skipAction    = "skip"
@@ -262,7 +263,7 @@ func (d Decision) hasAdvice() bool { return d.Action != skipAction && d.Action !
 
 func (d Decision) missingDealBrief(f Fact, day string) bool {
 	return f.Kind == dealKind && !f.Obligation && f.WaitingUntil <= day &&
-		(!d.hasAdvice() || d.Action == "routine" && strings.TrimSpace(d.Why) == "")
+		(!d.hasAdvice() || d.Action == routineAction && strings.TrimSpace(d.Why) == "")
 }
 
 // longestReason is the most runes one reason keeps. The goal asks for 240.
@@ -293,7 +294,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 		d.Why = textcut.RunesMarked(d.Why, longestReason, "…")
 		// A later task the reader waits on is calm work that stays in sight.
 		if d.Action == waitAction && f.Obligation && f.WaitingUntil <= r.input.Day {
-			d.Action = "routine"
+			d.Action = routineAction
 		}
 		if err := r.validateDecision(d, f); err != nil {
 			return nil, fmt.Errorf("%s: %w", answer.ID, err)
@@ -359,7 +360,7 @@ func (r *Review) checkPause(d Decision, f Fact) error {
 
 func checkAction(d Decision, f Fact) error {
 	switch d.Action {
-	case actNow, checkFirst, "routine":
+	case actNow, checkFirst, routineAction:
 		return nil
 	case waitAction:
 		if d.Review == "" {
