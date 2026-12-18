@@ -158,7 +158,7 @@ const (
 // homeLeadWithheld blanks what each maskable lead field shows on a Home row.
 var homeLeadWithheld = map[string]func(*HomeLead){
 	maskFullName:    func(l *HomeLead) { l.Name = "" },
-	"title":         func(l *HomeLead) { l.Title = nil },
+	fieldTitle:      func(l *HomeLead) { l.Title = nil },
 	maskCompany:     func(l *HomeLead) { l.Company = nil },
 	maskScore:       func(l *HomeLead) { l.Score = 0 },
 	maskSource:      func(l *HomeLead) { l.Source, l.Origin = "", nil },
