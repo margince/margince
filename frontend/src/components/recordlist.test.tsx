@@ -173,12 +173,12 @@ describe("the Owner column", () => {
 });
 
 describe("the Signal column", () => {
-  type Facts = { id: string; quiet: boolean };
+  type Facts = { id: string; quiet: boolean; last_activity_at?: string | null };
   const column = signalColumn<Facts>(
     t,
     "Europe/Berlin",
     (row) => (row.quiet ? { kind: "neverTouched" } : null),
-    { key: "lastActivity", sort: "last_activity_at" },
+    { key: "lastActivity" },
   );
 
   it("keeps the key and sort of the column it replaced, under its own header", () => {
@@ -188,6 +188,19 @@ describe("the Signal column", () => {
       header: "Signal",
       holds: "signal",
     });
+  });
+
+  it("orders by the last touch, whatever signal the row shows", () => {
+    expect(
+      column.sortValue?.({ id: "r1", quiet: false, last_activity_at: null }),
+    ).toBeNull();
+    expect(
+      column.sortValue?.({
+        id: "r1",
+        quiet: true,
+        last_activity_at: "2026-03-02",
+      }),
+    ).toBe("2026-03-02");
   });
 
   it("draws what the row's decider says", () => {

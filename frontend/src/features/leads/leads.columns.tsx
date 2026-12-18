@@ -155,6 +155,8 @@ export function leadColumns(
           <AbsentCell label={t("lead.company.noneVisible")} />
         ),
       sort: "company_name",
+      // A linked company orders by its name, else by the typed one.
+      sortValue: (lead: Lead) => lead.company_id ?? lead.company_name,
       holds: "company",
       phone: "caption",
       folded: (lead: Lead) => <LeadCompanyName lead={lead} asText />,
@@ -164,6 +166,8 @@ export function leadColumns(
       header: t("lead.score"),
       cell: (lead: Lead) => (scoreUnfounded(lead) ? null : leadScore(lead, t)),
       sort: "score",
+      // An unfounded score shows no figure, yet the server still orders by it.
+      sortValue: (lead: Lead) => lead.score,
       numeric: true,
       holds: "score",
       phone: "end",
@@ -207,6 +211,7 @@ export function leadColumns(
       phone: "caption",
       sort: "next_task_due_at",
       sortLabel: t("lead.signalSort"),
+      sortValue: (lead: Lead) => lead.next_task_due_at,
       cell: (lead: Lead) => {
         const fact = signalFact(lead, t, recordZone);
         const review = assessmentOf(lead, t) && lead.suggest_deal;
@@ -232,6 +237,7 @@ export function leadColumns(
       header: t("lead.origin"),
       initiallyHidden: true,
       sort: "origin", // the catalog's label, which is what the cell prints
+      sortValue: (lead: Lead) => lead.origin,
       cell: (lead: Lead) => (
         <span>{originLabelFor(lead, origins) ?? t("lead.originUnset")}</span>
       ),

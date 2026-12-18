@@ -123,6 +123,7 @@ export function companyColumns({
         ),
       // A reader shown no count is ordered by none: such rows go last.
       sort: "contact_count",
+      sortValue: (company) => company.contact_count,
     },
     {
       // Withheld (absent key), not zero, for a role without
@@ -138,13 +139,13 @@ export function companyColumns({
           formatNumber(company.open_deal_count, locale)
         ),
       sort: "open_deal_count",
+      sortValue: (company) => company.open_deal_count,
     },
     {
       // Days counted on the rung's own calendar, so "Quiet 60 days" and the
       // Dormant filter never disagree near midnight.
       ...signalColumn<Company>(t, ladderZone, companySignal, {
         key: "lastActivity",
-        sort: "last_activity_at",
       }),
       phone: "end",
     },
@@ -153,6 +154,7 @@ export function companyColumns({
       key: "class",
       header: t("company.lifecycle"),
       sort: "status",
+      sortValue: (company) => company.status,
       initiallyHidden: true,
       // Reads status, because nothing writes classification. A column
       // on classification would show stale values forever.

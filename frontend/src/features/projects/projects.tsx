@@ -210,6 +210,7 @@ export function ProjectsScreen({
             // By the company's NAME. One outside this reader's scope orders
             // the page by nothing rather than by a name it withholds.
             sort: "company_id",
+            sortValue: (project: Project) => project.company_id,
             holds: "company",
             phone: "caption",
             folded: (project: Project) => projectCompanyCell(project, true),

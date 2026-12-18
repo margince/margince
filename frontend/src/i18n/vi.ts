@@ -7419,7 +7419,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "bulk.ownerPick": "Chọn người chịu trách nhiệm",
   "bulk.assign": "Giao người chịu trách nhiệm",
   "bulk.archive": "Chuyển vào kho lưu trữ",
-  "bulk.titleReassign": "Đổi người phụ trách của {unit} đã chọn?",
+  "bulk.titleReassign": "Đổi người chịu trách nhiệm của {unit} đã chọn?",
   "bulk.titleUndo": "Hoàn tác thay đổi với {unit} này?",
   "bulk.confirmUndo": "Hoàn tác thay đổi",
   "bulk.titleArchive": "Chuyển {unit} đã chọn vào kho lưu trữ?",

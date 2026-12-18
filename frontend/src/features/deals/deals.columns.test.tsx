@@ -153,6 +153,12 @@ describe("the deals table value column", () => {
       }),
     ).toBe(en["state.withheld"]);
   });
+
+  it("orders by the base figure, so a deal no rate prices sorts with the unpriced", () => {
+    const sortValue = columnOf("amount").sortValue;
+    expect(sortValue?.(usd)).toBe(7_200_000);
+    expect(sortValue?.(unpriced)).toBeUndefined();
+  });
 });
 
 describe("a deal's row on a phone", () => {

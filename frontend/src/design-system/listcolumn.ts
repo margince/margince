@@ -35,6 +35,11 @@ export type ListColumn<Row> = PhonePlacement & {
   sortLabel?: string;
   /** The count line's words for this order, where they say more than "sorted by" the header. */
   sortWords?: SortWords;
+  /**
+   * The value the server orders by, where the cell can show nothing for a value
+   * that still sorts among the rest. Only null or undefined sorts last.
+   */
+  sortValue?: (row: Row) => string | number | null | undefined;
   /** Right-aligns, and makes the first sort click descending. */
   numeric?: boolean;
   /**

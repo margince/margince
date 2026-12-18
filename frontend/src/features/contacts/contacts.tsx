@@ -270,6 +270,7 @@ function ContactsList({
             // By the company's NAME, walking the same edge the row walked. A
             // reader who may see no employer at all is ordered by none.
             sort: "employer",
+            sortValue: (contact: Contact) => contact.employer?.company_name,
             phone: "caption",
             folded: (contact: Contact) =>
               contact.employer?.company_name ?? null,
@@ -305,7 +306,6 @@ function ContactsList({
           {
             ...signalColumn<Contact>(t, readerZone, contactSignal, {
               key: "lastActivity",
-              sort: "last_activity_at",
             }),
             phone: "end",
           },

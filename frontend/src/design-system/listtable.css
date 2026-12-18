@@ -1089,6 +1089,12 @@
   > td:first-child {
   box-shadow: inset 2px 0 0 var(--accent);
 }
+.lt-table:where(:not(.lt-phonerows))
+  tbody
+  tr:has(> td .lt-select input:checked)
+  > td:first-child:dir(rtl) {
+  box-shadow: inset -2px 0 0 var(--accent);
+}
 
 .lt-rowlink {
   cursor: pointer;

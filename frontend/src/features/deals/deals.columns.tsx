@@ -130,6 +130,14 @@ function companyCell(
   return <EntityRef kind="company" id={id} asText />;
 }
 
+// A withheld company orders the row by nothing, as an absent one does.
+function companySortValue(
+  deal: Deal,
+  field: "company_id" | "partner_company_id",
+): string | null | undefined {
+  return deal.masked_fields?.includes(field) ? null : deal[field];
+}
+
 // The amount's three readings, in one place because both the list and the
 // board draw them. Withheld is not empty: reading a refused amount as an
 // unpriced deal is the defect this cell exists to prevent.
@@ -264,6 +272,7 @@ export function dealColumns(
       key: "company",
       header: t("create.relatedCompany"),
       sort: "company_id",
+      sortValue: (deal) => companySortValue(deal, "company_id"),
       cell: (deal) => companyCell(deal, "company_id"),
       phone: "caption",
       holds: "company",
@@ -275,6 +284,7 @@ export function dealColumns(
       // the funnel shuffled, which is never what somebody sorting by stage
       // means.
       sort: "stage_id",
+      sortValue: (deal) => deal.stage_id,
       cell: (deal) => stageCell(deal, stageLabels),
       phone: "caption",
     },
@@ -285,6 +295,8 @@ export function dealColumns(
       sortLabel: t("deals.amount"),
       numeric: true,
       sort: "amount_minor",
+      // The server orders by the base-currency figure, absent without a rate.
+      sortValue: (deal) => deal.amount_base_minor,
       cell: (deal) => amountCell(deal, locale, recordZone, t),
       phone: "end",
     },
@@ -311,6 +323,7 @@ export function dealColumns(
       header: t("deals.close"),
       holds: "flaggedDate",
       sort: "close_day",
+      sortValue: closeDayOf,
       phone: "caption",
       cell: (deal) => closeCell(deal, locale, recordZone),
     },
@@ -334,7 +347,7 @@ export function dealColumns(
             ? null
             : signal;
         },
-        { key: "last_signal", sort: "last_activity_at" },
+        { key: "last_signal" },
       ),
       phone: "caption",
     },
@@ -349,6 +362,7 @@ export function dealColumns(
       initiallyHidden: true,
       header: t("deal.partnerCompany"),
       sort: "partner_company_id",
+      sortValue: (deal) => companySortValue(deal, "partner_company_id"),
       cell: (deal) => companyCell(deal, "partner_company_id"),
       holds: "company",
     },

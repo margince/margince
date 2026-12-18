@@ -4,8 +4,7 @@
 // The server-backed query dials of a list table: search, sort, filter chips and
 // saved views. The table reports each change upward and the caller re-reads.
 
-import type { ReactNode } from "react";
-import type { SortWords } from "./listcolumn";
+import type { ListColumn } from "./listcolumn";
 import { isBlank } from "./listgrid.marks";
 import {
   type ListChip,
@@ -77,7 +76,7 @@ export function sortOptionsOf(
 export type ListOrder = Readonly<{ column: string } | { words: string }>;
 
 /**
- * The order the rows are in, as the count line names it. An empty value sorts
+ * The order the rows are in, as the count line names it. An absent value sorts
  * last, so a first row without one means no row has one. The rows then stand
  * in the server's order for ties rather than in the column's.
  */
@@ -93,7 +92,7 @@ export function orderOf<Row>(
   if (!column) {
     return sort.value === "" ? wordsOf(sort.unsorted) : undefined;
   }
-  if (sort.ties && first !== undefined && isBlank(column.cell(first))) {
+  if (sort.ties && first !== undefined && sortsLast(column, first)) {
     return { words: sort.ties };
   }
   const direction = sortState(column, sort.value);
@@ -104,7 +103,14 @@ export function orderOf<Row>(
 }
 
 type OrderedColumn<Row> = SortableColumn &
-  Readonly<{ cell: (row: Row) => ReactNode; sortWords?: SortWords }>;
+  Pick<ListColumn<Row>, "cell" | "sortWords" | "sortValue">;
+
+// A blank cell stands for an absent value unless the column says what it sorts by.
+function sortsLast<Row>(column: OrderedColumn<Row>, row: Row): boolean {
+  return column.sortValue
+    ? column.sortValue(row) == null
+    : isBlank(column.cell(row));
+}
 
 function wordsOf(words: string | undefined): ListOrder | undefined {
   return words === undefined ? undefined : { words };

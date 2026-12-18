@@ -153,6 +153,21 @@ describe("the order a count line names", () => {
     );
   });
 
+  it("names the column when the first row's cell is blank but its value sorts", () => {
+    type Scored = Readonly<{ score: number }>;
+    const scored = [
+      {
+        header: "Score",
+        sort: "score",
+        numeric: true,
+        cell: (row: Scored) => (row.score === 0 ? null : row.score),
+        sortValue: (row: Scored) => row.score,
+      },
+    ];
+    const ties = sort("score", { ties: TIES });
+    expect(orderOf(scored, ties, { score: 0 })).toEqual({ column: "Score" });
+  });
+
   it("names the column over a list with no rows yet", () => {
     const ties = sort("-last_activity_at", { ties: TIES });
     expect(orderOf(orderColumns, ties, undefined)).toEqual({
