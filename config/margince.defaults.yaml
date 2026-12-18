@@ -65,6 +65,8 @@ work_dir: .tmp/aitask
 
 activities:
   follow_up_after_days: 2
+  mail_attention: false
+  mail_suggestions: false
   private_mail_requests: true
   share_private_quote_requests: true
 
@@ -100,6 +102,7 @@ auth:
 capture:
   auto_enrich: true
   auto_enrich_daily_cap: 500
+  check_mail_revisions: false
   classify_pass_cap: 500
   confidentiality_pass_cap: 40
   freemail_extra: null
@@ -116,6 +119,7 @@ capture:
   mail_sync_interval_seconds: 120
   max_backfill_months: 0
   owed_classify_pass_cap: 500
+  queue_mail: false
   shared_posture_allowed: false
   signature_enrich: true
   site_read_max_mib: 32

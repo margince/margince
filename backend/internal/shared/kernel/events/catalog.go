@@ -226,6 +226,7 @@ var catalog = map[string]struct {
 	"meeting_invitation.updated":         {activityStreamEntity, 1},
 	"activity.captured":                  {activityStreamEntity, 1},
 	"activity.updated":                   {activityStreamEntity, 1},
+	"activity.mail_attention_changed":    {activityStreamEntity, 1},
 	"activity.archived":                  {activityStreamEntity, 1},
 	// A file's own kind is not a stream §4.1 defines, so the attachment family
 	// rides the activity stream, the table belongs to the activities module,

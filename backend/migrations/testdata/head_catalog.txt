@@ -478,6 +478,38 @@ public.activity_link_suggestion.unit text gen=- def=-
 public.activity_link_suggestion.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.activity_link_suggestion.version bigint NOT NULL gen=- def=1
 public.activity_link_suggestion_pkey CREATE UNIQUE INDEX activity_link_suggestion_pkey ON public.activity_link_suggestion USING btree (id)
+public.activity_mail_assessment acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.activity_mail_assessment.activity_id uuid NOT NULL gen=- def=-
+public.activity_mail_assessment.activity_mail_assessment_activity_id_reader_id_fkey FOREIGN KEY (activity_id, reader_id) REFERENCES capture_import(activity_id, user_id) ON DELETE CASCADE
+public.activity_mail_assessment.activity_mail_assessment_check CHECK (((work_origin = 'machine'::text) OR ((requests = 0) AND (promises = 0))))
+public.activity_mail_assessment.activity_mail_assessment_confidence_check CHECK (((confidence >= (0)::numeric) AND (confidence <= (1)::numeric)))
+public.activity_mail_assessment.activity_mail_assessment_evidence_digest_check CHECK ((evidence_digest ~ '^[0-9a-f]{64}$'::text))
+public.activity_mail_assessment.activity_mail_assessment_model_contract_check CHECK (((length(model_contract) >= 1) AND (length(model_contract) <= 80)))
+public.activity_mail_assessment.activity_mail_assessment_pkey PRIMARY KEY (activity_id, reader_id)
+public.activity_mail_assessment.activity_mail_assessment_policy_check CHECK (((length(policy) >= 1) AND (length(policy) <= 80)))
+public.activity_mail_assessment.activity_mail_assessment_promises_check CHECK (((promises >= 0) AND (promises <= 16)))
+public.activity_mail_assessment.activity_mail_assessment_reason_check CHECK ((reason = ANY (ARRAY['notice'::text, 'acknowledgment'::text, 'decision'::text, 'uncertain'::text, 'corrected'::text, 'cleared'::text])))
+public.activity_mail_assessment.activity_mail_assessment_requests_check CHECK (((requests >= 0) AND (requests <= 16)))
+public.activity_mail_assessment.activity_mail_assessment_unresolved_check CHECK (((unresolved >= 0) AND (unresolved <= 16)))
+public.activity_mail_assessment.activity_mail_assessment_version_check CHECK (((version >= 1) AND (version <= '9007199254740991'::bigint)))
+public.activity_mail_assessment.activity_mail_assessment_work_check CHECK ((work = ANY (ARRAY['work'::text, 'personal'::text, 'automation'::text, 'marketing'::text, 'spam'::text, 'noise'::text, 'unresolved'::text])))
+public.activity_mail_assessment.activity_mail_assessment_work_origin_check CHECK ((work_origin = ANY (ARRAY['machine'::text, 'human'::text, 'delegate'::text, 'unknown'::text])))
+public.activity_mail_assessment.confidence numeric(4,3) NOT NULL gen=- def=-
+public.activity_mail_assessment.evidence_digest text NOT NULL gen=- def=-
+public.activity_mail_assessment.model_contract text NOT NULL gen=- def=-
+public.activity_mail_assessment.policy text NOT NULL gen=- def=-
+public.activity_mail_assessment.promises integer NOT NULL gen=- def=-
+public.activity_mail_assessment.reader_id uuid NOT NULL gen=- def=-
+public.activity_mail_assessment.reason text NOT NULL gen=- def=-
+public.activity_mail_assessment.requests integer NOT NULL gen=- def=-
+public.activity_mail_assessment.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.activity_mail_assessment FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"work": 20000, "policy": 20000, "reason": 20000, "work_origin": 20000, "model_contract": 20000, "evidence_digest": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"evidence_digest":20000,"model_contract":20000,"policy":20000,"reason":20000,"work":20000,"work_origin":20000}')
+public.activity_mail_assessment.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.activity_mail_assessment FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"work": 20000, "policy": 20000, "reason": 20000, "work_origin": 20000, "model_contract": 20000, "evidence_digest": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"evidence_digest":20000,"model_contract":20000,"policy":20000,"reason":20000,"work":20000,"work_origin":20000}')
+public.activity_mail_assessment.unresolved integer NOT NULL gen=- def=-
+public.activity_mail_assessment.updated_at timestamp with time zone NOT NULL gen=- def=now()
+public.activity_mail_assessment.version bigint NOT NULL gen=- def=1
+public.activity_mail_assessment.work text NOT NULL gen=- def=-
+public.activity_mail_assessment.work_origin text NOT NULL gen=- def=-
+public.activity_mail_assessment_pkey CREATE UNIQUE INDEX activity_mail_assessment_pkey ON public.activity_mail_assessment USING btree (activity_id, reader_id)
 public.activity_mail_reference acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.activity_mail_reference.activity_id uuid NOT NULL gen=- def=-
 public.activity_mail_reference.activity_mail_reference_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES activity(id) ON DELETE CASCADE
@@ -2688,6 +2720,7 @@ public.capture_import.home_read_fence_capture_import_removed CREATE TRIGGER home
 public.capture_import.id uuid NOT NULL gen=- def=uuidv7()
 public.capture_import.imported_at timestamp with time zone NOT NULL gen=- def=now()
 public.capture_import.legal_entity_id uuid gen=- def=-
+public.capture_import.mail_due_at timestamp with time zone gen=- def=-
 public.capture_import.posture_at_import text gen=- def=-
 public.capture_import.provider_message_ids text[] NOT NULL gen=- def='{}'::text[]
 public.capture_import.provider_received_at timestamp with time zone gen=- def=-
@@ -2701,6 +2734,7 @@ public.capture_import.verdict_status text gen=- def=-
 public.capture_import_activity_user_key CREATE UNIQUE INDEX capture_import_activity_user_key ON public.capture_import USING btree (activity_id, user_id)
 public.capture_import_burst_idx CREATE INDEX capture_import_burst_idx ON public.capture_import USING btree (user_id, burst_id) WHERE (burst_id IS NOT NULL)
 public.capture_import_connection_activity_key CREATE UNIQUE INDEX capture_import_connection_activity_key ON public.capture_import USING btree (connection_id, activity_id) WHERE (connection_id IS NOT NULL)
+public.capture_import_mail_due CREATE INDEX capture_import_mail_due ON public.capture_import USING btree (mail_due_at, user_id) WHERE (mail_due_at IS NOT NULL)
 public.capture_import_pkey CREATE UNIQUE INDEX capture_import_pkey ON public.capture_import USING btree (id)
 public.capture_import_user_idx CREATE INDEX capture_import_user_idx ON public.capture_import USING btree (user_id, activity_id)
 public.capture_owner_identity acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false

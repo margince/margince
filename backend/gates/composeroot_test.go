@@ -90,8 +90,9 @@ const (
 	// Raised by 1 for the seam that runs a holder's approved share inside the approval's transaction.
 	// Raised by 1 for the file that names the records a handover left behind.
 	// Raised by 1 for the data task that merges a booked meeting's calendar copies.
+	// Raised by 3 for the reader worker, model route and its recorded replay.
 	// Raised by 1 for the promise audience adapter.
-	composeRootProductionFiles = 1_442
+	composeRootProductionFiles = 1_445
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -158,9 +159,10 @@ const (
 	// Raised by 2 for the mail share cases: the ask, the answer, and the evidence an approval stands on.
 	// Raised by 1 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
 	// Raised by 2 for the Home certification case and the Home review's cost budget.
+	// Raised by 3 for the capture replay, route and revision integration cases.
 	// Raised by 1 for the follow-up task that names its mail.
 	// Raised by 1 for the promise audience integration test.
-	composeRootTestFiles = 1_987
+	composeRootTestFiles = 1_990
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -393,9 +395,10 @@ const (
 	// Raised by 6 for the held-conversation answers on the task seam and the question's close in the thread-audience decision.
 	// Raised by 192 for the data task that merges a booked meeting's calendar copies and the fold seam that serves it.
 	// Raised by 25 for independent daily mail retention and the outcome of a superseded Home review.
+	// Reader scheduling and the two stages measured by the mail case.
 	// Raised by 3 for the follow-up task that names its mail.
 	// Raised by 37 for the read that tells a promise owed outside the company from one between colleagues.
-	composeRootProductionLines = 239_519
+	composeRootProductionLines = 239_930
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -552,9 +555,10 @@ const (
 	// Raised by 260 for the Home certification case, its answer keys and the Home review's cost budget.
 	// Raised by 6 for the census line that leaves a retired task source to its own repair test.
 	// Raised by 24 to exercise sender checks and retention against the same mail.
+	// Reader permissions, revision races and offline routing comparisons.
 	// Raised by 36 for the follow-up task that names its mail.
 	// Raised by 205 test lines for the promise audience cases and the source-line label.
-	composeRootTestLines = 377_573
+	composeRootTestLines = 378_211
 )
 
 // A read under these floors stopped early or read the wrong place, and would

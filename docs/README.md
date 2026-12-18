@@ -314,6 +314,7 @@ A generated page, and each `perfbench/` record, says so in its first line. Do no
 
 #### Capture, messages and privacy
 
+- [Mail review](explanation/mail-assessment.md) and [old mail](explanation/mail-assessment-history.md) cover who can change a message.
 - [capture-connectors.md](explanation/capture-connectors.md): how mail and chat come in.
 - [ingress-gate-and-auto-capture.md](explanation/ingress-gate-and-auto-capture.md): what happens to a
   message once it is in, and where AI helps.

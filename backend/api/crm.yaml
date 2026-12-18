@@ -10276,6 +10276,31 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /activities/{id}/mail-attention:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Activities]
+      operationId: setMailAttention
+      x-mcp-tool: { verb: set_mail_attention, router: change_activities, action: mail_attention, tier: auto_execute, scope: write, served_by: route }
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      summary: Correct the importing reader's private attention category for one email.
+      description: |
+        Read mail_attention from the email presentation first. Return its digest and version
+        unchanged. Use clear to withdraw a choice and leave the message undecided. A correction
+        never changes access, archives mail, creates work or changes another reader's choice.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetMailAttentionRequest' }
+      responses:
+        '204': { description: "The reader's private decision was recorded." }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /activities/{id}/mail-share-request:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -50659,6 +50684,30 @@ components:
         settlement, and the events read from a conversation) is read only from a `complete` mail
         body.
 
+    SetMailAttentionRequest:
+      type: object
+      additionalProperties: false
+      required: [digest, version, category]
+      properties:
+        digest: { type: string, minLength: 64, maxLength: 64, pattern: '^[0-9a-f]{64}$', description: Opaque evidence revision for this reader. }
+        version: { type: integer, format: int64, minimum: 0, description: The reader's current decision version. }
+        category:
+          type: string
+          enum: [work, personal, automation, marketing, spam, noise, clear]
+    MailAttention:
+      type: object
+      additionalProperties: false
+      required: [digest, version, category, reason, origin, fresh, can_correct, requests, promises]
+      properties:
+        digest: { type: string, minLength: 64, maxLength: 64, pattern: '^[0-9a-f]{64}$', description: Opaque evidence revision for this reader. }
+        version: { type: integer, format: int64, minimum: 0, description: The reader's current decision version. }
+        category: { type: string, enum: [work, personal, automation, marketing, spam, noise, unresolved], x-extensible-enum: true }
+        origin: { type: string, enum: [machine, human, delegate, unknown], x-extensible-enum: true }
+        reason: { type: string, enum: [notice, acknowledgment, decision, uncertain, corrected, cleared], x-extensible-enum: true }
+        fresh: { type: boolean }
+        can_correct: { type: boolean }
+        requests: { type: integer, minimum: 0, maximum: 16 }
+        promises: { type: integer, minimum: 0, maximum: 16 }
     EmailPresentation:
       type: object
       x-email-presentation: entry
@@ -50671,6 +50720,7 @@ components:
         no parties, no attachments, no thread, no reason, no member names.
       required: [id, lifecycle, occurred_at, occurred_precision, summary, access, version, from, to, cc, bcc, attachments, links, bcc_withheld, can_reply, can_forward, can_relink]
       properties:
+        mail_attention: { $ref: '#/components/schemas/MailAttention' }
         id: { type: string, format: uuid }
         lifecycle:
           type: string
