@@ -221,14 +221,24 @@ func unitMailHooks(h extension.MailHooks) *crmcontracts.ComposedExtensionMailHoo
 	return out
 }
 
-// unitChatHooks is what of each captured chat message the unit's hooks read, or
-// nil for a unit with no hook. The manifest records the same declaration.
+// unitChatHooks is what of each captured chat message and recap the unit's
+// hooks read, or nil for a unit with no hook. The manifest records the same
+// declaration.
 func unitChatHooks(h extension.ChatHooks) *crmcontracts.ComposedExtensionChatHooks {
 	recap := h.RecapInput != nil || h.RecapOutput != nil
 	if h.Counterparty == nil && !recap {
 		return nil
 	}
-	reads := extension.ChatViewReads()
+	var reads []string
+	if h.Counterparty != nil {
+		reads = extension.ChatViewReads()
+	}
+	if recap {
+		reads = append(reads, "recap_record")
+	}
+	if h.RecapOutput != nil {
+		reads = append(reads, "recap_note")
+	}
 	out := &crmcontracts.ComposedExtensionChatHooks{
 		Counterparty: h.Counterparty != nil, Recap: recap,
 		Reads:          make([]crmcontracts.ComposedExtensionChatHooksReads, len(reads)),

@@ -321,7 +321,11 @@ func TestExtensionInventoryNamesAUnitsChatHooks(t *testing.T) {
 		t.Fatal("the inventory does not name the unit's chat hooks")
 	}
 	if hooks.Counterparty || !hooks.Recap || hooks.TextCharacters != extension.ChatTextCharacters ||
-		!slices.Equal(hooks.Reasons, []string{"known_vendor", "vendor"}) || len(hooks.Reads) != 4 {
-		t.Errorf("chat hooks = %+v, want the recap hook, both reasons sorted and four reads", *hooks)
+		!slices.Equal(hooks.Reasons, []string{"known_vendor", "vendor"}) {
+		t.Errorf("chat hooks = %+v, want the recap hook and both reasons sorted", *hooks)
+	}
+	// A recap-only unit never reads a chat message, so none is listed.
+	if len(hooks.Reads) != 1 || hooks.Reads[0] != "recap_record" {
+		t.Errorf("reads = %v, want only the recap record", hooks.Reads)
 	}
 }

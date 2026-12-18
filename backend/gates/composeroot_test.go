@@ -390,7 +390,8 @@ const (
 	// Raised by 227 for the Home certification case, the reviewer's "Not right" read, the Deal Room source name and the review's priced output.
 	// Raised by 6 for the held-conversation answers on the task seam and the question's close in the thread-audience decision.
 	// Raised by 192 for the data task that merges a booked meeting's calendar copies and the fold seam that serves it.
-	composeRootProductionLines = 239_454
+	// Raised by 31 for the chat hook rows of the extension inventory.
+	composeRootProductionLines = 239_485
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -545,7 +546,8 @@ const (
 	// Raised by 74 for the replay, cap and unreadable-record cases of the handover list.
 	// Raised by 10 for reuse and rejection of saved Home reads.
 	// Raised by 260 for the Home certification case, its answer keys and the Home review's cost budget.
-	composeRootTestLines = 377_302
+	// Raised by 28 for the chat hook case of the extension inventory.
+	composeRootTestLines = 377_330
 )
 
 // A read under these floors stopped early or read the wrong place, and would

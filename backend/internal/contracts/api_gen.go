@@ -8172,10 +8172,12 @@ func (e CompanyVatCheckStatus) Valid() bool {
 
 // Defines values for ComposedExtensionChatHooksReads.
 const (
-	ComposedExtensionChatHooksReadsChannel  ComposedExtensionChatHooksReads = "channel"
-	ComposedExtensionChatHooksReadsProvider ComposedExtensionChatHooksReads = "provider"
-	ComposedExtensionChatHooksReadsSender   ComposedExtensionChatHooksReads = "sender"
-	ComposedExtensionChatHooksReadsText     ComposedExtensionChatHooksReads = "text"
+	ComposedExtensionChatHooksReadsChannel     ComposedExtensionChatHooksReads = "channel"
+	ComposedExtensionChatHooksReadsProvider    ComposedExtensionChatHooksReads = "provider"
+	ComposedExtensionChatHooksReadsRecapNote   ComposedExtensionChatHooksReads = "recap_note"
+	ComposedExtensionChatHooksReadsRecapRecord ComposedExtensionChatHooksReads = "recap_record"
+	ComposedExtensionChatHooksReadsSender      ComposedExtensionChatHooksReads = "sender"
+	ComposedExtensionChatHooksReadsText        ComposedExtensionChatHooksReads = "text"
 )
 
 // Valid indicates whether the value is a known member of the ComposedExtensionChatHooksReads enum.
@@ -8184,6 +8186,10 @@ func (e ComposedExtensionChatHooksReads) Valid() bool {
 	case ComposedExtensionChatHooksReadsChannel:
 		return true
 	case ComposedExtensionChatHooksReadsProvider:
+		return true
+	case ComposedExtensionChatHooksReadsRecapNote:
+		return true
+	case ComposedExtensionChatHooksReadsRecapRecord:
 		return true
 	case ComposedExtensionChatHooksReadsSender:
 		return true
@@ -48039,7 +48045,7 @@ type ComposedExtensionChatHooks struct {
 	// Counterparty True when the unit may narrow how core files a chat message under its sender.
 	Counterparty bool `json:"counterparty"`
 
-	// Reads The parts of every captured chat message the counterparty hook reads.
+	// Reads What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the linked record's name for a recap hook, and the recap note for an output hook.
 	Reads []ComposedExtensionChatHooksReads `json:"reads"`
 
 	// Reasons The reason keys the unit's answers may give, sorted.
@@ -48048,7 +48054,7 @@ type ComposedExtensionChatHooks struct {
 	// Recap True when the unit may add facts to a channel recap or adjust the recap note.
 	Recap bool `json:"recap"`
 
-	// TextCharacters How many characters of the message's text a hook reads.
+	// TextCharacters How many characters of a chat message's text the counterparty hook reads.
 	TextCharacters int `json:"text_characters"`
 }
 

@@ -125,6 +125,10 @@ function UnitChatReads({ hooks }: Readonly<{ hooks: ChatHooks }>) {
         return plural("extAccess.chat.text", hooks.text_characters, {
           count: formatNumber(hooks.text_characters, locale),
         });
+      case "recap_record":
+        return t("extAccess.chat.recapRecord");
+      case "recap_note":
+        return t("extAccess.chat.recapNote");
       default:
         return read;
     }
@@ -134,7 +138,6 @@ function UnitChatReads({ hooks }: Readonly<{ hooks: ChatHooks }>) {
       {hooks.reads.map((read) => (
         <li key={read}>{label(read)}</li>
       ))}
-      {hooks.recap ? <li>{t("extAccess.chat.recap")}</li> : null}
     </ul>
   );
 }
