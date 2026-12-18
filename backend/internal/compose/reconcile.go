@@ -458,7 +458,7 @@ func followUpAlreadyFiled(ctx context.Context, tx pgx.Tx, proposal deals.FollowU
 
 // followUpSourceID names one follow-up by its deal and the interaction behind it.
 func followUpSourceID(proposal deals.FollowUpProposal) string {
-	return proposal.DealID.String() + "/" + proposal.EvidenceActivityID.String()
+	return provenance.FollowUpSourceID(proposal.DealID.UUID, proposal.EvidenceActivityID.UUID)
 }
 
 // followUpTaskInput is the task the overnight pass files on a deal. The pass
@@ -472,6 +472,7 @@ func followUpTaskInput(
 	}
 	subject, body := proposal.Subject, proposal.Body
 	sourceSystem := provenance.OvernightReconcileSource
+	evidence := proposal.EvidenceActivityID.UUID
 	return activities.LogActivityInput{
 		Kind:         string(crmcontracts.ActivityKindTask),
 		SystemText:   metadata,
@@ -481,6 +482,8 @@ func followUpTaskInput(
 		SourceSystem: &sourceSystem,
 		SourceID:     &sourceID,
 		Source:       provenance.OvernightReconcileSource,
-		Links:        []activities.ActivityLinkInput{{EntityType: string(recordTypeDeal), EntityID: proposal.DealID.UUID}},
+		// The mail the quiet deal followed, so the task can draft a reply in its thread.
+		SourceActivityID: &evidence,
+		Links:            []activities.ActivityLinkInput{{EntityType: string(recordTypeDeal), EntityID: proposal.DealID.UUID}},
 	}, nil
 }

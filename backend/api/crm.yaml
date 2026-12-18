@@ -68315,6 +68315,18 @@ components:
           items: { type: string, enum: [share, keep_private, not_about_deal], x-extensible-enum: true }
         business_reply:
           $ref: '#/components/schemas/ActivityBusinessReply'
+        follow_up_mail_id:
+          type: [string, 'null']
+          format: uuid
+          readOnly: true
+          description: >-
+            Task only. The sent mail a follow-up task from the overnight review can draft its
+            reply on. Present only while that mail is still the newest one the reader may read
+            in its thread, nobody has answered it, and it is filed on the task's deal. Absent
+            for a source that is not a mail, a mail someone answered, one refiled on another
+            deal, an archived or restricted one, and one the reader may not read. A client
+            drafts the follow-up as a reply on this mail when it is present, and otherwise as
+            a new mail on the task's deal.
         source:
           type: string
           description: >-
