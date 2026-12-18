@@ -336,7 +336,8 @@ func TestHomeReviewReadsALeadsReplyAsTheAnswerToOurMail(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			payload := reviewPayloadAfterLeadMail(t, replied)
-			if waiting := strings.Contains(payload, "no reply visible"); waiting == replied {
+			// The goal text also says "no reply visible", so read the sent fact's own line.
+			if waiting := strings.Contains(payload, "; no reply visible:"); waiting == replied {
 				t.Errorf("%s mail to a lead: the review reads it as waiting = %t", name, waiting)
 			}
 		})

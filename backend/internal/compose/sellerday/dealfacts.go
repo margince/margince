@@ -38,12 +38,8 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		return nil, err
 	}
 	keys := make([]ids.UUID, 0, len(portfolio))
-	var owners []ids.UserID
 	for _, d := range portfolio {
 		keys = append(keys, d.ID)
-		if d.OwnerID != nil && *d.OwnerID != reader {
-			owners = append(owners, ids.From[ids.UserKind](*d.OwnerID))
-		}
 	}
 	notRight, err := s.notRightOf(ctx, tx, reader, now, keys)
 	if err != nil {
@@ -62,14 +58,7 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		return nil, err
 	}
 	in.Partial = in.Partial || moreMeetings
-	for _, history := range touches {
-		for _, a := range history.Activities {
-			if a.Kind == crmcontracts.ActivityKindTask && a.AssigneeId != nil && ids.UUID(*a.AssigneeId) != reader && (a.IsDone == nil || !*a.IsDone) {
-				owners = append(owners, ids.From[ids.UserKind](ids.UUID(*a.AssigneeId)))
-			}
-		}
-	}
-	names, err := identity.SeatNamesTx(ctx, tx, owners)
+	names, err := identity.SeatNamesTx(ctx, tx, dealColleagues(portfolio, touches, reader))
 	if err != nil {
 		return nil, err
 	}
@@ -93,6 +82,25 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		noted = append(noted, dealNote{d.ID, note})
 	}
 	return markFiledMail(ctx, tx, noted, mail, now)
+}
+
+// dealColleagues lists the seats the deal facts name besides the reader: each
+// deal's owner and each open task's assignee.
+func dealColleagues(portfolio []deals.HomeDeal, touches map[ids.UUID]activities.DealActivityList, reader ids.UUID) []ids.UserID {
+	var seats []ids.UserID
+	for _, d := range portfolio {
+		if d.OwnerID != nil && *d.OwnerID != reader {
+			seats = append(seats, ids.From[ids.UserKind](*d.OwnerID))
+		}
+	}
+	for _, history := range touches {
+		for _, a := range history.Activities {
+			if a.Kind == crmcontracts.ActivityKindTask && a.AssigneeId != nil && ids.UUID(*a.AssigneeId) != reader && (a.IsDone == nil || !*a.IsDone) {
+				seats = append(seats, ids.From[ids.UserKind](ids.UUID(*a.AssigneeId)))
+			}
+		}
+	}
+	return seats
 }
 
 // notRightOf reads the reader's "Not right" reasons by deal, when a reader of
