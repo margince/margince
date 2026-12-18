@@ -13,8 +13,8 @@ describe("clearAll", () => {
       scopeKey: "",
       own: {
         chips: [
-          { key: "home_state", label: "State", options: [] },
-          { key: "home_next", label: "Next", options: [] },
+          { key: "home_state", label: "State", allLabel: "Any", options: [] },
+          { key: "home_next", label: "Next", allLabel: "Any", options: [] },
         ],
         chosen: { home_state: "stalled" },
         onChange: onOwnChange,
