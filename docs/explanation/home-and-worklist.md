@@ -53,8 +53,7 @@ checks the same counters as Home and reuses a saved review only while the eviden
 
 The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. The
 Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out.
-
-When work changes, Home shows the last advice and its time until the next review.
+Account owners can reuse routine briefs that day if the same cited evidence is over a week old. New deal activity replaces old advice even without a summary. Home keeps the last review time.
 
 If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It leaves the advice
 blank until the next review. During a burst of erasures, the worker can wait up to ten minutes before an hourly update.

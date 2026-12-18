@@ -57971,6 +57971,7 @@ export interface components {
             /** @description What an admin still has to set before the unit can work: each company secret the unit declares that holds no value, then each OAuth app it declares with no stored client. Empty means the unit is ready. Worked out on each read from the declaration and the stored values; nothing about it is stored. Each part needs the caller's right to read that setting: admin for a company secret, capture_settings.read for an OAuth app. A part the caller may not read is left out. The field is absent when that hides a part and nothing visible is missing, and from an older server. */
             setup_missing?: components["schemas"]["ComposedExtensionSetupItem"][];
             mail_hooks?: components["schemas"]["ComposedExtensionMailHooks"];
+            chat_hooks?: components["schemas"]["ComposedExtensionChatHooks"];
         };
         /** @description One piece of setup a composed unit still needs. */
         ComposedExtensionSetupItem: {
@@ -57992,6 +57993,19 @@ export interface components {
             reads: ("subject" | "addresses" | "body")[];
             /** @description How many characters of the mail's text a hook reads. */
             body_characters: number;
+            /** @description The reason keys the unit's answers may give, sorted. */
+            reasons: string[];
+        };
+        /** @description The unit's chat-capture hooks and what of each captured chat message they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider. */
+        ComposedExtensionChatHooks: {
+            /** @description True when the unit may narrow how core files a chat message under its sender. */
+            counterparty: boolean;
+            /** @description True when the unit may add facts to a channel recap or adjust the recap note. */
+            recap: boolean;
+            /** @description What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the provider, channel name and linked record for a recap hook (`recap_record`), and the recap note so far for an output hook (`recap_note`). */
+            reads: ("provider" | "channel" | "sender" | "text" | "recap_record" | "recap_note")[];
+            /** @description How many characters of a chat message's text the counterparty hook reads. */
+            text_characters: number;
             /** @description The reason keys the unit's answers may give, sorted. */
             reasons: string[];
         };
