@@ -75,8 +75,8 @@ export type CreateField = BoxHints & {
     | "repeatable"
     | "textarea";
   required?: boolean;
-  // What a new form holds in this field, for a caller that opens it filled
-  // from a record the reader is already on, or the board stage it came from.
+  // What a new form holds in this field. A caller sets it from the record the
+  // reader is on, or from the board stage the form was opened in.
   initial?: string;
   options?: CreateFieldOption[];
   // A required select whose few options all stay in view as one segmented row,
