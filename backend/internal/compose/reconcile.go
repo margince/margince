@@ -473,7 +473,7 @@ func followUpTaskInput(
 	subject, body := proposal.Subject, proposal.Body
 	sourceSystem := provenance.OvernightReconcileSource
 	var evidence *ids.UUID
-	if !proposal.EvidenceActivityID.UUID.IsZero() {
+	if !proposal.EvidenceActivityID.IsZero() {
 		evidence = &proposal.EvidenceActivityID.UUID
 	}
 	return activities.LogActivityInput{
