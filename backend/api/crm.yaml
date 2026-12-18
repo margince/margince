@@ -92346,6 +92346,7 @@ components:
             id: { type: string, format: uuid }
             name: { type: string }
         expected_close_date: { type: string, format: date, description: 'Confirmed forecast only. A task deadline is separate.' }
+        expected_close_past: { type: boolean, description: 'Whether the confirmed close day has passed for the deal owner. Omitted without a visible confirmed date.' }
         stage_label: { type: [string, 'null'] }
         win_probability_source: { type: string, enum: [stage, human, margince], x-extensible-enum: true, description: 'Source of the forecast at review time.' }
         win_chance: { $ref: '#/components/schemas/DealWinChance' }

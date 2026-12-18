@@ -58384,7 +58384,10 @@ type HomeDealRow struct {
 
 	// ExpectedCloseDate Confirmed forecast only. A task deadline is separate.
 	ExpectedCloseDate *openapi_types.Date `json:"expected_close_date,omitempty"`
-	Id                openapi_types.UUID  `json:"id"`
+
+	// ExpectedClosePast Whether the confirmed close day has passed for the deal owner. Omitted without a visible confirmed date.
+	ExpectedClosePast *bool              `json:"expected_close_past,omitempty"`
+	Id                openapi_types.UUID `json:"id"`
 
 	// MailCoveragePartial True when mail capture of this deal is partial, which is never read as silence of the buyer.
 	MailCoveragePartial bool `json:"mail_coverage_partial"`
