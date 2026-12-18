@@ -74,7 +74,9 @@ describe("MeetingChange", () => {
     expect(screen.getByText("Updated invitation")).toBeInTheDocument();
     expect(screen.getByText("Canceled")).toBeInTheDocument();
     expect(container.querySelector(".meetingchange--canceled")).not.toBeNull();
-    expect(container.querySelector(".meetingchange__date--off")).not.toBeNull();
+    expect(
+      container.querySelector('.datetile[data-look="off"]'),
+    ).not.toBeNull();
     expect(container.querySelector(".meetingchange__changes")).toBeNull();
   });
 

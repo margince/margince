@@ -4,6 +4,7 @@
 import { Phone } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 import {
+  groupedPhone,
   type MessengerUris,
   messengerUris,
   telUri,
@@ -22,6 +23,7 @@ type CallActionProps = { record: CallRecord } & (
   | {
       appearance: "value";
       number: string;
+      /** Defaults to the number spaced for reading; the `tel:` keeps its digits. */
       children?: ReactNode;
       className?: string;
       /** What a refused number wears instead of the link's class. */
@@ -114,7 +116,7 @@ function numberValue(
   href: string | null,
   onClick: ((event: MouseEvent<HTMLAnchorElement>) => void) | undefined,
 ) {
-  const body = props.children ?? props.number;
+  const body = props.children ?? groupedPhone(props.number);
   if (!href) {
     return <span className={props.textClassName}>{body}</span>;
   }

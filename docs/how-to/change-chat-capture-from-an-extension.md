@@ -49,4 +49,4 @@ Both hooks need a declared reason when they change something, run in unit-name o
 
 ## What the operator sees
 
-The unit's `manifest.generated.json` names the hooks under `chat_hooks`: which are set, what each reads, the number of characters of text and the declared reasons. `make gen` refuses reasons the server would refuse at start.
+The Extensions and access screen lists a unit with a chat hook under "Reads from chat capture". A counterparty hook shows the provider, the conversation key, the sender's name and the number of characters of text. A recap hook shows the provider, the channel's name and the linked record, and a recap output hook also shows the recap note so far. The unit's `manifest.generated.json` names the hooks under `chat_hooks`: which are set, what each reads, the number of characters of text and the declared reasons. `make gen` refuses reasons the server would refuse at start.

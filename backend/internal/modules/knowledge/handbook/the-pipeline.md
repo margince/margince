@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/deals backend/internal/modules/deals/deal_advance.go backend/internal/modules/deals/lossreason.go backend/internal/modules/deals/pipeline.go backend/internal/modules/deals/stages.go backend/internal/modules/deals/stagemoveverdict.go backend/internal/modules/deals/closedatesweep.go backend/internal/modules/deals/health.go -->
+<!-- describes: frontend/src/features/deals frontend/src/design-system/dealcard.tsx backend/internal/modules/deals/deal_advance.go backend/internal/modules/deals/lossreason.go backend/internal/modules/deals/pipeline.go backend/internal/modules/deals/stages.go backend/internal/modules/deals/stagemoveverdict.go backend/internal/modules/deals/closedatesweep.go backend/internal/modules/deals/health.go -->
 # The pipeline: how a deal moves
 
 The pipeline in Margince is the ladder of stages every deal moves through. Deals live under **Deals** in the sidebar. That screen lists them as a **Table**, or shows them as a **Board** with one column per stage. The **Pipeline** picker on that screen names which ladder you are looking at. See [Deal billing](deal-billing.md) for start dates and payment months.
@@ -16,9 +16,9 @@ To move a deal to another stage in Margince, open the deal from **Deals** and pr
 The move is saved at once, with no save button. The note names the stage and the probability the deal now has ("Moved to Proposal · probability now 40%"). **Undo** on the note moves the deal back to the stage it came from. The menu works with the keyboard and on a touch screen. Also called: advance a deal, change deal stage, progress an opportunity.
 
 ### How do I move several deals to a stage at once?
-To move many deals at once, tick them on the **Deals** list and use **Move to stage** in the bar that appears.
+To move many deals at once, tick them on the **Deals** list and pick a stage in the bar that appears.
 1. On **Deals**, tick the box of each deal.
-2. Choose **Move to stage**, then **Pick a stage**, then **Move**.
+2. Pick an open stage under **Choose stage**, then choose **Move**.
 
 This offers open stages only, and skips deals already on that stage. A note then says how many moved and how many were already there. When every ticked deal is already there, nothing moves and the ticks stay. You cannot win or lose many deals at once: close each one on its own page. Only open deals that are not archived have a box to tick. Also called: bulk edit, mass update deal stage.
 
@@ -365,9 +365,9 @@ A deal is single-threaded when you have exchanged messages with only one contact
 
 ## What a deal card shows
 
-A deal card leads with the deal's name, with the company's name under it, then the owner's picture and the **…** menu. The picture is left out when every deal on the board has one owner, as on **Mine**. Next comes the deal's value with its win probability. A value you may not see shows as dots.
+A deal card leads with the deal's name, with the company's name under it, then the owner's picture and the **…** menu. The picture is left out when every deal on the board has one owner, as on **Mine**. Next comes the deal's value with its win probability. A value or company you may not see shows a sign with a line through it, as a list does. Hold the mouse over it to read "Hidden for your role".
 
-At the end of that line is one warning, or the close date. A stalled deal shows the days since its last activity, such as "Stalled · 64d idle". Else a deal past its close date shows the days since that date, such as "Overdue 5d". Else the card shows the day the deal is expected to close. An open deal with no close date shows nothing there.
+At the end of that line is one warning, or the close date. A stalled deal shows the days since its last activity, such as "Stalled, idle 64 days". Else a deal past its close date shows the days since that date, such as "Overdue 5 days". Else the card shows the day the deal is expected to close. An open deal with no close date shows nothing there.
 
 A line of flags follows only when something needs you: **single-threaded**, and when mail last moved. Last, under a line, comes the one contact to reach. It shows the name, **+N** for more contacts on the deal, their buying role, and a button to write an email. The contact is the deal's champion first, then the economic buyer, then other roles; you see only contacts you may see. **Deal summary** and **Add task** are in the **…** menu.
 

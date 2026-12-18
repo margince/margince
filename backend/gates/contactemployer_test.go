@@ -22,7 +22,7 @@ func TestEveryContactInsertResolvesItsEmployer(t *testing.T) {
 	t.Parallel()
 	writers := 0
 	for _, path := range contactWriterSources(t) {
-		if strings.HasSuffix(path, "_test.go") || path == "internal/compose/integration/seed.go" {
+		if strings.HasSuffix(path, "_test.go") || path == "internal/compose/integration/recordfixture/rows.go" {
 			continue
 		}
 		body, err := gatekit.ReadText(path)

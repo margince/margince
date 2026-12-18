@@ -43,6 +43,7 @@ var gradingRuleOwners = []ruleOwner{
 		"judgeBand", "marginsOver", "lowerVerdict", "verdictRank", "majorityOf", "judgeMedianAndMin", "medianOf",
 		"caseVerdict", "caseMechanicalBand", "caseJudgeBand",
 	}},
+	{"interval/wilson.go", []string{"Wilson"}},
 	{"stats.go", []string{"wilsonBounds", "meanBounds", "meanAndSD", "tQuantile"}},
 	{"adaptive.go", []string{"runRounds", "roundsOf", "firstRunCounts", "nextRunCounts", "caseBorderline", "poolUndecided", "extendsCase"}},
 	{"run.go", []string{"runEntry"}},
@@ -198,7 +199,7 @@ func indexPackage(t *testing.T, fset *token.FileSet) packageIndex {
 // every record.
 func TestTheGradingRuleDigestCoversWhatGradingCallsAndNothingMore(t *testing.T) {
 	_, names := gradingRuleClosure(t)
-	for _, want := range []string{"shortOnlyOfScores", "asFloats", "VerdictCertified"} {
+	for _, want := range []string{"Wilson", "shortOnlyOfScores", "asFloats", "VerdictCertified"} {
 		if !slices.Contains(names, want) {
 			t.Errorf("the digest does not cover %s, which grading uses", want)
 		}
@@ -287,7 +288,12 @@ type ruleExtension struct {
 	rule, from, to, reason string
 }
 
-var gradingRuleExtensions = []ruleExtension{}
+var gradingRuleExtensions = []ruleExtension{{
+	rule:   "grading-rule-14",
+	from:   "72096ff0d67b9a4c945a86902c72639577cf87ea27c6b6417ba3c28e581b9afc",
+	to:     "1c3705ddc202ca7f0adcb7167b2bfaa6886dc0b4ac4eca409b490e697548aa4d",
+	reason: "The same Wilson calculation now also serves two-sided email reports. Every certification still passes the identical one-sided quantile and its compile-time square, with the same expression order. No stored certification uses the new quantile.",
+}}
 
 // extendedDigest is the digest the golden's version accepts once every
 // extension recorded for that version is applied in order.

@@ -137,24 +137,6 @@ func (s *Service) optionalLanes(
 			into: &out.Meetings, count: &out.Counts.Meetings,
 		},
 		{
-			name: "meetings_unreported", bound: s.meetingsAwaitingOutcome != nil,
-			read: func() ([]crmcontracts.AttentionItem, error) {
-				// The window ENDS at the reader's own moment, which is where the
-				// lane above begins, so a meeting is on exactly one of the two
-				// and never on both. Only the upper bound does that work.
-				//
-				// The lower bound is a fortnight back rather than this morning.
-				// The two lanes ask opposite questions and only one of them is
-				// about today: what is still ahead expires at midnight, and what
-				// nobody has closed off does not. Opening this window at the
-				// day's start made an unanswered meeting disappear overnight
-				// with its status still unset and nothing left to raise it.
-				over, err := s.meetingsOwingAnOutcome(ctx, asOf)
-				return renderEach(over, meetingAwaitingOutcomeItem), err
-			},
-			into: &out.MeetingsUnreported, count: &out.Counts.MeetingsUnreported,
-		},
-		{
 			name: "at_risk", bound: s.atRisk != nil,
 			read: func() ([]crmcontracts.AttentionItem, error) {
 				return s.readRisk(ctx, out)

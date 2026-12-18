@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package activities
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/config"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+func TestMailAssessmentOwnerIsolation(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	store := storeKnowing(e)
+	owner := e.chatSeat(e.rep, true, principal.SeatFull)
+	other := e.chatSeat(e.other, true, principal.SeatFull)
+	id := e.waitingFrom(t, "Review the offer", "buyer@customer.test", e.buyer(t))
+	add := func(user ids.UUID, posture string) {
+		e.exec(t, `INSERT INTO capture_import(activity_id,user_id,posture_at_import) VALUES (@id,@user,@posture)`, pgx.NamedArgs{"id": id, "user": user, "posture": posture})
+	}
+	add(e.rep, "classified")
+	if _, err := store.MailSnapshot(other, id); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("non-owner: %v", err)
+	}
+	add(e.other, "held")
+	read := func() MailSnapshot {
+		t.Helper()
+		s, err := store.MailSnapshot(owner, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	start := read()
+	key := MailDecisionKey{Digest: start.Evidence.Digest}
+	predicted := MailAssessment{Work: "work", Origin: "machine", Reason: "decision", Confidence: 95}
+	for range 2 {
+		if err := store.SaveMailPrediction(owner, id, key, predicted); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := read(); got.Version != 1 || !got.Decision.Fresh || got.Decision.Work != "work" {
+		t.Fatalf("redelivery: %+v", got.Decision)
+	}
+	var events int
+	if err := e.owner.QueryRow(t.Context(), `SELECT count(*) FROM event_outbox o JOIN audit_log a ON a.id::text=o.envelope #>> '{trace,audit_log_id}'
+ WHERE o.envelope->>'type'='activity.mail_attention_changed' AND a.entity_id::text=@id
+ AND a.entity_type='activity_mail_assessment' AND coalesce(o.envelope->'entity'->>'id','') IN ('','00000000-0000-0000-0000-000000000000')`, pgx.StrictNamedArgs{"id": start.ImportID.String()}).Scan(&events); err != nil || events != 1 {
+		t.Fatalf("private correction events %d (%v)", events, err)
+	}
+	second, err := store.MailSnapshot(other, id)
+	if err != nil || second.Version != 0 || second.Evidence.Digest == key.Digest {
+		t.Fatalf("seat isolation: %v", err)
+	}
+	if err := store.SaveMailPrediction(other, id, key, predicted); !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatalf("cross-seat: %v", err)
+	}
+	key.Version = 1
+	if err := store.CorrectMailWork(owner, id, key, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.SaveMailPrediction(owner, id, key, predicted); !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatalf("late answer: %v", err)
+	}
+	if err := store.CorrectMailWork(owner, id, key, new("spam")); !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatalf("stale edit: %v", err)
+	}
+	if _, err := read().admit(MailDecisionKey{Digest: key.Digest, Version: 2}, MailAssessment{Origin: "delegate"}); !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatal("agent could override owner clear")
+	}
+	if err := store.CorrectReplyVerdict(owner, id, nil); err != nil {
+		t.Fatal(err)
+	}
+	e.exec(t, `UPDATE activity SET body='New offer',version=version+1 WHERE id=@id`, pgx.NamedArgs{"id": id})
+	changed := read()
+	if changed.Decision.Origin != "human" || changed.Decision.Reason != "cleared" || changed.Decision.Fresh || !changed.HumanReply || changed.Version != 2 {
+		t.Fatalf("cleared judgment lost: %+v human reply %t", changed.Decision, changed.HumanReply)
+	}
+	if err := store.SaveMailPrediction(owner, id, MailDecisionKey{Digest: changed.Evidence.Digest, Version: 2}, predicted); !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatalf("overrode human clear: %v", err)
+	}
+}
+
+func TestMailAssessmentReviewAndRollback(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	store := hiddenStore(e)
+	id := e.seedPersonalWait(t, "Can you check?", e.buyer(t))
+	e.exec(t, `INSERT INTO capture_import(activity_id,user_id) VALUES (@id,@reader)`, pgx.NamedArgs{"id": id, "reader": e.rep})
+	reg, err := config.NewRegistry([]config.Any{ShowMailAttention, ShowMailSuggestions})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Load(reg, config.Sources{Environ: []string{ShowMailAttention.Env() + "=true"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := config.WithBound(e.as(), cfg)
+	writer := config.WithBound(e.chatSeat(e.rep, true, principal.SeatFull), cfg)
+	correct := func(category *string) {
+		t.Helper()
+		p, err := store.GetEmailPresentation(writer, ids.ActivityID{UUID: id}, nil)
+		if err != nil || p.MailAttention == nil || !p.MailAttention.CanCorrect {
+			t.Fatalf("owner presentation: %v %+v", err, p.MailAttention)
+		}
+		key := MailDecisionKey{Digest: p.MailAttention.Digest, Version: p.MailAttention.Version}
+		if err := store.CorrectMailWork(writer, id, key, category); err != nil {
+			t.Fatal(err)
+		}
+	}
+	hidden := func(want bool) {
+		t.Helper()
+		rows, err := store.HiddenWaitingRows(ctx, clocktest.Now(t), HiddenRuleSetAside)
+		if err != nil || holds(rows, id) != want {
+			t.Fatalf("hidden=%t want %t, err %v", holds(rows, id), want, err)
+		}
+	}
+	hidden(false)
+	correct(new("automation"))
+	hidden(true)
+	if holds(hiddenRows(t, e, HiddenRuleSetAside), id) {
+		t.Fatal("disabled reader consumed private choice")
+	}
+	correct(nil)
+	hidden(false)
+	snapshot, err := store.MailSnapshot(writer, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key := MailDecisionKey{Digest: snapshot.Evidence.Digest, Version: snapshot.Version}
+	admin, ok := principal.Actor(writer)
+	if !ok {
+		t.Fatal("missing mailbox owner")
+	}
+	admin.Permissions.Objects["activity"] = principal.ObjectGrant{Read: true, Update: true, Delete: true}
+	if _, err := store.ArchiveActivity(principal.WithActor(writer, admin), ids.ActivityID{UUID: id}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.CorrectMailWork(writer, id, key, new("work")); !errors.Is(err, apperrors.ErrArchived) {
+		t.Fatalf("archived correction: %v", err)
+	}
+}

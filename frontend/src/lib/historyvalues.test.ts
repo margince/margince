@@ -135,6 +135,13 @@ describe("historyValue", () => {
     );
   });
 
+  it("writes a size band the way the companies list does", () => {
+    expect(historyValue("size_band", "1001-5000", ctx())).toBe("1,001-5,000");
+    expect(historyValue("size_band", "5000+", ctx({ locale: "de" }))).toBe(
+      "5.000+",
+    );
+  });
+
   // The diff draws its own wording for a value the record does not hold, so an
   // absent value has to stay distinguishable from empty text.
   it("keeps an absent value absent", () => {

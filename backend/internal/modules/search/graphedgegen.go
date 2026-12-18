@@ -109,9 +109,12 @@ func (g *GraphEdgeGen) onActivity(ctx context.Context, env events.Envelope, acti
 	return g.store.db.Tx(ctx, func(tx pgx.Tx) error {
 		var targets edgeTargets
 		var err error
-		if graphArrivalCanWait(env) {
+		switch {
+		case graphArrivalCanWait(env):
 			err = targets.addArrivals(ctx, tx, g.historyResolver, []events.Envelope{env})
-		} else {
+		case env.Type == eventRetentionApplied:
+			err = targets.addWithdrawn(ctx, tx, []ids.UUID{activityID})
+		default:
 			err = targets.addActivities(ctx, tx, []ids.UUID{activityID}, true)
 		}
 		if err != nil {
@@ -121,13 +124,16 @@ func (g *GraphEdgeGen) onActivity(ctx context.Context, env events.Envelope, acti
 	})
 }
 
+// eventRetentionApplied reports an activity retention archived or erased.
+const eventRetentionApplied = "retention.applied"
+
 // refoldsActivity names the activity events that change what the projection
 // folds. An update naming only fields the folds never read changes no edge.
 func refoldsActivity(env events.Envelope) bool {
 	switch env.Type {
 	// The retention sweep archives and erases activities under its own event
 	// name, so it reaches this one fold instead of a second statement in privacy.
-	case "activity.captured", "activity.archived", "retention.applied":
+	case "activity.captured", "activity.archived", eventRetentionApplied:
 		return true
 	case "activity.updated":
 		return activityUpdateCanChangeEdges(env)
@@ -174,7 +180,7 @@ func (t *edgeTargets) addContactEvent(ctx context.Context, tx pgx.Tx, env events
 		// the folds below skip archived contacts, and contact.restored refolds.
 		t.dropped = append(t.dropped, contactID)
 		return nil
-	case "contact.restored", "contact.updated", "contact.created", "retention.applied":
+	case "contact.restored", "contact.updated", "contact.created", eventRetentionApplied:
 		return t.addContact(ctx, tx, contactID)
 	default:
 		return nil

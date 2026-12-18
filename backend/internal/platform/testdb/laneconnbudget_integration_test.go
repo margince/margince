@@ -37,7 +37,7 @@ import (
 )
 
 // laneConnBudgetEnv carries the number scripts/test-integration-parallel.sh
-// computed for this invocation: JOBS x (per-package + one admin connection) plus
+// computed for this invocation: JOBS x (per-package + LANE_ADMIN_CONNS) plus
 // the lane's fixed cost. Absent outside that script — `make test-it` and a
 // hand-run package oversubscribe nothing, and have no budget to check.
 const laneConnBudgetEnv = "LANE_CONN_BUDGET"

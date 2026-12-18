@@ -34,7 +34,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -53,17 +54,13 @@ var company360Clock = time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
 
 // company360Service builds the composite read over the harness pool with the
 // pinned clock.
-func company360Service(e *integration.Env) *company360svc.Service {
+func company360Service(e *recordfixture.Env) *company360svc.Service {
 	return company360svc.NewService(e.Pool, contacts.NewStore(e.DB()), e.Deals, e.Projects, approvals.NewService(e.DB()),
 		func() time.Time { return company360Clock })
 }
 
-// company360SignalPerms is the same rep plus the signal read grant (the helper
-// the graph suite already keeps, company360_graph_integration_test.go). Separate
-// from integration.AccountRepPerms rather than folded into it because several
-// tests read that fixture as "a rep who cannot see signals" to prove a section
-// is withheld — granting it there made those pass without testing anything.
-var company360SignalPerms = withSignalRead(integration.AccountRepPerms)
+// Keep the base rep free of signal grants so omission tests exercise the narrower seat.
+var company360SignalPerms = withSignalRead(testworkspace.AccountRepPerms)
 
 // company360NoDealPerms is the same rep with the deal grant taken away — the
 // fixture that proves omission is distinguishable from emptiness.
@@ -84,12 +81,12 @@ var company360NoDealPerms = principal.Permissions{
 
 func TestCompany360OmitsSectionsTheCallerMayNotRead(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	companyID := ids.From[ids.CompanyKind](company)
 
-	full, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), companyID)
+	full, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms), companyID)
 	if err != nil {
 		t.Fatalf("assemble as a fully-granted rep: %v", err)
 	}
@@ -123,7 +120,7 @@ func TestCompany360OmitsSectionsTheCallerMayNotRead(t *testing.T) {
 
 func TestCompany360HidesACapturePrivateAccount(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	// Accounts are readable by every seat; the one state that still hides one
 	// is capture privacy, where only the owning user reads the row.
@@ -131,22 +128,22 @@ func TestCompany360HidesACapturePrivateAccount(t *testing.T) {
 	e.MakeCapturePrivate(t, "company", theirsRaw, e.Rep3)
 	theirs := ids.From[ids.CompanyKind](theirsRaw)
 
-	_, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), theirs)
+	_, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms), theirs)
 	if !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("assemble on a capture-private account → %v, want ErrNotFound (existence-hiding)", err)
 	}
 	// The positive control: the same call on the caller's own account works,
 	// so the gate narrows scope rather than breaking the read.
 	mine := ids.From[ids.CompanyKind](e.SeedCompany(t, "My Account", &e.Rep1))
-	if _, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), mine); err != nil {
+	if _, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms), mine); err != nil {
 		t.Errorf("assemble on the caller's own account: %v", err)
 	}
 }
 
 func TestCompany360ContactsCarryStrengthRolesAndConsent(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 	admin := e.Admin()
 
@@ -161,11 +158,11 @@ func TestCompany360ContactsCarryStrengthRolesAndConsent(t *testing.T) {
 	// the score is non-zero and reciprocity is balanced. The inbound one names
 	// the contact as its sender, as capture does.
 	for _, direction := range []string{"inbound", "outbound"} {
-		activity := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by)
+		activity := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, direction, source, captured_by)
 			VALUES ($1, 'email', 'terms', '2026-05-30T09:00:00Z', '`+direction+`', 'manual', 'human:x')`)
-		integration.LinkActivity(t, owner, activity, "contact", contact)
+		recordfixture.LinkActivity(t, owner, activity, "contact", contact)
 		if direction == "inbound" {
-			integration.LinkActivitySender(t, owner, activity, contact)
+			recordfixture.LinkActivitySender(t, owner, activity, contact)
 		}
 	}
 
@@ -216,8 +213,8 @@ func TestCompany360ContactsCarryStrengthRolesAndConsent(t *testing.T) {
 // caller read absence as permission.
 func TestCompany360ConsentReportsEveryPurposeEvenWithoutARow(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
@@ -247,7 +244,7 @@ func TestCompany360ConsentReportsEveryPurposeEvenWithoutARow(t *testing.T) {
 // account's warmth.
 func TestCompany360ContactsHideACapturePrivateContact(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
@@ -259,7 +256,7 @@ func TestCompany360ContactsHideACapturePrivateContact(t *testing.T) {
 			VALUES ('employment', $1, $2, 'manual', 'human:x')`, contact, company)
 	}
 
-	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), ids.From[ids.CompanyKind](company))
+	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms), ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -279,10 +276,10 @@ func TestCompany360ContactsHideACapturePrivateContact(t *testing.T) {
 // let the service's gates decide, and hand back the assembled body.
 func TestCompany360TransportServesAWorkspace(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	handlers := company360svc.NewHandlers(company360Service(e))
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/companies/"+company.String()+"/360", nil)
@@ -322,10 +319,10 @@ func TestCompany360TransportServesAWorkspace(t *testing.T) {
 // regardless of row scope, so the page names both the contact and the deal.
 func TestCompany360NextStepsNameALinkedDealOfAnotherTeam(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	mine := e.SeedContact(t, "My Contact", &e.Rep1)
@@ -334,12 +331,12 @@ func TestCompany360NextStepsNameALinkedDealOfAnotherTeam(t *testing.T) {
 	theirDeal := e.SeedDeal(t, "Other team deal", pipeline, stage, &e.Rep3)
 	e.WsExec(t, `UPDATE deal SET company_id = $2 WHERE id = $1`, theirDeal, company)
 
-	task := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, is_done, source, captured_by)
+	task := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, is_done, source, captured_by)
 		VALUES ($1, 'task', 'Send the renewal paperwork', now(), false, 'manual', 'human:x')`)
-	integration.LinkActivity(t, owner, task, "contact", mine)
-	integration.LinkActivity(t, owner, task, "deal", theirDeal)
+	recordfixture.LinkActivity(t, owner, task, "contact", mine)
+	recordfixture.LinkActivity(t, owner, task, "deal", theirDeal)
 
-	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), ids.From[ids.CompanyKind](company))
+	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms), ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -361,11 +358,11 @@ func TestCompany360NextStepsNameALinkedDealOfAnotherTeam(t *testing.T) {
 // meeting that already exists. The section proves it holds the distinction.
 func TestCompany360NextMeetingSeparatesNoneFromWithheld(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
-	granted := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	granted := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	// Nothing booked, and the caller holds the activity grant: the answer is a
 	// fact about the account, so the section is present and null.
@@ -389,9 +386,9 @@ func TestCompany360NextMeetingSeparatesNoneFromWithheld(t *testing.T) {
 	// A meeting in the past is not the next one. Seeded before the future meeting
 	// so an ordering that ignored occurred_at would return this row.
 	past := seedMeeting(t, owner, e.WS, "Kickoff, already held", company360Clock.Add(-48*time.Hour))
-	integration.LinkActivity(t, owner, past, "contact", contact)
+	recordfixture.LinkActivity(t, owner, past, "contact", contact)
 	future := seedMeeting(t, owner, e.WS, "Renewal review", company360Clock.Add(72*time.Hour))
-	integration.LinkActivity(t, owner, future, "contact", contact)
+	recordfixture.LinkActivity(t, owner, future, "contact", contact)
 
 	view, err = svc.Assemble(granted, ids.From[ids.CompanyKind](company))
 	if err != nil {
@@ -430,8 +427,8 @@ func TestCompany360NextMeetingSeparatesNoneFromWithheld(t *testing.T) {
 // colleague's capture-private contacts.
 func TestCompany360NextMeetingParticipantsHideACapturePrivateContact(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 
@@ -444,7 +441,7 @@ func TestCompany360NextMeetingParticipantsHideACapturePrivateContact(t *testing.
 	}
 
 	meeting := seedMeeting(t, owner, e.WS, "Renewal review", company360Clock.Add(24*time.Hour))
-	integration.LinkActivity(t, owner, meeting, "contact", mine)
+	recordfixture.LinkActivity(t, owner, meeting, "contact", mine)
 	for _, contact := range []ids.UUID{mine, theirs} {
 		e.WsExec(t, `INSERT INTO activity_participant (activity_id, contact_id, role)
 			VALUES ($1, $2, 'attendee')`, meeting, contact)
@@ -457,7 +454,7 @@ func TestCompany360NextMeetingParticipantsHideACapturePrivateContact(t *testing.
 	e.WsExec(t, `INSERT INTO activity_participant (activity_id, contact_id, role)
 		VALUES ($1, $2, 'from')`, meeting, mine)
 
-	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), ids.From[ids.CompanyKind](company))
+	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms), ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -489,8 +486,8 @@ func TestCompany360NextMeetingParticipantsHideACapturePrivateContact(t *testing.
 // than the whole section disappearing.
 func TestCompany360NextMeetingWithholdsAttendeesWithoutTheContactGrant(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 
@@ -500,7 +497,7 @@ func TestCompany360NextMeetingWithholdsAttendeesWithoutTheContactGrant(t *testin
 	meeting := seedMeeting(t, owner, e.WS, "Renewal review", company360Clock.Add(24*time.Hour))
 	// Through the contact who works there: the account arm of a meeting is the
 	// employment edge, never a direct link.
-	integration.LinkActivity(t, owner, meeting, "contact", contact)
+	recordfixture.LinkActivity(t, owner, meeting, "contact", contact)
 	e.WsExec(t, `INSERT INTO activity_participant (activity_id, contact_id, role)
 		VALUES ($1, $2, 'attendee')`, meeting, contact)
 
@@ -527,7 +524,7 @@ func TestCompany360NextMeetingWithholdsAttendeesWithoutTheContactGrant(t *testin
 	// The ADMIT case. Without it this passes just as well against a section
 	// that names nobody for anybody, which is the shape three security tests
 	// in this tree have silently taken.
-	granted := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	granted := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	withNames, err := svc.Assemble(granted, ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assemble with the contact grant: %v", err)
@@ -560,7 +557,7 @@ func seedMeeting(t *testing.T, owner *pgx.Conn, ws ids.UUID, subject string, at 
 // unreachable when in truth nobody has picked up the phone.
 func TestCompany360ContactRoutesSeparateUntriedFromCold(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 
@@ -577,7 +574,7 @@ func TestCompany360ContactRoutesSeparateUntriedFromCold(t *testing.T) {
 		VALUES ($1, $2, $3, 20, 10, 10)`,
 		e.Rep1, reached, company360Clock.Add(-24*time.Hour))
 
-	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), ids.From[ids.CompanyKind](company))
+	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms), ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -611,7 +608,7 @@ func TestCompany360ContactRoutesSeparateUntriedFromCold(t *testing.T) {
 // per colleague.
 func TestCompany360ContactRoutesNameThreeAndCountTheRest(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	contact := e.SeedContact(t, "Popular Contact", &e.Rep1)
@@ -634,7 +631,7 @@ func TestCompany360ContactRoutesNameThreeAndCountTheRest(t *testing.T) {
 			user, contact, company360Clock.Add(-24*time.Hour), (i+1)*2, i+1)
 	}
 
-	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms), ids.From[ids.CompanyKind](company))
+	view, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms), ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assemble: %v", err)
 	}
@@ -669,7 +666,7 @@ func TestCompany360ContactRoutesNameThreeAndCountTheRest(t *testing.T) {
 // ask is the same disclosure the gate exists to refuse, merely inverted.
 func TestCompany360OmitsRoutesWithoutTheActivityGrant(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	contact := e.SeedContact(t, "Reached Contact", &e.Rep1)
@@ -682,7 +679,7 @@ func TestCompany360OmitsRoutesWithoutTheActivityGrant(t *testing.T) {
 
 	// With the grant, the route is there — otherwise the case below could pass
 	// because the fixture produced no route at all.
-	full, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms),
+	full, err := svc.Assemble(e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms),
 		ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assemble with the activity grant: %v", err)
@@ -747,8 +744,8 @@ func seedConsentPurpose(t *testing.T, owner *pgx.Conn, key, label string) ids.UU
 
 func TestCompany360_StateStripPricesOpenDealsAndNamesTheirCloseDate(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	e := recordfixture.Setup(t)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 	companyID := e.SeedCompany(t, "Priced Account", nil)
 	closeOn := time.Now().UTC().AddDate(0, 2, 0)
 
@@ -796,26 +793,26 @@ func TestCompany360_StateStripPricesOpenDealsAndNamesTheirCloseDate(t *testing.T
 // drops off the list once the reader may no longer open the message.
 func TestCompany360NextStepsCarryTheTaskOwnWordsOnlyWithTheirSource(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Acme", &e.Rep1)
 	contact := e.SeedContact(t, "Dana Buyer", &e.Rep1)
 	e.WsExec(t, `INSERT INTO relationship (kind, contact_id, company_id, source, captured_by)
 		VALUES ('employment', $1, $2, 'manual', 'human:x')`, contact, company)
 
-	typed := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, body, occurred_at, is_done, source, captured_by)
+	typed := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, body, occurred_at, is_done, source, captured_by)
 		VALUES ($1, 'task', 'Call back', 'second try', now(), false, 'manual', 'human:x')`)
-	integration.LinkActivity(t, owner, typed, "contact", contact)
+	recordfixture.LinkActivity(t, owner, typed, "contact", contact)
 
-	mail := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, body, occurred_at, direction, source, captured_by, audience)
+	mail := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, body, occurred_at, direction, source, captured_by, audience)
 		VALUES ($1, 'email', 'Pricing', 'Please hold the price until Friday.', now(), 'inbound', 'manual', 'human:x', 'workspace')`)
-	integration.LinkActivity(t, owner, mail, "contact", contact)
-	request := integration.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, body, occurred_at, is_done, source, captured_by, source_activity_id)
+	recordfixture.LinkActivity(t, owner, mail, "contact", contact)
+	request := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, body, occurred_at, is_done, source, captured_by, source_activity_id)
 		VALUES ($1, 'task', 'Answer the pricing ask', 'Hold the price until Friday', now(), false, 'manual', 'human:x', $2)`, mail)
-	integration.LinkActivity(t, owner, request, "contact", contact)
+	recordfixture.LinkActivity(t, owner, request, "contact", contact)
 
-	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	bodies := func() map[string]string {
 		view, err := svc.Assemble(reader, ids.From[ids.CompanyKind](company))
 		if err != nil {
@@ -857,15 +854,15 @@ func TestCompany360NextStepsCarryTheTaskOwnWordsOnlyWithTheirSource(t *testing.T
 // colleague by seat and a lead or a typed address by its address.
 func TestCompany360NextMeetingNamesColleaguesAndAddresses(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	svc := company360Service(e)
 	company := e.SeedCompany(t, "Northwind", &e.Rep1)
 	buyer := e.SeedContact(t, "Ines Duarte", &e.Rep1)
 	e.WsExec(t, `INSERT INTO relationship (kind, contact_id, company_id, source, captured_by)
 		VALUES ('employment', $1, $2, 'manual', 'human:x')`, buyer, company)
 	meeting := seedMeeting(t, owner, e.WS, "Fleet renewal", company360Clock.Add(24*time.Hour))
-	integration.LinkActivity(t, owner, meeting, "contact", buyer)
+	recordfixture.LinkActivity(t, owner, meeting, "contact", buyer)
 	e.WsExec(t, `INSERT INTO activity_participant (activity_id, contact_id, role) VALUES ($1, $2, 'attendee')`, meeting, buyer)
 	e.WsExec(t, `INSERT INTO activity_participant (activity_id, user_id, role) VALUES ($1, $2, 'attendee')`, meeting, e.Rep3)
 	e.WsExec(t, `INSERT INTO activity_participant (activity_id, address, display_name, role)
@@ -884,7 +881,7 @@ func TestCompany360NextMeetingNamesColleaguesAndAddresses(t *testing.T) {
 		return err
 	})
 
-	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	view, err := svc.Assemble(reader, ids.From[ids.CompanyKind](company))
 	if err != nil {
 		t.Fatalf("assemble: %v", err)

@@ -123,22 +123,17 @@ func TestUnrelatedWorkKeepsItsOwnRows(t *testing.T) {
 	otherMail := d.reminder
 	otherMail.ActivityID, otherMail.EmailSummary = other, &crmcontracts.EmailSummary{ActivityId: openapi_types.UUID(other)}
 	met := ids.NewV7()
-	meeting := AwaitedReply{ActivityID: met, Subject: "Workshop", SentAt: rankInstant.AddDate(0, 0, -3), ContactID: d.contact, Recipients: []ids.UUID{d.contact}}
-	meetingRow, ok := classifyMeetingFollowUp(meeting, rankInstant, time.UTC)
-	if !ok {
-		t.Fatal("the meeting fixture asks for no follow-up")
-	}
 	sameContact := d.otherTask("Send the case study", nil)
 	fromMeeting := d.otherTask("Share the workshop notes", &met)
 
 	page := d.worklist(t, []Task{sameContact, fromMeeting},
-		[]ranked{classifyAwaiting(otherMail, rankInstant, time.UTC), meetingRow})
+		[]ranked{classifyAwaiting(otherMail, rankInstant, time.UTC)})
 
 	for name, at := range map[string]struct {
 		source crmcontracts.WorklistItemSource
 		id     ids.UUID
 	}{
-		"the other email": {sourceAwaitingReply, other}, "the meeting": {sourceMeetingFollowUp, met},
+		"the other email":                 {sourceAwaitingReply, other},
 		"the promise to the same contact": {sourceTask, sameContact.ID}, "the meeting's task": {sourceTask, fromMeeting.ID},
 	} {
 		row, shown := rowOf(page, at.source, at.id)
@@ -150,8 +145,8 @@ func TestUnrelatedWorkKeepsItsOwnRows(t *testing.T) {
 			t.Errorf("%s took an email it was not read out of", name)
 		}
 	}
-	if len(page.Queue) != 4 || page.Summary.Total != 4 {
-		t.Errorf("queue holds %d rows and counts %d, want 4 separate items", len(page.Queue), page.Summary.Total)
+	if len(page.Queue) != 3 || page.Summary.Total != 3 {
+		t.Errorf("queue holds %d rows and counts %d, want 3 separate items", len(page.Queue), page.Summary.Total)
 	}
 }
 

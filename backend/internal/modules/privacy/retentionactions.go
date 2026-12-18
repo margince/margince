@@ -71,7 +71,7 @@ func (s *RetentionService) archiveActivity(ctx context.Context, tx pgx.Tx, id id
 	if _, err := tx.Exec(ctx, `UPDATE activity SET archived_at = now() WHERE id = $1`, id); err != nil {
 		return err
 	}
-	return s.invalidateGraph(ctx, tx, id)
+	return s.eraser.withdrawFromGraph(ctx, tx, id)
 }
 
 func (*RetentionService) archiveDeal(ctx context.Context, tx pgx.Tx, id ids.UUID) error {

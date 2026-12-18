@@ -7,11 +7,14 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { tagsColumn } from "../../components/recordlist";
-import { ABSENT } from "../../format/absent";
+import { ListTable } from "../../design-system/listtable";
 import { LocaleProvider, useT } from "../../i18n";
+import { en } from "../../i18n/en";
+import { FOLD_MAX_WIDTH } from "../../lib/viewport";
 import { type GrantSpec, meFixture } from "../../testing/mefixture";
+import { stubWindowWidth } from "../../testing/phonerow.testkit";
 
 // The column three lists share. It lives in recordlist.tsx rather than in each
 // screen for the reason that file was written: three lists once carried three
@@ -52,11 +55,38 @@ describe("the shared Tags column", () => {
     expect(sort).toBeUndefined();
   });
 
-  it("dashes a row with no tags only for a reader who may read tags", () => {
-    expect(emptyCellFor({ tag: ["read"] })).toBe(ABSENT);
-    expect(emptyCellFor({})).toBe("");
+  it("marks a row with no tags empty only for a reader who may read tags", () => {
+    expect(emptyCellFor({ tag: ["read"] })).toContain(en["field.unset"]);
+    expect(emptyCellFor({})).toContain(en["state.withheld"]);
+  });
+
+  it("leaves either mark out of a folded card", () => {
+    stubWindowWidth(FOLD_MAX_WIDTH);
+    for (const allow of [{ tag: ["read"] }, {}] satisfies GrantSpec[]) {
+      const { container, unmount } = renderFor(allow, <FoldedList />);
+      expect(container.querySelector(".lt-mark")).toBeNull();
+      unmount();
+    }
   });
 });
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function FoldedList() {
+  return (
+    <ListTable
+      rows={[{ id: "r1" }]}
+      columns={[
+        { key: "name", header: "Name", fixed: true, cell: (row) => row.id },
+        tagsColumn<Row & { id: string }>(useT()),
+      ]}
+      rowKey={(row) => row.id}
+      unit="records"
+    />
+  );
+}
 
 // Renders `node` for a reader holding `allow`.
 function renderFor(allow: GrantSpec, node: ReactNode) {

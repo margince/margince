@@ -28,7 +28,8 @@ import {
 import { taskName } from "./brief.taskcard";
 import { shownAddress } from "./brief.teamselect";
 import { addressFrom, paramsFor } from "./brief.view";
-import { HomeScreen } from "./home";
+import { DailyEdition, DailyHead } from "./daily";
+import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { useLinkedFocus } from "./home.focuslink";
 import { rowKey } from "./home.otherdue";
 import "./brief.css";
@@ -61,12 +62,20 @@ export function BriefScreen() {
           <HomeMorning dials={dials} firstName={firstName} />
         ) : (
           <>
+            {/* The period dial keeps its place on the masthead. */}
+            <div className="daily" data-surface="daily">
+              <DailyHead
+                page="front"
+                firstName={firstName}
+                dials={dials}
+                weekly
+              />
+            </div>
             <BriefGlance
               view={address.view}
               day={undefined}
               week={address.team ? undefined : review.data}
               firstName={firstName}
-              controls={dials}
               titleAside={address.team ? undefined : <WeekStepper />}
             />
             <WeeklyPage team={address.team} />
@@ -81,11 +90,6 @@ export function BriefScreen() {
 
 export { deckItems } from "../../lib/brief.decisions.items";
 
-/** Done for you, for a reader who may read deals. */
-function DoneBlock() {
-  return useCan("deal", "read") ? <DoneForYou /> : null;
-}
-
 // Home's morning from the one Home read. A row opens its details on demand:
 // a task, a meeting, a decision or the rest of the row's context.
 function HomeMorning({
@@ -95,6 +99,7 @@ function HomeMorning({
   dials: ReactNode;
   firstName: string | null;
 }>) {
+  const canReadDeals = useCan("deal", "read");
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [params] = useUrlParams();
   // A task named by the address, as a reminder notification opens it, opens in
@@ -114,10 +119,14 @@ function HomeMorning({
   }, []);
   return (
     <>
-      <HomeScreen
+      <DailyEdition
         dials={dials}
         firstName={firstName}
-        doneForYou={<DoneBlock />}
+        doneForYou={
+          canReadDeals ? (
+            <DoneForYou compact={params.get(DAILY_PAGE_PARAM) !== "deals"} />
+          ) : null
+        }
         onOpenMeeting={setMeetingId}
       />
       {meetingId && (

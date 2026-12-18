@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -155,6 +156,8 @@ const (
 type mailSeatIdentity struct {
 	seat, label, source string
 	provedMailbox       bool
+	validFrom           *time.Time
+	mailbox             string
 }
 
 // decidesNew is the lifecycle of a withdrawn mailbox: its label is no evidence
@@ -186,19 +189,19 @@ var workspaceMailSeats = mailSeatFilter{logins: workforce.ActivatableMemberSQL("
 
 func queryMailSeatIdentities(ctx context.Context, tx pgx.Tx, seats mailSeatFilter) ([]mailSeatIdentity, error) {
 	rows, err := tx.Query(ctx, `SELECT u.id::text, u.email,
- CASE WHEN u.status = 'invited' THEN '`+invitedLoginSource+`' ELSE '`+loginSource+`' END, false
+ CASE WHEN u.status = 'invited' THEN '`+invitedLoginSource+`' ELSE '`+loginSource+`' END, false, NULL::timestamptz, ''::text
  FROM app_user u WHERE `+seats.logins+`
- UNION SELECT i.user_id::text, i.value, i.source, false FROM capture_owner_identity i
+ UNION SELECT i.user_id::text, i.value, i.source, false, i.created_at, '' FROM capture_owner_identity i
  JOIN app_user u ON u.id = i.user_id WHERE i.kind = 'address' AND `+seats.claims+`
  UNION SELECT c.user_id::text, c.account_label, CASE WHEN `+provedMailboxClause("c")+` THEN '`+provedMailboxSource+`'
-   WHEN c.status = 'disconnected' THEN '`+withdrawnMailboxSource+`' ELSE '' END, `+provedMailboxClause("c")+` FROM capture_connection c
+   WHEN c.status = 'disconnected' THEN '`+withdrawnMailboxSource+`' ELSE '' END, `+provedMailboxClause("c")+`, coalesce(c.account_bound_at, c.created_at), c.id::text FROM capture_connection c
  JOIN app_user u ON u.id = c.user_id WHERE `+seats.claims+` AND coalesce(c.account_label, '') <> ''`, seats.args...)
 	if err != nil {
 		return nil, fmt.Errorf("reading mail identities: %w", err)
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (mailSeatIdentity, error) {
 		var value mailSeatIdentity
-		err := row.Scan(&value.seat, &value.label, &value.source, &value.provedMailbox)
+		err := row.Scan(&value.seat, &value.label, &value.source, &value.provedMailbox, &value.validFrom, &value.mailbox)
 		return value, err
 	})
 }

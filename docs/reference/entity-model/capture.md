@@ -395,7 +395,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 
 ## capture_import
 
-16 columns · primary key `(id)` · referenced by 0 foreign keys
+17 columns · primary key `(id)` · referenced by 1 foreign key
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -407,6 +407,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 | `delivered_by` | `text[]`, default `'{}'::text[]` | yes |  |
 | `imported_at` | `timestamp with time zone`, default `now()` | yes |  |
 | `legal_entity_id` | `uuid` |  | Points at `legal_entity.id`. |
+| `mail_due_at` | `timestamp with time zone` |  |  |
 | `posture_at_import` | `text` |  | One of `shared`, `classified`, `held`. |
 | `provider_message_ids` | `text[]`, default `'{}'::text[]` | yes |  |
 | `provider_received_at` | `timestamp with time zone` |  |  |
@@ -437,6 +438,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 - `capture_import_activity_user_key`: `unique, btree (activity_id, user_id)`
 - `capture_import_burst_idx`: `btree (user_id, burst_id) WHERE (burst_id IS NOT NULL)`
 - `capture_import_connection_activity_key`: `unique, btree (connection_id, activity_id) WHERE (connection_id IS NOT NULL)`
+- `capture_import_mail_due`: `btree (mail_due_at, user_id) WHERE (mail_due_at IS NOT NULL)`
 - `capture_import_pkey`: `unique, btree (id)`
 - `capture_import_user_idx`: `btree (user_id, activity_id)`
 - `idx_capture_import_provider_messages`: `gin (provider_message_ids)`

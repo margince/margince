@@ -65,10 +65,21 @@ function show(activity: Activity) {
   return patched;
 }
 
-it("offers a meeting the server says awaits an outcome the same choice as the lane", async () => {
+async function openMeetingMenu() {
+  expect(
+    screen.queryByText(englishCopy["worklist.verb.meetingHowDidItGo"]),
+  ).toBeNull();
+  expect(screen.queryByRole("button", { name: "No-show" })).toBeNull();
+  await userEvent.click(
+    await screen.findByRole("button", { name: "More actions for Site visit" }),
+  );
+}
+
+it("keeps optional outcome logging in the meeting menu", async () => {
   const patched = show(MEETING);
   const user = userEvent.setup();
 
+  await openMeetingMenu();
   await user.click(await screen.findByRole("button", { name: "No-show" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 
@@ -83,6 +94,7 @@ it("offers a meeting the server says awaits an outcome the same choice as the la
 
 it("offers a past booked meeting the server stamps as awaiting one", async () => {
   show({ ...MEETING, meeting_status: "booked" });
+  await openMeetingMenu();
   expect(await screen.findByRole("button", { name: "Canceled" })).toBeTruthy();
 });
 
@@ -107,6 +119,7 @@ it.each([
 
 it("offers cancellation on a past calendar-managed meeting", async () => {
   show({ ...MEETING, invitation_status: "confirmed", calendar_managed: true });
+  await openMeetingMenu();
   expect(await screen.findByRole("button", { name: "Canceled" })).toBeTruthy();
   expect(
     screen.getByRole("button", { name: "It happened: Site visit" }),
@@ -116,6 +129,7 @@ it("offers cancellation on a past calendar-managed meeting", async () => {
 
 it("offers a cancel on a meeting the server does not mark calendar-managed", async () => {
   show({ ...MEETING, invitation_status: "canceled", calendar_managed: false });
+  await openMeetingMenu();
   expect(await screen.findByRole("button", { name: "Canceled" })).toBeTruthy();
 });
 

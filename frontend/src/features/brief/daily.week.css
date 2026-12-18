@@ -1,0 +1,250 @@
+/* The reader's working week as one line under the tabs: a day's name, an axis
+   that runs through every day, and the day's next meeting as a chip. */
+.daily-cal {
+  position: relative;
+  border-bottom: 1px solid var(--daily-ink);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.daily-cal-days {
+  display: flex;
+  margin: 0;
+  padding: var(--space-2) 0;
+  list-style: none;
+}
+.daily-cal-day {
+  position: relative;
+  display: flex;
+  flex: 1 0 5rem;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  color: var(--textSecondary);
+  font: var(--fontBodySmall);
+}
+/* Said once under the days when an empty day cannot be read as free. */
+.daily-cal-note {
+  position: sticky;
+  inset-inline-start: 0;
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
+  color: var(--textSecondary);
+  font: var(--fontDailyMeta);
+  text-align: center;
+}
+.daily-cal-day[data-busy] {
+  flex: 1.65 0 13.5rem;
+}
+.daily-cal-name {
+  display: flex;
+  gap: var(--space-1);
+  font: inherit;
+}
+.daily-cal-day[data-today] .daily-cal-name {
+  color: var(--accent);
+  font-weight: var(--fontWeightBold);
+}
+/* The axis joins the days; a day gone by is dashed, and today turns from
+   dashed to solid where the day is. */
+.daily-cal-axis {
+  position: absolute;
+  inset-block-start: 1.8rem;
+  inset-inline: 0;
+  block-size: 1px;
+  background: var(--borderStrong);
+}
+.daily-cal-day:first-child .daily-cal-axis {
+  inset-inline-start: 50%;
+}
+.daily-cal-day:last-child .daily-cal-axis {
+  inset-inline-end: 50%;
+}
+.daily-cal-day[data-past] .daily-cal-axis {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--borderStrong) 0 3px,
+    transparent 3px 6px
+  );
+}
+.daily-cal-day[data-today] .daily-cal-axis {
+  background:
+    linear-gradient(90deg, transparent 50%, var(--accentMed) 50%),
+    repeating-linear-gradient(
+      90deg,
+      var(--borderStrong) 0 3px,
+      transparent 3px 6px
+    );
+}
+.daily-cal-axis::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -2px;
+  inset-inline-start: 50%;
+  inline-size: 1px;
+  block-size: 5px;
+  background: var(--textSecondary);
+}
+.daily-cal-day:first-child .daily-cal-axis::before {
+  inset-inline-start: 0;
+}
+.daily-cal-day:last-child .daily-cal-axis::before {
+  inset-inline-start: 100%;
+}
+.daily-cal-day[data-today]:not([data-busy]) .daily-cal-axis::before {
+  inset-block-start: -5px;
+  inline-size: 10px;
+  block-size: 10px;
+  translate: -50%;
+  border: 2px solid var(--bgPage);
+  border-radius: var(--r-full);
+  background: var(--accent);
+}
+/* The chip sits on the axis, so it covers the line where it is. It names the
+   element so it outranks the bare face a popover trigger starts from. */
+.daily-cal-days button.daily-cal-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-inline-size: calc(100% - var(--space-2));
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: 0;
+  background: var(--ground);
+  color: var(--infoText);
+  font: var(--fontBodySmall);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-state) var(--ease-out);
+}
+.daily-cal-days button.daily-cal-chip:has([data-past]),
+.daily-cal-days button.daily-cal-chip[data-past] {
+  color: var(--textSecondary);
+}
+.daily-cal-days button.daily-cal-chip:has([data-next]),
+.daily-cal-days button.daily-cal-chip[data-next] {
+  background: var(--infoSurface);
+  box-shadow: inset 0 -1px var(--info);
+}
+@media (hover: hover) {
+  .daily-cal-days
+    button.daily-cal-chip:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--bgHover);
+  }
+}
+/* The pointer's reach is the whole line, not only the drawn chip. */
+.daily-cal-chip::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-2)) 0;
+}
+.daily-cal-face {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.daily-cal-time {
+  flex: none;
+  font-weight: var(--fontWeightBold);
+}
+.daily-cal-title {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.daily-cal-extra {
+  flex: none;
+  min-inline-size: 1.5rem;
+  padding: 0 var(--space-1);
+  border-radius: var(--r-xs);
+  background: var(--infoBg);
+  font-weight: var(--fontWeightBold);
+}
+.daily-cal-chip[aria-expanded="true"] .daily-cal-extra {
+  background: var(--infoText);
+  color: var(--textInverse);
+}
+.daily-cal-peek {
+  padding: 0;
+}
+.daily-cal-peek-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--borderSubtle);
+  color: var(--textSecondary);
+  font: var(--fontBodySmall);
+}
+.daily-cal-peek-head strong {
+  color: var(--textPrimary);
+  font-weight: var(--fontWeightBold);
+}
+.daily-cal-peek-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.daily-cal-peek-rows > li + li {
+  border-top: 1px solid var(--borderSubtle);
+}
+/* The whole row is the control. Its padding makes a one-line row a fingertip
+   (44px) high. */
+.daily-cal-peek-row,
+.daily-cal-peek-all {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.daily-cal-peek-time {
+  flex: 0 0 3rem;
+  color: var(--infoText);
+  font: var(--fontBodySmall);
+}
+.daily-cal-peek-open,
+.daily-cal-peek-all {
+  color: var(--accentText);
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .daily-cal-peek-row:hover:not(:disabled, [aria-disabled="true"])
+    .daily-cal-peek-open,
+  .daily-cal-peek-all:hover:not(:disabled, [aria-disabled="true"]) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.daily-cal-clash {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0 var(--space-2);
+  border-radius: var(--r-xs);
+  background: var(--warningBg);
+  color: var(--warningText);
+  font: var(--fontBodySmall);
+}
+.daily-cal-peek-foot {
+  border-top: 1px solid var(--borderSubtle);
+}
+.daily-cal-peek-all {
+  padding-block: var(--space-4);
+  font: var(--fontBodySmall);
+}
+@media (prefers-reduced-motion: reduce) {
+  .daily-cal-days button.daily-cal-chip {
+    transition: none;
+  }
+}

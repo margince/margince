@@ -80,10 +80,6 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 		rows, _, err := s.activities.ListActivitiesIn(ctx, tx, in)
 		return map[ids.UUID]activities.DealActivityList{*card: {Activities: rows}}, err
 	}
-	followUps, err := s.activities.NextMeetingFollowUpsByDealTx(ctx, tx, now, dealIDs)
-	if err != nil {
-		return err
-	}
 	one := 1
 	mail := string(crmcontracts.ActivityKindEmail)
 	current, err := read(activities.ListActivitiesInput{Kind: &mail, Limit: &limit, RequestCurrentAsOf: &now, ReadableOnly: true})
@@ -121,7 +117,6 @@ func (s *Service) moveActivities(ctx context.Context, tx pgx.Tx, dealIDs []ids.U
 		return err
 	}
 	for id, f := range out {
-		f.followUps = followUps[id]
 		f.currentRequests, f.requests = current[id].Activities, review[id].Activities
 		f.openTasks, f.moreTasks = open[id].Tasks, open[id].Truncated
 		f.lastExchange = latestInteraction(exchanges[id].Activities)

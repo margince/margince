@@ -1,34 +1,53 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { CalendarDays } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../api/schema";
-import { Badge, Button, type ButtonVariant } from "../design-system/atoms";
 import {
-  Panel,
-  PanelBody,
-  RailPanel,
-  type RailPanelState,
-} from "../design-system/panel";
+  Badge,
+  Button,
+  type ButtonVariant,
+  EmptyState,
+} from "../design-system/atoms";
+import { MenuGroup, OverflowMenu } from "../design-system/overflowmenu";
+import { Panel, PanelBody, PanelRow } from "../design-system/panel";
 import { LoadMoreButton } from "../design-system/querystates";
 import {
   type TimelineFilters,
   useRecordTimeline,
 } from "../design-system/recordtimeline";
 import {
-  omitted,
+  type SectionState,
   SurfaceState,
   sectionState,
-  type Withholding,
 } from "../design-system/surfacestate";
 import { formatNumber } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import { entityTimelineKeys } from "../lib/activitykeys";
-import { useActivity } from "../lib/activityread";
-import { bookedCount, MeetingFigures, timelineRead } from "./meetingfigures";
-import { RecordMeetingOutcome } from "./meetingoutcome";
-import { MeetingRow, type NextMeeting, NextMeetingCard } from "./meetingrows";
-import { HeldMeetingsList } from "./meetingsheld";
+import {
+  type BriefMeeting,
+  factsOfActivity,
+  factsOfNext,
+} from "./meetingbrief/facts";
+import type { MeetingFacts } from "./meetingbrief/header";
+import { type NextMeeting, NextMeetingLead } from "./meetingnext";
+import { MeetingRhythm } from "./meetingrhythm";
+import { MeetingRow, MeetingRowsPending, meetingTitle } from "./meetingrows";
+import { HeldMeetingsList, PastMeetingRow } from "./meetingsheld";
+import {
+  bookedCount,
+  canStartMeetingList,
+  listedBackTo,
+  type MeetingsView,
+  pastState,
+  readFailed,
+  splitMeetings,
+  timelineRead,
+  useAnswers,
+  useFaces,
+  useRhythmLabels,
+} from "./recordmeetings.read";
 
 type Activity = components["schemas"]["Activity"];
 type Listed = ReturnType<typeof useRecordTimeline>;
@@ -45,14 +64,19 @@ type Listed = ReturnType<typeof useRecordTimeline>;
 export function MeetingBriefAction({
   activity,
   onBriefMeeting,
+  facts,
   variant,
+  past = false,
 }: Readonly<{
   activity: Pick<Activity, "id" | "kind" | "content_state"> | undefined;
-  onBriefMeeting?: (activityId: string) => void;
+  onBriefMeeting?: BriefMeeting;
+  // Names the meeting in the drawer it opens.
+  facts?: MeetingFacts;
   // Filled for the next meeting: a reader is about to walk in, and the verb is
-  // the card's lead. `aiQuiet` for a meeting already held, where the brief is
-  // one of several equal ways to look back.
-  variant?: ButtonVariant;
+  // the row's lead. In a row's menu it takes the menu's glyph instead.
+  variant?: ButtonVariant | "menu";
+  // A meeting already held has a brief to read back, not one to prepare.
+  past?: boolean;
 }>) {
   const t = useT();
   if (!activity?.id || !onBriefMeeting) {
@@ -62,94 +86,30 @@ export function MeetingBriefAction({
     return null;
   }
   const activityId = activity.id;
+  const verb = t(past ? "contact.meeting.readBrief" : "contact.meeting.brief");
   return (
-    <Button variant={variant} onClick={() => onBriefMeeting(activityId)}>
-      {t("contact.meeting.brief")}
+    <Button
+      variant={variant === "menu" ? undefined : variant}
+      action={variant === "menu" ? "review" : undefined}
+      onClick={() => onBriefMeeting(activityId, facts)}
+    >
+      {verb}
     </Button>
   );
 }
 
 const MEETINGS_ONLY: TimelineFilters = { kind: "meeting" };
 
-function calledOff(activity: Activity): boolean {
-  return (
-    activity.meeting_status === "canceled" ||
-    activity.invitation_status === "canceled" ||
-    activity.invitation_status === "canceling"
-  );
-}
+/** A record's own ways to start a meeting, in the Upcoming panel's head. */
+export type MeetingBooking = Readonly<{
+  // Filled only while nothing is booked: then booking is the tab's next move.
+  verbs: (lead: boolean) => ReactNode;
+  // What a failed copy of the booking link leaves for the reader to copy.
+  notice?: ReactNode;
+}>;
 
-// Which of the record's meetings lie ahead and which are behind. The clock is
-// the read's own `as_of`, so a wrong computer clock files no meeting wrongly.
-// The soonest booked one is drawn on its own and is not listed again.
-function splitMeetings(
-  listed: readonly Activity[],
-  asOf: string,
-  nextId: string | undefined,
-): Readonly<{
-  ahead: Activity[];
-  held: Activity[];
-  happened: Activity[];
-  pastReached: boolean;
-}> {
-  const now = Date.parse(asOf);
-  const at = (activity: Activity) => Date.parse(activity.occurred_at);
-  // A meeting called off keeps its date but is never upcoming. It is listed
-  // with what became of it.
-  const isAhead = (activity: Activity) =>
-    at(activity) > now && !calledOff(activity);
-  const others = listed.filter((activity) => activity.id !== nextId);
-  // Newest first: the row on top answers "what just happened".
-  const held = others
-    .filter((activity) => !isAhead(activity))
-    .sort((a, b) => at(b) - at(a));
-  return {
-    ahead: others.filter(isAhead).sort((a, b) => at(a) - at(b)),
-    held,
-    // What the figures count as held: one called off keeps its row, unheld.
-    happened: held.filter((activity) => !calledOff(activity)),
-    // The list arrives newest first. Once a page reaches the past, every
-    // meeting still ahead is on the pages read so far.
-    pastReached: listed.some((activity) => at(activity) <= now),
-  };
-}
-
-// The held list pages through the record's own meetings read. The composite
-// read carries only a first page of every kind.
-function heldState(
-  view: Withholding | undefined,
-  loading: boolean,
-  listed: Listed,
-  count: number,
-): RailPanelState {
-  if (!view) return loading ? "loading" : "unavailable";
-  if (omitted(view, "activities")) return "withheld";
-  if (count > 0) return "ready";
-  if (listed.isError) return "failed";
-  // A first page of meetings still ahead says nothing yet about those held:
-  // the panel offers the next page rather than calling itself empty.
-  if (listed.hasNextPage) return "ready";
-  return listed.isPending ? "loading" : "empty";
-}
-
-function canStartMeetingList(
-  recordId: string | undefined,
-  view: Withholding | undefined,
-  startWhileLoading: boolean,
-): boolean {
-  if (!recordId) return false;
-  return view ? !omitted(view, "activities") : startWhileLoading;
-}
-
-/** The composite read a Meetings tab stands on: its clock and what it withheld. */
-export type MeetingsView = Withholding & Readonly<{ as_of: string }>;
-
-/**
- * RecordMeetings is a record's Meetings tab: its figures, then what is booked,
- * then what has been held. The booked meeting leads, from the server's own
- * next-meeting read. The lists are the record's activity read narrowed to
- * meetings. A company's tab so holds its contacts' meetings, as its History does.
- */
+/** A record's Meetings tab. The lists are the record's activity read narrowed
+ *  to meetings, so a company's tab holds its contacts' meetings, as its History does. */
 export function RecordMeetings({
   entity,
   recordId,
@@ -158,10 +118,13 @@ export function RecordMeetings({
   startListWhileLoading = false,
   next,
   onBriefMeeting,
-  toolbar,
+  booking,
   nextNote,
   nextVerbs,
   waiting,
+  knownContacts = new Map(),
+  name,
+  emptyNote,
 }: Readonly<{
   entity: "contact" | "company";
   recordId: string | undefined;
@@ -169,27 +132,45 @@ export function RecordMeetings({
   loading: boolean;
   startListWhileLoading?: boolean;
   next?: NextMeeting;
-  onBriefMeeting?: (activityId: string) => void;
-  // The record's own ways to start a meeting, under the figures.
-  toolbar?: ReactNode;
+  onBriefMeeting?: BriefMeeting;
+  booking?: MeetingBooking;
   // Margince's line about why the next meeting is worth reading ahead of, and
   // the verbs that line offers beside the brief.
   nextNote?: Readonly<{ by: string; whyNow: string }>;
   nextVerbs?: ReactNode;
-  // What sits between booked and held: invitations still waiting on an answer.
+  // Invitations still waiting on an answer, drawn between booked and past.
+  // Given only while some wait, so a tab with them is never called empty.
   waiting?: ReactNode;
+  // Contact names the tab already holds, by id, for the faces on its rows.
+  knownContacts?: ReadonlyMap<string, string>;
+  // The record's own name, for a screen reader's name of the rhythm.
+  name?: string;
+  // Replaces the empty tab's line, for a record whose ways to start a meeting
+  // depend on what the reader has set up.
+  emptyNote?: string;
 }>) {
   const t = useT();
   const { locale } = useLocale();
+  const rhythmLabels = useRhythmLabels(name);
   const listed = useRecordTimeline(entity, recordId ?? "", {
     filters: MEETINGS_ONLY,
     enabled: canStartMeetingList(recordId, view, startListWhileLoading),
   });
-  const { ahead, held, happened, pastReached } = splitMeetings(
+  const invalidateKeys = recordId ? entityTimelineKeys(entity, recordId) : [];
+  const answers = useAnswers(invalidateKeys);
+  const facesOf = useFaces(
     listed.activities,
-    view?.as_of ?? "",
+    knownContacts,
+    entity === "contact" ? recordId : undefined,
+  );
+  const asOf = view?.as_of ?? "";
+  const { ahead, held } = splitMeetings(
+    listed.activities,
+    asOf,
     next?.activity_id,
   );
+  const backTo = listedBackTo(listed.activities, listed.hasNextPage);
+  const failed = readFailed(listed);
   const upcoming = sectionState(
     view,
     "next_meeting",
@@ -197,142 +178,285 @@ export function RecordMeetings({
     (next ? 1 : 0) + ahead.length,
     loading,
   );
-  // An AI verb among equals on every row: outlined with its ✦, where the next
-  // meeting leads with the filled one.
-  const briefOf = (activity: Activity) => (
+  const past = pastState(view, loading, listed, held.length);
+  const { withheld, ...timeline } = timelineRead(view, listed);
+  const pastReached = backTo <= Date.parse(asOf);
+  const booked = bookedCount(upcoming, timeline, pastReached, [next, ...ahead]);
+  if (upcoming === "empty" && past === "empty" && !failed && !waiting)
+    return (
+      <div className="record-stack meetingrows-tab">
+        <EmptyState
+          title={t("contact.meetings.emptyTitle")}
+          action={booking?.verbs(true)}
+        >
+          {emptyNote ?? t(`contact.meetings.emptyNote.${entity}`)}
+        </EmptyState>
+        {booking?.notice}
+      </div>
+    );
+  const rhythmed = (upcoming === "ready" || upcoming === "empty") && !failed;
+  const briefOf = (activity: Activity, past: boolean) => (
     <MeetingBriefAction
       activity={activity}
       onBriefMeeting={onBriefMeeting}
-      variant="aiQuiet"
+      facts={factsOfActivity(activity, knownContacts)}
+      variant="menu"
+      past={past}
     />
   );
-  const heldVerbs = (activity: Activity) => (
-    <>
-      {recordId && (
-        <RecordMeetingOutcome
-          activity={activity}
-          invalidateKeys={entityTimelineKeys(entity, recordId)}
-        />
-      )}
-      {briefOf(activity)}
-    </>
-  );
-  const { withheld, ...timeline } = timelineRead(view, listed);
-  const booked = bookedCount(upcoming, timeline, pastReached, [next, ...ahead]);
-  const figured = view && (upcoming === "ready" || upcoming === "empty");
   return (
     <div className="record-stack meetingrows-tab">
-      {(figured || toolbar) && (
-        <div className="meetingrows-head">
-          {figured && (
-            <MeetingFigures
-              next={next}
-              booked={booked}
-              held={timeline.isSuccess ? happened : null}
-              heldMore={listed.hasNextPage}
-              withheld={withheld}
-              asOf={view.as_of}
-            />
-          )}
-          {toolbar}
-        </div>
+      {view && rhythmed && (
+        <MeetingRhythm
+          meetings={listed.activities}
+          next={next}
+          asOf={view.as_of}
+          readBackTo={backTo}
+          labels={rhythmLabels}
+          withheld={withheld}
+        />
       )}
       <Panel
         title={t("contact.meetings.upcoming")}
         titleAction={
-          upcoming === "ready" &&
-          booked !== null && (
-            <Badge job="count">{formatNumber(booked, locale)}</Badge>
-          )
+          <>
+            {upcoming === "ready" && booked !== null && (
+              <Badge job="count">{formatNumber(booked, locale)}</Badge>
+            )}
+            {booking?.verbs(upcoming === "empty")}
+          </>
         }
       >
-        {upcoming === "ready" ? (
-          <>
-            {view && next && (
+        {booking?.notice && <PanelBody>{booking.notice}</PanelBody>}
+        <UpcomingBody
+          state={upcoming}
+          listed={listed}
+          lead={
+            view &&
+            next && (
               <NextMeetingLead
                 next={next}
                 asOf={view.as_of}
                 listed={listed}
+                withheld={withheld}
                 note={nextNote}
                 verbs={
                   <>
                     <MeetingBriefAction
                       // next_meeting has no content_state: the composite
                       // read withholds the whole section, never one row.
-                      activity={{ id: next.activity_id, kind: "meeting" }}
+                      activity={{
+                        id: next.activity_id,
+                        kind: "meeting",
+                      }}
                       onBriefMeeting={onBriefMeeting}
+                      facts={factsOfNext(next)}
                       variant="ai"
                     />
                     {nextVerbs}
                   </>
                 }
               />
-            )}
-            {ahead.map((activity) => (
-              <MeetingRow
-                key={activity.id}
-                activity={activity}
-                asOf={view?.as_of}
-                verbs={briefOf(activity)}
-              />
-            ))}
-          </>
-        ) : (
-          <PanelBody>
-            <SurfaceState
-              state={upcoming}
-              loadingLabel={t("contact.meetings.upcoming")}
-              emptyLabel={t("contact.meetings.noneBooked")}
-            >
-              {null}
-            </SurfaceState>
-          </PanelBody>
-        )}
+            )
+          }
+        >
+          {ahead.map((activity) => (
+            <MeetingRow
+              key={activity.id}
+              activity={activity}
+              asOf={view?.as_of}
+              faces={facesOf(activity)}
+              menu={
+                onBriefMeeting &&
+                activity.content_state !== "withheld" && (
+                  <RowMenu activity={activity}>
+                    {briefOf(activity, false)}
+                  </RowMenu>
+                )
+              }
+            />
+          ))}
+        </UpcomingBody>
       </Panel>
       {waiting}
-      <RailPanel
-        title={t("contact.meetings.past")}
-        state={heldState(view, loading, listed, held.length)}
-        emptyLabel={t("contact.meetings.noneLogged")}
-        detail={{ onRetry: () => void listed.refetch() }}
-        footer={listed.hasNextPage ? <LoadMoreButton query={listed} /> : null}
-      >
-        {held.length > 0 && <HeldMeetingsList held={held} verbs={heldVerbs} />}
-      </RailPanel>
+      <PastPanel
+        state={past}
+        held={held}
+        listed={listed}
+        row={(activity) => (
+          <PastMeetingRow
+            key={activity.id}
+            activity={activity}
+            faces={facesOf(activity)}
+            invalidateKeys={invalidateKeys}
+            onAnswered={answers.onAnswered(activity)}
+            followUp={answers.followUpOf(activity)}
+            brief={briefOf(activity, true)}
+          />
+        )}
+      />
     </div>
   );
 }
 
-// The booked meeting, drawn large. The meeting's own row says whether it was
-// booked through Margince. The record's list carries it unless a busy
-// calendar pushed it past the first page; then it is read on its own.
-function NextMeetingLead({
-  next,
-  asOf,
+// What is behind the reader, month by month. Its count grows with each page
+// read, and a trailing + says more may follow.
+function PastPanel({
+  state,
+  held,
   listed,
-  note,
-  verbs,
+  row,
 }: Readonly<{
-  next: NextMeeting;
-  asOf: string;
+  state: SectionState;
+  held: readonly Activity[];
   listed: Listed;
-  note?: Readonly<{ by: string; whyNow: string }>;
-  verbs: ReactNode;
+  row: (activity: Activity) => ReactNode;
 }>) {
-  const listedRow = listed.activities.find(
-    (activity) => activity.id === next.activity_id,
-  );
-  const ownRow = useActivity(
-    next.activity_id,
-    !listedRow && listed.isSuccess && listed.hasNextPage,
-  );
+  const t = useT();
+  const { locale } = useLocale();
+  const ready = state === "ready";
+  const more = listed.hasNextPage ? "+" : "";
+  // The one list feeds both panels, so its failure is told once, under the
+  // next meeting, with the one Retry.
+  if (state === "failed") return null;
   return (
-    <NextMeetingCard
-      next={next}
-      asOf={asOf}
-      activity={listedRow ?? ownRow.data}
-      note={note}
-      verbs={verbs}
+    <Panel
+      title={t("contact.meetings.past")}
+      titleAction={
+        ready &&
+        held.length > 0 && (
+          <Badge job="count">{`${formatNumber(held.length, locale)}${more}`}</Badge>
+        )
+      }
+      footer={
+        ready && listed.hasNextPage ? (
+          <LoadMoreButton
+            query={listed}
+            label={t("contact.meetings.showOlder")}
+          />
+        ) : null
+      }
+    >
+      {ready ? (
+        <>
+          <HeldMeetingsList held={held} row={row} />
+          {listed.isError && (
+            <PanelState
+              state="failed"
+              label={t("contact.meetings.past")}
+              emptyLabel={t("contact.meetings.noneLogged")}
+              onRetry={() => void listed.refetch()}
+              asRow
+            />
+          )}
+        </>
+      ) : (
+        <PanelState
+          state={state}
+          label={t("contact.meetings.past")}
+          emptyLabel={t("contact.meetings.noneLogged")}
+          onRetry={() => void listed.refetch()}
+        />
+      )}
+    </Panel>
+  );
+}
+
+// A booked meeting's menu: its brief waits here, so the next meeting's filled
+// brief is the one in view.
+function RowMenu({
+  activity,
+  children,
+}: Readonly<{ activity: Activity; children: ReactNode }>) {
+  const t = useT();
+  return (
+    <OverflowMenu
+      label={t("record.moreActionsFor", {
+        subject:
+          meetingTitle(activity.subject) ?? t("contact.meetings.untitled"),
+      })}
+      glyphs="action"
+    >
+      <MenuGroup>{children}</MenuGroup>
+    </OverflowMenu>
+  );
+}
+
+// A panel's state other than its rows: loading as rows, the rest in words.
+function PanelState({
+  state,
+  label,
+  emptyLabel,
+  onRetry,
+  asRow = false,
+}: Readonly<{
+  state: SectionState;
+  label: string;
+  emptyLabel: string;
+  onRetry?: () => void;
+  // Under a row of the same panel, where a body's seam would run edge to edge.
+  asRow?: boolean;
+}>) {
+  if (state === "loading") return <MeetingRowsPending label={label} />;
+  const Frame = asRow ? PanelRow : PanelBody;
+  return (
+    <Frame>
+      {state === "empty" ? (
+        <EmptyState glyph={CalendarDays}>{emptyLabel}</EmptyState>
+      ) : (
+        <SurfaceState
+          state={state}
+          loadingLabel={label}
+          emptyLabel={emptyLabel}
+          detail={onRetry ? { onRetry } : undefined}
+        >
+          {null}
+        </SurfaceState>
+      )}
+    </Frame>
+  );
+}
+
+// What is booked: the next meeting, then the rest. A list that failed says so
+// under the next meeting, which the record's own read still carries.
+function UpcomingBody({
+  state,
+  listed,
+  lead,
+  children,
+}: Readonly<{
+  state: SectionState;
+  listed: Listed;
+  lead: ReactNode;
+  children: ReactNode;
+}>) {
+  const t = useT();
+  const label = t("contact.meetings.upcoming");
+  const failed = (asRow: boolean) => (
+    <PanelState
+      state="failed"
+      label={label}
+      emptyLabel={t("contact.meetings.noneBooked")}
+      onRetry={() => void listed.refetch()}
+      asRow={asRow}
     />
+  );
+  if (state !== "ready") {
+    if (state === "empty" && readFailed(listed)) return failed(false);
+    const waiting = state === "empty" && listed.isPending;
+    return (
+      <PanelState
+        state={waiting ? "loading" : state}
+        label={label}
+        emptyLabel={t("contact.meetings.noneBooked")}
+      />
+    );
+  }
+  return (
+    <>
+      {lead}
+      {listed.isPending ? <MeetingRowsPending rows={2} /> : children}
+      {readFailed(listed) && failed(true)}
+    </>
   );
 }

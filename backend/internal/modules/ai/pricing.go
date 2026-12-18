@@ -228,6 +228,7 @@ func vendorSheetRates(day time.Time) []ModelRate {
 		// date, so the undated family's sheet price applies verbatim.
 		rateOn(day, providerAnthropic, "claude-haiku-4-5-20251001", 1_000_000, 5_000_000, 100_000, 1_250_000),
 		// The 5.5 family, per Anthropic's pricing page: Haiku bills a prompt over 100k at the upper band.
+		rateOn(day, providerAnthropic, "claude-opus-5-5", 4_000_000, 20_000_000, 200_000, 5_000_000),
 		rateOn(day, providerAnthropic, "claude-sonnet-5-5", 2_000_000, 10_000_000, 100_000, 2_500_000),
 		withLongContext(rateOn(day, providerAnthropic, "claude-haiku-5-5", 100_000, 500_000, 10_000, 125_000),
 			100_000, 500_000, 2_500_000, 50_000, 625_000),
@@ -298,6 +299,9 @@ func vendorSheetRates(day time.Time) []ModelRate {
 		decideOn(day, providerJev, "jev-latest", 42_000),
 		// Google's Decisions API page, read 2026-11-14: $0.10 per MTok input, output free.
 		decideOn(day, providerGeminiDecision, geminiDecisionModel, 100_000),
+		// Google standard tier, read 2026-12-18, https://aistudio.google.com/docs/pricing. Output includes thinking.
+		decideOn(day, providerGeminiDecision, geminiDecisionTwo, 100_000),
+		rateOn(day, providerGemini, geminiHydrogen, 1_500_000, 7_500_000, 75_000, 0),
 	}
 }
 

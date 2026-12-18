@@ -1,0 +1,206 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { ArrowRight, Minus, Plus } from "lucide-react";
+import { useId, useState } from "react";
+import type { components } from "../../api/schema";
+import { SurfaceState } from "../../design-system/surfacestate";
+import { formatNumber } from "../../format/format";
+import { useNow } from "../../format/now";
+import { useLocale, usePlural, useT } from "../../i18n";
+import { useHoldsOperatorSeat } from "../../lib/capability";
+import type { HomeDeals } from "../../lib/homedeals";
+import { dueToday } from "../../lib/homerows";
+import { navigate } from "../../lib/router";
+import { worklistLaneTarget } from "../../lib/worklistrouting";
+import { viewOfCategory } from "../../lib/worklistviews";
+import { openQueue } from "./brief.queue";
+import { SectionHead } from "./daily.section";
+import { useSectionView } from "./home.currency";
+import { earliest, rowKey, useWhen } from "./home.otherdue";
+import { OtherRow, withHeld } from "./home.otherwork";
+import { housekeeping } from "./home.queue";
+
+type WorklistItem = components["schemas"]["WorklistItem"];
+
+type SectionRead = Parameters<typeof useSectionView>[2];
+
+type Held = ReadonlyMap<string, Readonly<{ item: WorklistItem; at: number }>>;
+
+const GROUPS = [
+  "tasks",
+  "waiting",
+  "decisions",
+  "outcomes",
+  "cleanup",
+] as const;
+type Group = (typeof GROUPS)[number];
+
+/** Which fold a row of other work sits in: a decision, a reply the reader waits for, or a task. */
+function groupOf(item: WorklistItem): Group {
+  const group = housekeeping(item);
+  if (group) return group;
+  if (viewOfCategory(item.category) === "decisions") return "decisions";
+  if (item.source === "awaiting_reply") return "waiting";
+  return "tasks";
+}
+
+/** One fold: its name and count on a line that opens it, the rows under it. */
+function OtherFold({
+  group,
+  open,
+  onToggle,
+  rows,
+  onHold,
+}: Readonly<{
+  group: Group;
+  open: boolean;
+  onToggle: () => void;
+  rows: readonly WorklistItem[];
+  onHold: (item: WorklistItem, held: boolean) => void;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const listId = useId();
+  return (
+    <li className="daily-fold">
+      <button
+        type="button"
+        className="daily-fold-head"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={onToggle}
+      >
+        <span>
+          {t(`daily.other.${group}`)}
+          <span className="daily-count t-num">
+            {formatNumber(rows.length, locale)}
+          </span>
+        </span>
+        {open ? <Minus aria-hidden="true" /> : <Plus aria-hidden="true" />}
+      </button>
+      {open && (
+        <div className="daily-fold-body" id={listId}>
+          {rows.map((item) => (
+            <OtherRow key={rowKey(item)} item={item} onHold={onHold} />
+          ))}
+        </div>
+      )}
+    </li>
+  );
+}
+
+/**
+ * Other work: what is due today and belongs to no deal on the page, folded
+ * into tasks, decisions and replies the reader waits for. Each fold opens to
+ * the same rows, with the same verbs, as the classic Home.
+ */
+export function DailyOther({
+  data,
+  read,
+}: Readonly<{ data: HomeDeals | undefined; read: SectionRead }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const now = useNow(60_000);
+  const when = useWhen();
+  const titleId = useId();
+  // Undo can bring back the last row after its fold has left the page.
+  const [expanded, setExpanded] = useState<Partial<Record<Group, boolean>>>({});
+  const [held, setHeld] = useState<Held>(new Map());
+  const items = data?.other_work ?? [];
+  const today = items.filter(dueToday);
+  const rows = withHeld(today, held);
+  const later = items.filter((item) => !dueToday(item));
+  const next = earliest(later);
+  const issues = useHoldsOperatorSeat() ? (data?.counts.system_issues ?? 0) : 0;
+  const view = useSectionView(data?.sections.other_work, rows.length, read);
+  const hold = (item: WorklistItem, on: boolean) =>
+    setHeld((was) => {
+      const key = rowKey(item);
+      if (on === was.has(key)) return was;
+      const changed = new Map(was);
+      if (on)
+        changed.set(key, {
+          item,
+          at: today.findIndex((i) => rowKey(i) === key),
+        });
+      else changed.delete(key);
+      return changed;
+    });
+  // Only an answered, empty read may leave the section out; a failed or
+  // partial one says so where the rows would be.
+  const nothing = rows.length === 0 && later.length === 0 && issues === 0;
+  if (!data || (nothing && view.answered)) return null;
+  return (
+    <section
+      className="daily-section"
+      id="home-other"
+      aria-labelledby={titleId}
+    >
+      <SectionHead
+        id={titleId}
+        title={t("daily.other.title")}
+        more={
+          <button
+            type="button"
+            className="link-button daily-arrow-link"
+            onClick={() => openQueue()}
+          >
+            {t("daily.other.today")}
+            <ArrowRight aria-hidden="true" />
+          </button>
+        }
+      />
+      <SurfaceState
+        state={view.state}
+        emptyLabel={view.emptyLabel}
+        loadingLabel={t("daily.other.title")}
+        detail={view.detail}
+      >
+        <ul className="daily-folds">
+          {GROUPS.map((group) => {
+            const inGroup = rows.filter((item) => groupOf(item) === group);
+            return inGroup.length > 0 ? (
+              <OtherFold
+                key={group}
+                group={group}
+                open={expanded[group] ?? false}
+                onToggle={() =>
+                  setExpanded((previous) => ({
+                    ...previous,
+                    [group]: !previous[group],
+                  }))
+                }
+                rows={inGroup}
+                onHold={hold}
+              />
+            ) : null;
+          })}
+        </ul>
+      </SurfaceState>
+      {later.length > 0 && next && (
+        <p className="daily-foot">
+          {plural("home.other.later", later.length, {
+            count: formatNumber(later.length, locale),
+            when: when(next, now) ?? "",
+          })}
+        </p>
+      )}
+      {issues > 0 && (
+        <p className="daily-foot">
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => {
+              const target = worklistLaneTarget("system");
+              navigate(target.route, target.params);
+            }}
+          >
+            {t("home.other.showSystem")}
+          </button>
+        </p>
+      )}
+    </section>
+  );
+}

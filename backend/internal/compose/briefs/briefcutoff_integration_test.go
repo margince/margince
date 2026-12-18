@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
@@ -40,7 +40,7 @@ func briefItemState(t *testing.T, owner *pgx.Conn, itemID ids.UUID) string {
 func TestTheCutoffReadDatesTheWindowWithoutOpeningTheBrief(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 
 	run, err := b.engine.SnapshotRun(b.repCtx, briefClock)
 	if err != nil {

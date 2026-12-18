@@ -51,6 +51,14 @@ export function nonBuyer(lead: Assessed) {
   );
 }
 
+export function missingAssessment(lead: Assessed) {
+  return (
+    !lead.lead_intent &&
+    !lead.assessment_reason?.trim() &&
+    (!lead.assessment_status || lead.assessment_status === "review")
+  );
+}
+
 const copy = {
   dormant: ["lead.assessment.dormant", "lead.assessment.dormantWhy"],
   prospect: ["lead.assessment.prospect", "lead.assessment.prospectWhy"],
@@ -86,5 +94,8 @@ export function leadAssessment(lead: Assessed, t: Translator) {
 
 // A stale first-reply clock can survive a reply, a bounce or a quiet import.
 export function allowsReplyClock(lead: Assessed) {
-  return !lead.assessment_status || lead.assessment_status === "review";
+  return (
+    !nonBuyer(lead) &&
+    (!lead.assessment_status || lead.assessment_status === "review")
+  );
 }

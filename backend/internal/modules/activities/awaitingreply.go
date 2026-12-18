@@ -50,12 +50,7 @@ type AwaitingReply struct {
 	ContactID        ids.UUID
 	CompanyID        ids.UUID
 	DealID           ids.UUID
-	// Recipients is who a meeting follow-up goes to, best first; ContactID is
-	// the first of them. Empty on a sent message.
-	Recipients []ids.UUID
-	// Precision is how to read SentAt: a logged day email or a meeting dated
-	// only by day names its date, not a moment.
-	Precision string
+	Precision        string
 }
 
 // AwaitingReplies answers which messages the reader sent that are still the
@@ -256,7 +251,7 @@ func awaitingRepliesStatement(
 		return "", nil, err
 	}
 	at := fmt.Sprintf("$%d", instant)
-	sentBy := sentByReaderSQL(fmt.Sprintf("$%d", reader), fmt.Sprintf("$%d", addresses))
+	sentBy := mailAttentionScope(ctx, sentByReaderSQL(fmt.Sprintf("$%d", reader), fmt.Sprintf("$%d", addresses)), reader)
 	customer := salesLinkSQL("a", g.customer)
 	direct := scopeNothing
 	if includeCommitments {

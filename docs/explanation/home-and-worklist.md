@@ -2,7 +2,7 @@
 <!-- describes: backend/internal/compose/sellerday backend/internal/compose/homeoutcome backend/internal/platform/auth/activityaccess.go backend/internal/platform/database/snapshotreads backend/internal/modules/activities/admittedrows.go backend/internal/modules/activities/taskwindowsread.go backend/internal/modules/activities/dealactivitylists.go backend/internal/compose/calloutcome backend/internal/compose/suggestionlanes backend/internal/compose/magic/completed.go backend/internal/compose/completedchanges/reader.go backend/internal/platform/database/readadmission.go backend/internal/platform/database/db.go backend/internal/compose/dealstatus backend/internal/platform/database/storekit/leadengagement.go backend/internal/compose/leadworktasks.go backend/internal/compose/attention backend/internal/compose/dayrule backend/internal/compose/attentionseam.go backend/internal/compose/attentionsnapshotseam.go backend/internal/compose/worklistmetrics.go backend/internal/platform/database/statementmeter.go backend/internal/platform/database/planreuse.go backend/internal/modules/activities/waitingsql.go backend/internal/modules/activities/replysettled.go backend/internal/modules/activities/followupsetting.go backend/internal/platform/settings/memo.go backend/internal/platform/database/txmemo.go backend/internal/platform/database/savepoint.go backend/internal/platform/database/degradableread.go backend/internal/compose/integration/worklistcost_integration_test.go backend/internal/platform/testdb/roundtrips.go backend/internal/modules/consent/noticecase.go backend/internal/compose/commitmentdispatch.go backend/internal/compose/commitmentsettle.go backend/internal/compose/weekly backend/internal/compose/weeklyjobs.go backend/internal/modules/deals/closedate.go backend/internal/modules/deals/changeacceptance.go frontend/src/features/brief/brief.queue.tsx backend/internal/compose/slipping.go backend/internal/compose/attentionriskseam.go backend/internal/modules/deals/deal_read.go backend/internal/modules/deals/atrisklist.go -->
 # Home and the Worklist: how the day is ranked
 
-Home has one ranking engine behind three views: the Worklist, the **Needs you** section on Home, and the
+Home has one ranking engine behind three views: the Worklist, Home's front page, and the
 weekly review. The server ranks every row once, by one fixed order of ranking steps. Focus is a
 cut of that same order, taken before the queue's filter and page limit, so no client can rank work on its
 own. Promises read from a conversation reach the queue through one dispatch rule.
@@ -10,10 +10,9 @@ own. Promises read from a conversation reach the queue through one dispatch rule
 Home's completed changes and Worklist history use the same reader in `magic/completed.go`.
 It owns admission, grouping, order and receipt identity. History keeps missing-source and lower-bound counts across pages.
 
-The weekly job freezes
-each member's week and then each team's. A frozen week never changes, except that a team week with no
-measured member is replaced by its first real measure. The user-facing rules are in the
-handbook pages `your-day.md` and `your-week.md`; this page holds the reasons and the code.
+The weekly job freezes each member's week and then each team's. A frozen week never changes, except that a team week
+with no measured member is replaced by its first real measure. The user-facing rules are in the handbook pages
+`your-day.md` and `your-week.md`; this page holds the reasons and the code.
 
 The code:
 
@@ -26,11 +25,10 @@ The code:
 - `backend/internal/modules/notices/store.go` and `backend/internal/modules/automation/handlers_event.go`: stage change notices.
 - `frontend/src/lib/router.tsx` and `frontend/src/features/brief/brief.queue.tsx`: old addresses.
 
-The Worklist read still takes `shape=home`. The contract flags it as old, and the web app no longer sends it. The read assembles
-and ranks the same lanes, and Focus, the summary, the counted candidates and the figures are the same as
-the queue's. It then carries only the day's meeting rows, and skips the page cut, the walk and the rows
-below the cut. Home reads `GET /home/deals`, which keeps no answer between reads.
-The Worklist drawer reads the queue itself when it opens.
+The Worklist read still takes `shape=home`. The contract flags it as old, and the web app no longer sends it. The read
+assembles and ranks the same lanes, and Focus, the summary, the counted candidates and the figures are the same as the
+queue's. It then carries only the day's meeting rows, and skips the page cut, the walk and the rows below the cut. Home
+reads `GET /home/deals`, which keeps no answer between reads. The Worklist drawer reads the queue itself when it opens.
 
 Worklist snapshots and ranked search queries share the pool's read allowance in `database/readadmission.go`. They wait for that allowance before they use a connection. The `database.read_concurrency` boot setting sizes that allowance, bounded by half the pool with at least one slot. This leaves room for short transactions such as the signed-in user's profile. The wait ends when the caller leaves or the queue deadline expires.
 
@@ -49,26 +47,37 @@ The snapshot sets its plan mode once; task windows share mail identities, and fo
 The app requests a read-only Home grant for eligible signed-in members by default.
 If a member says no or turns it off, the app leaves it off. This does not enable other agents.
 
-The worker has one slot at the start of each reader's local day. If the first tick
-falls in working hours, it uses the first of up to 8 working hours slots.
-These run at least an hour apart. A failed job consumes its slot.
-The worker checks the same counters as Home and reuses a saved review
-only while the evidence and access still match.
+The worker has one slot at the start of each reader's local day. If the first tick falls in working hours, it uses the
+first of up to 8 working hours slots. These run at least an hour apart. A failed job consumes its slot. The worker
+checks the same counters as Home and reuses a saved review only while the evidence and access still match.
 
-The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal
-stays separate. The Worklist mail reader checks who owes a reply, includes messages
-filed on a contact alone and leaves snoozed work out.
+The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. The
+Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out.
+Account owners can reuse routine briefs that day if the same cited evidence is over a week old. New deal activity replaces old advice even without a summary. Home keeps the last review time.
 
-When work changes, Home shows the last advice and its time until the next review.
+If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It leaves the advice
+blank until the next review. During a burst of erasures, the worker can wait up to ten minutes before an hourly update.
+The first review of the day still runs on time.
 
-If a privacy change clears the review, Home reads direct commitments again from
-visible sent mail. It leaves the advice blank until the next review.
-During a burst of erasures, the worker can wait up to ten minutes
-before an hourly update. The first review of the day still runs on time.
-
-An earlier decision to wait cannot hide new work.
-A change to access, including a grant expiring, hides the saved advice. Your own
+An earlier decision to wait cannot hide new work. A check on a reply or promise you owe shows its advice beside that
+work and leaves the work on the row. A change to access, including a grant expiring, hides the saved advice. Your own
 deals keep the full row even while waiting. A deal with no action has a link to open it.
+
+The reviewer reads every time on the reader's clock. A "Not right" on a deal reaches it only while the row still gives
+the advice that was marked. `homeNotRight` in `homedealsseam.go` reads it as the row does. Later reviews the same day
+reuse each fact's short label, kept in the stored result, and the next day numbers from 1.
+
+A deal shows its newest three messages, the last of each kind, two notes and two tasks. In the 25 entries read
+(`historyDepth`), our later mail never hides the last one received. `entryLabel` in `sellerday/entries.go` names each
+from stored fields, not its words. A mail that bounced or never left says so. Leads owed a first reply come first.
+
+A day too full for one turn is still reviewed. `fit` in `shared/homereview` first cuts older entries, then the newest. A
+mail still to answer and a meeting held this week are cut last. Then it drops the quietest facts and marks the review
+partial, never a fact marked `Obligation`, which an owed website lead is not. A colleague's work goes first, then
+leads that do not wait for us, then sent mail. A deal behind a task or an owed mail goes last.
+
+The validator cuts a reason that is too long instead of refusing the day. A `wait` on the reader's own task becomes
+`routine`, so the task stays listed. A mail that asks for nothing may be left to its deal's brief.
 
 ## How a row is ranked
 
@@ -91,11 +100,10 @@ replies would fill the page with one kind of work.
 The classifiers hold the windows. `waitingStaleDays` (14, `classifywaiting.go`) moves an old wait out of the
 top band, since two weeks of silence has already cost what it will cost. An old wait on an open deal stays in recovery.
 
-`classifylegal.go` lifts a privacy notice duty 7 days before its deadline. Then `openedOverdue`
-ranks a duty recorded more than 24 hours after its deadline as routine, with the reason `opened_overdue`.
-That is imported history, not today's breach; a duty that fell due while on record stays urgent.
-`recoveryHorizonDays` (14, `classifyrisk.go`) makes deal recovery urgent when the expected close is past or
-inside it.
+`classifylegal.go` lifts a privacy notice duty 7 days before its deadline. Then `openedOverdue` ranks a duty recorded
+more than 24 hours after its deadline as routine, with the reason `opened_overdue`. That is imported history, not
+today's breach; a duty that fell due while on record stays urgent. `recoveryHorizonDays` (14, `classifyrisk.go`) makes
+deal recovery urgent when the expected close is past or inside it.
 
 A meeting that starts within `meetingHorizon` (2 hours, `rank.go`) is `levelWaiting` until the reader says
 **I’m ready** (`classifyMeeting` in `meeting.go`). Then it keeps its `meeting_soon` reason at `levelAgreed`.
@@ -107,10 +115,9 @@ description. A change to any of them asks again; a note typed into the meeting d
 `view` (`attention/views.go`) splits the ranked day into **Today**, **Decisions** and **System** by category.
 The split comes before the page is cut, so a walk never reaches another view's rows. The cursor binds the view.
 
-A task due in the `upcomingHorizonDays` (14, `feed.go`) after today takes the `upcoming` category
-(`classify.go`), unless it is late or its reminder is due. Such a row is shown only when the filter asks for
-`upcoming`, and `summary` never counts it, so later work cannot raise Today's total. The lanes read no task due
-after that window.
+A task due in the `upcomingHorizonDays` (14, `feed.go`) after today takes the `upcoming` category (`classify.go`),
+unless it is late or its reminder is due. Such a row is shown only when the filter asks for `upcoming`, and `summary`
+never counts it, so later work cannot raise Today's total. The lanes read no task due after that window.
 
 ## Deal suggestions need current facts
 
@@ -210,9 +217,8 @@ your brief. A screen that puts the work of several colleagues side by side reads
 one day end. A reader with no zone of their own falls back to the installation's. One function answers this for every
 reader (`compose/dayrule`), and the same rule in SQL is `occurredday.ZoneSQL`.
 
-Each source reads a batch after where it stopped. A row is shown only once no source with more rows could still
-hold an earlier one. Each source then moves to the row after the last one it gave, and reads the rest again on the
-next page.
+Each source reads a batch after where it stopped. A row is shown only once no source with more rows could still hold an
+earlier one. Each source then moves to the row after the last one it gave, and reads the rest again on the next page.
 
 The first page decides which sources the tail reads: those its lanes cut. After that, a source leaves the tail only
 when its own read finds nothing more, so completing tasks above never ends it. The cursor also keeps the first page's
@@ -529,24 +535,28 @@ Home shows activities in many lists. Each list first finds the ids it can show, 
 
 ## The new Home screen
 
-Home draws from one read, `GET /home/deals`. It answers the deals that need the reader, the open leads and the other work due today. It also carries today's meetings, the header values and the counts.
+The front page draws from one read, `GET /home/deals`. The Meetings page also reads the member’s calendar through `GET /activities` with `my_meetings`. It answers the deals that need the reader, the open leads and the other work due today. It also carries today's meetings, the header values and the counts.
 
-The read is in `frontend/src/lib/homedeals.ts`. Its key sits under the Worklist's own key, so a write that refreshes the Worklist refreshes Home too. The screen is in `frontend/src/features/brief/home.*`.
+The read is in `frontend/src/lib/homedeals.ts`. Its key sits under the Worklist's own key, so a write that refreshes the Worklist refreshes Home too. The screen is the Daily, in `frontend/src/features/brief/daily*.tsx`; the read, the queue and the drawer are in `home.*`.
 
 Home separates the reader's actions from deadlines on a colleague’s deal. Review shows the overdue task and its due date. The source shows who has the task only when the reader can see that name. Opening the summary shows how it was written. An exchange date alone does not say who owes a reply. A pause keeps the deal out of call suggestions.
 
-Home has four parts.
+The Daily has one page and three tabs for more detail.
 
-- The top has the reader's name, one sentence that counts deals, leads and other work, and one button, `Open Worklist`, which shows no number. It opens the [Worklist drawer](worklist-drawer.md). Each count in the sentence links to its section.
-- The Deals section has a bar with one segment per deal, the state filters, and one row per deal. The state filters apply to both `My deals` and `Other deals at my companies`. A deal in the second group names its owner when the reader may see the name. Rows in `Act now`, `Suggested` and `Review` show the action for the deal owner when one is available. Only those actions count in the owner’s queue. Rows in `Scheduled` and `Waiting` open a preview outside the queue.
-- The Leads section (`home.leads.tsx`) lists the open leads the reader holds, and leads nobody holds whose first reply is late. Dormant imports have their own count. Other leads with nothing due today fold into one line. The due column shows the time left to reply, or the day of the next call. A lead whose address is a contact on a deal row shows under that deal only.
-- The Other work section holds tasks and meetings that belong to no open deal, and every decision that waits on the reader. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
+- The head shows the day, the time of the review, **Today**, **Weekly** and **Add task**. The tabs **Front page**, **Deals**, **Leads** and **Meetings** stay at the top. The address dial is `daily`. The first page needs no dial.
+- The page opens with today's meetings on one line. Margince gives the first step and its reason, with the next steps beside it. When there is no first step, Home says why and offers **Open Worklist** if the queue holds work.
+- The **Deals** section lists up to five deals, the reader's own first. **See all {count} deals** opens the full list. A row opens the drawer for work the reader can do or the deal record for the rest. The next column shows what moved, [**Customer payments**](../handbook/customer-payments.md) and **Done for you**.
+- The Leads section (`daily.leads.tsx`) shows up to three lead cards, the open leads the reader holds and leads nobody holds whose first reply is late. Dormant imports have their own count. Cards open in the drawer. Leads with no action due have a count and up to 50 links to their records.
+- **Other work** holds tasks and meetings with no open deal and all decisions that wait on the reader. It groups them under **Other tasks**, **Decisions** and **Waiting**. Each row writes through the existing Worklist writes. `Review` opens the decision, `Done` completes the task and `Snooze` holds it until the next day. `Dismiss` marks it as not for the reader and `Open` opens the detail. Each write shows its own receipt with Undo.
 
   A decision about the reader's own deal is here too, because a deal row has no place for it. A decision counts as due today: its date is when it expires.
+- The foot has **Back to the top**, **Open the Worklist** and **Get newspaper PDF**. The browser draws A4 pages (`daily.press*.ts`) and offers **Download PDF** and **Print again**. The pages are pictures, so their text cannot be selected. The file leaves out hidden values.
 
-A press on the title or the action of a row opens the drawer on it, for a deal, a lead or a task (`openQueue`). A preview links to the deal. The owner can open an existing task or add one when no open task is visible and their permissions allow it. Labels and rule sentences come from the English, German or Vietnamese catalog, and the model's sentence shows only in the reader's language. On a phone the sections stack, the right column follows, and a row shows no money or score mark. The drawer fills the screen, and the queue and the panel are two steps.
+Home says "Your day is clear." only when all sources answered and the reader has no work or other items. It shows the time of the check and **Add task**. An empty tab offers its next step.
 
-Every section shows one of the five displays through `SurfaceState`. They are loading, current, last checked, partly available and confirmed empty. The last good check is shown with the time. A partly available section names the failed sources. The count sentence never says "all clear" while a section could not be read.
+Labels and rule sentences come from the English, German or Vietnamese catalog, and the model's sentence shows only in the reader's language. On a phone the sections stack and the column beside the deals follows them. The drawer fills the screen, and the queue and the panel are two steps.
+
+Every section shows one of the five displays through `SurfaceState`. They are loading, current, last checked, partly available and confirmed empty. The last good check is shown with the time. A partly available section names the failed sources. The front page never says the day is clear while a section could not be read.
 
 ## Recording a call outcome
 

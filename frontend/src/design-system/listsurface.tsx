@@ -361,7 +361,7 @@ export function CountLine({
   }>) {
   const t = useT();
   const { locale } = useLocale();
-  if (!countSays(total, sortedBy)) {
+  if (!countSays(total, Boolean(sortedBy))) {
     return null;
   }
   // An empty list says why in its body: none yet, none matching, a failed read.

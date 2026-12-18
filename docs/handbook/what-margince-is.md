@@ -349,10 +349,10 @@ Also called: iPhone app, Android app, phone app, use Margince on mobile.
 
 ### What does the Signal column say?
 The **Signal** column on **Contacts**, **Companies**, **Leads** and **Deals** gives each row the one fact that most needs you. A fact that asks you to act is a mark in colour; the rest is plain text.
-- **Contacts**: the time since the last activity, such as "Touched 3d ago". After 14 days with none it says "Quiet 15d".
-- **Companies**: the time since the last activity, or "Quiet 64d" once the company is **Dormant** or **Inactive** under the **Activity** filter's rule. An inactive company with no activity says "Never touched". See [Companies that have gone quiet](quiet-companies.md).
-- **Leads**: first the reply time, such as "Reply due in 1h" or "Reply overdue 1d". Then the next step, with its day and subject, or "Overdue 3d" once its day has passed. Else the time since the last activity.
-- **Deals**: "Stalled · 64d idle" for a stalled deal. Else the time since the last activity, or "no signal yet".
+- **Contacts**: the time since the last activity, such as "Touched 3 days ago" or "Touched yesterday". After 14 days with none it says "Quiet 15 days".
+- **Companies**: the time since the last activity, or "Quiet 64 days" once the company is **Dormant** or **Inactive** under the **Activity** filter's rule. An inactive company with no activity says "Never touched". See [Companies that have gone quiet](quiet-companies.md).
+- **Leads**: first the reply time, such as "Reply due in 1 hour" or "Reply overdue 1 day". Then the next step, with its day and subject, or "Overdue 3 days" once its day has passed. Else the time since the last activity.
+- **Deals**: "Stalled, idle 64 days" for a stalled deal. Else the time since the last activity. An open deal nothing has happened on says "Never touched" in colour; a won or lost one reads "Not set".
 Also called: last activity column, next step column, last signal, going cold.
 
 ### What does a list show on a phone?

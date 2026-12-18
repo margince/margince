@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { stable } from "../../format/collate";
 import { browserZone } from "../../format/timezone";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
-import { buildQueue } from "./home.queue";
+import { buildQueue, taskContactMode } from "./home.queue";
 
 it("moves the reviewed task ahead without losing a second task on the same day", () => {
   const home = homeDeals(
@@ -45,4 +45,85 @@ it.each([
   expect(
     buildQueue(home, 0, "en", browserZone()).map((entry) => entry.key),
   ).toEqual([`${source}:m`, "task:m"]);
+});
+
+it("opens a task filed on a deal once and leaves the other task available", () => {
+  const task = taskRow("job", "Discuss terms");
+  const row = dealRow("deal", "act_now", {
+    counts_for_today: true,
+    action: { kind: "open_task", task_id: "job", label: { verb: "Open" } },
+  });
+  const day = homeDeals([row], [task, taskRow("other", "Confirm dates")]);
+  expect(buildQueue(day, 0, "en", browserZone()).map((e) => e.key)).toEqual([
+    "deal:deal",
+    "task:other",
+  ]);
+});
+
+it.each(["waiting", "scheduled"] as const)(
+  "keeps a verified private check actionable when the deal is %s",
+  (state) => {
+    const row = dealRow("a", state, {
+      reader_role: "account_owner",
+      private_check: true,
+      counts_for_today: true,
+      action: undefined,
+    });
+    expect(buildQueue(homeDeals([row]), 0, "en", browserZone())).toMatchObject([
+      { key: "deal:a", reviewAction: "check" },
+    ]);
+  },
+);
+
+it("respects a pause even when the previous review proposed a check", () => {
+  const row = dealRow("a", "waiting", {
+    pause_ends_at: "2026-10-01T00:00:00Z",
+  });
+  const day = homeDeals([row], [], {
+    review: {
+      coverage: "complete",
+      first: "deal:a",
+      decisions: [
+        { obligation: "deal:a", action: "check", why: "Check with sales." },
+      ],
+    },
+  });
+  expect(buildQueue(day, 0, "en", browserZone())).toEqual([]);
+});
+
+it("keeps contact optional for a promise and out of a private check", () => {
+  const home = homeDeals(
+    [],
+    [
+      {
+        ...taskRow("a", "Share scope"),
+        promise_recipients: [
+          {
+            claim_id: "claim",
+            contact_id: "buyer",
+            display_name: "Jo",
+            status: "open",
+          },
+        ],
+      },
+      taskRow("b", "Verify delivery"),
+      taskRow("c", "Call buyer"),
+    ],
+    {
+      review: {
+        coverage: "complete",
+        first: "activity:b",
+        decisions: [
+          {
+            obligation: "activity:b",
+            action: "check",
+            why: "Ask inside the team.",
+          },
+        ],
+      },
+    },
+  );
+  expect(taskContactMode(home, "a")).toBe("menu");
+  expect(taskContactMode(home, "b")).toBe("none");
+  expect(taskContactMode(home, "c")).toBeUndefined();
 });

@@ -274,11 +274,6 @@ func obligationsOf(f facts, x standingExtras) ([]obligation, []ids.UUID) {
 		}
 		out = append(out, o)
 	}
-	if met, ok := followUpOwed(f); ok {
-		at := met.SentAt
-		due := dayEnd(f.now, f.loc).Add(-time.Second)
-		out = append(out, obligation{kind: SourceFollowUp, id: met.ActivityID, due: &due, owner: OwnerSeller, at: &at})
-	}
 	if meeting, ok := meetingOwed(f); ok {
 		out = append(out, meeting)
 	}
@@ -415,9 +410,6 @@ func focusedFacts(f facts, x standingExtras, s Standing) facts {
 	switch cited.Kind {
 	case SourceMeeting:
 		found = f.nextMeeting != nil && f.nextMeeting.ID == cited.ID
-	case SourceFollowUp:
-		met, ok := followUpOwed(f)
-		found = ok && met.ActivityID == cited.ID
 	case SourceTask:
 		for _, task := range x.tasks {
 			if task.ID == cited.ID && task.SourceSystem != activities.EmailRequestTaskSource {

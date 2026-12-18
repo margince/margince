@@ -24,6 +24,8 @@ func TestCalendarCommitmentsRepairPreservesHumanRepliesAndRenewals(t *testing.T)
 	e := setupLoad(t)
 	invite := seedCalendarMail(t, e, "REQUEST", "")
 	reply := seedCalendarMailSaying(t, e, "REPLY", "", "I will send the offer.")
+	rsvp := seedCalendarMailSaying(t, e, "REPLY", "", "Sam has accepted this invitation.")
+	e.exec(t, `UPDATE activity SET subject=$2 WHERE id=$1`, rsvp, "Accepted: Review")
 	reminder := seedCalendarMail(t, e, "", "")
 	renewed := seedCalendarMail(t, e, "REQUEST", "")
 	notice := mailcopy.For("en").MeetingMessage("Offer review", "", "", "https://example.test", requestInstant, requestInstant.Add(time.Hour))
@@ -31,7 +33,7 @@ func TestCalendarCommitmentsRepairPreservesHumanRepliesAndRenewals(t *testing.T)
 	now := requestInstant.Add(time.Hour)
 	repair := CalendarCommitmentsDataTask(func() time.Time { return now })
 	ctx := datatask.Acting(context.Background(), repair.ID)
-	want := map[ids.UUID]bool{invite: false, reminder: false, reply: true, renewed: true}
+	want := map[ids.UUID]bool{invite: false, rsvp: false, reminder: false, reply: true, renewed: true}
 	err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
 		for id := range want {
 			decision := crmcontracts.CommitmentAdmission{
@@ -48,7 +50,7 @@ func TestCalendarCommitmentsRepairPreservesHumanRepliesAndRenewals(t *testing.T)
 				return err
 			}
 		}
-		for _, expected := range []int{2, 0} {
+		for _, expected := range []int{3, 0} {
 			out, err := repair.Steps[0].Batch(ctx, tx, datatask.BatchIn{Limit: 20})
 			if err != nil {
 				return err

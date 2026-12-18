@@ -5643,6 +5643,9 @@ Available tools:
                   "deal_quote": {
                     "type": "string"
                   },
+                  "evidence": {
+                    "type": "string"
+                  },
                   "id": {
                     "type": "string"
                   },
@@ -5671,8 +5674,7 @@ Available tools:
                 "required": [
                   "id",
                   "action",
-                  "why",
-                  "review"
+                  "why"
                 ],
                 "type": "object"
               },

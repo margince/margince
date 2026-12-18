@@ -5,6 +5,9 @@ package homereview
 
 import (
 	"context"
+	"maps"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
@@ -13,7 +16,8 @@ import (
 
 // Input binds a visible snapshot to the authority needed to read it again.
 type Input struct {
-	Policy                string `json:"-"`
+	QuietDeals            map[string]string `json:"quiet_deals,omitempty"`
+	Policy                string            `json:"-"`
 	Subjects              *model.Subjects
 	Language              string
 	Check                 func(context.Context) error `json:"-"`
@@ -38,10 +42,36 @@ type Fact struct {
 	Due            string   `json:"due,omitempty"`
 	Obligation     bool     `json:"obligation,omitempty"`
 	WaitingUntil   string   `json:"waiting_until,omitempty"`
+	// AsksNothing marks a mail the classifier judged to ask the reader for
+	// nothing. A mail not judged yet is not marked.
+	AsksNothing bool `json:"asks_nothing,omitempty"`
+	// Entries is the fact's history, newest first: a deal's or lead's touches,
+	// or the text of a mail.
+	Entries []Entry `json:"entries,omitempty"`
+}
+
+// Entry is one message, call, meeting, note or task of a deal or lead. Head
+// states what it is from recorded fields only, so it holds in every language.
+type Entry struct {
+	Record string `json:"record"`
+	Head   string `json:"head"`
+	Text   string `json:"text,omitempty"`
+	// Keep marks what others wrote and the notes. A full day shortens the new ones last.
+	Keep bool `json:"keep,omitempty"`
+	// Open marks a mail that may still ask the reader for something, and a
+	// meeting just held. The request stands in their text, so they get the most room.
+	Open bool `json:"open,omitempty"`
+}
+
+// Names reports whether the fact or its history is about a record.
+func (f Fact) Names(record string) bool {
+	return record != "" && (f.Record == record || strings.Contains(f.Summary, record) ||
+		slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Record == record }))
 }
 
 // Decision links advice to a source without granting authority to act.
 type Decision struct {
+	Evidence    string `json:"evidence,omitempty"`
 	ID          string `json:"id"`
 	Action      string `json:"action"`
 	Why         string `json:"why"`
@@ -57,6 +87,9 @@ type ReadProof struct {
 
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
+	DealScope             string                           `json:"deal_scope,omitempty"`
+	DealEvidence          map[string]string                `json:"deal_evidence,omitempty"`
+	ActivitySources       map[string]bool                  `json:"activity_sources"`
 	LeadEvidence          map[string]string                `json:"lead_evidence,omitempty"`
 	WinChance             map[string]winprobability.Chance `json:"win_chance,omitempty"`
 	WinProbability        map[string]int                   `json:"win_probability,omitempty"`
@@ -68,4 +101,37 @@ type Result struct {
 	Decisions             []Decision
 	Unassessed            []string
 	Partial               bool
+	Labels                Labels `json:"labels"`
+}
+
+// Labels are the short names one day's reviews give a reader's facts, records
+// and threads. A later review that day gives each the same name, so its
+// transcript reads against the one before.
+type Labels struct {
+	Facts   map[string]string `json:"facts,omitempty"`
+	Records map[string]string `json:"records,omitempty"`
+	Threads map[string]string `json:"threads,omitempty"`
+}
+
+// A reused sentence can still depend on a message outside today's timeline.
+// Unknown provenance must stay unknown until all prose is newly generated.
+func (r *Review) activitySources() map[string]bool {
+	if r.input.Subjects == nil {
+		return nil
+	}
+	sources := make(map[string]bool)
+	if len(r.reused) > 0 {
+		if r.input.Prior == nil || r.input.Prior.ActivitySources == nil {
+			return nil
+		}
+		maps.Copy(sources, r.input.Prior.ActivitySources)
+	}
+	for _, id := range r.input.Subjects.Activities {
+		sources[id.String()] = true
+	}
+	// Tool responses may introduce linked records beyond the requested subject.
+	for id := range r.records.shown {
+		sources[id] = true
+	}
+	return sources
 }

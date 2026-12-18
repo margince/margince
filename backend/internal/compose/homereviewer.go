@@ -55,6 +55,7 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	if s.home == nil {
 		return review.Empty(), errors.New("personal review is unavailable")
 	}
+	job := homeJob(review, input.Language)
 	if s.homeBrain != nil {
 		brain, ok := s.homeBrain.(agentBrain)
 		if !ok {
@@ -64,21 +65,22 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 		if err != nil {
 			return review.Empty(), err
 		}
-		budget := runner.HomeReviewSpec().Budget
-		if err := brain.router.AdmitHomeReview(ctx, ai.NewRateStore(InstallationDB(s.pool)), running, runner.HomeInputLimit*budget.MaxSteps, budget.MaxOutputTokens); err != nil {
+		room, err := brain.router.AdmitHomeReview(ctx, ai.NewRateStore(InstallationDB(s.pool)), running,
+			runner.HomeBilledInput(job.Budget.MaxSteps), runner.HomeOutputFloor, job.Budget.MaxOutputTokens)
+		if err != nil {
 			return review.Empty(), err
 		}
+		job.Budget.MaxOutputTokens = room
 	}
-	res, err := s.home.Run(ctx, homeJob(review, input.Language))
+	res, err := s.home.Run(ctx, job)
 	if err != nil {
 		return review.Empty(), err
 	}
 	if res.Outcome != runner.OutcomeCompleted {
 		return review.Empty(), errors.New("personal review could not finish")
 	}
-	if err := review.Check(ctx); err != nil {
-		return review.Empty(), err
-	}
+	// The publisher checks the final snapshot under lock, including tool reads
+	// if a concurrent change requires verification.
 	out, err := review.Accept(res.Final)
 	out.UsedTools = len(res.Steps) > 0
 	if len(review.Reads) == len(res.Steps) {
@@ -94,7 +96,8 @@ func (s *RunnerService) sellerDay() sellerday.Scheduler {
 		DB: db, Store: s.store, Identity: s.identity, Seeded: &s.seeded,
 		Forecast: chances.WinChances, Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
 		Reusable: s.canReuseHome, Review: s.reviewHome, Mail: waiting.unansweredMail,
-		Sent: attentionAwaiting{store: waiting.store}.ReviewFollowUps,
+		Sent:     attentionAwaiting{store: waiting.store}.ReviewFollowUps,
+		NotRight: homeNotRight(s.pool),
 	}
 }
 

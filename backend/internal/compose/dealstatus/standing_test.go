@@ -148,15 +148,6 @@ func TestAFarBookingBecomesAScheduledStepAtThePreparationBoundary(t *testing.T) 
 	}
 }
 
-func TestAMeetingHeldAndNotFollowedUpIsActNow(t *testing.T) {
-	f := standingFacts()
-	f.followUps = []activities.AwaitingReply{{ActivityID: ids.NewV7(), SentAt: standingNow.Add(-20 * time.Hour), Recipients: []ids.UUID{ids.NewV7()}}}
-	got := standingOfFacts(f, standingExtras{})
-	if got.State != StateActNow || got.Source.Kind != SourceFollowUp {
-		t.Fatalf("a held meeting with no follow-up = %+v, want Act now", got)
-	}
-}
-
 func TestTwoSeparatePiecesOfReadinessMakeASuggestion(t *testing.T) {
 	callAt, mailAt := standingNow.Add(-72*time.Hour), standingNow.Add(-48*time.Hour)
 	call, mail := ids.NewV7(), ids.NewV7()
@@ -385,5 +376,25 @@ func TestTwoPiecesOfReadinessOlderThanTheLimitDoNotSuggest(t *testing.T) {
 	x.readiness[0].At = standingNow.Add(-24 * time.Hour)
 	if got := standingOfFacts(standingFacts(), x); got.State == StateSuggested {
 		t.Fatalf("one fresh and one old signal = %s, want not Suggested", got.State)
+	}
+}
+
+func TestAHeldMeetingDoesNotCreateADeadlineOrReplaceTheTask(t *testing.T) {
+	f := standingFacts()
+	f.lastHeld = &crmcontracts.Activity{Kind: crmcontracts.ActivityKindMeeting, MeetingStatus: new(crmcontracts.ActivityMeetingStatusHeld), OccurredAt: standingNow.Add(-20 * time.Hour)}
+	if got := standingOfFacts(f, standingExtras{}); got.State == StateActNow || got.DueAt != nil || got.Move.Action == ActionDraftEmail {
+		t.Fatalf("unsolicited follow-up: %+v", got)
+	}
+	task := activities.OpenTask{ID: ids.NewV7(), Subject: "Confirm dates", DueAt: &standingNow}
+	f.openTasks = []activities.OpenTask{task}
+	if got := standingOfFacts(f, standingExtras{tasks: f.openTasks}); got.Source.ActivityID != task.ID || got.Source.Kind != SourceTask || got.Move.Action != ActionOpenTask {
+		t.Fatalf("lost explicit task: %+v", got)
+	}
+}
+
+func TestStoredMeetingFollowUpCannotReappearAsWork(t *testing.T) {
+	doc, err := DecodeStored([]byte(`{"state":"act_now","source":{"kind":"follow_up"},"move":{},"due_at":"2026-01-02T00:00:00Z"}`))
+	if err != nil || doc.State != StateWaiting || doc.Source.Kind != SourceNone || doc.Move != nil || doc.DueAt != nil {
+		t.Fatalf("stored meeting reminder: %+v, %v", doc, err)
 	}
 }

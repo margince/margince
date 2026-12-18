@@ -46,41 +46,6 @@ func (e employersFailing) CurrentEmployers(context.Context, []ids.UUID) (map[ids
 	return nil, e.err
 }
 
-func TestAnUnansweredMeetingNamesItsCustomerAndItsHost(t *testing.T) {
-	t.Parallel()
-	customer, host := ids.NewV7(), ids.NewV7()
-	row := classifyUnansweredMeeting(meetingAwaitingOutcomeItem(MeetingAwaitingOutcome{
-		ID: ids.NewV7(), Subject: "Quarterly review", StartedAt: partiesInstant.Add(-time.Hour),
-		HostUserID: host, ContactID: customer,
-	}), partiesInstant).item
-	if row.Contact == nil || ids.UUID(row.Contact.Id) != customer {
-		t.Errorf("contact = %+v, want the customer %v the meeting was with", row.Contact, customer)
-	}
-	if row.Host == nil || row.Host.Id == nil || ids.UUID(*row.Host.Id) != host {
-		t.Fatalf("host = %+v, want the seat %v whose calendar it came off", row.Host, host)
-	}
-	if row.Host.Kind != crmcontracts.WorklistOwnerKindWorklistOwnerUser {
-		t.Errorf("host kind = %q, want user", row.Host.Kind)
-	}
-}
-
-// An internal meeting, or one whose outside attendees are withheld, names
-// nobody, and a meeting booked in the app names no host rather than guessing.
-func TestAMeetingWithNobodyOutsideNamesNoCustomerAndNoHost(t *testing.T) {
-	t.Parallel()
-	row := classifyUnansweredMeeting(meetingAwaitingOutcomeItem(MeetingAwaitingOutcome{
-		ID: ids.NewV7(), Subject: "Stand-up", StartedAt: partiesInstant.Add(-time.Hour),
-	}), partiesInstant).item
-	if row.Contact != nil {
-		t.Errorf("contact = %+v, want none for a meeting with nobody outside", row.Contact)
-	}
-	if row.Host != nil {
-		t.Errorf("host = %+v, want none for a meeting no calendar claims", row.Host)
-	}
-}
-
-// The meeting still ahead names its host the same way, so one appointment says
-// the same thing on either side of its start.
 func TestAMeetingAheadNamesItsHost(t *testing.T) {
 	t.Parallel()
 	host := ids.NewV7()

@@ -1,11 +1,13 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/components/listquery.tsx frontend/src/design-system/listviewmenu.tsx frontend/src/design-system/listtoolbar.tsx frontend/src/design-system/listsearch.tsx frontend/src/components/listqueryviews.ts frontend/src/components/bulkverbs.tsx frontend/src/features/lists backend/internal/modules/collections backend/internal/modules/search/queryvocab.go backend/internal/compose/datatask_machineaddress.go frontend/src/features/contacts/contacts.tsx backend/internal/platform/auth/sharedwith.go frontend/src/features/records/recordlists.tsx frontend/src/components/addtoshortlist.tsx frontend/src/features/companies/companyrail.tsx frontend/src/features/companies/companies.list.tsx frontend/src/features/companies/companies.columns.tsx frontend/src/components/recordlist.tsx frontend/src/components/rowsignal.tsx frontend/src/features/contacts/contactrail.tsx frontend/src/features/deals/dealaside.tsx frontend/src/features/deals/deals.listtools.tsx frontend/src/features/deals/deals.rangefilters.tsx frontend/src/features/deals/deal360/dealfilterchips.ts frontend/src/features/leads/leaddetails.tsx -->
+<!-- describes: frontend/src/components/listquery.tsx frontend/src/design-system/listviewmenu.tsx frontend/src/design-system/listtoolbar.tsx frontend/src/design-system/listsearch.tsx frontend/src/components/listqueryviews.ts frontend/src/components/bulkverbs.tsx frontend/src/features/lists backend/internal/modules/collections backend/internal/modules/search/queryvocab.go backend/internal/compose/datatask_machineaddress.go frontend/src/features/contacts/contacts.tsx backend/internal/platform/auth/sharedwith.go frontend/src/features/records/recordlists.tsx frontend/src/components/addtoshortlist.tsx frontend/src/features/companies/companyrail.tsx frontend/src/features/companies/companies.list.tsx frontend/src/features/companies/companies.columns.tsx frontend/src/components/recordlist.tsx frontend/src/design-system/listgrid.marks.tsx frontend/src/components/rowsignal.tsx frontend/src/features/contacts/contactrail.tsx frontend/src/features/deals/dealaside.tsx frontend/src/features/deals/deals.listtools.tsx frontend/src/features/deals/deals.rangefilters.tsx frontend/src/features/deals/deal360/dealfilterchips.ts frontend/src/features/leads/leaddetails.tsx -->
 # Lists, filters and views
 
 The list screens in Margince are **Contacts**, **Companies**, **Leads**, **Deals** and **Projects** in the sidebar. How to create and edit a single record is in [Contacts, companies, leads, deals and projects](records.md) and [Leads, deals and projects](leads-deals-and-projects.md).
 
 ## How a list screen looks
 Every Margince list screen has the same three rows. The header row holds the view tabs (**All**, **Mine**), the count ("200 contacts") and the create button; on a phone, drag the tabs. The toolbar row holds the **Search** box and one **View** button, and the rows sit under it. On **Deals** with several pipelines, a button before the search names the pipeline you see; press it to pick another. A table ends with the pages, **Previous**, **Next** and **Rows per page**; a board has **Load more** in each **Deals** column and one below **Leads**. Click a row to open the record.
+
+A field with no value is never left blank in a list. A short line means the field is empty, and a grey bar means the value is still loading. A sign with a line through it means your role may not see the value. Hold the mouse over it to read "Hidden for your role". On **Companies**, that sign and small round pictures before a **Contacts** count mean colleagues hold contacts there that you cannot see. Press them to see who, and ask one of them for an introduction.
 
 Other actions wait under **⋯** before the create button, such as **Import vCards** on **Contacts** or **Partners** on **Companies**. On a narrow screen, the create button moves under **⋯** too. After four saved views, the rest wait under **Views** at the end of the tabs. Except on a narrow screen, **Deals** and **Leads** have a **Board** / **Table** switch before **View**. On **Deals**, **Leads** and **Companies**, [quick filters](#what-are-quick-filters) sit under the toolbar.
 
@@ -20,11 +22,10 @@ The button shows how many filters apply, such as "2 filters". It shows a dot whe
 | **Contacts** | name or job title, or exact email | Owner, Team, Tag | All, Mine, Shared with me | table only | Assign owner, Add or Remove tag, Create task, Add to Shortlist, Archive |
 | **Companies** | name, legal name or industry, or exact domain | Owner, Team, **Company size**, Partner kinds, Relationship stage and Stage meaning (if you may see partners), Tag, Lifecycle, Relationship type, Activity | All, Mine, Customers, Prospects | table only | Assign owner, Add or Remove tag, Create task, Add to Shortlist, Archive |
 | **Leads** | name, company name or job title, or exact email or LinkedIn URL | Status, Score, Response, Origin, Owner, Team, Tag, **Industry**, **Country**, **Company size** | Mine, All, Unassigned, and Overdue while a first-answer target is on | both | Assign, Disqualify |
-| **Deals** | name or description | Owner, Team, Stage, Company, Tag, Close date, Total we bill over the whole contract, Currency, **Country**, Status, Stalled, Partner-sourced, Probability, Motion, Priority, Linked as, Source, Partner | All, Mine | both, opens on Board | Assign owner, Move to stage, Add or Remove tag, Create task, Add to Shortlist, Archive |
+| **Deals** | name or description | Owner, Team, Stage, Company, Tag, Close date, Total we bill over the whole contract, Currency, **Country**, Status, Stalled, Partner-sourced, Probability, Motion, Priority, Linked as, Source, Partner | All, Mine | both, opens on Board | Assign owner, Choose stage and Move, Add or Remove tag, Create task, Add to Shortlist, Archive |
 | **Projects** | name or project key | Owner, Team, Phase | All, Delivering | table only | none |
 
 **Response** on Leads shows only while a target for the first answer is turned on, and so does the **Overdue** tab. **Industry**, **Country** and **Company size** on Leads read the company the lead is linked to. A lead counts under its own typed **Industry** in three cases. It has no linked company, that company has no industry, or you cannot open that company. They show only if you may open companies. On Deals, **Total we bill over the whole contract** needs a main currency set, and **Linked as**, **Source** and **Partner** need something to pick.
-
 ## Searching and filtering a list
 ### How do I search a list?
 To search a list in Margince, open the list in the sidebar (**Contacts**, **Companies**, **Leads**, **Deals** or **Projects**). Type in the **Search** box at the left of the toolbar.
@@ -130,7 +131,7 @@ To sort deals by value in Margince, open **Deals**, switch to **Table**, and cli
 1. Click a column heading, or press **View** → **Sort** and pick it in the **Sort** step.
 2. Click it again to switch between ascending and descending order.
 3. The **Sort** row then names it, for example "Value", and the count line adds "sorted by Value". With the keyboard, the arrow keys move between the column headings and Enter sorts.
-4. **Default order**, first in the **Sort** step, goes back to the order the list has when no sort is picked.
+4. **Default order**, first in the **Sort** step, goes back to the order the list has when no sort is picked. The count line always says the order. **Contacts** and **Companies** open "newest first", and **Leads** opens "most urgent first". A list sorted by a column no row fills, such as **Last activity** on new projects, says "newest first" too.
 Also called: order by, biggest deals first, sort by amount, sort A to Z, newest first.
 
 ### Which columns can I sort by?
@@ -254,22 +255,22 @@ Also called: save a segment, keep an advanced search.
 
 ## Selecting several records
 ### How do I select several records at once?
-To select many records in Margince, open **Contacts**, **Companies**, **Leads** or **Deals** as a **Table**. Tick the box at the start of each row. A bar saying "{count} selected" then takes the toolbar's place, with the actions for that list. A role that may only read a list sees no boxes. Archived rows have no box, and neither do closed deals or qualified and disqualified leads. **Projects** have no way to tick many rows: change those one at a time.
+To select many records in Margince, open **Contacts**, **Companies**, **Leads** or **Deals** as a **Table**. Tick the box at the start of each row. A bar saying "{count} selected" then takes the toolbar's place, with the actions for that list. A role that may only read a list sees no boxes. Archived rows, closed deals, and qualified and disqualified leads have no box, and pointing at its empty place says why. **Projects** have no way to tick many rows: change those one at a time.
 
 The box in the name column's heading ticks every row on the page that has a box. Once one row is ticked, the bar ends with **Select all**, which ticks every record that matches the list. One change takes at most 500 records, so **Select all** stops at 500 and says so. On a long list it takes a moment, and the bar says how far it is, for example "Selecting 150 of 500…". **Esc** or the bar's **✕** unticks them all.
 Also called: multi-select, bulk edit, mass update, select all.
 
 ### How do I reassign several contacts, companies or deals to a colleague?
-To give many records a new owner at once in Margince, tick them on the **Contacts**, **Companies** or **Deals** table. Choose **Pick an owner** in the bar for many rows, and press **Assign owner**.
+To give many records a new owner at once in Margince, tick them on the **Contacts**, **Companies** or **Deals** table. Choose a colleague under **Choose owner** in the bar for many rows, and press **Assign owner**, which you can press once a colleague is chosen.
 1. A window shows how many records will change and up to three examples. It names each record left as it is, with its reason. For example "No permission to change" or "Changed since the list loaded".
 2. Press **Change owner**. A message says how many changed and how many were left as they were.
-On **Leads**, pick the colleague, or **Unassigned**, under **Choose owner** and press **Assign**.
+On **Leads**, pick the colleague, or **Unassigned**, under **Choose owner** and press **Assign owner**.
 Also called: bulk reassign, hand over accounts, transfer deals, a colleague left, reassign all their contacts.
 
 ### What can I do to several records at once?
-The bar for many rows on **Contacts**, **Companies** and **Deals** offers **Assign owner**. Under **More** are **Add tag**, **Remove tag**, **Create task**, **Add to Shortlist** and **Archive**. On **Deals** it also offers **Move to stage**: pick an open stage under **Pick a stage** and press **Move**. On **Leads** it offers **Assign** and **Disqualify** (with a **Reason**). **Add to Shortlist** shows only when there is a Shortlist of that record type you may change. Every change first shows what it will do, and your own company is never archived.
+The bar for many rows on **Contacts**, **Companies** and **Deals** offers **Assign owner**. Under **More** are **Add tag**, **Remove tag**, **Create task**, **Add to Shortlist** and **Archive**. On **Deals** it also offers a stage move: pick an open stage under **Choose stage** and press **Move**. On **Leads** it offers **Assign owner**, and **Disqualify** under **More**, which asks for a **Reason** in its window. **Add to Shortlist** shows only when there is a Shortlist of that record type you may change. Every change first shows what it will do, and your own company is never archived.
 
-A change of more than 10 records shows a "Large change" warning. On **Leads**, **Assign** and **Disqualify** ask first and name how many leads change, with the same warning above 10. You cannot win or lose many deals at once or change custom fields on many records at once. After a change, the message that says how many changed has an **Undo** button, which opens a window where **Undo change** puts it back. **Disqualify** has no bulk **Undo**. **Move to stage** lists the deals it leaves alone first, and its **Undo** moves each deal back as a new move in the stage history.
+A change of more than 10 records shows a "Large change" warning. On **Leads**, **Assign owner** and **Disqualify** ask first and name how many leads change, with the same warning above 10. You cannot win or lose many deals at once or change custom fields on many records at once. After a change, the message that says how many changed has an **Undo** button, which opens a window where **Undo change** puts it back. **Disqualify** has no bulk **Undo**. **Move** lists the deals it leaves alone first, and its **Undo** moves each deal back as a new move in the stage history.
 
 Also called: bulk actions, mass archive, bulk disqualify.
 

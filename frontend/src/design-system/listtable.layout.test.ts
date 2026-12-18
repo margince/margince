@@ -2,7 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import { columnLayout, type SizedColumn } from "./listtable.layout";
+import {
+  columnLayout,
+  columnsPastEnd,
+  type SizedColumn,
+} from "./listtable.layout";
 import { crowdedOut } from "./listtable.sizes";
 
 const catalogue: SizedColumn[] = [
@@ -24,6 +28,15 @@ describe("columnLayout", () => {
   it("clamps a stored width narrower than the drag minimum", () => {
     const layout = columnLayout(catalogue, { billing: 40 }, 900);
     expect(px(layout.widthOf(catalogue[2]))).toBe(96);
+  });
+
+  it("holds a selectable list's name column wide enough for the box beside the chip", () => {
+    const stored = { name: 100, billing: 100 };
+    const ticked = columnLayout(catalogue, stored, 900, undefined, true);
+    expect(px(ticked.widthOf(catalogue[0]))).toBe(124);
+    expect(px(ticked.widthOf(catalogue[2]))).toBe(100);
+    const plain = columnLayout(catalogue, stored, 900);
+    expect(px(plain.widthOf(catalogue[0]))).toBe(100);
   });
 
   it("keeps the declared width of a row menu after a resize stored it", () => {
@@ -126,14 +139,14 @@ describe("columnLayout", () => {
     expect(layout.slack).toBe("0px");
   });
 
-  it("keeps a date led by a warning badge wider than a plain date, even when squeezed", () => {
+  it("keeps a date's warning badge whole, wider than a plain date, even when squeezed", () => {
     const deals: SizedColumn[] = [
       { key: "name", fixed: true },
       { key: "close", holds: "flaggedDate" },
       { key: "created", holds: "date" },
     ];
     const tight = columnLayout(deals, {}, 400);
-    expect(px(tight.widthOf(deals[1]))).toBe(210);
+    expect(px(tight.widthOf(deals[1]))).toBe(150);
     expect(px(tight.widthOf(deals[2]))).toBe(120);
     expect(px(columnLayout(deals, {}, 1800).widthOf(deals[1]))).toBe(290);
   });
@@ -320,6 +333,93 @@ describe("the sizes a list's own columns ask for", () => {
     expect(px(layout.widthOf(columns[0]))).toBeGreaterThan(180);
   });
 
+  const contactsWithSignal: SizedColumn[] = [
+    { key: "name", fixed: true },
+    { key: "email", holds: "email" },
+    { key: "phone", holds: "phone" },
+    { key: "company", holds: "company" },
+    { key: "signal", holds: "signal" },
+    { key: "owner", holds: "colleague" },
+  ];
+  const shortSignals = { held: {}, onScreen: {}, fit: { signal: 126 } };
+
+  it("stops a signal column at its widest value and hands the rest to the names", () => {
+    const layout = columnLayout(contactsWithSignal, {}, 1176, shortSignals);
+    expect(
+      contactsWithSignal.map((column) => px(layout.widthOf(column))),
+    ).toEqual([283, 223, 160, 220, 140, 150]);
+  });
+
+  it("shares the first room with a signal column before its values are measured", () => {
+    const layout = columnLayout(contactsWithSignal, {}, 1176);
+    expect(px(layout.widthOf(contactsWithSignal[4]))).toBeCloseTo(216.5);
+  });
+
+  it("lets a signal column grow to a value wider than its minimum, and no wider", () => {
+    const wide = { held: {}, onScreen: {}, fit: { signal: 200 } };
+    const layout = columnLayout(contactsWithSignal, {}, 1800, wide);
+    expect(px(layout.widthOf(contactsWithSignal[4]))).toBe(200);
+  });
+
+  it("keeps a company's name beside the contact's at 1024px, every column at its floor or past it", () => {
+    const layout = columnLayout(contactsWithSignal, {}, 960, shortSignals);
+    expect(
+      contactsWithSignal.map((column) => px(layout.widthOf(column))),
+    ).toEqual([210, 150, 160, 150, 140, 150]);
+    expect(layout.floor).toBeCloseTo(960);
+  });
+
+  // The deals table at 1440px and 1024px less the rail: "Touched 210 days ago"
+  // takes 167px, and "Overdue 40 days 7 Nov 2026" 216px.
+  const deals: SizedColumn[] = [
+    { key: "name", fixed: true, holds: "longName" },
+    { key: "company", holds: "company" },
+    { key: "stage" },
+    { key: "amount", numeric: true },
+    { key: "close", holds: "flaggedDate" },
+    { key: "signal", holds: "signal" },
+    { key: "owner", holds: "colleague" },
+  ];
+  const dealsOnScreen = {
+    held: { amount: 120 },
+    onScreen: { amount: 117 },
+    fit: { signal: 167, close: 216 },
+  };
+  const widthsOf = (columns: SizedColumn[], available: number) => {
+    const layout = columnLayout(columns, {}, available, dealsOnScreen);
+    return columns.map((column) => px(layout.widthOf(column)));
+  };
+
+  it("reads a deal's signal and overdue close whole before the names grow", () => {
+    expect(widthsOf(deals, 1176)).toEqual([
+      266.5, 136.5, 120, 120, 216, 167, 150,
+    ]);
+  });
+
+  it("cuts the overdue close date, not the signal, when the names are at their floor", () => {
+    const narrow = deals.filter((column) => column.key !== "owner");
+    expect(widthsOf(narrow, 960)).toEqual([250, 120, 120, 120, 183, 167]);
+  });
+
+  it("lets a column of short counts give its room to the signal beside it", () => {
+    const columns: SizedColumn[] = [
+      { key: "name", fixed: true },
+      { key: "open", numeric: true },
+      { key: "signal", holds: "signal" },
+    ];
+    const counts = {
+      held: { open: 100 },
+      onScreen: { open: 33 },
+      fit: { signal: 161 },
+    };
+    const layout = columnLayout(columns, {}, 441, counts);
+    expect(columns.map((column) => px(layout.widthOf(column)))).toEqual([
+      180, 100, 161,
+    ]);
+    const unmeasured = columnLayout(columns, {}, 441);
+    expect(px(unmeasured.widthOf(columns[1]))).toBe(110);
+  });
+
   it("gives a column the list only offers half the share of a default one", () => {
     const columns: SizedColumn[] = [
       { key: "name", fixed: true },
@@ -379,5 +479,33 @@ describe("crowdedOut", () => {
 
   it("never gives up a column the reader ticked", () => {
     expect(crowdedOut(deals, 250, { created: false })).toEqual(["owner"]);
+  });
+
+  it("keeps the room a signal's short values ask before a column comes back", () => {
+    const withSignal = [...deals, { key: "signal", holds: "signal" } as const];
+    expect(crowdedOut(withSignal, 250 + 120 + 150 + 120 + 180)).toEqual([]);
+    expect(crowdedOut(withSignal, 250 + 120 + 150 + 120 + 179)).toEqual([
+      "created",
+    ]);
+  });
+});
+
+describe("columnsPastEnd", () => {
+  const box = { scrollWidth: 1200, clientWidth: 1000 };
+
+  it("sees columns past the end until the row is scrolled to it", () => {
+    expect(columnsPastEnd({ ...box, scrollLeft: 0 })).toBe(true);
+    expect(columnsPastEnd({ ...box, scrollLeft: 199 })).toBe(false);
+    expect(columnsPastEnd({ ...box, scrollLeft: 200 })).toBe(false);
+  });
+
+  it("sees none in a row that fits", () => {
+    expect(
+      columnsPastEnd({ scrollWidth: 1000, clientWidth: 1000, scrollLeft: 0 }),
+    ).toBe(false);
+  });
+
+  it("reads a right-to-left scroll, which counts down from zero", () => {
+    expect(columnsPastEnd({ ...box, scrollLeft: -100 })).toBe(true);
   });
 });

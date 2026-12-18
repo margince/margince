@@ -39,8 +39,8 @@ import "./contactlink.css";
 type ContactValue = {
   appearance?: "value";
   value: string;
-  // What the reader sees. Defaults to the value itself; a caller that leads
-  // with an icon, or shortens a long address, passes its own.
+  // What the reader sees. Defaults to the value itself, a number spaced for
+  // reading; a caller that leads with an icon, or shortens an address, passes its own.
   children?: ReactNode;
   // The affordance this control wears. The product's secondary text
   // affordance by default; a surface that styles its own passes its class.
@@ -138,7 +138,7 @@ export function ContactLink(props: Contact) {
         className={className}
         textClassName={textClassName}
       >
-        {body}
+        {children}
       </CallAction>
     );
   }

@@ -25,7 +25,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/approvalsubject"
@@ -45,7 +45,7 @@ func quietLog() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, n
 
 // parkThroughAnOutage spends every pending row's attempts on failed answers and
 // retires them, exactly as a provider that never answered does.
-func parkThroughAnOutage(t *testing.T, e *integration.SearchEnv, store *capturemod.PendingStore) {
+func parkThroughAnOutage(t *testing.T, store *capturemod.PendingStore) {
 	t.Helper()
 	wsCtx := context.Background()
 	for range capturemod.PendingMaxAttempts {
@@ -69,7 +69,7 @@ type ledgerRow struct {
 	attempts int
 }
 
-func ledgerOf(t *testing.T, e *integration.SearchEnv, address string) ledgerRow {
+func ledgerOf(t *testing.T, e *testworkspace.TwoTeams, address string) ledgerRow {
 	t.Helper()
 	var r ledgerRow
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -83,7 +83,7 @@ func ledgerOf(t *testing.T, e *integration.SearchEnv, address string) ledgerRow 
 	return r
 }
 
-func backdateResolution(t *testing.T, e *integration.SearchEnv, address string) {
+func backdateResolution(t *testing.T, e *testworkspace.TwoTeams, address string) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
@@ -96,7 +96,7 @@ func backdateResolution(t *testing.T, e *integration.SearchEnv, address string) 
 	}
 }
 
-func reopenAudits(t *testing.T, e *integration.SearchEnv, entity string) int {
+func reopenAudits(t *testing.T, e *testworkspace.TwoTeams, entity string) int {
 	t.Helper()
 	return countRows(t, e, `
 		SELECT count(*) FROM audit_log
@@ -130,7 +130,7 @@ func seedParkedSenders(t *testing.T, env captureEnv) {
 			t.Fatal(err)
 		}
 	}
-	parkThroughAnOutage(t, e, store)
+	parkThroughAnOutage(t, store)
 	backdateResolution(t, e, "old@stranger.example")
 
 	// A stranger's mail is held from colleagues, and the review queue offers
@@ -322,7 +322,7 @@ func TestReopenParkedStopsAtTheBatch(t *testing.T) {
 
 func TestReopenParkedRefusesAWindowThatEndsBeforeItStarts(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	now := time.Now()
 	_, err := compose.NewProviderRecovery(e.Pool).Reopen(context.Background(),
 		capturemod.ReopenWindow{From: now, To: now.Add(-time.Hour)}, 0)
@@ -333,7 +333,7 @@ func TestReopenParkedRefusesAWindowThatEndsBeforeItStarts(t *testing.T) {
 
 func TestReopenParkedReopensExhaustedEnrichmentInTheWindowOnly(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	wsCtx := context.Background()
 	store := capturemod.NewAutoEnrichStore(e.DB())
 

@@ -62,3 +62,14 @@ func RunesMarked(s string, limit int, marker string) string {
 	}
 	return s
 }
+
+// HeadTail keeps the opening and the closing of a text within limit runes and
+// marks the gap. A message often ends with its request and its writer's name.
+func HeadTail(s string, limit int) string {
+	runes := []rune(s)
+	if len(runes) <= limit {
+		return s
+	}
+	tail := limit / 3
+	return Runes(s, limit-tail-1) + "…" + string(runes[len(runes)-tail:])
+}

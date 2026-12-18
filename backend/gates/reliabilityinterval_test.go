@@ -25,8 +25,8 @@ import (
 
 const (
 	aicertDir        = "internal/compose/aicert"
-	wilsonOwnerFile  = aicertDir + "/stats.go"
-	wilsonOwnerFunc  = "wilsonBounds"
+	wilsonOwnerFile  = aicertDir + "/interval/wilson.go"
+	wilsonOwnerFunc  = "Wilson"
 	reliabilityField = "Reliability"
 	reliabilityCell  = "ReliabilityCell"
 )

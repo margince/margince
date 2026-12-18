@@ -5,14 +5,23 @@
 // the message's own zone. Rescheduling and Send anyway at a later time both
 // pick through here, so the two cannot read one choice in two zones.
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import { Button } from "../../design-system/atoms";
 import { DateInput, type ISODate } from "../../design-system/dateinput";
+import { Field } from "../../design-system/field";
 import { type ClockTime, TimeInput } from "../../design-system/timeinput";
+import { localDateTimeValue } from "../../format/calendarday";
 import { formatDateTime, isRenderableZone } from "../../format/format";
-import { zoneNameAndOffset } from "../../format/timezone";
+import { zoneNameAllYear, zoneNameAndOffset } from "../../format/timezone";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
-import { type ScheduleFields, scheduleFields } from "./composeschedule";
+import {
+  momentShort,
+  type ScheduleFields,
+  scheduleFields,
+  schedulePresets,
+} from "./composeschedule";
 import type { ScheduledSend } from "./scheduledqueue";
+import "./scheduledmoment.css";
 
 /**
  * The zone a message's new moment is read in: the one it was set in, else the
@@ -57,7 +66,7 @@ export function zoneAsideText(
   });
 }
 
-/** A message's moment as the reader reads it, with its own zone beside when different. */
+/** The toast after a move: the moment in the reader's zone, the message's own beside it. */
 export function readerMoment(
   send: ScheduledSend,
   readerZone: string,
@@ -110,17 +119,65 @@ export function MomentFields({
   timeLabel,
 }: Readonly<{ choice: MomentChoice; dayLabel: string; timeLabel: string }>) {
   return (
-    <>
-      <DateInput
-        aria-label={dayLabel}
-        value={choice.day}
-        onChange={(event) => choice.setDay(event.target.value)}
-      />
-      <TimeInput
-        aria-label={timeLabel}
-        value={choice.time}
-        onChange={(event) => choice.setTime(event.target.value)}
-      />
-    </>
+    <div className="momentfields">
+      <Field label={dayLabel}>
+        {(control) => (
+          <DateInput
+            {...control}
+            value={choice.day}
+            onChange={(event) => choice.setDay(event.target.value)}
+          />
+        )}
+      </Field>
+      <Field label={timeLabel}>
+        {(control) => (
+          <TimeInput
+            {...control}
+            value={choice.time}
+            onChange={(event) => choice.setTime(event.target.value)}
+          />
+        )}
+      </Field>
+    </div>
+  );
+}
+
+/** The presets under the zone they are read in, then `children`: the caller's own
+ *  way to any other moment. `onPick` hears the preset as `datetime-local` in `zone`. */
+export function MomentPicker({
+  now,
+  zone,
+  onPick,
+  children,
+}: Readonly<{
+  now: Date;
+  zone: string;
+  onPick: (local: string) => void;
+  children?: ReactNode;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  return (
+    <div className="momentpicker">
+      {/* No offset: a preset past a clock change would read against the wrong one. */}
+      <p className="t-caption">
+        {zoneNameAllYear(now.toISOString(), zone, locale)}
+      </p>
+      {schedulePresets(now, zone).map((preset) => (
+        <Button
+          key={preset.key}
+          className="momentpicker-preset"
+          onClick={() =>
+            onPick(localDateTimeValue(preset.at.toISOString(), zone))
+          }
+        >
+          <span>{t(preset.key)}</span>
+          <span className="t-caption">
+            {momentShort(preset.at, locale, zone, now)}
+          </span>
+        </Button>
+      ))}
+      {children}
+    </div>
   );
 }

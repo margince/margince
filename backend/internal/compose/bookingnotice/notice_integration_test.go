@@ -13,7 +13,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/bookingnotice"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -35,7 +36,7 @@ type sentNotice struct {
 
 func TestATeamColleagueWhoMayNotOpenTheGuestHearsOfTheMeetingOnly(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	e.WsExec(t, `INSERT INTO role (key, name, permissions) VALUES ('own_contacts', 'Own contacts', $1::jsonb)`, ownContactsRole)
 	e.WsExec(t, `INSERT INTO role_assignment (role_id, user_id) SELECT id, unnest($1::uuid[]) FROM role WHERE key = 'own_contacts'`,
 		[]ids.UUID{e.Rep1, e.Rep3})
@@ -74,7 +75,7 @@ func TestATeamColleagueWhoMayNotOpenTheGuestHearsOfTheMeetingOnly(t *testing.T) 
 
 func TestTheMailWaitsForAGuestItsReaderMayStillOpen(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	guest := e.SeedContact(t, "Ada Lovelace", &e.Rep1)
 	e.MakeCapturePrivate(t, "contact", guest, e.Rep1)
 	own := principal.Permissions{
@@ -119,7 +120,7 @@ func TestTheMailWaitsForAGuestItsReaderMayStillOpen(t *testing.T) {
 func readNotice(t *testing.T, recipient ids.UUID) sentNotice {
 	t.Helper()
 	var got sentNotice
-	if err := integration.OwnerConn(t).QueryRow(context.Background(),
+	if err := testworkspace.OwnerConn(t).QueryRow(context.Background(),
 		`SELECT id, subject, target_id FROM notice WHERE recipient_user_id = $1 AND kind = 'booking_made'`, recipient).
 		Scan(&got.id, &got.subject, &got.target); err != nil {
 		t.Fatalf("reading the notice for %s: %v", recipient, err)

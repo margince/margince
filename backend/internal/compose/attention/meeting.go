@@ -41,11 +41,6 @@ import (
 // The brief itself is still its own surface with its own cited sections. This
 // names the way in; a queue that tried to summarise it here would be a second
 // answer to "prepare me for this".
-//
-// It offers no OUTCOME, and that is a fact about THIS lane rather than about
-// the product: every row here is a meeting still ahead, and a meeting that has
-// not happened has no result to record. The rows that do are on the lane
-// beside this one — see meetingAwaitingOutcomeItem below.
 func meetingItem(meeting Meeting) crmcontracts.AttentionItem {
 	subject := meeting.Subject
 	starts := meeting.StartsAt
@@ -193,94 +188,4 @@ func hostOf(item crmcontracts.AttentionItem) ids.UUID {
 		return ids.UUID{}
 	}
 	return ids.UUID(*item.HostUserId)
-}
-
-// calendarManagedKind is the sub-type of an outcome row whose meeting came from a calendar invitation.
-const calendarManagedKind = "calendar_managed"
-
-// meetingAwaitingOutcomeItem draws one meeting that happened and owes an answer.
-//
-// The counterpart of meetingItem, and deliberately thinner. That row is about
-// preparing, so it carries a prep tri-state and a brief to open; this one is
-// about closing off, which needs the meeting and who it was with.
-//
-// `OccurredAt` and no `DueAt`. The lane above races a start time, so its rows
-// carry a deadline; a meeting that already began cannot be late, and stamping
-// one would put an overdue mark on a row whose whole point is that the meeting
-// is over.
-//
-// Not `open`: this row's subject is the ACTIVITY, a timeline entry with no page
-// of its own, so a verb promising to open it would advertise a destination that
-// does not exist — the same reason meetingItem above offers none.
-func meetingAwaitingOutcomeItem(meeting MeetingAwaitingOutcome) crmcontracts.AttentionItem {
-	subject := meeting.Subject
-	started := meeting.StartedAt
-	item := crmcontracts.AttentionItem{
-		Id:         meeting.ID.String(),
-		Source:     crmcontracts.AttentionItemSource("meeting_outcome"),
-		Title:      &subject,
-		OccurredAt: &started,
-		Subject:    subjectOf("activity", meeting.ID),
-		Actions:    meetingOutcomeActions(meeting),
-		Version:    meeting.Version,
-		// Read with the time it describes: a day meeting has no start hour.
-		OccurredPrecision: dayOnly(meeting.Precision),
-	}
-	// The client says "cancel from the invitation" only for a meeting that has one.
-	if meeting.CalendarManaged {
-		kind := calendarManagedKind
-		item.Kind = &kind
-	}
-	// The same owner the forward lane names, for the same reason: a row that
-	// says whose meeting it was is one a manager can read a team's day from.
-	if !meeting.HostUserID.IsZero() {
-		host := openapi_types.UUID(meeting.HostUserID)
-		item.HostUserId = &host
-	}
-	// Who it was with, by the forward lane's rule, so one meeting names the
-	// same customer before and after it starts.
-	if !meeting.ContactID.IsZero() {
-		with := openapi_types.UUID(meeting.ContactID)
-		item.WithContact = &with
-	}
-	return item
-}
-
-// meetingOutcomeActions is what an outcome row offers. Both verbs PATCH the
-// meeting, so a reader who may not change it is offered neither.
-func meetingOutcomeActions(meeting MeetingAwaitingOutcome) []crmcontracts.AttentionItemActions {
-	if meeting.ReadOnly {
-		return []crmcontracts.AttentionItemActions{}
-	}
-	return []crmcontracts.AttentionItemActions{crmcontracts.AttentionItemActionsDecide, crmcontracts.AttentionItemActionsCancel}
-}
-
-// classifyUnansweredMeeting places a meeting that happened and owes an answer.
-//
-// levelAgreed, the same rung the lane beside it starts on and never above it: a
-// meeting nobody has closed off is real admin, and putting it over a customer
-// waiting for a reply would rank tidying above answering.
-//
-// It carries no deadline. stampDeadline is what marks a row overdue, and this
-// row has no due moment to give it — the meeting already happened, so being
-// late is not a state it can be in.
-func classifyUnansweredMeeting(item crmcontracts.AttentionItem, asOf time.Time) ranked {
-	// data_drifts, from the queue's own closed vocabulary of consequences: what
-	// an unanswered meeting costs is that the record stops matching what
-	// happened, so every count over held meetings reads short. It is not a
-	// second spelling of the reason beside it — the reason says what is true,
-	// the consequence says what it costs.
-	row := base(item, levelAgreed, "meetings", "data_drifts")
-	row.Because = []crmcontracts.WorklistReason{reason("outcome_unrecorded", nil)}
-	row.Because = appendReadOnly(row, crmcontracts.WorklistItemActionsDecide)
-	row.Host = hostOnTheWire(item)
-	return ranked{
-		item:       row,
-		occurredAt: occurredOf(item, asOf),
-		// The host, exactly as classifyMeeting names one — the two lanes are the
-		// same meetings asked about from either side of their start time, and an
-		// owner on one but not the other would file the same appointment under
-		// two different contacts as the day goes past it.
-		ownerRef: ownerFrom(hostOf(item)),
-	}
 }
