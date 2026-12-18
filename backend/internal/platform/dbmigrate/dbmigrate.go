@@ -134,6 +134,9 @@ func Load(fsys fs.FS, dir string) ([]Migration, error) {
 		if _, err := m.AfterDataTask(); err != nil {
 			return nil, err
 		}
+		if _, err := m.AfterNoRow(); err != nil {
+			return nil, err
+		}
 		migrations = append(migrations, *m)
 	}
 	sort.Slice(migrations, func(i, j int) bool { return migrations[i].Version < migrations[j].Version })
@@ -183,7 +186,7 @@ func Up(ctx context.Context, conn *pgx.Conn, namespaces ...Namespace) (applied i
 type UpReport struct {
 	Applied    int
 	Reconciled int
-	// Deferred are the migrations left pending for a data task, in apply order.
+	// Deferred are the migrations left pending for a data task or its rows, in apply order.
 	Deferred []Deferral
 }
 
@@ -256,12 +259,12 @@ func UpWithReport(ctx context.Context, conn *pgx.Conn, namespaces ...Namespace) 
 			}
 			// The one out-of-order apply: a deferred file lands on a later run,
 			// after versions above it (afterdatatask.go).
-			task, err := ns.waitsForDataTask(ctx, conn, m, fresh)
+			task, rows, err := ns.waitsForDataTask(ctx, conn, m, fresh)
 			if err != nil {
 				return report, err
 			}
 			if task != "" {
-				report.Deferred = append(report.Deferred, Deferral{Namespace: ns.Name, Version: m.Version, Name: m.Name, Task: task})
+				report.Deferred = append(report.Deferred, Deferral{Namespace: ns.Name, Version: m.Version, Name: m.Name, Task: task, Rows: rows})
 				continue
 			}
 			if err := apply(ctx, conn, m, m.UpSQL,

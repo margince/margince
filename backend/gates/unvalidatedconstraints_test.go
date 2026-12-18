@@ -84,12 +84,6 @@ var permanentlyUnvalidated = gatekit.Waive(map[unvalidatedSubject]string{
 	"finance_payment.finance_payment_names_its_customer_link":     unnamedCustomerLink,
 	"activity.activity_source_check":                              unlistedRecordSource,
 	"lead.lead_source_check":                                      unlistedRecordSource,
-	"activity.activity_duration_not_negative": "" +
-		"rows written before the API refused a negative duration may hold one, and the negative counts " +
-		"data task clears them. A restricted row is immutable, so the task leaves it, and the update " +
-		"that lifts its restriction clears the duration. So the task's finish proves nothing about " +
-		"restricted rows, and a VALIDATE waiting for it could still fail the upgrade. Until then an " +
-		"update that carries an old negative duration clears it, so the row stays editable",
 	"activity_participant.activity_participant_address_one_spelling": "" +
 		"rows captured before correspondence.Fold dropped characters that draw nothing may hold one. " +
 		"The update trigger cleans such a row on its next write, folding it into a twin it now names. " +
