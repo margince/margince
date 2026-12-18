@@ -245,18 +245,21 @@ func compareTimes(a, b *time.Time) int {
 	return a.Compare(*b)
 }
 
-// Only a buyer signal or outstanding work merits a place on the front page.
-// Keep the other open records available when the seller expands the list.
+const sharedThreadPriority = 1
+
+// A shared thread comes after buyer messages and promises. It adds no work.
 func quietLeadPriority(lead contacts.HomeLead, d crmcontracts.HomeDecision, now time.Time) int {
 	switch {
 	case outsideSales(d.LeadIntent), contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)):
 		return 0
 	case lead.RecentEnquiry(now) && (lead.LastOutboundAt == nil || lead.LastInboundAt.After(*lead.LastOutboundAt)):
-		return 3
+		return 4
 	case lead.NextTaskDueAt != nil, lead.NextTaskSubject != nil, lead.UpcomingMeeting != nil:
-		return 2
+		return 3
 	case lead.RecentEnquiry(now):
-		return 1
+		return 2
+	case lead.SharedEmailAt != nil && d.Action != crmcontracts.HomeDecisionActionSkip:
+		return sharedThreadPriority
 	}
 	return 0
 }
@@ -269,6 +272,9 @@ func homeLeadFold(folded []homeLeadEntry) *crmcontracts.HomeLeadsFolded {
 	slices.SortStableFunc(folded, func(a, b homeLeadEntry) int {
 		if a.preview != b.preview {
 			return cmp.Compare(b.preview, a.preview)
+		}
+		if a.lead.SharedEmailAt != nil && b.lead.SharedEmailAt != nil && a.preview == sharedThreadPriority {
+			return b.lead.SharedEmailAt.Compare(*a.lead.SharedEmailAt)
 		}
 		if a.preview > 0 {
 			if c := compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt); c != 0 {
@@ -296,6 +302,9 @@ func homeLeadFold(folded []homeLeadEntry) *crmcontracts.HomeLeadsFolded {
 		if len(entries) < limit {
 			row := leadSummary(entry)
 			row.Preview = new(entry.preview > 0)
+			if entry.preview == sharedThreadPriority {
+				row.SharedEmailAt, row.SharedEmailPrecision = lead.SharedEmailAt, lead.SharedEmailPrecision
+			}
 			entries = append(entries, row)
 		}
 		if lead.NextTaskDueAt != nil && (out.NextDueAt == nil || lead.NextTaskDueAt.Before(*out.NextDueAt)) {

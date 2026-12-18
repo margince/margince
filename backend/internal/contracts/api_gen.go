@@ -58889,6 +58889,12 @@ type HomeQuietLead struct {
 	// Preview Eligible for the quiet lead preview based on recent sales evidence.
 	Preview *bool `json:"preview,omitempty"`
 	Score   int   `json:"score"`
+
+	// SharedEmailAt A recent human email addressed to this lead by someone else. Context only, never a reply.
+	SharedEmailAt *time.Time `json:"shared_email_at,omitempty"`
+
+	// SharedEmailPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	SharedEmailPrecision *OccurredPrecision `json:"shared_email_precision,omitempty"`
 }
 
 // HomeRepairCounts defines model for HomeRepairCounts.

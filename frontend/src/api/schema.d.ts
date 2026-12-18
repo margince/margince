@@ -68189,6 +68189,12 @@ export interface components {
             name: string;
             company?: string | null;
             score: number;
+            shared_email_precision?: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: date-time
+             * @description A recent human email addressed to this lead by someone else. Context only, never a reply.
+             */
+            readonly shared_email_at?: string;
             /** @description Eligible for the quiet lead preview based on recent sales evidence. */
             readonly preview?: boolean;
             readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
