@@ -99,3 +99,35 @@ const overnightEvidenceSQL = `SELECT t.id, m.id
    OR (t.captured_by='agent:overnight' AND p.proposed_change->>'evidence_activity_id'=m.id::text
        AND p.proposed_change->>'evidence_kind'=m.kind
        AND coalesce(nullif(p.proposed_change->>'doer_id',''),d.owner_id::text)=t.assignee_id::text))`
+
+// The seller day and the batch of deal cards read smaller task projections.
+// A task linked to several cards must be checked once for all of them.
+func attachOpenTaskEvidence(ctx context.Context, tx pgx.Tx, pages ...[]OpenTask) error {
+	copies := map[ids.UUID][]*OpenTask{}
+	var checks []crmcontracts.Activity
+	for _, tasks := range pages {
+		for i := range tasks {
+			task := &tasks[i]
+			if task.SourceSystem != provenance.OvernightReconcileSource {
+				continue
+			}
+			if len(copies[task.ID]) == 0 {
+				checks = append(checks, crmcontracts.Activity{
+					Id: openapi_types.UUID(task.ID), Kind: crmcontracts.ActivityKindTask,
+					ContentState: new(crmcontracts.ActivityContentStateAvailable),
+					SourceSystem: &task.SourceSystem, SourceId: &task.sourceKey,
+				})
+			}
+			copies[task.ID] = append(copies[task.ID], task)
+		}
+	}
+	if err := withOvernightEvidence(ctx, tx, checks); err != nil {
+		return err
+	}
+	for _, check := range checks {
+		for _, task := range copies[ids.UUID(check.Id)] {
+			task.SourceActivityID = (*ids.UUID)(check.SourceActivityId)
+		}
+	}
+	return nil
+}

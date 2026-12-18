@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -76,6 +77,10 @@ func TestOvernightEvidenceSurvivesLegacyKeys(t *testing.T) {
 			read(false)
 			owner(e.Rep1)
 			read(true)
+			open, _, err := e.Activities.ListOpenTasks(reader, activities.ListOpenTasksInput{AssigneeID: &e.Rep1})
+			if err != nil || len(open) != 1 || open[0].SourceActivityID == nil || *open[0].SourceActivityID != event {
+				t.Fatalf("seller day lost the task source: %+v, %v", open, err)
+			}
 			found, err := e.Activities.FollowUpPromises(reader, []ids.UUID{event})
 			if err != nil || len(found) != 1 || found[0].ID != task || !found[0].Review {
 				t.Fatalf("legacy review beyond the cut: %v, %v", found, err)
