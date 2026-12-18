@@ -49,4 +49,4 @@ Both hooks need a declared reason when they change something, run in unit-name o
 
 ## What the operator sees
 
-The unit's `manifest.generated.json` names the hooks under `chat_hooks`: which are set, what each reads, the number of characters of text and the declared reasons. `make gen` refuses reasons the server would refuse at start.
+The Extensions and access screen lists a unit with a chat hook under "Reads from captured chat messages": the provider, the channel, the sender, the number of characters of text, and whether it adjusts recaps. The unit's `manifest.generated.json` names the hooks under `chat_hooks`: which are set, what each reads, the number of characters of text and the declared reasons. `make gen` refuses reasons the server would refuse at start.

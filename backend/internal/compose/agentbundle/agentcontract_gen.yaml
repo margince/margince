@@ -52405,6 +52405,8 @@ components:
           items: {$ref: '#/components/schemas/ComposedExtensionSetupItem'}
         mail_hooks:
           $ref: '#/components/schemas/ComposedExtensionMailHooks'
+        chat_hooks:
+          $ref: '#/components/schemas/ComposedExtensionChatHooks'
     ComposedExtensionSetupItem:
       type: object
       additionalProperties: false
@@ -52439,6 +52441,30 @@ components:
         body_characters:
           type: integer
           description: How many characters of the mail's text a hook reads.
+        reasons:
+          type: array
+          description: The reason keys the unit's answers may give, sorted.
+          items: {type: string}
+    ComposedExtensionChatHooks:
+      type: object
+      additionalProperties: false
+      required: [counterparty, recap, reads, text_characters, reasons]
+      description: >-
+        The unit's chat-capture hooks and what of each captured chat message they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider.
+      properties:
+        counterparty:
+          type: boolean
+          description: True when the unit may narrow how core files a chat message under its sender.
+        recap:
+          type: boolean
+          description: True when the unit may add facts to a channel recap or adjust the recap note.
+        reads:
+          type: array
+          description: The parts of every captured chat message the counterparty hook reads.
+          items: {type: string, enum: [provider, channel, sender, text]}
+        text_characters:
+          type: integer
+          description: How many characters of the message's text a hook reads.
         reasons:
           type: array
           description: The reason keys the unit's answers may give, sorted.

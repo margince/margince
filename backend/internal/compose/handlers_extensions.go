@@ -178,6 +178,7 @@ func composedExtensionInventory(exts []extension.Extension, verbs []extension.Ve
 			Jobs:        unitJobs(e.Name, jobs),
 			Needs:       unitNeeds(e),
 			MailHooks:   unitMailHooks(e.MailHooks),
+			ChatHooks:   unitChatHooks(e.ChatHooks),
 		})
 	}
 	slices.SortFunc(out, func(a, b crmcontracts.ComposedExtension) int {
@@ -216,6 +217,26 @@ func unitMailHooks(h extension.MailHooks) *crmcontracts.ComposedExtensionMailHoo
 	}
 	for i, read := range reads {
 		out.Reads[i] = crmcontracts.ComposedExtensionMailHooksReads(read)
+	}
+	return out
+}
+
+// unitChatHooks is what of each captured chat message the unit's hooks read, or
+// nil for a unit with no hook. The manifest records the same declaration.
+func unitChatHooks(h extension.ChatHooks) *crmcontracts.ComposedExtensionChatHooks {
+	recap := h.RecapInput != nil || h.RecapOutput != nil
+	if h.Counterparty == nil && !recap {
+		return nil
+	}
+	reads := extension.ChatViewReads()
+	out := &crmcontracts.ComposedExtensionChatHooks{
+		Counterparty: h.Counterparty != nil, Recap: recap,
+		Reads:          make([]crmcontracts.ComposedExtensionChatHooksReads, len(reads)),
+		TextCharacters: extension.ChatTextCharacters,
+		Reasons:        slices.Sorted(slices.Values(h.Reasons)),
+	}
+	for i, read := range reads {
+		out.Reads[i] = crmcontracts.ComposedExtensionChatHooksReads(read)
 	}
 	return out
 }
