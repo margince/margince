@@ -17,6 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/retentionscope"
 )
@@ -114,10 +115,11 @@ func noiseMailDestroyable(window time.Duration, floor StatutoryFloor, args []any
 	shielded, args := floor.column(len(args), args)
 	return `a.restricted_at IS NULL
 		   AND ` + noiseMailScope + withinVerdictReach() + `
-		   AND (NOT p.machine OR (p.resolved_at IS NOT NULL AND a.bulk_mail_attested))
+		   AND (NOT p.machine OR (p.kind IS DISTINCT FROM '` + KindPersonal + `' AND p.resolved_at IS NOT NULL AND a.bulk_mail_attested))
 		   AND a.archived_at IS NOT NULL
 		   AND a.archived_at <= now() - ` + quoteInterval(window) + `
-		   AND (a.subject IS NOT NULL OR a.body IS NOT NULL OR a.raw IS NOT NULL OR a.calendar_event IS NOT NULL
+		   AND ((a.subject IS NOT NULL AND NOT ` + storekit.ActivityErasedSQL("a") + `)
+		        OR a.body IS NOT NULL OR a.raw IS NOT NULL OR a.calendar_event IS NOT NULL
 		        OR EXISTS (
 		          SELECT 1 FROM raw_capture r
 		           WHERE r.source_system = a.source_system AND r.source_id = a.source_id))

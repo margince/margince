@@ -16,6 +16,7 @@ import { coveredByDialog } from "./dialogfocus";
 import { IconAction } from "./iconaction";
 import type { ListSelection } from "./listcolumn";
 import { SelectionBar } from "./selectionbar";
+import { useDetailTooltip } from "./tooltip";
 
 const NOTHING: ReadonlySet<string> = new Set();
 
@@ -203,11 +204,46 @@ export function PageSelectBox({ all }: Readonly<{ all: SelectAll }>) {
   return (
     <Checkbox
       className="lt-select"
-      label={<span className="sr-only">{t("bulk.selectPage")}</span>}
+      label={t("bulk.selectPage")}
+      labelHidden
       checked={all.page.checked}
       indeterminate={all.page.mixed}
       onChange={all.page.toggle}
     />
+  );
+}
+
+/**
+ * The box's place where no box is drawn, at its size and gap, so the name
+ * beside it starts where a ticked row's does.
+ */
+export function SelectSlot({
+  loading = false,
+  reason,
+  reasonId,
+}: Readonly<{
+  /** The rows are loading: the place pulses with the bones beside it. */
+  loading?: boolean;
+  /** Why the verbs refuse this row: the place's tip, and the text `reasonId` names. */
+  reason?: string;
+  reasonId?: string;
+}>) {
+  const { ref, trigger, tip } = useDetailTooltip<HTMLSpanElement>(
+    reason ?? "",
+    false,
+  );
+  const className = `lt-select lt-select-slot${loading ? " skeleton" : ""}`;
+  if (!reason) {
+    return <span className={className} aria-hidden="true" />;
+  }
+  // The place takes no focus, so the row is what the reason describes.
+  return (
+    <span ref={ref} className={className} {...trigger}>
+      {tip}
+      <span id={reasonId} hidden>
+        {reason}
+      </span>
+    </span>
   );
 }
 

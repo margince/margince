@@ -4843,6 +4843,7 @@
   "daily.priority.enquiry": "Xem yêu cầu",
   "daily.check.with": "Trao đổi với {name}",
   "daily.priority.open": "Mở việc",
+  "daily.priority.nextAvailable": "Việc tiếp theo hiện có",
   "daily.priority.quiet": "Hiện không có ưu tiên nào.",
   "daily.priority.unassessed_one": "{count} deal chưa được đánh giá.",
   "daily.priority.unassessed_other": "{count} deal chưa được đánh giá.",

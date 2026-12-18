@@ -11,7 +11,7 @@ import (
 // jobContractHash is the sha256 of api/jobs.yaml this file was generated
 // from — the same fingerprint jobs.JobContractHash carries, so a stale
 // half of the pair is visible without diffing the two tables.
-const jobContractHash = "bfd51a143fadcbbc027f62ffb4ef3b9057c9aca6ff4837b33cbcb5d3bd656b38"
+const jobContractHash = "122e0b31e63883f6f0cdb3c36f7248cd6982bd0b7ffdb2f2aaa1c1dc70a6eacb"
 
 // declaredJobArgs requires the generated registration marker for the exact args type.
 // Handwritten markers are refused by the registration census.
@@ -45,6 +45,7 @@ func (CounterpartyVerdictArgs) declaredJobType(CounterpartyVerdictArgs)         
 func (CaptureEnrichArgs) declaredJobType(CaptureEnrichArgs)                           {}
 func (CaptureHistoryNarrowingArgs) declaredJobType(CaptureHistoryNarrowingArgs)       {}
 func (CapturePartSlimArgs) declaredJobType(CapturePartSlimArgs)                       {}
+func (CaptureRetentionArgs) declaredJobType(CaptureRetentionArgs)                     {}
 func (CaptureSyncArgs) declaredJobType(CaptureSyncArgs)                               {}
 func (CaptureTraceSweepArgs) declaredJobType(CaptureTraceSweepArgs)                   {}
 func (CapturedDealRefileArgs) declaredJobType(CapturedDealRefileArgs)                 {}
@@ -173,6 +174,7 @@ var (
 	_ jobs.FleetWide = CounterpartyVerdictArgs{}
 	_ jobs.FleetWide = CaptureEnrichArgs{}
 	_ jobs.FleetWide = CaptureHistoryNarrowingArgs{}
+	_ jobs.FleetWide = CaptureRetentionArgs{}
 	_ jobs.FleetWide = CaptureTraceSweepArgs{}
 	_ jobs.FleetWide = CapturedDealRefileSweepArgs{}
 	_ jobs.FleetWide = ChannelCredentialReapArgs{}

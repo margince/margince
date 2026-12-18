@@ -28,9 +28,10 @@ import {
   EmptyCreateLink,
   lastActivityColumn,
   ownerColumn,
+  recordListOrder,
 } from "../../components/recordlist";
 import { Badge } from "../../design-system/atoms";
-import { WithheldCell } from "../../design-system/listtable";
+import { ListName, WithheldCell } from "../../design-system/listtable";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
@@ -175,6 +176,7 @@ export function ProjectsScreen({
         title={pageName}
         state={state}
         unit="unit.projects"
+        order={recordListOrder(t)}
         action={createAction}
         searchHint="project.searchHint"
         emptyAction={
@@ -187,13 +189,16 @@ export function ProjectsScreen({
         columns={[
           {
             key: "name",
-            header: t("project.name"),
+            header: t("contacts.name"),
             cell: (project: Project) => (
-              <span className="project-name-cell">
-                <strong>{project.name}</strong>
+              <ListName
+                kind="project"
+                identity={project.id}
+                name={project.name}
+              >
                 {project.key && <ProjectKeyTag projectKey={project.key} />}
                 {project.archived_at && <ArchivedBadge />}
-              </span>
+              </ListName>
             ),
             sort: "name",
             fixed: true,
@@ -205,6 +210,7 @@ export function ProjectsScreen({
             // By the company's NAME. One outside this reader's scope orders
             // the page by nothing rather than by a name it withholds.
             sort: "company_id",
+            sortValue: (project: Project) => project.company_id,
             holds: "company",
             phone: "caption",
             folded: (project: Project) => projectCompanyCell(project, true),

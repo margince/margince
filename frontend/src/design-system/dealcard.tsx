@@ -4,7 +4,7 @@
 import { Mail, Send } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import { type ActivityMoment, activityAgo } from "../format/activitywhen";
-import { formatDaysShort } from "../format/format";
+import { formatAgeParts } from "../format/format";
 import { listDayNear, listMoney } from "../format/listformat";
 import { type Locale, useLocale, useT } from "../i18n";
 import { type DealSignal, dealSignal } from "../lib/dealsignal";
@@ -194,7 +194,7 @@ export function DealMailChip({
 export function DealSignalBadge({ signal }: Readonly<{ signal: DealSignal }>) {
   const t = useT();
   const { locale } = useLocale();
-  const age = formatDaysShort(signal.days, locale);
+  const age = formatAgeParts({ unit: "day", count: signal.days }, locale);
   return (
     <Badge job="status" tone="warning">
       {t(signal.kind === "stalled" ? "deal.stalledIdle" : "deal.overdueBy", {

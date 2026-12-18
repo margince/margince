@@ -53,16 +53,17 @@ describe("useHealthReason on a meeting held today", () => {
 
 describe("formatSizeBand", () => {
   it.each([
-    ["en", "51–200 employees"],
-    ["de", "51–200 Mitarbeitende"],
-    ["vi", "51–200 nhân viên"],
+    ["en", "1,001-5,000 employees"],
+    ["de", "1.001-5.000 Mitarbeitende"],
+    ["vi", "1.001-5.000 nhân viên"],
   ] as const)("says what a band counts in %s", (locale, expected) => {
     const wrapper = ({ children }: { children: ReactNode }) => (
       <LocaleProvider initial={locale}>{children}</LocaleProvider>
     );
-    const { result } = renderHook(() => formatSizeBand(useT(), "51-200"), {
-      wrapper,
-    });
+    const { result } = renderHook(
+      () => formatSizeBand(useT(), "1001-5000", locale),
+      { wrapper },
+    );
     expect(result.current).toBe(expected);
   });
 });

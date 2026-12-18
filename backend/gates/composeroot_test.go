@@ -390,8 +390,9 @@ const (
 	// Raised by 227 for the Home certification case, the reviewer's "Not right" read, the Deal Room source name and the review's priced output.
 	// Raised by 6 for the held-conversation answers on the task seam and the question's close in the thread-audience decision.
 	// Raised by 192 for the data task that merges a booked meeting's calendar copies and the fold seam that serves it.
+	// Raised by 25 for independent daily mail retention and the outcome of a superseded Home review.
 	// Raised by 92 for the held-thread batch decision and its handler.
-	composeRootProductionLines = 239_546
+	composeRootProductionLines = 239_571
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -547,8 +548,9 @@ const (
 	// Raised by 10 for reuse and rejection of saved Home reads.
 	// Raised by 260 for the Home certification case, its answer keys and the Home review's cost budget.
 	// Raised by 6 for the census line that leaves a retired task source to its own repair test.
+	// Raised by 24 to exercise sender checks and retention against the same mail.
 	// Raised by 63 for the held-thread batch cases: decided, skipped, and over the limit.
-	composeRootTestLines = 377_371
+	composeRootTestLines = 377_395
 )
 
 // A read under these floors stopped early or read the wrong place, and would
