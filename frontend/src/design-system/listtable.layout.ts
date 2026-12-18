@@ -15,7 +15,7 @@ import {
   useState,
 } from "react";
 import { readStoredJson, STORAGE_KEYS, writeStored } from "../lib/storage";
-import { MIN_COLUMN_WIDTH } from "./listheader";
+import { MIN_COLUMN_WIDTH, SELECT_PLACE } from "./listheader";
 import { splitFirstRoom } from "./listtable.firstroom";
 import { useColumnFloors } from "./listtable.floors";
 import { type ColumnSize, type SizedColumn, sizeOf } from "./listtable.sizes";
@@ -54,6 +54,11 @@ function boundsOf(column: SizedColumn, floors: ColumnFloors): ColumnSize {
       : Math.max(size.min, floor),
     max: size.max === undefined ? undefined : Math.max(size.max, floor),
   };
+}
+
+/** The narrowest a dragged column is drawn: the identity column also holds the box. */
+function leastWidth(column: SizedColumn, ticks: boolean): number {
+  return MIN_COLUMN_WIDTH + (column.fixed && ticks ? SELECT_PLACE : 0);
 }
 
 /** The width a column's widest value takes before the first room is split. */
@@ -167,13 +172,15 @@ export type ColumnLayout = Readonly<{
  * Dragged columns and verb columns keep their pixels. The rest divide what is
  * left by their shares, so hiding a column widens the others. A share outside
  * its bounds holds the bound and the others divide the rest, so the row fits
- * any box with room for every minimum.
+ * any box with room for every minimum. `ticks` says the rows lead with a
+ * selection box.
  */
 export function columnLayout(
   shown: readonly SizedColumn[],
   widths: Widths,
   available: number,
   floors: ColumnFloors = NO_FLOORS,
+  ticks = false,
 ): ColumnLayout {
   const boundsAt = (column: SizedColumn) => boundsOf(column, floors);
   const fixedWidth = (column: SizedColumn) => {
@@ -183,7 +190,7 @@ export function columnLayout(
     if (resized) {
       // A width stored before the minimum rose is clamped on every read. A verbs
       // column states its own width, so it keeps what it measured.
-      const least = column.verbs ? 0 : MIN_COLUMN_WIDTH;
+      const least = column.verbs ? 0 : leastWidth(column, ticks);
       return Math.max(resized, least, floors.onScreen[column.key] ?? 0);
     }
     const { share, min } = boundsAt(column);
@@ -364,6 +371,7 @@ export function useColumnWidths(
   widthsKey: string | undefined,
   head: RefObject<HTMLTableElement | null>,
   available: number,
+  ticks: boolean,
 ): ColumnLayout & ColumnResize {
   // What the columns are on screen now, read off the rendered header: only it
   // knows what a share actually came out as.
@@ -382,7 +390,10 @@ export function useColumnWidths(
   const { widths, ...resize } = useResizedWidths(widthsKey, measured);
   const floorsRead = useColumnFloors(shown, head, widthsKey);
   const floors = useMemo(() => floorsIn(JSON.parse(floorsRead)), [floorsRead]);
-  return { ...columnLayout(shown, widths, available, floors), ...resize };
+  return {
+    ...columnLayout(shown, widths, available, floors, ticks),
+    ...resize,
+  };
 }
 
 /** Whether columns wait past the scroller's visible end, a pixel's rounding aside. */

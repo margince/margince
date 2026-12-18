@@ -145,10 +145,13 @@ it("draws the board's deals again as the table's rows, and the board goes", asyn
   // On a wide window Board|Table stands in the toolbar's row beside View.
   await user.click(screen.getByRole("button", { name: de["deals.viewTable"] }));
 
+  // A row's name leads with the initials its chip prints (WCAG 2.5.3).
   expect(
-    await screen.findByRole("link", { name: "Service contract" }),
+    await screen.findByRole("link", { name: /^SC\s*Service contract$/ }),
   ).toBeVisible();
-  expect(screen.getByRole("link", { name: "Fleet retrofit" })).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: /^FR\s*Fleet retrofit$/ }),
+  ).toBeVisible();
   expect(card()).toBeNull();
 });
 

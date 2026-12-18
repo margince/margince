@@ -8,6 +8,7 @@ import type { AvatarKind } from "./avatarfallback";
 /**
  * A record's name in its list's identity cell: the chip of its kind, then the
  * name. `children` are marks after it, which keep their width while it is cut.
+ * The chip is not hidden: the name a link reads starts with what it prints (WCAG 2.5.3).
  */
 export function ListName({
   kind,
@@ -33,13 +34,7 @@ export function ListName({
   const shown = <strong title={words}>{words}</strong>;
   return (
     <span className="avatar-row">
-      <Avatar
-        identity={identity}
-        kind={kind}
-        name={name}
-        src={logo}
-        decorative
-      />
+      <Avatar identity={identity} kind={kind} name={name} src={logo} />
       {caption ? (
         <span>
           {shown}

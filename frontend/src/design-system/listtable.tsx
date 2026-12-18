@@ -177,7 +177,13 @@ export function ListTable<Row>({
     placed,
     display.hidden,
   );
-  const layout = useColumnWidths(shown, widthsKey, head, available);
+  const layout = useColumnWidths(
+    shown,
+    widthsKey,
+    head,
+    available,
+    selection !== undefined,
+  );
   useBlankCellReport(head, shown, unit, folded);
   // The body is where this surface hides columns, so it is the body that has
   // to be reachable. Named by the noun the count line uses.

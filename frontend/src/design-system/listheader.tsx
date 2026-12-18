@@ -59,6 +59,12 @@ function walkHeaders(event: KeyboardEvent<HTMLButtonElement>) {
 export const MIN_COLUMN_WIDTH = 96;
 
 /**
+ * What every row of a selectable list draws before the chip, box or its empty
+ * place: 16px and a 12px gap (`.lt-select`). Its identity column's floor adds it.
+ */
+export const SELECT_PLACE = 28;
+
+/**
  * A column header. Sortable only when the column names a server sort field,
  * so the arrow never appears on a column the API cannot order by.
  */

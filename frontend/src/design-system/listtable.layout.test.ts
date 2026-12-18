@@ -30,6 +30,15 @@ describe("columnLayout", () => {
     expect(px(layout.widthOf(catalogue[2]))).toBe(96);
   });
 
+  it("holds a selectable list's name column wide enough for the box beside the chip", () => {
+    const stored = { name: 100, billing: 100 };
+    const ticked = columnLayout(catalogue, stored, 900, undefined, true);
+    expect(px(ticked.widthOf(catalogue[0]))).toBe(124);
+    expect(px(ticked.widthOf(catalogue[2]))).toBe(100);
+    const plain = columnLayout(catalogue, stored, 900);
+    expect(px(plain.widthOf(catalogue[0]))).toBe(100);
+  });
+
   it("keeps the declared width of a row menu after a resize stored it", () => {
     const layout = columnLayout(catalogue, { actions: 56 }, 900);
     expect(layout.widthOf(catalogue[4])).toBe("56px");

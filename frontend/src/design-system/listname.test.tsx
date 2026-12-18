@@ -17,8 +17,8 @@ describe("a record's name in its list", () => {
     );
     const chip = container.querySelector(".avatar");
     expect(chip).toHaveAttribute("data-shape", "hexagon");
-    // The name beside it says who this is, so the initials are not read too.
-    expect(chip).toHaveAttribute("aria-hidden", "true");
+    // The initials it prints lead the name a screen reader reads (WCAG 2.5.3).
+    expect(chip).not.toHaveAttribute("aria-hidden");
     const name = screen.getByText("Harbour rollout");
     expect(name.tagName).toBe("STRONG");
     expect(name).toHaveAttribute("title", "Harbour rollout");
