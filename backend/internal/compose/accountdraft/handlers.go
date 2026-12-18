@@ -77,7 +77,7 @@ func requestFrom(body crmcontracts.DraftCompanyEmailJSONRequestBody) (Request, e
 		project := ids.From[ids.ProjectKind](ids.UUID(*body.ProjectId))
 		req.ProjectID = &project
 	}
-	steering, err := draftfloor.NewSteering(body.Intent, body.RewriteOf, body.Subject, (*string)(body.Language))
+	steering, err := draftfloor.NewMessageSteering(body.Intent, body.RewriteOf, body.Subject, (*string)(body.Language), body.FollowUpGuard != nil)
 	if err != nil {
 		return Request{}, err
 	}

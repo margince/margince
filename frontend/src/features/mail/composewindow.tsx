@@ -70,9 +70,6 @@ export function ComposeWindow(props: ComposeProps) {
   );
 }
 
-// The confirm-first composer for mail and for a captured channel. The rep's
-// own click is the approval, so this path sends no approval token. A channel
-// reply posts send-message and drops the subject, Cc and drafting.
 function ComposeEditor({
   initialMessage,
   forwarding,

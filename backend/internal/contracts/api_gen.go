@@ -32845,27 +32845,6 @@ func (e ClearActivityDispositionParamsScope) Valid() bool {
 	}
 }
 
-// Defines values for DraftEmailJSONBodyLanguage.
-const (
-	DraftEmailJSONBodyLanguageDe DraftEmailJSONBodyLanguage = "de"
-	DraftEmailJSONBodyLanguageEn DraftEmailJSONBodyLanguage = "en"
-	DraftEmailJSONBodyLanguageVi DraftEmailJSONBodyLanguage = "vi"
-)
-
-// Valid indicates whether the value is a known member of the DraftEmailJSONBodyLanguage enum.
-func (e DraftEmailJSONBodyLanguage) Valid() bool {
-	switch e {
-	case DraftEmailJSONBodyLanguageDe:
-		return true
-	case DraftEmailJSONBodyLanguageEn:
-		return true
-	case DraftEmailJSONBodyLanguageVi:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for RelinkActivityJSONBodyEntityType.
 const (
 	RelinkActivityJSONBodyEntityTypeCompany RelinkActivityJSONBodyEntityType = "company"
@@ -55423,6 +55402,9 @@ type DraftContentFindingRequirement string
 
 // DraftSteering What every draft-email route takes to steer a draft: the caller's ask and, for a rewrite, the words on the composer's screen. Each route extends it with the fields its own record needs.
 type DraftSteering struct {
+	// FollowUpGuard Accepted only when drafting on the activity that anchors the reply.
+	FollowUpGuard *FollowUpGuard `json:"follow_up_guard,omitempty"`
+
 	// Intent Optional steering in the caller's own words ("shorter", "warmer", "ask for Tuesday"). The one input that is NOT untrusted (the caller typed it) and so the only one outside the fence.
 	Intent *string `json:"intent,omitempty"`
 
@@ -83843,28 +83825,6 @@ type ClearActivityDispositionParams struct {
 // ClearActivityDispositionParamsScope defines parameters for ClearActivityDisposition.
 type ClearActivityDispositionParamsScope string
 
-// DraftEmailJSONBody defines parameters for DraftEmail.
-type DraftEmailJSONBody struct {
-	FollowUpGuard *FollowUpGuard `json:"follow_up_guard,omitempty"`
-
-	// Intent Optional steering in the caller's own words ("shorter", "warmer", "ask for Tuesday"). The one input that is NOT untrusted (the caller typed it) and so the only one outside the fence.
-	Intent *string `json:"intent,omitempty"`
-
-	// Language The language the caller chose for the draft. It outranks every language the server would read from the correspondence, the addressee, the rep and the installation, and the greeting, register, provenance notice and deterministic fallback all follow it. Absent leaves the choice to the server, which reads it from the correspondence. The server keeps no choice between calls, so a rewrite that should stay in the chosen language names it again. A code outside this list is `422` on `language`.
-	Language *DraftEmailJSONBodyLanguage `json:"language,omitempty"`
-
-	// RewriteOf The draft the composer is CURRENTLY showing, when the call is a rewrite rather than a first draft. Without it an `intent` of "make it shorter" generates a second grounded draft from the same record and the composer swaps it in: a different email rather than a shorter one, and any edits the rep had made are gone.
-	// Sent by the client because the server stores no draft to resolve: this endpoint writes no record, so there is nothing on file to name. It is UNTRUSTED like every other input but `intent` (it may hold text a contact wrote, pasted in) and is fenced the same way.
-	// Absent or empty is a first draft.
-	RewriteOf *string `json:"rewrite_of,omitempty"`
-
-	// Subject The subject the caller has written for the draft. A supported language detected in it outranks every language but `language`: the correspondence, the addressee, the stored label and the draft being rewritten. When no language is detected in it (empty, a project tag, a name), that order stays as it was. On a reply, the answered message's own subject (with or without `Re:`) is history and not read as a choice.
-	Subject *string `json:"subject,omitempty"`
-}
-
-// DraftEmailJSONBodyLanguage defines parameters for DraftEmail.
-type DraftEmailJSONBodyLanguage string
-
 // GetEmailPresentationParams defines parameters for GetEmailPresentation.
 type GetEmailPresentationParams struct {
 	// ThreadCursor Continue the thread's member page from a previous response's `thread.next_cursor`.
@@ -86072,6 +86032,9 @@ type DraftCompanyEmailJSONBody struct {
 	// DealId Which open deal the message is about. Absent draws on the account as a whole.
 	DealId *openapi_types.UUID `json:"deal_id,omitempty"`
 
+	// FollowUpGuard Accepted only when drafting on the activity that anchors the reply.
+	FollowUpGuard *FollowUpGuard `json:"follow_up_guard,omitempty"`
+
 	// Intent Optional steering in the caller's own words ("shorter", "warmer", "ask for Tuesday"). The one input that is NOT untrusted (the caller typed it) and so the only one outside the fence.
 	Intent *string `json:"intent,omitempty"`
 
@@ -87420,6 +87383,9 @@ type DraftContactEmailJSONBody struct {
 
 	// DealId The deal the message is about, such as the deal page it was started from. The draft is grounded on that deal instead of the open deal closing soonest. It must be an open deal the caller can read, on which this contact holds a seat; any other id is `404`, so a deal the caller cannot see answers the same as one that does not exist. A nil UUID is `422` on `deal_id`.
 	DealId *openapi_types.UUID `json:"deal_id,omitempty"`
+
+	// FollowUpGuard Accepted only when drafting on the activity that anchors the reply.
+	FollowUpGuard *FollowUpGuard `json:"follow_up_guard,omitempty"`
 
 	// Intent Optional steering in the caller's own words ("shorter", "warmer", "ask for Tuesday"). The one input that is NOT untrusted (the caller typed it) and so the only one outside the fence.
 	Intent *string `json:"intent,omitempty"`
@@ -93716,7 +93682,7 @@ type SetActivityDealRelevanceJSONRequestBody = SetActivityDealRelevanceRequest
 type SetActivityDispositionJSONRequestBody = SetActivityDispositionRequest
 
 // DraftEmailJSONRequestBody defines body for DraftEmail for application/json ContentType.
-type DraftEmailJSONRequestBody DraftEmailJSONBody
+type DraftEmailJSONRequestBody = DraftSteering
 
 // AssignWebsiteInquiryJSONRequestBody defines body for AssignWebsiteInquiry for application/json ContentType.
 type AssignWebsiteInquiryJSONRequestBody = WebsiteInquiryAssignmentRequest

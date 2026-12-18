@@ -7927,12 +7927,7 @@ paths:
         required: false
         content:
           application/json:
-            schema:
-              allOf:
-                - $ref: '#/components/schemas/DraftSteering'
-                - type: object
-                  properties:
-                    follow_up_guard: {$ref: '#/components/schemas/FollowUpGuard'}
+            schema: {$ref: '#/components/schemas/DraftSteering'}
       responses:
         '200':
           description: A drafted email (never sent).
@@ -44773,6 +44768,9 @@ components:
       description: >-
         What every draft-email route takes to steer a draft: the caller's ask and, for a rewrite, the words on the composer's screen. Each route extends it with the fields its own record needs.
       properties:
+        follow_up_guard:
+          description: Accepted only when drafting on the activity that anchors the reply.
+          allOf: [{$ref: '#/components/schemas/FollowUpGuard'}]
         subject:
           type: [string, 'null']
           maxLength: 998

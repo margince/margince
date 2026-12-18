@@ -56,3 +56,15 @@ func mustSteer(t *testing.T, intent, rewriteOf, subject, language *string) draft
 	}
 	return steering
 }
+
+func TestANewMessageCannotConsumeAThreadGuard(t *testing.T) {
+	t.Parallel()
+	intent := "Check the proposal"
+	if _, err := draftfloor.NewMessageSteering(&intent, nil, nil, nil, true); !errors.Is(err, apperrors.ErrInvalidArgument) {
+		t.Fatalf("guarded reply reached the new message route: %v", err)
+	}
+	got, err := draftfloor.NewMessageSteering(&intent, nil, nil, nil, false)
+	if err != nil || got.Intent != intent {
+		t.Fatalf("ordinary new message lost its instructions: %+v, %v", got, err)
+	}
+}
