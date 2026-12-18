@@ -10,6 +10,7 @@
 import { cleanup, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { en } from "../../i18n/en";
 import { draftButton } from "../../testing/composedraft.testkit";
 import {
   day,
@@ -152,7 +153,7 @@ describe("a meeting the reader has sent nothing after", () => {
 
     await screen.findByText(/Discovery workshop/);
     const draft = await screen.findByRole("button", {
-      name: /new email/i,
+      name: en["compose.newEmail"],
     });
     expect(screen.queryByRole("button", { name: /^reply$/i })).toBeNull();
     await userEvent.click(draft);
@@ -205,7 +206,7 @@ describe("a meeting the reader has sent nothing after", () => {
     renderWorklist();
 
     await userEvent.click(
-      await screen.findByRole("button", { name: /new email/i }),
+      await screen.findByRole("button", { name: en["compose.newEmail"] }),
     );
     await userEvent.click(await waitFor(() => draftButton()));
     await screen.findByDisplayValue("Thanks for today");
@@ -239,6 +240,8 @@ describe("a meeting the reader has sent nothing after", () => {
     expect(title.getAttribute("href")).toContain(
       "01a05500-0000-7000-8000-0000000000e1",
     );
-    expect(screen.queryByRole("button", { name: /new email/i })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: en["compose.newEmail"] }),
+    ).toBeNull();
   });
 });
