@@ -47,6 +47,7 @@ func ownerKey(owner *ids.UUID) ids.UUID {
 	return *owner
 }
 
+// HomeDealZones keeps Home and the scheduled review on the same day for each forecast.
 func HomeDealZones(ctx context.Context, tx pgx.Tx, portfolio []deals.HomeDeal) (DealZones, error) {
 	owners := make([]*ids.UUID, 0, len(portfolio))
 	for _, d := range portfolio {
