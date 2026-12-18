@@ -192,7 +192,7 @@ func (s *Store) prepareRenderedSend(ctx context.Context, origin SendOrigin, in S
 	if err != nil {
 		return PreparedSend{}, err
 	}
-	derived, err := s.deliverability(ctx, signed, in.Subject, in.Recipients, in.Evidence.RecipientCountries, surface, in.SendingEntity, s.footerLanguage(ctx, in.Body, in.Subject))
+	derived, err := s.deliverability(ctx, sign, signed, in.Subject, in.Recipients, in.Evidence.RecipientCountries, surface, in.SendingEntity, s.footerLanguage(ctx, in.Body, in.Subject))
 	if err != nil {
 		return PreparedSend{}, err
 	}
@@ -344,7 +344,7 @@ func (s *Store) sendingEntity(ctx context.Context) (ids.UUID, error) {
 func footerEvidence(evidence commsauthz.Evidence, derived sendDeliverability, footer string) commsauthz.Evidence {
 	evidence.FooterPreview = nil
 	evidence.FooterFindings = derived.footerFindings
-	for _, line := range derived.disclosures {
+	for _, line := range derived.shown {
 		if !line.Missing() {
 			evidence.FooterPreview = append(evidence.FooterPreview, line.Text)
 		}

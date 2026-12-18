@@ -60,6 +60,7 @@ func TestMeetingReminderQueuesOnceThroughTheEmailWriter(t *testing.T) {
 	if !strings.Contains(delivery.Body, "Reschedule or cancel\nhttps://") {
 		t.Fatalf("missing management link: %s", delivery.Body)
 	}
+	assertPlainReminderMarkup(t, delivery.HTMLBody)
 	var recorded string
 	if err := f.env.owner.QueryRow(f.ctx, `SELECT body FROM activity WHERE kind='email'`).Scan(&recorded); err != nil {
 		t.Fatal(err)
@@ -189,5 +190,18 @@ func TestMeetingReminderSkipsAMissedWindow(t *testing.T) {
 	}
 	if len(due) != 0 {
 		t.Fatal("missed reminder keeps waking")
+	}
+}
+
+func assertPlainReminderMarkup(t *testing.T, markup string) {
+	t.Helper()
+	if !strings.HasPrefix(markup, "<p>Your meeting is coming up.</p>") {
+		t.Fatalf("the reminder's markup must open with its intro paragraph: %s", markup)
+	}
+	if strings.Count(markup, "Your meeting is coming up.") != 1 || strings.Contains(markup, "Margince") {
+		t.Fatalf("the reminder's markup repeats the intro or speaks as the installation: %s", markup)
+	}
+	if !strings.Contains(markup, `<p><a href="https://`) || !strings.Contains(markup, ">Reschedule or cancel</a></p>") {
+		t.Fatalf("the management link must be a paragraph of its own: %s", markup)
 	}
 }

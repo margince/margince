@@ -20,7 +20,7 @@ func TestAStatedDisclosureReachesTheBody(t *testing.T) {
 	body := appendDisclosures("As discussed.", []DisclosureLine{
 		{Kind: "controller_identity", Text: "Beispiel GmbH\nHauptstraße 1"},
 		{Kind: "privacy_contact", Text: "datenschutz@beispiel.test"},
-	})
+	}, false)
 
 	if !strings.Contains(body, "Beispiel GmbH") {
 		t.Errorf("the controller identity is not in the body:\n%s", body)
@@ -43,7 +43,7 @@ func TestAnUnmeetableDisclosureIsLeftOutOfTheBody(t *testing.T) {
 	body := appendDisclosures("As discussed.", []DisclosureLine{
 		{Kind: "controller_identity", Text: ""},
 		{Kind: "privacy_contact", Text: "datenschutz@beispiel.test"},
-	})
+	}, false)
 
 	if strings.Contains(body, "controller_identity") {
 		t.Errorf("the unmet obligation's NAME reached the recipient:\n%s", body)
@@ -64,7 +64,7 @@ func TestNothingOwedLeavesTheBodyExactlyAsItWas(t *testing.T) {
 		nil,
 		{},
 	} {
-		if got := appendDisclosures(original, lines); got != original {
+		if got := appendDisclosures(original, lines, false); got != original {
 			t.Errorf("a message owing nothing came back as %q, want it unchanged", got)
 		}
 	}
@@ -96,7 +96,7 @@ func TestAnObligationTheWorkspaceCannotMeetIsNotTheSameAsNoObligation(t *testing
 func TestTheFooterIsSeparatedFromTheMessage(t *testing.T) {
 	body := appendDisclosures("As discussed.", []DisclosureLine{
 		{Kind: "controller_identity", Text: "Beispiel GmbH"},
-	})
+	}, false)
 	if !strings.Contains(body, "\n\n--\n") {
 		t.Errorf("the disclosures are not separated from the message:\n%s", body)
 	}
@@ -131,7 +131,7 @@ func TestADisclosureRidesAMessageCarryingNoUnsubscribeSurface(t *testing.T) {
 	}}
 	store := (&Store{}).WithDisclosures(stub)
 
-	got, err := store.deliverability(context.Background(), "As discussed.", "Re: your question",
+	got, err := store.deliverability(context.Background(), SignOff{}, "As discussed.", "Re: your question",
 		[]string{"anna@example.test"}, nil,
 		unsubscribeSurface{category: commsauthz.CategoryReplyToInbound}, ids.Nil, "")
 	if err != nil {
@@ -165,7 +165,7 @@ func TestADisclosureSurvivesEveryEarlyReturn(t *testing.T) {
 		{"no recipients", nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := store.deliverability(context.Background(), "As discussed.", "Subject",
+			got, err := store.deliverability(context.Background(), SignOff{}, "As discussed.", "Subject",
 				tc.recipients, nil, unsubscribeSurface{category: commsauthz.CategoryMarketing}, ids.Nil, "")
 			if err != nil {
 				t.Fatalf("deriving the message: %v", err)
@@ -184,7 +184,7 @@ func TestTheCategoryCrossesTheSeam(t *testing.T) {
 	stub := &stubDisclosures{}
 	store := (&Store{}).WithDisclosures(stub)
 
-	if _, err := store.deliverability(context.Background(), "body", "subject",
+	if _, err := store.deliverability(context.Background(), SignOff{}, "body", "subject",
 		[]string{"anna@example.test"}, nil,
 		unsubscribeSurface{category: commsauthz.CategoryMarketing}, ids.Nil, ""); err != nil {
 		t.Fatalf("deriving the message: %v", err)
@@ -198,7 +198,7 @@ func TestTheCategoryCrossesTheSeam(t *testing.T) {
 // composes without one, and none of them should have to learn what a
 // jurisdiction pack is. Production wires it on both doors.
 func TestNoResolverWiredSendsWhatItAlwaysSent(t *testing.T) {
-	got, err := (&Store{}).deliverability(context.Background(), "As discussed.", "Subject",
+	got, err := (&Store{}).deliverability(context.Background(), SignOff{}, "As discussed.", "Subject",
 		[]string{"anna@example.test"}, nil,
 		unsubscribeSurface{category: commsauthz.CategoryMarketing}, ids.Nil, "")
 	if err != nil {
@@ -225,7 +225,7 @@ func TestTheMarkupAlternativeCarriesTheSameDisclosures(t *testing.T) {
 	// happens to use. A test on the helper alone passes whether or not the
 	// markup path is wired, which is exactly the gap that let the HTML
 	// alternative ship without disclosures in the first place.
-	derived, err := store.deliverability(context.Background(), "As discussed.", "Subject",
+	derived, err := store.deliverability(context.Background(), SignOff{}, "As discussed.", "Subject",
 		[]string{"anna@example.test"}, nil,
 		unsubscribeSurface{category: commsauthz.CategoryReplyToInbound}, ids.Nil, "")
 	if err != nil {
@@ -251,7 +251,7 @@ func TestTheMarkupAlternativeCarriesTheSameDisclosures(t *testing.T) {
 func TestTheMarkupAlternativeEscapesWhatAnOperatorTyped(t *testing.T) {
 	got := htmlDisclosures([]DisclosureLine{
 		{Kind: "controller_identity", Text: `Beispiel <script>alert(1)</script> GmbH`},
-	})
+	}, false)
 	if strings.Contains(got, "<script>") {
 		t.Errorf("an operator's text reached the markup unescaped: %q", got)
 	}
@@ -260,10 +260,10 @@ func TestTheMarkupAlternativeEscapesWhatAnOperatorTyped(t *testing.T) {
 // TestNothingOwedAddsNoMarkup. An installation with no applicable pack sends
 // the HTML it always sent.
 func TestNothingOwedAddsNoMarkup(t *testing.T) {
-	if got := htmlDisclosures(nil); got != "" {
+	if got := htmlDisclosures(nil, false); got != "" {
 		t.Errorf("a message owing nothing gained markup: %q", got)
 	}
-	if got := htmlDisclosures([]DisclosureLine{{Kind: "x", Text: "  "}}); got != "" {
+	if got := htmlDisclosures([]DisclosureLine{{Kind: "x", Text: "  "}}, false); got != "" {
 		t.Errorf("an unmeetable obligation gained markup: %q", got)
 	}
 }
@@ -296,7 +296,7 @@ func TestAnExplicitCategoryIsNeverOverruled(t *testing.T) {
 
 func TestAMissingDisclosureBecomesARecordedFooterFinding(t *testing.T) {
 	store := (&Store{}).WithDisclosures(&stubDisclosures{lines: []DisclosureLine{{Kind: "controller_identity"}}})
-	rendered, err := store.deliverability(context.Background(), "As discussed.", "Re: your question",
+	rendered, err := store.deliverability(context.Background(), SignOff{}, "As discussed.", "Re: your question",
 		[]string{"anna@example.test"}, nil, unsubscribeSurface{category: commsauthz.CategoryReplyToInbound}, ids.Nil, "")
 	if err != nil {
 		t.Fatal(err)
@@ -317,7 +317,7 @@ func TestAMetObligationStillSends(t *testing.T) {
 	}}
 	store := (&Store{}).WithDisclosures(stub)
 
-	got, err := store.deliverability(context.Background(), "As discussed.", "Re: your question",
+	got, err := store.deliverability(context.Background(), SignOff{}, "As discussed.", "Re: your question",
 		[]string{"anna@example.test"}, nil,
 		unsubscribeSurface{category: commsauthz.CategoryReplyToInbound}, ids.Nil, "")
 	if err != nil {
@@ -343,7 +343,7 @@ func TestAVietnameseAdvertisingMailEndsWithTheAdvertiserThenTheRefusal(t *testin
 	store := (&Store{}).WithDisclosures(stub).WithUnsubscribe(stubUnsubscribeLinker{token: "tok", ok: true})
 	store.publicBaseURL = "https://mail.example.test"
 
-	got, err := store.deliverability(context.Background(), "Ưu đãi tháng này dành cho quý khách.", "[QC] Ưu đãi",
+	got, err := store.deliverability(context.Background(), SignOff{}, "Ưu đãi tháng này dành cho quý khách.", "[QC] Ưu đãi",
 		[]string{"an@example.vn"}, nil, unsubscribeSurface{category: commsauthz.CategoryMarketing}, ids.Nil, "")
 	if err != nil {
 		t.Fatalf("deriving the message: %v", err)
