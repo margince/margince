@@ -81,7 +81,7 @@ describe("the lead list's company dials", () => {
   it.each([
     ["Industry", "Logistics and Transport", "industry=logistics_transport"],
     ["Country", "Germany", "country=DE"],
-    ["Company size", "51–200 employees", "size_band=51-200"],
+    ["Company size", "51-200 employees", "size_band=51-200"],
   ])("narrows by %s and sends %s", async (attribute, value, sent) => {
     const { urls } = serve({});
     render(<LeadsScreen />);

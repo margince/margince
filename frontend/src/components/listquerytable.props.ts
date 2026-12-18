@@ -7,6 +7,7 @@ import type {
   ListColumn,
   ListRefusal,
   ListSelection,
+  SortControl,
   ViewRow,
 } from "../design-system/listtable";
 import type { MessageKey } from "../i18n/en";
@@ -49,6 +50,8 @@ export type ListQueryTableProps<Row> = Readonly<{
   bodyCount?: ReactNode;
   /** What the table's count names its rows as part of (the deals pipeline). */
   countScope?: string;
+  /** The server's order in words, for the count line; see `SortControl`. */
+  order?: Pick<SortControl, "unsorted" | "ties">;
   /** See the design-system table's own `hideShortChrome`. */
   hideShortChrome?: boolean;
   /**
