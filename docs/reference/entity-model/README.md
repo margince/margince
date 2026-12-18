@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 373 |
-| Columns | 4587 |
+| Columns | 4588 |
 | Foreign keys | 662 |
 | Owning areas | 40 |
 
@@ -399,7 +399,7 @@ erDiagram
 | [`partner`](contacts.md#partner) | contacts | 21 | 0 |
 | [`partner_stage`](contacts.md#partner_stage) | contacts | 13 | 1 |
 | [`passport`](identity.md#passport) | identity | 14 | 8 |
-| [`pipeline`](deals.md#pipeline) | deals | 9 | 5 |
+| [`pipeline`](deals.md#pipeline) | deals | 10 | 5 |
 | [`preference_token`](consent.md#preference_token) | consent | 9 | 0 |
 | [`privacy_notice_case`](consent.md#privacy_notice_case) | consent | 23 | 0 |
 | [`privacy_request_proof`](consent.md#privacy_request_proof) | consent | 15 | 0 |

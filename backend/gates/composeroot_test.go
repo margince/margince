@@ -155,8 +155,8 @@ const (
 	// Raised by 2 for the overnight writer and its direct and approved evidence checks.
 	// Raised by 2 for the overnight query bound and the conversation across deal and mail stores.
 	// Raised by 2 for the follow-up task that names its mail and the promise audience integration test.
-	// Raised by 2 for dispatch and queue polling.
-	composeRootTestFiles = 1_996
+	// Raised by 2 for dispatch and queue polling, and by 1 for the deal name template cases of an automatic open and a suggestion accepted by hand.
+	composeRootTestFiles = 1_997
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -557,8 +557,8 @@ const (
 	// Raised by 153 for the overnight writer and its direct and approved evidence checks.
 	// Raised by 265 for review freshness, overnight read costs and send concurrency across stores.
 	// Raised by 241 test lines for the follow-up task that names its mail, the promise audience cases and the source-line label.
-	// Raised by 196 for queue, idle and recovery tests.
-	composeRootTestLines = 378_853
+	// Raised by 196 for queue, idle and recovery tests, and by 109 for the deal name template cases of an automatic open and a suggestion accepted by hand.
+	composeRootTestLines = 378_962
 )
 
 // A read under these floors stopped early or read the wrong place, and would

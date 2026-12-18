@@ -40,6 +40,8 @@ func cleanLadderName(field, raw string) (string, error) {
 type UpdatePipelineInput struct {
 	BillingAskedFromStageID *ids.StageID
 	BillingStageSet         bool
+	DealNameTemplate        *string
+	DealNameTemplateSet     bool
 	Name                    *string
 	IsDefault               *bool
 	Position                *int
@@ -57,8 +59,12 @@ func (s *Store) UpdatePipeline(ctx context.Context, id ids.PipelineID, in Update
 		}
 		in.Name = &name
 	}
+	in, err := in.withCleanTemplate()
+	if err != nil {
+		return crmcontracts.Pipeline{}, err
+	}
 	var out crmcontracts.Pipeline
-	err := s.Tx(ctx, func(tx pgx.Tx) error {
+	err = s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.RefuseArchived(ctx, tx, "pipeline", id.UUID); err != nil {
 			return err
 		}

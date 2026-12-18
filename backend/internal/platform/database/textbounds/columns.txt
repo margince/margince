@@ -1196,6 +1196,7 @@ public.passport.label label
 public.passport.scopes document
 public.passport.token_hash document
 public.passport.work_areas document
+public.pipeline.deal_name_template label
 public.pipeline.name label
 public.preference_token.revoked_reason note
 public.preference_token.token document

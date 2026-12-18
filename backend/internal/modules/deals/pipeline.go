@@ -30,10 +30,11 @@ type StageInput struct {
 }
 
 type CreatePipelineInput struct {
-	Name      string
-	IsDefault bool
-	Position  int
-	Stages    []StageInput
+	Name             string
+	IsDefault        bool
+	Position         int
+	Stages           []StageInput
+	DealNameTemplate *string
 }
 
 // CreatePipeline creates the pipeline with its initial stages. The
@@ -51,8 +52,13 @@ func (s *Store) CreatePipeline(ctx context.Context, in CreatePipelineInput) (crm
 			return crmcontracts.Pipeline{}, err
 		}
 	}
+	template, err := cleanedDealNameTemplate(in.DealNameTemplate)
+	if err != nil {
+		return crmcontracts.Pipeline{}, err
+	}
+	in.DealNameTemplate = template
 	var out crmcontracts.Pipeline
-	err := s.Tx(ctx, func(tx pgx.Tx) (err error) {
+	err = s.Tx(ctx, func(tx pgx.Tx) (err error) {
 		out, err = createPipelineTx(ctx, tx, in)
 		return err
 	})
@@ -70,8 +76,8 @@ func createPipelineTx(ctx context.Context, tx pgx.Tx, in CreatePipelineInput) (c
 	}
 	id := ids.New[ids.PipelineKind]()
 	_, err := tx.Exec(ctx,
-		`INSERT INTO pipeline (id, name, is_default, position) VALUES ($1, $2, $3, $4)`,
-		id, in.Name, in.IsDefault, in.Position)
+		`INSERT INTO pipeline (id, name, is_default, position, deal_name_template) VALUES ($1, $2, $3, $4, $5)`,
+		id, in.Name, in.IsDefault, in.Position, in.DealNameTemplate)
 	if err != nil {
 		if refused := pipelineUniqueRefusal(err); refused != nil {
 			return crmcontracts.Pipeline{}, refused
@@ -95,13 +101,13 @@ func createPipelineTx(ctx context.Context, tx pgx.Tx, in CreatePipelineInput) (c
 		}
 	}
 
-	auditID, err := storekit.Audit(ctx, tx, "create", "pipeline", id.UUID, nil, map[string]any{"name": in.Name})
+	auditID, err := storekit.Audit(ctx, tx, "create", "pipeline", id.UUID, nil, pipelineCreateImage(in))
 	if err != nil {
 		return crmcontracts.Pipeline{}, fmt.Errorf("audit pipeline create: %w", err)
 	}
 	// events.md §5.3b: config changes are first-class facts — one
 	// pipeline.created carries the whole stage set.
-	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, pipelineCreatedPayload(in.Name, in.IsDefault, in.Stages)); err != nil {
+	if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, pipelineCreatedPayload(in.Name, in.IsDefault, in.DealNameTemplate, in.Stages)); err != nil {
 		return crmcontracts.Pipeline{}, fmt.Errorf("emit pipeline.created: %w", err)
 	}
 	out, err := readPipeline(ctx, tx, id)
@@ -115,12 +121,12 @@ func createPipelineTx(ctx context.Context, tx pgx.Tx, in CreatePipelineInput) (c
 // createPipelineTx's inputs — the ONE place that maps CreatePipeline's
 // local values onto the published schema, so a future field rename shows
 // up here rather than at an independently-drifting map literal.
-func pipelineCreatedPayload(name string, isDefault bool, stages []StageInput) crmcontracts.PublicEventPipelineCreated {
+func pipelineCreatedPayload(name string, isDefault bool, template *string, stages []StageInput) crmcontracts.PublicEventPipelineCreated {
 	out := make([]crmcontracts.PublicEventPipelineCreatedStage, 0, len(stages))
 	for _, st := range stages {
 		out = append(out, crmcontracts.PublicEventPipelineCreatedStage{Name: st.Name, Position: st.Position, Semantic: st.Semantic})
 	}
-	return crmcontracts.PublicEventPipelineCreated{Name: name, IsDefault: isDefault, Stages: out}
+	return crmcontracts.PublicEventPipelineCreated{Name: name, IsDefault: isDefault, DealNameTemplate: template, Stages: out}
 }
 
 func (s *Store) GetPipeline(ctx context.Context, id ids.PipelineID) (crmcontracts.Pipeline, error) {
@@ -219,7 +225,7 @@ func readPipelines(ctx context.Context, tx pgx.Tx, where string, args []any) ([]
 	// The version travels because archivePipeline takes an If-Match. A guard
 	// whose value no response carries can only be satisfied by omitting it.
 	rows, err := tx.Query(ctx,
-		`SELECT id, name, is_default, position, created_at, updated_at, archived_at, version, billing_asked_from_stage_id
+		`SELECT id, name, is_default, position, created_at, updated_at, archived_at, version, billing_asked_from_stage_id, deal_name_template
 		 FROM pipeline WHERE `+where+` ORDER BY position, created_at`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read pipelines: %w", err)
@@ -230,7 +236,7 @@ func readPipelines(ctx context.Context, tx pgx.Tx, where string, args []any) ([]
 		var p crmcontracts.Pipeline
 		var pid ids.UUID
 		var version crmcontracts.RowVersion
-		if err := rows.Scan(&pid, &p.Name, &p.IsDefault, &p.Position, &p.CreatedAt, &p.UpdatedAt, &p.ArchivedAt, &version, &p.BillingAskedFromStageId); err != nil {
+		if err := rows.Scan(&pid, &p.Name, &p.IsDefault, &p.Position, &p.CreatedAt, &p.UpdatedAt, &p.ArchivedAt, &version, &p.BillingAskedFromStageId, &p.DealNameTemplate); err != nil {
 			rows.Close()
 			return nil, fmt.Errorf("scan pipeline: %w", err)
 		}
@@ -389,4 +395,13 @@ func BirthStageTx(ctx context.Context, tx pgx.Tx, pipelineID *ids.UUID, stageID 
 		return ids.PipelineID{}, ids.StageID{}, fmt.Errorf("resolve the deal's birth stage: %w", err)
 	}
 	return ids.From[ids.PipelineKind](pipeline), ids.From[ids.StageKind](stage), nil
+}
+
+// pipelineCreateImage is the audit after-image of a new pipeline.
+func pipelineCreateImage(in CreatePipelineInput) map[string]any {
+	image := map[string]any{"name": in.Name}
+	if in.DealNameTemplate != nil {
+		image[dealNameTemplateField] = *in.DealNameTemplate
+	}
+	return image
 }
