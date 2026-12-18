@@ -11,6 +11,7 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -20,6 +21,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
@@ -146,9 +148,12 @@ async function renderCard(
             headers: { "Content-Type": "application/problem+json" },
           });
         }
+        // A keep that stops part way decides its first thread only.
+        const stops = keepStops && !asked.share;
+        const reached = stops ? asked.threads.slice(0, 1) : asked.threads;
         return new Response(
           JSON.stringify({
-            decided: asked.threads.map((thread) => ({
+            decided: reached.map((thread) => ({
               thread_key: thread.thread_key,
               outcome: {
                 messages: 1,
@@ -158,7 +163,9 @@ async function renderCard(
               },
             })),
             skipped: [],
-            unfinished: [],
+            unfinished: stops
+              ? asked.threads.slice(1).map((thread) => thread.thread_key)
+              : [],
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
@@ -181,7 +188,10 @@ async function renderCard(
   const ui: ReactNode = (
     <QueryClientProvider client={client}>
       <LocaleProvider initial="en">
-        <ConnectionOutcomesCard />
+        <ToastProvider>
+          <ConnectionOutcomesCard />
+          <ToastRegion />
+        </ToastProvider>
       </LocaleProvider>
     </QueryClientProvider>
   );
@@ -211,9 +221,13 @@ let batches: Array<{ share: boolean; threads: Array<{ thread_key: string }> }> =
 // When set, the batch write answers with a server failure.
 let batchFails = false;
 
+// When set, a batch keep stops after its first thread.
+let keepStops = false;
+
 afterEach(() => {
   batches = [];
   batchFails = false;
+  keepStops = false;
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -374,6 +388,44 @@ describe("sorting many held threads", () => {
     expect(
       await screen.findByText(en["heldThreads.notSaved"]),
     ).toBeInTheDocument();
+  });
+  it("ignores a held key so each thread needs a press of its own", async () => {
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("button", { name: en["heldThreads.review"] }),
+    );
+    await screen.findByRole("heading", { name: "Angebot Q4" });
+    fireEvent.keyDown(document, { key: "s", repeat: true });
+    expect(batches).toHaveLength(0);
+    expect(screen.getByRole("heading", { name: "Angebot Q4" })).toBeVisible();
+  });
+  it("reports an undo that stopped part way and retries the rest", async () => {
+    keepStops = true;
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select Angebot Q4" }),
+    );
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: "Select Entwurf Aufhebungsvertrag",
+      }),
+    );
+    const bar = screen.getByText("2 selected").parentElement as HTMLElement;
+    await user.click(
+      within(bar).getByRole("button", { name: en["heldThreads.share"] }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: en["common.undo"] }),
+    );
+    await waitFor(() => expect(batches).toHaveLength(2));
+    await user.click(
+      await screen.findByRole("button", { name: en["common.retry"] }),
+    );
+    await waitFor(() => expect(batches).toHaveLength(3));
+    expect(batches[2]).toEqual({
+      share: false,
+      threads: [{ thread_key: "t-legal" }],
+    });
   });
   it("names a reason for every held thread, judged or not", async () => {
     await renderCard([

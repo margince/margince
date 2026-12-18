@@ -76944,7 +76944,7 @@ type ThreadAudienceBatchOutcome struct {
 	Skipped []string `json:"skipped"`
 
 	// Unfinished The threads not decided because a failure stopped the batch part way. The threads in
-	// `decided` stay decided; send these again. Empty when the batch ran to its end.
+	// `decided` stay decided; resend the ones listed here. Empty when the batch ran to its end.
 	Unfinished []string `json:"unfinished"`
 }
 

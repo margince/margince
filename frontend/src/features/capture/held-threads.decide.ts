@@ -44,43 +44,67 @@ export function useHeldDecision(): HeldDecide {
   const report = useDecisionReport();
   const batch = useThreadAudiences({ invalidate: () => [["held-threads"]] });
   const [decided, setDecided] = useState<ReadonlySet<string>>(new Set());
+  // Kept here, because a later call replaces `batch.error`.
+  const [refused, setRefused] = useState<unknown>(null);
+  const send = async (
+    threads: readonly Target[],
+    share: boolean,
+  ): Promise<ReadonlySet<string>> => {
+    let outcome: ThreadAudienceBatchOutcome;
+    try {
+      outcome = await batch.mutateAsync({ threads: [...threads], share });
+    } catch (caught) {
+      setRefused(caught);
+      return new Set<string>();
+    }
+    setRefused(null);
+    const keys = new Set(outcome.decided.map((thread) => thread.thread_key));
+    setDecided((before) => new Set([...before, ...keys]));
+    toast.show(report(outcome, share), {
+      action: followUp(threads, outcome, share),
+    });
+    return keys;
+  };
+  // A share offers Undo for the threads it opened. A keep that stopped part
+  // way offers Retry: an undo's unfinished threads stay shared and off the list.
+  const followUp = (
+    threads: readonly Target[],
+    outcome: ThreadAudienceBatchOutcome,
+    share: boolean,
+  ) => {
+    const pick = (keep: (key: string) => boolean) =>
+      threads.filter((target) => keep(target.thread_key));
+    if (share) {
+      const opened = pick((key) =>
+        outcome.decided.some(
+          (thread) => thread.thread_key === key && thread.outcome.shared,
+        ),
+      );
+      return opened.length > 0
+        ? undoAction(t("common.undo"), () => void send(opened, false))
+        : undefined;
+    }
+    const unfinished = pick((key) => outcome.unfinished.includes(key));
+    return unfinished.length > 0
+      ? undoAction(t("common.retry"), () => void send(unfinished, false))
+      : undefined;
+  };
   const run = async (rows: readonly HeldThread[], share: boolean) => {
     if (rows.length === 0) {
       return new Set<string>();
     }
-    const threads: Target[] = rows.map((row) => ({
-      thread_key: row.thread_key,
-      ...(row.on_behalf_of && { on_behalf_of: row.on_behalf_of.user_id }),
-    }));
-    let outcome: ThreadAudienceBatchOutcome;
-    try {
-      outcome = await batch.mutateAsync({ threads, share });
-    } catch {
-      // The error shows through `error`, beside the list.
-      return new Set<string>();
-    }
-    const keys = new Set(outcome.decided.map((thread) => thread.thread_key));
-    setDecided((before) => new Set([...before, ...keys]));
-    const opened = threads.filter((target) =>
-      outcome.decided.some(
-        (thread) =>
-          thread.thread_key === target.thread_key && thread.outcome.shared,
-      ),
+    return send(
+      rows.map((row) => ({
+        thread_key: row.thread_key,
+        ...(row.on_behalf_of && { on_behalf_of: row.on_behalf_of.user_id }),
+      })),
+      share,
     );
-    toast.show(report(outcome, share), {
-      action:
-        opened.length > 0
-          ? undoAction(t("common.undo"), () =>
-              batch.mutate({ threads: opened, share: false }),
-            )
-          : undefined,
-    });
-    return keys;
   };
   return {
     run,
     running: batch.isPending ? batch.variables.share : null,
-    error: batch.error,
+    error: refused,
     decided,
   };
 }

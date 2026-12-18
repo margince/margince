@@ -93,7 +93,13 @@ const tableDecide = decision();
 
 // Every row answers for itself, and the row's share asks for that row alone.
 export const RowAnswers: Story = {
-  args: { rows: ROWS, decide: tableDecide, failed: false, onOpenMail: fn() },
+  args: {
+    rows: ROWS,
+    decide: tableDecide,
+    failed: false,
+    stale: false,
+    onOpenMail: fn(),
+  },
   render: (args) => withRoutes(() => <HeldThreadTable {...args} />)(),
   play: async ({ canvasElement }) => {
     // state: one row's share sends that row and nothing else
@@ -110,7 +116,13 @@ const reviewDecide = decision();
 
 // The queue's first thread, its mail read in place, and S shares it.
 export const ReviewQueue: Story = {
-  args: { rows: ROWS, decide: reviewDecide, failed: false, onOpenMail: fn() },
+  args: {
+    rows: ROWS,
+    decide: reviewDecide,
+    failed: false,
+    stale: false,
+    onOpenMail: fn(),
+  },
   render: () =>
     withRoutes(() => (
       <HeldReview
@@ -133,7 +145,13 @@ export const ReviewQueue: Story = {
 
 // The two reasons side by side: a judged kind and a classifier still asking.
 export const WhyBadges: Story = {
-  args: { rows: ROWS, decide: decision(), failed: false, onOpenMail: fn() },
+  args: {
+    rows: ROWS,
+    decide: decision(),
+    failed: false,
+    stale: false,
+    onOpenMail: fn(),
+  },
   render: () =>
     withRoutes(() => (
       <div className="held-threads-decision">

@@ -34482,7 +34482,7 @@ export interface components {
             skipped: string[];
             /**
              * @description The threads not decided because a failure stopped the batch part way. The threads in
-             *     `decided` stay decided; send these again. Empty when the batch ran to its end.
+             *     `decided` stay decided; resend the ones listed here. Empty when the batch ran to its end.
              */
             unfinished: string[];
         };

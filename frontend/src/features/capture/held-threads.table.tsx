@@ -35,12 +35,15 @@ export function HeldThreadTable({
   rows,
   decide,
   failed,
+  stale,
   onLoadMore,
   onOpenMail,
 }: Readonly<{
   rows: HeldThread[];
   decide: HeldDecide;
   failed: boolean;
+  /** The rows belong to the previous search, so no answer may act on them. */
+  stale: boolean;
   onLoadMore?: () => void;
   onOpenMail: (activityId: string) => void;
 }>) {
@@ -85,12 +88,14 @@ export function HeldThreadTable({
               })}
             </span>
             <Button
+              disabled={stale}
               pending={decide.running === true}
               onClick={() => decideSelected(true)}
             >
               {t("heldThreads.share")}
             </Button>
             <Button
+              disabled={stale}
               pending={decide.running === false}
               onClick={() => decideSelected(false)}
             >
@@ -147,7 +152,9 @@ export function HeldThreadTable({
             header: t("table.actions"),
             headerHidden: true,
             fold: "end",
-            render: (row) => <RowDecision row={row} decide={decide} />,
+            render: (row) => (
+              <RowDecision row={row} decide={decide} stale={stale} />
+            ),
           },
         ]}
       />
@@ -159,20 +166,22 @@ export function HeldThreadTable({
 function RowDecision({
   row,
   decide,
-}: Readonly<{ row: HeldThread; decide: HeldDecide }>) {
+  stale,
+}: Readonly<{ row: HeldThread; decide: HeldDecide; stale: boolean }>) {
   const t = useT();
+  const locked = stale || decide.running !== null;
   return (
     <span className="held-threads-decision">
       <IconAction
         action="share"
         label={t("heldThreads.share")}
-        disabled={decide.running !== null}
+        disabled={locked}
         onClick={() => void decide.run([row], true)}
       />
       <IconAction
         action="hide"
         label={t("heldThreads.keep")}
-        disabled={decide.running !== null}
+        disabled={locked}
         onClick={() => void decide.run([row], false)}
       />
     </span>

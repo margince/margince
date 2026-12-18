@@ -50928,7 +50928,7 @@ components:
           type: array
           description: |
             The threads not decided because a failure stopped the batch part way. The threads in
-            `decided` stay decided; send these again. Empty when the batch ran to its end.
+            `decided` stay decided; resend the ones listed here. Empty when the batch ran to its end.
           items: { type: string }
 
     CapturePurgeOutcome:

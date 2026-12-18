@@ -161,7 +161,7 @@ export function HeldThreads() {
     <div className="form-stack">
       <div className="held-threads-lead">
         <p>{t("heldThreads.sub")}</p>
-        {rows.length > 0 && (
+        {rows.length > 0 && !held.isPlaceholderData && (
           <Button variant="primary" onClick={() => setReviewing(true)}>
             {t("heldThreads.review")}
           </Button>
@@ -232,6 +232,7 @@ export function HeldThreads() {
               rows={rows}
               decide={decide}
               failed={held.isError}
+              stale={held.isPlaceholderData}
               onLoadMore={loadMore}
               onOpenMail={setOpenEmail}
             />
