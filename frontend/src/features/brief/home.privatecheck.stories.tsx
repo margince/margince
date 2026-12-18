@@ -13,7 +13,7 @@ import { DealTasks } from "./home.detail";
 import { PrivateCheck } from "./home.privatecheck";
 
 const meta: Meta = {
-  title: "Home/Coordinate",
+  title: "Shell/Home/Coordinate",
   parameters: { layout: "padded" },
 };
 export default meta;
