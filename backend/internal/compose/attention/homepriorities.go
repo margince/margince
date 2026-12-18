@@ -199,8 +199,7 @@ func (p *HomePriorities) describeDecision(row *crmcontracts.HomeDealRow, receive
 	}
 	d := p.Review.Decisions[at-1]
 	pending := p.Review.Coverage == crmcontracts.HomeReviewCoveragePending
-	newer := pending && p.arrivedAfterReview(row, received)
-	if newer && (row.Sentence.Text != "" || contextOnly) {
+	if pending && p.arrivedAfterReview(row, received) {
 		p.retire(&p.Review.Decisions[at-1])
 		return
 	}
@@ -208,7 +207,7 @@ func (p *HomePriorities) describeDecision(row *crmcontracts.HomeDealRow, receive
 		return
 	}
 	safeRoutine := d.Action == crmcontracts.HomeDecisionActionRoutine && colleagueContext(row)
-	if !contextOnly && (!pending || !newer && (safeRoutine || row.Source.At != nil)) {
+	if !contextOnly && (!pending || safeRoutine || row.Source.At != nil) {
 		applyReviewAction(row, d.Action)
 	}
 	if d.Why != "" {

@@ -35,6 +35,9 @@ const (
 
 // Review holds the temporary aliases for one private assessment.
 type Review struct {
+	dealScope    string
+	dealEvidence map[string]string
+	hasLeads     bool
 	reused       []Decision
 	leadEvidence map[string]string
 	input        Input
@@ -66,8 +69,56 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 		input: in, now: now, facts: make(map[string]Fact),
 		ids: keepLabels("f", kept.Facts), records: keepLabels("r", kept.Records), threads: keepLabels("t", kept.Threads),
 	}
+	rows, err := r.selectFacts(in, now)
+	if err != nil {
+		return nil, err
+	}
+	rows = r.fit(rows)
+	if r.input.Partial && len(r.dealEvidence) > 0 && len(r.reused) > 0 {
+		in.QuietDeals = nil
+		return Prepare(in, now)
+	}
+	for i := range rows {
+		r.hasLeads = r.hasLeads || rows[i].Kind == leadKind
+		if _, ok := r.dealEvidence[rows[i].ID]; ok {
+			full := r.facts[rows[i].ID]
+			if full.Summary != rows[i].Summary || len(full.Entries) != len(rows[i].Entries) {
+				delete(r.dealEvidence, rows[i].ID)
+			}
+			for j, e := range rows[i].Entries {
+				if j >= len(full.Entries) || e.Text != full.Entries[j].Text {
+					delete(r.dealEvidence, rows[i].ID)
+					break
+				}
+			}
+		}
+		rows[i].ID = r.ids.For(rows[i].ID)
+		if rows[i].Thread != "" {
+			rows[i].Thread = r.threads.For(rows[i].Thread)
+		}
+	}
+	body, err := json.Marshal(struct {
+		Clock      string
+		Facts      []Fact
+		PriorOrder []string
+		Partial    bool
+	}{now.Format(time.RFC3339), rows, r.previous(), r.input.Partial})
+	if err != nil {
+		return nil, err
+	}
+	r.records.mintIn(string(body))
+	r.Evidence = r.redact(string(body))
+	return r, nil
+}
+
+func (r *Review) selectFacts(in Input, now time.Time) ([]Fact, error) {
 	rows := make([]Fact, 0, len(in.Facts))
 	prior := in.leadAdvice(now)
+	briefs := r.priorBriefs()
+	var shared map[string]bool
+	if r.dealEvidence != nil {
+		shared = sharedSources(in.Facts)
+	}
 	r.input.Facts = make([]Fact, 0, len(in.Facts))
 	leadSlots := 24
 	for _, f := range in.Facts {
@@ -87,11 +138,11 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 			}
 		}
 		r.facts[f.ID] = f
+		if f.Kind == dealKind && r.reuseDeal(f, briefs, shared) || f.Kind == leadKind && r.reuseLead(f, prior) {
+			r.input.Facts = append(r.input.Facts, f)
+			continue
+		}
 		if f.Kind == leadKind {
-			if r.reuseLead(f, prior) {
-				r.input.Facts = append(r.input.Facts, f)
-				continue
-			}
 			// Keep real obligations and dated leads visible even during a large
 			// import, as fit does.
 			if !f.Obligation && f.Due == "" {
@@ -106,25 +157,7 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 		r.input.Facts = append(r.input.Facts, f)
 		rows = append(rows, f)
 	}
-	rows = r.fit(rows)
-	for i := range rows {
-		rows[i].ID = r.ids.For(rows[i].ID)
-		if rows[i].Thread != "" {
-			rows[i].Thread = r.threads.For(rows[i].Thread)
-		}
-	}
-	body, err := json.Marshal(struct {
-		Clock      string
-		Facts      []Fact
-		PriorOrder []string
-		Partial    bool
-	}{now.Format(time.RFC3339), rows, r.previous(), r.input.Partial})
-	if err != nil {
-		return nil, err
-	}
-	r.records.mintIn(string(body))
-	r.Evidence = r.redact(string(body))
-	return r, nil
+	return rows, nil
 }
 
 // keptLabels are the names this reader's earlier review gave today. Numbering
@@ -244,6 +277,7 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	if err != nil {
 		return r.Empty(), err
 	}
+	out.DealScope, out.DealEvidence = r.dealScope, r.dealEvidence
 	out.LeadEvidence = r.leadEvidence
 	out.ActivitySources = r.activitySources()
 	for _, d := range r.reused {
