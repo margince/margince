@@ -154,7 +154,7 @@ export function buildQueue(
 }
 
 // A reschedule supersedes the previous deadline even when the task left Today.
-function currentRows(rows: readonly WorklistItem[]) {
+export function currentRows(rows: readonly WorklistItem[]) {
   const latest = new Map<string, number>();
   for (const row of rows) {
     if (row.source === "task" && row.version !== undefined && !row.batch)
