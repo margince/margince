@@ -416,6 +416,50 @@ describe("sorting many held threads", () => {
       await screen.findByText(en["heldThreads.reviewDone"]),
     ).toBeInTheDocument();
   });
+  it("keeps the table locked while an earlier review answer is on its way", async () => {
+    let release = () => {};
+    firstBatchHeld = new Promise((resolve) => {
+      release = resolve;
+    });
+    const LATER = {
+      ...JUDGED,
+      thread_key: "t-later",
+      subject: "Rahmenvertrag",
+    };
+    const user = await renderCard([PENDING, JUDGED, LATER]);
+    await user.click(
+      await screen.findByRole("button", { name: en["heldThreads.review"] }),
+    );
+    await screen.findByRole("heading", { name: "Angebot Q4" });
+    await user.keyboard("s");
+    await screen.findByRole("heading", { name: "Entwurf Aufhebungsvertrag" });
+    await user.keyboard("k");
+    expect(await screen.findByText("1 sorted")).toBeInTheDocument();
+    await user.click(
+      screen.getAllByRole("button", { name: en["heldThreads.reviewBack"] })[0],
+    );
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select Rahmenvertrag" }),
+    );
+    const bar = screen.getByText("1 selected").parentElement as HTMLElement;
+    const bulkKeep = within(bar).getByRole("button", {
+      name: en["heldThreads.keep"],
+    });
+    const rowAnswers = () =>
+      [en["heldThreads.share"], en["heldThreads.keep"]].flatMap((name) =>
+        screen.getAllByRole("button", { name }).filter((b) => !bar.contains(b)),
+      );
+    expect(bulkKeep).toBeDisabled();
+    expect(rowAnswers().length).toBeGreaterThan(0);
+    for (const answer of rowAnswers()) {
+      expect(answer).toBeDisabled();
+    }
+    release();
+    await waitFor(() => expect(bulkKeep).toBeEnabled());
+    for (const answer of rowAnswers()) {
+      expect(answer).toBeEnabled();
+    }
+  });
   it("ignores a held key so each thread needs a press of its own", async () => {
     const user = await renderCard([PENDING, JUDGED]);
     await user.click(
