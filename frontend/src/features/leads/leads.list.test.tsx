@@ -660,7 +660,7 @@ describe("LeadsScreen — archived marking (P-3)", () => {
     expect(document.querySelector(".badge-warning")).toBeNull();
   });
 
-  it("says why a closed row has no box", async () => {
+  it("says why a closed or archived row has no box", async () => {
     stubFetch(async () =>
       jsonResponse({
         data: [
@@ -669,14 +669,28 @@ describe("LeadsScreen — archived marking (P-3)", () => {
             status: "disqualified",
             archived_at: "2026-07-01T00:00:00Z",
           },
+          {
+            ...lead,
+            id: "l-2",
+            full_name: "Petra Vogel",
+            status: "engaged",
+            archived_at: "2026-07-01T00:00:00Z",
+          },
         ],
         page: { next_cursor: null, has_more: false },
       }),
     );
     render(<LeadsScreen />);
-    const row = (await screen.findByText("Jonas Petersen")).closest("tr");
-    expect(row?.querySelector("input[type=checkbox]")).toBeNull();
-    expect(row).toHaveAccessibleDescription(englishCopy["lead.closedNoBulk"]);
+    const closed = (await screen.findByText("Jonas Petersen")).closest("tr");
+    expect(closed?.querySelector("input[type=checkbox]")).toBeNull();
+    expect(closed).toHaveAccessibleDescription(
+      englishCopy["lead.closedNoBulk"],
+    );
+    const archived = screen.getByText("Petra Vogel").closest("tr");
+    expect(archived?.querySelector("input[type=checkbox]")).toBeNull();
+    expect(archived).toHaveAccessibleDescription(
+      englishCopy["bulk.archivedNoBulk"],
+    );
   });
 });
 

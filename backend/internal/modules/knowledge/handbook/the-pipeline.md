@@ -16,9 +16,9 @@ To move a deal to another stage in Margince, open the deal from **Deals** and pr
 The move is saved at once, with no save button. The note names the stage and the probability the deal now has ("Moved to Proposal · probability now 40%"). **Undo** on the note moves the deal back to the stage it came from. The menu works with the keyboard and on a touch screen. Also called: advance a deal, change deal stage, progress an opportunity.
 
 ### How do I move several deals to a stage at once?
-To move many deals at once, tick them on the **Deals** list and use **Move to stage** in the bar that appears.
+To move many deals at once, tick them on the **Deals** list and pick a stage in the bar that appears.
 1. On **Deals**, tick the box of each deal.
-2. Choose **Move to stage**, then **Pick a stage**, then **Move**.
+2. Pick an open stage under **Choose stage**, then choose **Move**.
 
 This offers open stages only, and skips deals already on that stage. A note then says how many moved and how many were already there. When every ticked deal is already there, nothing moves and the ticks stay. You cannot win or lose many deals at once: close each one on its own page. Only open deals that are not archived have a box to tick. Also called: bulk edit, mass update deal stage.
 

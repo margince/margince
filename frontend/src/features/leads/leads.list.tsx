@@ -71,6 +71,7 @@ import {
   fetchLeadsPage,
   UNASSIGNED_OWNER,
 } from "./leads.list.queries";
+import { bulkRefusal } from "./leadstanding";
 
 export { mapLeadBody, UNASSIGNED_OWNER } from "./leads.list.queries";
 
@@ -343,9 +344,10 @@ function LeadsWorkbench({
       selection={{
         selected: chosen.selected,
         limit: chosen.limit,
-        // A closed lead takes no writes (STATE-4a): no checkbox, no verb.
+        // An archived lead, closed or not, takes no writes (STATE-4a): no
+        // checkbox, no verb.
         selectable: (lead) => !lead.archived_at,
-        unselectableReason: () => t("lead.closedNoBulk"),
+        unselectableReason: (lead) => t(bulkRefusal(lead)),
         onChange: chosen.onChange,
         label: (lead) =>
           t("lead.bulkSelectRow", {
