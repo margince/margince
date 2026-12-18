@@ -26,33 +26,34 @@ import { HeldThreadTable } from "./held-threads.table";
 
 type HeldThread = components["schemas"]["HeldThread"];
 
-const ROWS: HeldThread[] = [
-  {
-    thread_key: "p-1",
-    status: "held",
-    pending: false,
-    attempts: 1,
-    has_message: true,
-    kind: "personal",
-    subject: "Dinner on Friday",
-    activity_id: "01a05500-0000-7000-8000-0000000000b1",
-    occurred_at: "2026-08-30T09:12:00Z",
-    participants: [{ address: "noor@example.com" }],
-    participant_count: 1,
-  },
-  {
-    thread_key: "p-2",
-    status: "pending",
-    pending: true,
-    attempts: 1,
-    has_message: true,
-    subject: "Pricing for the second site",
-    activity_id: "01a05500-0000-7000-8000-0000000000b2",
-    occurred_at: "2026-08-29T15:40:00Z",
-    participants: [{ address: "buyer@harbour-logistics.example" }],
-    participant_count: 1,
-  },
-];
+const PERSONAL: HeldThread = {
+  thread_key: "p-1",
+  status: "held",
+  pending: false,
+  attempts: 1,
+  has_message: true,
+  kind: "personal",
+  subject: "Dinner on Friday",
+  activity_id: "01a05500-0000-7000-8000-0000000000b1",
+  occurred_at: "2026-08-30T09:12:00Z",
+  participants: [{ address: "noor@example.com" }],
+  participant_count: 1,
+};
+
+const ASKING: HeldThread = {
+  thread_key: "p-2",
+  status: "pending",
+  pending: true,
+  attempts: 1,
+  has_message: true,
+  subject: "Pricing for the second site",
+  activity_id: "01a05500-0000-7000-8000-0000000000b2",
+  occurred_at: "2026-08-29T15:40:00Z",
+  participants: [{ address: "buyer@harbour-logistics.example" }],
+  participant_count: 1,
+};
+
+const ROWS = [PERSONAL, ASKING];
 
 function decision(): HeldDecide {
   return { run: fn(), running: null, error: null };
@@ -90,11 +91,12 @@ export const RowAnswers: Story = {
   render: (args) => withRoutes(() => <HeldThreadTable {...args} />)(),
   play: async ({ canvasElement }) => {
     // state: one row's share sends that row and nothing else
-    const shares = await within(canvasElement).findAllByRole("button", {
+    const [first] = await within(canvasElement).findAllByRole("button", {
       name: "Share with the team",
     });
-    await userEvent.click(shares[0]);
-    await expect(tableDecide.run).toHaveBeenCalledWith([ROWS[0]], true);
+    if (!first) throw new Error("no row offers a share");
+    await userEvent.click(first);
+    await expect(tableDecide.run).toHaveBeenCalledWith([PERSONAL], true);
   },
 };
 
@@ -118,7 +120,7 @@ export const ReviewQueue: Story = {
       name: "Dinner on Friday",
     });
     await userEvent.keyboard("s");
-    await expect(reviewDecide.run).toHaveBeenCalledWith([ROWS[0]], true);
+    await expect(reviewDecide.run).toHaveBeenCalledWith([PERSONAL], true);
   },
 };
 
@@ -128,8 +130,8 @@ export const WhyBadges: Story = {
   render: () =>
     withRoutes(() => (
       <div className="held-threads-decision">
-        <WhyCell row={ROWS[0]} />
-        <WhyCell row={ROWS[1]} />
+        <WhyCell row={PERSONAL} />
+        <WhyCell row={ASKING} />
       </div>
     ))(),
 };

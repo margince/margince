@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useId } from "react";
 import { Button } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable } from "../../design-system/datatable";
 import { IconAction } from "../../design-system/iconaction";
+import type { ListSelection } from "../../design-system/listcolumn";
 import { RowSelect } from "../../design-system/listgrid";
 import {
   PageSelectBox,
@@ -33,6 +35,8 @@ import {
 
 // The held list with a box on every row. A backlog is shared or kept a page at
 // a time instead of one drawer per thread.
+const rowKey = (row: HeldThread) => row.thread_key;
+
 export function HeldThreadTable({
   rows,
   decide,
@@ -49,7 +53,6 @@ export function HeldThreadTable({
   const plural = usePlural();
   const { locale } = useLocale();
   const [openEmail, setOpenEmail] = useOpenEmail();
-  const rowKey = (row: HeldThread) => row.thread_key;
   const picked = useRowSelection({
     rows,
     keyOf: rowKey,
@@ -115,7 +118,7 @@ export function HeldThreadTable({
             grow: true,
             render: (row) => (
               <div className="held-threads-row">
-                <RowSelect row={row} rowKey={rowKey} selection={selection} />
+                <HeldRowSelect row={row} selection={selection} />
                 <CellStack>
                   <ThreadSubject row={row} onOpen={setOpenEmail} />
                   <ThreadParticipants row={row} beside />
@@ -173,5 +176,22 @@ function RowDecision({
         onClick={() => decide.run([row], false)}
       />
     </span>
+  );
+}
+
+// Every held row can be ticked, so the refusal place never shows a reason; it
+// still needs its own id, as the list's identity cell gives each row one.
+function HeldRowSelect({
+  row,
+  selection,
+}: Readonly<{ row: HeldThread; selection: ListSelection<HeldThread> }>) {
+  const reasonId = useId();
+  return (
+    <RowSelect
+      row={row}
+      rowKey={rowKey}
+      selection={selection}
+      refusal={{ reasonId }}
+    />
   );
 }
