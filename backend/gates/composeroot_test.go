@@ -554,8 +554,8 @@ const (
 	// Raised by 6 for the census line that leaves a retired task source to its own repair test.
 	// Raised by 24 to exercise sender checks and retention against the same mail.
 	// Reader permissions, revision races and offline routing comparisons.
-	// Raised by 149 for the overnight writer and its direct and approved evidence checks.
-	composeRootTestLines = 378_119
+	// Raised by 153 for the overnight writer and its direct and approved evidence checks.
+	composeRootTestLines = 378_123
 )
 
 // A read under these floors stopped early or read the wrong place, and would

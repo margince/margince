@@ -64,7 +64,8 @@ func withOvernightEvidence(ctx context.Context, tx pgx.Tx, page []crmcontracts.A
 	if err != nil {
 		return err
 	}
-	query := fmt.Sprintf(overnightEvidenceSQL, arg(tasks), arg(events), arg(approvals), arg(reader)) + scope + " AND " + relstrength.InteractionCountsSQL("m", "t.created_at")
+	query := fmt.Sprintf(overnightEvidenceSQL, arg(tasks), arg(events), arg(approvals), arg(reader)) + scope +
+		" AND " + relstrength.DealEvidenceSQL("m", "d.id") + " AND " + relstrength.InteractionCountsSQL("m", "t.created_at")
 	if visible != "" {
 		query += " AND (" + visible + ")"
 	}

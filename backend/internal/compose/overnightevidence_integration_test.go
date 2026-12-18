@@ -62,6 +62,10 @@ func TestOvernightEvidenceSurvivesLegacyKeys(t *testing.T) {
 				}
 			}
 			read(true)
+			link := pgx.NamedArgs{"event": event, "deal": deal}
+			e.WsExec(t, `UPDATE activity_link SET deal_relevance='unrelated',relevance_source='human' WHERE activity_id=@event AND deal_id=@deal`, link)
+			read(false)
+			e.WsExec(t, `UPDATE activity_link SET deal_relevance=NULL,relevance_source=NULL WHERE activity_id=@event AND deal_id=@deal`, link)
 			owner(e.Rep2)
 			read(false)
 			colleague := e.As(e.Rep2, []ids.UUID{e.Team1}, reconcilePerms)
