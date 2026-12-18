@@ -390,7 +390,8 @@ const (
 	// Raised by 227 for the Home certification case, the reviewer's "Not right" read, the Deal Room source name and the review's priced output.
 	// Raised by 6 for the held-conversation answers on the task seam and the question's close in the thread-audience decision.
 	// Raised by 192 for the data task that merges a booked meeting's calendar copies and the fold seam that serves it.
-	composeRootProductionLines = 239_454
+	// Raised by 7 so a promise the claim writer cannot ground is refused, not the whole pass failed.
+	composeRootProductionLines = 239_461
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that

@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/commitmentparty"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
@@ -162,6 +163,12 @@ func (x *SignalExtractor) dispatchCommitment(
 	})
 	if errors.Is(err, apperrors.ErrNotFound) {
 		return CommitmentOutcome(activities.CommitmentSourceUnavailable), nil
+	}
+	// The claim writer reads the stored message, which can hold less of the
+	// sender's text than the reading was shown. Its refusal answers for this
+	// reading; returned as a fault it would fail every conversation's pass.
+	if contacts.QuoteNotInSource(err) {
+		return CommitmentRemembered, fmt.Errorf("%w: %w", errRefusedReading, err)
 	}
 	return outcome, err
 }
