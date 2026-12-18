@@ -85,6 +85,8 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	out.UsedTools = len(res.Steps) > 0
 	if len(review.Reads) == len(res.Steps) {
 		out.Reads = review.Reads
+	} else {
+		out.ActivitySources = nil
 	}
 	return out, err
 }

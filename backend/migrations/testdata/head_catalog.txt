@@ -204,7 +204,8 @@ public.activity_audience_member.activity_audience_member_subject_type_check CHEC
 public.activity_audience_member.activity_id uuid NOT NULL gen=- def=-
 public.activity_audience_member.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.activity_audience_member.created_by text NOT NULL gen=- def=-
-public.activity_audience_member.home_day_version_fence_audience_member CREATE TRIGGER home_day_version_fence_audience_member AFTER DELETE OR UPDATE ON public.activity_audience_member FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
+public.activity_audience_member.home_day_version_fence_audience_member CREATE TRIGGER home_day_version_fence_audience_member AFTER DELETE ON public.activity_audience_member REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
+public.activity_audience_member.home_day_version_fence_audience_member_update CREATE TRIGGER home_day_version_fence_audience_member_update AFTER UPDATE ON public.activity_audience_member REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
 public.activity_audience_member.home_read_fence_audience_member CREATE TRIGGER home_read_fence_audience_member AFTER DELETE OR UPDATE ON public.activity_audience_member FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.activity_audience_member.subject_id uuid NOT NULL gen=- def=-
 public.activity_audience_member.subject_type text NOT NULL gen=- def=-
@@ -363,7 +364,7 @@ public.activity_link.deal_relevance text gen=- def=-
 public.activity_link.entity_type text NOT NULL gen=- def=-
 public.activity_link.home_day_version_fence_first_link CREATE TRIGGER home_day_version_fence_first_link AFTER INSERT ON public.activity_link REFERENCING NEW TABLE AS added_links FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_on_first_link()
 public.activity_link.home_day_version_fence_link_change CREATE TRIGGER home_day_version_fence_link_change AFTER UPDATE ON public.activity_link FOR EACH ROW WHEN (((old.activity_id IS DISTINCT FROM new.activity_id) OR (old.contact_id IS DISTINCT FROM new.contact_id) OR (old.company_id IS DISTINCT FROM new.company_id) OR (old.deal_id IS DISTINCT FROM new.deal_id) OR (old.lead_id IS DISTINCT FROM new.lead_id) OR (old.project_id IS DISTINCT FROM new.project_id))) EXECUTE FUNCTION home_day_version_everyone()
-public.activity_link.home_day_version_fence_link_removed CREATE TRIGGER home_day_version_fence_link_removed AFTER DELETE ON public.activity_link FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
+public.activity_link.home_day_version_fence_link_removed CREATE TRIGGER home_day_version_fence_link_removed AFTER DELETE ON public.activity_link REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
 public.activity_link.home_day_version_link CREATE TRIGGER home_day_version_link AFTER INSERT OR DELETE OR UPDATE ON public.activity_link FOR EACH ROW EXECUTE FUNCTION home_day_version_link()
 public.activity_link.home_read_fence_first_link CREATE TRIGGER home_read_fence_first_link AFTER INSERT ON public.activity_link REFERENCING NEW TABLE AS added_links FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence_on_first_link()
 public.activity_link.home_read_fence_link_change CREATE TRIGGER home_read_fence_link_change AFTER UPDATE ON public.activity_link FOR EACH ROW WHEN (((old.activity_id IS DISTINCT FROM new.activity_id) OR (old.contact_id IS DISTINCT FROM new.contact_id) OR (old.company_id IS DISTINCT FROM new.company_id) OR (old.deal_id IS DISTINCT FROM new.deal_id) OR (old.lead_id IS DISTINCT FROM new.lead_id) OR (old.project_id IS DISTINCT FROM new.project_id))) EXECUTE FUNCTION advance_home_read_fence()
@@ -1070,6 +1071,16 @@ BEGIN
  RETURN NEW;
 END;
 
+public.advance_changed_authority() secdef=false cfg=- acl=- BEGIN
+    IF TG_LEVEL = 'STATEMENT' THEN
+        IF NOT EXISTS (SELECT FROM changed_rows) THEN
+            RETURN NULL;
+        END IF;
+    END IF;
+    UPDATE report_projection_fence SET generation = generation + 1 WHERE singleton;
+    RETURN NULL;
+END;
+
 public.advance_home_read_fence() secdef=false cfg=- acl=- 
 BEGIN
   PERFORM advance_home_read_fence_now('access');
@@ -1138,10 +1149,9 @@ public.advance_last_activity(tbl regclass, rid uuid, at timestamp with time zone
   PERFORM advance_last_activities(tbl, ARRAY[rid], ARRAY[at]);
 END;
 
-public.advance_report_projection_authority() secdef=false cfg=- acl=- 
-BEGIN
- UPDATE report_projection_fence SET generation=generation+1 WHERE singleton;
- RETURN NULL;
+public.advance_report_projection_authority() secdef=false cfg=- acl=- BEGIN
+    PERFORM singleton FROM report_projection_fence WHERE singleton FOR UPDATE;
+    RETURN NULL;
 END;
 
 public.agent_run acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
@@ -1377,7 +1387,7 @@ public.ai_task_run.ai_task_run_progress_processed_check CHECK (((progress_proces
 public.ai_task_run.ai_task_run_progress_total_check CHECK (((progress_total IS NULL) OR ((progress_total >= 1) AND (progress_processed IS NOT NULL) AND (progress_processed <= progress_total))))
 public.ai_task_run.ai_task_run_quantity_check CHECK (((quantity IS NULL) OR (quantity >= 0)))
 public.ai_task_run.ai_task_run_quantity_unit_check CHECK (((quantity_unit IS NULL) OR (quantity_unit = ANY (ARRAY['messages'::text, 'records'::text, 'contacts'::text, 'documents'::text]))))
-public.ai_task_run.ai_task_run_queued_has_no_start CHECK (((state = 'queued'::text) = (started_at IS NULL)))
+public.ai_task_run.ai_task_run_queued_has_no_start CHECK ((((state = 'queued'::text) = (started_at IS NULL)) OR ((state = 'failed'::text) AND (NOT (degrade_reason IS DISTINCT FROM 'abandoned'::text)))))
 public.ai_task_run.ai_task_run_seq_unique UNIQUE (seq)
 public.ai_task_run.ai_task_run_settled_has_finish CHECK (((state = ANY (ARRAY['done'::text, 'degraded'::text, 'failed'::text])) = (finished_at IS NOT NULL)))
 public.ai_task_run.ai_task_run_state_check CHECK ((state = ANY (ARRAY['queued'::text, 'running'::text, 'done'::text, 'degraded'::text, 'failed'::text])))
@@ -1524,6 +1534,8 @@ public.app_user.archived_at timestamp with time zone gen=- def=-
 public.app_user.avatar_object_key text gen=- def=-
 public.app_user.avatar_origin text gen=- def=-
 public.app_user.avatar_removed_at timestamp with time zone gen=- def=-
+public.app_user.changed_authority_app_user_delete CREATE TRIGGER changed_authority_app_user_delete AFTER DELETE ON public.app_user REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()
+public.app_user.changed_authority_app_user_update CREATE TRIGGER changed_authority_app_user_update AFTER UPDATE OF status, archived_at, seat_type, is_agent ON public.app_user FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_type IS DISTINCT FROM new.seat_type) OR (old.is_agent IS DISTINCT FROM new.is_agent))) EXECUTE FUNCTION advance_changed_authority()
 public.app_user.chat_telegram_code_expires_at timestamp with time zone gen=- def=-
 public.app_user.chat_telegram_code_hash text gen=- def=-
 public.app_user.chat_telegram_user_id text gen=- def=-
@@ -1546,7 +1558,7 @@ public.app_user.email_domain_folded text gen=- def=-
 public.app_user.failed_login_count integer NOT NULL gen=- def=0
 public.app_user.greeting_name text gen=- def=-
 public.app_user.greeting_name_chosen_at timestamp with time zone gen=- def=-
-public.app_user.home_day_version_fence_identity CREATE TRIGGER home_day_version_fence_identity AFTER UPDATE OF merged_into_user_id, email_domain_folded ON public.app_user FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
+public.app_user.home_day_version_fence_identity CREATE TRIGGER home_day_version_fence_identity AFTER UPDATE OF merged_into_user_id, email_domain_folded ON public.app_user FOR EACH ROW WHEN (((old.merged_into_user_id IS DISTINCT FROM new.merged_into_user_id) OR (old.email_domain_folded IS DISTINCT FROM new.email_domain_folded))) EXECUTE FUNCTION home_day_version_everyone()
 public.app_user.home_day_version_user_name CREATE TRIGGER home_day_version_user_name AFTER UPDATE OF display_name ON public.app_user FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
 public.app_user.home_day_version_user_self CREATE TRIGGER home_day_version_user_self AFTER UPDATE OF locale, timezone, timezone_chosen, work_days, work_start_minute, work_end_minute ON public.app_user FOR EACH ROW EXECUTE FUNCTION home_day_version_self()
 public.app_user.home_read_fence_identity CREATE TRIGGER home_read_fence_identity AFTER UPDATE OF merged_into_user_id, email_domain_folded ON public.app_user FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
@@ -2713,7 +2725,7 @@ public.capture_import.capture_import_verdict_status_check CHECK (((verdict_statu
 public.capture_import.connection_id uuid gen=- def=-
 public.capture_import.delivered_by text[] NOT NULL gen=- def='{}'::text[]
 public.capture_import.home_day_version_fence_capture_import CREATE TRIGGER home_day_version_fence_capture_import AFTER UPDATE ON public.capture_import FOR EACH ROW WHEN (((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR (old.connection_id IS DISTINCT FROM new.connection_id))) EXECUTE FUNCTION home_day_version_everyone()
-public.capture_import.home_day_version_fence_capture_import_removed CREATE TRIGGER home_day_version_fence_capture_import_removed AFTER DELETE ON public.capture_import FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
+public.capture_import.home_day_version_fence_capture_import_removed CREATE TRIGGER home_day_version_fence_capture_import_removed AFTER DELETE ON public.capture_import REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
 public.capture_import.home_day_version_import CREATE TRIGGER home_day_version_import AFTER INSERT ON public.capture_import FOR EACH ROW WHEN ((new.user_id IS NOT NULL)) EXECUTE FUNCTION home_day_version_dismissal()
 public.capture_import.home_read_fence_capture_import CREATE TRIGGER home_read_fence_capture_import AFTER UPDATE ON public.capture_import FOR EACH ROW WHEN (((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR (old.connection_id IS DISTINCT FROM new.connection_id))) EXECUTE FUNCTION advance_home_read_fence()
 public.capture_import.home_read_fence_capture_import_removed CREATE TRIGGER home_read_fence_capture_import_removed AFTER DELETE ON public.capture_import FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
@@ -3905,7 +3917,7 @@ public.company_domain.created_at timestamp with time zone NOT NULL gen=- def=now
 public.company_domain.domain text NOT NULL gen=- def=-
 public.company_domain.domain_folded text gen=- def=-
 public.company_domain.home_day_version_fence_company_domain CREATE TRIGGER home_day_version_fence_company_domain AFTER UPDATE ON public.company_domain FOR EACH ROW WHEN (((old.domain_folded IS DISTINCT FROM new.domain_folded) OR (old.company_id IS DISTINCT FROM new.company_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION home_day_version_everyone()
-public.company_domain.home_day_version_fence_company_domain_removed CREATE TRIGGER home_day_version_fence_company_domain_removed AFTER DELETE ON public.company_domain FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
+public.company_domain.home_day_version_fence_company_domain_removed CREATE TRIGGER home_day_version_fence_company_domain_removed AFTER DELETE ON public.company_domain REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
 public.company_domain.home_read_fence_company_domain CREATE TRIGGER home_read_fence_company_domain AFTER UPDATE ON public.company_domain FOR EACH ROW WHEN (((old.domain_folded IS DISTINCT FROM new.domain_folded) OR (old.company_id IS DISTINCT FROM new.company_id) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION advance_home_read_fence()
 public.company_domain.home_read_fence_company_domain_removed CREATE TRIGGER home_read_fence_company_domain_removed AFTER DELETE ON public.company_domain FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.company_domain.id uuid NOT NULL gen=- def=uuidv7()
@@ -4849,7 +4861,9 @@ public.contact_consent.contact_consent_state_check CHECK ((state = ANY (ARRAY['u
 public.contact_consent.contact_consent_subject CHECK (((contact_id IS NULL) <> (lead_id IS NULL)))
 public.contact_consent.contact_consent_unique UNIQUE (contact_id, purpose_id)
 public.contact_consent.contact_id uuid gen=- def=-
-public.contact_consent.home_day_version_contact_consent CREATE TRIGGER home_day_version_contact_consent AFTER INSERT OR DELETE OR UPDATE ON public.contact_consent FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
+public.contact_consent.home_day_version_contact_consent CREATE TRIGGER home_day_version_contact_consent AFTER INSERT ON public.contact_consent REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
+public.contact_consent.home_day_version_contact_consent_delete CREATE TRIGGER home_day_version_contact_consent_delete AFTER DELETE ON public.contact_consent REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
+public.contact_consent.home_day_version_contact_consent_update CREATE TRIGGER home_day_version_contact_consent_update AFTER UPDATE ON public.contact_consent REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
 public.contact_consent.id uuid NOT NULL gen=- def=uuidv7()
 public.contact_consent.lawful_basis text gen=- def=-
 public.contact_consent.lead_id uuid gen=- def=-
@@ -6711,6 +6725,9 @@ public.federated_identity_pkey CREATE UNIQUE INDEX federated_identity_pkey ON pu
 public.federated_identity_provider_subject_key CREATE UNIQUE INDEX federated_identity_provider_subject_key ON public.federated_identity USING btree (provider, subject)
 public.federated_identity_user_provider_key CREATE UNIQUE INDEX federated_identity_user_provider_key ON public.federated_identity USING btree (user_id, provider)
 public.field_mask acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.field_mask.changed_authority_field_mask_delete CREATE TRIGGER changed_authority_field_mask_delete AFTER DELETE ON public.field_mask REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()
+public.field_mask.changed_authority_field_mask_insert CREATE TRIGGER changed_authority_field_mask_insert AFTER INSERT ON public.field_mask REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()
+public.field_mask.changed_authority_field_mask_update CREATE TRIGGER changed_authority_field_mask_update AFTER UPDATE ON public.field_mask REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()
 public.field_mask.condition text NOT NULL gen=- def=-
 public.field_mask.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.field_mask.field text NOT NULL gen=- def=-
@@ -7118,21 +7135,40 @@ BEGIN
 END
 
 public.forecast_snapshot_pkey CREATE UNIQUE INDEX forecast_snapshot_pkey ON public.forecast_snapshot USING btree (id)
-public.forget_home_reviews() secdef=false cfg=- acl=- BEGIN
+public.forget_home_reviews() secdef=false cfg=- acl=- DECLARE
+    message_id uuid;
+BEGIN
     IF TG_TABLE_NAME = 'passport' THEN
         DELETE FROM home_review WHERE user_id = OLD.on_behalf_of AND passport_id = OLD.id;
     ELSIF TG_TABLE_NAME = 'agent_standing_grant' THEN
         DELETE FROM home_review WHERE user_id = OLD.user_id AND passport_id = OLD.passport_id;
     ELSE
         LOCK TABLE home_review IN SHARE ROW EXCLUSIVE MODE;
-        -- Only the single-message mail sweeps have a bounded subject. Keep
-        -- the access fence so the worker still verifies facts and tool reads.
+        -- The eraser binds these audits to the same locked message as the
+        -- reporting barrier. Unmapped scrubs must still forget every plan.
         IF TG_TABLE_NAME = 'audit_log' THEN
-            IF NEW.action = 'erase' AND NEW.entity_type = 'activity'
-               AND NEW.evidence->>'purge_reason' IN ('personal_verdict','hidden_noise') THEN
+            message_id := NEW.evidence->>'message_purge_id';
+            IF NEW.entity_type = 'activity' AND NEW.evidence->>'purge_reason' = 'hidden_noise' THEN
+                message_id := NEW.entity_id;
+            END IF;
+            IF NEW.action = 'erase' AND message_id IS NOT NULL AND
+              ((NEW.entity_type = 'activity' AND message_id = NEW.entity_id)
+                OR NEW.entity_type = 'attachment') THEN
                 PERFORM bump_home_day_version_all();
+                -- A task or transcript can carry words from a source outside
+                -- the visible history. UNION also terminates a cyclic chain.
+                WITH RECURSIVE affected(id) AS (
+                    SELECT message_id
+                    UNION
+                    SELECT a.id FROM activity a JOIN affected p ON p.id = a.source_activity_id
+                )
                 DELETE FROM home_review
                  WHERE jsonb_typeof(result->'activity_sources') IS DISTINCT FROM 'object'
+                    OR (result->'activity_sources') ?| ARRAY(SELECT id::text FROM affected)
+                    OR (result->>'UsedTools' = 'true' AND (
+                        jsonb_typeof(result->'reads') IS DISTINCT FROM 'array'
+                        OR result->'reads' = '[]'::jsonb
+                        OR result->'reads' @? '$[*] ? (@.Kind == "contact" || @.Kind == "company")'))
                     OR (result->'activity_sources') ? NEW.entity_id::text;
                 RETURN NULL;
             END IF;
@@ -7269,6 +7305,13 @@ public.guard_instruction_wording_correction() secdef=false cfg=- acl=- BEGIN
   END IF;
   RETURN NEW;
 END;
+public.home_access_on_changes() secdef=false cfg=- acl=- BEGIN
+    IF EXISTS (SELECT FROM changed_rows) THEN
+        PERFORM bump_home_access_version();
+    END IF;
+    RETURN NULL;
+END;
+
 public.home_day_version acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.home_day_version.backend integer NOT NULL gen=- def=-
 public.home_day_version.bumped_at timestamp with time zone NOT NULL gen=- def=now()
@@ -10300,8 +10343,9 @@ CASE
 END
 public.record_grant.expires_at timestamp with time zone gen=- def=-
 public.record_grant.granted_by uuid NOT NULL gen=- def=-
-public.record_grant.home_day_version_fence_record_grant CREATE TRIGGER home_day_version_fence_record_grant AFTER DELETE OR UPDATE ON public.record_grant FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
-public.record_grant.home_day_version_record_grant CREATE TRIGGER home_day_version_record_grant AFTER INSERT OR DELETE OR UPDATE ON public.record_grant FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
+public.record_grant.home_day_version_fence_record_grant CREATE TRIGGER home_day_version_fence_record_grant AFTER DELETE ON public.record_grant REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
+public.record_grant.home_day_version_fence_record_grant_update CREATE TRIGGER home_day_version_fence_record_grant_update AFTER UPDATE ON public.record_grant REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
+public.record_grant.home_day_version_record_grant CREATE TRIGGER home_day_version_record_grant AFTER INSERT ON public.record_grant REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
 public.record_grant.home_read_fence_record_grant CREATE TRIGGER home_read_fence_record_grant AFTER DELETE OR UPDATE ON public.record_grant FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.record_grant.id uuid NOT NULL gen=- def=uuidv7()
 public.record_grant.lead_id uuid gen=s def=
@@ -10820,7 +10864,7 @@ public.report_execution_report_history CREATE INDEX report_execution_report_hist
 public.report_projection_fence acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.report_projection_fence.forget_home_on_authority CREATE TRIGGER forget_home_on_authority AFTER UPDATE ON public.report_projection_fence FOR EACH ROW WHEN ((old.generation IS DISTINCT FROM new.generation)) EXECUTE FUNCTION forget_home_reviews()
 public.report_projection_fence.generation bigint NOT NULL gen=- def=0
-public.report_projection_fence.home_day_version_fence_authority CREATE TRIGGER home_day_version_fence_authority AFTER UPDATE OF generation ON public.report_projection_fence FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
+public.report_projection_fence.home_day_version_fence_authority CREATE TRIGGER home_day_version_fence_authority AFTER UPDATE OF generation ON public.report_projection_fence FOR EACH ROW WHEN ((old.generation IS DISTINCT FROM new.generation)) EXECUTE FUNCTION home_day_version_everyone()
 public.report_projection_fence.home_read_fence_authority CREATE TRIGGER home_read_fence_authority AFTER UPDATE ON public.report_projection_fence FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.report_projection_fence.report_projection_fence_pkey PRIMARY KEY (singleton)
 public.report_projection_fence.report_projection_fence_singleton_check CHECK (singleton)
@@ -11014,6 +11058,9 @@ END;
 
 public.role acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.role.archived_at timestamp with time zone gen=- def=-
+public.role.changed_authority_role_delete CREATE TRIGGER changed_authority_role_delete AFTER DELETE ON public.role REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()
+public.role.changed_authority_role_insert CREATE TRIGGER changed_authority_role_insert AFTER INSERT ON public.role REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()
+public.role.changed_authority_role_update CREATE TRIGGER changed_authority_role_update AFTER UPDATE ON public.role REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()
 public.role.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.role.home_day_version_role CREATE TRIGGER home_day_version_role AFTER INSERT OR DELETE OR UPDATE ON public.role FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
 public.role.id uuid NOT NULL gen=- def=uuidv7()
@@ -11031,6 +11078,9 @@ public.role.trg_role_updated CREATE TRIGGER trg_role_updated BEFORE UPDATE ON pu
 public.role.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.role.version bigint NOT NULL gen=- def=1
 public.role_assignment acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.role_assignment.changed_authority_role_assignment_delete CREATE TRIGGER changed_authority_role_assignment_delete AFTER DELETE ON public.role_assignment REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()
+public.role_assignment.changed_authority_role_assignment_insert CREATE TRIGGER changed_authority_role_assignment_insert AFTER INSERT ON public.role_assignment REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()
+public.role_assignment.changed_authority_role_assignment_update CREATE TRIGGER changed_authority_role_assignment_update AFTER UPDATE ON public.role_assignment REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()
 public.role_assignment.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.role_assignment.home_day_version_role_assignment CREATE TRIGGER home_day_version_role_assignment AFTER INSERT OR DELETE OR UPDATE ON public.role_assignment FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
 public.role_assignment.id uuid NOT NULL gen=- def=uuidv7()
@@ -12098,6 +12148,8 @@ END;
 
 public.team acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
 public.team.archived_at timestamp with time zone gen=- def=-
+public.team.changed_authority_team_delete CREATE TRIGGER changed_authority_team_delete AFTER DELETE ON public.team REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()
+public.team.changed_authority_team_update CREATE TRIGGER changed_authority_team_update AFTER UPDATE OF archived_at ON public.team FOR EACH ROW WHEN ((old.archived_at IS DISTINCT FROM new.archived_at)) EXECUTE FUNCTION advance_changed_authority()
 public.team.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.team.home_day_version_fence_team_archived CREATE TRIGGER home_day_version_fence_team_archived AFTER UPDATE OF archived_at ON public.team FOR EACH ROW WHEN (((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL))) EXECUTE FUNCTION home_day_version_everyone()
 public.team.home_day_version_team CREATE TRIGGER home_day_version_team AFTER INSERT OR DELETE OR UPDATE ON public.team FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
@@ -12114,9 +12166,12 @@ public.team.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON p
 public.team.trg_team_updated CREATE TRIGGER trg_team_updated BEFORE UPDATE ON public.team FOR EACH ROW EXECUTE FUNCTION set_updated_at()
 public.team.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.team_membership acl=margince_owner=arwdDxt/margince_owner,margince_app=arwd/margince_owner rls=false force=false
+public.team_membership.changed_authority_team_membership_delete CREATE TRIGGER changed_authority_team_membership_delete AFTER DELETE ON public.team_membership REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()
+public.team_membership.changed_authority_team_membership_insert CREATE TRIGGER changed_authority_team_membership_insert AFTER INSERT ON public.team_membership REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()
+public.team_membership.changed_authority_team_membership_update CREATE TRIGGER changed_authority_team_membership_update AFTER UPDATE ON public.team_membership REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()
 public.team_membership.created_at timestamp with time zone NOT NULL gen=- def=now()
-public.team_membership.home_day_version_fence_team_membership_moved CREATE TRIGGER home_day_version_fence_team_membership_moved AFTER UPDATE OF team_id, user_id ON public.team_membership FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
-public.team_membership.home_day_version_fence_team_membership_removed CREATE TRIGGER home_day_version_fence_team_membership_removed AFTER DELETE ON public.team_membership FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
+public.team_membership.home_day_version_fence_team_membership_moved CREATE TRIGGER home_day_version_fence_team_membership_moved AFTER UPDATE OF team_id, user_id ON public.team_membership FOR EACH ROW WHEN (((old.team_id IS DISTINCT FROM new.team_id) OR (old.user_id IS DISTINCT FROM new.user_id))) EXECUTE FUNCTION home_day_version_everyone()
+public.team_membership.home_day_version_fence_team_membership_removed CREATE TRIGGER home_day_version_fence_team_membership_removed AFTER DELETE ON public.team_membership REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
 public.team_membership.home_day_version_team_membership CREATE TRIGGER home_day_version_team_membership AFTER INSERT OR DELETE OR UPDATE ON public.team_membership FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
 public.team_membership.home_read_fence_team_membership_moved CREATE TRIGGER home_read_fence_team_membership_moved AFTER UPDATE OF team_id, user_id ON public.team_membership FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.team_membership.home_read_fence_team_membership_removed CREATE TRIGGER home_read_fence_team_membership_removed AFTER DELETE ON public.team_membership FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
@@ -13861,7 +13916,7 @@ public.workspace_email_domain acl=margince_owner=arwdDxt/margince_owner,margince
 public.workspace_email_domain.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.workspace_email_domain.domain text NOT NULL gen=- def=-
 public.workspace_email_domain.home_day_version_fence_workspace_domain CREATE TRIGGER home_day_version_fence_workspace_domain AFTER UPDATE ON public.workspace_email_domain FOR EACH ROW WHEN (((old.domain IS DISTINCT FROM new.domain) OR (old.verified AND (NOT new.verified)))) EXECUTE FUNCTION home_day_version_everyone()
-public.workspace_email_domain.home_day_version_fence_workspace_domain_removed CREATE TRIGGER home_day_version_fence_workspace_domain_removed AFTER DELETE ON public.workspace_email_domain FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()
+public.workspace_email_domain.home_day_version_fence_workspace_domain_removed CREATE TRIGGER home_day_version_fence_workspace_domain_removed AFTER DELETE ON public.workspace_email_domain REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()
 public.workspace_email_domain.home_read_fence_workspace_domain CREATE TRIGGER home_read_fence_workspace_domain AFTER UPDATE ON public.workspace_email_domain FOR EACH ROW WHEN (((old.domain IS DISTINCT FROM new.domain) OR (old.verified AND (NOT new.verified)))) EXECUTE FUNCTION advance_home_read_fence()
 public.workspace_email_domain.home_read_fence_workspace_domain_removed CREATE TRIGGER home_read_fence_workspace_domain_removed AFTER DELETE ON public.workspace_email_domain FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()
 public.workspace_email_domain.source text NOT NULL gen=- def='mailbox'::text

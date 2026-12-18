@@ -90,6 +90,7 @@ const JOB_KIND_NAME: Readonly<Record<string, MessageKey>> = {
   oauth_client_unused_sweep: "systemJob.oauth_client_unused_sweep",
   owed_verdict: "systemJob.owed_verdict",
   participant_backfill: "systemJob.participant_backfill",
+  routine_due: "jobs.kind.routine_due",
   reply_settled_stamp: "systemJob.reply_settled_stamp",
   past_activity_clock_refold: "systemJob.past_activity_clock_refold",
   privacy_request_proof_expiry: "systemJob.privacy_request_proof_expiry",
