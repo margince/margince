@@ -478,11 +478,11 @@ func promiseKeptSQL(reader string) string {
 	return `(EXISTS (` + derived + ` AND promise.is_done) AND NOT EXISTS (` + derived + ` AND NOT promise.is_done))`
 }
 
-// readersPromiseSQL is a live row the reader holds. A task matched to a mail
-// by its source_activity_id is then that mail's promise. The Worklist fold
-// (attention.ownPromise) takes a task by the same terms.
+// readersPromiseSQL limits settlement to promises held by this reader.
 func readersPromiseSQL(alias, reader string) string {
-	return alias + `.archived_at IS NULL AND ` + alias + `.assignee_id = ` + reader
+	// Reviews cite evidence but do not promise delivery.
+	return readersFollowUpSQL(alias, reader) +
+		` AND ` + alias + `.source_system IS DISTINCT FROM '` + provenance.OvernightReconcileSource + `'`
 }
 
 // threadNeedSQL names each of candidates and the live rows on its thread. A
@@ -492,4 +492,8 @@ func readersPromiseSQL(alias, reader string) string {
 func threadNeedSQL(candidates string) string {
 	return `SELECT c.id FROM ` + candidates + ` c
 	 UNION SELECT t.id FROM ` + candidates + ` c JOIN activity t ON ` + correspondence.ThreadSQL("t", "c") + ` AND t.restricted_at IS NULL`
+}
+
+func readersFollowUpSQL(alias, reader string) string {
+	return alias + `.archived_at IS NULL AND ` + alias + `.assignee_id = ` + reader
 }

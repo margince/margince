@@ -282,7 +282,7 @@ func (b *fromEmails) FollowUpPromises(_ context.Context, emails []ids.UUID) ([]a
 	var named []activities.FollowUpPromise
 	for _, task := range b.promises {
 		if task.SourceActivityID != nil && slices.Contains(emails, *task.SourceActivityID) {
-			named = append(named, activities.FollowUpPromise{ID: task.ID, Email: *task.SourceActivityID, DueAt: task.DueAt})
+			named = append(named, activities.FollowUpPromise{Review: isReview(task.TaskType), ID: task.ID, Email: *task.SourceActivityID, DueAt: task.DueAt})
 		}
 	}
 	return named, nil
@@ -397,5 +397,40 @@ func TestAWholeLaneOrAProbeWithoutAReminderReadsNoPromise(t *testing.T) {
 	probe.readingFollowUpPromises(pageReader(), d.cutDay())
 	if len(backlog.askedEmails) != 1 {
 		t.Errorf("a Done check asking the reminder read %d times, want once", len(backlog.askedEmails))
+	}
+}
+
+func TestAReviewKeepsTheReminderOffTwoIndependentPromises(t *testing.T) {
+	d := newFollowUpDay()
+	d.task.ID = d.promise
+	second := d.otherTask("Send pricing", &d.sent)
+	review := d.otherTask("Follow up", &d.sent)
+	review.TaskType = new(crmcontracts.TaskTypeReview)
+	page := d.worklist(t, []Task{d.task, second, review}, []ranked{classifyAwaiting(d.reminder, rankInstant, time.UTC)})
+	if len(page.Queue) != 3 {
+		t.Fatalf("wanted three obligations, got %d", len(page.Queue))
+	}
+	for _, task := range []Task{d.task, second, review} {
+		row, found := rowOf(page, sourceTask, task.ID)
+		if !found || (row.EmailSummary != nil) != (task.ID == review.ID) {
+			t.Errorf("wrong reminder target for %s", task.Subject)
+		}
+	}
+}
+
+func TestAReviewBeyondTheCutKeepsItsOwnReminder(t *testing.T) {
+	d := newFollowUpDay()
+	d.task.ID = d.promise
+	review := d.otherTask("Follow up", &d.sent)
+	review.TaskType = new(crmcontracts.TaskTypeReview)
+	day := d.cutDay(d.task)
+	backlog := &fromEmails{promises: []Task{d.task, review}}
+	read := d.pastTheCap(backlog).readingFollowUpPromises(pageReader(), day)
+	page := read.worklistFrom(pageReader(), day, scopeMine, "", 50, waitingRead{}, worklistCursor{}, nil)
+	if row, ok := rowOf(page, sourceTask, review.ID); !ok || row.EmailSummary == nil {
+		t.Fatal("missing review reminder past the cut")
+	}
+	if row, ok := rowOf(page, sourceTask, d.promise); !ok || row.EmailSummary != nil {
+		t.Fatal("unrelated promise took review reminder")
 	}
 }

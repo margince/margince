@@ -100,6 +100,9 @@ func FinishActivityRows(ctx context.Context, tx pgx.Tx, columns CustomColumns, a
 	if err := AttachLinks(ctx, tx, activities); err != nil {
 		return err
 	}
+	if err := withOvernightEvidence(ctx, tx, activities); err != nil {
+		return err
+	}
 	if err := WithCreators(ctx, tx, activities); err != nil {
 		return err
 	}
