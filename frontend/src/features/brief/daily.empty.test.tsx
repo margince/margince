@@ -213,6 +213,10 @@ it("opens a shared thread's lead without implying a reply or a sales score", asy
       leads: {
         rows: [],
         dormant_count: 1000,
+        prospects: [
+          { id: "a", name, score: 15 },
+          { id: "b", name: "Older example", score: 15, activity_year: 2024 },
+        ],
         folded: {
           count: 1,
           entries: [
@@ -238,4 +242,33 @@ it("opens a shared thread's lead without implying a reply or a sales score", asy
   );
   expect(within(card).getByText(en["daily.leads.recipient"])).toBeTruthy();
   expect(card.textContent).not.toContain(en["daily.leads.score"]);
+  expect(
+    screen.getByRole("link", { name: /Older example/ }).textContent,
+  ).toContain("2024");
+});
+
+it("opens ranked dormant leads without calling them due", async () => {
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        dormant_count: 1000,
+        prospects: [
+          {
+            id: "older",
+            name: "Ari Example",
+            title: "VP Sales",
+            score: 15,
+            assessment_status: "dormant",
+          },
+        ],
+      },
+    }),
+  );
+  renderHome();
+  const card = await screen.findByRole("link", { name: /Ari Example/ });
+  expect(card.getAttribute("href")).toContain("#/leads/older");
+  expect(card.textContent).toContain(en["daily.leads.revisit"]);
+  expect(card.textContent).toContain("VP Sales");
+  expect(card.textContent).toContain(en["daily.leads.dormantCheck"]);
 });
