@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { de } from "../src/i18n/de";
 import { mockApi } from "./seed";
 
 // The window scrolls the summary with the deals. The summary has no separate scrollbar.
@@ -16,7 +17,7 @@ async function openHome(page: Page, height: number) {
   await page.goto("/#/home");
   // Done for you answers from a read of its own; the column is whole once it shows.
   await expect(
-    page.locator(COLUMN).getByRole("region", { name: "Done for you" }),
+    page.locator(COLUMN).getByRole("region", { name: de["brief.done.title"] }),
   ).toBeVisible();
 }
 

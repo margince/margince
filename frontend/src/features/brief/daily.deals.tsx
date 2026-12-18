@@ -41,12 +41,6 @@ import { activeDecisions, dealReviewAction } from "./home.queue";
 
 type SectionRead = Parameters<typeof useSectionView>[2];
 
-/** A reason longer than this shows its first lines, and Details opens the rest. */
-const SHORT_REASON = 140;
-
-const longReason = (row: HomeDealRow, t: RowWords["t"]) =>
-  (dealSaid(row, t)?.text.length ?? 0) > SHORT_REASON;
-
 const TONE: Partial<Record<HomeDealRow["state"], "accent" | "ai">> = {
   act_now: "accent",
   suggested: "ai",
@@ -170,8 +164,7 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
   const { t } = kit.words;
   const details = kit.facts.get(row.id) ?? [];
   const said = dealSaid(row, t);
-  const long = longReason(row, t);
-  const opens = details.length > 0 || long;
+  const opens = details.length > 0;
   const open = opens && kit.opened.has(row.id);
   const detailsId = useId();
   const state = displayState(row);
@@ -197,9 +190,7 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
         {said && (
           <p
             className={`daily-deal-say${said.voice ? " t-voice-story" : ""}`}
-            id={details.length > 0 ? undefined : detailsId}
             data-voice={said.voice || undefined}
-            data-clamp={(long && !open) || undefined}
           >
             {said.text}
           </p>
@@ -211,7 +202,7 @@ function DealRow({ row, kit }: Readonly<{ row: HomeDealRow; kit: RowKit }>) {
           opens={opens}
           controls={detailsId}
         />
-        {open && details.length > 0 && (
+        {open && (
           <ul className="daily-deal-details" id={detailsId}>
             {details.map((fact) => (
               <li key={fact}>{fact}</li>
@@ -285,7 +276,7 @@ function useRowKit(
   const words: RowWords = { t, locale, zone, now };
   const facts = new Map(rows.map((row) => [row.id, dealDetails(row, words)]));
   const expandable = rows
-    .filter((row) => (facts.get(row.id)?.length ?? 0) > 0 || longReason(row, t))
+    .filter((row) => (facts.get(row.id)?.length ?? 0) > 0)
     .map((row) => row.id);
   const allOpen =
     expandable.length > 0 && expandable.every((id) => opened.has(id));

@@ -27410,7 +27410,6 @@ export const en = {
     "{name}, any update on “{task}” for {deal}? What’s the next step?",
   "daily.check.question":
     "{name}, where do things stand on {deal}? What’s the next step?",
-  "daily.check.private": "Check privately",
   "daily.check.with": "Check with {name}",
   "daily.check.copy": "Copy for private discussion",
   "daily.check.both": "Copy both checks",

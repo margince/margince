@@ -89,6 +89,21 @@ it("keeps the command when only colleagues' deals are listed", () => {
   ).not.toBeNull();
 });
 
+it.each([false, true])(
+  "shows the complete recommendation without an empty Details toggle (full=%s)",
+  (full) => {
+    const row = bare("a");
+    const text =
+      "Ask the buyer to confirm the new launch date.\nThe team needs a date before it can book the installation. Ask whether the second week of May still works.";
+    row.sentence = { ...row.sentence, text, made_by: "model" };
+    render(<DailyDeals data={homeDeals([row])} read={read} full={full} />);
+    const advice = screen.getByText(/Ask the buyer to confirm/);
+    expect(advice.textContent).toBe(text);
+    expect(advice.hasAttribute("data-clamp")).toBe(false);
+    expect(detailsButtons()).toHaveLength(0);
+  },
+);
+
 it("draws no Details control on a row without facts", () => {
   render(
     <DailyDeals

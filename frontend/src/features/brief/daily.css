@@ -671,12 +671,6 @@
   white-space: pre-line;
   margin: var(--space-1) 0 0;
 }
-.daily-deal-say[data-clamp] {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
 .daily-deal-meta {
   display: flex;
   flex-wrap: wrap;
