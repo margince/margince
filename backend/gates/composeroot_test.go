@@ -85,7 +85,8 @@ const (
 	// Raised by 1 for the data task that merges a booked meeting's calendar copies.
 	// Raised by 3 for the reader worker, model route and its recorded replay.
 	// Raised by 1 for the promise audience adapter; the 3 above came from main.
-	composeRootProductionFiles = 1_445
+	// Raised by 1 for the data task that merges colleagues the host added in Google to a booked meeting.
+	composeRootProductionFiles = 1_446
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -394,7 +395,8 @@ const (
 	// Raised by 25 for projecting live task permissions onto Home and attention rows.
 	// Raised by 40 for the follow-up task that names its mail and the read that tells a promise owed outside the company from one between colleagues.
 	// Raised by 1 so the approval preview hands the sign-off to the footer preview.
-	composeRootProductionLines = 239_994
+	// Raised by 153 for the data task that merges colleagues the host added in Google to a booked meeting.
+	composeRootProductionLines = 240_147
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that

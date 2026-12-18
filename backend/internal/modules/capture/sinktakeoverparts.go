@@ -96,5 +96,6 @@ func (s *Sink) finishTakeOver(
 	if err := s.joinThread(ctx, tx, id, rec, false); err != nil {
 		return err
 	}
-	return s.stampLaterGuests(ctx, tx, id, rec)
+	_, err := s.stampLaterGuests(ctx, tx, id, rec)
+	return err
 }
