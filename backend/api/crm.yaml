@@ -68371,6 +68371,19 @@ components:
           items: { type: string, enum: [share, keep_private, not_about_deal], x-extensible-enum: true }
         business_reply:
           $ref: '#/components/schemas/ActivityBusinessReply'
+        follow_up_mail_id:
+          type: [string, 'null']
+          format: uuid
+          readOnly: true
+          description: >-
+            Task only. The sent mail a follow-up task from the overnight review can draft its
+            reply on. Present only while that mail is still the newest one the reader may read
+            in its thread, no reply the reader may read has answered it, and it is filed on the
+            task's deal. A later reply the reader may not read does not count. Absent for a
+            source that is not a mail, a mail with a reply the reader may read, one refiled on
+            another deal, an archived or restricted one, and one the reader may not read. A client
+            drafts the follow-up as a reply on this mail when it is present, and otherwise as
+            a new mail on the task's deal.
         source:
           type: string
           description: >-
@@ -70083,7 +70096,7 @@ components:
       additionalProperties: false
       required: [task_id, task_version, source_version]
       properties:
-        task_id: { type: string, format: uuid }
+        task_id: { type: string, format: uuid, x-names-record: archiveActivity }
         task_version: { $ref: '#/components/schemas/RowVersion' }
         source_version: { $ref: '#/components/schemas/RowVersion' }
 
@@ -74026,6 +74039,9 @@ components:
           type: array
           items: { type: string, enum: [subject, body], x-extensible-enum: true }
         source_version: { type: integer, format: int64 }
+        subject_by_system:
+          type: boolean
+          description: Margince or its model wrote the subject, so a client marks it as not the author's own words. The server decides this once for every client.
 
     RewriteRequest:
       type: object
@@ -91819,6 +91835,9 @@ components:
         account_termination:
           type: boolean
           description: A current account termination intervention with a ready lifecycle approval preview and a named decision owner.
+        owed_outside:
+          type: boolean
+          description: A proposed commitment whose source names someone outside the company who is not only copied, so a customer is waiting on it. Read when the queue is built, never stored.
         machine_sender:
           type: boolean
           description: 'The address is a sending system rather than a contact.'

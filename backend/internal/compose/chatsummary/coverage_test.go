@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -24,7 +26,7 @@ func TestBriefAndFullReadTheLongMessagesFinalConditionsAndEarlierCommitment(t *t
 		if !strings.Contains(prompt, tail) || !strings.Contains(prompt, earlier) {
 			t.Fatal("a long source lost its tail or its earlier accepted commitment")
 		}
-		for _, rule := range []string{"Distinguish a requested date from an accepted commitment", "Keep an unaccepted change open for reconfirmation", "Never infer a deadline for an unanswered question"} {
+		for _, rule := range []string{"Distinguish a requested date from an accepted commitment", "Record an unaccepted change in the summary as a request that is still open", "Never infer a deadline for an unanswered question"} {
 			if !strings.Contains(request.System, rule) {
 				t.Fatalf("missing summary rule: %s", rule)
 			}
@@ -96,21 +98,57 @@ func TestAnOverlongDecisionKeepsItsConditionAndIsRejectedRatherThanCut(t *testin
 	}
 }
 
-func TestReconfirmationMustQuoteOneAllowedMessageAndCannotInventADeadline(t *testing.T) {
-	quote := "Security requests 12 June, but Jules has not accepted it."
-	reply := Reply{Relevant: true, Title: "Date needs reconfirmation", Summary: "Jules accepted 14 June. The earlier request remains unaccepted.", Reconfirmation: &Reconfirmation{Question: "Can Jules confirm whether the requested change is possible?", Quote: quote}}
-	if err := CheckForInput(reply, Input{Messages: []Message{{Text: quote}}}); err != nil {
+func TestTheSummaryNeverAsksTheRecordOwnerToReconfirm(t *testing.T) {
+	request, err := Request(Input{Record: "deal Pilot", Messages: []Message{{Author: "Alex", Side: SideColleague, Text: "The day rate can be EUR 800/day."}}}, nil)
+	if err != nil {
 		t.Fatal(err)
 	}
-	for _, text := range []string{"Different source", quote[:20]} {
-		if err := CheckForInput(reply, Input{Messages: []Message{{Text: text}}}); err == nil {
-			t.Fatal("accepted an ungrounded reconfirmation")
+	for name, text := range map[string]string{"system prompt": request.System, "output schema": string(Schema())} {
+		if strings.Contains(strings.ToLower(text), "reconfirm") {
+			t.Fatalf("the %s asks for a reconfirmation", name)
 		}
 	}
-	reply.Reconfirmation.Quote = strings.Repeat("x", 501)
-	if err := CheckForInput(reply, Input{Messages: []Message{{Text: reply.Reconfirmation.Quote}}}); err == nil {
-		t.Fatal("accepted an oversized evidence quote")
+	if !strings.Contains(request.System, "Never write one that asks the record owner or the reader to confirm anything") {
+		t.Fatal("the prompt allows an open question that asks someone to confirm")
 	}
+	if hasField(reflect.TypeFor[Reply](), "Reconfirmation") {
+		t.Fatal("the reply type still carries a question for the record owner")
+	}
+}
+
+func TestParseKeepsTheNoteWhenTheModelStillSendsAReconfirmation(t *testing.T) {
+	reply, err := Parse(`{"relevant": true, "reason": "r", "title": "t", "summary": "s", "decisions": [], "open_questions": [], "reconfirmation": {"question": "Can you confirm?", "quote": "q"}}`)
+	if err != nil || reply.Title != "t" || !reply.Relevant {
+		t.Fatalf("a reply with the retired field was not read: %+v, %v", reply, err)
+	}
+}
+
+func TestOpenQuestionsThatAskSomeoneToConfirmAreDropped(t *testing.T) {
+	asks := []string{
+		"Can you confirm the 12 June date?", "Could the record owner confirm the rate?", "Please reconfirm the day rate", "Deal owner to confirm EUR 800/day?",
+		"Please confirm the 12 June date.", "Confirm whether the pilot starts in June", "Kindly confirm the rate", "The rate, please confirm.", "Have the record owner confirm the rate.",
+	}
+	kept := []string{
+		"Has the customer confirmed the date?", "Is the 12 June date confirmed?", "Who will confirm the rate with the customer?",
+		"Which security review applies to the pilot?",
+		"Has the deal owner confirmed the date?", "Has the customer replied to Alex's 'Please confirm the date' message?",
+	}
+	raw, err := json.Marshal(map[string]any{"relevant": true, "title": "t", "summary": "s", "open_questions": append(append([]string{}, asks...), kept...)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reply, err := Parse(string(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(reply.OpenQuestions, kept) {
+		t.Fatalf("open questions = %q, want only %q", reply.OpenQuestions, kept)
+	}
+}
+
+func hasField(typ reflect.Type, name string) bool {
+	_, ok := typ.FieldByName(name)
+	return ok
 }
 
 func TestAutomaticRecapRequiresAnExactQuoteForEveryDecision(t *testing.T) {

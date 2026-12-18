@@ -166,10 +166,10 @@ func appendRequestReviewClause(ctx context.Context, in ListActivitiesInput, arg 
 	}
 	instant := fmt.Sprintf("$%d::timestamptz", arg(*asOf))
 	ownDomains := fmt.Sprintf("$%d", arg(in.ownDomains))
-	request := reviewableRequestSQL(instant)
+	horizon := storekit.WaitingHorizonSQL(*asOf, arg)
+	request := reviewWorkSQL(instant, horizon)
 	if in.RequestCurrentAsOf != nil {
 		identities := fmt.Sprintf("$%d::jsonb", arg(in.mailIdentities))
-		horizon := storekit.WaitingHorizonSQL(*asOf, arg)
 		owned := ""
 		if len(in.ownerMailIdentities) > 0 {
 			owned = storekit.WithOwnerMailIdentitiesSQL(identities, fmt.Sprintf("$%d::jsonb", arg(in.ownerMailIdentities)), batchDealOwnerSQL)

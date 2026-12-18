@@ -49124,6 +49124,11 @@ export interface components {
              */
             readonly held_conversation_answers?: ("share" | "keep_private" | "not_about_deal")[];
             business_reply?: components["schemas"]["ActivityBusinessReply"];
+            /**
+             * Format: uuid
+             * @description Task only. The sent mail a follow-up task from the overnight review can draft its reply on. Present only while that mail is still the newest one the reader may read in its thread, no reply the reader may read has answered it, and it is filed on the task's deal. A later reply the reader may not read does not count. Absent for a source that is not a mail, a mail with a reply the reader may read, one refiled on another deal, an archived or restricted one, and one the reader may not read. A client drafts the follow-up as a reply on this mail when it is present, and otherwise as a new mail on the task's deal.
+             */
+            readonly follow_up_mail_id?: string | null;
             /** @description The channel the row arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. `manual` is anything typed, by a member or by an assistant working for one, so it never says who typed it: `captured_by` and `recorded_by_agent` do. `source_system` names the connector or the product's own writer when there is one. An older row can show another value until the background correction reaches it. */
             source: string;
             /** @description Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied. */
@@ -53805,6 +53810,8 @@ export interface components {
             generated_parts?: ("subject" | "body")[];
             /** Format: int64 */
             source_version?: number;
+            /** @description Margince or its model wrote the subject, so a client marks it as not the author's own words. The server decides this once for every client. */
+            subject_by_system?: boolean;
         };
         RewriteRequest: {
             /**
@@ -67592,6 +67599,8 @@ export interface components {
         AttentionStagedFacts: {
             /** @description A current account termination intervention with a ready lifecycle approval preview and a named decision owner. */
             account_termination?: boolean;
+            /** @description A proposed commitment whose source names someone outside the company who is not only copied, so a customer is waiting on it. Read when the queue is built, never stored. */
+            owed_outside?: boolean;
             /** @description The address is a sending system rather than a contact. */
             machine_sender?: boolean;
             /** @description The address's domain already names a company in your company. */
