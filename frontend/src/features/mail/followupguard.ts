@@ -6,6 +6,7 @@ import { createContext, useContext } from "react";
 import type { components } from "../../api/schema";
 import { useT } from "../../i18n";
 import { readActivity } from "../../lib/activityread";
+import { guardedReply } from "../../lib/channelreply";
 
 type Guard = components["schemas"]["FollowUpGuard"];
 export const FollowUpContext = createContext<Guard | undefined>(undefined);
@@ -20,19 +21,16 @@ export function useCheckFollowUp() {
   const check = useMutation({
     mutationFn: async ({ guard, anchor }: { guard: Guard; anchor: string }) => {
       const task = await readActivity(guard.task_id, t);
-      const current = task.follow_up_move;
+      const reply = guardedReply(task.follow_up_move);
       return (
         task.id === guard.task_id &&
         !task.is_done &&
         task.version === guard.task_version &&
-        current?.task_id === guard.task_id &&
-        current.task_version === guard.task_version &&
-        current.action === "draft_reply" &&
-        current.activity_id === anchor &&
-        !current.blocker &&
-        !current.blocked_reason &&
-        current.basis?.source_activity_id === anchor &&
-        current.basis.source_version === guard.source_version
+        !task.follow_up_move?.blocked_reason &&
+        reply?.activityId === anchor &&
+        reply.guard.task_id === guard.task_id &&
+        reply.guard.task_version === guard.task_version &&
+        reply.guard.source_version === guard.source_version
       );
     },
   });

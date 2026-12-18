@@ -8,7 +8,7 @@ import { linkVerb } from "../design-system/callaction";
 import { activityDay } from "../format/activitywhen";
 import { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import { followUpGuard, useChannelReply } from "../lib/channelreply";
+import { guardedReply, useChannelReply } from "../lib/channelreply";
 import { intentAbout } from "../lib/compose.intent";
 import { ENTITY } from "../lib/entity";
 import { valueFor } from "../lib/labelfor";
@@ -86,31 +86,27 @@ export function ReviewConversation({
     </small>
   );
   const channelReply = useChannelReply();
-  const guard = followUpGuard(move);
+  const reply = guardedReply(move);
   if (move && !threadMove(move)) return null;
   const label = t(conversationLabel(move?.intent, true));
   if (
     channelReply &&
-    guard &&
-    move?.action === "draft_reply" &&
-    move.activity_id &&
-    move.activity_id === move.basis?.source_activity_id &&
-    !move.blocked_reason &&
-    !move.blocker &&
-    (move.intent === "reply" || move.intent === "follow_up")
+    reply &&
+    !move?.blocked_reason &&
+    (move?.intent === "reply" || move?.intent === "follow_up")
   ) {
     return (
       <>
         {caption}
         {channelReply({
-          activityId: move.activity_id,
+          activityId: reply.activityId,
           kind: "email",
           entityType: "deal",
           entityId: dealId,
           prepared: {
             label,
             intent: intentAbout(t("task.next.draftIntent"), subject),
-            guard,
+            guard: reply.guard,
           },
         })}
       </>

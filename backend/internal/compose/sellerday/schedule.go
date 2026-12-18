@@ -54,17 +54,14 @@ type Scheduler struct {
 // Seed starts each local day once. Only a seller on shift can receive updates.
 func (s Scheduler) Seed(ctx context.Context, now time.Time) error {
 	spec := runner.HomeReviewSpec()
-	grants, err := s.Store.LiveGrantsFor(ctx, spec.Name)
+	grants, err := s.dueReviews(ctx, now, spec.Name)
 	if err != nil {
 		return err
 	}
 	var failures []error
 	for _, grant := range grants {
-		if grant.PassportID == nil {
-			continue
-		}
 		ref := func(local time.Time) string { return spec.TriggerRef(calendarDate(local), grant.UserID) }
-		if err := s.seedReview(ctx, now, spec, *grant.PassportID, ref); err != nil {
+		if err := s.seedReview(ctx, now, spec, grant.PassportID, ref); err != nil {
 			failures = append(failures, err)
 		}
 	}
@@ -93,7 +90,7 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.Ag
 		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !stamp.revision.IsZero() || day.last == nil || day.nextTrigger() == "" {
 			return err
 		}
-		// Privacy cleanups invalidate every publication. Wait for the burst to end
+		// If cleanup removed this review, wait for the burst to end
 		// before spending the next hourly slot.
 		var first, latest *time.Time
 		if err := tx.QueryRow(runCtx, `WITH changes AS (
@@ -316,10 +313,12 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 		}
 		return false, nil
 	}
-	if candidate.Access != stamp.access {
-		candidate.WinProbability = nil
-		candidate.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
+	if candidate.Access == stamp.access {
+		err = s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.confirm(ctx, tx, candidate.Result, local) })
+		return err == nil, err
 	}
+	candidate.WinProbability = nil
+	candidate.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		return stamp.publish(ctx, tx, *input.Prior, local, time.UnixMicro(stamp.next))
 	})

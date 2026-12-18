@@ -62,8 +62,8 @@ func TestOvernightEvidencePageCost(t *testing.T) {
 		}
 		count := meter.Cost().Statements
 		t.Logf("%d reviews: %d statements, %d distinct sources", size, count, len(seen))
-		if count == 0 || baseline != 0 && count != baseline {
-			t.Fatalf("statement count changed from %d to %d", baseline, count)
+		if count == 0 || count > 5 || baseline != 0 && count != baseline {
+			t.Fatalf("expected at most five statements independent of page size, baseline %d, got %d", baseline, count)
 		}
 		baseline = count
 	}

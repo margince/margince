@@ -48,21 +48,24 @@ func TestOvernightEvidenceSurvivesLegacyKeys(t *testing.T) {
 				if want && (row.SourceActivityId == nil || ids.UUID(*row.SourceActivityId) != event) || !want && row.SourceActivityId != nil {
 					t.Fatalf("source %v, expected evidence visible %t", row.SourceActivityId, want)
 				}
+				if move := row.FollowUpMove; !want && move != nil && (move.Basis != nil || move.ActivityId != nil) {
+					t.Fatal("withheld source still supplied a conversation")
+				}
 			}
 			owner := func(id ids.UUID) {
 				t.Helper()
-				if _, err := e.owner.Exec(t.Context(), `UPDATE deal SET owner_id=@owner WHERE id=@deal`, pgx.NamedArgs{"owner": id, "deal": deal}); err != nil {
-					t.Fatal(err)
-				}
+				e.WsExec(t, `UPDATE deal SET owner_id=@owner WHERE id=@deal`, pgx.NamedArgs{"owner": id, "deal": deal})
 			}
 			done := func(value bool) {
 				t.Helper()
-				if _, err := e.owner.Exec(t.Context(), `UPDATE activity SET is_done=@done,done_at=CASE WHEN @done THEN now() END WHERE id=@task`, pgx.NamedArgs{"done": value, "task": task}); err != nil {
-					t.Fatal(err)
-				}
+				e.WsExec(t, `UPDATE activity SET is_done=@done,done_at=CASE WHEN @done THEN now() END WHERE id=@task`, pgx.NamedArgs{"done": value, "task": task})
 			}
 			read(true)
 			link := pgx.NamedArgs{"event": event, "deal": deal}
+			e.WsExec(t, `UPDATE activity SET audience='participants' WHERE id=@event`, pgx.NamedArgs{"event": event})
+			read(false)
+			e.WsExec(t, `UPDATE activity SET audience='workspace' WHERE id=@event`, pgx.NamedArgs{"event": event})
+			read(true)
 			e.WsExec(t, `UPDATE activity_link SET deal_relevance='unrelated',relevance_source='human' WHERE activity_id=@event AND deal_id=@deal`, link)
 			read(false)
 			e.WsExec(t, `UPDATE activity_link SET deal_relevance=NULL,relevance_source=NULL WHERE activity_id=@event AND deal_id=@deal`, link)
@@ -76,9 +79,7 @@ func TestOvernightEvidenceSurvivesLegacyKeys(t *testing.T) {
 			done(true)
 			read(true)
 			done(false)
-			if _, err := e.owner.Exec(t.Context(), `UPDATE activity SET source_activity_id=NULL WHERE id=@task`, pgx.NamedArgs{"task": task}); err != nil {
-				t.Fatal(err)
-			}
+			e.WsExec(t, `UPDATE activity SET source_activity_id=NULL WHERE id=@task`, pgx.NamedArgs{"task": task})
 			read(false)
 			owner(e.Rep1)
 			read(true)
@@ -90,9 +91,7 @@ func TestOvernightEvidenceSurvivesLegacyKeys(t *testing.T) {
 			if err != nil || len(found) != 1 || found[0].ID != task || !found[0].Review {
 				t.Fatalf("legacy review beyond the cut: %v, %v", found, err)
 			}
-			if _, err := e.owner.Exec(t.Context(), `UPDATE activity SET archived_at=now() WHERE id=@event`, pgx.NamedArgs{"event": event}); err != nil {
-				t.Fatal(err)
-			}
+			e.WsExec(t, `UPDATE activity SET archived_at=now() WHERE id=@event`, pgx.NamedArgs{"event": event})
 			read(false)
 		})
 	}
@@ -104,9 +103,7 @@ func TestOvernightEvidenceArchivedBeforeApproval(t *testing.T) {
 	deal := e.SeedDeal(t, "Archived call", e.pipeline, e.open, &e.Rep1)
 	event := e.seedInteraction(t, deal, "call", "Discovery", 1)
 	approval, _ := e.stageLegacyFollowUp(t, deal, event)
-	if _, err := e.owner.Exec(t.Context(), `UPDATE activity SET archived_at=now() WHERE id=@event`, pgx.NamedArgs{"event": event}); err != nil {
-		t.Fatal(err)
-	}
+	e.WsExec(t, `UPDATE activity SET archived_at=now() WHERE id=@event`, pgx.NamedArgs{"event": event})
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, reconcilePerms)
 	if _, err := e.svc.Decide(reader, approval, true, nil); err != nil {
 		t.Fatal(err)

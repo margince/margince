@@ -145,8 +145,11 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 			t.Fatal("unrelated change repeated inference")
 		}
 	}
-	purgeUnrelatedMail(t, re)
-	if saved := read(seller, true); !saved.At.Equal(current.At) {
+	emptyAccessChanges(t, re)
+	read(seller, true)
+	purgeUnrelatedMessages(t, re)
+	home(true, "")
+	if saved := read(seller, true); !saved.At.Equal(current.At) || saved.First != current.First || saved.Revision != current.Revision {
 		t.Fatal("unrelated mail cleanup interrupted the published review")
 	}
 	if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
@@ -335,7 +338,7 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	purgeActivity(t, re, id)
+	purgeActivity(t, re, id, privacy.PurgeMailboxDeletion)
 	var retained bool
 	if err := re.Owner.QueryRow(re.wsCtx, `SELECT EXISTS(SELECT FROM home_review WHERE user_id=$1)`, owner).Scan(&retained); err != nil || retained {
 		t.Fatalf("erased lead evidence retained: %v", err)
@@ -345,28 +348,66 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 	check("")
 }
 
-func purgeUnrelatedMail(t *testing.T, re *runnerEnv) {
+func emptyAccessChanges(t *testing.T, re *runnerEnv) {
+	t.Helper()
+	for _, statement := range []string{
+		"DELETE FROM record_grant WHERE false",
+		"UPDATE team_membership SET team_id=team_id WHERE false",
+		"DELETE FROM capture_import WHERE false",
+		"DELETE FROM contact_consent WHERE false",
+	} {
+		if _, err := re.Owner.Exec(re.wsCtx, statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func createPrivateMail(t *testing.T, re *runnerEnv, attachment bool) ids.UUID {
 	t.Helper()
 	mail := ids.NewV7()
 	if _, err := re.Owner.Exec(re.wsCtx, `INSERT INTO activity (id,kind,subject,body,direction,source_system,source_id,source,captured_by,audience)
  VALUES ($1,'email','Private','Body','inbound','gmail',$2,'gmail:'||$2,'connector:gmail','participants')`, mail, mail.String()); err != nil {
 		t.Fatal(err)
 	}
-	purgeActivity(t, re, mail)
+	if attachment {
+		if _, err := re.Owner.Exec(re.wsCtx, `INSERT INTO attachment(id,entity_type,entity_id,filename,storage_key,bytes_withheld,source,captured_by)
+ VALUES ($1,'activity',$2,'example.txt','',true,'gmail','connector:gmail')`, ids.NewV7(), mail); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return mail
 }
 
-func purgeActivity(t *testing.T, re *runnerEnv, mail ids.UUID) {
+func purgeUnrelatedMessages(t *testing.T, re *runnerEnv) {
+	t.Helper()
+	purgeUnrelatedMail(t, re, privacy.PurgePersonalVerdict, false)
+	purgeUnrelatedMail(t, re, privacy.PurgeMailboxDeletion, false)
+	purgeUnrelatedMail(t, re, privacy.PurgeMailboxDeletion, true)
+}
+
+func purgeUnrelatedMail(t *testing.T, re *runnerEnv, reason privacy.PurgeReason, attachment bool) {
+	t.Helper()
+	purgeActivity(t, re, createPrivateMail(t, re, attachment), reason)
+}
+
+func purgeActivity(t *testing.T, re *runnerEnv, mail ids.UUID, reason privacy.PurgeReason) {
 	t.Helper()
 	svc := compose.NewRetentionServiceFor(compose.InstallationDB(re.pool), nil, slog.Default())
 	ctx := principal.SystemActing(re.wsCtx, "system:capture-personal-purge")
-	n, err := svc.PurgeActivities(ctx, []ids.UUID{mail}, privacy.PurgePersonalVerdict)
+	n, err := svc.PurgeActivities(ctx, []ids.UUID{mail}, reason)
 	if err != nil || n != 1 {
-		t.Fatalf("personal purge %d: %v", n, err)
+		t.Fatalf("%s purge %d: %v", reason, n, err)
 	}
 }
 
 func TestHomeReviewVerifiesAChangeDuringInference(t *testing.T) {
 	t.Parallel()
+	for _, profile := range []string{"legacy", "company", "contact"} {
+		t.Run(profile, func(t *testing.T) { verifyChangeDuringInference(t, profile) })
+	}
+}
+
+func verifyChangeDuringInference(t *testing.T, profile string) {
 	re := setupRunner(t)
 	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
 	setReviewHours(t, re)
@@ -396,6 +437,20 @@ func TestHomeReviewVerifiesAChangeDuringInference(t *testing.T) {
 	}); err != nil || !visible || len(re.brain.Calls()) != 1 {
 		t.Fatalf("verified review current %v, provider calls %d: %v", visible, len(re.brain.Calls()), err)
 	}
+	// Legacy results and tool reads with unknown sources cannot prove independence.
+	if profile != "legacy" {
+		payload, err := json.Marshal(homereview.Result{ActivitySources: map[string]bool{}, UsedTools: true, Reads: []homereview.ReadProof{{Kind: profile}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := re.Owner.Exec(re.wsCtx, `UPDATE home_review SET result=@payload::jsonb`, pgx.StrictNamedArgs{"payload": payload}); err != nil {
+			t.Fatal(err)
+		}
+	} else if _, err := re.Owner.Exec(re.wsCtx, `UPDATE home_review SET result=result-'activity_sources'`); err != nil {
+		t.Fatal(err)
+	}
+	purgeUnrelatedMail(t, re, privacy.PurgeMailboxDeletion, true)
+	assertReviewRemoved(t, re)
 }
 
 func TestHomeReviewKeepsTheCitedBriefWhenOnlyAnotherTaskArrives(t *testing.T) {
@@ -420,8 +475,9 @@ func TestHomeReviewKeepsTheCitedBriefWhenOnlyAnotherTaskArrives(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The scheduler has a fixed clock, while capture uses the database clock.
-	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET created_at=occurred_at WHERE id=$1`, note.Id); err != nil {
+	// Only the note appears on the deal. Its source remains outside the portfolio.
+	parent := createPrivateMail(t, re, true)
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET created_at=occurred_at,source_activity_id=$2 WHERE id=$1`, note.Id, parent); err != nil {
 		t.Fatal(err)
 	}
 	if status := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
@@ -456,5 +512,18 @@ func TestHomeReviewKeepsTheCitedBriefWhenOnlyAnotherTaskArrives(t *testing.T) {
 	next := run(`{"final":{"first":"f2","decisions":[{"id":"f2","action":"act","why":"Send the order."}]}}`)
 	if next.First != "activity:"+task || len(next.Decisions) != 2 || next.Decisions[1] != initial.Decisions[0] {
 		t.Fatalf("changed portfolio: %+v", next)
+	}
+	if next.ActivitySources[parent.String()] || !next.ActivitySources[note.Id.String()] {
+		t.Fatal("expected the review to see the derived note alone")
+	}
+	purgeActivity(t, re, parent, privacy.PurgeMailboxDeletion)
+	assertReviewRemoved(t, re)
+}
+
+func assertReviewRemoved(t *testing.T, re *runnerEnv) {
+	t.Helper()
+	var retained bool
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT EXISTS(SELECT FROM home_review)`).Scan(&retained); err != nil || retained {
+		t.Fatalf("expected every dependent review removed, retained %v: %v", retained, err)
 	}
 }

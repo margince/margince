@@ -147,10 +147,8 @@ type Relay struct {
 	pauseEvery time.Duration
 }
 
-// NewRelay applies the operational defaults: 200ms idle
-// poll — well inside the "post-commit, best-effort" freshness consumers
-// expect — batches of 256, streams capped near 2^17 entries (≈ the 72h
-// §4.3 retention horizon at PoC write rates).
+// NewRelay checks every 200ms during activity. After empty checks the
+// next event may wait up to two seconds. Full batches drain without a wait.
 func NewRelay(pool *pgxpool.Pool, rdb *redis.Client, log *slog.Logger) *Relay {
 	return &Relay{
 		pool:       pool,
@@ -190,7 +188,7 @@ func (r *Relay) Run(ctx context.Context) {
 			r.log.Error("bus: relay pass failed; outbox rows are safe and will retry", "error", err)
 			backoff = min(backoff*2, 10*time.Second)
 		default:
-			backoff = r.interval
+			backoff = r.pollDelay(backoff, published)
 			if published == r.batchSize {
 				continue // backlog: drain at full speed
 			}
@@ -200,6 +198,13 @@ func (r *Relay) Run(ctx context.Context) {
 			return
 		}
 	}
+}
+
+func (r *Relay) pollDelay(previous time.Duration, published int) time.Duration {
+	if published > 0 {
+		return r.interval
+	}
+	return min(previous*2, 2*time.Second)
 }
 
 // sleep waits d and reports false when ctx ended first.
