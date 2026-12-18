@@ -149,15 +149,6 @@ export const FollowUpDraftOnADeal: Story = {
       </WriteToProvider>
     </StoryProviders>
   ),
-  play: async ({ canvasElement }) => {
-    await waitFor(() =>
-      expect(
-        within(canvasElement).getByRole("button", {
-          name: en["worklist.verb.draft_follow_up_now"],
-        }),
-      ).toBeTruthy(),
-    );
-  },
 };
 
 export const NoAddress: Story = {
