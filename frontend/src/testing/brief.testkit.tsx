@@ -197,10 +197,13 @@ const DEFAULTS: Routes = {
       is_done: false,
       links: [],
     }),
+  "GET /deals/{id}": () =>
+    jsonResponse({ id: "d", name: "Deal", currency: "EUR" }),
 };
 
 function activityRoute(route: string): string {
   return route
+    .replace(/^GET \/deals\/[^/]+$/, "GET /deals/{id}")
     .replace(/^GET \/activities\/[^/]+$/, "GET /activities/{id}")
     .replace(
       /^GET \/activities\/[^/]+\/task-explanation$/,

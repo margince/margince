@@ -27575,6 +27575,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.workNext.title": "Als Nächstes bearbeiten",
   "home.detail.next": "Als Nächstes",
   "home.detail.source": "Quelle",
+  "home.focus.sourceAge": "Letzter Beleg: {age}",
+  "home.focus.planHelp": "Legt eine Aufgabe an diesem Deal an.",
+  "home.focus.notRightHelp":
+    "Blendet diesen Rat aus, bis etwas Neues eintrifft.",
   "home.detail.colleagues": "Team",
   "home.detail.madeBy": "Über diese Zusammenfassung",
   "home.detail.mailScope": "In diesem Verlauf können E-Mails fehlen.",

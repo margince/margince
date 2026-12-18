@@ -35,7 +35,7 @@ func TestTheRecordAndBatchChooseTheReadableRequestBeforeTheirLimit(t *testing.T)
 			for index := range 3 {
 				occurred := at.Add(time.Duration(index-3) * 24 * time.Hour)
 				if review {
-					occurred = occurred.Add(-180 * 24 * time.Hour)
+					occurred = occurred.Add(-20 * 24 * time.Hour)
 				}
 				direction, subject := "inbound", "Please send the pricing annex"
 				row, _, err := store.LogActivity(e.Admin(), activities.LogActivityInput{
