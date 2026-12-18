@@ -14,6 +14,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -116,6 +117,57 @@ func (s *ThreadAudienceSetter) DecideFor(ctx context.Context, threadKey string, 
 		s.released.releaseThread(ctx, current)
 	}
 	return outcome, nil
+}
+
+// ThreadDecisionTarget names one thread of a batch and the seat whose hold
+// the decision changes: ids.Nil for the caller's own.
+type ThreadDecisionTarget struct {
+	ThreadKey string
+	Seat      ids.UUID
+}
+
+// ThreadBatchOutcome is what a batch reached: an outcome per decided key, in
+// request order, and the keys left alone because the caller may not decide them.
+type ThreadBatchOutcome struct {
+	Decided []DecidedThread
+	Skipped []string
+}
+
+// DecidedThread pairs a key as the caller named it with what deciding it did.
+type DecidedThread struct {
+	ThreadKey string
+	Outcome   ThreadAudienceOutcome
+}
+
+// MaxThreadBatch bounds one batch, so a request holds the API for seconds at most.
+const MaxThreadBatch = 200
+
+// DecideMany is DecideFor over each target in turn, one transaction each, so a
+// thread that cannot be decided never undoes the others. A not-found thread is
+// skipped exactly as the single decision would refuse it. Any other error stops
+// the batch; the threads decided before it stay decided.
+func (s *ThreadAudienceSetter) DecideMany(ctx context.Context, targets []ThreadDecisionTarget, share bool) (ThreadBatchOutcome, error) {
+	if len(targets) == 0 || len(targets) > MaxThreadBatch {
+		return ThreadBatchOutcome{}, fmt.Errorf("name between 1 and %d threads: %w", MaxThreadBatch, apperrors.ErrInvalidArgument)
+	}
+	out := ThreadBatchOutcome{Decided: []DecidedThread{}, Skipped: []string{}}
+	seen := make(map[ThreadDecisionTarget]bool, len(targets))
+	for _, target := range targets {
+		if seen[target] {
+			continue
+		}
+		seen[target] = true
+		outcome, err := s.DecideFor(ctx, target.ThreadKey, share, target.Seat)
+		switch {
+		case errors.Is(err, apperrors.ErrNotFound):
+			out.Skipped = append(out.Skipped, target.ThreadKey)
+		case err != nil:
+			return ThreadBatchOutcome{}, err
+		default:
+			out.Decided = append(out.Decided, DecidedThread{ThreadKey: target.ThreadKey, Outcome: outcome})
+		}
+	}
+	return out, nil
 }
 
 // DecideForInTx is DecideFor inside the caller's transaction, so a decision

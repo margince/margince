@@ -40,18 +40,58 @@ func (s Server) SetThreadAudience(w http.ResponseWriter, r *http.Request, thread
 		httperr.Write(w, r, err)
 		return
 	}
-	// Every field, spelled once. A field-by-field copy is how activity_ids
-	// reached the wire as null on its first day: the setter filled it, this
-	// literal did not name it, and the client invalidated nothing while every
-	// test that stubbed the response passed.
+	httperr.WriteJSON(w, http.StatusOK, threadAudienceOutcomeContract(outcome))
+}
+
+// SetThreadAudiences is SetThreadAudience over up to MaxThreadBatch threads,
+// so an owner sorting a held backlog sends one request instead of one per thread.
+func (s Server) SetThreadAudiences(w http.ResponseWriter, r *http.Request) {
+	if s.threadAudience == nil {
+		httperr.ServiceUnavailable(w, r, "this installation captures no mail, so there are no threads to share")
+		return
+	}
+	var req crmcontracts.SetThreadAudiencesJSONRequestBody
+	if !httperr.Decode(w, r, &req) {
+		return
+	}
+	targets := make([]ThreadDecisionTarget, 0, len(req.Threads))
+	for _, thread := range req.Threads {
+		target := ThreadDecisionTarget{ThreadKey: thread.ThreadKey}
+		if thread.OnBehalfOf != nil {
+			target.Seat = ids.UUID(*thread.OnBehalfOf)
+		}
+		targets = append(targets, target)
+	}
+	batch, err := s.threadAudience.DecideMany(r.Context(), targets, req.Share)
+	if err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	decided := make([]crmcontracts.ThreadAudienceDecided, 0, len(batch.Decided))
+	for _, thread := range batch.Decided {
+		decided = append(decided, crmcontracts.ThreadAudienceDecided{
+			ThreadKey: thread.ThreadKey,
+			Outcome:   threadAudienceOutcomeContract(thread.Outcome),
+		})
+	}
+	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ThreadAudienceBatchOutcome{
+		Decided: decided,
+		Skipped: batch.Skipped,
+	})
+}
+
+// threadAudienceOutcomeContract spells every field once. A field-by-field copy
+// is how activity_ids reached the wire as null on its first day: the setter
+// filled it, the literal did not name it, and the client invalidated nothing.
+func threadAudienceOutcomeContract(outcome ThreadAudienceOutcome) crmcontracts.ThreadAudienceOutcome {
 	activityIDs := make([]openapi_types.UUID, 0, len(outcome.ActivityIDs))
 	for _, id := range outcome.ActivityIDs {
 		activityIDs = append(activityIDs, openapi_types.UUID(id))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ThreadAudienceOutcome{
+	return crmcontracts.ThreadAudienceOutcome{
 		Messages:     outcome.Messages,
 		Shared:       outcome.Shared,
 		HeldByOthers: outcome.HeldByOthers,
 		ActivityIds:  activityIDs,
-	})
+	}
 }

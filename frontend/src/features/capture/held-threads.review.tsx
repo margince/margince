@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useEffectEvent, useState } from "react";
+import { Button, EmptyState, Kbd } from "../../design-system/atoms";
+import { CellStack } from "../../design-system/cellstack";
+import { ThreadState } from "../../design-system/emaildetail";
+import {
+  emailDetailKey,
+  readEmailPresentation,
+} from "../../design-system/emailmessage";
+import { Heading } from "../../design-system/heading";
+import {
+  type ActivityWhenFormatter,
+  formatActivityWhen,
+} from "../../format/activitywhen";
+import { formatNumber } from "../../format/format";
+import { useLocale, usePlural, useT } from "../../i18n";
+import { useViewerId } from "../../lib/session";
+import { useViewerZone } from "../../lib/viewerzone";
+import type { HeldThread } from "./held-threads";
+import { ArrivedAt, ThreadParticipants, WhyCell } from "./held-threads.cells";
+import type { HeldDecide } from "./held-threads.decide";
+import { StandInCaption } from "./held-threads.standin";
+
+/**
+ * The held list one thread at a time: the mail itself, and the two answers.
+ * S shares, K keeps private and the right arrow skips, so a backlog of a
+ * hundred threads is a hundred key presses rather than a hundred drawers.
+ *
+ * A decided thread leaves at once, before the list's refresh comes back, so
+ * the next one is on screen while the server is still writing.
+ */
+export function HeldReview({
+  rows,
+  decide,
+  total,
+  loading,
+  onLoadMore,
+  onClose,
+}: Readonly<{
+  rows: readonly HeldThread[];
+  decide: HeldDecide;
+  /** Every held thread, when the list is not narrowed; unknown otherwise. */
+  total?: number;
+  loading: boolean;
+  onLoadMore?: () => void;
+  onClose: () => void;
+}>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const [passed, setPassed] = useState<ReadonlySet<string>>(new Set());
+  const [sorted, setSorted] = useState(0);
+  const waiting = rows.filter((row) => !passed.has(row.thread_key));
+  const current = waiting.at(0);
+  const pass = (row: HeldThread) =>
+    setPassed((before) => new Set(before).add(row.thread_key));
+  const answer = (share: boolean) => {
+    if (!current) {
+      return;
+    }
+    decide.run([current], share);
+    setSorted((count) => count + 1);
+    pass(current);
+  };
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey) {
+      return;
+    }
+    if (
+      event.target instanceof Element &&
+      event.target.closest("input, textarea, select, [contenteditable]")
+    ) {
+      return;
+    }
+    const key = event.key.toLowerCase();
+    if (key === "s" || key === "k") {
+      event.preventDefault();
+      answer(key === "s");
+    } else if (event.key === "ArrowRight" && current) {
+      event.preventDefault();
+      pass(current);
+    }
+  });
+  useEffect(() => {
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+  const needsMore = waiting.length < 3 && onLoadMore !== undefined && !loading;
+  useEffect(() => {
+    if (needsMore) {
+      onLoadMore?.();
+    }
+  }, [needsMore, onLoadMore]);
+
+  const back = (
+    <Button variant="link" onClick={onClose}>
+      {t("heldThreads.reviewBack")}
+    </Button>
+  );
+  return (
+    <div className="form-stack held-review">
+      <div className="held-review-head">
+        {back}
+        <span className="t-caption" aria-live="polite">
+          {total === undefined
+            ? plural("heldThreads.reviewSorted", sorted, {
+                count: formatNumber(sorted, locale),
+              })
+            : t("heldThreads.reviewPosition", {
+                done: formatNumber(Math.min(sorted, total), locale),
+                total: formatNumber(total, locale),
+              })}
+        </span>
+      </div>
+      {current ? (
+        <>
+          <ReviewedThread row={current} />
+          <UpNext rows={waiting.slice(1, 3)} />
+          <div className="held-review-actions">
+            <Button variant="ghost" onClick={() => pass(current)}>
+              {t("heldThreads.skip")} <Kbd>→</Kbd>
+            </Button>
+            <Button onClick={() => answer(false)}>
+              {t("heldThreads.keep")} <Kbd>K</Kbd>
+            </Button>
+            <Button variant="primary" onClick={() => answer(true)}>
+              {t("heldThreads.share")} <Kbd>S</Kbd>
+            </Button>
+          </div>
+        </>
+      ) : (
+        <EmptyState action={back}>
+          {loading ? t("common.loading") : t("heldThreads.reviewDone")}
+        </EmptyState>
+      )}
+    </div>
+  );
+}
+
+// The thread under review, read as the mail drawer reads it: on every showing,
+// and kept nowhere, because what the reader may see is the server's answer.
+function ReviewedThread({ row }: Readonly<{ row: HeldThread }>) {
+  const zone = useViewerZone();
+  const { locale } = useLocale();
+  const viewerUserId = useViewerId();
+  const activityId = row.activity_id ?? "";
+  const read = useQuery({
+    queryKey: [...emailDetailKey(activityId), "held-review"],
+    enabled: activityId !== "",
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: () => readEmailPresentation(activityId),
+  });
+  const formatWhen: ActivityWhenFormatter = (at, precision) =>
+    formatActivityWhen(at, precision, locale, zone);
+  return (
+    <article className="held-review-mail">
+      <CellStack>
+        <Heading size="small">{row.subject}</Heading>
+        <ThreadParticipants row={row} />
+        <StandInCaption row={row} />
+        <span className="held-review-facts">
+          <WhyCell row={row} />
+          <span className="t-caption">
+            <ArrivedAt row={row} />
+          </span>
+        </span>
+      </CellStack>
+      <ThreadState
+        read={read}
+        formatWhen={formatWhen}
+        viewerUserId={viewerUserId}
+      />
+    </article>
+  );
+}
+
+function UpNext({ rows }: Readonly<{ rows: readonly HeldThread[] }>) {
+  const t = useT();
+  if (rows.length === 0) {
+    return null;
+  }
+  return (
+    <section className="held-review-next" aria-label={t("heldThreads.upNext")}>
+      <Heading size="xsmall">{t("heldThreads.upNext")}</Heading>
+      {rows.map((row) => (
+        <div key={row.thread_key} className="held-review-next-row">
+          <span className="held-review-next-subject">{row.subject}</span>
+          <span className="t-caption">
+            <ArrivedAt row={row} />
+          </span>
+        </div>
+      ))}
+    </section>
+  );
+}

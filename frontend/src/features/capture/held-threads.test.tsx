@@ -6,7 +6,13 @@ import { heldThreadList } from "../../testing/heldthreads.fixtures";
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -162,6 +168,24 @@ async function renderCard(
           headers: { "Content-Type": "application/json" },
         });
       }
+      if (key === "POST /activities/threads/audience") {
+        batches.push(JSON.parse(String(init?.body ?? (await request?.text()))));
+        return new Response(
+          JSON.stringify({
+            decided: rows.map((row) => ({
+              thread_key: row.thread_key,
+              outcome: {
+                messages: 1,
+                shared: true,
+                held_by_others: 0,
+                activity_ids: [],
+              },
+            })),
+            skipped: [],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
       if (key.startsWith("POST /activities/threads/")) {
         return new Response(JSON.stringify(share ?? { shared: true }), {
           status: 200,
@@ -203,7 +227,12 @@ async function renderCard(
   return user;
 }
 
+// Every batch decision the drawer sent, in order.
+let batches: Array<{ share: boolean; threads: Array<{ thread_key: string }> }> =
+  [];
+
 afterEach(() => {
+  batches = [];
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -216,21 +245,21 @@ describe("mail sharing corrections", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText(JUDGED.subject ?? "")).toBeNull();
     expect(
-      screen.queryByRole("button", { name: en["heldThreads.standInShare"] }),
+      screen.queryByRole("button", { name: en["heldThreads.share"] }),
     ).toBeNull();
     expect(screen.getAllByText(en["heldThreads.sub"]).length).toBeGreaterThan(
       0,
     );
   });
-  it("browses reasons without offering a share action on each row", async () => {
+  it("offers both answers on every row", async () => {
     await renderCard([PENDING, JUDGED]);
     expect(await screen.findByText("Legal")).toBeInTheDocument();
     expect(
-      screen.getAllByRole("button", { name: en["heldThreads.preview"] }),
+      screen.getAllByRole("button", { name: en["heldThreads.share"] }),
     ).toHaveLength(2);
     expect(
-      screen.queryByRole("button", { name: en["heldThreads.standInShare"] }),
-    ).toBeNull();
+      screen.getAllByRole("button", { name: en["heldThreads.keep"] }),
+    ).toHaveLength(2);
   });
   it("omits retained holds without a readable message", async () => {
     await renderCard([
@@ -239,13 +268,13 @@ describe("mail sharing corrections", () => {
     ]);
     expect(screen.queryByText("Legal")).toBeNull();
     expect(
-      screen.queryByRole("button", { name: en["heldThreads.preview"] }),
+      screen.queryByRole("button", { name: en["heldThreads.share"] }),
     ).toBeNull();
   });
   it("opens the selected message for preview and its existing access editor", async () => {
     const user = await renderCard([JUDGED]);
     await user.click(
-      screen.getByRole("button", { name: en["heldThreads.preview"] }),
+      screen.getByRole("button", { name: /Entwurf Aufhebungsvertrag/ }),
     );
     await waitFor(() =>
       expect(
@@ -266,7 +295,7 @@ describe("mail sharing corrections", () => {
       activity_ids: [],
     });
     await user.click(
-      screen.getByRole("button", { name: en["heldThreads.preview"] }),
+      screen.getByRole("button", { name: /Entwurf Aufhebungsvertrag/ }),
     );
     await user.click(
       await screen.findByRole("button", { name: en["compose.threadShare"] }),
@@ -283,5 +312,63 @@ describe("mail sharing corrections", () => {
       next_pass_at: "2026-08-30T09:20:00Z",
     });
     expect(screen.queryByTestId("verdict-pass-threads")).toBeNull();
+  });
+});
+
+describe("sorting many held threads", () => {
+  it("shares every ticked row in one request", async () => {
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select Angebot Q4" }),
+    );
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: "Select Entwurf Aufhebungsvertrag",
+      }),
+    );
+    expect(screen.getByText("2 selected")).toBeInTheDocument();
+    const bar = screen.getByText("2 selected").parentElement as HTMLElement;
+    await user.click(
+      within(bar).getByRole("button", { name: en["heldThreads.share"] }),
+    );
+    await waitFor(() => expect(batches).toHaveLength(1));
+    expect(batches[0]).toEqual({
+      share: true,
+      threads: [{ thread_key: "t-pending" }, { thread_key: "t-legal" }],
+    });
+  });
+  it("keeps a single row private through the same request", async () => {
+    const user = await renderCard([JUDGED]);
+    await user.click(
+      await screen.findByRole("button", { name: en["heldThreads.keep"] }),
+    );
+    await waitFor(() => expect(batches).toHaveLength(1));
+    expect(batches[0]).toEqual({
+      share: false,
+      threads: [{ thread_key: "t-legal" }],
+    });
+  });
+  it("reviews one thread at a time and answers from the keyboard", async () => {
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("button", { name: en["heldThreads.review"] }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Angebot Q4" }),
+    ).toBeInTheDocument();
+    await user.keyboard("s");
+    await waitFor(() => expect(batches).toHaveLength(1));
+    expect(batches[0]).toEqual({
+      share: true,
+      threads: [{ thread_key: "t-pending" }],
+    });
+    expect(
+      await screen.findByRole("heading", { name: "Entwurf Aufhebungsvertrag" }),
+    ).toBeInTheDocument();
+    await user.keyboard("{ArrowRight}");
+    expect(
+      await screen.findByText(en["heldThreads.reviewDone"]),
+    ).toBeInTheDocument();
+    expect(batches).toHaveLength(1);
   });
 });
