@@ -463,6 +463,9 @@ check-fe: fe-typecheck-composed
 	@bash scripts/phase-timer.sh stop
 	@[ -n "$$PHASE_TIMER_OWNED" ] || bash scripts/phase-timer.sh report
 
+## The app's type-checked program outgrows the 4 GB heap Node gives by default.
+FE_HEAP = NODE_OPTIONS="$${NODE_OPTIONS:-} --max-old-space-size=6144"
+
 ## fe-lint — Biome lint the frontend.
 fe-lint:
 	cd frontend && pnpm install --frozen-lockfile && pnpm lint
@@ -472,7 +475,7 @@ fe-compiler-lint:
 	cd frontend && pnpm install --frozen-lockfile && pnpm lint:compiler
 ## fe-build — production build of the web app.
 fe-build:
-	cd frontend && pnpm install --frozen-lockfile && pnpm build
+	cd frontend && pnpm install --frozen-lockfile && $(FE_HEAP) pnpm build
 ## fe-preview — preview the production build.
 fe-preview:
 	cd frontend && pnpm preview
@@ -764,7 +767,7 @@ fe-unit:
 ## default. A thread past its heap dies as "Worker exited unexpectedly", naming no rule.
 fe-census:
 	cd frontend && pnpm install --frozen-lockfile && \
-		NODE_OPTIONS="$${NODE_OPTIONS:-} --max-old-space-size=6144" pnpm exec vitest run \
+		$(FE_HEAP) pnpm exec vitest run \
 		-c vitest.census.config.ts
 
 ## fe-unit-merge — one measurement out of the shards' blob reports. CI only:
@@ -867,7 +870,7 @@ fe-install:
 ## fe-typecheck — TypeScript typecheck of the frontend (tsc project build, no
 ## app build). A scope-aware per-task gate for FE-only work.
 fe-typecheck:
-	cd frontend && pnpm install --frozen-lockfile && pnpm exec tsc -b
+	cd frontend && pnpm install --frozen-lockfile && $(FE_HEAP) pnpm exec tsc -b
 
 ## fe-typecheck-composed — the COMPOSED frontend lane (ADR-0120): typecheck the
 ## same sources against the generated registry under build/composition/frontend/
@@ -955,7 +958,7 @@ e2e-secondary:
 ## construction.
 BENCH_RENDER ?= 1
 bench-mobile:
-	cd frontend && pnpm install --frozen-lockfile && pnpm build && \
+	cd frontend && pnpm install --frozen-lockfile && $(FE_HEAP) pnpm build && \
 		MARGINCE_BENCH_MOBILE=1 MARGINCE_BENCH_RECORD=1 pnpm exec playwright test
 	@if [ -n "$(BENCH_RENDER)" ]; then $(MAKE) --no-print-directory perfdoc; fi
 
@@ -967,7 +970,7 @@ bench-mobile:
 ## the mobile switch are cleared, so it always measures the build it made.
 bench-home:
 	@test -n "$(BENCH_API_PORT)" || { echo "bench-home: set BENCH_API_PORT to the api port of a running stack"; exit 2; }
-	cd frontend && pnpm install --frozen-lockfile && pnpm build && \
+	cd frontend && pnpm install --frozen-lockfile && $(FE_HEAP) pnpm build && \
 		env -u BASE_URL -u MARGINCE_BENCH_MOBILE MARGINCE_BENCH_HOME=1 BACKEND_PORT=$(BENCH_API_PORT) \
 		pnpm exec playwright test
 
@@ -998,7 +1001,7 @@ test-home-budget-compare:
 ## perfdoc is not run here either. It re-renders the published page from the
 ## COMMITTED records, so a run that recorded nothing has nothing to re-render.
 bench-mobile-check:
-	cd frontend && pnpm install --frozen-lockfile && pnpm build && \
+	cd frontend && pnpm install --frozen-lockfile && $(FE_HEAP) pnpm build && \
 		MARGINCE_BENCH_MOBILE=1 MARGINCE_BENCH_RECORD= pnpm exec playwright test
 
 ## e2e-company — the company record page against the V2 mockups in

@@ -485,6 +485,13 @@
   display: inline-flex;
   cursor: help;
 }
+/* A withheld mark sits above the link too, so its "Hidden for your role" tip
+   can show. */
+.deal-card .deal-withheld {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+}
 .deal-company-link:hover {
   text-decoration: underline;
 }

@@ -13,7 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -138,7 +138,7 @@ func TestAnUnmeasuredTeamRecoversButAMeasuredWeekStaysFrozen(t *testing.T) {
 		t.Fatalf("not an unmeasured fixture: %+v", empty)
 	}
 	for _, member := range members {
-		if _, _, err := e.engine.AssembleFor(e.As(member.UserID, nil, integration.AdminPerms), weekClock); err != nil {
+		if _, _, err := e.engine.AssembleFor(e.As(member.UserID, nil, testworkspace.AdminPerms), weekClock); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -157,7 +157,7 @@ func TestAnUnmeasuredTeamRecoversButAMeasuredWeekStaysFrozen(t *testing.T) {
 		t.Fatalf("measured week changed: %+v", frozen)
 	}
 	var audits int
-	if err := integration.OwnerConn(t).QueryRow(context.Background(), `SELECT count(*) FROM audit_log WHERE entity_type='team_weekly_review' AND entity_id=$1`, empty.ID).Scan(&audits); err != nil {
+	if err := testworkspace.OwnerConn(t).QueryRow(context.Background(), `SELECT count(*) FROM audit_log WHERE entity_type='team_weekly_review' AND entity_id=$1`, empty.ID).Scan(&audits); err != nil {
 		t.Fatal(err)
 	}
 	if audits != 2 {
@@ -171,7 +171,7 @@ func TestTeamMoneyIsUnknownWhenMemberCurrenciesDiffer(t *testing.T) {
 	for i, user := range []ids.UUID{e.Rep1, e.Rep2} {
 		currency := []string{"EUR", "USD"}[i]
 		e.WsExec(t, `INSERT INTO setting(key,value) VALUES('installation.base_currency',to_jsonb($1::text)) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value`, currency)
-		if _, _, err := e.engine.AssembleFor(e.As(user, nil, integration.AdminPerms), weekClock); err != nil {
+		if _, _, err := e.engine.AssembleFor(e.As(user, nil, testworkspace.AdminPerms), weekClock); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -265,7 +265,7 @@ func TestReopeningAfterTheCutoffDoesNotEraseCompletedWork(t *testing.T) {
 func TestPersonalAuthorityCannotAssembleATeamReport(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	perms := integration.AdminPerms
+	perms := testworkspace.AdminPerms
 	perms.RowScope = principal.RowScopeOwn
 	_, _, err := e.engine.AssembleTeamFor(e.As(e.Rep1, []ids.UUID{e.Team1}, perms), e.Team1, "Team", nil, weekClock)
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {

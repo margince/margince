@@ -3,8 +3,9 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useId, useState } from "react";
-import { Modal } from "../../design-system/atoms";
+import { Button, Modal } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { DialogCancel } from "../../design-system/dialogcancel";
 import { Heading } from "../../design-system/heading";
 import { QueryStates } from "../../design-system/querystates";
 import { useToast } from "../../design-system/toast";
@@ -69,10 +70,16 @@ function useEditRead(send: ScheduledSend | null, opened: boolean) {
 export function EditComposer({
   send,
   onClose,
+  onDelete,
+  onReload,
   onReplaced,
 }: Readonly<{
   send: ScheduledSend | null;
   onClose: () => void;
+  /** The way out when the message cannot be edited: the page's delete confirm. */
+  onDelete: (send: ScheduledSend) => void;
+  /** The way out when the list on screen is out of date. */
+  onReload: () => void;
   onReplaced: () => void;
 }>) {
   const t = useT();
@@ -107,7 +114,15 @@ export function EditComposer({
   }
   const seed = latched ?? read.ready;
   if (!seed) {
-    return <EditWaiting subject={send.subject} read={read} onClose={onClose} />;
+    return (
+      <EditWaiting
+        subject={send.subject}
+        read={read}
+        onClose={onClose}
+        onDelete={() => onDelete(send)}
+        onReload={onReload}
+      />
+    );
   }
   if (!latched) {
     setOpened({ id: send.id, seed });
@@ -131,12 +146,28 @@ function EditWaiting({
   subject,
   read,
   onClose,
-}: Readonly<{ subject: string; read: EditRead; onClose: () => void }>) {
+  onDelete,
+  onReload,
+}: Readonly<{
+  subject: string;
+  read: EditRead;
+  onClose: () => void;
+  onDelete: () => void;
+  onReload: () => void;
+}>) {
   const t = useT();
   const { detail } = read;
   if (read.stale) {
     return (
-      <EditBlocked subject={subject} onClose={onClose}>
+      <EditBlocked
+        subject={subject}
+        onClose={onClose}
+        wayOut={
+          <Button variant="primary" onClick={onReload}>
+            {t("sched.reloadList")}
+          </Button>
+        }
+      >
         <Callout tone="info" kind="standing" title={t("sched.editStale.title")}>
           <p>{t("sched.editStale.body")}</p>
         </Callout>
@@ -163,7 +194,15 @@ function EditWaiting({
   }
   if (read.unavailable > 0) {
     return (
-      <EditBlocked subject={subject} onClose={onClose}>
+      <EditBlocked
+        subject={subject}
+        onClose={onClose}
+        wayOut={
+          <Button variant="danger" aria-haspopup="dialog" onClick={onDelete}>
+            {t("sched.deleteMessage")}
+          </Button>
+        }
+      >
         <FilesRefusal count={read.unavailable} />
       </EditBlocked>
     );
@@ -175,8 +214,15 @@ function EditWaiting({
 function EditBlocked({
   subject,
   onClose,
+  wayOut,
   children,
-}: Readonly<{ subject: string; onClose: () => void; children: ReactNode }>) {
+}: Readonly<{
+  subject: string;
+  onClose: () => void;
+  /** What the reader can do instead, beside Close. */
+  wayOut?: ReactNode;
+  children: ReactNode;
+}>) {
   const t = useT();
   const headingId = useId();
   return (
@@ -185,6 +231,12 @@ function EditBlocked({
         {t("sched.editFor", { subject })}
       </Heading>
       {children}
+      {wayOut && (
+        <div className="actions">
+          <DialogCancel onClose={onClose}>{t("create.cancel")}</DialogCancel>
+          {wayOut}
+        </div>
+      )}
     </Modal>
   );
 }

@@ -5,6 +5,8 @@ package homereview
 
 import (
 	"context"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
@@ -38,6 +40,31 @@ type Fact struct {
 	Due            string   `json:"due,omitempty"`
 	Obligation     bool     `json:"obligation,omitempty"`
 	WaitingUntil   string   `json:"waiting_until,omitempty"`
+	// AsksNothing marks a mail the classifier judged to ask the reader for
+	// nothing. A mail not judged yet is not marked.
+	AsksNothing bool `json:"asks_nothing,omitempty"`
+	// Entries is the fact's history, newest first: a deal's or lead's touches,
+	// or the text of a mail.
+	Entries []Entry `json:"entries,omitempty"`
+}
+
+// Entry is one message, call, meeting, note or task of a deal or lead. Head
+// states what it is from recorded fields only, so it holds in every language.
+type Entry struct {
+	Record string `json:"record"`
+	Head   string `json:"head"`
+	Text   string `json:"text,omitempty"`
+	// Keep marks what others wrote and the notes. A full day shortens the new ones last.
+	Keep bool `json:"keep,omitempty"`
+	// Open marks a mail that may still ask the reader for something, and a
+	// meeting just held. The request stands in their text, so they get the most room.
+	Open bool `json:"open,omitempty"`
+}
+
+// Names reports whether the fact or its history is about a record.
+func (f Fact) Names(record string) bool {
+	return record != "" && (f.Record == record || strings.Contains(f.Summary, record) ||
+		slices.ContainsFunc(f.Entries, func(e Entry) bool { return e.Record == record }))
 }
 
 // Decision links advice to a source without granting authority to act.
@@ -68,4 +95,14 @@ type Result struct {
 	Decisions             []Decision
 	Unassessed            []string
 	Partial               bool
+	Labels                Labels `json:"labels"`
+}
+
+// Labels are the short names one day's reviews give a reader's facts, records
+// and threads. A later review that day gives each the same name, so its
+// transcript reads against the one before.
+type Labels struct {
+	Facts   map[string]string `json:"facts,omitempty"`
+	Records map[string]string `json:"records,omitempty"`
+	Threads map[string]string `json:"threads,omitempty"`
 }

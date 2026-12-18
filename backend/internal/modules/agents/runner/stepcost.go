@@ -11,16 +11,23 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
-// requestTokens is what one step request costs by the ~4-bytes-per-token
-// heuristic: the system prompt, the step schema the adapter sends beside it,
-// and the transcript. Coarse, but the ceiling exists to stop runaway growth,
-// not to bill by it.
+// estimatedBytesPerToken is the published rule for English prose. Dense JSON
+// and Chinese or Vietnamese text take more tokens, so a bill counts billedBytesPerToken.
+const (
+	estimatedBytesPerToken = 4
+	billedBytesPerToken    = 2
+)
+
+// requestTokens is what one step request costs by estimatedBytesPerToken: the
+// system prompt, the step schema the adapter sends beside it, and the
+// transcript. Coarse, but the ceiling exists to stop runaway growth, not to
+// bill by it.
 func requestTokens(system string, schema json.RawMessage, msgs []model.Message) int {
 	total := len(system) + len(schema)
 	for _, m := range msgs {
 		total += len(m.Content)
 	}
-	return total / 4
+	return total / estimatedBytesPerToken
 }
 
 // StepCost is what every step of a run offered one set of tools pays before
@@ -45,7 +52,7 @@ func FixedStepCost(specs []mcp.ToolSpec) StepCost {
 	schema := stepSchema(specs)
 	return StepCost{
 		Tokens:  requestTokens(systemPrompt(specs, promptfence.New(), ""), schema, nil),
-		Listing: len(ToolListing(AsOffered(specs))) / 4,
-		Schema:  len(schema) / 4,
+		Listing: len(ToolListing(AsOffered(specs))) / estimatedBytesPerToken,
+		Schema:  len(schema) / estimatedBytesPerToken,
 	}
 }

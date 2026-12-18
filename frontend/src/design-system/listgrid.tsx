@@ -5,35 +5,37 @@
 // biome-ignore-all lint/a11y/noRedundantRoles: display:block drops implicit table roles
 // biome-ignore-all lint/a11y/useSemanticElements: the semantic element is already in use
 
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
-import { useT } from "../i18n";
+import { type ReactNode, type RefObject, useEffect } from "react";
 import { opensRow } from "../lib/linkclick";
 import { rememberListOrder } from "../lib/listreturn";
 import { useHash } from "../lib/router";
 import { AppLink } from "./applink";
 import { Checkbox, type useScrollRegion } from "./atoms";
 import type { ListColumn, ListSelection } from "./listcolumn";
-import { useListFocusHandoff } from "./listfocus";
+import { type CellPlace, CellPlaceContext, cellShows } from "./listgrid.marks";
 import {
   asElement,
   cellClass,
   type PhoneCell,
   phoneCells,
-  phoneContent,
 } from "./listgrid.phone";
 import "./listgrid.css";
 import { type RowFocusProps, useRowFocus } from "./listgrid.rowfocus";
 import { HeaderCell, useSortStop } from "./listheader";
 import { PageSelectBox, type SelectAll } from "./listselection";
 import type { SortControl } from "./listsurface";
-import { CELL_GLOSS_CLASS, CELL_STRIP_CLASS } from "./listtable.floors";
+import {
+  CELL_ASIDE_CLASS,
+  CELL_GLOSS_CLASS,
+  CELL_STRIP_CLASS,
+} from "./listtable.floors";
 import {
   type ColumnLayout,
   type ColumnResize,
   floorStyle,
   type useFrozenEdge,
 } from "./listtable.layout";
-import { type EmptyCause, sortState } from "./listtable.query";
+import { sortState } from "./listtable.query";
 
 /**
  * The selection checkbox in the identity cell. Its click is its own: it must
@@ -148,6 +150,25 @@ export function CellGloss({
   );
 }
 
+/**
+ * A figure with what stands before it on its line, such as the faces a count
+ * is about. The figure keeps the cell's end edge, and the aside raises the
+ * column's floor by at most `ASIDE_FLOOR_CAP`. Past that it is cut, never the
+ * figure. The figure comes first in the DOM, so a screen reader hears the
+ * value before the aside.
+ */
+export function CellAside({
+  figure,
+  children,
+}: Readonly<{ figure: ReactNode; children: ReactNode }>) {
+  return (
+    <span className="lt-beside">
+      <span>{figure}</span>
+      <span className={CELL_ASIDE_CLASS}>{children}</span>
+    </span>
+  );
+}
+
 /** Placeholder rows while the first page loads: enough to read as a list. */
 const PLACEHOLDER_ROWS = [0, 1, 2, 3, 4];
 
@@ -248,6 +269,8 @@ type RowProps<Row> = Readonly<{
   selection?: ListSelection<Row>;
   /** Phone rows: `shown` is the phone row's columns, and a cell says what `folded` gives. */
   phone: boolean;
+  /** The window is narrow enough that a row folds into a labelled card. */
+  folded: boolean;
 }>;
 
 /** The body's rows: placeholders while loading, then the page, the problem or the empty line. */
@@ -353,7 +376,9 @@ function DataRow<Row>({
   rowHref,
   selection,
   phone,
+  folded,
 }: RowProps<Row> & Readonly<{ row: Row; focus?: RowFocusProps }>) {
+  const place: CellPlace = phone ? "phone" : folded ? "card" : "table";
   const identity = (column: ListColumn<Row>) => (
     <td key={column.key} role="cell" className={cellClass(column)}>
       <IdentityCell
@@ -362,129 +387,47 @@ function DataRow<Row>({
         rowHref={rowHref}
         selection={selection}
       >
-        {phone ? asElement(phoneContent(column, row)) : column.cell(row)}
+        {phone
+          ? asElement(cellShows(column, row, place))
+          : cellShows(column, row, place)}
       </IdentityCell>
     </td>
   );
   return (
-    <tr
-      role="row"
-      {...focus}
-      className={onRowClick ? "lt-rowlink" : undefined}
-      // A control in a cell (an address, a company link) acts on its own,
-      // the same rule a DataTable row keeps.
-      onClick={
-        onRowClick
-          ? (event) => {
-              if (opensRow(event)) onRowClick(row);
-            }
-          : undefined
-      }
-    >
-      {phone
-        ? phoneCells(row, shown, identity, phoneCell)
-        : shown.map((column) =>
-            column.fixed ? (
-              identity(column)
-            ) : (
-              <td
-                key={column.key}
-                role="cell"
-                className={cellClass(column)}
-                // A card on a phone has no header row, so each value carries its own label.
-                data-label={column.header}
-              >
-                {column.cell(row)}
-              </td>
-            ),
-          )}
-      <td className="lt-slack" aria-hidden="true" />
-    </tr>
-  );
-}
-
-/** None yet with the create verb, or none matching with the Clear that undoes
- *  it. A caller's `line` replaces them, for a view that names its own. */
-export function EmptyRow({
-  line,
-  emptyNote,
-  ...sentence
-}: EmptySentenceProps & Readonly<{ line?: ReactNode; emptyNote?: ReactNode }>) {
-  return (
-    <>
-      {line ?? <EmptySentence {...sentence} />}
-      {/* Under either line: the caller knows which emptiness it explains. */}
-      {emptyNote && <p className="lt-empty-note">{emptyNote}</p>}
-    </>
-  );
-}
-
-type EmptySentenceProps = Readonly<{
-  unit: string;
-  cause: EmptyCause;
-  /** The search the rows answer, quoted while it alone narrows them. */
-  searched: string;
-  /** The scope the count line names ("Sales"), for the sentence of none yet. */
-  scope?: string;
-  onClear: () => void;
-  onClearSearch: () => void;
-  /** The verb that makes the first record, offered only while none exists. */
-  create?: ReactNode;
-}>;
-
-function EmptySentence({
-  unit,
-  cause,
-  searched,
-  scope,
-  onClear,
-  onClearSearch,
-  create,
-}: EmptySentenceProps) {
-  const t = useT();
-  switch (cause) {
-    case "filtered":
-      return (
-        <>
-          {t("table.noMatches", { unit })}{" "}
-          <ClearDial onClear={onClear} label={t("table.clearFilters")} />
-        </>
-      );
-    case "searched":
-      return (
-        <>
-          {t("table.noMatchesSearch", { unit, query: searched })}{" "}
-          <ClearDial
-            onClear={onClearSearch}
-            label={t("table.clearSearch")}
-            toSearch
-          />
-        </>
-      );
-    case "scoped":
-      return t("table.noMatches", { unit });
-    case "none":
-      return (
-        <>
-          {scope
-            ? t("table.noneIn", { unit, scope })
-            : t("table.none", { unit })}
-          {create && <> {create}</>}
-        </>
-      );
-  }
-}
-
-function ClearDial({
-  onClear,
-  label,
-  toSearch = false,
-}: Readonly<{ onClear: () => void; label: string; toSearch?: boolean }>) {
-  const button = useRef<HTMLButtonElement>(null);
-  useListFocusHandoff(button, toSearch);
-  return (
-    <button ref={button} type="button" className="lt-linkish" onClick={onClear}>
-      {label}
-    </button>
+    <CellPlaceContext value={place}>
+      <tr
+        role="row"
+        {...focus}
+        className={onRowClick ? "lt-rowlink" : undefined}
+        // A control in a cell (an address, a company link) acts on its own,
+        // the same rule a DataTable row keeps.
+        onClick={
+          onRowClick
+            ? (event) => {
+                if (opensRow(event)) onRowClick(row);
+              }
+            : undefined
+        }
+      >
+        {phone
+          ? phoneCells(row, shown, identity, phoneCell)
+          : shown.map((column) =>
+              column.fixed ? (
+                identity(column)
+              ) : (
+                <td
+                  key={column.key}
+                  role="cell"
+                  className={cellClass(column)}
+                  // A card on a phone has no header row, so each value carries its own label.
+                  data-label={column.header}
+                >
+                  {cellShows(column, row, place)}
+                </td>
+              ),
+            )}
+        <td className="lt-slack" aria-hidden="true" />
+      </tr>
+    </CellPlaceContext>
   );
 }

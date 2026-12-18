@@ -24,7 +24,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -37,7 +37,7 @@ import (
 // newTestKeyvault builds the local (config-backed) provider over the test
 // pool with a fresh random root key. The vault_secret table exists because
 // SetupSearch migrated the schema.
-func newTestKeyvault(t *testing.T, e *integration.SearchEnv) keyvault.Vault {
+func newTestKeyvault(t *testing.T, e *testworkspace.TwoTeams) keyvault.Vault {
 	t.Helper()
 	key := make([]byte, 32)
 	if _, err := rand.Read(key); err != nil {
@@ -83,7 +83,7 @@ func (f *authAssertingFake) HealthCheck(context.Context, connector.Auth) error {
 
 func TestConnectSealsCredentialInVaultNotOnTheRow(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	vault := newTestKeyvault(t, e)
 	registry := newTestCaptureRegistry(e, vault)
 	registry.Register(&authAssertingFake{})
@@ -122,7 +122,7 @@ func TestConnectSealsCredentialInVaultNotOnTheRow(t *testing.T) {
 
 func TestSyncResolvesCredentialFromVault(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	vault := newTestKeyvault(t, e)
 	registry := newTestCaptureRegistry(e, vault)
 	fake := &authAssertingFake{}
@@ -146,7 +146,7 @@ func TestSyncResolvesCredentialFromVault(t *testing.T) {
 // absence) without leaking the plaintext.
 func TestLocalVaultIsolationAndWrongKeyOnRealPostgres(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	vault := newTestKeyvault(t, e)
 	ctx := context.Background()
 	wsA := ids.From[ids.WorkspaceKind](e.WS)
@@ -198,7 +198,7 @@ func TestLocalVaultIsolationAndWrongKeyOnRealPostgres(t *testing.T) {
 // Straight from the table rather than through a reader, because there is no
 // reader: system_log is an operator's ledger with no API surface, which is
 // exactly why nothing would have noticed the rows being absent.
-func systemLogDetails(t *testing.T, e *integration.SearchEnv, action string) []map[string]any {
+func systemLogDetails(t *testing.T, e *testworkspace.TwoTeams, action string) []map[string]any {
 	t.Helper()
 	rows, err := e.Owner.Query(context.Background(),
 		`SELECT detail FROM system_log WHERE action = $1 ORDER BY id`, action)
@@ -234,7 +234,7 @@ func systemLogDetails(t *testing.T, e *integration.SearchEnv, action string) []m
 // ledger row is the answer either way.
 func TestTwoBootsRelocateOneCredentialOnce(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	vault := newTestKeyvault(t, e)
 	first := newTestCaptureRegistry(e, vault)
 	first.Register(&authAssertingFake{})
@@ -279,7 +279,7 @@ func TestTwoBootsRelocateOneCredentialOnce(t *testing.T) {
 
 func TestBackfillMigratesLegacyAuthRowOntoTheVault(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	vault := newTestKeyvault(t, e)
 	registry := newTestCaptureRegistry(e, vault)
 	fake := &authAssertingFake{}

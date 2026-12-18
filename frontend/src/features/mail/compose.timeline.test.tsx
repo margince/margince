@@ -808,3 +808,32 @@ describe("TimelineActions", () => {
     ).toBeTruthy();
   });
 });
+
+it("asks the sender to check recipients on a group follow-up", async () => {
+  stubRoutes({
+    "GET /activities/act-1": () =>
+      jsonResponse({
+        ...activity202,
+        id: "act-1",
+        kind: "email",
+        direction: "outbound",
+        links: ["p-1", "p-2"].map((entity_id) => ({
+          entity_type: "contact",
+          entity_id,
+        })),
+      }),
+  });
+  render(
+    <ComposeWindow
+      activityId="act-1"
+      entityType="contact"
+      entityId="p-1"
+      kind="email"
+      open
+      onClose={vi.fn()}
+    />,
+  );
+  expect(
+    await screen.findByText(/Check To and Cc before sending/),
+  ).toBeTruthy();
+});

@@ -102,7 +102,7 @@ function mount(
 }
 
 async function heldPanel() {
-  const panel = await screen.findByRole("region", { name: "Held" });
+  const panel = await screen.findByRole("region", { name: "Past" });
   await within(panel).findByText("Discovery call");
   return panel;
 }
@@ -168,7 +168,11 @@ it("saves internal notes and the outcome while the invitation keeps its title an
     }),
     "Buyer approved",
   );
-  await user.click(within(dialog).getByRole("button", { name: "Log" }));
+  await user.click(
+    within(dialog).getByRole("button", {
+      name: englishCopy["worklist.verb.meetingSaveHeld"],
+    }),
+  );
 
   await waitFor(() =>
     expect(patched).toEqual([

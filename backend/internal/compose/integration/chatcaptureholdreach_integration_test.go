@@ -134,7 +134,7 @@ func TestAMergePreviewListsNoHeldScreenshot(t *testing.T) {
 
 func TestAColleaguesExportCarriesNoHeldScreenshot(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	f := e.seedExportFixture(t)
 	e.SeedID(t, `INSERT INTO attachment (id, entity_type, entity_id, filename, storage_key, source, captured_by, archived_at)
 		VALUES ($1, 'contact', $2, 'held-chat.png', 'blob/held', $3, $4, now())`,

@@ -20,7 +20,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -280,7 +280,7 @@ func TestALeadPushedBackDownTheLadderIsNotCountedAsAnAdvance(t *testing.T) {
 func TestAWonDealLeavesTheOpenDenominator(t *testing.T) {
 	t.Parallel()
 	e := setupWeekly(t)
-	pipeline, openStage, wonStage := integration.DealFixture(t, e.Env)
+	pipeline, openStage, wonStage := recordfixture.DealFixture(t, e.Env)
 	e.SeedDeal(t, "Still working", pipeline, openStage, &e.Rep1)
 	closing := e.SeedDeal(t, "Closed this week", pipeline, openStage, &e.Rep1)
 	// A win needs a contract or a stated reason for having none; the fixture

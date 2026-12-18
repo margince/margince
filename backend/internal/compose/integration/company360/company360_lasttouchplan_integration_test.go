@@ -21,7 +21,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -105,8 +106,8 @@ func (n planNode) removedByJoinFilter() int64 {
 func TestTheLastTouchWalkDoesNotRereadItsReachForEachActivity(t *testing.T) {
 	t.Parallel()
 	const history, otherMail = 3000, 60000
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	company := e.SeedCompany(t, "Long History AG", &e.Rep1)
 	employee := e.SeedContact(t, "Long History Contact", &e.Rep1)
 	employAt(t, e, employee, company, nil)
@@ -135,7 +136,7 @@ func TestTheLastTouchWalkDoesNotRereadItsReachForEachActivity(t *testing.T) {
 
 	recorder := &statementRecorder{prefix: "WITH reach AS MATERIALIZED"}
 	traced := tracedPool(t, recorder)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	asked := []ids.CompanyID{ids.From[ids.CompanyKind](company)}
 	if err := database.WithTx(rep, traced, func(tx pgx.Tx) error {
 		touched, err := company360svc.LastTouchFor(rep, tx, asked, company360Clock, company360svc.AssembleOptions{})

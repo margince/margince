@@ -27,7 +27,7 @@ func TestTheEmailAccessNamesTheSharedMailboxAndItsReaderTeam(t *testing.T) {
 	id := ids.From[ids.ActivityKind](oneActivityID(t, e))
 	store := activities.NewStore(e.DB())
 
-	member, err := store.GetEmailPresentation(readerAs(e, e.Rep1, e.Team1), id, nil)
+	member, err := store.GetEmailPresentation(readerAs(e.Rep1, e.Team1), id, nil)
 	if err != nil {
 		t.Fatalf("a reader-team member's email read: %v", err)
 	}
@@ -41,7 +41,7 @@ func TestTheEmailAccessNamesTheSharedMailboxAndItsReaderTeam(t *testing.T) {
 		t.Errorf("explanation = %v, want shared_mailbox beside the named mailbox", member.Access.Explanation)
 	}
 
-	withheld, err := store.GetEmailPresentation(readerAs(e, e.Rep3, e.Team2), id, nil)
+	withheld, err := store.GetEmailPresentation(readerAs(e.Rep3, e.Team2), id, nil)
 	if err == nil && withheld.Access.SharedMailboxes != nil {
 		t.Fatalf("a seat outside the reader team was told the shared mailbox: %+v", *withheld.Access.SharedMailboxes)
 	}
@@ -57,7 +57,7 @@ func TestPersonalMailNamesNoSharedMailbox(t *testing.T) {
 	env.sync(t, mailTo("personal-access-1@acme.example", "Hello.", captureOwner))
 	id := ids.From[ids.ActivityKind](oneActivityID(t, e))
 
-	shown, err := activities.NewStore(e.DB()).GetEmailPresentation(readerCtx(e, e.Rep1), id, nil)
+	shown, err := activities.NewStore(e.DB()).GetEmailPresentation(readerCtx(e.Rep1), id, nil)
 	if err != nil {
 		t.Fatalf("the owner's email read: %v", err)
 	}

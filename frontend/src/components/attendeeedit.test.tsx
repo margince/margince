@@ -156,7 +156,7 @@ it("shows the attendees in a held meeting's edit, and hides them for a calendar 
   await user.click(await screen.findByRole("button", { name: "Edit" }));
   expect(await screen.findByText("Ada Open")).toBeTruthy();
   await user.click(screen.getByRole("button", { name: "Remove Ada Open" }));
-  await user.click(screen.getByRole("button", { name: "Log" }));
+  await user.click(screen.getByRole("button", { name: en["record.save"] }));
   await waitFor(() => expect(patched).toHaveLength(1));
   expect(patched[0]).toMatchObject({
     meeting_status: "held",
@@ -238,7 +238,7 @@ it("refreshes the History of an added or removed contact after the outcome dialo
   await user.click(
     await screen.findByRole("button", { name: "Remove Ada Open" }),
   );
-  await user.click(screen.getByRole("button", { name: "Log" }));
+  await user.click(screen.getByRole("button", { name: en["record.save"] }));
   await waitFor(() => expect(patched).toHaveLength(1));
   await waitFor(() =>
     expect(invalidated).toContainEqual(["activities", "contact", "c-ada"]),

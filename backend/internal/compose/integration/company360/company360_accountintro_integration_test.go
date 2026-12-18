@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	company360svc "github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -23,7 +23,7 @@ import (
 
 // connectedAt gives a colleague one LinkedIn connection at an account, with
 // the job title the export carries.
-func connectedAt(t *testing.T, e *integration.Env, owner, company ids.UUID, name, title string) {
+func connectedAt(t *testing.T, e *recordfixture.Env, owner, company ids.UUID, name, title string) {
 	t.Helper()
 	e.WsExec(t, `
 		INSERT INTO linkedin_connection
@@ -35,7 +35,7 @@ func connectedAt(t *testing.T, e *integration.Env, owner, company ids.UUID, name
 
 func TestAnAccountAskNamesTheFunctionAndNoConnection(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company, _ := seedRoleDeal(t, e)
 	connectedAt(t, e, e.Rep2, company, "Abbas Fawaz", "Head of IT")
@@ -63,7 +63,7 @@ func TestAnAccountAskNamesTheFunctionAndNoConnection(t *testing.T) {
 
 func TestAnAccountAskRefusesAColleagueWithNoReachThere(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company, _ := seedRoleDeal(t, e)
 	connectedAt(t, e, e.Rep2, company, "Abbas Fawaz", "Head of IT")
@@ -86,7 +86,7 @@ func TestAnAccountAskRefusesAColleagueWithNoReachThere(t *testing.T) {
 // would name the one contact behind that title.
 func TestAnAccountAskRefusesAFunctionTheReachAnswerDoesNotShow(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company, _ := seedRoleDeal(t, e)
 	connectedAt(t, e, e.Rep2, company, "Abbas Fawaz", "Head of IT")
@@ -104,7 +104,7 @@ func TestAnAccountAskRefusesAFunctionTheReachAnswerDoesNotShow(t *testing.T) {
 
 func TestAnAccountAskRefusesTheReaderAsTheirOwnIntroducer(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company, _ := seedRoleDeal(t, e)
 	connectedAt(t, e, e.Rep1, company, "Abbas Fawaz", "Head of IT")
@@ -122,7 +122,7 @@ func TestAnAccountAskRefusesTheReaderAsTheirOwnIntroducer(t *testing.T) {
 // they chose.
 func TestAFunctionWithANamedContactIsRefused(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company, _ := seedRoleDeal(t, e)
 	contact := e.SeedContact(t, "Ute Sommer", nil)

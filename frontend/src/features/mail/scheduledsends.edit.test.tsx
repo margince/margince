@@ -162,13 +162,33 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** Opens a row's menu, where Edit and Delete wait, and returns its Edit. */
+async function openEdit(
+  user: ReturnType<typeof userEvent.setup>,
+  subject: string,
+) {
+  await user.click(
+    await screen.findByRole("button", { name: `Actions for ${subject}` }),
+  );
+  return screen.findByRole("button", { name: `Edit: ${subject}` });
+}
+
 it("offers Edit on a new message and a reply, not on a marketing send", async () => {
+  const user = userEvent.setup();
   mount([NEW_MESSAGE, REPLY, MARKETING]);
-  await screen.findByText("The renewal quote");
-  expect(screen.getAllByRole("button", { name: /^Edit: / })).toHaveLength(2);
+  expect(await openEdit(user, NEW_MESSAGE.subject)).toBeVisible();
+  await user.keyboard("{Escape}");
+  expect(await openEdit(user, REPLY.subject)).toBeVisible();
+  await user.keyboard("{Escape}");
+  await user.click(
+    screen.getByRole("button", { name: `Actions for ${MARKETING.subject}` }),
+  );
   expect(
-    screen.getByRole("button", { name: "Edit: The renewal quote" }),
+    await screen.findByRole("button", { name: `Delete: ${MARKETING.subject}` }),
   ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: `Edit: ${MARKETING.subject}` }),
+  ).toBeNull();
 });
 
 /** Reschedule opens the picker, and choosing a moment sends the edited copy. */
@@ -193,9 +213,7 @@ async function reschedule(user: ReturnType<typeof userEvent.setup>) {
 it("keeps the current schedule visible while editing before saving a replacement", async () => {
   const user = userEvent.setup();
   mount([NEW_MESSAGE]);
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   const footer = await screen.findByText(/^Sends /, {
     selector: ".compose-foot-status",
   });
@@ -206,9 +224,7 @@ it("keeps the current schedule visible while editing before saving a replacement
 it("sends the edited copy once when a moment is chosen, and not again on a later render", async () => {
   const user = userEvent.setup();
   const sent = mount([NEW_MESSAGE]);
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   await user.click(
     await screen.findByRole("button", {
       name: englishCopy["compose.reschedule"],
@@ -231,9 +247,7 @@ it("sends the edited copy once when a moment is chosen, and not again on a later
 it("holds Send now and Reschedule while a recipient line keeps text that is not an address", async () => {
   const user = userEvent.setup();
   const sent = mount([NEW_MESSAGE]);
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   await user.type(await screen.findByLabelText("To"), "not-an-address{Enter}");
   const sendNow = screen.getByRole("button", {
     name: englishCopy["compose.sendNow"],
@@ -252,9 +266,7 @@ it("holds Send now and Reschedule while a recipient line keeps text that is not 
 it("sends the edited copy now on Cmd+Enter, as the footer's Send now does", async () => {
   const user = userEvent.setup();
   const sent = mount([NEW_MESSAGE]);
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   await screen.findByLabelText("Subject");
   fireEvent.keyDown(messageBox("Body"), { key: "Enter", metaKey: true });
   await waitFor(() =>
@@ -272,9 +284,7 @@ it("holds Reschedule while Send now is out", async () => {
   const sent = mount([NEW_MESSAGE], [NEW_MESSAGE], {
     "POST /emails": () => new Promise<Response>(() => undefined),
   });
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   await user.click(
     await screen.findByRole("button", { name: englishCopy["compose.sendNow"] }),
   );
@@ -289,9 +299,7 @@ it("holds Reschedule while Send now is out", async () => {
 it("opens the picker on Reschedule and sends nothing until a moment is chosen", async () => {
   const user = userEvent.setup();
   const sent = mount([NEW_MESSAGE]);
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   await user.click(
     await screen.findByRole("button", {
       name: englishCopy["compose.reschedule"],
@@ -322,9 +330,7 @@ it("opens the picker on Reschedule and sends nothing until a moment is chosen", 
 it("opens the composer on the message as it was scheduled", async () => {
   const user = userEvent.setup();
   mount([NEW_MESSAGE]);
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   expect(await screen.findByLabelText("Subject")).toHaveValue(
     "The renewal quote",
   );
@@ -336,9 +342,7 @@ it("opens the composer on the message as it was scheduled", async () => {
 it("sends the edited copy naming the original, and cancels nothing itself", async () => {
   const user = userEvent.setup();
   const sent = mount([NEW_MESSAGE]);
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   const subject = await screen.findByLabelText("Subject");
   await user.clear(subject);
   await user.type(subject, "The renewal quote, revised");
@@ -362,9 +366,7 @@ it("sends the edited copy naming the original, and cancels nothing itself", asyn
 it("sends the edited copy now without a moment, still naming the original", async () => {
   const user = userEvent.setup();
   const sent = mount([NEW_MESSAGE]);
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   await user.click(
     await screen.findByRole("button", { name: englishCopy["compose.sendNow"] }),
   );
@@ -409,9 +411,7 @@ it("keeps the composer open and says nothing was sent when the original already 
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   await user.click(
     await screen.findByRole("button", { name: englishCopy["compose.sendNow"] }),
   );
@@ -446,9 +446,7 @@ it("leaves the original waiting when the new send is refused", async () => {
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   await reschedule(user);
   await waitFor(() =>
     expect(sent.some((call) => call.key === "POST /emails")).toBe(true),
@@ -479,9 +477,7 @@ it("writes a reply again on its thread and names the old one in the send", async
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: Re: the quote" }),
-  );
+  await user.click(await openEdit(user, "Re: the quote"));
   expect(await screen.findByLabelText("Subject")).toHaveValue("Re: the quote");
   await reschedule(user);
   await waitFor(() =>
@@ -516,9 +512,7 @@ it("says so and opens nothing when the reply's thread has no record to file unde
       </LocaleProvider>
     </QueryClientProvider>,
   );
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: Re: the quote" }),
-  );
+  await user.click(await openEdit(user, "Re: the quote"));
   expect(
     await screen.findByText(/no longer available to reply to/),
   ).toBeVisible();
@@ -528,9 +522,7 @@ it("says so and opens nothing when the reply's thread has no record to file unde
 it("opens on the message's own read and keeps its markup, files and draft when saved unchanged", async () => {
   const user = userEvent.setup();
   const sent = mount([NEW_MESSAGE], [FORMATTED]);
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   const composer = within(await screen.findByRole("dialog"));
   expect(composer.getByText("quote.pdf")).toBeVisible();
   expect(composer.getByText("terms.pdf")).toBeVisible();
@@ -551,9 +543,7 @@ it("opens on the message's own read and keeps its markup, files and draft when s
 it("sends without a seeded file the reader removed", async () => {
   const user = userEvent.setup();
   const sent = mount([NEW_MESSAGE], [FORMATTED]);
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   await user.click(
     await screen.findByRole("button", { name: "Remove quote.pdf" }),
   );
@@ -574,9 +564,7 @@ it("refuses Edit for an operator reason, says why and still deletes the message"
     { ...NEW_MESSAGE, ...reason },
     { ...MARKETING, ...reason },
   ]);
-  const edit = await screen.findByRole("button", {
-    name: "Edit: The renewal quote",
-  });
+  const edit = await openEdit(user, "The renewal quote");
   expect(edit).toBeDisabled();
   expect(edit).toHaveAccessibleDescription(
     "Not editable: an edit would drop the reason you gave when scheduling it. Delete the message and schedule a new one.",
@@ -605,9 +593,7 @@ it.each([
   async (_, row) => {
     const user = userEvent.setup();
     mount([row], [{ ...row, attachments_unavailable: 1 }], THREAD_ROUTE);
-    await user.click(
-      await screen.findByRole("button", { name: `Edit: ${row.subject}` }),
-    );
+    await user.click(await openEdit(user, row.subject));
     const refusal = within(await screen.findByRole("dialog"));
     expect(
       await refusal.findByText(
@@ -626,10 +612,27 @@ it.each([
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(
-      screen.getByRole("button", { name: `Delete: ${row.subject}` }),
+      screen.getByRole("button", { name: `Actions for ${row.subject}` }),
     ).toBeEnabled();
   },
 );
+
+it("offers Delete message beside Close when a file refuses the edit, and asks before deleting", async () => {
+  const user = userEvent.setup();
+  mount([NEW_MESSAGE], [{ ...NEW_MESSAGE, attachments_unavailable: 1 }]);
+  await user.click(await openEdit(user, NEW_MESSAGE.subject));
+  const refusal = within(await screen.findByRole("dialog"));
+  await user.click(
+    await refusal.findByRole("button", {
+      name: englishCopy["sched.deleteMessage"],
+    }),
+  );
+  expect(
+    await screen.findByRole("button", {
+      name: englishCopy["sched.deleteConfirm"],
+    }),
+  ).toBeVisible();
+});
 
 it("offers a retry when the message's own read fails, and opens once it lands", async () => {
   const user = userEvent.setup();
@@ -648,9 +651,7 @@ it("offers a retry when the message's own read fails, and opens once it lands", 
         : jsonResponse(NEW_MESSAGE);
     },
   });
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   const failed = within(await screen.findByRole("dialog"));
   expect(await failed.findByText(englishCopy["common.error"])).toBeVisible();
   await user.click(failed.getByRole("button", { name: "Retry" }));
@@ -668,9 +669,7 @@ it("holds the composer in a loading state until the message's own read lands", a
         land = resolve;
       }),
   });
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   const loading = within(await screen.findByRole("dialog"));
   expect(
     loading.getByText(englishCopy["sched.editLoading"]),
@@ -691,9 +690,7 @@ it("opens a reply whose thread answers before the message's own read does", asyn
         land = resolve;
       }),
   });
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: Re: the quote" }),
-  );
+  await user.click(await openEdit(user, "Re: the quote"));
   await settled(REPLY);
   land(jsonResponse(REPLY));
   expect(await screen.findByLabelText("Subject")).toHaveValue("Re: the quote");
@@ -713,9 +710,7 @@ it.each([
   async (_, row, change) => {
     const user = userEvent.setup();
     const sent = mount([row], [{ ...row, ...change }], THREAD_ROUTE);
-    await user.click(
-      await screen.findByRole("button", { name: `Edit: ${row.subject}` }),
-    );
+    await user.click(await openEdit(user, row.subject));
     const refusal = within(await screen.findByRole("dialog"));
     expect(
       await refusal.findByText(englishCopy["sched.editStale.title"]),
@@ -744,9 +739,7 @@ it("reads a message whose own read answers 404 as changed, not as a failed load"
         },
       ),
   });
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-  );
+  await user.click(await openEdit(user, "The renewal quote"));
   const refusal = within(await screen.findByRole("dialog"));
   expect(
     await refusal.findByText(englishCopy["sched.editStale.title"]),
@@ -756,6 +749,15 @@ it("reads a message whose own read answers 404 as changed, not as a failed load"
     expect(
       sent.filter((call) => call.key === "GET /scheduled-sends"),
     ).toHaveLength(2),
+  );
+  await user.click(
+    refusal.getByRole("button", { name: englishCopy["sched.reloadList"] }),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() =>
+    expect(
+      sent.filter((call) => call.key === "GET /scheduled-sends"),
+    ).toHaveLength(3),
   );
 });
 
@@ -786,9 +788,7 @@ it.each([
         return reads === 1 ? jsonResponse(NEW_MESSAGE) : later();
       },
     });
-    await user.click(
-      await screen.findByRole("button", { name: "Edit: The renewal quote" }),
-    );
+    await user.click(await openEdit(user, "The renewal quote"));
     const subject = await screen.findByLabelText("Subject");
     await user.type(subject, ", revised");
     await act(() =>
@@ -820,9 +820,7 @@ it("holds the loading state for a reply whose own read lands before its thread",
         answer = resolve;
       }),
   });
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: Re: the quote" }),
-  );
+  await user.click(await openEdit(user, "Re: the quote"));
   await waitFor(() =>
     expect(client.getQueryState(["scheduled-sends", REPLY.id])?.status).toBe(
       "success",
@@ -851,10 +849,7 @@ it("opens a closed and reopened edit from a fresh read of the message", async ()
       );
     },
   });
-  const edit = await screen.findByRole("button", {
-    name: "Edit: The renewal quote",
-  });
-  await user.click(edit);
+  await user.click(await openEdit(user, "The renewal quote"));
   expect(await screen.findByLabelText("Subject")).toHaveValue(
     "The renewal quote",
   );
@@ -862,7 +857,7 @@ it("opens a closed and reopened edit from a fresh read of the message", async ()
     within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }),
   );
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  await user.click(edit);
+  await user.click(await openEdit(user, "The renewal quote"));
   expect(await screen.findByLabelText("Subject")).toHaveValue(
     "The renewal quote, moved",
   );
@@ -890,9 +885,7 @@ it("keeps a reply waiting on its thread when a later read of the message fails",
         answer = resolve;
       }),
   });
-  await user.click(
-    await screen.findByRole("button", { name: "Edit: Re: the quote" }),
-  );
+  await user.click(await openEdit(user, "Re: the quote"));
   await waitFor(() =>
     expect(client.getQueryState(["scheduled-sends", REPLY.id])?.status).toBe(
       "success",

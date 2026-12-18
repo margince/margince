@@ -18,7 +18,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/importscopes"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -62,14 +62,14 @@ func twoCompanies(t *testing.T) companyEnv {
 	return c
 }
 
-func exec(t *testing.T, e *integration.SearchEnv, sql string, args ...any) {
+func exec(t *testing.T, e *testworkspace.TwoTeams, sql string, args ...any) {
 	t.Helper()
 	if _, err := e.Owner.Exec(context.Background(), sql, args...); err != nil {
 		t.Fatalf("%s: %v", sql, err)
 	}
 }
 
-func partnerContact(t *testing.T, e *integration.SearchEnv, address string) ids.UUID {
+func partnerContact(t *testing.T, e *testworkspace.TwoTeams, address string) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
 	exec(t, e, `INSERT INTO contact (id, full_name, source, captured_by) VALUES ($1, $2, 'manual', 'human:x')`, id, address)
@@ -78,7 +78,7 @@ func partnerContact(t *testing.T, e *integration.SearchEnv, address string) ids.
 }
 
 // guardAs reads the send guard's answer for business correspondence as one member.
-func guardAs(t *testing.T, e *integration.SearchEnv, user, contact ids.UUID) (verdict, reason string) {
+func guardAs(t *testing.T, e *testworkspace.TwoTeams, user, contact ids.UUID) (verdict, reason string) {
 	t.Helper()
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
@@ -102,14 +102,14 @@ func guardAs(t *testing.T, e *integration.SearchEnv, user, contact ids.UUID) (ve
 	return "", ""
 }
 
-func requireGuard(t *testing.T, e *integration.SearchEnv, user, contact ids.UUID, who, want string) {
+func requireGuard(t *testing.T, e *testworkspace.TwoTeams, user, contact ids.UUID, who, want string) {
 	t.Helper()
 	if got, reason := guardAs(t, e, user, contact); got != want {
 		t.Fatalf("%s: guard = %s (%s), want %s", who, got, reason, want)
 	}
 }
 
-func importCompany(t *testing.T, e *integration.SearchEnv, contact ids.UUID) *ids.UUID {
+func importCompany(t *testing.T, e *testworkspace.TwoTeams, contact ids.UUID) *ids.UUID {
 	t.Helper()
 	var entity *ids.UUID
 	if err := e.Owner.QueryRow(context.Background(), `SELECT i.legal_entity_id FROM capture_import i
@@ -120,7 +120,7 @@ func importCompany(t *testing.T, e *integration.SearchEnv, contact ids.UUID) *id
 }
 
 // scopeOlderImports is the data task's write, run as the system.
-func scopeOlderImports(t *testing.T, e *integration.SearchEnv) int {
+func scopeOlderImports(t *testing.T, e *testworkspace.TwoTeams) int {
 	t.Helper()
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	var scoped []ids.UUID

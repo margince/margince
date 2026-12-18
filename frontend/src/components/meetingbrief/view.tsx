@@ -87,6 +87,7 @@ export function MeetingBriefView({
   formatStart?: (
     utcIso: string,
     precision: components["schemas"]["OccurredPrecision"],
+    now: Date,
   ) => string;
 }>) {
   const t = useT();

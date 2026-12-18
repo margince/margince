@@ -9,7 +9,8 @@ import {
   meRoute,
   StoryProviders,
 } from "../testing/story-utils";
-import { HeldMeetingsList } from "./meetingsheld";
+import { MeetingRow } from "./meetingrows";
+import { HeldMeetingsList, PastMeetingRow } from "./meetingsheld";
 
 type Activity = components["schemas"]["Activity"];
 
@@ -37,10 +38,23 @@ const held: Activity = {
 const meta: Meta<typeof HeldMeetingsList> = {
   title: "Records/Contact 360/Held meetings",
   component: HeldMeetingsList,
-  args: { verbs: () => null },
+  args: {
+    row: (meeting) => (
+      <PastMeetingRow
+        key={meeting.id}
+        activity={meeting}
+        faces={[{ name: "Lena Fischer", identity: "u-host" }]}
+        invalidateKeys={[]}
+        onAnswered={() => undefined}
+        brief={null}
+      />
+    ),
+  },
   decorators: [
     (Story) => {
-      installFetchStub({ "GET /me": meRoute({ activity: ["read"] }) });
+      installFetchStub({
+        "GET /me": meRoute({ activity: ["read", "update"] }),
+      });
       return (
         <StoryProviders>
           <CompanyZoneProvider zone={RECORD_ZONE}>
@@ -74,3 +88,56 @@ export const DayOnly: Story = {
 };
 
 export const DayOnlyPhone: Story = { ...DayOnly, tags: ["uat-phone"] };
+
+// What became of each one, on its tile and in its badge. One held with notes,
+// one owing its outcome, a no-show and one called off by them.
+const OUTCOMES: Activity[] = [
+  {
+    ...held,
+    writable: true,
+    meeting_notes:
+      "Agreed the pilot runs at Site 2 first, with the retrofit crew from Hamburg.\n\nNext: pricing.",
+  },
+  {
+    ...held,
+    id: "0198f011-dddd-7000-8000-000000000003",
+    subject: "Lunch with Alice",
+    occurred_at: "2026-09-14T11:00:00Z",
+    meeting_status: "booked",
+    awaiting_outcome: true,
+    writable: true,
+  },
+  {
+    ...held,
+    id: "0198f011-dddd-7000-8000-000000000004",
+    subject: "Intro call",
+    occurred_at: "2026-08-12T08:00:00Z",
+    meeting_status: "no_show",
+  },
+  {
+    ...held,
+    id: "0198f011-dddd-7000-8000-000000000005",
+    subject:
+      "Steering committee: retrofit rollout across the three northern plants, with the budget owners and the site leads",
+    occurred_at: "2026-08-03T08:00:00Z",
+    meeting_status: "canceled",
+    meeting_canceled_by: "them",
+  },
+];
+
+export const Outcomes: Story = { args: { held: OUTCOMES } };
+
+export const OutcomesDark: Story = {
+  ...Outcomes,
+  globals: { theme: "dark" },
+};
+
+export const OutcomesPhone: Story = { ...Outcomes, tags: ["uat-phone"] };
+
+/** A row the reader may discover but not read: no menu, no verb. */
+export const Withheld: Story = {
+  args: {
+    held: [{ ...held, content_state: "withheld", subject: undefined }],
+    row: (meeting) => <MeetingRow key={meeting.id} activity={meeting} />,
+  },
+};

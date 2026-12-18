@@ -54,7 +54,7 @@ func leadCitations(lead contacts.HomeLead) []ids.UUID {
 }
 
 // Hydrate citations through the timeline's own permission and content checks.
-func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []contacts.HomeLead, now time.Time) error {
+func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []contacts.HomeLead, now time.Time, openTasks map[string]bool) error {
 	links := make(map[string]contacts.HomeLead)
 	for _, lead := range leads {
 		if len(lead.ActivityIDs) > 0 || lead.UpcomingMeeting != nil {
@@ -73,12 +73,26 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 	if len(keys) == 0 {
 		return nil
 	}
+	touches, err := readTouches(ctx, tx, in, keys, now)
+	if err != nil {
+		return err
+	}
+	for i := range in.Facts {
+		if f := &in.Facts[i]; f.Kind == leadKind {
+			addLeadEntries(f, links[f.Record], touches, now, openTasks)
+		}
+	}
+	return nil
+}
+
+// readTouches reads the cited touches in pages and names each as a subject.
+func readTouches(ctx context.Context, tx pgx.Tx, in *homereview.Input, keys []ids.ActivityID, now time.Time) (map[ids.UUID]crmcontracts.Activity, error) {
 	touches := make(map[ids.UUID]crmcontracts.Activity)
 	for len(keys) > 0 {
 		count := min(200, len(keys))
-		rows, _, err := activities.ListActivitiesTx(ctx, tx, activities.ListActivitiesInput{IDs: keys[:count], Limit: &count, AsOf: &now, AuthorsOnly: true})
+		rows, _, err := activities.ListActivitiesTx(ctx, tx, activities.ListActivitiesInput{IDs: keys[:count], Limit: &count, AsOf: &now, FactsOnly: true})
 		if err != nil {
-			return err
+			return nil, err
 		}
 		for _, a := range rows {
 			id := ids.UUID(a.Id)
@@ -87,28 +101,30 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 		}
 		keys = keys[count:]
 	}
-	appendLeadTouches(in.Facts, links, touches)
-	return nil
+	return touches, nil
 }
 
-func appendLeadTouches(facts []homereview.Fact, links map[string]contacts.HomeLead, touches map[ids.UUID]crmcontracts.Activity) {
-	for i := range facts {
-		f := &facts[i]
-		if f.Kind != leadKind {
+// addLeadEntries gives a lead fact its touches, the buyer's own words as evidence.
+func addLeadEntries(f *homereview.Fact, lead contacts.HomeLead, touches map[ids.UUID]crmcontracts.Activity, now time.Time, openTasks map[string]bool) {
+	for _, id := range lead.ActivityIDs {
+		a, ok := touches[id]
+		if !ok {
 			continue
 		}
-		var b strings.Builder
-		b.WriteString(f.Summary)
-		for _, id := range links[f.Record].ActivityIDs {
-			if a, ok := touches[id]; ok {
-				if meeting := links[f.Record].UpcomingMeeting; meeting != nil && id == *meeting {
-					b.WriteString("\nUpcoming booking only")
-					a.Body = bookingDescription(a.Body)
-				}
-				appendTouch(&b, f, a, slices.Contains(links[f.Record].InboundIDs, id))
-			}
+		role := touchText
+		if slices.Contains(lead.InboundIDs, id) {
+			role = touchBuyer
 		}
-		f.Summary = b.String()
+		booking := lead.UpcomingMeeting != nil && id == *lead.UpcomingMeeting
+		if booking {
+			a.Body = bookingDescription(a.Body)
+		}
+		entry := touchEntry(f, a, roleIn(openTasks, a, role), now.Location())
+		entry.Open = justHeld(a, now)
+		if booking {
+			entry.Head += ", upcoming booking only"
+		}
+		f.Entries = append(f.Entries, entry)
 	}
 }
 
@@ -170,15 +186,9 @@ func applyLeadReview(ctx context.Context, tx pgx.Tx, leads []crmcontracts.Lead) 
 	if err != nil {
 		return err
 	}
-	adviseLeads(leads, reasons, changed, result.Reader)
-	return nil
-}
-
-// Advice drawn from evidence that changed since the review is withheld.
-func adviseLeads(leads []crmcontracts.Lead, reasons map[string]homereview.Decision, changed map[ids.UUID]bool, reader string) {
 	for i := range leads {
 		l := &leads[i]
-		if !canShowLeadAdvice(l, reader) {
+		if !canShowLeadAdvice(l, result.Reader) {
 			continue
 		}
 		if d, found := reasons[l.Id.String()]; found && !changed[ids.UUID(l.Id)] {
@@ -191,4 +201,5 @@ func adviseLeads(leads []crmcontracts.Lead, reasons map[string]homereview.Decisi
 			}
 		}
 	}
+	return nil
 }

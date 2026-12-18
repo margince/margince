@@ -137,13 +137,22 @@ export const WithheldMarginTier: Story = {
   },
 };
 
+// The second partner's tier is withheld from this seat, so its cell says so.
 export const PartnersList: Story = {
   render: () => {
     installFetchStub({
       "GET /me": meRoute(READS_RECORDS),
       "GET /partners": () =>
         jsonResponse({
-          data: [partner, { ...partner, company_id: "o-2" }],
+          data: [
+            partner,
+            {
+              ...partner,
+              company_id: "o-2",
+              margin_tier: null,
+              masked_fields: ["margin_tier"],
+            },
+          ],
           page: { next_cursor: null, has_more: false },
         }),
     });

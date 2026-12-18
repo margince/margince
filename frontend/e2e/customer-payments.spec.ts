@@ -40,6 +40,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(
         page.getByRole("heading", { name: "Ledger accounts" }),
       ).toHaveCount(0);
+      // The customers sit folded under their count until it is opened.
+      await page
+        .getByText(de["payments.customers_one"].replace("{count}", "1"), {
+          exact: true,
+        })
+        .click();
       await expect(page.getByRole("link", { name: "Acme" })).toHaveAttribute(
         "href",
         /\/finance$/,

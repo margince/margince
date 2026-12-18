@@ -1,86 +1,85 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { ArrowRight } from "lucide-react";
 import {
-  type Dispatch,
-  type SetStateAction,
-  useCallback,
+  type RefObject,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
 } from "react";
+import { Button } from "../../design-system/atoms";
 import { RecordTabs } from "../../design-system/recordtabs";
-import { formatNumber } from "../../format/format";
-import { useNow } from "../../format/now";
-import { useLocale, usePlural, useT } from "../../i18n";
-import {
-  type HomeDealRow,
-  type HomeDeals,
-  useHomeDeals,
-} from "../../lib/homedeals";
+import { useT } from "../../i18n";
 import { markJourney } from "../../lib/journeymarks";
+import { replaceDial, useUrlParams } from "../../lib/urlstate";
+import { WORKLIST_VIEW_PARAM } from "../../lib/worklistrouting";
 import {
-  replaceDial,
-  useAddressWriters,
-  useUrlParams,
-} from "../../lib/urlstate";
-import { useViewerZone } from "../../lib/viewerzone";
+  DailyEmptyTab,
+  DailyLeftPane,
+  DailyRoundHead,
+  DrawerFoot,
+} from "./daily.drawer";
+import { beginRound, type Round } from "./daily.round";
 import {
-  QUEUE_ITEM_PARAM,
-  WORKLIST_VIEW_PARAM,
-} from "../../lib/worklistrouting";
+  type DrawerPlace,
+  TASK_KEY,
+  useDrawerPlace,
+  useKeepRow,
+} from "./home.drawerplace";
+import {
+  type DrawerRead,
+  type DrawerView,
+  type ListView,
+  rowsOf,
+  useDrawerRead,
+} from "./home.drawerread";
 import { useAnnounceOutcome } from "./home.outcome.announce";
 import { HomeOutcomeLog } from "./home.outcome.receipt";
 import { useLeaveCall } from "./home.pinned";
-import { type PinnedPanel, usePinnedPanel } from "./home.pinnedpanel";
-import { buildQueue, isDecision, type QueueEntry } from "./home.queue";
+import type { PinnedPanel } from "./home.pinnedpanel";
+import type { QueueEntry } from "./home.queue";
 import { HomeQueueList } from "./home.queuelist";
 import { HomeSystem } from "./home.system";
 import { FocusPane } from "./home.workpane";
 import "./home.drawer.css";
 
-export type DrawerView = "today" | "decisions" | "system";
+export type { DrawerView } from "./home.drawerread";
 
-/** The tab the address names; anything else is Today. */
+const LISTS: readonly ListView[] = [
+  "focus",
+  "today",
+  "deals",
+  "leads",
+  "decisions",
+  "waiting",
+];
+
+const VIEWS: readonly DrawerView[] = [...LISTS, "system"];
+
+/** The tab the address names, reading an older filter as its tab; anything else is Today. */
 export function drawerViewOf(params: ReadonlyMap<string, string>): DrawerView {
   const asked = params.get(WORKLIST_VIEW_PARAM);
-  if (params.get("filter") === "system") return "system";
-  return asked === "decisions" || asked === "system" ? asked : "today";
+  const filter = params.get("filter");
+  if (filter === "system" || filter === "decisions") return filter;
+  return VIEWS.find((view) => view === asked) ?? "today";
 }
 
-/** The queue as the drawer holds it, from Home's own read: opening it asks for nothing. */
-function useQueue() {
-  const query = useHomeDeals();
-  const { locale } = useLocale();
-  const zone = useViewerZone();
-  const now = useNow(60_000);
-  const data = query.data;
-  const queue = useMemo(
-    () => buildQueue(data, now, locale, zone),
-    [data, now, locale, zone],
-  );
-  // A cache patch moves dataUpdatedAt, so the age comes from the server's own read time.
-  const staleSince =
-    query.isRefetchError && data ? Date.parse(data.as_of) : undefined;
-  return { data, queue, now, pending: query.isPending, staleSince };
-}
-
-/** Today, Decisions and System, each with how many it holds. */
+/** Focus, Today, Deals, Leads, Decisions, Waiting and System, each with how many it holds. */
 export function HomeDrawerTabs() {
   const t = useT();
   const [params] = useUrlParams();
-  const { data, queue } = useQueue();
+  const read = useDrawerRead();
+  const { data } = read;
   const view = drawerViewOf(params);
   const leaveCall = useLeaveCall();
   const issues = data?.system.issues.length ?? 0;
   // A System read that did not answer in full keeps its tab, so it is not
   // taken for a clear one.
-  const options: readonly DrawerView[] =
-    issues > 0 || (data && data.system.state.state !== "loaded")
-      ? ["today", "decisions", "system"]
-      : ["today", "decisions"];
+  const system = issues > 0 || (data && data.system.state.state !== "loaded");
+  const options = system ? [...LISTS, "system" as const] : LISTS;
+  const count = (list: ListView) => rowsOf(list, read).length;
   return (
     <RecordTabs
       options={options}
@@ -91,13 +90,21 @@ export function HomeDrawerTabs() {
       }}
       label={t("worklist.view.label")}
       labels={{
+        focus: t("daily.drawer.focus"),
         today: t("worklist.view.today"),
+        deals: t("daily.drawer.deals"),
+        leads: t("daily.drawer.leads"),
         decisions: t("worklist.view.decisions"),
+        waiting: t("daily.drawer.waiting"),
         system: t("worklist.view.system"),
       }}
       counts={{
-        today: queue.length,
-        decisions: queue.filter(isDecision).length,
+        focus: count("focus"),
+        today: count("today"),
+        deals: count("deals"),
+        leads: count("leads"),
+        decisions: count("decisions"),
+        waiting: count("waiting"),
         system: issues,
       }}
     />
@@ -117,8 +124,6 @@ function arrowStep(event: KeyboardEvent, drawer: HTMLElement | null): number {
   return event.key === "ArrowDown" ? 1 : -1;
 }
 
-const TASK_KEY = "task:";
-
 const TYPING = "input, textarea, select, [contenteditable='true']";
 
 /**
@@ -131,87 +136,11 @@ export function HomeDrawerBody({
 }: Readonly<{
   view: DrawerView;
 }>) {
-  if (view === "system") return <HomeSystem />;
-  return <HomeQueue view={view} />;
-}
-
-/**
- * The entry a Home row that opened the drawer named in the address. It is read
- * once and then taken off the address. It is a row of the queue (selected, on
- * the item's step) or a deal that waits (shown separately, no queue row marked).
- */
-function useAskedEntry(shown: readonly QueueEntry[]) {
   const [params] = useUrlParams();
-  const { replaceDial: replace } = useAddressWriters();
-  const live = params.get(QUEUE_ITEM_PARAM) ?? null;
-  const [asked] = useState(() => live);
-  useEffect(() => {
-    if (live !== null) replace(QUEUE_ITEM_PARAM, undefined);
-  }, [live, replace]);
-  return { asked, live, inQueue: shown.some((entry) => entry.key === asked) };
-}
-
-/**
- * A link followed while the drawer is open asks for an item after the first
- * draw. The first request is the initial state. A new one is taken while
- * rendering, as the row that leaves the queue is.
- */
-function useLaterRequest(
-  asked: string | null,
-  live: string | null,
-  take: (key: string) => void,
-) {
-  const [handled, setHandled] = useState(asked);
-  if (live === handled) return;
-  setHandled(live);
-  if (live !== null) take(live);
-}
-
-/**
- * What a Home row or link asked the drawer to show that the queue does not
- * hold: a deal that waits, or a task.
- */
-function unlistedView(
-  shown: readonly QueueEntry[],
-  data: HomeDeals | undefined,
-  viewKey: string | null,
-): Readonly<{ viewed?: HomeDealRow; viewedTask?: string }> {
-  if (viewKey === null || shown.some((entry) => entry.key === viewKey)) {
-    return {};
-  }
-  if (viewKey.startsWith(TASK_KEY)) {
-    return { viewedTask: viewKey.slice(TASK_KEY.length) };
-  }
-  return { viewed: data?.deals.find((deal) => `deal:${deal.id}` === viewKey) };
-}
-
-/**
- * The selected row. When a row leaves the queue, the row that took its place is
- * selected, so the next call is in front of the seller. While the panel is held
- * on a row that left, no other row is selected.
- */
-function useSelection(
-  shown: readonly QueueEntry[],
-  picked: string | null,
-  held: boolean,
-  setPicked: (key: string) => void,
-) {
-  const [place, setPlace] = useState(0);
-  const found = shown.findIndex((entry) => entry.key === picked);
-  if (found >= 0 && found !== place) setPlace(found);
-  const gone = found < 0 && held;
-  const at =
-    found >= 0 ? found : Math.min(picked ? place : 0, shown.length - 1);
-  // The row that took a finished one's place keeps the panel, also when the
-  // finished one is listed again with another state.
-  const next = picked !== null && found < 0 && !held ? shown[at] : undefined;
-  if (next) setPicked(next.key);
-  // The row in a held row's place is the next one down, not the one after it.
-  const beside = useCallback(
-    (step: number) => shown[gone && step > 0 ? at : at + step],
-    [shown, at, gone],
-  );
-  return { selected: gone ? undefined : shown[at], beside };
+  if (view === "system") return <HomeSystem />;
+  // The list is the tab the tabs mark, so the two never disagree.
+  const listed = drawerViewOf(params);
+  return <HomeQueue view={listed === "system" ? "today" : listed} />;
 }
 
 /**
@@ -223,7 +152,7 @@ function useSelection(
 function afterSend(
   panel: PinnedPanel,
   beside: (step: number) => QueueEntry | undefined,
-  setPicked: Dispatch<SetStateAction<string | null>>,
+  setPicked: DrawerPlace["setPicked"],
 ) {
   return () => {
     panel.sent();
@@ -234,105 +163,143 @@ function afterSend(
   };
 }
 
-/**
- * A request made before the queue was read holds as a view until its row
- * arrives. Once the row is listed it is the selected row, as if picked.
- */
-function useArrivedRow(
-  shown: readonly QueueEntry[],
-  viewKey: string | null,
-  setPicked: (key: string) => void,
-  setViewKey: (key: string | null) => void,
-): boolean {
-  const arrived = viewKey !== null && shown.some((e) => e.key === viewKey);
-  if (arrived) {
-    setPicked(viewKey);
-    setViewKey(null);
-  }
-  return arrived;
-}
-
-/** What the drawer shows on its first draw: the asked row picked, or held as a view. */
-function firstState(asked: string | null, inQueue: boolean) {
-  return {
-    picked: inQueue ? asked : null,
-    viewKey: asked !== null && !inQueue ? asked : null,
-    step: asked !== null ? ("detail" as const) : ("queue" as const),
+/** A draft starts on the reader's press, for the row the panel shows. */
+function startOn(panel: PinnedPanel, selected: QueueEntry | undefined) {
+  return (generate: boolean) => {
+    if (selected) panel.startDraft(selected, generate);
   };
 }
 
-function HomeQueue({
-  view,
+/** Skip leaves the row as it is and moves on; nothing is marked done. */
+function DrawerSkip({
+  shown,
+  next,
+  onSkip,
 }: Readonly<{
-  view: Exclude<DrawerView, "system">;
+  shown: boolean;
+  next: QueueEntry | undefined;
+  onSkip: (next: QueueEntry) => void;
 }>) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const { data, queue, now, staleSince } = useQueue();
-  const shown = view === "decisions" ? queue.filter(isDecision) : queue;
-  const { asked, live, inQueue } = useAskedEntry(shown);
-  const first = firstState(asked, inQueue);
-  const [picked, setPicked] = useState<string | null>(first.picked);
-  const [viewKey, setViewKey] = useState<string | null>(first.viewKey);
-  const [step, setStep] = useState<"queue" | "detail">(first.step);
-  const arrived = useArrivedRow(shown, viewKey, setPicked, setViewKey);
-  const { viewed, viewedTask } = unlistedView(
-    shown,
-    data,
-    arrived ? null : viewKey,
+  if (!shown) return null;
+  return (
+    <div className="home-drawer-skip">
+      <Button
+        variant="link"
+        disabled={!next}
+        onClick={() => next && onSkip(next)}
+      >
+        {t("daily.drawer.skip")}
+        <ArrowRight aria-hidden="true" />
+      </Button>
+      <span className="t-caption">{t("daily.drawer.keys")}</span>
+    </div>
   );
-  const panel = usePinnedPanel(asked, view);
-  const { pinned, leave } = panel;
-  // A deal's task is that task's view: a queue row where it is one, else view mode.
-  const show = (key: string) => {
-    const inList = shown.some((entry) => entry.key === key);
-    setViewKey(inList ? null : key);
-    if (inList) setPicked(key);
-    setStep("detail");
-  };
-  const showTask = (id: string) => {
-    leave();
-    show(`${TASK_KEY}${id}`);
-  };
-  useLaterRequest(asked, live, (key) => {
-    panel.leaveDraft();
-    show(key);
-  });
-  const root = useRef<HTMLDivElement>(null);
-  const viewing = viewed !== undefined || viewedTask !== undefined;
-  const held = viewing ? null : pinned;
-  if (held && picked !== held.key) setPicked(held.key);
-  // The asked row is the selection in the render it arrives in. While an asked
-  // item cannot be shown yet, no row is selected. That stops a draft starting
-  // for the first row in its place.
-  const asking = viewKey !== null && !arrived && !viewing;
-  const { selected: chosen, beside } = useSelection(
-    shown,
-    arrived ? viewKey : picked,
-    held !== null,
-    setPicked,
+}
+
+type DailyShows = "missing" | "left" | "empty" | undefined;
+
+/** What the Daily drawer's panel says instead of a row, if anything. */
+function dailyPanelOf({
+  missing,
+  left,
+  empty,
+  view,
+  today,
+}: Readonly<{
+  missing: boolean;
+  left: boolean;
+  empty: boolean;
+  view: ListView;
+  /** How many rows Today lists. */
+  today: number;
+}>): DailyShows {
+  if (missing) return "missing";
+  if (left) return "left";
+  // An empty tab beside an empty Today is the clear day the shared panel says.
+  return empty && view !== "today" && today > 0 ? "empty" : undefined;
+}
+
+function DailyPanel({
+  show,
+  view,
+  gone,
+  next,
+  round,
+  nextRound,
+  today,
+  onPick,
+  onBack,
+  onStartRound,
+}: Readonly<{
+  show: DailyShows;
+  view: ListView;
+  gone: QueueEntry | undefined;
+  next: QueueEntry | undefined;
+  round: Round;
+  nextRound: number;
+  today: number;
+  onPick: (entry: QueueEntry) => void;
+  onBack: () => void;
+  onStartRound: () => void;
+}>) {
+  if (show === "missing" || show === "left") {
+    return (
+      <DailyLeftPane entry={gone} next={next} onNext={onPick} onBack={onBack} />
+    );
+  }
+  if (show !== "empty" || view === "today") return null;
+  return (
+    <DailyEmptyTab
+      view={view}
+      round={round}
+      nextRound={nextRound}
+      today={today}
+      onStartRound={onStartRound}
+      onToday={() => replaceDial(WORKLIST_VIEW_PARAM, undefined)}
+    />
   );
-  const selected = asking ? undefined : chosen;
-  if (!held && !viewing && selected) panel.startDraft(selected);
-  // The drawer is drawn: the benchmark reads how long that took from the press.
+}
+
+/** Opening Focus begins its round from the day's proposal, once. */
+function useBeginRound(
+  on: boolean,
+  round: Round,
+  proposal: readonly string[],
+  day: string,
+) {
+  const begin = on && !round.begun && proposal.length > 0;
+  useEffect(() => {
+    if (begin) beginRound(day, proposal);
+  }, [begin, day, proposal]);
+}
+
+/** The drawer is drawn: the benchmark reads how long that took from the press. */
+function useDrawnMark() {
   useLayoutEffect(() => {
     const frame = requestAnimationFrame(() => markJourney("home:drawer"));
     return () => cancelAnimationFrame(frame);
   }, []);
-  // The arrows act only while the drawer is the top dialog. A key pressed in a
-  // dialog opened above it (a task, a decision) belongs to that dialog. The
-  // listener is swapped before paint, so a key acts on the queue as drawn.
+}
+
+/**
+ * The arrows act only while the drawer is the top dialog. A key pressed in a
+ * dialog opened above it (a task, a decision) belongs to that dialog. The
+ * listener is swapped before paint, so a key acts on the queue as drawn.
+ */
+function useArrowKeys(
+  root: RefObject<HTMLElement | null>,
+  place: DrawerPlace,
+  go: (key: string) => void,
+) {
+  const { beside, selected, viewed } = place;
   useLayoutEffect(() => {
     const move = (event: KeyboardEvent) => {
       const step = arrowStep(event, root.current);
-      if (step === 0) return;
-      const next = viewed ? selected : beside(step);
+      const next = step === 0 ? undefined : viewed ? selected : beside(step);
       if (!next) return;
       event.preventDefault();
-      leave();
-      setViewKey(null);
-      setPicked(next.key);
+      go(next.key);
       requestAnimationFrame(() =>
         root.current
           ?.querySelector<HTMLElement>(`[data-key="${CSS.escape(next.key)}"]`)
@@ -341,22 +308,40 @@ function HomeQueue({
     };
     document.addEventListener("keydown", move);
     return () => document.removeEventListener("keydown", move);
-  }, [beside, leave, selected, viewed]);
-  useAnnounceOutcome(shown, selected, root);
-  // On a phone the queue is hidden while the item shows, and a hidden list
-  // forgets its place. Back puts the place and the selected row's focus back.
+  }, [root, beside, selected, viewed, go]);
+}
+
+/**
+ * On a phone the list and the item are two steps, and a hidden list forgets
+ * its place. Back puts the place and the selected row's focus back.
+ */
+function usePhoneSteps(
+  root: RefObject<HTMLElement | null>,
+  place: DrawerPlace,
+) {
+  const { panel, held, setPicked, setViewKey, setStep } = place;
   const queueTop = useRef(0);
   const queueEl = () => root.current?.querySelector<HTMLElement>(".home-queue");
   const open = (entry: QueueEntry) => {
     queueTop.current = queueEl()?.scrollTop ?? 0;
-    if (entry.key !== held?.key) leave();
+    if (entry.key !== held?.key) panel.leave();
     setViewKey(null);
     setPicked(entry.key);
     setStep("detail");
+    // The row pressed is hidden now, so focus goes to the item it opened.
+    requestAnimationFrame(() =>
+      root.current
+        ?.querySelector<HTMLElement>(
+          '.home-focus h2[tabindex="-1"], .home-focus-back',
+        )
+        ?.focus({ preventScroll: true }),
+    );
   };
   const back = () => {
-    leave();
+    panel.leave();
     setViewKey(null);
+    // A row that left is let go, so the list says what it holds now.
+    if (place.left) setPicked(null);
     setStep("queue");
     requestAnimationFrame(() => {
       const list = queueEl();
@@ -366,51 +351,141 @@ function HomeQueue({
         ?.focus({ preventScroll: true });
     });
   };
+  return { open, back };
+}
+
+/** A listed deal the day's queue leaves out, such as one in Waiting: Home's view of it, with no mail to start. */
+function outsideDeal(
+  selected: QueueEntry | undefined,
+  queue: readonly QueueEntry[],
+) {
+  if (selected?.kind !== "deal" || selected.reviewAction === "check")
+    return undefined;
+  return queue.some((entry) => entry.key === selected.key)
+    ? undefined
+    : selected.deal;
+}
+
+/** The panel beside the list: the selected row, or what the tab says in its place. */
+function QueuePanel({
+  view,
+  read,
+  shown,
+  place,
+  shows,
+  onPick,
+  onBack,
+}: Readonly<{
+  view: ListView;
+  read: DrawerRead;
+  shown: readonly QueueEntry[];
+  place: DrawerPlace;
+  shows: DailyShows;
+  onPick: (entry: QueueEntry) => void;
+  onBack: () => void;
+}>) {
+  const { data, queue, now, staleSince, round, proposal, day } = read;
+  const { panel, held, selected, beside, missing } = place;
+  const showTask = (id: string) => {
+    panel.leave();
+    place.show(`${TASK_KEY}${id}`);
+  };
+  return (
+    <FocusPane
+      instead={
+        shows ? (
+          <DailyPanel
+            show={shows}
+            view={view}
+            gone={missing ? undefined : place.lastShown}
+            next={missing ? shown[0] : (beside(1) ?? beside(-1))}
+            round={round}
+            nextRound={proposal.length}
+            today={queue.length}
+            onPick={onPick}
+            onBack={onBack}
+            onStartRound={() => beginRound(day, proposal)}
+          />
+        ) : undefined
+      }
+      viewed={place.viewed ?? outsideDeal(selected, queue)}
+      viewedTask={place.viewedTask}
+      selected={selected}
+      panel={panel}
+      held={held}
+      onSent={afterSend(panel, beside, place.setPicked)}
+      data={data}
+      staleSince={staleSince}
+      queue={queue}
+      now={now}
+      onBack={onBack}
+      onOpenTask={showTask}
+      onStartDraft={startOn(panel, selected)}
+    />
+  );
+}
+
+function HomeQueue({ view }: Readonly<{ view: ListView }>) {
+  const read = useDrawerRead();
+  const { queue, waiting, round, proposal, day } = read;
+  const shown = rowsOf(view, read);
+  const known = useMemo(() => [...queue, ...waiting], [queue, waiting]);
+  const place = useDrawerPlace(view, shown, known, read.data);
+  const { panel, held, selected, viewing, setPicked, setViewKey } = place;
+  const root = useRef<HTMLDivElement>(null);
+  useBeginRound(view === "focus", round, proposal, day);
+  useDrawnMark();
+  const go = (key: string) => {
+    panel.leave();
+    setViewKey(null);
+    setPicked(key);
+  };
+  useArrowKeys(root, place, go);
+  useAnnounceOutcome(shown, selected, root);
+  useKeepRow(view, viewing ? undefined : selected?.key);
+  const { open, back } = usePhoneSteps(root, place);
+  const shows = dailyPanelOf({
+    missing: place.missing,
+    left: place.left,
+    empty: !selected && !held && !viewing && !place.asking && !shown.length,
+    view,
+    today: queue.length,
+  });
+  const gone = shows === "missing" || shows === "left";
   return (
     <div
       ref={root}
       className="home-drawer"
-      data-step={selected || held || viewing ? step : "detail"}
+      data-step={selected || held || viewing || gone ? place.step : "detail"}
     >
       <HomeQueueList
+        head={
+          view === "focus" && shown.length > 0 ? (
+            <DailyRoundHead round={round} />
+          ) : undefined
+        }
         entries={shown}
         selectedKey={viewing ? undefined : (held?.key ?? selected?.key)}
         onPick={open}
-        now={now}
+        lane={`home-drawer:${view}`}
       />
       <div className="home-focus">
-        <FocusPane
-          viewed={viewed}
-          viewedTask={viewedTask}
-          selected={selected}
-          panel={panel}
-          held={held}
-          onSent={afterSend(panel, beside, setPicked)}
-          data={data}
-          staleSince={staleSince}
-          queue={queue}
-          now={now}
+        <QueuePanel
+          view={view}
+          read={read}
+          shown={shown}
+          place={place}
+          shows={shows}
+          onPick={open}
           onBack={back}
-          onOpenTask={showTask}
         />
         <HomeOutcomeLog />
-        <p className="home-drawer-foot t-caption">
-          <span>
-            {plural("home.drawer.left", queue.length, {
-              count: formatNumber(queue.length, locale),
-            })}
-          </span>
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => {
-              leave();
-              replaceDial("queue_scope", "mine");
-            }}
-          >
-            {t("home.drawer.fullWorklist")}
-          </button>
-        </p>
+        <DrawerSkip
+          shown={selected !== undefined}
+          next={place.beside(1)}
+          onSkip={(next) => go(next.key)}
+        />
+        <DrawerFoot count={queue.length} onLeave={panel.leave} />
       </div>
     </div>
   );

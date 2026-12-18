@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -43,7 +43,7 @@ func matchedImportBy(t *testing.T, env captureEnv, importer ids.UUID, feed *cale
 	return imported
 }
 
-func wantOneMeetingAt(t *testing.T, e *integration.SearchEnv, meeting ids.UUID, start time.Time) {
+func wantOneMeetingAt(t *testing.T, e *testworkspace.TwoTeams, meeting ids.UUID, start time.Time) {
 	t.Helper()
 	if got := countRows(t, e, `SELECT count(*) FROM activity WHERE kind = 'meeting' AND archived_at IS NULL`); got != 1 {
 		t.Fatalf("%d live meetings after the move, want the matched one", got)
@@ -54,7 +54,7 @@ func wantOneMeetingAt(t *testing.T, e *integration.SearchEnv, meeting ids.UUID, 
 	}
 }
 
-func identityHeldBy(t *testing.T, e *integration.SearchEnv, start time.Time) int {
+func identityHeldBy(t *testing.T, e *testworkspace.TwoTeams, start time.Time) int {
 	t.Helper()
 	key := activities.MeetingIdentityKey(movedMatchUID, start.UTC().Format(time.RFC3339))
 	return countRows(t, e, `SELECT count(*) FROM activity_identity WHERE identity_kind = 'meeting' AND identity_key = '`+key+`'`)
@@ -147,7 +147,7 @@ func lengthSQL(seconds *int64) string {
 
 // colleagueWithCalendar seeds a colleague's calendar meeting, as their own
 // calendar capture leaves it, and the colleague's connected calendar.
-func colleagueWithCalendar(t *testing.T, e *integration.SearchEnv, start time.Time) (ids.UUID, ids.UUID) {
+func colleagueWithCalendar(t *testing.T, e *testworkspace.TwoTeams, start time.Time) (ids.UUID, ids.UUID) {
 	t.Helper()
 	colleague := seatFor(t, e, guestColleagueA)
 	stored := colleagueCalendarMeeting(t, e, colleague, start, guestColleagueA, captureOwner, guestKnown)

@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/compose/transcriptaudience"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -20,7 +20,7 @@ import (
 // more transcripts drifted than one transaction takes.
 func TestOneSweepReachesEveryDriftedTranscript(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	booked := string(crmcontracts.ActivityMeetingStatusBooked)
 	sweep := transcriptaudience.Sweep{Pool: e.Pool, Batch: 3}
 	transcripts := sweep.Batch + 1

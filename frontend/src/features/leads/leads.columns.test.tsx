@@ -170,6 +170,16 @@ describe("the lead table's columns", () => {
     ).not.toBeNull();
   });
 
+  // The wire drops a linked company the reader cannot open. So an empty cell
+  // may hide one, and never tells a screen reader there is none.
+  it("say no company the reader can see, never Not set, for an empty company", () => {
+    renderCell("company", { ...lead, company_name: null });
+    const cell = screen.getByTestId("cell");
+    expect(cell).toHaveTextContent(englishCopy["lead.company.noneVisible"]);
+    expect(cell).not.toHaveTextContent(englishCopy["field.unset"]);
+    expect(cell).not.toHaveTextContent(englishCopy["state.withheld"]);
+  });
+
   it("name the lead beside its monogram, with no company after it", () => {
     renderCell("name");
     const cell = screen.getByTestId("cell");
@@ -295,12 +305,13 @@ describe("the referring partner column", () => {
 });
 
 describe("the lead score cell", () => {
-  it("shows the score alone, described by its reason, with no tab stop", () => {
+  it("distinguishes a fit signal from engagement and keeps the reason accessible", () => {
     renderCell("score", {
       ...lead,
       score: 72,
       score_reason: "decision_maker_title",
     });
+    expect(screen.getByText(englishCopy["lead.dims.fit"])).toBeVisible();
     const score = screen.getByText("72").closest(".readonly-value");
     if (!(score instanceof HTMLElement)) throw new Error("no score anchor");
     expect(score).toHaveAccessibleDescription("Decision-maker title");

@@ -85,6 +85,7 @@ export function useTaskNextSteps(
   task: Activity | undefined,
   offerOpen: boolean,
   folded = false,
+  menuOnly = false,
 ): Steps {
   const { contact, pending } = useTaskContact(task);
   const writeTo = useWriteTo();
@@ -99,14 +100,14 @@ export function useTaskNextSteps(
     folded,
     composes: writeTo !== null,
   });
-  const shown = shownWays(ways);
+  const shown: readonly Way[] = menuOnly ? [] : shownWays(ways);
   const target = task.email_target;
   const mail = !shown.includes("mail") && Boolean(target && !target.refusal);
   const call = !shown.includes("call") && ways.phone !== undefined;
   const open = folded ? contact : undefined;
   return {
-    ...typedSteps(ways),
-    pending: pending && CONTACT_STEPS.has(taskTypeOf(task)),
+    ...(menuOnly ? NO_STEP : typedSteps(ways)),
+    pending: !menuOnly && pending && CONTACT_STEPS.has(taskTypeOf(task)),
     others:
       mail || call || open ? (
         <OtherWays
@@ -219,7 +220,7 @@ const CONTACT_STEPS: ReadonlySet<TaskType> = new Set([
   "meet",
 ]);
 
-type Steps = Readonly<{
+export type Steps = Readonly<{
   steps: ReactNode;
   fills: boolean;
   /** A read that decides `fills` is still out, so Done holds its place. */

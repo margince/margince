@@ -2,11 +2,11 @@
 <!-- describes: frontend/src/features/worklist frontend/src/features/brief frontend/src/app/installhint.tsx frontend/src/lib/installhint.ts backend/internal/compose/attention backend/internal/compose/briefs backend/internal/compose/worklistsnap backend/internal/compose/morningmailview.go backend/internal/compose/sellerday/version.go -->
 # Your day
 
-**Home** has two views, **Today** and [**Weekly**](your-week.md). For overdue invoices, see [Customer payments](customer-payments.md). Home can suggest what to do first and explain why. Open **Other priorities** for more actions. You can open an offer you sent and check the original message before you follow up, even without a deal.
+**Home** has two views, **Today** and [**Weekly**](your-week.md). For overdue invoices, see [Customer payments](customer-payments.md). Home can suggest what to do first and explain why, with your other priorities beside it. You can open an offer you sent and check the original message before you follow up, even without a deal.
 
 **Prepare my priorities on Home** starts on for eligible members unless you turn it off in **Settings** under **Account**, **Review access**. The reviewer can read work you can see, including parts of messages, but cannot edit records or send mail. Margince checks your day overnight in your time zone. During working hours it can update priorities when work changes, at most once an hour and up to eight times a day. Home shows the last review and its date until the next one, as long as you still have access. If a privacy change clears the review, Home checks the messages you can still read for offers that need an answer.
 
-The **Worklist** puts buyers to answer, tasks due, promises made, deals at risk and items to check in order. At the top of **Home**, press a count to go to its section. Suggested calls appear on their own line because they are optional. **Open Worklist** opens the first item. Press a task to see its details. A task that asks you to write, call or book a meeting shows that step, such as **Email**, beside **Done**.
+The **Worklist** puts buyers to answer, tasks due, promises made, deals at risk and items to check in order. On **Home**, the tabs at the top go to **Deals**, **Leads** and **Meetings**. **Open Worklist** opens the first item. Press a task to see its details. A task that asks you to write, call or book a meeting shows that step, such as **Email**, beside **Done**.
 
 When you email a task's contact after the task was created, Margince marks the task done and shows a receipt in **Done for you**. Bulk mail and a contact named only in Bcc do not count. **Undo** reopens the task; the same email will not close it again. This includes tasks from website requests. You can also choose **Mark handled** to finish one of those tasks. After an upgrade, Margince applies this rule once to the email it already holds, and those tasks show in **Done for you** with **Undo** too.
 
@@ -15,10 +15,10 @@ Open a task's details, press **More** and choose **Log what happened** to record
 ## Daily tasks
 
 ### How do I open my worklist?
-To open your Worklist in Margince, go to **Home** in the sidebar and press **Open Worklist** at the top. The button carries no number. It shows only when the sentence beside it counts at least one item, suggested calls included.
-1. Click **Home** in the sidebar.
-2. Press **Open Worklist**. The panel, headed **Worklist**, opens over Home. The queue is on the left and the chosen item on the right. Esc or its **Close** button closes it. The arrow keys move through the queue. On a phone the queue and the item are two steps.
-3. Use the tabs **Today**, **Decisions** and **System**. **The full Worklist**, at the foot of the panel, opens the whole list. There, switch **Whose work** to **Unassigned** for open work nobody holds. **Team** and **All** show when your role sees them.
+To open your Worklist in Margince, press **Worklist** in the top bar, on any page. On **Home**, **Open Worklist** opens it too, and so does **Open the Worklist** at the foot of the page.
+1. Press **Worklist** in the top bar.
+2. The panel, headed **Worklist**, opens over the page. The queue is on the left and the chosen item on the right. Esc or its **Close** button closes it. The arrow keys move through the queue. On a phone the queue and the item are two steps. Opened from Home, an item shows one filled action, with **Done** beside it and the rest under **More**.
+3. Use the tabs **Focus**, **Today**, **Deals**, **Leads**, **Decisions**, **Waiting** and, when Margince finds a system problem, **System**. **Focus** is a round of up to five items to work through in order. Finish a round to start the next one. **The full Worklist**, at the foot of the panel, opens the whole list. There, switch **Whose work** to **Unassigned** for open work nobody holds. **Team** and **All** show when your role sees them.
 
 There is no separate Worklist page, Today page or Inbox page. Also called: to-do list, my tasks, work queue, inbox, today list.
 
@@ -49,12 +49,12 @@ To pin a Worklist item in Margince, press **More actions** on its row and choose
 A pin changes the order of your own list only, and changes nothing for colleagues; how urgent it is stays the same. You hold at most 50 pins: a newer one takes the place of your oldest. If it fails: "Could not pin item." Quiet contacts under **Optional reconnections** stay outside work counts, even with an open deal, until you pin them or add a task. Also called: star, flag, keep on top.
 
 ### Why is a task at the top of my worklist?
-A task leads your Worklist and **Needs you** on **Home** when you hold it and its reminder time has come. The row says "your reminder is due". With notifications allowed, Margince shows the task once across all your browsers, in the first one open. Press the notification to open the task on **Home**. Press **Done** when the work is finished, or move the task with **Snooze 1 day** or **Move to**. Moving the date ends a reminder whose time has passed.
+A task leads your Worklist when you hold it and its reminder time has come. The row says "your reminder is due". With notifications allowed, Margince shows the task once across all your browsers, in the first one open. Press the notification to open the task on **Home**. Press **Done** when the work is finished, or move the task with **Snooze 1 day** or **Move to**. Moving the date ends a reminder whose time has passed.
 
 Only the colleague who holds the task is reminded. A colleague who opens your queue sees the task in its usual place, and a task nobody holds reminds nobody. A reminder stays at the top for 30 days after its time. To set one on your own task, press **Remind me** in its details or in its row's **More actions**. Choose **In 1 hour**, **Tomorrow morning**, **1 hour before it is due** or **Pick a time**, and **Remove reminder** to clear it. Also called: reminder, remind me, notify me.
 
 ### Why is this on my list?
-The open card under **Needs you** on **Home** says what happened, what to do next and its one current reason. A task Margince made opens with why it exists. It names the contact, company or deal and what changed, such as **Anna Weber asked: “Please send the report.”**. **View details** adds the messages, contact, deal and every fact behind the row. An approval card shows what the agent proposes, such as the task it would add with its due day and note. Its **View details** holds the decision, so you can approve, edit or reject it there.
+The item open in the Worklist panel says what happened, what to do next and its one current reason. A task Margince made opens with why it exists. It names the contact, company or deal and what changed, such as **Anna Weber asked: “Please send the report.”**. **View details** adds the messages, contact, deal and every fact behind the row. An approval card shows what the agent proposes, such as the task it would add with its due day and note. Its **View details** holds the decision, so you can approve, edit or reject it there.
 
 A meeting with no outcome asks **How did it go?** with **It happened**, **No-show**, **Canceled** and **Rescheduled**. A colleague’s meeting you cannot change reads **No outcome yet for** the meeting. There is no **Done** on an outcome question; it stays until an outcome is recorded, or you snooze it. A task Margince made for you quotes the message that made it, and never a sentence that would fit any task. A reminder about a quiet contact, company, deal or lead says so, and asks you to get in touch and then press **Done**. Also called: what is this task, where did this task come from.
 
@@ -134,7 +134,7 @@ Every task has a type, and the type decides its one step. The type shows as a ch
 
 A task filed on no record has no one to write to and offers none. **Draft email** is refused with the reason for a closed lead with no linked company, and for a lead or contact with no email address. An archived contact is refused too. A task linked to one contact also offers **Open contact**, under **More** in its details. The task's row on a timeline offers **Write email** to the same contact, lead or company.
 
-**Call** and **Book a meeting** go to the first contact the task is filed on, and an archived contact gets neither. **Call** dials. If you may log activity, it also opens **Log activity** on **Call** under the task, which does not complete the task. A done or read-only task offers the same steps. On the open card under **Needs you** on **Home**, the step is the colour button and **Done** is a plain one. A **Do** task, or one whose step has nothing to act on, keeps **Done** as the colour button.
+**Call** and **Book a meeting** go to the first contact the task is filed on, and an archived contact gets neither. **Call** dials. If you may log activity, it also opens **Log activity** on **Call** under the task, which does not complete the task. A done or read-only task offers the same steps. In the Worklist panel, the step is the colour button and **Done** is a plain one. A **Do** task, or one whose step has nothing to act on, keeps **Done** as the colour button.
 
 ### How do I plan my week?
 To plan your week in Margince, open **Home**, switch the view to **Weekly** and add commitments to the week's plan card.
@@ -145,7 +145,6 @@ To plan your week in Margince, open **Home**, switch the view to **Weekly** and 
 5. Tick a commitment only when it is done, since a tick saves it as done. Then press **Save {count} changes**.
 6. Fill in **Constraints this week**: **Risks** and **Not on your calendar**.
 
-
 ### How do I see my weekly review?
 To read your weekly review in Margince, open **Home** and switch the view to **Weekly**. The review of your last closed week sits above your plan.
 
@@ -155,23 +154,26 @@ Margince writes the review on the Monday after the week, and then it is **Frozen
 
 ### What is on Today?
 **Today**, on **Home**, shows the kinds of work that need attention when the list is complete.
-Each item names its record and shows the facts that call for action. A line beside the date says when Margince prepared the brief, and how many items are new since then.
-- The greeting and the count sentence come first. The sentence counts the deals that need you and the other things due today apart from the calls Margince suggests. A section that could not be read never counts as clear: the sentence then says "Part of today could not be read." With nothing due it says "All clear for today."
-- **Deals** lists every open deal you answer for, with a filter per state: **Act now**, **Suggested**, **Review**, **Waiting** and **Scheduled**. A deal to act on, suggested or to review is a full row with one main action, such as **Call** or **Open task**. A waiting or scheduled deal is one line with its next date. The head sums the deals and says when hidden or unpriced amounts are left out. **Go to pipeline** opens the deal board.
-- **Leads** lists your open leads, and leads nobody holds whose first reply is late. A lead with nothing due today folds into one line, such as "8 more leads, next due Mon 14 Dec". A row shows the time left to reply, such as "42m left", or the day of your next call, and a three-bar score mark. A lead whose address is a contact on one of your deals shows under that deal only.
-- **Other work** lists tasks and meetings that belong to no open deal and are due today. It also lists every decision that waits for you, also one about your own deal. Later ones fold into one line, such as "2 more, next due Friday". Each row offers **Done**, **Snooze**, **Dismiss**, **Open** or **Review**, as the item allows. A count of system issues offers **Show**, which opens the Worklist on **System**.
-- Press the name or main button of a deal, lead or task to open the Worklist panel on it. **Open Worklist** opens the panel on the first item. **Add task**, beside it, adds a task that names no record yet. Stage change notices stay in the notification center.
-- The right column holds **External meetings**, **Done for you** and **Customer payments**.
-- **External meetings** shows today's meetings with someone from outside your company, not meetings among colleagues, each with its account and contacts. With none it says "Nothing booked". Each opens from its name.
-- The next meeting says how soon it starts and offers **Prepare for meeting**, which writes the brief for that meeting and opens it. A meeting still to come and not prepared shows **Needs prep**; a meeting that has started drops it.
+Each item names its record and shows the facts that call for action. Before your first review, Home can show the next item in your Worklist.
+- **Margince Daily** shows the day. **Prepared at** gives the time of the last priority review you can see. Use **Today**, **Weekly** or **Add task** at the top. **Add task** adds a task with no record yet. The tabs **Front page**, **Deals**, **Leads** and **Meetings** stay in view. At the foot, use **Back to the top**, **Open the Worklist** or **Get newspaper PDF**.
+- The first line shows your meetings with contacts from outside your company over 7 working days. Each day names its next meeting and counts the rest; the count opens that day. A day Margince could not read stays blank, not free. A milestone you reached shows under it until you close it; **View activity** opens each step Margince checked in a side panel. Margince shows what to do first and why, with the next steps beside it. When nothing comes first, Home says why and offers **Open Worklist** if you have work due.
+- **Deals** shows up to five deals, **My deals** first, then **Other deals at my companies**. Press a row to open it. **Show all details** opens the facts behind every row. **See all deals** under the list opens the **Deals** page with every open deal you answer for. Beside the deals are **Done for you** and **Customer payments**.
+- **Leads** shows up to three cards: your open leads, and leads nobody holds whose first reply is late. Press a lead due today to open it in the Worklist. When no lead needs action, Home shows recent leads you can open and marks those it has yet to review. **See all leads** includes contacts outside sales. Press one to open its record.
+- **Other work** lists tasks and meetings due today with no open deal. It also lists each decision that waits for you, even one about your own deal. They fold into **Other tasks**, **Decisions** and **Waiting**. Each row offers **Done**, **Snooze**, **Dismiss**, **Open** or **Review**, as the item allows.
+- **Meetings** holds **External meetings**: today's meetings with someone from outside your company, each with its account and contacts. The **Meetings** page also shows recent and coming meetings on your calendar. The next meeting says how soon it starts and offers **Prepare for meeting**, which writes the brief for that meeting and opens it. A meeting still to come and not prepared shows **Needs prep**; a meeting that has started drops it.
+- A day with no work, meetings, deals or leads shows "Your day is clear." with the time Margince checked and **Add task**. Home says so only when every source answered. An empty **Deals**, **Leads** or **Meetings** page says so, with **Add a deal** or **Add a lead** where you may add one.
 
+### How do I get my Daily as a PDF?
+Press **Get newspaper PDF** at the foot of **Home** on **Today**. Press **Skip animation** to see the pages at once. When you turn down motion on your device, the pages show at once. Press **Download PDF** to save the file. **Print again** prints a new copy.
+
+The PDF is A4 and holds your next steps, today's meetings, your deals and leads due today, marked "Personal copy". An amount you may not see is never printed. The pages are pictures, so you cannot select their text. If printing fails, it says "The press stopped."
 
 ### What comes first on Today?
 A customer who waits for your reply, and a reply deadline that comes close, come first on Today and in the Worklist.
 - A message that waited more than 14 days is old work to recover, not today's. On an open deal, it keeps the rank of a deal at real risk.
 - A privacy duty joins the day 7 days before its deadline; the legal deadline does not move.
 - A privacy duty recorded more than a day after its deadline came from imported history. It reads
-  "recorded after its deadline, from imported history", ranks as normal work and never sits under **Needs you**.
+  "recorded after its deadline, from imported history", ranks as normal work and never leads your Worklist.
 - A task due today or late is urgent, unless it is prospecting work.
 - A deal at risk is urgent when its value is high next to the risk on all deals. It is also urgent when its expected close is past or within 14 days.
 - A deal at risk with a task due within 7 days shows once, as that task with the risk on it.
@@ -187,7 +189,7 @@ Today names each source it could not read, with **Refresh brief**, and never sho
 
 The counts come from one read of your day. Each minute, and when you return to the tab, Home asks if anything for you changed. It reads again only if so. A row tied to the clock changes at that time, and an item you finish, hide or decide leaves Home at once. The sentence under a deal follows a new mail, call or meeting within a minute and shows only if you may open all it used. Home follows your language, and on a phone a row shows no amount and no score mark.
 
-A proposal waiting on you is a card under **Needs you**: what Margince proposes, its changes, its record and **Decide**, which opens the decision. While one waits, Home does not show "All caught up". When nothing is left to restore or finish, Home does not show **Since your last brief**. When the recent changes did not load, only **Done for you** says so, with **Retry**. Its small changes show no **Undo** until they load; the deal cards keep theirs. A change that covers several records lists each record with its time, its full values before and after, and the **Undo** its change allows.
+Under **Decisions** in the Worklist, press **Decide** beside the change and its record. While one waits, Home does not show "All caught up". When nothing is left to restore or finish, Home does not show **Since your last brief**. If recent changes fail to load, **Done for you** offers **Retry** and only deal cards keep **Undo**. A change that covers several records lists each record with its time, its full values before and after, and the **Undo** its change allows.
 
 ### Done for you
 **Done for you**, on **Today**, shows what Margince finished for you. Its head holds **Change history**, which opens the Worklist at its **Change history** panel. **See all N deals**, at its foot, counts the deals Margince changed in the last 7 days. Each deal it changed is a card, and the last card holds the small changes, such as **8 small changes**.
@@ -230,7 +232,6 @@ A later reply on the promise's thread may keep a promise that rule did not close
 
 When nobody answered the email a promise came from, Home and the Worklist show one item. The promise names it, and the email shows under it with **Draft follow-up** and **Done**. **Done** finishes the task and ends the reminder for that email. Another email to the same contact or company stays its own item. The item stays in today's list while the email waits for an answer, even when the task is due later. Snoozing the task moves only its due date.
 
-
 ### What happens to a request in an email?
 When a customer email asks you for something and nobody answered, Margince files a task for you.
 It is due on a day the email names, such as "Deadline: 27 October", and has **No due date** if it names none.
@@ -243,7 +244,7 @@ It is due on a day the email names, such as "Deadline: 27 October", and has **No
 ### How do I answer a calendar invitation?
 A meeting invitation shows **Accept**, **Maybe** and **Decline** in place of **Reply** on Home, in the Worklist and in a record's **History**. The email reader shows them beside **Reply**, which is for proposing another time.
 - Your answer goes out through your own connected calendar, which lets the sender know. Without a connected calendar, Margince says so under the answers.
-- The card is tagged **Invitation** and shows when the meeting starts. It stays under **Needs you** until you answer, and Margince files no reminder task for it.
+- The card is tagged **Invitation** and shows when the meeting starts. It stays in your Worklist until you answer, and Margince files no reminder task for it.
 - You can change your answer later: your current answer shows pressed.
 - A later email that moves or calls off the meeting shows the meeting and what changed, such as **Was 13 Nov, 13:00–14:00** or **Added Ben Ito**. Its tag says what happened, such as **Meeting changed** or **Canceled**. An update with nothing to answer you mark done. Without the earlier invitation in your mailbox, Margince shows the meeting as it stands now.
 
