@@ -133,7 +133,7 @@ func TestMailRoute(t *testing.T) {
 				s.Evidence.Excerpt = true
 			case "blocked":
 				s.Evidence.Subject = "Re: Contract"
-				s.Evidence.Prior = "Proposal"
+				s.Evidence.Prior = []activities.MailTurn{{Text: "Proposal"}}
 			case "unpriced":
 				sheet = nil
 			case "attached", "attached_notice", "attached_request":
@@ -218,14 +218,26 @@ func recordedRequest() model.Response {
 }
 
 func TestMailStateKeepsLateRequestWithinEncodedBudget(t *testing.T) {
-	e := activities.MailEvidence{Subject: "Contract", Authored: strings.Repeat("<", 2390) + "Sign?", Prior: strings.Repeat(">", 512), Tasks: []activities.MailTaskFact{{Subject: "Call buyer"}}}
+	e := activities.MailEvidence{Subject: "Contract", Authored: strings.Repeat("<", 2390) + "Sign?", Prior: []activities.MailTurn{{Text: strings.Repeat(">", 512)}}, Tasks: []activities.MailTaskFact{{Subject: "Call buyer"}}}
 	state, err := mailState(&e)
 	if err != nil || len(state) > mailStateBytes || !e.Excerpt || !strings.Contains(string(state), "Sign?") || !strings.Contains(string(state), "ContextCut") {
 		t.Fatalf("budget %d %v", len(state), err)
 	}
-	e = activities.MailEvidence{Authored: "Thanks.", Prior: "Noted.", Tasks: []activities.MailTaskFact{{Subject: "Send proposal"}}}
+	e = activities.MailEvidence{Authored: "Thanks.", Prior: []activities.MailTurn{{Text: "Noted."}}, Tasks: []activities.MailTaskFact{{Subject: "Send proposal"}}}
 	state, err = mailState(&e)
 	if err != nil || !strings.Contains(string(state), "Send proposal") || !strings.Contains(string(state), "Noted.") || e.Excerpt {
 		t.Fatal("older open work displaced by recent reply")
+	}
+}
+
+func TestMailStateDropsOldestTurnsBeforeRecentContext(t *testing.T) {
+	e := activities.MailEvidence{Authored: "Yes.", Prior: []activities.MailTurn{{Text: "Latest", Direction: "inbound"}}}
+	for range 8 {
+		e.Prior = append(e.Prior, activities.MailTurn{Text: strings.Repeat("<", 512)})
+	}
+	e.Prior = append(e.Prior, activities.MailTurn{Text: "Oldest"})
+	state, err := mailState(&e)
+	if err != nil || len(state) > mailStateBytes || !strings.Contains(string(state), "Latest") || strings.Contains(string(state), "Oldest") || !strings.Contains(string(state), "ContextCut") || e.Excerpt || len(e.Prior) != 10 {
+		t.Fatalf("history budget %d %v", len(state), err)
 	}
 }

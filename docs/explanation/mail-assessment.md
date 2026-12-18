@@ -39,14 +39,17 @@ separately. Who can see the evidence? Does this reader need the message? Who owe
 A buyer asks for a proposal. The next reply says “Noted.” A third message asks for a meeting.
 The last reply explains the exchange. It says nothing about whether the proposal went out.
 The [reader check](../../backend/internal/modules/activities/mailassessmentsource.go) looks up
-the previous turn and assigned tasks separately. It checks both the task and its source.
+earlier turns and assigned tasks separately. It checks both the task and its source.
 Holding the request removes its task from the evidence. A later edit cannot supply the
 state of the task at the time of the message. Missing history leaves that question open.
+The reader gets no count of hidden messages. An empty history cannot establish that a reply
+has no earlier context.
 
 The [evidence builder](../../backend/internal/modules/activities/mailevidence.go) strips marked
 quotes and signatures before keeping the beginning and end of a long message.
-The [model request](../../backend/internal/compose/mailroute.go) drops the previous text first
-if the encoded evidence is too large. Completed tasks go before open ones. If the current
+The [model request](../../backend/internal/compose/mailroute.go) drops the oldest turns first
+if the encoded evidence is too large. Each turn keeps its direction. A forward, an unreadable
+turn or a cut excerpt marks the context as incomplete. Completed tasks go before open ones. If the current
 text still needs a cut, the request marks it as an excerpt. Only the current author's own
 words can support a new request. The model cannot complete the proposal task.
 

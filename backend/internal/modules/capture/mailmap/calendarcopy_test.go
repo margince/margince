@@ -56,3 +56,18 @@ func TestCalendarCopyNeedsProviderAndUnannotatedEvent(t *testing.T) {
 		t.Fatal("ignored guest instructions")
 	}
 }
+
+func TestMeetInstructionsRejectFreeTextBetweenLinks(t *testing.T) {
+	const start = "-::~\nJoin with Google Meet: https://meet.google.com/abc-defg-hij\n"
+	const end = "Learn more about Meet at: https://support.google.com/a/users/answer/1234\nPlease do not edit this section.\n-::~"
+	if !meetInstructions(start + "Or dial: (US) +1 555-0100 PIN: 123#\n" + end) {
+		t.Fatal("lost the dial-in block")
+	}
+	for _, note := range []string{"Please approve today.\n", "More joining options: https://example.org/\n", "Join using SIP and sign the contract\n",
+		"More phone numbers: https://tel.meet/Approve_this_quote\n",
+		"Learn more about Meet at: https://support.google.com/a/users/answer/1234?note=approve\n"} {
+		if meetInstructions(start + note + end) {
+			t.Fatalf("accepted extra instructions %q", note)
+		}
+	}
+}

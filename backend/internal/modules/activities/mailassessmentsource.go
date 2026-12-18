@@ -144,7 +144,7 @@ func privacyOrigin(reason, status string) string {
 	}
 }
 
-// Keep the last turn and earlier assigned work independent. A newer acknowledgment
+// Keep conversation history and earlier assigned work independent. A newer acknowledgment
 // cannot displace an open task. Check both audiences before ranking or limiting.
 func earlierMailTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, source *MailSource) error {
 	var args []any
@@ -165,10 +165,10 @@ func earlierMailTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, source *
  AND p.audience='workspace' AND p.restricted_at IS NULL AND old.verdict_status IN ('cleared','shared_by_owner')
  ), allowed AS MATERIALIZED (%s),
  earlier AS (SELECT * FROM candidates WHERE %s), latest AS (
- SELECT e.occurred_at,e.direction,e.subject,jsonb_build_array(e.id,e.version)::text revision,left(b.body,20001) AS words
+ SELECT e.occurred_at,e.direction,e.subject,jsonb_build_array(e.id,e.version)::text revision,
+ CASE WHEN e.body_completeness='complete' THEN left(coalesce(b.body,''),20001) ELSE '' END AS words
  FROM earlier e JOIN activity b ON b.id=e.id
- WHERE e.body_completeness='complete' AND b.body IS NOT NULL
- ORDER BY e.occurred_at DESC,e.id DESC LIMIT 1
+ ORDER BY e.occurred_at DESC,e.id DESC LIMIT %d
  ), existing AS (
  SELECT t.updated_at,jsonb_build_array(t.id,t.version,e.id,e.version)::text revision,
  left(coalesce(t.subject,''),512) AS title,t.is_done,t.due_at,t.id
@@ -180,7 +180,7 @@ func earlierMailTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, source *
  )
  SELECT occurred_at,direction,revision,words,false,NULL::timestamptz,coalesce(subject,'') FROM latest
  UNION ALL SELECT updated_at,'task',revision,title,is_done,due_at,'' FROM existing
- ORDER BY 5,1 DESC,3`, correspondentInThisThread("p", "a"), arg(id), arg(reader), correspondence.ProvenSQL("a"), correspondence.ProvenSQL("p"), readable, auth.ContentReadableMember("candidates.id", "allowed"), auth.ContentReadableMember("t.id", "allowed"), maxEarlierTasks)
+ ORDER BY 5,1 DESC,3 DESC`, correspondentInThisThread("p", "a"), arg(id), arg(reader), correspondence.ProvenSQL("a"), correspondence.ProvenSQL("p"), readable, auth.ContentReadableMember("candidates.id", "allowed"), maxEarlierTurns+1, auth.ContentReadableMember("t.id", "allowed"), maxEarlierTasks)
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return fmt.Errorf("read earlier owner evidence: %w", err)
@@ -196,8 +196,11 @@ func earlierMailTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, source *
 		if prior.Direction == "task" {
 			task.Subject = prior.Body
 			source.Tasks = append(source.Tasks, EarlierTask{Revision: prior.Revision, AsOf: prior.At, Task: task})
-		} else if !mailsubject.IsForward(subject) {
-			source.Prior = &prior
+		} else {
+			if mailsubject.IsForward(subject) {
+				prior.Body = ""
+			}
+			source.Prior = append(source.Prior, prior)
 		}
 	}
 	return rows.Err()

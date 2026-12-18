@@ -82,13 +82,26 @@ func calendarTemplate(payload []byte, method string) bool {
 	return methods == 1 && events == 1 && ends == 1 && descriptions <= 1
 }
 
+// Only known lines can rule out a note between meeting links.
+var meetLine = regexp.MustCompile(`^(Join with Google Meet: https://meet\.google\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}|` +
+	`Or dial: \([A-Z]{2}\) [+()0-9 .-]+ PIN: [0-9 ]+#|Join using SIP|[0-9]+@[a-zA-Z0-9.-]+ \(ID: [0-9]+\)|` +
+	`More (joining options|phone numbers): https://tel\.meet/[a-z]{3}-[a-z]{4}-[a-z]{3}(\?pin=[0-9]+(&hs=[0-9]+)?)?|Learn more about Meet at: https://support\.google\.com/a/users/answer/[0-9]+)$`)
+
 func meetInstructions(desc string) bool {
 	first, rest, ok := strings.Cut(desc, "\n")
 	if !ok || !strings.HasPrefix(first, "-::~") || strings.Trim(first, "-:~") != "" {
 		return false
 	}
-	return strings.HasPrefix(rest, "Join with Google Meet: https://meet.google.com/") &&
-		strings.HasSuffix(rest, "Please do not edit this section.\n"+first) && strings.Count(desc, first) == 2
+	body, ok := strings.CutSuffix(rest, "Please do not edit this section.\n"+first)
+	if !ok || !strings.HasPrefix(body, "Join with Google Meet: ") || !strings.HasSuffix(body, "\n") {
+		return false
+	}
+	for line := range strings.SplitSeq(body, "\n") {
+		if line != "" && !meetLine.MatchString(line) {
+			return false
+		}
+	}
+	return true
 }
 
 // Refuse unrecognized lines between the meeting title and the guest list. A

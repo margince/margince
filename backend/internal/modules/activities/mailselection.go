@@ -22,7 +22,7 @@ func (s MailSnapshot) LocalAssessment() MailAssessment {
 	if e.BodyState != mailComplete || e.DocumentState != mailNoFiles || e.Forwarded {
 		return e.localAssessment()
 	}
-	if e.Origin == OriginHuman && e.Prior != "" {
+	if e.Origin == OriginHuman && len(e.Prior) > 0 && !e.ContextCut {
 		switch strings.ToLower(strings.TrimRight(e.Authored, ".!")) {
 		case "approved", "rejected", "genehmigt", "abgelehnt", "freigegeben", "please reschedule", "bitte verschieben":
 			return MailAssessment{Work: mailWork, Origin: mailMachine, Reason: mailDecision, Fresh: true}

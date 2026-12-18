@@ -22,7 +22,7 @@ import (
 )
 
 // MailProjectionVersion invalidates reuse when the evidence format changes.
-const MailProjectionVersion = "email-v2"
+const MailProjectionVersion = "email-v3"
 
 // MailSource is transient. Only the revision digest and bounded decisions may persist.
 type MailSource struct {
@@ -33,7 +33,7 @@ type MailSource struct {
 	Subject, Body                                                               string
 	Role                                                                        storekit.MailRoleProof
 	BodyState, DocumentState, DocumentRevision, Origin                          string
-	Prior                                                                       *EarlierMail
+	Prior                                                                       []EarlierMail
 }
 
 // EarlierMail must have been visible and strictly earlier than the message.
@@ -43,7 +43,16 @@ type EarlierMail struct {
 	Direction      string `json:",omitempty"`
 }
 
-const maxEarlierTasks = 4
+const (
+	maxEarlierTasks = 4
+	maxEarlierTurns = 16
+)
+
+// MailTurn carries only the visible author's words. Revisions stay inside the digest.
+type MailTurn struct {
+	Direction string `json:",omitempty"`
+	Text      string
+}
 
 // Revision includes both source and task identity. Only the bounded task facts leave the reader scope.
 type EarlierTask struct {
@@ -61,11 +70,12 @@ type MailTaskFact struct {
 // MailEvidence separates authored text from context that cannot create an obligation.
 type MailEvidence struct {
 	Tasks                                          []MailTaskFact
-	PriorDirection                                 string
+	Prior                                          []MailTurn
+	ContextCut                                     bool
 	Digest                                         string
 	At                                             time.Time
 	Role                                           storekit.MailRoleProof
-	Subject, Authored, Prior                       string
+	Subject, Authored                              string
 	Wrapper, BodyState, DocumentState, Origin      string
 	Forwarded, HasContext, Excerpt, ProviderNotice bool
 }
@@ -89,10 +99,19 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 		Forwarded: mailsubject.IsForward(s.Subject),
 	}
 	e.ProviderNotice = s.NoticeDigest != "" && !e.Forwarded && s.BodyState == mailComplete && s.NoticeDigest == calendarevent.CopyDigest(s.Subject, s.Body)
-	if s.Prior != nil && textcut.Runes(s.Prior.Body, 20000) == s.Prior.Body {
-		previous := authoredMail(s.Prior.Body)
-		e.Prior = textcut.HeadTail(previous, 512)
-		e.PriorDirection = s.Prior.Direction
+	for i, turn := range s.Prior {
+		if i >= maxEarlierTurns || textcut.Runes(turn.Body, 20000) != turn.Body {
+			e.ContextCut = true
+			continue
+		}
+		previous := authoredMail(turn.Body)
+		if previous == "" {
+			e.ContextCut = true
+			continue
+		}
+		excerpt := textcut.HeadTail(previous, 512)
+		e.ContextCut = e.ContextCut || excerpt != previous
+		e.Prior = append(e.Prior, MailTurn{Direction: turn.Direction, Text: excerpt})
 	}
 	for _, prior := range s.Tasks {
 		fact := prior.Task
@@ -163,18 +182,15 @@ func (e MailEvidence) deterministicWork() string {
 	if e.Authored == "" && e.Wrapper != "" {
 		return e.Wrapper
 	}
-	if e.Origin == OriginHuman && e.Subject == "" && e.Prior == "" {
-		switch strings.ToLower(e.Authored) {
-		case "thank you.", "thanks!", "danke!", "vielen dank.":
-			return "noise"
-		}
-	}
 	return ""
 }
 
 func (s MailSource) validate() error {
 	if s.Activity == "" || s.Seat == "" || s.SourceRevision == "" || s.At.IsZero() || s.ParticipantRevision == "" || s.OwnerRevision == "" {
 		return errors.New("mail evidence lacks a source, owner or revision")
+	}
+	if len(s.Prior) > maxEarlierTurns+1 {
+		return errors.New("too many prior turns")
 	}
 	if len(s.Tasks) > maxEarlierTasks {
 		return errors.New("too many prior tasks")
@@ -184,8 +200,13 @@ func (s MailSource) validate() error {
 			return errors.New("mail task must predate the message")
 		}
 	}
-	if s.Prior != nil && (!s.Prior.At.Before(s.At) || s.Prior.At.IsZero() || s.Prior.Revision == "") {
-		return errors.New("mail context must precede the message")
+	for i, turn := range s.Prior {
+		if turn.Direction != "" && turn.Direction != "inbound" && turn.Direction != "outbound" {
+			return errors.New("invalid earlier mail direction")
+		}
+		if !turn.At.Before(s.At) || turn.At.IsZero() || turn.Revision == "" || (i > 0 && turn.At.After(s.Prior[i-1].At)) {
+			return errors.New("mail context must precede the message, newest first")
+		}
 	}
 	return nil
 }

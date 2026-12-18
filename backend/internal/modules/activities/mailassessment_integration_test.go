@@ -177,10 +177,15 @@ func TestMailAssessmentOlderWorkSurvivesAcknowledgment(t *testing.T) {
 		return s.Evidence
 	}
 	got := read()
-	if got.Prior != "Noted" || len(got.Tasks) != 1 || got.Tasks[0].Done {
+	if len(got.Prior) != 2 || got.Prior[0].Text != "Noted" || got.Prior[1].Text != "Send proposal" || len(got.Tasks) != 1 || got.Tasks[0].Done {
 		t.Fatalf("missing prior state %+v", got)
 	}
 	args := pgx.NamedArgs{"id": request}
+	e.exec(t, `UPDATE activity SET subject='Fwd: Proposal' WHERE id=@id`, args)
+	if fwd := read(); !fwd.ContextCut || len(fwd.Prior) != 1 || fwd.Prior[0].Text != "Noted" || fwd.Digest == got.Digest {
+		t.Fatal("a forward supplied context or failed to invalidate the decision")
+	}
+	e.exec(t, `UPDATE activity SET subject='Send proposal' WHERE id=@id`, args)
 	e.exec(t, `UPDATE activity SET is_done=true,done_at=now() WHERE source_activity_id=@id AND kind='task'`, args)
 	if done := read(); len(done.Tasks) != 1 || !done.Tasks[0].Done || done.Digest == got.Digest {
 		t.Fatal("completion did not change the evidence")
@@ -202,11 +207,11 @@ func TestMailAssessmentOlderWorkSurvivesAcknowledgment(t *testing.T) {
 		t.Fatal("missing task after restoring the source")
 	}
 	e.exec(t, `UPDATE capture_import SET verdict_status='held_by_owner' WHERE activity_id=@id`, pgx.NamedArgs{"id": request})
-	if held := read(); len(held.Tasks) != 0 || held.Digest == got.Digest {
+	if held := read(); len(held.Tasks) != 0 || len(held.Prior) != 1 || held.Prior[0].Text != "Noted" || held.Digest == got.Digest {
 		t.Fatal("held source leaked through the task")
 	}
 	e.exec(t, `UPDATE capture_import SET delivered_by=ARRAY['other'] WHERE activity_id=@id`, pgx.NamedArgs{"id": ack})
-	if read().Prior != "" {
+	if len(read().Prior) != 0 {
 		t.Fatal("another mailbox supplied context")
 	}
 }

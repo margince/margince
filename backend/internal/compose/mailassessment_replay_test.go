@@ -232,7 +232,7 @@ func TestMailAssessmentReplay(t *testing.T) {
 				if m.key == "approval" {
 					row.Thread = "notice"
 					row.Prior = []string{"notice"}
-					src.Prior = &activities.EarlierMail{At: s.Sources[2].At, Body: cases[2].message.Body, Revision: s.Sources[2].Digest}
+					src.Prior = []activities.EarlierMail{{At: s.Sources[2].At, Body: cases[2].message.Body, Revision: s.Sources[2].Digest}}
 				}
 				e, err := activities.ProjectMail(src)
 				if err != nil {
