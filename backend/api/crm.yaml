@@ -62522,6 +62522,8 @@ components:
         to send; absent for `none`.
       required: [action, reason, evidence]
       properties:
+        follow_up_move: { $ref: '#/components/schemas/WorklistMove' }
+        task_subject: { type: string }
         recommendation: { $ref: '#/components/schemas/RecommendationReceipt' }
         mail_coverage: { $ref: '#/components/schemas/MailCaptureCoverage' }
         action: { type: string }
@@ -68330,6 +68332,10 @@ components:
             product), and for a row whose content is withheld from the caller. False for a
             company target too, which has no single address: the composer asks which of the
             company's contacts the mail is for.
+        follow_up_move:
+          allOf: [{ $ref: '#/components/schemas/WorklistMove' }]
+          readOnly: true
+          description: The current reader's next step for an overnight review.
         task_type:
           allOf: [{ $ref: '#/components/schemas/TaskType' }]
           readOnly: true
@@ -70085,6 +70091,15 @@ components:
       properties:
         requested: { type: boolean }
 
+    FollowUpGuard:
+      type: object
+      additionalProperties: false
+      required: [task_id, task_version, source_version]
+      properties:
+        task_id: { type: string, format: uuid }
+        task_version: { $ref: '#/components/schemas/RowVersion' }
+        source_version: { $ref: '#/components/schemas/RowVersion' }
+
     DraftSteering:
       type: object
       description: >-
@@ -70092,6 +70107,9 @@ components:
         rewrite, the words on the composer's screen. Each route extends it with the fields
         its own record needs.
       properties:
+        follow_up_guard:
+          description: Accepted only when drafting on the activity that anchors the reply.
+          allOf: [{ $ref: '#/components/schemas/FollowUpGuard' }]
         subject:
           type: [string, 'null']
           maxLength: 998
@@ -70507,6 +70525,7 @@ components:
       type: object
       required: [subject, body, to]
       properties:
+        follow_up_guard: { $ref: '#/components/schemas/FollowUpGuard' }
         from_connection_id:
           x-names-record: false
           type: [string, 'null']
@@ -91677,6 +91696,10 @@ components:
         due_at: { type: string, format: date-time, description: "When this is due (tasks), or when it lapses (approvals)." }
         due_has_time: { type: boolean, description: 'On a task row: true when `due_at` names an agreed time of day, false when the task is due by that day. Absent on other rows.' }
         due_intent: { $ref: '#/components/schemas/IntentTime' }
+        follow_up_move:
+          allOf: [{ $ref: '#/components/schemas/WorklistMove' }]
+          readOnly: true
+          description: The current reader's next step for an overnight review.
         task_type:
           allOf: [{ $ref: '#/components/schemas/TaskType' }]
           description: 'On a task row: the kind of work it asks for, so a card names it without reading the task. Absent on other rows.'
@@ -92715,6 +92738,8 @@ components:
       type: object
       required: [kind, label]
       properties:
+        follow_up_move: { $ref: '#/components/schemas/WorklistMove' }
+        task_subject: { type: string }
         kind:
           type: string
           enum: [call, email, open_task, create_task, open_meeting_brief, bring_in_manager]
@@ -95433,6 +95458,20 @@ components:
         for it.
       required: [action]
       properties:
+        work_id: { type: string, description: Stable identity across record and inbox views. }
+        intent:
+          type: string
+          enum: [reply, follow_up, new_email, coordinate, call, meeting, complete, decide]
+          x-extensible-enum: true
+        direction: { type: string, enum: [inbound, outbound], x-extensible-enum: true }
+        task_id: { type: string, format: uuid }
+        task_version: { $ref: '#/components/schemas/RowVersion' }
+        alternatives:
+          type: array
+          items: { type: string }
+        blocker:
+          type: string
+          description: Reason code when this action has no permitted target.
         recommendation: { $ref: '#/components/schemas/RecommendationReceipt' }
         mail_coverage: { $ref: '#/components/schemas/MailCaptureCoverage' }
         basis:

@@ -4,16 +4,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import type { components } from "../api/schema";
+import { Button } from "../design-system/atoms";
 import { en } from "../i18n/en";
+import { ChannelReplyProvider, type HostedComposer } from "../lib/channelreply";
 import { WriteToProvider } from "../lib/writeto";
+import { dealRow } from "../testing/home.fixtures";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
 } from "../testing/story-utils";
+import { DealAction } from "./homedealaction";
 import { TaskNextSteps } from "./tasknextsteps";
-import { FollowUpDraft } from "./tasknextsteps.review";
+import { ReviewConversation } from "./tasknextsteps.review";
 import { EmailVerb } from "./tasknextsteps.verbs";
 
 // Check: each type shows its one step. A call shows the number to copy and a
@@ -73,7 +77,10 @@ function Steps({
   composer?: boolean;
 }>) {
   installFetchStub({
-    "GET /me": meRoute({ activity: ["read"] }),
+    "GET /me": meRoute({
+      activity: task.follow_up_move ? ["read", "create", "update"] : ["read"],
+    }),
+    "GET /activities/task-1": () => jsonResponse(task),
     "GET /activities/call-1": () =>
       jsonResponse({
         id: "call-1",
@@ -128,26 +135,6 @@ export const Review: Story = {
         links: [{ entity_type: "lead", entity_id: "l-1" }],
       }}
     />
-  ),
-};
-
-const OVERNIGHT_FOLLOW_UP: components["schemas"]["Activity"] = {
-  ...TASK,
-  subject: "Follow up with Alice on the renewal",
-  task_type: "review",
-  source_system: "overnight-reconcile",
-  source_activity_id: null,
-  links: [{ entity_type: "deal", entity_id: "d-1" }],
-};
-
-/** A quiet deal's follow-up task offers a draft the rep opens in the composer. */
-export const FollowUpDraftOnADeal: Story = {
-  render: () => (
-    <StoryProviders>
-      <WriteToProvider writeTo={() => {}}>
-        <FollowUpDraft task={OVERNIGHT_FOLLOW_UP} />
-      </WriteToProvider>
-    </StoryProviders>
   ),
 };
 
@@ -226,4 +213,106 @@ export const EmailAsMenuLine: Story = {
       ).toHaveLength(2),
     );
   },
+};
+
+const OFFER: components["schemas"]["Activity"] = {
+  ...TASK,
+  subject: "Follow up on the renewal offer",
+  version: 2,
+  task_type: "review",
+  source_system: "overnight-reconcile",
+  source_activity_id: "offer-1",
+  links: [{ entity_type: "deal", entity_id: "deal-1" }],
+  email_target: undefined,
+  follow_up_move: {
+    action: "draft_reply",
+    intent: "follow_up",
+    direction: "outbound",
+    task_id: TASK.id,
+    task_version: 2,
+    activity_id: "offer-1",
+    basis: {
+      kind: "email",
+      scope: "deal",
+      source_activity_id: "offer-1",
+      source_at: TASK.occurred_at,
+      source_precision: "instant",
+      source_version: 1,
+      evaluated_at: TASK.occurred_at,
+      policy_version: "1",
+    },
+  },
+};
+const host: HostedComposer = {
+  reply: ({ prepared }) => <Button variant="ai">{prepared?.label}</Button>,
+  compose: () => null,
+  relink: () => null,
+};
+const renewal = dealRow("deal-1", "act_now", {
+  name: "Renewal offer",
+  action: {
+    kind: "open_task",
+    task_id: TASK.id,
+    task_subject: OFFER.subject ?? undefined,
+    label: { verb: "Follow up" },
+    follow_up_move: OFFER.follow_up_move,
+  },
+});
+
+export const ProposalFollowUp: Story = {
+  render: () => (
+    <ChannelReplyProvider composer={host}>
+      <Steps task={OFFER} />
+    </ChannelReplyProvider>
+  ),
+};
+
+export const OnDealWithoutComposer: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me": meRoute({ activity: ["read", "update"], deal: ["read"] }),
+    });
+    return (
+      <StoryProviders>
+        <DealAction row={renewal} onOpen={() => {}} onOpenTask={() => {}} />
+      </StoryProviders>
+    );
+  },
+};
+
+export const ChangedConversation: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me": meRoute({ activity: ["read", "update"], deal: ["read"] }),
+    });
+    return (
+      <StoryProviders>
+        <ReviewConversation
+          dealId={renewal.id}
+          subject={OFFER.subject}
+          move={{
+            action: "none",
+            blocker: "no_longer_waiting",
+            task_id: TASK.id,
+          }}
+          onOpenTask={() => {}}
+        />
+      </StoryProviders>
+    );
+  },
+};
+export const SeveralRecipients: Story = {
+  render: () => (
+    <Steps
+      task={{
+        ...OFFER,
+        follow_up_move: {
+          action: "none",
+          task_id: TASK.id,
+          task_version: 2,
+          blocker: "ambiguous_recipient",
+        },
+      }}
+    />
+  ),
 };

@@ -56,6 +56,20 @@ describe("a buyer waiting on a reply", () => {
     ).not.toBeNull();
   });
 
+  it("keeps a manual reply after the calendar has answered the invitation", async () => {
+    stub(
+      aDayWith(
+        aWaitingBuyer({
+          move: { action: "none", blocker: "answered_on_calendar" },
+        }),
+      ),
+    );
+    renderWorklist();
+    expect(
+      await screen.findByRole("button", { name: /^reply$/i }),
+    ).not.toBeNull();
+  });
+
   it("offers no reply when the server sent none", async () => {
     // The server withholds the verb for a channel message and for a wait that
     // names no record. Either way the row must draw nothing rather than a

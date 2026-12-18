@@ -232,6 +232,14 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 	out.DealScope, out.DealEvidence = r.dealScope, r.dealEvidence
 	out.LeadEvidence = r.leadEvidence
 	out.ActivitySources = r.activitySources()
+	for _, fact := range r.input.Facts {
+		if fact.WorkVersion != "" {
+			if out.WorkVersions == nil {
+				out.WorkVersions = map[string]string{}
+			}
+			out.WorkVersions[fact.ID] = fact.WorkVersion
+		}
+	}
 	for _, d := range r.reused {
 		seen[d.ID] = true
 		out.Decisions = append(out.Decisions, d)

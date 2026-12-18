@@ -139,6 +139,7 @@ func (s *Service) homeDealsIn(ctx context.Context) (crmcontracts.HomeDeals, erro
 	orderReviewedLeads(leads.Rows, dealsRead.Review)
 	day, dayErr := s.readHomeDay(ctx)
 	s.addReviewedOffers(ctx, &day, dealsRead.Review, asOf, loc)
+	carryReviewMoves(dealsRead.Rows, day.Queue)
 	other, meetings, systemRows := sortHomeDay(day.Queue, owned, represented)
 	ReviewedRanks(dealsRead.Review).orderWork(other)
 	entitled := mayReadSystemIssues(ctx)
@@ -234,4 +235,27 @@ func (s *Service) forOtherWork() Service {
 	whole.dealMoves = nil
 	whole.skipReceipts = true
 	return whole
+}
+
+// A represented task disappears from Other work. Its deal needs the
+// same current decision even when the morning review has not run.
+func carryReviewMoves(deals []crmcontracts.HomeDealRow, queue []crmcontracts.WorklistItem) {
+	byTask := map[string]*crmcontracts.HomeDealAction{}
+	for _, row := range deals {
+		if MayCarryConversation(row) {
+			byTask[row.Action.TaskId.String()] = row.Action
+		}
+	}
+	for _, row := range queue {
+		action := byTask[row.Id]
+		if action != nil && row.Source == sourceTask && row.Move != nil && row.Move.Basis != nil && row.Move.TaskId != nil && row.Move.TaskId.String() == row.Id {
+			action.FollowUpMove = row.Move
+			action.TaskSubject = row.Title
+		}
+	}
+}
+
+// MayCarryConversation keeps an internal check or a delivery problem from becoming a buyer reply.
+func MayCarryConversation(row crmcontracts.HomeDealRow) bool {
+	return row.Action != nil && row.Action.TaskId != nil && (row.PrivateCheck == nil || !*row.PrivateCheck) && row.PauseEndsAt == nil && row.Source.DeliveryIssue == nil
 }

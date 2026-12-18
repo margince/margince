@@ -29,6 +29,7 @@ type Input struct {
 
 // Fact keeps each obligation separate even when several share a deal.
 type Fact struct {
+	WorkVersion    string   `json:"work_version,omitempty"`
 	ID             string   `json:"id"`
 	Kind           string   `json:"kind"`
 	Record         string   `json:"record,omitempty"`
@@ -89,6 +90,7 @@ type ReadProof struct {
 type Result struct {
 	DealScope             string                           `json:"deal_scope,omitempty"`
 	DealEvidence          map[string]string                `json:"deal_evidence,omitempty"`
+	WorkVersions          map[string]string                `json:"work_versions,omitempty"`
 	ActivitySources       map[string]bool                  `json:"activity_sources"`
 	LeadEvidence          map[string]string                `json:"lead_evidence,omitempty"`
 	WinChance             map[string]winprobability.Chance `json:"win_chance,omitempty"`

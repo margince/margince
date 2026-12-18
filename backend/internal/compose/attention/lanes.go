@@ -187,6 +187,7 @@ type Task struct {
 	// conversation. Only its answers close it, so the row offers no Done.
 	HolderReview    bool
 	OvernightReview bool
+	FollowUpMove    *crmcontracts.WorklistMove
 	// HeldAnswers are the answers the reader may give to that question.
 	HeldAnswers      []crmcontracts.ActivityHeldConversationAnswers
 	SystemDisplay    *crmcontracts.SystemDisplay

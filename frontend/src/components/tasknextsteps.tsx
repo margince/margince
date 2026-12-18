@@ -223,18 +223,8 @@ function typedSteps(ways: Ways): TypedStep {
   }
 }
 
-/** Draft the follow-up on a quiet deal: a reply in the thread of the mail the
- *  task came from, else a mail to the task's one contact, else a mail on the
- *  deal with no recipient. Review deal waits in the menu. */
-function followUpSteps(ways: Ways): TypedStep {
-  const { task, offerOpen, composes, mailFills } = ways;
-  if (task.follow_up_mail_id || !task.email_target) {
-    return { steps: <FollowUpDraft task={task} />, fills: composes };
-  }
-  return {
-    steps: <MailSteps task={task} offerOpen={offerOpen} />,
-    fills: mailFills,
-  };
+function followUpSteps({ task, composes }: Ways): TypedStep {
+  return { steps: <FollowUpDraft task={task} />, fills: composes };
 }
 
 // The types whose step reads the task's contact, so whether it fills waits on it.

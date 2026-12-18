@@ -8,6 +8,8 @@ import { useT } from "../i18n";
 import { actionText, dealHref } from "../lib/homedealrow";
 import type { HomeDealRow } from "../lib/homedeals";
 
+import { ReviewConversation } from "./tasknextsteps.review";
+
 const ACTION_ICON = {
   call: Phone,
   email: Mail,
@@ -17,6 +19,30 @@ const ACTION_ICON = {
 function ActionIcon({ kind }: Readonly<{ kind: string }>) {
   const Icon = ACTION_ICON[kind as keyof typeof ACTION_ICON];
   return Icon ? <Icon aria-hidden="true" /> : null;
+}
+
+export function dealConversation(
+  row: HomeDealRow,
+  onOpenTask: (taskId: string) => void,
+) {
+  if (
+    !row.private_check &&
+    !row.pause_ends_at &&
+    !row.source.delivery_issue &&
+    row.action?.task_id &&
+    row.action.follow_up_move &&
+    row.action.task_id === row.action.follow_up_move.task_id
+  ) {
+    return (
+      <ReviewConversation
+        dealId={row.id}
+        subject={row.action.task_subject}
+        move={row.action.follow_up_move}
+        onOpenTask={onOpenTask}
+      />
+    );
+  }
+  return null;
 }
 
 /**
@@ -40,6 +66,8 @@ export function DealAction({
   fallback?: boolean;
 }>) {
   const t = useT();
+  const conversation = dealConversation(row, onOpenTask);
+  if (conversation) return conversation;
   const label =
     actionText(row, t) ?? (fallback ? t("deal.openDeal") : undefined);
   if (!label) return null;

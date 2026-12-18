@@ -34,15 +34,8 @@ import (
 
 const composeRootDir = "internal/compose"
 
-// Lower a ceiling whenever a change moves code out. A branch that grows a
-// measure raises its ceiling by at least the growth and ends the reason on
-// the line directly above it. Two such branches then edit the same lines in
-// different ways, and git stops the second at a conflict.
-//
-// The ceilings below hold develop and main together: each side's additions
-// stayed under its own ceilings, and the two sets of additions sum to these.
-// Recovery fixtures use the private tool registry. Owner notices bind the
-// private intake and mail-worker wiring; their tests need those same bindings.
+// Lower each ceiling when code moves out. Explain growth immediately
+// above the affected ceiling so concurrent increases conflict in git.
 const (
 	// Raised by 1 for the history-narrowing fleet worker, which binds each
 	// workspace through this package's unexported job helpers. Raised by 1 for
@@ -160,8 +153,9 @@ const (
 	// Raised by 2 for the Home certification case and the Home review's cost budget.
 	// Raised by 3 for the capture replay, route and revision integration cases.
 	// Raised by 2 for the overnight writer and its direct and approved evidence checks.
+	// Raised by 2 for the overnight query bound and the conversation across deal and mail stores.
 	// Raised by 2 for the follow-up task that names its mail and the promise audience integration test.
-	composeRootTestFiles = 1_992
+	composeRootTestFiles = 1_994
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -397,8 +391,9 @@ const (
 	// Reader scheduling and the two stages measured by the mail case.
 	// Raised by 31 for the chat hook rows of the extension inventory.
 	// Raised by 7 for the overnight writer and its direct and approved evidence checks.
+	// Raised by 25 for projecting live task permissions onto Home and attention rows.
 	// Raised by 40 for the follow-up task that names its mail and the read that tells a promise owed outside the company from one between colleagues.
-	composeRootProductionLines = 239_968
+	composeRootProductionLines = 239_993
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -557,8 +552,9 @@ const (
 	// Reader permissions, revision races and offline routing comparisons.
 	// Raised by 28 for the chat hook case of the extension inventory.
 	// Raised by 153 for the overnight writer and its direct and approved evidence checks.
+	// Raised by 265 for review freshness, overnight read costs and send concurrency across stores.
 	// Raised by 241 test lines for the follow-up task that names its mail, the promise audience cases and the source-line label.
-	composeRootTestLines = 378_392
+	composeRootTestLines = 378_657
 )
 
 // A read under these floors stopped early or read the wrong place, and would

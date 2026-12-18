@@ -32017,6 +32017,60 @@ func (e WorklistMoveAction) Valid() bool {
 	}
 }
 
+// Defines values for WorklistMoveDirection.
+const (
+	WorklistMoveDirectionInbound  WorklistMoveDirection = "inbound"
+	WorklistMoveDirectionOutbound WorklistMoveDirection = "outbound"
+)
+
+// Valid indicates whether the value is a known member of the WorklistMoveDirection enum.
+func (e WorklistMoveDirection) Valid() bool {
+	switch e {
+	case WorklistMoveDirectionInbound:
+		return true
+	case WorklistMoveDirectionOutbound:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorklistMoveIntent.
+const (
+	WorklistMoveIntentCall       WorklistMoveIntent = "call"
+	WorklistMoveIntentComplete   WorklistMoveIntent = "complete"
+	WorklistMoveIntentCoordinate WorklistMoveIntent = "coordinate"
+	WorklistMoveIntentDecide     WorklistMoveIntent = "decide"
+	WorklistMoveIntentFollowUp   WorklistMoveIntent = "follow_up"
+	WorklistMoveIntentMeeting    WorklistMoveIntent = "meeting"
+	WorklistMoveIntentNewEmail   WorklistMoveIntent = "new_email"
+	WorklistMoveIntentReply      WorklistMoveIntent = "reply"
+)
+
+// Valid indicates whether the value is a known member of the WorklistMoveIntent enum.
+func (e WorklistMoveIntent) Valid() bool {
+	switch e {
+	case WorklistMoveIntentCall:
+		return true
+	case WorklistMoveIntentComplete:
+		return true
+	case WorklistMoveIntentCoordinate:
+		return true
+	case WorklistMoveIntentDecide:
+		return true
+	case WorklistMoveIntentFollowUp:
+		return true
+	case WorklistMoveIntentMeeting:
+		return true
+	case WorklistMoveIntentNewEmail:
+		return true
+	case WorklistMoveIntentReply:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WorklistOwnerKind.
 const (
 	WorklistOwnerKindWorklistOwnerShared     WorklistOwnerKind = "shared"
@@ -36742,6 +36796,9 @@ type Activity struct {
 	// FollowUpMailId Task only. The sent mail a follow-up task from the overnight review can draft its reply on. Present only while that mail is still the newest one the reader may read in its thread, no reply the reader may read has answered it, and it is filed on the task's deal. A later reply the reader may not read does not count. Absent for a source that is not a mail, a mail with a reply the reader may read, one refiled on another deal, an archived or restricted one, and one the reader may not read. A client drafts the follow-up as a reply on this mail when it is present, and otherwise as a new mail on the task's deal.
 	FollowUpMailId *openapi_types.UUID `json:"follow_up_mail_id,omitempty"`
 
+	// FollowUpMove The current reader's next step for an overnight review.
+	FollowUpMove *WorklistMove `json:"follow_up_move,omitempty"`
+
 	// Guests Meeting only: the guests who are not a colleague seat and whose contact is not among the `links` you see. That covers a guest who is not a contact yet, and one past the link ceiling or filed under a contact you may not read. `contact_id` is set only for a contact you may read. A colleague is in `colleague_ids`. Filled wherever one activity is answered whole; a list leaves it out. Withheld with the content, like `colleague_ids`.
 	Guests *[]MeetingGuest `json:"guests,omitempty"`
 
@@ -41440,6 +41497,9 @@ type AttentionItem struct {
 	// EffectFailureCode On a `failed_approval` item: Approval.effect_failure_code, rendered in the reader's
 	// language. `detail` keeps the English sentence.
 	EffectFailureCode *string `json:"effect_failure_code,omitempty"`
+
+	// FollowUpMove The current reader's next step for an overnight review.
+	FollowUpMove *WorklistMove `json:"follow_up_move,omitempty"`
 
 	// HostUserId Whose calendar a meeting came off. Sent by `source: meeting` and
 	// `source: meeting_outcome`. It moves to the organizer, whichever calendar
@@ -54387,6 +54447,31 @@ type DealStatusCardMove struct {
 	// nothing to do (`none`).
 	Fingerprint *string `json:"fingerprint,omitempty"`
 
+	// FollowUpMove The next step this row suggests, and what it would act on.
+	//
+	// The concept's clearest complaint about the surface this replaces: the product
+	// knew the buyer had written, knew nobody had answered, and knew the answer was to
+	// draft a reply, and the page said only "no contact for 83 days". A row that names
+	// the move carries what the product already worked out into the place the reader is
+	// standing.
+	//
+	// It DECIDES nothing. The verb routes to the endpoint that owns it, the same way
+	// the deal page's own next-step card does, and a row offering a move is not the
+	// product taking one.
+	//
+	// The verbs are `DealStatusCardMove`'s, because that is what decides a deal's next
+	// step from records. A queue row reasoning its way to a second answer is how two
+	// screens end up disagreeing about one deal.
+	//
+	// It differs from that vocabulary in two places, both deliberate. `draft_reply` is
+	// added because the card spells BOTH mail moves `draft_email` (its own surface
+	// draws neither as a button, so the difference never had to reach a label), while a
+	// row does draw them, and answering a waiting buyer outside their own thread is the
+	// failure this distinction exists to prevent. `reconnect` is added because a source
+	// that stopped answering is not a deal's problem at all, so the card has no word
+	// for it.
+	FollowUpMove *WorklistMove `json:"follow_up_move,omitempty"`
+
 	// MailCoverage The calling reader's mail capture for the requested interval. This does
 	// not assert that no reply exists. Partial means capture has succeeded but
 	// does not attest a complete Inbox and Sent interval. Current providers do
@@ -54399,6 +54484,7 @@ type DealStatusCardMove struct {
 
 	// Recommendation The rule and current facts behind a suggested action. The server checks these facts again when accepting the suggestion; the receipt grants no authority. Replaying the same accepted observation returns its original task.
 	Recommendation *RecommendationReceipt `json:"recommendation,omitempty"`
+	TaskSubject    *string                `json:"task_subject,omitempty"`
 }
 
 // DealStatusCardSection defines model for DealStatusCardSection.
@@ -55322,6 +55408,9 @@ type DraftContentFindingRequirement string
 
 // DraftSteering What every draft-email route takes to steer a draft: the caller's ask and, for a rewrite, the words on the composer's screen. Each route extends it with the fields its own record needs.
 type DraftSteering struct {
+	// FollowUpGuard Accepted only when drafting on the activity that anchors the reply.
+	FollowUpGuard *FollowUpGuard `json:"follow_up_guard,omitempty"`
+
 	// Intent Optional steering in the caller's own words ("shorter", "warmer", "ask for Tuesday"). The one input that is NOT untrusted (the caller typed it) and so the only one outside the fence.
 	Intent *string `json:"intent,omitempty"`
 
@@ -56981,6 +57070,22 @@ type FinanceSourceState struct {
 // and the reader is told it is not current.
 type FinanceSummaryState string
 
+// FollowUpGuard defines model for FollowUpGuard.
+type FollowUpGuard struct {
+	// SourceVersion Monotonic row version, incremented by the server on every mutation (data-model §1.3a).
+	// Echoed back as the `version` field on every mutable entity. To make a write conditional,
+	// send the last-seen value in `If-Match`; a mismatch returns `409 code: version_skew`
+	// (ErrVersionSkew) so the client re-reads before retrying.
+	SourceVersion *RowVersion        `json:"source_version,omitempty" minimum:"1"`
+	TaskId        openapi_types.UUID `json:"task_id"`
+
+	// TaskVersion Monotonic row version, incremented by the server on every mutation (data-model §1.3a).
+	// Echoed back as the `version` field on every mutable entity. To make a write conditional,
+	// send the last-seen value in `If-Match`; a mismatch returns `409 code: version_skew`
+	// (ErrVersionSkew) so the client re-reads before retrying.
+	TaskVersion *RowVersion `json:"task_version,omitempty" minimum:"1"`
+}
+
 // FollowUpSettings defines model for FollowUpSettings.
 type FollowUpSettings struct {
 	// FollowUpAfterDays Days a sent message may stay unanswered before its sender is reminded to follow up.
@@ -58465,7 +58570,31 @@ type HomeColleagueHolder struct {
 
 // HomeDealAction defines model for HomeDealAction.
 type HomeDealAction struct {
-	Kind HomeDealActionKind `json:"kind"`
+	// FollowUpMove The next step this row suggests, and what it would act on.
+	//
+	// The concept's clearest complaint about the surface this replaces: the product
+	// knew the buyer had written, knew nobody had answered, and knew the answer was to
+	// draft a reply, and the page said only "no contact for 83 days". A row that names
+	// the move carries what the product already worked out into the place the reader is
+	// standing.
+	//
+	// It DECIDES nothing. The verb routes to the endpoint that owns it, the same way
+	// the deal page's own next-step card does, and a row offering a move is not the
+	// product taking one.
+	//
+	// The verbs are `DealStatusCardMove`'s, because that is what decides a deal's next
+	// step from records. A queue row reasoning its way to a second answer is how two
+	// screens end up disagreeing about one deal.
+	//
+	// It differs from that vocabulary in two places, both deliberate. `draft_reply` is
+	// added because the card spells BOTH mail moves `draft_email` (its own surface
+	// draws neither as a button, so the difference never had to reach a label), while a
+	// row does draw them, and answering a waiting buyer outside their own thread is the
+	// failure this distinction exists to prevent. `reconnect` is added because a source
+	// that stopped answering is not a deal's problem at all, so the card has no word
+	// for it.
+	FollowUpMove *WorklistMove      `json:"follow_up_move,omitempty"`
+	Kind         HomeDealActionKind `json:"kind"`
 
 	// Label The button label in parts, so the screen sets it in the reader's language.
 	Label struct {
@@ -58474,7 +58603,8 @@ type HomeDealAction struct {
 	} `json:"label"`
 
 	// TaskId The existing task the action opens or completes. The action never creates a second one.
-	TaskId *openapi_types.UUID `json:"task_id,omitempty"`
+	TaskId      *openapi_types.UUID `json:"task_id,omitempty"`
+	TaskSubject *string             `json:"task_subject,omitempty"`
 }
 
 // HomeDealActionKind defines model for HomeDealAction.Kind.
@@ -74338,7 +74468,8 @@ type SendEmailRequest struct {
 	DraftRef *string `json:"draft_ref,omitempty"`
 
 	// Evidence Records the caller names in support of this send. Checked, never trusted.
-	Evidence *CommunicationEvidence `json:"evidence,omitempty"`
+	Evidence      *CommunicationEvidence `json:"evidence,omitempty"`
+	FollowUpGuard *FollowUpGuard         `json:"follow_up_guard,omitempty"`
 
 	// FromConnectionId The sender's own mailbox the message goes out from, the `id` of one of their
 	// `CaptureConnection`s that can send. Omitted, a reply goes out from the mailbox the
@@ -82440,7 +82571,8 @@ type WorklistMove struct {
 	// `reconnect` acts on a source. A client draws a control only where the operand
 	// its verb needs is present: a `draft_reply` carrying no message names nothing
 	// to answer and is not drawable.
-	ActivityId *openapi_types.UUID `json:"activity_id,omitempty"`
+	ActivityId   *openapi_types.UUID `json:"activity_id,omitempty"`
+	Alternatives *[]string           `json:"alternatives,omitempty"`
 
 	// Arguments What the verb's own endpoint needs, in that endpoint's spelling: the subject
 	// and links for `create_task`, the provider for `reconnect`.
@@ -82460,6 +82592,11 @@ type WorklistMove struct {
 	// `activity.create`, or a seat that may not write at all, gets one.
 	BlockedReason *string `json:"blocked_reason,omitempty"`
 
+	// Blocker Reason code when this action has no permitted target.
+	Blocker   *string                `json:"blocker,omitempty"`
+	Direction *WorklistMoveDirection `json:"direction,omitempty"`
+	Intent    *WorklistMoveIntent    `json:"intent,omitempty"`
+
 	// MailCoverage The calling reader's mail capture for the requested interval. This does
 	// not assert that no reply exists. Partial means capture has succeeded but
 	// does not attest a complete Inbox and Sent interval. Current providers do
@@ -82472,6 +82609,16 @@ type WorklistMove struct {
 
 	// Recommendation The rule and current facts behind a suggested action. The server checks these facts again when accepting the suggestion; the receipt grants no authority. Replaying the same accepted observation returns its original task.
 	Recommendation *RecommendationReceipt `json:"recommendation,omitempty"`
+	TaskId         *openapi_types.UUID    `json:"task_id,omitempty"`
+
+	// TaskVersion Monotonic row version, incremented by the server on every mutation (data-model §1.3a).
+	// Echoed back as the `version` field on every mutable entity. To make a write conditional,
+	// send the last-seen value in `If-Match`; a mismatch returns `409 code: version_skew`
+	// (ErrVersionSkew) so the client re-reads before retrying.
+	TaskVersion *RowVersion `json:"task_version,omitempty" minimum:"1"`
+
+	// WorkId Stable identity across record and inbox views.
+	WorkId *string `json:"work_id,omitempty"`
 }
 
 // WorklistMoveAction `draft_reply` answers the message in `activity_id`, offered only where the
@@ -82497,6 +82644,12 @@ type WorklistMove struct {
 // read the same to a reader, so the producers drop it and send no `move`. A
 // client that meets one anyway draws nothing, which is the same outcome.
 type WorklistMoveAction string
+
+// WorklistMoveDirection defines model for WorklistMove.Direction.
+type WorklistMoveDirection string
+
+// WorklistMoveIntent defines model for WorklistMove.Intent.
+type WorklistMoveIntent string
 
 // WorklistOwner Who this row answers to.
 //
@@ -85888,6 +86041,9 @@ type DraftCompanyEmailJSONBody struct {
 	// DealId Which open deal the message is about. Absent draws on the account as a whole.
 	DealId *openapi_types.UUID `json:"deal_id,omitempty"`
 
+	// FollowUpGuard Accepted only when drafting on the activity that anchors the reply.
+	FollowUpGuard *FollowUpGuard `json:"follow_up_guard,omitempty"`
+
 	// Intent Optional steering in the caller's own words ("shorter", "warmer", "ask for Tuesday"). The one input that is NOT untrusted (the caller typed it) and so the only one outside the fence.
 	Intent *string `json:"intent,omitempty"`
 
@@ -87236,6 +87392,9 @@ type DraftContactEmailJSONBody struct {
 
 	// DealId The deal the message is about, such as the deal page it was started from. The draft is grounded on that deal instead of the open deal closing soonest. It must be an open deal the caller can read, on which this contact holds a seat; any other id is `404`, so a deal the caller cannot see answers the same as one that does not exist. A nil UUID is `422` on `deal_id`.
 	DealId *openapi_types.UUID `json:"deal_id,omitempty"`
+
+	// FollowUpGuard Accepted only when drafting on the activity that anchors the reply.
+	FollowUpGuard *FollowUpGuard `json:"follow_up_guard,omitempty"`
 
 	// Intent Optional steering in the caller's own words ("shorter", "warmer", "ask for Tuesday"). The one input that is NOT untrusted (the caller typed it) and so the only one outside the fence.
 	Intent *string `json:"intent,omitempty"`
@@ -95371,6 +95530,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "follow_up_mail_id")
 	}
 
+	if raw, found := object["follow_up_move"]; found {
+		err = json.Unmarshal(raw, &a.FollowUpMove)
+		if err != nil {
+			return fmt.Errorf("error reading 'follow_up_move': %w", err)
+		}
+		delete(object, "follow_up_move")
+	}
+
 	if raw, found := object["guests"]; found {
 		err = json.Unmarshal(raw, &a.Guests)
 		if err != nil {
@@ -96000,6 +96167,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["follow_up_mail_id"], err = json.Marshal(a.FollowUpMailId)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'follow_up_mail_id': %w", err)
+		}
+	}
+
+	if a.FollowUpMove != nil {
+		object["follow_up_move"], err = json.Marshal(a.FollowUpMove)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'follow_up_move': %w", err)
 		}
 	}
 

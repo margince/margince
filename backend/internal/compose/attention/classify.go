@@ -148,6 +148,7 @@ func base(
 		DueHasTime:  item.DueHasTime,
 		DueIntent:   item.DueIntent,
 		TaskType:    item.TaskType,
+		Move:        item.FollowUpMove,
 		Overdue:     item.Overdue,
 		// Carried rather than recomputed, for the reason the deadline itself
 		// is: the group was resolved against the assembly's own boundary and
