@@ -53,6 +53,7 @@ func workPresentationLines(line writeLine) {
 	line(func(c *Copy) *string { return &c.MailPreviewStatus }, "Approval context", "Freigabekontext", "Ngữ cảnh phê duyệt")
 	line(func(c *Copy) *string { return &c.MailTranscriptOf },
 		"a meeting transcript of", "ein Gesprächsprotokoll vom", "bản chép lời cuộc họp ngày")
+	line(func(c *Copy) *string { return &c.MailAISummary }, "AI summary", "KI-Zusammenfassung", "Tóm tắt AI")
 	line(func(c *Copy) *string { return &c.MailReasonRequested },
 		"You were asked to review this proposal.",
 		"Du wurdest gebeten, diesen Vorschlag zu prüfen.",

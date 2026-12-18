@@ -22,15 +22,11 @@ export function displayedTitle<
   return matching(record)?.subject ?? record.title;
 }
 /**
- * Whether Margince wrote the subject shown: a sentence of its own, or prose its
- * model wrote. The server sends neither for a subject someone typed or renamed,
- * or for one quoted from a message, so those stay the author's words.
+ * Whether Margince wrote the subject shown. The server decides this once for
+ * every client (`systemtext.SubjectBySystem`), so there is no second rule here.
  */
 export function subjectByMargince(record: Presentable): boolean {
-  const display = record.system_display;
-  return Boolean(
-    display?.subject || display?.generated_parts?.includes("subject"),
-  );
+  return record.system_display?.subject_by_system === true;
 }
 
 function matching(record: Presentable): Display | undefined {

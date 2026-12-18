@@ -41585,6 +41585,9 @@ type AttentionStagedFacts struct {
 
 	// MachineSender The address is a sending system rather than a contact.
 	MachineSender *bool `json:"machine_sender,omitempty"`
+
+	// OwedOutside A proposed commitment whose source names someone outside the company who is not only copied, so a customer is waiting on it. Read when the queue is built, never stored.
+	OwedOutside *bool `json:"owed_outside,omitempty"`
 }
 
 // AttentionSubject The record this item is about, named so a reader knows who it concerns before opening anything.
@@ -75748,6 +75751,9 @@ type SystemDisplay struct {
 	Locale         SystemDisplayLocale            `json:"locale"`
 	SourceVersion  *int64                         `json:"source_version,omitempty"`
 	Subject        *string                        `json:"subject,omitempty"`
+
+	// SubjectBySystem Margince or its model wrote the subject, so a client marks it as not the author's own words. The server decides this once for every client.
+	SubjectBySystem *bool `json:"subject_by_system,omitempty"`
 }
 
 // SystemDisplayGeneratedParts defines model for SystemDisplay.GeneratedParts.

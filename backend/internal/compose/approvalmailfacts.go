@@ -133,7 +133,11 @@ func (r approvalPreviewReader) commitmentSourceLine(
 	if activity.Subject == nil || *activity.Subject == "" {
 		return day, nil
 	}
-	return *activity.Subject + ", " + day, nil
+	subject := *activity.Subject
+	if display := activity.SystemDisplay; display != nil && display.SubjectBySystem != nil && *display.SubjectBySystem {
+		subject = words.MailAISummary + ": " + subject
+	}
+	return subject + ", " + day, nil
 }
 
 func hiddenFromRecipient(err error) bool {
