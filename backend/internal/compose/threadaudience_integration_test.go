@@ -297,3 +297,66 @@ func TestTheThreadAudienceResponseCarriesEveryFieldItPromises(t *testing.T) {
 		t.Errorf("activity_ids=%v on the wire, want the message the decision reached (%v)", got.ActivityIds, id)
 	}
 }
+
+// One request decides each named thread as the single door would. An owner's
+// threads open. A thread they were not on is skipped and not confirmed, and a
+// key named twice is decided once.
+func TestABatchDecidesEachThreadAndSkipsOnesTheCallerWasNotOn(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	first := seedHeldThreadOn(t, e, "batch-one", "kunde@example.test", e.Rep1)
+	second := seedHeldThreadOn(t, e, "batch-two", "lieferant@example.test", e.Rep1)
+	seedHeldThreadOn(t, e, "batch-theirs", "kunde@example.test", e.Rep2)
+
+	srv := Server{threadAudience: NewThreadAudienceSetter(e.Pool)}
+	body := `{"share":true,"threads":[{"thread_key":"batch-one"},{"thread_key":"batch-theirs"},` +
+		`{"thread_key":"batch-two"},{"thread_key":"batch-one"}]}`
+	req := httptest.NewRequest(http.MethodPost, "/v1/activities/threads/audience",
+		strings.NewReader(body)).WithContext(purgeCtx(e, e.Rep1))
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	srv.SetThreadAudiences(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d, body %s", rec.Code, rec.Body.String())
+	}
+
+	var got crmcontracts.ThreadAudienceBatchOutcome
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(got.Decided) != 2 || got.Decided[0].ThreadKey != "batch-one" || got.Decided[1].ThreadKey != "batch-two" {
+		t.Fatalf("decided=%+v, want batch-one then batch-two, each once", got.Decided)
+	}
+	for _, thread := range got.Decided {
+		if !thread.Outcome.Shared || len(thread.Outcome.ActivityIds) != 1 {
+			t.Errorf("%s: shared=%v activity_ids=%v, want shared with its one message named",
+				thread.ThreadKey, thread.Outcome.Shared, thread.Outcome.ActivityIds)
+		}
+	}
+	if len(got.Skipped) != 1 || got.Skipped[0] != "batch-theirs" {
+		t.Fatalf("skipped=%v, want only the colleague's thread", got.Skipped)
+	}
+	for _, id := range []ids.UUID{first, second} {
+		if audience := activityAudience(t, e, id); audience != "workspace" {
+			t.Errorf("a shared thread's message is %q, want workspace", audience)
+		}
+	}
+}
+
+func TestABatchPastTheLimitDecidesNothing(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	id := seedHeldThreadOn(t, e, "batch-over", "kunde@example.test", e.Rep1)
+	targets := make([]ThreadDecisionTarget, MaxThreadBatch+1)
+	for i := range targets {
+		targets[i] = ThreadDecisionTarget{ThreadKey: "batch-over"}
+	}
+
+	_, err := NewThreadAudienceSetter(e.Pool).DecideMany(purgeCtx(e, e.Rep1), targets, true)
+	if !errors.Is(err, apperrors.ErrInvalidArgument) {
+		t.Fatalf("err=%v, want ErrInvalidArgument for %d threads", err, MaxThreadBatch+1)
+	}
+	if audience := activityAudience(t, e, id); audience == "workspace" {
+		t.Fatal("a refused batch still shared a thread")
+	}
+}

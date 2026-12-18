@@ -684,6 +684,7 @@ var Declared = map[string][]string{
 	"POST /v1/activities":                                                      {},
 	"POST /v1/activities/relink-bulk":                                          {},
 	"POST /v1/activities/relink-thread":                                        {},
+	"POST /v1/activities/threads/audience":                                     {},
 	"POST /v1/activities/threads/{thread_key}/audience":                        {},
 	"POST /v1/activities/{id}/deal-decline":                                    {},
 	"POST /v1/activities/{id}/draft-email":                                     {},

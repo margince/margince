@@ -67,6 +67,10 @@ func (stubs) RelinkThread(w nethttp.ResponseWriter, r *nethttp.Request, params c
 	httperr.NotImplemented(w, r, "RelinkThread")
 }
 
+func (stubs) SetThreadAudiences(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "SetThreadAudiences")
+}
+
 func (stubs) SetThreadAudience(w nethttp.ResponseWriter, r *nethttp.Request, threadKey string) {
 	httperr.NotImplemented(w, r, "SetThreadAudience")
 }
