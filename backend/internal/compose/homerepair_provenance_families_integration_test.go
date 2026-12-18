@@ -7,6 +7,7 @@ package compose
 
 import (
 	"log/slog"
+	"slices"
 	"testing"
 	"time"
 
@@ -30,6 +31,11 @@ func TestEveryRepairableTaskFamilyIsFoundAndReconciledThroughItsOwner(t *testing
 	for _, source := range storekit.TaskSourceFamilies() {
 		supported, _ := storekit.TaskRepairPolicy(source)
 		if !supported {
+			continue
+		}
+		// A retired source is archived, never normalized. Its own test proves
+		// that: TestRetiredBookingPreparationCanBeArchivedWithoutClaimingCompletion.
+		if slices.Contains(provenance.RetiredTaskSources(), source) {
 			continue
 		}
 		seed, ok := fixtures[source]
