@@ -58643,8 +58643,7 @@ type HomeDecision struct {
 // HomeDecisionAction defines model for HomeDecision.Action.
 type HomeDecisionAction string
 
-// HomeDone What Margince did for the reader: the changes to the reader's own deals first, every
-// other change as one count.
+// HomeDone What Margince changed on open deals and the other deal receipts in the reader's history.
 type HomeDone struct {
 	// AsOf The instant this answer was read.
 	AsOf time.Time `json:"as_of"`
@@ -58660,6 +58659,9 @@ type HomeDone struct {
 
 	// Maintenance The changes in the window that are not on a deal entry above, as one number.
 	Maintenance HomeDoneMaintenance `json:"maintenance"`
+
+	// OtherDealChanges Deal receipts outside the open bundles. The maintenance count includes these for older clients.
+	OtherDealChanges *[]Receipt `json:"other_deal_changes,omitempty"`
 
 	// Since Where the window of completed changes starts: the reader's last brief, or the last day.
 	Since time.Time `json:"since"`

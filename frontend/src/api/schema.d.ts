@@ -67811,10 +67811,7 @@ export interface components {
             /** @description One finished row per open, readable deal asked for, in the order Home would list them. */
             deals: components["schemas"]["HomeDealRow"][];
         };
-        /**
-         * @description What Margince did for the reader: the changes to the reader's own deals first, every
-         *     other change as one count.
-         */
+        /** @description What Margince changed on open deals and the other deal receipts in the reader's history. */
         HomeDone: {
             /**
              * Format: date-time
@@ -67834,6 +67831,8 @@ export interface components {
             truncated: boolean;
             /** @description One entry per deal, the largest value first. */
             deals: components["schemas"]["HomeDoneDeal"][];
+            /** @description Deal receipts outside the open bundles. The maintenance count includes these for older clients. */
+            other_deal_changes?: components["schemas"]["Receipt"][];
             maintenance: components["schemas"]["HomeDoneMaintenance"];
             /** @description Sources this read could not include. Each makes the answer partial. */
             sources_unavailable: components["schemas"]["WorklistSourceUnavailable"][];

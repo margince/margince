@@ -3,7 +3,7 @@
 
 // What Margince finished for the reader, as one section on Home, read from
 // GET /home/done. The deals it changed come first, each change with what moved,
-// when and why, and its Undo. Every other change follows as one count.
+// when and why, and its Undo. Closed deals keep their receipts after leaving the open list.
 //
 // The first five deals show here and every one shows in the drawer of all.
 // Both draw the same rows, so a sixth deal loses nothing a third one had.
@@ -15,6 +15,7 @@ import {
 } from "../../components/marginchanges";
 import { AppLink } from "../../design-system/applink";
 import { Button, Card, Checkbox, Modal } from "../../design-system/atoms";
+import { Disclosure } from "../../design-system/disclosure";
 import {
   DrawerBody,
   DrawerFoot,
@@ -24,7 +25,6 @@ import { Heading } from "../../design-system/heading";
 import { OverviewCard } from "../../design-system/overviewcard";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { stable } from "../../format/collate";
-import { floorFigure } from "../../format/figure";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import {
@@ -35,7 +35,9 @@ import {
 import { useRememberedUndoRun } from "../../lib/undorun";
 import { replaceDial, useUrlParams } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
+import { subjectHref } from "../../lib/worklistcopy";
 import { worklistHistoryHref } from "../../lib/worklistrouting";
+import { ChangeRow, CLOSE_LOST } from "./brief.doneforyou.change";
 import { DealCard, undoableBundle } from "./brief.doneforyou.deal";
 import "./brief.feed.css";
 import { useSourceNames } from "./home.currency";
@@ -100,12 +102,14 @@ function DoneSection() {
         >
           {data && (
             <>
-              <DealChangeList
-                deals={data.deals.slice(0, DONE_PREVIEW_DEALS)}
-                currency={data.base_currency}
-                asOf={data.as_of}
-              />
-              <Maintenance maintenance={data.maintenance} />
+              {data.deals.length > 0 && (
+                <DealChangeList
+                  deals={data.deals.slice(0, DONE_PREVIEW_DEALS)}
+                  currency={data.base_currency}
+                  asOf={data.as_of}
+                />
+              )}
+              <OtherDealChanges data={data} />
             </>
           )}
         </SurfaceState>
@@ -124,32 +128,56 @@ function doneState(
   if (failed) return "failed";
   if (!data) return "ready";
   if (data.sources_unavailable.length > 0) return "partial";
-  return data.deals.length === 0 && data.maintenance.count === 0
+  return data.deals.length === 0 && !data.other_deal_changes?.length
     ? "empty"
     : "ready";
 }
 
-/** The changes outside the listed deals, as one count; "at least" when cut short. */
-function Maintenance({
-  maintenance,
-}: Readonly<{ maintenance: HomeDone["maintenance"] }>) {
+function OtherDealChanges({ data }: Readonly<{ data: HomeDone }>) {
   const plural = usePlural();
   const { locale } = useLocale();
-  if (maintenance.count === 0) return null;
+  const t = useT();
+  const changes = data.other_deal_changes ?? [];
+  const rows = changes.map((receipt) => {
+    const href = receipt.subject?.label && subjectHref(receipt);
+    return (
+      <Card as="article" key={receipt.id} className="brief-done-deal">
+        {href ? (
+          <AppLink className="brief-done-name" href={href}>
+            {receipt.subject?.label}
+          </AppLink>
+        ) : (
+          <span className="brief-done-name">
+            {receipt.subject?.label || t("worklist.handled.hiddenRecord")}
+          </span>
+        )}
+        <ol className="brief-done-changes">
+          <ChangeRow receipt={receipt} asOf={data.as_of} />
+        </ol>
+      </Card>
+    );
+  });
+  const rest = rows.slice(2);
+  const more = changes
+    .slice(2)
+    .every(
+      (r) => r.kind === CLOSE_LOST && !r.review?.reversed && !r.undo?.reversed,
+    )
+    ? "brief.done.moreClosures"
+    : "brief.done.moreDeals";
   return (
-    <Card as="article" className="brief-done-deal brief-done-small">
-      <span className="brief-done-head">
-        <span className="brief-done-name">
-          {plural("brief.done.small", maintenance.count, {
-            count: floorFigure(
-              formatNumber(maintenance.count, locale),
-              maintenance.is_floor,
-              maintenance.count,
-            ),
+    <>
+      {rows.slice(0, 2)}
+      {rest.length > 0 && (
+        <Disclosure
+          summary={plural(more, rest.length, {
+            count: formatNumber(rest.length, locale),
           })}
-        </span>
-      </span>
-    </Card>
+        >
+          {rest}
+        </Disclosure>
+      )}
+    </>
   );
 }
 

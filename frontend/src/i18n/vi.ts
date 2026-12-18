@@ -6905,14 +6905,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.winProbability": "Xác suất",
   "deal.winProbability.hint": "Để trống để dùng xác suất của giai đoạn.",
   "deal.winProbability.why": "Vì sao có xác suất này",
-  "deal.winProbability.reason.stage": "Đây là con số {stage} đưa ra.",
+  "deal.winProbability.reason.stage": "Đây là tỷ lệ mặc định cho {stage}.",
   "deal.winProbability.reason.closed":
     "Deal đã đóng, nên {stage} cố định con số này.",
   "deal.winProbability.reason.you": "Bạn đã đặt con số này thủ công.",
   "deal.winProbability.reason.colleague": "{name} đã đặt con số này thủ công.",
   "deal.winProbability.reason.human": "Con số này được đặt thủ công.",
   "deal.winProbability.reason.stageGives":
-    "Mức đã đặt cho {stage} là {percent}.",
+    "Tỷ lệ mặc định cho {stage} là {percent}.",
   "deal.winProbability.reason.margince": "Margince đã đặt con số này.",
   "deal.winProbability.reason.marginceRule":
     "Margince có thể hạ xác suất không ai đặt thủ công khi deal im lặng hoặc email cho thấy khả năng thấp hơn.",
@@ -6921,12 +6921,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.winProbability.reason.stageNamed": "giai đoạn {name}",
   "deal.winProbability.reason.stageUnnamed": "giai đoạn của deal",
   "deal.winChance.unavailable": "Không có thông tin về cách tính tỷ lệ này.",
-  "deal.winChance.noEvidence":
-    "Không có deal đã đóng nào từ giai đoạn này được dùng để dự báo.",
   "deal.winChance.blended":
-    "Kết hợp mức đã đặt cho giai đoạn với các kết quả này cho tỷ lệ {percent}.",
-  "deal.winChance.atReview": "Dự báo tại lần đánh giá gần nhất.",
-  "deal.winChance.typed": "Được đặt ở mức {percent} cho {stage}.",
+    "Dựa trên các kết quả này, tỷ lệ ước tính là {percent}.",
   "deal.winChance.evidence_one":
     "{count} deal từ đây đã đóng, {percent} thắng.",
   "deal.winChance.evidence_other":
@@ -6944,8 +6940,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{signal} làm tăng tỷ lệ (học từ {count} deal đã đóng).",
   "deal.winChance.effect.raises_other":
     "{signal} làm tăng tỷ lệ (học từ {count} deal đã đóng).",
-  "deal.winChance.effect.halved":
-    "{signal} làm tỷ lệ giảm một nửa, vì còn quá ít deal đã đóng cho thấy tác động thật.",
+  "deal.winChance.effect.reduced": "{signal} làm giảm tỷ lệ xuống {percent}.",
   "deal.winChance.result": "Tỷ lệ thắng là {percent}.",
   "deal.winProbability.band.90_plus": "Từ 90% trở lên",
   "deal.winProbability.band.60_89": "60 đến 89%",
@@ -7742,7 +7737,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.week.sent_other": "Bạn đã gửi {count} email.",
   "daily.deals.pastOwner":
     "Dự kiến chốt vào {date} · Cần xác nhận từ bên phụ trách",
-  "daily.deals.estimate": "Ước tính theo giai đoạn",
   "brief.week.met_one": "Đã có {count} cuộc họp.",
   "brief.week.met_other": "Đã có {count} cuộc họp.",
   "brief.week.carryPromises_one": "{count} cam kết chuyển sang tuần sau.",
@@ -26136,8 +26130,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.done.noReason": "Không có lý do",
   "brief.done.markedLost": "Đã đánh dấu là mất",
   "brief.done.customerWrote": "Khách hàng đã viết:",
-  "brief.done.small_one": "{count} thay đổi nhỏ",
-  "brief.done.small_other": "{count} thay đổi nhỏ",
+  "brief.done.moreClosures_one": "Xem thêm {count} deal đã đánh dấu thua",
+  "brief.done.moreClosures_other": "Xem thêm {count} deal đã đánh dấu thua",
+  "brief.done.moreDeals_one": "Xem thêm {count} thay đổi của deal",
+  "brief.done.moreDeals_other": "Xem thêm {count} thay đổi của deal",
   "changes.bulk.undone_one": "Đã hoàn tác trên {count} deal.",
   "changes.bulk.undone_other": "Đã hoàn tác trên {count} deal.",
   "changes.bulk.partly_one": "{count} deal được hoàn tác một phần.",
@@ -26769,8 +26765,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.colleague.owner": "Deal của {name}",
   "home.colleague.ownerUnnamed": "Deal của một đồng nghiệp",
   "home.colleague.unowned": "Chưa có ai phụ trách",
-  "home.held.noChannel": "Không có kênh liên lạc được phép cho {name}",
-  "home.held.noChannelAnon": "Không có kênh liên lạc được phép",
   "home.held.consentUnread": "Không kiểm tra được quyền liên hệ",
   "home.held.noConsent": "Chưa có sự đồng ý được ghi nhận",
   "home.action.call": "Gọi {name}",
