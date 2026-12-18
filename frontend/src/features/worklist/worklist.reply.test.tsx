@@ -18,6 +18,7 @@ import {
   row,
   stub,
 } from "../../testing/worklist.testkit";
+import { replyTarget, taskConversation } from "./worklist.reply";
 
 afterEach(() => {
   cleanup();
@@ -46,6 +47,24 @@ function aDayWith(item: ReturnType<typeof aWaitingBuyer>) {
 }
 
 describe("a buyer waiting on a reply", () => {
+  it("requires a source email even when both activity IDs are missing", () => {
+    const task = aWaitingBuyer({
+      id: "review",
+      source: "task",
+      actions: ["complete", "reply"],
+      subject: { type: "deal", id: "proposal" },
+      move: {
+        action: "draft_reply",
+        intent: "follow_up",
+        task_id: "review",
+        task_version: 2,
+        basis: { source_version: 3 },
+      },
+    });
+    expect(replyTarget(task)).toBeUndefined();
+    expect(taskConversation(task)).toBeUndefined();
+  });
+
   it("can be answered from the row", async () => {
     stub(aDayWith(aWaitingBuyer()));
     renderWorklist();

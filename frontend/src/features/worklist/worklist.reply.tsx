@@ -55,7 +55,8 @@ export function replyTarget(
     return undefined;
   if (
     item.move?.task_id &&
-    (!followUpGuard(item.move) ||
+    (!item.move.activity_id ||
+      !followUpGuard(item.move) ||
       (item.source === "task" && item.move.task_id !== item.id) ||
       item.move.activity_id !== item.move.basis?.source_activity_id ||
       item.move.action !== "draft_reply")
