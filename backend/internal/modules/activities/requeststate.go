@@ -162,6 +162,13 @@ func requestForAcceptanceSQL(asOf string) string {
        AND NOT ` + answeredSQL("a", asOf) + `))))`
 }
 
+// reviewWorkSQL is the review a list offers as work: reviewableRequestSQL for
+// mail inside the waiting horizon. Taking a request from its record has no
+// age limit, so that path reads reviewableRequestSQL alone.
+func reviewWorkSQL(asOf, days string) string {
+	return "(" + reviewableRequestSQL(asOf) + ") AND " + withinWaitingHorizonSQL(asOf, days)
+}
+
 // Current work needs confirmed intent and a responsible seat. Review remains broader.
 // ownerIdentities, when set, is identities with an inactive deal owner added.
 // A mail either map gives a seat is owed.

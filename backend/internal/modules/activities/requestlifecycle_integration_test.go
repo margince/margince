@@ -101,8 +101,8 @@ func TestAHistoricalRequestLeavesTheQueueAndStaysTakeableOnItsRecord(t *testing.
 	for _, row := range review {
 		found = found || ids.UUID(row.Id) == id
 	}
-	if !found {
-		t.Fatal("the record no longer offers the historical request for taking")
+	if found {
+		t.Fatal("review work offers a request past the waiting horizon")
 	}
 	actor, ok := principal.Actor(e.as())
 	if !ok {
