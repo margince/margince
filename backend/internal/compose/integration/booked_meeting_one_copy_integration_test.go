@@ -42,6 +42,9 @@ func addCalendarColleague(t *testing.T, e *apptest.AppEnv, provider *apptest.Boo
 	provider.SetCalendar(email)
 	apptest.EnableGoogleBookingPageOn(t, seat, email, name)
 	provider.SetCalendar(bookingAdminEmail)
+	if err := parkCalendarSyncs(e); err != nil {
+		t.Fatal(err)
+	}
 	id, err := ids.Parse(member)
 	if err != nil {
 		t.Fatal(err)
