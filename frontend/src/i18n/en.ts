@@ -27472,6 +27472,9 @@ export const en = {
   "daily.leads.missingCount_other": "Without assessment: {count}",
   "daily.leads.outsideCount_one": "Outside sales: {count}",
   "daily.leads.outsideCount_other": "Outside sales: {count}",
+  "daily.leads.shared": "Shared email · {date}",
+  "daily.leads.recipient":
+    "This lead was a recipient. No later reply from them is on record.",
   "daily.leads.unassessed": "No saved assessment",
   "daily.leads.score": "Lead score",
   "daily.leads.seeAll": "See all leads",
