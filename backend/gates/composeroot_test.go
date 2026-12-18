@@ -394,7 +394,8 @@ const (
 	// Raised by 192 for the data task that merges a booked meeting's calendar copies and the fold seam that serves it.
 	// Raised by 25 for independent daily mail retention and the outcome of a superseded Home review.
 	// Reader scheduling and the two stages measured by the mail case.
-	composeRootProductionLines = 239_890
+	// Raised by 31 for the chat hook rows of the extension inventory.
+	composeRootProductionLines = 239_921
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -552,7 +553,8 @@ const (
 	// Raised by 6 for the census line that leaves a retired task source to its own repair test.
 	// Raised by 24 to exercise sender checks and retention against the same mail.
 	// Reader permissions, revision races and offline routing comparisons.
-	composeRootTestLines = 377_970
+	// Raised by 28 for the chat hook case of the extension inventory.
+	composeRootTestLines = 377_998
 )
 
 // A read under these floors stopped early or read the wrong place, and would

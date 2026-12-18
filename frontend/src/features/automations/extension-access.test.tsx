@@ -96,6 +96,13 @@ const EXTENSIONS = {
         body_characters: 1234,
         reasons: ["po_number"],
       },
+      chat_hooks: {
+        counterparty: true,
+        recap: true,
+        reads: ["provider", "channel", "sender", "text", "recap_record"],
+        text_characters: 2000,
+        reasons: ["known_vendor"],
+      },
       setup_missing: [{ kind: "oauth_app", name: "Acme CRM" }],
     },
     {
@@ -362,6 +369,13 @@ describe("ExtensionAccessCard", () => {
       "The subject",
       en["extAccess.mail.addresses"],
       "The first 1,234 characters of the text",
+    ]);
+    expect(rowItems(en["extAccess.brings.chat"])).toEqual([
+      en["extAccess.chat.provider"],
+      en["extAccess.chat.channel"],
+      en["extAccess.chat.sender"],
+      "The first 2,000 characters of the text",
+      en["extAccess.chat.recapRecord"],
     ]);
 
     // The grants, read straight off the fixture: admin reads and creates the
