@@ -545,7 +545,8 @@ const (
 	// Raised by 74 for the replay, cap and unreadable-record cases of the handover list.
 	// Raised by 10 for reuse and rejection of saved Home reads.
 	// Raised by 260 for the Home certification case, its answer keys and the Home review's cost budget.
-	composeRootTestLines = 377_302
+	// Raised by 6 for the census line that leaves a retired task source to its own repair test.
+	composeRootTestLines = 377_308
 )
 
 // A read under these floors stopped early or read the wrong place, and would
