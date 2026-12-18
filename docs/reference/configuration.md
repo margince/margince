@@ -275,6 +275,8 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | Key | Env | Flag | Type | Default | Programs | Doc |
 |---|---|---|---|---|---|---|
 | `activities.follow_up_after_days` | `MARGINCE_ACTIVITIES_FOLLOW_UP_AFTER_DAYS` | — | `int`, `1` to `30`, stored | `2` | api, worker | Days a sent message may go without a reply before its sender is asked to follow up. |
+| `activities.mail_attention` | `MARGINCE_ACTIVITIES_MAIL_ATTENTION` | — | `bool` | `false` | api, worker | Show private email categories and allow changes for the importing reader. |
+| `activities.mail_suggestions` | `MARGINCE_ACTIVITIES_MAIL_SUGGESTIONS` | — | `bool` | `false` | api, worker | Show reviewed open request and promise counts with private email categories. Creates no tasks. |
 | `activities.private_mail_requests` | `MARGINCE_ACTIVITIES_PRIVATE_MAIL_REQUESTS` | — | `bool`, stored | `true` | api, worker | Let the AI read private mail for requests: what a customer asks of its reader, and a request for a quote. Only mail private because of a setting is read; mail held for any other reason never is. Sharing a quote request with the workspace is a separate setting. |
 | `activities.share_private_quote_requests` | `MARGINCE_ACTIVITIES_SHARE_PRIVATE_QUOTE_REQUESTS` | — | `bool`, stored | `true` | api, worker | Share a request for a quote found in private mail with the whole workspace: what the customer asked for becomes visible on the deal it opens. Only mail private because of a mailbox setting counts; mail held for any other reason never does. |
 
@@ -323,6 +325,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 |---|---|---|---|---|---|---|
 | `capture.auto_enrich` | `MARGINCE_CAPTURE_AUTO_ENRICH` | — | `bool`, stored | `true` | api, worker | Read a new contact's company web page automatically. |
 | `capture.auto_enrich_daily_cap` | `MARGINCE_CAPTURE_AUTO_ENRICH_DAILY_CAP` | — | `int`, `1` to `20000`, stored | `500` | api, worker | Automatic company web-page reads the installation may start in one UTC day. |
+| `capture.check_mail_revisions` | `MARGINCE_CAPTURE_CHECK_MAIL_REVISIONS` | — | `bool` | `false` | api, worker | Require a separate privacy check for each new classified email, including replies from known senders. |
 | `capture.classify_pass_cap` | `MARGINCE_CAPTURE_CLASSIFY_PASS_CAP` | — | `int`, `1` to `2500`, stored | `500` | api, worker | Captured messages one labeling run may handle; the rest wait for the next run. |
 | `capture.confidentiality_pass_cap` | `MARGINCE_CAPTURE_CONFIDENTIALITY_PASS_CAP` | — | `int`, `1` to `200`, stored | `40` | api, worker | Held mail threads one review pass may judge; the rest wait for the next pass. |
 | `capture.freemail_extra` | `MARGINCE_CAPTURE_FREEMAIL_EXTRA` | — | `list<string>` | — | api, worker | Ignored, with a warning at boot; the consumer-mail list is edited under Settings. |
@@ -339,6 +342,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | `capture.mail_sync_interval_seconds` | `MARGINCE_CAPTURE_MAIL_SYNC_INTERVAL_SECONDS` | — | `int`, `30` to `3600`, stored | `120` | api, worker | Seconds a working mailbox connection waits between polls. |
 | `capture.max_backfill_months` | `MARGINCE_CAPTURE_MAX_BACKFILL_MONTHS` | — | `int` | `0` | api, worker | How far back a mailbox import may reach, for the whole installation; 0 is no cap. |
 | `capture.owed_classify_pass_cap` | `MARGINCE_CAPTURE_OWED_CLASSIFY_PASS_CAP` | — | `int`, `1` to `2500`, stored | `500` | api, worker | New messages one owed-reply run may judge; the rest wait for the next run. |
+| `capture.queue_mail` | `MARGINCE_CAPTURE_QUEUE_MAIL` | — | `bool` | `false` | api, worker | Check new email for each reader. Turn off to pause. Makes no model calls. |
 | `capture.shared_posture_allowed` | `MARGINCE_CAPTURE_SHARED_POSTURE_ALLOWED` | — | `bool`, stored | `false` | api, worker | Allow a seat to share their mailbox with colleagues as mail lands; turn it on only where a works agreement allows it. |
 | `capture.signature_enrich` | `MARGINCE_CAPTURE_SIGNATURE_ENRICH` | — | `bool`, stored | `true` | api, worker | Read contact details from the signatures and attached cards of captured mail, for every mailbox that has made no choice of its own. |
 | `capture.site_read_max_mib` | `MARGINCE_CAPTURE_SITE_READ_MAX_MIB` | — | `int`, `1` to `128`, stored | `32` | api, worker | MiB one company web-page read may hold, over all its pages. |

@@ -119,7 +119,7 @@ func (s *Store) RedactCapturedNoiseTx(
 	// that actually held content is audited as an erasure.
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
 		WITH target AS (
-		  SELECT id, (subject IS NOT NULL OR body IS NOT NULL OR meeting_notes IS NOT NULL OR raw IS NOT NULL OR calendar_event IS NOT NULL%s) AS had_content
+		  SELECT id, ((subject IS NOT NULL AND NOT %s) OR body IS NOT NULL OR meeting_notes IS NOT NULL OR raw IS NOT NULL OR calendar_event IS NOT NULL%s) AS had_content
 		    FROM activity
 		   WHERE id = ANY($1) AND archived_at IS NOT NULL
 		     -- A record held under a statutory obligation is out of reach of
@@ -136,7 +136,7 @@ func (s *Store) RedactCapturedNoiseTx(
 		    FROM target t
 		   WHERE a.id = t.id AND t.had_content
 		)
-		SELECT id, had_content FROM target`, held, clears), activityIDs)
+		SELECT id, had_content FROM target`, storekit.ActivityErasedSQL("activity"), held, clears), activityIDs)
 	if err != nil {
 		return nil, fmt.Errorf("activities: redacting noise-dispositioned mail: %w", err)
 	}
@@ -163,7 +163,7 @@ func (s *Store) RedactCapturedNoiseTx(
 		// 'erase' is the closed vocabulary's verb for content destruction, which
 		// is precisely what this is — narrower in scope than an Art. 17 erasure,
 		// identical in kind.
-		if _, err := storekit.Audit(ctx, tx, "erase", "activity", id, nil, nil); err != nil {
+		if _, err := storekit.AuditWithEvidence(ctx, tx, "erase", "activity", id, nil, nil, map[string]any{"purge_reason": "hidden_noise"}); err != nil {
 			return nil, fmt.Errorf("activities: auditing the noise redaction: %w", err)
 		}
 	}

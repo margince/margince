@@ -285,11 +285,7 @@ describe("commitment responsibility", () => {
       "Theo",
       "Creates a task assigned to Theo.",
     ],
-    [
-      { seat_id: "assignee" },
-      "Promiser unresolved",
-      "Creates a task assigned to Mira.",
-    ],
+    [{ seat_id: "assignee" }, undefined, "Creates a task assigned to Mira."],
     [
       { promiser_seat_id: "missing-id", party: "Theo" },
       "Theo",

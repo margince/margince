@@ -30,9 +30,9 @@ module to put a change in, read [modules.md](../modules.md).
 
 | | |
 |---|--:|
-| Tables | 372 |
-| Columns | 4572 |
-| Foreign keys | 661 |
+| Tables | 373 |
+| Columns | 4587 |
+| Foreign keys | 662 |
 | Owning areas | 40 |
 
 ## The 12 records everything else hangs off
@@ -97,7 +97,7 @@ erDiagram
 
 | Area | Tables |
 |---|--:|
-| [activities](activities.md) | 33 |
+| [activities](activities.md) | 34 |
 | [agents](agents.md) | 3 |
 | [ai](ai.md) | 12 |
 | [aiactivity](aiactivity.md) | 1 |
@@ -150,6 +150,7 @@ erDiagram
 | [`activity_kind`](compose.md#activity_kind) | compose | 1 | 1 |
 | [`activity_link`](activities.md#activity_link) | activities | 12 | 0 |
 | [`activity_link_suggestion`](activities.md#activity_link_suggestion) | activities | 15 | 0 |
+| [`activity_mail_assessment`](activities.md#activity_mail_assessment) | activities | 14 | 0 |
 | [`activity_mail_reference`](activities.md#activity_mail_reference) | activities | 3 | 0 |
 | [`activity_meeting_attendee_repair`](compose.md#activity_meeting_attendee_repair) | compose | 4 | 0 |
 | [`activity_meeting_history`](activities.md#activity_meeting_history) | activities | 14 | 0 |
@@ -212,7 +213,7 @@ erDiagram
 | [`capture_counterparty_hold`](capture.md#capture_counterparty_hold) | capture | 6 | 0 |
 | [`capture_exclusion`](capture.md#capture_exclusion) | capture | 8 | 0 |
 | [`capture_freemail_domain`](capture.md#capture_freemail_domain) | capture | 4 | 0 |
-| [`capture_import`](capture.md#capture_import) | capture | 16 | 0 |
+| [`capture_import`](capture.md#capture_import) | capture | 17 | 1 |
 | [`capture_owner_identity`](capture.md#capture_owner_identity) | capture | 7 | 0 |
 | [`capture_owner_identity_withdrawn`](capture.md#capture_owner_identity_withdrawn) | capture | 10 | 0 |
 | [`capture_party_source`](capture.md#capture_party_source) | capture | 12 | 0 |

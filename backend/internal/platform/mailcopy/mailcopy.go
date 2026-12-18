@@ -146,6 +146,7 @@ type Copy struct {
 	MailAlsoChanges     string
 	MailPreviewStatus   string
 	MailTranscriptOf    string
+	MailAISummary       string
 	MailReasonRequested string
 	MailReasonOnBehalf  string
 	MailReasonAuthority string

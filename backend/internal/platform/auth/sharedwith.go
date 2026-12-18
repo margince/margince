@@ -6,6 +6,7 @@ package auth
 import (
 	"context"
 	"fmt"
+	"strings"
 )
 
 // liveGrantSQL is the record_grant arm every share-aware predicate reads: a
@@ -57,6 +58,8 @@ func WorksOnClause(ctx context.Context, table, alias string, arg func(any) int) 
 
 // ActivityWorksOnClause is WorksOnClause for a message or meeting: one the
 // caller captured or is assigned, or one linked to a record they work on. It filters and never widens: the audience gate still applies.
+// Each linked record is looked up by its key. OFFSET 0 keeps the walk on the
+// activity's own links when links look empty to the planner.
 func ActivityWorksOnClause(ctx context.Context, alias string, arg func(any) int) (string, error) {
 	p, err := rbacActor(ctx)
 	if err != nil {
@@ -66,19 +69,20 @@ func ActivityWorksOnClause(ctx context.Context, alias string, arg func(any) int)
 		return "FALSE", nil
 	}
 	me, teams := arg(p.UserID), arg(p.TeamIDs)
+	worked := make([]string, 0, len(linkTargetTables))
+	for _, t := range []struct{ column, table, probe string }{
+		{contactIDColumn, tableContact, "wc"},
+		{companyIDColumn, tableCompany, "wco"},
+		{dealIDColumn, tableDeal, "wd"},
+		{leadIDColumn, tableLead, "wl"},
+		{projectIDColumn, tableProject, "wp"},
+	} {
+		worked = append(worked, linkTargetArm("worked", t.column, t.table, t.probe, worksOnSQL(t.table, t.probe, me, teams)))
+	}
 	return fmt.Sprintf(`(%[1]s OR %[2]s.assignee_id IN (%[3]s)
 		OR EXISTS (SELECT 1 FROM activity_link worked
-		  LEFT JOIN deal wd ON wd.id = worked.deal_id
-		  LEFT JOIN contact wc ON wc.id = worked.contact_id
-		  LEFT JOIN company wco ON wco.id = worked.company_id
-		  LEFT JOIN lead wl ON wl.id = worked.lead_id
-		  LEFT JOIN project wp ON wp.id = worked.project_id
-		 WHERE worked.activity_id = %[2]s.id
-		   AND (%[4]s OR %[5]s OR %[6]s OR %[7]s OR %[8]s)))`,
-		memberAuthorshipSQL(alias, me, arg), alias, memberIdentitySQL(me),
-		worksOnSQL(tableDeal, "wd", me, teams), worksOnSQL(tableContact, "wc", me, teams),
-		worksOnSQL(tableCompany, "wco", me, teams), worksOnSQL(tableLead, "wl", me, teams),
-		worksOnSQL(tableProject, "wp", me, teams)), nil
+		 WHERE worked.activity_id = %[2]s.id AND (%[4]s) OFFSET 0))`,
+		memberAuthorshipSQL(alias, me, arg), alias, memberIdentitySQL(me), strings.Join(worked, " OR ")), nil
 }
 
 func worksOnSQL(table, alias string, me, teams int) string {

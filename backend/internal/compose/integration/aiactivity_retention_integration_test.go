@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/compose/abandonedruns"
 	"github.com/margince/margince/backend/internal/modules/aiactivity"
 )
@@ -48,5 +50,44 @@ func TestTheRetentionCutoffsCloseALiveOccurrenceOnlyPastItsSourcesGrace(t *testi
 		if got := e.WsScalar(t, `SELECT state || ' ' || coalesce(degrade_reason, '') FROM ai_task_run WHERE occurrence_key = $1`, key); got != want {
 			t.Errorf("%s reads %q after the sweep, want %q", key, got, want)
 		}
+	}
+}
+
+func TestAbandonedQueueHasNoStartAndCanRetry(t *testing.T) {
+	t.Parallel()
+	a := newAIActivityEnv(t)
+	ctx, cancel := context.WithTimeout(a.env.Admin(), 10*time.Second)
+	defer cancel()
+	expired := a.queuedAt.Add(-25 * time.Hour)
+	a.apply(t, change{attempt: 1, state: "queued", staleAfter: &expired})
+	router, other := abandonedruns.Cutoffs(a.queuedAt)
+	if n, err := a.store.CloseAbandonedRuns(ctx, router, other); err != nil || n != 1 {
+		t.Fatalf("closed %d, want 1, error %v", n, err)
+	}
+	row := a.read(t)
+	if row.State != "failed" || row.StartedAt != nil || row.FinishedAt == nil || row.StaleAfter != nil || row.DegradeReason == nil || *row.DegradeReason != "abandoned" {
+		t.Fatalf("pre-start failure = %+v", row)
+	}
+	a.apply(t, change{attempt: 2, state: "queued", staleAfter: &expired})
+	// A source renewing a lease already holds its row lock.
+	if err := a.env.DB().Tx(ctx, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT id FROM ai_task_run WHERE occurrence_key = $1 FOR UPDATE`, a.occurrenceKey); err != nil {
+			return err
+		}
+		n, err := a.store.CloseAbandonedRuns(ctx, router, other)
+		if n != 0 {
+			t.Errorf("closed %d locked occurrences", n)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	active := a.queuedAt.Add(time.Hour)
+	a.apply(t, change{attempt: 2, state: "queued", staleAfter: &active})
+	if n, err := a.store.CloseAbandonedRuns(ctx, router, other); err != nil || n != 0 {
+		t.Fatalf("closed %d after renewal, want 0, error %v", n, err)
+	}
+	if row = a.read(t); row.State != "queued" || row.DegradeReason != nil || row.FinishedAt != nil || row.Attempt != 2 {
+		t.Fatalf("renewed attempt = %+v", row)
 	}
 }

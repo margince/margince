@@ -54,17 +54,14 @@ type Scheduler struct {
 // Seed starts each local day once. Only a seller on shift can receive updates.
 func (s Scheduler) Seed(ctx context.Context, now time.Time) error {
 	spec := runner.HomeReviewSpec()
-	grants, err := s.Store.LiveGrantsFor(ctx, spec.Name)
+	grants, err := s.dueReviews(ctx, now, spec.Name)
 	if err != nil {
 		return err
 	}
 	var failures []error
 	for _, grant := range grants {
-		if grant.PassportID == nil {
-			continue
-		}
 		ref := func(local time.Time) string { return spec.TriggerRef(calendarDate(local), grant.UserID) }
-		if err := s.seedReview(ctx, now, spec, *grant.PassportID, ref); err != nil {
+		if err := s.seedReview(ctx, now, spec, grant.PassportID, ref); err != nil {
 			failures = append(failures, err)
 		}
 	}
@@ -93,7 +90,7 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.Ag
 		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !stamp.revision.IsZero() || day.last == nil || day.nextTrigger() == "" {
 			return err
 		}
-		// Privacy cleanups invalidate every publication. Wait for the burst to end
+		// If cleanup removed this review, wait for the burst to end
 		// before spending the next hourly slot.
 		var first, latest *time.Time
 		if err := tx.QueryRow(runCtx, `WITH changes AS (
@@ -316,10 +313,12 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 		}
 		return false, nil
 	}
-	if candidate.Access != stamp.access {
-		candidate.WinProbability = nil
-		candidate.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
+	if candidate.Access == stamp.access {
+		err = s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.confirm(ctx, tx, candidate.Result, local) })
+		return err == nil, err
 	}
+	candidate.WinProbability = nil
+	candidate.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		return stamp.publish(ctx, tx, *input.Prior, local, time.UnixMicro(stamp.next))
 	})
@@ -342,8 +341,44 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if result.Next.After(local) && result.Next.Before(next) {
 		next = result.Next
 	}
-	result.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
-	return s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.publish(ctx, tx, result, local, next) })
+	publish := func(snapshot reviewStamp) error {
+		result.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
+		return s.DB.Tx(ctx, func(tx pgx.Tx) error { return snapshot.publish(ctx, tx, result, local, next) })
+	}
+	if err := publish(stamp); !errors.Is(err, apperrors.ErrConflict) {
+		return err
+	}
+	// A cleanup can finish while the model answers. Never repeat inference
+	// or transplant advice across a grant change to settle that race.
+	fresh, err := s.verifyAfterChange(ctx, stamp, local, result)
+	if err != nil {
+		return err
+	}
+	return publish(fresh)
+}
+
+func (s Scheduler) verifyAfterChange(ctx context.Context, prior reviewStamp, local time.Time, result homereview.Result) (reviewStamp, error) {
+	var fresh reviewStamp
+	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		fresh, _, err = readReviewStamp(ctx, tx, local, false)
+		return err
+	})
+	if err != nil {
+		return reviewStamp{}, err
+	}
+	if fresh.valid || fresh.reader != prior.reader || fresh.passport != prior.passport || fresh.revision != prior.revision || fresh.next != prior.next {
+		return reviewStamp{}, apperrors.ErrConflict
+	}
+	current, err := s.evidence(ctx, fresh, nil, local)
+	if err != nil {
+		return reviewStamp{}, err
+	}
+	current.Prior = &result
+	if !s.Reusable(ctx, local, current) {
+		return reviewStamp{}, apperrors.ErrConflict
+	}
+	return fresh, nil
 }
 
 // Read the forecast once per review outside the model and the interactive Home request.

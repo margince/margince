@@ -136,6 +136,7 @@ function Frame(
 ) {
   stubPaneComposer({
     "GET /installation/settings": callMessengersRoute(),
+    "GET /home/deals": () => jsonResponse(props.day),
     [`GET /activities/${TASK}`]: () => jsonResponse(task),
   });
   return (

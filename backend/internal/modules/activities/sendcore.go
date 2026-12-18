@@ -153,6 +153,9 @@ func (s *Store) prepareRenderedSend(ctx context.Context, origin SendOrigin, in S
 	if err != nil {
 		return PreparedSend{}, err
 	}
+	if in.changedAudience() {
+		return PreparedSend{}, &changedFollowUp{}
+	}
 	// Resolved once, so the sign-off, the footer and the consent decision name
 	// one entity, and staging stores the one this message was composed for.
 	if in.SendingEntity.IsZero() {
@@ -168,25 +171,7 @@ func (s *Store) prepareRenderedSend(ctx context.Context, origin SendOrigin, in S
 		return PreparedSend{}, err
 	}
 
-	// Who the recipient sees this is from, read ONCE: the From header and a
-	// closing's name line both carry it, and two reads could give two names.
-	fromName, err := s.senderDisplayName(ctx)
-	if err != nil {
-		return PreparedSend{}, err
-	}
-
-	// The sender's own sign-off, appended by the SERVER rather than written by
-	// the model or typed by the rep.
-	//
-	// Every drafting prompt in this product tells the model not to write one,
-	// so this is the only sign-off a message carries; a human sender with no
-	// signature gets a plain closing with their name rather than none.
-	//
-	// Before deliverability, so the sign-off sits under the message and ABOVE
-	// the unsubscribe footer. A sign-off below the legal footer reads as part of
-	// it, which is the arrangement every mail client's own "signature before
-	// quoted text" setting exists to avoid.
-	sign, err := s.signOffAs(ctx, in.Body, in.Subject, fromName, in.SendingEntity)
+	fromName, sign, err := s.senderSignOff(ctx, in)
 	if err != nil {
 		return PreparedSend{}, err
 	}
@@ -207,7 +192,7 @@ func (s *Store) prepareRenderedSend(ctx context.Context, origin SendOrigin, in S
 	if err != nil {
 		return PreparedSend{}, err
 	}
-	derived, err := s.deliverability(ctx, signed, in.Subject, in.Recipients, in.Evidence.RecipientCountries, surface, in.SendingEntity, s.footerLanguage(ctx, in.Body, in.Subject))
+	derived, err := s.deliverability(ctx, sign, signed, in.Subject, in.Recipients, in.Evidence.RecipientCountries, surface, in.SendingEntity, s.footerLanguage(ctx, in.Body, in.Subject))
 	if err != nil {
 		return PreparedSend{}, err
 	}
@@ -287,6 +272,9 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	if err := origin.holdReplyAnchor(ctx, tx); err != nil {
 		return crmcontracts.Activity{}, err
 	}
+	if err := s.lockFollowUpTx(ctx, tx, origin.anchor.UUID, p.in); err != nil {
+		return crmcontracts.Activity{}, err
+	}
 	// An account-started send names its own addressees, so each must
 	// belong to someone this sender can read (ADR-0087 §2). It runs
 	// AFTER the consent gate: the gate is the recipients' own answer
@@ -299,6 +287,14 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	chain, err := origin.threading(ctx, tx, p.messageID, *maskedText(&p.in.Subject))
 	if err != nil {
 		return crmcontracts.Activity{}, err
+	}
+	// A second tab must see the exact anchor even if this conversation
+	// had no provider thread key. A different topic needs a new message.
+	if p.in.FollowUpGuard != nil {
+		if chain.splitFrom != "" {
+			return crmcontracts.Activity{}, &changedFollowUp{topic: true}
+		}
+		chain.answers = origin.anchor.UUID
 	}
 	record := p.message.activity(chain)
 	record.answers = origin.answeredActivity()
@@ -348,11 +344,21 @@ func (s *Store) sendingEntity(ctx context.Context) (ids.UUID, error) {
 func footerEvidence(evidence commsauthz.Evidence, derived sendDeliverability, footer string) commsauthz.Evidence {
 	evidence.FooterPreview = nil
 	evidence.FooterFindings = derived.footerFindings
-	for _, line := range derived.disclosures {
+	for _, line := range derived.shown {
 		if !line.Missing() {
 			evidence.FooterPreview = append(evidence.FooterPreview, line.Text)
 		}
 	}
 	evidence.FooterDigest = fmt.Sprintf("%x", sha256.Sum256([]byte(footer)))
 	return evidence
+}
+
+// The From header and closing must use the same snapshot of the sender's name.
+func (s *Store) senderSignOff(ctx context.Context, in SendEmailInput) (string, SignOff, error) {
+	name, err := s.senderDisplayName(ctx)
+	if err != nil {
+		return "", SignOff{}, err
+	}
+	sign, err := s.signOffAs(ctx, in.Body, in.Subject, name, in.SendingEntity)
+	return name, sign, err
 }

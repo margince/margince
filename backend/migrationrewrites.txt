@@ -429,3 +429,8 @@
 1797417733_retire_home_sentences.up.sql | * | TRUNCATE discards a derived cache without rewriting rows. Only two retired kinds in the live River queue are removed, leaving all history.
 1797417733_retire_home_sentences.down.sql | * | the down migration is a single SELECT 1 that changes nothing
 1797418033_home_review_permission.up.sql | * | installs triggers that raise one seller's day version on future permission decisions and changes no existing rows
+1797574736_scope_home_activity_erasure.up.sql | * | replaces triggers for future erasures and access changes without rewriting existing rows
+1797574736_scope_home_activity_erasure.down.sql | * | replaces triggers for future erasures and access changes without rewriting existing rows
+1797583615_mail_owner_assessment.up.sql | * | installs two text length triggers on a new empty table and adds a nullable column without a default, changing no existing rows
+1797593722_home_message_scope.up.sql | * | installs triggers for future message erasures and access writes, changing no existing rows
+1797593722_home_message_scope.down.sql | * | restores the previous triggers and changes no existing rows

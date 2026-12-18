@@ -93,13 +93,9 @@ func EnsureActivityWritableIn(ctx context.Context, tx pgx.Tx, id ids.UUID, live 
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	idPos := arg(id)
-	arms := activityWriteArms(p, arg)
-
+	statement := activityWritableSQL(p, id, arg)
 	var permitted bool
-	if err := tx.QueryRow(ctx, fmt.Sprintf(`
-		SELECT EXISTS (SELECT 1 FROM activity a WHERE a.id = $%d AND %s)`,
-		idPos, arms), args...).Scan(&permitted); err != nil {
+	if err := tx.QueryRow(ctx, statement, args...).Scan(&permitted); err != nil {
 		return err
 	}
 	if !permitted {
@@ -111,17 +107,32 @@ func EnsureActivityWritableIn(ctx context.Context, tx pgx.Tx, id ids.UUID, live 
 	return nil
 }
 
+// activityWritableSQL asks whether the caller may change the activity id.
+func activityWritableSQL(p principal.Principal, id ids.UUID, arg func(any) int) string {
+	idPos := arg(id)
+	return fmt.Sprintf(`SELECT EXISTS (SELECT 1 FROM activity a WHERE a.id = $%d AND %s)`, idPos, activityWriteArms(p, arg))
+}
+
+// activityWritableSubsetSQL selects which of the live, unheld rowIDs the caller may change.
+func activityWritableSubsetSQL(p principal.Principal, rowIDs []ids.UUID, arg func(any) int) string {
+	idsPos := arg(rowIDs)
+	return fmt.Sprintf(`SELECT a.id FROM activity a
+		  WHERE a.id = ANY($%d) AND a.archived_at IS NULL AND a.restricted_at IS NULL AND %s`,
+		idsPos, activityWriteArms(p, arg))
+}
+
 // activityWriteArms is the authority half of EnsureActivityWritableIn over the
 // row aliased `a`: authored, assigned, hosted, link-less, or linked to a
-// record the caller may change.
+// record the caller may change. OFFSET 0 keeps each link test on the activity's
+// own links; when links look empty the planner would otherwise read every link.
 func activityWriteArms(p principal.Principal, arg func(any) int) string {
 	me := arg(p.UserID)
 	return fmt.Sprintf(`(
 		   %[3]s
 		   OR a.assignee_id IN (%[1]s)
 		   OR a.host_user_id IN (%[1]s)
-		   OR NOT EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = a.id)
-		   OR EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = a.id AND %[2]s))`,
+		   OR NOT EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = a.id OFFSET 0)
+		   OR EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = a.id AND %[2]s OFFSET 0))`,
 		memberIdentitySQL(me), linkTargetWritable(p, "l", arg), ActivityAuthorSQL("a", me, arg))
 }
 
@@ -160,12 +171,8 @@ func ActivityWritableSubset(ctx context.Context, tx pgx.Tx, rowIDs []ids.UUID) (
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	idsPos := arg(slices.Collect(maps.Keys(readable)))
-	query := fmt.Sprintf(
-		`SELECT a.id FROM activity a
-		  WHERE a.id = ANY($%d) AND a.archived_at IS NULL AND a.restricted_at IS NULL AND %s`,
-		idsPos, activityWriteArms(p, arg))
-	rows, err := tx.Query(ctx, query, args...)
+	statement := activityWritableSubsetSQL(p, slices.Collect(maps.Keys(readable)), arg)
+	rows, err := tx.Query(ctx, statement, args...)
 	if err != nil {
 		return nil, fmt.Errorf("auth: reading which activities the caller may change: %w", err)
 	}

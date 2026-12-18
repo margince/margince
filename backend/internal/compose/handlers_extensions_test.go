@@ -301,3 +301,31 @@ func TestExtensionInventoryNamesAUnitsMailHooks(t *testing.T) {
 		t.Errorf("mail hooks = %+v, want the deal hook, both reasons sorted and three reads", *hooks)
 	}
 }
+
+// An operator sees that a unit reads captured chat before granting it anything.
+func TestExtensionInventoryNamesAUnitsChatHooks(t *testing.T) {
+	t.Parallel()
+	recap := func(_ context.Context, _ extension.RecapView, facts extension.RecapFacts) (extension.RecapFacts, error) {
+		return facts, nil
+	}
+	exts := []extension.Extension{
+		{Name: "chat-rules", ChatHooks: extension.ChatHooks{RecapInput: recap, Reasons: []string{"vendor", "known_vendor"}}},
+		{Name: "plain"},
+	}
+	got := composedExtensionInventory(exts, nil, nil)
+	if got[1].Name != "plain" || got[1].ChatHooks != nil {
+		t.Errorf("a unit with no hook = %+v, want ChatHooks absent", got[1])
+	}
+	hooks := got[0].ChatHooks
+	if hooks == nil {
+		t.Fatal("the inventory does not name the unit's chat hooks")
+	}
+	if hooks.Counterparty || !hooks.Recap || hooks.TextCharacters != extension.ChatTextCharacters ||
+		!slices.Equal(hooks.Reasons, []string{"known_vendor", "vendor"}) {
+		t.Errorf("chat hooks = %+v, want the recap hook and both reasons sorted", *hooks)
+	}
+	// A recap-only unit never reads a chat message, so none is listed.
+	if len(hooks.Reads) != 1 || hooks.Reads[0] != "recap_record" {
+		t.Errorf("reads = %v, want only the recap record", hooks.Reads)
+	}
+}

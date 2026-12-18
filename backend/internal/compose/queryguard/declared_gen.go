@@ -1124,6 +1124,7 @@ var Declared = map[string][]string{
 	"PUT /v1/activities/{id}/calendar-response":                                {},
 	"PUT /v1/activities/{id}/deal-relevance":                                   {},
 	"PUT /v1/activities/{id}/disposition":                                      {},
+	"PUT /v1/activities/{id}/mail-attention":                                   {},
 	"PUT /v1/ai/budget":                                                        {},
 	"PUT /v1/ai/price-sync":                                                    {},
 	"PUT /v1/ai/provider-keys/{provider}":                                      {},

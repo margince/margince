@@ -73,11 +73,12 @@ func recordImportTx(
 	}
 	query := `
         INSERT INTO capture_import (activity_id, ` + who.column + `, posture_at_import, verdict_status, verdict_reason, verdict_reasons,
-                                    provider_received_at, source_occurred_at, delivered_by, bcc_only, provider_message_ids, legal_entity_id)
+                                    provider_received_at, source_occurred_at, delivered_by, bcc_only, provider_message_ids, legal_entity_id, mail_due_at)
         VALUES (@activity, @importer, NULLIF(@import_posture, ''), NULLIF(@verdict_status, ''), NULLIF(@verdict_reason, ''), @verdict_reasons, @received, @occurred,
                 ARRAY(SELECT ` + storekit.MailboxMarkSQL("c") + ` FROM capture_connection c WHERE ` + who.connection + `),
                 @bcc, ` + storekit.ConnectionMessageKeysSQL(who.connection, "@message") + `,
-                (SELECT c.legal_entity_id FROM capture_connection c WHERE ` + who.connection + `))
+                (SELECT c.legal_entity_id FROM capture_connection c WHERE ` + who.connection + `),
+                CASE WHEN @enqueue AND EXISTS(SELECT 1 FROM activity WHERE id=@activity AND kind='email' AND restricted_at IS NULL AND archived_at IS NULL AND audience IS NOT NULL) THEN now() END)
         ON CONFLICT ` + who.conflict + ` DO UPDATE SET
          provider_received_at = coalesce(capture_import.provider_received_at, EXCLUDED.provider_received_at),
          source_occurred_at = coalesce(capture_import.source_occurred_at, EXCLUDED.source_occurred_at),
@@ -94,7 +95,7 @@ func recordImportTx(
 		"activity": activityID, "importer": who.id, "import_posture": birth.posture,
 		"verdict_status": birth.verdictStatus, "verdict_reason": birth.reason, "verdict_reasons": birth.reasons,
 		"received": received, "occurred": occurred, "delivering_provider": deliveringProvider, "delivering_connection": deliveringConnection,
-		"bcc": bccOnly, "message": providerMessageID,
+		"enqueue": !ownerUserID.IsZero() && MailQueueEnabled(ctx), "bcc": bccOnly, "message": providerMessageID,
 	}
 	if _, err := tx.Exec(ctx, query, args); err != nil {
 		return fmt.Errorf("capture: recording the import of %s: %w", activityID, err)

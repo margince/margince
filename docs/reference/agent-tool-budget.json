@@ -31,7 +31,7 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54776,
+    "tokens": 54754,
     "median_tool_tokens": 808,
     "mean_tool_tokens": 1140
   },
@@ -92,7 +92,7 @@
     },
     {
       "name": "change_activities",
-      "tokens": 3072
+      "tokens": 3050
     },
     {
       "name": "read_workspace",

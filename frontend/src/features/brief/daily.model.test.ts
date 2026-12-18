@@ -6,6 +6,7 @@ import type { components } from "../../api/schema";
 import { browserZone } from "../../format/timezone";
 import { type Translator, translate } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
+import { homeWithoutRows } from "../../lib/homerows";
 import { taskRow } from "../../testing/brief.fixtures";
 import {
   dailyDay,
@@ -19,6 +20,7 @@ import {
   entryHeadline,
   isClearDay,
   ROUND_ROWS,
+  recommendations,
 } from "./daily.model";
 import { buildQueue } from "./home.queue";
 
@@ -88,6 +90,102 @@ const picks = (data: HomeDeals) => {
   };
 };
 
+// Completing a task patches Home's cached read before the next one lands. The
+// front page must then agree with Focus, which already moved on.
+describe("the front page after a task is done", () => {
+  const taskFirst = (link: boolean) => {
+    const deals = link
+      ? [
+          dealRow(id(4), "act_now", {
+            counts_for_today: true,
+            action: {
+              kind: "open_task",
+              label: { verb: "Open" },
+              task_id: id(3),
+            },
+          }),
+        ]
+      : [];
+    return homeDeals(
+      deals,
+      [taskRow(id(3), "Signature request"), sentOffer(1, "Proposal")],
+      {
+        review: {
+          coverage: "complete",
+          first: `activity:${id(3)}`,
+          decisions: [
+            act(`activity:${id(3)}`, "Review the signature request."),
+            act(`sent:${id(1)}`, "Follow up on the sent proposal."),
+          ],
+        },
+      },
+    );
+  };
+  const done = (data: HomeDeals) =>
+    homeWithoutRows([{ source: "task", id: id(3) }], data);
+
+  it.each([
+    ["on its own", false],
+    ["through the deal whose action it was", true],
+  ])(
+    "leads with the next published action once the first is done %s",
+    (_, link) => {
+      const before = taskFirst(link);
+      expect(picks(before).first).toBe(`activity:${id(3)}`);
+      const after = done(before);
+      expect(picks(after)).toEqual({ first: `sent:${id(1)}`, upNext: [] });
+      const front = frontOf(after);
+      expect(front.advice).toMatchObject({ nextAvailable: true });
+      // Focus starts its round on the same row the front page leads with.
+      const lead =
+        front.advice.state === "reviewed" ? front.advice.first : undefined;
+      expect(front.round[0]).toBe(lead?.entry?.key);
+    },
+  );
+
+  it("keeps the task first when the write is refused and Home is read again", () => {
+    // A refused write re-reads Home, which still holds the task.
+    expect(picks(taskFirst(true)).first).toBe(`activity:${id(3)}`);
+  });
+
+  it("follows a new review revision that names its own first", () => {
+    const after = done(taskFirst(false));
+    const revised: HomeDeals = {
+      ...after,
+      review: {
+        coverage: "complete",
+        decisions: after.review?.decisions ?? [],
+        first: `sent:${id(1)}`,
+      },
+    };
+    expect(frontOf(revised).advice).toMatchObject({ nextAvailable: false });
+    expect(picks(revised).first).toBe(`sent:${id(1)}`);
+  });
+
+  it("passes over a paused deal the review put first", () => {
+    const paused = homeDeals(
+      [
+        dealRow(id(4), "act_now", {
+          pause_ends_at: "2999-01-01T00:00:00Z",
+        }),
+      ],
+      [sentOffer(1, "Proposal")],
+      {
+        review: {
+          coverage: "pending",
+          as_of: "2026-01-01T00:00:00Z",
+          first: `deal:${id(4)}`,
+          decisions: [
+            act(`deal:${id(4)}`, "Call about the renewal."),
+            act(`sent:${id(1)}`, "Follow up on the sent proposal."),
+          ],
+        },
+      },
+    );
+    expect(picks(paused)).toEqual({ first: `sent:${id(1)}`, upNext: [] });
+  });
+});
+
 describe("the front page's recommendations", () => {
   it("leads with a sent offer that has no deal and lists the three other priorities", () => {
     expect(picks(morning(four, `sent:${id(1)}`))).toEqual({
@@ -117,10 +215,18 @@ describe("the front page's recommendations", () => {
     expect(frontOf(data).round.length).toBeGreaterThan(0);
   });
 
-  it("drops a first pick whose record Home no longer holds, and keeps the rest", () => {
-    expect(picks(morning(four, `deal:${id(4)}`, [id(4)]))).toEqual({
-      first: undefined,
-      upNext: [`sent:${id(1)}`, `sent:${id(2)}`, `activity:${id(3)}`],
+  it("drops a first pick whose record Home no longer holds, and leads with the next one once", () => {
+    const data = morning(four, `deal:${id(4)}`, [id(4)]);
+    expect(picks(data)).toEqual({
+      first: `sent:${id(1)}`,
+      upNext: [`sent:${id(2)}`, `activity:${id(3)}`],
+    });
+    expect(frontOf(data).advice).toMatchObject({ nextAvailable: true });
+  });
+
+  it("marks the review's own first as no stand-in", () => {
+    expect(frontOf(morning(four, `sent:${id(1)}`)).advice).toMatchObject({
+      nextAvailable: false,
     });
   });
 
@@ -438,4 +544,28 @@ it("keeps routine outcomes and data cleanup in Today without displacing a promis
   );
   expect(queueOf(day)).toHaveLength(3);
   expect(frontOf(day).round).toEqual([`task:${id(8)}`]);
+});
+
+it("uses the current task version when an older signal arrives first", () => {
+  const id = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00";
+  const obligation = `activity:${id}`;
+  const task = taskRow(id, "Confirm delivery");
+  const data = homeDeals(
+    [],
+    [
+      { ...task, version: 3 },
+      { ...task, version: 4 },
+    ],
+  );
+  const queue = buildQueue(data, 0, "en", browserZone());
+  const picks = recommendations(
+    data,
+    {
+      coverage: "complete",
+      first: obligation,
+      decisions: [{ obligation, action: "act", why: "Delivery is due." }],
+    },
+    queue,
+  );
+  expect(picks.map((pick) => pick.item?.version)).toEqual([4]);
 });

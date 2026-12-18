@@ -53,9 +53,27 @@ func TestPersonalMailIsDestroyedOnlyOnce(t *testing.T) {
 	resolvePersonal(t, e, "mama@familie.example", mail, e.Rep1, true)
 	agePersonalMail(t, e, mail, "mama@familie.example", 8*24*time.Hour)
 
-	if n := sweepPersonal(t, e); n != 1 {
-		t.Fatalf("first pass destroyed %d messages, want 1", n)
+	engine := NewCounterpartyVerdictEngine(e.Pool, nil, CaptureConfig{}, slog.Default())
+	purger := NewCapturePurger(e.Pool, NewRetentionServiceFor(InstallationDB(e.Pool), nil, slog.Default()))
+	senders := &counterpartyVerdictWorker{pool: e.Pool, engine: engine, purger: purger, log: slog.Default()}
+	if err := senders.Work(context.Background(), nil); err != nil {
+		t.Fatal(err)
 	}
+	if eraseAudits(t, e, mail) != 0 {
+		t.Fatal("sender check destroyed personal mail before the daily pass")
+	}
+	daily := &captureRetentionWorker{pool: e.Pool, engine: engine, purger: purger, log: slog.Default()}
+	if err := daily.Work(context.Background(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if eraseAudits(t, e, mail) != 1 {
+		t.Fatal("daily retention did not erase expired mail")
+	}
+	// Reclassifying a sender cannot make erased text eligible again.
+	e.WsExec(t, `UPDATE capture_pending_counterparty SET kind='newsletter' WHERE email=$1`, "mama@familie.example")
+	e.WsExec(t, `UPDATE activity SET bulk_mail_attested=true WHERE id=$1`, mail)
+	backdateArchive(t, e, mail)
+	redactNoise(t, e, NewCounterpartyVerdictEngine(e.Pool, nil, CaptureConfig{}, slog.Default()), 0)
 	if n := sweepPersonal(t, e); n != 0 {
 		t.Fatalf("second pass destroyed %d messages, want 0: it found mail already erased", n)
 	}
@@ -112,6 +130,12 @@ func TestAVerdictNobodyConfirmedWaitsLonger(t *testing.T) {
 	resolvePersonal(t, e, "arzt@praxis.example", mail, e.Rep1, false)
 	agePersonalMail(t, e, mail, "arzt@praxis.example", 8*24*time.Hour)
 
+	e.WsExec(t, `UPDATE activity SET bulk_mail_attested=true WHERE id=$1`, mail)
+	backdateArchive(t, e, mail)
+	redactNoise(t, e, NewCounterpartyVerdictEngine(e.Pool, nil, CaptureConfig{}, slog.Default()), 0)
+	if activityBody(t, e, mail) == "" {
+		t.Fatal("bulk header shortened the personal undo window")
+	}
 	if n := sweepPersonal(t, e); n != 0 {
 		t.Fatalf("destroyed %d messages, want 0 — eight days is past the owner's window "+
 			"but well inside the classifier's", n)

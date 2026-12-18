@@ -251,7 +251,7 @@ func awaitingRepliesStatement(
 		return "", nil, err
 	}
 	at := fmt.Sprintf("$%d", instant)
-	sentBy := sentByReaderSQL(fmt.Sprintf("$%d", reader), fmt.Sprintf("$%d", addresses))
+	sentBy := mailAttentionScope(ctx, sentByReaderSQL(fmt.Sprintf("$%d", reader), fmt.Sprintf("$%d", addresses)), reader)
 	customer := salesLinkSQL("a", g.customer)
 	direct := scopeNothing
 	if includeCommitments {
@@ -469,22 +469,6 @@ var awaitingRepliesSQL = `
 	 ORDER BY a.occurred_at DESC, a.id DESC
 	 LIMIT %[12]d`
 
-// promiseKeptSQL is true when the reader completed a task derived from the
-// mail on alias a and has none of them open. The task stood for the follow-up
-// on the worklist, so completing it completes the reminder too.
-func promiseKeptSQL(reader string) string {
-	derived := `SELECT 1 FROM activity promise
-	    WHERE promise.source_activity_id = a.id AND promise.kind = 'task' AND ` + readersPromiseSQL("promise", reader)
-	return `(EXISTS (` + derived + ` AND promise.is_done) AND NOT EXISTS (` + derived + ` AND NOT promise.is_done))`
-}
-
-// readersPromiseSQL is a live row the reader holds. A task matched to a mail
-// by its source_activity_id is then that mail's promise. The Worklist fold
-// (attention.ownPromise) takes a task by the same terms.
-func readersPromiseSQL(alias, reader string) string {
-	return alias + `.archived_at IS NULL AND ` + alias + `.assignee_id = ` + reader
-}
-
 // threadNeedSQL names each of candidates and the live rows on its thread. A
 // statement gates that set once when its later-message and snooze-lift tests
 // read the same thread; both match by correspondence.ThreadSQL. candidates
@@ -492,4 +476,13 @@ func readersPromiseSQL(alias, reader string) string {
 func threadNeedSQL(candidates string) string {
 	return `SELECT c.id FROM ` + candidates + ` c
 	 UNION SELECT t.id FROM ` + candidates + ` c JOIN activity t ON ` + correspondence.ThreadSQL("t", "c") + ` AND t.restricted_at IS NULL`
+}
+
+// promiseKeptSQL is true when the reader completed a task derived from the
+// mail on alias a and has none of them open. The task stood for the follow-up
+// on the worklist, so completing it completes the reminder too.
+func promiseKeptSQL(reader string) string {
+	derived := `SELECT 1 FROM activity promise
+	    WHERE promise.restricted_at IS NULL AND promise.source_activity_id = a.id AND promise.kind = 'task' AND ` + readersPromiseSQL("promise", reader)
+	return `(EXISTS (` + derived + ` AND promise.is_done) AND NOT EXISTS (` + derived + ` AND NOT promise.is_done))`
 }

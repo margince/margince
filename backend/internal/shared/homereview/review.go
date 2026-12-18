@@ -5,6 +5,7 @@ package homereview
 
 import (
 	"context"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -15,7 +16,8 @@ import (
 
 // Input binds a visible snapshot to the authority needed to read it again.
 type Input struct {
-	Policy                string `json:"-"`
+	QuietDeals            map[string]string `json:"quiet_deals,omitempty"`
+	Policy                string            `json:"-"`
 	Subjects              *model.Subjects
 	Language              string
 	Check                 func(context.Context) error `json:"-"`
@@ -27,6 +29,7 @@ type Input struct {
 
 // Fact keeps each obligation separate even when several share a deal.
 type Fact struct {
+	WorkVersion    string   `json:"work_version,omitempty"`
 	ID             string   `json:"id"`
 	Kind           string   `json:"kind"`
 	Record         string   `json:"record,omitempty"`
@@ -85,6 +88,10 @@ type ReadProof struct {
 
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
+	DealScope             string                           `json:"deal_scope,omitempty"`
+	DealEvidence          map[string]string                `json:"deal_evidence,omitempty"`
+	WorkVersions          map[string]string                `json:"work_versions,omitempty"`
+	ActivitySources       map[string]bool                  `json:"activity_sources"`
 	LeadEvidence          map[string]string                `json:"lead_evidence,omitempty"`
 	WinChance             map[string]winprobability.Chance `json:"win_chance,omitempty"`
 	WinProbability        map[string]int                   `json:"win_probability,omitempty"`
@@ -106,4 +113,39 @@ type Labels struct {
 	Facts   map[string]string `json:"facts,omitempty"`
 	Records map[string]string `json:"records,omitempty"`
 	Threads map[string]string `json:"threads,omitempty"`
+}
+
+// A reused sentence can still depend on a message outside today's timeline.
+// Unknown provenance must stay unknown until all prose is newly generated.
+func (r *Review) activitySources() map[string]bool {
+	// Profile fields opened with a company or contact omit their source IDs.
+	// Reused lead advice must inherit the same uncertainty.
+	if r.input.Subjects == nil || untrackedProfile(r.Reads) {
+		return nil
+	}
+	sources := make(map[string]bool)
+	if len(r.reused) > 0 {
+		if r.input.Prior == nil || r.input.Prior.ActivitySources == nil ||
+			r.input.Prior.UsedTools && (len(r.input.Prior.Reads) == 0 || untrackedProfile(r.input.Prior.Reads)) {
+			return nil
+		}
+		maps.Copy(sources, r.input.Prior.ActivitySources)
+	}
+	for _, id := range r.input.Subjects.Activities {
+		sources[id.String()] = true
+	}
+	// Tool responses may introduce linked records beyond the requested subject.
+	for id := range r.records.shown {
+		sources[id] = true
+	}
+	return sources
+}
+
+func untrackedProfile(reads []ReadProof) bool {
+	for _, read := range reads {
+		if read.Kind == "company" || read.Kind == "contact" {
+			return true
+		}
+	}
+	return false
 }

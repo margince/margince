@@ -311,10 +311,10 @@ func (s *PendingStore) PurgeRawCaptureTx(ctx context.Context, tx pgx.Tx, activit
 // linked, corresponds with or holds a contact for. What is left is mail no
 // colleague has a claim on.
 const disownedSenders = `(
-	  SELECT email, resolved_at, true AS machine
+	  SELECT email, resolved_at, true AS machine, kind
 	    FROM capture_pending_counterparty WHERE status = 'noise'
 	  UNION ALL
-	  SELECT address AS email, NULL::timestamptz, false
+	  SELECT address AS email, NULL::timestamptz, false, NULL
 	    FROM capture_sender_override WHERE decision = 'keep_out'
 	) p`
 

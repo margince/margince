@@ -274,7 +274,7 @@ func settledVerdictForTx(ctx context.Context, tx pgx.Tx, seat ids.UUID, msg adop
 	}
 	switch status {
 	case VerdictCleared, VerdictSharedByOwner:
-		if !addressWasSeen(msg.counterparty, seen) {
+		if CheckMailRevisions(ctx) || !addressWasSeen(msg.counterparty, seen) {
 			return "", nil
 		}
 		carries, err := activityCarriesDocumentTx(ctx, tx, msg.id.UUID)

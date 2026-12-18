@@ -263,10 +263,6 @@ func TestRoutineContextDoesNotTurnAccountOwnershipIntoOutreach(t *testing.T) {
 		t.Fatalf("routine advice prompted outreach: %+v", row)
 	}
 	p.Review.Coverage = crmcontracts.HomeReviewCoveragePending
-	p.Describe(&updated, signalsNow.Add(time.Minute))
-	if updated.Action == nil || !updated.CountsForToday {
-		t.Fatalf("stale assessment cleared newer work: %+v", updated)
-	}
 	p.Describe(&pending, time.Time{})
 	if pending.Sentence.Text != why || pending.CountsForToday || pending.Contact != nil || pending.Action != nil {
 		t.Fatalf("pending advice prompted outreach: %+v", pending)
@@ -277,6 +273,10 @@ func TestRoutineContextDoesNotTurnAccountOwnershipIntoOutreach(t *testing.T) {
 	p.Describe(&row, time.Time{})
 	if row.Sentence.Text != why || !row.CountsForToday || row.Action == nil || row.Action.TaskId == nil {
 		t.Fatalf("lost task or deal context: %+v", row)
+	}
+	p.Describe(&updated, signalsNow.Add(time.Minute))
+	if updated.Sentence.Text != "" || updated.Action == nil || !updated.CountsForToday {
+		t.Fatalf("stale assessment cleared newer work: %+v", updated)
 	}
 }
 
@@ -331,4 +331,31 @@ func TestOnlyChecksStillPresentInTheReviewReadTheirSources(t *testing.T) {
 	if len(p.Review.Decisions) != 0 {
 		t.Fatalf("orphaned decision: %+v", p.Review)
 	}
+}
+
+func TestAReviewExplainsOnlyTheWorkAndMessageItRead(t *testing.T) {
+	t.Parallel()
+	id := ids.NewV7()
+	key := "activity:" + id.String()
+	move := &crmcontracts.WorklistMove{TaskVersion: new(int64(2)), Basis: &crmcontracts.WorkEvidenceBasis{SourceActivityId: openapi_types.UUID(ids.NewV7()), SourceVersion: new(int64(7))}}
+	result := homereview.Result{First: key, WorkVersions: map[string]string{key: activities.ReviewVersion(move)}, Decisions: []homereview.Decision{{ID: key, Action: "act", Why: "Follow up on pricing."}}}
+	check := func(current bool) {
+		t.Helper()
+		p := PersonalPriorities(result, true)
+		p.Review.Coverage = crmcontracts.HomeReviewCoveragePending
+		p.ReconcileChecks(map[ids.UUID]activities.HomeSource{id: {FollowUpMove: move}})
+		if (p.Review.First != nil) != current || (p.Review.Decisions[0].Why != "") != current {
+			t.Fatalf("current=%t, review=%+v", current, p.Review)
+		}
+	}
+	move.Basis.EvaluatedAt = move.Basis.EvaluatedAt.Add(time.Hour)
+	check(true)
+	move.Basis.SourceVersion = new(int64(8))
+	check(false)
+	move.Basis.SourceVersion = new(int64(7))
+	move.TaskVersion = new(int64(3))
+	check(false)
+	move.TaskVersion = new(int64(2))
+	move.Blocker = new("no_longer_waiting")
+	check(false)
 }

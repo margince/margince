@@ -30,3 +30,9 @@
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
+
+/* The one-line explanations of a card's controls, under its verbs. */
+.approval-control-help {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-4);
+}

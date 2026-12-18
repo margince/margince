@@ -10,6 +10,9 @@ import (
 	"testing"
 	"time"
 	"unicode/utf8"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 func TestOnlyCurrentEvidenceCanAppearInAnUpdate(t *testing.T) {
@@ -617,5 +620,61 @@ func TestDealEvidenceMustComeFromThatDealsVisibleEntries(t *testing.T) {
 		if err != nil || len(result.Decisions) != 2 || result.Decisions[0].Evidence != tc.want {
 			t.Fatalf("reference %q: %+v, %v", tc.ref, result.Decisions, err)
 		}
+	}
+}
+
+func TestReviewTracksActivitySourcesBeyondDirectCitations(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	base, tool, linked := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	in := Input{Reader: "rep", Revision: "1", Day: now.Format(time.DateOnly), Subjects: &model.Subjects{Activities: []ids.UUID{base}}, Facts: []Fact{{ID: "open", Kind: "deal", Summary: "Decision", Record: tool.String()}}}
+	r, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Include("activity", tool.String()); err != nil {
+		t.Fatal(err)
+	}
+	r.Observation(json.RawMessage(fmt.Sprintf(`{"record_type":"activity","id":"%s"}`, tool)), json.RawMessage(fmt.Sprintf(`{"related":"%s"}`, linked)))
+	out, err := r.Accept(json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date.","review":""}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []ids.UUID{base, tool, linked} {
+		if !out.ActivitySources[id.String()] {
+			t.Errorf("missing dependency %s", id)
+		}
+	}
+}
+
+func TestReviewWithoutCompleteSourceProofCannotSurviveAMessageScrub(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	company := ids.NewV7()
+	in := Input{Reader: "rep", Revision: "1", Day: now.Format(time.DateOnly), Subjects: &model.Subjects{}, Facts: []Fact{
+		{ID: "deal:a", Kind: "deal", Summary: "Confirm the date", Record: company.String()},
+		{ID: "lead:b", Kind: "lead", Summary: "Vendor pitch"},
+	}}
+	r, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Include("company", company.String()); err != nil {
+		t.Fatal(err)
+	}
+	r.Observation(json.RawMessage(fmt.Sprintf(`{"record_type":"company","id":"%s"}`, company)), json.RawMessage(`{"profile_fields":[{"field":"country","value":"DE"}]}`))
+	prior, err := r.Accept(json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date."},{"id":"f2","action":"skip","why":"Vendor pitch."}]}`))
+	if err != nil || prior.ActivitySources != nil {
+		t.Fatalf("profile without source IDs must stay unproven, got %v, %v", prior.ActivitySources, err)
+	}
+	// Older publications can have a source list even with an untracked profile.
+	prior.ActivitySources = map[string]bool{}
+	prior.UsedTools, prior.Reads = true, r.Reads
+	in.Prior, in.Facts = &prior, in.Facts[1:]
+	reused, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := reused.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
+	if err != nil || len(got.Decisions) != 1 || got.ActivitySources != nil {
+		t.Fatalf("reused advice lost its unproven source, got %v, %v", got, err)
 	}
 }

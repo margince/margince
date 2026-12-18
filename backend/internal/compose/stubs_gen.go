@@ -127,6 +127,10 @@ func (stubs) PreviewWebsiteInquiryAssignment(w nethttp.ResponseWriter, r *nethtt
 	httperr.NotImplemented(w, r, "PreviewWebsiteInquiryAssignment")
 }
 
+func (stubs) SetMailAttention(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "SetMailAttention")
+}
+
 func (stubs) WithdrawMailShareRequest(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "WithdrawMailShareRequest")
 }
