@@ -90,8 +90,7 @@ const (
 	// Raised by 1 for the seam that runs a holder's approved share inside the approval's transaction.
 	// Raised by 1 for the file that names the records a handover left behind.
 	// Raised by 1 for the data task that merges a booked meeting's calendar copies.
-	// Raised by 3 for the reader worker, model route and its recorded replay.
-	// One dispatch query replaces six timers.
+	// Raised by 3 for the reader worker, model route and its recorded replay. One dispatch query replaces six timers.
 	composeRootProductionFiles = 1_445
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
@@ -160,8 +159,7 @@ const (
 	// Raised by 1 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
 	// Raised by 2 for the Home certification case and the Home review's cost budget.
 	// Raised by 3 for the capture replay, route and revision integration cases.
-	// Raised by 2 for the overnight writer and its direct and approved evidence checks.
-	// Integration tests cover dispatch and queue polling.
+	// Raised by 2 for the overnight writer and its direct and approved evidence checks. Integration tests cover dispatch and queue polling.
 	composeRootTestFiles = 1_992
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
@@ -558,8 +556,7 @@ const (
 	// Raised by 24 to exercise sender checks and retention against the same mail.
 	// Reader permissions, revision races and offline routing comparisons.
 	// Raised by 28 for the chat hook case of the extension inventory.
-	// Raised by 153 for the overnight writer and its direct and approved evidence checks.
-	// Exercise the persisted queue, idle dispatch and recovery paths.
+	// Raised by 153 for the overnight writer and its direct and approved evidence checks. Exercise the persisted queue, idle dispatch and recovery paths.
 	composeRootTestLines = 378_341
 )
 
