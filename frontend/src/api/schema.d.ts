@@ -48259,6 +48259,8 @@ export interface components {
              * @description Ask for work start and billing at this open stage and later stages. Null asks only at win.
              */
             billing_asked_from_stage_id?: string | null;
+            /** @description Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company. */
+            deal_name_template?: string | null;
             /** Format: uuid */
             id: string;
             name: string;
@@ -48280,6 +48282,8 @@ export interface components {
         };
         CreatePipelineRequest: {
             name: string;
+            /** @description Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company. */
+            deal_name_template?: string | null;
             /** @default false */
             is_default: boolean;
             /** @default 0 */
@@ -48316,6 +48320,8 @@ export interface components {
              * @description Ask for work start and billing at this open stage and later stages. Null asks only at win.
              */
             billing_asked_from_stage_id?: string | null;
+            /** @description Names a deal Margince opens itself. {company} is the company name and {pipeline} is this pipeline name. Null or empty names the deal after the company. */
+            deal_name_template?: string | null;
             name?: string;
             is_default?: boolean;
             position?: number;

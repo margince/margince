@@ -6888,6 +6888,11 @@ export const en = {
   "pipeline.billingAtWin": "Only at win",
   "pipeline.billingHint":
     "From this stage on, open deals prompt sellers for missing start dates and billing details. Sellers can skip this step.",
+  "pipeline.dealNameTemplate": "Automatic deal name",
+  "pipeline.dealNameTemplateHint":
+    "Use {company} for the company name and {pipeline} for this pipeline’s name. Leave empty to name the deal after the company. Existing deals keep their names, and a name someone types always wins.",
+  "pipeline.dealNameTemplateExample": "Example: {name}",
+  "pipeline.dealNameTemplatePlaceholder": "Partner acquisition {company}",
   "deals.billingOptional": "Leave both blank to fill in billing later.",
   "deals.billingConfirm": "Accept the rounded contract total",
   "deals.billingTotalNeeded":

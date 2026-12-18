@@ -33,7 +33,7 @@ func TestPipelineCreatedEmitsTypedPayload(t *testing.T) {
 		{Name: "Won", Position: 1, Semantic: "won"},
 	}
 
-	payload := pipelineCreatedPayload("Sales", true, stages)
+	payload := pipelineCreatedPayload("Sales", true, nil, stages)
 
 	if !reflect.DeepEqual(payload.Name, "Sales") {
 		t.Errorf("got %v, want %v", payload.Name, "Sales")

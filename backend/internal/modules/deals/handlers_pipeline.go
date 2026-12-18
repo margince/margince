@@ -43,8 +43,9 @@ func (h Handlers) CreatePipeline(w http.ResponseWriter, r *http.Request, _ crmco
 	}
 
 	in := CreatePipelineInput{
-		Name:      name,
-		IsDefault: req.IsDefault != nil && *req.IsDefault,
+		Name:             name,
+		IsDefault:        req.IsDefault != nil && *req.IsDefault,
+		DealNameTemplate: req.DealNameTemplate,
 	}
 	if req.Position != nil {
 		in.Position = *req.Position

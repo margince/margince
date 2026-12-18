@@ -1071,12 +1071,13 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 ## pipeline
 
-9 columns · primary key `(id)` · referenced by 5 foreign keys
+10 columns · primary key `(id)` · referenced by 5 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
 | `billing_asked_from_stage_id` | `uuid` |  | Ask for work start and billing at this open stage and later stages. |
+| `deal_name_template` | `text` |  | Names a deal Margince opens itself. |
 | `is_default` | `boolean`, default `false` | yes | At most one default per company. |
 | `name` | `text` | yes |  |
 | `position` | `integer`, default `0` | yes |  |
@@ -1103,8 +1104,8 @@ The 26 tables owned by `deals`, as the migrations build them. [Back to the entit
 
 **Triggers**
 
-- `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"name": 120}')) EXECUTE FUNCTION refuse_oversized_text('{"name":120}')`
-- `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"name": 120}')) EXECUTE FUNCTION refuse_oversized_text('{"name":120}')`
+- `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"name": 120, "deal_name_template": 120}')) EXECUTE FUNCTION refuse_oversized_text('{"deal_name_template":120,"name":120}')`
+- `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"name": 120, "deal_name_template": 120}')) EXECUTE FUNCTION refuse_oversized_text('{"deal_name_template":120,"name":120}')`
 - `trg_pipeline_updated`: `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()`
 
 ## product
