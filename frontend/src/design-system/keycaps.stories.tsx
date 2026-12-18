@@ -14,9 +14,9 @@ export default meta;
 type Story = StoryObj<typeof KeyCaps>;
 
 export const Chord: Story = {
-  args: { caps: ["Ctrl", "K"], sequence: false, then: "then" },
+  render: () => <KeyCaps caps={["Ctrl", "K"]} sequence={false} then="then" />,
 };
 
 export const Sequence: Story = {
-  args: { caps: ["G", "H"], sequence: true, then: "then" },
+  render: () => <KeyCaps caps={["G", "H"]} sequence then="then" />,
 };
