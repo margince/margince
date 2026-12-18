@@ -37,6 +37,9 @@ func (s *Store) StampReplySettledBatch(ctx context.Context, limit int) (int, err
 	return stamped, err
 }
 
+// UnsettledReplySQL keeps the minute check and the locked batch on the same partial index.
+const UnsettledReplySQL = `reply_settled_at IS NULL AND direction = 'inbound' AND kind IN ('email', 'message') AND restricted_at IS NULL`
+
 // stampReplySettled locks the batch before it reads the threads. A write that
 // would clear a stamp waits on that lock, so it clears what this pass wrote. A
 // write that committed first is in the snapshot the read takes. The database
@@ -44,8 +47,7 @@ func (s *Store) StampReplySettledBatch(ctx context.Context, limit int) (int, err
 func stampReplySettled(ctx context.Context, tx pgx.Tx, limit int) (int, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT id FROM activity
-		 WHERE reply_settled_at IS NULL AND direction = 'inbound' AND kind IN ('email', 'message')
-		   AND restricted_at IS NULL
+		 WHERE `+UnsettledReplySQL+`
 		 ORDER BY occurred_at DESC, id
 		 LIMIT $1
 		   FOR UPDATE SKIP LOCKED`, limit)

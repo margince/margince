@@ -155,7 +155,7 @@ func (s *RetentionService) purgeOneActivity(ctx context.Context, id ids.UUID, re
 		// purgeContentDerivedFrom for the provider original, the vectors, the
 		// attachments, the delivery copies and the field provenance — the list
 		// that used to exist twice and was missing two entries in one copy.
-		if reason == PurgePersonalVerdict {
+		if reason == PurgePersonalVerdict || reason == PurgeMailboxDeletion {
 			ctx = context.WithValue(ctx, messagePurgeKey{}, id)
 		}
 		if err := s.eraseActivityContent(ctx, tx, id); err != nil {
@@ -174,9 +174,11 @@ func (s *RetentionService) purgeOneActivity(ctx context.Context, id ids.UUID, re
 		// the message on purpose, and a purge that recorded who was written to
 		// would leave the very fact the owner was destroying.
 		// Spelled as a literal for the audit gate; see anonymiseOneContact.
-		auditID, err := storekit.AuditWithEvidence(ctx, tx, "erase", "activity", id, nil, nil, map[string]any{
+		evidence := map[string]any{
 			evidenceKeyRetentionAction: actionErase, "purge_reason": string(reason),
-		})
+		}
+		bindMessagePurge(ctx, evidence)
+		auditID, err := storekit.AuditWithEvidence(ctx, tx, "erase", "activity", id, nil, nil, evidence)
 		if err != nil {
 			return err
 		}

@@ -207,53 +207,29 @@ func (c CaptureConfig) historyTuning() connector.BackfillTuning {
 func NewCaptureRegistry(pool *pgxpool.Pool, vault keyvault.Vault, cfg CaptureConfig) *capture.Registry {
 	db := InstallationDB(pool)
 	r := capture.NewRegistry(db, newCaptureSink(pool, cfg), IdentityService(pool), vault).
-		// How far back this installation lets a mailbox import reach. Zero
-		// leaves the product's own ceiling, which is what an enumerate-only
-		// construction and every deployment that has not set one get.
+		// Zero leaves the product ceiling in force.
 		WithMaxBackfillMonths(cfg.MaxBackfillMonths).
 		WithBackfillAdmission(cfg.HistoryConcurrency, cfg.HistoryHold).
-		WithBackfillPageDelay(cfg.HistoryPageDelay)
+		WithBackfillPageDelay(cfg.HistoryPageDelay).
+		WithNarrowingWake(enqueueHistoryNarrowing)
 	if cfg.Blob != nil {
 		r.WithFilePager(historyfile.NewPager(cfg.Blob))
 	}
-	// The standing IMAP connector needs no deployment config — credentials
-	// are per-connection, vault-sealed — so every capture-capable role
-	// carries it. With a pool it also records the delivery reports the
-	// mailbox receives; enumerate-only constructions keep the old
-	// drop-everything behaviour, because there is no database to record into.
+	// Enumeration has no database for delivery reports.
 	standingIMAP := imap.NewStanding()
 	if pool != nil {
 		standingIMAP = standingIMAP.WithBounceSink(newBounceSink(pool, cfg.Blob))
 	}
 	r.Register(standingIMAP)
-	// Telegram is registered on the same terms and for the same reason: a bot
-	// binding's token is per-connection and vault-sealed, so there is no
-	// deployment-wide app to configure. It is the registration that lets the send
-	// path resolve the workspace's bot at all — Registry.ChannelSenderFor
-	// type-asserts the message seam off this map, so an unregistered connector
-	// reads as "this installation has no Telegram integration" and parks every
-	// reply a rep writes.
+	// IMAP and Telegram use per-connection credentials.
 	r.Register(capture.TelegramConnector(telegram.NewAPI(nil, "")))
-	// The offline demo connector, registered unconditionally and INERT until a
-	// capture_connection names it — which only the demo seeder and
-	// scripts/seed-dev.sql do. It reaches no network and holds no credential,
-	// so there is nothing to configure and nothing to gate on. The finance-demo
-	// unit's accounting source is inert on the same terms.
+	// The offline connector stays inert without a demo binding.
 	r.Register(offlinedemo.New(offlineDemoDirectory{pool: pool}))
-	// The QC-only test_mailbox connector — unlike offline_demo, it is NOT
-	// registered unconditionally: it can both capture AND send, so a stray
-	// registration on a real deployment would let a fake send look real.
-	// Gated on the same deployment flag mailAppConfigured reads
-	// (s.captureConfig.AllowTestMailbox), so a production install with no
-	// such flag set has no test_mailbox connector to reach at all — not
-	// merely one absent from the UI.
+	// The test mailbox can simulate a send, so it requires explicit enablement.
 	if cfg.AllowTestMailbox {
 		r.Register(testmailbox.New(capture.NewTestMailboxLedger(db)))
 	}
-	// The derived channel vocabulary is NOT reconciled here. Constructing this
-	// registry is config-gated — a role builds it only when a keyvault root key
-	// is configured — and the registry write is not, so it runs as its own boot
-	// step (ReconcileChannelProviders) that every role reaches. See there.
+	// Provider reconciliation must run even without a configured vault.
 	return r
 }
 

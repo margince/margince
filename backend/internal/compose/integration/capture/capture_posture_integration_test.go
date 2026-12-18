@@ -379,6 +379,7 @@ func composeSettingsStore(e *testworkspace.TwoTeams) *settings.Store {
 func TestApplyingAPostureToHistoryNarrowsOnlyBackwards(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
+	integration.ApplyRiverSchema(t)
 	e, sync := env.e, env.sync
 	allowSharedPosture(t, e)
 	setPosture(t, env, e.Rep1, capturemod.PostureShared)
@@ -440,6 +441,7 @@ func openActivityCount(t *testing.T, e *testworkspace.TwoTeams) int {
 func TestNarrowingToClassifiedNeverLoosensAHeldMessage(t *testing.T) {
 	t.Parallel()
 	env := newCaptureEnv(t)
+	integration.ApplyRiverSchema(t)
 	e, sync := env.e, env.sync
 	allowSharedPosture(t, e)
 	setPosture(t, env, e.Rep1, capturemod.PostureShared)

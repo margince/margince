@@ -279,16 +279,10 @@ func (a autoApplier) asOwnersAgent(ctx context.Context, owner ids.UUID) (context
 	return agentFor(ctx, a.users, owner, autoApplyActorID)
 }
 
-// duePending lists pending proposals of the eligible kinds, oldest first.
-//
-// Bounded: a sweep that read every pending row would hold a growing result set
-// on a table that grows with the installation, and the rows it did not reach
-// this minute are still pending the next. Oldest first so a backlog drains in
-// the order it accumulated rather than starving the earliest proposals.
-//
-// Server-proposed only (passport_id IS NULL). An agent-staged row is redeemed
-// by the agent re-issuing its own call, so approving one here would mark a
-// decision whose work nobody performs.
+// Agent proposals require a second call by the agent. Applying them here
+// would record a decision without anyone carrying it out.
+const pendingProposalSQL = `status = 'pending' AND passport_id IS NULL AND expires_at > now()`
+
 func (a autoApplier) duePending(ctx context.Context, limit int) ([]ids.ApprovalID, error) {
 	var due []ids.ApprovalID
 	err := database.WithTx(ctx, a.pool, func(tx pgx.Tx) error {
@@ -296,9 +290,7 @@ func (a autoApplier) duePending(ctx context.Context, limit int) ([]ids.ApprovalI
 		// the set the applier accepts. A stable order sends the same set twice.
 		rows, err := tx.Query(ctx, `
 			SELECT id FROM approval
-			 WHERE status = 'pending' AND passport_id IS NULL
-			   AND expires_at > now()
-			   AND kind = ANY($1)
+			 WHERE `+pendingProposalSQL+` AND kind = ANY($1)
 			 ORDER BY created_at
 			 LIMIT $2`, approvals.SortedAutoApplyKinds(), limit)
 		if err != nil {

@@ -48,8 +48,9 @@ type Registry struct {
 	backfillLimit     int
 	backfillPageDelay time.Duration
 	// filePager reads a file import's pages; nil where no file source is wired.
-	filePager    FilePager
-	backfillHeld bool
+	filePager     FilePager
+	backfillHeld  bool
+	wakeNarrowing func(context.Context, pgx.Tx, time.Duration) error
 	// vault seals and resolves a connection's credential bundle. The row
 	// carries an opaque credential_ref, never the credential bytes; the vault
 	// is the custodian. May be nil for a role composed before WithKeyvault

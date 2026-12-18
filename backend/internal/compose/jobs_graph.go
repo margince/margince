@@ -47,7 +47,6 @@ func addGraphJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerConfig, log
 		periodicFor(cfg, GraphEdgeReconcileArgs{}),
 		periodicFor(cfg, LinkedInRematchArgs{}),
 		periodicFor(cfg, LinkReconcileArgs{}),
-		periodicFor(cfg, ReplySettledStampArgs{}),
 	)
 }
 

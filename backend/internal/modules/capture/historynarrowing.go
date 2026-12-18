@@ -15,6 +15,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -39,10 +40,23 @@ const historyNarrowingLock = "capture.history_narrowing"
 // historyNarrowingKey names the narrowing in audit images and the settings event.
 const historyNarrowingKey = "history_narrowing"
 
+// WithNarrowingWake starts or continues a batch in the same commit as its request.
+func (r *Registry) WithNarrowingWake(wake func(context.Context, pgx.Tx, time.Duration) error) *Registry {
+	r.wakeNarrowing = wake
+	return r
+}
+
+func (r *Registry) queueNarrowing(ctx context.Context, tx pgx.Tx, delay time.Duration) error {
+	if r.wakeNarrowing == nil {
+		return nil
+	}
+	return r.wakeNarrowing(ctx, tx, delay)
+}
+
 // requestHistoryNarrowingTx stores that the matched connection's earlier mail
 // is to be narrowed to posture, and leaves the request on its trail. A pending
 // held narrowing stays held: a later classified request must not loosen it.
-func requestHistoryNarrowingTx(ctx context.Context, tx pgx.Tx, match connectionMatch, posture string) error {
+func (r *Registry) requestHistoryNarrowingTx(ctx context.Context, tx pgx.Tx, match connectionMatch, posture string) error {
 	if posture != PostureHeld && posture != PostureClassified {
 		return nil
 	}
@@ -58,6 +72,9 @@ func requestHistoryNarrowingTx(ctx context.Context, tx pgx.Tx, match connectionM
 		return fmt.Errorf("capture: recording the history narrowing: %w", err)
 	}
 	if err := storekit.CaptureFactsChanged(ctx, tx); err != nil {
+		return err
+	}
+	if err := r.queueNarrowing(ctx, tx, 0); err != nil {
 		return err
 	}
 	return narrowingTrailTx(ctx, tx, match.id, match.shared(),
@@ -206,7 +223,7 @@ func (r *Registry) narrowPendingBatchTx(ctx context.Context, tx pgx.Tx, p pendin
 		}
 	}
 	if left > 0 {
-		return nil
+		return r.queueNarrowing(ctx, tx, 10*time.Second)
 	}
 	return endNarrowingTx(ctx, tx, p)
 }

@@ -29,7 +29,7 @@ import (
 // an idle tab costs one build in this time and one statement a minute.
 const homeVersionBackstop = 10 * time.Minute
 
-const homeDayCounterSQL = `(SELECT COALESCE(sum(v.version), 0) FROM home_day_version v WHERE v.seller_id = $1::uuid)
+const homeDayCounterSQL = `(SELECT COALESCE(sum(v.version), 0) FROM home_day_version v WHERE v.seller_id = g.user_id)
 	  + (SELECT COALESCE(sum(e.version), 0) FROM home_day_version_everyone e)`
 
 // homeVersionSQL reads the reader's day version: the counter the triggers of
@@ -53,7 +53,7 @@ SELECT concat_ws('-', '2', $1::uuid::text,
 	           WHERE g.expires_at > $3::timestamptz
 	             AND ((g.subject_type = 'user' AND g.subject_id = $1::uuid)
 	               OR (g.subject_type = 'team' AND g.subject_id = ANY($4::uuid[])))), 0),
-	floor(extract(epoch FROM $3::timestamptz) / $2)::bigint)`
+	floor(extract(epoch FROM $3::timestamptz) / $2)::bigint) FROM (SELECT $1::uuid AS user_id) g`
 
 // HomeVersion is the version of the reader's Home as of now: equal for two
 // reads when nothing it lists changed in between.

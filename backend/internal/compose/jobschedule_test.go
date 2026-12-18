@@ -404,3 +404,31 @@ func TestARunningAdmissionTickDoesNotSuppressItsReplacement(t *testing.T) {
 		t.Fatal("admission changed another pass's uniqueness policy")
 	}
 }
+
+func TestScheduledWorkersUseTheirDeclaredPool(t *testing.T) {
+	reg, _ := wireJobs(nil, slog.New(slog.DiscardHandler), censusJobConfig())
+	queues := jobQueues()
+	for kind, spec := range jobs.Declared() {
+		if spec.Cadence.Fixed == 0 && spec.Cadence.Setting == "" {
+			continue
+		}
+		wired, ok := reg.wired[kind]
+		if !ok {
+			t.Errorf("missing scheduled worker %q", kind)
+			continue
+		}
+		opts := periodicInsertOpts(wired.args)
+		if _, exists := queues[opts.Queue]; !exists || opts.Queue != spec.Queue {
+			t.Errorf("%s scheduled on %q, want %q", kind, opts.Queue, spec.Queue)
+		}
+	}
+}
+
+func TestInteractiveQueuesKeepImmediateFallback(t *testing.T) {
+	queues := jobQueues()
+	for _, name := range []string{river.QueueDefault, commsSendQueue, transcriptReadQueue, importCheckQueue, agentSchedulerQueue} {
+		if q, ok := queues[name]; !ok || q.FetchPollInterval != 0 {
+			t.Errorf("interactive pool %q must retain River's default recovery interval", name)
+		}
+	}
+}
