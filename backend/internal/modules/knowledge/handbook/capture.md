@@ -395,6 +395,6 @@ contact, which archives it and keeps its mail. Mail and meetings from before the
 
 **Mail not shared with the team** (Settings → Connections → Activity) lists the threads your mailbox holds
 back now, with the reason and outside addresses. No action is needed. Each row offers **Share with the team** and **Keep private**; tick rows or **Select all** to answer many at once.
-**Review one by one** shows each mail in turn: press **S** to share, **K** to keep private, or the right arrow to skip. **Undo** after a share keeps them private again.
+**Review one by one** shows each mail in turn: press **S** to share, **K** to keep private, or the right arrow to skip. **Undo** after a share keeps those threads private again. A contact the share already made visible stays visible.
 
 Three settings decide who may read captured mail. **Mail visibility** is in each mailbox's settings in Settings → Connections. **Private correspondence** is on a contact's or company's page. **Mail sharing and sync** is in Settings → Mail capture, for administrators only. They are explained in [Who can see an email](who-can-see-an-email.md), together with whose capture activity you can see.

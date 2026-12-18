@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Button, EmptyState, Kbd } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { ThreadState } from "../../design-system/emaildetail";
@@ -37,6 +37,7 @@ export function HeldReview({
   decide,
   loading,
   failed,
+  stale,
   onLoadMore,
   onClose,
 }: Readonly<{
@@ -45,9 +46,12 @@ export function HeldReview({
   loading: boolean;
   /** The last read of the list failed: more is loaded only on the reader's press. */
   failed: boolean;
+  /** The rows belong to the previous search, so no answer may act on them. */
+  stale: boolean;
   onLoadMore?: () => void;
   onClose: () => void;
 }>) {
+  const root = useRef<HTMLDivElement>(null);
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
@@ -58,7 +62,7 @@ export function HeldReview({
   const pass = (row: HeldThread) =>
     setPassed((before) => new Set(before).add(row.thread_key));
   const answer = async (share: boolean) => {
-    if (!current) {
+    if (!current || stale) {
       return;
     }
     pass(current);
@@ -83,9 +87,15 @@ export function HeldReview({
     ) {
       return;
     }
+    const target = event.target;
+    // A key typed into a field, or into a modal opened over the review (a file
+    // preview), belongs there and answers no thread.
+    const modal = "[aria-modal='true']";
+    const opened = target instanceof Element ? target.closest(modal) : null;
     if (
-      event.target instanceof Element &&
-      event.target.closest("input, textarea, select, [contenteditable]")
+      (target instanceof Element &&
+        target.closest("input, textarea, select, [contenteditable]")) ||
+      (opened !== null && opened !== root.current?.closest(modal))
     ) {
       return;
     }
@@ -116,7 +126,7 @@ export function HeldReview({
     </Button>
   );
   return (
-    <div className="form-stack">
+    <div className="form-stack" ref={root}>
       <div className="held-review-head">
         {back}
         <span className="t-caption" aria-live="polite">
@@ -147,7 +157,9 @@ export function HeldReview({
         </>
       ) : (
         <EmptyState action={back}>
-          {loading ? t("common.loading") : t("heldThreads.reviewDone")}
+          {loading || decide.running !== null
+            ? t("common.loading")
+            : t("heldThreads.reviewDone")}
         </EmptyState>
       )}
     </div>

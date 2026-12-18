@@ -98359,6 +98359,15 @@ export interface operations {
                     "application/json": components["schemas"]["ThreadAudienceBatchOutcome"];
                 };
             };
+            /** @description A batch that names no thread, or more than 200. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];

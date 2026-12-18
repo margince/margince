@@ -151,6 +151,7 @@ export function HeldThreads() {
           decide={decide}
           loading={held.isFetching}
           failed={held.isError}
+          stale={held.isPlaceholderData}
           onLoadMore={loadMore}
           onClose={() => setReviewing(false)}
         />

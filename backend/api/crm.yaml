@@ -24528,6 +24528,11 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ThreadAudienceBatchOutcome' }
+        '400':
+          description: A batch that names no thread, or more than 200.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }

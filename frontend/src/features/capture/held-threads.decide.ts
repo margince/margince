@@ -55,6 +55,16 @@ export function useHeldDecision(): HeldDecide {
       outcome = await batch.mutateAsync({ threads: [...threads], share });
     } catch (caught) {
       setRefused(caught);
+      // A refused keep from Undo leaves threads shared and off the list, so
+      // the reader gets the same press again.
+      if (!share) {
+        toast.show(t("heldThreads.notSaved"), {
+          action: undoAction(
+            t("common.retry"),
+            () => void send(threads, false),
+          ),
+        });
+      }
       return new Set<string>();
     }
     setRefused(null);

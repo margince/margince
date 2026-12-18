@@ -88,14 +88,14 @@ export function HeldThreadTable({
               })}
             </span>
             <Button
-              disabled={stale}
+              disabled={stale || decide.running === false}
               pending={decide.running === true}
               onClick={() => decideSelected(true)}
             >
               {t("heldThreads.share")}
             </Button>
             <Button
-              disabled={stale}
+              disabled={stale || decide.running === true}
               pending={decide.running === false}
               onClick={() => decideSelected(false)}
             >

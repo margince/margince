@@ -399,6 +399,21 @@ describe("sorting many held threads", () => {
     expect(batches).toHaveLength(0);
     expect(screen.getByRole("heading", { name: "Angebot Q4" })).toBeVisible();
   });
+  it("leaves a key typed into another modal to that modal", async () => {
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("button", { name: en["heldThreads.review"] }),
+    );
+    await screen.findByRole("heading", { name: "Angebot Q4" });
+    const preview = document.createElement("div");
+    preview.setAttribute("aria-modal", "true");
+    const close = document.createElement("button");
+    preview.append(close);
+    document.body.append(preview);
+    fireEvent.keyDown(close, { key: "s" });
+    preview.remove();
+    expect(batches).toHaveLength(0);
+  });
   it("reports an undo that stopped part way and retries the rest", async () => {
     keepStops = true;
     const user = await renderCard([PENDING, JUDGED]);

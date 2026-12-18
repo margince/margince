@@ -130,6 +130,7 @@ export const ReviewQueue: Story = {
         decide={reviewDecide}
         loading={false}
         failed={false}
+        stale={false}
         onClose={fn()}
       />
     ))(),
