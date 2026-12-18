@@ -94,12 +94,17 @@ func TestHomeDoneNamesAndCountsNothingOfAnotherSellersDeal(t *testing.T) {
 	f := newDealFixture(t, e)
 	mine := seedChangedDeal(t, e, f, "Mine to review", e.Rep1, 100_000)
 	seedChangedDeal(t, e, f, "Colleague secret deal", e.Rep3, 900_000)
+	teammate := seedChangedDeal(t, e, f, "Teammate deal", e.Rep2, 500_000)
+	e.WsExec(t, `UPDATE deal SET status='lost',closed_at=now(),lost_reason='price',fx_rate_to_base=1 WHERE id=$1`, teammate)
 
 	// The widest row scope there is: only the owner and works-on filters can leave the deal out.
 	out := homeDoneFor(t, e, allRowsPerms())
 
 	if got := doneDealIDs(out); len(got) != 1 || got[0] != mine {
 		t.Fatalf("deals = %v, want only the reader's own deal %s", got, mine)
+	}
+	if out.OtherDealChanges != nil {
+		t.Fatalf("another owner in Home receipts: %v", *out.OtherDealChanges)
 	}
 	if out.DealsTotal != 1 {
 		t.Errorf("deals_total = %d, want 1: a colleague's deal is not counted", out.DealsTotal)

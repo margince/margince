@@ -16,7 +16,9 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -98,4 +100,51 @@ func completedCutoff(ctx context.Context, arg func(any) int) string {
 		return fmt.Sprintf(" AND a.occurred_at <= $%d -- occurred_at raw: audit grouping keyset cutoff\n", arg(*through))
 	}
 	return ""
+}
+
+type ownedDealsKey struct{}
+
+// ForOwnedDeals narrows Home before grouping and paging. History keeps team changes.
+func ForOwnedDeals(ctx context.Context) context.Context {
+	return context.WithValue(ctx, ownedDealsKey{}, true)
+}
+
+func completedScope(ctx context.Context, table, alias string, arg func(any) int) (string, error) {
+	if table != typeDeal || ctx.Value(ownedDealsKey{}) != true {
+		return auth.WorksOnClause(ctx, table, alias, arg)
+	}
+	actor, err := storekit.Actor(ctx)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%s.owner_id = $%d AND %s.archived_at IS NULL", alias, arg(actor.UserID), alias), nil
+}
+
+// Approvals can name a deal outside the audit page, including a closed deal.
+func (s *Service) filterDecided(ctx context.Context, rows []DecidedReceipt) ([]DecidedReceipt, error) {
+	if ctx.Value(ownedDealsKey{}) != true || !slices.ContainsFunc(rows, func(r DecidedReceipt) bool { return r.TargetType == typeDeal }) {
+		return rows, nil
+	}
+	actor, err := storekit.Actor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	owned := map[ids.UUID]bool{}
+	err = database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
+		keys, err := auth.VisibleOwnedIDs(ctx, tx, typeDeal, actor.UserID)
+		if errors.Is(err, apperrors.ErrPermissionDenied) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		for _, id := range keys {
+			owned[id] = true
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(rows, func(r DecidedReceipt) bool { return r.TargetType == typeDeal && !owned[r.TargetID] }), nil
 }

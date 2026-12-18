@@ -12,6 +12,7 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 
 	"github.com/jackc/pgx/v5"
@@ -188,14 +189,9 @@ func (CounterpartyVerdictArgs) FleetWide() {}
 // Stages share one job because publication and widening depend on settled verdicts.
 // A failed stage is retried from its durable ledger state.
 type counterpartyVerdictWorker struct {
+	purger *CapturePurger
 	pool   *pgxpool.Pool
 	engine *CounterpartyVerdictEngine
-	// purger destroys personal mail past its window. Nil in a role with no
-	// object store, and the stage is then skipped rather than half-done.
-	purger *CapturePurger
-	// stripper withholds the files of personal-thread mail past the same
-	// window. Nil without an object store, for the same reason.
-	stripper *privateThreadStripper
 	// backlogNotice tells a seat their capture backlog stopped moving. Nil in a
 	// role composed without notices, and the stage is then skipped.
 	backlogNotice BacklogNotifier
@@ -209,7 +205,6 @@ func (w *counterpartyVerdictWorker) Work(ctx context.Context, _ *river.Job[Count
 func (w *counterpartyVerdictWorker) judgeWorkspace(ctx context.Context, workspace ids.UUID) error {
 	wsCtx := ctx
 	// Owner decisions and address rules settle without a model.
-	// Noise retention still applies when model classification is disabled.
 	if err := w.engine.RunWorkspace(wsCtx, 0); err != nil {
 		return err
 	}
@@ -238,34 +233,61 @@ func (w *counterpartyVerdictWorker) judgeWorkspace(ctx context.Context, workspac
 	if err := w.engine.HideNoiseStragglersWorkspace(wsCtx); err != nil {
 		return err
 	}
-	if err := w.engine.RedactNoiseWorkspace(wsCtx, capture.NoiseUndoWindow, 0); err != nil {
-		return err
-	}
 	// After the stages that MOVE the ledger, so a backlog this pass just cleared
 	// is not reported as stalled on its way out.
 	if err := w.engine.NoticeBacklogStalledWorkspace(wsCtx, w.backlogNotice); err != nil {
 		return err
 	}
-	// Last, and after redaction: a `personal` verdict destroys rather than
-	// hides, so it is the most irreversible thing this pass does and it runs
-	// once everything reversible has settled.
 	if w.purger == nil {
 		return nil
 	}
-	// Receipts first, so a failure below does not hold back one an owner's
-	// stopped purge is owed.
-	if err := w.sweepPurges(wsCtx); err != nil {
-		return err
+	return w.sweepPurges(wsCtx)
+}
+
+type CaptureRetentionArgs struct{}
+
+func (CaptureRetentionArgs) Kind() string { return "capture_retention" }
+func (CaptureRetentionArgs) FleetWide()   {}
+
+type captureRetentionWorker struct {
+	pool   *pgxpool.Pool
+	engine *CounterpartyVerdictEngine
+	// purger destroys personal mail past its window. Nil in a role with no
+	// object store, and the stage is then skipped rather than half-done.
+	purger *CapturePurger
+	// stripper withholds the files of personal-thread mail past the same
+	// window. Nil without an object store, for the same reason.
+	stripper *privateThreadStripper
+	log      *slog.Logger
+}
+
+func (w *captureRetentionWorker) Work(ctx context.Context, _ *river.Job[CaptureRetentionArgs]) error {
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, w.expireWorkspace))
+}
+
+func (w *captureRetentionWorker) expireWorkspace(ctx context.Context, workspace ids.UUID) error {
+	// One broken mail source must not hold up the other retention window.
+	return errors.Join(w.expirePersonal(ctx, workspace), w.engine.RedactNoiseWorkspace(ctx, capture.NoiseUndoWindow, 0))
+}
+
+func (w *captureRetentionWorker) expirePersonal(ctx context.Context, workspace ids.UUID) error {
+	if w.purger == nil {
+		return nil
 	}
-	destroyed, err := w.purger.SweepPersonalMail(wsCtx, capture.DefaultPersonalPurgeWindows())
-	if err != nil {
-		return err
+	wsCtx := ctx
+	for {
+		destroyed, err := w.purger.SweepPersonalMail(wsCtx, capture.DefaultPersonalPurgeWindows())
+		if err != nil {
+			return err
+		}
+		if destroyed > 0 && w.log != nil {
+			w.log.InfoContext(ctx, "capture retention: destroyed personal mail past its window",
+				"workspace", workspace.String(), "messages", destroyed)
+		}
+		if destroyed < personalSweepBatch {
+			return w.stripPrivateThreads(ctx, wsCtx, workspace)
+		}
 	}
-	if destroyed > 0 && w.log != nil {
-		w.log.InfoContext(ctx, "counterparty verdict: destroyed personal mail past its window",
-			"workspace", workspace.String(), "messages", destroyed)
-	}
-	return w.stripPrivateThreads(ctx, wsCtx, workspace)
 }
 
 func (w *counterpartyVerdictWorker) sweepPurges(ctx context.Context) error {
@@ -274,17 +296,21 @@ func (w *counterpartyVerdictWorker) sweepPurges(ctx context.Context) error {
 
 // stripPrivateThreads withholds the files of personal-thread mail past the
 // purge's window. After the purge, so mail it destroys is not stripped first.
-func (w *counterpartyVerdictWorker) stripPrivateThreads(ctx, wsCtx context.Context, workspace ids.UUID) error {
+func (w *captureRetentionWorker) stripPrivateThreads(ctx, wsCtx context.Context, workspace ids.UUID) error {
 	if w.stripper == nil {
 		return nil
 	}
-	stripped, err := w.stripper.StripWorkspace(wsCtx, capture.DefaultPersonalPurgeWindows())
-	if err != nil {
-		return err
+	for {
+		stripped, err := w.stripper.StripWorkspace(wsCtx, capture.DefaultPersonalPurgeWindows())
+		if err != nil {
+			return err
+		}
+		if stripped > 0 && w.log != nil {
+			w.log.InfoContext(ctx, "capture retention: withheld the files of personal-thread mail past its window",
+				"workspace", workspace.String(), "messages", stripped)
+		}
+		if stripped < privateThreadStripBatch {
+			return nil
+		}
 	}
-	if stripped > 0 && w.log != nil {
-		w.log.InfoContext(ctx, "counterparty verdict: withheld the files of personal-thread mail past its window",
-			"workspace", workspace.String(), "messages", stripped)
-	}
-	return nil
 }

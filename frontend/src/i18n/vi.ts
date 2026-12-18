@@ -2658,6 +2658,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.linkedin_match": "Đối chiếu dữ liệu nhập từ LinkedIn",
   "systemJob.linkedin_rematch": "Đối chiếu dữ liệu nhập từ LinkedIn",
   "systemJob.list_checker": "Kiểm tra danh sách tự cập nhật",
+  "systemJob.capture_retention": "Dọn dẹp thư đã hết hạn",
   "systemJob.mail_draft_retention": "Dọn dẹp thư nháp",
   "systemJob.oauth_client_unused_sweep": "Dọn dẹp ứng dụng AI chưa dùng",
   "systemJob.privacy_request_proof_expiry":

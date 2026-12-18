@@ -81,6 +81,7 @@ const JOB_KIND_NAME: Readonly<Record<string, MessageKey>> = {
   link_reconcile: "systemJob.link_reconcile",
   linkedin_rematch: "systemJob.linkedin_rematch",
   list_evaluate: "jobs.kind.list_evaluate",
+  capture_retention: "systemJob.capture_retention",
   mail_draft_retention: "systemJob.mail_draft_retention",
   meeting_delivery: "systemJob.meeting_delivery",
   meeting_delivery_wake: "jobs.kind.meeting_delivery_wake",
