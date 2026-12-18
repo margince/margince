@@ -5674,8 +5674,7 @@ Available tools:
                 "required": [
                   "id",
                   "action",
-                  "why",
-                  "review"
+                  "why"
                 ],
                 "type": "object"
               },
