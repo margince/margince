@@ -50,6 +50,11 @@ func (e *reconcileEnv) proposalBuyer(t *testing.T) ids.UUID {
 }
 
 func TestOfferReviewChecksBothTabsBeforeStaging(t *testing.T) {
+	t.Run("open task", func(t *testing.T) { checkOfferSend(t, false) })
+	t.Run("archived task", func(t *testing.T) { checkOfferSend(t, true) })
+}
+
+func checkOfferSend(t *testing.T, archived bool) {
 	t.Parallel()
 	e := setupReconcile(t)
 	buyer := e.proposalBuyer(t)
@@ -91,6 +96,23 @@ func TestOfferReviewChecksBothTabsBeforeStaging(t *testing.T) {
 			Recipients: []string{proposalAddress}, Bcc: blind, Subject: "Re: Proposal", Body: "Would you like to discuss the proposal?", ConsentPurpose: "newsletter", FollowUpGuard: guard,
 		}, adapter.gate, adapter.stager)
 		return err
+	}
+	if archived {
+		retired, err := e.Activities.ArchiveActivity(e.Admin(), ids.From[ids.ActivityKind](ids.UUID(task.Id)), task.Version)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if retired.Version == nil || *retired.Version <= *task.Version {
+			t.Fatal("archive did not advance the task version")
+		}
+		guard.TaskVersion = retired.Version
+		if err := send(); !errors.Is(err, apperrors.ErrConflict) {
+			t.Fatalf("archived task: %v", err)
+		}
+		if count := e.WsCount(t, `SELECT count(*) FROM comms_outbound WHERE answers_activity_id=@mail`, pgx.NamedArgs{"mail": anchor}); count != 0 {
+			t.Fatalf("archived task staged %d deliveries", count)
+		}
+		return
 	}
 	if err := send(proposalAddress); !errors.Is(err, apperrors.ErrConflict) {
 		t.Fatalf("the guarded buyer must stay in To: %v", err)

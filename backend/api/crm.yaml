@@ -70083,7 +70083,7 @@ components:
       additionalProperties: false
       required: [task_id, task_version, source_version]
       properties:
-        task_id: { type: string, format: uuid }
+        task_id: { type: string, format: uuid, x-names-record: archiveActivity }
         task_version: { $ref: '#/components/schemas/RowVersion' }
         source_version: { $ref: '#/components/schemas/RowVersion' }
 
