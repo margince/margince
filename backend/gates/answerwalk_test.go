@@ -47,6 +47,7 @@ var answerWalksAdmitted = gatekit.Waive(map[string]string{
 	"internal/modules/activities/emailmove.go:EmailStatesFor":                        "the email row's page read; its move is moveSQL, and it asks no answer question of its own",
 	"internal/modules/activities/emailmove.go:moveSQL":                               "the email row's waiting-for-them badge composes awaitingTheirAnswerSQL for a mail the reader sent; whether an inbound is owed is owedSQL, which reads answeredSQL",
 	"internal/modules/activities/emailrowfacts.go:withMessageMoves":                  "reads moveSQL, the email row's badge, for a page's readable chat messages; it asks no answer question of its own",
+	"internal/modules/activities/overnightevidence.go:withOvernightEvidence":         "uses MailMoveColumnSQL for the cited mail and its readable thread, without a separate answer predicate",
 	"internal/modules/activities/emailmove.go:MailMoveColumnSQL":                     "moveSQL as a column, for a reader that already selects the row; it asks no answer question of its own",
 	"internal/modules/activities/emailmove.go:MailMovesFor":                          "reads moveSQL, the email row's badge, for the mails asked about, testing the mail and its later mail against one gated set; it asks no answer question of its own",
 	"internal/modules/activities/waitingsql.go:waitingSelectSQL":                     "the Engaged column asks whether we wrote on the thread BEFORE the message arrived, to rank the row; it is reported, never used to hide one",

@@ -207,6 +207,8 @@ var heldScopeMarkers = []string{
 	// storekit.ThreadImportedByClause filters archived_at and restricted_at IS NULL.
 	"ThreadImportedByClause",
 	// judgeableAudienceSQL (activities/owedaudience.go) filters restricted_at IS NULL.
+	// The shared reply candidate predicate filters restricted_at IS NULL.
+	"UnsettledReplySQL",
 	"judgeableAudienceSQL", "JudgeableAudienceTx", "ShareableAudience", "ShareableAudienceTx",
 }
 

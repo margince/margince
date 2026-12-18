@@ -2648,6 +2648,7 @@ export const en = {
   "systemJob.owed_verdict": "Owed reply check",
   "systemJob.own_sent_mail_repair": "Sent mail correction",
   "systemJob.participant_backfill": "Mail participant fill-in",
+  "jobs.kind.routine_due": "Check for pending work",
   "systemJob.reply_settled_stamp": "Reply status bookkeeping",
   "systemJob.past_activity_clock_refold": "Last activity date update",
   "systemJob.private_thread_strip": "Private thread removal",

@@ -131,6 +131,7 @@ func historyImportAnnouncements(t *testing.T, s *sharedMailboxSuite, box ids.UUI
 func TestApplyingAHeldVisibilityToHistoryNarrowsEvenWhenTheMailboxIsAlreadyHeld(t *testing.T) {
 	t.Parallel()
 	s := newSharedMailboxSuite(t)
+	integration.ApplyRiverSchema(t)
 	e := s.e
 	box := s.connect(t, e.Team1)
 	id := ids.UUID(box.Id)
