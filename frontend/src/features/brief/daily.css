@@ -671,12 +671,6 @@
   white-space: pre-line;
   margin: var(--space-1) 0 0;
 }
-.daily-deal-say[data-clamp] {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
 .daily-deal-meta {
   display: flex;
   flex-wrap: wrap;
@@ -745,7 +739,10 @@
 
 /* The Deals page reads across: who and what, then the reason, then the
    money and the way in. */
-@container daily (inline-size >= 48rem) {
+.daily-deals-main {
+  container: deal-list / inline-size;
+}
+@container deal-list (inline-size >= 48rem) {
   [data-full] .daily-deal {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) 9rem;
     gap: 0 var(--space-6);
@@ -1344,4 +1341,19 @@
   .daily-deals-side .daily-done {
     border-block-start: 3px double var(--daily-rule);
   }
+}
+
+.daily-change-cards {
+  display: grid;
+  gap: var(--gapCards);
+  scroll-margin-block-start: var(--space-4);
+}
+.daily-change-cards .brief-done-deal {
+  min-inline-size: 0;
+  padding: var(--space-4);
+}
+.daily-change-cards
+  .brief-done-deal:has(.brief-done-name[aria-current="true"]) {
+  border-color: var(--textSecondary);
+  background: var(--bgInset);
 }

@@ -226,6 +226,9 @@ func TestHomeForecastUsesTheDealOwnersDay(t *testing.T) {
 		if row.ExpectedCloseDate == nil {
 			t.Fatal("missing forecast on the colleague's deal")
 		}
+		if row.ExpectedClosePast == nil || *row.ExpectedClosePast != tc.past {
+			t.Errorf("reader %s, owner %s: want close label past %t", tc.reader, tc.owner, tc.past)
+		}
 		if got := strings.Contains(row.Sentence.Text, "has passed"); got != tc.past {
 			t.Errorf("reader %s, owner %s: %q, want past %t", tc.reader, tc.owner, row.Sentence.Text, tc.past)
 		}

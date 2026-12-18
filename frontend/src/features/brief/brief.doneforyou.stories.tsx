@@ -17,6 +17,7 @@ import { DoneForYou } from "./brief.doneforyou";
 import { ChangeRow } from "./brief.doneforyou.change";
 import { DealCard } from "./brief.doneforyou.deal";
 import "./brief.css";
+import "./daily.css";
 
 const meta: Meta<typeof DoneForYou> = {
   title: "Shell/Home/Done for you",
@@ -204,8 +205,7 @@ export const ChangedDeals: Story = {
     return (
       <StoryProviders>
         <OpenSourceProvider openSource={() => undefined}>
-          {/* Home's column, so the section takes Home's hairline rows. */}
-          <div className="brief-morning">
+          <div className="daily">
             <DoneForYou />
           </div>
         </OpenSourceProvider>

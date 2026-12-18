@@ -68085,6 +68085,8 @@ export interface components {
              * @description Confirmed forecast only. A task deadline is separate.
              */
             expected_close_date?: string;
+            /** @description Whether the confirmed close day has passed for the deal owner. Omitted without a visible confirmed date. */
+            expected_close_past?: boolean;
             stage_label?: string | null;
             /**
              * @description Source of the forecast at review time.
@@ -68161,6 +68163,8 @@ export interface components {
          *     `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
          */
         HomeLeads: {
+            /** @description Optional leads to revisit on a quiet day. Already counted in folded or dormant_count, never due work. */
+            prospects?: components["schemas"]["HomeQuietLead"][];
             /** @description Dormant imports, excluded from the folded count. */
             dormant_count?: number;
             /** @description Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score. */
@@ -68200,7 +68204,17 @@ export interface components {
             id: string;
             name: string;
             company?: string | null;
+            /** @description Recorded job title for a prospect. */
+            title?: string;
+            /** @description Year of the last recorded activity in the reader’s time zone. */
+            activity_year?: number;
             score: number;
+            shared_email_precision?: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: date-time
+             * @description A recent human email addressed to this lead by someone else. Context only, never a reply.
+             */
+            readonly shared_email_at?: string;
             /** @description Eligible for the quiet lead preview based on recent sales evidence. */
             readonly preview?: boolean;
             readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];

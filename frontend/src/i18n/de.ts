@@ -27959,7 +27959,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{name}, gibt es Neuigkeiten zu „{task}“ bei {deal}? Was ist der nächste Schritt?",
   "daily.check.question":
     "{name}, wie steht es um {deal}? Was ist der nächste Schritt?",
-  "daily.check.private": "Intern klären",
   "daily.check.with": "Mit {name} klären",
   "daily.check.copy": "Für interne Rückfrage kopieren",
   "daily.check.both": "Beide Rückfragen kopieren",
@@ -28026,6 +28025,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.leads.missingCount_other": "Ohne Einschätzung: {count}",
   "daily.leads.outsideCount_one": "Kein Vertrieb: {count}",
   "daily.leads.outsideCount_other": "Kein Vertrieb: {count}",
+  "daily.leads.revisit": "Erneut ansehen",
+  "daily.leads.lastActivity": "Letzte Aktivität {year}",
+  "daily.leads.dormantCheck": "Inaktiv · Kontaktdaten prüfen",
+  "daily.leads.shared": "Gemeinsame E-Mail · {date}",
+  "daily.leads.recipient":
+    "Die E-Mail ging an diesen Lead. Eine spätere Antwort ist nicht erfasst.",
   "daily.leads.unassessed": "Keine Einschätzung gespeichert",
   "daily.leads.score": "Lead-Score",
   "daily.leads.seeAll": "Alle Leads",
