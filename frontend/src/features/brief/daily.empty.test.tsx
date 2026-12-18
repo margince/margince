@@ -4,7 +4,7 @@
 
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { formatTimeOfDay } from "../../format/format.dates";
+import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
 import { browserZone } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { jsonResponse, stubApi } from "../../testing/brief.testkit";
@@ -222,6 +222,7 @@ it("opens a shared thread's lead without implying a reply or a sales score", asy
               score: 15,
               assessment_status: "review",
               preview: true,
+              shared_email_precision: "day",
               shared_email_at: "2026-12-10T12:00:00Z",
             },
           ],
@@ -232,6 +233,9 @@ it("opens a shared thread's lead without implying a reply or a sales score", asy
   renderHome();
   const card = await screen.findByRole("link", { name: /Sam Example/ });
   expect(card.getAttribute("href")).toContain("#/leads/a");
+  expect(card.textContent).toContain(
+    formatDayMonth("2026-12-10T12:00:00Z", "en", "UTC"),
+  );
   expect(within(card).getByText(en["daily.leads.recipient"])).toBeTruthy();
   expect(card.textContent).not.toContain(en["daily.leads.score"]);
 });

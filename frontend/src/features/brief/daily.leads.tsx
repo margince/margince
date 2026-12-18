@@ -6,6 +6,7 @@ import { useId } from "react";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
 import { SurfaceState } from "../../design-system/surfacestate";
+import { activityDay } from "../../format/activitywhen";
 import { formatDayMonth, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -196,7 +197,13 @@ function QuietLeads({
                   <span className="daily-lead-state">
                     {shared
                       ? t("daily.leads.shared", {
-                          date: formatDayMonth(shared, locale, zone),
+                          date: activityDay(
+                            shared,
+                            row.shared_email_precision ?? "instant",
+                            locale,
+                            zone,
+                            formatDayMonth,
+                          ),
                         })
                       : missingAssessment(row)
                         ? t("daily.leads.unassessed")

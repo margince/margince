@@ -68189,6 +68189,7 @@ export interface components {
             name: string;
             company?: string | null;
             score: number;
+            shared_email_precision?: components["schemas"]["OccurredPrecision"];
             /**
              * Format: date-time
              * @description A recent human email addressed to this lead by someone else. Context only, never a reply.

@@ -303,7 +303,7 @@ func homeLeadFold(folded []homeLeadEntry) *crmcontracts.HomeLeadsFolded {
 			row := leadSummary(entry)
 			row.Preview = new(entry.preview > 0)
 			if entry.preview == sharedThreadPriority {
-				row.SharedEmailAt = lead.SharedEmailAt
+				row.SharedEmailAt, row.SharedEmailPrecision = lead.SharedEmailAt, lead.SharedEmailPrecision
 			}
 			entries = append(entries, row)
 		}

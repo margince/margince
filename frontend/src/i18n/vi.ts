@@ -27271,7 +27271,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.leads.outsideCount_other": "Ngoài bán hàng: {count}",
   "daily.leads.shared": "Email chung · {date}",
   "daily.leads.recipient":
-    "Khách hàng tiềm năng này là người nhận. Chưa ghi nhận phản hồi sau đó.",
+    "Email này được gửi đến lead. Chưa ghi nhận phản hồi nào sau đó.",
   "daily.leads.unassessed": "Chưa có đánh giá",
   "daily.leads.score": "Điểm lead",
   "daily.leads.seeAll": "Xem mọi lead",

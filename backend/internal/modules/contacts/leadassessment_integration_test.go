@@ -390,7 +390,13 @@ func TestSharedThreadDoesNotStartAReplyClock(t *testing.T) {
 		e.mustExec(t, `UPDATE activity SET subject=$2 WHERE id=$1`, id, tc.subject)
 		e.mustExec(t, `INSERT INTO activity_participant (activity_id,address,role) VALUES ($1,$2,$3)`, id, address, tc.role)
 		item, ok := e.assessmentHome(ctx, t, now)[lead.UUID]
-		if !ok || item.LastInboundAt != nil || item.LastOutboundAt != nil || item.OwesReply || (item.SharedEmailAt != nil) != tc.shared {
+		if !ok {
+			t.Fatalf("%s %s: lead missing", tc.role, tc.subject)
+		}
+		if (item.SharedEmailPrecision != nil) != tc.shared || tc.shared && *item.SharedEmailPrecision != "instant" {
+			t.Errorf("%s %s: unexpected shared email precision %v", tc.role, tc.subject, item.SharedEmailPrecision)
+		}
+		if item.LastInboundAt != nil || item.LastOutboundAt != nil || item.OwesReply || (item.SharedEmailAt != nil) != tc.shared {
 			t.Errorf("%s %s: visible %t, shared %v, inbound %v, outbound %v, owes reply %t", tc.role, tc.subject, ok, item.SharedEmailAt, item.LastInboundAt, item.LastOutboundAt, item.OwesReply)
 		}
 	}

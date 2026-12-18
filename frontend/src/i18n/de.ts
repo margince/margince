@@ -28019,7 +28019,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.leads.outsideCount_other": "Kein Vertrieb: {count}",
   "daily.leads.shared": "Gemeinsame E-Mail · {date}",
   "daily.leads.recipient":
-    "Dieser Lead war Empfänger. Danach ist keine Antwort von ihm erfasst.",
+    "Die E-Mail ging an diesen Lead. Eine spätere Antwort ist nicht erfasst.",
   "daily.leads.unassessed": "Keine Einschätzung gespeichert",
   "daily.leads.score": "Lead-Score",
   "daily.leads.seeAll": "Alle Leads",

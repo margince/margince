@@ -81,21 +81,22 @@ type leadAssessment struct {
 	inboundIDs                                 []ids.UUID
 	upcoming                                   *ids.UUID
 	sharedEmail                                *time.Time
+	sharedPrecision                            *crmcontracts.OccurredPrecision
 }
 
 func (v *leadAssessment) scan() pgtype.CompositeFields {
-	return pgtype.CompositeFields{&v.clean, &v.imported, &v.capture, &v.last, &v.inbound, &v.outbound, &v.failed, &v.automatic, &v.activityIDs, &v.inboundIDs, &v.upcoming, &v.sharedEmail}
+	return pgtype.CompositeFields{&v.clean, &v.imported, &v.capture, &v.last, &v.inbound, &v.outbound, &v.failed, &v.automatic, &v.activityIDs, &v.inboundIDs, &v.upcoming, &v.sharedEmail, &v.sharedPrecision}
 }
 
 // Home also needs the latest citations. Both reads use the same activity
 // scan and exclude copies to a lead from the conversation clocks.
 func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string {
 	if !auth.ReadGranted(ctx, "activity") {
-		return `ROW(NULL::boolean,FALSE,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::uuid[],NULL::uuid[],NULL::uuid,NULL::timestamptz)`
+		return `ROW(NULL::boolean,FALSE,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::timestamptz,NULL::uuid[],NULL::uuid[],NULL::uuid,NULL::timestamptz,NULL::text)`
 	}
 	asOf := storekit.SQLf("$%d::timestamptz", arg(slaNow(ctx)))
 	begun := occurredday.BegunSQL("a", asOf)
-	citations := "NULL::uuid[],NULL::uuid[],NULL::uuid,NULL::timestamptz"
+	citations := "NULL::uuid[],NULL::uuid[],NULL::uuid,NULL::timestamptz,NULL::text"
 	shared := "NULL"
 	upcoming := "FALSE"
 	if home {
@@ -105,12 +106,12 @@ func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string
 			occurredday.BeforeSQL("a", "("+asOf+" + interval '60 days')") + " AND " + leadTookPartSQL("lead.id", "a") + " AND " + meetingProofSQL("a", "lead.id") + " IS NOT NULL"
 		citations = `(array_agg(id ORDER BY occurred_at DESC,id DESC) FILTER (WHERE elapsed AND kind IN ('note','email','meeting','call','message')))[1:3],
         (array_agg(id ORDER BY occurred_at DESC,id DESC) FILTER (WHERE mark='inbound'))[1:2], (array_agg(id ORDER BY occurred_at,id) FILTER (WHERE upcoming))[1],
-        max(occurred_at) FILTER (WHERE mark='shared')`
+        max(occurred_at) FILTER (WHERE mark='shared'),` + occurredday.LatestPrecisionSQL("", "mark='shared'")
 	}
 	return `(SELECT ROW((` + cleanLead + `),` + importedLead + `,max(created_at),max(occurred_at) FILTER (WHERE elapsed),
         max(occurred_at) FILTER (WHERE mark='inbound'), max(occurred_at) FILTER (WHERE mark='outbound'),
         max(occurred_at) FILTER (WHERE mark='failed'),max(occurred_at) FILTER (WHERE mark='automatic'),` + citations + `)
-        FROM (SELECT a.id,a.kind,a.created_at,a.occurred_at,` + begun + ` AS elapsed,` + upcoming + ` AS upcoming,CASE
+        FROM (SELECT a.id,a.kind,a.created_at,a.occurred_at,a.occurred_precision,` + begun + ` AS elapsed,` + upcoming + ` AS upcoming,CASE
         WHEN NOT ` + begun + ` THEN NULL
         WHEN ` + auth.WebFormInquirySQL("a") + ` THEN 'inbound'
         WHEN NOT ` + relstrength.LeadMessageSQL("a") + ` THEN NULL

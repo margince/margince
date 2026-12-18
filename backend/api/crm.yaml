@@ -92474,6 +92474,7 @@ components:
         name: { type: string }
         company: { type: [string, 'null'] }
         score: { type: integer }
+        shared_email_precision: { $ref: '#/components/schemas/OccurredPrecision' }
         shared_email_at: { type: string, format: date-time, readOnly: true, description: 'A recent human email addressed to this lead by someone else. Context only, never a reply.' }
         preview: { type: boolean, readOnly: true, description: Eligible for the quiet lead preview based on recent sales evidence. }
         assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
