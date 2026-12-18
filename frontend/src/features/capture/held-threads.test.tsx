@@ -142,6 +142,9 @@ async function renderCard(
           String(init?.body ?? (await request?.text())),
         );
         batches.push(asked);
+        if (batches.length === 1) {
+          await firstBatchHeld;
+        }
         if (batchFails) {
           return new Response(JSON.stringify({ title: "Unavailable" }), {
             status: 503,
@@ -224,10 +227,14 @@ let batchFails = false;
 // When set, a batch keep stops after its first thread.
 let keepStops = false;
 
+// The first batch answers only once this settles.
+let firstBatchHeld: Promise<void> = Promise.resolve();
+
 afterEach(() => {
   batches = [];
   batchFails = false;
   keepStops = false;
+  firstBatchHeld = Promise.resolve();
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -387,6 +394,26 @@ describe("sorting many held threads", () => {
     expect(screen.getByText("0 sorted")).toBeInTheDocument();
     expect(
       await screen.findByText(en["heldThreads.notSaved"]),
+    ).toBeInTheDocument();
+  });
+  it("finishes the review only once every answer has landed", async () => {
+    let release = () => {};
+    firstBatchHeld = new Promise((resolve) => {
+      release = resolve;
+    });
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("button", { name: en["heldThreads.review"] }),
+    );
+    await screen.findByRole("heading", { name: "Angebot Q4" });
+    await user.keyboard("s");
+    await screen.findByRole("heading", { name: "Entwurf Aufhebungsvertrag" });
+    await user.keyboard("k");
+    await waitFor(() => expect(batches).toHaveLength(2));
+    expect(screen.queryByText(en["heldThreads.reviewDone"])).toBeNull();
+    release();
+    expect(
+      await screen.findByText(en["heldThreads.reviewDone"]),
     ).toBeInTheDocument();
   });
   it("ignores a held key so each thread needs a press of its own", async () => {

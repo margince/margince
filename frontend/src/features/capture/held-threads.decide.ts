@@ -46,14 +46,19 @@ export function useHeldDecision(): HeldDecide {
   const [decided, setDecided] = useState<ReadonlySet<string>>(new Set());
   // Kept here, because a later call replaces `batch.error`.
   const [refused, setRefused] = useState<unknown>(null);
+  const [pending, setPending] = useState({ share: 0, keep: 0 });
   const send = async (
     threads: readonly Target[],
     share: boolean,
   ): Promise<ReadonlySet<string>> => {
     let outcome: ThreadAudienceBatchOutcome;
+    const side = share ? "share" : "keep";
+    // Counted per answer, because the mutation reports only its latest call.
+    setPending((now) => ({ ...now, [side]: now[side] + 1 }));
     try {
       outcome = await batch.mutateAsync({ threads: [...threads], share });
     } catch (caught) {
+      setPending((now) => ({ ...now, [side]: now[side] - 1 }));
       setRefused(caught);
       // A refused keep from Undo leaves threads shared and off the list, so
       // the reader gets the same press again.
@@ -67,6 +72,7 @@ export function useHeldDecision(): HeldDecide {
       }
       return new Set<string>();
     }
+    setPending((now) => ({ ...now, [side]: now[side] - 1 }));
     setRefused(null);
     const keys = new Set(outcome.decided.map((thread) => thread.thread_key));
     setDecided((before) => new Set([...before, ...keys]));
@@ -113,7 +119,7 @@ export function useHeldDecision(): HeldDecide {
   };
   return {
     run,
-    running: batch.isPending ? batch.variables.share : null,
+    running: pending.share > 0 ? true : pending.keep > 0 ? false : null,
     error: refused,
     decided,
   };
