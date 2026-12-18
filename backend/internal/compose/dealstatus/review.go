@@ -63,8 +63,13 @@ func reviewMove(f facts, review activities.OpenTask) crmcontracts.DealStatusCard
 		days := elapsed.Days(f.now, *review.DueAt, f.loc)
 		reason = fmt.Sprintf(said.Say(statusWords.ReviewDue), said.untilOrSince(days))
 	}
-	return ruleMove(ruleOpenReview, reason, map[string]any{argActivityID: id},
+	move := ruleMove(ruleOpenReview, reason, map[string]any{argActivityID: id},
 		untimed(&id, fmt.Sprintf(said.Say(statusWords.ReviewTask), review.Subject)))
+	if review.FollowUpMove != nil && review.FollowUpMove.Basis != nil {
+		move.FollowUpMove = review.FollowUpMove
+		move.TaskSubject = &review.Subject
+	}
+	return move
 }
 
 // untilOrSince spells a day count that may lie in the past.

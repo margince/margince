@@ -23468,6 +23468,19 @@ export const en = {
   "worklist.ask.dedupe_candidate": "Possible duplicate",
   "worklist.ask.deal_suggestion": "Possible new deal",
   "worklist.ask.tag_suggestion": "Suggested tag",
+  "task.followUp.source_unavailable":
+    "The original email is unavailable. Check the task and its owner.",
+  "task.followUp.unknown_direction":
+    "Check who sent the email before replying.",
+  "task.followUp.ambiguous_recipient":
+    "Check the recipients in the original email before writing.",
+  "task.followUp.cannot_send":
+    "You need permission to send email to this contact.",
+  "task.followUp.no_longer_waiting":
+    "Check the latest reply and delivery status before following up.",
+  "task.followUp.sent": "You emailed on {when}",
+  "task.followUp.received": "You received an email on {when}",
+  "task.followUp.email": "Email from {when}",
   "worklist.ask.task_unchecked":
     "Email unavailable. Check whether you replied.",
   "worklist.ask.task_unchecked_reply": "Latest reply sent: {date}",

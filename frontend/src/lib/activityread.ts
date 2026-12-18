@@ -10,7 +10,7 @@ import {
 } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { api } from "../api/client";
-import { useT } from "../i18n";
+import { type Translator, useT } from "../i18n";
 import { ProblemError, problemCode, unwrap } from "./problem";
 
 // Cards remember a refused read without keeping the activity's protected body
@@ -46,6 +46,13 @@ export function markActivitiesReadable(
   }
 }
 
+export async function readActivity(activityId: string, t: Translator) {
+  return unwrap(
+    await api.GET("/activities/{id}", { params: { path: { id: activityId } } }),
+    t,
+  );
+}
+
 /**
  * One activity, read whole, under the key a write to it invalidates. Nothing is
  * kept once no reader holds it, and nothing is trusted for longer than a render:
@@ -65,14 +72,7 @@ export function useActivity(activityId: string | undefined, enabled = true) {
     staleTime: 0,
     gcTime: 0,
     enabled: reading,
-    queryFn: async () => {
-      return unwrap(
-        await api.GET("/activities/{id}", {
-          params: { path: { id: activityId ?? "" } },
-        }),
-        t,
-      );
-    },
+    queryFn: () => readActivity(activityId ?? "", t),
   });
   useEffect(() => {
     if (!reading || query.isPending || query.isFetching) return;

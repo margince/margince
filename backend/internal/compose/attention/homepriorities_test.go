@@ -332,3 +332,30 @@ func TestOnlyChecksStillPresentInTheReviewReadTheirSources(t *testing.T) {
 		t.Fatalf("orphaned decision: %+v", p.Review)
 	}
 }
+
+func TestAReviewExplainsOnlyTheWorkAndMessageItRead(t *testing.T) {
+	t.Parallel()
+	id := ids.NewV7()
+	key := "activity:" + id.String()
+	move := &crmcontracts.WorklistMove{TaskVersion: new(int64(2)), Basis: &crmcontracts.WorkEvidenceBasis{SourceActivityId: openapi_types.UUID(ids.NewV7()), SourceVersion: new(int64(7))}}
+	result := homereview.Result{First: key, WorkVersions: map[string]string{key: activities.ReviewVersion(move)}, Decisions: []homereview.Decision{{ID: key, Action: "act", Why: "Follow up on pricing."}}}
+	check := func(current bool) {
+		t.Helper()
+		p := PersonalPriorities(result, true)
+		p.Review.Coverage = crmcontracts.HomeReviewCoveragePending
+		p.ReconcileChecks(map[ids.UUID]activities.HomeSource{id: {FollowUpMove: move}})
+		if (p.Review.First != nil) != current || (p.Review.Decisions[0].Why != "") != current {
+			t.Fatalf("current=%t, review=%+v", current, p.Review)
+		}
+	}
+	move.Basis.EvaluatedAt = move.Basis.EvaluatedAt.Add(time.Hour)
+	check(true)
+	move.Basis.SourceVersion = new(int64(8))
+	check(false)
+	move.Basis.SourceVersion = new(int64(7))
+	move.TaskVersion = new(int64(3))
+	check(false)
+	move.TaskVersion = new(int64(2))
+	move.Blocker = new("no_longer_waiting")
+	check(false)
+}

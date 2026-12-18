@@ -133,3 +133,26 @@ func TestHomeReviewReordersLeadsWithoutRemovingRoutineWork(t *testing.T) {
 		t.Fatalf("wrong lead order: %+v", rows)
 	}
 }
+
+func TestHomeCarriesOnlyTheRepresentedTasksConversation(t *testing.T) {
+	task := openapi_types.UUID(ids.NewV7())
+	mail := openapi_types.UUID(ids.NewV7())
+	other := openapi_types.UUID(ids.NewV7())
+	action := &crmcontracts.HomeDealAction{TaskId: &task, Kind: crmcontracts.HomeDealActionKindOpenTask}
+	move := &crmcontracts.WorklistMove{TaskId: &task, ActivityId: &mail, Basis: &crmcontracts.WorkEvidenceBasis{SourceActivityId: mail}, Action: crmcontracts.WorklistMoveActionDraftReply}
+	deals := []crmcontracts.HomeDealRow{{Action: action}}
+	queue := []crmcontracts.WorklistItem{
+		{Id: task.String(), Source: sourceTask, Move: move, Title: new("Send proposal")},
+		{Id: other.String(), Source: sourceTask, Move: &crmcontracts.WorklistMove{TaskId: &other}},
+	}
+	carryReviewMoves(deals, queue)
+	if action.FollowUpMove != move || action.TaskSubject == nil || *action.TaskSubject != "Send proposal" {
+		t.Fatal("deal lost the represented task's conversation")
+	}
+	deals[0].PrivateCheck = new(true)
+	action.FollowUpMove = nil
+	carryReviewMoves(deals, queue)
+	if action.FollowUpMove != nil {
+		t.Fatal("internal check offered a customer reply")
+	}
+}

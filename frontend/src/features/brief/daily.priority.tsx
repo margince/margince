@@ -3,6 +3,7 @@
 
 import { ArrowRight } from "lucide-react";
 import { useId } from "react";
+import { dealConversation } from "../../components/homedealaction";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
 import { Button, PendingBody } from "../../design-system/atoms";
@@ -75,14 +76,15 @@ function DealSource({
   );
 }
 
-/**
- * The way into a recommendation. Its Worklist entry when it has one, opened
- * there; otherwise the record, message or task it names. Opening it
- * sends nothing and drafts nothing.
- */
 function RecommendationGo({ rec }: Readonly<{ rec: Recommendation }>) {
   const t = useT();
   const openSource = useOpenSource();
+  if (rec.entry?.kind === "deal" && rec.entry.reviewAction !== "check") {
+    const conversation = dealConversation(rec.entry.deal, (id) =>
+      openQueue(`task:${id}`),
+    );
+    if (conversation) return conversation;
+  }
   if (rec.entry) {
     const { key } = rec.entry;
     return (

@@ -6,6 +6,7 @@ import { ConversationSuggestionRows } from "../../components/conversationsuggest
 import { lazyWhenAsked } from "../../components/lazywhenasked";
 import { MeetingOutcome } from "../../components/meetingoutcome";
 import { useClaimSettle, useTaskDone } from "../../components/taskactions";
+import { ReviewConversation } from "../../components/tasknextsteps.review";
 import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
@@ -159,6 +160,23 @@ const ANSWER_BY_SOURCE: Partial<
       const complete = <TaskComplete item={item} quiet={quiet} />;
       const replyTo = repliedMessage(item) ? replyTarget(item) : undefined;
       const menu = <RowTaskReminder item={item} />;
+      if (
+        item.move?.task_id === item.id &&
+        item.subject?.type === "deal" &&
+        (replyTo || item.move.blocker)
+      ) {
+        return {
+          primary: (
+            <ReviewConversation
+              dealId={item.subject.id}
+              move={item.move}
+              subject={item.title}
+            />
+          ),
+          equals: complete,
+          menu,
+        };
+      }
       return replyTo
         ? {
             primary: <WaitingReply item={item} to={replyTo} />,

@@ -18,6 +18,7 @@ export type SendRequest = {
   activityId?: string;
   isChannelReply: boolean;
   mail: {
+    follow_up_guard?: components["schemas"]["FollowUpGuard"];
     subject: string;
     body: string;
     // The markup beside the plain part, omitted when nothing was formatted.
@@ -59,6 +60,7 @@ export function sendRequest(
   fields: ComposeFields,
   where: Readonly<{
     answering: string | undefined;
+    guard?: components["schemas"]["FollowUpGuard"];
     isChannelReply: boolean;
     files: readonly ChosenFile[];
     heldDraftId: string | undefined;
@@ -77,6 +79,7 @@ export function sendRequest(
     activityId: where.answering,
     isChannelReply: where.isChannelReply,
     mail: {
+      ...(where.guard ? { follow_up_guard: where.guard } : {}),
       subject,
       body,
       to,

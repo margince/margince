@@ -53,7 +53,7 @@ func decodeRequest(w http.ResponseWriter, r *http.Request) (Request, bool) {
 	if !httperr.Decode(w, r, &body) {
 		return Request{}, false
 	}
-	steering, err := draftfloor.NewSteering(body.Intent, body.RewriteOf, body.Subject, (*string)(body.Language))
+	steering, err := draftfloor.NewMessageSteering(body.Intent, body.RewriteOf, body.Subject, (*string)(body.Language), body.FollowUpGuard != nil)
 	if err != nil {
 		httperr.Write(w, r, err)
 		return Request{}, false

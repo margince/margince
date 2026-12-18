@@ -17,21 +17,23 @@ import (
 	"encoding/json"
 	"fmt"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
 type scheduledPayload struct {
-	Recipients     []string `json:"recipients"`
-	Cc             []string `json:"cc,omitempty"`
-	Bcc            []string `json:"bcc,omitempty"`
-	Subject        string   `json:"subject"`
-	Body           string   `json:"body"`
-	HTMLBody       string   `json:"html_body,omitempty"`
-	AttachmentIDs  []string `json:"attachment_ids,omitempty"`
-	ConsentPurpose string   `json:"consent_purpose"`
-	DraftRef       string   `json:"draft_ref,omitempty"`
-	PendingDraftID string   `json:"pending_draft_id,omitempty"`
+	FollowUpGuard  *crmcontracts.FollowUpGuard `json:"follow_up_guard,omitempty"`
+	Recipients     []string                    `json:"recipients"`
+	Cc             []string                    `json:"cc,omitempty"`
+	Bcc            []string                    `json:"bcc,omitempty"`
+	Subject        string                      `json:"subject"`
+	Body           string                      `json:"body"`
+	HTMLBody       string                      `json:"html_body,omitempty"`
+	AttachmentIDs  []string                    `json:"attachment_ids,omitempty"`
+	ConsentPurpose string                      `json:"consent_purpose"`
+	DraftRef       string                      `json:"draft_ref,omitempty"`
+	PendingDraftID string                      `json:"pending_draft_id,omitempty"`
 	sendClaims
 	// FromConnection is the mailbox the sender chose. A payload with none
 	// leaves the choice to the fire, as an unchosen send does.
@@ -166,7 +168,7 @@ func freezePayload(in SendEmailInput) scheduledPayload {
 		files = append(files, id.String())
 	}
 	return scheduledPayload{
-		Recipients:     in.Recipients,
+		FollowUpGuard: in.FollowUpGuard, Recipients: in.Recipients,
 		Cc:             in.Cc,
 		Bcc:            in.Bcc,
 		Subject:        in.Subject,
@@ -204,7 +206,7 @@ func (p scheduledPayload) thaw() (SendEmailInput, error) {
 		return SendEmailInput{}, err
 	}
 	return SendEmailInput{
-		Recipients:     p.Recipients,
+		FollowUpGuard: p.FollowUpGuard, Recipients: p.Recipients,
 		Cc:             p.Cc,
 		Bcc:            p.Bcc,
 		Subject:        p.Subject,

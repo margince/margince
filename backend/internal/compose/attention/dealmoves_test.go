@@ -374,3 +374,21 @@ func TestWorklistPreservesTheDealRecommendationsScopedBasis(t *testing.T) {
 		t.Fatalf("Worklist lost the deal basis: %+v", move.Basis)
 	}
 }
+
+func TestABlockedConversationLeavesTheDealTaskAvailable(t *testing.T) {
+	t.Parallel()
+	task := ids.NewV7()
+	card := cardMove("open_task", map[string]any{"activity_id": task.String()})
+	card.FollowUpMove = &crmcontracts.WorklistMove{
+		Action:  crmcontracts.WorklistMoveActionNone,
+		Basis:   &crmcontracts.WorkEvidenceBasis{},
+		Blocker: new("ambiguous_recipient"),
+	}
+	for _, action := range []crmcontracts.WorklistMoveAction{crmcontracts.WorklistMoveActionNone, crmcontracts.WorklistMoveActionDraftReply} {
+		card.FollowUpMove.Action = action
+		move := worklistMoveOf(card)
+		if move.Action != crmcontracts.WorklistMoveActionOpenTask || move.ActivityId == nil || ids.UUID(*move.ActivityId) != task {
+			t.Fatalf("blocked conversation hid the task: %+v", move)
+		}
+	}
+}

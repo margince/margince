@@ -115,7 +115,9 @@ func withFollowUp(promise, reminder ranked) ranked {
 	if slices.Contains(reminder.item.Actions, reply) && !slices.Contains(item.Actions, reply) {
 		item.Actions = append(slices.Clone(item.Actions), reply)
 	}
-	item.Move = reminder.item.Move
+	if item.Move == nil || item.Move.TaskId == nil {
+		item.Move = reminder.item.Move
+	}
 	if item.Contact == nil {
 		item.Contact = reminder.item.Contact
 	}

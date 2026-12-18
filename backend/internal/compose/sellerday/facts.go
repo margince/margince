@@ -163,7 +163,7 @@ func taskDue(at *time.Time, timed bool, intent *crmcontracts.IntentTime, record,
 
 func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time, record *time.Location) homereview.Fact {
 	f := homereview.Fact{
-		ID: "activity:" + t.ID.String(), Kind: "task", Owner: reviewOwner(t.AssigneeID, reader),
+		WorkVersion: activities.ReviewVersion(t.FollowUpMove), ID: "activity:" + t.ID.String(), Kind: "task", Owner: reviewOwner(t.AssigneeID, reader),
 		Summary: t.Subject, Due: taskDue(t.DueAt, t.DueHasTime, t.DueIntent, record, now.Location()), Obligation: true,
 	}
 	if t.SourceSystem != "" {

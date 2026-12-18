@@ -121,12 +121,15 @@ func TestHomePrivateCheckOpensOnlyItsVisibleSupportingTask(t *testing.T) {
 	f := homeFacts{
 		reader: rep, now: signalsNow, priorities: priority, deals: []deals.HomeDeal{d},
 		users:   map[ids.UUID]string{assignee: "Kim"},
-		sources: map[ids.UUID]activities.HomeSource{task: {ID: task, Kind: "task", TaskTitle: new("Confirm date"), TaskAssignee: &assignee, CreatedAt: signalsNow}},
+		sources: map[ids.UUID]activities.HomeSource{task: {ID: task, FollowUpMove: &crmcontracts.WorklistMove{Action: crmcontracts.WorklistMoveActionDraftReply}, Kind: "task", TaskTitle: new("Confirm date"), TaskAssignee: &assignee, CreatedAt: signalsNow}},
 	}
 	if ids := homeCited(f); len(ids) != 1 || ids[0] != task {
 		t.Fatalf("wrong supporting activities %v", ids)
 	}
 	row := homeRowOf(f, d)
+	if row.Action != nil && row.Action.FollowUpMove != nil {
+		t.Fatal("private check offered a customer reply")
+	}
 	s := row.Source
 	if row.Sentence.Text != why || s.Ref == nil || ids.UUID(s.Ref.Id) != task || s.Kind != crmcontracts.HomeDealSourceKindTask || s.TaskAssigneeId == nil || ids.UUID(*s.TaskAssigneeId) != assignee || s.TaskAssignee == nil || *s.TaskAssignee != "Kim" || !row.CountsForToday || row.Action != nil {
 		t.Fatalf("private check: %+v, source: %+v", row, s)

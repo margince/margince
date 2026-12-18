@@ -2,11 +2,13 @@ import { Suspense, useState } from "react";
 import type { components } from "../../api/schema";
 import { useWritingVerbOffered } from "../../components/activitygate";
 import { Button } from "../../design-system/atoms";
+import { ErrorLine } from "../../design-system/errorline";
 import { useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import type { ChannelReplyProps } from "../../lib/channelreply";
 import { useChannelReachable } from "./composereachability";
 import type { RelinkKind } from "./composerelink";
+import { useCheckFollowUp } from "./followupguard";
 import { InvitationAnswer } from "./invitationanswer";
 import { rowAnswer } from "./rowanswer";
 
@@ -93,11 +95,13 @@ function ReplyAction({
   // reader abandoned, and offer to send it again.
   const [reply, setReply] = useState<{
     seq: number;
+    prepared: ChannelReplyProps["prepared"];
     open: boolean;
     from: HTMLElement;
   } | null>(null);
   // A business chat is answered through the account's link, not the bot the
   // contact's reachability describes.
+  const check = useCheckFollowUp();
   const reachable = useChannelReachable(
     kind === "message" && businessReply === undefined,
     contactId,
@@ -126,13 +130,17 @@ function ReplyAction({
     <>
       <Button
         variant={proposed ? "ai" : undefined}
+        pending={check.pending}
         onClick={(event) => {
           const from = event.currentTarget;
-          setReply((prior) => ({
-            seq: (prior?.seq ?? 0) + 1,
-            open: true,
-            from,
-          }));
+          const open = () =>
+            setReply((prior) => ({
+              seq: (prior?.seq ?? 0) + 1,
+              open: true,
+              prepared: proposed,
+              from,
+            }));
+          check.beforeOpen(proposed?.guard, activityId, open);
         }}
       >
         {proposed?.label ??
@@ -142,10 +150,12 @@ function ReplyAction({
               : "compose.reply",
           )}
       </Button>
+      <FollowUpWarning refused={check.refused} />
       {reply !== null && (
         <Suspense fallback={null}>
           <ComposeModal
             key={reply.seq}
+            followUpGuard={reply.prepared?.guard}
             // No anchor when the content is withheld, so the dialog matches the
             // button. `Write email` is an account-started send with no prior
             // message to anchor to. Given the withheld activity, it acted as a
@@ -168,8 +178,8 @@ function ReplyAction({
             // reads the thread itself. It cannot read the judgement that put
             // this message in front of a rep, which is what the steer field
             // is for.
-            intent={proposed?.intent}
-            draftOnOpen={proposed !== undefined}
+            intent={reply.prepared?.intent}
+            draftOnOpen={reply.prepared !== undefined}
             open={reply.open}
             onClose={() => setReply({ ...reply, open: false })}
             onSent={onSent}
@@ -216,4 +226,11 @@ function composerRecord({
     };
   }
   return { activityId, entityType, entityId, contactId };
+}
+
+function FollowUpWarning({ refused }: Readonly<{ refused: boolean }>) {
+  const t = useT();
+  return refused ? (
+    <ErrorLine inline>{t("worklist.ask.task_unchecked")}</ErrorLine>
+  ) : null;
 }

@@ -97,7 +97,7 @@ func OpenTasksByDealTx(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID, in Li
 	for _, page := range out {
 		pages = append(pages, page.Tasks)
 	}
-	if err := attachOpenTaskEvidence(ctx, tx, pages...); err != nil {
+	if err := attachOpenTaskEvidence(ctx, tx, in.AsOf, pages...); err != nil {
 		return nil, err
 	}
 	return out, nil
