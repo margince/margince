@@ -208,12 +208,14 @@ func activityUpdateInput(req crmcontracts.UpdateActivityRequest, ifVersion *int6
 		IsDone:            req.IsDone,
 		// Carried, not checked: the kind it pairs with is on the stored row. The
 		// store refuses a mismatch with create's MeetingStatusKindError.
-		MeetingStatus:     meetingStatusArg(req.MeetingStatus),
-		MeetingCanceledBy: canceledByArg(req.MeetingCanceledBy),
-		CallOutcome:       callOutcomeArg(req.CallOutcome),
-		IfVersion:         ifVersion,
-		CustomFields:      req.AdditionalProperties,
-		doneAtAnyVersion:  true,
+		MeetingStatus:      meetingStatusArg(req.MeetingStatus),
+		MeetingCanceledBy:  canceledByArg(req.MeetingCanceledBy),
+		CallOutcome:        callOutcomeArg(req.CallOutcome),
+		AttendeeContactIDs: attendeeContactsArg(req.AttendeeContactIds),
+		AttendeeUserIDs:    attendeeUsersArg(req.AttendeeUserIds),
+		IfVersion:          ifVersion,
+		CustomFields:       req.AdditionalProperties,
+		doneAtAnyVersion:   true,
 	}
 }
 
@@ -417,7 +419,7 @@ func optionalFieldsFrom(req crmcontracts.CreateActivityRequest, in *LogActivityI
 	}
 	if req.AttendeeUserIds != nil {
 		if in.Kind != KindMeeting && in.Kind != string(crmcontracts.ActivityKindCall) {
-			return &KindFieldError{Field: fieldAttendeeUserIDs, Only: "a meeting or call"}
+			return &KindFieldError{Field: fieldAttendeeUserIDs, Only: onlyMeetingOrCall}
 		}
 		for _, attendee := range *req.AttendeeUserIds {
 			in.AttendeeUserIDs = append(in.AttendeeUserIDs, ids.From[ids.UserKind](ids.UUID(attendee)))

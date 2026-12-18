@@ -178,6 +178,12 @@ func certifyDecisionsFor(ctx context.Context, cfg RunnerConfig, task ai.Task, sc
 	if lane == nil {
 		return nil, nil
 	}
+	// A fallback is credited with the LLM pass rate, and under THINKING= that
+	// rate was measured at a level no binding names.
+	if cfg.TaskThinking != "" {
+		log.InfoContext(ctx, "aicert: decision leg skipped — THINKING= measured the task at a level no binding names", "task", string(task))
+		return nil, nil
+	}
 	leg := decisionLeg{
 		task: task, scenarios: scenarios, census: cfg.Census, candidate: candidate, lane: *lane,
 		profile: cfg.recordProfile(), llm: llm, hooks: hooks,

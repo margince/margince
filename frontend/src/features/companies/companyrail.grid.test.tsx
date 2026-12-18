@@ -124,7 +124,7 @@ describe("CompanyRail", () => {
     stub();
     renderRail();
     expect(
-      screen.getByText("Automotive · 51–200 employees"),
+      screen.getByText("Automotive · 51-200 employees"),
     ).toBeInTheDocument();
     expect(screen.getByText("Munich, Germany")).toBeInTheDocument();
     expect(

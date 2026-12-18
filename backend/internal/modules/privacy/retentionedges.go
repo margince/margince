@@ -5,6 +5,7 @@ package privacy
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/jackc/pgx/v5"
 
@@ -28,19 +29,15 @@ type EdgeInvalidator func(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID
 // correction is a deletion obligation, so this call is the guarantee.
 func (s *RetentionService) WithEdgeInvalidator(fn EdgeInvalidator) *RetentionService {
 	out := *s
-	out.invalidateEdges = fn
 	out.eraser = out.eraser.WithEdgeInvalidator(fn)
 	return &out
 }
 
-// invalidateGraph runs the injected invalidator, if the role wired one. A role
-// that did not is not broken: the consumer still corrects the aggregate on the
-// next delivery.
-func (s *RetentionService) invalidateGraph(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
-	if s.invalidateEdges == nil {
-		return nil
-	}
-	return s.invalidateEdges(ctx, tx, []ids.UUID{id})
+// WithEdgeWithdrawal wires the narrow fold on the service's eraser.
+func (s *RetentionService) WithEdgeWithdrawal(fn EdgeInvalidator) *RetentionService {
+	out := *s
+	out.eraser = out.eraser.WithEdgeWithdrawal(fn)
+	return &out
 }
 
 // WithEdgeInvalidator keeps activity certificates and their graph corrections atomic.
@@ -48,4 +45,36 @@ func (e *Eraser) WithEdgeInvalidator(fn EdgeInvalidator) *Eraser {
 	clone := *e
 	clone.invalidateEdges = fn
 	return &clone
+}
+
+// WithEdgeWithdrawal wires the fold of only the pairs on a withdrawn activity.
+// Without it the eraser refolds every pair of everyone on that activity.
+func (e *Eraser) WithEdgeWithdrawal(fn EdgeInvalidator) *Eraser {
+	clone := *e
+	clone.withdrawEdges = fn
+	return &clone
+}
+
+// withdrawFromGraph corrects the aggregates that counted one activity, before
+// its erasure certificate cancels its unpublished events. A pending update can
+// hold the only notice that the activity left a contact, so it takes the wide
+// fold. A role that wired no invalidator leaves both to the consumer.
+func (e *Eraser) withdrawFromGraph(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
+	if e.invalidateEdges == nil {
+		return nil
+	}
+	fold := e.withdrawEdges
+	if fold != nil {
+		var pending bool
+		if err := tx.QueryRow(ctx, `SELECT `+pendingActivityUpdateSQL("$1::uuid"), id).Scan(&pending); err != nil {
+			return fmt.Errorf("privacy: reading an activity's unpublished updates: %w", err)
+		}
+		if pending {
+			fold = nil
+		}
+	}
+	if fold == nil {
+		fold = e.invalidateEdges
+	}
+	return fold(ctx, tx, []ids.UUID{id})
 }

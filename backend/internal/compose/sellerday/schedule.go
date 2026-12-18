@@ -5,6 +5,7 @@ package sellerday
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -45,6 +46,9 @@ type Scheduler struct {
 	Review     func(context.Context, time.Time, homereview.Input) (homereview.Result, error)
 	Sent       func(context.Context, time.Time) ([]attention.AwaitedReply, bool, error)
 	Mail       func(context.Context, time.Time, attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]crmcontracts.EmailSummary, bool, error)
+	// NotRight answers, by deal, the reason the reader called its advice not
+	// right, while the row still gives that advice.
+	NotRight func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]string, error)
 }
 
 // Seed starts each local day once. Only a seller on shift can receive updates.
@@ -240,7 +244,11 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 
 func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte, local time.Time) (homereview.Input, error) {
 	var input homereview.Input
-	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+	mail, err := s.reviewMail(ctx, stamp.reader, local)
+	if err != nil {
+		return input, err
+	}
+	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		input, err = s.reviewInput(ctx, tx, stamp.reader, local)
 		return err
@@ -248,9 +256,7 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 	if err != nil {
 		return input, err
 	}
-	if err := s.reviewMail(ctx, &input, stamp.reader, local); err != nil {
-		return input, err
-	}
+	mail.include(&input)
 	if err := bindReview(&input, stamp, local, body); err != nil {
 		return input, err
 	}
@@ -288,20 +294,31 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 	if err != nil {
 		return false, err
 	}
-	input, err := s.evidence(ctx, stamp, body, local)
+	input, err := s.evidence(ctx, stamp, nil, local)
 	if err != nil {
 		return false, err
 	}
+	// An unrelated permission change can hide a valid review. Only verification
+	// may see the candidate until the current snapshot and every tool read match.
+	var candidate publication
+	if err := json.Unmarshal(body, &candidate); err != nil {
+		return false, fmt.Errorf("decode saved review: %w", err)
+	}
+	input.Prior = &candidate.Result
 	if !s.Reusable(ctx, local, input) {
 		// Another worker can finish verification while this one reopens a record.
 		if err := input.Check(ctx); err != nil {
 			return false, err
 		}
 		// A failed record read can recover before the next model slot.
-		if input.Prior == nil || !input.Prior.UsedTools || input.Revision != input.Prior.Revision {
+		if !input.Prior.UsedTools || input.Revision != input.Prior.Revision {
 			s.Seeded.Add(memo, key)
 		}
 		return false, nil
+	}
+	if candidate.Access != stamp.access {
+		candidate.WinProbability = nil
+		candidate.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
 	}
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		return stamp.publish(ctx, tx, *input.Prior, local, time.UnixMicro(stamp.next))
@@ -325,8 +342,44 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if result.Next.After(local) && result.Next.Before(next) {
 		next = result.Next
 	}
-	result.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
-	return s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.publish(ctx, tx, result, local, next) })
+	publish := func(snapshot reviewStamp) error {
+		result.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
+		return s.DB.Tx(ctx, func(tx pgx.Tx) error { return snapshot.publish(ctx, tx, result, local, next) })
+	}
+	if err := publish(stamp); !errors.Is(err, apperrors.ErrConflict) {
+		return err
+	}
+	// A cleanup can finish while the model answers. Never repeat inference
+	// or transplant advice across a grant change to settle that race.
+	fresh, err := s.verifyAfterChange(ctx, stamp, local, result)
+	if err != nil {
+		return err
+	}
+	return publish(fresh)
+}
+
+func (s Scheduler) verifyAfterChange(ctx context.Context, prior reviewStamp, local time.Time, result homereview.Result) (reviewStamp, error) {
+	var fresh reviewStamp
+	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		fresh, _, err = readReviewStamp(ctx, tx, local, false)
+		return err
+	})
+	if err != nil {
+		return reviewStamp{}, err
+	}
+	if fresh.valid || fresh.reader != prior.reader || fresh.passport != prior.passport || fresh.revision != prior.revision || fresh.next != prior.next {
+		return reviewStamp{}, apperrors.ErrConflict
+	}
+	current, err := s.evidence(ctx, fresh, nil, local)
+	if err != nil {
+		return reviewStamp{}, err
+	}
+	current.Prior = &result
+	if !s.Reusable(ctx, local, current) {
+		return reviewStamp{}, apperrors.ErrConflict
+	}
+	return fresh, nil
 }
 
 // Read the forecast once per review outside the model and the interactive Home request.

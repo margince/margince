@@ -253,7 +253,15 @@ func acceptHookVerdict(ctx context.Context, tx pgx.Tx, facts dealFacts, candidat
 		if out.Deal.IsZero() {
 			return prev, false, nil
 		}
-		reached, err := dealReachable(ctx, tx, facts, candidates, prev, out.Deal)
+		// A self-verified answer skips only the company and project reach. The
+		// deal must still be open, readable by the seat and inside the admit scope.
+		var reached bool
+		var err error
+		if out.SelfVerified {
+			reached, err = candidates.IsOpenDeal(ctx, tx, out.Deal)
+		} else {
+			reached, err = dealReachable(ctx, tx, facts, candidates, prev, out.Deal)
+		}
 		if err != nil || !reached {
 			return prev, false, err
 		}

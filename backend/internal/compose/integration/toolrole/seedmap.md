@@ -92,6 +92,7 @@ Each kind of record the role sweep hands a call, the function that seeds it, the
 | `idle_input_check` | `toolroleprojects_integration_test.go projectSeeders` |  |  | yes |
 | `idle_reindex` | `toolroleadmin_integration_test.go adminSeeders` |  |  |  |
 | `import_run` | `toolroleseedreports_integration_test.go reportSeeders` |  |  |  |
+| `imported_email` | `toolroleseedwork_integration_test.go workSeeders` | `/v1/activities/` |  | yes |
 | `inbound_email` | `toolroleseedwork_integration_test.go workSeeders` | `/v1/activities` |  |  |
 | `initiative` | `toolroleseed_integration_test.go configSeeders` | `/v1/analytics/initiatives` |  |  |
 | `input_check` | `toolroleseedreports_integration_test.go reportSeeders` |  |  |  |

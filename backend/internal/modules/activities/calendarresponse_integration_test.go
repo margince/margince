@@ -13,6 +13,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/kernel/calendarmethod"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -96,8 +97,8 @@ func badgeNeedsReply(t *testing.T, e *loadEnv, id ids.UUID) bool {
 func TestADeclinedInvitationIsOwedNothingUnlessItAsks(t *testing.T) {
 	t.Parallel()
 	e := setupLoad(t)
-	if !owedNow(t, e, seedCalendarMail(t, e, "REPLY", OwedVerdictAsksUs)) {
-		t.Error("a calendar reply the classifier says asks us is not owed")
+	if owedNow(t, e, seedCalendarMail(t, e, "REPLY", OwedVerdictAsksUs)) {
+		t.Error("a stock decline is owed despite containing no question")
 	}
 	if owedNow(t, e, seedCalendarMail(t, e, "REPLY", "")) {
 		t.Error("an unjudged calendar reply is owed through its meeting label or as unanswered mail")
@@ -105,14 +106,14 @@ func TestADeclinedInvitationIsOwedNothingUnlessItAsks(t *testing.T) {
 	if owedNow(t, e, seedCalendarMail(t, e, "DECLINECOUNTER", OwedVerdictInformsUs)) {
 		t.Error("a calendar reply the classifier says informs us is owed")
 	}
-	// An invitation asks for an RSVP, never for a written reply, unless judged.
-	for _, method := range []string{"REQUEST", "CANCEL", "PUBLISH"} {
+	// An invitation asks for an RSVP, never for a written reply.
+	for _, method := range calendarmethod.Invitations() {
 		if owedNow(t, e, seedCalendarMail(t, e, method, "")) {
 			t.Errorf("an unjudged %s from a contact is owed a reply", method)
 		}
-	}
-	if !owedNow(t, e, seedCalendarMail(t, e, "REQUEST", OwedVerdictAsksUs)) {
-		t.Error("an invitation the classifier says asks us is not owed")
+		if owedNow(t, e, seedCalendarMail(t, e, method, OwedVerdictAsksUs)) {
+			t.Errorf("classifier turned %s into a written obligation", method)
+		}
 	}
 	if !owedNow(t, e, seedCalendarMail(t, e, "", "")) {
 		t.Error("plain unjudged mail from a contact is no longer owed, so the cases above prove nothing")
@@ -206,5 +207,39 @@ func TestAForgedCalendarReplyIsStillJudged(t *testing.T) {
 	}
 	if !reviewable {
 		t.Error("a calendar reply judged asks_us is not offered for review")
+	}
+}
+
+func TestGuestResponseKeepsAuthoredRequestsInGoAndSQL(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	const generated = "From: guest@example.test\n\nSam has accepted this invitation.\r\n\r\nReview\r\nThursday Dec 10, 2026, 9 AM\r\nPacific Time - Los Angeles\n\nLocation\nRoom 1\nDescription\nPlease send the original agenda.\n~~//~~\nSent by Google Calendar: https://calendar.google.com/calendar/\nYou are receiving this email because you are the event organizer."
+	for _, tc := range []struct {
+		subject, body string
+		notice        bool
+	}{
+		{"Accepted: Review", generated, true},
+		{"Accepted: Review", generated + "\nPlease send the quote.", false},
+		{"Accepted: Review", "Please send pricing.\n" + generated, false},
+		{"Accepted: Review", "From: buyer@example.test\r\nTo: sales@example.test\r\n\r\nJordan has accepted this invitation.", true},
+		{"Accepted: Review", "Sam has accepted this invitation.\r\n\r\nReview\r\nThursday Dec 10, 2026, 9 AM", true},
+		{"Accepted: Review", "Sam has accepted this invitation.\r\n\r\nReview\r\nThursday Dec 10, 2026, 9 AM\r\nPlease send the quote.", false},
+		{"Event accepted: Review", "Sam has accepted your invitation to the event: Review, scheduled for Monday.", true},
+		{"Event accepted: Review", "(null) has accepted your invitation to the event:", true},
+		{"Declined: Review", "Buyer has declined this invitation.", true},
+		{"Tentative: Review", "Jordan has tentatively accepted this invitation.", true},
+		{"Zugesagt: Termin", "Kim hat zugesagt.", true},
+		{"Đã từ chối: Lịch", "An đã từ chối lời mời này.", true},
+		{"Accepted: Review", "Please send a quote.", false},
+		{"Accepted: Review", "Jordan has accepted this invitation.\nCan you send the quote?", false},
+		{"Please share the diagram", "", false},
+	} {
+		var got bool
+		if err := e.owner.QueryRow(e.as(), `SELECT `+calendarNoticeSQL+` FROM (VALUES ('REPLY',@subject::text,@body::text)) AS a(calendar_method,subject,body)`, pgx.NamedArgs{"subject": tc.subject, "body": tc.body}).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if parsed := calendarmethod.IsNotice("REPLY", tc.subject, tc.body); parsed != tc.notice || got != tc.notice {
+			t.Errorf("%s: parsed=%t SQL=%t want notice=%t", tc.subject, parsed, got, tc.notice)
+		}
 	}
 }

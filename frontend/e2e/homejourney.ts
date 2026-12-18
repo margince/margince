@@ -234,8 +234,8 @@ export async function journeyMarks(
   return out;
 }
 
-/** The top of Home, which names the reader. */
-export const HOME_TOP = ".home-top";
+/** The top of Home, whose dateline names the reader's edition. */
+export const HOME_TOP = ".daily-head";
 
 /**
  * Samples the screen every frame until `stop`. A moment the day left the
@@ -332,8 +332,8 @@ const VITALS_KEY = "__homeVitals";
 const ACTIVITY_KEY = "__homeDayActivity";
 const DRAIN_KEY = "__homeDayDrain";
 
-/** Home's day content: the one element its paints are timed under. */
-export const DAY_ROOT = `#brief-today[elementtiming="${HOME_DAY_TIMING}"]`;
+/** Time the single front-page heading, including days with no selected priority. */
+export const DAY_ROOT = `:is(.daily-lead-title,.daily-strip-title,.daily-clear-title)[elementtiming="${HOME_DAY_TIMING}"]`;
 
 /**
  * Records, from the start of every document the page loads, each Element

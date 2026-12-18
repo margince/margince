@@ -219,7 +219,7 @@ When the send check refuses your reply, the bar above **Send** names the reason,
 
 When your reason may lift the refusal, the bar asks for it. Write your reason and press **Send anyway**. Margince sends the exact words you were shown, to the customer of this conversation. When the refusal cannot be lifted with a reason, the bar says "Edit the message to send it."
 
-The kept reply waits in **Scheduled messages** under **Needs attention** as **Channel reply**. From there you open its review to send it, or delete it. You cannot edit or reschedule it there.
+The kept reply waits in **Scheduled messages** under **Needs you** as **Channel reply**. From there you open its review to send it, or delete it. You cannot edit or reschedule it there.
 Also called: bot reply refused, held channel reply, Telegram reply blocked.
 
 ### Which messages and files are kept?

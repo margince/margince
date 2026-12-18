@@ -97,6 +97,12 @@ func (h Handlers) WithEdgeInvalidator(fn EdgeInvalidator) Handlers {
 	return h
 }
 
+// WithEdgeWithdrawal narrows that correction to the erased activity's own pairs.
+func (h Handlers) WithEdgeWithdrawal(fn EdgeInvalidator) Handlers {
+	h.eraser = h.eraser.WithEdgeWithdrawal(fn)
+	return h
+}
+
 // WithCountry gives the controller's pin the selected jurisdiction, so it pins
 // to the floor that jurisdiction puts in force.
 func (h Handlers) WithCountry(country CountryReader) Handlers {

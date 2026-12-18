@@ -73,7 +73,7 @@ func TestEveryHomeRuleSentenceReadsGermanForEveryStateAndSource(t *testing.T) {
 	now := time.Date(2026, 12, 14, 9, 0, 0, 0, loc)
 	ahead, past := now.AddDate(0, 0, 3), now.AddDate(0, 0, -3)
 	states := []State{StateActNow, StateSuggested, StateReview, StateScheduled, StateWaiting}
-	sources := []SourceKind{SourceRequest, SourceTask, SourceMeeting, SourceFollowUp, SourceReadiness, SourceReview, SourceExchange, SourceNone}
+	sources := []SourceKind{SourceRequest, SourceTask, SourceMeeting, SourceReadiness, SourceReview, SourceExchange, SourceNone}
 	seen := map[string]bool{}
 	for _, withheld := range []bool{false, true} {
 		for _, state := range states {

@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -179,52 +180,53 @@ function renderWithClient(ui: ReactNode) {
   return { rendered, invalidated, pending: () => outstanding };
 }
 
-// The bar's own verb. Once the confirm is open there are two buttons reading
-// "Disqualify" — the one that ASKS and the one that DOES — so the bar's is the
-// one outside the dialog, exactly as a reader sees it.
-const disqualifyButton = () => {
-  const dialog = screen.queryByRole("dialog");
-  const verb = screen
-    .getAllByRole("button", { name: "Disqualify" })
-    .find((button) => !dialog?.contains(button));
-  if (!verb) {
-    throw new Error("the bulk bar has no disqualify verb");
-  }
-  return verb;
-};
-
-/** Press the bar's verb, then answer the confirm it opens. */
-async function runDisqualify(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(disqualifyButton());
+// Disqualify waits behind the bar's More menu, and its dialog asks the reason.
+async function openDisqualify(
+  user: ReturnType<typeof userEvent.setup>,
+  verb: string = englishCopy["lead.bulkDisqualify"],
+) {
   await user.click(
-    within(await screen.findByRole("dialog")).getByRole("button", {
-      name: "Disqualify",
-    }),
+    screen.getByRole("button", { name: englishCopy["bulk.moreVerbs"] }),
   );
+  await user.click(await screen.findByRole("button", { name: verb }));
+  return screen.findByRole("dialog");
+}
+
+/** Open Disqualify, answer its reason, then confirm. */
+async function runDisqualify(
+  user: ReturnType<typeof userEvent.setup>,
+  reason: string,
+) {
+  const dialog = await openDisqualify(user);
+  await pickOption(
+    user,
+    within(dialog).getByRole("combobox", { name: "Reason" }),
+    reason,
+  );
+  await user.click(within(dialog).getByRole("button", { name: "Disqualify" }));
 }
 
 describe("LeadBulkBar — disqualify", () => {
-  it("asks for a reason when pressed without one, and closes nothing", async () => {
+  it("keeps Disqualify behind More, and refuses its confirm until a reason is chosen", async () => {
     const { deletions } = stubFetch();
     const user = userEvent.setup();
     render(
       <LeadBulkBar canDisqualify leads={leads} onDone={() => undefined} />,
     );
 
-    // Nothing is refused before the reader has tried: the bar stays one row.
-    const verb = disqualifyButton();
+    // The bar shows the owner's verb; the closing one waits behind More.
     expect(
-      screen.queryByText(englishCopy["lead.disqualify.reasonRequired"]),
+      screen.queryByRole("button", {
+        name: englishCopy["lead.bulkDisqualify"],
+      }),
     ).toBeNull();
-
-    await user.click(verb);
-    // The sentence is attached to the control, not merely near it, so a
-    // screen reader on the button hears what to answer.
-    const sentence = await screen.findByText(
-      englishCopy["lead.disqualify.reasonRequired"],
-    );
-    expect(verb.getAttribute("aria-describedby")).toContain(sentence.id);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    const dialog = await openDisqualify(user);
+    const confirm = within(dialog).getByRole("button", { name: "Disqualify" });
+    expect(confirm).toBeDisabled();
+    expect(
+      within(dialog).getByText(englishCopy["lead.disqualify.reasonRequired"]),
+    ).toBeTruthy();
+    await user.click(confirm);
     expect(deletions).toEqual([]);
   });
 
@@ -246,17 +248,17 @@ describe("LeadBulkBar — disqualify", () => {
     // Opened by hand rather than through pickOption: the offered set is what
     // this case is about, and pickOption's first act is the trigger click that
     // would close the popup the assertion needs open.
-    const picker = await screen.findByRole("combobox", { name: "Reason" });
-    await user.click(picker);
-    expect(
-      screen.getAllByRole("option").map((option) => option.textContent),
-    ).toEqual(["Not a fit", "No budget"]);
-    await user.click(screen.getByRole("option", { name: "No budget" }));
-
+    const dialog = await openDisqualify(user);
+    await user.click(within(dialog).getByRole("combobox", { name: "Reason" }));
     await waitFor(() =>
-      expect(disqualifyButton().hasAttribute("disabled")).toBe(false),
+      expect(
+        screen.getAllByRole("option").map((option) => option.textContent),
+      ).toEqual(["Not a fit", "No budget"]),
     );
-    await runDisqualify(user);
+    await user.click(screen.getByRole("option", { name: "No budget" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Disqualify" }),
+    );
 
     await waitFor(() => expect(deletions).toHaveLength(2));
     expect(deletions).toEqual([
@@ -285,15 +287,7 @@ describe("LeadBulkBar — disqualify", () => {
       />,
     );
 
-    await pickOption(
-      user,
-      await screen.findByRole("combobox", { name: "Reason" }),
-      "Not a fit",
-    );
-    await waitFor(() =>
-      expect(disqualifyButton().hasAttribute("disabled")).toBe(false),
-    );
-    await runDisqualify(user);
+    await runDisqualify(user, "Not a fit");
 
     await waitFor(() => expect(deletions).toHaveLength(2));
     // Both rows were attempted, one refused, and the bar says so by name with
@@ -329,15 +323,7 @@ describe("LeadBulkBar — disqualify", () => {
       <LeadBulkBar canDisqualify leads={leads} onDone={() => undefined} />,
     );
 
-    await pickOption(
-      user,
-      await screen.findByRole("combobox", { name: "Reason" }),
-      "No budget",
-    );
-    await waitFor(() =>
-      expect(disqualifyButton().hasAttribute("disabled")).toBe(false),
-    );
-    await runDisqualify(user);
+    await runDisqualify(user, "No budget");
     await waitFor(() => expect(deletions).toHaveLength(2));
 
     await waitFor(() => expect(invalidated).toContainEqual(["lead", "l-1"]));
@@ -372,15 +358,7 @@ describe("LeadBulkBar — disqualify", () => {
       <LeadBulkBar canDisqualify leads={leads} onDone={() => undefined} />,
     );
 
-    await pickOption(
-      user,
-      await screen.findByRole("combobox", { name: "Reason" }),
-      "No budget",
-    );
-    await waitFor(() =>
-      expect(disqualifyButton().hasAttribute("disabled")).toBe(false),
-    );
-    await runDisqualify(user);
+    await runDisqualify(user, "No budget");
     await waitFor(() => expect(deletions).toHaveLength(2));
 
     await waitFor(() => expect(invalidated).toContainEqual(["leads"]));
@@ -410,15 +388,7 @@ describe("LeadBulkBar — disqualify", () => {
       />,
     );
 
-    await pickOption(
-      user,
-      await screen.findByRole("combobox", { name: "Reason" }),
-      "No budget",
-    );
-    await waitFor(() =>
-      expect(disqualifyButton().hasAttribute("disabled")).toBe(false),
-    );
-    await runDisqualify(user);
+    await runDisqualify(user, "No budget");
     await waitFor(() => expect(deletions).toHaveLength(2));
 
     await waitFor(() => expect(outstandingWhenDone).toHaveLength(1));
@@ -435,21 +405,6 @@ describe("LeadBulkBar — confirm and busy state", () => {
       full_name: `Lead ${i + 1}`,
     }));
 
-  async function chooseReasonAndOwner(
-    user: ReturnType<typeof userEvent.setup>,
-  ) {
-    await pickOption(
-      user,
-      await screen.findByRole("combobox", { name: "Reason" }),
-      "No budget",
-    );
-    await pickOption(
-      user,
-      await screen.findByRole("combobox", { name: "New owner" }),
-      "Lena F.",
-    );
-  }
-
   async function openDisqualifyConfirm(leadCount: number) {
     stubFetch();
     const user = userEvent.setup();
@@ -460,12 +415,7 @@ describe("LeadBulkBar — confirm and busy state", () => {
         onDone={() => undefined}
       />,
     );
-    await chooseReasonAndOwner(user);
-    await waitFor(() =>
-      expect(disqualifyButton().hasAttribute("disabled")).toBe(false),
-    );
-    await user.click(disqualifyButton());
-    return screen.findByRole("dialog");
+    return openDisqualify(user);
   }
 
   it("warns Large change on Disqualify above ten leads", async () => {
@@ -508,12 +458,16 @@ describe("LeadBulkBar — confirm and busy state", () => {
     render(
       <LeadBulkBar canDisqualify leads={many(11)} onDone={() => undefined} />,
     );
+    const verb = screen.getByRole("button", {
+      name: englishCopy["bulk.assign"],
+    });
+    expect(verb).toBeDisabled();
     await pickOption(
       user,
       await screen.findByRole("combobox", { name: "New owner" }),
       "Lena F.",
     );
-    await user.click(screen.getByRole("button", { name: "Assign" }));
+    await user.click(verb);
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog).getByText("Assign 11 leads to Lena F.?"),
@@ -559,7 +513,9 @@ describe("LeadBulkBar — confirm and busy state", () => {
     render(<LeadBulkBar canDisqualify leads={many(2)} onDone={onDone} />);
     const owner = await screen.findByRole("combobox", { name: "New owner" });
     await pickOption(user, owner, "Unassigned");
-    await user.click(screen.getByRole("button", { name: "Assign" }));
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["bulk.assign"] }),
+    );
     const dialog = await screen.findByRole("dialog");
     expect(
       within(dialog).getByText("Return 2 leads to the unassigned queue?"),
@@ -614,24 +570,36 @@ describe("LeadBulkBar — confirm and busy state", () => {
     render(
       <LeadBulkBar canDisqualify leads={leads} onDone={() => undefined} />,
     );
-    await chooseReasonAndOwner(user);
-    await waitFor(() =>
-      expect(disqualifyButton().hasAttribute("disabled")).toBe(false),
+    await pickOption(
+      user,
+      await screen.findByRole("combobox", { name: "New owner" }),
+      "Lena F.",
     );
-    await user.click(screen.getByRole("button", { name: "Assign" }));
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["bulk.assign"] }),
+    );
     await user.click(
       within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Assign",
+        name: englishCopy["bulk.assign"],
       }),
     );
 
-    await waitFor(() =>
-      expect(disqualifyButton().hasAttribute("disabled")).toBe(true),
-    );
+    const more = screen.getByRole("button", {
+      name: englishCopy["bulk.moreVerbs"],
+    });
+    const disqualify = () =>
+      screen.findByRole("button", { name: englishCopy["lead.bulkDisqualify"] });
+    await user.click(more);
+    expect(await disqualify()).toBeDisabled();
+    await user.keyboard("{Escape}");
     release();
     await waitFor(() =>
-      expect(disqualifyButton().hasAttribute("disabled")).toBe(false),
+      expect(
+        screen.getByRole("button", { name: englishCopy["bulk.assign"] }),
+      ).toBeEnabled(),
     );
+    await user.click(more);
+    expect(await disqualify()).toBeEnabled();
   });
 });
 
@@ -644,15 +612,16 @@ describe("reviewing dormant imports", () => {
     writable: true,
   }));
   async function review(user: ReturnType<typeof userEvent.setup>) {
+    const dialog = await openDisqualify(
+      user,
+      englishCopy["lead.reviewArchive"],
+    );
     await pickOption(
       user,
-      await screen.findByRole("combobox", { name: "Reason" }),
+      within(dialog).getByRole("combobox", { name: "Reason" }),
       "Not a fit",
     );
-    await user.click(
-      screen.getByRole("button", { name: englishCopy["lead.reviewArchive"] }),
-    );
-    return within(await screen.findByRole("dialog"));
+    return within(dialog);
   }
   it("shows each reviewed lead, allows cancellation and sends each dormant version only on confirmation", async () => {
     const { deletions } = stubFetch();
@@ -666,11 +635,13 @@ describe("reviewing dormant imports", () => {
     expect(dialog.getByText(/Closed with the reason/)).toBeTruthy();
     await user.keyboard("{Escape}");
     expect(deletions).toEqual([]);
-    await user.click(
-      screen.getByRole("button", { name: englishCopy["lead.reviewArchive"] }),
+    // The reason chosen before Cancel is still the answer.
+    const reopened = await openDisqualify(
+      user,
+      englishCopy["lead.reviewArchive"],
     );
     await user.click(
-      within(await screen.findByRole("dialog")).getByRole("button", {
+      within(reopened).getByRole("button", {
         name: englishCopy["lead.confirmArchive"],
       }),
     );
@@ -716,7 +687,7 @@ describe("reviewing dormant imports", () => {
       />,
     );
     expect(
-      screen.queryByRole("button", { name: englishCopy["lead.reviewArchive"] }),
+      screen.queryByRole("button", { name: englishCopy["bulk.moreVerbs"] }),
     ).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Reason" })).toBeNull();
   });

@@ -109,7 +109,7 @@ func TestADegradeReasonNeverCarriesTheCauseItDegradedOn(t *testing.T) {
 // arms and the out-of-loop closes are one list because they are one column.
 func TestEveryClosedReasonSaysWhatStoppedTheRun(t *testing.T) {
 	for _, reason := range []string{
-		reasonWallClockExceeded, reasonModelCallFailed, reasonModelWithheld,
+		ReasonReviewSuperseded, reasonWallClockExceeded, reasonModelCallFailed, reasonModelWithheld,
 		reasonAllowanceUsedUp, reasonProviderBlocked,
 		reasonStepBudgetExhausted, reasonOutputTokenBudgetExhausted,
 		invalidOutputReason(consecutiveInvalidLimit),

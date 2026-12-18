@@ -19,7 +19,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -57,12 +58,12 @@ func amountMask(condition principal.MaskCondition) principal.FieldMask {
 // must not score.
 func (b *briefEnv) seedColleagueDealWithMyTask(t *testing.T) ids.UUID {
 	t.Helper()
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	deal := b.seedBriefDeal(t, owner, "Theirs", b.stageA, new(int64(60_000_00)), closeOn(briefClock, 5), &b.Rep3)
-	task := integration.SeedIDRow(t, owner, `INSERT INTO activity
+	task := testworkspace.SeedIDRow(t, owner, `INSERT INTO activity
 		(id, kind, subject, occurred_at, source, captured_by, assignee_id, is_done)
 		VALUES ($1, 'task', 'Send the offer', '2026-06-03T09:00:00Z', 'manual', 'human:x', $2, false)`, b.Rep1)
-	integration.LinkActivity(t, owner, task, "deal", deal)
+	recordfixture.LinkActivity(t, owner, task, "deal", deal)
 	return deal
 }
 
@@ -118,7 +119,7 @@ func TestAMaskedDealsAmountDoesNotScoreTheBrief(t *testing.T) {
 func TestTheRevenueNormIsTakenOverAmountsTheReaderMayRead(t *testing.T) {
 	t.Parallel()
 	b := setupBrief(t)
-	owner := integration.OwnerConn(t)
+	owner := testworkspace.OwnerConn(t)
 	for i := range 12 {
 		b.seedBriefDeal(t, owner, fmt.Sprintf("Colleague %d", i), b.stageA,
 			new(int64(200_000_00+i)), closeOn(briefClock, 30), &b.Rep3)

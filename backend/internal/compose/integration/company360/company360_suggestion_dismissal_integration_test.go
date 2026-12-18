@@ -25,7 +25,8 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/company360"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -48,11 +49,11 @@ const wellFormedFingerprint = "0123456789abcdef0123456789abcdef0123456789abcdef0
 // deals they were never shown.
 func TestDismissingASuggestionRevealsTheNextOne(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
-	pipelineID, stage, _ := integration.DealFixture(t, e)
+	pipelineID, stage, _ := recordfixture.DealFixture(t, e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	// Seven stalled deals, more than the card lists.
 	for i := range 7 {
@@ -109,11 +110,11 @@ func stalledFingerprints(found []crmcontracts.Company360Suggestion) []string {
 // be able to reach the end of it.
 func TestNoDismissalIsEverResurrected(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
-	pipelineID, stage, _ := integration.DealFixture(t, e)
+	pipelineID, stage, _ := recordfixture.DealFixture(t, e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	// More stalled deals than any retention bound would plausibly keep.
 	const stalled = 60
@@ -168,11 +169,11 @@ func TestNoDismissalIsEverResurrected(t *testing.T) {
 // changed one, so the two halves cannot pass while disagreeing.
 func TestADismissedStallReturnsWhenTheDealStallsAgain(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
-	pipelineID, stage, _ := integration.DealFixture(t, e)
+	pipelineID, stage, _ := recordfixture.DealFixture(t, e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	deal := e.SeedDeal(t, "Renewal", pipelineID, stage, &e.Rep1)
 	e.WsExec(t, `UPDATE deal SET company_id = $2, created_at = $3, last_activity_at = $3
 		WHERE id = $1`, deal, company.UUID, company360Clock.AddDate(0, 0, -200))
@@ -222,11 +223,11 @@ func TestADismissedStallReturnsWhenTheDealStallsAgain(t *testing.T) {
 // instant, which activities advance with greatest() and nothing lowers.
 func TestADeferralNeverResurrectsADismissal(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
-	pipelineID, stage, _ := integration.DealFixture(t, e)
+	pipelineID, stage, _ := recordfixture.DealFixture(t, e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	deal := e.SeedDeal(t, "Renewal", pipelineID, stage, &e.Rep1)
 	e.WsExec(t, `UPDATE deal SET company_id = $2, created_at = $3, last_activity_at = $3
 		WHERE id = $1`, deal, company.UUID, company360Clock.AddDate(0, 0, -200))
@@ -299,12 +300,12 @@ func TestADeferralNeverResurrectsADismissal(t *testing.T) {
 // counts is the history row that path writes.
 func TestAdvancingADealReArmsDismissedStallAdvice(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
-	pipelineID, stage, _ := integration.DealFixture(t, e)
+	pipelineID, stage, _ := recordfixture.DealFixture(t, e)
 	next := secondOpenStage(t, e, pipelineID, stage)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 	deal := e.SeedDeal(t, "Renewal", pipelineID, stage, &e.Rep1)
 	e.WsExec(t, `UPDATE deal SET company_id = $2, created_at = $3, last_activity_at = $3
 		WHERE id = $1`, deal, company.UUID, company360Clock.AddDate(0, 0, -200))
@@ -329,7 +330,7 @@ func TestAdvancingADealReArmsDismissedStallAdvice(t *testing.T) {
 	// The deal moves to another OPEN stage, so it stays a candidate. Nothing logs
 	// an activity, so the stall rule's own inputs are unchanged and the deal is
 	// still stalled — but it has plainly been worked.
-	if _, err := e.Deals.AdvanceDeal(e.As(e.Rep1, nil, integration.AdminPerms),
+	if _, err := e.Deals.AdvanceDeal(e.As(e.Rep1, nil, testworkspace.AdminPerms),
 		ids.From[ids.DealKind](deal), deals.AdvanceDealInput{ToStageID: next}); err != nil {
 		t.Fatalf("advancing the deal: %v", err)
 	}
@@ -357,7 +358,7 @@ func TestAdvancingADealReArmsDismissedStallAdvice(t *testing.T) {
 	if err := svc.DismissSuggestion(rep, company, fresh[0], nil); err != nil {
 		t.Fatalf("dismiss the post-advance advice: %v", err)
 	}
-	if _, err := e.Deals.AdvanceDeal(e.As(e.Rep1, nil, integration.AdminPerms),
+	if _, err := e.Deals.AdvanceDeal(e.As(e.Rep1, nil, testworkspace.AdminPerms),
 		ids.From[ids.DealKind](deal), deals.AdvanceDealInput{ToStageID: next}); err != nil {
 		t.Fatalf("re-selecting the same stage: %v", err)
 	}
@@ -374,7 +375,7 @@ func TestAdvancingADealReArmsDismissedStallAdvice(t *testing.T) {
 
 // secondOpenStage finds another open stage in the pipeline, so a deal can be
 // advanced without leaving the open set the suggestion rules read.
-func secondOpenStage(t *testing.T, e *integration.Env, pipelineID ids.PipelineID, notThisOne ids.StageID) ids.StageID {
+func secondOpenStage(t *testing.T, e *recordfixture.Env, pipelineID ids.PipelineID, notThisOne ids.StageID) ids.StageID {
 	t.Helper()
 	p, err := e.Deals.GetPipeline(e.Admin(), pipelineID)
 	if err != nil {
@@ -402,11 +403,11 @@ func secondOpenStage(t *testing.T, e *integration.Env, pipelineID ids.PipelineID
 // would stay in force over a pipeline the account no longer has.
 func TestNoNextStepFingerprintFollowsUnlistedDeals(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
-	pipelineID, stage, _ := integration.DealFixture(t, e)
+	pipelineID, stage, _ := recordfixture.DealFixture(t, e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	// Two stalled deals — under the card's cap, so the no-next-step row is
 	// listed too — plus a healthy third the stalled listing never mentions.
@@ -461,13 +462,13 @@ func fingerprintOfKind(
 // must not decide it for their colleague, who has never seen it.
 func TestSuggestionDismissalIsPerUser(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 	seedUnansweredCall(t, e, company.UUID)
 
-	rep1 := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
-	rep2 := e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep1 := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
+	rep2 := e.As(e.Rep2, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	view, err := svc.Assemble(rep1, company)
 	if err != nil {
@@ -518,11 +519,11 @@ func TestSuggestionDismissalIsPerUser(t *testing.T) {
 // one. Without that, the surface would get quieter the longer it ran.
 func TestSuggestionDismissalReArmsWhenTheEvidenceChanges(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 	seedUnansweredOutbound(t, e, company.UUID)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	first, err := svc.Assemble(rep, company)
 	if err != nil {
@@ -558,14 +559,14 @@ func TestSuggestionDismissalReArmsWhenTheEvidenceChanges(t *testing.T) {
 // see must refuse rather than confirm it exists.
 func TestSuggestionDismissalRefusesAnInvisibleAccount(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	// Capture-private to Rep3: the one state that hides an account from
 	// every other seat.
 	companyRaw := e.SeedCompany(t, "Someone else's private account", &e.Rep3)
 	e.MakeCapturePrivate(t, "company", companyRaw, e.Rep3)
 	company := ids.From[ids.CompanyKind](companyRaw)
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	// The record gate runs before anything else, so this is a 404 rather than the
 	// silent success an unmatched fingerprint gets on a visible account.
@@ -582,11 +583,11 @@ func TestSuggestionDismissalRefusesAnInvisibleAccount(t *testing.T) {
 // behalf would silence advice that human never saw.
 func TestSuggestionDismissalRefusesAnAgent(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 
-	err := svc.DismissSuggestion(integration.AgentWithCompanyRead(e), company, wellFormedFingerprint, nil)
+	err := svc.DismissSuggestion(testworkspace.AgentWithCompanyRead(&e.Fixture), company, wellFormedFingerprint, nil)
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("agent dismissal → %v, want ErrPermissionDenied", err)
 	}
@@ -601,10 +602,10 @@ func TestSuggestionDismissalRefusesAnAgent(t *testing.T) {
 // business asking.
 func TestSuggestionDismissalStoresNothingForASuggestionTheAccountDoesNotRaise(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	// A quiet account raises nothing, so no fingerprint can match.
 	for _, forged := range []string{wellFormedFingerprint, strings.Repeat("a", 64)} {
@@ -640,10 +641,10 @@ func TestSuggestionDismissalStoresNothingForASuggestionTheAccountDoesNotRaise(t 
 // probe.
 func TestSuggestionDismissalRefusesAMalformedFingerprint(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
-	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, testworkspace.AccountRepPerms)
 
 	for _, refused := range []string{"", "   ", "not-a-digest", strings.ToUpper(wellFormedFingerprint)} {
 		var detailed *httperr.DetailedError
@@ -675,16 +676,16 @@ func TestSuggestionDismissalRefusesAMalformedFingerprint(t *testing.T) {
 // pass against a dismissal that fired on any fingerprint at all.
 func TestASuggestionDismissedOnAScopedPageStaysDismissed(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	svc := company360Service(e)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Acme", &e.Rep1))
 	// AccountRepPerms deliberately carries no project grant, and widening the
 	// shared fixture would make the suites that read it as "a rep who cannot see
 	// a project" pass while proving nothing. A deep copy, because a plain struct
 	// copy shares the Objects map with every one of them.
-	perms := integration.AccountRepPerms
-	perms.Objects = make(map[string]principal.ObjectGrant, len(integration.AccountRepPerms.Objects)+1)
-	maps.Copy(perms.Objects, integration.AccountRepPerms.Objects)
+	perms := testworkspace.AccountRepPerms
+	perms.Objects = make(map[string]principal.ObjectGrant, len(testworkspace.AccountRepPerms.Objects)+1)
+	maps.Copy(perms.Objects, testworkspace.AccountRepPerms.Objects)
 	perms.Objects["project"] = principal.ObjectGrant{Read: true}
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, perms)
 

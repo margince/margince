@@ -8,70 +8,67 @@
 
 .home-drawer {
   display: grid;
-  grid-template-columns: 22rem minmax(0, 1fr);
+  grid-template-columns: 18rem minmax(0, 1fr);
   block-size: 100%;
   min-block-size: 0;
 }
 
 .home-queue {
   position: relative;
-  margin: 0;
   padding: 0 0 var(--space-4);
-  list-style: none;
   overflow: auto;
   border-inline-end: 1px solid var(--borderSubtle);
 }
 
+.home-queue-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row: the step on line one, the record with its deadline on line two. */
 .home-q {
-  display: block;
+  display: grid;
+  gap: var(--space-1);
   inline-size: 100%;
-  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 0;
   border-inline-start: 3px solid transparent;
+  border-bottom: 1px solid var(--borderSubtle);
   background: none;
   color: var(--textPrimary);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 
-.home-q:hover:not(:disabled, [aria-disabled="true"]) {
-  background: var(--groundHover);
+/* One size for every step, Margince's serif or the reader's own sans, so the
+   queue keeps one rhythm whoever wrote each row. */
+.home-q .daily-entry-name:not(.t-voice) {
+  font: var(--fontBodyLarge);
+}
+
+.home-q .daily-entry-meta > :first-child {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .home-q:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--groundHover);
+  }
+}
+
+@media (hover: hover) {
+  .home-q:hover:not(:disabled, [aria-disabled="true"]) .daily-entry-name {
+    color: var(--accentText);
+  }
 }
 
 .home-q[aria-current="true"] {
-  background: var(--bgInset);
-  border-inline-start-color: var(--textPrimary);
-}
-
-.home-q-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-3);
-}
-
-.home-q-line > b {
-  min-inline-size: 0;
-}
-
-.home-q-due {
-  max-inline-size: 100%;
-  overflow-wrap: anywhere;
-  font: var(--fontBodySmall);
-  font-weight: var(--fontWeightMedium);
-  color: var(--textSecondary);
-}
-
-.home-q-due[data-urgent] {
-  color: var(--dangerText);
-}
-
-.home-q-about {
-  display: block;
-  margin-top: var(--space-1);
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
+  background: var(--accentLight);
+  border-inline-start-color: var(--accent);
 }
 
 .home-focus {
@@ -85,7 +82,7 @@
 .home-focus-body,
 .home-focus-empty {
   flex: 1;
-  padding: var(--space-8);
+  padding: var(--space-5) var(--space-6) var(--space-8);
 }
 
 .home-focus-empty {
@@ -191,7 +188,7 @@
   gap: var(--space-3);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 700px) {
   .home-drawer {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -213,19 +210,14 @@
   .home-drawer-foot {
     padding-inline: var(--space-4);
   }
-
-  .home-q {
-    padding-block: var(--space-3);
-  }
 }
 
-/* The title and the tabs share one line, like the dummy. */
+/* The title, then the tabs on a line of their own under it. */
 .drawer-head.home-drawer-head {
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-6);
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
   padding-inline-end: var(--space-16);
 }
 
@@ -241,9 +233,13 @@
 
 .drawer-head.home-drawer-head > .recordtabs {
   flex: none;
-  inline-size: auto;
+  inline-size: 100%;
   margin: 0;
   padding: 0;
+}
+
+.drawer-head.home-drawer-head .recordtabs-row {
+  padding-inline: 0;
 }
 
 .home-system {
@@ -266,4 +262,95 @@
 .home-task-dismiss {
   padding-inline: var(--space-4);
   padding-block-end: var(--space-4);
+}
+
+/* The Daily drawer: a mail begins on the reader's press, and a row can be
+   left for later without closing it. */
+.home-draft-start {
+  display: grid;
+  gap: var(--space-2);
+}
+.home-draft-to {
+  margin: 0;
+}
+.home-draft-go,
+.home-drawer-skip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gapActions);
+}
+.home-drawer-skip {
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-8);
+  border-top: 1px solid var(--borderSubtle);
+}
+
+@media (max-width: 700px) {
+  .home-drawer-skip {
+    padding-inline: var(--space-4);
+  }
+
+  /* Arrow keys need a keyboard, so a phone leaves their hint out. */
+  .home-drawer-skip > .t-caption {
+    display: none;
+  }
+}
+
+/* The progress bar's own top margin spaces it from the line above. */
+.daily-round-head {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--borderSubtle);
+  background: var(--bgPage);
+}
+
+.daily-round-line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+}
+
+/* The round is the reader's own work, so its line is the accent's, without
+   the sheen that says a machine is still busy. */
+.daily-round-head .progressbar {
+  block-size: var(--space-1);
+  background: var(--borderStrong);
+}
+
+.daily-round-head .progressbar-fill {
+  background: var(--accent);
+}
+
+.daily-round-head .progressbar-fill::after {
+  content: none;
+}
+
+.daily-round-head > .t-caption {
+  margin: 0;
+  color: var(--textSecondary);
+}
+
+.daily-drawer-note {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-8);
+}
+
+.daily-drawer-note > * {
+  margin: 0;
+}
+
+.daily-drawer-note-go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gapActions);
+}
+
+@media (max-width: 700px) {
+  .daily-drawer-note {
+    padding: var(--space-4);
+  }
 }

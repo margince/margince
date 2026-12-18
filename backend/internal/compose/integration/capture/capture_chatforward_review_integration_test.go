@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -26,11 +27,11 @@ import (
 
 // heldForwardOlderThanItsWindow files a held forward for the member behind
 // Telegram account 5001 and ages it past its window.
-func heldForwardOlderThanItsWindow(t *testing.T, e *integration.SearchEnv, id string) string {
+func heldForwardOlderThanItsWindow(t *testing.T, e *testworkspace.TwoTeams, id string) string {
 	t.Helper()
 	verifyTelegram(t, e)
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
-	ref, err := capturemod.FileChatMessage(workspaceConnectorCtx(e), sink, forwardBinding, forwardedMessage(id, &connector.ChatForward{}))
+	ref, err := capturemod.FileChatMessage(workspaceConnectorCtx(), sink, forwardBinding, forwardedMessage(id, &connector.ChatForward{}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,12 +81,12 @@ func TestAForwardFiledOnAContactAfterItWasSelectedForExpiryIsKept(t *testing.T) 
 	held := heldForwardOlderThanItsWindow(t, e, "10")
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
 	author := &connector.ChatForward{Author: &connector.ChatParty{UserID: "6002", DisplayName: "Anna Weber"}}
-	filed, err := capturemod.FileChatMessage(workspaceConnectorCtx(e), sink, forwardBinding, forwardedMessage("11", author))
+	filed, err := capturemod.FileChatMessage(workspaceConnectorCtx(), sink, forwardBinding, forwardedMessage("11", author))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var subject capturemod.PurgeSubject
-	if err := database.WithTx(workspaceConnectorCtx(e), e.Pool, func(tx pgx.Tx) (err error) {
+	if err := database.WithTx(workspaceConnectorCtx(), e.Pool, func(tx pgx.Tx) (err error) {
 		subject, err = capturemod.SelectExpiredForwardsTx(context.Background(), tx)
 		return err
 	}); err != nil || len(subject.SoleImports) != 1 {
@@ -95,7 +96,7 @@ func TestAForwardFiledOnAContactAfterItWasSelectedForExpiryIsKept(t *testing.T) 
 		SELECT $1, 'contact', contact_id FROM activity_link WHERE activity_id = $2`, held, filed.ID)
 
 	purger := compose.NewCapturePurger(e.Pool, compose.NewRetentionServiceFor(compose.InstallationDB(e.Pool), nil, slog.Default()))
-	if err := purger.DestroyExpiredForwards(principal.SystemActing(workspaceConnectorCtx(e), "system:test-forward-expiry"), subject); err != nil {
+	if err := purger.DestroyExpiredForwards(principal.SystemActing(workspaceConnectorCtx(), "system:test-forward-expiry"), subject); err != nil {
 		t.Fatal(err)
 	}
 	if n := wsCount(t, e, `SELECT count(*) FROM activity WHERE id = $1 AND body IS NOT NULL`, held); n != 1 {
@@ -110,7 +111,7 @@ func TestAForwardOfAColleaguesMessageIsHeldAndMakesNoContactForTheColleague(t *t
 	wsExec(t, e, `UPDATE app_user SET chat_telegram_user_id = '7001', chat_telegram_verified_at = now() WHERE id = $1`, e.Rep3)
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
 	colleague := &connector.ChatForward{Author: &connector.ChatParty{UserID: "7001", DisplayName: "Rep Three"}}
-	ref, err := capturemod.FileChatMessage(workspaceConnectorCtx(e), sink, forwardBinding, forwardedMessage("12", colleague))
+	ref, err := capturemod.FileChatMessage(workspaceConnectorCtx(), sink, forwardBinding, forwardedMessage("12", colleague))
 	if err != nil {
 		t.Fatal(err)
 	}

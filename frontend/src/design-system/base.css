@@ -778,16 +778,46 @@ a:not([class]):focus-visible {
    label, the buyer's own words and anything the user wrote stay in the sans.
    These rules are the only reads of the voice tokens outside tokens.css
    (census/rules/voice.census.ts), so a sentence changes face in one place. */
-.t-voice {
+/* A Heading sizes itself on `[data-size]`, which outweighs a bare class. */
+.t-voice,
+.heading[data-size].t-voice {
   font: var(--fontVoice);
 }
-.t-voice-lead {
+.t-voice-lead,
+.heading[data-size].t-voice-lead {
   font: var(--fontVoiceLead);
 }
-/* A Heading sizes itself on `[data-size]`, which outweighs a bare class. */
 .t-voice-greeting,
 .heading[data-size].t-voice-greeting {
   font: var(--fontVoiceGreeting);
+}
+/* Home's Worklist: a task Margince named, and the sentences under it. */
+.t-voice-task,
+.heading[data-size].t-voice-task {
+  font: var(--fontVoiceTask);
+}
+.t-voice-story {
+  font: var(--fontVoiceStory);
+}
+/* The Daily's lead headline, smaller on a phone, and an Up next action. */
+.t-voice-headline,
+.heading[data-size].t-voice-headline {
+  font: var(--fontVoiceHeadline);
+}
+@container daily (inline-size < 40rem) {
+  .daily :is(.t-voice-headline, .heading[data-size].t-voice-headline) {
+    font: var(--fontVoiceHeadlinePhone);
+  }
+}
+.daily .t-voice-row {
+  font: var(--fontVoiceRow);
+}
+/* The Daily edition sets its own furniture (section titles, dateline, edition
+   line) in the serif, as a paper does. It is not Margince speaking, so no
+   voice role, and it holds only inside the edition. */
+.daily :is(.t-editorial, .heading[data-size].t-editorial) {
+  font-family: var(--fontFamilySerif);
+  font-weight: var(--fontWeightRegular);
 }
 /* A name, a link or a chip inside a sentence is not Margince's prose: it keeps
    the face of the screen around the sentence. */

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { EyeOff } from "lucide-react";
 import { ArchivedBadge } from "../../components/archivedbadge";
 import {
   LIFECYCLE_LABELS,
   RELATIONSHIP_TYPE_LABELS,
-  sizeBandRange,
 } from "../../components/companylookups";
 import { hiddenHoldersNotice } from "../../components/contactemployersummary";
 import {
@@ -13,20 +13,28 @@ import {
   signalColumn,
   tagsColumn,
 } from "../../components/recordlist";
-import { Avatar, Badge } from "../../design-system/atoms";
+import { Badge } from "../../design-system/atoms";
+import { AvatarStack } from "../../design-system/avatarstack";
 import {
   AbsentCell,
+  CellAside,
   CellStrip,
   type ListColumn,
+  ListName,
+  WithheldCell,
 } from "../../design-system/listtable";
+import { Popover } from "../../design-system/popover";
+import { formatNumber } from "../../format/format";
 import { industryWords } from "../../format/industry";
-import type { Locale, useT } from "../../i18n";
+import { sizeBandRange } from "../../format/sizeband";
+import { type Locale, translatePlural, type useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
 import type { Company } from "./companies";
 import { partnerMarkText } from "./companymarks";
 import { companySignal } from "./companysignal";
 import { companyTypeLabel } from "./companytypes";
 import { displayHost } from "./companywebsite";
+import "./companies.columns.css";
 
 type Translate = ReturnType<typeof useT>;
 
@@ -57,16 +65,14 @@ export function companyColumns({
       key: "name",
       header: t("company.name"),
       cell: (company) => (
-        <span className="avatar-row">
-          <Avatar
-            identity={company.id}
-            kind="company"
-            name={company.display_name}
-            src={company.logo_url}
-          />
-          <strong title={company.display_name}>{company.display_name}</strong>
+        <ListName
+          kind="company"
+          identity={company.id}
+          name={company.display_name}
+          logo={company.logo_url}
+        >
           {company.archived_at && <ArchivedBadge />}
-        </span>
+        </ListName>
       ),
       sort: "display_name",
       fixed: true,
@@ -88,36 +94,36 @@ export function companyColumns({
     {
       key: "employees",
       header: t("company.employees"),
+      numeric: true,
       // The range alone: the header names the unit, and "employees" on every
       // row cost the column the width the range needs.
       cell: (company) =>
         company.size_band ? (
-          <span className="t-num">{sizeBandRange(company.size_band)}</span>
+          <span className="t-num">
+            {sizeBandRange(company.size_band, locale)}
+          </span>
         ) : null,
     },
     {
       // How many contacts work here that this reader may see. The server
-      // counts under the caller's row scope. Zero is a number: a reader
-      // must tell "no contacts" from "not shown".
+      // counts under the caller's row scope and sends no count to a role
+      // that may not read contacts. Zero is a number, never the dash.
       key: "contacts",
       header: t("company.contactCount"),
       numeric: true,
-      cell: (company) => {
-        const notice = hiddenHoldersNotice(
-          company.hidden_contact_holders,
-          locale,
-        );
-        return notice ? (
-          <>
-            {company.contact_count ?? ""}
-            <span className="t-sub"> {notice}</span>
-          </>
+      cell: (company) =>
+        company.contact_count === undefined ? (
+          <WithheldCell />
         ) : (
-          (company.contact_count ?? "")
-        );
-      },
+          <ContactCount
+            count={company.contact_count}
+            holders={company.hidden_contact_holders}
+            locale={locale}
+          />
+        ),
       // A reader shown no count is ordered by none: such rows go last.
       sort: "contact_count",
+      sortValue: (company) => company.contact_count,
     },
     {
       // Withheld (absent key), not zero, for a role without
@@ -126,15 +132,20 @@ export function companyColumns({
       key: "openDeals",
       header: t("company.openDealCount"),
       numeric: true,
-      cell: (company) => company.open_deal_count ?? "",
+      cell: (company) =>
+        company.open_deal_count === undefined ? (
+          <WithheldCell />
+        ) : (
+          formatNumber(company.open_deal_count, locale)
+        ),
       sort: "open_deal_count",
+      sortValue: (company) => company.open_deal_count,
     },
     {
-      // Days counted on the rung's own calendar, so "Quiet 60d" and the
+      // Days counted on the rung's own calendar, so "Quiet 60 days" and the
       // Dormant filter never disagree near midnight.
       ...signalColumn<Company>(t, ladderZone, companySignal, {
         key: "lastActivity",
-        sort: "last_activity_at",
       }),
       phone: "end",
     },
@@ -143,6 +154,7 @@ export function companyColumns({
       key: "class",
       header: t("company.lifecycle"),
       sort: "status",
+      sortValue: (company) => company.status,
       initiallyHidden: true,
       // Reads status, because nothing writes classification. A column
       // on classification would show stale values forever.
@@ -191,7 +203,7 @@ export function companyColumns({
       // What the company does, in its own words from its own site.
       key: "description",
       header: t("company.description"),
-      cell: (company) => company.description ?? "",
+      cell: (company) => company.description,
       sort: "description",
       initiallyHidden: true,
     },
@@ -216,4 +228,55 @@ export function companyColumns({
     },
     { ...createdColumn<Company>(t, locale, recordZone), initiallyHidden: true },
   ];
+}
+
+/**
+ * The count, led by the colleagues who hold contacts here that this reader
+ * cannot see. A press on their faces opens the sentence naming whom to ask.
+ */
+function ContactCount({
+  count,
+  holders,
+  locale,
+}: Readonly<{
+  count: number;
+  holders: Company["hidden_contact_holders"];
+  locale: Locale;
+}>) {
+  const figure = formatNumber(count, locale);
+  const notice = hiddenHoldersNotice(holders, locale);
+  if (!holders || !notice) {
+    return figure;
+  }
+  return (
+    <CellAside figure={figure}>
+      <Popover
+        className="company-holders"
+        label={
+          <>
+            <EyeOff aria-hidden />
+            <span aria-hidden="true">
+              <AvatarStack
+                contacts={holders.map((holder) => ({
+                  name: holder.display_name,
+                  identity: holder.user_id,
+                }))}
+                max={3}
+              />
+            </span>
+            <span className="sr-only">
+              {translatePlural(
+                locale,
+                "company.hiddenContactHolders",
+                holders.length,
+                { count: formatNumber(holders.length, locale) },
+              )}
+            </span>
+          </>
+        }
+      >
+        <p>{notice}</p>
+      </Popover>
+    </CellAside>
+  );
 }

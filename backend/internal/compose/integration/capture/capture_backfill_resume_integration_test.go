@@ -22,7 +22,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -33,7 +33,7 @@ import (
 // failRunAfterOnePage pages one page of a flaky run, then lets the next page end
 // it on a refused credential: a run that stopped on an error, part way, with
 // its cursor and counts committed.
-func failRunAfterOnePage(t *testing.T, e *integration.SearchEnv) (*capturemod.Registry, ids.UUID) {
+func failRunAfterOnePage(t *testing.T, e *testworkspace.TwoTeams) (*capturemod.Registry, ids.UUID) {
 	t.Helper()
 	registry, runID := startFlakyBackfill(t, e, []error{nil, connector.ErrAuthRejected})
 	wsCtx := context.Background()
@@ -51,7 +51,7 @@ func failRunAfterOnePage(t *testing.T, e *integration.SearchEnv) (*capturemod.Re
 
 func TestAStartAfterAFailedRunContinuesItFromWhereItStopped(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, runID := failRunAfterOnePage(t, e)
 	wsCtx := context.Background()
 	grantCtx := humanWithScopes(e, e.Rep1, []principal.Scope{principal.ScopeRead})
@@ -82,7 +82,7 @@ func TestAStartAfterAFailedRunContinuesItFromWhereItStopped(t *testing.T) {
 
 func TestStartingOverReadsTheWindowAgainInANewRun(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, failed := failRunAfterOnePage(t, e)
 	grantCtx := humanWithScopes(e, e.Rep1, []principal.Scope{principal.ScopeRead})
 
@@ -102,7 +102,7 @@ func TestStartingOverReadsTheWindowAgainInANewRun(t *testing.T) {
 // period that ends later is read by a new run, not by continuing the old one.
 func TestAStartAfterMailWentUnreadDoesNotContinueAnOlderRun(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, failed := failRunAfterOnePage(t, e)
 	grantCtx := humanWithScopes(e, e.Rep1, []principal.Scope{principal.ScopeRead})
 	rep := ids.From[ids.UserKind](e.Rep1)
@@ -131,7 +131,7 @@ func TestAStartAfterMailWentUnreadDoesNotContinueAnOlderRun(t *testing.T) {
 
 func TestAnInternalPageFaultIsRetriedInsteadOfEndingTheRun(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, runID := startFlakyBackfill(t, e, []error{errors.New("capture: a fault of our own")})
 	wsCtx := context.Background()
 
@@ -153,7 +153,7 @@ func TestAnInternalPageFaultIsRetriedInsteadOfEndingTheRun(t *testing.T) {
 
 func TestARejectedPageTokenWalksTheWindowAgain(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry, runID := startFlakyBackfill(t, e, []error{nil, connector.ErrCursorGone, nil, connector.ErrCursorGone})
 	wsCtx := context.Background()
 	if _, _, _, err := registry.RunBackfillStep(wsCtx, runID); err != nil {
@@ -197,7 +197,7 @@ func (f failingMessagesConnector) BackfillPage(ctx context.Context, auth connect
 
 func TestARunCountsTheMessagesItCouldNotCapture(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	registry.Register(failingMessagesConnector{&pagedConnector{messages: 25, pageSize: 10}})
 	grantCtx := humanWithScopes(e, e.Rep1, []principal.Scope{principal.ScopeRead})

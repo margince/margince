@@ -73,3 +73,21 @@ func CapturedAcquisitionSQL(row string) string {
 
 // ExternalSQL separates customer evidence from operational correspondence.
 func ExternalSQL(row string) string { return row + ".internal_mail_authorization IS NULL" }
+
+// LeadEmailMatchClause matches the address as stored by capture.
+func LeadEmailMatchClause(lead, address string) string {
+	return lead + ".email = lower(btrim(" + address + "))"
+}
+
+// LeadPartySQL tests who wrote a reply or took part in a meeting. The
+// counterparty stands in for a sender only when capture has no sender address.
+func LeadPartySQL(lead, activity string) string {
+	return `(EXISTS (SELECT 1 FROM activity_participant ap
+                   WHERE ap.activity_id = ` + activity + `.id AND ap.address IS NOT NULL AND NOT ap.past_party_cap
+                     AND (` + activity + `.kind = 'meeting' OR ap.role = 'from')
+                     AND ` + LeadEmailMatchClause(lead, "ap.address") + `)
+          OR (` + LeadEmailMatchClause(lead, activity+".counterparty_email") + `
+              AND (` + activity + `.kind = 'meeting' OR NOT EXISTS (
+                    SELECT 1 FROM activity_participant sender
+                     WHERE sender.activity_id = ` + activity + `.id AND sender.role = 'from' AND sender.address IS NOT NULL))))`
+}

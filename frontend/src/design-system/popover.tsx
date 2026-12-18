@@ -23,6 +23,7 @@
 import {
   type ComponentPropsWithRef,
   type ReactNode,
+  type PointerEvent as ReactPointerEvent,
   useCallback,
   useId,
   useRef,
@@ -161,7 +162,7 @@ export function Popover({
       // spreads this same pair on itself. Only the open path is guarded: the
       // close one has to keep working, or a panel that was up when the caller
       // refused the trigger could never be left by the pointer that opened it.
-      if (disabled === true || reasonId !== undefined) {
+      if (open || disabled === true || reasonId !== undefined) {
         return;
       }
       setOpenedBy("hover");
@@ -173,10 +174,24 @@ export function Popover({
     // reader just left stays on the page.
     { ownsState: true },
   );
+  // A press on a panel the pointer opened keeps it and takes focus into it.
+  // A reader who hovered, then clicked, is not shut out of its controls.
   const press = () => {
     setOpenedBy("press");
-    setOpen(!open);
+    setOpen(!open || openedBy === "hover");
   };
+  // A finger has no hover, so a tap is a press. The pointer pair a tap also
+  // fires must not open the panel twice or shut it on lift.
+  const pointer = onHover
+    ? {
+        onPointerEnter: (event: ReactPointerEvent) => {
+          if (event.pointerType !== "touch") hover.onPointerEnter();
+        },
+        onPointerLeave: (event: ReactPointerEvent) => {
+          if (event.pointerType !== "touch") hover.onPointerLeave();
+        },
+      }
+    : {};
 
   // Focus goes back to the trigger through `panelFocus`, once the panel has
   // really gone: a controlled caller may refuse the close.
@@ -197,7 +212,7 @@ export function Popover({
         // Only a panel on the page can be named; a closed one is not drawn.
         aria-controls={open ? panelId : undefined}
         onClick={press}
-        {...(onHover ? hover : {})}
+        {...pointer}
       >
         {label}
       </PopoverTrigger>
@@ -223,7 +238,7 @@ export function Popover({
             )}
             role={dialog ? "dialog" : undefined}
             aria-labelledby={triggerId}
-            {...(onHover ? hover : {})}
+            {...pointer}
             {...panelFocus}
             style={
               pinned

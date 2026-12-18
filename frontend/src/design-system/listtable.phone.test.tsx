@@ -7,12 +7,13 @@ import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
+import { en as englishCopy } from "../i18n/en";
 import { FOLD_MAX_WIDTH } from "../lib/viewport";
 import { openView, openViewStep } from "../testing/listview.testkit";
 import { phoneRow } from "../testing/phonerow";
 import { stubWindowWidth } from "../testing/phonerow.testkit";
 import type { ListColumn } from "./listtable";
-import { AbsentCell, ListTable } from "./listtable";
+import { AbsentCell, ListTable, PendingCell, WithheldCell } from "./listtable";
 import { render } from "./listtable.testkit";
 import { ListViewMenu, type ViewRow } from "./listviewmenu";
 
@@ -159,6 +160,28 @@ describe("a phone row", () => {
     expect(rowOf("Dash deal").caption).toEqual(["—", "€48,000"]);
   });
 
+  it("leaves out a withheld, a pending and a blank value as it does the dash", () => {
+    stubWindowWidth(FOLD_MAX_WIDTH);
+    const marks = [<WithheldCell key="w" />, <PendingCell key="p" />, ""];
+    const company: ListColumn<Deal> = {
+      key: "company",
+      header: "Company",
+      cell: (row) => marks[Number(row.id)],
+      phone: "caption",
+    };
+    deals(
+      marks.map((_, index) => ({
+        ...deal,
+        id: String(index),
+        name: `D${index}`,
+      })),
+      [dealColumns[0], company, dealColumns[4]],
+    );
+    for (const index of [0, 1, 2]) {
+      expect(rowOf(`D${index}`).caption).toEqual(["€48,000"]);
+    }
+  });
+
   it("draws a fact whose component renders nothing as an empty one, which CSS leaves out", () => {
     stubWindowWidth(FOLD_MAX_WIDTH);
     const partner: ListColumn<Deal> = {
@@ -226,6 +249,39 @@ describe("a phone row", () => {
     expect(loading?.querySelectorAll(".lt-bone")).toHaveLength(2);
   });
 
+  it("keeps the box's place before a ticking list's name while the first page loads", () => {
+    stubWindowWidth(FOLD_MAX_WIDTH);
+    const selection = {
+      selected: new Set<string>(),
+      onChange: () => undefined,
+      label: (row: Deal) => `Select ${row.name}`,
+      bar: null,
+    };
+    const list = (rows: Deal[]) => (
+      <ListTable
+        rows={rows}
+        pending={rows.length === 0}
+        columns={dealColumns}
+        rowKey={(row) => row.id}
+        unit="deals"
+        selection={selection}
+      />
+    );
+    const { rerender } = render(list([]));
+    const placeholder = document.querySelector("tr.lt-loading > td");
+    expect(
+      placeholder?.querySelector(
+        ".lt-identity-row > .lt-select-slot + .lt-bone",
+      ),
+    ).toBeInTheDocument();
+
+    rerender(list([deal]));
+    const [identity] = cellsOf(deal.name);
+    expect(
+      identity?.querySelector(".lt-identity-row > .lt-select"),
+    ).toBeInTheDocument();
+  });
+
   it("is a desktop row above the fold, every column in its place with its label", () => {
     stubWindowWidth(FOLD_MAX_WIDTH + 1);
     deals([deal]);
@@ -270,6 +326,27 @@ describe("a list that places no column on a phone", () => {
       unplaced.slice(1).map((column) => column.header),
     );
     expect(screen.getByRole("table")).not.toHaveClass("lt-phonerows");
+  });
+
+  it("leaves a mark's cell empty, so the card draws no label for it", () => {
+    stubWindowWidth(FOLD_MAX_WIDTH);
+    const company: ListColumn<Deal> = {
+      key: "company",
+      header: "Company",
+      cell: () => <WithheldCell />,
+    };
+    deals([{ ...deal, company: null }], [...unplaced.slice(0, 2), company]);
+    const cells = cellsOf(deal.name);
+    expect(cells[1]).toHaveTextContent("Website");
+    expect(cells[2]).toBeEmptyDOMElement();
+  });
+
+  it("draws the dash for an empty value above the fold", () => {
+    stubWindowWidth(FOLD_MAX_WIDTH + 1);
+    deals([{ ...deal, company: null }], unplaced);
+    expect(cellsOf(deal.name)[2]).toHaveTextContent(
+      `—${englishCopy["field.unset"]}`,
+    );
   });
 
   it("keeps the Columns step", async () => {

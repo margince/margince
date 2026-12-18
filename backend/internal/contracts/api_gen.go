@@ -352,6 +352,27 @@ func (e ActivityDirection) Valid() bool {
 	}
 }
 
+// Defines values for ActivityHeldConversationAnswers.
+const (
+	ActivityHeldConversationAnswersKeepPrivate  ActivityHeldConversationAnswers = "keep_private"
+	ActivityHeldConversationAnswersNotAboutDeal ActivityHeldConversationAnswers = "not_about_deal"
+	ActivityHeldConversationAnswersShare        ActivityHeldConversationAnswers = "share"
+)
+
+// Valid indicates whether the value is a known member of the ActivityHeldConversationAnswers enum.
+func (e ActivityHeldConversationAnswers) Valid() bool {
+	switch e {
+	case ActivityHeldConversationAnswersKeepPrivate:
+		return true
+	case ActivityHeldConversationAnswersNotAboutDeal:
+		return true
+	case ActivityHeldConversationAnswersShare:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActivityInvitationStatus.
 const (
 	ActivityInvitationStatusCanceled       ActivityInvitationStatus = "canceled"
@@ -3411,13 +3432,16 @@ const (
 	AttentionItemActionsDismiss      AttentionItemActions = "dismiss"
 	AttentionItemActionsKeep         AttentionItemActions = "keep"
 	AttentionItemActionsKeepAsVendor AttentionItemActions = "keep_as_vendor"
+	AttentionItemActionsKeepPrivate  AttentionItemActions = "keep_private"
 	AttentionItemActionsMerge        AttentionItemActions = "merge"
+	AttentionItemActionsNotAboutDeal AttentionItemActions = "not_about_deal"
 	AttentionItemActionsOpen         AttentionItemActions = "open"
 	AttentionItemActionsReopen       AttentionItemActions = "reopen"
 	AttentionItemActionsReply        AttentionItemActions = "reply"
 	AttentionItemActionsRetry        AttentionItemActions = "retry"
 	AttentionItemActionsSendAgain    AttentionItemActions = "send_again"
 	AttentionItemActionsSetAside     AttentionItemActions = "set_aside"
+	AttentionItemActionsShare        AttentionItemActions = "share"
 	AttentionItemActionsSnooze       AttentionItemActions = "snooze"
 	AttentionItemActionsTake         AttentionItemActions = "take"
 	AttentionItemActionsUndo         AttentionItemActions = "undo"
@@ -3444,7 +3468,11 @@ func (e AttentionItemActions) Valid() bool {
 		return true
 	case AttentionItemActionsKeepAsVendor:
 		return true
+	case AttentionItemActionsKeepPrivate:
+		return true
 	case AttentionItemActionsMerge:
+		return true
+	case AttentionItemActionsNotAboutDeal:
 		return true
 	case AttentionItemActionsOpen:
 		return true
@@ -3457,6 +3485,8 @@ func (e AttentionItemActions) Valid() bool {
 	case AttentionItemActionsSendAgain:
 		return true
 	case AttentionItemActionsSetAside:
+		return true
+	case AttentionItemActionsShare:
 		return true
 	case AttentionItemActionsSnooze:
 		return true
@@ -8134,6 +8164,36 @@ func (e CompanyVatCheckStatus) Valid() bool {
 	case CompanyVatCheckStatusCompanyVatCheckStatusUnavailable:
 		return true
 	case CompanyVatCheckStatusCompanyVatCheckStatusValid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ComposedExtensionChatHooksReads.
+const (
+	ComposedExtensionChatHooksReadsChannel     ComposedExtensionChatHooksReads = "channel"
+	ComposedExtensionChatHooksReadsProvider    ComposedExtensionChatHooksReads = "provider"
+	ComposedExtensionChatHooksReadsRecapNote   ComposedExtensionChatHooksReads = "recap_note"
+	ComposedExtensionChatHooksReadsRecapRecord ComposedExtensionChatHooksReads = "recap_record"
+	ComposedExtensionChatHooksReadsSender      ComposedExtensionChatHooksReads = "sender"
+	ComposedExtensionChatHooksReadsText        ComposedExtensionChatHooksReads = "text"
+)
+
+// Valid indicates whether the value is a known member of the ComposedExtensionChatHooksReads enum.
+func (e ComposedExtensionChatHooksReads) Valid() bool {
+	switch e {
+	case ComposedExtensionChatHooksReadsChannel:
+		return true
+	case ComposedExtensionChatHooksReadsProvider:
+		return true
+	case ComposedExtensionChatHooksReadsRecapNote:
+		return true
+	case ComposedExtensionChatHooksReadsRecapRecord:
+		return true
+	case ComposedExtensionChatHooksReadsSender:
+		return true
+	case ComposedExtensionChatHooksReadsText:
 		return true
 	default:
 		return false
@@ -19486,6 +19546,93 @@ func (e MagicReceiptCutAtLimit) Valid() bool {
 	}
 }
 
+// Defines values for MailAttentionCategory.
+const (
+	MailAttentionCategoryAutomation MailAttentionCategory = "automation"
+	MailAttentionCategoryMarketing  MailAttentionCategory = "marketing"
+	MailAttentionCategoryNoise      MailAttentionCategory = "noise"
+	MailAttentionCategoryPersonal   MailAttentionCategory = "personal"
+	MailAttentionCategorySpam       MailAttentionCategory = "spam"
+	MailAttentionCategoryUnresolved MailAttentionCategory = "unresolved"
+	MailAttentionCategoryWork       MailAttentionCategory = "work"
+)
+
+// Valid indicates whether the value is a known member of the MailAttentionCategory enum.
+func (e MailAttentionCategory) Valid() bool {
+	switch e {
+	case MailAttentionCategoryAutomation:
+		return true
+	case MailAttentionCategoryMarketing:
+		return true
+	case MailAttentionCategoryNoise:
+		return true
+	case MailAttentionCategoryPersonal:
+		return true
+	case MailAttentionCategorySpam:
+		return true
+	case MailAttentionCategoryUnresolved:
+		return true
+	case MailAttentionCategoryWork:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailAttentionOrigin.
+const (
+	MailAttentionOriginDelegate MailAttentionOrigin = "delegate"
+	MailAttentionOriginHuman    MailAttentionOrigin = "human"
+	MailAttentionOriginMachine  MailAttentionOrigin = "machine"
+	MailAttentionOriginUnknown  MailAttentionOrigin = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the MailAttentionOrigin enum.
+func (e MailAttentionOrigin) Valid() bool {
+	switch e {
+	case MailAttentionOriginDelegate:
+		return true
+	case MailAttentionOriginHuman:
+		return true
+	case MailAttentionOriginMachine:
+		return true
+	case MailAttentionOriginUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailAttentionReason.
+const (
+	MailAttentionReasonAcknowledgment MailAttentionReason = "acknowledgment"
+	MailAttentionReasonCleared        MailAttentionReason = "cleared"
+	MailAttentionReasonCorrected      MailAttentionReason = "corrected"
+	MailAttentionReasonDecision       MailAttentionReason = "decision"
+	MailAttentionReasonNotice         MailAttentionReason = "notice"
+	MailAttentionReasonUncertain      MailAttentionReason = "uncertain"
+)
+
+// Valid indicates whether the value is a known member of the MailAttentionReason enum.
+func (e MailAttentionReason) Valid() bool {
+	switch e {
+	case MailAttentionReasonAcknowledgment:
+		return true
+	case MailAttentionReasonCleared:
+		return true
+	case MailAttentionReasonCorrected:
+		return true
+	case MailAttentionReasonDecision:
+		return true
+	case MailAttentionReasonNotice:
+		return true
+	case MailAttentionReasonUncertain:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MailCaptureCoverageChannel.
 const (
 	MailCaptureCoverageChannelEmail MailCaptureCoverageChannel = "email"
@@ -26512,6 +26659,39 @@ func (e SetBlockedDomainRequestAdmission) Valid() bool {
 	}
 }
 
+// Defines values for SetMailAttentionRequestCategory.
+const (
+	SetMailAttentionRequestCategoryAutomation SetMailAttentionRequestCategory = "automation"
+	SetMailAttentionRequestCategoryClear      SetMailAttentionRequestCategory = "clear"
+	SetMailAttentionRequestCategoryMarketing  SetMailAttentionRequestCategory = "marketing"
+	SetMailAttentionRequestCategoryNoise      SetMailAttentionRequestCategory = "noise"
+	SetMailAttentionRequestCategoryPersonal   SetMailAttentionRequestCategory = "personal"
+	SetMailAttentionRequestCategorySpam       SetMailAttentionRequestCategory = "spam"
+	SetMailAttentionRequestCategoryWork       SetMailAttentionRequestCategory = "work"
+)
+
+// Valid indicates whether the value is a known member of the SetMailAttentionRequestCategory enum.
+func (e SetMailAttentionRequestCategory) Valid() bool {
+	switch e {
+	case SetMailAttentionRequestCategoryAutomation:
+		return true
+	case SetMailAttentionRequestCategoryClear:
+		return true
+	case SetMailAttentionRequestCategoryMarketing:
+		return true
+	case SetMailAttentionRequestCategoryNoise:
+		return true
+	case SetMailAttentionRequestCategoryPersonal:
+		return true
+	case SetMailAttentionRequestCategorySpam:
+		return true
+	case SetMailAttentionRequestCategoryWork:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SetMailPostureRequestPosture.
 const (
 	SetMailPostureRequestPostureClassified SetMailPostureRequestPosture = "classified"
@@ -31350,13 +31530,16 @@ const (
 	WorklistItemActionsDismiss      WorklistItemActions = "dismiss"
 	WorklistItemActionsKeep         WorklistItemActions = "keep"
 	WorklistItemActionsKeepAsVendor WorklistItemActions = "keep_as_vendor"
+	WorklistItemActionsKeepPrivate  WorklistItemActions = "keep_private"
 	WorklistItemActionsMerge        WorklistItemActions = "merge"
+	WorklistItemActionsNotAboutDeal WorklistItemActions = "not_about_deal"
 	WorklistItemActionsOpen         WorklistItemActions = "open"
 	WorklistItemActionsReopen       WorklistItemActions = "reopen"
 	WorklistItemActionsReply        WorklistItemActions = "reply"
 	WorklistItemActionsRetry        WorklistItemActions = "retry"
 	WorklistItemActionsSendAgain    WorklistItemActions = "send_again"
 	WorklistItemActionsSetAside     WorklistItemActions = "set_aside"
+	WorklistItemActionsShare        WorklistItemActions = "share"
 	WorklistItemActionsSnooze       WorklistItemActions = "snooze"
 	WorklistItemActionsTake         WorklistItemActions = "take"
 	WorklistItemActionsUndo         WorklistItemActions = "undo"
@@ -31383,7 +31566,11 @@ func (e WorklistItemActions) Valid() bool {
 		return true
 	case WorklistItemActionsKeepAsVendor:
 		return true
+	case WorklistItemActionsKeepPrivate:
+		return true
 	case WorklistItemActionsMerge:
+		return true
+	case WorklistItemActionsNotAboutDeal:
 		return true
 	case WorklistItemActionsOpen:
 		return true
@@ -31396,6 +31583,8 @@ func (e WorklistItemActions) Valid() bool {
 	case WorklistItemActionsSendAgain:
 		return true
 	case WorklistItemActionsSetAside:
+		return true
+	case WorklistItemActionsShare:
 		return true
 	case WorklistItemActionsSnooze:
 		return true
@@ -36556,6 +36745,14 @@ type Activity struct {
 	// GuestsLeftOut Meeting only: how many outside guests of a meeting past the party cap are not listed, because a crowded meeting keeps at most 200 by address. Filled and withheld like `guests`.
 	GuestsLeftOut *int `json:"guests_left_out,omitempty" minimum:"0"`
 
+	// HeldConversationAnswers On an open question to its holder about who may read a conversation filed on a deal, the
+	// answers this caller may give. `share` shares the conversation and `keep_private` keeps it
+	// closed, both through `setThreadAudience`; each needs a mailbox of the caller's own that
+	// imported the conversation. `not_about_deal` is `declineActivityDeal` with `conversation: true`
+	// on `source_activity_id` and the deal the task is filed on; it needs the right to change the deal.
+	// Absent on every other row and for everyone but the holder.
+	HeldConversationAnswers *[]ActivityHeldConversationAnswers `json:"held_conversation_answers,omitempty"`
+
 	// HostUserId Meeting only: the member of this company who held it. It is the one place an activity names your company's side of an exchange: a mail says only which contact it was with, and the mailbox behind it is not on the row. Null on every other kind, and on a meeting nobody was recorded as hosting.
 	HostUserId *openapi_types.UUID `json:"host_user_id,omitempty"`
 	Id         openapi_types.UUID  `json:"id"`
@@ -36692,6 +36889,9 @@ type ActivityContentState string
 
 // ActivityDirection inbound/outbound for email/call; null for note/task.
 type ActivityDirection string
+
+// ActivityHeldConversationAnswers defines model for Activity.HeldConversationAnswers.
+type ActivityHeldConversationAnswers string
 
 // ActivityInvitationStatus Calendar delivery state, independent of the recorded meeting outcome. Absent for meetings without a Margince invitation.
 type ActivityInvitationStatus string
@@ -37820,6 +38020,9 @@ type AiActivityItem struct {
 	// kinds report no position, and a client then draws an unmeasured ring. A settled
 	// item carries none.
 	Processed *int `json:"processed,omitempty" minimum:"0"`
+
+	// Recovered True on a fault when a later successful Home review replaced it for this caller.
+	Recovered *bool `json:"recovered,omitempty"`
 
 	// StartedAt When the current attempt became current: its claim, or its enqueue while queued.
 	// An occurrence can start on one day and settle on the next, so this is NOT what
@@ -41098,6 +41301,9 @@ type AttentionItem struct {
 	//
 	// `take` is offered on a task nobody holds that the caller may change. It sets
 	// `assignee_id` to the caller through `PATCH /activities/{id}`, pinned with `If-Match`.
+	//
+	// `share`, `keep_private` and `not_about_deal` are the answers to a holder's question about who
+	// may read a conversation on a deal, as `Activity.held_conversation_answers` names them.
 	//
 	// `cancel` is offered on a meeting owed an outcome that no live calendar invitation
 	// holds. It sets `meeting_status` to `canceled` through `PATCH /activities/{id}`, pinned
@@ -47923,6 +48129,9 @@ type CompleteWhatsAppSignupRequest struct {
 
 // ComposedExtension One enabled extension unit and what it contributes to this binary.
 type ComposedExtension struct {
+	// ChatHooks The unit's chat-capture hooks and what of each captured chat message they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider.
+	ChatHooks *ComposedExtensionChatHooks `json:"chat_hooks,omitempty"`
+
 	// Description One sentence from the unit's own declaration saying what it is for. The access screen lists every composed unit, and a name alone leaves an operator deciding what to grant to something called `de`; only the unit's author knows the answer, so the declaration is where it comes from. Required at boot: a unit without one does not compose.
 	Description string `json:"description"`
 
@@ -47950,6 +48159,27 @@ type ComposedExtension struct {
 	// Version The unit's own declared version. It carries NO authority (ADR-0120 §7): operator decisions bind to manifest digests, never to this string. Display only.
 	Version string `json:"version"`
 }
+
+// ComposedExtensionChatHooks The unit's chat-capture hooks and what of each captured chat message they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider.
+type ComposedExtensionChatHooks struct {
+	// Counterparty True when the unit may narrow how core files a chat message under its sender.
+	Counterparty bool `json:"counterparty"`
+
+	// Reads What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the provider, channel name and linked record for a recap hook (`recap_record`), and the recap note so far for an output hook (`recap_note`).
+	Reads []ComposedExtensionChatHooksReads `json:"reads"`
+
+	// Reasons The reason keys the unit's answers may give, sorted.
+	Reasons []string `json:"reasons"`
+
+	// Recap True when the unit may add facts to a channel recap or adjust the recap note.
+	Recap bool `json:"recap"`
+
+	// TextCharacters How many characters of a chat message's text the counterparty hook reads.
+	TextCharacters int `json:"text_characters"`
+}
+
+// ComposedExtensionChatHooksReads defines model for ComposedExtensionChatHooks.Reads.
+type ComposedExtensionChatHooksReads string
 
 // ComposedExtensionMailHooks The unit's mail-capture hooks and what of each captured mail they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider.
 type ComposedExtensionMailHooks struct {
@@ -54586,6 +54816,12 @@ type DeclaredExtensionSettingKind string
 
 // DeclineActivityDealRequest defines model for DeclineActivityDealRequest.
 type DeclineActivityDealRequest struct {
+	// Conversation With `deal_id`, the whole conversation of the message is not about the deal. Every
+	// message of it is declined there, a later reply is not filed on the deal by an automatic
+	// pass, and the caller's open question about who may read the conversation closes. Needs
+	// `deal_id`.
+	Conversation *bool `json:"conversation,omitempty"`
+
 	// DealId The deal the message is not about. Leave it out to answer "none of them".
 	DealId *openapi_types.UUID `json:"deal_id,omitempty"`
 }
@@ -55528,8 +55764,9 @@ type EmailPresentation struct {
 	Lifecycle EmailPresentationLifecycle `json:"lifecycle"`
 
 	// Links What the message is filed against, named for a reader.
-	Links      []ActivityLink `json:"links"`
-	OccurredAt time.Time      `json:"occurred_at"`
+	Links         []ActivityLink `json:"links"`
+	MailAttention *MailAttention `json:"mail_attention,omitempty"`
+	OccurredAt    time.Time      `json:"occurred_at"`
 
 	// OccurredPrecision How to read `occurred_at`. `day` means only its date is known, its UTC date, so a client draws no time.
 	OccurredPrecision OccurredPrecision `json:"occurred_precision"`
@@ -58316,10 +58553,16 @@ type HomeDealRow struct {
 	} `json:"company,omitempty"`
 	Contact *HomeDealContact `json:"contact,omitempty"`
 
-	// CountsForToday True for the reader’s own deal with a next action and either no contact or a permitted contact channel.
-	CountsForToday bool               `json:"counts_for_today"`
-	Due            *HomeDealDue       `json:"due,omitempty"`
-	Id             openapi_types.UUID `json:"id"`
+	// CountsForToday True for a private check assigned to the reader or a next action on their own deal with no contact or a permitted channel.
+	CountsForToday bool         `json:"counts_for_today"`
+	Due            *HomeDealDue `json:"due,omitempty"`
+
+	// ExpectedCloseDate Confirmed forecast only. A task deadline is separate.
+	ExpectedCloseDate *openapi_types.Date `json:"expected_close_date,omitempty"`
+
+	// ExpectedClosePast Whether the confirmed close day has passed for the deal owner. Omitted without a visible confirmed date.
+	ExpectedClosePast *bool              `json:"expected_close_past,omitempty"`
+	Id                openapi_types.UUID `json:"id"`
 
 	// MailCoveragePartial True when mail capture of this deal is partial, which is never read as silence of the buyer.
 	MailCoveragePartial bool `json:"mail_coverage_partial"`
@@ -58335,6 +58578,9 @@ type HomeDealRow struct {
 
 	// PauseEndsAt The end of an active pause on the deal.
 	PauseEndsAt *time.Time `json:"pause_ends_at,omitempty"`
+
+	// PrivateCheck The seller has an internal check even if the buyer is waiting.
+	PrivateCheck *bool `json:"private_check,omitempty"`
 
 	// Rank The place of this row in the order of the whole list, from 0.
 	Rank int `json:"rank" minimum:"0"`
@@ -58435,6 +58681,9 @@ type HomeDealSource struct {
 
 	// TaskAssignee Visible name of the team member assigned the cited open task.
 	TaskAssignee *string `json:"task_assignee,omitempty"`
+
+	// TaskAssigneeId Visible team member assigned the cited open task.
+	TaskAssigneeId *openapi_types.UUID `json:"task_assignee_id,omitempty"`
 
 	// TaskTitle Subject of the cited open task when the reader may see it.
 	TaskTitle *string `json:"task_title,omitempty"`
@@ -58572,8 +58821,7 @@ type HomeDecision struct {
 // HomeDecisionAction defines model for HomeDecision.Action.
 type HomeDecisionAction string
 
-// HomeDone What Margince did for the reader: the changes to the reader's own deals first, every
-// other change as one count.
+// HomeDone What Margince changed on open deals and the other deal receipts in the reader's history.
 type HomeDone struct {
 	// AsOf The instant this answer was read.
 	AsOf time.Time `json:"as_of"`
@@ -58589,6 +58837,9 @@ type HomeDone struct {
 
 	// Maintenance The changes in the window that are not on a deal entry above, as one number.
 	Maintenance HomeDoneMaintenance `json:"maintenance"`
+
+	// OtherDealChanges Deal receipts outside the open bundles. The maintenance count includes these for older clients.
+	OtherDealChanges *[]Receipt `json:"other_deal_changes,omitempty"`
 
 	// Since Where the window of completed changes starts: the reader's last brief, or the last day.
 	Since time.Time `json:"since"`
@@ -58748,6 +58999,9 @@ type HomeLeads struct {
 	// Folded The leads with no action due today. Absent when there are none.
 	Folded *HomeLeadsFolded `json:"folded,omitempty"`
 
+	// Prospects Optional leads to revisit on a quiet day. Already counted in folded or dormant_count, never due work.
+	Prospects *[]HomeQuietLead `json:"prospects,omitempty"`
+
 	// Rows Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score.
 	Rows []HomeLeadRow `json:"rows"`
 
@@ -58760,6 +59014,9 @@ type HomeLeads struct {
 // HomeLeadsFolded defines model for HomeLeadsFolded.
 type HomeLeadsFolded struct {
 	Count int `json:"count" minimum:"1"`
+
+	// Entries Recent leads with no action due. The full count can exceed the number shown.
+	Entries *[]HomeQuietLead `json:"entries,omitempty"`
 
 	// NextDueAt The earliest open task among them. Null when none has one.
 	NextDueAt *time.Time `json:"next_due_at,omitempty"`
@@ -58793,6 +59050,35 @@ type HomeMilestoneKind string
 
 // HomeMilestoneRecordType defines model for HomeMilestone.RecordType.
 type HomeMilestoneRecordType string
+
+// HomeQuietLead defines model for HomeQuietLead.
+type HomeQuietLead struct {
+	// ActivityYear Year of the last recorded activity in the reader’s time zone.
+	ActivityYear     *int    `json:"activity_year,omitempty"`
+	AssessmentReason *string `json:"assessment_reason,omitempty"`
+
+	// AssessmentStatus Current evidence about this open lead. Its workflow stage is independent.
+	AssessmentStatus *LeadAssessmentStatus `json:"assessment_status,omitempty"`
+	Company          *string               `json:"company,omitempty"`
+	Id               openapi_types.UUID    `json:"id"`
+
+	// LeadIntent The direction and purpose of a lead conversation according to the current reader’s review.
+	LeadIntent *LeadIntent `json:"lead_intent,omitempty"`
+	Name       string      `json:"name"`
+
+	// Preview Eligible for the quiet lead preview based on recent sales evidence.
+	Preview *bool `json:"preview,omitempty"`
+	Score   int   `json:"score"`
+
+	// SharedEmailAt A recent human email addressed to this lead by someone else. Context only, never a reply.
+	SharedEmailAt *time.Time `json:"shared_email_at,omitempty"`
+
+	// SharedEmailPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	SharedEmailPrecision *OccurredPrecision `json:"shared_email_precision,omitempty"`
+
+	// Title Recorded job title for a prospect.
+	Title *string `json:"title,omitempty"`
+}
 
 // HomeRepairCounts defines model for HomeRepairCounts.
 type HomeRepairCounts struct {
@@ -63601,6 +63887,32 @@ type MagicUndo struct {
 	// Version The record's current version, sent as the restore's `If-Match`. Present exactly when `undoable` is true.
 	Version *int64 `json:"version,omitempty"`
 }
+
+// MailAttention defines model for MailAttention.
+type MailAttention struct {
+	CanCorrect bool                  `json:"can_correct"`
+	Category   MailAttentionCategory `json:"category"`
+
+	// Digest Opaque evidence revision for this reader.
+	Digest   string              `json:"digest"`
+	Fresh    bool                `json:"fresh"`
+	Origin   MailAttentionOrigin `json:"origin"`
+	Promises int                 `json:"promises" maximum:"16" minimum:"0"`
+	Reason   MailAttentionReason `json:"reason"`
+	Requests int                 `json:"requests" maximum:"16" minimum:"0"`
+
+	// Version The reader's current decision version.
+	Version int64 `json:"version" minimum:"0"`
+}
+
+// MailAttentionCategory defines model for MailAttention.Category.
+type MailAttentionCategory string
+
+// MailAttentionOrigin defines model for MailAttention.Origin.
+type MailAttentionOrigin string
+
+// MailAttentionReason defines model for MailAttention.Reason.
+type MailAttentionReason string
 
 // MailCaptureCoverage The calling reader's mail capture for the requested interval. This does
 // not assert that no reply exists. Partial means capture has succeeded but
@@ -74473,6 +74785,20 @@ type SetLeadManualSignalRequest struct {
 	SignalKind LeadManualSignalKind `json:"signal_kind"`
 }
 
+// SetMailAttentionRequest defines model for SetMailAttentionRequest.
+type SetMailAttentionRequest struct {
+	Category SetMailAttentionRequestCategory `json:"category"`
+
+	// Digest Opaque evidence revision for this reader.
+	Digest string `json:"digest"`
+
+	// Version The reader's current decision version.
+	Version int64 `json:"version" minimum:"0"`
+}
+
+// SetMailAttentionRequestCategory defines model for SetMailAttentionRequest.Category.
+type SetMailAttentionRequestCategory string
+
 // SetMailHistoryBaselineRequest The date one mailbox's automatic commitment suggestions start from.
 type SetMailHistoryBaselineRequest struct {
 	// Date The first local day that suggests automatic commitments. Null clears the baseline.
@@ -76953,7 +77279,13 @@ type UpdateActivityRequest struct {
 	// AiAssisted True marks the activity's words as AI-assisted, when a model rewrote the subject or body this patch writes. The mark stays once set, so false and absent change nothing. Only a human sets it: an agent or a connector is refused with 422 on `ai_assisted`.
 	AiAssisted *bool               `json:"ai_assisted,omitempty"`
 	AssigneeId *openapi_types.UUID `json:"assignee_id,omitempty"`
-	Body       *string             `json:"body,omitempty"`
+
+	// AttendeeContactIds Meeting or call logged by hand: the whole new list of contacts who took part. Each added contact is linked to the activity and recorded as a participant, so the entry shows in their History and their company's. A contact left out is unlinked and removed as a participant, but only if you may see it; a contact you may not see stays. A list that is not sent changes nothing. A change that would leave the activity filed under no record returns `422 code: would_leave_unfiled`. A meeting or call that a calendar captured or manages returns `422 code: calendar_managed`. Any other kind returns `422 code: field_not_valid_for_kind`, and more than 25 ids return `422 code: too_many_attendees`.
+	AttendeeContactIds *[]openapi_types.UUID `json:"attendee_contact_ids,omitempty"`
+
+	// AttendeeUserIds Meeting or call logged by hand: the whole new list of colleagues who attended besides the one who logged it, who always stays. A colleague who is added must be an active member of your company (`422 code: not_a_colleague` otherwise); one who has left stays listed until a list leaves them out. A list that is not sent changes nothing, and an empty list removes every attending colleague. The refusals of `attendee_contact_ids` apply here too.
+	AttendeeUserIds *[]openapi_types.UUID `json:"attendee_user_ids,omitempty"`
+	Body            *string               `json:"body,omitempty"`
 
 	// CallOutcome How a call ended: reached, not_reached (nobody answered), voicemail (left a voicemail), call_back_later (asked to be called back), put_through (passed to someone else who took it). Call only, optional. Only reached and put_through, or no outcome, count as contact. Sets or changes the outcome; a null removes it, and the call counts as contact again.
 	CallOutcome *UpdateActivityRequestCallOutcome `json:"call_outcome,omitempty"`
@@ -93199,6 +93531,9 @@ type AssignWebsiteInquiryJSONRequestBody = WebsiteInquiryAssignmentRequest
 // PreviewWebsiteInquiryAssignmentJSONRequestBody defines body for PreviewWebsiteInquiryAssignment for application/json ContentType.
 type PreviewWebsiteInquiryAssignmentJSONRequestBody = WebsiteInquiryAssignmentRequest
 
+// SetMailAttentionJSONRequestBody defines body for SetMailAttention for application/json ContentType.
+type SetMailAttentionJSONRequestBody = SetMailAttentionRequest
+
 // RequestMailShareJSONRequestBody defines body for RequestMailShare for application/json ContentType.
 type RequestMailShareJSONRequestBody = MailShareRequestInput
 
@@ -95035,6 +95370,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "guests_left_out")
 	}
 
+	if raw, found := object["held_conversation_answers"]; found {
+		err = json.Unmarshal(raw, &a.HeldConversationAnswers)
+		if err != nil {
+			return fmt.Errorf("error reading 'held_conversation_answers': %w", err)
+		}
+		delete(object, "held_conversation_answers")
+	}
+
 	if raw, found := object["host_user_id"]; found {
 		err = json.Unmarshal(raw, &a.HostUserId)
 		if err != nil {
@@ -95647,6 +95990,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["guests_left_out"], err = json.Marshal(a.GuestsLeftOut)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'guests_left_out': %w", err)
+		}
+	}
+
+	if a.HeldConversationAnswers != nil {
+		object["held_conversation_answers"], err = json.Marshal(a.HeldConversationAnswers)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'held_conversation_answers': %w", err)
 		}
 	}
 
@@ -106450,6 +106800,22 @@ func (a *UpdateActivityRequest) UnmarshalJSON(b []byte) error {
 		delete(object, "assignee_id")
 	}
 
+	if raw, found := object["attendee_contact_ids"]; found {
+		err = json.Unmarshal(raw, &a.AttendeeContactIds)
+		if err != nil {
+			return fmt.Errorf("error reading 'attendee_contact_ids': %w", err)
+		}
+		delete(object, "attendee_contact_ids")
+	}
+
+	if raw, found := object["attendee_user_ids"]; found {
+		err = json.Unmarshal(raw, &a.AttendeeUserIds)
+		if err != nil {
+			return fmt.Errorf("error reading 'attendee_user_ids': %w", err)
+		}
+		delete(object, "attendee_user_ids")
+	}
+
 	if raw, found := object["body"]; found {
 		err = json.Unmarshal(raw, &a.Body)
 		if err != nil {
@@ -106624,6 +106990,20 @@ func (a UpdateActivityRequest) MarshalJSON() ([]byte, error) {
 		object["assignee_id"], err = json.Marshal(a.AssigneeId)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'assignee_id': %w", err)
+		}
+	}
+
+	if a.AttendeeContactIds != nil {
+		object["attendee_contact_ids"], err = json.Marshal(a.AttendeeContactIds)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'attendee_contact_ids': %w", err)
+		}
+	}
+
+	if a.AttendeeUserIds != nil {
+		object["attendee_user_ids"], err = json.Marshal(a.AttendeeUserIds)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'attendee_user_ids': %w", err)
 		}
 	}
 
@@ -109218,6 +109598,9 @@ type ServerInterface interface {
 	// Show the inquiry task and record ownership before taking or assigning it.
 	// (POST /activities/{id}/inquiry-assignment/preview)
 	PreviewWebsiteInquiryAssignment(w http.ResponseWriter, r *http.Request, id Id)
+	// Correct the importing reader's private attention category for one email.
+	// (PUT /activities/{id}/mail-attention)
+	SetMailAttention(w http.ResponseWriter, r *http.Request, id Id)
 	// Take the caller's request for this email's conversation back.
 	// (DELETE /activities/{id}/mail-share-request)
 	WithdrawMailShareRequest(w http.ResponseWriter, r *http.Request, id Id)
@@ -113058,6 +113441,12 @@ func (_ Unimplemented) AssignWebsiteInquiry(w http.ResponseWriter, r *http.Reque
 // Show the inquiry task and record ownership before taking or assigning it.
 // (POST /activities/{id}/inquiry-assignment/preview)
 func (_ Unimplemented) PreviewWebsiteInquiryAssignment(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Correct the importing reader's private attention category for one email.
+// (PUT /activities/{id}/mail-attention)
+func (_ Unimplemented) SetMailAttention(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -121839,6 +122228,40 @@ func (siw *ServerInterfaceWrapper) PreviewWebsiteInquiryAssignment(w http.Respon
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewWebsiteInquiryAssignment(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetMailAttention operation middleware
+func (siw *ServerInterfaceWrapper) SetMailAttention(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetMailAttention(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -175497,6 +175920,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/activities/{id}/inquiry-assignment/preview", wrapper.PreviewWebsiteInquiryAssignment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/activities/{id}/mail-attention", wrapper.SetMailAttention)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/activities/{id}/mail-share-request", wrapper.WithdrawMailShareRequest)

@@ -28,15 +28,15 @@ import (
 
 func TestLeadScoreRecomputesFromLinkedActivities(t *testing.T) {
 	t.Parallel()
-	e := SetupSearch(t)
+	e := setupTeams(t)
 	engine := compose.NewWorkflowEngine(e.DB())
 	ctx := e.AsFullUser()
 
 	// A working lead with a decision-maker title from a high-intent
 	// origin: fit = 15 + 8 = 23. Inserted with score 0 so the
 	// recompute demonstrably rebuilds fit AND behavior.
-	leadID := e.SeedID(t, `INSERT INTO lead (id, full_name, title, status, source, origin, score, captured_by)
-	                     VALUES ($1, 'Vera VP', 'VP Sales', 'contacted', 'inbound', 'website', 0, 'human:x')`)
+	leadID := e.SeedID(t, `INSERT INTO lead (id, full_name, email, title, status, source, origin, score, captured_by)
+	                     VALUES ($1, 'Vera VP', 'vera@buyer.example', 'VP Sales', 'contacted', 'inbound', 'website', 0, 'human:x')`)
 
 	// An inbound email linked to the lead = one fresh reply (+25).
 	subject := "Re: your offer"
@@ -45,8 +45,10 @@ func TestLeadScoreRecomputesFromLinkedActivities(t *testing.T) {
 	store := activities.NewStore(e.DB())
 	reply, _, err := store.LogActivity(ctx, activities.LogActivityInput{
 		Kind: "email", Subject: &subject, Direction: &direction, OccurredAt: &occurred,
-		Links:  []activities.ActivityLinkInput{{EntityType: "lead", EntityID: leadID}},
-		Source: "manual",
+		// A reply scores only when its sender is the lead.
+		CounterpartyEmail: "vera@buyer.example",
+		Links:             []activities.ActivityLinkInput{{EntityType: "lead", EntityID: leadID}},
+		Source:            "manual",
 	})
 	if err != nil {
 		t.Fatalf("logging the lead-linked reply: %v", err)
@@ -123,7 +125,7 @@ func dispatchActivityCaptured(t *testing.T, engine *automation.WorkflowEngine, w
 }
 
 // currentLeadScore reads the lead's score through the owner connection.
-func currentLeadScore(t *testing.T, e *SearchEnv, leadID ids.UUID) int {
+func currentLeadScore(t *testing.T, e *teamEnv, leadID ids.UUID) int {
 	t.Helper()
 	var score int
 	if err := e.Owner.QueryRow(context.Background(),
@@ -136,7 +138,7 @@ func currentLeadScore(t *testing.T, e *SearchEnv, leadID ids.UUID) int {
 // assertRecomputeRanExactlyOnce checks a redelivered event applied
 // nothing twice: one workflow run row and exactly one audited lead
 // score update.
-func assertRecomputeRanExactlyOnce(t *testing.T, e *SearchEnv) {
+func assertRecomputeRanExactlyOnce(t *testing.T, e *teamEnv) {
 	t.Helper()
 	var runs, audits int
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

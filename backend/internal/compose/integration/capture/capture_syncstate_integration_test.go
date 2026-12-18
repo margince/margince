@@ -18,7 +18,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -65,7 +65,7 @@ type syncStateRow struct {
 	class    *string
 }
 
-func readSyncState(t *testing.T, e *integration.SearchEnv, connID ids.UUID) (string, syncStateRow) {
+func readSyncState(t *testing.T, e *testworkspace.TwoTeams, connID ids.UUID) (string, syncStateRow) {
 	t.Helper()
 	var status string
 	var row syncStateRow
@@ -87,7 +87,7 @@ func readSyncState(t *testing.T, e *integration.SearchEnv, connID ids.UUID) (str
 
 func TestSyncFailureNeverKillsAConnection(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	moody := &moodyConnector{name: "gmail"}
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
 	registry.Register(moody)
@@ -224,7 +224,7 @@ func TestSyncFailureNeverKillsAConnection(t *testing.T) {
 }
 
 // forceDue moves the connection's pacing clock into the past.
-func forceDue(t *testing.T, e *integration.SearchEnv, connID ids.UUID) {
+func forceDue(t *testing.T, e *testworkspace.TwoTeams, connID ids.UUID) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(),

@@ -13,6 +13,7 @@ import { formatSizeBand } from "../../components/companylookups";
 import { EntityRef, useEntityName } from "../../components/entityref";
 import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { WithheldCell } from "../../design-system/listtable";
 import type {
   DetailRow,
   DetailSection,
@@ -115,18 +116,27 @@ function LinkCompanyOffer({
 // draws. The link reads the company's own name, which a rename there may have
 // moved away from what the lead typed. A company the reader may not see reads
 // as if the lead were not linked, which is what the Company sort orders by.
-// Without company read the name is not even asked for.
+// Without company read the name is not even asked for. `markWithheld` is for a
+// table cell, where such a company with no typed name draws the withheld mark.
 export function LeadCompanyName({
   lead,
   asText = false,
-}: Readonly<{ lead: Lead; asText?: boolean }>): ReactNode {
+  markWithheld = false,
+}: Readonly<{
+  lead: Lead;
+  asText?: boolean;
+  markWithheld?: boolean;
+}>): ReactNode {
   const companyId = useCan("company", "read") ? lead.company_id : null;
   const linked = useEntityName("company", companyId);
   if (companyId && !linked.absent) {
     return <EntityRef kind="company" id={companyId} asText={asText} />;
   }
   const name = lead.company_name?.trim();
-  return name ? <span>{name}</span> : null;
+  if (name) {
+    return <span>{name}</span>;
+  }
+  return lead.company_id && markWithheld ? <WithheldCell /> : null;
 }
 
 // The name a figure prints for the lead's company. A linked company's own name
@@ -203,7 +213,7 @@ export function useLeadCompanyFactsSection(
     rows.push({
       key: "company_size",
       term: t("lead.companySize"),
-      value: formatSizeBand(t, facts.size_band),
+      value: formatSizeBand(t, facts.size_band, locale),
     });
   }
   if (rows.length === 0) {

@@ -54,7 +54,7 @@ function Drawer() {
         entries={entries}
         selectedKey={key}
         onPick={(e) => setKey(e.key)}
-        now={NOW}
+        lane="story:home-drawer"
       />
       <section className="home-focus">
         {entry && (
@@ -74,6 +74,26 @@ function Drawer() {
 }
 
 export const QueueAndFocus: Story = { render: () => <Drawer /> };
+
+const waiting = dealRow("w", "waiting", {
+  name: "Studio retainer",
+  company: { id: "co-w", name: "Pinecrest Media" },
+  counts_for_today: false,
+});
+
+/** The Waiting list: a deal in Waiting says so where a deadline would stand. */
+export const WaitingRows: Story = {
+  render: () => (
+    <div className="home-drawer">
+      <HomeQueueList
+        entries={[{ key: "deal:w", kind: "deal", deal: waiting }]}
+        selectedKey="deal:w"
+        onPick={() => {}}
+        lane="story:home-drawer-waiting"
+      />
+    </div>
+  ),
+};
 
 const pilot = dealRow("a", "act_now", {
   name: "Pilot rollout",

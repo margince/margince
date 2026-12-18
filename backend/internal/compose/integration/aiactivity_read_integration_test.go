@@ -405,3 +405,43 @@ func TestTheLiveTotalLeavesOutARunPastItsLease(t *testing.T) {
 		t.Fatalf("unfiltered live total = %d, want 0: the stalled row is listed, not counted", every.LiveTotal)
 	}
 }
+
+func TestHomeReviewRecoverySurvivesTheRecentActivityLimit(t *testing.T) {
+	t.Parallel()
+	f := newReadingFixture(t)
+	store := aiactivity.NewStore(f.env.DB())
+	at := f.midnight(t)
+	settle := func(user ids.UUID, kind, state string) {
+		t.Helper()
+		at = at.Add(time.Minute)
+		applied, err := store.ApplyStateChange(t.Context(), aiactivity.Change{
+			Source: "agent_runner", OccurrenceKey: ids.NewV7().String(), Kind: kind, Attempt: 1,
+			ActorScope: aiactivity.ScopePersonal, ActorUserID: user, State: state,
+			QueuedAt: at, StartedAt: &at, FinishedAt: &at,
+		})
+		if err != nil || !applied {
+			t.Fatalf("settling %s: applied=%t err=%v", kind, applied, err)
+		}
+	}
+	user := f.env.AdminUser
+	settle(user, "home_review", "failed")
+	settle(f.env.Rep1, "home_review", "done")
+	assertRecovery := func(want bool) {
+		t.Helper()
+		faults := f.feed(t, user).Faults
+		if len(faults) != 1 || faults[0].Recovered == nil || *faults[0].Recovered != want {
+			t.Fatalf("want recovery %t, got %+v", want, faults)
+		}
+	}
+	assertRecovery(false)
+	settle(user, "home_review", "done")
+	for range 11 {
+		settle(user, "summarize", "done")
+	}
+	assertRecovery(true)
+	settle(user, "home_review", "failed")
+	faults := f.feed(t, user).Faults
+	if len(faults) != 2 || faults[0].Recovered == nil || *faults[0].Recovered {
+		t.Fatal("new failure hidden after recovery")
+	}
+}

@@ -8,7 +8,7 @@ package capture
 import (
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 )
 
 const (
@@ -35,14 +35,14 @@ func driveFile(id, title string) map[string]any {
 	}
 }
 
-func notesRows(t *testing.T, e *integration.SearchEnv, meetingID string) int {
+func notesRows(t *testing.T, e *testworkspace.TwoTeams, meetingID string) int {
 	t.Helper()
 	return countRows(t, e, `SELECT count(*) FROM attachment WHERE entity_type = 'activity' AND entity_id = '`+
 		meetingID+`' AND category = 'link'`)
 }
 
 // meetingUpdates counts the activity.updated events announced for one meeting.
-func meetingUpdates(t *testing.T, e *integration.SearchEnv, meetingID string) int {
+func meetingUpdates(t *testing.T, e *testworkspace.TwoTeams, meetingID string) int {
 	t.Helper()
 	return countRows(t, e, `SELECT count(*) FROM event_outbox
 		WHERE envelope->>'type' = 'activity.updated' AND envelope->'entity'->>'id' = '`+meetingID+`'`)

@@ -391,7 +391,7 @@ it("says nothing for a settled list with no rows and no order", () => {
   render(<TallyLine total={0} unit="deals" />);
   expect(document.body).toHaveTextContent(/^$/);
   cleanup();
-  render(<TallyLine total={0} unit="deals" sortedBy="Name" />);
+  render(<TallyLine total={0} unit="deals" order={{ column: "Name" }} />);
   expect(document.body).toHaveTextContent("Sorted by Name");
 });
 
@@ -399,7 +399,12 @@ it("names what the counted rows belong to, before the order", () => {
   render(
     <ListSurface
       count={
-        <TallyLine total={2} unit="deals" scope="Sales" sortedBy="Value" />
+        <TallyLine
+          total={2}
+          unit="deals"
+          scope="Sales"
+          order={{ column: "Value" }}
+        />
       }
     >
       <p>rows</p>

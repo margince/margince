@@ -1,0 +1,188 @@
+<!-- describes: backend/internal/compose/mailworker.go backend/internal/compose/mailroute.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
+# How Margince assesses email for one reader
+
+A salary negotiation can deserve a reply and still belong to its participants. An invitation
+can be safe to share and useless in the reader's queue. Margince therefore answers three questions
+separately. Who can see the evidence? Does this reader need the message? Who owes a reply or a delivery now?
+
+## Follow one message
+
+1. Capture records one import per mailbox. For classified mail the revision check keeps an
+   unfamiliar message pending even after an ordinary exchange with the same sender. The claim
+   binds the body, subject, participants and document revisions. The writer checks again under
+   lock. Missing or changed evidence cannot open the message. A second importing seat can still
+   limit access. The existing audience calculation, private-contact retraction and visibility
+   checks apply. The owner category grants no access to any downstream reader.
+2. The owner pass takes the importing colleague's current grants. It checks content visibility
+   before reading. A verified address must cover the relevant mailbox and time. A copied reader,
+   a list or a shared sender supplies no direct assignment. Earlier visible mail can explain
+   “Approved.” Subsequent mail can withdraw a suggestion and cannot explain an earlier choice.
+3. An exact file notice from a machine becomes automation. Add “Can you check the amounts?”
+   and the reader sees work. Quoted history cannot create a promise. A direct request needs an
+   exact authored clause and supporting evidence. The same text in a copy or a conditional offer
+   cannot produce a reminder. Missing evidence stays unresolved.
+4. The writer compares the import, source, participants, prior context, owner changes and document
+   revisions again. A late answer loses to a correction. A clear records the owner's decision to
+   remove the category. Repeating a machine result leaves the version alone. A new owner receives
+   no other reader's result.
+5. A reader can correct a category in the email drawer. A correction that sets aside a message
+   leaves it available in the hidden waiting list. Mark it as work or clear the correction to
+   undo it. An accepted request remains visible. The tool and drawer call the same writer.
+   Capture still owns its label and sentiment. Existing request and commitment writers keep
+   their settlement, renewal and duplicate checks. Suggestions create no tasks.
+
+## Control the pass
+
+All four switches start off. See [configuration](../reference/configuration.md) for their values.
+Keep them off during offline evaluation. Apply the same configuration to every participating process.
+
+| Switch | Effect when enabled |
+| --- | --- |
+| `MARGINCE_CAPTURE_CHECK_MAIL_REVISIONS` | Check new classified mail individually before accepting an earlier clearance. |
+| `MARGINCE_CAPTURE_QUEUE_MAIL` | Mark new seat imports for local assessment and drain them after capture classification. |
+| `MARGINCE_ACTIVITIES_MAIL_ATTENTION` | Show private categories and accept corrections. Only human choices and exact machine notices can hide waiting rows. |
+| `MARGINCE_ACTIVITIES_MAIL_SUGGESTIONS` | Show current proposals in the private category view. |
+
+The capture worker takes up to 32 imports per pass. It gives recent mail priority, then orders
+by turn within each mailbox and due time. It handles one message at a time and pauses when
+pool use reaches four fifths. A five-minute lease returns unfinished work after interruption.
+An unanswered item waits five minutes to a day
+before another pass. Include these returns in capacity planning. Deleting an import
+removes that reader’s assessment with it. Reconnecting cannot restore that choice.
+A completed assessment survives a lost acknowledgement. The next pass reuses it. Watch the
+result, queue age and processing time in the mail assessment log. No subject, address or
+activity identifier is needed to aggregate these measures.
+
+Disable queuing to stop taking new work. Let the current pass finish. Re-enable it to resume
+pending leases. Disable suggestions and attention to return to the existing readers while
+keeping corrections. Leave revision checks in force when rolling back the category view.
+[Historical decisions](mail-assessment-history.md) have a separate review.
+
+## Reproduce the comparison
+
+From `backend`, run the following commands with synthetic inputs.
+
+```sh
+go test ./internal/compose -run '^TestMailAssessmentReplay$' -v
+go test ./internal/compose/maileval...
+go run ./internal/compose/mailevalcmd forecast
+```
+
+The replay uses the capture, owed and confidentiality case runners with scripted replies.
+The [replay fixture](../../backend/internal/compose/mailassessment_replay_test.go) keeps the
+reference separate from one owner correction. Both decision providers receive the same
+scripted votes. Differences in spend reflect the price sheet. The example cannot establish
+which provider understands a message better.
+
+| Six messages | Useful found | Requests | Promises | False actions | Withheld | Owner route calls | Simulated USD |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Independent gold | 3 | 1 | 1 | 0 | 1 | — | — |
+| Margince | 2/3 | 1/1 | 1/1 | 1 | 1/1 | — | Unknown |
+| Decision 2 at 0.75 | 3/3 | 0/1 | 1/1 | 0 | 1/1 | 6 | 0.004414 |
+| Decision 2 at 0.90 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006521 |
+| Decision 2 at 0.95 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 8 | 0.008628 |
+| Jev at 0.75 | 3/3 | 0/1 | 1/1 | 0 | 1/1 | 6 | 0.004298 |
+| Jev at 0.90 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006405 |
+| Jev at 0.95 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 8 | 0.008512 |
+
+Four decision calls use 500 input tokens each. The remaining calls simulate Hydrogen with
+1,000 input tokens, 100 cached and 100 output including 30 reasoning tokens. For the incumbent, a commitment or a request counts as work. Other labels supply no
+owner category and count as abstentions. This proxy cannot measure actual inbox ranking.
+The reference
+leaves one work label open. Margince selects it and abstains on three other work decisions.
+The candidates abstain on the copied message, exclude both notices and cause no false holds
+on five permitted messages. The extra threshold step from 0.75 to 0.90 recovers the salary
+request. Raising it again buys no additional hit here. No spam or marketing denominator
+exists in this example. The restricted result comes from the same privacy path throughout.
+
+### What a reviewer would see
+
+At 0.90 both recorded routes select three messages. They replace a copied request with
+an approval the incumbent missed. The copied request has unknown work value but no
+assignment to the reader. The separate owner correction marks it useful. It changes none
+of the scores below.
+
+| Measure on six messages | Independent gold | Margince proxy | Decision 2 | Jev |
+| --- | ---: | ---: | ---: | ---: |
+| Work precision on judged selections | 3/3 | 2/2 | 3/3 | 3/3 |
+| Work accuracy on resolved labels | 5/5 | 2/5 | 5/5 | 5/5 |
+| Work F1 | 6/6 | 4/5 | 6/6 | 6/6 |
+| Useful permitted messages recovered | 2/2 | 1/2 | 2/2 | 2/2 |
+| Automated notices excluded | 2/2 | 0/2 | 2/2 | 2/2 |
+| Unknown work labels selected | 0/1 | 1/1 | 0/1 | 0/1 |
+| Work labels left open | 1/6 | 3/6 | 1/6 | 1/6 |
+| Request precision | 1/1 | 1/2 | 1/1 | 1/1 |
+| Promise precision | 1/1 | 1/1 | 1/1 | 1/1 |
+| Action abstentions | 0/6 | 0/6 | 1/6 | 1/6 |
+| False reminders per thousand | 0 | 166.7 | 0 | 0 |
+
+Each path withheld the restricted message and falsely held zero of five permitted messages.
+One false reminder among six explains the large scaled rate. None of these six fixtures
+contains duplicate or withdrawn work. The [chronological checks](../../backend/internal/modules/activities/mailobligation_test.go)
+present two distinct promises and one repeated clause. They keep two, reject the duplicate
+and withdraw one after completion. An unread follow-up leaves the request unresolved.
+The drawer withholds suggestions when it cannot establish the later state. A single hit in
+one attempt has a 95 percent Wilson lower bound of about 21 percent. These examples cannot
+justify automated tasks, a change of provider or a claim of improved accuracy on unseen mail.
+
+For an archived evaluation, start with the [sample format](../../backend/internal/compose/mailevalcmd/main_test.go).
+Use opaque keys and evidence digests. Keep source text outside the score file. An explicit
+empty attempt list means no calls. An omitted list or unknown charge leaves spend incomplete.
+
+```sh
+go run ./internal/compose/mailevalcmd seal < sample.json > seal.json
+jq -n --slurpfile s sample.json --slurpfile h seal.json '{Sample:$s[0], Seal:$h[0]}' > panel.json
+go run ./internal/compose/mailevalcmd compare seal.json < panel.json
+go run ./internal/compose/mailevalcmd campaign dev.json historical.json unseen.json < campaign.json
+```
+
+Archive each seal independently under separate write permissions. Replacing both files
+defeats the comparison. The three campaign arguments are those seal files. The `grade`
+command takes one [recorded case](../../backend/internal/compose/certcase_mailattention.go)
+and evaluates the saved votes through the route with no network connection. A campaign has Development, Historical and Unseen panels in
+time order. Keep entire threads in one panel. Require 98 percent per measure on 200 development
+messages before scoring 2,000 at 97 percent. Check a separate unseen period at 98 percent.
+Inspect missing baselines, unknowns, false holds, restricted disclosures and both directions
+of action precision and recall. Missing classes cannot pass. Review Wilson intervals before
+considering a task writer. The offline result cannot switch on a service.
+
+## Budget a proposed route
+
+The worker has no paid binding for owner work. The offline route checks permission on each
+attempt. It uses one question for one message. A contradictory or weak vote can take one
+stronger pass. An invalid answer can use one retry. Each attempt reserves a ceiling before
+dispatch. An unknown bill keeps that reservation. Stop the run and reconcile it before
+starting another. A new process has no evidence of a previous allowance. Update the dated
+[rates](../../backend/internal/modules/ai/pricing.go) and regenerate the forecast when terms change.
+
+The [scenarios](../../backend/internal/compose/maileval/forecast.go) assume 50 seats receiving
+100 messages on each of 22 days. These gross model estimates include a separate privacy
+allowance. The current capture, reply and confidentiality services continue. Count no savings
+until a measured replacement retires calls. At two calls per second and 30 seconds per review,
+human review can take longer than the queue.
+
+| Scenario | Eligible of 110,000 | USD per 1,000 arrivals | USD per 1,000 eligible | Monthly USD | Queue hours | Review hours |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Low | 33,000 | 0.093 | 0.310 | 10.24 | 19.3 | 9.2 |
+| Base | 59,400 | 0.414 | 0.766 | 45.51 | 25.3 | 45.8 |
+| High | 99,000 | 3.335 | 3.705 | 366.81 | 40.1 | 137.5 |
+
+The base case assigns USD 7.128 to decisions, USD 24.737536 to escalation and
+USD 13.6488 to privacy. With the new route offline its additional provider spend is zero.
+For planning, allow 112.64 MB for results and 901.12 MB of reads at 1 and 8 KiB per arrival.
+At 40 checks per pass, 113,740 privacy checks require at least 2,844 passes.
+
+To reconcile the [recorded attempts](../../backend/internal/modules/ai/mailrun_test.go),
+count two calls of 800 fresh input tokens, 200 cached tokens and 100 output tokens each.
+The first exhausts the output limit. The retry succeeds. Including the 70 reasoning tokens
+in each output gives USD 0.003930 for both. A separate decision timeout keeps USD 0.000101
+reserved. Its eventual charge is unknown. Do not add the reservation to billed cost.
+
+At 32 per pass, 110,000 imports need at least 3,438 passes before retries.
+An installation that runs once per minute can take at most 46,080 imports per day.
+Measure actual cadence and backlog before enabling a large import. An unbound decision
+stage leaves unresolved items eligible for another pass. Pause the queue if it falls behind.
+
+Before release require separate approval for the exact task and provider, allowed evidence,
+disclosure risk, recovered work, false tasks, pool capacity and expense. A certification for
+another question supplies no authority. Leave automatic actions and paid owner routing off.

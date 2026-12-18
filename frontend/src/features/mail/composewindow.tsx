@@ -8,6 +8,7 @@ import { useVoiceProfile } from "../../lib/voice-profile";
 import { ChannelDraftNotice, ReadOnlyRecordNotice } from "./compose.notices";
 import { useComposeAccess } from "./composeaccess";
 import {
+  severalContacts,
   useComposeThread,
   useConversationNames,
   windowTitle,
@@ -350,6 +351,7 @@ export function ComposeWindow({
           <div ref={send.fieldsRef} className="compose-window">
             <div className="compose-sheet">
               <ComposeHead
+                group={severalContacts(thread.anchorActivity)}
                 fields={fields}
                 savedDraft={savedDraft}
                 dial={dial}

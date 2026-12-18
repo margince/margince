@@ -48,7 +48,7 @@ func certifyCandidate(ctx context.Context, cfg RunnerConfig, task ai.Task, scena
 ) ([]Record, error) {
 	log.InfoContext(ctx, "aicert: certifying", "task", string(task), "tier", string(c.Tier), "rung", c.Rung,
 		"model", c.Binding.Model, "judge", c.Judge.Model)
-	hooks := &certifyHooks{trace: trace, journal: journal.forTask(task, c.Binding, c.Judge), parallel: cfg.Parallel}
+	hooks := &certifyHooks{trace: trace, journal: journal.forTask(task, c.Binding, c.Judge), parallel: cfg.Parallel, taskThinking: cfg.TaskThinking}
 	rec, err := certifyTask(ctx, task, scenarios.measured, cfg.Census, c.Binding, c.Judge, cfg.recordProfile(), repeats, log, hooks)
 	if err == nil && scenarios.subset {
 		rec, err = mergeIntoCommitted(cfg.RecordDir, rec, scenarios.corpus)

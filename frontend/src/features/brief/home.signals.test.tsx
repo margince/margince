@@ -106,7 +106,9 @@ it("offers all four reasons and no free text", async () => {
 
 it("has no Not right link where the row gives no advice to refuse", async () => {
   await openDrawer(homeDeals([callable({ recommendation_id: null })]));
-  await screen.findByRole("heading", { name: "Deal d1" });
+  await within(await screen.findByRole("dialog")).findByRole("heading", {
+    name: "Deal d1",
+  });
   expect(
     screen.queryByRole("button", { name: en["home.notRight.label"] }),
   ).toBeNull();
@@ -140,7 +142,10 @@ it("says so when the buyer's time zone is not known", async () => {
 
 it("marks advice unchanged where the New mark would sit", async () => {
   await openDrawer(homeDeals([callable({ unchanged_since_brief: true })]));
-  const drawer = await screen.findByRole("heading", { name: "Deal d1" });
+  const drawer = await within(await screen.findByRole("dialog")).findByRole(
+    "heading",
+    { name: "Deal d1" },
+  );
   expect(
     within(drawer.closest(".home-focus") as HTMLElement).getByText(
       en["home.row.unchanged"],
@@ -165,10 +170,20 @@ it("lists the deals to work next outside the counts when no deal needs the selle
   );
   stubApi({ "GET /home/deals": () => jsonResponse(day) });
   render(<BriefScreen />);
-  expect(await screen.findByText(en["home.workNext.title"])).toBeTruthy();
-  expect(screen.getByText("Quiet for weeks.")).toBeTruthy();
+  const drawer = await openWorklistFromFoot();
+  expect(await drawer.findByText(en["home.workNext.title"])).toBeTruthy();
+  expect(drawer.getByText("Quiet for weeks.")).toBeTruthy();
   expect(day.counts.work_through).toBe(0);
 });
+
+/** Opens the Worklist from the paper's foot, which offers it on any day. */
+async function openWorklistFromFoot() {
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole("button", { name: en["daily.end.worklist"] }),
+  );
+  return within(await screen.findByRole("dialog"));
+}
 
 it("lists no work next while a deal needs the seller", async () => {
   const day = homeDeals([callable()], [], {
@@ -189,16 +204,24 @@ it("names a lead's planned retry as the next commitment and does not say all cle
   });
   stubApi({ "GET /home/deals": () => jsonResponse(day) });
   render(<BriefScreen />);
+  const drawer = await openWorklistFromFoot();
   expect(
-    await screen.findByText(/Nothing is due now\. Next: Leads, /),
+    await drawer.findByRole("heading", { name: en["home.drawer.nothingNow"] }),
   ).toBeTruthy();
-  expect(screen.queryByText(en["home.sentence.allClear"])).toBeNull();
+  expect(drawer.getByText(/^Next: Leads, /)).toBeTruthy();
+  expect(screen.queryByText(en["home.drawer.allClear"])).toBeNull();
 });
 
 it("says all clear only when nothing is planned", async () => {
   stubApi({ "GET /home/deals": () => jsonResponse(homeDeals([])) });
   render(<BriefScreen />);
-  expect(await screen.findByText(en["home.sentence.allClear"])).toBeTruthy();
+  expect(
+    (await screen.findByRole("heading", { name: en["daily.clear.title"] })).id,
+  ).toBe("brief-today");
+  const drawer = await openWorklistFromFoot();
+  expect(
+    await drawer.findByRole("heading", { name: en["home.drawer.allClear"] }),
+  ).toBeTruthy();
 });
 
 it("reads Home again and says so when the advice changed under the reader", async () => {

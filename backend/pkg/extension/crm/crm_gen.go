@@ -117,6 +117,27 @@ func (e ActivityDirection) Valid() bool {
 	}
 }
 
+// Defines values for ActivityHeldConversationAnswers.
+const (
+	KeepPrivate  ActivityHeldConversationAnswers = "keep_private"
+	NotAboutDeal ActivityHeldConversationAnswers = "not_about_deal"
+	Share        ActivityHeldConversationAnswers = "share"
+)
+
+// Valid indicates whether the value is a known member of the ActivityHeldConversationAnswers enum.
+func (e ActivityHeldConversationAnswers) Valid() bool {
+	switch e {
+	case KeepPrivate:
+		return true
+	case NotAboutDeal:
+		return true
+	case Share:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActivityInvitationStatus.
 const (
 	ActivityInvitationStatusCanceled       ActivityInvitationStatus = "canceled"
@@ -2129,6 +2150,14 @@ type Activity struct {
 	// GuestsLeftOut Meeting only: how many outside guests of a meeting past the party cap are not listed, because a crowded meeting keeps at most 200 by address. Filled and withheld like `guests`.
 	GuestsLeftOut *int `json:"guests_left_out,omitempty" minimum:"0"`
 
+	// HeldConversationAnswers On an open question to its holder about who may read a conversation filed on a deal, the
+	// answers this caller may give. `share` shares the conversation and `keep_private` keeps it
+	// closed, both through `setThreadAudience`; each needs a mailbox of the caller's own that
+	// imported the conversation. `not_about_deal` is `declineActivityDeal` with `conversation: true`
+	// on `source_activity_id` and the deal the task is filed on; it needs the right to change the deal.
+	// Absent on every other row and for everyone but the holder.
+	HeldConversationAnswers *[]ActivityHeldConversationAnswers `json:"held_conversation_answers,omitempty"`
+
 	// HostUserId Meeting only: the member of this company who held it. It is the one place an activity names your company's side of an exchange: a mail says only which contact it was with, and the mailbox behind it is not on the row. Null on every other kind, and on a meeting nobody was recorded as hosting.
 	HostUserId *string `json:"host_user_id,omitempty"`
 	Id         string  `json:"id"`
@@ -2265,6 +2294,9 @@ type ActivityContentState string
 
 // ActivityDirection inbound/outbound for email/call; null for note/task.
 type ActivityDirection string
+
+// ActivityHeldConversationAnswers defines model for Activity.HeldConversationAnswers.
+type ActivityHeldConversationAnswers string
 
 // ActivityInvitationStatus Calendar delivery state, independent of the recorded meeting outcome. Absent for meetings without a Margince invitation.
 type ActivityInvitationStatus string
@@ -4460,6 +4492,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "guests_left_out")
 	}
 
+	if raw, found := object["held_conversation_answers"]; found {
+		err = json.Unmarshal(raw, &a.HeldConversationAnswers)
+		if err != nil {
+			return fmt.Errorf("error reading 'held_conversation_answers': %w", err)
+		}
+		delete(object, "held_conversation_answers")
+	}
+
 	if raw, found := object["host_user_id"]; found {
 		err = json.Unmarshal(raw, &a.HostUserId)
 		if err != nil {
@@ -5072,6 +5112,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["guests_left_out"], err = json.Marshal(a.GuestsLeftOut)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'guests_left_out': %w", err)
+		}
+	}
+
+	if a.HeldConversationAnswers != nil {
+		object["held_conversation_answers"], err = json.Marshal(a.HeldConversationAnswers)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'held_conversation_answers': %w", err)
 		}
 	}
 

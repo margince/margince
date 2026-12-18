@@ -52,3 +52,12 @@
     animation-duration: 0ms;
   }
 }
+
+/* The tab stop a truncated or detail tip earns is no control, so the browser's
+   square default would show; this is the ring every real control draws. */
+[data-tooltip-stop]:focus-visible {
+  outline: var(--focus-ring-forced);
+  outline-offset: 2px;
+  box-shadow: var(--focus-glow);
+  border-radius: var(--r-sm);
+}
