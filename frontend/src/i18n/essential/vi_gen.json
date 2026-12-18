@@ -2203,6 +2203,7 @@
   "aiTask.name.reader_rendering": "Hiển thị tin nhắn bằng ngôn ngữ của bạn",
   "approval.kind.mail_share": "Chia sẻ cuộc trao đổi email",
   "email.detail.filedUnder": "Xếp vào",
+  "agentJob.mail_assessment": "Xem xét thư riêng",
   "activity.dayHoldsHostSlot": "Cuộc họp này đã được đặt trong lịch, nên cần có giờ chứ không chỉ có ngày.",
   "meeting.attendeesMore_one": "và {count} khách khác",
   "meeting.attendeesMore_other": "và {count} khách khác",

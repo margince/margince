@@ -19546,6 +19546,93 @@ func (e MagicReceiptCutAtLimit) Valid() bool {
 	}
 }
 
+// Defines values for MailAttentionCategory.
+const (
+	MailAttentionCategoryAutomation MailAttentionCategory = "automation"
+	MailAttentionCategoryMarketing  MailAttentionCategory = "marketing"
+	MailAttentionCategoryNoise      MailAttentionCategory = "noise"
+	MailAttentionCategoryPersonal   MailAttentionCategory = "personal"
+	MailAttentionCategorySpam       MailAttentionCategory = "spam"
+	MailAttentionCategoryUnresolved MailAttentionCategory = "unresolved"
+	MailAttentionCategoryWork       MailAttentionCategory = "work"
+)
+
+// Valid indicates whether the value is a known member of the MailAttentionCategory enum.
+func (e MailAttentionCategory) Valid() bool {
+	switch e {
+	case MailAttentionCategoryAutomation:
+		return true
+	case MailAttentionCategoryMarketing:
+		return true
+	case MailAttentionCategoryNoise:
+		return true
+	case MailAttentionCategoryPersonal:
+		return true
+	case MailAttentionCategorySpam:
+		return true
+	case MailAttentionCategoryUnresolved:
+		return true
+	case MailAttentionCategoryWork:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailAttentionOrigin.
+const (
+	MailAttentionOriginDelegate MailAttentionOrigin = "delegate"
+	MailAttentionOriginHuman    MailAttentionOrigin = "human"
+	MailAttentionOriginMachine  MailAttentionOrigin = "machine"
+	MailAttentionOriginUnknown  MailAttentionOrigin = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the MailAttentionOrigin enum.
+func (e MailAttentionOrigin) Valid() bool {
+	switch e {
+	case MailAttentionOriginDelegate:
+		return true
+	case MailAttentionOriginHuman:
+		return true
+	case MailAttentionOriginMachine:
+		return true
+	case MailAttentionOriginUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailAttentionReason.
+const (
+	MailAttentionReasonAcknowledgment MailAttentionReason = "acknowledgment"
+	MailAttentionReasonCleared        MailAttentionReason = "cleared"
+	MailAttentionReasonCorrected      MailAttentionReason = "corrected"
+	MailAttentionReasonDecision       MailAttentionReason = "decision"
+	MailAttentionReasonNotice         MailAttentionReason = "notice"
+	MailAttentionReasonUncertain      MailAttentionReason = "uncertain"
+)
+
+// Valid indicates whether the value is a known member of the MailAttentionReason enum.
+func (e MailAttentionReason) Valid() bool {
+	switch e {
+	case MailAttentionReasonAcknowledgment:
+		return true
+	case MailAttentionReasonCleared:
+		return true
+	case MailAttentionReasonCorrected:
+		return true
+	case MailAttentionReasonDecision:
+		return true
+	case MailAttentionReasonNotice:
+		return true
+	case MailAttentionReasonUncertain:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MailCaptureCoverageChannel.
 const (
 	MailCaptureCoverageChannelEmail MailCaptureCoverageChannel = "email"
@@ -26566,6 +26653,39 @@ func (e SetBlockedDomainRequestAdmission) Valid() bool {
 	case SetBlockedDomainRequestAdmissionAdmitted:
 		return true
 	case SetBlockedDomainRequestAdmissionSuppressed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetMailAttentionRequestCategory.
+const (
+	SetMailAttentionRequestCategoryAutomation SetMailAttentionRequestCategory = "automation"
+	SetMailAttentionRequestCategoryClear      SetMailAttentionRequestCategory = "clear"
+	SetMailAttentionRequestCategoryMarketing  SetMailAttentionRequestCategory = "marketing"
+	SetMailAttentionRequestCategoryNoise      SetMailAttentionRequestCategory = "noise"
+	SetMailAttentionRequestCategoryPersonal   SetMailAttentionRequestCategory = "personal"
+	SetMailAttentionRequestCategorySpam       SetMailAttentionRequestCategory = "spam"
+	SetMailAttentionRequestCategoryWork       SetMailAttentionRequestCategory = "work"
+)
+
+// Valid indicates whether the value is a known member of the SetMailAttentionRequestCategory enum.
+func (e SetMailAttentionRequestCategory) Valid() bool {
+	switch e {
+	case SetMailAttentionRequestCategoryAutomation:
+		return true
+	case SetMailAttentionRequestCategoryClear:
+		return true
+	case SetMailAttentionRequestCategoryMarketing:
+		return true
+	case SetMailAttentionRequestCategoryNoise:
+		return true
+	case SetMailAttentionRequestCategoryPersonal:
+		return true
+	case SetMailAttentionRequestCategorySpam:
+		return true
+	case SetMailAttentionRequestCategoryWork:
 		return true
 	default:
 		return false
@@ -55644,8 +55764,9 @@ type EmailPresentation struct {
 	Lifecycle EmailPresentationLifecycle `json:"lifecycle"`
 
 	// Links What the message is filed against, named for a reader.
-	Links      []ActivityLink `json:"links"`
-	OccurredAt time.Time      `json:"occurred_at"`
+	Links         []ActivityLink `json:"links"`
+	MailAttention *MailAttention `json:"mail_attention,omitempty"`
+	OccurredAt    time.Time      `json:"occurred_at"`
 
 	// OccurredPrecision How to read `occurred_at`. `day` means only its date is known, its UTC date, so a client draws no time.
 	OccurredPrecision OccurredPrecision `json:"occurred_precision"`
@@ -63766,6 +63887,32 @@ type MagicUndo struct {
 	// Version The record's current version, sent as the restore's `If-Match`. Present exactly when `undoable` is true.
 	Version *int64 `json:"version,omitempty"`
 }
+
+// MailAttention defines model for MailAttention.
+type MailAttention struct {
+	CanCorrect bool                  `json:"can_correct"`
+	Category   MailAttentionCategory `json:"category"`
+
+	// Digest Opaque evidence revision for this reader.
+	Digest   string              `json:"digest"`
+	Fresh    bool                `json:"fresh"`
+	Origin   MailAttentionOrigin `json:"origin"`
+	Promises int                 `json:"promises" maximum:"16" minimum:"0"`
+	Reason   MailAttentionReason `json:"reason"`
+	Requests int                 `json:"requests" maximum:"16" minimum:"0"`
+
+	// Version The reader's current decision version.
+	Version int64 `json:"version" minimum:"0"`
+}
+
+// MailAttentionCategory defines model for MailAttention.Category.
+type MailAttentionCategory string
+
+// MailAttentionOrigin defines model for MailAttention.Origin.
+type MailAttentionOrigin string
+
+// MailAttentionReason defines model for MailAttention.Reason.
+type MailAttentionReason string
 
 // MailCaptureCoverage The calling reader's mail capture for the requested interval. This does
 // not assert that no reply exists. Partial means capture has succeeded but
@@ -74637,6 +74784,20 @@ type SetLeadManualSignalRequest struct {
 	// blended into an auto-captured signal (AC-S7a).
 	SignalKind LeadManualSignalKind `json:"signal_kind"`
 }
+
+// SetMailAttentionRequest defines model for SetMailAttentionRequest.
+type SetMailAttentionRequest struct {
+	Category SetMailAttentionRequestCategory `json:"category"`
+
+	// Digest Opaque evidence revision for this reader.
+	Digest string `json:"digest"`
+
+	// Version The reader's current decision version.
+	Version int64 `json:"version" minimum:"0"`
+}
+
+// SetMailAttentionRequestCategory defines model for SetMailAttentionRequest.Category.
+type SetMailAttentionRequestCategory string
 
 // SetMailHistoryBaselineRequest The date one mailbox's automatic commitment suggestions start from.
 type SetMailHistoryBaselineRequest struct {
@@ -93370,6 +93531,9 @@ type AssignWebsiteInquiryJSONRequestBody = WebsiteInquiryAssignmentRequest
 // PreviewWebsiteInquiryAssignmentJSONRequestBody defines body for PreviewWebsiteInquiryAssignment for application/json ContentType.
 type PreviewWebsiteInquiryAssignmentJSONRequestBody = WebsiteInquiryAssignmentRequest
 
+// SetMailAttentionJSONRequestBody defines body for SetMailAttention for application/json ContentType.
+type SetMailAttentionJSONRequestBody = SetMailAttentionRequest
+
 // RequestMailShareJSONRequestBody defines body for RequestMailShare for application/json ContentType.
 type RequestMailShareJSONRequestBody = MailShareRequestInput
 
@@ -109434,6 +109598,9 @@ type ServerInterface interface {
 	// Show the inquiry task and record ownership before taking or assigning it.
 	// (POST /activities/{id}/inquiry-assignment/preview)
 	PreviewWebsiteInquiryAssignment(w http.ResponseWriter, r *http.Request, id Id)
+	// Correct the importing reader's private attention category for one email.
+	// (PUT /activities/{id}/mail-attention)
+	SetMailAttention(w http.ResponseWriter, r *http.Request, id Id)
 	// Take the caller's request for this email's conversation back.
 	// (DELETE /activities/{id}/mail-share-request)
 	WithdrawMailShareRequest(w http.ResponseWriter, r *http.Request, id Id)
@@ -113274,6 +113441,12 @@ func (_ Unimplemented) AssignWebsiteInquiry(w http.ResponseWriter, r *http.Reque
 // Show the inquiry task and record ownership before taking or assigning it.
 // (POST /activities/{id}/inquiry-assignment/preview)
 func (_ Unimplemented) PreviewWebsiteInquiryAssignment(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Correct the importing reader's private attention category for one email.
+// (PUT /activities/{id}/mail-attention)
+func (_ Unimplemented) SetMailAttention(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -122055,6 +122228,40 @@ func (siw *ServerInterfaceWrapper) PreviewWebsiteInquiryAssignment(w http.Respon
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewWebsiteInquiryAssignment(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetMailAttention operation middleware
+func (siw *ServerInterfaceWrapper) SetMailAttention(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetMailAttention(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -175713,6 +175920,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/activities/{id}/inquiry-assignment/preview", wrapper.PreviewWebsiteInquiryAssignment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/activities/{id}/mail-attention", wrapper.SetMailAttention)
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/activities/{id}/mail-share-request", wrapper.WithdrawMailShareRequest)

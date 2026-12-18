@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -189,5 +190,29 @@ func TestAMessageDeliveredByMailboxesOfOneCompanyStaysScoped(t *testing.T) {
 		scopedReceipt(t, f, connection, activity, "first-receipt")
 		scopedReceipt(t, f, second, activity, "second-receipt")
 		expectReceiptEntity(t, f, activity, f.first, 2)
+	})
+}
+
+func TestQueueOnlyNewMailboxReceipts(t *testing.T) {
+	t.Parallel()
+	withMailboxScope(t, func(f mailboxScopeEnv) {
+		connection := entityMailbox(t, f, "reader@example.test")
+		old, fresh := mailboxThread(t, f), mailboxThread(t, f)
+		scopedReceipt(t, f, connection, old, "old")
+		reg, err := config.NewRegistry([]config.Any{QueueMail, RequireMailRevision})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg, err := config.Load(reg, config.Sources{Environ: []string{QueueMail.Env() + "=true", RequireMailRevision.Env() + "=true"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.ctx = config.WithBound(f.ctx, cfg)
+		scopedReceipt(t, f, connection, old, "old")
+		scopedReceipt(t, f, connection, fresh, "new")
+		leases, err := ClaimOwnerMail(f.ctx, f.tx)
+		if err != nil || len(leases) != 1 || leases[0].Activity != fresh || leases[0].Reader != f.seat {
+			t.Fatalf("expected only the new delivery: %d %v", len(leases), err)
+		}
 	})
 }

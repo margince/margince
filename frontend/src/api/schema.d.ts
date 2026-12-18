@@ -6673,6 +6673,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/activities/{id}/mail-attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Correct the importing reader's private attention category for one email.
+         * @description Read mail_attention from the email presentation first. Return its digest and version
+         *     unchanged. Use clear to withdraw a choice and leave the message undecided. A correction
+         *     never changes access, archives mail, creates work or changes another reader's choice.
+         */
+        put: operations["setMailAttention"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/activities/{id}/mail-share-request": {
         parameters: {
             query?: never;
@@ -34271,6 +34296,36 @@ export interface components {
          * @enum {string}
          */
         BodyCompleteness: "complete" | "partial" | "unreadable" | "forwarded" | "unassessed" | "unverifiable";
+        SetMailAttentionRequest: {
+            /** @description Opaque evidence revision for this reader. */
+            digest: string;
+            /**
+             * Format: int64
+             * @description The reader's current decision version.
+             */
+            version: number;
+            /** @enum {string} */
+            category: "work" | "personal" | "automation" | "marketing" | "spam" | "noise" | "clear";
+        };
+        MailAttention: {
+            /** @description Opaque evidence revision for this reader. */
+            digest: string;
+            /**
+             * Format: int64
+             * @description The reader's current decision version.
+             */
+            version: number;
+            /** @enum {string} */
+            category: "work" | "personal" | "automation" | "marketing" | "spam" | "noise" | "unresolved";
+            /** @enum {string} */
+            origin: "machine" | "human" | "delegate" | "unknown";
+            /** @enum {string} */
+            reason: "notice" | "acknowledgment" | "decision" | "uncertain" | "corrected" | "cleared";
+            fresh: boolean;
+            can_correct: boolean;
+            requests: number;
+            promises: number;
+        };
         /**
          * @description One email, composed for reading. The message and its parties come from the activity's
          *     own store; the access block is assembled from the same authority that performs the
@@ -34280,6 +34335,7 @@ export interface components {
          *     no parties, no attachments, no thread, no reason, no member names.
          */
         EmailPresentation: {
+            mail_attention?: components["schemas"]["MailAttention"];
             /** Format: uuid */
             id: string;
             /**
@@ -82655,6 +82711,35 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    setMailAttention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMailAttentionRequest"];
+            };
+        };
+        responses: {
+            /** @description The reader's private decision was recorded. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

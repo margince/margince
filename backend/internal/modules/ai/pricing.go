@@ -299,6 +299,9 @@ func vendorSheetRates(day time.Time) []ModelRate {
 		decideOn(day, providerJev, "jev-latest", 42_000),
 		// Google's Decisions API page, read 2026-11-14: $0.10 per MTok input, output free.
 		decideOn(day, providerGeminiDecision, geminiDecisionModel, 100_000),
+		// Google standard tier, read 2026-12-18, https://aistudio.google.com/docs/pricing. Output includes thinking.
+		decideOn(day, providerGeminiDecision, geminiDecisionTwo, 100_000),
+		rateOn(day, providerGemini, geminiHydrogen, 1_500_000, 7_500_000, 75_000, 0),
 	}
 }
 
