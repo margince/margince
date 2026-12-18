@@ -84,7 +84,7 @@ func followUpAsks(page []crmcontracts.Activity) []followUpAsk {
 		}
 		mail, named := followUpMailOf(task, deal)
 		if named {
-			asks = append(asks, followUpAsk{row: i, followUpThread: followUpThread{mail: mail, deal: deal}})
+			asks = append(asks, followUpAsk{row: i, mail: mail, deal: deal})
 		}
 	}
 	return asks
