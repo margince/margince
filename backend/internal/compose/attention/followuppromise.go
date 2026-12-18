@@ -17,6 +17,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // derivedFrom is the activity a row was read out of: a task's source, or the
@@ -32,24 +33,23 @@ func derivedFrom(row ranked) string {
 	return record.Id.String()
 }
 
-// ownPromise says whether a task row is the reader's own open task derived
-// from an email. The lane holds only live open tasks. So this is the rule
-// readersPromiseSQL (modules/activities/awaitingreply.go) spells for the
-// reminder's end: same email, a task, held by the reader.
-func ownPromise(row ranked, reader ids.UUID) bool {
+// A review can carry a reminder even though finishing it settles no promise.
+func ownFollowUp(row ranked, reader ids.UUID) bool {
 	return row.item.Source == sourceTask && !reader.IsZero() &&
 		row.ownerRef == ownedBy(reader) && derivedFrom(row) != ""
 }
 
-// dueOrder is a task's place in the store's due order: undated last, then by
-// id, as the task lane sorts.
+// A review carries its reminder ahead of other tasks, then due order breaks ties.
 type dueOrder struct {
-	due time.Time
-	id  string
+	review bool
+	due    time.Time
+	id     string
 }
 
 func (a dueOrder) before(b dueOrder) bool {
 	switch {
+	case a.review != b.review:
+		return a.review
 	case a.due.IsZero() != b.due.IsZero():
 		return b.due.IsZero()
 	case !a.due.Equal(b.due):
@@ -59,7 +59,7 @@ func (a dueOrder) before(b dueOrder) bool {
 }
 
 func dueOrderOf(row ranked) dueOrder {
-	return dueOrder{due: row.deadlineAt, id: row.item.Id}
+	return dueOrder{review: isOvernight(row.item.Kind), due: row.deadlineAt, id: row.item.Id}
 }
 
 // foldFollowUpsIntoPromises puts each follow-up reminder onto the reader's
@@ -76,7 +76,7 @@ func foldFollowUpsIntoPromises(rows []ranked, reader ids.UUID) []ranked {
 	promises := map[string]int{}
 	for i, row := range rows {
 		email := derivedFrom(row)
-		if _, waits := reminders[email]; !waits || !ownPromise(row, reader) {
+		if _, waits := reminders[email]; !waits || !ownFollowUp(row, reader) {
 			continue
 		}
 		if at, held := promises[email]; !held || dueOrderOf(row).before(dueOrderOf(rows[at])) {
@@ -199,22 +199,34 @@ func (s *Service) promisesPastTheCap(ctx context.Context, day crmcontracts.Atten
 			task.AssigneeId == nil || ids.UUID(*task.AssigneeId) != reader {
 			continue
 		}
-		order := dueOrder{due: deadlineOf(task.DueAt), id: task.Id}
+		order := dueOrder{review: isOvernight(task.Kind), due: deadlineOf(task.DueAt), id: task.Id}
 		if held, ok := first[record.Id.String()]; !ok || order.before(held) {
 			first[record.Id.String()] = order
 		}
 	}
+	expected := map[ids.UUID]ids.UUID{}
 	var cut []ids.UUID
 	for _, promise := range promises {
-		order := dueOrder{due: deadlineOf(promise.DueAt), id: promise.ID.String()}
+		order := dueOrder{review: promise.Review, due: deadlineOf(promise.DueAt), id: promise.ID.String()}
 		if held, ok := first[promise.Email.String()]; onTheDay[order.id] || ok && held.before(order) {
 			continue
 		}
+		expected[promise.ID] = promise.Email
 		cut = append(cut, promise.ID)
 	}
 	if len(cut) == 0 {
 		return nil, nil
 	}
 	window := TaskWindow{AsOf: day.AsOf, Until: s.backlog.until.AddDate(0, 0, upcomingHorizonDays), Scope: TasksMine, Zone: dayZoneOf(TasksMine, s.backlog.zone)}
-	return s.backlog.tasks.TasksIn(ctx, window, cut)
+	tasks, err := s.backlog.tasks.TasksIn(ctx, window, cut)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(tasks, func(task Task) bool {
+		return task.SourceActivityID == nil || *task.SourceActivityID != expected[task.ID] || task.AssigneeID == nil || *task.AssigneeID != reader
+	}), nil
+}
+
+func isOvernight(kind *string) bool {
+	return kind != nil && *kind == provenance.OvernightReconcileSource
 }

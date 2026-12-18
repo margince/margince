@@ -35,6 +35,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
 	"github.com/margince/margince/backend/internal/shared/ports/baselanguage"
@@ -43,7 +44,7 @@ import (
 // FollowUpReconcileKind is the approvals staging kind the pass surfaces
 // through; its decision grant lives in the approvals module and its
 // confirm effect is injected at the composition root.
-const FollowUpReconcileKind = "deal_follow_up"
+const FollowUpReconcileKind = provenance.FollowUpApprovalKind
 
 const (
 	// reconcileLookback is the interaction window the pass reconciles: a
