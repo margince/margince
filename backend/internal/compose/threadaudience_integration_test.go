@@ -298,8 +298,8 @@ func TestTheThreadAudienceResponseCarriesEveryFieldItPromises(t *testing.T) {
 	}
 }
 
-// One request decides each named thread as the single door would: an owner's
-// threads open, a thread they were not on is skipped and not confirmed, and a
+// One request decides each named thread as the single door would. An owner's
+// threads open. A thread they were not on is skipped and not confirmed, and a
 // key named twice is decided once.
 func TestABatchDecidesEachThreadAndSkipsOnesTheCallerWasNotOn(t *testing.T) {
 	t.Parallel()

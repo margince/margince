@@ -26,8 +26,8 @@ import { StandInCaption } from "./held-threads.standin";
 
 /**
  * The held list one thread at a time: the mail itself, and the two answers.
- * S shares, K keeps private and the right arrow skips, so a backlog of a
- * hundred threads is a hundred key presses rather than a hundred drawers.
+ * S shares, K keeps private and the right arrow skips. A backlog of a
+ * hundred threads is then a hundred key presses, not a hundred drawers.
  *
  * A decided thread leaves at once, before the list's refresh comes back, so
  * the next one is on screen while the server is still writing.
@@ -136,8 +136,8 @@ export function HeldReview({
   );
 }
 
-// The thread under review, read as the mail drawer reads it: on every showing,
-// and kept nowhere, because what the reader may see is the server's answer.
+// The thread under review, read as the mail drawer reads it: on every showing
+// and kept nowhere. What the reader may see is the server's answer.
 function ReviewedThread({ row }: Readonly<{ row: HeldThread }>) {
   const zone = useViewerZone();
   const { locale } = useLocale();

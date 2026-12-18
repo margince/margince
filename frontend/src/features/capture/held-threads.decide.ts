@@ -60,8 +60,8 @@ export function useHeldDecision(): HeldDecide {
   };
 }
 
-// What the batch did, in one sentence: how many it changed, and how many a
-// colleague's own hold kept hidden or the server would not touch.
+// What the batch did, in one sentence. It counts the threads changed, those a
+// colleague's own hold kept hidden, and those the server would not touch.
 function useDecisionReport() {
   const plural = usePlural();
   const { locale } = useLocale();

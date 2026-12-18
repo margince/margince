@@ -30,8 +30,9 @@ import {
   ThreadSubject,
   WhyCell,
 } from "./held-threads.cells";
-// The held list with a box on every row, so a backlog is shared or kept a page
-// at a time instead of one drawer per thread.
+
+// The held list with a box on every row. A backlog is shared or kept a page at
+// a time instead of one drawer per thread.
 export function HeldThreadTable({
   rows,
   decide,

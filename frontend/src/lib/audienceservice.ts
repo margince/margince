@@ -103,7 +103,7 @@ export const THREAD_BATCH_LIMIT = 200;
 /**
  * useThreadAudiences is useThreadAudience over many threads in one request, for
  * a held backlog sorted a page at a time. Each thread is decided on the server
- * exactly as the single write decides it, and the same reads are refreshed.
+ * as the single write decides it, and the same reads are refreshed.
  */
 export function useThreadAudiences(options: { invalidate: () => QueryKey[] }) {
   const queryClient = useQueryClient();

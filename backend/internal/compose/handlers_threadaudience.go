@@ -80,9 +80,9 @@ func (s Server) SetThreadAudiences(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// threadAudienceOutcomeContract spells every field once. A field-by-field copy
-// is how activity_ids reached the wire as null on its first day: the setter
-// filled it, the literal did not name it, and the client invalidated nothing.
+// threadAudienceOutcomeContract spells every field once. A copy per handler
+// can drop a field: the setter fills it, the literal does not name it, and the
+// client then invalidates nothing.
 func threadAudienceOutcomeContract(outcome ThreadAudienceOutcome) crmcontracts.ThreadAudienceOutcome {
 	activityIDs := make([]openapi_types.UUID, 0, len(outcome.ActivityIDs))
 	for _, id := range outcome.ActivityIDs {

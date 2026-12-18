@@ -126,8 +126,8 @@ type ThreadDecisionTarget struct {
 	Seat      ids.UUID
 }
 
-// ThreadBatchOutcome is what a batch reached: an outcome per decided key, in
-// request order, and the keys left alone because the caller may not decide them.
+// ThreadBatchOutcome is what a batch reached. Decided holds an outcome per key
+// in request order; Skipped holds the keys the caller may not decide.
 type ThreadBatchOutcome struct {
 	Decided []DecidedThread
 	Skipped []string
@@ -144,7 +144,7 @@ const MaxThreadBatch = 200
 
 // DecideMany is DecideFor over each target in turn, one transaction each, so a
 // thread that cannot be decided never undoes the others. A not-found thread is
-// skipped exactly as the single decision would refuse it. Any other error stops
+// skipped where the single decision would refuse it. Any other error stops
 // the batch; the threads decided before it stay decided.
 func (s *ThreadAudienceSetter) DecideMany(ctx context.Context, targets []ThreadDecisionTarget, share bool) (ThreadBatchOutcome, error) {
 	if len(targets) == 0 || len(targets) > MaxThreadBatch {

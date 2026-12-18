@@ -41,8 +41,8 @@ export function ArrivedAt({ row }: Readonly<{ row: HeldThread }>) {
 // not reached one yet.
 //
 // Pending is drawn as its own badge rather than as a missing kind. During an
-// outage every new thread is pending, and a column of blanks would read as a
-// classifier that judged nothing rather than one that has not answered.
+// outage every new thread is pending. A column of blanks would read as a
+// classifier that judged nothing, not one that has not answered.
 export function WhyCell({ row }: Readonly<{ row: HeldThread }>) {
   const t = useT();
   const plural = usePlural();
