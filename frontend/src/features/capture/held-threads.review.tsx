@@ -79,24 +79,7 @@ export function HeldReview({
     });
   };
   const onKey = useEffectEvent((event: KeyboardEvent) => {
-    if (
-      event.defaultPrevented ||
-      event.repeat ||
-      event.metaKey ||
-      event.ctrlKey
-    ) {
-      return;
-    }
-    const target = event.target;
-    // A key typed into a field, or into a modal opened over the review (a file
-    // preview), belongs there and answers no thread.
-    const modal = "[aria-modal='true']";
-    const opened = target instanceof Element ? target.closest(modal) : null;
-    if (
-      (target instanceof Element &&
-        target.closest("input, textarea, select, [contenteditable]")) ||
-      (opened !== null && opened !== root.current?.closest(modal))
-    ) {
+    if (keyBelongsElsewhere(event, root.current)) {
       return;
     }
     const key = event.key.toLowerCase();
@@ -221,5 +204,31 @@ function UpNext({ rows }: Readonly<{ rows: readonly HeldThread[] }>) {
         </div>
       ))}
     </section>
+  );
+}
+
+// A held or chorded key answers no thread. Neither does a key typed into a field
+// or into a modal opened over the review, such as a file preview.
+function keyBelongsElsewhere(
+  event: KeyboardEvent,
+  review: Element | null,
+): boolean {
+  if (
+    event.defaultPrevented ||
+    event.repeat ||
+    event.metaKey ||
+    event.ctrlKey
+  ) {
+    return true;
+  }
+  const target = event.target;
+  if (!(target instanceof Element)) {
+    return false;
+  }
+  const modal = "[aria-modal='true']";
+  const opened = target.closest(modal);
+  return (
+    target.closest("input, textarea, select, [contenteditable]") !== null ||
+    (opened !== null && opened !== review?.closest(modal))
   );
 }
