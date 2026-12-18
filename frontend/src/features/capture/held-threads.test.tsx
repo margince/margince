@@ -2,7 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { heldThreadList } from "../../testing/heldthreads.fixtures";
+import {
+  heldThreadList,
+  heldThreadPresentation,
+} from "../../testing/heldthreads.fixtures";
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -112,46 +115,10 @@ async function renderCard(
       // on a body with no access block; what the drawer draws from it is
       // emaildetail's contract, tested there.
       if (key.endsWith("/email-presentation")) {
-        return new Response(
-          JSON.stringify({
-            id: "01a05500-0000-7000-8000-0000000000b1",
-            lifecycle: "delivered",
-            occurred_at: "2026-08-29T15:40:00Z",
-            summary: {
-              activity_id: "01a05500-0000-7000-8000-0000000000b1",
-              occurred_at: "2026-08-29T15:40:00Z",
-              version: 1,
-              subject: "Entwurf Aufhebungsvertrag",
-              display_status: "participants",
-              move: "none",
-              attachment_count: 0,
-            },
-            body: "…",
-            thread_key: "t-legal",
-            from: [],
-            to: [],
-            cc: [],
-            bcc: [],
-            bcc_withheld: false,
-            attachments: [],
-            links: [],
-            thread: { members: [], next_cursor: null },
-            access: {
-              content_state: "available",
-              audience: "participants",
-              selected_members: [],
-              display_status: "participants",
-              can_change: true,
-              change_mode: "thread_contribution",
-              held_by_others: false,
-            },
-            can_reply: false,
-            can_forward: true,
-            can_relink: false,
-            version: 1,
-          }),
-          { status: 200, headers: { "Content-Type": "application/json" } },
-        );
+        return new Response(JSON.stringify(heldThreadPresentation(JUDGED)), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
       }
       if (
         key === "GET /capture/senders" ||
@@ -173,6 +140,12 @@ async function renderCard(
           String(init?.body ?? (await request?.text())),
         );
         batches.push(asked);
+        if (batchFails) {
+          return new Response(JSON.stringify({ title: "Unavailable" }), {
+            status: 503,
+            headers: { "Content-Type": "application/problem+json" },
+          });
+        }
         return new Response(
           JSON.stringify({
             decided: asked.threads.map((thread) => ({
@@ -235,8 +208,12 @@ async function renderCard(
 let batches: Array<{ share: boolean; threads: Array<{ thread_key: string }> }> =
   [];
 
+// When set, the batch write answers with a server failure.
+let batchFails = false;
+
 afterEach(() => {
   batches = [];
+  batchFails = false;
   cleanup();
   vi.unstubAllGlobals();
 });
@@ -380,5 +357,31 @@ describe("sorting many held threads", () => {
       await screen.findByText(en["heldThreads.reviewDone"]),
     ).toBeInTheDocument();
     expect(batches).toHaveLength(1);
+  });
+  it("puts a thread the server did not decide back in front of the review", async () => {
+    batchFails = true;
+    const user = await renderCard([PENDING, JUDGED]);
+    await user.click(
+      await screen.findByRole("button", { name: en["heldThreads.review"] }),
+    );
+    await screen.findByRole("heading", { name: "Angebot Q4" });
+    await user.keyboard("s");
+    await waitFor(() => expect(batches).toHaveLength(1));
+    expect(
+      await screen.findByRole("heading", { name: "Angebot Q4" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("0 sorted")).toBeInTheDocument();
+  });
+  it("names a reason for every held thread, judged or not", async () => {
+    await renderCard([
+      { ...JUDGED, thread_key: "t-unsure", status: "unsure", kind: undefined },
+      { ...JUDGED, thread_key: "t-new-kind", kind: "a_kind_from_tomorrow" },
+      { ...JUDGED, thread_key: "t-undated", occurred_at: undefined },
+    ]);
+    expect(
+      await screen.findByText(en["heldThreads.kind.unsure"]),
+    ).toBeInTheDocument();
+    expect(screen.getByText(en["heldThreads.kind.other"])).toBeInTheDocument();
+    expect(screen.getByText("—")).toBeInTheDocument();
   });
 });
