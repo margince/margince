@@ -93,11 +93,11 @@ export function DoneLines({ data }: Readonly<{ data: HomeDone }>) {
             <span title={name}>{name}</span>{" "}
             <span>
               {latest?.review?.reversed || latest?.undo?.reversed ? (
-                t("brief.changes.undone")
+                <>· {t("brief.changes.undone")}</>
               ) : latest ? (
-                <ChangeWhat receipt={latest} />
+                <ChangeWhat receipt={latest} inline />
               ) : (
-                bundleKinds(kinds, t)
+                <>· {bundleKinds(kinds, t)}</>
               )}
             </span>{" "}
             {count > 1 && (

@@ -824,9 +824,11 @@ it("links one serif line per deal to its change card without putting Undo on the
   });
   const lines = within(list).getAllByRole("link");
   expect(lines).toHaveLength(2);
-  expect(lines[0]?.textContent).toContain("Moved from Discovery to Proposal");
+  expect(lines[0]?.textContent).toContain(
+    "Deal 1 · Moved from Discovery to Proposal",
+  );
   expect(lines[0]?.textContent).toContain("+1 more");
-  expect(lines[1]?.textContent).toContain("Marked lost");
+  expect(lines[1]?.textContent).toContain("Deal 2 marked lost");
   for (const [i, line] of lines.entries()) {
     expect(line.classList.contains("t-voice-story")).toBe(true);
     expect(line.getAttribute("href")).toContain(

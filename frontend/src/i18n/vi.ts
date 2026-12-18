@@ -26129,6 +26129,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.done.pick": "Hoàn tác thay đổi trên {name}",
   "brief.done.noReason": "Không có lý do",
   "brief.done.markedLost": "Đã đánh dấu là mất",
+  "brief.done.markedLostInline": "đã đánh dấu là mất",
   "brief.done.customerWrote": "Khách hàng đã viết:",
   "brief.done.moreClosures_one": "Xem thêm {count} deal đã đánh dấu thua",
   "brief.done.moreClosures_other": "Xem thêm {count} deal đã đánh dấu thua",

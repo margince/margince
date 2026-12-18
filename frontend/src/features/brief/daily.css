@@ -1333,9 +1333,6 @@
 .daily-done-line:has(> span:nth-child(3)) > span:nth-child(2) {
   max-inline-size: 45%;
 }
-.daily-done-line:lang(en) > span:nth-child(2)::first-letter {
-  text-transform: lowercase;
-}
 .daily-done-line > span:nth-child(3) {
   flex: none;
   max-inline-size: 22%;
