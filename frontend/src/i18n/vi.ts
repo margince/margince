@@ -23269,11 +23269,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.deal_suggestion": "Có thể là deal mới",
   "worklist.ask.tag_suggestion": "Thẻ đề xuất",
   "task.followUp.source_unavailable":
-    "Không có email gốc. Hãy kiểm tra công việc và người phụ trách.",
+    "Không có email gốc. Hãy xem ai phụ trách công việc này.",
   "task.followUp.unknown_direction":
-    "Hãy kiểm tra người gửi trước khi trả lời.",
+    "Hãy xem ai đã gửi email trước khi trả lời.",
   "task.followUp.ambiguous_recipient":
-    "Hãy kiểm tra người nhận trong email gốc trước khi viết.",
+    "Hãy kiểm tra các địa chỉ nhận trong email gốc trước khi viết.",
   "task.followUp.cannot_send": "Bạn cần quyền gửi email cho liên hệ này.",
   "task.followUp.no_longer_waiting":
     "Hãy kiểm tra phản hồi mới nhất và trạng thái gửi trước khi liên hệ lại.",
