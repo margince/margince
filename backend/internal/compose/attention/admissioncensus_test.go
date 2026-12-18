@@ -23,7 +23,6 @@ import (
 var rowProducers = map[string][]crmcontracts.WorklistItemSource{
 	"classifyRecipientSuggestion": {crmcontracts.WorklistItemSourceRecipientSuggestion},
 	"classifyAwaiting":            {crmcontracts.WorklistItemSourceAwaitingReply},
-	"classifyMeetingFollowUp":     {crmcontracts.WorklistItemSourceMeetingFollowUp},
 	"batchRow":                    {crmcontracts.WorklistItemSourceBatch},
 	"classifyCommitment":          {crmcontracts.WorklistItemSourceConversationClaim},
 	"classifyFailedApproval":      {crmcontracts.WorklistItemSourceFailedApproval},
@@ -42,7 +41,6 @@ var rowProducers = map[string][]crmcontracts.WorklistItemSource{
 	"waitingInTail":               {crmcontracts.WorklistItemSourceCustomerWaiting},
 	"classifyWaiting":             {crmcontracts.WorklistItemSourceCustomerWaiting},
 	"classifyMeeting":             {crmcontracts.WorklistItemSourceMeeting},
-	"classifyUnansweredMeeting":   {crmcontracts.WorklistItemSourceMeetingOutcome},
 	"planRowsOf":                  {crmcontracts.WorklistItemSourceWeeklyCommitment},
 }
 

@@ -3,6 +3,7 @@
 
 import type { ReactNode } from "react";
 import { activityDaysAway } from "../format/activitywhen";
+import { formatBadgeCount } from "../format/badgecount";
 import { formatNumber } from "../format/format";
 import { relativeTimeFormat } from "../format/formatters";
 import {
@@ -261,9 +262,6 @@ const LANE_NAME = {
 
 // The most rows one card lists; the rest are named and left to History.
 const CARD_ROWS = 6;
-// Past this a chip's count reads "99+", so a crowded year keeps its width.
-const COUNT_CAP = 99;
-
 function MarkChip({
   lane,
   px,
@@ -314,9 +312,7 @@ function MarkChip({
         <Icon aria-hidden="true" />
         {members.length > 1 && (
           <span className="standing-timeline-mark-count">
-            {members.length > COUNT_CAP
-              ? `${formatNumber(COUNT_CAP, locale)}+`
-              : formatNumber(members.length, locale)}
+            {formatBadgeCount(members.length, locale)}
           </span>
         )}
       </button>

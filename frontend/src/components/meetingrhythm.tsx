@@ -43,8 +43,6 @@ export type MeetingRhythmLabels = Readonly<{
   meeting: string;
   noShow: string;
   canceled: string;
-  // A past meeting whose outcome nobody recorded ("Outcome missing").
-  awaiting: string;
   // `more` marks a count that pages not read yet may still raise ("17+").
   held: (count: number, more?: boolean) => string;
   noShows: (count: number, more?: boolean) => string;
@@ -289,7 +287,7 @@ function stateOf(
   if (row.meeting_status === "canceled" || calledOff(row)) {
     return { word: labels.canceled, tone: "muted" };
   }
-  return isBookedMeeting(row) ? { word: labels.awaiting } : undefined;
+  return undefined;
 }
 
 function meetingMark(row: Activity, words: RhythmWords): TimelineMark {

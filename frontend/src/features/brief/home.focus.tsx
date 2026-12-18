@@ -7,7 +7,6 @@ import type { components } from "../../api/schema";
 import { DealAction } from "../../components/homedealaction";
 import { useTaskUpdate } from "../../components/taskactions";
 import { AppLink } from "../../design-system/applink";
-import { Button } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { useNow } from "../../format/now";
 import { type Translator, useLocale, useT } from "../../i18n";
@@ -32,11 +31,14 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { worklistKey } from "../../lib/workkeys";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
 import { Quiet } from "./brief.deferred";
+import { useEntryWhen } from "./daily.entry";
+import { entryHeadline } from "./daily.model";
 import { adviceChangeLine, useAdviceChange } from "./home.advicechange";
 import { checkLabel } from "./home.check";
 import { DealTasks, HomeDealDetail, SentenceMadeBy } from "./home.detail";
 import { HomeDial } from "./home.dial";
 import { HomeDraft } from "./home.draft";
+import { DraftStart, SoftSignalLine } from "./home.draftstart";
 import { HomeForecast } from "./home.forecast";
 import { kindWord } from "./home.kind";
 import { LeadFocus } from "./home.leadfocus";
@@ -115,7 +117,7 @@ export function HomeFocus({
           <HomeTaskPane
             key={entry.key}
             activityId={entry.item.id}
-            item={entry.item}
+            entry={entry}
           />
         ) : (
           <OtherItemFocus key={entry.key} entry={entry} />
@@ -153,10 +155,11 @@ function BackToQueue({ onBack }: Readonly<{ onBack: () => void }>) {
   );
 }
 
+/** The task panes' chunk, loaded on the first open. */
+export const loadTaskPanes = () => import("../worklist/taskdetailmodal");
+
 const TaskDetailPane = lazy(
-  async () => ({
-    default: (await import("../worklist/taskdetailmodal")).TaskDetailPane,
-  }),
+  async () => ({ default: (await loadTaskPanes()).TaskDetailPane }),
   "complete",
   Quiet,
 );
@@ -189,14 +192,22 @@ function TaskDismiss({ item }: Readonly<{ item: WorklistItem }>) {
 
 export function HomeTaskPane({
   activityId,
-  item,
+  entry,
 }: Readonly<{
   activityId: string;
-  item?: WorklistItem;
+  entry?: Extract<QueueEntry, { kind: "other" }>;
 }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const when = useEntryWhen();
   const { data } = useHomeDeals();
   const update = useTaskUpdate([worklistKey, ["deal-status"], ["contact360"]]);
   const canUpdate = useCanWrite("activity", "update");
+  const item = entry?.item;
+  // The queue's own words for the row, so the list and the detail read alike.
+  const home = entry
+    ? { title: entryHeadline(entry, t, locale), when: when(entry) }
+    : {};
   return (
     <div className="home-task">
       <TaskDetailPane
@@ -210,6 +221,7 @@ export function HomeTaskPane({
         update={update}
         Head={Head}
         Body={Body}
+        home={home}
       />
       {item && <TaskDismiss item={item} />}
     </div>
@@ -385,44 +397,6 @@ function DealFocus(props: DealFocusProps) {
   );
 }
 
-function DraftStart({
-  deal,
-  onStart,
-}: Readonly<{ deal: HomeDealRow; onStart: (generate: boolean) => void }>) {
-  const t = useT();
-  const name = deal.contact?.name;
-  return (
-    <div className="home-draft-start">
-      {name && (
-        <p className="home-draft-to t-caption">
-          {t("daily.draft.to", { name })}
-        </p>
-      )}
-      <div className="home-draft-go">
-        <Button variant="primary" onClick={() => onStart(true)}>
-          {t("daily.draft.start")}
-        </Button>
-        <Button variant="ghost" onClick={() => onStart(false)}>
-          {t("daily.draft.self")}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function SoftSignalLine({ row }: Readonly<{ row: HomeDealRow }>) {
-  const t = useT();
-  const soft = row.soft_signal;
-  if (!soft) return null;
-  const text = t(`home.soft.${soft.kind}`);
-  const href = subjectHref({ subject: soft.ref });
-  return (
-    <p className="home-focus-source t-caption">
-      {href ? <AppLink href={href}>{text}</AppLink> : text}
-    </p>
-  );
-}
-
 /**
  * The outcome panel is for a call the reader may make. The call action is
  * drawn, and the deal is the reader's or its task is.
@@ -458,9 +432,7 @@ export function mayAct(
 }
 
 const WorklistDetailPane = lazy(
-  async () => ({
-    default: (await import("../worklist/taskdetailmodal")).WorklistDetailPane,
-  }),
+  async () => ({ default: (await loadTaskPanes()).WorklistDetailPane }),
   "complete",
   Quiet,
 );

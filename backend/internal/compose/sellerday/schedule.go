@@ -5,6 +5,7 @@ package sellerday
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -294,20 +295,31 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 	if err != nil {
 		return false, err
 	}
-	input, err := s.evidence(ctx, stamp, body, local)
+	input, err := s.evidence(ctx, stamp, nil, local)
 	if err != nil {
 		return false, err
 	}
+	// An unrelated permission change can hide a valid review. Only verification
+	// may see the candidate until the current snapshot and every tool read match.
+	var candidate publication
+	if err := json.Unmarshal(body, &candidate); err != nil {
+		return false, fmt.Errorf("decode saved review: %w", err)
+	}
+	input.Prior = &candidate.Result
 	if !s.Reusable(ctx, local, input) {
 		// Another worker can finish verification while this one reopens a record.
 		if err := input.Check(ctx); err != nil {
 			return false, err
 		}
 		// A failed record read can recover before the next model slot.
-		if input.Prior == nil || !input.Prior.UsedTools || input.Revision != input.Prior.Revision {
+		if !input.Prior.UsedTools || input.Revision != input.Prior.Revision {
 			s.Seeded.Add(memo, key)
 		}
 		return false, nil
+	}
+	if candidate.Access != stamp.access {
+		candidate.WinProbability = nil
+		candidate.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
 	}
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		return stamp.publish(ctx, tx, *input.Prior, local, time.UnixMicro(stamp.next))

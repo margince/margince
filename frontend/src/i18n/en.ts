@@ -2608,7 +2608,6 @@ export const en = {
   "systemJob.client_check_read": "AI tool check switch read",
   "systemJob.client_registration_read": "AI tool registration read",
   "systemJob.erasure_replay": "Erasure replay after a restore",
-  "systemJob.first_meeting_prep": "Moving a first meeting’s preparation task",
   "systemJob.privacy_review": "Privacy review after an erasure",
   "systemJob.extension_inventory": "Extension inventory",
   "systemJob.extension_privacy": "Extension privacy check",
@@ -2899,6 +2898,7 @@ export const en = {
   "history.field.guest_links_added": "Guests linked from the calendar",
   "history.field.meeting_documents_added":
     "Meeting notes linked from the calendar",
+  "history.field.meeting_work_carried": "Work taken from a calendar copy",
   "history.field.guests_retired": "Guests removed by the calendar",
   "history.field.meeting_guests_removed":
     "Guests returned to the meeting they came from",
@@ -3022,6 +3022,8 @@ export const en = {
   "history.field.task_type": "Task type",
   "history.field.ai_assisted": "AI-assisted",
   "history.field.call_outcome": "Call outcome",
+  "history.field.attendee_contact_ids": "Contacts who took part",
+  "history.field.attendee_user_ids": "Colleagues who took part",
   "history.field.remind_at": "Reminder",
   "history.field.remind_intent": "Reminder (local time)",
   "history.field.resolved_category": "Message category",
@@ -3991,6 +3993,7 @@ export const en = {
   "filePreview.failedTitle": "File cannot be previewed",
   "filePreview.failed": "Download the file to open it in another application.",
 
+  "list.cell.pending": "Loading",
   "list.headActions": "More actions",
   "list.search": "Search",
   "list.searchUnit": "Search {unit}",
@@ -4088,6 +4091,7 @@ export const en = {
   "table.filterBack": "back to all filters",
 
   "contacts.name": "Name",
+  "contacts.employerNoneVisible": "No employer you can see",
   "contacts.email": "Email",
   "list.owner": "Owner",
   "list.unowned": "Unassigned",
@@ -4332,6 +4336,10 @@ export const en = {
   "company.website": "Website",
   "company.contactCount": "Contacts",
   "company.openDealCount": "Open deals",
+  "company.hiddenContactHolders_one":
+    "{count} member has contacts here you cannot see",
+  "company.hiddenContactHolders_other":
+    "{count} members have contacts here you cannot see",
   // Where the account stands with us, and what it is to us — the two
   // questions the retired classification answered with one value.
   "company.lifecycle": "Lifecycle",
@@ -7888,6 +7896,8 @@ export const en = {
   "brief.week.moved_other": "{count} deals changed stage.",
   "brief.week.sent_one": "You sent {count} email.",
   "brief.week.sent_other": "You sent {count} emails.",
+  "daily.deals.pastOwner":
+    "Expected close was {date} · Owner confirmation needed",
   "daily.deals.estimate": "Stage estimate",
   "brief.week.met_one": "You held {count} meeting.",
   "brief.week.met_other": "You held {count} meetings.",
@@ -8585,6 +8595,16 @@ export const en = {
   "task.next.copyNumberRemedy": "Select the number to copy it.",
   "task.next.reviewLead": "Review lead",
   "task.next.reviewDeal": "Review deal",
+  "task.held.share": "Share with the company",
+  "task.held.notThisDeal": "Not about this deal",
+  "task.held.keepPrivate": "Keep private",
+  "task.held.reason":
+    "{owner} cannot read this conversation, because it is private to your mailbox. One answer covers every mail of it.",
+  "task.held.ownerFallback": "The deal owner",
+  "task.held.answered": "Answered. The whole conversation follows your choice.",
+  "task.held.stillClosed":
+    "Shared by you. Another mailbox still keeps the conversation closed.",
+  "task.held.declined": "The conversation is taken off this deal.",
   "task.next.reviewProject": "Review project",
   "task.next.reviewContact": "Review contact",
   "task.next.reviewCompany": "Review company",
@@ -9653,6 +9673,8 @@ export const en = {
   "tasks.remind.past": "Pick a time that is still ahead.",
   "tasks.log.action": "Log what happened",
   "tasks.more": "More",
+  "tasks.moreLinks_one": "+{count} more",
+  "tasks.moreLinks_other": "+{count} more",
   "tasks.context": "Context",
   "tasks.log.record": "Which record is this activity for?",
   "tasks.log.chooseRecord": "Choose another record",
@@ -9692,7 +9714,7 @@ export const en = {
   "tasks.origin.first_meeting_prep":
     "Created because a guest booked a first meeting on a booking page: Margince has no earlier meeting with them on record that still stands. Read up on them before it starts. Moving the meeting moves this task while it is open, and canceling it closes the task.",
   "tasks.origin.holder_review":
-    "Created because a mail filed on a deal is held in your mailbox and the deal owner cannot open it. Share it with the deal, or say it is not about the deal.",
+    "Created because a conversation filed on a deal is private to your mailbox, so the deal owner cannot read it. Share it with the company, say it is not about this deal, or keep it private. One answer covers every mail of the conversation.",
   "tasks.origin.lead_replied":
     "Created because this lead wrote in or booked a meeting. A reply converts nobody: qualify the lead when they are ready.",
   "tasks.origin.assurance":
@@ -10659,7 +10681,6 @@ export const en = {
   "role.readOnly": "Read-only",
   "role.ops": "Ops",
   "inlineChoice.change": "Change {field}",
-  "rbac.masked": "Masked value",
   "settings.passports": "Passports",
   "settings.passportsSub":
     "Scripts act on your behalf with the permissions you grant.",
@@ -13738,7 +13759,7 @@ export const en = {
   "homeReview.unavailable": "No current priority review.",
   "homeReview.previous":
     "Last reviewed {when}. New activity will be considered at the next review.",
-  "homeReview.pending": "The priority review is pending.",
+  "homeReview.pending": "No priority selected yet.",
   "homeReview.access": "Review access",
   "homeReview.partial": "Some priorities could not be reviewed.",
   "overnightGrant.title": "Overnight preparation",
@@ -21819,7 +21840,6 @@ export const en = {
   "contact.meetings.noneBooked": "No upcoming meetings.",
   "contact.meetings.noneLogged": "No meetings logged.",
   "contact.meetings.untitled": "Untitled meeting",
-  "contact.meetings.outcomeMissing": "Outcome missing",
   "contact.meetings.canceledBy.them": "Canceled by them",
   "contact.meetings.canceledBy.us": "Canceled by your team",
   "contact.meetings.canceledBy.other": "Canceled by someone else",
@@ -22625,7 +22645,6 @@ export const en = {
     "Last checked {when}. It matched too many records to record who joined and left.",
   "lists.head.pulse": "Since your last visit: {entered} joined, {left} left",
   "lists.members.new": "New",
-  "lists.members.hidden": "Hidden",
   "lists.members.addedBy": "Added by",
   "lists.members.addedOn": "Added on",
   "lists.members.note": "Note",
@@ -22821,11 +22840,10 @@ export const en = {
   // The verb is "delete": an unsent email has no send to cancel. The page and
   // the dialog use that one word so "withdraw" never reads as a second action.
   "nav.scheduled": "Scheduled messages",
-  "sched.sub": "Only you can see these messages.",
-  "sched.empty": "No messages scheduled.",
-  "sched.write": "Write a message",
-  "sched.writeHow": "Open a contact and choose Email.",
-  "sched.status.scheduled": "Scheduled",
+  "sched.sub": "Messages you set to send later, and what became of them.",
+  "sched.empty": "No scheduled messages",
+  "sched.write": "Open contacts",
+  "sched.writeHow": "Write a message to a contact, then choose Schedule send.",
   // "Released" is the wire's word for the step between waiting and sent: the
   // activity and the delivery exist and the provider has not answered yet. To a
   // rep that is a message on its way out, and there is nothing left to do to it.
@@ -22840,11 +22858,11 @@ export const en = {
   "sched.held.senderInactive":
     "Your seat or mailbox changed after you scheduled this, so it cannot be sent as you.",
   "sched.held.missedWindow":
-    "Its send time passed while the system was not running, and it is now too late to send. Reschedule or delete it.",
+    "Its send time passed while Margince was offline, and it is now too late to send. Reschedule or delete it.",
   "sched.held.timerExhausted":
-    "The send job ran out of attempts. Reschedule it to retry.",
+    "Margince used up all its attempts. Reschedule it to try again.",
   "sched.held.passportRevoked":
-    "The agent credential was revoked. Review the message before choosing another sender.",
+    "The agent passport that scheduled this message was revoked. Review the message before choosing another sender.",
   "sched.held.followupSettled":
     "The request was answered or completed after scheduling. Review whether this follow-up is still needed.",
   "sched.held.meetingCanceled":
@@ -22861,13 +22879,11 @@ export const en = {
   "sched.recipientsUnknown": "No recipient on this message",
   "sched.recipientsMore": "{first} and {count} more",
   "sched.move": "Reschedule",
-  "sched.moveToDay": "New day for “{subject}”",
-  "sched.moveToTime": "New time for “{subject}”",
-  "sched.moveSave": "Reschedule",
+  "sched.moveSave": "Save new time",
   "sched.delete": "Delete",
-  "sched.deleteTitle": "Delete scheduled email?",
-  "sched.deleteBody": "This email won’t be sent.",
-  "sched.deleteConfirm": "Delete email",
+  "sched.deleteTitle": "Delete scheduled message?",
+  "sched.deleteBody": "This message won’t be sent.",
+  "sched.deleteConfirm": "Delete message",
   "sched.skewTitle": "List out of date",
   "sched.skew":
     "The message was already sent, deleted or moved. Reload the list.",
@@ -22875,15 +22891,30 @@ export const en = {
   "sched.reload": "Reload",
   "sched.view": "Show",
   "sched.view.upcoming": "Upcoming",
-  "sched.view.attention": "Needs attention",
+  "sched.view.attention": "Needs you",
   "sched.view.history": "History",
-  "sched.empty.upcoming": "No messages scheduled.",
-  "sched.empty.attention": "Nothing needs your attention.",
+  "sched.empty.upcoming": "Nothing waiting to go out.",
+  "sched.empty.attention": "Nothing needs you.",
   "sched.empty.history": "Nothing sent or deleted yet.",
-  "sched.next": "Next message goes out in {countdown}.",
+  "sched.day.yesterday": "Yesterday",
+  "sched.noMailbox": "Connect a mailbox to schedule messages.",
+  "sched.attentionTitle_one": "{count} message needs you",
+  "sched.attentionTitle_other": "{count} messages need you",
+  "sched.attentionReview": "Review",
+  "sched.loading": "Loading scheduled messages…",
+  "sched.zoneNote": "{time} in {zone}",
+  "sched.openSentFor": "Open sent copy: {subject}",
+  "sched.confirmTo": "To {recipient} · {when}",
+  "sched.confirmChannel": "To the conversation it answers · {when}",
+  "sched.reloadList": "Reload list",
+  "sched.deleteMessage": "Delete message",
+  "sched.next": "Next: {subject} · {when} · in {countdown}",
   "sched.nextBadge": "Next",
   "sched.day.today": "Today",
   "sched.day.tomorrow": "Tomorrow",
+  "sched.week.this": "This week",
+  "sched.week.last": "Last week",
+  "sched.week.of": "Week of {date}",
   "sched.moved": "Message moved to {when}",
   "sched.undo": "Undo",
   "sched.moveFor": "Reschedule: {subject}",
@@ -22903,10 +22934,7 @@ export const en = {
   "sched.editStale.body":
     "It was sent, deleted, changed or removed after the list was loaded.",
   "sched.editLoading": "Loading message…",
-  "sched.scheduledFor": "Scheduled for {when}",
-  "sched.sentAt": "Sent {when}",
-  "sched.openSent": "Open sent copy",
-  "sched.sending": "Handed to delivery. The provider has not confirmed it yet.",
+  "sched.sending": "On its way out. The provider has not confirmed it yet.",
   "sched.parked": "Not sent. {outcome}",
   "sched.unconfirmed": "Not confirmed. {outcome}",
   "sched.status.notSent": "Not sent",
@@ -22918,21 +22946,21 @@ export const en = {
   "sched.retryNowFor": "Try again now: {subject}",
   "sched.cancelSending": "Cancel sending",
   "sched.cancelSendingFor": "Cancel sending: {subject}",
-  "sched.retryingNow":
-    "The next attempt is queued to run now. The row shows how it goes.",
+  "sched.retryingNow": "Trying again now. The message’s row shows the result.",
   "sched.sendingCancelled": "Stopped. The message is back in your drafts.",
   "sched.sendAgain": "Send again",
   "sched.sendAgainFor": "Send again: {subject}",
-  "sched.sentAgain": "Handed to delivery again. The row shows how it goes.",
+  "sched.sentAgain": "Sending again. The message’s row shows the result.",
   "sched.noSendAgain":
     "This message cannot be sent again. Discard it, or write it again.",
   "sched.discard": "Discard",
   "sched.discardFor": "Discard: {subject}",
-  "sched.discardTitle": "Discard this email?",
-  "sched.discardBody": "It moves to History as not sent. Nothing is sent.",
+  "sched.discardTitle": "Discard this message?",
+  "sched.discardBody":
+    "The message moves to History as not sent. Nothing is sent.",
   "sched.discardBodyUnconfirmed":
     "It moves to History as not confirmed. Margince does not send it again.",
-  "sched.discardConfirm": "Discard email",
+  "sched.discardConfirm": "Discard message",
   "deliveryReason.footer":
     "Your company’s mail footer is missing a required company detail. An admin adds it in the company details.",
   "deliveryReason.legal":
@@ -22998,8 +23026,7 @@ export const en = {
     "The send checks refused this message. An admin can look into why.",
   "deliveryReason.other":
     "The message could not be sent. An admin can look into why.",
-  "sched.retryNote": "Fix the issue before rescheduling.",
-  "sched.fromEntry": "Sent from the scheduled email for {when}",
+  "sched.fromEntry": "Sent from the scheduled message for {when}",
   "sched.notSentFromEntry": "Not sent: scheduled for {when}",
   "sched.unconfirmedFromEntry": "Not confirmed: scheduled for {when}",
   "sched.openQueue": "Open scheduled messages",
@@ -23009,6 +23036,12 @@ export const en = {
   "outbox.nameWaiting_other": "Scheduled messages, {count} waiting",
   "outbox.nameHeld":
     "Scheduled messages, {waiting} waiting, {held} needing attention",
+  "outbox.nameWaitingNext_one":
+    "Scheduled messages, {count} waiting, next {when}",
+  "outbox.nameWaitingNext_other":
+    "Scheduled messages, {count} waiting, next {when}",
+  "outbox.nameHeldNext":
+    "Scheduled messages, {waiting} waiting, {held} needing attention, next {when}",
   // Projects — the body of work a deal is about. It starts during the deal,
   // in the initiative phase, and outlives close-won; this namespace is every
   // word the list, the page and the deal form's picker say about one.
@@ -23278,8 +23311,12 @@ export const en = {
   "worklist.pane.openEmail": "Open email",
   "worklist.pane.deal": "Deal",
   "worklist.why.title": "Why this is on your list",
+  "worklist.why.sources": "Sources",
   "worklist.why.detail": "Detail",
   "worklist.why.happened": "What happened",
+  "worklist.why.batch_members": "In this group",
+  "worklist.why.batch_more_one": "and {count} more",
+  "worklist.why.batch_more_other": "and {count} more",
   "worklist.why.now": "Why now",
   "worklist.why.consequence": "If nothing is done",
   "worklist.why.todo": "What to do",
@@ -24057,6 +24094,8 @@ export const en = {
   "meeting.transcriptFileRetry":
     "The transcript is saved. The original file was not attached. Save again to retry the file upload.",
   "meeting.internalNotes": "Internal meeting notes",
+  "meeting.editAttendees": "Edit attendees",
+  "meeting.attendeesSaved": "Attendees saved.",
   "meeting.internalNotesHelp":
     "Anyone who can read the content of this meeting can read these notes. They are not added to the calendar invitation.",
   "worklist.verb.meetingCalendarManaged":
@@ -24538,6 +24577,7 @@ export const en = {
     "No contact is created now. When you qualify this lead, it becomes a contact at {name}.",
   "lead.company.matchedByDomain": "Same website domain",
   "lead.company.matchedByName": "Same company name",
+  "lead.company.noneVisible": "No company you can see",
   "lead.company.linkWhyDomain": "{name} uses the website domain on this lead.",
   "lead.company.linkWhyName": "{name} has the company name on this lead.",
   "lead.company.nameFollowsLink":
@@ -27025,9 +27065,7 @@ export const en = {
   "home.other.dismiss": "Dismiss",
   "home.other.later_one": "{count} more, due {when}",
   "home.other.later_other": "{count} more, next due {when}",
-  "home.other.system_one": "{count} system issue",
-  "home.other.system_other": "{count} system issues",
-  "home.other.showSystem": "Show",
+  "home.other.showSystem": "Review system issues",
   "home.system.fix": "Fix",
   "home.system.kind.capture": "Mail capture",
   "home.system.kind.booking": "Booking page",
@@ -27340,11 +27378,20 @@ export const en = {
   "daily.page.meetings": "Meetings",
   "daily.week.label": "Today’s meetings",
   "daily.week.today": "Today",
-  "daily.week.none": "No more meetings today",
+  "daily.week.none": "No external meetings left today",
+  "daily.week.moreLabel_one": "{count} more meeting",
+  "daily.week.moreLabel_other": "{count} more meetings",
+  "daily.week.stripLabel": "Your meetings by day",
+  "daily.week.count_one": "{count} meeting",
+  "daily.week.count_other": "{count} meetings",
+  "daily.week.overlap": "Overlap",
+  "daily.week.notConnected":
+    "Your calendar is not connected, so only meetings saved in Margince show here.",
+  "daily.week.unread":
+    "Your calendar could not be read, so free days are not shown.",
+  "daily.week.all": "All meetings",
   "daily.calendar.range": "Recent and upcoming meetings",
   "daily.calendar.partial": "Only part of the calendar is shown.",
-  "daily.week.moreLabel_one": "{count} more meeting today",
-  "daily.week.moreLabel_other": "{count} more meetings today",
   "daily.win.label": "Milestone",
   "daily.win.advanced": "moved forward.",
   "daily.win.won": "was won.",
@@ -27356,8 +27403,15 @@ export const en = {
   "daily.win.fold": "Fold milestone",
   "daily.win.unfold": "Show",
   "daily.win.close": "Close milestone",
+  "daily.win.stages": "{from} to {to}",
+  "daily.win.trail": "View activity",
+  "daily.win.trailTitle": "What Margince recorded",
   "daily.priority.followUp": "Review follow-up",
   "daily.priority.enquiry": "Review enquiry",
+  "daily.check.task":
+    "{name}, any update on “{task}” for {deal}? What’s the next step?",
+  "daily.check.question":
+    "{name}, where do things stand on {deal}? What’s the next step?",
   "daily.check.private": "Check privately",
   "daily.check.with": "Check with {name}",
   "daily.check.copy": "Copy for private discussion",
@@ -27371,23 +27425,23 @@ export const en = {
   "home.workThrough.count_one": "Opens {count} item",
   "home.workThrough.count_other": "Opens {count} items",
   "home.meta.prepared": "Prepared at {time}",
-  "home.meta.newSince_one": "{count} update since then",
-  "home.meta.newSince_other": "{count} updates since then",
   "daily.priority.undelivered": "A mail on {name} was not delivered.",
-  "daily.priority.inWorklist":
-    "Your other tasks and meeting follow-ups are in the Worklist.",
   "daily.deals.emptyNote": "Add a deal to track its value and next step.",
   "daily.leads.empty": "No leads yet.",
   "daily.leads.emptyNote": "Add a contact you want to follow up with.",
-  "daily.empty.meetings": "No more meetings today.",
-  "daily.empty.meetingsNote": "Your calendar is clear for the rest of the day.",
+  "daily.empty.meetings": "No more external meetings today.",
+  "daily.empty.meetingsNote":
+    "Internal meetings may still be on your calendar.",
   "daily.add.deal": "Add a deal",
   "daily.add.lead": "Add a lead",
   "daily.clear.checked": "Checked at {time}",
   "daily.clear.title": "Your day is clear.",
-  "daily.clear.note":
-    "Nothing needs your attention right now. Your calendar is clear for today.",
+  "daily.clear.note": "Nothing needs your attention right now.",
+  "daily.clear.calendar": "No external meetings today.",
   "daily.upNext": "Up next",
+  "daily.lead.stage": "Stage",
+  "daily.lead.value": "Value",
+  "daily.lead.probability": "Win probability",
   "daily.upNext.more_one": "Show {count} more",
   "daily.upNext.more_other": "Show {count} more",
   "daily.upNext.less": "Show less",
@@ -27404,8 +27458,9 @@ export const en = {
   "daily.deals.hideDetails": "Hide details",
   "daily.deals.empty": "No open deals.",
   "daily.deals.side": "Progress and payments",
+  "daily.moved.awaiting": "Sent by you, awaiting a reply",
   "daily.moved.eyebrow": "Margince · recent milestones",
-  "daily.moved.sent": "You sent the attachment",
+  "daily.moved.sent": "You sent this file",
   "daily.moved.mail": "View email",
   "daily.moved.work": "Recent work",
   "daily.moved.title": "What you moved forward",
@@ -27415,7 +27470,8 @@ export const en = {
   "daily.deals.total_one": "{priced} of {count} valued · {amount}",
   "daily.deals.total_other": "{priced} of {count} valued · {amount}",
   "daily.deals.close": "Expected close · {date}",
-  "daily.deals.past": "Past expected close · {date}",
+  "daily.deals.past":
+    "Expected close was {date} · Confirm status and update the date",
   "daily.leads.context_one": "No action due · {shown} of {count}",
   "daily.leads.context_other": "No action due · {shown} of {count}",
   "daily.leads.missingCount_one": "Without assessment: {count}",
@@ -27446,6 +27502,8 @@ export const en = {
   "daily.press.failed": "The press stopped.",
   "daily.press.failedNote": "Try printing again.",
   "daily.press.copy": "Personal copy",
+  "daily.press.unread": "Not read for this edition.",
+  "daily.press.noMoreMeetings": "No more external meetings today",
   "daily.press.records_one": "{count} record",
   "daily.press.records_other": "{count} records",
   "daily.drawer.focus": "Focus",

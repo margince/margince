@@ -303,6 +303,12 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 		}
 		f := r.facts[id]
 		d := answer.grounded(f)
+		// A record elsewhere in the portfolio cannot support this deal.
+		record, known := r.Record(d.Evidence)
+		d.Evidence = ""
+		if known && f.Kind == dealKind && slices.ContainsFunc(f.Entries, func(entry Entry) bool { return entry.Record == record }) {
+			d.Evidence = record
+		}
 		if d.missingDealBrief(f, r.input.Day) {
 			// Reserve the label against duplicates but report the gap.
 			seen[id] = false

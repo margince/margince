@@ -235,7 +235,6 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 		newAttentionNames(db),
 		now,
 		attention.WithZones(attentionZone(pool), dayrule.ActingReaderZone(pool)),
-		attention.WithMeetingsAwaitingOutcome(attentionMeetingsAwaitingOutcome{store: activities.NewStore(db)}),
 		attention.WithNoticeCases(attentionNoticeCases{store: consent.NewStore(db)}),
 		attention.WithContactCases(attentionContactCases{store: newContactsStore(db)}),
 		attention.WithDecisionCensus(caps.decisionCensus),

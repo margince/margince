@@ -356,6 +356,9 @@ func taskItem(task Task, asOf, until time.Time, loc *time.Location) crmcontracts
 	if len(task.Recipients) > 0 {
 		item.PromiseRecipients = &task.Recipients
 	}
+	if task.HolderReview {
+		item.Kind = new(provenance.HolderReviewTaskSource)
+	}
 	if task.LeadResponseEscalation {
 		kind := "lead_response_escalation"
 		item.Kind = &kind

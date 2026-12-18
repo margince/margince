@@ -2,7 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { describe, expect, it } from "vitest";
-import { columnLayout, type SizedColumn } from "./listtable.layout";
+import {
+  columnLayout,
+  columnsPastEnd,
+  type SizedColumn,
+} from "./listtable.layout";
 import { crowdedOut } from "./listtable.sizes";
 
 const catalogue: SizedColumn[] = [
@@ -320,6 +324,42 @@ describe("the sizes a list's own columns ask for", () => {
     expect(px(layout.widthOf(columns[0]))).toBeGreaterThan(180);
   });
 
+  const contactsWithSignal: SizedColumn[] = [
+    { key: "name", fixed: true },
+    { key: "email", holds: "email" },
+    { key: "phone", holds: "phone" },
+    { key: "company", holds: "company" },
+    { key: "signal", holds: "signal" },
+    { key: "owner", holds: "colleague" },
+  ];
+  const shortSignals = { held: {}, onScreen: {}, fit: { signal: 126 } };
+
+  it("stops a signal column at its widest value and hands the rest to the names", () => {
+    const layout = columnLayout(contactsWithSignal, {}, 1176, shortSignals);
+    expect(
+      contactsWithSignal.map((column) => px(layout.widthOf(column))),
+    ).toEqual([283, 223, 160, 220, 140, 150]);
+  });
+
+  it("shares the first room with a signal column before its values are measured", () => {
+    const layout = columnLayout(contactsWithSignal, {}, 1176);
+    expect(px(layout.widthOf(contactsWithSignal[4]))).toBeCloseTo(216.5);
+  });
+
+  it("lets a signal column grow to a value wider than its minimum, and no wider", () => {
+    const wide = { held: {}, onScreen: {}, fit: { signal: 200 } };
+    const layout = columnLayout(contactsWithSignal, {}, 1800, wide);
+    expect(px(layout.widthOf(contactsWithSignal[4]))).toBe(200);
+  });
+
+  it("keeps a company's name beside the contact's at 1024px, every column at its floor or past it", () => {
+    const layout = columnLayout(contactsWithSignal, {}, 960, shortSignals);
+    expect(
+      contactsWithSignal.map((column) => px(layout.widthOf(column))),
+    ).toEqual([210, 150, 160, 150, 140, 150]);
+    expect(layout.floor).toBeCloseTo(960);
+  });
+
   it("gives a column the list only offers half the share of a default one", () => {
     const columns: SizedColumn[] = [
       { key: "name", fixed: true },
@@ -379,5 +419,25 @@ describe("crowdedOut", () => {
 
   it("never gives up a column the reader ticked", () => {
     expect(crowdedOut(deals, 250, { created: false })).toEqual(["owner"]);
+  });
+});
+
+describe("columnsPastEnd", () => {
+  const box = { scrollWidth: 1200, clientWidth: 1000 };
+
+  it("sees columns past the end until the row is scrolled to it", () => {
+    expect(columnsPastEnd({ ...box, scrollLeft: 0 })).toBe(true);
+    expect(columnsPastEnd({ ...box, scrollLeft: 199 })).toBe(false);
+    expect(columnsPastEnd({ ...box, scrollLeft: 200 })).toBe(false);
+  });
+
+  it("sees none in a row that fits", () => {
+    expect(
+      columnsPastEnd({ scrollWidth: 1000, clientWidth: 1000, scrollLeft: 0 }),
+    ).toBe(false);
+  });
+
+  it("reads a right-to-left scroll, which counts down from zero", () => {
+    expect(columnsPastEnd({ ...box, scrollLeft: -100 })).toBe(true);
   });
 });

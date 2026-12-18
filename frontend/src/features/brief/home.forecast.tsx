@@ -26,7 +26,7 @@ export function HomeForecast({
   );
   const text = [t("deal.winChance.atReview"), reason].join(" ");
   const estimate =
-    row.win_probability_source === "stage" && row.win_chance?.evidence_n === 0;
+    row.win_probability_source === "stage" && !row.win_chance?.evidence_n;
   const ring = estimate ? (
     t("daily.deals.estimate")
   ) : (

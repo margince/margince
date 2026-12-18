@@ -17,6 +17,7 @@ import {
   PendingBody,
   Radio,
   SegmentedControl,
+  Skeleton,
   StatCard,
   Textarea,
   TextInput,
@@ -737,6 +738,23 @@ it("shows an undelayed pending body on the first render", () => {
   const { container } = render(<PendingBody label="Loading…" lines={2} />);
   expect(container.querySelector(".pending")).not.toBeNull();
   expect(container.querySelectorAll(".pending-line").length).toBe(2);
+});
+
+it("sets a labelled bar in a line of text, busy, with its label spoken", () => {
+  const { container } = render(
+    <Skeleton inline width="3em" height={10} label="Loading" />,
+  );
+  const busy = container.querySelector("span[aria-busy='true']");
+  expect(busy?.querySelector("span.skeleton")).not.toBeNull();
+  expect(screen.getByText("Loading").classList.contains("sr-only")).toBe(true);
+  expect(container.querySelector("div")).toBeNull();
+});
+
+it("draws a bar with no label as the bar alone", () => {
+  const { container } = render(<Skeleton width={40} />);
+  expect(container.innerHTML).toBe(
+    '<div class="skeleton" style="width: 40px; height: 14px;"></div>',
+  );
 });
 
 // A caller that drops the delay wants the pending state now. The effect used to

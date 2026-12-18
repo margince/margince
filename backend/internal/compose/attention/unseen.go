@@ -97,7 +97,6 @@ func boundedSources(day crmcontracts.Attention) map[crmcontracts.WorklistItemSou
 	// reads at it. Without this a day holding twelve unsettled meetings reports
 	// itself complete while the twelfth pushed a thirteenth off the page — the
 	// under-reading a truncation flag exists to prevent.
-	atCap(sourceMeetingOutcome, day.MeetingsUnreported, plannedCap)
 	// The forward lane keeps more than its bound when the reader still has
 	// meetings to prepare, so its length cannot say whether it cut one.
 	if day.Meetings != nil {

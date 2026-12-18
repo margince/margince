@@ -665,3 +665,24 @@ func TestReviewFindsASentCommitmentBeforeTheBuyerHasADeal(t *testing.T) {
 	e.afterwards(t, contact, "email", "inbound", thread)
 	check(e.followUpReader(), false)
 }
+
+// metWith seeds a meeting with the contact, `ago` back, held by host.
+func (e *loadEnv) metWith(t *testing.T, contact, host ids.UUID, status string, ago time.Duration) ids.UUID {
+	t.Helper()
+	meeting := ids.NewV7()
+	e.exec(t, `INSERT INTO activity (id, kind, subject, occurred_at, duration_seconds, meeting_status, host_user_id, source, captured_by)
+		VALUES ($1, 'meeting', 'Discovery workshop', now() - $2::interval, 3600, NULLIF($3, ''), $4, 'seed', 'system')`,
+		meeting, ago.String(), status, host)
+	e.exec(t, `INSERT INTO activity_link (id, activity_id, entity_type, contact_id)
+		VALUES ($1, $2, 'contact', $3)`, ids.NewV7(), meeting, contact)
+	return meeting
+}
+
+// privateContactOf writes a contact only its owner may see.
+func (e *loadEnv) privateContactOf(t *testing.T, owner ids.UUID) ids.UUID {
+	t.Helper()
+	contact := ids.NewV7()
+	e.exec(t, `INSERT INTO contact (id, full_name, owner_id, visibility, source, captured_by)
+		VALUES ($1, 'Attendee', $2, 'owner', 'seed', 'system')`, contact, owner)
+	return contact
+}

@@ -330,6 +330,85 @@ describe("isClearDay", () => {
     ).toBe(false);
   });
 
+  it("is not clear while the review is pending, partial or still recommends", () => {
+    const reviewed = (review: NonNullable<HomeDeals["review"]>) =>
+      clear({ ...empty, review });
+    expect(reviewed({ coverage: "complete", decisions: [] })).toBe(true);
+    expect(reviewed({ coverage: "pending", decisions: [] })).toBe(false);
+    expect(
+      reviewed({
+        coverage: "pending",
+        as_of: "2026-08-30T05:00:00Z",
+        decisions: [],
+      }),
+    ).toBe(false);
+    expect(reviewed({ coverage: "partial", decisions: [] })).toBe(false);
+    expect(reviewed({ coverage: "unavailable", decisions: [] })).toBe(false);
+  });
+
+  it("is not clear while a recommendation after the first still holds", () => {
+    const task = taskRow(id(9), "Send the contract");
+    const day = homeDeals([], [task], {
+      review: {
+        coverage: "complete",
+        decisions: [
+          { obligation: `activity:${id(9)}`, action: "act", why: "Due today." },
+        ],
+      },
+    });
+    const front = frontOf(day);
+    expect(
+      front.advice.state === "reviewed" && front.advice.upNext,
+    ).toHaveLength(1);
+    // Even with the Worklist count left out, the open recommendation keeps the day busy.
+    expect(isClearDay(day, front, 0, false)).toBe(false);
+  });
+
+  it("is not clear with a recent milestone, a system issue or later work", () => {
+    const milestone = {
+      event_id: id(20),
+      record_type: "deal" as const,
+      record_id: id(21),
+      occurred_at: "2026-08-30T10:00:00Z",
+      kind: "won" as const,
+    };
+    expect(clear({ ...empty, progress: [milestone] })).toBe(false);
+    expect(
+      clear({
+        ...empty,
+        system: {
+          ...empty.system,
+          issues: [
+            {
+              id: "s1",
+              kind: "capture",
+              occurrences: 1,
+              fix: { screen: "capture_settings" },
+            },
+          ],
+        },
+      }),
+    ).toBe(false);
+    expect(
+      clear({
+        ...empty,
+        system: {
+          ...empty.system,
+          state: { state: "partial", failed_sources: ["ai"] },
+        },
+      }),
+    ).toBe(false);
+    expect(
+      clear({
+        ...empty,
+        sections: {
+          ...empty.sections,
+          other_work: { state: "loaded", empty_reason: "work_outside_today" },
+        },
+      }),
+    ).toBe(false);
+  });
+
   it("is not clear with any deal, task or lead still on the books", () => {
     expect(clear(homeDeals([dealRow("a", "waiting")]))).toBe(false);
     expect(clear(homeDeals([], [taskRow(id(1), "Call back")]))).toBe(false);

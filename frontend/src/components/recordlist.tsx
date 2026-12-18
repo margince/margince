@@ -4,9 +4,12 @@ import { AppLink } from "../design-system/applink";
 import { Button } from "../design-system/atoms";
 import { useListFocusHandoff } from "../design-system/listfocus";
 import type { ListChip } from "../design-system/listsurface.dials";
-import { AbsentCell, type ListColumn } from "../design-system/listtable";
+import {
+  AbsentCell,
+  type ListColumn,
+  WithheldCell,
+} from "../design-system/listtable";
 import { RowTags } from "../design-system/rowtags";
-import { ABSENT } from "../format/absent";
 import { listDay } from "../format/listformat";
 import type { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
@@ -80,7 +83,7 @@ function TagsCell({ tags }: Readonly<{ tags?: readonly RowTag[] }>) {
   if (tags?.length) {
     return <RowTags tags={tags} />;
   }
-  return readable ? <AbsentCell /> : null;
+  return readable ? <AbsentCell /> : <WithheldCell />;
 }
 
 /** The filter chips an owner-scoped, taggable list opens with, in this order. */
@@ -130,11 +133,8 @@ export function createdColumn<Row extends OwnedRecord>(
     header: t("list.created"),
     holds: "date",
     narrowHidden: 1,
-    cell: (row) => (
-      <span>
-        {row.created_at ? listDay(row.created_at, locale, recordZone) : ABSENT}
-      </span>
-    ),
+    cell: (row) =>
+      row.created_at ? listDay(row.created_at, locale, recordZone) : null,
     sort: "created_at",
   };
 }
@@ -152,13 +152,10 @@ export function lastActivityCell<Row extends OwnedRecord>(
   locale: Locale,
   recordZone: string,
 ): (row: Row) => ReactNode {
-  return (row) => (
-    <span>
-      {row.last_activity_at
-        ? listDay(row.last_activity_at, locale, recordZone)
-        : ABSENT}
-    </span>
-  );
+  return (row) =>
+    row.last_activity_at
+      ? listDay(row.last_activity_at, locale, recordZone)
+      : null;
 }
 
 export function lastActivityColumn<Row extends OwnedRecord>(

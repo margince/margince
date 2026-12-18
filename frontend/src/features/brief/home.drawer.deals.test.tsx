@@ -191,7 +191,13 @@ it("keeps an open Add task form and its draft while the open tasks are read agai
       ),
     "GET /me": () =>
       jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),
-    "GET /activities": () => {
+    "GET /activities": (_, params) => {
+      if (params.get("my_meetings"))
+        return jsonResponse({
+          data: [],
+          page: { has_more: false },
+          calendar: "connected",
+        });
       reads += 1;
       const page = jsonResponse({ data: [], page: { has_more: false } });
       if (reads === 1) return page;
@@ -497,12 +503,10 @@ it.each([0, 2])(
     });
     answer({ ...day, counts: { ...day.counts, new_since_brief: fresh } });
     render(<BriefScreen />);
-    const time = formatTimeOfDay(fresh ? brief : reviewed, "en", browserZone());
+    const time = formatTimeOfDay(reviewed, "en", browserZone());
     const caption = await screen.findByText(/Prepared at/);
     expect(caption.textContent).toContain(time);
-    expect(caption.textContent?.includes("2 updates since then")).toBe(
-      Boolean(fresh),
-    );
+    expect(caption.textContent).not.toContain("updates since then");
     expect(
       screen
         .getByRole("link", { name: en["homeReview.access"] })

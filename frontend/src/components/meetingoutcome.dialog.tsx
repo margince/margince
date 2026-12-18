@@ -29,10 +29,12 @@ import { useT } from "../i18n";
 import { outgoingBody, taskRequestFields } from "../lib/activitybody";
 import { activityFollowUpsKey } from "../lib/activitykeys";
 import { useActivity } from "../lib/activityread";
+import type { AttendeePatch } from "../lib/attendeeedit";
 import { meetingNotesText } from "../lib/meetingrecord";
 import { useOpenSource } from "../lib/opensource";
 import { useViewerZone } from "../lib/viewerzone";
 import { ActivityBodyField } from "./activitybodyfield";
+import { useOutcomeAttendees } from "./attendeeedit";
 import { FollowUpTaskFields } from "./followuptaskfields";
 import { useMeetingCustomFields } from "./meetingoutcome.custom";
 import { type OutcomeDraft, OutcomeEditFields } from "./meetingoutcome.fields";
@@ -157,6 +159,10 @@ type SaveInput = {
   managed: boolean;
   zone: string;
   custom: Record<string, unknown>;
+  // Only the lists that changed, so an edit that left the attendees alone sends none.
+  attendees?: AttendeePatch;
+  // The timelines of the contacts the edit added or removed.
+  attendeeKeys?: QueryKey[];
 };
 
 async function saveMeeting(
@@ -187,6 +193,7 @@ async function saveMeeting(
       status: draft.status,
       // The workspace's own fields, which no calendar holds.
       custom: input.custom,
+      attendees: input.attendees,
       followUpTask: followUpFor(draft, input.zone),
       ...words,
     },
@@ -258,6 +265,7 @@ export function MeetingOutcomeDialog({
   const managed = meeting.data?.calendar_managed === true;
   const editsWords = !managed && mode === "edit";
   const custom = useMeetingCustomFields(meeting.data);
+  const attendees = useOutcomeAttendees(meeting.data, mode === "edit");
   // Seeded during render, not in an effect: an effect paints an empty form first
   // and replaces words typed into that frame.
   if (draft === null && meeting.data) {
@@ -287,8 +295,11 @@ export function MeetingOutcomeDialog({
   const save = useMutation({
     // Fields travel as variables: a closure would read the last committed render.
     mutationFn: (input: SaveInput) => saveMeeting(id, input, t),
-    onSuccess: () => {
-      for (const queryKey of invalidateKeys) {
+    onSuccess: (_saved, input) => {
+      for (const queryKey of [
+        ...invalidateKeys,
+        ...(input.attendeeKeys ?? []),
+      ]) {
         queryClient.invalidateQueries({ queryKey });
       }
       queryClient.invalidateQueries({ queryKey: ["activity", id] });
@@ -369,6 +380,8 @@ export function MeetingOutcomeDialog({
                 managed,
                 zone: readerZone,
                 custom: mode === "edit" ? custom.patch() : {},
+                attendees: attendees.patch(),
+                attendeeKeys: attendees.staleKeys(),
               });
             }}
           >
@@ -382,6 +395,7 @@ export function MeetingOutcomeDialog({
                 onDateChange={() => setDayRefused(false)}
               >
                 {custom.controls}
+                {attendees.fields(save.isPending)}
               </OutcomeEditFields>
             )}
             {mode !== "edit" && (
