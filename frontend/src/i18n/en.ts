@@ -7040,14 +7040,14 @@ export const en = {
   "deal.winProbability": "Probability",
   "deal.winProbability.hint": "Leave empty to use the stage’s probability.",
   "deal.winProbability.why": "Why this probability",
-  "deal.winProbability.reason.stage": "This is the figure {stage} gives.",
+  "deal.winProbability.reason.stage": "This is the default for {stage}.",
   "deal.winProbability.reason.closed":
     "The deal is closed, so {stage} fixes the figure.",
   "deal.winProbability.reason.you": "You set this by hand.",
   "deal.winProbability.reason.colleague": "{name} set this by hand.",
   "deal.winProbability.reason.human": "This figure was set manually.",
   "deal.winProbability.reason.stageGives":
-    "The setting for {stage} is {percent}.",
+    "The default for {stage} is {percent}.",
   "deal.winProbability.reason.margince": "Margince set this.",
   "deal.winProbability.reason.marginceRule":
     "Margince may lower a figure nobody set by hand when the deal goes quiet or its emails point lower.",
@@ -7055,14 +7055,9 @@ export const en = {
   "deal.winProbability.reason.clear":
     "Clear the figure to follow the stage again.",
   "deal.winProbability.reason.stageNamed": "the stage {name}",
-  "deal.winProbability.reason.stageUnnamed": "the deal’s stage",
+  "deal.winProbability.reason.stageUnnamed": "this stage",
   "deal.winChance.unavailable": "The basis for this figure is unavailable.",
-  "deal.winChance.noEvidence":
-    "No closed deals from this stage contributed to the forecast.",
-  "deal.winChance.blended":
-    "Combining the stage setting and those results gives {percent}.",
-  "deal.winChance.atReview": "Forecast at the last review.",
-  "deal.winChance.typed": "Typed at {percent} on {stage}.",
+  "deal.winChance.blended": "Those results adjust the estimate to {percent}.",
   "deal.winChance.evidence_one":
     "{count} deal from here has closed, {percent} won.",
   "deal.winChance.evidence_other":
@@ -7080,8 +7075,7 @@ export const en = {
     "{signal} raises it (learned from {count} closed deal).",
   "deal.winChance.effect.raises_other":
     "{signal} raises it (learned from {count} closed deals).",
-  "deal.winChance.effect.halved":
-    "{signal} halves it, because too few closed deals show the real effect yet.",
+  "deal.winChance.effect.reduced": "{signal} lowered it to {percent}.",
   "deal.winChance.result": "The win chance is {percent}.",
   "deal.winProbability.band.90_plus": "90% or more",
   "deal.winProbability.band.60_89": "60 to 89%",
@@ -7898,7 +7892,6 @@ export const en = {
   "brief.week.sent_other": "You sent {count} emails.",
   "daily.deals.pastOwner":
     "Expected close was {date} · Owner confirmation needed",
-  "daily.deals.estimate": "Stage estimate",
   "brief.week.met_one": "You held {count} meeting.",
   "brief.week.met_other": "You held {count} meetings.",
   "brief.week.carryPromises_one": "{count} commitment carried over.",
@@ -26356,8 +26349,10 @@ export const en = {
   "brief.done.noReason": "Reason unavailable",
   "brief.done.markedLost": "Marked lost",
   "brief.done.customerWrote": "The customer wrote:",
-  "brief.done.small_one": "{count} small change",
-  "brief.done.small_other": "{count} small changes",
+  "brief.done.moreClosures_one": "Show {count} more deal marked lost",
+  "brief.done.moreClosures_other": "Show {count} more deals marked lost",
+  "brief.done.moreDeals_one": "Show {count} more deal change",
+  "brief.done.moreDeals_other": "Show {count} more deal changes",
   "changes.bulk.undone_one": "Undone on {count} deal.",
   "changes.bulk.undone_other": "Undone on {count} deals.",
   "changes.bulk.partly_one": "{count} deal was partly undone.",
@@ -26985,8 +26980,6 @@ export const en = {
   "home.colleague.owner": "{name}’s deal",
   "home.colleague.ownerUnnamed": "A colleague’s deal",
   "home.colleague.unowned": "No owner yet",
-  "home.held.noChannel": "No permitted channel for {name}",
-  "home.held.noChannelAnon": "No permitted channel",
   "home.held.consentUnread": "The permission could not be checked",
   "home.held.noConsent": "No consent on record",
   "home.action.call": "Call {name}",

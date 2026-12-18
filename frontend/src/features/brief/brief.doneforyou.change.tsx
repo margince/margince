@@ -16,7 +16,7 @@ import { isOpenReceipt } from "../../lib/receiptstate";
 import { useViewerZone } from "../../lib/viewerzone";
 
 // The automatic change that closes a deal; the one whose reason is expected.
-const CLOSE_LOST = "deal_close_lost";
+export const CLOSE_LOST = "deal_close_lost";
 
 /**
  * One change on the deal's line: what moved and when, why, the evidence, and
@@ -25,7 +25,9 @@ const CLOSE_LOST = "deal_close_lost";
 export function ChangeRow({
   receipt,
   asOf,
+  showHeadline = true,
 }: Readonly<{
+  showHeadline?: boolean;
   receipt: Receipt;
   asOf: string | undefined;
 }>) {
@@ -40,9 +42,11 @@ export function ChangeRow({
     (closed && receipt.headline ? t("brief.done.noReason") : null);
   return (
     <li className="brief-done-change" data-state={changeState(receipt)}>
-      <p className="brief-done-what">
-        <ChangeWhat receipt={receipt} />
-      </p>
+      {showHeadline && (
+        <p className="brief-done-what t-voice-story">
+          <ChangeWhat receipt={receipt} />
+        </p>
+      )}
       <time
         className="t-caption brief-done-when"
         dateTime={receipt.occurred_at}
@@ -50,7 +54,7 @@ export function ChangeRow({
       >
         {changeWhen(receipt.occurred_at, asOf, locale, zone)}
       </time>
-      {reason && <p className="brief-done-reason">{reason}</p>}
+      {reason && <p className="brief-done-reason t-voice-story">{reason}</p>}
       {receipt.customer_quote && (
         <figure className="brief-done-quote">
           <figcaption className="t-caption">
@@ -68,7 +72,7 @@ export function ChangeRow({
 }
 
 /** What one change moved, without the deal it moved it on. */
-function ChangeWhat({ receipt }: Readonly<{ receipt: Receipt }>) {
+export function ChangeWhat({ receipt }: Readonly<{ receipt: Receipt }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
