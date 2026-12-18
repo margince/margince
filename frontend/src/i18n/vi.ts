@@ -27202,7 +27202,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{name} ơi, có tin gì về “{task}” cho {deal} chưa? Bước tiếp theo là gì?",
   "daily.check.question":
     "{name} ơi, tình hình {deal} thế nào rồi? Bước tiếp theo là gì?",
-  "daily.check.private": "Trao đổi riêng",
   "daily.check.with": "Trao đổi với {name}",
   "daily.check.copy": "Sao chép để trao đổi riêng",
   "daily.check.both": "Sao chép cả hai nội dung",
@@ -27269,6 +27268,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.leads.missingCount_other": "Chưa đánh giá: {count}",
   "daily.leads.outsideCount_one": "Ngoài bán hàng: {count}",
   "daily.leads.outsideCount_other": "Ngoài bán hàng: {count}",
+  "daily.leads.revisit": "Nên xem lại",
+  "daily.leads.lastActivity": "Hoạt động gần nhất năm {year}",
+  "daily.leads.dormantCheck": "Không hoạt động · Kiểm tra thông tin liên hệ",
   "daily.leads.shared": "Email chung · {date}",
   "daily.leads.recipient":
     "Email này được gửi đến lead. Chưa ghi nhận phản hồi nào sau đó.",
