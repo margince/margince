@@ -26850,6 +26850,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.done.pick": "Änderungen an {name} rückgängig machen",
   "brief.done.noReason": "Grund nicht verfügbar",
   "brief.done.markedLost": "Als verloren markiert",
+  "brief.done.markedLostInline": "als verloren markiert",
   "brief.done.customerWrote": "Der Kunde schrieb:",
   "brief.done.moreClosures_one":
     "{count} weiteren als verloren markierten Deal zeigen",

@@ -68071,6 +68071,8 @@ export interface components {
              * @description Confirmed forecast only. A task deadline is separate.
              */
             expected_close_date?: string;
+            /** @description Whether the confirmed close day has passed for the deal owner. Omitted without a visible confirmed date. */
+            expected_close_past?: boolean;
             stage_label?: string | null;
             /**
              * @description Source of the forecast at review time.

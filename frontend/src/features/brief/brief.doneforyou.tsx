@@ -8,7 +8,7 @@
 // The first five deals show here and every one shows in the drawer of all.
 // Both draw the same rows, so a sixth deal loses nothing a third one had.
 
-import { type ComponentProps, useId, useState } from "react";
+import { type ComponentProps, useEffect, useId, useState } from "react";
 import {
   BundleUndo,
   UndoSettlesFromHome,
@@ -22,7 +22,7 @@ import {
   DrawerHead,
 } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
-import { OverviewCard } from "../../design-system/overviewcard";
+import { useJumpTo } from "../../design-system/jumpbar";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { stable } from "../../format/collate";
 import { formatDateTime, formatNumber } from "../../format/format";
@@ -33,27 +33,34 @@ import {
   useHomeDone,
 } from "../../lib/homedone";
 import { useRememberedUndoRun } from "../../lib/undorun";
-import { replaceDial, useUrlParams } from "../../lib/urlstate";
+import {
+  replaceDial,
+  useAddressWriters,
+  useUrlParams,
+} from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
-import { worklistHistoryHref } from "../../lib/worklistrouting";
 import { ChangeRow, CLOSE_LOST } from "./brief.doneforyou.change";
 import { DealCard, undoableBundle } from "./brief.doneforyou.deal";
+import { DONE_DEAL_PARAM } from "./daily.pages";
 import "./brief.feed.css";
+import { DailyDone, DoneLines } from "./daily.done";
 import { useSourceNames } from "./home.currency";
 
 /** How many changed deals Home shows before "See all". */
 export const DONE_PREVIEW_DEALS = 5;
 
-export function DoneForYou() {
+export function DoneForYou({
+  compact = false,
+}: Readonly<{ compact?: boolean }>) {
   return (
     <UndoSettlesFromHome>
-      <DoneSection />
+      <DoneSection compact={compact} />
     </UndoSettlesFromHome>
   );
 }
 
-function DoneSection() {
+function DoneSection({ compact }: Readonly<{ compact: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
   const query = useHomeDone();
@@ -65,56 +72,75 @@ function DoneSection() {
   const lastRun = useRememberedUndoRun() !== null;
   const state = doneState(query.isError, query.isRefetchError, data);
   const zone = useViewerZone();
-  if (query.isPending || (state === "empty" && !lastRun)) return null;
-  const changed = data?.deals_total ?? 0;
-  // The count is said once, by See all.
-  return (
-    <OverviewCard
-      className="brief-done"
-      title={t("brief.done.title")}
-      action={
-        <AppLink className="btn btn-link" href={worklistHistoryHref()}>
-          {t("brief.done.history")}
-        </AppLink>
-      }
-      foot={
-        data && changed > 0 ? (
-          <AllChanges data={data} />
-        ) : state === "empty" && lastRun ? (
-          <BundleUndo bundles={[]} remember label="" />
-        ) : undefined
-      }
+  if (query.isPending || (state === "empty" && (compact || !lastRun)))
+    return null;
+  const content = state !== "empty" && (
+    <SurfaceState
+      state={state}
+      emptyLabel=""
+      loadingLabel={t("worklist.handled.loading")}
+      detail={{
+        onRetry: () => void query.refetch(),
+        sources: state === "partial" ? sources : undefined,
+        staleAsOf: formatDateTime(
+          new Date(query.dataUpdatedAt).toISOString(),
+          locale,
+          zone,
+        ),
+      }}
     >
-      {state !== "empty" && (
-        <SurfaceState
-          state={state}
-          emptyLabel=""
-          loadingLabel={t("worklist.handled.loading")}
-          detail={{
-            onRetry: () => void query.refetch(),
-            sources: state === "partial" ? sources : undefined,
-            staleAsOf: formatDateTime(
-              new Date(query.dataUpdatedAt).toISOString(),
-              locale,
-              zone,
-            ),
-          }}
-        >
-          {data && (
-            <>
-              {data.deals.length > 0 && (
-                <DealChangeList
-                  deals={data.deals.slice(0, DONE_PREVIEW_DEALS)}
-                  currency={data.base_currency}
-                  asOf={data.as_of}
-                />
-              )}
-              <OtherDealChanges data={data} />
-            </>
-          )}
-        </SurfaceState>
+      {data &&
+        (compact ? <DoneLines data={data} /> : <FullChanges data={data} />)}
+    </SurfaceState>
+  );
+  return (
+    <DailyDone>
+      {content}
+      {data && data.deals_total > 0 && (!compact || data.truncated) && (
+        <AllChanges data={data} />
       )}
-    </OverviewCard>
+      {state === "empty" && <BundleUndo bundles={[]} remember label="" />}
+    </DailyDone>
+  );
+}
+
+function FullChanges({ data }: Readonly<{ data: HomeDone }>) {
+  const [params] = useUrlParams();
+  const { replaceDial } = useAddressWriters();
+  const [selected] = useState(params.get(DONE_DEAL_PARAM));
+  const target = useId();
+  const jump = useJumpTo();
+  useEffect(() => {
+    if (!selected || params.get(DONE_DEAL_PARAM) !== selected) return;
+    jump(target);
+    replaceDial(DONE_DEAL_PARAM, undefined);
+  }, [selected, params, jump, target, replaceDial]);
+  const deal = data.deals.find((row) => row.deal_id === selected);
+  const changes = data.other_deal_changes ?? [];
+  const linked = changes.filter((row) => row.subject?.id === selected);
+  const others = changes.filter((row) => row.subject?.id !== selected);
+  const ordered = deal
+    ? [deal, ...data.deals.filter((row) => row !== deal)]
+    : data.deals;
+  return (
+    <div className="daily-change-cards" id={target} tabIndex={-1}>
+      {linked.length > 0 && (
+        <OtherDealChanges
+          data={data}
+          changes={linked}
+          linked={deal ? "related" : "selected"}
+        />
+      )}
+      {ordered.length > 0 && (
+        <DealChangeList
+          initialOpen={selected}
+          deals={ordered.slice(0, DONE_PREVIEW_DEALS)}
+          currency={data.base_currency}
+          asOf={data.as_of}
+        />
+      )}
+      <OtherDealChanges data={data} changes={others} />
+    </div>
   );
 }
 
@@ -133,21 +159,32 @@ function doneState(
     : "ready";
 }
 
-function OtherDealChanges({ data }: Readonly<{ data: HomeDone }>) {
+function OtherDealChanges({
+  data,
+  changes,
+  linked,
+}: Readonly<{
+  data: HomeDone;
+  changes: NonNullable<HomeDone["other_deal_changes"]>;
+  linked?: "related" | "selected";
+}>) {
   const plural = usePlural();
   const { locale } = useLocale();
   const t = useT();
-  const changes = data.other_deal_changes ?? [];
-  const rows = changes.map((receipt) => {
+  const rows = changes.map((receipt, index) => {
     const href = receipt.subject?.label && subjectHref(receipt);
     return (
       <Card as="article" key={receipt.id} className="brief-done-deal">
         {href ? (
-          <AppLink className="brief-done-name" href={href}>
+          <AppLink
+            className="brief-done-name t-voice-story"
+            aria-current={(linked === "selected" && index === 0) || undefined}
+            href={href}
+          >
             {receipt.subject?.label}
           </AppLink>
         ) : (
-          <span className="brief-done-name">
+          <span className="brief-done-name t-voice-story">
             {receipt.subject?.label || t("worklist.handled.hiddenRecord")}
           </span>
         )}
@@ -157,6 +194,7 @@ function OtherDealChanges({ data }: Readonly<{ data: HomeDone }>) {
       </Card>
     );
   });
+  if (linked) return rows;
   const rest = rows.slice(2);
   const more = changes
     .slice(2)
@@ -322,18 +360,20 @@ function undoableBundles(deals: readonly HomeDoneDeal[]): HomeDoneDeal[] {
 
 /** The changed deals as previews, with one open at a time. */
 function DealChangeList({
+  initialOpen = null,
   deals,
   currency,
   asOf,
   pick,
 }: Readonly<{
+  initialOpen?: string | null;
   deals: readonly HomeDoneDeal[];
   currency: string;
   asOf: string;
   pick?: (dealId: string) => ComponentProps<typeof DealCard>["pick"];
 }>) {
   const t = useT();
-  const [openId, choose] = useState<string | null>(null);
+  const [openId, choose] = useState(initialOpen);
   return (
     <ul className="brief-done-deals" aria-label={t("brief.done.dealsLabel")}>
       {deals.map((deal) => (
@@ -341,6 +381,7 @@ function DealChangeList({
           key={deal.deal_id}
           deal={deal}
           currency={currency}
+          current={initialOpen === deal.deal_id}
           open={openId === deal.deal_id}
           onOpen={(open) => choose(open ? deal.deal_id : null)}
           asOf={asOf}

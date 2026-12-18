@@ -194,7 +194,7 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	owner := d.OwnerID != nil && *d.OwnerID == f.reader
 	row := crmcontracts.HomeDealRow{
 		Id: openapi_types.UUID(d.ID), Name: d.Name, State: crmcontracts.HomeDealRowState(shown.State),
-		StageLabel: &d.StageLabel, ReaderRole: d.ReaderRole(f.reader), ExpectedCloseDate: deals.WireDate(d.ForecastClose),
+		StageLabel: &d.StageLabel, ReaderRole: d.ReaderRole(f.reader),
 		MoreRequests: read.MoreRequests, MoreRequestsAtLeast: read.MoreRequestsAtLeast,
 		MailCoveragePartial: f.partial,
 	}
@@ -210,11 +210,10 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	_, hidden := f.withheld[d.ID]
 	withheld := read.WithheldSource != nil && (hidden || f.withheld == nil)
 	evidence := dealstatus.HomeEvidence{Withheld: withheld, Stored: stored, Newest: f.lastExchange[d.ID], PauseEndsAt: row.PauseEndsAt}
-	if !held && f.loc != nil && d.PastForecast(f.now.In(f.loc)) {
-		evidence.PastForecast = d.ForecastClose
-	}
+	ownerZone := f.zones.For(d.OwnerID)
+	evidence.DescribeForecast(&row, d, f.now, ownerZone, held)
 	row.Sentence = crmcontracts.HomeDealSentence{
-		Text:   dealstatus.HomeContext(f.language, f.now, f.zones.For(d.OwnerID), shown, len(read.Readiness), evidence),
+		Text:   dealstatus.HomeContext(f.language, f.now, ownerZone, shown, len(read.Readiness), evidence),
 		MadeBy: crmcontracts.HomeDealSentenceMadeByRule, MadeAt: madeAt,
 	}
 	row.Source = homeSourceOf(f, shown)

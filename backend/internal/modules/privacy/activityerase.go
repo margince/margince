@@ -35,10 +35,8 @@ func (e *Eraser) eraseActivityContent(ctx context.Context, tx pgx.Tx, id ids.UUI
 		// The same purge the restriction lift and the release run, so none drift.
 		err = e.purgeContentDerivedFrom(ctx, tx, id, act)
 	}
-	if err == nil && e.invalidateEdges != nil {
-		// The aggregates counted this interaction. Without an invalidator, the
-		// retention.applied consumer re-folds them.
-		err = e.invalidateEdges(ctx, tx, []ids.UUID{id})
+	if err == nil {
+		err = e.withdrawFromGraph(ctx, tx, id)
 	}
 	return err
 }
