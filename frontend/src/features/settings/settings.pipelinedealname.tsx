@@ -7,10 +7,15 @@ import { useT } from "../../i18n";
 const SAMPLE_COMPANY = "Acme GmbH";
 const NAME_LIMIT = 120;
 
+// The runes values.WithoutZeroWidth drops before CleanDealNameTemplate reads placeholders.
+const DRAWS_NOTHING =
+  /[\u180E\u200B\u2060\uFEFF\u115F\u1160\u2800\u3164\uFFA0]/g;
+
 // A function replacement, so a "$" in the pipeline name stays literal as the
 // server keeps it.
 function exampleName(template: string, pipeline: string): string {
   const name = template
+    .replaceAll(DRAWS_NOTHING, "")
     .replaceAll("{company}", SAMPLE_COMPANY)
     .replaceAll("{pipeline}", () => pipeline)
     .trim();

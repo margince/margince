@@ -42,6 +42,20 @@ function changesOf({
   };
 }
 
+const holdsChanges = (draft: PipelineDraft) =>
+  Object.keys(changesOf(draft)).length > 0;
+
+// A draft with no change to send follows the live pipeline, so a later edit is
+// sent at the live version. It keeps typed spaces that still match.
+function currentOf(draft: PipelineDraft | undefined, pipeline: Pipeline) {
+  const live = untouched(pipeline);
+  if (draft === undefined) return live;
+  if (holdsChanges(draft)) return draft;
+  return draft.template.trim() === live.template
+    ? { ...live, template: draft.template }
+    : live;
+}
+
 /**
  * The billing stage and the deal name template as one draft. One write sends
  * both, because each write moves the version the other was opened at.
@@ -54,7 +68,7 @@ export function PipelineDealSettings({
   const { locale } = useLocale();
   const client = useQueryClient();
   const [draft, setDraft] = useState<PipelineDraft>();
-  const current = draft ?? untouched(pipeline);
+  const current = currentOf(draft, pipeline);
   const save = useMutation({
     mutationFn: async (sent: PipelineDraft) =>
       unwrap(
@@ -73,7 +87,7 @@ export function PipelineDealSettings({
     },
   });
   useSaveDraft({
-    dirty: draft !== undefined && Object.keys(changesOf(current)).length > 0,
+    dirty: holdsChanges(current),
     save: () => save.mutateAsync(current),
     discard: () => {
       setDraft(undefined);
@@ -83,7 +97,7 @@ export function PipelineDealSettings({
   });
   const edit = (change: Partial<Omit<PipelineDraft, "opened">>) =>
     setDraft((before) => {
-      const next = { ...(before ?? untouched(pipeline)), ...change };
+      const next = { ...currentOf(before, pipeline), ...change };
       const saved = untouched(next.opened);
       return next.stage === saved.stage && next.template === saved.template
         ? undefined

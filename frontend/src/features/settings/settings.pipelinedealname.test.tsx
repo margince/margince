@@ -94,3 +94,8 @@ it("previews a pipeline name holding a dollar sign as written", async () => {
   mount("{pipeline}", "Sales $$ $&");
   expect(await screen.findByText(/Example: Sales \$\$ \$&$/)).toBeTruthy();
 });
+
+it("previews a placeholder holding a zero-width space as the server reads it", async () => {
+  mount("{com\u200Bpany}");
+  expect(await screen.findByText(/Example: Acme GmbH$/)).toBeTruthy();
+});

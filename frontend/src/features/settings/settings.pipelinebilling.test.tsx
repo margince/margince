@@ -55,7 +55,7 @@ function mount() {
     { pipeline: ["read", "update"] },
   );
   const requests = vi.spyOn(globalThis, "fetch");
-  render(
+  const { client } = render(
     <ToastProvider>
       <SavePageProvider>
         <PipelinesCard />
@@ -63,7 +63,10 @@ function mount() {
       </SavePageProvider>
     </ToastProvider>,
   );
-  return { writes, requests };
+  const changeElsewhere = (change: Partial<typeof pipeline>) => {
+    pipeline = { ...pipeline, ...change, version: pipeline.version + 1 };
+  };
+  return { writes, requests, client, changeElsewhere };
 }
 
 it("holds a billing-stage choice until the page saves it at the opened version", async () => {
@@ -143,4 +146,24 @@ it("saves a billing stage and a name template edited together in one write", asy
       (patch) => patch instanceof Request && patch.headers.get("If-Match"),
     ),
   ).toEqual(["3"]);
+});
+
+it("follows the live pipeline while the template holds only spaces", async () => {
+  const { client, changeElsewhere } = mount();
+  const user = userEvent.setup();
+  await user.type(
+    await screen.findByRole("textbox", {
+      name: en["pipeline.dealNameTemplate"],
+    }),
+    " ",
+  );
+  changeElsewhere({ billing_asked_from_stage_id: "proposal" });
+  await client.invalidateQueries({ queryKey: ["pipelines"] });
+  await waitFor(() =>
+    expect(
+      screen.getByRole("combobox", { name: en["pipeline.billingStage"] })
+        .textContent,
+    ).toContain("Proposal"),
+  );
+  expect(screen.queryByRole("button", { name: en["saveBar.save"] })).toBeNull();
 });

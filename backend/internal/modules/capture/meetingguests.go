@@ -326,11 +326,10 @@ func fileMeetingUnderGuests(decider context.Context, tx pgx.Tx, activityID ids.A
 	})
 }
 
-// stampLaterGuests settles a calendar replay's roster on the meeting it reached
-// and reports whether it added a guest.
-func (s *Sink) stampLaterGuests(ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord) (bool, error) {
+// stampLaterGuests settles a calendar replay's roster on the meeting it reached.
+func (s *Sink) stampLaterGuests(ctx context.Context, tx pgx.Tx, id ids.ActivityID, rec connector.NormalizedRecord) error {
 	if fields, ok := rec.Fields.(ActivityFields); !ok || fields.Kind != meetingKind || !ParticipantListAttested(rec) {
-		return false, nil
+		return nil
 	}
 	roster := MeetingRoster{
 		Seat:        actorUserID(ctx),
@@ -341,12 +340,12 @@ func (s *Sink) stampLaterGuests(ctx context.Context, tx pgx.Tx, id ids.ActivityI
 	}
 	settled, err := SettleMeetingRosterTx(ctx, ctx, tx, id, roster, nil)
 	if err != nil || settled.Added == 0 {
-		return false, err
+		return err
 	}
 	if s.nameParticipants == nil || !namesSomebody(rec.Participants) {
-		return true, nil
+		return nil
 	}
-	return true, s.nameParticipants(ctx, tx, id)
+	return s.nameParticipants(ctx, tx, id)
 }
 
 // SettleStoredMeetingRosterTx adds a stored event's guests to the meeting it

@@ -393,3 +393,29 @@ func TestACopyMovedDuringTheHostsSyncStaysApartFromTheBooking(t *testing.T) {
 		t.Fatalf("%d live meetings, want the booking and the moved copy kept apart", got)
 	}
 }
+
+// A colleague's copy was archived when the host's sync added the colleague.
+// Once it is live again, the host's next sync folds it onto the booking.
+func TestACopyRefusedOnceFoldsAtTheHostsNextSync(t *testing.T) {
+	t.Parallel()
+	l := bookedWithColleagueInGoogle(t)
+	l.syncColleague(t)
+	copyID, _ := l.copyOfEvent(t)
+	l.setCopyArchived(t, copyID, true)
+	l.syncCalendar(t)
+	if got := l.listsColleague(t); got != 1 {
+		t.Fatalf("the booking lists the colleague %d times, want once", got)
+	}
+	l.setCopyArchived(t, copyID, false)
+	l.syncCalendar(t)
+	l.requireOneMeeting(t, "after the host's next sync")
+}
+
+// setCopyArchived archives or restores a copy, as a member's archive and undo do.
+func (l lateColleague) setCopyArchived(t *testing.T, copyID string, archived bool) {
+	t.Helper()
+	if _, err := l.e.Owner.Exec(context.Background(), `UPDATE activity SET archived_at = CASE WHEN $2 THEN now() END WHERE id = $1`,
+		copyID, archived); err != nil {
+		t.Fatal(err)
+	}
+}

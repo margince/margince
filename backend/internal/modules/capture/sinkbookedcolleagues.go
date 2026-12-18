@@ -46,12 +46,12 @@ func (s *Sink) OccurrenceOfRecord(rec connector.NormalizedRecord) (BookedOccurre
 }
 
 // settleBookedRoster settles the host's calendar roster on a booking. The booking
-// keeps its title and start. A colleague the roster adds, who already holds a
-// calendar copy of the event, has that copy folded onto the booking.
+// keeps its title and start. Every replay folds the colleagues' calendar copies,
+// so a copy refused once, while archived or restricted, folds at a later replay.
 func (s *Sink) settleBookedRoster(ctx context.Context, tx pgx.Tx, booking ids.ActivityID, rec connector.NormalizedRecord) error {
-	changed, err := s.stampLaterGuests(ctx, tx, booking, rec)
+	err := s.stampLaterGuests(ctx, tx, booking, rec)
 	occurrence, stated := s.OccurrenceOfRecord(rec)
-	if err != nil || !changed || s.foldBookedCopy == nil || !stated {
+	if err != nil || s.foldBookedCopy == nil || !stated {
 		return err
 	}
 	_, err = FoldBookedCopiesTx(ctx, tx, s.foldBookedCopy, booking, occurrence)
