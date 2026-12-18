@@ -18323,7 +18323,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "extAccess.chat.text_one": "Das erste {count} Zeichen des Textes",
   "extAccess.chat.text_other": "Die ersten {count} Zeichen des Textes",
   "extAccess.chat.recapRecord": "Den Kanalnamen und den verknüpften Datensatz",
-  "extAccess.chat.recapNote": "Die Notiz, die das Modell für die Zusammenfassung schrieb",
+  "extAccess.chat.recapNote":
+    "Die Notiz, die das Modell für die Zusammenfassung schrieb",
   "extAccess.need.models": "KI-Modelle",
   "extAccess.need.objects": "Dateispeicher",
   "extAccess.brings.none": "Keine",
