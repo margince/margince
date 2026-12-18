@@ -4098,6 +4098,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Filtervorschläge konnten nicht geladen werden.",
   "list.showArchived": "Archivierte anzeigen",
   "list.quickFilters": "Schnellfilter",
+  "list.clear": "Zurücksetzen",
   "list.moreViews": "Ansichten",
   "list.filterGroupOther": "Weitere",
   "table.count_one": "{count} Treffer",
@@ -4114,6 +4115,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.filterGroupOwnership": "Zuständigkeit",
   "deals.filterGroupAccount": "Unternehmen",
   "deals.filterGroupOrigin": "Herkunft",
+  "deals.filterGroupActivity": "Aktivität",
   "list.archivedShown": "Archivierte sichtbar",
   "list.viewToggleOn": "An",
   "list.viewToggleOff": "Aus",
@@ -4156,6 +4158,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "table.sortBy": "Nach {column} sortieren",
   "table.noMatches": "Keine {unit} entsprechen diesen Filtern.",
   "table.clearFilters": "Filter zurücksetzen",
+  "table.filtersDone": "Fertig",
   "table.dialsRefused":
     "Mit diesen Filtern lässt sich die Liste nicht anzeigen.",
   "table.none": "Noch keine {unit}.",
@@ -5232,6 +5235,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.untitled.recipient_suggestion": "Personen in einem Gespräch",
   "worklist.ask.recipient_suggestion":
     "Wen möchtest du als Kontakt hinzufügen?",
+  "deals.createExpected":
+    "Erwartet {amount} bei der üblichen Chance von {percent} in {stage}.",
+  "deals.createChance": "{stage} hat üblicherweise {percent} Chance.",
+  "deals.closeThisMonth": "Ende dieses Monats",
+  "deals.closeNextMonth": "Ende nächsten Monats",
+  "deals.closeNextQuarter": "Ende nächsten Quartals",
   "deals.workStarts": "Arbeitsbeginn",
   "deals.winBillingMissingTotal":
     "Trage zuerst die Vertragssumme und Währung am Deal ein.",
@@ -8495,6 +8504,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "create.saveAnother": "Erstellen und weiteren hinzufügen",
   "create.reachBy": "Erreichbar über",
   "create.reachByHint": "Eine Angabe genügt.",
+  "create.ownerYou": "{name} (du)",
   "create.moreDetails": "Weitere Angaben",
   "create.moreDetailsHint":
     "Anredeform, Namensteile, weitere E-Mails, Telefone und mehr",

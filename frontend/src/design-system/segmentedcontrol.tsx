@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { OptionCount } from "./optioncount";
 import { useWrapped } from "./segmentedcontrol.wrap";
 import "./atoms.css";
@@ -11,6 +11,7 @@ export function SegmentedControl<Option extends string>({
   value,
   onChange,
   labels,
+  icons,
   counts,
   floors,
   label,
@@ -18,11 +19,15 @@ export function SegmentedControl<Option extends string>({
   busy,
   refused,
   reasonId,
+  describedBy,
+  invalid,
 }: Readonly<{
   options: readonly Option[];
   value: Option;
   onChange: (next: Option) => void;
   labels: Record<Option, string>;
+  // A glyph before an option's word, where the word names a shape (Board, Table).
+  icons?: Partial<Record<Option, ReactNode>>;
   // How much is behind each option. An absent count draws none: a section that
   // is no list (an overview, a form) has no count, and that is not a zero.
   // The count sits inside the button, so a screen reader hears "Contacts 6".
@@ -44,6 +49,10 @@ export function SegmentedControl<Option extends string>({
   // The id of the one sentence that says why, which every refused option
   // points at. The caller prints it once, under the strip.
   reasonId?: string;
+  // A form field's hint and refusal, which every option carries. Focus on any
+  // option hears them, and a refusal's focus lands on the first one.
+  describedBy?: string;
+  invalid?: boolean;
 }>) {
   const strip = useRef<HTMLFieldSetElement>(null);
   const wrapped = useWrapped(strip);
@@ -66,9 +75,15 @@ export function SegmentedControl<Option extends string>({
             aria-busy={option === busy || undefined}
             disabled={barred}
             data-refused={barred || undefined}
-            aria-describedby={barred ? reasonId : undefined}
+            aria-describedby={
+              [barred ? reasonId : undefined, describedBy]
+                .filter(Boolean)
+                .join(" ") || undefined
+            }
+            aria-invalid={invalid || undefined}
             onClick={() => onChange(option)}
           >
+            {icons?.[option]}
             {labels[option]}
             {count !== undefined && (
               <OptionCount count={count} floor={floors?.[option]} />

@@ -12,6 +12,7 @@ import {
   RecordPicker,
   type RecordPickerCandidate,
 } from "../design-system/recordpicker";
+import { SegmentedControl } from "../design-system/segmentedcontrol";
 import {
   MultiSelect,
   Select,
@@ -119,6 +120,101 @@ function referenceControl(
   );
 }
 
+// A select: a segmented row when its few options stay in view, else a list.
+function selectControl(
+  field: CreateField | SubField,
+  control: FieldControl,
+  value: string,
+  setValue: (next: string) => void,
+  t: (key: MessageKey) => string,
+  values: Record<string, string>,
+): ReactNode {
+  if ("segments" in field && field.segments) {
+    return segmentsControl(field, field.segments, control, value, setValue, t);
+  }
+  // Optional fields can be cleared; preserve a caller's existing empty choice.
+  const options =
+    "optionsFor" in field ? fieldOptions(field, values) : (field.options ?? []);
+  const clearable = options.some((option) => option.value === "");
+  const blank: SelectOption[] =
+    field.required || clearable ? [] : [{ value: "", label: t("field.unset") }];
+  return (
+    <Select
+      {...control}
+      value={value}
+      onChange={setValue}
+      options={[...blank, ...options]}
+      // Nothing to choose from yet: the answer this list depends on has
+      // not been given.
+      disabled={
+        "optionsFor" in field &&
+        Boolean(field.optionsFor) &&
+        options.length === 0
+      }
+    />
+  );
+}
+
+// A required select drawn as one segmented row, each word led by its glyph.
+function segmentsControl(
+  field: CreateField,
+  segments: NonNullable<CreateField["segments"]>,
+  control: FieldControl,
+  value: string,
+  setValue: (next: string) => void,
+  t: (key: MessageKey) => string,
+): ReactNode {
+  const options = field.options ?? [];
+  return (
+    <SegmentedControl
+      label={fieldLabel(field, t)}
+      options={options.map((option) => option.value)}
+      labels={Object.fromEntries(
+        options.map((option) => [option.value, option.label]),
+      )}
+      icons={segments.icons}
+      describedBy={control["aria-describedby"]}
+      invalid={control["aria-invalid"]}
+      value={value}
+      onChange={setValue}
+    />
+  );
+}
+
+// A date box, with the field's quick dates over it when it offers any.
+function dateControl(
+  field: CreateField | SubField,
+  control: FieldControl,
+  value: string,
+  setValue: (next: string) => void,
+  t: (key: MessageKey) => string,
+): ReactNode {
+  const box = (
+    <DateInput
+      {...control}
+      value={isoOrBlank(value)}
+      onChange={(event) => setValue(event.target.value)}
+    />
+  );
+  if (!("presets" in field && field.presets)) {
+    return box;
+  }
+  return (
+    <div className="create-date-presets">
+      <SegmentedControl
+        label={fieldLabel(field, t)}
+        options={field.presets.map((preset) => preset.value)}
+        labels={Object.fromEntries(
+          field.presets.map((preset) => [preset.value, preset.label]),
+        )}
+        value={value}
+        onChange={setValue}
+      />
+      {box}
+    </div>
+  );
+}
+
 // The keyboard a number box asks for: a whole number has no decimal sign.
 const TYPED_NUMBER_MODE: Partial<Record<string, "numeric" | "decimal">> = {
   number: "numeric",
@@ -145,31 +241,7 @@ export function fieldControl(
     );
   }
   if (field.type === "select") {
-    // Optional fields can be cleared; preserve a caller's existing empty choice.
-    const options =
-      "optionsFor" in field
-        ? fieldOptions(field, values)
-        : (field.options ?? []);
-    const clearable = options.some((option) => option.value === "");
-    const blank: SelectOption[] =
-      field.required || clearable
-        ? []
-        : [{ value: "", label: t("field.unset") }];
-    return (
-      <Select
-        {...control}
-        value={value}
-        onChange={setValue}
-        options={[...blank, ...options]}
-        // Nothing to choose from yet: the answer this list depends on has
-        // not been given.
-        disabled={
-          "optionsFor" in field &&
-          Boolean(field.optionsFor) &&
-          options.length === 0
-        }
-      />
-    );
+    return selectControl(field, control, value, setValue, t, values);
   }
   if (field.type === "textarea") {
     return (
@@ -183,13 +255,7 @@ export function fieldControl(
     );
   }
   if (field.type === "date") {
-    return (
-      <DateInput
-        {...control}
-        value={isoOrBlank(value)}
-        onChange={(event) => setValue(event.target.value)}
-      />
-    );
+    return dateControl(field, control, value, setValue, t);
   }
   return (
     <TextInput

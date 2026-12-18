@@ -9,6 +9,8 @@ import { mockApi, servePrincipal } from "./seed";
 
 // The suggestions and View write the same address and request parameters.
 test.use({ locale: "en-GB" });
+// The owner it searches for lives in the mock fixtures, not on a live stack.
+test.skip(Boolean(process.env.BASE_URL), "reads the mock API fixtures");
 for (const screen of ["contacts", "companies", "deals", "leads"]) {
   for (const width of [390, 1440]) {
     for (const colorScheme of ["light", "dark"] satisfies (
@@ -54,14 +56,17 @@ for (const screen of ["contacts", "companies", "deals", "leads"]) {
           path: screenshot,
           contentType: "image/png",
         });
+        // Deals pins Owner as a toolbar button; the other lists show a chip.
+        const applied =
+          screen === "deals"
+            ? page.getByRole("button", { name: /^Lena Fischer ?, Owner/ })
+            : page.getByRole("group", { name: "Owner: Lena Fischer" });
         await search.press("Escape");
         await expect(search).toHaveValue("Lena");
         await search.press("ArrowDown");
         await search.press("Enter");
         await expect(search).toHaveValue("");
-        await expect(
-          page.getByRole("group", { name: "Owner: Lena Fischer" }),
-        ).toBeVisible();
+        await expect(applied).toBeVisible();
         await expect(page).toHaveURL(/owner_id=u1/);
         await expect
           .poll(() =>
@@ -74,9 +79,7 @@ for (const screen of ["contacts", "companies", "deals", "leads"]) {
           )
           .toBe(true);
         await page.reload();
-        await expect(
-          page.getByRole("group", { name: "Owner: Lena Fischer" }),
-        ).toBeVisible();
+        await expect(applied).toBeVisible();
       });
     }
   }

@@ -78,6 +78,7 @@ export function ListTable<Row>({
   showArchivedToggle = true,
   tools,
   lead,
+  filterDrawer,
   layout,
   viewRows,
   saveView,
@@ -319,6 +320,7 @@ export function ListTable<Row>({
       notice={notice}
       quick={quick}
       stated={stated}
+      filterDrawer={filterDrawer}
       search={
         searchable
           ? {
