@@ -17,6 +17,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/magic"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -126,6 +127,7 @@ func (s *Service) readHomeDone(
 
 // completedForHome reads the completed changes of the window once.
 func (s *Service) completedForHome(ctx context.Context, since time.Time) (ReceiptRead, error) {
+	ctx = magic.ForOwnedDeals(ctx)
 	receipts := s.handledReceipts
 	if receipts == nil {
 		receipts = s.receipts

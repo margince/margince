@@ -80,6 +80,10 @@ func (s *Service) decidedPage(
 		if err != nil {
 			return nil, false, false, err
 		}
+		decided, err = s.filterDecided(ctx, decided)
+		if err != nil {
+			return nil, false, false, err
+		}
 		lines := decidedLines(drawn, decided)
 		if !more || len(lines) >= limit {
 			return lines, more, false, nil

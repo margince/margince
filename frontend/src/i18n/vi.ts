@@ -11927,6 +11927,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "jobs.kind.capture_history_narrowing": "Thu hẹp thư trước đó",
   "jobs.kind.capture_confidentiality_verdict": "Kiểm tra tính bảo mật của thư",
   "jobs.kind.capture_counterparty_verdict": "Kiểm tra bên gửi thư",
+  "jobs.kind.capture_retention": "Dọn dẹp thư đã hết hạn",
   "jobs.kind.capture_enrich": "Lấy thông tin liên hệ từ chữ ký thư",
   "jobs.kind.captured_deal_refile": "Gắn hoạt động đã thu thập vào deal",
   "jobs.kind.captured_deal_refile_sweep":

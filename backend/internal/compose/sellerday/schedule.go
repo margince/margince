@@ -342,8 +342,44 @@ func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, l
 	if result.Next.After(local) && result.Next.Before(next) {
 		next = result.Next
 	}
-	result.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
-	return s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.publish(ctx, tx, result, local, next) })
+	publish := func(snapshot reviewStamp) error {
+		result.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
+		return s.DB.Tx(ctx, func(tx pgx.Tx) error { return snapshot.publish(ctx, tx, result, local, next) })
+	}
+	if err := publish(stamp); !errors.Is(err, apperrors.ErrConflict) {
+		return err
+	}
+	// A cleanup can finish while the model answers. Never repeat inference
+	// or transplant advice across a grant change to settle that race.
+	fresh, err := s.verifyAfterChange(ctx, stamp, local, result)
+	if err != nil {
+		return err
+	}
+	return publish(fresh)
+}
+
+func (s Scheduler) verifyAfterChange(ctx context.Context, prior reviewStamp, local time.Time, result homereview.Result) (reviewStamp, error) {
+	var fresh reviewStamp
+	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		fresh, _, err = readReviewStamp(ctx, tx, local, false)
+		return err
+	})
+	if err != nil {
+		return reviewStamp{}, err
+	}
+	if fresh.valid || fresh.reader != prior.reader || fresh.passport != prior.passport || fresh.revision != prior.revision || fresh.next != prior.next {
+		return reviewStamp{}, apperrors.ErrConflict
+	}
+	current, err := s.evidence(ctx, fresh, nil, local)
+	if err != nil {
+		return reviewStamp{}, err
+	}
+	current.Prior = &result
+	if !s.Reusable(ctx, local, current) {
+		return reviewStamp{}, apperrors.ErrConflict
+	}
+	return fresh, nil
 }
 
 // Read the forecast once per review outside the model and the interactive Home request.

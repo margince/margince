@@ -192,7 +192,7 @@ The counts come from one read of your day. Each minute, and when you return to t
 Under **Decisions** in the Worklist, press **Decide** beside the change and its record. While one waits, Home does not show "All caught up". When nothing is left to restore or finish, Home does not show **Since your last brief**. If recent changes fail to load, **Done for you** offers **Retry** and only deal cards keep **Undo**. A change that covers several records lists each record with its time, its full values before and after, and the **Undo** its change allows.
 
 ### Done for you
-On the **Front page**, **Done for you** shows one line per deal. It names the deal and the most recent change. A number beside it counts the other changes. Press the line to open the change at the top of **Done for you** on the right of the **Deals** page. Read why it changed and press **Undo** there if the change can still be undone.
+On the **Front page**, **Done for you** shows one line per deal you own. The same rule applies on the **Deals** page of the Daily. It names the deal and the most recent change. A number beside it counts the other changes. Press the line to open the change at the top of **Done for you** on the right of the **Deals** page. Read why it changed and press **Undo** there if the change can still be undone.
 
 **Change history** opens the recent changes in the Worklist. Routine work such as a lead score update stays there. If that is all that changed, Home leaves out this section.
 
@@ -351,7 +351,7 @@ A task you or a colleague wrote without a due date waits at the end, under **No 
 
 ### Change history
 
-**Change history**, on the Worklist, reads the same changes and time window as **Done for you** on Home. Press **Show recent changes** to read the action, record, time and status. **Details** on a change works as it does under **Done for you**. A long list ends in **Show more**, which loads the next changes.
+**Change history**, on the Worklist, covers the same time window as **Done for you** on Home. It can also show changes to deals you work on with a colleague. Press **Show recent changes** to read the action, record, time and status. **Details** on a change works as it does under **Done for you**. A long list ends in **Show more**, which loads the next changes.
 
 When there is nothing: "No actions taken on your behalf today." A read that fails says it could not read the changes instead.
 
