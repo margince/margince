@@ -34,7 +34,11 @@ import {
   useHomeDone,
 } from "../../lib/homedone";
 import { useRememberedUndoRun } from "../../lib/undorun";
-import { replaceDial, useUrlParams } from "../../lib/urlstate";
+import {
+  replaceDial,
+  useAddressWriters,
+  useUrlParams,
+} from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
 import { worklistHistoryHref } from "../../lib/worklistrouting";
@@ -131,6 +135,7 @@ function CompactChanges({ data }: Readonly<{ data: HomeDone }>) {
 
 function FullChanges({ data }: Readonly<{ data: HomeDone }>) {
   const [params] = useUrlParams();
+  const { replaceDial } = useAddressWriters();
   const [selected] = useState(params.get(DONE_DEAL_PARAM));
   const target = useId();
   const jump = useJumpTo();
@@ -138,7 +143,7 @@ function FullChanges({ data }: Readonly<{ data: HomeDone }>) {
     if (!selected || params.get(DONE_DEAL_PARAM) !== selected) return;
     jump(target);
     replaceDial(DONE_DEAL_PARAM, undefined);
-  }, [selected, params, jump, target]);
+  }, [selected, params, jump, target, replaceDial]);
   const deal = data.deals.find((row) => row.deal_id === selected);
   const changes = data.other_deal_changes ?? [];
   const linked = changes.filter((row) => row.subject?.id === selected);
