@@ -3970,6 +3970,8 @@
   "lists.page": "List",
   "lists.alreadyOnShortlist": "Already on this Shortlist.",
   "lists.editFilter": "Edit filter",
+  "lists.changes.more_one": "+{count} more",
+  "lists.changes.more_other": "+{count} more",
   "filters.title": "Filters and views",
   "filters.new.contacts": "New contact filter",
   "filters.new.companies": "New company filter",

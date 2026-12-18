@@ -3970,6 +3970,8 @@
   "lists.page": "Danh sách",
   "lists.alreadyOnShortlist": "Đã có trong danh sách chọn tay này.",
   "lists.editFilter": "Sửa bộ lọc",
+  "lists.changes.more_one": "+{count} hồ sơ khác",
+  "lists.changes.more_other": "+{count} hồ sơ khác",
   "filters.title": "Bộ lọc và chế độ xem",
   "filters.new.contacts": "Bộ lọc liên hệ mới",
   "filters.new.companies": "Bộ lọc công ty mới",
