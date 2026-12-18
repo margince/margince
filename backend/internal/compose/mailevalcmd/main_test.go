@@ -54,3 +54,23 @@ func TestSealedReportDoesNotPrintMessageKeys(t *testing.T) {
 		t.Fatal("accepted replaced archive")
 	}
 }
+
+func TestScreenReadsEvidenceWithoutLabels(t *testing.T) {
+	const archive = `[{
+ "Features":{"cal":true,"from":true},"Meta":{"calendar":true},"Safe":true,
+ "Language":{},"Style":{},"Tags":{},"Hints":{},"History":{},"Relations":{},
+ "Subject":{},"Cues":{},"Intent":[] }]`
+	var output bytes.Buffer
+	if err := run([]string{"screen"}, strings.NewReader(archive), &output); err != nil {
+		t.Fatal(err)
+	}
+	var results []maileval.Screen
+	if err := json.Unmarshal(output.Bytes(), &results); err != nil || len(results) != 1 || results[0].Work || results[0].Action || !results[0].Protected {
+		t.Fatalf("calendar screen %v %v", results, err)
+	}
+	labeled := strings.Replace(archive, `"Safe"`, `"Reference":"work","Safe"`, 1)
+	output.Reset()
+	if err := run([]string{"screen"}, strings.NewReader(labeled), &output); err == nil || output.Len() != 0 {
+		t.Fatal("accepted a reference judgment as evidence")
+	}
+}
