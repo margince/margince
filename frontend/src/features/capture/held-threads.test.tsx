@@ -409,7 +409,7 @@ describe("sorting many held threads", () => {
     await user.keyboard("s");
     await screen.findByRole("heading", { name: "Entwurf Aufhebungsvertrag" });
     await user.keyboard("k");
-    await waitFor(() => expect(batches).toHaveLength(2));
+    expect(await screen.findByText("1 sorted")).toBeInTheDocument();
     expect(screen.queryByText(en["heldThreads.reviewDone"])).toBeNull();
     release();
     expect(
