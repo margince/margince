@@ -292,8 +292,10 @@ export const DayPeek: Story = {
     await expect(trigger).not.toHaveAttribute("title");
     await userEvent.click(trigger);
     const peek = await within(document.body).findByRole("dialog");
-    const rows = peek.querySelectorAll<HTMLElement>(".daily-cal-peek-row");
-    await expect(rows).toHaveLength(3);
+    const rows = peek.querySelectorAll<HTMLElement>(
+      ".daily-cal-peek-row, .daily-cal-peek-all",
+    );
+    await expect(peek.querySelectorAll(".daily-cal-peek-row").length).toBe(3);
     for (const row of rows)
       await expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(
         44,
