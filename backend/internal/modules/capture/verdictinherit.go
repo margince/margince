@@ -91,16 +91,22 @@ func inheritedVerdictTx(ctx context.Context, tx pgx.Tx, rec connector.Normalized
 	}
 	switch status {
 	case VerdictCleared, VerdictSharedByOwner:
-		if senderWasSeen(rec, seen) && !recordCarriesDocument(rec) {
+		known := senderWasSeen(rec, seen) && !recordCarriesDocument(rec)
+		if known && !CheckMailRevisions(ctx) {
 			return status, nil
 		}
-		// A party the verdict never saw, or a document it never read. Re-open
-		// the ledger rather than inheriting either way, and let the posture hold
-		// the message until the classifier has looked at it.
+		pending, err := applicableThreadVerdictTx(ctx, tx, VerdictPending)
+		if err != nil {
+			return "", err
+		}
+		if known && pending == "" {
+			return status, nil
+		}
+		// Only classified mail reopens on every revision. A new party or document always breaks inheritance.
 		if err := reopenClearedThreadTx(ctx, tx, thread); err != nil {
 			return "", err
 		}
-		return applicableThreadVerdictTx(ctx, tx, VerdictPending)
+		return pending, nil
 	}
 	return "", nil
 }
