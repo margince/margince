@@ -136,7 +136,7 @@ async function renderCard(
         });
       }
       if (key === "POST /activities/threads/audience") {
-        const asked: { threads: { thread_key: string }[] } = JSON.parse(
+        const asked: (typeof batches)[number] = JSON.parse(
           String(init?.body ?? (await request?.text())),
         );
         batches.push(asked);
