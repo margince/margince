@@ -398,19 +398,19 @@ export function DailyDeals({
       aria-labelledby={titleId}
       data-full={full || undefined}
     >
-      <SectionHead
-        id={titleId}
-        title={t("daily.page.deals")}
-        more={
-          value && (
-            <span className="daily-foot t-num">
-              {t("daily.deals.mine")} · {value}
-            </span>
-          )
-        }
-      />
       <div className={side ? "daily-deals-cols" : undefined}>
         <div className="daily-deals-main">
+          <SectionHead
+            id={titleId}
+            title={t("daily.page.deals")}
+            more={
+              value && (
+                <span className="daily-foot t-num">
+                  {t("daily.deals.mine")} · {value}
+                </span>
+              )
+            }
+          />
           {none ? (
             <DailyEmptyLine
               text={t("daily.deals.empty")}

@@ -72,13 +72,20 @@ export function ChangeRow({
 }
 
 /** What one change moved, without the deal it moved it on. */
-export function ChangeWhat({ receipt }: Readonly<{ receipt: Receipt }>) {
+export function ChangeWhat({
+  receipt,
+  inline = false,
+}: Readonly<{ receipt: Receipt; inline?: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  return receipt.kind === CLOSE_LOST && receipt.headline
-    ? t("brief.done.markedLost")
-    : headlineUnder(receipt, t, locale, zone);
+  if (receipt.kind === CLOSE_LOST && receipt.headline) {
+    return inline
+      ? t("brief.done.markedLostInline")
+      : t("brief.done.markedLost");
+  }
+  const headline = headlineUnder(receipt, t, locale, zone);
+  return inline ? <>· {headline}</> : headline;
 }
 
 // The dot a change wears on the deal's line: it stands, was undone, or a

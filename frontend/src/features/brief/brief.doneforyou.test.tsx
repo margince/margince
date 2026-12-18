@@ -732,25 +732,28 @@ it("freezes the drawer's count, flag and rows together until new changes are acc
   ).toBeTruthy();
 });
 
-it("does not promise all deals while the read is cut short", async () => {
-  routes(
-    [change(1), change(2)],
-    [bundle(1, [auditId(1)]), bundle(2, [auditId(2)])],
-    undefined,
-    { truncated: true, deals_total: 7 },
-  );
-  const user = userEvent.setup();
-  render(<DoneForYou />);
-  expect(screen.queryByText(/See all/)).toBeNull();
-  await user.click(
-    await screen.findByRole("button", { name: "See 2 of 7 deals" }),
-  );
-  expect(
-    await screen.findByRole("dialog", {
-      name: "2 of 7 deals Margince changed",
-    }),
-  ).toBeTruthy();
-});
+it.each([true, false])(
+  "does not promise all deals while the read is cut short (compact %s)",
+  async (compact) => {
+    routes(
+      [change(1), change(2)],
+      [bundle(1, [auditId(1)]), bundle(2, [auditId(2)])],
+      undefined,
+      { truncated: true, deals_total: 7 },
+    );
+    const user = userEvent.setup();
+    render(<DoneForYou compact={compact} />);
+    expect(screen.queryByText(/See all/)).toBeNull();
+    await user.click(
+      await screen.findByRole("button", { name: "See 2 of 7 deals" }),
+    );
+    expect(
+      await screen.findByRole("dialog", {
+        name: "2 of 7 deals Margince changed",
+      }),
+    ).toBeTruthy();
+  },
+);
 
 it("mounts no legacy read and settles an Undo from /home/done alone", async () => {
   const calls = routes(
@@ -794,3 +797,81 @@ it("reads /home/done again on Home's cadence", async () => {
     vi.useRealTimers();
   }
 });
+
+it("links one serif line per deal to its change card without putting Undo on the front page", async () => {
+  const calls = routes(
+    [
+      change(1, 0, {
+        kind: "deal_close_lost",
+        occurred_at: "2026-09-12T12:00:00Z",
+      }),
+    ],
+    [bundle(1, [auditId(1)])],
+    undefined,
+    {
+      other_deal_changes: [
+        change(1, 1, {
+          headline: 'Moved "Deal 1" from Discovery to Proposal',
+          occurred_at: "2026-09-13T00:00:00Z",
+        }),
+        change(2, 0, { kind: "deal_close_lost" }),
+      ],
+    },
+  );
+  render(<DoneForYou compact />);
+  const list = await screen.findByRole("list", {
+    name: en["brief.done.dealsLabel"],
+  });
+  const lines = within(list).getAllByRole("link");
+  expect(lines).toHaveLength(2);
+  expect(lines[0]?.textContent).toContain(
+    "Deal 1 · Moved from Discovery to Proposal",
+  );
+  expect(lines[0]?.textContent).toContain("+1 more");
+  expect(lines[1]?.textContent).toContain("Deal 2 marked lost");
+  for (const [i, line] of lines.entries()) {
+    expect(line.classList.contains("t-voice-story")).toBe(true);
+    expect(line.getAttribute("href")).toContain(
+      `#/home?daily=deals&done_deal=${dealId(i + 1)}`,
+    );
+  }
+  expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+  expect(screen.queryByText("reason 1.0")).toBeNull();
+  await userEvent
+    .setup()
+    .click(within(list).getByRole("link", { name: /Deal 2/ }));
+  expect(window.location.hash).toBe(
+    `#/home?daily=deals&done_deal=${dealId(2)}`,
+  );
+  expect(writes(calls)).toEqual([]);
+});
+
+it.each([true, false])(
+  "opens the linked change beyond the preview with Undo on Daily Deals (open %s)",
+  async (open) => {
+    const rows = Array.from({ length: 7 }, (_, i) => change(i + 1));
+    routes(
+      rows,
+      open ? rows.map((_, i) => bundle(i + 1, [auditId(i + 1)])) : [],
+      undefined,
+      open ? {} : { other_deal_changes: rows },
+    );
+    window.location.hash = "#/home";
+    const view = render(<DoneForYou compact />);
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("link", { name: /Deal 7/ }));
+    expect(window.location.hash).toBe(
+      `#/home?daily=deals&done_deal=${dealId(7)}`,
+    );
+    view.rerender(<DoneForYou />);
+    const reason = await screen.findByText("reason 7.0");
+    const card = reason.closest("article");
+    if (!card) throw new Error("Missing change card");
+    expect(within(card).getByRole("button", { name: "Undo" })).toBeTruthy();
+    await waitFor(() =>
+      expect(window.location.hash).toBe("#/home?daily=deals"),
+    );
+    expect(document.activeElement?.contains(reason)).toBe(true);
+  },
+);

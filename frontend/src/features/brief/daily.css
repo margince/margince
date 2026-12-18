@@ -777,6 +777,7 @@
   }
 }
 .daily-deals-side {
+  min-inline-size: 0;
   display: grid;
   gap: var(--space-4);
 }
@@ -1296,5 +1297,51 @@
   .daily-deal,
   .daily-lead-card {
     transition: none;
+  }
+}
+
+.daily-done,
+.daily-done-lines {
+  min-inline-size: 0;
+}
+.daily-done-lines {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-block-start: 1px solid var(--daily-rule);
+}
+.daily-done-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+  color: var(--daily-ink);
+  border-block-end: 1px solid var(--daily-hair);
+}
+.daily-done-line > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.daily-done-line > span:first-child {
+  min-inline-size: 28%;
+}
+.daily-done-line > span:nth-child(2) {
+  flex-shrink: 0;
+  max-inline-size: 60%;
+}
+.daily-done-line:has(> span:nth-child(3)) > span:nth-child(2) {
+  max-inline-size: 45%;
+}
+.daily-done-line > span:nth-child(3) {
+  flex: none;
+  max-inline-size: 22%;
+}
+.daily-done-line:hover {
+  color: var(--accentText);
+}
+@container daily (inline-size < 48rem) {
+  .daily-deals-side .daily-done {
+    border-block-start: 3px double var(--daily-rule);
   }
 }

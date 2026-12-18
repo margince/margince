@@ -26350,6 +26350,7 @@ export const en = {
   "brief.done.pick": "Undo changes on {name}",
   "brief.done.noReason": "Reason unavailable",
   "brief.done.markedLost": "Marked lost",
+  "brief.done.markedLostInline": "marked lost",
   "brief.done.customerWrote": "The customer wrote:",
   "brief.done.moreClosures_one": "Show {count} more deal marked lost",
   "brief.done.moreClosures_other": "Show {count} more deals marked lost",
