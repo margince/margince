@@ -1351,7 +1351,7 @@
 
 .daily-change-cards {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--gapCards);
   scroll-margin-block-start: var(--space-4);
 }
 .daily-change-cards .brief-done-name {
