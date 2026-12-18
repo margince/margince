@@ -125,8 +125,8 @@ export function HeldThreads() {
         .map((row) => [row.thread_key, row]),
     ).values(),
   ];
-  // Both failures show in the review too, so a refused answer or a page that
-  // did not load is never hidden behind the end of the queue.
+  // Both failures show in the review too. A refused answer or a page that did
+  // not load is then never hidden behind the end of the queue.
   const readFailure = (
     <WriteRefused
       titleKey="heldThreads.notLoaded"
