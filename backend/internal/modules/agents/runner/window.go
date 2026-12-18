@@ -119,7 +119,10 @@ func newWindow(job Job, offered, known []mcp.ToolSpec) *window {
 	fence := promptfence.New()
 	w := &window{system: systemPrompt(offered, fence, job.LanguageRule), schema: stepSchema(offered), fence: fence, knownSources: sourceVocabulary(known)}
 	if job.Home != nil {
-		w.homeProtocol(offered, job.LanguageRule)
+		if !job.Home.HasLeads() {
+			job.Goal = strings.Replace(job.Goal, leadInstructions, "", 1)
+		}
+		w.homeProtocol(offered, job.LanguageRule, job.homeSchema())
 	}
 	w.msgs = append(w.msgs, model.Message{Role: roleUser, Content: goalPrompt(job, fence)})
 	return w

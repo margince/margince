@@ -4,7 +4,9 @@
 package homereview
 
 import (
+	"errors"
 	"slices"
+	"time"
 	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
@@ -35,6 +37,46 @@ const termsRunes = 240
 
 // newestKept is how far down a history received words and notes count as new.
 const newestKept = 3
+
+func (r *Review) selectFacts(in Input, now time.Time) ([]Fact, error) {
+	rows := make([]Fact, 0, len(in.Facts))
+	prior := in.leadAdvice(now)
+	briefs := r.priorBriefs()
+	var shared map[string]bool
+	if r.dealEvidence != nil {
+		shared = sharedSources(in.Facts)
+	}
+	r.input.Facts = make([]Fact, 0, len(in.Facts))
+	leadSlots := 24
+	for _, f := range in.Facts {
+		if _, ok := r.facts[f.ID]; ok || f.ID == "" {
+			return nil, errors.New("each source needs its own identifier")
+		}
+		if err := f.checkDates(); err != nil {
+			return nil, err
+		}
+		r.facts[f.ID] = f
+		if f.Kind == dealKind && r.reuseDeal(f, briefs, shared) || f.Kind == leadKind && r.reuseLead(f, prior) {
+			r.input.Facts = append(r.input.Facts, f)
+			continue
+		}
+		if f.Kind == leadKind {
+			// Keep real obligations and dated leads visible even during a large
+			// import, as fit does.
+			if !f.Obligation && f.Due == "" {
+				if leadSlots == 0 {
+					r.input.Partial = true
+					delete(r.leadEvidence, f.ID)
+					continue
+				}
+				leadSlots--
+			}
+		}
+		r.input.Facts = append(r.input.Facts, f)
+		rows = append(rows, f)
+	}
+	return rows, nil
+}
 
 // fit shortens the history until the evidence fits, then drops the calmest
 // facts, so a full day is reviewed in part instead of refused whole. An
@@ -222,4 +264,20 @@ func (r *Review) drop(id string) {
 	r.input.Partial = true
 	delete(r.leadEvidence, id)
 	r.input.Facts = slices.DeleteFunc(r.input.Facts, func(f Fact) bool { return f.ID == id })
+}
+
+func (f Fact) checkDates() error {
+	if f.WaitingUntil != "" {
+		if _, err := time.Parse(time.DateOnly, f.WaitingUntil); err != nil {
+			return errors.New("invalid pause date")
+		}
+	}
+	if f.Due != "" {
+		if _, err := time.Parse(time.RFC3339, f.Due); err != nil {
+			if _, dateErr := time.Parse(time.DateOnly, f.Due); dateErr != nil {
+				return errors.New("invalid obligation deadline")
+			}
+		}
+	}
+	return nil
 }

@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -394,5 +395,66 @@ func TestHomeReviewVerifiesAChangeDuringInference(t *testing.T) {
 		return nil
 	}); err != nil || !visible || len(re.brain.Calls()) != 1 {
 		t.Fatalf("verified review current %v, provider calls %d: %v", visible, len(re.brain.Calls()), err)
+	}
+}
+
+func TestHomeReviewKeepsTheCitedBriefWhenOnlyAnotherTaskArrives(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	setReviewHours(t, re)
+	now := time.Date(2026, time.January, 5, 1, 0, 0, 0, time.UTC)
+	seller := re.sessionUser(t)
+	other := re.colleague(t, "account-rep@example.test")
+	stages := apptest.DiscoverSeededPipeline(t, re.AppEnv)
+	company := re.created(t, "/v1/companies", integration.AnyMap{"display_name": "Valves", "source": "manual", "owner_id": seller.String()})
+	deal := re.created(t, "/v1/deals", integration.AnyMap{"name": "Machine parts", "pipeline_id": stages.PipelineID, "stage_id": stages.Open, "company_id": company, "owner_id": other.String(), "source": "manual"})
+	ctx := principal.WithActor(principal.WithCorrelationID(re.wsCtx, ids.NewV7()), principal.Principal{Type: principal.PrincipalHuman, ID: other.String(), UserID: other.UUID, Permissions: principal.Permissions{
+		RowScope: principal.RowScopeAll, Objects: map[string]principal.ObjectGrant{"deal": {Read: true}, "activity": {Read: true, Create: true}},
+	}})
+	logged := now.AddDate(0, 0, -14)
+	note, _, err := activities.NewStore(compose.InstallationDB(re.pool)).LogActivity(ctx, activities.LogActivityInput{
+		Kind: "note", Source: "manual", Subject: new("Spending paused"), Body: new("Buyer paused spending until funding is approved."), OccurredAt: &logged,
+		Links: []activities.ActivityLinkInput{{EntityType: "deal", EntityID: ids.MustParse(deal)}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The scheduler has a fixed clock, while capture uses the database clock.
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET created_at=occurred_at WHERE id=$1`, note.Id); err != nil {
+		t.Fatal(err)
+	}
+	if status := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("grant: %d", status)
+	}
+	run := func(answer string) homereview.Result {
+		t.Helper()
+		re.brain.Script(answer)
+		if err := re.svc.Tick(re.wsCtx, now); err != nil {
+			t.Fatal(err)
+		}
+		var result homereview.Result
+		err := database.WithTx(re.asRep(seller), re.pool, func(tx pgx.Tx) error {
+			read, err := sellerday.HomeReviewTx(re.asRep(seller), tx, now)
+			if err != nil {
+				return err
+			}
+			result, _, err = read.Result()
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	initial := run(`{"final":{"first":"","decisions":[{"id":"f1","action":"routine","why":"The buyer paused spending.","evidence":"r3"}]}}`)
+	if len(initial.Decisions) != 1 || initial.Decisions[0].Evidence != note.Id.String() || len(initial.DealEvidence) != 1 {
+		t.Fatalf("first review: %+v", initial)
+	}
+	now = now.Add(time.Hour)
+	task := re.created(t, "/v1/activities", integration.AnyMap{"kind": "task", "source": "manual", "assignee_id": seller.String(), "subject": "Send the order", "due_at": now.Format(time.RFC3339), "occurred_at": now.Format(time.RFC3339)})
+	next := run(`{"final":{"first":"f2","decisions":[{"id":"f2","action":"act","why":"Send the order."}]}}`)
+	if next.First != "activity:"+task || len(next.Decisions) != 2 || next.Decisions[1] != initial.Decisions[0] {
+		t.Fatalf("changed portfolio: %+v", next)
 	}
 }
