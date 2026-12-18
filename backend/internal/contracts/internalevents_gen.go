@@ -324,6 +324,9 @@ type InternalEventLegalEntityUpdated struct {
 	ChangedFields []string `json:"changed_fields"`
 }
 
+// InternalEventMailAttentionChanged A private attention decision changed. Read it under the importing reader's grants.
+type InternalEventMailAttentionChanged struct{}
+
 // InternalEventMeetingInvitationUpdated The durable calendar operation changed state; consumers reread permissioned details.
 type InternalEventMeetingInvitationUpdated struct {
 	Status  string `json:"status"`
@@ -505,6 +508,10 @@ func (InternalEventLegalEntityRestored) EntityType() string { return "legal_enti
 func (InternalEventLegalEntityUpdated) EventType() string { return "legal_entity.updated" }
 
 func (InternalEventLegalEntityUpdated) EntityType() string { return "legal_entity" }
+
+func (InternalEventMailAttentionChanged) EventType() string { return "activity.mail_attention_changed" }
+
+func (InternalEventMailAttentionChanged) EntityType() string { return "activity" }
 
 func (InternalEventMeetingInvitationUpdated) EventType() string { return "meeting_invitation.updated" }
 

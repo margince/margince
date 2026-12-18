@@ -51,28 +51,17 @@ func (w *captureClassifyWorker) Work(ctx context.Context, _ *river.Job[CaptureCl
 }
 
 func (w *captureClassifyWorker) classifyWorkspace(ctx context.Context, workspace ids.UUID) error {
-	wsCtx := ctx
-	// The workspace binding stopped being enough when this pass began writing a
-	// reply verdict beside the label. SetCaptureLabel carries no gate, so a bare
-	// workspace context served for as long as labelling was all this did;
-	// SetReplyVerdict is RBAC-gated like every other write of a derived claim
-	// about correspondence, and an unbound context fails it with "no actor bound
-	// to context" — on every message, every tick, while the labels keep landing
-	// so the pass looks alive. owedjobs.go beside this records the same lesson
-	// from the other direction, and named this worker as the one that did not
-	// need it yet.
-	//
-	// A SYSTEM principal, which is what this is: nobody asked for the pass and no
-	// seat acts through it. auth.Require admits a system principal before it
-	// reads any object grant, so the grants are deliberately absent — RowScopeAll
-	// is what the row clauses need, and listing objects would suggest they were
-	// consulted.
-	wsCtx = principal.WithCorrelationID(wsCtx, ids.NewV7())
+	// The reply writer requires a system actor. Private assessment binds the reader's grants separately.
+	wsCtx := principal.WithCorrelationID(ctx, ids.NewV7())
 	wsCtx = principal.WithActor(wsCtx, principal.Principal{
 		Type: principal.PrincipalSystem, ID: "system:capture_classify",
 		Permissions: principal.Permissions{RowScope: principal.RowScopeAll},
 	})
-	return w.classifier.RunWorkspace(wsCtx, 0)
+	if err := w.classifier.RunWorkspace(wsCtx, 0); err != nil {
+		return err
+	}
+	// Model bindings need a separate owner-work certification before dispatch.
+	return drainOwnerMail(wsCtx, InstallationDB(w.pool), &mailRoute{}, mailPressure)
 }
 
 // CaptureEnrichArgs runs one signature-enrich pass (ADR-0063; §2.9).

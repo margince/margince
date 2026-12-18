@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package activities
+
+import (
+	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+)
+
+func TestCurrentMailSuggestions(t *testing.T) {
+	at := time.Date(2026, 2, 10, 1, 0, 0, 0, time.UTC)
+	e := MailEvidence{Digest: "a", At: at, Role: storekit.MailRoleProof{Role: "author", Since: at}, Authored: "Attached. Can you review? I will call. I will send the draft.", BodyState: "complete", Origin: "human"}
+	w := MailWorkWindow{AsOf: at.Add(time.Hour), Digest: "a", OwnerVisible: true, LifecycleKnown: true, Admission: CommitmentAdmissionEvidence{OccurredAt: at, ContextAssessed: true}}
+	promise := MailAct{Kind: "promise", Actor: "owner", Target: "counterparty", Clause: "I will call.", Condition: "unconditional", State: "open"}
+	other := promise
+	other.Clause = "I will send the draft."
+	proposals := []MailAct{promise, other, promise, {State: "delivered"}, {Kind: "request", Target: "third_party"}, {Kind: "offer"}}
+	if got := CurrentMailSuggestions(e, proposals, w); got != (MailSuggestions{Promises: 2, Duplicates: 1}) {
+		t.Fatalf("mixed delivery: %+v", got)
+	}
+	for _, state := range []string{"fulfilled", "dismissed", "settled", "reassigned", "edited", "completed"} {
+		w.Later = []MailFollowup{{At: at.Add(time.Minute), Digest: "a", Clause: promise.Clause, State: state}}
+		if got := CurrentMailSuggestions(e, proposals, w); got != (MailSuggestions{Promises: 1, Duplicates: 1, Withdrawn: 1}) {
+			t.Errorf("%s: %+v", state, got)
+		}
+	}
+	w.Later = nil
+	ask := MailAct{Kind: "request", Actor: "counterparty", Target: "owner", Clause: "Can you review?", State: "open", Condition: "unconditional"}
+	for _, role := range []string{"copy", "shared", "delegate", "multiple", "unknown", "author", "direct"} {
+		e.Role.Role = role
+		if got := CurrentMailSuggestions(e, []MailAct{ask}, w); (got.Requests == 1) != (role == "direct") {
+			t.Errorf("%s: %+v", role, got)
+		}
+	}
+	for _, change := range []func(*MailAct){
+		func(a *MailAct) { a.Condition = "conditional" }, func(a *MailAct) { a.Clause = "quoted" }, func(a *MailAct) { a.State = "recurring" },
+	} {
+		modified := ask
+		change(&modified)
+		if got := CurrentMailSuggestions(e, []MailAct{modified}, w); got.Unresolved != 1 {
+			t.Errorf("unsupported: %+v", got)
+		}
+	}
+	w.Admission.UnreadLater = true
+	if got := CurrentMailSuggestions(e, []MailAct{ask}, w); got.Unresolved != 1 {
+		t.Errorf("unread: %+v", got)
+	}
+}
+
+func TestMailLocalSelection(t *testing.T) {
+	at := time.Date(2026, 2, 10, 1, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		body, role, label, owed string
+		count                   int
+	}{
+		{"I will send the contract tomorrow.", "author", "commitment", "", 1},
+		{"I will send the contract if approved.", "author", "commitment", "", 0},
+		{"I have attached the contract. Can you review it?", "author", "commitment", "", 0},
+		{"Please review the offer.", "direct", "", OwedVerdictAsksUs, 1},
+		{"Please review the offer.", "copy", "", OwedVerdictAsksUs, 0},
+		{"Please review the offer every Monday.", "direct", "", OwedVerdictAsksUs, 0},
+	} {
+		s := MailSnapshot{
+			Evidence:  MailEvidence{Digest: "a", At: at, Role: storekit.MailRoleProof{Role: tc.role, Since: at}, Authored: tc.body, BodyState: "complete", DocumentState: "none", Origin: "human"},
+			Admission: CommitmentAdmissionEvidence{OccurredAt: at, ContextAssessed: true}, Label: tc.label, Owed: tc.owed, Ask: tc.body,
+		}
+		got := s.LocalAssessmentAt(at)
+		if got.Work != "work" || got.Suggestions.Requests+got.Suggestions.Promises != tc.count {
+			t.Errorf("%s: %+v", tc.body, got)
+		}
+		s.ReviewedOwed = true
+		got = s.LocalAssessmentAt(at)
+		if got.Suggestions.Requests+got.Suggestions.Promises != 0 {
+			t.Error("overrode owner review")
+		}
+	}
+}
