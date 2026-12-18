@@ -128,10 +128,7 @@ export function DailyEdition({
           />
         )}
         {page === "deals" && (
-          <>
-            <DailyDeals data={data} read={read} full />
-            {idle && doneForYou}
-          </>
+          <DailyDeals data={data} read={read} full aside={idle && doneForYou} />
         )}
         {page === "leads" && <DailyLeads data={data} read={read} full />}
         {page === "meetings" && (

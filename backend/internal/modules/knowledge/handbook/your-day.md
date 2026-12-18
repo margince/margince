@@ -192,7 +192,7 @@ The counts come from one read of your day. Each minute, and when you return to t
 Under **Decisions** in the Worklist, press **Decide** beside the change and its record. While one waits, Home does not show "All caught up". When nothing is left to restore or finish, Home does not show **Since your last brief**. If recent changes fail to load, **Done for you** offers **Retry** and only deal cards keep **Undo**. A change that covers several records lists each record with its time, its full values before and after, and the **Undo** its change allows.
 
 ### Done for you
-On the **Front page**, **Done for you** shows one line per deal. It names the deal and the most recent change. A number beside it counts the other changes. Press the line to open the change on the **Deals** page of the Daily. Read why it changed and press **Undo** there if the change can still be undone.
+On the **Front page**, **Done for you** shows one line per deal. It names the deal and the most recent change. A number beside it counts the other changes. Press the line to open the change at the top of **Done for you** on the right of the **Deals** page. Read why it changed and press **Undo** there if the change can still be undone.
 
 **Change history** opens the recent changes in the Worklist. Routine work such as a lead score update stays there. If that is all that changed, Home leaves out this section.
 

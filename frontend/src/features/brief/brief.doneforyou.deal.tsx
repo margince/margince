@@ -42,6 +42,7 @@ export function undoableBundle(deal: HomeDoneDeal): HomeDoneDeal | undefined {
 export function DealCard({
   deal,
   currency,
+  current,
   open,
   onOpen,
   asOf,
@@ -50,6 +51,7 @@ export function DealCard({
   deal: HomeDoneDeal;
   /** The currency the read counts deal values in. */
   currency: string;
+  current?: boolean;
   open: boolean;
   onOpen: (open: boolean) => void;
   asOf: string | undefined;
@@ -72,7 +74,7 @@ export function DealCard({
         {/* The name and the tick sit beside the summary, not in it: a link or a
             checkbox inside the toggle is a control inside a control. */}
         <div className="brief-done-fold-wrap">
-          <span className="brief-done-name">
+          <span className="brief-done-name" aria-current={current || undefined}>
             {pick && (
               <Checkbox
                 className="brief-done-pick"

@@ -629,10 +629,7 @@
   align-items: center;
   gap: var(--gapActions);
 }
-@media (max-width: 640px) {
-  .brief-done-deal {
-    padding: var(--space-4);
-  }
+@container (max-width: 32rem) {
   .brief-done-change {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -656,9 +653,4 @@
   display: inline-block;
   max-inline-size: 100%;
   text-wrap: balance;
-}
-
-/* The embedded receipt's caveat body stays out of the list when it has none. */
-.brief-done .overviewcard-body > .panel-body:empty {
-  display: none;
 }

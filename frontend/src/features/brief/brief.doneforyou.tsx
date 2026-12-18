@@ -23,7 +23,6 @@ import {
 } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
 import { useJumpTo } from "../../design-system/jumpbar";
-import { OverviewCard } from "../../design-system/overviewcard";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { stable } from "../../format/collate";
 import { formatDateTime, formatNumber } from "../../format/format";
@@ -41,7 +40,6 @@ import {
 } from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
-import { worklistHistoryHref } from "../../lib/worklistrouting";
 import { ChangeRow, CLOSE_LOST } from "./brief.doneforyou.change";
 import { DealCard, undoableBundle } from "./brief.doneforyou.deal";
 import { DONE_DEAL_PARAM } from "./daily.pages";
@@ -92,44 +90,17 @@ function DoneSection({ compact }: Readonly<{ compact: boolean }>) {
       }}
     >
       {data &&
-        (compact ? (
-          <CompactChanges data={data} />
-        ) : (
-          <FullChanges data={data} />
-        ))}
+        (compact ? <DoneLines data={data} /> : <FullChanges data={data} />)}
     </SurfaceState>
   );
-  if (compact) return <DailyDone>{content}</DailyDone>;
-  const changed = data?.deals_total ?? 0;
-  // The count is said once, by See all.
   return (
-    <OverviewCard
-      className="brief-done"
-      title={t("brief.done.title")}
-      action={
-        <AppLink className="btn btn-link" href={worklistHistoryHref()}>
-          {t("brief.done.history")}
-        </AppLink>
-      }
-      foot={
-        data && changed > 0 ? (
-          <AllChanges data={data} />
-        ) : state === "empty" ? (
-          <BundleUndo bundles={[]} remember label="" />
-        ) : undefined
-      }
-    >
+    <DailyDone>
       {content}
-    </OverviewCard>
-  );
-}
-
-function CompactChanges({ data }: Readonly<{ data: HomeDone }>) {
-  return (
-    <>
-      <DoneLines data={data} />
-      {data.truncated && <AllChanges data={data} />}
-    </>
+      {data && data.deals_total > 0 && (!compact || data.truncated) && (
+        <AllChanges data={data} />
+      )}
+      {state === "empty" && <BundleUndo bundles={[]} remember label="" />}
+    </DailyDone>
   );
 }
 
@@ -152,9 +123,13 @@ function FullChanges({ data }: Readonly<{ data: HomeDone }>) {
     ? [deal, ...data.deals.filter((row) => row !== deal)]
     : data.deals;
   return (
-    <div id={target} tabIndex={-1}>
+    <div className="daily-change-cards" id={target} tabIndex={-1}>
       {linked.length > 0 && (
-        <OtherDealChanges data={data} changes={linked} expanded />
+        <OtherDealChanges
+          data={data}
+          changes={linked}
+          linked={deal ? "related" : "selected"}
+        />
       )}
       {ordered.length > 0 && (
         <DealChangeList
@@ -187,21 +162,25 @@ function doneState(
 function OtherDealChanges({
   data,
   changes,
-  expanded,
+  linked,
 }: Readonly<{
   data: HomeDone;
   changes: NonNullable<HomeDone["other_deal_changes"]>;
-  expanded?: boolean;
+  linked?: "related" | "selected";
 }>) {
   const plural = usePlural();
   const { locale } = useLocale();
   const t = useT();
-  const rows = changes.map((receipt) => {
+  const rows = changes.map((receipt, index) => {
     const href = receipt.subject?.label && subjectHref(receipt);
     return (
       <Card as="article" key={receipt.id} className="brief-done-deal">
         {href ? (
-          <AppLink className="brief-done-name" href={href}>
+          <AppLink
+            className="brief-done-name"
+            aria-current={(linked === "selected" && index === 0) || undefined}
+            href={href}
+          >
             {receipt.subject?.label}
           </AppLink>
         ) : (
@@ -215,7 +194,7 @@ function OtherDealChanges({
       </Card>
     );
   });
-  if (expanded) return rows;
+  if (linked) return rows;
   const rest = rows.slice(2);
   const more = changes
     .slice(2)
@@ -402,6 +381,7 @@ function DealChangeList({
           key={deal.deal_id}
           deal={deal}
           currency={currency}
+          current={initialOpen === deal.deal_id}
           open={openId === deal.deal_id}
           onOpen={(open) => choose(open ? deal.deal_id : null)}
           asOf={asOf}
