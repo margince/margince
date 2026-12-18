@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/compose/mailworker.go backend/internal/compose/mailroute.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
+<!-- describes: backend/internal/compose/mailworker.go backend/internal/compose/mailroute.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
 # How Margince assesses email for one reader
 
 A salary negotiation can deserve a reply and still belong to its participants. An invitation
@@ -33,6 +33,22 @@ separately. Who can see the evidence? Does this reader need the message? Who owe
    undo it. An accepted request remains visible. The tool and drawer call the same writer.
    Capture still owns its label and sentiment. Existing request and commitment writers keep
    their settlement, renewal and duplicate checks. Suggestions create no tasks.
+
+## What the model can read in a replay
+
+A buyer asks for a proposal. The next reply says “Noted.” A third message asks for a meeting.
+The last reply explains the exchange. It says nothing about whether the proposal went out.
+The [reader check](../../backend/internal/modules/activities/mailassessmentsource.go) looks up
+the previous turn and assigned tasks separately. It checks both the task and its source.
+Holding the request removes its task from the evidence. A later edit cannot supply the
+state of the task at the time of the message. Missing history leaves that question open.
+
+The [evidence builder](../../backend/internal/modules/activities/mailevidence.go) strips marked
+quotes and signatures before keeping the beginning and end of a long message.
+The [model request](../../backend/internal/compose/mailroute.go) drops the previous text first
+if the encoded evidence is too large. Completed tasks go before open ones. If the current
+text still needs a cut, the request marks it as an excerpt. Only the current author's own
+words can support a new request. The model cannot complete the proposal task.
 
 ## Control the pass
 

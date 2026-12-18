@@ -190,3 +190,16 @@ func recordedRequest() model.Response {
 		Text: `{"choice":"request","confidence":0.99,"acts":[{"Kind":"request","Actor":"counterparty","Target":"owner","Clause":"Please review.","Condition":"unconditional","State":"open"}]}`,
 	}
 }
+
+func TestMailStateKeepsLateRequestWithinEncodedBudget(t *testing.T) {
+	e := activities.MailEvidence{Subject: "Contract", Authored: strings.Repeat("<", 2390) + "Sign?", Prior: strings.Repeat(">", 512), Tasks: []activities.MailTaskFact{{Subject: "Call buyer"}}}
+	state, err := mailState(&e)
+	if err != nil || len(state) > mailStateBytes || !e.Excerpt || !strings.Contains(string(state), "Sign?") || !strings.Contains(string(state), "ContextCut") {
+		t.Fatalf("budget %d %v", len(state), err)
+	}
+	e = activities.MailEvidence{Authored: "Thanks.", Prior: "Noted.", Tasks: []activities.MailTaskFact{{Subject: "Send proposal"}}}
+	state, err = mailState(&e)
+	if err != nil || !strings.Contains(string(state), "Send proposal") || !strings.Contains(string(state), "Noted.") || e.Excerpt {
+		t.Fatal("older open work displaced by recent reply")
+	}
+}

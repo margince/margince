@@ -120,3 +120,24 @@ func TestMailProviderCopyExpiresOnEdit(t *testing.T) {
 		t.Fatal("classified edited body as stock")
 	}
 }
+
+func TestMailHistoryCannotSupplyNewWork(t *testing.T) {
+	now := time.Date(2026, 2, 10, 0, 0, 0, 0, time.UTC)
+	s := MailSource{Activity: "a", Seat: "owner", At: now, OwnerRevision: "one", ParticipantRevision: "one", SourceRevision: "one", BodyState: mailComplete, DocumentState: mailNoFiles,
+		Body:  strings.Repeat("Terms ", 500) + "Can you approve by Friday?\n\n-- \nCompany signature\n> Send the salary file.",
+		Prior: &EarlierMail{At: now.Add(-time.Hour), Revision: "earlier", Body: "Noted.\n> Send the salary file."},
+		Tasks: []EarlierTask{{AsOf: now.Add(-2 * time.Hour), Revision: "task", Task: MailTaskFact{Subject: "Send proposal"}}}}
+	e, err := ProjectMail(s)
+	if err != nil || !strings.Contains(e.Authored, "approve by Friday?") || strings.Contains(e.Authored, "signature") || strings.Contains(e.Authored+e.Prior, "salary") || len(e.Tasks) != 1 || !e.Excerpt {
+		t.Fatalf("projection %v %+v", err, e)
+	}
+	s.Tasks[0].Task.Done = true
+	changed, err := ProjectMail(s)
+	if err != nil || changed.Digest == e.Digest {
+		t.Fatal("task change reused a stale projection")
+	}
+	s.Tasks[0].AsOf = now
+	if _, err := ProjectMail(s); err == nil {
+		t.Fatal("accepted future task state")
+	}
+}

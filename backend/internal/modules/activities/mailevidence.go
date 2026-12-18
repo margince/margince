@@ -22,11 +22,12 @@ import (
 )
 
 // MailProjectionVersion invalidates reuse when the evidence format changes.
-const MailProjectionVersion = "email-v1"
+const MailProjectionVersion = "email-v2"
 
 // MailSource is transient. Only the revision digest and bounded decisions may persist.
 type MailSource struct {
-	NoticeDigest                                                                string `json:",omitempty"`
+	Tasks                                                                       []EarlierTask `json:",omitempty"`
+	NoticeDigest                                                                string        `json:",omitempty"`
 	Activity, Seat, Mailbox, SourceRevision, ParticipantRevision, OwnerRevision string
 	At                                                                          time.Time
 	Subject, Body                                                               string
@@ -39,10 +40,28 @@ type MailSource struct {
 type EarlierMail struct {
 	At             time.Time
 	Revision, Body string
+	Direction      string `json:",omitempty"`
+}
+
+const maxEarlierTasks = 4
+
+// Revision includes both source and task identity. Only the bounded task facts leave the reader scope.
+type EarlierTask struct {
+	Revision string
+	AsOf     time.Time
+	Task     MailTaskFact
+}
+
+type MailTaskFact struct {
+	Subject string
+	Done    bool
+	Due     *time.Time `json:",omitempty"`
 }
 
 // MailEvidence separates authored text from context that cannot create an obligation.
 type MailEvidence struct {
+	Tasks                                          []MailTaskFact
+	PriorDirection                                 string
 	Digest                                         string
 	At                                             time.Time
 	Role                                           storekit.MailRoleProof
@@ -70,8 +89,15 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 		Forwarded: mailsubject.IsForward(s.Subject),
 	}
 	e.ProviderNotice = s.NoticeDigest != "" && !e.Forwarded && s.BodyState == mailComplete && s.NoticeDigest == calendarevent.CopyDigest(s.Subject, s.Body)
-	if s.Prior != nil {
-		e.Prior = credentialmask.MaskText(textcut.Runes(textlang.SenderText(textcut.Runes(s.Prior.Body, 4096)), 512))
+	if s.Prior != nil && textcut.Runes(s.Prior.Body, 20000) == s.Prior.Body {
+		previous := authoredMail(s.Prior.Body)
+		e.Prior = textcut.HeadTail(previous, 512)
+		e.PriorDirection = s.Prior.Direction
+	}
+	for _, prior := range s.Tasks {
+		fact := prior.Task
+		fact.Subject = textcut.Runes(credentialmask.MaskText(fact.Subject), 120)
+		e.Tasks = append(e.Tasks, fact)
 	}
 	if s.DocumentState == "read" && s.DocumentRevision == "" {
 		e.DocumentState = mailUnknown
@@ -90,18 +116,23 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 			e.Subject = ""
 		}
 	}
-	authored := strings.TrimSpace(textlang.SenderText(body))
+	authored := authoredMail(body)
 	e.HasContext = e.Forwarded || strings.TrimSpace(plain) != authored
 	if s.Origin == mailMachine {
 		e.Wrapper, authored = splitMailWrapper(authored)
 	}
-	bounded := textcut.Runes(authored, 2400)
-	if len(bounded) != len(authored) {
+	bounded := textcut.HeadTail(authored, 2400)
+	if bounded != authored {
 		e.Excerpt = e.BodyState == mailComplete
 		e.BodyState = "incomplete"
 	}
-	e.Authored = credentialmask.MaskText(bounded)
+	e.Authored = bounded
 	return e, nil
+}
+
+// Remove marked quotes before checking for a sign-off so an inline answer survives.
+func authoredMail(body string) string {
+	return credentialmask.MaskText(textlang.NewTextOnly(textlang.SenderText(body)))
 }
 
 var (
@@ -144,6 +175,14 @@ func (e MailEvidence) deterministicWork() string {
 func (s MailSource) validate() error {
 	if s.Activity == "" || s.Seat == "" || s.SourceRevision == "" || s.At.IsZero() || s.ParticipantRevision == "" || s.OwnerRevision == "" {
 		return errors.New("mail evidence lacks a source, owner or revision")
+	}
+	if len(s.Tasks) > maxEarlierTasks {
+		return errors.New("too many prior tasks")
+	}
+	for _, prior := range s.Tasks {
+		if prior.Revision == "" || prior.AsOf.IsZero() || !prior.AsOf.Before(s.At) {
+			return errors.New("mail task must predate the message")
+		}
 	}
 	if s.Prior != nil && (!s.Prior.At.Before(s.At) || s.Prior.At.IsZero() || s.Prior.Revision == "") {
 		return errors.New("mail context must precede the message")

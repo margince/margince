@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/mailsubject"
 )
 
 // Scope the evidence to the importing reader. No audience is inferred from this join.
@@ -114,7 +115,7 @@ func mailSnapshotTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, write b
 	if s.DocumentRevision != "" {
 		s.DocumentState = "unread"
 	}
-	err = earlierMailTx(ctx, tx, id, &s)
+	err = earlierMailTx(ctx, tx, id, reader, &s)
 	if err != nil {
 		return snapshot, err
 	}
@@ -143,36 +144,63 @@ func privacyOrigin(reason, status string) string {
 	}
 }
 
-func earlierMailTx(ctx context.Context, tx pgx.Tx, id ids.UUID, source *MailSource) error {
-	var prior ids.UUID
-	err := tx.QueryRow(ctx, `SELECT prior.id FROM activity a JOIN activity prior ON `+ourOutboundInThisThread("prior", "a")+`
- WHERE a.id=@id AND a.occurred_precision='instant' AND prior.occurred_precision='instant'
- AND prior.occurred_at<a.occurred_at -- occurred_at raw: strict ordering of two instant messages
- ORDER BY prior.occurred_at DESC,prior.id DESC LIMIT 1`, pgx.StrictNamedArgs{"id": id}).Scan(&prior)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
-	}
+// Keep the last turn and earlier assigned work independent. A newer acknowledgment
+// cannot displace an open task. Check both audiences before ranking or limiting.
+func earlierMailTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, source *MailSource) error {
+	var args []any
+	arg := func(value any) int { args = append(args, value); return len(args) }
+	readable, err := auth.ContentReadableActivitiesSQL(ctx, `SELECT id FROM candidates UNION ALL
+ SELECT t.id FROM candidates e JOIN activity t ON t.source_activity_id=e.id AND t.kind='task' AND t.assignee_id=e.user_id`, arg)
 	if err != nil {
 		return err
 	}
-	err = auth.EnsureActivityContentVisibleLive(ctx, tx, prior)
-	if errors.Is(err, apperrors.ErrNotFound) {
-		return nil
-	}
+	query := fmt.Sprintf(`WITH candidates AS MATERIALIZED (
+ SELECT p.id,p.version,p.occurred_at,p.direction,p.subject,p.body_completeness,a.occurred_at AS cutoff,i.user_id
+ FROM activity a JOIN capture_import i ON i.activity_id=a.id
+ JOIN activity p ON %s
+ JOIN capture_import old ON old.activity_id=p.id AND old.user_id=i.user_id AND old.delivered_by && i.delivered_by
+ WHERE a.id=$%d AND i.user_id=$%d AND %s AND %s
+ AND a.occurred_precision='instant' AND p.occurred_precision='instant'
+ AND p.occurred_at<a.occurred_at AND p.updated_at<a.occurred_at
+ AND p.audience='workspace' AND p.restricted_at IS NULL AND old.verdict_status IN ('cleared','shared_by_owner')
+ ), allowed AS MATERIALIZED (%s),
+ earlier AS (SELECT * FROM candidates WHERE %s), latest AS (
+ SELECT e.occurred_at,e.direction,e.subject,jsonb_build_array(e.id,e.version)::text revision,left(b.body,20001) AS words
+ FROM earlier e JOIN activity b ON b.id=e.id
+ WHERE e.body_completeness='complete' AND b.body IS NOT NULL
+ ORDER BY e.occurred_at DESC,e.id DESC LIMIT 1
+ ), existing AS (
+ SELECT t.updated_at,jsonb_build_array(t.id,t.version,e.id,e.version)::text revision,
+ left(coalesce(t.subject,''),512) AS title,t.is_done,t.due_at,t.id
+ FROM earlier e JOIN activity t ON t.source_activity_id=e.id
+ WHERE t.kind='task' AND t.assignee_id=e.user_id AND t.archived_at IS NULL AND t.restricted_at IS NULL
+ AND t.audience='workspace' AND (%s) AND t.created_at<e.cutoff AND t.updated_at<e.cutoff
+ AND (NOT t.is_done OR t.done_at<e.cutoff)
+ ORDER BY t.is_done,t.updated_at DESC,t.id DESC LIMIT %d
+ )
+ SELECT occurred_at,direction,revision,words,false,NULL::timestamptz,coalesce(subject,'') FROM latest
+ UNION ALL SELECT updated_at,'task',revision,title,is_done,due_at,'' FROM existing
+ ORDER BY 5,1 DESC,3`, correspondentInThisThread("p", "a"), arg(id), arg(reader), correspondence.ProvenSQL("a"), correspondence.ProvenSQL("p"), readable, auth.ContentReadableMember("candidates.id", "allowed"), auth.ContentReadableMember("t.id", "allowed"), maxEarlierTasks)
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
-		return err
+		return fmt.Errorf("read earlier owner evidence: %w", err)
 	}
-	var earlier EarlierMail
-	err = tx.QueryRow(ctx, `SELECT occurred_at,jsonb_build_array(id,source_revision_seq,source_revision,body_completeness)::text,left(coalesce(body,''),4096)
- FROM activity WHERE id=@prior AND archived_at IS NULL AND restricted_at IS NULL AND body_completeness='complete'`, pgx.StrictNamedArgs{"prior": prior}).Scan(&earlier.At, &earlier.Revision, &earlier.Body)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
+	defer rows.Close()
+	for rows.Next() {
+		var prior EarlierMail
+		var task MailTaskFact
+		var subject string
+		if err := rows.Scan(&prior.At, &prior.Direction, &prior.Revision, &prior.Body, &task.Done, &task.Due, &subject); err != nil {
+			return err
+		}
+		if prior.Direction == "task" {
+			task.Subject = prior.Body
+			source.Tasks = append(source.Tasks, EarlierTask{Revision: prior.Revision, AsOf: prior.At, Task: task})
+		} else if !mailsubject.IsForward(subject) {
+			source.Prior = &prior
+		}
 	}
-	if err != nil {
-		return err
-	}
-	source.Prior = &earlier
-	return nil
+	return rows.Err()
 }
 
 type mailSenderFacts struct{ machine, authenticated bool }
