@@ -342,3 +342,9 @@ function focusIsIn(list: Element): boolean {
   const active = document.activeElement;
   return active === null || active === document.body || list.contains(active);
 }
+
+export function holdsTicks<Row>(
+  selection: ListSelection<Row> | undefined,
+): selection is ListSelection<Row> {
+  return selection !== undefined && selection.selected.size > 0;
+}

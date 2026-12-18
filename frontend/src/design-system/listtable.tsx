@@ -1,7 +1,6 @@
 import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { AnsweredSearch } from "./answeredsearch";
 import { EmptyState, useScrollRegion } from "./atoms";
-import type { ListSelection } from "./listcolumn";
 import {
   headCount,
   type PageRange,
@@ -34,7 +33,7 @@ import {
 import { crowdedOut } from "./listtable.sizes";
 import { Pager } from "./pager";
 import "./listtable.css";
-import { ListBulkBar, useSelectAll } from "./listselection";
+import { holdsTicks, ListBulkBar, useSelectAll } from "./listselection";
 
 export type {
   FilterDrawerSpec,
@@ -467,12 +466,6 @@ function gridDisplayDials(
 ): Partial<ReturnType<typeof useDisplayRows>> {
   if (bodyOwnsPaging) return {};
   return phone ? { rows: dials.rows } : dials;
-}
-
-function holdsTicks<Row>(
-  selection: ListSelection<Row> | undefined,
-): selection is ListSelection<Row> {
-  return selection !== undefined && selection.selected.size > 0;
 }
 
 // A body's failure is said once above it; with no rows in hand it stands alone.
