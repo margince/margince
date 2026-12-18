@@ -86,6 +86,7 @@ type Message struct {
 	// rather than the verdict any one rule draws from it.
 	deliveryReport  bool
 	listUnsubscribe bool // an RFC 2369 List-Unsubscribe header — transactional-gate corroboration
+	singleSender    bool
 	sentByOwner     bool // the PROVIDER attested the owner sent this — set by AttestSentByOwner, never parsed
 	// participants are everyone on To, Cc and Bcc who is neither the mailbox
 	// owner nor the counterparty — the two ends already have their own rows.
@@ -151,11 +152,7 @@ func Parse(raw []byte, owner string) (Message, error) {
 	messageID, _ := header.MessageID()
 	occurredAt, _ := header.Date()
 
-	fromList, _ := addressList(header, "From")
-	groupOriginal, viaGroup := googleGroupSender(header)
-	if viaGroup {
-		fromList = groupOriginal
-	}
+	fromList, viaGroup, singleSender := messageSenders(header)
 	toList, toErr := addressList(header, "To")
 	// A malformed Cc line yields no addresses rather than failing the message:
 	// the mail is already read off the wire, and losing the CCs is a smaller
@@ -211,6 +208,7 @@ func Parse(raw []byte, owner string) (Message, error) {
 		occurredAt:       occurredAt,
 		direction:        direction,
 		from:             from,
+		singleSender:     singleSender,
 		to:               to,
 		counterparty:     counterparty,
 		counterpartyName: counterpartyName,
@@ -464,8 +462,13 @@ func (m Message) envelope() *capture.MailEnvelope {
 	if m.listMail {
 		return nil
 	}
+	var author string
+	if m.singleSender && m.sentByOwner && !m.deliveryReport && !m.hasCalendarPart {
+		author = correspondence.Fold(m.from)
+	}
 	hosts, hostsOver := hostsOf(m.links)
 	return &capture.MailEnvelope{
+		AttestedFrom:   author,
 		OpenRecipients: m.openRecipients, DirectRecipients: m.directRecipients, CopyRecipients: m.copyRecipients, BlindRecipients: m.blindRecipients, RecipientsUnreadable: m.recipientsUnread,
 		LinkHosts: hosts, Links: m.links, LinksTruncated: m.linksCut || hostsOver,
 	}

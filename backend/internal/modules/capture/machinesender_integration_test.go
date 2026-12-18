@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -60,5 +61,63 @@ func TestCaptureMarksMailASendingSystemSent(t *testing.T) {
 				t.Fatalf("sender_is_machine=%v, want %v", machine, test.want)
 			}
 		})
+	}
+}
+
+func TestProviderFiledSenderStaysOnTheOwnerRow(t *testing.T) {
+	ctx, db := bootstrapInternalMailWorkspace(t, "acme.com")
+	company, err := db.Workspace(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const address = "rep@acme.com"
+	seat := seedSeat(ctx, t, db, address, "active")
+	for _, tc := range []struct {
+		key, provider string
+		sent          bool
+		want          string
+	}{
+		{"login", "gmail", true, ""}, {"sent", "gmail", true, address}, {"unconfirmed", "gmail", false, ""}, {"folder", "imap", true, ""},
+	} {
+		if tc.key == "sent" {
+			if err := db.Tx(ctx, func(tx pgx.Tx) error {
+				_, err := tx.Exec(ctx, `INSERT INTO capture_connection (user_id,provider,status,credential_ref,account_label)
+ VALUES (@seat,'gmail','connected','vault:test',@address)`, pgx.StrictNamedArgs{"seat": seat, "address": address})
+				return err
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		raw := []byte("Message-ID: <" + tc.key + "@acme.com>\r\nDate: Wed, 01 Jan 2025 12:00:00 +0000\r\nFrom: " + address + "\r\nTo: pat@client.io\r\nSubject: Review\r\n\r\nHello")
+		msg, err := mailmap.Parse(raw, address)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec := msg.AttestSentByOwner(tc.sent).ToRecord(tc.provider, raw)
+		ref, err := capture.NewSink(db).Upsert(capturedAs(ctx, company.UUID, seat, rec))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.sent && tc.key != "login" {
+			second := "gmail"
+			if tc.provider == "gmail" {
+				second = "imap"
+			}
+			duplicate, err := capture.NewSink(db).Upsert(capturedAs(ctx, company.UUID, seat, msg.AttestSentByOwner(true).ToRecord(second, raw)))
+			if err != nil || duplicate.ID != ref.ID {
+				t.Fatalf("second import via %s: %v, same activity %t", second, err, duplicate.ID == ref.ID)
+			}
+		}
+		var count int
+		var from string
+		if err := db.Tx(ctx, func(tx pgx.Tx) error {
+			return tx.QueryRow(ctx, `SELECT count(*),coalesce(max(address) FILTER (WHERE user_id=@seat),'')
+ FROM activity_participant WHERE activity_id=@id AND role='from'`, pgx.StrictNamedArgs{"seat": seat, "id": ref.ID}).Scan(&count, &from)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if count != 1 || from != tc.want {
+			t.Errorf("%s: %d senders, address %q, want one with %q", tc.key, count, from, tc.want)
+		}
 	}
 }
