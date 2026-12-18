@@ -72,14 +72,15 @@ export function activeDecisions(review: HomeDeals["review"]) {
     );
 }
 
-const deferred = (deal: HomeDealRow) =>
+/** A paused deal, or one booked to wait, asks nothing of the reader today. */
+export const dealDeferred = (deal: HomeDealRow) =>
   deal.pause_ends_at || (deal.state === "scheduled" && !deal.private_check);
 
 export function dealReviewAction(
   deal: HomeDealRow,
   active: ReturnType<typeof activeDecisions>,
 ) {
-  if (deferred(deal)) return undefined;
+  if (dealDeferred(deal)) return undefined;
   if (deal.private_check) return "check";
   const task = deal.action?.task_id;
   return active.find(
@@ -95,7 +96,7 @@ function dealEntries(
 ) {
   const deals: QueueEntry[] = [];
   for (const deal of [...rows].sort((a, b) => a.rank - b.rank)) {
-    if (deferred(deal)) continue;
+    if (dealDeferred(deal)) continue;
     const key = `deal:${deal.id}`;
     const action = dealReviewAction(deal, active);
     // An internal check needs no permission to contact the buyer.

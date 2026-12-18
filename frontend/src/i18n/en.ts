@@ -27417,6 +27417,7 @@ export const en = {
   "daily.check.copied": "Copied",
   "daily.check.failed": "Select the text and copy it manually.",
   "daily.priority.open": "Open task",
+  "daily.priority.nextAvailable": "Next available",
   "daily.priority.quiet": "No priorities right now.",
   "daily.priority.unassessed_one": "{count} deal is not assessed yet.",
   "daily.priority.unassessed_other": "{count} deals are not assessed yet.",

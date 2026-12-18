@@ -12,6 +12,7 @@ import { itemTitle } from "../../lib/worklistcopy";
 import { everySourceAnswered } from "./home.model";
 import {
   activeDecisions,
+  dealDeferred,
   housekeeping,
   type QueueEntry,
   reviewKey,
@@ -60,6 +61,8 @@ export type DailyAdvice =
   | Readonly<{
       state: "reviewed";
       first?: Recommendation;
+      /** The review's own first dropped out and `first` is the next one in its order. */
+      nextAvailable: boolean;
       upNext: readonly Recommendation[];
       previous?: string;
       partial: boolean;
@@ -94,8 +97,10 @@ function targetOf(
         (kind === "mail" && row.source === "customer_waiting") ||
         (kind === "activity" && row.source === "task")),
   );
-  const deal = data.deals.find((row) =>
-    kind === "activity" ? row.action?.task_id === id : row.id === id,
+  const deal = data.deals.find(
+    (row) =>
+      !dealDeferred(row) &&
+      (kind === "activity" ? row.action?.task_id === id : row.id === id),
   );
   const lead = data.leads.rows.find((row) => row.id === id);
   if (kind === "deal" || kind === "activity")
@@ -170,10 +175,14 @@ function adviceOf(
       ),
     };
   const active = recommendations(data, review, queue);
-  const first = active.find((rec) => rec.obligation === review.first);
+  // A first that was done, paused or withdrawn gives its place to the next
+  // published action, named as such until the review designates one again.
+  const named = active.find((rec) => rec.obligation === review.first);
+  const first = named ?? (review.first ? active[0] : undefined);
   return {
     state: "reviewed",
     first,
+    nextAvailable: !named && !!first,
     upNext: active.filter((rec) => rec !== first),
     previous: review.coverage === "pending" ? review.as_of : undefined,
     partial: review.coverage === "partial",
