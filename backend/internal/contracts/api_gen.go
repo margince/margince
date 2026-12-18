@@ -76888,6 +76888,10 @@ type ThreadAudienceBatchOutcome struct {
 	// Skipped The threads left alone. Each answers `not_found`: you were not on it, or you may not
 	// decide it for the colleague named.
 	Skipped []string `json:"skipped"`
+
+	// Unfinished The threads not decided because a failure stopped the batch part way. The threads in
+	// `decided` stay decided; send these again. Empty when the batch ran to its end.
+	Unfinished []string `json:"unfinished"`
 }
 
 // ThreadAudienceDecided defines model for ThreadAudienceDecided.

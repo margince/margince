@@ -13586,13 +13586,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "heldThreads.standInFor": "Thay cho {name}",
   "heldThreads.share": "Chia sẻ với nhóm",
   "heldThreads.keep": "Giữ riêng tư",
-  "heldThreads.notSaved": "Quyết định của bạn chưa được lưu",
-  "heldThreads.review": "Xem lần lượt từng thư",
+  "heldThreads.notSaved":
+    "Quyết định chưa hoàn tất. Hãy kiểm tra danh sách để xem những gì đã thay đổi.",
+  "heldThreads.review": "Xem lần lượt từng cuộc trao đổi",
   "heldThreads.reviewBack": "Quay lại danh sách",
   "heldThreads.reviewSorted_one": "Đã xử lý {count}",
   "heldThreads.reviewSorted_other": "Đã xử lý {count}",
   "heldThreads.reviewDone":
-    "Đã xử lý hết các cuộc trao đổi trong danh sách này.",
+    "Bạn đã đến cuối danh sách. Các cuộc trao đổi đã bỏ qua vẫn còn trong đó.",
   "heldThreads.keyShare": "chia sẻ",
   "heldThreads.keyKeep": "giữ riêng tư",
   "heldThreads.keySkip": "bỏ qua",
@@ -13608,6 +13609,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{count} cuộc trao đổi vẫn bị ẩn vì một đồng nghiệp cũng giữ riêng tư.",
   "heldThreads.skipped_one": "Không thể thay đổi {count} cuộc trao đổi.",
   "heldThreads.skipped_other": "Không thể thay đổi {count} cuộc trao đổi.",
+  "heldThreads.unfinished_one":
+    "Chưa xử lý tới {count} cuộc trao đổi. Hãy kiểm tra danh sách và thử lại.",
+  "heldThreads.unfinished_other":
+    "Chưa xử lý tới {count} cuộc trao đổi. Hãy kiểm tra danh sách và thử lại.",
   "heldThreads.loadMore": "Tải thêm",
   "senders.search": "Tìm theo địa chỉ, tên hoặc tên miền",
   "senders.decisionFilter": "Quyết định",

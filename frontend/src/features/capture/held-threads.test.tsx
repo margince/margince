@@ -169,11 +169,14 @@ async function renderCard(
         });
       }
       if (key === "POST /activities/threads/audience") {
-        batches.push(JSON.parse(String(init?.body ?? (await request?.text()))));
+        const asked: { threads: { thread_key: string }[] } = JSON.parse(
+          String(init?.body ?? (await request?.text())),
+        );
+        batches.push(asked);
         return new Response(
           JSON.stringify({
-            decided: rows.map((row) => ({
-              thread_key: row.thread_key,
+            decided: asked.threads.map((thread) => ({
+              thread_key: thread.thread_key,
               outcome: {
                 messages: 1,
                 shared: true,
@@ -182,6 +185,7 @@ async function renderCard(
               },
             })),
             skipped: [],
+            unfinished: [],
           }),
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
@@ -347,6 +351,12 @@ describe("sorting many held threads", () => {
       share: false,
       threads: [{ thread_key: "t-legal" }],
     });
+    // The list still answers with the kept thread; the drawer drops it anyway.
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: en["heldThreads.keep"] }),
+      ).not.toBeInTheDocument(),
+    );
   });
   it("reviews one thread at a time and answers from the keyboard", async () => {
     const user = await renderCard([PENDING, JUDGED]);

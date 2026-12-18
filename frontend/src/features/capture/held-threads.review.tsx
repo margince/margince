@@ -36,12 +36,15 @@ export function HeldReview({
   rows,
   decide,
   loading,
+  failed,
   onLoadMore,
   onClose,
 }: Readonly<{
   rows: readonly HeldThread[];
   decide: HeldDecide;
   loading: boolean;
+  /** The last read of the list failed: more is loaded only on the reader's press. */
+  failed: boolean;
   onLoadMore?: () => void;
   onClose: () => void;
 }>) {
@@ -54,13 +57,22 @@ export function HeldReview({
   const current = waiting.at(0);
   const pass = (row: HeldThread) =>
     setPassed((before) => new Set(before).add(row.thread_key));
-  const answer = (share: boolean) => {
+  const answer = async (share: boolean) => {
     if (!current) {
       return;
     }
-    decide.run([current], share);
-    setSorted((count) => count + 1);
     pass(current);
+    const decided = await decide.run([current], share);
+    if (decided.has(current.thread_key)) {
+      setSorted((count) => count + 1);
+      return;
+    }
+    // Not decided: the thread comes back to the front of the queue.
+    setPassed((before) => {
+      const after = new Set(before);
+      after.delete(current.thread_key);
+      return after;
+    });
   };
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey) {
@@ -75,7 +87,7 @@ export function HeldReview({
     const key = event.key.toLowerCase();
     if (key === "s" || key === "k") {
       event.preventDefault();
-      answer(key === "s");
+      void answer(key === "s");
     } else if (event.key === "ArrowRight" && current) {
       event.preventDefault();
       pass(current);
@@ -85,7 +97,8 @@ export function HeldReview({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, []);
-  const needsMore = waiting.length < 3 && onLoadMore !== undefined && !loading;
+  const needsMore =
+    waiting.length < 3 && onLoadMore !== undefined && !loading && !failed;
   useEffect(() => {
     if (needsMore) {
       onLoadMore?.();
@@ -115,10 +128,10 @@ export function HeldReview({
             <Button variant="ghost" onClick={() => pass(current)}>
               {t("heldThreads.skip")}
             </Button>
-            <Button onClick={() => answer(false)}>
+            <Button onClick={() => void answer(false)}>
               {t("heldThreads.keep")}
             </Button>
-            <Button variant="primary" onClick={() => answer(true)}>
+            <Button variant="primary" onClick={() => void answer(true)}>
               {t("heldThreads.share")}
             </Button>
           </div>

@@ -24494,12 +24494,15 @@ paths:
       summary: Share many threads with the team at once, or keep them all private.
       description: |
         The same decision as `setThreadAudience`, for up to 200 threads in one request. Each thread
-        is decided exactly as that operation decides it, in a transaction of its own, so one thread
-        that cannot be decided never undoes the others.
+        is decided as that operation decides it, in a transaction of its own, so one thread that
+        cannot be decided never undoes the others. When a failure stops the batch after some
+        threads were decided, the answer is still 200: those threads are in `decided` and the rest
+        in `unfinished`. A failure before any thread is decided answers with that error.
 
         A thread you were not on, or one you may not decide for the colleague named, is skipped as
         `not_found` and the rest go ahead, the same answer the single operation gives without
-        confirming that the thread exists. A key named twice is decided once.
+        confirming that the thread exists. A thread named twice for the same colleague, or twice for
+        yourself, is decided once.
       x-agent-access: human-only
       x-human-only-reason: covered   # an agent decides each thread through set_thread_audience
       security: [ { cookieAuth: [] } ]
@@ -50910,7 +50913,7 @@ components:
     ThreadAudienceBatchOutcome:
       type: object
       description: What a batch decision reached, thread by thread.
-      required: [decided, skipped]
+      required: [decided, skipped, unfinished]
       properties:
         decided:
           type: array
@@ -50920,6 +50923,12 @@ components:
           description: |
             The threads left alone. Each answers `not_found`: you were not on it, or you may not
             decide it for the colleague named.
+          items: { type: string }
+        unfinished:
+          type: array
+          description: |
+            The threads not decided because a failure stopped the batch part way. The threads in
+            `decided` stay decided; send these again. Empty when the batch ran to its end.
           items: { type: string }
 
     CapturePurgeOutcome:

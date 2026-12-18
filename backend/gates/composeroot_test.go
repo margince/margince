@@ -159,7 +159,8 @@ const (
 	// Raised by 1 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
 	// Raised by 2 for the Home certification case and the Home review's cost budget.
 	// Raised by 3 for the capture replay, route and revision integration cases.
-	composeRootTestFiles = 1_988
+	// Raised by 1 for the held-thread batch's unreached-keys case.
+	composeRootTestFiles = 1_989
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -394,8 +395,8 @@ const (
 	// Raised by 192 for the data task that merges a booked meeting's calendar copies and the fold seam that serves it.
 	// Raised by 25 for independent daily mail retention and the outcome of a superseded Home review.
 	// Reader scheduling and the two stages measured by the mail case.
-	// Raised by 92 for the held-thread batch decision and its handler.
-	composeRootProductionLines = 239_982
+	// Raised by 117 for the held-thread batch decision, its handler and its partial answer.
+	composeRootProductionLines = 240_007
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -553,8 +554,8 @@ const (
 	// Raised by 6 for the census line that leaves a retired task source to its own repair test.
 	// Raised by 24 to exercise sender checks and retention against the same mail.
 	// Reader permissions, revision races and offline routing comparisons.
-	// Raised by 63 for the held-thread batch cases: decided, skipped, and over the limit.
-	composeRootTestLines = 378_033
+	// Raised by 96 for the held-thread batch cases: decided, skipped, unreached and over the limit.
+	composeRootTestLines = 378_066
 )
 
 // A read under these floors stopped early or read the wrong place, and would

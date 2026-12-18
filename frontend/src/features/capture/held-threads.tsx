@@ -115,21 +115,23 @@ export function HeldThreads() {
     : undefined;
   const first = held.data?.pages[0];
   const contactRefused = problemCodeOf(held.error) === "not_found";
+  const decide = useHeldDecision();
   const rows = [
     ...new Map(
       (held.data?.pages ?? [])
         .flatMap((page) => page.data)
         .filter((row) => row.has_message && row.activity_id)
+        .filter((row) => !decide.decided.has(row.thread_key))
         .map((row) => [row.thread_key, row]),
     ).values(),
   ];
-  const decide = useHeldDecision();
   if (reviewing) {
     return (
       <HeldReview
         rows={rows}
         decide={decide}
         loading={held.isFetching}
+        failed={held.isError}
         onLoadMore={loadMore}
         onClose={() => setReviewing(false)}
       />

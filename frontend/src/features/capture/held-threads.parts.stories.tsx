@@ -57,7 +57,12 @@ const ASKING: HeldThread = {
 const ROWS = [PERSONAL, ASKING];
 
 function decision(): HeldDecide {
-  return { run: fn(), running: null, error: null };
+  return {
+    run: fn(async () => new Set<string>()),
+    running: null,
+    error: null,
+    decided: new Set(),
+  };
 }
 
 function withRoutes(children: () => ReactNode) {
@@ -112,6 +117,7 @@ export const ReviewQueue: Story = {
         rows={ROWS}
         decide={reviewDecide}
         loading={false}
+        failed={false}
         onClose={fn()}
       />
     ))(),

@@ -13980,13 +13980,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "heldThreads.standInFor": "Für {name}",
   "heldThreads.share": "Mit dem Team teilen",
   "heldThreads.keep": "Privat halten",
-  "heldThreads.notSaved": "Deine Entscheidung wurde nicht gespeichert",
+  "heldThreads.notSaved":
+    "Die Entscheidung wurde nicht abgeschlossen. Prüfe in der Liste, was sich geändert hat.",
   "heldThreads.review": "Einzeln durchgehen",
   "heldThreads.reviewBack": "Zurück zur Liste",
   "heldThreads.reviewSorted_one": "{count} erledigt",
   "heldThreads.reviewSorted_other": "{count} erledigt",
   "heldThreads.reviewDone":
-    "Alle Unterhaltungen auf dieser Liste sind erledigt.",
+    "Du bist am Ende der Liste. Übersprungene Unterhaltungen bleiben darauf.",
   "heldThreads.keyShare": "teilen",
   "heldThreads.keyKeep": "privat halten",
   "heldThreads.keySkip": "überspringen",
@@ -14002,6 +14003,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{count} bleiben verborgen, weil ein anderes Teammitglied sie ebenfalls privat hält.",
   "heldThreads.skipped_one": "{count} ließ sich nicht ändern.",
   "heldThreads.skipped_other": "{count} ließen sich nicht ändern.",
+  "heldThreads.unfinished_one":
+    "{count} wurde nicht erreicht. Prüfe die Liste und versuche es erneut.",
+  "heldThreads.unfinished_other":
+    "{count} wurden nicht erreicht. Prüfe die Liste und versuche es erneut.",
   "heldThreads.loadMore": "Mehr laden",
   "senders.search": "Adresse, Name oder Domain suchen",
   "senders.decisionFilter": "Entscheidung",

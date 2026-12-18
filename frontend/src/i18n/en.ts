@@ -13832,12 +13832,14 @@ export const en = {
   "heldThreads.standInFor": "For {name}",
   "heldThreads.share": "Share with the team",
   "heldThreads.keep": "Keep private",
-  "heldThreads.notSaved": "Your decision was not saved",
+  "heldThreads.notSaved":
+    "The decision did not finish. Check the list for what changed.",
   "heldThreads.review": "Review one by one",
   "heldThreads.reviewBack": "Back to the list",
   "heldThreads.reviewSorted_one": "{count} sorted",
   "heldThreads.reviewSorted_other": "{count} sorted",
-  "heldThreads.reviewDone": "Every thread on this list is sorted.",
+  "heldThreads.reviewDone":
+    "You reached the end of the list. Threads you skipped stay on it.",
   "heldThreads.keyShare": "share",
   "heldThreads.keyKeep": "keep private",
   "heldThreads.keySkip": "skip",
@@ -13853,6 +13855,10 @@ export const en = {
     "{count} stay hidden because a colleague also keeps them private.",
   "heldThreads.skipped_one": "{count} could not be changed.",
   "heldThreads.skipped_other": "{count} could not be changed.",
+  "heldThreads.unfinished_one":
+    "{count} was not reached. Check the list and try again.",
+  "heldThreads.unfinished_other":
+    "{count} were not reached. Check the list and try again.",
   "heldThreads.loadMore": "Load more",
   "senders.search": "Search by address, name or domain",
   "senders.decisionFilter": "Decision",

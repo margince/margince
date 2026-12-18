@@ -6,6 +6,7 @@ package compose
 // The owner's own say over a thread they imported.
 
 import (
+	"log/slog"
 	"net/http"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -63,9 +64,14 @@ func (s Server) SetThreadAudiences(w http.ResponseWriter, r *http.Request) {
 		targets = append(targets, target)
 	}
 	batch, err := s.threadAudience.DecideMany(r.Context(), targets, req.Share)
-	if err != nil {
+	if err != nil && len(batch.Decided) == 0 {
 		httperr.Write(w, r, err)
 		return
+	}
+	if err != nil {
+		// Some threads already committed: the reader needs their outcomes and
+		// the keys to send again more than the error itself.
+		slog.WarnContext(r.Context(), "thread audience batch stopped part way", "error", err, "unfinished", len(batch.Unfinished))
 	}
 	decided := make([]crmcontracts.ThreadAudienceDecided, 0, len(batch.Decided))
 	for _, thread := range batch.Decided {
@@ -75,8 +81,9 @@ func (s Server) SetThreadAudiences(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ThreadAudienceBatchOutcome{
-		Decided: decided,
-		Skipped: batch.Skipped,
+		Decided:    decided,
+		Skipped:    batch.Skipped,
+		Unfinished: batch.Unfinished,
 	})
 }
 

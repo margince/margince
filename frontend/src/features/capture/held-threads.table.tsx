@@ -70,7 +70,7 @@ export function HeldThreadTable({
     failed,
   });
   const decideSelected = (share: boolean) => {
-    decide.run(picked.selectedRows, share);
+    void decide.run(picked.selectedRows, share);
     picked.clear();
   };
   return (
@@ -167,13 +167,13 @@ function RowDecision({
         action="share"
         label={t("heldThreads.share")}
         disabled={decide.running !== null}
-        onClick={() => decide.run([row], true)}
+        onClick={() => void decide.run([row], true)}
       />
       <IconAction
         action="hide"
         label={t("heldThreads.keep")}
         disabled={decide.running !== null}
-        onClick={() => decide.run([row], false)}
+        onClick={() => void decide.run([row], false)}
       />
     </span>
   );

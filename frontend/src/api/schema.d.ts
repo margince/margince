@@ -15591,12 +15591,15 @@ export interface paths {
         /**
          * Share many threads with the team at once, or keep them all private.
          * @description The same decision as `setThreadAudience`, for up to 200 threads in one request. Each thread
-         *     is decided exactly as that operation decides it, in a transaction of its own, so one thread
-         *     that cannot be decided never undoes the others.
+         *     is decided as that operation decides it, in a transaction of its own, so one thread that
+         *     cannot be decided never undoes the others. When a failure stops the batch after some
+         *     threads were decided, the answer is still 200: those threads are in `decided` and the rest
+         *     in `unfinished`. A failure before any thread is decided answers with that error.
          *
          *     A thread you were not on, or one you may not decide for the colleague named, is skipped as
          *     `not_found` and the rest go ahead, the same answer the single operation gives without
-         *     confirming that the thread exists. A key named twice is decided once.
+         *     confirming that the thread exists. A thread named twice for the same colleague, or twice for
+         *     yourself, is decided once.
          */
         post: operations["setThreadAudiences"];
         delete?: never;
@@ -34477,6 +34480,11 @@ export interface components {
              *     decide it for the colleague named.
              */
             skipped: string[];
+            /**
+             * @description The threads not decided because a failure stopped the batch part way. The threads in
+             *     `decided` stay decided; send these again. Empty when the batch ran to its end.
+             */
+            unfinished: string[];
         };
         /**
          * @description What a purge destroyed, or what a preview says it would. The four counts are disjoint and
