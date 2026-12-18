@@ -12,10 +12,11 @@ import { itemTitle } from "../../lib/worklistcopy";
 import { everySourceAnswered } from "./home.model";
 import {
   activeDecisions,
+  currentRows,
   dealDeferred,
   housekeeping,
+  namesEntry,
   type QueueEntry,
-  reviewKey,
 } from "./home.queue";
 import { type HomeLeadRow, leadActionKind, leadSentence } from "./homeleadrow";
 
@@ -86,10 +87,7 @@ function targetOf(
   id: string,
   obligation: string,
 ) {
-  const entry = queue.find(
-    (candidate) =>
-      candidate.key === obligation || reviewKey(candidate) === obligation,
-  );
+  const entry = queue.find((candidate) => namesEntry(candidate, obligation));
   const item = data.other_work.find(
     (row) =>
       row.id === id &&
@@ -117,6 +115,7 @@ export function recommendations(
   queue: readonly QueueEntry[],
 ): Recommendation[] {
   const seen = new Set<string>();
+  const current = { ...data, other_work: currentRows(data.other_work) };
   return activeDecisions(review).flatMap((decision) => {
     const { obligation, action } = decision;
     const why = decision.why.trim();
@@ -125,7 +124,7 @@ export function recommendations(
       ? undefined
       : parseObligation(obligation);
     const target =
-      named && targetOf(data, queue, named.kind, named.id, obligation);
+      named && targetOf(current, queue, named.kind, named.id, obligation);
     if (!named || !target || (target.entry && seen.has(target.entry.key)))
       return [];
     if (target.entry) seen.add(target.entry.key);

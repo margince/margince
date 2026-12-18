@@ -13,6 +13,7 @@ import { intentAbout } from "../lib/compose.intent";
 import { ENTITY } from "../lib/entity";
 import { valueFor } from "../lib/labelfor";
 import { type Route, routeHash } from "../lib/router";
+import { conversationLabel, threadMove } from "../lib/salesactions";
 import { taskTypeOf } from "../lib/tasktype";
 import { useViewerZone } from "../lib/viewerzone";
 
@@ -27,7 +28,8 @@ export function isOvernightFollowUp(task: Activity): boolean {
   return (
     task.source_system === OVERNIGHT_REVIEW &&
     taskTypeOf(task) === "review" &&
-    !!task.follow_up_move
+    !!task.follow_up_move &&
+    threadMove(task.follow_up_move)
   );
 }
 
@@ -85,11 +87,8 @@ export function ReviewConversation({
   );
   const channelReply = useChannelReply();
   const guard = followUpGuard(move);
-  const label = t(
-    move?.intent === "reply"
-      ? "worklist.verb.draft_reply_now"
-      : "worklist.verb.draft_follow_up_now",
-  );
+  if (move && !threadMove(move)) return null;
+  const label = t(conversationLabel(move?.intent, true));
   if (
     channelReply &&
     guard &&
