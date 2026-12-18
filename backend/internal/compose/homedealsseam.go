@@ -232,12 +232,10 @@ func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, o
 		return f, "", nil, err
 	}
 	dealIDs := make([]ids.UUID, 0, len(f.deals))
-	owners := make([]*ids.UUID, 0, len(f.deals))
 	for _, d := range f.deals {
 		dealIDs = append(dealIDs, d.ID)
-		owners = append(owners, d.OwnerID)
 	}
-	if f.zones, err = dealstatus.LoadDealZones(ctx, tx, owners...); err != nil {
+	if f.zones, err = dealstatus.HomeDealZones(ctx, tx, f.deals); err != nil {
 		return f, "", nil, err
 	}
 	if len(dealIDs) > 0 {
