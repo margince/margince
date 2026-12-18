@@ -5402,7 +5402,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "approval.commitment.effect": "Khi phê duyệt",
   "approval.commitment.unnamedColleague": "Tên đồng nghiệp không khả dụng",
   "approval.commitment.unverifiedNamed": "Chưa xác minh: {name}",
-  "approval.commitment.unresolved": "Chưa xác định người cam kết",
   "approval.commitment.assignNamed": "Tạo việc giao cho {name}.",
   "approval.field.owner": "Người chịu trách nhiệm",
   "approval.field.sourceText": "Văn bản gốc",
@@ -5578,6 +5577,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "timeline.chatSummary.sourceChanged": "Nguồn đã thay đổi · kiểm tra tóm tắt",
   "timeline.chatSummary.updated": "Cập nhật {at}",
   "timeline.chatSummary.badge": "Tóm tắt AI",
+  "source.aiSummarySubject": "Tóm tắt AI: {title}",
   "timeline.chatSummary.from": "Từ {provider}",
   "timeline.chatSummary.meta_one": "{count} tin nhắn, đến {ended}",
   "timeline.chatSummary.meta_other": "{count} tin nhắn, đến {ended}",
@@ -24569,6 +24569,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không thể tạo việc cho {name}: tài khoản này không thể nhận việc. Bỏ đề xuất này và tạo việc cho một đồng nghiệp đang hoạt động.",
   "approval.commitment.createTask_other": "Tạo {count} việc",
   "approval.commitment.createTask_one": "Tạo việc",
+  "approval.commitment.help.create":
+    "Tạo việc thêm một việc có nội dung này cho đồng nghiệp được nêu trên thẻ.",
+  "approval.commitment.help.reject":
+    "Từ chối sẽ gỡ thẻ này, và cùng đoạn trích đó sẽ không được đề xuất lại.",
+  "approval.commitment.help.edit":
+    "Biểu tượng bút chì đổi nội dung hoặc thành viên phụ trách trước khi bạn tạo việc.",
+  "approval.commitment.help.detail":
+    "Chi tiết phê duyệt cho biết ai đã hỏi và vì sao bạn có quyền quyết định.",
   "magic.action.approval_commitment_task_named": "{party}: {summary}",
   "magic.action.approval_commitment_task_summary": "{summary}",
   "magic.action.approval_commitment_task_unverified":

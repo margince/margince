@@ -3,7 +3,13 @@
 
 package attention
 
-import "testing"
+import (
+	"context"
+	"testing"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
 
 func TestCommercialStageDecisionsAreNotRoutineCleanup(t *testing.T) {
 	for _, kind := range []string{"advance_deal", "progress_deal"} {
@@ -32,5 +38,41 @@ func TestADealSuggestionIsAPossibleOpportunityNotCleanup(t *testing.T) {
 	}
 	if key, folds := batchKeyOf(ranked); folds {
 		t.Fatalf("a deal suggestion folds into the %q group", key)
+	}
+}
+
+type stubAudience struct{ outside map[ids.UUID]bool }
+
+func (a stubAudience) OutsideAddressees(_ context.Context, _ []ids.UUID) (map[ids.UUID]bool, error) {
+	return a.outside, nil
+}
+
+func TestACommitmentBlocksCustomerWorkOnlyWhenItsSourceNamesSomeoneOutside(t *testing.T) {
+	source := ids.NewV7()
+	cases := map[string]struct {
+		change  map[string]any
+		outside map[ids.UUID]bool
+		blocked bool
+	}{
+		"source names a customer":       {map[string]any{"source_activity_id": source.String()}, map[ids.UUID]bool{source: true}, true},
+		"source names only colleagues":  {map[string]any{"source_activity_id": source.String()}, nil, false},
+		"customer's own promise chased": {map[string]any{"source_activity_id": source.String(), "follow_up_of": ids.NewV7().String()}, map[ids.UUID]bool{source: true}, false},
+		"proposal without a source":     {map[string]any{"summary": "send the slides"}, map[ids.UUID]bool{source: true}, false},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			change := tc.change
+			proposals := []crmcontracts.Approval{{Kind: "commitment_task", ProposedChange: &change}}
+			feed := &Service{audience: stubAudience{outside: tc.outside}}
+			items, err := feed.approvalItems(context.Background(), proposals)
+			if err != nil {
+				t.Fatal(err)
+			}
+			row := classifyDecision(items[0], rankInstant).item
+			blocked := len(row.Because) == 1 && row.Because[0].Kind == "blocks_customer_work"
+			if blocked != tc.blocked || (blocked && row.Level != levelBlocking) || (!blocked && row.Level != levelRoutine) {
+				t.Fatalf("blocked=%v want %v: %+v", blocked, tc.blocked, row)
+			}
+		})
 	}
 }

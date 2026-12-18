@@ -53741,6 +53741,8 @@ export interface components {
             generated_parts?: ("subject" | "body")[];
             /** Format: int64 */
             source_version?: number;
+            /** @description Margince or its model wrote the subject, so a client marks it as not the author's own words. The server decides this once for every client. */
+            subject_by_system?: boolean;
         };
         RewriteRequest: {
             /**
@@ -67512,6 +67514,8 @@ export interface components {
         AttentionStagedFacts: {
             /** @description A current account termination intervention with a ready lifecycle approval preview and a named decision owner. */
             account_termination?: boolean;
+            /** @description A proposed commitment whose source names someone outside the company who is not only copied, so a customer is waiting on it. Read when the queue is built, never stored. */
+            owed_outside?: boolean;
             /** @description The address is a sending system rather than a contact. */
             machine_sender?: boolean;
             /** @description The address's domain already names a company in your company. */

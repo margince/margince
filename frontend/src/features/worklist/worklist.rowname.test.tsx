@@ -69,6 +69,7 @@ it("retains the linked record's name beside a translated task title", async () =
               locale: "en",
               source_version: 7,
               generated_parts: ["subject"],
+              subject_by_system: true,
             },
           }}
         />

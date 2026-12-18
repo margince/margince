@@ -20,7 +20,7 @@ func noticeSystemDisplay(ctx context.Context, message *systemtext.Message, subje
 	if title == nil && text == nil {
 		return nil
 	}
-	return &crmcontracts.SystemDisplay{Locale: crmcontracts.SystemDisplayLocale(locale), Subject: title, Body: text}
+	return &crmcontracts.SystemDisplay{Locale: crmcontracts.SystemDisplayLocale(locale), Subject: title, Body: text, SubjectBySystem: new(systemtext.SubjectBySystem(title, nil))}
 }
 
 // InLanguage renders an authorized recipient’s copy without changing stored text.
