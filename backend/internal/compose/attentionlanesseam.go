@@ -330,6 +330,7 @@ func taskFromActivity(row crmcontracts.Activity, reader ids.UUID, asOf time.Time
 	}
 	if row.SourceSystem != nil && row.SourceId != nil {
 		task.WebsiteInquiry = provenance.IsWebsiteInquiryTask(*row.SourceSystem, *row.SourceId)
+		task.OvernightReview = *row.SourceSystem == provenance.OvernightReconcileSource
 		task.HolderReview = *row.SourceSystem == provenance.HolderReviewTaskSource
 		if row.HeldConversationAnswers != nil {
 			task.HeldAnswers = *row.HeldConversationAnswers
@@ -338,7 +339,7 @@ func taskFromActivity(row crmcontracts.Activity, reader ids.UUID, asOf time.Time
 	if contentReadable(row) {
 		task.Why = attention.TaskGrounds(row)
 	}
-	if row.SourceActivityId != nil {
+	if row.SourceActivityId != nil && (!task.OvernightReview || row.AssigneeId != nil && ids.UUID(*row.AssigneeId) == reader) {
 		task.SourceActivityID = new(ids.UUID(*row.SourceActivityId))
 	}
 	// Who holds it, already on the row the store returned and dropped here.

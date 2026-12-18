@@ -271,6 +271,7 @@ func TestTheEarliestDuePromiseOfAnEmailTakesTheReminder(t *testing.T) {
 // and what each read asked for.
 type fromEmails struct {
 	windowRecorder
+	withheld    bool
 	promises    []Task
 	askedEmails [][]ids.UUID
 	askedTasks  [][]ids.UUID
@@ -282,7 +283,7 @@ func (b *fromEmails) FollowUpPromises(_ context.Context, emails []ids.UUID) ([]a
 	var named []activities.FollowUpPromise
 	for _, task := range b.promises {
 		if task.SourceActivityID != nil && slices.Contains(emails, *task.SourceActivityID) {
-			named = append(named, activities.FollowUpPromise{Review: isReview(task.TaskType), ID: task.ID, Email: *task.SourceActivityID, DueAt: task.DueAt})
+			named = append(named, activities.FollowUpPromise{Review: task.OvernightReview, ID: task.ID, Email: *task.SourceActivityID, DueAt: task.DueAt})
 		}
 	}
 	return named, nil
@@ -293,6 +294,9 @@ func (b *fromEmails) TasksIn(_ context.Context, window TaskWindow, asked []ids.U
 	var read []Task
 	for _, task := range b.promises {
 		if slices.Contains(asked, task.ID) {
+			if b.withheld {
+				task.SourceActivityID = nil
+			}
 			read = append(read, task)
 		}
 	}
@@ -405,7 +409,8 @@ func TestAReviewKeepsTheReminderOffTwoIndependentPromises(t *testing.T) {
 	d.task.ID = d.promise
 	second := d.otherTask("Send pricing", &d.sent)
 	review := d.otherTask("Follow up", &d.sent)
-	review.TaskType = new(crmcontracts.TaskTypeReview)
+	review.OvernightReview = true
+	review.TaskType = new(crmcontracts.TaskTypeReachOut)
 	page := d.worklist(t, []Task{d.task, second, review}, []ranked{classifyAwaiting(d.reminder, rankInstant, time.UTC)})
 	if len(page.Queue) != 3 {
 		t.Fatalf("wanted three obligations, got %d", len(page.Queue))
@@ -422,7 +427,8 @@ func TestAReviewBeyondTheCutKeepsItsOwnReminder(t *testing.T) {
 	d := newFollowUpDay()
 	d.task.ID = d.promise
 	review := d.otherTask("Follow up", &d.sent)
-	review.TaskType = new(crmcontracts.TaskTypeReview)
+	review.OvernightReview = true
+	review.TaskType = new(crmcontracts.TaskTypeReachOut)
 	day := d.cutDay(d.task)
 	backlog := &fromEmails{promises: []Task{d.task, review}}
 	read := d.pastTheCap(backlog).readingFollowUpPromises(pageReader(), day)
@@ -432,5 +438,16 @@ func TestAReviewBeyondTheCutKeepsItsOwnReminder(t *testing.T) {
 	}
 	if row, ok := rowOf(page, sourceTask, d.promise); !ok || row.EmailSummary != nil {
 		t.Fatal("unrelated promise took review reminder")
+	}
+}
+
+func TestAReviewWithoutReadableEvidenceCannotCrossTheCut(t *testing.T) {
+	d := newFollowUpDay()
+	review := d.otherTask("Review", &d.sent)
+	review.OvernightReview = true
+	backlog := &fromEmails{promises: []Task{review}, withheld: true}
+	read := d.pastTheCap(backlog).readingFollowUpPromises(pageReader(), d.cutDay())
+	if len(backlog.askedTasks) != 1 || len(read.followUps.promises) != 0 {
+		t.Fatal("review with withheld evidence crossed the cut")
 	}
 }

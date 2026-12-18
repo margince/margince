@@ -40,7 +40,7 @@ func followUpPromisesSQL(emails, reader string) string {
  WHERE legacy.source_system='` + provenance.OvernightReconcileSource + `'
  AND (legacy.source_id=filing.deal_id::text || '/' || mail.id::text
  OR p.proposed_change->>'evidence_activity_id'=mail.id::text))
- SELECT promise.id, candidates.mail, ` + storekit.TaskDueSQL("promise") + `, (` + storekit.TaskTypeSQL("promise") + `)='review'
+ SELECT promise.id, candidates.mail, ` + storekit.TaskDueSQL("promise") + `, ` + overnightReviewSQL("promise") + `
  FROM candidates JOIN activity promise ON promise.id=candidates.id
  WHERE promise.kind='task' AND NOT promise.is_done AND ` + readersFollowUpSQL("promise", reader)
 }
@@ -73,4 +73,28 @@ func (s *Store) FollowUpPromises(ctx context.Context, emails []ids.UUID) ([]Foll
 		return err
 	})
 	return out, err
+}
+
+// promiseKeptSQL is true when the reader completed a task derived from the
+// mail on alias a and has none of them open. The task stood for the follow-up
+// on the worklist, so completing it completes the reminder too.
+func promiseKeptSQL(reader string) string {
+	derived := `SELECT 1 FROM activity promise
+	    WHERE promise.source_activity_id = a.id AND promise.kind = 'task' AND ` + readersPromiseSQL("promise", reader)
+	return `(EXISTS (` + derived + ` AND promise.is_done) AND NOT EXISTS (` + derived + ` AND NOT promise.is_done))`
+}
+
+// readersPromiseSQL limits settlement to promises held by this reader.
+func readersPromiseSQL(alias, reader string) string {
+	// Reviews cite evidence but do not promise delivery.
+	return readersFollowUpSQL(alias, reader) +
+		` AND NOT (` + overnightReviewSQL(alias) + `)`
+}
+
+func readersFollowUpSQL(alias, reader string) string {
+	return alias + `.archived_at IS NULL AND ` + alias + `.assignee_id = ` + reader
+}
+
+func overnightReviewSQL(alias string) string {
+	return alias + `.source_system IS NOT DISTINCT FROM '` + provenance.OvernightReconcileSource + `'`
 }

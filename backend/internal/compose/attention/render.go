@@ -356,6 +356,9 @@ func taskItem(task Task, asOf, until time.Time, loc *time.Location) crmcontracts
 	if len(task.Recipients) > 0 {
 		item.PromiseRecipients = &task.Recipients
 	}
+	if task.OvernightReview {
+		item.Kind = new(provenance.OvernightReconcileSource)
+	}
 	if task.HolderReview {
 		item.Kind = new(provenance.HolderReviewTaskSource)
 	}

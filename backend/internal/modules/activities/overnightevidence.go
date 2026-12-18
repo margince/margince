@@ -90,10 +90,11 @@ const overnightEvidenceSQL = `SELECT t.id, m.id
    AND p.proposed_change->>'deal_id'=d.id::text
  JOIN activity_link filing ON filing.deal_id=d.id
  JOIN activity m ON m.id=filing.activity_id
- WHERE t.assignee_id=$%d AND NOT t.is_done AND t.archived_at IS NULL AND t.restricted_at IS NULL
+ WHERE (t.source_activity_id IS NOT NULL OR (t.assignee_id=$%d AND NOT t.is_done))
+ AND t.archived_at IS NULL AND t.restricted_at IS NULL
  AND m.archived_at IS NULL AND m.restricted_at IS NULL AND m.kind IN ('email','call','meeting','message')
  AND (t.source_activity_id IS NULL OR t.source_activity_id=m.id)
- AND ((t.captured_by='system:overnight' AND d.owner_id=t.assignee_id
+ AND ((t.source_activity_id=m.id AND (t.is_done OR t.assignee_id IS DISTINCT FROM $%[4]d)) OR (t.captured_by='system:overnight' AND d.owner_id=t.assignee_id
        AND m.id=wanted.event AND t.source_id=d.id::text || '/' || m.id::text)
    OR (t.captured_by='agent:overnight' AND p.proposed_change->>'evidence_activity_id'=m.id::text
        AND p.proposed_change->>'evidence_kind'=m.kind

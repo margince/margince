@@ -17,6 +17,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // derivedFrom is the activity a row was read out of: a task's source, or the
@@ -38,8 +39,7 @@ func ownFollowUp(row ranked, reader ids.UUID) bool {
 		row.ownerRef == ownedBy(reader) && derivedFrom(row) != ""
 }
 
-// dueOrder is a task's place in the store's due order: undated last, then by
-// id, as the task lane sorts.
+// A review carries its reminder ahead of other tasks, then due order breaks ties.
 type dueOrder struct {
 	review bool
 	due    time.Time
@@ -59,7 +59,7 @@ func (a dueOrder) before(b dueOrder) bool {
 }
 
 func dueOrderOf(row ranked) dueOrder {
-	return dueOrder{review: isReview(row.item.TaskType), due: row.deadlineAt, id: row.item.Id}
+	return dueOrder{review: isOvernight(row.item.Kind), due: row.deadlineAt, id: row.item.Id}
 }
 
 // foldFollowUpsIntoPromises puts each follow-up reminder onto the reader's
@@ -199,28 +199,34 @@ func (s *Service) promisesPastTheCap(ctx context.Context, day crmcontracts.Atten
 			task.AssigneeId == nil || ids.UUID(*task.AssigneeId) != reader {
 			continue
 		}
-		order := dueOrder{review: isReview(task.TaskType), due: deadlineOf(task.DueAt), id: task.Id}
+		order := dueOrder{review: isOvernight(task.Kind), due: deadlineOf(task.DueAt), id: task.Id}
 		if held, ok := first[record.Id.String()]; !ok || order.before(held) {
 			first[record.Id.String()] = order
 		}
 	}
+	expected := map[ids.UUID]ids.UUID{}
 	var cut []ids.UUID
 	for _, promise := range promises {
 		order := dueOrder{review: promise.Review, due: deadlineOf(promise.DueAt), id: promise.ID.String()}
 		if held, ok := first[promise.Email.String()]; onTheDay[order.id] || ok && held.before(order) {
 			continue
 		}
+		expected[promise.ID] = promise.Email
 		cut = append(cut, promise.ID)
 	}
 	if len(cut) == 0 {
 		return nil, nil
 	}
 	window := TaskWindow{AsOf: day.AsOf, Until: s.backlog.until.AddDate(0, 0, upcomingHorizonDays), Scope: TasksMine, Zone: dayZoneOf(TasksMine, s.backlog.zone)}
-	return s.backlog.tasks.TasksIn(ctx, window, cut)
+	tasks, err := s.backlog.tasks.TasksIn(ctx, window, cut)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(tasks, func(task Task) bool {
+		return task.SourceActivityID == nil || *task.SourceActivityID != expected[task.ID] || task.AssigneeID == nil || *task.AssigneeID != reader
+	}), nil
 }
 
-// TaskTypeSQL classifies an overnight review before the lane cut. Keeping
-// that priority here leaves the other promises their own actions.
-func isReview(kind *crmcontracts.TaskType) bool {
-	return kind != nil && *kind == crmcontracts.TaskTypeReview
+func isOvernight(kind *string) bool {
+	return kind != nil && *kind == provenance.OvernightReconcileSource
 }

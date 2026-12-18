@@ -47,10 +47,34 @@ func TestOvernightEvidenceSurvivesLegacyKeys(t *testing.T) {
 					t.Fatalf("source %v, expected evidence visible %t", row.SourceActivityId, want)
 				}
 			}
+			owner := func(id ids.UUID) {
+				t.Helper()
+				if _, err := e.owner.Exec(t.Context(), `UPDATE deal SET owner_id=@owner WHERE id=@deal`, pgx.NamedArgs{"owner": id, "deal": deal}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			done := func(value bool) {
+				t.Helper()
+				if _, err := e.owner.Exec(t.Context(), `UPDATE activity SET is_done=@done,done_at=CASE WHEN @done THEN now() END WHERE id=@task`, pgx.NamedArgs{"done": value, "task": task}); err != nil {
+					t.Fatal(err)
+				}
+			}
 			read(true)
+			owner(e.Rep2)
+			read(false)
+			colleague := e.As(e.Rep2, []ids.UUID{e.Team1}, reconcilePerms)
+			cited, err := e.Activities.GetActivity(colleague, ids.From[ids.ActivityKind](task), storekit.LiveOnly)
+			if err != nil || cited.SourceActivityId == nil || ids.UUID(*cited.SourceActivityId) != event {
+				t.Fatalf("readable historical citation missing: %v", err)
+			}
+			done(true)
+			read(true)
+			done(false)
 			if _, err := e.owner.Exec(t.Context(), `UPDATE activity SET source_activity_id=NULL WHERE id=@task`, pgx.NamedArgs{"task": task}); err != nil {
 				t.Fatal(err)
 			}
+			read(false)
+			owner(e.Rep1)
 			read(true)
 			found, err := e.Activities.FollowUpPromises(reader, []ids.UUID{event})
 			if err != nil || len(found) != 1 || found[0].ID != task || !found[0].Review {
