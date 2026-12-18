@@ -121,14 +121,25 @@ export function ChannelReplyProvider({
   );
 }
 
-export function followUpGuard(
+export function guardedReply(
   move?: components["schemas"]["WorklistMove"] | null,
 ) {
-  if (!move?.task_id || !move.task_version || !move.basis?.source_version)
+  if (
+    !move?.task_id ||
+    !move.task_version ||
+    !move.basis?.source_version ||
+    move.action !== "draft_reply" ||
+    !move.activity_id ||
+    move.activity_id !== move.basis.source_activity_id ||
+    move.blocker
+  )
     return undefined;
   return {
-    task_id: move.task_id,
-    task_version: move.task_version,
-    source_version: move.basis.source_version,
+    activityId: move.activity_id,
+    guard: {
+      task_id: move.task_id,
+      task_version: move.task_version,
+      source_version: move.basis.source_version,
+    },
   };
 }
