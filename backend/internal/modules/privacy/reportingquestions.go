@@ -81,11 +81,13 @@ func sarQuestionSection(pkg *SARPackage, contactID ids.ContactID, emails []strin
 func redactSubjectQuestions(ctx context.Context, tx pgx.Tx, subject ids.ContactID, emails []string) error {
 	args := []any{subject.UUID, emails}
 	p := strings.Split(storekit.Placeholders(args), ",")
-	if err := redactQuestionEditions(ctx, tx, `SELECT DISTINCT qs.edition_id FROM report_edition_question_source qs WHERE `+subjectQuestionSources(p[0], p[1]), args...); err != nil {
+	if err := redactQuestionEditions(ctx, tx, storekit.FenceReportProjection, `SELECT DISTINCT qs.edition_id FROM report_edition_question_source qs WHERE `+subjectQuestionSources(p[0], p[1]), args...); err != nil {
 		return err
 	}
 	return scrubSubjectBindings(ctx, tx, subject, emails)
 }
+
+type messagePurgeKey struct{}
 
 // redactQuestionSource removes every kept answer one of these records was
 // counted in.
@@ -96,7 +98,11 @@ func redactQuestionSource(ctx context.Context, tx pgx.Tx, kind string, sources [
 		return nil
 	}
 	p := strings.Split(storekit.Placeholders([]any{kind, sources}), ",")
-	return redactQuestionEditions(ctx, tx, `SELECT DISTINCT edition_id FROM report_edition_question_source WHERE source_type=`+p[0]+` AND source_id=ANY(`+p[1]+`)`, kind, sources)
+	fence := storekit.FenceReportProjection
+	if id, ok := ctx.Value(messagePurgeKey{}).(ids.UUID); ok && kind == entityTypeActivity && len(sources) == 1 && sources[0] == id {
+		fence = storekit.FenceMessagePurge
+	}
+	return redactQuestionEditions(ctx, tx, fence, `SELECT DISTINCT edition_id FROM report_edition_question_source WHERE source_type=`+p[0]+` AND source_id=ANY(`+p[1]+`)`, kind, sources)
 }
 
 // redactQuestionEditions deletes all of each edition's kept answers and marks
@@ -104,8 +110,8 @@ func redactQuestionSource(ctx context.Context, tx pgx.Tx, kind string, sources [
 // restate what the removed row held.
 //
 //craft:ignore naked-any Bound SQL parameters carry pgx's heterogeneous value types.
-func redactQuestionEditions(ctx context.Context, tx pgx.Tx, editions string, args ...any) error {
-	if err := storekit.FenceReportProjection(ctx, tx); err != nil {
+func redactQuestionEditions(ctx context.Context, tx pgx.Tx, fence func(context.Context, pgx.Tx) error, editions string, args ...any) error {
+	if err := fence(ctx, tx); err != nil {
 		return err
 	}
 	rows, err := tx.Query(ctx, editions, args...)

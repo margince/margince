@@ -4843,6 +4843,7 @@
   "daily.priority.enquiry": "Review enquiry",
   "daily.check.with": "Check with {name}",
   "daily.priority.open": "Open task",
+  "daily.priority.nextAvailable": "Next available",
   "daily.priority.quiet": "No priorities right now.",
   "daily.priority.unassessed_one": "{count} deal is not assessed yet.",
   "daily.priority.unassessed_other": "{count} deals are not assessed yet.",

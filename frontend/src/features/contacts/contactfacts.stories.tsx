@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
+import { groupedPhone } from "../../format/contacturi";
 import {
   callMessengersRoute,
   installFetchStub,
@@ -101,7 +102,9 @@ export const LongNumberPhone: Story = {
     const first = chats[0];
     const last = chats.at(-1);
     if (!first || !last) throw new Error("the number lost its chat marks");
-    const number = canvas.getByRole("link", { name: LONG_NUMBER });
+    const number = canvas.getByRole("link", {
+      name: groupedPhone(LONG_NUMBER),
+    });
     await expect(last.getBoundingClientRect().right).toBeLessThanOrEqual(
       document.documentElement.clientWidth,
     );

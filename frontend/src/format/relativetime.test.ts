@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { formatRelativeTime } from "./relativetime";
+import {
+  formatAgeAgo,
+  formatAgeAhead,
+  formatRelativeTime,
+} from "./relativetime";
 
 describe("formatRelativeTime", () => {
   const now = new Date("2026-10-05T12:00:00Z");
@@ -26,5 +30,23 @@ describe("formatRelativeTime", () => {
     expect(formatRelativeTime("2026-10-05T09:00:00Z", "de", now)).toBe(
       "vor 3 Stunden",
     );
+  });
+});
+
+describe("formatAgeAgo and formatAgeAhead", () => {
+  it("count an age in its own unit, before or after now", () => {
+    expect(formatAgeAgo({ unit: "day", count: 3 }, "en")).toBe("3 days ago");
+    expect(formatAgeAgo({ unit: "hour", count: 1 }, "en")).toBe("1 hour ago");
+    expect(formatAgeAhead({ unit: "hour", count: 3 }, "en")).toBe("in 3 hours");
+  });
+
+  it("keep a number where a language has a word for the day", () => {
+    expect(formatAgeAgo({ unit: "day", count: 1 }, "vi")).toBe("1 ngày trước");
+    expect(formatAgeAhead({ unit: "day", count: 1 }, "en")).toBe("in 1 day");
+  });
+
+  it("decline the unit the way the reader's language does", () => {
+    expect(formatAgeAgo({ unit: "day", count: 3 }, "de")).toBe("vor 3 Tagen");
+    expect(formatAgeAhead({ unit: "day", count: 2 }, "de")).toBe("in 2 Tagen");
   });
 });

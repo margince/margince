@@ -366,6 +366,11 @@
   gap: var(--space-1) var(--space-3);
   min-inline-size: 0;
 }
+.daily-lead-next {
+  color: var(--textSecondary);
+  font: var(--fontDailyMeta);
+  font-weight: var(--fontWeightMedium);
+}
 .daily-kicker {
   margin: 0;
   display: flex;
@@ -475,9 +480,10 @@
 .daily-entry-due[data-urgent] {
   color: var(--warningText);
 }
-/* Five short rows when the column has room, three when it is narrow or the
-   titles run long; the rest wait behind "Show N more". */
-.daily-next-list:not([data-open]) > li:nth-child(n + 6),
+/* Up next folds: five short rows when the column has room, three when it is
+   narrow or the titles run long, the rest behind "Show N more". A list without
+   data-limit, such as the Meetings page, shows every row. */
+.daily-next-list[data-limit]:not([data-open]) > li:nth-child(n + 6),
 .daily-next-list[data-limit="3"]:not([data-open]) > li:nth-child(n + 4) {
   display: none;
 }
@@ -485,7 +491,7 @@
   display: none;
 }
 @container daily-next (inline-size <= 28.4375rem) {
-  .daily-next-list:not([data-open]) > li:nth-child(n + 4) {
+  .daily-next-list[data-limit]:not([data-open]) > li:nth-child(n + 4) {
     display: none;
   }
   .daily-next-more[data-at="narrow"] {

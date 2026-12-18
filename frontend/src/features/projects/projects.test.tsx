@@ -82,6 +82,33 @@ describe("ProjectsScreen", () => {
     ).toBe("/#/projects/pr-1");
   });
 
+  it("names the order the rows are in, not a column no row has a value in", async () => {
+    projectsBackend({
+      projects: [
+        project({ id: "pr-1", name: "CRM rollout", last_activity_at: null }),
+        project({ id: "pr-2", name: "Fleet retrofit", last_activity_at: null }),
+      ],
+    });
+    render(<ProjectsScreen />);
+    expect(
+      await screen.findByText(
+        `2 projects · ${englishCopy["table.newestFirst"]}`,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("names the sorted column once a project has activity", async () => {
+    projectsBackend({
+      projects: [project({ id: "pr-1", name: "CRM rollout" })],
+    });
+    render(<ProjectsScreen />);
+    expect(
+      await screen.findByText(
+        `1 result · ${englishCopy["table.sortedBy"].replace("{column}", englishCopy["list.lastActivity"])}`,
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("narrows to one phase through the server", async () => {
     const user = userEvent.setup();
     const { urls } = projectsBackend({

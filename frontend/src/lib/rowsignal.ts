@@ -19,9 +19,7 @@ export type RowSignal =
   | Readonly<{ kind: "quiet"; days: number }>
   /** The last touch, inside the quiet span. */
   | Readonly<{ kind: "touched"; age: AgeParts }>
-  /** A deal nothing has happened on yet. */
-  | Readonly<{ kind: "untouched" }>
-  /** An account the server's ladder calls stale that nobody has touched. */
+  /** A record nothing has touched, where its list asks the reader to act on that. */
   | Readonly<{ kind: "neverTouched" }>
   /** A lead's first reply is owed; `soon` once the server calls it at risk. */
   | Readonly<{ kind: "replyDue"; within: AgeParts; soon: boolean }>

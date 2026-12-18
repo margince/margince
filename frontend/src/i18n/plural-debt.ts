@@ -51,7 +51,6 @@ const STANDALONE: readonly string[] = [
   "embedreindex.workspacePending",
   "extIngest.refusalCount",
   "lead.bulkFailed",
-  "lead.bulkSelected",
   "license.seats.left",
   "license.seats.over",
   "ob.conv.triage.contactsCount",
