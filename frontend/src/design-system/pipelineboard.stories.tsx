@@ -549,8 +549,8 @@ export const SearchMatchesOffScreen: Story = {
   },
 };
 
-// The same search inside the list surface that hosts the board: the note keeps
-// the stages' gutter instead of meeting the surface's edge.
+// The same search inside the list surface that hosts the board. The stages run
+// edge to edge; the note keeps its own gutter off the surface's edge.
 export const SearchMatchesOffScreenInSurface: Story = {
   render: () => (
     <div style={{ inlineSize: 640 }}>
@@ -566,20 +566,18 @@ export const SearchMatchesOffScreenInSurface: Story = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    // browser: layout, the hint keeps the surface inset the board stage keeps
+    // browser: layout, the hint keeps its own gutter off the surface's edge
     const hint = await within(canvasElement).findByRole("status");
     const surface = canvasElement.querySelector(".lt");
-    const stage = canvasElement.querySelector(".lt > .board");
-    if (!surface || !stage) {
+    const reveal = hint.parentElement;
+    if (!surface || !reveal) {
       throw new Error("the board drew outside a list surface");
     }
     const inset =
       hint.getBoundingClientRect().left - surface.getBoundingClientRect().left;
-    const stageInset = Number.parseFloat(getComputedStyle(stage).paddingLeft);
-    await expect(stageInset).toBeGreaterThan(0);
-    await expect(Math.round(inset)).toBeGreaterThanOrEqual(
-      Math.round(stageInset),
-    );
+    const gutter = Number.parseFloat(getComputedStyle(reveal).paddingLeft);
+    await expect(gutter).toBeGreaterThan(0);
+    await expect(Math.round(inset)).toBeGreaterThanOrEqual(Math.round(gutter));
   },
 };
 

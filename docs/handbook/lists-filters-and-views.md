@@ -9,7 +9,7 @@ Every Margince list screen has the same three rows. The header row holds the vie
 
 A field with no value is never left blank in a list. A short line means the field is empty, and a grey bar means the value is still loading. A sign with a line through it means your role may not see the value. Hold the mouse over it to read "Hidden for your role". On **Companies**, that sign and small round pictures before a **Contacts** count mean colleagues hold contacts there that you cannot see. Press them to see who, and ask one of them for an introduction.
 
-Other actions wait under **⋯** before the create button, such as **Import vCards** on **Contacts** or **Partners** on **Companies**. On a narrow screen, the create button moves under **⋯** too. After four saved views, the rest wait under **Views** at the end of the tabs. Except on a narrow screen, **Deals** and **Leads** have a **Board** / **Table** switch before **View**. On **Deals**, **Leads** and **Companies**, [quick filters](#what-are-quick-filters) sit under the toolbar.
+Other actions, such as **Import vCards** on **Contacts**, wait under **⋯** before the create button, which joins them on a narrow screen. After four saved views, the rest wait under **Views** at the end of the tabs. Except on a narrow screen, **Deals** and **Leads** have a **Board** / **Table** switch before **View**. On **Leads** and **Companies**, [quick filters](#what-are-quick-filters) sit under the toolbar. **Deals** keeps its filters on the toolbar instead: **Owner**, then **Filters**, which opens a panel with every filter, its quick filters at the top. The first filter you applied shows beside them, and **Clear** takes off every filter and the search.
 
 **View** opens a panel: a small window on a computer, a sheet from the bottom on a phone. On a narrow screen, the **Board** / **Table** switch is at the top of it. Then comes one row for each setting: **Filters**, **Sort** and **Columns**. Each row shows its value now, and a dot when it differs from how the list opens (never for **Default order**). Press a row to open its step, and press the step's name at the top to go back. Next come **Show archived** and, except on a phone, **Compact**, which are On or Off.
 
@@ -43,7 +43,7 @@ The command palette (`⌘K` or `Ctrl+K`) finds a contact by its whole address to
 Also called: look up by email, search by email, who is this address, find a sender.
 
 ### How do I filter a list?
-To filter a list in Margince, open the list and press **View** → **Filters**. Pick what to filter by, then pick the value.
+To filter a list in Margince, open the list and press **View** → **Filters**. Pick what to filter by, then pick the value. On **Deals**, press **Filters** on the toolbar instead: every step below happens in its panel, and **Owner** has its own button.
 1. Press **View**, then **Filters**; **Search attributes** makes the list of choices shorter.
 2. Pick a field, such as **Owner** or **Tag**, then a value, such as **You**.
 3. The filter stands under the search as a chip ("Owner is You"). Add another from **View** → **Filters**.
@@ -52,7 +52,7 @@ A row must match every filter, and each filter holds one value.
 Also called: narrow down, refine, facet, filter by.
 
 ### What are quick filters?
-Quick filters are buttons in one row under the toolbar. Press one to apply its filters, and press it again to take them off. A pressed one shows a tick and has no chips, but **View** → **Filters** still lists its filters. On **Deals** they are **Closing this month**, **Overdue** (open, with an expected close before today) and **Stalled**. On **Leads** they are **Hot** (a score of 80 or more), **New** and **Due soon**, and on **Companies** **Dormant**, **Partners** and **Unassigned**.
+Quick filters are buttons in one row under the toolbar. Press one to apply its filters, and press it again to take them off. A pressed one shows a tick and has no chips, but **View** → **Filters** (on **Deals**, **Filters**) still lists its filters. On **Deals** they are **Closing this month**, **Overdue** (open, with an expected close before today) and **Stalled**, at the top of the **Filters** panel. On **Leads** they are **Hot** (a score of 80 or more), **New** and **Due soon**, and on **Companies** **Dormant**, **Partners** and **Unassigned**.
 Also called: one-click filters, filter buttons.
 
 ### How do I clear all the filters on a list?
@@ -74,13 +74,13 @@ Open **Contacts** in the sidebar and press the **Shared with me** tab. It lists 
 Also called: contacts others shared, shared contacts, contacts I can see but do not own.
 
 ### How do I filter by a colleague's name?
-To filter a list by one colleague in Margince, press **View** → **Filters** → **Owner** and pick the colleague. Every list with an owner has this filter: **Contacts**, **Companies**, **Leads**, **Deals** and **Projects**.
+To filter a list by one colleague in Margince, press **View** → **Filters** → **Owner** and pick the colleague; on **Deals**, press **Owner** on the toolbar. Every list with an owner has this filter: **Contacts**, **Companies**, **Leads**, **Deals** and **Projects**.
 1. Type part of a name in the box at the top of the **Owner** values to make the list shorter.
 2. For more than one colleague at once, use **Filters and views**: **New filter**, **Add condition**, **Owner**, then **is any of**.
 Also called: records owned by a teammate, another user's deals, filter by sales rep.
 
 ### How do I filter by team?
-To see the records owned by anyone on a team in Margince, press **View** → **Filters** → **Team** and pick the team. It lists every team in your company, not only yours.
+To see the records owned by anyone on a team in Margince, press **View** → **Filters** → **Team** (on **Deals**, **Filters** → **Team**) and pick the team. It lists every team in your company, not only yours.
 1. A team owns no record. **Team** shows the records whose owner is a member of that team.
 2. **Team** and **Owner** do not combine. Picking a team takes the owner filter off, and picking an owner takes the team off.
 3. Neither filter shows you a record you could not see before. They only make the list shorter.
@@ -88,7 +88,7 @@ To see the records owned by anyone on a team in Margince, press **View** → **F
 Also called: my team's deals, accounts of a sales team, records owned by a team.
 
 ### How do I filter deals by company or stage?
-To filter deals by company or stage in Margince, open **Deals**, press **View** → **Filters**, and pick **Company** or **Stage**. The filters there come in groups: **Pipeline**, **Ownership**, **Account** and **Origin**.
+To filter deals by company or stage in Margince, open **Deals**, press **Filters**, and pick **Company** or **Stage**. The filters there come in groups: **Pipeline**, **Ownership**, **Account** and **Origin**, and on the board **Activity** (Home's state and next action of each deal).
 1. For **Company**, type part of the company's name and pick it.
 2. For **Stage**, pick a stage of the pipeline shown. The pipeline button before the search decides which stages you can pick. Changing the pipeline clears the stage filter.
 3. **Stalled** shows open deals with no activity for more than 60 days.
@@ -103,7 +103,7 @@ You can sort the **Company** column on **Contacts**, so sorting by it groups con
 Also called: contacts at an account, everyone at a customer, staff of a client.
 
 ### How do I filter a list by tag?
-To filter a list by tag in Margince, open **Contacts**, **Companies** or **Deals**, press **View** → **Filters** → **Tag**, and pick the tag. One tag at a time: a second tag takes the place of the first. **Any tag** takes the filter off. To see every record with a tag across all record types, open the tag's own page. A record shows its tags under **Tags**; see [Tags](records.md#tags).
+To filter a list by tag in Margince, open **Contacts**, **Companies** or **Deals**, press **View** → **Filters** → **Tag** (on **Deals**, **Filters** → **Tag**), and pick the tag. One tag at a time: a second tag takes the place of the first. **Any tag** takes the filter off. To see every record with a tag across all record types, open the tag's own page. A record shows its tags under **Tags**; see [Tags](records.md#tags).
 Also called: filter by label, show tagged records, segment by tag.
 
 ### Why are some contacts tagged `machine-address`?
@@ -111,14 +111,14 @@ Margince does not make a contact from an address that belongs to a sending syste
 Also called: contacts made from notification mail, automatic senders.
 
 ### How do I filter by date?
-On **Deals**, use **View** → **Filters** → **Close date**, shown in the next question. The list screens have no other date filter, so sort them by date, or build a filter on **Filters and views**. Its date fields are **Created** (every type), **Last activity** (contacts, companies and deals), **Expected close** (deals) and date custom fields.
+On **Deals**, use **Filters** → **Close date**, shown in the next question. The list screens have no other date filter, so sort them by date, or build a filter on **Filters and views**. Its date fields are **Created** (every type), **Last activity** (contacts, companies and deals), **Expected close** (deals) and date custom fields.
 1. Press **New filter**, pick the record type, press **Add condition** and pick a date field.
 2. Pick **is after**, **is on or after**, **is before** or **is on or before**. Give the value **On a date**, or as **Days ago** to count back from today.
 Last activity is the date of the newest email, chat message, meeting, call or note. Notes an AI assistant wrote, tasks and newsletters do not change that date.
 Also called: created this month, filter by created date, date range.
 
 ### How do I find deals closing this month?
-To find deals closing in a time in Margince, open **Deals** and press **View** → **Filters** → **Close date**.
+To find deals closing in a time in Margince, open **Deals** and press **Filters** → **Close date**.
 1. Pick **This fiscal quarter**, or type a **From** and a **Through** date and press **Apply**. One of the two dates is enough.
 2. An open deal counts by its expected close, and a won or lost deal by the day it closed.
 3. A view saved on **This fiscal quarter** moves on to the next quarter by itself.

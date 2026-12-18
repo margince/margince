@@ -9,6 +9,7 @@ import { isBlank } from "./listgrid.marks";
 import {
   type ListChip,
   type ListView,
+  type OwnFilters,
   type SortControl,
   type SortOption,
   sortDirection,
@@ -42,6 +43,8 @@ export type QueryDials = Readonly<{
   onViewChange?: (index: number) => void;
   scopeKey: string;
   filteredBy?: readonly string[];
+  /** Filters the screen keeps outside the query, which Clear empties too. */
+  own?: OwnFilters;
 }>;
 
 /** Is this column the one currently sorted, and which way? */
@@ -185,6 +188,9 @@ export function clearAll(dials: QueryDials) {
   dials.search?.onChange("");
   for (const key of filterKeys(dials, dials.filteredBy)) {
     dials.onChipChange?.(key, "");
+  }
+  for (const chip of dials.own?.chips ?? []) {
+    if (dials.own?.chosen[chip.key]) dials.own.onChange(chip.key, "");
   }
   dials.onViewChange?.(0);
 }

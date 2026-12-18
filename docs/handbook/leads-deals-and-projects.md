@@ -166,10 +166,11 @@ Old buying evidence carries its source date and a warning to check whether the b
 ### How do I create a deal?
 To create a deal in Margince, open **Deals** in the sidebar and choose **New deal**.
 1. Enter a **Deal name** (required).
-2. Pick a **Currency** (required) and a **Stage** (required; only open stages are offered).
-   The form opens on your base currency. Type a code or a name, such as "dong", to find another.
-3. You may fill **Total we bill over the whole contract**, **Company** and **Project** (offered once a company is chosen).
-   You may also set the **Owner** (you by default), **Acquisition source**, partner details, **Expected close** and custom fields.
+2. Pick a **Currency** (required) and press a **Stage** (required; only open stages are offered).
+   The form opens on your base currency. Type a code or a name, such as "dong", to find another. Each stage shows its usual win rate. The line under the stages says what that rate makes of the amount you typed.
+3. You may fill **Company**, **Total we bill over the whole contract** and **Project** (offered once a company is chosen).
+   For **Expected close**, pick a date. Or press **End of this month**, **End of next month** or **End of next quarter**.
+   The **Owner** is you, marked "(you)", until you pick a colleague. **Acquisition source**, partner details and **Work starts on** wait under **More details**.
 4. Choose **Create**. If a required field is empty, Create says so under it and takes you to the first one.
 The currency is saved only when you also enter a value.
 Also called: new opportunity, add a deal, open a deal.
