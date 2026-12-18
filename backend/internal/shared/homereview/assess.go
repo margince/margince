@@ -111,55 +111,6 @@ func Prepare(in Input, now time.Time) (*Review, error) {
 	return r, nil
 }
 
-func (r *Review) selectFacts(in Input, now time.Time) ([]Fact, error) {
-	rows := make([]Fact, 0, len(in.Facts))
-	prior := in.leadAdvice(now)
-	briefs := r.priorBriefs()
-	var shared map[string]bool
-	if r.dealEvidence != nil {
-		shared = sharedSources(in.Facts)
-	}
-	r.input.Facts = make([]Fact, 0, len(in.Facts))
-	leadSlots := 24
-	for _, f := range in.Facts {
-		if _, ok := r.facts[f.ID]; ok || f.ID == "" {
-			return nil, errors.New("each source needs its own identifier")
-		}
-		if f.WaitingUntil != "" {
-			if _, err := time.Parse(time.DateOnly, f.WaitingUntil); err != nil {
-				return nil, errors.New("invalid pause date")
-			}
-		}
-		if f.Due != "" {
-			if _, err := time.Parse(time.RFC3339, f.Due); err != nil {
-				if _, dateErr := time.Parse(time.DateOnly, f.Due); dateErr != nil {
-					return nil, errors.New("invalid obligation deadline")
-				}
-			}
-		}
-		r.facts[f.ID] = f
-		if f.Kind == dealKind && r.reuseDeal(f, briefs, shared) || f.Kind == leadKind && r.reuseLead(f, prior) {
-			r.input.Facts = append(r.input.Facts, f)
-			continue
-		}
-		if f.Kind == leadKind {
-			// Keep real obligations and dated leads visible even during a large
-			// import, as fit does.
-			if !f.Obligation && f.Due == "" {
-				if leadSlots == 0 {
-					r.input.Partial = true
-					delete(r.leadEvidence, f.ID)
-					continue
-				}
-				leadSlots--
-			}
-		}
-		r.input.Facts = append(r.input.Facts, f)
-		rows = append(rows, f)
-	}
-	return rows, nil
-}
-
 // keptLabels are the names this reader's earlier review gave today. Numbering
 // starts again each day, so a label stays short.
 func (in Input) keptLabels() Labels {
