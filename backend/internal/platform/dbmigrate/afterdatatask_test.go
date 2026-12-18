@@ -47,3 +47,45 @@ func TestAMalformedAfterDataTaskMarkerFailsLoad(t *testing.T) {
 		}
 	}
 }
+
+func TestAfterNoRowReadsTheQueryOffItsOwnLine(t *testing.T) {
+	t.Parallel()
+	const task = AfterDataTaskMarker + " core/1_fix\n"
+	for sql, want := range map[string]string{
+		task + "ALTER TABLE a VALIDATE CONSTRAINT c;":                                                          "",
+		task + AfterNoRowMarker + " SELECT 1 FROM a WHERE n < 0\nALTER TABLE a VALIDATE CONSTRAINT c;":         "SELECT 1 FROM a WHERE n < 0",
+		"  " + AfterNoRowMarker + "  select 1 from a where held  \n" + task + "SET LOCAL lock_timeout = '3s';": "select 1 from a where held",
+	} {
+		got, err := Migration{Version: "0002", Name: "x", UpSQL: sql}.AfterNoRow()
+		if err != nil || got != want {
+			t.Errorf("AfterNoRow(%q) = %q, %v; want %q", sql, got, err, want)
+		}
+	}
+}
+
+// A row query that is not one SELECT would fail every upgrade it reaches. One
+// with no task marker would hold the readiness probe.
+func TestAMalformedAfterNoRowMarkerFailsLoad(t *testing.T) {
+	t.Parallel()
+	const task = AfterDataTaskMarker + " core/1_a\n"
+	for name, sql := range map[string]string{
+		"no query":               task + AfterNoRowMarker + "\nSELECT 1;",
+		"not a select":           task + AfterNoRowMarker + " DELETE FROM a\nSELECT 1;",
+		"two statements":         task + AfterNoRowMarker + " SELECT 1; DROP TABLE a\nSELECT 1;",
+		"a line comment":         task + AfterNoRowMarker + " SELECT 1 FROM a -- remaining rows\nSELECT 1;",
+		"a comment after a dash": task + AfterNoRowMarker + " SELECT 1 -/* unfinished\nSELECT 1;",
+		"a block comment":        task + AfterNoRowMarker + " SELECT 1 FROM a /* held */ WHERE n < 0\nSELECT 1;",
+		"two markers":            task + AfterNoRowMarker + " SELECT 1 FROM a\n" + AfterNoRowMarker + " SELECT 1 FROM b\nSELECT 1;",
+		"no task":                AfterNoRowMarker + " SELECT 1 FROM a\nSELECT 1;",
+		"in prose":               task + "-- see pgmigrate:after-no-row for why\nSELECT 1;",
+		"underscores":            task + "-- pgmigrate:after_no_row SELECT 1 FROM a\nSELECT 1;",
+	} {
+		fsys := fstest.MapFS{
+			"core/0001_gated.up.sql":   {Data: []byte(sql)},
+			"core/0001_gated.down.sql": {Data: []byte("SELECT 1;")},
+		}
+		if _, err := Load(fsys, "core"); err == nil || !strings.Contains(err.Error(), "0001_gated") {
+			t.Errorf("%s: Load = %v, want a refusal naming the migration", name, err)
+		}
+	}
+}
