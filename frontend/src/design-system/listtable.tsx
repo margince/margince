@@ -201,6 +201,7 @@ export function ListTable<Row>({
       onViewChange,
       scopeKey,
       filteredBy,
+      own: filterDrawer?.own,
     }),
     [
       search,
@@ -212,6 +213,7 @@ export function ListTable<Row>({
       onViewChange,
       scopeKey,
       filteredBy,
+      filterDrawer?.own,
     ],
   );
   const paging = usePaging(
