@@ -40,7 +40,7 @@ func activitySystemDisplay(ctx context.Context, message *systemtext.Message, sub
 	if title == nil && text == nil && len(parts) == 0 {
 		return nil
 	}
-	out := &crmcontracts.SystemDisplay{Locale: crmcontracts.SystemDisplayLocale(locale), Subject: title, Body: text, SourceVersion: &version}
+	out := &crmcontracts.SystemDisplay{Locale: crmcontracts.SystemDisplayLocale(locale), Subject: title, Body: text, SourceVersion: &version, SubjectBySystem: new(systemtext.SubjectBySystem(title, parts))}
 	if len(parts) > 0 {
 		selected := make([]crmcontracts.SystemDisplayGeneratedParts, len(parts))
 		for i, part := range parts {

@@ -3,6 +3,7 @@ import { RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { ReviewConversation } from "../../components/tasknextsteps.review";
 import { Badge, Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import {
@@ -445,6 +446,17 @@ function dealMoveVerbs(
   card: DealStatusCard,
   move: NonNullable<DealStatusCard["next"]>,
 ): Pick<FocusStep, "open" | "action"> {
+  if (move.follow_up_move)
+    return {
+      action: (
+        <ReviewConversation
+          dealId={dealId}
+          move={move.follow_up_move}
+          onOpenTask={openTaskOnHome}
+          subject={move.task_subject}
+        />
+      ),
+    };
   const reminder = reminderToComplete(card, move);
   if (reminder) {
     return {

@@ -4,9 +4,9 @@
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useHoverIntent } from "../design-system/hoverintent";
 import { useT } from "../i18n";
-import { ariaKeyShortcuts, binding, shortcutTip } from "../lib/keymap";
+import { ariaKeyShortcuts, binding } from "../lib/keymap";
 import type { TipState } from "./navrowtip";
-import { NavTip } from "./navtip";
+import { ShortcutTip } from "./navtip";
 
 const TOGGLE_TIP_KEY = "rail-toggle";
 
@@ -43,7 +43,7 @@ export function NavRailToggle({
         )}
         <span className="navlabel">{t("shell.collapse")}</span>
         {state.collapsed && state.tip === TOGGLE_TIP_KEY && (
-          <NavTip>{shortcutTip(label, keys, t)}</NavTip>
+          <ShortcutTip label={label} keys={keys} />
         )}
       </button>
     </div>

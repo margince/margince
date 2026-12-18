@@ -358,7 +358,7 @@ var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
 	"comms_outbound home_day_version_delivery":                               homeDayVersionRaise,
 	"company_domain home_day_version_fence_company_domain_removed":           homeDayVersionRaise,
 	"contact home_day_version_contact":                                       homeDayVersionRaise,
-	"contact_consent home_day_version_contact_consent":                       homeDayVersionRaise,
+	"contact_consent home_day_version_contact_consent_delete":                homeDayVersionRaise,
 	"contact_email home_day_version_contact_email":                           homeDayVersionRaise,
 	"contact_phone home_day_version_contact_phone":                           homeDayVersionRaise,
 	"deal home_day_version_deal":                                             homeDayVersionRaise,
@@ -369,7 +369,6 @@ var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
 	"fx_rate home_day_version_fx_rate":                                       homeDayVersionRaise,
 	"lead home_day_version_lead":                                             homeDayVersionRaise,
 	"record_grant home_day_version_fence_record_grant":                       homeDayVersionRaise,
-	"record_grant home_day_version_record_grant":                             homeDayVersionRaise,
 	"stage home_day_version_stage":                                           homeDayVersionRaise,
 	"workspace_email_domain home_day_version_fence_workspace_domain_removed": homeDayVersionRaise,
 	"attachment attachment_deleted_object":                                   "records removed file keys and refuses no delete; reset preserves stored_object_intent so the cleanup worker can remove their bytes",
@@ -386,7 +385,8 @@ var deleteGuardedSweepTargets = gatekit.Waive(map[string]string{
 	"capture_import home_read_fence_capture_import_removed":           "advances the preserved Home fence at commit and refuses no delete; a reset must end every cached Home answer",
 	"company_domain home_read_fence_company_domain_removed":           "advances the preserved Home fence at commit and refuses no delete; a reset must end every cached Home answer",
 	"workspace_email_domain home_read_fence_workspace_domain_removed": "advances the preserved Home fence at commit and refuses no delete; a reset must end every cached Home answer",
-	"field_mask report_authority_field_mask":                          "Advances the preserved projection fence once per statement and refuses no delete; reset must invalidate publications that began under the old field masks.",
+	"field_mask report_authority_field_mask":                          "Locks the preserved report fence and refuses no delete.",
+	"field_mask changed_authority_field_mask_delete":                  "Advances the preserved projection fence once per statement and refuses no delete; reset must invalidate publications that began under the old field masks.",
 	// Not a protected table: the guard refuses a DELETE only while a row carries
 	// `restricted_at`, which is a statutory hold on that one record. Preserving
 	// `activity` would leave every conversation behind on a reset whose whole

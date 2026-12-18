@@ -62612,6 +62612,8 @@ components:
         to send; absent for `none`.
       required: [action, reason, evidence]
       properties:
+        follow_up_move: { $ref: '#/components/schemas/WorklistMove' }
+        task_subject: { type: string }
         recommendation: { $ref: '#/components/schemas/RecommendationReceipt' }
         mail_coverage: { $ref: '#/components/schemas/MailCaptureCoverage' }
         action: { type: string }
@@ -68420,6 +68422,10 @@ components:
             product), and for a row whose content is withheld from the caller. False for a
             company target too, which has no single address: the composer asks which of the
             company's contacts the mail is for.
+        follow_up_move:
+          allOf: [{ $ref: '#/components/schemas/WorklistMove' }]
+          readOnly: true
+          description: The current reader's next step for an overnight review.
         task_type:
           allOf: [{ $ref: '#/components/schemas/TaskType' }]
           readOnly: true
@@ -68455,6 +68461,19 @@ components:
           items: { type: string, enum: [share, keep_private, not_about_deal], x-extensible-enum: true }
         business_reply:
           $ref: '#/components/schemas/ActivityBusinessReply'
+        follow_up_mail_id:
+          type: [string, 'null']
+          format: uuid
+          readOnly: true
+          description: >-
+            Task only. The sent mail a follow-up task from the overnight review can draft its
+            reply on. Present only while that mail is still the newest one the reader may read
+            in its thread, no reply the reader may read has answered it, and it is filed on the
+            task's deal. A later reply the reader may not read does not count. Absent for a
+            source that is not a mail, a mail with a reply the reader may read, one refiled on
+            another deal, an archived or restricted one, and one the reader may not read. A client
+            drafts the follow-up as a reply on this mail when it is present, and otherwise as
+            a new mail on the task's deal.
         source:
           type: string
           description: >-
@@ -70162,6 +70181,15 @@ components:
       properties:
         requested: { type: boolean }
 
+    FollowUpGuard:
+      type: object
+      additionalProperties: false
+      required: [task_id, task_version, source_version]
+      properties:
+        task_id: { type: string, format: uuid, x-names-record: archiveActivity }
+        task_version: { $ref: '#/components/schemas/RowVersion' }
+        source_version: { $ref: '#/components/schemas/RowVersion' }
+
     DraftSteering:
       type: object
       description: >-
@@ -70169,6 +70197,9 @@ components:
         rewrite, the words on the composer's screen. Each route extends it with the fields
         its own record needs.
       properties:
+        follow_up_guard:
+          description: Accepted only when drafting on the activity that anchors the reply.
+          allOf: [{ $ref: '#/components/schemas/FollowUpGuard' }]
         subject:
           type: [string, 'null']
           maxLength: 998
@@ -70584,6 +70615,7 @@ components:
       type: object
       required: [subject, body, to]
       properties:
+        follow_up_guard: { $ref: '#/components/schemas/FollowUpGuard' }
         from_connection_id:
           x-names-record: false
           type: [string, 'null']
@@ -74097,6 +74129,9 @@ components:
           type: array
           items: { type: string, enum: [subject, body], x-extensible-enum: true }
         source_version: { type: integer, format: int64 }
+        subject_by_system:
+          type: boolean
+          description: Margince or its model wrote the subject, so a client marks it as not the author's own words. The server decides this once for every client.
 
     RewriteRequest:
       type: object
@@ -91751,6 +91786,10 @@ components:
         due_at: { type: string, format: date-time, description: "When this is due (tasks), or when it lapses (approvals)." }
         due_has_time: { type: boolean, description: 'On a task row: true when `due_at` names an agreed time of day, false when the task is due by that day. Absent on other rows.' }
         due_intent: { $ref: '#/components/schemas/IntentTime' }
+        follow_up_move:
+          allOf: [{ $ref: '#/components/schemas/WorklistMove' }]
+          readOnly: true
+          description: The current reader's next step for an overnight review.
         task_type:
           allOf: [{ $ref: '#/components/schemas/TaskType' }]
           description: 'On a task row: the kind of work it asks for, so a card names it without reading the task. Absent on other rows.'
@@ -91886,6 +91925,9 @@ components:
         account_termination:
           type: boolean
           description: A current account termination intervention with a ready lifecycle approval preview and a named decision owner.
+        owed_outside:
+          type: boolean
+          description: A proposed commitment whose source names someone outside the company who is not only copied, so a customer is waiting on it. Read when the queue is built, never stored.
         machine_sender:
           type: boolean
           description: 'The address is a sending system rather than a contact.'
@@ -92786,6 +92828,8 @@ components:
       type: object
       required: [kind, label]
       properties:
+        follow_up_move: { $ref: '#/components/schemas/WorklistMove' }
+        task_subject: { type: string }
         kind:
           type: string
           enum: [call, email, open_task, create_task, open_meeting_brief, bring_in_manager]
@@ -95504,6 +95548,20 @@ components:
         for it.
       required: [action]
       properties:
+        work_id: { type: string, description: Stable identity across record and inbox views. }
+        intent:
+          type: string
+          enum: [reply, follow_up, new_email, coordinate, call, meeting, complete, decide]
+          x-extensible-enum: true
+        direction: { type: string, enum: [inbound, outbound], x-extensible-enum: true }
+        task_id: { type: string, format: uuid }
+        task_version: { $ref: '#/components/schemas/RowVersion' }
+        alternatives:
+          type: array
+          items: { type: string }
+        blocker:
+          type: string
+          description: Reason code when this action has no permitted target.
         recommendation: { $ref: '#/components/schemas/RecommendationReceipt' }
         mail_coverage: { $ref: '#/components/schemas/MailCaptureCoverage' }
         basis:

@@ -43981,6 +43981,8 @@ export interface components {
          *     to send; absent for `none`.
          */
         DealStatusCardMove: {
+            follow_up_move?: components["schemas"]["WorklistMove"];
+            task_subject?: string;
             recommendation?: components["schemas"]["RecommendationReceipt"];
             mail_coverage?: components["schemas"]["MailCaptureCoverage"];
             action: string;
@@ -49161,6 +49163,8 @@ export interface components {
             readonly copy_ids?: string[];
             /** @description Whether Write email on this row opens with a recipient filled in: true exactly when `GET /activities/{id}/reply-recipient` answers a non-empty `address` for a call, meeting, note or task. Both are computed by one rule, the one `email_target` states. Always false for an email or a message, which are answered with Reply instead, for an archived row, for a task the product filed itself (`automatic_kind` product), and for a row whose content is withheld from the caller. False for a company target too, which has no single address: the composer asks which of the company's contacts the mail is for. */
             offers_email: boolean;
+            /** @description The current reader's next step for an overnight review. */
+            readonly follow_up_move?: components["schemas"]["WorklistMove"];
             /** @description Task only, absent on every other kind. The type a human, an agent or the AI gave the task when it was made. A task made before types existed, or by a product rule that sets none, reads the type of its rule: an answer owed to a request is `reply`, a lead to qualify is `review`, a mail to file is `decide`. A task with neither reads `reach_out` when a human or an agent made it, else `do`. `offers_email` is false for every type but `reply` and `reach_out`. */
             readonly task_type?: components["schemas"]["TaskType"];
             /**
@@ -49179,6 +49183,11 @@ export interface components {
              */
             readonly held_conversation_answers?: ("share" | "keep_private" | "not_about_deal")[];
             business_reply?: components["schemas"]["ActivityBusinessReply"];
+            /**
+             * Format: uuid
+             * @description Task only. The sent mail a follow-up task from the overnight review can draft its reply on. Present only while that mail is still the newest one the reader may read in its thread, no reply the reader may read has answered it, and it is filed on the task's deal. A later reply the reader may not read does not count. Absent for a source that is not a mail, a mail with a reply the reader may read, one refiled on another deal, an archived or restricted one, and one the reader may not read. A client drafts the follow-up as a reply on this mail when it is present, and otherwise as a new mail on the task's deal.
+             */
+            readonly follow_up_mail_id?: string | null;
             /** @description The channel the row arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. `manual` is anything typed, by a member or by an assistant working for one, so it never says who typed it: `captured_by` and `recorded_by_agent` do. `source_system` names the connector or the product's own writer when there is one. An older row can show another value until the background correction reaches it. */
             source: string;
             /** @description Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied. */
@@ -50425,8 +50434,16 @@ export interface components {
         RequestAccessResponse: {
             requested: boolean;
         };
+        FollowUpGuard: {
+            /** Format: uuid */
+            task_id: string;
+            task_version: components["schemas"]["RowVersion"];
+            source_version: components["schemas"]["RowVersion"];
+        };
         /** @description What every draft-email route takes to steer a draft: the caller's ask and, for a rewrite, the words on the composer's screen. Each route extends it with the fields its own record needs. */
         DraftSteering: {
+            /** @description Accepted only when drafting on the activity that anchors the reply. */
+            follow_up_guard?: components["schemas"]["FollowUpGuard"];
             /** @description The subject the caller has written for the draft. A supported language detected in it outranks every language but `language`: the correspondence, the addressee, the stored label and the draft being rewritten. When no language is detected in it (empty, a project tag, a name), that order stays as it was. On a reply, the answered message's own subject (with or without `Re:`) is history and not read as a choice. */
             subject?: string | null;
             /** @description Optional steering in the caller's own words ("shorter", "warmer", "ask for Tuesday"). The one input that is NOT untrusted (the caller typed it) and so the only one outside the fence. */
@@ -50682,6 +50699,7 @@ export interface components {
             timezone: string;
         };
         SendEmailRequest: {
+            follow_up_guard?: components["schemas"]["FollowUpGuard"];
             /**
              * Format: uuid
              * @description The sender's own mailbox the message goes out from, the `id` of one of their
@@ -53851,6 +53869,8 @@ export interface components {
             generated_parts?: ("subject" | "body")[];
             /** Format: int64 */
             source_version?: number;
+            /** @description Margince or its model wrote the subject, so a client marks it as not the author's own words. The server decides this once for every client. */
+            subject_by_system?: boolean;
         };
         RewriteRequest: {
             /**
@@ -67517,6 +67537,8 @@ export interface components {
             /** @description On a task row: true when `due_at` names an agreed time of day, false when the task is due by that day. Absent on other rows. */
             due_has_time?: boolean;
             due_intent?: components["schemas"]["IntentTime"];
+            /** @description The current reader's next step for an overnight review. */
+            readonly follow_up_move?: components["schemas"]["WorklistMove"];
             /** @description On a task row: the kind of work it asks for, so a card names it without reading the task. Absent on other rows. */
             task_type?: components["schemas"]["TaskType"];
             /** @description Past due at the read instant, resolved server-side so every surface agrees. */
@@ -67636,6 +67658,8 @@ export interface components {
         AttentionStagedFacts: {
             /** @description A current account termination intervention with a ready lifecycle approval preview and a named decision owner. */
             account_termination?: boolean;
+            /** @description A proposed commitment whose source names someone outside the company who is not only copied, so a customer is waiting on it. Read when the queue is built, never stored. */
+            owed_outside?: boolean;
             /** @description The address is a sending system rather than a contact. */
             machine_sender?: boolean;
             /** @description The address's domain already names a company in your company. */
@@ -68466,6 +68490,8 @@ export interface components {
             window_passed?: boolean;
         };
         HomeDealAction: {
+            follow_up_move?: components["schemas"]["WorklistMove"];
+            task_subject?: string;
             /** @enum {string} */
             kind: "call" | "email" | "open_task" | "create_task" | "open_meeting_brief" | "bring_in_manager";
             /** @description The button label in parts, so the screen sets it in the reader's language. */
@@ -70782,6 +70808,18 @@ export interface components {
          *     for it.
          */
         WorklistMove: {
+            /** @description Stable identity across record and inbox views. */
+            work_id?: string;
+            /** @enum {string} */
+            intent?: "reply" | "follow_up" | "new_email" | "coordinate" | "call" | "meeting" | "complete" | "decide";
+            /** @enum {string} */
+            direction?: "inbound" | "outbound";
+            /** Format: uuid */
+            task_id?: string;
+            task_version?: components["schemas"]["RowVersion"];
+            alternatives?: string[];
+            /** @description Reason code when this action has no permitted target. */
+            blocker?: string;
             recommendation?: components["schemas"]["RecommendationReceipt"];
             mail_coverage?: components["schemas"]["MailCaptureCoverage"];
             /** @description The deal recommendation's evidence basis, preserved across surfaces. */

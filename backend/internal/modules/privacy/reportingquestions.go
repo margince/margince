@@ -89,6 +89,16 @@ func redactSubjectQuestions(ctx context.Context, tx pgx.Tx, subject ids.ContactI
 
 type messagePurgeKey struct{}
 
+// The attachment is gone when its audit fires. Carry its locked parent
+// through the same scope that selects the report barrier.
+//
+//craft:ignore naked-any Audit evidence combines typed fields in one JSON object.
+func bindMessagePurge(ctx context.Context, evidence map[string]any) {
+	if id, ok := ctx.Value(messagePurgeKey{}).(ids.UUID); ok {
+		evidence["message_purge_id"] = id.String()
+	}
+}
+
 // redactQuestionSource removes every kept answer one of these records was
 // counted in.
 //

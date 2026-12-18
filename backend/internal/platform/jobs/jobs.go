@@ -211,7 +211,7 @@ func (r *Runner) EnqueueTxUnique(ctx context.Context, tx pgx.Tx, args river.JobA
 		return false, err
 	}
 	if _, locked := args.(SessionLocked); locked {
-		return r.insertSessionTx(ctx, tx, args, opts)
+		return r.insertWaitingTx(ctx, tx, args, opts)
 	}
 	res, err := r.client.InsertTx(ctx, tx, args, opts)
 	if err != nil {

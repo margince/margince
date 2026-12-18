@@ -22,6 +22,7 @@ import { useCurrentMove } from "../../lib/currentmove";
 import { opensElsewhere } from "../../lib/linkclick";
 import { type Departure, fromHere } from "../../lib/navigatefrom";
 import { parseHash } from "../../lib/router";
+import { panelFor, salesActions } from "../../lib/salesactions";
 import { parseParams } from "../../lib/urlstate";
 import { useFoldedViewport } from "../../lib/viewport";
 import {
@@ -40,7 +41,7 @@ import {
 import { ReassignForm } from "./worklist.manager";
 import { PinLine } from "./worklist.pinline";
 import type { WorklistItem } from "./worklist.queries";
-import { replyIsTheMove } from "./worklist.reply";
+import { replyIsTheMove, taskConversation } from "./worklist.reply";
 import { TakeVerb } from "./worklist.take";
 
 /** A surface that draws rows as calm cards keeps one line of verbs on each,
@@ -243,7 +244,7 @@ function HandOffLine({
       {t(
         item.kind === "website_inquiry"
           ? "inquiry.assignment.assign"
-          : "worklist.manager.reassign",
+          : salesActions.coordinate.label,
       )}
     </Button>
   );
@@ -338,9 +339,18 @@ function PreparedMove({
       target.from.navigate(parseHash(target.href), parseParams(target.href));
     }
   });
-  if (replyIsTheMove(item)) {
+  if (!panelFor(item) || taskConversation(item) || replyIsTheMove(item)) {
     return null;
   }
+  if (item.move?.task_id && item.move.blocker)
+    return (
+      <Button
+        variant="ghost"
+        reason={item.move.blocked_reason ?? t("worklist.ask.task_unchecked")}
+      >
+        {moveLabel(item, t)}
+      </Button>
+    );
   const replyActivity =
     item.move?.action === "draft_reply" ? item.move.activity_id : undefined;
   if (replyActivity && onOpenEmail && item.subject?.type !== "contact") {
@@ -447,7 +457,7 @@ const VERB_LABEL: Record<
   WorklistItem["actions"][number],
   (t: ReturnType<typeof useT>) => string
 > = {
-  decide: (t) => t("worklist.verb.decide"),
+  decide: (t) => t(salesActions.decide.label),
   merge: (t) => t("worklist.verb.merge"),
   open: (t) => t("worklist.verb.open"),
   complete: (t) => t("worklist.verb.complete"),

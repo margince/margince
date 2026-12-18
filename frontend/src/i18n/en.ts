@@ -2648,6 +2648,7 @@ export const en = {
   "systemJob.owed_verdict": "Owed reply check",
   "systemJob.own_sent_mail_repair": "Sent mail correction",
   "systemJob.participant_backfill": "Mail participant fill-in",
+  "jobs.kind.routine_due": "Check for pending work",
   "systemJob.reply_settled_stamp": "Reply status bookkeeping",
   "systemJob.past_activity_clock_refold": "Last activity date update",
   "systemJob.private_thread_strip": "Private thread removal",
@@ -5466,7 +5467,6 @@ export const en = {
   "approval.commitment.effect": "On approval",
   "approval.commitment.unnamedColleague": "Colleague name unavailable",
   "approval.commitment.unverifiedNamed": "Unverified: {name}",
-  "approval.commitment.unresolved": "Promiser unresolved",
   "approval.commitment.assignNamed": "Creates a task assigned to {name}.",
   "approval.field.owner": "Owner",
   "approval.field.sourceText": "Original text",
@@ -5640,6 +5640,7 @@ export const en = {
   "timeline.chatSummary.sourceChanged": "Source changed · review recap",
   "timeline.chatSummary.updated": "Updated {at}",
   "timeline.chatSummary.badge": "AI summary",
+  "source.aiSummarySubject": "AI summary: {title}",
   "timeline.chatSummary.from": "From {provider}",
   "timeline.chatSummary.meta_one": "{count} message, until {ended}",
   "timeline.chatSummary.meta_other": "{count} messages, until {ended}",
@@ -23493,6 +23494,19 @@ export const en = {
   "worklist.ask.dedupe_candidate": "Possible duplicate",
   "worklist.ask.deal_suggestion": "Possible new deal",
   "worklist.ask.tag_suggestion": "Suggested tag",
+  "task.followUp.source_unavailable":
+    "The original email is unavailable. Check the task and its owner.",
+  "task.followUp.unknown_direction":
+    "Check who sent the email before replying.",
+  "task.followUp.ambiguous_recipient":
+    "Check the recipients in the original email before writing.",
+  "task.followUp.cannot_send":
+    "You need permission to send email to this contact.",
+  "task.followUp.no_longer_waiting":
+    "Check the latest reply and delivery status before following up.",
+  "task.followUp.sent": "You emailed on {when}",
+  "task.followUp.received": "You received an email on {when}",
+  "task.followUp.email": "Email from {when}",
   "worklist.ask.task_unchecked":
     "Email unavailable. Check whether you replied.",
   "worklist.ask.task_unchecked_reply": "Latest reply sent: {date}",
@@ -24853,6 +24867,14 @@ export const en = {
     "Cannot create a task for {name}: this account cannot receive tasks. Dismiss this proposal and create a task for an active colleague.",
   "approval.commitment.createTask_other": "Create {count} tasks",
   "approval.commitment.createTask_one": "Create task",
+  "approval.commitment.help.create":
+    "Create task adds a task with this text for the colleague named in the card.",
+  "approval.commitment.help.reject":
+    "Reject removes this card, and the same quote is not proposed again.",
+  "approval.commitment.help.edit":
+    "The pencil changes the text or the owner before you create the task.",
+  "approval.commitment.help.detail":
+    "Approval detail shows who asked and why you can decide.",
   "magic.action.approval_commitment_task_named": "{party}: {summary}",
   "magic.action.approval_commitment_task_summary": "{summary}",
   "magic.action.approval_commitment_task_unverified":
@@ -27108,6 +27130,9 @@ export const en = {
   "home.workNext.title": "Work next",
   "home.detail.next": "Next",
   "home.detail.source": "Source",
+  "home.focus.sourceAge": "Last evidence: {age}",
+  "home.focus.planHelp": "Adds a task to this deal.",
+  "home.focus.notRightHelp": "Hides this advice until something new arrives.",
   "home.detail.colleagues": "Colleagues",
   "home.detail.madeBy": "About this summary",
   "home.detail.mailScope": "Some emails may be missing from this history.",

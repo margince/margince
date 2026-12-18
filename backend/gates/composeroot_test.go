@@ -34,15 +34,8 @@ import (
 
 const composeRootDir = "internal/compose"
 
-// Lower a ceiling whenever a change moves code out. A branch that grows a
-// measure raises its ceiling by at least the growth and ends the reason on
-// the line directly above it. Two such branches then edit the same lines in
-// different ways, and git stops the second at a conflict.
-//
-// The ceilings below hold develop and main together: each side's additions
-// stayed under its own ceilings, and the two sets of additions sum to these.
-// Recovery fixtures use the private tool registry. Owner notices bind the
-// private intake and mail-worker wiring; their tests need those same bindings.
+// Lower each ceiling when code moves out. Explain growth immediately
+// above the affected ceiling so concurrent increases conflict in git.
 const (
 	// Raised by 1 for the history-narrowing fleet worker, which binds each
 	// workspace through this package's unexported job helpers. Raised by 1 for
@@ -91,7 +84,8 @@ const (
 	// Raised by 1 for the file that names the records a handover left behind.
 	// Raised by 1 for the data task that merges a booked meeting's calendar copies.
 	// Raised by 3 for the reader worker, model route and its recorded replay.
-	composeRootProductionFiles = 1_444
+	// Raised by 1 for the promise audience adapter and 1 for shared dispatch.
+	composeRootProductionFiles = 1_446
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -149,8 +143,7 @@ const (
 	// Raised by 1 for the reader-language cases of the sales assessment, which drive the unexported service.
 	// Raised by 1 for the cases of the notification centre's copy and the chat hand-off's holder authority.
 	// Raised by 1 for the cases of a lead that changes between the morning mail's words and its send.
-	// Raised by 1 for the departed member's stand-in cases, which drive the unexported thread decision.
-	// Raised by 1 for the stand-in scope, agent and retirement cases.
+	// Raised by 2 for the departed member's stand-in cases, which drive the unexported thread decision, and the stand-in scope, agent and retirement cases.
 	// Raised by 1 for the overruled-note cases, which drive the verdict pass and the timeline lists.
 	// Raised by 1 for the cases of the invented-link refusal on every drafting surface, which drive the unexported reply drafter.
 	// Raised by 2 for the retry schedule and failure-cause cases of the thread check.
@@ -159,8 +152,12 @@ const (
 	// Raised by 1 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
 	// Raised by 2 for the Home certification case and the Home review's cost budget.
 	// Raised by 3 for the capture replay, route and revision integration cases.
+	// Raised by 2 for the overnight writer and its direct and approved evidence checks.
+	// Raised by 2 for the overnight query bound and the conversation across deal and mail stores.
+	// Raised by 2 for the follow-up task that names its mail and the promise audience integration test.
+	// Raised by 2 for dispatch and queue polling.
 	// Raised by 1 for the held-thread batch's unreached-keys case.
-	composeRootTestFiles = 1_989
+	composeRootTestFiles = 1_997
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -390,14 +387,17 @@ const (
 	// Raised by 8 for the field masks on lead and deal names in Home milestones.
 	// Raised by 3 for the shared lead review reader on HTTP and agent surfaces.
 	// Raised by 1 so the Home day-version fold carries the access counter.
-	// Raised by 227 for the Home certification case, the reviewer's "Not right" read, the Deal Room source name and the review's priced output.
 	// Raised by 6 for the held-conversation answers on the task seam and the question's close in the thread-audience decision.
 	// Raised by 192 for the data task that merges a booked meeting's calendar copies and the fold seam that serves it.
 	// Raised by 25 for independent daily mail retention and the outcome of a superseded Home review.
 	// Reader scheduling and the two stages measured by the mail case.
 	// Raised by 31 for the chat hook rows of the extension inventory.
+	// Raised by 7 for the overnight writer and its direct and approved evidence checks.
+	// Raised by 25 for projecting live task permissions onto Home and attention rows.
+	// Raised by 40 for the follow-up task that names its mail and the read that tells a promise owed outside the company from one between colleagues.
+	// Raised by 1 so the approval preview hands the sign-off to the footer preview.
 	// Raised by 117 for the held-thread batch decision, its handler and its partial answer.
-	composeRootProductionLines = 240_038
+	composeRootProductionLines = 240_111
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -533,8 +533,7 @@ const (
 	// Raised by 38 for a focused reading whose only focus is an empty notice, and a reminder rendered as sent.
 	// Raised by 174 for the cases of a lead that changes between the morning mail's words and its send.
 	// Raised by 22 for a buyer's mail or message a colleague logged, which is no colleague touch on Home.
-	// Raised by 409 for the stand-in cases of a departed member's held mail.
-	// Raised by 59 for the cases that trip each arm of the stand-in rule alone.
+	// Raised by 468 for the stand-in cases of a departed member's held mail and the cases that trip each arm of the stand-in rule alone.
 	// Raised by 226 for the stand-in scope, agent and retirement cases.
 	// Raised by 152 for the overruled-note cases, which drive the verdict pass and the timeline lists.
 	// Raised by 135 for the invented-link cases of the reply drafter and the per-surface refusal census.
@@ -556,8 +555,12 @@ const (
 	// Raised by 24 to exercise sender checks and retention against the same mail.
 	// Reader permissions, revision races and offline routing comparisons.
 	// Raised by 28 for the chat hook case of the extension inventory.
+	// Raised by 153 for the overnight writer and its direct and approved evidence checks.
+	// Raised by 265 for review freshness, overnight read costs and send concurrency across stores.
+	// Raised by 241 test lines for the follow-up task that names its mail, the promise audience cases and the source-line label.
+	// Raised by 196 for queue, idle and recovery tests.
 	// Raised by 96 for the held-thread batch cases: decided, skipped, unreached and over the limit.
-	composeRootTestLines = 378_094
+	composeRootTestLines = 378_949
 )
 
 // A read under these floors stopped early or read the wrong place, and would

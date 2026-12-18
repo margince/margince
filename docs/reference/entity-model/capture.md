@@ -450,7 +450,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 - `capture_import_strength_dates_moved`: `AFTER UPDATE REFERENCING OLD TABLE AS moved_from NEW TABLE AS moved_to FOR EACH STATEMENT EXECUTE FUNCTION trg_capture_import_strength_dates_moved()`
 - `capture_import_strength_dates_removed`: `AFTER DELETE REFERENCING OLD TABLE AS removed FOR EACH STATEMENT EXECUTE FUNCTION trg_capture_import_strength_dates_removed()`
 - `home_day_version_fence_capture_import`: `AFTER UPDATE FOR EACH ROW WHEN (((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR (old.connection_id IS DISTINCT FROM new.connection_id))) EXECUTE FUNCTION home_day_version_everyone()`
-- `home_day_version_fence_capture_import_removed`: `AFTER DELETE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_fence_capture_import_removed`: `AFTER DELETE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()`
 - `home_day_version_import`: `AFTER INSERT FOR EACH ROW WHEN ((new.user_id IS NOT NULL)) EXECUTE FUNCTION home_day_version_dismissal()`
 - `home_read_fence_capture_import`: `AFTER UPDATE FOR EACH ROW WHEN (((old.user_id IS DISTINCT FROM new.user_id) OR (old.activity_id IS DISTINCT FROM new.activity_id) OR (old.connection_id IS DISTINCT FROM new.connection_id))) EXECUTE FUNCTION advance_home_read_fence()`
 - `home_read_fence_capture_import_removed`: `AFTER DELETE FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`
@@ -1052,7 +1052,7 @@ The 25 tables owned by `capture`, as the migrations build them. [Back to the ent
 **Triggers**
 
 - `home_day_version_fence_workspace_domain`: `AFTER UPDATE FOR EACH ROW WHEN (((old.domain IS DISTINCT FROM new.domain) OR (old.verified AND (NOT new.verified)))) EXECUTE FUNCTION home_day_version_everyone()`
-- `home_day_version_fence_workspace_domain_removed`: `AFTER DELETE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_fence_workspace_domain_removed`: `AFTER DELETE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()`
 - `home_read_fence_workspace_domain`: `AFTER UPDATE FOR EACH ROW WHEN (((old.domain IS DISTINCT FROM new.domain) OR (old.verified AND (NOT new.verified)))) EXECUTE FUNCTION advance_home_read_fence()`
 - `home_read_fence_workspace_domain_removed`: `AFTER DELETE FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"domain": 20000, "source": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"domain":20000,"source":20000}')`

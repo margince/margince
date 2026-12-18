@@ -11,6 +11,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/dealstatus"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/consent"
@@ -36,13 +37,22 @@ func homeStanding(f homeFacts, d deals.HomeDeal, held bool) (dealstatus.Shown, d
 
 // citedActivities lists the activities the shown standings rest on.
 func homeCited(f homeFacts) []ids.UUID {
-	var out []ids.UUID
+	out := f.priorities.CheckSources()
 	for _, d := range f.deals {
-		if id, ok := f.priorities.Citation(d.ID); ok {
+		if id, ok := f.priorities.Citation(d.ID); ok && !slices.Contains(out, id) {
 			out = append(out, id)
 		}
-		if shown, _, ok := homeStanding(f, d, false); ok && shown.Source.ActivityID != (ids.UUID{}) {
+		shown, read, ok := homeStanding(f, d, false)
+		if !ok {
+			continue
+		}
+		if !shown.Source.ActivityID.IsZero() {
 			out = append(out, shown.Source.ActivityID)
+		}
+		if read.Move != nil && read.Move.Action == dealstatus.ActionOpenTask {
+			if task, found := dealstatus.NamedActivity(crmcontracts.DealStatusCardMove{Arguments: read.Move.Arguments}); found && task != shown.Source.ActivityID {
+				out = append(out, task)
+			}
 		}
 	}
 	return out
@@ -159,6 +169,13 @@ func homeRowFor(f homeFacts, d deals.HomeDeal) (crmcontracts.HomeDealRow, dealst
 	}
 	if f.priorities.Describe(&row, f.sources[shown.Source.ActivityID].CreatedAt) {
 		citeDealAdvice(f, &row)
+	}
+	if attention.MayCarryConversation(row) {
+		source := f.sources[ids.UUID(*row.Action.TaskId)]
+		if source.FollowUpMove != nil && source.FollowUpMove.Basis != nil {
+			row.Action.FollowUpMove = source.FollowUpMove
+			row.Action.TaskSubject = source.TaskTitle
+		}
 	}
 	row.UnchangedSinceBrief = new(homeUnchanged(f, row))
 	return row, shown, read

@@ -249,7 +249,7 @@ func signedHTML(htmlBody string, sign SignOff, derived sendDeliverability) strin
 	// offers. A markup alternative that omitted them would disclose nothing to
 	// every recipient whose client prefers HTML, while the recorded text copy
 	// looked compliant.
-	if disclosures := htmlDisclosures(derived.disclosures); disclosures != "" {
+	if disclosures := htmlDisclosures(derived.shown, derived.shortened); disclosures != "" {
 		out += "\n" + disclosures
 	}
 	if footer := derived.htmlFooter(); footer != "" {

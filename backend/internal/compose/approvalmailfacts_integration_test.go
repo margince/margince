@@ -12,10 +12,13 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/systemtext"
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 // stageMailedRequest captures a colleague's mailed promise and stages it
@@ -117,6 +120,44 @@ func TestADigestLineReadsNoCommitmentFacts(t *testing.T) {
 		}
 		if facts.Rich != rich {
 			t.Errorf("use %v read the commitment facts: %v, want %v", use, facts.Rich, rich)
+		}
+	}
+}
+
+// The email labels a subject the model wrote, as the card does.
+// A subject someone typed is quoted as it is.
+func TestACommitmentEmailLabelsASubjectTheSystemWrote(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	reader := e.As(e.Rep1, nil, integration.AdminPerms)
+	words := mailcopy.For("en")
+	logged := func(subject string, text *systemtext.Message) ids.UUID {
+		body, direction, at := "I will send the pricing.", "outbound", clocktest.Now(t).AddDate(0, 0, -2)
+		row, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{
+			Kind: "email", Subject: &subject, Body: &body, Direction: &direction, OccurredAt: &at, Source: "manual",
+			ThreadKey: subject, SystemText: text,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ids.UUID(row.Id)
+	}
+	written := logged("Change request for staffing", &systemtext.Message{Subject: systemtext.Prose(systemtext.Generated, textlang.English)})
+	typed := logged("Pricing for Acme", nil)
+	templated := logged("Meeting proposed: Intro", &systemtext.Message{Subject: systemtext.Sentence("booking.proposed", systemtext.Text("Intro"))})
+	reads := newApprovalPreviewReader(e.DB())
+	local := func(at time.Time) time.Time { return at.UTC() }
+	for source, want := range map[ids.UUID]string{
+		written:   words.MailAISummary + ": Change request for staffing, ",
+		typed:     "Pricing for Acme, ",
+		templated: "Meeting proposed: Intro, ",
+	} {
+		line, err := reads.commitmentSourceLine(reader, source, words, local)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.HasPrefix(line, want) {
+			t.Errorf("source line %q does not start with %q", line, want)
 		}
 	}
 }

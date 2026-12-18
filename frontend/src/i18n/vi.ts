@@ -2674,6 +2674,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.owed_verdict": "Kiểm tra thư cần trả lời",
   "systemJob.own_sent_mail_repair": "Sửa thư đã gửi",
   "systemJob.participant_backfill": "Bổ sung bên tham gia thư",
+  "jobs.kind.routine_due": "Kiểm tra công việc đang chờ",
   "systemJob.reply_settled_stamp": "Ghi nhận trạng thái trả lời thư",
   "systemJob.past_activity_clock_refold": "Cập nhật ngày hoạt động gần nhất",
   "systemJob.private_thread_strip": "Gỡ chuỗi thư riêng tư",
@@ -5404,7 +5405,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "approval.commitment.effect": "Khi phê duyệt",
   "approval.commitment.unnamedColleague": "Tên đồng nghiệp không khả dụng",
   "approval.commitment.unverifiedNamed": "Chưa xác minh: {name}",
-  "approval.commitment.unresolved": "Chưa xác định người cam kết",
   "approval.commitment.assignNamed": "Tạo việc giao cho {name}.",
   "approval.field.owner": "Người chịu trách nhiệm",
   "approval.field.sourceText": "Văn bản gốc",
@@ -5580,6 +5580,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "timeline.chatSummary.sourceChanged": "Nguồn đã thay đổi · kiểm tra tóm tắt",
   "timeline.chatSummary.updated": "Cập nhật {at}",
   "timeline.chatSummary.badge": "Tóm tắt AI",
+  "source.aiSummarySubject": "Tóm tắt AI: {title}",
   "timeline.chatSummary.from": "Từ {provider}",
   "timeline.chatSummary.meta_one": "{count} tin nhắn, đến {ended}",
   "timeline.chatSummary.meta_other": "{count} tin nhắn, đến {ended}",
@@ -23293,6 +23294,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.dedupe_candidate": "Có thể trùng hồ sơ",
   "worklist.ask.deal_suggestion": "Có thể là deal mới",
   "worklist.ask.tag_suggestion": "Thẻ đề xuất",
+  "task.followUp.source_unavailable":
+    "Không có email gốc. Hãy xem ai phụ trách công việc này.",
+  "task.followUp.unknown_direction":
+    "Hãy xem ai đã gửi email trước khi trả lời.",
+  "task.followUp.ambiguous_recipient":
+    "Hãy kiểm tra các địa chỉ nhận trong email gốc trước khi viết.",
+  "task.followUp.cannot_send": "Bạn cần quyền gửi email cho liên hệ này.",
+  "task.followUp.no_longer_waiting":
+    "Hãy kiểm tra phản hồi mới nhất và trạng thái gửi trước khi liên hệ lại.",
+  "task.followUp.sent": "Bạn đã gửi email vào {when}",
+  "task.followUp.received": "Bạn đã nhận email vào {when}",
+  "task.followUp.email": "Email ngày {when}",
   "worklist.ask.task_unchecked":
     "Không đọc được email. Kiểm tra xem bạn đã trả lời chưa.",
   "worklist.ask.task_unchecked_reply": "Trả lời đã gửi gần nhất: {date}",
@@ -24630,6 +24643,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không thể tạo việc cho {name}: tài khoản này không thể nhận việc. Bỏ đề xuất này và tạo việc cho một đồng nghiệp đang hoạt động.",
   "approval.commitment.createTask_other": "Tạo {count} việc",
   "approval.commitment.createTask_one": "Tạo việc",
+  "approval.commitment.help.create":
+    "Tạo việc thêm một việc có nội dung này cho đồng nghiệp được nêu trên thẻ.",
+  "approval.commitment.help.reject":
+    "Từ chối sẽ gỡ thẻ này, và cùng đoạn trích đó sẽ không được đề xuất lại.",
+  "approval.commitment.help.edit":
+    "Biểu tượng bút chì đổi nội dung hoặc thành viên phụ trách trước khi bạn tạo việc.",
+  "approval.commitment.help.detail":
+    "Chi tiết phê duyệt cho biết ai đã hỏi và vì sao bạn có quyền quyết định.",
   "magic.action.approval_commitment_task_named": "{party}: {summary}",
   "magic.action.approval_commitment_task_summary": "{summary}",
   "magic.action.approval_commitment_task_unverified":
@@ -26903,6 +26924,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.workNext.title": "Làm tiếp",
   "home.detail.next": "Tiếp theo",
   "home.detail.source": "Nguồn",
+  "home.focus.sourceAge": "Bằng chứng gần nhất: {age}",
+  "home.focus.planHelp": "Thêm một việc vào deal này.",
+  "home.focus.notRightHelp": "Ẩn gợi ý này cho đến khi có thông tin mới.",
   "home.detail.colleagues": "Đồng nghiệp",
   "home.detail.madeBy": "Về bản tóm tắt này",
   "home.detail.mailScope": "Lịch sử này có thể thiếu một số email.",

@@ -5,7 +5,9 @@ package compose
 
 import (
 	"context"
+	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
@@ -30,26 +32,26 @@ type captureHistoryNarrowingWorker struct {
 	registry *capture.Registry
 }
 
-// Work runs one batch in the first workspace that has a narrowing pending. So
-// one mailbox narrows at a time, and the cadence is the pause between batches.
-// A workspace whose batch fails does not hold up the next one.
+// A running batch may have taken its snapshot before a new request. Each
+// request needs a wake and the existing transaction lock serializes claims.
+func enqueueHistoryNarrowing(ctx context.Context, tx pgx.Tx, delay time.Duration) error {
+	runner, err := callerTxJobs()
+	if err != nil {
+		return err
+	}
+	opts := jobs.QueuedAs[CaptureHistoryNarrowingArgs](&river.InsertOpts{MaxAttempts: periodicPassMaxAttempts})
+	if delay > 0 {
+		opts.ScheduledAt = time.Now().Add(delay)
+	}
+	return runner.EnqueueWaitingTx(ctx, tx, CaptureHistoryNarrowingArgs{}, opts)
+}
+
 func (w *captureHistoryNarrowingWorker) Work(ctx context.Context, _ *river.Job[CaptureHistoryNarrowingArgs]) error {
 	if w.registry == nil {
 		return nil
 	}
-	var worked bool
-	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, func(ctx context.Context, workspace ids.UUID) error {
-		if worked {
-			return nil
-		}
-		found, err := w.narrowWorkspace(ctx, workspace)
-		worked = found && err == nil
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, func(ctx context.Context, _ ids.UUID) error {
+		_, err := w.registry.NarrowPendingHistory(principal.SystemActing(ctx, "system:history_narrowing"))
 		return err
 	}))
-}
-
-// narrowWorkspace runs one batch in workspace as the system, the way
-// captureBackfillReconcileWorker binds each workspace of its fleet walk.
-func (w *captureHistoryNarrowingWorker) narrowWorkspace(ctx context.Context, workspace ids.UUID) (bool, error) {
-	return w.registry.NarrowPendingHistory(principal.SystemActing(ctx, "system:history_narrowing"))
 }

@@ -97,6 +97,7 @@ const (
 // the probe is actually deciding, because that is always the answer: the probe
 // is not this mutation's own row gate.
 var readAuthorityOnAWritePath = gatekit.Waive(map[string]string{
+	"internal/modules/activities:withOvernightEvidence":       "The returning activity is enriched after a write. The deal is read only to verify the task filing and owner, and the operation never changes the deal.",
 	"internal/modules/chatlinks:deliverMessenger":             "the CRM record supplies context only; the writer records the caller's private send receipt and changes no company, deal or project",
 	"internal/modules/chatlinks:MessengerTeam":                "the record's readable assignments supply recipients; personal identity bindings change no company, deal or project",
 	"internal/modules/chatlinks:visibleLinkSlugs":             "Asks whether a channel name belongs to a link on a deal or project the caller may read, so the create neither copies nor discloses a hidden one. The write is the new link on the caller's own record, gated by requireRecordUpdate; no linked record changes.",
@@ -106,6 +107,7 @@ var readAuthorityOnAWritePath = gatekit.Waive(map[string]string{
 	"internal/modules/contacts:visibleCompanyDomainsTx":       "Asks whether the caller may see an employer before the import test run reads its domains for the duplicate check. It decides what the batch is told, and no company changes.",
 	"internal/modules/contacts:ownerSeesCompanies":            "Asks whether the contact's OWNER may open the two companies an employer question names, so the card never shows them a name they could not read. It narrows what is staged; the accept writes through EnsureLinkTarget and the relationship writers, and no company changes.",
 	"internal/modules/activities:declineEveryOfferedDeal":     "Leaves a deal the caller cannot see out of \"none of them\", so the answer neither declines nor names it. Each deal it keeps is declined through declineDealTx, which asks EnsureChangeable before it marks a link; this probe changes no deal.",
+	"internal/modules/activities:counterpartyRows":            "A reply reads contact addresses to check its recipient. It writes the outgoing activity and delivery without changing the contact.",
 	"internal/modules/activities:ownCompanyTestScopes":        "Read scopes classify a meeting counterparty; the only possible mutation is on the activity. No company is changed.",
 	"internal/modules/activities:ensureInContractCompany":     "Asks whether the caller may read the company's Documents list, as that list asks. The filing changes the document's contract, gated by ensureAttachmentParentWritable on the document's record and EnsureWritable on the contract's anchor; no company changes.",
 	"internal/modules/activities:readableContactScope":        "Read scopes classify visible meeting participants. The outcome writer gates the activity separately and changes no contact.",
