@@ -21,7 +21,8 @@ type RecordedMailCase struct {
 	At, PriceDate      time.Time
 	Provider, Model    string
 	Floor              float64
-	Choice             string
+	Choice, Action     string
+	ActionConfidence   float64
 	Confidence         float64
 	InputTokens        int
 	Strong             []model.Response
@@ -39,6 +40,7 @@ type recordedMail struct{ caseInput RecordedMailCase }
 
 func (r *recordedMail) Decide(_ context.Context, req decision.Request) (decision.Response, error) {
 	return decision.Response{ServedModel: req.Model, InputTokens: r.caseInput.InputTokens, Answers: map[string]decision.Answer{
+		mailActionKey:       {Choice: r.caseInput.Action, Confidence: r.caseInput.ActionConfidence},
 		decisionQuestionKey: {Choice: r.caseInput.Choice, Confidence: r.caseInput.Confidence},
 	}}, nil
 }

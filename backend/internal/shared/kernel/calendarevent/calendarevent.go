@@ -9,6 +9,8 @@
 package calendarevent
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"slices"
 	"strings"
 	"time"
@@ -19,8 +21,15 @@ import (
 // not removed.
 const MaxAttendees = 100
 
+// CopyDigest ties provider evidence to the exact masked message the reader sees.
+func CopyDigest(subject, body string) string {
+	sum := sha256.Sum256([]byte(subject + "\x00" + body))
+	return hex.EncodeToString(sum[:])
+}
+
 // Event is the first VEVENT of a calendar part, in the words a reader needs.
 type Event struct {
+	NoticeDigest string `json:"notice_digest,omitempty"`
 	// Sequence is the organizer's revision count: 0 for the first send, higher
 	// for each update (RFC 5545 SEQUENCE).
 	Sequence int    `json:"sequence"`

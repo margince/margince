@@ -149,11 +149,13 @@ func (h MailReservation) Finish(reason string, u Usage) bool {
 	return a.Known
 }
 
-// MailVote validates the one combined choice through the same gate as Decide.
-func MailVote(request decision.Request, response decision.Response, floor float64) (decision.Answer, DecisionVerdict) {
-	if len(response.Answers) != 1 || !(floor > 0 && floor <= 1) {
+// MailVote checks each named answer through the single-question decision gate.
+func MailVote(request decision.Request, response decision.Response, name string, floor float64) (decision.Answer, DecisionVerdict) {
+	question, ok := request.Questions[name]
+	if !ok || len(response.Answers) != len(request.Questions) || !(floor > 0 && floor <= 1) {
 		return decision.Answer{}, DecisionOffEnum
 	}
+	request.Questions = map[string]decision.Question{name: question}
 	return readDecision(request, response, func(a decision.Answer) DecisionVerdict {
 		if !(a.Confidence >= 0 && a.Confidence <= 1) {
 			return DecisionOffEnum

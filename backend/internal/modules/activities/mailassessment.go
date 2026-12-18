@@ -38,7 +38,7 @@ const (
 )
 
 const (
-	mailWorkPolicy   = "owner-attention-v1"
+	mailWorkPolicy   = "owner-attention-v2"
 	mailWorkContract = "usefulness-and-act-v1"
 )
 

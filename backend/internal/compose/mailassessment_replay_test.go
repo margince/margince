@@ -128,7 +128,7 @@ func (m replayMail) asks(t *testing.T) bool {
 
 func (m replayMail) candidate(t *testing.T, e activities.MailEvidence, p maileval.Prediction, stage mailStage, floor float64) (maileval.Prediction, ai.MailSpend) {
 	t.Helper()
-	cheap := &mailProvider{choice: "work", confidence: .92}
+	cheap := &mailProvider{action: mailActionNo, choice: "work", confidence: .92}
 	strong := mailVote{Choice: "work", Confidence: .995}
 	switch m.key {
 	case "away":
@@ -146,9 +146,9 @@ func (m replayMail) candidate(t *testing.T, e activities.MailEvidence, p maileva
 		}
 		strong.Choice = act.Kind
 		strong.Acts = []activities.MailAct{act}
-		cheap.choice = act.Kind
+		cheap.action = mailActionYes
 		if m.key == "pay" {
-			cheap.choice = "work"
+			cheap.action = mailActionNo
 			cheap.confidence = .8
 		}
 	}
@@ -159,7 +159,7 @@ func (m replayMail) candidate(t *testing.T, e activities.MailEvidence, p maileva
 	}
 	resp := model.Response{Text: string(b), InputTokens: 1000, CachedTokens: 100, OutputTokens: 100, ReasoningTokens: 30, FinishReason: "stop"}
 	snapshot := activities.MailSnapshot{Evidence: e, Admission: activities.CommitmentAdmissionEvidence{OccurredAt: e.At, ContextAssessed: true}}
-	result, err := GradeRecordedMail(RecordedMailCase{Snapshot: snapshot, At: e.At, PriceDate: now, Provider: stage.Provider, Model: stage.Model, Floor: floor, Choice: cheap.choice, Confidence: cheap.confidence, InputTokens: 500, Strong: []model.Response{resp}})
+	result, err := GradeRecordedMail(RecordedMailCase{Snapshot: snapshot, At: e.At, PriceDate: now, Provider: stage.Provider, Model: stage.Model, Floor: floor, Choice: cheap.choice, Action: cheap.action, ActionConfidence: cheap.confidence, Confidence: cheap.confidence, InputTokens: 500, Strong: []model.Response{resp}})
 	if err != nil {
 		t.Fatal(err)
 	}

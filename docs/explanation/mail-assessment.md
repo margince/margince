@@ -20,7 +20,10 @@ separately. Who can see the evidence? Does this reader need the message? Who owe
 3. An exact file notice from a machine becomes automation. Add “Can you check the amounts?”
    and the reader sees work. Quoted history cannot create a promise. A direct request needs an
    exact authored clause and supporting evidence. The same text in a copy or a conditional offer
-   cannot produce a reminder. Missing evidence stays unresolved.
+   cannot produce a reminder. A forward needs a separate note above the original header.
+   An excerpt or unread file can support a positive work decision. Neither can dismiss the
+   message or establish a task. A provider-filed calendar copy needs a matching body digest
+   and an unannotated event. Its category alone cannot hide it from the waiting list.
 4. The writer compares the import, source, participants, prior context, owner changes and document
    revisions again. A late answer loses to a correction. A clear records the owner's decision to
    remove the category. Repeating a machine result leaves the version alone. A new owner receives
@@ -139,7 +142,9 @@ go run ./internal/compose/mailevalcmd campaign dev.json historical.json unseen.j
 Archive each seal independently under separate write permissions. Replacing both files
 defeats the comparison. The three campaign arguments are those seal files. The `grade`
 command takes one [recorded case](../../backend/internal/compose/certcase_mailattention.go)
-and evaluates the saved votes through the route with no network connection. A campaign has Development, Historical and Unseen panels in
+and evaluates the saved votes through the route with no network connection. Record both
+the category in `Choice` and the owner obligation in `Action`, each with its confidence.
+A missing vote makes the recorded response incomplete. A campaign has Development, Historical and Unseen panels in
 time order. Keep entire threads in one panel. Require 98 percent per measure on 200 development
 messages before scoring 2,000 at 97 percent. Check a separate unseen period at 98 percent.
 Inspect missing baselines, unknowns, false holds, restricted disclosures and both directions
@@ -149,8 +154,9 @@ considering a task writer. The offline result cannot switch on a service.
 ## Budget a proposed route
 
 The worker has no paid binding for owner work. The offline route checks permission on each
-attempt. It uses one question for one message. A contradictory or weak vote can take one
-stronger pass. An invalid answer can use one retry. Each attempt reserves a ceiling before
+attempt. A single call asks two questions about one message. Does the message matter
+for work? Does the reader owe a specific action? An affirmative action vote requires a
+stronger pass to identify the exact clause. Either weak vote can also trigger that pass. An invalid answer can use one retry. Each attempt reserves a ceiling before
 dispatch. An unknown bill keeps that reservation. Stop the run and reconcile it before
 starting another. A new process has no evidence of a previous allowance. Update the dated
 [rates](../../backend/internal/modules/ai/pricing.go) and regenerate the forecast when terms change.

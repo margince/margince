@@ -69,7 +69,8 @@ type Message struct {
 	// It implies machineTouched and says something narrower: this message names
 	// an EVENT, so its recipients are attendees rather than contacts the workspace
 	// corresponded with.
-	calendarNotice bool
+	calendarNotice        bool
+	providerFiledCalendar bool
 	// hasCalendarPart is the raw evidence calendarNotice is derived from: this
 	// message carried a text/calendar payload. Kept in its own right because
 	// calendarNotice answers only the OUTBOUND contact-minting question, and an
@@ -126,6 +127,7 @@ func (m Message) AttestSentByOwner(sent bool) Message {
 	// Sent, so nothing downstream could tell it from correspondence the owner
 	// chose — and it would spare an address the owner never chose to write to
 	// (ADR-0072 residual (b)).
+	m.providerFiledCalendar = sent && m.calendarNotice
 	m.sentByOwner = sent && !m.machineTouched
 	return m
 }
@@ -432,7 +434,7 @@ func (m Message) ToRecord(connectorName string, raw []byte) connector.Normalized
 			HasCalendarPart:   m.hasCalendarPart,
 			CalendarMethod:    m.calendarMethod,
 			CalendarUID:       m.calendarUID,
-			CalendarEvent:     m.calendarEvent,
+			CalendarEvent:     m.eventForRecord(body, stored),
 			CalendarSend:      m.calendarSend,
 			BodyCompleteness:  stored,
 			CredentialsMasked: m.masksCredentials(),

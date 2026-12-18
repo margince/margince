@@ -19,7 +19,7 @@ import (
 )
 
 type mailProvider struct {
-	choice           string
+	choice, action   string
 	confidence       float64
 	asked, escalated int
 	first            string
@@ -31,10 +31,24 @@ func (p *mailProvider) Decide(_ context.Context, q decision.Request) (decision.R
 	if p.timeout {
 		return decision.Response{}, context.DeadlineExceeded
 	}
-	if len(q.Questions) != 1 || strings.Contains(string(q.State), "never-export") {
+	if len(q.Questions) != 2 || strings.Contains(string(q.State), "never-export") {
 		return decision.Response{}, context.Canceled
 	}
-	return decision.Response{InputTokens: 500, Answers: map[string]decision.Answer{decisionQuestionKey: {Choice: p.choice, Confidence: p.confidence}}}, nil
+	answers := map[string]decision.Answer{decisionQuestionKey: {Choice: p.choice, Confidence: p.confidence}, mailActionKey: {Choice: p.action, Confidence: p.confidence}}
+	if p.first == "missing_action" {
+		delete(answers, mailActionKey)
+	}
+	if p.first == "wrong_key" {
+		answers["bogus"] = answers[mailActionKey]
+		delete(answers, mailActionKey)
+	}
+	if p.first == "bad_action" {
+		answers[mailActionKey] = decision.Answer{Choice: "other", Confidence: .99}
+	}
+	if p.first == "unclear_action" {
+		answers[mailActionKey] = decision.Answer{Choice: mailActionNo, Confidence: .4}
+	}
+	return decision.Response{InputTokens: 500, Answers: answers}, nil
 }
 
 func (p *mailProvider) Complete(_ context.Context, q model.Request) (model.Response, error) {
@@ -71,10 +85,19 @@ func TestMailRoute(t *testing.T) {
 		{"escalate", "request", "accepted", 1, 1},
 		{"malformed", "uncertain", "accepted", 1, 2},
 		{"length", "promise", "accepted", 1, 2},
+		{"missing_action", "work", "malformed", 2, 0},
+		{"bad_action", "work", "malformed", 2, 0},
+		{"unclear_action", "work", "accepted", 1, 1},
+		{"excerpt", "work", "accepted", 1, 0},
+		{"excerpt_noise", "noise", "incomplete", 1, 0},
 		{"off_enum", "invalid", "malformed", 2, 0},
 		{"timeout", "work", "timeout", 1, 0},
 		{"blocked", "work", "blocked", 0, 0},
+		{"wrong_key", "work", "malformed", 2, 0},
 		{"unpriced", "work", "deferred", 0, 0},
+		{"attached", "work", "accepted", 1, 0},
+		{"attached_notice", "automation", "incomplete", 1, 0},
+		{"attached_request", "request", "accepted", 1, 0},
 		{"unavailable", "work", "incomplete", 0, 0},
 		{"no_strong", "uncertain", "blocked", 1, 0},
 		{"notice", "automation", "deterministic", 0, 0},
@@ -82,11 +105,23 @@ func TestMailRoute(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := source
-			p := &mailProvider{choice: tc.choice, first: tc.name, confidence: 0.99, timeout: tc.name == "timeout"}
+			p := &mailProvider{action: mailActionNo, choice: tc.choice, first: tc.name, confidence: 0.99, timeout: tc.name == "timeout"}
+			if tc.choice == mailRequest || tc.choice == mailPromise {
+				p.choice = "work"
+				p.action = mailActionYes
+			}
 			sheet := ai.SeedModelRates(now)
 			switch tc.name {
+			case "excerpt", "excerpt_noise":
+				s.Evidence.BodyState = "incomplete"
+				s.Evidence.Excerpt = true
+			case "blocked":
+				s.Evidence.Subject = "Re: Contract"
+				s.Evidence.Prior = "Proposal"
 			case "unpriced":
 				sheet = nil
+			case "attached", "attached_notice", "attached_request":
+				s.Evidence.DocumentState = "unread"
 			case "unavailable":
 				s.Evidence.BodyState = "partial"
 			case "notice":
@@ -107,7 +142,11 @@ func TestMailRoute(t *testing.T) {
 			if got.Stop != tc.stop || p.asked != tc.cheap || p.escalated != tc.strong || r.run.Spend().Calls != tc.cheap+tc.strong {
 				t.Fatalf("result %+v, spend %+v", got, r.run.Spend())
 			}
-			if tc.strong > 0 && got.Assessment.Suggestions.Requests != 1 {
+			if s.Evidence.PartialMail() {
+				if got.Assessment.Suggestions.Requests+got.Assessment.Suggestions.Promises != 0 || (tc.stop == mailAccepted && (got.Assessment.Work != "work" || got.Assessment.Suggestions.Unresolved != 1)) {
+					t.Fatalf("unread files: %+v", got)
+				}
+			} else if tc.strong > 0 && got.Assessment.Suggestions.Requests != 1 {
 				t.Fatal("explicit request lost")
 			}
 			if tc.name == "timeout" && r.run.Spend().Unknown != 1 {
@@ -132,7 +171,7 @@ func TestMailRouteCase(t *testing.T) {
 		},
 		Admission: activities.CommitmentAdmissionEvidence{OccurredAt: now, ContextAssessed: true},
 	}
-	c := RecordedMailCase{At: now, PriceDate: now, Snapshot: s, Provider: "gemini_decision", Model: "gemini-decision-2", Floor: .95, Choice: "request", Confidence: .98, InputTokens: 500, ExpectedWork: "work", Requests: 1}
+	c := RecordedMailCase{At: now, PriceDate: now, Snapshot: s, Provider: "gemini_decision", Model: "gemini-decision-2", Floor: .95, Choice: "work", Action: mailActionYes, ActionConfidence: .98, Confidence: .98, InputTokens: 500, ExpectedWork: "work", Requests: 1}
 	resp := recordedRequest()
 	c.Strong = []model.Response{resp}
 	got, err := GradeRecordedMail(c)

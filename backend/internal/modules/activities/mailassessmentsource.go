@@ -21,11 +21,11 @@ import (
 // Scope the evidence to the importing reader. No audience is inferred from this join.
 func mailAssessmentSQL(write bool) string {
 	query := `SELECT i.id,a.version,a.occurred_at,coalesce(a.subject,''),left(coalesce(a.body,''),20001),
- a.body_completeness,coalesce(mailbox.id,''),i.provider_received_at,
+ a.body_completeness,coalesce(a.calendar_event->>'notice_digest',''),coalesce(mailbox.id,''),i.provider_received_at,
  a.sender_is_machine,` + correspondence.AuthenticatedInboundSQL("a") + `,a.bulk_mail_attested,` + correspondence.OurOutboundSQL("a") + `,
  jsonb_build_array(a.source_revision,a.source_revision_seq,a.raw_capture_id,a.capture_label,
  a.owed_verdict,a.owed_verdict_ruleset,a.owed_ask,a.reply_verdict)::text,
- coalesce(a.capture_label,''),coalesce(a.owed_verdict,''),coalesce(a.owed_ask,''),` + humanReviewedOwedSQL("a") + `,
+ coalesce(a.owed_verdict,''),` + humanReviewedOwedSQL("a") + `,
  jsonb_build_array(i.id,i.posture_at_import,i.verdict_status,i.verdict_reason,i.bcc_only,
  a.audience,a.audience_reason,a.reply_settled_at,
  i.delivered_by,mailbox.settings,
@@ -63,7 +63,7 @@ func mailAssessmentSQL(write bool) string {
 type MailSnapshot struct {
 	ImportID                            ids.UUID
 	SetAside, Settled                   bool
-	Label, Owed, Ask                    string
+	Owed                                string
 	ReviewedOwed                        bool
 	Admission                           CommitmentAdmissionEvidence
 	Evidence                            MailEvidence
@@ -84,8 +84,8 @@ func mailSnapshotTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, write b
 	var received *time.Time
 	var sender mailSenderFacts
 	var reason, status *string
-	err := tx.QueryRow(ctx, mailAssessmentSQL(write), args).Scan(&snapshot.ImportID, &snapshot.SourceVersion, &s.At, &s.Subject, &s.Body, &s.BodyState, &s.Mailbox, &received,
-		&sender.machine, &sender.authenticated, &envelope.List, &envelope.VerifiedSender, &s.SourceRevision, &snapshot.Label, &snapshot.Owed, &snapshot.Ask, &snapshot.ReviewedOwed, &s.OwnerRevision, &s.DocumentRevision, &s.ParticipantRevision,
+	err := tx.QueryRow(ctx, mailAssessmentSQL(write), args).Scan(&snapshot.ImportID, &snapshot.SourceVersion, &s.At, &s.Subject, &s.Body, &s.BodyState, &s.NoticeDigest, &s.Mailbox, &received,
+		&sender.machine, &sender.authenticated, &envelope.List, &envelope.VerifiedSender, &s.SourceRevision, &snapshot.Owed, &snapshot.ReviewedOwed, &s.OwnerRevision, &s.DocumentRevision, &s.ParticipantRevision,
 		&envelope.From, &envelope.To, &envelope.Copies, &snapshot.Audience, &reason, &status, &snapshot.HumanReply, &snapshot.HumanLink, &snapshot.ExistingWork, &snapshot.Settled, &snapshot.SetAside)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return snapshot, apperrors.ErrNotFound

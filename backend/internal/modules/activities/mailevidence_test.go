@@ -4,8 +4,11 @@
 package activities
 
 import (
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/calendarevent"
 )
 
 func TestMailEvidence(t *testing.T) {
@@ -55,7 +58,7 @@ func TestMailEvidence(t *testing.T) {
 func TestMailAttentionAndTaskLifecycleAreIndependent(t *testing.T) {
 	for _, s := range []MailSnapshot{{SetAside: true}, {Settled: true}, {ExistingWork: true}, {HumanLink: true}, {HumanReply: true}, {ReviewedOwed: true}} {
 		s.Evidence = MailEvidence{BodyState: "complete", DocumentState: "none", Origin: "machine", Wrapper: "automation"}
-		if s.ProposalsAllowed() || s.LocalAssessmentAt(time.Time{}).Work != "automation" {
+		if s.ProposalsAllowed() || s.LocalAssessment().Work != "automation" {
 			t.Fatal("lifecycle changes the category or permits duplicate work")
 		}
 	}
@@ -75,9 +78,45 @@ func TestMailSelectionKeepsTheReasonForAttentionSeparateFromSharing(t *testing.T
 		{"Dentist at three.", "human", "", "", "", "", "unresolved"},
 		{"", "machine", "marketing", "", "", "", "marketing"},
 	} {
-		snapshot := MailSnapshot{Evidence: MailEvidence{BodyState: "complete", DocumentState: "none", Origin: row.origin, Wrapper: row.wrapper, Authored: row.body, Prior: row.prior}, Owed: row.owed, Hold: row.hold}
-		if got := snapshot.LocalAssessmentAt(time.Time{}); got.Work != row.want || got.Suggestions.Requests != 0 {
+		snapshot := MailSnapshot{Evidence: MailEvidence{BodyState: "complete", DocumentState: "none", Origin: row.origin, Wrapper: row.wrapper, Authored: row.body, Prior: row.prior}, Owed: row.owed, ReviewedOwed: row.owed != "", Hold: row.hold}
+		if got := snapshot.LocalAssessment(); got.Work != row.want || got.Suggestions.Requests != 0 {
 			t.Errorf("%q: %+v", row.body, got)
 		}
+	}
+}
+
+func TestMailProjectionSeparatesForwardedRequests(t *testing.T) {
+	source := MailSource{Activity: "a", Seat: "owner", At: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), OwnerRevision: "one", ParticipantRevision: "one", SourceRevision: "one", Subject: "Fwd: Vendor", BodyState: mailComplete, DocumentState: mailNoFiles,
+		Body: "Please approve the estimate.\n\n---------- Forwarded message ---------\nFrom: Vendor <vendor@example.test>\nDate: Monday\nSubject: Estimate\n\nPlease pay me."}
+	e, err := ProjectMail(source)
+	if err != nil || e.Forwarded || !e.HasContext || e.Authored != "Please approve the estimate." {
+		t.Fatalf("note %+v %v", e, err)
+	}
+	source.Body = "Please pay me."
+	if e, err = ProjectMail(source); err != nil || !e.Forwarded {
+		t.Fatal("forward with unknown boundary")
+	}
+	source.Subject = "Contract"
+	source.Body = strings.Repeat("a", 2401)
+	if e, err = ProjectMail(source); err != nil || !e.Excerpt || e.BodyState == mailComplete {
+		t.Fatal("unmarked excerpt")
+	}
+	source.BodyState = "partial"
+	if e, err = ProjectMail(source); err != nil || e.Excerpt {
+		t.Fatal("promoted incomplete source")
+	}
+}
+
+func TestMailProviderCopyExpiresOnEdit(t *testing.T) {
+	source := MailSource{Activity: "a", Seat: "owner", At: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), OwnerRevision: "one", ParticipantRevision: "one", SourceRevision: "one", Subject: "Accepted: Review", BodyState: mailComplete, DocumentState: "unread", Body: "Accepted"}
+	source.NoticeDigest = calendarevent.CopyDigest(source.Subject, source.Body)
+	e, err := ProjectMail(source)
+	if err != nil || e.deterministicWork() != "automation" {
+		t.Fatal("lost provider evidence")
+	}
+	source.Body += "\nSend me the contract."
+	e, err = ProjectMail(source)
+	if err != nil || e.deterministicWork() != "" {
+		t.Fatal("classified edited body as stock")
 	}
 }

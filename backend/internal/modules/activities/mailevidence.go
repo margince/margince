@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/calendarevent"
 	"github.com/margince/margince/backend/internal/shared/kernel/credentialmask"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailsubject"
@@ -25,6 +26,7 @@ const MailProjectionVersion = "email-v1"
 
 // MailSource is transient. Only the revision digest and bounded decisions may persist.
 type MailSource struct {
+	NoticeDigest                                                                string `json:",omitempty"`
 	Activity, Seat, Mailbox, SourceRevision, ParticipantRevision, OwnerRevision string
 	At                                                                          time.Time
 	Subject, Body                                                               string
@@ -41,12 +43,12 @@ type EarlierMail struct {
 
 // MailEvidence separates authored text from context that cannot create an obligation.
 type MailEvidence struct {
-	Digest                                    string
-	At                                        time.Time
-	Role                                      storekit.MailRoleProof
-	Subject, Authored, Prior                  string
-	Wrapper, BodyState, DocumentState, Origin string
-	Forwarded, HasContext                     bool
+	Digest                                         string
+	At                                             time.Time
+	Role                                           storekit.MailRoleProof
+	Subject, Authored, Prior                       string
+	Wrapper, BodyState, DocumentState, Origin      string
+	Forwarded, HasContext, Excerpt, ProviderNotice bool
 }
 
 // ProjectMail binds the raw revision before limiting and masking the excerpt.
@@ -67,6 +69,7 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 		Subject: credentialmask.MaskText(textcut.Runes(s.Subject, 256)), BodyState: s.BodyState, DocumentState: s.DocumentState,
 		Forwarded: mailsubject.IsForward(s.Subject),
 	}
+	e.ProviderNotice = s.NoticeDigest != "" && !e.Forwarded && s.BodyState == mailComplete && s.NoticeDigest == calendarevent.CopyDigest(s.Subject, s.Body)
 	if s.Prior != nil {
 		e.Prior = credentialmask.MaskText(textcut.Runes(textlang.SenderText(textcut.Runes(s.Prior.Body, 4096)), 512))
 	}
@@ -78,6 +81,15 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 		e.BodyState = "incomplete"
 	}
 	_, plain := mailquote.Preamble(body)
+	// A forwarded subject alone cannot distinguish an author's note from the forwarded sender.
+	if e.Forwarded {
+		lines := strings.Split(plain, "\n")
+		if blocks := mailquote.ForwardedBlocks(lines, s.Subject); len(blocks) > 0 && blocks[0].Header > 0 {
+			body = strings.Join(lines[:blocks[0].Header], "\n")
+			e.Forwarded = false
+			e.Subject = ""
+		}
+	}
 	authored := strings.TrimSpace(textlang.SenderText(body))
 	e.HasContext = e.Forwarded || strings.TrimSpace(plain) != authored
 	if s.Origin == mailMachine {
@@ -85,6 +97,7 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 	}
 	bounded := textcut.Runes(authored, 2400)
 	if len(bounded) != len(authored) {
+		e.Excerpt = e.BodyState == mailComplete
 		e.BodyState = "incomplete"
 	}
 	e.Authored = credentialmask.MaskText(bounded)
@@ -110,6 +123,9 @@ func splitMailWrapper(text string) (string, string) {
 
 // A deterministic exit changes owner attention only. Privacy still sees the entire source.
 func (e MailEvidence) deterministicWork() string {
+	if e.ProviderNotice {
+		return "automation"
+	}
 	if e.BodyState != mailComplete || e.DocumentState != mailNoFiles || e.Forwarded || e.HasContext {
 		return ""
 	}
