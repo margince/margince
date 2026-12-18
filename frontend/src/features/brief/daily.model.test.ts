@@ -51,7 +51,7 @@ const morning = (
     taskRow(id(6), "Another reminder"),
   ].filter((item) => !without.includes(item.id));
   const deals = [
-    dealRow(id(4), "review", { counts_for_today: false, action: undefined }),
+    dealRow(id(4), "waiting", { counts_for_today: false, action: undefined }),
   ].filter((row) => !without.includes(row.id));
   return homeDeals(deals, work, {
     review: { coverage: "complete", decisions: [...decisions], first },
@@ -104,7 +104,10 @@ describe("the front page's recommendations", () => {
       upNext: [`sent:${id(1)}`, `sent:${id(2)}`, `activity:${id(3)}`],
     });
     if (advice.state !== "reviewed") return;
-    expect(advice.first?.entry).toBeUndefined();
+    expect(advice.first?.entry).toMatchObject({
+      key: `deal:${id(4)}`,
+      reviewAction: "check",
+    });
     expect(advice.first?.deal?.id).toBe(id(4));
   });
 
@@ -207,13 +210,51 @@ describe("the Focus round a front page proposes", () => {
     const data = morning(four, `deal:${id(4)}`);
     const { round } = frontOf(data);
     expect(round).toEqual([
+      `deal:${id(4)}`,
       `awaiting_reply:${id(1)}`,
       `awaiting_reply:${id(2)}`,
       `task:${id(3)}`,
       `task:${id(5)}`,
-      `task:${id(6)}`,
     ]);
     expect(round.length).toBeLessThanOrEqual(ROUND_ROWS);
+  });
+
+  it("keeps both private checks in the round, including an account owner's deal", () => {
+    const data = morning(
+      [
+        ...four,
+        {
+          obligation: `deal:${id(7)}`,
+          action: "check",
+          why: "Ask the deal owner.",
+        },
+      ],
+      `sent:${id(1)}`,
+    );
+    const associated = dealRow(id(7), "review", {
+      reader_role: "account_owner",
+      counts_for_today: false,
+      action: undefined,
+    });
+    const day = { ...data, deals: [...data.deals, associated] };
+    const front = frontOf(day);
+    expect(front.round).toEqual([
+      `awaiting_reply:${id(1)}`,
+      `awaiting_reply:${id(2)}`,
+      `task:${id(3)}`,
+      `deal:${id(4)}`,
+      `deal:${id(7)}`,
+    ]);
+    expect(
+      frontOf({
+        ...day,
+        review: {
+          ...data.review,
+          coverage: "unavailable",
+          decisions: four.slice(),
+        },
+      }).round,
+    ).not.toContain(`deal:${id(4)}`);
   });
 
   it("follows the queue's own order when no review ranks the day", () => {
@@ -289,6 +330,85 @@ describe("isClearDay", () => {
     ).toBe(false);
   });
 
+  it("is not clear while the review is pending, partial or still recommends", () => {
+    const reviewed = (review: NonNullable<HomeDeals["review"]>) =>
+      clear({ ...empty, review });
+    expect(reviewed({ coverage: "complete", decisions: [] })).toBe(true);
+    expect(reviewed({ coverage: "pending", decisions: [] })).toBe(false);
+    expect(
+      reviewed({
+        coverage: "pending",
+        as_of: "2026-08-30T05:00:00Z",
+        decisions: [],
+      }),
+    ).toBe(false);
+    expect(reviewed({ coverage: "partial", decisions: [] })).toBe(false);
+    expect(reviewed({ coverage: "unavailable", decisions: [] })).toBe(false);
+  });
+
+  it("is not clear while a recommendation after the first still holds", () => {
+    const task = taskRow(id(9), "Send the contract");
+    const day = homeDeals([], [task], {
+      review: {
+        coverage: "complete",
+        decisions: [
+          { obligation: `activity:${id(9)}`, action: "act", why: "Due today." },
+        ],
+      },
+    });
+    const front = frontOf(day);
+    expect(
+      front.advice.state === "reviewed" && front.advice.upNext,
+    ).toHaveLength(1);
+    // Even with the Worklist count left out, the open recommendation keeps the day busy.
+    expect(isClearDay(day, front, 0, false)).toBe(false);
+  });
+
+  it("is not clear with a recent milestone, a system issue or later work", () => {
+    const milestone = {
+      event_id: id(20),
+      record_type: "deal" as const,
+      record_id: id(21),
+      occurred_at: "2026-08-30T10:00:00Z",
+      kind: "won" as const,
+    };
+    expect(clear({ ...empty, progress: [milestone] })).toBe(false);
+    expect(
+      clear({
+        ...empty,
+        system: {
+          ...empty.system,
+          issues: [
+            {
+              id: "s1",
+              kind: "capture",
+              occurrences: 1,
+              fix: { screen: "capture_settings" },
+            },
+          ],
+        },
+      }),
+    ).toBe(false);
+    expect(
+      clear({
+        ...empty,
+        system: {
+          ...empty.system,
+          state: { state: "partial", failed_sources: ["ai"] },
+        },
+      }),
+    ).toBe(false);
+    expect(
+      clear({
+        ...empty,
+        sections: {
+          ...empty.sections,
+          other_work: { state: "loaded", empty_reason: "work_outside_today" },
+        },
+      }),
+    ).toBe(false);
+  });
+
   it("is not clear with any deal, task or lead still on the books", () => {
     expect(clear(homeDeals([dealRow("a", "waiting")]))).toBe(false);
     expect(clear(homeDeals([], [taskRow(id(1), "Call back")]))).toBe(false);
@@ -296,4 +416,26 @@ describe("isClearDay", () => {
       clear({ ...empty, leads: { ...empty.leads, dormant_count: 3 } }),
     ).toBe(false);
   });
+});
+
+it("keeps routine outcomes and data cleanup in Today without displacing a promise", () => {
+  const task = taskRow(id(8), "Pass on feedback");
+  const day = homeDeals(
+    [],
+    [
+      {
+        ...taskRow(id(6), "Past meeting"),
+        source: "meeting_outcome",
+        urgent: false,
+      },
+      {
+        ...taskRow(id(7), "Identify company"),
+        source: "domain_question",
+        urgent: false,
+      },
+      task,
+    ],
+  );
+  expect(queueOf(day)).toHaveLength(3);
+  expect(frontOf(day).round).toEqual([`task:${id(8)}`]);
 });

@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -98,7 +98,7 @@ func TestARefusedPermissionEndsWithTheNextFilingUnlessAQuestionStillFails(t *tes
 }
 
 // giveSeat files the account's health on a seat, which the bare test row lacks.
-func giveSeat(t *testing.T, e *integration.SearchEnv, n clarifyNetwork) {
+func giveSeat(t *testing.T, e *testworkspace.TwoTeams, n clarifyNetwork) {
 	t.Helper()
 	admin := principal.WithCorrelationID(e.Admin(), ids.NewV7())
 	if err := database.WithTx(admin, e.Pool, func(tx pgx.Tx) error {
@@ -113,7 +113,7 @@ func giveSeat(t *testing.T, e *integration.SearchEnv, n clarifyNetwork) {
 	}
 }
 
-func seatClass(t *testing.T, e *integration.SearchEnv, n clarifyNetwork) string {
+func seatClass(t *testing.T, e *testworkspace.TwoTeams, n clarifyNetwork) string {
 	t.Helper()
 	return wsScalar(t, e, `SELECT coalesce((SELECT last_error_class FROM capture_sync_state
  WHERE connection_id = (SELECT seat_id FROM channel_connection WHERE id = $1)), '')`, n.connection)
@@ -121,7 +121,7 @@ func seatClass(t *testing.T, e *integration.SearchEnv, n clarifyNetwork) string 
 
 // filingFailedAccounts counts the accounts System health asks an admin to
 // retry.
-func filingFailedAccounts(t *testing.T, e *integration.SearchEnv) int {
+func filingFailedAccounts(t *testing.T, e *testworkspace.TwoTeams) int {
 	t.Helper()
 	operator := principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.Rep1.String(), UserID: e.Rep1, SeatType: principal.SeatFull,

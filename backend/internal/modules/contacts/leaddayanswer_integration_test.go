@@ -82,10 +82,23 @@ func TestTheDaySweepReadsOnlyLeadsADayTouchCanAnswer(t *testing.T) {
 	e.seedDayTouch(t, enquiryOnly, "email", "inbound", date)
 	called := e.seedBareLead(t, "called@day.test", date)
 	e.seedDayTouch(t, called, "call", "outbound", date)
+	invited := e.seedBareLead(t, "invite@day.test", date)
+	e.seedDayTouch(t, invited, "email", "outbound", date)
+	var mail ids.ActivityID
+	if err := e.owner.QueryRow(context.Background(), `UPDATE activity SET calendar_method='REQUEST'
+	 WHERE id IN (SELECT activity_id FROM activity_link WHERE lead_id=$1) RETURNING id`, invited).Scan(&mail); err != nil {
+		t.Fatal(err)
+	}
+	if touches, err := e.store.leadResponseTouches(e.ctx, mail); err != nil || len(touches) != 0 {
+		t.Fatalf("invitation as a response: %v, %v", touches, err)
+	}
 	agentWrote := e.seedBareLead(t, "agent@day.test", date)
 	e.seedDayTouchBy(t, agentWrote, "email", "outbound", "agent:x", date)
 
 	leads := e.dayAnswerCandidatesAt(t, date.AddDate(0, 0, 1).Add(time.Hour), ids.LeadID{})
+	if slices.Contains(leads, invited) {
+		t.Error("an invitation stopped the first-response clock")
+	}
 	if slices.Contains(leads, enquiryOnly) {
 		t.Error("the sweep reads a lead whose only ended day touch is its own enquiry, on every scan")
 	}

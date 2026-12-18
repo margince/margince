@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/capture/gcal"
 	"github.com/margince/margince/backend/internal/modules/capture/gmail"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -438,7 +439,7 @@ func (p *pairEnv) onMeeting(t *testing.T, meeting, seat ids.UUID) int {
 	return seatRowsOnMeeting(t, p.env.e, meeting, seat)
 }
 
-func seatRowsOnMeeting(t *testing.T, e *integration.SearchEnv, meeting, seat ids.UUID) int {
+func seatRowsOnMeeting(t *testing.T, e *testworkspace.TwoTeams, meeting, seat ids.UUID) int {
 	t.Helper()
 	return countRows(t, e, `SELECT count(*) FROM activity_participant
 		WHERE activity_id = '`+meeting.String()+`' AND user_id = '`+seat.String()+`'`)

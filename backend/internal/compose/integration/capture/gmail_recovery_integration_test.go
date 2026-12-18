@@ -27,6 +27,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
@@ -173,7 +174,7 @@ func (g *listedGmail) serve(t *testing.T) *httptest.Server {
 // recoveryEnv is a mailbox connected through the production capture registry
 // and the real Gmail connector, over the stub.
 type recoveryEnv struct {
-	e          *integration.SearchEnv
+	e          *testworkspace.TwoTeams
 	mailbox    *listedGmail
 	registry   *capturemod.Registry
 	connection ids.UUID
@@ -183,7 +184,7 @@ type recoveryEnv struct {
 
 func newRecoveryEnv(t *testing.T, connected time.Time) recoveryEnv {
 	t.Helper()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	seedCaptureRole(t, e)
 	mailbox := &listedGmail{}
 	stub := mailbox.serve(t)
@@ -339,18 +340,8 @@ func (r recoveryEnv) customerMet(t *testing.T, address string, met time.Time) (c
 	return contact, meeting
 }
 
-// owesFollowUp is whether Home asks the owner to follow the meeting up.
-func (r recoveryEnv) owesFollowUp(t *testing.T, meeting ids.UUID, asOf time.Time) bool {
-	t.Helper()
-	rows, err := activities.NewStore(r.e.DB()).MeetingsAwaitingFollowUp(ownerReader(r.e), asOf)
-	if err != nil {
-		t.Fatalf("reading the follow-up reminders: %v", err)
-	}
-	return slices.ContainsFunc(rows, func(row activities.AwaitingReply) bool { return row.ActivityID == meeting })
-}
-
 // ownerReader is the mailbox owner reading their own records, and no one else's.
-func ownerReader(e *integration.SearchEnv) context.Context {
+func ownerReader(e *testworkspace.TwoTeams) context.Context {
 	grants := map[string]principal.ObjectGrant{}
 	for _, object := range []string{"activity", "contact", "deal", "company", "lead", "relationship"} {
 		grants[object] = principal.ObjectGrant{Read: true}
@@ -388,7 +379,7 @@ func TestAHistoryImportRecoversASentFollowUpTheLostCursorLeftOut(t *testing.T) {
 	r.sync(t)
 
 	const buyer = "buyer@acme.example"
-	contact, meeting := r.customerMet(t, buyer, connected.Add(25*time.Hour))
+	contact, _ := r.customerMet(t, buyer, connected.Add(25*time.Hour))
 	followUp := gmailNote{
 		id: "follow-up", from: "Rep <" + recoveryOwner + ">", to: "Buyer <" + buyer + ">",
 		subject: "Good to meet you", at: connected.AddDate(0, 0, 2), sent: true,
@@ -419,9 +410,6 @@ func TestAHistoryImportRecoversASentFollowUpTheLostCursorLeftOut(t *testing.T) {
 	}
 	if !r.activityOf(t, followUp).IsZero() {
 		t.Fatal("the follow-up older than the 50 newest was read; the case under test is the one it is not")
-	}
-	if !r.owesFollowUp(t, meeting, resumed) {
-		t.Fatal("before the recovery, Home did not ask for the follow-up the mailbox has not shown it")
 	}
 	row := r.connectionRow(t)
 	if row.LastSuccessAt == nil || !row.LastSuccessAt.Equal(resumed) {
@@ -467,9 +455,6 @@ func TestAHistoryImportRecoversASentFollowUpTheLostCursorLeftOut(t *testing.T) {
 	}
 	if !slices.ContainsFunc(timeline, func(a crmcontracts.Activity) bool { return ids.UUID(a.Id) == recovered }) {
 		t.Errorf("the owner does not see the recovered follow-up in the contact's history (%d rows)", len(timeline))
-	}
-	if r.owesFollowUp(t, meeting, resumed) {
-		t.Error("Home still asks for a follow-up the import recovered")
 	}
 	if !r.activityOf(t, private).IsZero() {
 		t.Error("the import captured mail from an address the owner excluded")

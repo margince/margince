@@ -66,7 +66,7 @@ const dormantAge = 60 * 24 * time.Hour
 
 func dormantLeadSQL(ctx context.Context, arg func(any) int) string {
 	if !auth.ReadGranted(ctx, "activity") {
-		return "FALSE"
+		return scopeNoRows
 	}
 	return untouchedImport + storekit.SQLf(" AND lead.created_at < $%d", arg(slaNow(ctx).Add(-dormantAge))) +
 		" AND NOT EXISTS (SELECT 1" + assessmentActivities + ")"
@@ -98,7 +98,7 @@ func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string
 	upcoming := "FALSE"
 	if home {
 		upcoming = "a.kind='meeting' AND " + relstrength.MeetingAheadSQL("a", asOf) + " AND " +
-			occurredday.BeforeSQL("a", "("+asOf+" + interval '60 days')") + " AND NOT " + leadDeclinedSQL("lead.id", "a")
+			occurredday.BeforeSQL("a", "("+asOf+" + interval '60 days')") + " AND " + leadTookPartSQL("lead.id", "a") + " AND " + meetingProofSQL("a", "lead.id") + " IS NOT NULL"
 		citations = `(array_agg(id ORDER BY occurred_at DESC,id DESC) FILTER (WHERE elapsed AND kind IN ('note','email','meeting','call','message')))[1:3],
         (array_agg(id ORDER BY occurred_at DESC,id DESC) FILTER (WHERE mark='inbound'))[1:2], (array_agg(id ORDER BY occurred_at,id) FILTER (WHERE upcoming))[1]`
 	}
@@ -110,7 +110,7 @@ func leadAssessmentSQL(ctx context.Context, home bool, arg func(any) int) string
         WHEN ` + auth.WebFormInquirySQL("a") + ` THEN 'inbound'
         WHEN NOT ` + relstrength.LeadMessageSQL("a") + ` THEN NULL
         WHEN ` + relstrength.DeliveryFailureSQL("a") + ` THEN 'failed'
-        WHEN ` + relstrength.InboundMessageSQL("a") + ` AND NOT ` + leadTookPartSQL("lead.id") + ` THEN NULL
+        WHEN ` + relstrength.InboundMessageSQL("a") + ` AND NOT ` + leadTookPartSQL("lead.id", "a") + ` THEN NULL
         WHEN ` + relstrength.AutomaticReplySQL("a") + ` THEN 'automatic'
         WHEN NOT (` + relstrength.WrittenByHumanSQL("a") + `) THEN NULL
         WHEN ` + relstrength.InboundMessageSQL("a") + ` THEN 'inbound'

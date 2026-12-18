@@ -55,7 +55,7 @@ it("hides disconnected accounting from a reader who may not connect one", async 
   expect(container.textContent).toBe("");
 });
 
-it("offers setup for disconnected accounting only to a reader who may connect one, with no figure", async () => {
+it("keeps accounting setup in Settings even when the reader can connect a source", async () => {
   servePayments(
     noCustomerPayments,
     meFixture({
@@ -66,17 +66,9 @@ it("offers setup for disconnected accounting only to a reader who may connect on
       },
     }),
   );
-  const { container } = render(<CustomerPaymentsCard />);
-  const setup = await screen.findByRole("link", {
-    name: en["payments.setup"],
-  });
-  expect(setup.getAttribute("href")).toContain("integrations");
-  expect(screen.getByText(en["payments.setupLead"])).toBeTruthy();
-  expect(screen.queryByText(en["payments.none"])).toBeNull();
-  expect(warningCard(container)).toBeNull();
-  expect(
-    screen.queryByRole("button", { name: en["payments.viewInvoices"] }),
-  ).toBeNull();
+  const { container, client } = render(<CustomerPaymentsCard />);
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(container.textContent).toBe("");
 });
 
 it("does not request financial figures without both read grants", async () => {
@@ -348,6 +340,11 @@ it("keeps the drawer and its rows when Load more fails, and retries that page", 
 
 it("starts the invoice list over when the accounting connection was replaced", async () => {
   let firstPages = 0;
+  // The fresh first page is held, so the drawer must stay open while it loads.
+  let releaseRestart = () => {};
+  const restart = new Promise<void>((release) => {
+    releaseRestart = release;
+  });
   stubApi({
     "GET /me": () => jsonResponse(allowed),
     "GET /finance/customer-payments": (_body, query) => {
@@ -370,11 +367,12 @@ it("starts the invoice list over when the accounting connection was replaced", a
           422,
         );
       firstPages++;
-      return jsonResponse(
+      const page = jsonResponse(
         customerPayments({
           page: { has_more: firstPages === 1, next_cursor: "next" },
         }),
       );
+      return firstPages === 1 ? page : restart.then(() => page);
     },
   });
   const user = userEvent.setup();
@@ -387,6 +385,7 @@ it("starts the invoice list over when the accounting connection was replaced", a
   const drawer = await screen.findByRole("dialog", {
     name: en["payments.viewInvoices"],
   });
+  releaseRestart();
   expect(await within(drawer).findByText("INV-001")).toBeTruthy();
   await waitFor(() => expect(within(drawer).queryByRole("alert")).toBeNull());
   expect(
@@ -507,6 +506,62 @@ it("starts with one fresh page after a long absence instead of replaying the who
   await waitFor(() => expect(requests).toBe(3));
   await waitFor(() => expect(client.isFetching()).toBe(0));
   expect(requests).toBe(3);
+});
+
+it("holds Load more while the list starts over, so no later page lands on the kept one", async () => {
+  const cursors: string[] = [];
+  let releaseRestart = () => {};
+  const restart = new Promise<void>((release) => {
+    releaseRestart = release;
+  });
+  const page = (number: string, next?: string) =>
+    jsonResponse(
+      customerPayments({
+        data: customerPayments().data.map((invoice) => ({
+          ...invoice,
+          invoice_id: `00000000-0000-4000-8000-00000000${number.slice(-4)}`,
+          number,
+        })),
+        page: { has_more: next !== undefined, next_cursor: next },
+      }),
+    );
+  stubApi({
+    "GET /me": () => jsonResponse(allowed),
+    "GET /finance/customer-payments": (_body, query) => {
+      const cursor = query.get("cursor") ?? "";
+      cursors.push(cursor);
+      if (cursor === "b") return page("INV-0002", "c");
+      if (cursor === "c") return page("INV-0003");
+      return cursors.length === 1
+        ? page("INV-0001", "b")
+        : restart.then(() => page("INV-0001", "b"));
+    },
+  });
+  const user = userEvent.setup();
+  const { client } = render(<CustomerPaymentsCard />);
+  await user.click(
+    await screen.findByRole("button", { name: en["payments.viewInvoices"] }),
+  );
+  await user.click(screen.getByRole("button", { name: en["list.loadMore"] }));
+  const drawer = screen.getByRole("dialog", {
+    name: en["payments.viewInvoices"],
+  });
+  await within(drawer).findByText("INV-0002");
+  const now = Date.now();
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  focusManager.setFocused(false);
+  clock.mockReturnValue(now + PAYMENTS_AWAY_MS + 1);
+  focusManager.setFocused(true);
+  clock.mockRestore();
+  await waitFor(() => expect(cursors).toEqual(["", "b", ""]));
+  await user.click(
+    within(drawer).getByRole("button", { name: en["list.loadMore"] }),
+  );
+  releaseRestart();
+  await waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(cursors).toEqual(["", "b", ""]);
+  expect(within(drawer).getByText("INV-0001")).toBeTruthy();
+  expect(within(drawer).queryByText("INV-0002")).toBeNull();
 });
 
 it("does not introduce an accounting panel when the first read fails", async () => {

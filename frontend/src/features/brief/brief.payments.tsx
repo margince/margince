@@ -29,12 +29,10 @@ import {
   formatNumber,
 } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { useCanWrite } from "../../lib/capability";
 import { companyTabRoute } from "../../lib/companytab";
 import { financeProvenance } from "../../lib/financeprovenance";
 import { problemCodeOf } from "../../lib/problem";
 import { routeHash } from "../../lib/router";
-import { settingsHref } from "../../lib/settingsrouting";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useCustomerPayments } from "./brief.payments.queries";
 import "./brief.payments.css";
@@ -73,7 +71,6 @@ export function CustomerPaymentsCard({
   enabled = true,
 }: Readonly<{ enabled?: boolean }>) {
   const payments = useCustomerPayments(enabled);
-  const canConnect = useCanWrite("integrations", "create");
   const { query, allowed, latest: summary } = payments;
   if (
     !enabled ||
@@ -82,27 +79,12 @@ export function CustomerPaymentsCard({
     problemCodeOf(query.error) === "permission_denied"
   )
     return null;
-  if (summary.state === "no_connection")
-    return canConnect ? <PaymentSetup /> : null;
+  if (summary.state === "no_connection") return null;
   // A failed "Load more" keeps the pages already read, so only a failed first
   // read or refetch takes the card and its drawer down.
   const failed = query.isError && !query.isFetchNextPageError;
   if (!failed && quietOnHome(summary)) return null;
   return <PaymentsCard payments={payments} summary={summary} failed={failed} />;
-}
-
-// Only readers who can change settings can connect a source.
-
-function PaymentSetup() {
-  const t = useT();
-  return (
-    <OverviewCard title={t("payments.title")}>
-      <OverviewText>{t("payments.setupLead")}</OverviewText>
-      <AppLink href={routeHash(settingsHref("integrations", "accounting"))}>
-        {t("payments.setup")}
-      </AppLink>
-    </OverviewCard>
-  );
 }
 
 function PaymentsCard({
@@ -170,7 +152,15 @@ function PaymentsCard({
               titleKey="payments.moreFailed"
               error={query.isFetchNextPageError ? query.error : null}
             />
-            <LoadMoreButton query={query} />
+            {/* A press during a restart from the first page would cancel it
+                and append the next page to the one kept on screen. */}
+            <LoadMoreButton
+              query={{
+                hasNextPage: query.hasNextPage,
+                isFetchingNextPage: query.isFetching,
+                fetchNextPage: query.fetchNextPage,
+              }}
+            />
           </DrawerBody>
         </Modal>
       )}
@@ -247,31 +237,37 @@ function PaymentOverview({
         <PaymentTotals summary={summary} />
       )}
       {summary.customers.length > 0 && (
-        <OverviewList>
-          {summary.customers.map((customer) => (
-            <OverviewRow
-              key={`${customer.company_id}:${customer.currency}`}
-              title={
-                <AppLink
-                  href={routeHash(
-                    companyTabRoute(customer.company_id, "finance"),
-                  )}
-                >
-                  {customer.company_name}
-                </AppLink>
-              }
-              sub={plural("payments.oldest", customer.oldest_days, {
-                days: formatNumber(customer.oldest_days, locale),
-              })}
-              right={formatMoney(
-                customer.amount_minor,
-                customer.currency,
-                locale,
-              )}
-              figure
-            />
-          ))}
-        </OverviewList>
+        <Disclosure
+          summary={plural("payments.customers", summary.company_count, {
+            count: formatNumber(summary.company_count, locale),
+          })}
+        >
+          <OverviewList>
+            {summary.customers.map((customer) => (
+              <OverviewRow
+                key={`${customer.company_id}:${customer.currency}`}
+                title={
+                  <AppLink
+                    href={routeHash(
+                      companyTabRoute(customer.company_id, "finance"),
+                    )}
+                  >
+                    {customer.company_name}
+                  </AppLink>
+                }
+                sub={plural("payments.oldest", customer.oldest_days, {
+                  days: formatNumber(customer.oldest_days, locale),
+                })}
+                right={formatMoney(
+                  customer.amount_minor,
+                  customer.currency,
+                  locale,
+                )}
+                figure
+              />
+            ))}
+          </OverviewList>
+        </Disclosure>
       )}
       {summary.long_overdue && summary.long_overdue.invoice_count > 0 && (
         <Disclosure
@@ -303,15 +299,6 @@ function PaymentTotals({ summary }: Readonly<{ summary: Payments }>) {
   const { locale } = useLocale();
   return (
     <div className="brief-payments-sums">
-      <FactList
-        numeric
-        className="brief-payments-currencies"
-        facts={summary.totals.map((total) => ({
-          key: total.currency,
-          term: t("payments.overdueIn", { currency: total.currency }),
-          value: formatMoney(total.amount_minor, total.currency, locale),
-        }))}
-      />
       <p className="t-caption">
         {plural("payments.invoices", summary.invoice_count, {
           count: formatNumber(summary.invoice_count, locale),
@@ -321,6 +308,15 @@ function PaymentTotals({ summary }: Readonly<{ summary: Payments }>) {
           count: formatNumber(summary.company_count, locale),
         })}
       </p>
+      <FactList
+        numeric
+        className="brief-payments-currencies"
+        facts={summary.totals.map((total) => ({
+          key: total.currency,
+          term: t("payments.overdueIn", { currency: total.currency }),
+          value: formatMoney(total.amount_minor, total.currency, locale),
+        }))}
+      />
     </div>
   );
 }

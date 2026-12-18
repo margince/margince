@@ -72,6 +72,11 @@ type legRun struct {
 
 func certifyWithLane(t *testing.T, lane *ai.DecisionsConfig, decider *scriptedDecider, scenarios ...Scenario) legRun {
 	t.Helper()
+	return certifyWithLaneAt(t, "", lane, decider, scenarios...)
+}
+
+func certifyWithLaneAt(t *testing.T, taskThinking string, lane *ai.DecisionsConfig, decider *scriptedDecider, scenarios ...Scenario) legRun {
+	t.Helper()
 	task := ai.TaskSiteTriage
 	census := decidingCensus(t, task, defaultWidgetForm())
 	replies := slices.Repeat([]string{"the widget is blue"}, adaptiveMaxRuns*len(scenarios))
@@ -90,7 +95,7 @@ func certifyWithLane(t *testing.T, lane *ai.DecisionsConfig, decider *scriptedDe
 		t.Fatalf("certifyTask: %v", err)
 	}
 	cfg := RunnerConfig{
-		Census: census, RecordDir: t.TempDir(),
+		Census: census, RecordDir: t.TempDir(), TaskThinking: taskThinking,
 		Routing: &ai.RoutingConfig{Profile: ai.ProfileCloudFrontier, Decisions: lane},
 	}
 	decisions, err := certifyDecisionsFor(t.Context(), cfg, task, scenarios, candidate, llm, hooks, quietLogger())
@@ -182,6 +187,19 @@ func TestTheLLMRecordIsUnchangedWhenThePresetBindsNoDecisions(t *testing.T) {
 	without.llm.LatencyP95, with.llm.LatencyP95 = 0, 0
 	if !reflect.DeepEqual(without.llm, with.llm) {
 		t.Errorf("binding a decisions lane moved the LLM record:\nwithout %+v\nwith    %+v", without.llm, with.llm)
+	}
+}
+
+// A fallback is credited with the LLM pass rate. Under THINKING= that rate
+// belongs to a level no binding names, so no decision record may carry it.
+func TestAThinkingExplorationWritesNoDecisionRecord(t *testing.T) {
+	decider := &scriptedDecider{replies: []decision.Response{answer(labelWidget, 0.9, "jev")}}
+	got := certifyWithLaneAt(t, "low", &jevLane, decider, decidingScenario("basic", ai.TaskSiteTriage))
+	if got.err != nil {
+		t.Fatalf("certifyDecisionsFor: %v", got.err)
+	}
+	if len(got.decisions) != 0 || decider.called() != 0 {
+		t.Errorf("a THINKING= run wrote %d decision records after %d asks; want none", len(got.decisions), decider.called())
 	}
 }
 

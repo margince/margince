@@ -14,7 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
@@ -83,7 +83,7 @@ func TestAnImporterWhoCannotChangeTheMeetingFilesItsOwn(t *testing.T) {
 	env := newCaptureEnv(t)
 	e := env.e
 	ensureGuestContact(t, e, guestKnown)
-	own, err := contacts.NewStore(e.DB()).CreateContact(declaredImporterCtx(e, e.Rep3, principal.RowScopeOwn),
+	own, err := contacts.NewStore(e.DB()).CreateContact(declaredImporterCtx(e.Rep3, principal.RowScopeOwn),
 		contacts.CreateContactInput{FullName: "Importer's own contact", Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
@@ -112,7 +112,7 @@ func TestTheImportedCopiesTaskFoldsOnlyTheAuthorsCalendarCopy(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
 		subject string
-		author  func(e *integration.SearchEnv) ids.UUID
+		author  func(e *testworkspace.TwoTeams) ids.UUID
 		scope   principal.RowScope
 		// changed alters the importer's seat after the import, as $1.
 		changed string
@@ -120,29 +120,29 @@ func TestTheImportedCopiesTaskFoldsOnlyTheAuthorsCalendarCopy(t *testing.T) {
 	}{
 		{
 			name: "the author's calendar holds it", subject: "Kick-off review", scope: principal.RowScopeAll, folded: true,
-			author: func(e *integration.SearchEnv) ids.UUID { return e.Rep1 },
+			author: func(e *testworkspace.TwoTeams) ids.UUID { return e.Rep1 },
 		},
 		{
 			name: "another title", subject: "Another meeting", scope: principal.RowScopeAll,
-			author: func(e *integration.SearchEnv) ids.UUID { return e.Rep1 },
+			author: func(e *testworkspace.TwoTeams) ids.UUID { return e.Rep1 },
 		},
 		{
 			name: "another author", subject: "Kick-off review", scope: principal.RowScopeAll,
-			author: func(e *integration.SearchEnv) ids.UUID { return e.Rep3 },
+			author: func(e *testworkspace.TwoTeams) ids.UUID { return e.Rep3 },
 		},
 		{
 			name: "an importer who may not change the meeting", subject: "Kick-off review", scope: principal.RowScopeOwn,
-			author: func(e *integration.SearchEnv) ids.UUID { return e.Rep1 },
+			author: func(e *testworkspace.TwoTeams) ids.UUID { return e.Rep1 },
 		},
 		{
 			name: "an importer who has left", subject: "Kick-off review", scope: principal.RowScopeAll,
 			changed: `UPDATE app_user SET status = 'deactivated' WHERE id = $1`,
-			author:  func(e *integration.SearchEnv) ids.UUID { return e.Rep1 },
+			author:  func(e *testworkspace.TwoTeams) ids.UUID { return e.Rep1 },
 		},
 		{
 			name: "an importer moved to a read seat", subject: "Kick-off review", scope: principal.RowScopeAll,
 			changed: `UPDATE app_user SET seat_type = 'read' WHERE id = $1`,
-			author:  func(e *integration.SearchEnv) ids.UUID { return e.Rep1 },
+			author:  func(e *testworkspace.TwoTeams) ids.UUID { return e.Rep1 },
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -150,7 +150,7 @@ func TestTheImportedCopiesTaskFoldsOnlyTheAuthorsCalendarCopy(t *testing.T) {
 			e := env.e
 			ensureGuestContact(t, e, guestKnown)
 			grantImporterRole(t, e, e.Rep3, tc.scope)
-			own, err := contacts.NewStore(e.DB()).CreateContact(declaredImporterCtx(e, e.Rep3, tc.scope),
+			own, err := contacts.NewStore(e.DB()).CreateContact(declaredImporterCtx(e.Rep3, tc.scope),
 				contacts.CreateContactInput{FullName: "Importer's own contact", Source: "manual"})
 			if err != nil {
 				t.Fatal(err)
@@ -194,7 +194,7 @@ func TestTheImportedCopiesTaskKeepsTheCalendarMeetingsProject(t *testing.T) {
 	e := env.e
 	ensureGuestContact(t, e, guestKnown)
 	grantImporterRole(t, e, e.Rep3, principal.RowScopeAll)
-	own, err := contacts.NewStore(e.DB()).CreateContact(declaredImporterCtx(e, e.Rep3, principal.RowScopeAll),
+	own, err := contacts.NewStore(e.DB()).CreateContact(declaredImporterCtx(e.Rep3, principal.RowScopeAll),
 		contacts.CreateContactInput{FullName: "Importer's own contact", Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
@@ -226,7 +226,7 @@ func TestTheImportedCopiesTaskKeepsTheCalendarMeetingsProject(t *testing.T) {
 }
 
 // runImportedCopiesTask runs the task twice, so a replay is covered too.
-func runImportedCopiesTask(t *testing.T, e *integration.SearchEnv) {
+func runImportedCopiesTask(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	task := activities.ImportedMeetingCopiesDataTask(activities.NewStore(e.DB()), func(ctx context.Context, tx pgx.Tx, user ids.UUID) (principal.Principal, bool, error) {
 		return identity.MemberPrincipalTx(ctx, tx, identity.RbacObjects{}, user)
@@ -237,7 +237,7 @@ func runImportedCopiesTask(t *testing.T, e *integration.SearchEnv) {
 	}
 }
 
-func fileUnderNewProject(t *testing.T, e *integration.SearchEnv, meeting ids.UUID, key string) ids.UUID {
+func fileUnderNewProject(t *testing.T, e *testworkspace.TwoTeams, meeting ids.UUID, key string) ids.UUID {
 	t.Helper()
 	project := ids.NewV7()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
@@ -255,7 +255,7 @@ func fileUnderNewProject(t *testing.T, e *integration.SearchEnv, meeting ids.UUI
 	return project
 }
 
-func projectOf(t *testing.T, e *integration.SearchEnv, meeting ids.UUID) ids.UUID {
+func projectOf(t *testing.T, e *testworkspace.TwoTeams, meeting ids.UUID) ids.UUID {
 	t.Helper()
 	var project ids.UUID
 	if err := e.Owner.QueryRow(context.Background(),
@@ -267,7 +267,7 @@ func projectOf(t *testing.T, e *integration.SearchEnv, meeting ids.UUID) ids.UUI
 
 // grantImporterRole gives the importing seat a stored role, because the task
 // reads the importer's grants from the database and not from the import's context.
-func grantImporterRole(t *testing.T, e *integration.SearchEnv, seat ids.UUID, scope principal.RowScope) {
+func grantImporterRole(t *testing.T, e *testworkspace.TwoTeams, seat ids.UUID, scope principal.RowScope) {
 	t.Helper()
 	err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `
@@ -285,7 +285,7 @@ func grantImporterRole(t *testing.T, e *integration.SearchEnv, seat ids.UUID, sc
 	}
 }
 
-func contactLinksOn(t *testing.T, e *integration.SearchEnv, meeting ids.UUID, contact ids.ContactID) int {
+func contactLinksOn(t *testing.T, e *testworkspace.TwoTeams, meeting ids.UUID, contact ids.ContactID) int {
 	t.Helper()
 	var n int
 	if err := e.Owner.QueryRow(context.Background(),
@@ -295,7 +295,7 @@ func contactLinksOn(t *testing.T, e *integration.SearchEnv, meeting ids.UUID, co
 	return n
 }
 
-func onlyCalendarMeeting(t *testing.T, e *integration.SearchEnv) ids.UUID {
+func onlyCalendarMeeting(t *testing.T, e *testworkspace.TwoTeams) ids.UUID {
 	t.Helper()
 	var id ids.UUID
 	if err := e.Owner.QueryRow(context.Background(),
@@ -308,7 +308,7 @@ func onlyCalendarMeeting(t *testing.T, e *integration.SearchEnv) ids.UUID {
 // importAuthoredMeeting files a meeting through the declared importer's door
 // as Rep3, naming author as the seat who wrote it in the source system.
 func importAuthoredMeeting(
-	t *testing.T, e *integration.SearchEnv, contact ids.ContactID, author ids.UUID, uid string, start time.Time,
+	t *testing.T, e *testworkspace.TwoTeams, contact ids.ContactID, author ids.UUID, uid string, start time.Time,
 ) ids.UUID {
 	t.Helper()
 	return importTitledMeeting(t, e, principal.RowScopeAll, contact, author, uid, "Kick-off review", start)
@@ -317,7 +317,7 @@ func importAuthoredMeeting(
 // importTitledMeeting is importAuthoredMeeting under subject. An empty uid
 // states no calendar identity.
 func importTitledMeeting(
-	t *testing.T, e *integration.SearchEnv, scope principal.RowScope,
+	t *testing.T, e *testworkspace.TwoTeams, scope principal.RowScope,
 	contact ids.ContactID, author ids.UUID, uid, subject string, start time.Time,
 ) ids.UUID {
 	t.Helper()
@@ -344,14 +344,14 @@ func importTitledMeeting(
 	if err != nil {
 		t.Fatalf("mapping the import: %v", err)
 	}
-	created, _, err := activities.NewStore(e.DB()).LogActivity(declaredImporterCtx(e, e.Rep3, scope), in)
+	created, _, err := activities.NewStore(e.DB()).LogActivity(declaredImporterCtx(e.Rep3, scope), in)
 	if err != nil {
 		t.Fatalf("importing the meeting: %v", err)
 	}
 	return ids.UUID(created.Id)
 }
 
-func declaredImporterCtx(e *integration.SearchEnv, seat ids.UUID, scope principal.RowScope) context.Context {
+func declaredImporterCtx(seat ids.UUID, scope principal.RowScope) context.Context {
 	ctx := context.Background()
 	ctx = principal.WithCorrelationID(ctx, ids.NewV7())
 	return principal.WithActor(ctx, principal.Principal{

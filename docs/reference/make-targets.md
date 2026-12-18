@@ -105,7 +105,7 @@ These target names are a stable interface: external tooling and its UAT guides c
 - **Trace.** Every candidate+judge request/response (the `ai_call_payload` shape, post-stripper) is written to a gitignored `.tmp/aicert/*.jsonl`, and the path is printed. On by default (`TRACE=<dir>` to relocate, `TRACE=` to disable).
 - **Retries.** A run the router failed on every bound tier is re-driven (3 attempts, `2s` then `8s`), never for an exhausted account or a failed validator. A candidate that breaks off its answer on every attempt is scored an invalid run instead of stopping the task.
 - **Resume.** Every scored run is journaled to `.tmp/aicert/resume/`, so a restart replays it instead of paying again. A replay needs the same bindings, profile, corpus and scenario stamp, within six hours, one run per directory. The code that runs now grades the journaled answers again, so a rebuild still replays. On by default (`RESUME=<dir>` to relocate, `RESUME=` to measure everything fresh).
-- A model whose record is already current is skipped unless `STALE_ONLY=0`.
+- A model whose record is already current is skipped unless `STALE_ONLY=0`. **Thinking level:** `THINKING=minimal|low|medium|high` sends each task at that level, the way an admin's per-task override (`ai.task_overrides`) does. No binding names it, so its records go to `.tmp/aicert/thinking-<level>/` and never to the committed records. It needs `RESUME=` and `STALE_ONLY=0`, because both key a run by its binding. A Gemini model older than Gemini 3 takes no level (`geminiTakesThinkingLevel`), so its run measures the model's default while the record still names the level.
 
 ### `e2e-ai-report`
 

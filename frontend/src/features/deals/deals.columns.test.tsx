@@ -5,9 +5,9 @@
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ListTable } from "../../design-system/listtable";
+import { ListTable, PendingCell } from "../../design-system/listtable";
 import { LocaleProvider, type Translator, translate, useT } from "../../i18n";
 import { en } from "../../i18n/en";
 import { companyNamesAnswer } from "../../testing/companynames.testkit";
@@ -15,14 +15,13 @@ import { phoneRowOf, stubWindowWidth } from "../../testing/phonerow.testkit";
 import type { Deal } from "./deals";
 import { dealColumns } from "./deals.columns";
 
-function columnOf(key: string) {
+// `stagesLoading` builds the table before the pipeline's stages have arrived.
+function columnOf(key: string, stagesLoading = false) {
   const t: Translator = (each: string) => each;
-  const column = dealColumns(
-    t,
-    "en",
-    "UTC",
-    new Map([["s1", "Proposal"]]),
-  ).find((candidate) => candidate.key === key);
+  const stageName = stagesLoading ? undefined : new Map([["s1", "Proposal"]]);
+  const column = dealColumns(t, "en", "UTC", stageName).find(
+    (candidate) => candidate.key === key,
+  );
   if (!column) {
     throw new Error(`the deals table has no ${key} column`);
   }
@@ -146,7 +145,7 @@ describe("the deals table value column", () => {
         amount_minor: null,
         masked_fields: ["amount_minor"],
       }),
-    ).toBe("••••");
+    ).toBe(en["state.withheld"]);
   });
 });
 
@@ -237,7 +236,9 @@ describe("a deal's row on a phone", () => {
     expect(row.caption).toEqual(["2 Mar 2026", en["deals.lastSignalNone"]]);
   });
 
-  it("keeps a withheld amount and company as withheld, not as missing", async () => {
+  // A phone row has no column for a mark to hold, so a withheld value leaves
+  // it as a missing one does.
+  it("leaves out a withheld amount and company", async () => {
     stubWindowWidth(390);
     renderTable([
       {
@@ -248,20 +249,19 @@ describe("a deal's row on a phone", () => {
       },
     ]);
     const row = await phoneRowOf("Fleet retrofit");
-    expect(row.end).toEqual(["••••"]);
+    expect(row.end).toEqual([]);
     expect(row.caption).toEqual([
-      "••••",
       "Proposal",
       "2 Mar 2026",
       en["deals.lastSignalNone"],
     ]);
   });
 
-  it("keeps an amount whose currency alone is withheld as withheld", async () => {
+  it("leaves out an amount whose currency alone is withheld", async () => {
     stubWindowWidth(390);
     renderTable([{ ...deal, currency: null, masked_fields: ["currency"] }]);
     const row = await phoneRowOf("Fleet retrofit");
-    expect(row.end).toEqual(["••••"]);
+    expect(row.end).toEqual([]);
   });
 });
 
@@ -305,7 +305,17 @@ describe("the deals table's warnings", () => {
     ).toBe(en["deals.lastSignalNone"]);
   });
 
-  it("draws no dash for a stage whose name has not loaded, since every deal has one", () => {
-    expect(columnOf("stage").cell({ ...open, stage_id: "s-later" })).toBe("");
+  it("waits on a stage name still loading, since every deal has a stage", () => {
+    const cell = columnOf("stage", true).cell({
+      ...open,
+      stage_id: "s-later",
+    });
+    expect(isValidElement(cell) && cell.type === PendingCell).toBe(true);
+  });
+
+  it("leaves a stage its loaded pipeline does not name to the table", () => {
+    expect(
+      columnOf("stage").cell({ ...open, stage_id: "s-later" }),
+    ).toBeUndefined();
   });
 });

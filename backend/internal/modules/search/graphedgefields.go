@@ -111,6 +111,7 @@ var updatedFieldWrites = map[string][]string{
 	"occurred_at":                   {"occurred_at"},
 	"occurred_precision":            {"occurred_precision"},
 	"outbound_attested":             {colDirection, "counterparty_email"},
+	"participants_changed":          {participantRows},
 	"project_filing_undone":         {"retention_class"},
 	"relinked":                      {participantRows},
 	"remind_at":                     {colRemindAt},

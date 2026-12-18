@@ -451,7 +451,10 @@ describe("ProductsAdmin", () => {
       within(await screen.findByRole("row", { name: new RegExp(name) }));
     const oneOff = await row("Consulting Day");
     expect(oneOff.getByText("One-time")).toBeTruthy();
-    expect(oneOff.queryByText("Active")).toBeNull();
+    // Active is said in quiet words, never as a badge or the empty dash.
+    const active = oneOff.getByText(englishCopy["product.active"]);
+    expect(active.closest(".badge")).toBeNull();
+    expect(oneOff.queryByText(englishCopy["field.unset"])).toBeNull();
     const plan = await row("Support Plan");
     expect(plan.getByText("€99.00")).toBeTruthy();
     expect(plan.getByText("per month")).toBeTruthy();

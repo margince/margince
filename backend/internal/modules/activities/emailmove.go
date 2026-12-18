@@ -55,10 +55,7 @@ func EmailStatesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf
 	if err != nil {
 		return nil, err
 	}
-	in, err := moveInputsGatedBy(ctx, tx, arg, asOf, InGatedSetSQL(emailStateReadable, "later"))
-	if err != nil {
-		return nil, err
-	}
+	in := moveInputsGatedBy(ctx, arg, asOf, InGatedSetSQL(emailStateReadable, "later"))
 	sendAgain, err := canSendAgainSQL(ctx, arg)
 	if err != nil {
 		return nil, err
@@ -124,7 +121,7 @@ SELECT a.id, coalesce(delivery.status, ''), delivery.reason,
 // A request we replied to (ourReplySQL) reads none too, so the badge says
 // what the deal card says. The request itself stays open.
 func moveSQL(in moveBinding, kinds string) string {
-	return `CASE WHEN coalesce(` + owedSQL(in.asOf, in.ownDomains, neverRelaxed, neverRelaxed, neverRelaxed) + ` AND ` +
+	return `CASE WHEN coalesce(` + owedSQL(in.asOf, neverRelaxed, neverRelaxed, neverRelaxed) + ` AND ` +
 		withinWaitingHorizonSQL(in.asOf, in.horizon) + `
      AND NOT EXISTS (` + ourReplySQL(in.asOf, "false", "false") + `), false)
    THEN '` + string(crmcontracts.EmailSummaryMoveNeedsReply) + `'
@@ -135,7 +132,7 @@ func moveSQL(in moveBinding, kinds string) string {
 
 // moveBinding is what moveSQL reads, already bound as parameters.
 type moveBinding struct {
-	asOf, ownDomains, sentByReader, laterContent, horizon string
+	asOf, sentByReader, laterContent, horizon string
 	// replyByReader is sentByReaderSQL over the reply row ourReplySQL reads.
 	replyByReader string
 }
@@ -144,44 +141,36 @@ type moveBinding struct {
 // the seat stamp counts as the reader's. Their hand-typed addresses live with
 // capture, which a page read cannot reach. Such a mail reads none, never
 // theirs. The horizon is the stored measurement the queue reads, clamped to its
-// ceiling. The own-domain list is the one the Worklist tests senders against.
-func moveInputs(ctx context.Context, tx pgx.Tx, arg func(any) int, asOf time.Time) (moveBinding, error) {
+// ceiling.
+func moveInputs(ctx context.Context, arg func(any) int, asOf time.Time) (moveBinding, error) {
 	laterContent, err := auth.ActivityContentClause(ctx, "later", arg)
 	if err != nil {
 		return moveBinding{}, err
 	}
-	return moveInputsGatedBy(ctx, tx, arg, asOf, laterContent)
+	return moveInputsGatedBy(ctx, arg, asOf, laterContent), nil
 }
 
 // moveInputsGatedBy is moveInputs for a statement that gates the later mail
 // itself, through laterContent over the alias later.
-func moveInputsGatedBy(ctx context.Context, tx pgx.Tx, arg func(any) int, asOf time.Time, laterContent string) (moveBinding, error) {
-	ownDomains, err := bindColleagueDomains(ctx, tx, arg)
-	if err != nil {
-		return moveBinding{}, err
-	}
+func moveInputsGatedBy(ctx context.Context, arg func(any) int, asOf time.Time, laterContent string) moveBinding {
 	reader, addresses := fmt.Sprintf("$%d", arg(readerOrNobody(ctx))), fmt.Sprintf("$%d", arg([]string{}))
 	return moveBinding{
 		asOf:          fmt.Sprintf("$%d::timestamptz", arg(asOf)),
-		ownDomains:    ownDomains,
 		sentByReader:  sentByReaderSQL(reader, addresses),
 		replyByReader: sentByReaderOn("reply_row", reader, addresses),
 		laterContent:  laterContent,
 		horizon:       storekit.WaitingHorizonSQL(asOf, arg),
-	}, nil
+	}
 }
 
 // MailMoveColumnSQL is the History badge's move on the activity under alias a
 // as a column. readable names the set MailThreadReadableSQL renders over a's
 // candidates. It is NULL when the row is not a mail the reader may read, since
 // the move is judged from the mail's content.
-func MailMoveColumnSQL(ctx context.Context, tx pgx.Tx, arg func(any) int, asOf time.Time, readable string) (string, error) {
-	in, err := moveInputsGatedBy(ctx, tx, arg, asOf, InGatedSetSQL(readable, "later"))
-	if err != nil {
-		return "", err
-	}
+func MailMoveColumnSQL(ctx context.Context, arg func(any) int, asOf time.Time, readable string) string {
+	in := moveInputsGatedBy(ctx, arg, asOf, InGatedSetSQL(readable, "later"))
 	return `CASE WHEN a.kind = 'email' AND a.restricted_at IS NULL AND ` + InGatedSetSQL(readable, "a") + ` THEN ` +
-		moveSQL(in, mailKinds) + ` END`, nil
+		moveSQL(in, mailKinds) + ` END`
 }
 
 // MailThreadReadableSQL renders the ids the reader may read among the
@@ -240,10 +229,7 @@ func MailMovesFor(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID, asOf t
 	if err != nil {
 		return nil, err
 	}
-	in, err := moveInputsGatedBy(ctx, tx, arg, asOf, InGatedSetSQL(mailMoveReadable, "later"))
-	if err != nil {
-		return nil, err
-	}
+	in := moveInputsGatedBy(ctx, arg, asOf, InGatedSetSQL(mailMoveReadable, "later"))
 	rows, err := tx.Query(ctx, `WITH `+mailMoveCandidates+` AS MATERIALIZED (
   SELECT a.id, a.thread_key, a.kind, a.channel_provider FROM activity a
    WHERE a.id = ANY(`+fmt.Sprintf("$%d", wanted)+`) AND a.kind = 'email' AND a.restricted_at IS NULL),

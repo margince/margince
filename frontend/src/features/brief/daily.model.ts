@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { Locale, Translator } from "../../i18n";
+import { formatNumber } from "../../format/format";
+import type { Locale, PluralTranslator, Translator } from "../../i18n";
 import { looksLikeEmail } from "../../lib/emailshape";
 import { actionText, dealSentence } from "../../lib/homedealrow";
 import type { HomeDealRow, HomeDeals } from "../../lib/homedeals";
@@ -9,7 +10,12 @@ import { subjectByMargince } from "../../lib/systemdisplay";
 import { isUuid } from "../../lib/uuid";
 import { itemTitle } from "../../lib/worklistcopy";
 import { everySourceAnswered } from "./home.model";
-import { type QueueEntry, reviewKey } from "./home.queue";
+import {
+  activeDecisions,
+  housekeeping,
+  type QueueEntry,
+  reviewKey,
+} from "./home.queue";
 import { type HomeLeadRow, leadActionKind, leadSentence } from "./homeleadrow";
 
 /** How many keys a Focus round begins with. */
@@ -49,7 +55,8 @@ export type Recommendation = Readonly<{
  * answer a later refresh could not replace.
  */
 export type DailyAdvice =
-  | Readonly<{ state: "none" | "pending" | "unavailable" }>
+  | Readonly<{ state: "none" | "unavailable" }>
+  | Readonly<{ state: "pending"; next?: QueueEntry }>
   | Readonly<{
       state: "reviewed";
       first?: Recommendation;
@@ -76,7 +83,10 @@ function targetOf(
   id: string,
   obligation: string,
 ) {
-  const entry = queue.find((candidate) => reviewKey(candidate) === obligation);
+  const entry = queue.find(
+    (candidate) =>
+      candidate.key === obligation || reviewKey(candidate) === obligation,
+  );
   const item = data.other_work.find(
     (row) =>
       row.id === id &&
@@ -102,7 +112,7 @@ export function recommendations(
   queue: readonly QueueEntry[],
 ): Recommendation[] {
   const seen = new Set<string>();
-  return review.decisions.flatMap((decision) => {
+  return activeDecisions(review).flatMap((decision) => {
     const { obligation, action } = decision;
     const why = decision.why.trim();
     if ((action !== "act" && action !== "check") || !why) return [];
@@ -111,7 +121,9 @@ export function recommendations(
       : parseObligation(obligation);
     const target =
       named && targetOf(data, queue, named.kind, named.id, obligation);
-    if (!named || !target) return [];
+    if (!named || !target || (target.entry && seen.has(target.entry.key)))
+      return [];
+    if (target.entry) seen.add(target.entry.key);
     seen.add(obligation);
     return [
       {
@@ -151,7 +163,12 @@ function adviceOf(
 ): DailyAdvice {
   if (review.coverage === "unavailable") return { state: "unavailable" };
   if (review.coverage === "pending" && !review.as_of)
-    return { state: "pending" };
+    return {
+      state: "pending",
+      next: queue.find(
+        (e) => e.kind !== "other" || e.item.urgent || !housekeeping(e.item),
+      ),
+    };
   const active = recommendations(data, review, queue);
   const first = active.find((rec) => rec.obligation === review.first);
   return {
@@ -175,14 +192,24 @@ export function dailyFront(
   const review = data?.review;
   const advice: DailyAdvice =
     !data || !review ? { state: "none" } : adviceOf(data, review, queue, stale);
-  const recommended =
-    advice.state === "reviewed" && data && review
-      ? recommendations(data, review, queue).flatMap((rec) =>
-          rec.entry ? [rec.entry.key] : [],
-        )
-      : [];
-  const round = [...new Set([...recommended, ...queue.map((e) => e.key)])];
-  return { advice, round: round.slice(0, ROUND_ROWS) };
+  const picked = new Set(
+    advice.state === "reviewed"
+      ? [advice.first, ...advice.upNext].map((rec) => rec?.entry?.key)
+      : [],
+  );
+  return {
+    advice,
+    round: queue
+      .filter(
+        (e) =>
+          e.kind !== "other" ||
+          e.item.urgent ||
+          picked.has(e.key) ||
+          !housekeeping(e.item),
+      )
+      .slice(0, ROUND_ROWS)
+      .map((entry) => entry.key),
+  };
 }
 
 /** The reader's own deals and the deals at accounts the reader owns, each in Home's order. */
@@ -216,7 +243,9 @@ export function entryHeadline(
     const { deal } = entry;
     const kind = deal.action?.kind;
     const asked =
-      kind === "call" || kind === "email" ? actionText(deal, t) : undefined;
+      entry.reviewAction !== "check" && (kind === "call" || kind === "email")
+        ? actionText(deal, t)
+        : undefined;
     return asked
       ? { text: asked, voice: true }
       : { text: deal.name, voice: false };
@@ -266,8 +295,24 @@ export function dealSaid(row: HomeDealRow, t: Translator): Said | undefined {
   return { text, voice: !!row.sentence.text && !row.source.email_excerpt };
 }
 
-// Only a complete, fresh read can confirm a clear day.
+/** Advice that leaves nothing to say: no review, or a whole, current one with no recommendation. */
+function adviceIsQuiet(advice: DailyAdvice): boolean {
+  if (advice.state === "none") return true;
+  return (
+    advice.state === "reviewed" &&
+    !advice.first &&
+    advice.upNext.length === 0 &&
+    !advice.previous &&
+    !advice.partial
+  );
+}
 
+/**
+ * A day with nothing in it. Every source answered on a fresh read and the
+ * advice is quiet. The Worklist, later work, calendar, deals and leads are
+ * empty, and so are recent milestones and system issues. Only then may the
+ * front page say the day is clear. Finance is read apart and never holds it.
+ */
 export function isClearDay(
   data: HomeDeals | undefined,
   front: DailyFront,
@@ -276,17 +321,15 @@ export function isClearDay(
 ): boolean {
   if (!data || stale || work > 0 || !everySourceAnswered(data.sections))
     return false;
-  const { advice } = front;
-  const { leads } = data;
+  const { leads, system } = data;
   return (
-    (advice.state === "none" ||
-      (advice.state === "reviewed" &&
-        !advice.first &&
-        !advice.partial &&
-        advice.upNext.length === 0)) &&
+    adviceIsQuiet(front.advice) &&
     data.other_work.length === 0 &&
+    data.sections.other_work.empty_reason !== "work_outside_today" &&
+    (data.progress?.length ?? 0) === 0 &&
+    system.issues.length === 0 &&
     !data.counts.system_issues &&
-    !data.progress?.length &&
+    system.state.state === "loaded" &&
     data.meetings.length === 0 &&
     data.deals.length === 0 &&
     leads.rows.length === 0 &&
@@ -294,4 +337,30 @@ export function isClearDay(
     (leads.waiting?.length ?? 0) === 0 &&
     (leads.dormant_count ?? 0) === 0
   );
+}
+
+/** The quiet lead's title: why nothing is marked first, in the order that matters. */
+export function quietWords(
+  t: Translator,
+  plural: PluralTranslator,
+  locale: Locale,
+  data: HomeDeals | undefined,
+  advice: DailyAdvice,
+  stale: boolean,
+): string {
+  if (stale || !data || !everySourceAnswered(data.sections))
+    return t("home.sentence.unread");
+  if (advice.state === "pending")
+    return advice.next
+      ? entryHeadline(advice.next, t, locale).text
+      : t("homeReview.pending");
+  if (advice.state === "unavailable") return t("homeReview.unavailable");
+  const unassessed = data.deals.filter((row) => row.assessment_pending).length;
+  if (unassessed > 0)
+    return plural("daily.priority.unassessed", unassessed, {
+      count: formatNumber(unassessed, locale),
+    });
+  const bounced = data.deals.find((row) => row.source.delivery_issue);
+  if (bounced) return t("daily.priority.undelivered", { name: bounced.name });
+  return t("daily.priority.quiet");
 }

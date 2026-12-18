@@ -291,6 +291,7 @@ func TestHomeLeadsKeepALeadWhoIsOnlyAStakeholderOfADeal(t *testing.T) {
 	if _, err := w.owner.Exec(context.Background(), `UPDATE lead SET email = $2 WHERE id = $1`, lead, address); err != nil {
 		t.Fatal(err)
 	}
+	w.e.WsExec(t, `UPDATE activity SET counterparty_email=$2 WHERE id IN (SELECT activity_id FROM activity_link WHERE lead_id=$1)`, lead, address)
 	// The deal row shows no contact here, so the lead is not "under the deal".
 	sameNames(t, leadNames(w.home(w.seller(w.e.Rep1)).Leads.Rows), "Stakeholder lead")
 }

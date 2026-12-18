@@ -500,6 +500,25 @@ test.describe("§3.8: 390px mobile", () => {
       expect(targets.queue.small).toEqual([]);
       expect(targets.main.counted).toBeGreaterThan(0);
       expect(targets.main.small).toEqual([]);
+
+      // The deal name must not become the box its row cover sizes against.
+      // Otherwise a thumb on the rest of the row opens nothing.
+      const covers = await page.evaluate(() =>
+        Array.from(
+          document.querySelectorAll(".daily-deal-name :is(a, button)"),
+        ).map((name) => ({
+          name: (name.textContent ?? "").trim(),
+          cover: Math.round(
+            Number.parseFloat(getComputedStyle(name, "::after").height),
+          ),
+          row: Math.round(
+            name.closest(".daily-deal")?.getBoundingClientRect().height ?? 0,
+          ),
+        })),
+      );
+      expect(covers.length).toBeGreaterThan(0);
+      // The row's top hairline sits outside the box the cover fills.
+      expect(covers.filter(({ cover, row }) => row - cover > 1)).toEqual([]);
     });
   });
 
@@ -924,4 +943,58 @@ test("AC-filters-and-views-6: a new condition names no field, and each picker it
   await expect(
     page.getByRole("button", { name: de["filters.changeRecord"] }),
   ).toBeFocused();
+});
+
+test("AC-meetings-row-menu: a past meeting's verbs wait in a menu named for it, which opens inside 390px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const subject = "Werksbesuch Halle 2";
+  await page.route(/\/v1\/activities\?/, (route) =>
+    route.fulfill({
+      json: listPage([
+        {
+          id: "a-werksbesuch",
+          kind: "meeting",
+          subject,
+          occurred_at: "2026-06-10T08:00:00Z",
+          occurred_precision: "instant",
+          duration_seconds: 3600,
+          meeting_status: "held",
+          meeting_notes: "Pilot startet in Halle 2.",
+          writable: true,
+          is_done: false,
+          offers_email: false,
+          source: "manual",
+          captured_by: "human:u-admin",
+          content_state: "available",
+          links: [{ entity_type: "contact", entity_id: "p-anna" }],
+          version: 1,
+          created_at: "2026-06-10T08:00:00Z",
+          updated_at: "2026-06-10T08:00:00Z",
+        },
+      ]),
+    }),
+  );
+  await page.goto("/#/contacts/p-anna/meetings");
+  await expectShellRendered(page);
+  const menu = page.getByRole("button", {
+    name: de["record.moreActionsFor"].replace("{subject}", subject),
+  });
+  await expect(menu).toBeVisible();
+  await settleAnimations(page);
+  expect(await pageOverflow(page)).toEqual([]);
+
+  await menu.click();
+  const items = page.locator(`#${await menu.getAttribute("aria-controls")}`);
+  const verb = (key: keyof typeof de) =>
+    items.getByRole("button", { name: de[key], exact: true });
+  await expect(verb("contact.meeting.readBrief")).toBeVisible();
+  await expect(verb("meeting.transcripts")).toBeVisible();
+  await expect(verb("record.edit")).toBeVisible();
+  expect(await pageOverflow(page)).toEqual([]);
+  await expectNoAaViolations(page, "meetings tab, a past meeting's menu open (390px)");
+  await page.keyboard.press("Escape");
+  await expect(verb("record.edit")).toBeHidden();
+  await expect(menu).toBeFocused();
 });

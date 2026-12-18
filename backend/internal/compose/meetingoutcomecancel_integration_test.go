@@ -28,7 +28,7 @@ import (
 )
 
 // Past meeting outcomes remain writable while an invitation owns their timing.
-func TestAMeetingOutcomeRowOffersCancelOnlyWhereTheWriteIsAccepted(t *testing.T) {
+func TestPastMeetingsStayEditableWithoutAnOutcomeReminder(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	now := laneDay.Add(3 * time.Hour)
@@ -78,9 +78,9 @@ func TestAMeetingOutcomeRowOffersCancelOnlyWhereTheWriteIsAccepted(t *testing.T)
 	}
 	offers := cancelOffers(reader, t, e, now)
 	for name, meeting := range meetings {
-		offered, read := offers[meeting]
-		if !read {
-			t.Fatalf("%s: no meeting_outcome row for the meeting", name)
+		_, read := offers[meeting]
+		if read {
+			t.Fatalf("%s: unexpected meeting_outcome row", name)
 		}
 		stamped, err := e.Activities.GetActivity(reader, ids.From[ids.ActivityKind](meeting), storekit.LiveOnly)
 		if err != nil {
@@ -93,15 +93,15 @@ func TestAMeetingOutcomeRowOffersCancelOnlyWhereTheWriteIsAccepted(t *testing.T)
 		if err != nil && !refused {
 			t.Fatalf("%s: cancel: %v", name, err)
 		}
-		if offered == refused {
-			t.Errorf("%s: the row offers cancel = %v while the write is refused = %v", name, offered, refused)
+		if refused {
+			t.Errorf("%s: past meeting refused cancellation", name)
 		}
 		wantManaged := meeting == confirmed || meeting == shared
 		if managed := stamped.CalendarManaged != nil && *stamped.CalendarManaged; managed != wantManaged {
 			t.Errorf("%s: calendar_managed = %v, want %v", name, managed, wantManaged)
 		}
-		if !offered || err != nil {
-			t.Errorf("%s: past cancellation offered=%v, error=%v", name, offered, err)
+		if err != nil {
+			t.Errorf("%s: past cancellation error=%v", name, err)
 		}
 	}
 	held := inviting.invite(t, customer("Held guest"), monday(16))
@@ -127,7 +127,7 @@ func assertAHeldInvitedMeetingMovedAheadIsCalendarManaged(reader context.Context
 
 // A reader who may not change the meeting is offered no verb on its outcome
 // row, and the row says why.
-func TestAMeetingOutcomeRowForAReadSeatOffersNoVerb(t *testing.T) {
+func TestReadSeatHasNoOutcomeReminder(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	now := laneDay.Add(3 * time.Hour)
@@ -153,15 +153,8 @@ func TestAMeetingOutcomeRowForAReadSeatOffersNoVerb(t *testing.T) {
 	i := slices.IndexFunc(page.Queue, func(row crmcontracts.WorklistItem) bool {
 		return row.Source == crmcontracts.WorklistItemSourceMeetingOutcome && row.Id == meeting.Id.String()
 	})
-	if i < 0 {
-		t.Fatal("the read seat has no meeting_outcome row for the meeting")
-	}
-	row := page.Queue[i]
-	if len(row.Actions) != 0 {
-		t.Errorf("the read seat is offered %v, want no verb", row.Actions)
-	}
-	if !slices.ContainsFunc(row.Because, func(why crmcontracts.WorklistReason) bool { return why.Kind == "read_only" }) {
-		t.Errorf("the row gives %v, want a read_only reason", row.Because)
+	if i >= 0 {
+		t.Fatal("past meeting created a reminder")
 	}
 }
 

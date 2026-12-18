@@ -10,15 +10,17 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // olderLead plants a lead as written before the source check.
 func olderLead(t *testing.T, owner *pgx.Conn, source string, system *string) ids.UUID {
 	t.Helper()
-	return integration.SeedBeforeSourceCheck(t, owner, "lead",
+	return testdb.SeedBeforeSourceCheck(t, owner, "lead",
 		`INSERT INTO lead (id, full_name, source, source_system, captured_by)
 		 VALUES ($1, 'Older Lead', $2, $3, 'connector:gmail')`, source, system)
 }
@@ -27,8 +29,8 @@ func olderLead(t *testing.T, owner *pgx.Conn, source string, system *string) ids
 // source_system is its replay key, so the task neither fills nor replaces it.
 func TestTheTaskMovesOlderLeadsOntoAChannel(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
-	owner := integration.OwnerConn(t)
+	e := recordfixture.Setup(t)
+	owner := testworkspace.OwnerConn(t)
 	csv, form, site := "mirror:csv:bundle", "web_form", "siteread"
 	rows := []struct {
 		source string
@@ -76,9 +78,9 @@ func TestTheTaskMovesOlderLeadsOntoAChannel(t *testing.T) {
 // before the task goes through and moves the lead onto its channel.
 func TestAnEditBeforeTheTaskMovesAnOlderLeadOntoItsChannel(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	form := "web_form"
-	older := olderLead(t, integration.OwnerConn(t), "web_form", &form)
+	older := olderLead(t, testworkspace.OwnerConn(t), "web_form", &form)
 	name := "Renamed Lead"
 	if _, err := e.Contacts.UpdateLead(e.Admin(), ids.From[ids.LeadKind](older), contacts.UpdateLeadInput{FullName: &name}); err != nil {
 		t.Fatalf("editing an older lead: %v", err)

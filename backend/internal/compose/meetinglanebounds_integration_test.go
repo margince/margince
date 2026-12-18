@@ -86,25 +86,3 @@ func TestADayExactlyAtThePageLimitLeavesNothingOut(t *testing.T) {
 		t.Fatalf("the lane = %v, full %v; want all three and nothing left out", got, full)
 	}
 }
-
-func TestTheOutcomeLaneReadsTheOldestDebtAtAnyDepth(t *testing.T) {
-	t.Parallel()
-	e := integration.Setup(t)
-	now := laneDay.Add(14 * time.Hour)
-	for back := 1; back <= 20; back++ {
-		bookCustomerMeeting(t, e, fmt.Sprintf("Unanswered %02d", back), now.Add(-time.Duration(back)*12*time.Hour), "")
-	}
-	lane := attentionMeetingsAwaitingOutcome{store: activities.NewStore(InstallationDB(e.Pool))}
-	rows, err := lane.Since(e.Admin(), attention.MeetingWindow{From: now.Truncate(24*time.Hour).AddDate(0, 0, -14), Until: now}, 2, attention.TasksVisible, ids.UUID{})
-	if err != nil {
-		t.Fatalf("reading the outcome lane: %v", err)
-	}
-	got := make([]string, 0, len(rows))
-	for _, row := range rows {
-		got = append(got, row.Subject)
-	}
-	want := []string{"Unanswered 20", "Unanswered 19"}
-	if fmt.Sprint(got) != fmt.Sprint(want) {
-		t.Fatalf("the lane = %v, want the two oldest %v", got, want)
-	}
-}

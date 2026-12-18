@@ -110,3 +110,98 @@ it("shows why a contact is non-sales and distinguishes a lead with no saved asse
     en["daily.leads.unassessed"],
   );
 });
+
+it("keeps the quiet summary when the only lead is outside sales", async () => {
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 1,
+          entries: [
+            {
+              id: "a",
+              name: "Guest host",
+              score: 50,
+              assessment_status: "review",
+              lead_intent: "non_sales",
+              assessment_reason: "An invitation to speak.",
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  expect(await screen.findByText(/Outside sales: 1/)).toBeTruthy();
+  expect(screen.queryByText("Guest host")).toBeNull();
+  expect(screen.queryByText("Old import")).toBeNull();
+  expect(
+    screen.getByRole("button", { name: en["daily.leads.seeAll"] }),
+  ).toBeTruthy();
+});
+
+it("summarizes quiet leads without featuring non-buyers or inventing assessments", async () => {
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        folded: {
+          count: 3,
+          entries: [
+            {
+              id: "a",
+              name: "Guest host",
+              score: 50,
+              assessment_status: "review",
+              lead_intent: "non_sales",
+              assessment_reason: "An invitation to speak.",
+            },
+            {
+              id: "b",
+              name: "Old import",
+              score: 25,
+              assessment_status: "review",
+            },
+            {
+              id: "c",
+              preview: true,
+              name: "Recent enquiry",
+              score: 15,
+              assessment_status: "review",
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  expect(
+    await screen.findByText(/Without assessment: 2 · Outside sales: 1/),
+  ).toBeTruthy();
+  expect(screen.queryByText("Guest host")).toBeNull();
+  expect(screen.queryByText("Old import")).toBeNull();
+  expect(screen.getByRole("link", { name: /Recent enquiry/ })).toBeTruthy();
+  expect(screen.getByText(en["daily.leads.unassessed"])).toBeTruthy();
+});
+
+it.each([
+  ["connected", true, null],
+  ["not_connected", false, en["daily.week.notConnected"]],
+  ["unreadable", false, en["daily.week.unread"]],
+] as const)(
+  "calls a clear day's calendar clear only when it is connected (%s)",
+  async (calendar, clear, notice) => {
+    stubApi({
+      "GET /home/deals": () => jsonResponse(homeDeals()),
+      "GET /activities": () =>
+        jsonResponse({ data: [], page: { has_more: false }, calendar }),
+    });
+    renderHome();
+    await screen.findByRole("heading", { name: en["daily.clear.title"] });
+    const note = document.querySelector(".daily-clear-note");
+    if (notice) expect(await screen.findByText(notice)).toBeTruthy();
+    else await screen.findByText(new RegExp(en["daily.clear.calendar"]));
+    expect(note?.textContent?.includes(en["daily.clear.calendar"])).toBe(clear);
+  },
+);

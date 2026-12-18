@@ -23,7 +23,7 @@ func dueByEndOfDay(due *time.Time, now time.Time, loc *time.Location) bool {
 // timedSellerTask says whether an obligation is the seller's own task or
 // follow-up with a time of day. Such an item waits for its instant.
 func timedSellerTask(hasTime bool, owner Owner, kind SourceKind) bool {
-	return hasTime && owner == OwnerSeller && (kind == SourceTask || kind == SourceFollowUp)
+	return hasTime && owner == OwnerSeller && kind == SourceTask
 }
 
 // actsNow is the rule that puts an obligation in Act now. A timed seller task
@@ -52,6 +52,14 @@ func DecodeStored(raw json.RawMessage) (Stored, error) {
 	var doc Stored
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		return Stored{}, fmt.Errorf("read a stored standing: %w", err)
+	}
+	// A standing can outlive the rule that assumed every meeting owed mail.
+	if doc.Source.Kind == SourceFollowUp {
+		doc.State, doc.Owner, doc.Source = StateWaiting, OwnerBuyer, storedRef{Kind: SourceNone}
+		doc.Move, doc.DueAt, doc.EventAt, doc.DueHasTime = nil, nil, nil, false
+	}
+	if doc.Pending != nil && doc.Pending.Source.Kind == SourceFollowUp {
+		doc.Pending = nil
 	}
 	return doc, nil
 }

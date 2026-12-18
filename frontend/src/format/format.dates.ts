@@ -233,12 +233,14 @@ export function formatDayMonth(
 
 // Not `formatDayMonth` on a card: a bare "4 Mar" is ambiguous once the date is
 // outside `now`'s year. `now` is the caller's, so the formatter stays pure.
+// `weekday` puts the short weekday first, in the order each locale writes it.
 // A fixed numeric date format has no short form, so it always writes the year.
 export function formatDayMonthNearYear(
   utcIso: string,
   locale: Locale,
   zone: string,
   now: Date,
+  weekday = false,
 ): string {
   if (dateTimePreferences().dateFormat !== "locale")
     return formatDate(utcIso, locale, zone);
@@ -247,6 +249,7 @@ export function formatDayMonthNearYear(
   const yearIn = (at: Date) => calendarDay(at, zone).slice(0, 4);
   return dateTimeFormat(locale, {
     timeZone: zone,
+    ...(weekday ? { weekday: "short" } : {}),
     day: "numeric",
     month: "short",
     ...(yearIn(day) === yearIn(now) ? {} : { year: "numeric" }),

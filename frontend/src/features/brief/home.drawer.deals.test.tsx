@@ -177,10 +177,27 @@ it("keeps an open Add task form and its draft while the open tasks are read agai
   ].map((route) => [route, () => jsonResponse(emptyPage)]);
   stubApi({
     ...Object.fromEntries(formReads),
-    "GET /home/deals": () => jsonResponse(homeDeals([dealRow("w", "waiting")])),
+    "GET /home/deals": () =>
+      jsonResponse(
+        homeDeals([
+          dealRow("w", "waiting", {
+            sentence: {
+              made_at: "2026-08-31T05:00:00Z",
+              made_by: "model",
+              text: "Check the scope with Pat\nConfirm the revised start date.",
+            },
+          }),
+        ]),
+      ),
     "GET /me": () =>
       jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),
-    "GET /activities": () => {
+    "GET /activities": (_, params) => {
+      if (params.get("my_meetings"))
+        return jsonResponse({
+          data: [],
+          page: { has_more: false },
+          calendar: "connected",
+        });
       reads += 1;
       const page = jsonResponse({ data: [], page: { has_more: false } });
       if (reads === 1) return page;
@@ -198,6 +215,8 @@ it("keeps an open Add task form and its draft while the open tasks are read agai
     await screen.findByRole("dialog", { name: en["log.addTask"] }),
   );
   const subject = (await form.findAllByRole("textbox"))[0];
+  expect(form.getByDisplayValue("Check the scope with Pat")).toBeTruthy();
+  expect(form.getByText("Confirm the revised start date.")).toBeTruthy();
   fireEvent.change(subject, { target: { value: "Send the contract" } });
 
   const refetch = client.refetchQueries({
@@ -484,12 +503,10 @@ it.each([0, 2])(
     });
     answer({ ...day, counts: { ...day.counts, new_since_brief: fresh } });
     render(<BriefScreen />);
-    const time = formatTimeOfDay(fresh ? brief : reviewed, "en", browserZone());
+    const time = formatTimeOfDay(reviewed, "en", browserZone());
     const caption = await screen.findByText(/Prepared at/);
     expect(caption.textContent).toContain(time);
-    expect(caption.textContent?.includes("2 updates since then")).toBe(
-      Boolean(fresh),
-    );
+    expect(caption.textContent).not.toContain("updates since then");
     expect(
       screen
         .getByRole("link", { name: en["homeReview.access"] })
@@ -549,8 +566,8 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
         review: {
           coverage: "pending",
           as_of: asOf,
-          first: "deal:" + id,
-          decisions: [{ obligation: "deal:" + id, action: "check", why }],
+          first: `deal:${id}`,
+          decisions: [{ obligation: `deal:${id}`, action: "check", why }],
         },
       },
     ),
@@ -558,13 +575,47 @@ it("keeps a waiting deal visible with the last review and a way to open it", asy
   render(<BriefScreen />);
   const mine = await dealGroup(en["daily.deals.mine"]);
   expect(mine.getByText(why)).toBeTruthy();
-  expect(mine.getByText("Company " + id)).toBeTruthy();
-  // The review's pick leads the front page and opens its deal.
-  expect(
-    screen
-      .getByRole("link", { name: en["deal.openDeal"] })
-      .getAttribute("href"),
-  ).toContain(id);
+  expect(mine.getByText(`Company ${id}`)).toBeTruthy();
   expect(screen.getAllByText(why)).toHaveLength(2);
   expect(screen.getByText(/Last reviewed/)).toBeTruthy();
+  fireEvent.click(
+    screen.getByRole("button", { name: en["daily.check.private"] }),
+  );
+  const drawer = within(await screen.findByRole("dialog"));
+  expect(
+    (
+      await drawer.findByRole("link", { name: en["deal.openDeal"] })
+    ).getAttribute("href"),
+  ).toContain(id);
+});
+
+it("keeps another holder’s task read-only even when the reader may update activities", async () => {
+  const id = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00";
+  window.location.hash = `#/home?queue=1&queue_item=task:${id}`;
+  stubApi({
+    "GET /me": () =>
+      jsonResponse(meFixture({ rowScope: "all", allow: WRITES_RECORDS })),
+    "GET /home/deals": () => jsonResponse(homeDeals([dealRow("w", "waiting")])),
+    [`GET /activities/${id}`]: () =>
+      jsonResponse({
+        id,
+        assignee_id: "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01",
+        kind: "task",
+        subject: "Confirm revised scope",
+        task_type: "reach_out",
+        occurred_at: "2026-09-13T08:00:00Z",
+        version: 1,
+        is_done: false,
+        links: [],
+      }),
+  });
+  render(<BriefScreen />);
+  const drawer = within(await screen.findByRole("dialog"));
+  expect(
+    await drawer.findByRole("heading", { name: "Confirm revised scope" }),
+  ).toBeTruthy();
+  expect(
+    drawer.queryByRole("button", { name: en["tasks.complete"] }),
+  ).toBeNull();
+  expect(drawer.queryByRole("button", { name: /draft email/i })).toBeNull();
 });

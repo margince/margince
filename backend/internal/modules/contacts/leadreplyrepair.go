@@ -10,10 +10,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
-var invalidReplySQL = "((" + relstrength.InboundMessageSQL("a") + " AND NOT " + relstrength.InboundReplySQL("a") + ") OR (a.restricted_at IS NULL AND " + relstrength.GuestInvitationSQL("a") + "))"
+var invalidReplySQL = "(a.restricted_at IS NULL AND NOT " + leadTouchEvidenceSQL("l.lead_id", "a") + ")"
 
 // An older point in the series must never trigger another correction.
 var staleReplyFactorSQL = `SELECT COALESCE((

@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -25,7 +25,7 @@ import (
 // account is a company whose one employee wrote mail two days ago, so the
 // company's clock reads that mail.
 type account struct {
-	e          *integration.Env
+	e          *contactenv.Env
 	company    ids.UUID
 	employment ids.UUID
 	mailAt     time.Time
@@ -33,7 +33,7 @@ type account struct {
 
 func newAccount(t *testing.T) account {
 	t.Helper()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	a := account{e: e, company: e.SeedCompany(t, "Notice Co", nil), mailAt: clocktest.Now(t).Add(-48 * time.Hour).Truncate(time.Second)}
 	contact := e.SeedContact(t, "Nora Notice", nil)
 	contactID, companyID, primary := ids.From[ids.ContactKind](contact), ids.From[ids.CompanyKind](a.company), true

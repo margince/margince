@@ -48,8 +48,7 @@ export function drawerDeals(
   return [...active, ...previews];
 }
 
-/** The queue as the drawer holds it, from Home's own read: opening it asks for nothing. */
-export function useDrawerRead() {
+function useDailyRead() {
   const query = useHomeDeals();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -59,42 +58,49 @@ export function useDrawerRead() {
     () => buildQueue(data, now, locale, zone),
     [data, now, locale, zone],
   );
+  // A cache patch moves dataUpdatedAt, so the age comes from the server's own read time.
+  const staleSince =
+    query.isRefetchError && data ? Date.parse(data.as_of) : undefined;
+  const date = calendarDay(new Date(now), zone);
+  // An earlier round cannot outrank a newly published review on the same day.
+  const publication = data?.review?.revision ?? data?.review?.as_of;
+  const day = publication ? `${date}/${publication}` : date;
+  const start = useRoundStart(day);
+  const stale = staleSince !== undefined;
+  const front = useMemo(
+    () => dailyFront(data, queue, stale),
+    [data, queue, stale],
+  );
+  const complete = !!data && !stale && everySourceAnswered(data.sections);
+  return {
+    data,
+    queue,
+    now,
+    staleSince,
+    round: focusRound(start, front.round, queue, complete),
+    proposal: complete ? front.round : [],
+    day,
+  };
+}
+
+/** The queue as the drawer holds it, from Home's own read: opening it asks for nothing. */
+export function useDrawerRead() {
+  const read = useDailyRead();
+  const { data, queue } = read;
   const deals = useMemo(() => drawerDeals(data, queue), [data, queue]);
   const waiting = useMemo(
     () => [
       ...queue.filter(awaitsReply),
       ...deals.filter(
-        (entry) => entry.kind === "deal" && entry.deal.state === "waiting",
+        (entry) =>
+          entry.kind === "deal" &&
+          entry.deal.state === "waiting" &&
+          entry.reviewAction !== "check",
       ),
     ],
     [queue, deals],
   );
-  // A cache patch moves dataUpdatedAt, so the age comes from the server's own read time.
-  const staleSince =
-    query.isRefetchError && data ? Date.parse(data.as_of) : undefined;
-  const day = calendarDay(new Date(now), zone);
-  const start = useRoundStart(day);
-  const stale = staleSince !== undefined;
-  const proposal = useMemo(
-    () => dailyFront(data, queue, stale).round,
-    [data, queue, stale],
-  );
-  return {
-    data,
-    queue,
-    deals,
-    waiting,
-    now,
-    staleSince,
-    round: focusRound(
-      start,
-      proposal,
-      queue,
-      !!data && !stale && everySourceAnswered(data.sections),
-    ),
-    proposal,
-    day,
-  };
+  return { ...read, deals, waiting };
 }
 
 export type DrawerRead = ReturnType<typeof useDrawerRead>;

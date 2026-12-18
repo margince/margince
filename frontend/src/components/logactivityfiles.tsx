@@ -3,7 +3,6 @@
 
 import { useState } from "react";
 import { api } from "../api/client";
-import { Field, TextInput } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
 import { FileDropzone } from "../design-system/filedropzone";
 import { useToast } from "../design-system/toast";
@@ -161,51 +160,46 @@ const ACCEPTED_TRANSCRIPT_EXTENSION = ".txt";
 export function TranscriptUploadField({
   onText,
   onFile,
+  file,
   disabled,
   onReadingChange,
 }: Readonly<{
   onText: (text: string) => void;
   onFile?: (file: File) => void;
+  // The file the body came from, named in the zone while it stands.
+  file?: File;
   disabled?: boolean;
   onReadingChange?: (reading: boolean) => void;
 }>) {
   const t = useT();
   const [fileError, setFileError] = useState<string | null>(null);
+  const read = async (picked: File) => {
+    if (!picked.name.toLowerCase().endsWith(ACCEPTED_TRANSCRIPT_EXTENSION)) {
+      setFileError(t("log.transcriptUploadRejected"));
+      return;
+    }
+    onReadingChange?.(true);
+    try {
+      const text = await picked.text();
+      setFileError(null);
+      onText(text);
+      onFile?.(picked);
+    } catch {
+      setFileError(t("log.transcriptUploadFailed"));
+    } finally {
+      onReadingChange?.(false);
+    }
+  };
   return (
-    <Field label={t("log.transcriptUpload")} hint={fileError ?? undefined}>
-      {(control) => (
-        <TextInput
-          {...control}
-          type="file"
-          accept={ACCEPTED_TRANSCRIPT_EXTENSION}
-          disabled={disabled}
-          onChange={async (event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
-            if (!file) {
-              return;
-            }
-            if (
-              !file.name.toLowerCase().endsWith(ACCEPTED_TRANSCRIPT_EXTENSION)
-            ) {
-              setFileError(t("log.transcriptUploadRejected"));
-              return;
-            }
-            onReadingChange?.(true);
-            try {
-              const text = await file.text();
-              setFileError(null);
-              onText(text);
-              onFile?.(file);
-            } catch {
-              setFileError(t("log.transcriptUploadFailed"));
-            } finally {
-              onReadingChange?.(false);
-            }
-          }}
-        />
-      )}
-    </Field>
+    <FileDropzone
+      label={t("log.transcriptUpload")}
+      hint={fileError ?? undefined}
+      emptyLabel={t("log.transcriptUploadEmpty")}
+      file={file}
+      onPick={(picked) => void read(picked)}
+      accept={ACCEPTED_TRANSCRIPT_EXTENSION}
+      disabled={disabled}
+    />
   );
 }
 

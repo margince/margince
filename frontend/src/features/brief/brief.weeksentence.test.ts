@@ -113,7 +113,7 @@ describe("weekSentence — what the closed week says about itself", () => {
 
   it("falls back to what moved, then to what was held", () => {
     expect(say(week({ deals_moved: 3, meetings_held: 12 }))).toContain(
-      "You moved 3 deals forward.",
+      "3 deals changed stage.",
     );
     expect(say(week({ meetings_held: 12 }))).toContain("You held 12 meetings.");
   });
@@ -149,9 +149,9 @@ describe("weekSentence — what the closed week says about itself", () => {
     [{ deals_lost: 1 }, "1 deal lost.", { deals_lost: 3 }, "3 deals lost."],
     [
       { deals_moved: 1 },
-      "You moved 1 deal forward.",
+      "1 deal changed stage.",
       { deals_moved: 3 },
-      "You moved 3 deals forward.",
+      "3 deals changed stage.",
     ],
     [
       { meetings_held: 1 },
@@ -253,4 +253,36 @@ describe("weekSentence: a source that had not started is no verdict", () => {
       say({ ...week({ deals_lost: 1 }), numeric_summary: sharedWeeklyNumbers }),
     ).toBe("1 deal lost.");
   });
+});
+
+it("names the result from the frozen deal line and never treats a stage change as a win", () => {
+  const report = week({ deals_moved: 1, meetings_held: 10 });
+  const row = {
+    deal_id: "a",
+    label: "Atlas maintenance",
+    occurred_at: report.as_of,
+  };
+  report.deals = [{ ...row, outcome: "moved", to_stage_label: "Discovery" }];
+  expect(say(report)).toBe("Atlas maintenance ended the week in Discovery.");
+  report.counts.deals_won = 1;
+  report.deals = [{ ...row, outcome: "won" }];
+  expect(say(report)).toBe("You won Atlas maintenance.");
+});
+it("credits commitments and answered leads ahead of meeting volume", () => {
+  expect(
+    say(week({ commitments_kept: 2, commitments_due: 3, meetings_held: 12 })),
+  ).toBe("You kept 2 commitments. 1 commitment carried over.");
+  expect(
+    say(week({ leads_answered_in_target: 1, meetings_held: 12 })),
+  ).toContain("1 lead got a first response");
+});
+
+it("credits sent mail on an otherwise quiet week and puts deal outcomes first", () => {
+  const daily_activity = [
+    { day: "2026-08-31", emails_sent: 2, meetings_held: 0, calls_logged: 0 },
+  ];
+  expect(say({ ...week({}), daily_activity })).toBe("You sent 2 emails.");
+  expect(say({ ...week({ deals_won: 1 }), daily_activity })).not.toContain(
+    "emails",
+  );
 });

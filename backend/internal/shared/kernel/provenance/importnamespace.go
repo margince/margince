@@ -101,6 +101,9 @@ const WebsiteLeadSource = "siteread"
 // holds only while no client can spell it.
 const WebFormSource = "web_form"
 
+// DealRoomSource names a note a Deal Room event wrote on its deal's timeline.
+const DealRoomSource = "deal_room"
+
 // ChatSummarySource names a note summarising chat channel talk. Its source_id
 // is the channel, the talk's first message and the record, so a replay files
 // nothing. A client that could spell it would claim a summary before it is
@@ -246,8 +249,8 @@ func RoutedTaskSource(source string) bool {
 }
 
 // RetiredTaskSources are automatic task families whose writers were removed.
-// Their rows remain current until a user completes them.
-func RetiredTaskSources() []string { return []string{LeadQualifyTaskSource} }
+// Their historical rows keep their original source.
+func RetiredTaskSources() []string { return []string{LeadQualifyTaskSource, FirstMeetingPrepSource} }
 
 // InternalSourceSystems lists the exact reserved identities, sorted. It is the
 // one place that knows the membership, so the refusal message and any census

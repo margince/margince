@@ -2161,6 +2161,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "scheduling.rescheduling": "Đang đổi lịch cuộc họp…",
   "scheduling.canceling": "Đang hủy cuộc họp…",
   "scheduling.canceled": "Đã hủy cuộc họp",
+  "scheduling.badge.pending": "Đang gửi",
+  "scheduling.badge.confirmed": "Đã xác nhận",
+  "scheduling.badge.needs_attention": "Cần xử lý",
+  "scheduling.badge.rescheduling": "Đang đổi lịch",
+  "scheduling.badge.canceling": "Đang hủy",
+  "scheduling.badge.canceled": "Đã hủy",
   "scheduling.progress.pending":
     "Margince đang thêm cuộc họp vào lịch của bạn và gửi lời mời cho khách. Việc này thường chỉ mất vài giây.",
   "scheduling.progress.rescheduling":
@@ -2337,7 +2343,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiAdmin.rates": "Đầu vào {input} · Đầu ra {output} mỗi 1 triệu token",
 
   "brief.weekly.tasksCompleted": "Việc cần làm đã hoàn tất",
-  "brief.weekly.noMeetings": "Chưa ghi nhận cuộc họp nào",
+  "brief.weekly.noMeetings": "Chưa có kết quả cuộc họp được xác nhận",
   "brief.weekly.leadsUnavailable": "Số liệu lead không khả dụng cho tuần này.",
   "brief.weekly.noLeads": "Chưa nhận lead nào",
   "brief.weekly.noCommitments": "Không có cam kết đến hạn",
@@ -2626,7 +2632,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.client_check_read": "Đọc công tắc kiểm tra công cụ AI",
   "systemJob.client_registration_read": "Đọc cách đăng ký công cụ AI",
   "systemJob.erasure_replay": "Xóa lại dữ liệu sau khi khôi phục",
-  "systemJob.first_meeting_prep": "Dời việc chuẩn bị cho cuộc họp đầu tiên",
   "systemJob.privacy_review": "Kiểm tra quyền riêng tư sau khi xóa",
   "systemJob.extension_inventory": "Kiểm kê tiện ích mở rộng",
   "systemJob.extension_privacy": "Kiểm tra quyền riêng tư của tiện ích mở rộng",
@@ -2920,6 +2925,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.guest_links_added": "Khách được liên kết từ lịch",
   "history.field.meeting_documents_added":
     "Ghi chú cuộc họp được liên kết từ lịch",
+  "history.field.meeting_work_carried": "Công việc được chuyển từ bản sao lịch",
   "history.field.guests_retired": "Khách bị lịch xóa",
   "history.field.meeting_guests_removed": "Khách được trả về cuộc họp của họ",
   "history.field.guest_answers_changed":
@@ -3042,6 +3048,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "history.field.task_type": "Loại việc",
   "history.field.ai_assisted": "Có AI hỗ trợ",
   "history.field.call_outcome": "Kết quả cuộc gọi",
+  "history.field.attendee_contact_ids": "Liên hệ đã tham dự",
+  "history.field.attendee_user_ids": "Đồng nghiệp đã tham dự",
   "history.field.remind_at": "Lời nhắc",
   "history.field.remind_intent": "Lời nhắc (giờ địa phương)",
   "history.field.resolved_category": "Loại tin nhắn",
@@ -3949,6 +3957,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "filePreview.failedTitle": "Không thể xem trước tệp",
   "filePreview.failed": "Tải tệp xuống để mở bằng ứng dụng khác.",
 
+  "list.cell.pending": "Đang tải",
   "list.headActions": "Thao tác khác",
   "list.search": "Tìm kiếm",
   "list.searchUnit": "Tìm {unit}",
@@ -4043,6 +4052,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "table.filterBack": "quay lại tất cả bộ lọc",
 
   "contacts.name": "Tên",
+  "contacts.employerNoneVisible": "Không có nơi làm việc bạn xem được",
   "contacts.email": "Email",
   "list.owner": "Người phụ trách",
   "list.unowned": "Chưa phân công",
@@ -4280,6 +4290,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "company.website": "Trang web",
   "company.contactCount": "Liên hệ",
   "company.openDealCount": "Deal đang mở",
+  "company.hiddenContactHolders_one":
+    "{count} thành viên có liên hệ ở đây mà bạn không xem được",
+  "company.hiddenContactHolders_other":
+    "{count} thành viên có liên hệ ở đây mà bạn không xem được",
   // Offered only where there is no partner programme yet: the tab that holds
   // the form appears once one exists, so this is how the first one is made.
   // Where the account stands with us, and what it is to us — the two
@@ -4780,9 +4794,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Trong số này, {count} hóa đơn đã quá hạn lâu",
   "payments.longOverdueOfThese_other":
     "Trong số này, {count} hóa đơn đã quá hạn lâu",
-  "payments.setupLead":
-    "Chưa kết nối hệ thống kế toán. Hóa đơn quá hạn của khách hàng sẽ hiện ở đây khi đã kết nối.",
-  "payments.setup": "Kết nối hệ thống kế toán",
   "payments.invoices_one": "{count} hóa đơn",
   "payments.invoices_other": "{count} hóa đơn",
   "payments.customers_one": "{count} khách hàng",
@@ -6727,6 +6738,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{names} đã được giao cho {owner}. Không còn trong “Của tôi”.",
   "lead.viewUnassigned": "Chưa giao",
   "lead.quickHot": "Lead nóng",
+  "lead.recordStage": "Giai đoạn CRM: {status}",
   "lead.ladder": "Trạng thái lead",
   "lead.ladder.automatic": "{label} · đặt tự động",
   "lead.ladder.byHand": "{label} · đặt thủ công",
@@ -6893,14 +6905,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.winProbability": "Xác suất",
   "deal.winProbability.hint": "Để trống để dùng xác suất của giai đoạn.",
   "deal.winProbability.why": "Vì sao có xác suất này",
-  "deal.winProbability.reason.stage": "Đây là con số {stage} đưa ra.",
+  "deal.winProbability.reason.stage": "Đây là tỷ lệ mặc định cho {stage}.",
   "deal.winProbability.reason.closed":
     "Deal đã đóng, nên {stage} cố định con số này.",
   "deal.winProbability.reason.you": "Bạn đã đặt con số này thủ công.",
   "deal.winProbability.reason.colleague": "{name} đã đặt con số này thủ công.",
   "deal.winProbability.reason.human": "Con số này được đặt thủ công.",
   "deal.winProbability.reason.stageGives":
-    "Mức đã đặt cho {stage} là {percent}.",
+    "Tỷ lệ mặc định cho {stage} là {percent}.",
   "deal.winProbability.reason.margince": "Margince đã đặt con số này.",
   "deal.winProbability.reason.marginceRule":
     "Margince có thể hạ xác suất không ai đặt thủ công khi deal im lặng hoặc email cho thấy khả năng thấp hơn.",
@@ -6909,12 +6921,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.winProbability.reason.stageNamed": "giai đoạn {name}",
   "deal.winProbability.reason.stageUnnamed": "giai đoạn của deal",
   "deal.winChance.unavailable": "Không có thông tin về cách tính tỷ lệ này.",
-  "deal.winChance.noEvidence":
-    "Không có deal đã đóng nào từ giai đoạn này được dùng để dự báo.",
   "deal.winChance.blended":
-    "Kết hợp mức đã đặt cho giai đoạn với các kết quả này cho tỷ lệ {percent}.",
-  "deal.winChance.atReview": "Dự báo tại lần đánh giá gần nhất.",
-  "deal.winChance.typed": "Được đặt ở mức {percent} cho {stage}.",
+    "Dựa trên các kết quả này, tỷ lệ ước tính là {percent}.",
   "deal.winChance.evidence_one":
     "{count} deal từ đây đã đóng, {percent} thắng.",
   "deal.winChance.evidence_other":
@@ -6932,8 +6940,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{signal} làm tăng tỷ lệ (học từ {count} deal đã đóng).",
   "deal.winChance.effect.raises_other":
     "{signal} làm tăng tỷ lệ (học từ {count} deal đã đóng).",
-  "deal.winChance.effect.halved":
-    "{signal} làm tỷ lệ giảm một nửa, vì còn quá ít deal đã đóng cho thấy tác động thật.",
+  "deal.winChance.effect.reduced": "{signal} làm giảm tỷ lệ xuống {percent}.",
   "deal.winChance.result": "Tỷ lệ thắng là {percent}.",
   "deal.winProbability.band.90_plus": "Từ 90% trở lên",
   "deal.winProbability.band.60_89": "60 đến 89%",
@@ -7720,8 +7727,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // Câu mở đầu của Bản tin tuần, dựng từ các con số đã đóng băng.
   "brief.week.won_one": "Đã chốt {count} deal.",
   "brief.week.won_other": "Đã chốt {count} deal.",
-  "brief.week.moved_one": "Đã đưa {count} deal tiến lên.",
-  "brief.week.moved_other": "Đã đưa {count} deal tiến lên.",
+  "brief.week.wonNamed": "Đã chốt {name}.",
+  "brief.week.kept_one": "Đã thực hiện {count} cam kết.",
+  "brief.week.kept_other": "Đã thực hiện {count} cam kết.",
+  "brief.week.movedNamed": "{name} đã chuyển sang giai đoạn {stage}.",
+  "brief.week.moved_one": "{count} deal đã đổi giai đoạn.",
+  "brief.week.moved_other": "{count} deal đã đổi giai đoạn.",
+  "brief.week.sent_one": "Bạn đã gửi {count} email.",
+  "brief.week.sent_other": "Bạn đã gửi {count} email.",
+  "daily.deals.pastOwner":
+    "Dự kiến chốt vào {date} · Cần xác nhận từ bên phụ trách",
   "brief.week.met_one": "Đã có {count} cuộc họp.",
   "brief.week.met_other": "Đã có {count} cuộc họp.",
   "brief.week.carryPromises_one": "{count} cam kết chuyển sang tuần sau.",
@@ -7918,7 +7933,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.weekly.activity.total_other": "{count} việc bạn đã làm",
   "brief.weekly.activity.emails": "Email đã gửi",
   "brief.weekly.activity.calls": "Cuộc gọi",
-  "brief.weekly.activity.meetings": "Cuộc họp đã diễn ra",
+  "brief.weekly.activity.meetings": "Cuộc họp trên lịch",
   "brief.weekly.activity.busiest": "Ngày bận rộn nhất của bạn là {day}.",
   "brief.report.next": "Báo cáo tiếp theo vào {date}",
   "brief.report.earlier": "Tuần trước đó",
@@ -8390,6 +8405,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "task.next.copyNumberRemedy": "Chọn số điện thoại để sao chép.",
   "task.next.reviewLead": "Xem lại lead",
   "task.next.reviewDeal": "Xem lại deal",
+  "task.held.share": "Chia sẻ với công ty",
+  "task.held.notThisDeal": "Không thuộc deal này",
+  "task.held.keepPrivate": "Giữ riêng tư",
+  "task.held.reason":
+    "{owner} không đọc được cuộc trao đổi này vì nó riêng tư trong hộp thư của bạn. Một câu trả lời áp dụng cho mọi thư trong cuộc trao đổi.",
+  "task.held.ownerFallback": "Chủ deal",
+  "task.held.answered": "Đã trả lời. Cả cuộc trao đổi theo lựa chọn của bạn.",
+  "task.held.stillClosed":
+    "Bạn đã chia sẻ. Một hộp thư khác vẫn giữ cuộc trao đổi ở trạng thái đóng.",
+  "task.held.declined": "Cuộc trao đổi đã được gỡ khỏi deal này.",
   "task.next.reviewProject": "Xem lại dự án",
   "task.next.reviewContact": "Xem lại liên hệ",
   "task.next.reviewCompany": "Xem lại công ty",
@@ -8659,6 +8684,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bản chép lời được lưu thành một mục riêng, và cuộc họp được đánh dấu đã diễn ra.",
   "log.asTranscript": "Văn bản này là bản chép lời",
   "log.transcriptUpload": "Hoặc tải lên tệp",
+  "log.transcriptUploadEmpty": "Thả tệp .txt vào đây, hoặc bấm để chọn tệp",
   "log.transcriptUploadRejected": "Chỉ chấp nhận tệp .txt.",
   "log.transcriptUploadFailed": "Không thể đọc tệp. Dán trực tiếp văn bản vào.",
   "log.files": "Đính kèm tệp",
@@ -9242,6 +9268,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.threadLeave": "Email mới",
   "compose.channelDraftUnavailable": "Kênh này không hỗ trợ soạn nháp bằng AI.",
   "compose.draftKept": "Đã giữ các chỉnh sửa. Soạn lại khi sẵn sàng.",
+  "compose.checkGroup":
+    "Email gốc liên kết với nhiều liên hệ. Kiểm tra các địa chỉ trong mục Đến và Cc trước khi gửi.",
   "compose.threadFailed":
     "Không thể tải tin nhắn. Chọn Thử lại trong chuỗi thư.",
   "compose.anchorGone": "Không thể trả lời tin nhắn đó nữa. Viết tin nhắn mới.",
@@ -9440,6 +9468,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "tasks.remind.past": "Hãy chọn một thời điểm chưa qua.",
   "tasks.log.action": "Ghi lại kết quả",
   "tasks.more": "Thêm",
+  "tasks.moreLinks_one": "+{count} mục khác",
+  "tasks.moreLinks_other": "+{count} mục khác",
   "tasks.context": "Ngữ cảnh",
   "tasks.log.record": "Hoạt động này thuộc bản ghi nào?",
   "tasks.log.chooseRecord": "Chọn bản ghi khác",
@@ -9480,7 +9510,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "tasks.origin.first_meeting_prep":
     "Việc này được tạo vì một khách đã đặt cuộc họp đầu tiên qua một trang đặt lịch: Margince chưa ghi nhận cuộc họp nào trước đó với họ mà vẫn còn hiệu lực. Hãy tìm hiểu về họ trước khi bắt đầu. Dời cuộc họp sẽ dời việc này khi việc còn mở, và hủy cuộc họp sẽ đóng việc này.",
   "tasks.origin.holder_review":
-    "Việc này được tạo vì một thư gắn với deal nằm trong hộp thư của bạn và chủ deal không mở được thư đó. Hãy chia sẻ thư với deal, hoặc cho biết thư không liên quan đến deal.",
+    "Việc này được tạo vì một cuộc trao đổi gắn với deal đang riêng tư trong hộp thư của bạn nên chủ deal không đọc được. Hãy chia sẻ với công ty, cho biết cuộc trao đổi không thuộc deal này, hoặc giữ riêng tư. Một câu trả lời áp dụng cho mọi thư trong cuộc trao đổi.",
   "tasks.origin.lead_replied":
     "Việc này được tạo vì lead này đã gửi thư hoặc đặt lịch hẹn. Một câu trả lời không tự chuyển đổi ai: hãy xác nhận lead đủ điều kiện khi họ sẵn sàng.",
   "tasks.origin.assurance":
@@ -10461,7 +10491,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "role.readOnly": "Chỉ đọc",
   "role.ops": "Vận hành",
   "inlineChoice.change": "Đổi {field}",
-  "rbac.masked": "Giá trị đã che",
   "settings.passports": "Passport",
   "settings.passportsSub":
     "Tập lệnh thay mặt bạn thực hiện các thao tác được cấp phép.",
@@ -13475,7 +13504,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "homeReview.unavailable": "Chưa có đánh giá mới về các ưu tiên.",
   "homeReview.previous":
     "Lần đánh giá gần nhất vào {when}. Hoạt động mới sẽ được xem xét trong lần đánh giá tiếp theo.",
-  "homeReview.pending": "Đang chờ đánh giá các ưu tiên.",
+  "homeReview.pending": "Chưa chọn việc ưu tiên.",
   "homeReview.access": "Xem quyền truy cập",
   "homeReview.partial": "Một số ưu tiên chưa được xem xét.",
   "overnightGrant.title": "Chuẩn bị qua đêm",
@@ -21535,17 +21564,33 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.deals.seatEnded": "Không còn tham gia deal này",
   "contact.deals.editSeat": "Sửa vai trò trong deal {deal}",
   "contact.meetings.upcoming": "Sắp tới",
-  "contact.meetings.past": "Đã diễn ra",
+  "contact.meetings.past": "Đã qua",
+  "contact.meetings.showOlder": "Hiện cuộc họp cũ hơn",
   "contact.meetings.noneBooked": "Chưa có cuộc họp nào sắp tới.",
   "contact.meetings.noneLogged": "Chưa ghi nhận cuộc họp nào.",
   "contact.meetings.untitled": "Cuộc họp chưa có tiêu đề",
-  "contact.meetings.hostedBy": "Do {name} chủ trì",
-  "contact.meetings.figures": "Số liệu cuộc họp",
-  "contact.meetings.nextLabel": "Cuộc họp tiếp theo",
-  "contact.meetings.bookedLabel": "Đã lên lịch",
-  "contact.meetings.heldLabel": "Đã diễn ra",
-  "contact.meetings.lastHeld": "Lần họp gần nhất",
-  "contact.meetings.noneYet": "Chưa có",
+  "contact.meetings.canceledBy.them": "Phía họ đã hủy",
+  "contact.meetings.canceledBy.us": "Nhóm của bạn đã hủy",
+  "contact.meetings.canceledBy.other": "Bên khác đã hủy",
+  "contact.meetings.with": "Với {names}",
+  "contact.meetings.emptyTitle": "Chưa có cuộc họp nào",
+  "contact.meetings.emptyNote.contact":
+    "Đặt lịch họp, hoặc gửi đường dẫn đặt lịch của bạn để liên hệ này tự chọn giờ.",
+  "contact.meetings.emptyNote.contactNoLink":
+    "Đặt lịch họp và cuộc họp sẽ hiện ở đây.",
+  "contact.meetings.emptyNote.company":
+    "Cuộc họp với các liên hệ của công ty này sẽ hiện ở đây khi được đặt lịch hoặc ghi nhận.",
+  "contact.meetings.rhythm.title": "Nhịp độ cuộc họp",
+  "contact.meetings.rhythm.label": "Các cuộc họp với {name}",
+  "contact.meetings.rhythm.meetings": "Cuộc họp",
+  "contact.meetings.rhythm.meeting": "Cuộc họp",
+  "contact.meetings.rhythm.held_one": "{count} cuộc đã diễn ra trong năm qua",
+  "contact.meetings.rhythm.held_other": "{count} cuộc đã diễn ra trong năm qua",
+  "contact.meetings.rhythm.noShows_one": "{count} cuộc vắng mặt",
+  "contact.meetings.rhythm.noShows_other": "{count} cuộc vắng mặt",
+  "contact.meetings.rhythm.booked": "Đã đặt lịch",
+  "contact.meetings.rhythm.silence_one": "{count} ngày không có cuộc họp",
+  "contact.meetings.rhythm.silence_other": "{count} ngày không có cuộc họp",
   "contact.documents.empty": "Liên hệ này chưa có tệp nào.",
   "contact.research.empty": "Chưa có thông tin nghiên cứu về liên hệ này.",
   "contact.research.fields": "Thông tin đã ghi nhận",
@@ -21736,6 +21781,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Có AI hỗ trợ · đã bỏ dữ kiện không có bằng chứng · chỉ thông tin công khai",
   "contact.meeting.title": "Tóm tắt trước cuộc họp",
   "contact.meeting.brief": "Chuẩn bị cho cuộc họp",
+  "contact.meeting.readBrief": "Xem bản tóm tắt trước cuộc họp",
   "contact.meeting.empty": "Chưa ghi nhận gì cho cuộc họp này.",
   "contact.meeting.loading": "Đang chuẩn bị bản tóm tắt trước cuộc họp…",
   "contact.meeting.header": "Tổng quan",
@@ -22319,7 +22365,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lists.head.pulse":
     "Kể từ lần truy cập gần nhất: {entered} vào, {left} rời đi",
   "lists.members.new": "Mới",
-  "lists.members.hidden": "\u0110\u00e3 \u1ea9n",
   "lists.members.addedBy": "Người thêm",
   "lists.members.addedOn": "Ng\u00e0y th\u00eam",
   "lists.members.note": "Ghi ch\u00fa",
@@ -22513,11 +22558,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // l\u1ea7n g\u1eedi n\u00e0o \u0111\u1ec3 hu\u1ef7 v\u00e0 kh\u00f4ng c\u00f3 b\u1ea3n ghi n\u00e0o \u0111\u1ec3 xo\u00e1 \u2014 ng\u01b0\u1eddi vi\u1ebft l\u1ea5y tin nh\u1eafn
   // v\u1ec1 tr\u01b0\u1edbc khi n\u00f3 \u0111i.
   "nav.scheduled": "Tin nhắn hẹn giờ gửi",
-  "sched.sub": "Chỉ bạn thấy được các tin nhắn này.",
-  "sched.empty": "Chưa có tin nhắn hẹn giờ nào.",
-  "sched.write": "Viết tin nhắn",
-  "sched.writeHow": "Mở một liên hệ và chọn Email.",
-  "sched.status.scheduled": "Đã hẹn giờ",
+  "sched.sub": "Tin nhắn bạn hẹn gửi sau và kết quả của chúng.",
+  "sched.empty": "Chưa có tin nhắn hẹn giờ",
+  "sched.write": "Mở Liên hệ",
+  "sched.writeHow": "Soạn tin nhắn cho một liên hệ, rồi chọn Hẹn giờ gửi.",
   "sched.status.released": "Đang gửi",
   "sched.status.sent": "\u0110\u00e3 g\u1eedi",
   "sched.status.cancelled": "\u0110\u00e3 x\u00f3a",
@@ -22529,11 +22573,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.held.senderInactive":
     "Tài khoản hoặc hộp thư của bạn đã thay đổi sau khi hẹn giờ, nên không thể gửi tin nhắn này dưới tên bạn.",
   "sched.held.missedWindow":
-    "\u0110\u00e3 qua gi\u1edd g\u1eedi trong l\u00fac h\u1ec7 th\u1ed1ng kh\u00f4ng ch\u1ea1y, v\u00e0 gi\u1edd \u0111\u00e3 qu\u00e1 mu\u1ed9n \u0111\u1ec3 g\u1eedi. \u0110\u1ed5i gi\u1edd g\u1eedi ho\u1eb7c x\u00f3a tin nh\u1eafn.",
+    "Đã qua giờ gửi trong lúc Margince ngoại tuyến, và giờ đã quá muộn để gửi. Đổi giờ gửi hoặc xóa tin nhắn.",
   "sched.held.timerExhausted":
-    "Tác vụ gửi đã hết lượt thử. Đổi giờ gửi để thử lại.",
+    "Margince đã dùng hết lượt thử. Đổi giờ gửi để thử lại.",
   "sched.held.passportRevoked":
-    "Quyền của tác nhân đã bị thu hồi. Hãy xem lại thư trước khi chọn tài khoản gửi khác.",
+    "Passport của agent đã hẹn giờ tin nhắn này đã bị thu hồi. Hãy xem lại tin nhắn trước khi chọn tài khoản gửi khác.",
   "sched.held.followupSettled":
     "Yêu cầu đã được trả lời hoặc hoàn thành sau khi lên lịch. Hãy xem còn cần thư theo dõi này không.",
   "sched.held.meetingCanceled":
@@ -22551,14 +22595,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tin nh\u1eafn n\u00e0y kh\u00f4ng c\u00f3 ng\u01b0\u1eddi nh\u1eadn",
   "sched.recipientsMore": "{first} và {count} người khác",
   "sched.move": "Đổi giờ gửi",
-  "sched.moveToDay": "Ngày gửi mới cho “{subject}”",
-  "sched.moveToTime": "Giờ gửi mới cho “{subject}”",
-  "sched.moveSave": "\u0110\u1ed5i gi\u1edd g\u1eedi",
+  "sched.moveSave": "Lưu giờ mới",
   "sched.delete": "X\u00f3a",
-  "sched.deleteTitle": "X\u00f3a email \u0111\u00e3 h\u1eb9n gi\u1edd?",
-  "sched.deleteBody":
-    "Email n\u00e0y s\u1ebd kh\u00f4ng \u0111\u01b0\u1ee3c g\u1eedi.",
-  "sched.deleteConfirm": "X\u00f3a email",
+  "sched.deleteTitle": "Xóa tin nhắn đã hẹn giờ?",
+  "sched.deleteBody": "Tin nhắn này sẽ không được gửi.",
+  "sched.deleteConfirm": "Xóa tin nhắn",
   "sched.skewTitle": "Danh sách đã cũ",
   "sched.skew":
     "Tin nh\u1eafn \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi, x\u00f3a ho\u1eb7c \u0111\u1ed5i gi\u1edd. T\u1ea3i l\u1ea1i danh s\u00e1ch.",
@@ -22568,16 +22609,29 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.view.upcoming": "S\u1eafp g\u1eedi",
   "sched.view.attention": "C\u1ea7n x\u1eed l\u00fd",
   "sched.view.history": "L\u1ecbch s\u1eed",
-  "sched.empty.upcoming":
-    "Ch\u01b0a c\u00f3 tin nh\u1eafn n\u00e0o \u0111\u01b0\u1ee3c h\u1eb9n gi\u1edd.",
-  "sched.empty.attention":
-    "Kh\u00f4ng c\u00f3 g\u00ec c\u1ea7n b\u1ea1n x\u1eed l\u00fd.",
+  "sched.empty.upcoming": "Không có tin nhắn nào chờ gửi.",
+  "sched.empty.attention": "Không có gì cần bạn xử lý.",
   "sched.empty.history":
     "Ch\u01b0a c\u00f3 tin nh\u1eafn n\u00e0o \u0111\u01b0\u1ee3c g\u1eedi ho\u1eb7c x\u00f3a.",
-  "sched.next": "Tin nhắn tiếp theo sẽ được gửi sau {countdown}.",
+  "sched.day.yesterday": "Hôm qua",
+  "sched.noMailbox": "Kết nối hộp thư để hẹn giờ gửi tin nhắn.",
+  "sched.attentionTitle_one": "{count} tin nhắn cần bạn xử lý",
+  "sched.attentionTitle_other": "{count} tin nhắn cần bạn xử lý",
+  "sched.attentionReview": "Xem",
+  "sched.loading": "Đang tải tin nhắn hẹn giờ…",
+  "sched.zoneNote": "{time} theo {zone}",
+  "sched.openSentFor": "Mở bản đã gửi: {subject}",
+  "sched.confirmTo": "Đến {recipient} · {when}",
+  "sched.confirmChannel": "Gửi tới cuộc trò chuyện mà nó trả lời · {when}",
+  "sched.reloadList": "Tải lại danh sách",
+  "sched.deleteMessage": "Xóa tin nhắn",
+  "sched.next": "Tiếp theo: {subject} · {when} · sau {countdown}",
   "sched.nextBadge": "Tiếp theo",
   "sched.day.today": "Hôm nay",
   "sched.day.tomorrow": "Ngày mai",
+  "sched.week.this": "Tuần này",
+  "sched.week.last": "Tuần trước",
+  "sched.week.of": "Tuần từ {date}",
   "sched.moved": "Đã đổi tin nhắn sang {when}",
   "sched.undo": "Hoàn tác",
   "sched.moveFor": "Đổi giờ gửi: {subject}",
@@ -22597,11 +22651,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.editStale.body":
     "Tin nh\u1eafn \u0111\u00e3 \u0111\u01b0\u1ee3c g\u1eedi, x\u00f3a, thay \u0111\u1ed5i ho\u1eb7c b\u1ecb g\u1ee1 sau khi t\u1ea3i danh s\u00e1ch.",
   "sched.editLoading": "Đang tải tin nhắn…",
-  "sched.scheduledFor": "H\u1eb9n gi\u1edd l\u00fac {when}",
-  "sched.sentAt": "\u0110\u00e3 g\u1eedi l\u00fac {when}",
-  "sched.openSent": "M\u1edf b\u1ea3n \u0111\u00e3 g\u1eedi",
-  "sched.sending":
-    "\u0110\u00e3 chuy\u1ec3n cho kh\u00e2u g\u1eedi. Nh\u00e0 cung c\u1ea5p ch\u01b0a x\u00e1c nh\u1eadn.",
+  "sched.sending": "Đang gửi đi. Nhà cung cấp chưa xác nhận.",
   "sched.parked": "Ch\u01b0a g\u1eedi. {outcome}",
   "sched.unconfirmed": "Chưa xác nhận. {outcome}",
   "sched.status.notSent": "Ch\u01b0a g\u1eedi",
@@ -22613,24 +22663,22 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.retryNowFor": "Th\u1eed l\u1ea1i ngay: {subject}",
   "sched.cancelSending": "H\u1ee7y g\u1eedi",
   "sched.cancelSendingFor": "H\u1ee7y g\u1eedi: {subject}",
-  "sched.retryingNow":
-    "Lần thử tiếp theo đã vào hàng và chạy ngay. Dòng này cho biết kết quả.",
+  "sched.retryingNow": "Đang thử lại. Kết quả hiện ở dòng của tin nhắn.",
   "sched.sendingCancelled":
     "\u0110\u00e3 d\u1eebng. Th\u01b0 \u0111\u00e3 quay v\u1ec1 b\u1ea3n nh\u00e1p c\u1ee7a b\u1ea1n.",
   "sched.sendAgain": "G\u1eedi l\u1ea1i",
   "sched.sendAgainFor": "G\u1eedi l\u1ea1i: {subject}",
-  "sched.sentAgain":
-    "\u0110\u00e3 chuy\u1ec3n l\u1ea1i cho kh\u00e2u g\u1eedi. D\u00f2ng n\u00e0y cho bi\u1ebft k\u1ebft qu\u1ea3.",
+  "sched.sentAgain": "Đang gửi lại. Kết quả hiện ở dòng của tin nhắn.",
   "sched.noSendAgain":
     "Không thể gửi lại tin nhắn này. Hãy bỏ nó hoặc viết lại.",
   "sched.discard": "B\u1ecf",
   "sched.discardFor": "B\u1ecf: {subject}",
-  "sched.discardTitle": "B\u1ecf email n\u00e0y?",
+  "sched.discardTitle": "Bỏ tin nhắn này?",
   "sched.discardBody":
-    "Email chuy\u1ec3n v\u00e0o L\u1ecbch s\u1eed \u1edf tr\u1ea1ng th\u00e1i ch\u01b0a g\u1eedi. Kh\u00f4ng c\u00f3 g\u00ec \u0111\u01b0\u1ee3c g\u1eedi \u0111i.",
+    "Tin nhắn chuyển vào Lịch sử ở trạng thái chưa gửi. Không có gì được gửi đi.",
   "sched.discardBodyUnconfirmed":
     "Tin nh\u1eafn chuy\u1ec3n v\u00e0o L\u1ecbch s\u1eed \u1edf tr\u1ea1ng th\u00e1i ch\u01b0a x\u00e1c nh\u1eadn. Margince kh\u00f4ng g\u1eedi l\u1ea1i tin nh\u1eafn n\u00e0y.",
-  "sched.discardConfirm": "B\u1ecf email",
+  "sched.discardConfirm": "Bỏ tin nhắn",
   "deliveryReason.footer":
     "Ch\u00e2n email c\u1ee7a c\u00f4ng ty b\u1ea1n thi\u1ebfu m\u1ed9t th\u00f4ng tin b\u1eaft bu\u1ed9c. Qu\u1ea3n tr\u1ecb vi\u00ean b\u1ed5 sung trong th\u00f4ng tin c\u00f4ng ty.",
   "deliveryReason.legal":
@@ -22697,9 +22745,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "B\u01b0\u1edbc ki\u1ec3m tra tr\u01b0\u1edbc khi g\u1eedi \u0111\u00e3 t\u1eeb ch\u1ed1i email n\u00e0y. Qu\u1ea3n tr\u1ecb vi\u00ean c\u00f3 th\u1ec3 xem l\u00fd do.",
   "deliveryReason.other":
     "Kh\u00f4ng g\u1eedi \u0111\u01b0\u1ee3c email. Qu\u1ea3n tr\u1ecb vi\u00ean c\u00f3 th\u1ec3 xem l\u00fd do.",
-  "sched.retryNote": "Khắc phục lỗi trước khi hẹn giờ gửi lại.",
-  "sched.fromEntry":
-    "\u0110\u01b0\u1ee3c g\u1eedi t\u1eeb email \u0111\u00e3 h\u1eb9n gi\u1edd l\u00fac {when}",
+  "sched.fromEntry": "Được gửi từ tin nhắn đã hẹn giờ lúc {when}",
   "sched.notSentFromEntry":
     "Ch\u01b0a g\u1eedi: \u0111\u00e3 h\u1eb9n gi\u1edd l\u00fac {when}",
   "sched.unconfirmedFromEntry": "Chưa xác nhận: đã hẹn giờ lúc {when}",
@@ -22710,6 +22756,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "outbox.nameWaiting_other": "Tin nhắn đã hẹn giờ, {count} đang chờ",
   "outbox.nameHeld":
     "Tin nh\u1eafn \u0111\u00e3 h\u1eb9n gi\u1edd, {waiting} \u0111ang ch\u1edd, {held} c\u1ea7n x\u1eed l\u00fd",
+  "outbox.nameWaitingNext_one":
+    "Tin nhắn đã hẹn giờ, {count} đang chờ, tin tiếp theo lúc {when}",
+  "outbox.nameWaitingNext_other":
+    "Tin nhắn đã hẹn giờ, {count} đang chờ, tin tiếp theo lúc {when}",
+  "outbox.nameHeldNext":
+    "Tin nhắn đã hẹn giờ, {waiting} đang chờ, {held} cần xử lý, tin tiếp theo lúc {when}",
   "nav.projects": "Dự án",
   "unit.projects": "dự án",
   "companyProjects.title": "Dự án",
@@ -23044,8 +23096,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.pane.openEmail": "Mở email",
   "worklist.pane.deal": "Deal",
   "worklist.why.title": "Vì sao việc này có trong danh sách của bạn",
+  "worklist.why.sources": "Nguồn",
   "worklist.why.detail": "Chi tiết",
   "worklist.why.happened": "Điều đã xảy ra",
+  "worklist.why.batch_members": "Trong nhóm này",
+  "worklist.why.batch_more_one": "và {count} mục khác",
+  "worklist.why.batch_more_other": "và {count} mục khác",
   "worklist.why.now": "Vì sao là bây giờ",
   "worklist.why.consequence": "Nếu không làm gì",
   "worklist.why.todo": "Việc cần làm",
@@ -23789,7 +23845,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.promiseSettled": "Đã đánh dấu hoàn thành",
   "worklist.verb.promiseSettleFailed":
     "Không đánh dấu được cam kết là đã thực hiện.",
-  "worklist.verb.meetingSkipNextStep": "Bỏ qua bước tiếp theo",
   "worklist.verb.meetingNotes": "Ghi chú",
   "worklist.verb.meetingEditNotes": "Sửa ghi chú",
   "worklist.verb.meetingNotesSaved": "Đã lưu ghi chú",
@@ -23815,7 +23870,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.weekly.scorecard.meetingsRescheduled": "Cuộc họp đã dời lịch",
   "worklist.verb.meetingHowDidItGo": "Cuộc họp thế nào?",
   "worklist.verb.meetingAddNotes": "Thêm ghi chú",
-  "worklist.verb.meetingUpdateTitle": "Cuộc họp",
   "worklist.verb.meetingReading": "Đang tải cuộc họp…",
   "worklist.verb.meetingWhatHappened": "Điều đã diễn ra",
   "worklist.verb.meetingBodyHint":
@@ -23830,13 +23884,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.verb.meetingAddNotesFor": "Thêm ghi chú: {subject}",
   "worklist.verb.meetingEditNotesFor": "Sửa ghi chú: {subject}",
   "worklist.verb.meetingHeldFor": "Đã diễn ra: {subject}",
+  "worklist.verb.meetingSaveHeld": "Lưu là đã diễn ra",
   "meeting.transcripts": "Ghi chú và bản chép lời",
   "meeting.readOnly":
     "Bạn có thể xem cuộc họp này nhưng quyền truy cập của bạn không cho phép chỉnh sửa.",
   "meeting.transcriptText": "Nội dung bản chép lời",
+  "meeting.transcriptNeeded":
+    "Dán nội dung bản chép lời hoặc tải lên tệp .txt.",
   "meeting.transcriptFileRetry":
     "Đã lưu bản chép lời nhưng chưa đính kèm tệp gốc. Lưu lại để thử tải tệp lên lần nữa.",
   "meeting.internalNotes": "Ghi chú nội bộ của cuộc họp",
+  "meeting.editAttendees": "Chỉnh sửa danh sách tham dự",
+  "meeting.attendeesSaved": "Đã lưu danh sách tham dự.",
   "meeting.internalNotesHelp":
     "Bạn có thể xem ghi chú này khi có quyền đọc nội dung cuộc họp. Ghi chú không được thêm vào thư mời trên lịch.",
   "worklist.verb.meetingCalendarManaged":
@@ -24289,6 +24348,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Chưa có liên hệ nào được tạo. Khi bạn xác nhận lead này đủ điều kiện, lead sẽ trở thành liên hệ tại {name}.",
   "lead.company.matchedByDomain": "Cùng tên miền trang web",
   "lead.company.matchedByName": "Cùng tên công ty",
+  "lead.company.noneVisible": "Không có công ty bạn xem được",
   "lead.company.linkWhyDomain": "{name} dùng tên miền trang web của lead này.",
   "lead.company.linkWhyName": "{name} có cùng tên công ty với lead này.",
   "lead.company.nameFollowsLink":
@@ -26069,9 +26129,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "brief.done.pick": "Hoàn tác thay đổi trên {name}",
   "brief.done.noReason": "Không có lý do",
   "brief.done.markedLost": "Đã đánh dấu là mất",
+  "brief.done.markedLostInline": "đã đánh dấu là mất",
   "brief.done.customerWrote": "Khách hàng đã viết:",
-  "brief.done.small_one": "{count} thay đổi nhỏ",
-  "brief.done.small_other": "{count} thay đổi nhỏ",
+  "brief.done.moreClosures_one": "Xem thêm {count} deal đã đánh dấu thua",
+  "brief.done.moreClosures_other": "Xem thêm {count} deal đã đánh dấu thua",
+  "brief.done.moreDeals_one": "Xem thêm {count} thay đổi của deal",
+  "brief.done.moreDeals_other": "Xem thêm {count} thay đổi của deal",
   "changes.bulk.undone_one": "Đã hoàn tác trên {count} deal.",
   "changes.bulk.undone_other": "Đã hoàn tác trên {count} deal.",
   "changes.bulk.partly_one": "{count} deal được hoàn tác một phần.",
@@ -26671,7 +26734,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.state.paused": "Tạm dừng",
   "home.state.pending": "Chưa đánh giá",
   "home.state.failedDelivery": "Gửi không thành công",
-  "home.state.quiet": "Không có hạn",
+  "home.state.quiet": "Bạn không có hạn chót",
   "home.state.task": "Công việc đến hạn",
   "home.due.today": "hôm nay",
   "home.due.before": "trước {when}",
@@ -26703,8 +26766,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.colleague.owner": "Deal của {name}",
   "home.colleague.ownerUnnamed": "Deal của một đồng nghiệp",
   "home.colleague.unowned": "Chưa có ai phụ trách",
-  "home.held.noChannel": "Không có kênh liên lạc được phép cho {name}",
-  "home.held.noChannelAnon": "Không có kênh liên lạc được phép",
   "home.held.consentUnread": "Không kiểm tra được quyền liên hệ",
   "home.held.noConsent": "Chưa có sự đồng ý được ghi nhận",
   "home.action.call": "Gọi {name}",
@@ -26791,9 +26852,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.other.dismiss": "Bỏ qua",
   "home.other.later_one": "{count} việc nữa, việc tiếp theo đến hạn {when}",
   "home.other.later_other": "{count} việc nữa, việc tiếp theo đến hạn {when}",
-  "home.other.system_one": "{count} sự cố hệ thống",
-  "home.other.system_other": "{count} sự cố hệ thống",
-  "home.other.showSystem": "Hiện",
+  "home.other.showSystem": "Xem sự cố hệ thống",
   "home.system.fix": "Sửa",
   "home.system.kind.capture": "Thu thập thư",
   "home.system.kind.booking": "Trang đặt lịch",
@@ -27109,11 +27168,20 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.page.meetings": "Cuộc họp",
   "daily.week.label": "Cuộc họp hôm nay",
   "daily.week.today": "Hôm nay",
-  "daily.week.none": "Hôm nay không còn cuộc họp nào",
+  "daily.week.none": "Hôm nay không còn cuộc họp bên ngoài nào nữa",
+  "daily.week.moreLabel_one": "{count} cuộc họp khác",
+  "daily.week.moreLabel_other": "{count} cuộc họp khác",
+  "daily.week.stripLabel": "Cuộc họp của bạn theo ngày",
+  "daily.week.count_one": "{count} cuộc họp",
+  "daily.week.count_other": "{count} cuộc họp",
+  "daily.week.overlap": "Trùng giờ",
+  "daily.week.notConnected":
+    "Lịch của bạn chưa được kết nối, nên chỉ hiển thị các cuộc họp đã lưu trong Margince.",
+  "daily.week.unread":
+    "Không đọc được lịch của bạn, nên ngày trống không được hiển thị.",
+  "daily.week.all": "Tất cả cuộc họp",
   "daily.calendar.range": "Cuộc họp gần đây và sắp tới",
   "daily.calendar.partial": "Chỉ hiển thị một phần lịch.",
-  "daily.week.moreLabel_one": "Thêm {count} cuộc họp hôm nay",
-  "daily.week.moreLabel_other": "Thêm {count} cuộc họp hôm nay",
   "daily.win.label": "Cột mốc",
   "daily.win.advanced": "đã tiến thêm một bước.",
   "daily.win.won": "đã được chốt.",
@@ -27125,8 +27193,21 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.win.fold": "Thu gọn cột mốc",
   "daily.win.unfold": "Hiện",
   "daily.win.close": "Đóng cột mốc",
+  "daily.win.stages": "{from} sang {to}",
+  "daily.win.trail": "Xem hoạt động",
+  "daily.win.trailTitle": "Những gì Margince ghi nhận",
   "daily.priority.followUp": "Xem việc theo dõi",
   "daily.priority.enquiry": "Xem yêu cầu",
+  "daily.check.task":
+    "{name} ơi, có tin gì về “{task}” cho {deal} chưa? Bước tiếp theo là gì?",
+  "daily.check.question":
+    "{name} ơi, tình hình {deal} thế nào rồi? Bước tiếp theo là gì?",
+  "daily.check.private": "Trao đổi riêng",
+  "daily.check.with": "Trao đổi với {name}",
+  "daily.check.copy": "Sao chép để trao đổi riêng",
+  "daily.check.both": "Sao chép cả hai nội dung",
+  "daily.check.copied": "Đã sao chép",
+  "daily.check.failed": "Chọn văn bản và sao chép thủ công.",
   "daily.priority.open": "Mở việc",
   "daily.priority.quiet": "Hiện không có ưu tiên nào.",
   "daily.priority.unassessed_one": "{count} deal chưa được đánh giá.",
@@ -27134,24 +27215,24 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.workThrough.count_one": "Mở {count} mục",
   "home.workThrough.count_other": "Mở {count} mục",
   "home.meta.prepared": "Chuẩn bị lúc {time}",
-  "home.meta.newSince_one": "{count} cập nhật từ lúc đó",
-  "home.meta.newSince_other": "{count} cập nhật từ lúc đó",
   "daily.priority.undelivered": "Một email về {name} chưa được chuyển đến.",
-  "daily.priority.inWorklist":
-    "Các việc khác và việc theo sau cuộc họp của bạn nằm trong danh sách công việc.",
   "daily.deals.emptyNote":
     "Thêm một deal để theo dõi giá trị và bước tiếp theo.",
   "daily.leads.empty": "Chưa có lead nào.",
   "daily.leads.emptyNote": "Thêm một liên hệ mà bạn muốn theo dõi tiếp.",
-  "daily.empty.meetings": "Hôm nay không còn cuộc họp nào.",
-  "daily.empty.meetingsNote": "Lịch của bạn trống cho đến hết ngày.",
+  "daily.empty.meetings": "Hôm nay không còn cuộc họp bên ngoài nào.",
+  "daily.empty.meetingsNote":
+    "Lịch của bạn có thể vẫn còn các cuộc họp nội bộ.",
   "daily.add.deal": "Thêm deal",
   "daily.add.lead": "Thêm lead",
   "daily.clear.checked": "Đã kiểm tra lúc {time}",
   "daily.clear.title": "Hôm nay bạn rảnh.",
-  "daily.clear.note":
-    "Hiện không có việc gì cần bạn chú ý. Lịch của bạn hôm nay trống.",
+  "daily.clear.note": "Hiện không có việc gì cần bạn chú ý.",
+  "daily.clear.calendar": "Hôm nay không có cuộc họp bên ngoài nào.",
   "daily.upNext": "Tiếp theo",
+  "daily.lead.stage": "Giai đoạn",
+  "daily.lead.value": "Giá trị",
+  "daily.lead.probability": "Xác suất thắng",
   "daily.upNext.more_one": "Xem thêm {count} việc",
   "daily.upNext.more_other": "Xem thêm {count} việc",
   "daily.upNext.less": "Thu gọn",
@@ -27168,7 +27249,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.deals.hideDetails": "Ẩn chi tiết",
   "daily.deals.empty": "Không có deal đang mở.",
   "daily.deals.side": "Tiến độ và thanh toán",
+  "daily.moved.awaiting": "Bạn đã gửi, đang chờ phản hồi",
   "daily.moved.eyebrow": "Margince · cột mốc gần đây",
+  "daily.moved.sent": "Bạn đã gửi tệp này",
+  "daily.moved.mail": "Xem email",
+  "daily.moved.work": "Công việc gần đây",
   "daily.moved.title": "Những gì bạn đã đẩy tiến",
   "daily.moved.advanced": "Đã tiến thêm",
   "daily.moved.won": "Đã thắng",
@@ -27176,14 +27261,21 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.deals.total_one": "{priced} trong {count} có giá trị · {amount}",
   "daily.deals.total_other": "{priced} trong {count} có giá trị · {amount}",
   "daily.deals.close": "Dự kiến chốt · {date}",
-  "daily.deals.past": "Đã quá ngày dự kiến chốt · {date}",
+  "daily.deals.past":
+    "Dự kiến chốt vào {date} · Xác nhận trạng thái và cập nhật ngày",
   "daily.leads.context_one": "Chưa đến hạn · {shown} trong {count}",
   "daily.leads.context_other": "Chưa đến hạn · {shown} trong {count}",
+  "daily.leads.missingCount_one": "Chưa đánh giá: {count}",
+  "daily.leads.missingCount_other": "Chưa đánh giá: {count}",
+  "daily.leads.outsideCount_one": "Ngoài bán hàng: {count}",
+  "daily.leads.outsideCount_other": "Ngoài bán hàng: {count}",
   "daily.leads.unassessed": "Chưa có đánh giá",
   "daily.leads.score": "Điểm lead",
   "daily.leads.seeAll": "Xem mọi lead",
   "daily.other.today": "Xem danh sách hôm nay",
   "daily.other.title": "Công việc khác",
+  "daily.other.outcomes": "Kết quả cuộc họp",
+  "daily.other.cleanup": "Dọn dẹp dữ liệu",
   "daily.other.tasks": "Việc khác",
   "daily.other.decisions": "Quyết định",
   "daily.other.waiting": "Đang chờ",
@@ -27201,6 +27293,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.press.failed": "Máy in đã dừng.",
   "daily.press.failedNote": "Hãy thử in lại.",
   "daily.press.copy": "Bản cá nhân",
+  "daily.press.unread": "Chưa đọc được cho số báo này.",
+  "daily.press.noMoreMeetings": "Hôm nay không còn cuộc họp bên ngoài nào",
   "daily.press.records_one": "{count} bản ghi",
   "daily.press.records_other": "{count} bản ghi",
   "daily.drawer.focus": "Tập trung",
@@ -27219,7 +27313,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.round.caption": "Ưu tiên hôm nay từ mọi danh sách của bạn.",
   "daily.round.done": "Xong một vòng",
   "daily.round.doneBody":
-    "Đã xong {cleared}/{total}. Việc đã bỏ qua vẫn nằm trong danh sách.",
+    "Làm tốt lắm. Đã xong {cleared}/{total}. Việc đã bỏ qua vẫn nằm trong danh sách.",
   "daily.round.next_one": "Bắt đầu vòng tiếp theo ({count})",
   "daily.round.next_other": "Bắt đầu vòng tiếp theo ({count})",
   "daily.drawer.left.title": "Không còn trong danh sách",

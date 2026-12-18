@@ -19,7 +19,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -28,7 +28,7 @@ import (
 
 func TestFieldProvenanceCoversCaptureAcrossObjectTypes(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	contactID := e.SeedID(t, `INSERT INTO contact (id, full_name, source, captured_by) VALUES ($1, 'Inbox Sender', 'manual', 'human:x')`)
 
 	registry := newTestCaptureRegistry(e, newTestKeyvault(t, e))
@@ -84,7 +84,7 @@ func TestFieldProvenanceCoversCaptureAcrossObjectTypes(t *testing.T) {
 // assertCaptureStampedBothObjectTypes checks the capture stamped
 // field-level provenance for BOTH object types it created (activity +
 // lead), under the connector's identity.
-func assertCaptureStampedBothObjectTypes(t *testing.T, e *integration.SearchEnv) {
+func assertCaptureStampedBothObjectTypes(t *testing.T, e *testworkspace.TwoTeams) {
 	t.Helper()
 	type stampRow struct {
 		objectType, field, source, capturedBy string
@@ -126,7 +126,7 @@ func assertCaptureStampedBothObjectTypes(t *testing.T, e *integration.SearchEnv)
 // future object cannot quietly reintroduce the rejected shape.
 func TestNoPerObjectJSONBProvenanceBacking(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	var offenders int
 	err := e.Owner.QueryRow(context.Background(), `
 		SELECT count(*) FROM information_schema.columns

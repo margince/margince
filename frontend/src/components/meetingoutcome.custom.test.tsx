@@ -126,7 +126,7 @@ it("prefills the meeting's fields and sends only the one the reader edited", asy
 
   await user.clear(report);
   await user.type(report, "Line two is running");
-  await user.click(screen.getByRole("button", { name: "Log" }));
+  await user.click(screen.getByRole("button", { name: "Save" }));
 
   await waitFor(() => expect(patched).toHaveLength(1));
   expect(patched[0]).toMatchObject({ cf_visit_report: "Line two is running" });

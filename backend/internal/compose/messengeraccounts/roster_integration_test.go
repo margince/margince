@@ -9,7 +9,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/contactenv"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/compose/messengeraccounts"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/assignments"
@@ -33,9 +34,9 @@ func (rosterDirectory) ResolvePerson(_ context.Context, email string) (messaging
 
 func TestMessengerRecordTeamUsesOwnerAndActualAssignmentsRatherThanEveryReader(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := contactenv.Setup(t)
 	e.GrantRole(t, e.AdminUser, "admin")
-	ctx := integration.OnSeat(e.Admin(), principal.SeatFull)
+	ctx := testworkspace.OnSeat(e.Admin(), principal.SeatFull)
 	company := e.SeedCompany(t, "Pilot account", &e.Rep1)
 	role, err := ids.Parse(e.WsScalar(t, `SELECT id::text FROM record_role WHERE key='account_manager'`))
 	if err != nil {

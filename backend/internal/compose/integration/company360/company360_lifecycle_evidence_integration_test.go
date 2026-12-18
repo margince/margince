@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/signals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -22,7 +22,7 @@ import (
 
 func TestLifecycleConflictCitesTheSourceInsteadOfTheExtractionDate(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Cedar Labs", &e.Rep1))
 	e.WsExec(t, `UPDATE company SET status = 'customer' WHERE id = $1`, company.UUID)
 	occurred := company360Clock.AddDate(0, 0, -20)

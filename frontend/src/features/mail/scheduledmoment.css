@@ -1,0 +1,40 @@
+/* Each preset is a full-width row with its moment at the end edge, so the
+   moments line up in one margin. */
+.momentpicker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.btn.momentpicker-preset {
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.momentpicker-custom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--borderSubtle);
+}
+
+.momentpicker-sentence {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.momentpicker-commit {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* A day takes the room; a time is five characters. */
+.momentfields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 7rem);
+  gap: var(--space-3);
+}

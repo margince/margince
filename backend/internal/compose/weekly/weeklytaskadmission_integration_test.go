@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/recordfixture"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -20,13 +20,13 @@ import (
 
 func TestWeeklyCountsExcludeUnadoptedHistoricalAutomaticWork(t *testing.T) {
 	t.Parallel()
-	e := integration.Setup(t)
+	e := recordfixture.Setup(t)
 	old := time.Date(2024, 1, 2, 12, 0, 0, 0, time.UTC)
 	source, _, err := e.Activities.LogActivity(e.Admin(), activities.LogActivityInput{Kind: "meeting", Subject: new("Previous account review"), OccurredAt: &old, Source: "manual"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	pipeline, stage, _ := integration.DealFixture(t, e)
+	pipeline, stage, _ := recordfixture.DealFixture(t, e)
 	deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{Name: "Account plan", PipelineID: pipeline, StageID: stage, Source: "manual", OwnerID: new(ids.From[ids.UserKind](e.Rep1))})
 	if err != nil {
 		t.Fatal(err)

@@ -61,11 +61,10 @@ export const WorkspaceDefinedRole: Story = {
 };
 
 /**
- * `FieldGuard` is the difference between "withheld" and "absent", which is a
- * distinction a blank space cannot make: omitting the node reads as there being
- * no data, and a reader then draws a conclusion about the record rather than
- * about their own permissions. The masked arm carries `role="img"` with a
- * spoken name, so a screen reader hears the withholding too.
+ * `FieldGuard` tells "withheld" from "absent", which a blank space cannot. A
+ * missing node reads as no data, and the reader then blames the record instead
+ * of their own permissions. The masked arm draws `WithheldMark`, the eye of a
+ * withheld list cell, which a screen reader hears as "Hidden for your role".
  */
 export const VisibleAndMasked: Story = {
   render: () => (
