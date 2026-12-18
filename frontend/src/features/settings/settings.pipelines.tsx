@@ -31,6 +31,7 @@ import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 import { useUrlParams } from "../../lib/urlstate";
 import { WRITE_BLOCK_REFUSAL } from "../../lib/writerefusal";
 import { PipelineBillingSetting } from "./settings.pipelinebilling";
+import { PipelineDealNameSetting } from "./settings.pipelinedealname";
 import { SETTINGS_PIPELINES, usePipelineOrder } from "./settings.pipelineorder";
 import { MakeDefault, PipelineRetirement } from "./settings.pipelineverbs";
 import { StageLadderEditor } from "./settings.stages";
@@ -400,6 +401,11 @@ function PipelineDetail({
       <PanelBody>
         <PipelineBillingSetting
           key={pipeline.id}
+          pipeline={pipeline}
+          canEdit={canEdit}
+        />
+        <PipelineDealNameSetting
+          key={`${pipeline.id}-name`}
           pipeline={pipeline}
           canEdit={canEdit}
         />

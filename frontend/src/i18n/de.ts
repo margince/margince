@@ -7006,6 +7006,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "pipeline.billingAtWin": "Erst beim Gewinn",
   "pipeline.billingHint":
     "Ab dieser Phase fragt Margince bei offenen Deals nach fehlendem Startdatum und fehlenden Abrechnungsangaben. Du kannst die Abfrage überspringen.",
+  "pipeline.dealNameTemplate": "Name für Deals, die Margince anlegt",
+  "pipeline.dealNameTemplateHint":
+    "{company} steht für den Unternehmensnamen, {pipeline} für den Namen dieser Pipeline. Bleibt das Feld leer, heißt der Deal wie das Unternehmen. Bestehende Deals behalten ihren Namen, und ein von Hand eingetippter Name gilt immer.",
+  "pipeline.dealNameTemplateExample": "Beispiel: {name}",
+  "pipeline.dealNameTemplatePlaceholder": "Partner {company}",
   "deals.billingOptional":
     "Beide Felder leer lassen, um die Abrechnung später zu ergänzen.",
   "deals.billingConfirm": "Gerundeten Vertragsumsatz bestätigen",

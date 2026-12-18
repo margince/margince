@@ -432,3 +432,5 @@
 1797574736_scope_home_activity_erasure.up.sql | * | replaces triggers for future erasures and access changes without rewriting existing rows
 1797574736_scope_home_activity_erasure.down.sql | * | replaces triggers for future erasures and access changes without rewriting existing rows
 1797583615_mail_owner_assessment.up.sql | * | installs two text length triggers on a new empty table and adds a nullable column without a default, changing no existing rows
+1797600002_pipeline_deal_name_template_has_the_label_limit.up.sql | * | re-creates the pipeline table's two text_bound triggers with the new column's key; it changes no existing row
+1797600002_pipeline_deal_name_template_has_the_label_limit.down.sql | * | re-creates those two text_bound triggers as they were; it changes no existing row
