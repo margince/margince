@@ -291,6 +291,7 @@ func TestHomeLeadsKeepALeadWhoIsOnlyAStakeholderOfADeal(t *testing.T) {
 	if _, err := w.owner.Exec(context.Background(), `UPDATE lead SET email = $2 WHERE id = $1`, lead, address); err != nil {
 		t.Fatal(err)
 	}
+	w.e.WsExec(t, `UPDATE activity SET counterparty_email=$2 WHERE id IN (SELECT activity_id FROM activity_link WHERE lead_id=$1)`, lead, address)
 	// The deal row shows no contact here, so the lead is not "under the deal".
 	sameNames(t, leadNames(w.home(w.seller(w.e.Rep1)).Leads.Rows), "Stakeholder lead")
 }
@@ -358,4 +359,21 @@ func TestHomeLeadsDoNotCountAMailTheLeadOnlyWasCopiedOnOrThatWentToSomeoneElse(t
 	w.mailWith(wrongSender, "outbound", w.emailOf(wrongSender), &sent, nil)
 
 	sameNames(t, w.waitingNames())
+}
+
+func TestHomeLeadProspectsRespectTitleMask(t *testing.T) {
+	t.Parallel()
+	w := newLeadWorld(t)
+	if _, err := w.owner.Exec(context.Background(), `INSERT INTO lead (id, full_name, title, email, status, source, captured_by, owner_id, created_at, score)
+ VALUES ($1, 'Ari Example', 'Director', 'ari@example.org', 'new', 'import', 'human:x', $2, $3, 15)`, ids.NewV7(), w.e.Rep1, w.now.AddDate(-2, 0, 0)); err != nil {
+		t.Fatal(err)
+	}
+	visible := w.home(w.seller(w.e.Rep1)).Leads.Prospects
+	if visible == nil || len(*visible) != 1 || (*visible)[0].Title == nil || *(*visible)[0].Title != "Director" {
+		t.Fatalf("visible = %+v", visible)
+	}
+	masked := w.home(w.maskedSeller(w.e.Rep1, "title")).Leads.Prospects
+	if masked == nil || len(*masked) != 1 || (*masked)[0].Title != nil {
+		t.Fatalf("masked = %+v", masked)
+	}
 }

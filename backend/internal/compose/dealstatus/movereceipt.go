@@ -48,14 +48,6 @@ type moveSeatStamp struct {
 	Attachable bool
 }
 
-type moveFollowUpStamp struct {
-	ID         ids.UUID
-	Subject    string
-	At         time.Time
-	Recipients []ids.UUID
-	Precision  string
-}
-
 func moveTask(f facts) *moveTaskStamp {
 	if len(f.openTasks) == 0 {
 		return nil
@@ -77,14 +69,6 @@ func heldStamp(f facts) *moveActivityStamp {
 		return nil
 	}
 	return activityStamp([]crmcontracts.Activity{*f.lastHeld})
-}
-
-func moveFollowUp(f facts) *moveFollowUpStamp {
-	met, ok := followUpOwed(f)
-	if !ok {
-		return nil
-	}
-	return &moveFollowUpStamp{ID: met.ActivityID, Subject: met.Subject, At: met.SentAt, Recipients: met.Recipients, Precision: met.Precision}
 }
 
 func moveSeats(f facts) []moveSeatStamp {
@@ -109,7 +93,6 @@ func moveBasisFingerprint(f facts) (string, error) {
 		Current, Review *moveActivityStamp
 		Tasks           *moveTaskStamp
 		Meeting         *activities.BookedMeeting
-		FollowUp        *moveFollowUpStamp
 		Seats           []moveSeatStamp
 		Day, Zone, Lang string
 		Policy          string
@@ -120,8 +103,8 @@ func moveBasisFingerprint(f facts) (string, error) {
 		DealID: f.deal.Id, DealVersion: f.deal.Version, DealName: f.deal.Name, DealStatus: f.deal.Status,
 		LastContact: activityStamp(last), Current: requestStamp(f.currentRequests), Review: requestStamp(f.requests),
 		Tasks: moveTask(f), Meeting: f.nextMeeting,
-		FollowUp: moveFollowUp(f), Seats: moveSeats(f),
-		Day: elapsed.CalendarDay(f.now, f.loc).Format(time.DateOnly), Zone: f.loc.String(), Lang: f.lang,
+		Seats: moveSeats(f),
+		Day:   elapsed.CalendarDay(f.now, f.loc).Format(time.DateOnly), Zone: f.loc.String(), Lang: f.lang,
 		Policy: ProjectionVersion, Focus: f.focus,
 		SystemReview: moveReview(f), Held: heldStamp(f),
 	})

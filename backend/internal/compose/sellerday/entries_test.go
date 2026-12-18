@@ -38,7 +38,7 @@ func TestADealKeepsTheLastReceivedMessageUnderOurLaterMail(t *testing.T) {
 			touchAt(crmcontracts.ActivityKindNote, out, at.Add(time.Duration(10+i)*time.Hour), "Call notes."),
 			touchAt(crmcontracts.ActivityKindTask, out, at.Add(time.Duration(20+i)*time.Hour), "Send the plan."))
 	}
-	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, time.UTC))
+	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, time.UTC, time.UTC))
 	if !strings.Contains(text, "Not before 20 January") || !strings.Contains(text, "last message received 2026-01-05T09:00,") {
 		t.Errorf("the last received message was pushed out: %s", text)
 	}
@@ -65,7 +65,7 @@ func TestAnOpenTaskStaysPastTheTaskCap(t *testing.T) {
 		task.IsDone = &done
 		history = append(history, task)
 	}
-	if text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, time.UTC)); !strings.Contains(text, "Send the signed quote.") {
+	if text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), at, history, nil, nil, time.UTC, time.UTC)); !strings.Contains(text, "Send the signed quote.") {
 		t.Errorf("an open task was cut by the cap on done ones: %s", text)
 	}
 }
@@ -103,7 +103,7 @@ func TestATouchIsLabelledFromItsRecordedFields(t *testing.T) {
 func TestALinkInAMessageIsNamedNotCopied(t *testing.T) {
 	t.Parallel()
 	mail := storedMail("Slides", "The deck is at https://example.test/very/long/tracking?id=123 for review.")
-	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC))
+	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC, time.UTC))
 	if strings.Contains(text, "example.test") || !strings.Contains(text, "The deck is at [link] for review.") ||
 		!strings.Contains(text, "received none in the last 25 entries") {
 		t.Fatalf("the link reached the reviewer: %s", text)
@@ -151,7 +151,7 @@ func TestAMailSentByHandIsTheLastMailSent(t *testing.T) {
 	byHand.EmailSummary.Delivery = &crmcontracts.EmailDelivery{
 		State: crmcontracts.EmailDeliveryStateParked, ReasonCode: new(deliveryreason.SentByHand), SentByHandAt: &left,
 	}
-	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), left, []crmcontracts.Activity{byHand}, nil, nil, time.UTC))
+	text := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), left, []crmcontracts.Activity{byHand}, nil, nil, time.UTC, time.UTC))
 	if !strings.Contains(text, "sent 2026-01-06T14:30") {
 		t.Fatalf("the hand-sent mail is not the last sent: %s", text)
 	}
@@ -173,7 +173,7 @@ func TestAMeetingJustHeldIsReadToItsActionList(t *testing.T) {
 		"cancelled": {now.AddDate(0, 0, -1), cancelled, false}, "later today": {now.Add(time.Hour), held, false},
 	} {
 		meeting := crmcontracts.Activity{Id: openapi_types.UUID(ids.NewV7()), Kind: crmcontracts.ActivityKindMeeting, OccurredAt: c.at, MeetingStatus: &c.status, Body: &recap}
-		fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{meeting}, nil, nil, time.UTC)
+		fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{meeting}, nil, nil, time.UTC, time.UTC)
 		if fact.Entries[0].Open != c.open || !strings.Contains(fact.Entries[0].Text, "you send the safety form") {
 			t.Errorf("%s: open=%t, text %q", name, fact.Entries[0].Open, fact.Entries[0].Text)
 		}

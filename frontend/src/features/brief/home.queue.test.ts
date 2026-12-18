@@ -60,6 +60,21 @@ it("opens a task filed on a deal once and leaves the other task available", () =
   ]);
 });
 
+it.each(["waiting", "scheduled"] as const)(
+  "keeps a verified private check actionable when the deal is %s",
+  (state) => {
+    const row = dealRow("a", state, {
+      reader_role: "account_owner",
+      private_check: true,
+      counts_for_today: true,
+      action: undefined,
+    });
+    expect(buildQueue(homeDeals([row]), 0, "en", browserZone())).toMatchObject([
+      { key: "deal:a", reviewAction: "check" },
+    ]);
+  },
+);
+
 it("respects a pause even when the previous review proposed a check", () => {
   const row = dealRow("a", "waiting", {
     pause_ends_at: "2026-10-01T00:00:00Z",

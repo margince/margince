@@ -4,8 +4,8 @@
 
 import { cleanup, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { formatTimeOfDay } from "../../format/format.dates";
-import { browserZone } from "../../format/timezone";
+import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
+import { browserZone, UTC_ZONE } from "../../format/timezone";
 import { en } from "../../i18n/en";
 import { jsonResponse, stubApi } from "../../testing/brief.testkit";
 import { homeDeals, taskRow } from "../../testing/home.fixtures";
@@ -135,6 +135,7 @@ it("keeps the quiet summary when the only lead is outside sales", async () => {
   renderHome();
   expect(await screen.findByText(/Outside sales: 1/)).toBeTruthy();
   expect(screen.queryByText("Guest host")).toBeNull();
+  expect(screen.queryByText("Old import")).toBeNull();
   expect(
     screen.getByRole("button", { name: en["daily.leads.seeAll"] }),
   ).toBeTruthy();
@@ -146,7 +147,7 @@ it("summarizes quiet leads without featuring non-buyers or inventing assessments
       leads: {
         rows: [],
         folded: {
-          count: 2,
+          count: 3,
           entries: [
             {
               id: "a",
@@ -158,7 +159,14 @@ it("summarizes quiet leads without featuring non-buyers or inventing assessments
             },
             {
               id: "b",
-              name: "Imported",
+              name: "Old import",
+              score: 25,
+              assessment_status: "review",
+            },
+            {
+              id: "c",
+              preview: true,
+              name: "Recent enquiry",
               score: 15,
               assessment_status: "review",
             },
@@ -169,10 +177,11 @@ it("summarizes quiet leads without featuring non-buyers or inventing assessments
   );
   renderHome();
   expect(
-    await screen.findByText(/Without assessment: 1 · Outside sales: 1/),
+    await screen.findByText(/Without assessment: 2 · Outside sales: 1/),
   ).toBeTruthy();
   expect(screen.queryByText("Guest host")).toBeNull();
-  expect(screen.getByRole("link", { name: /Imported/ })).toBeTruthy();
+  expect(screen.queryByText("Old import")).toBeNull();
+  expect(screen.getByRole("link", { name: /Recent enquiry/ })).toBeTruthy();
   expect(screen.getByText(en["daily.leads.unassessed"])).toBeTruthy();
 });
 
@@ -196,3 +205,70 @@ it.each([
     expect(note?.textContent?.includes(en["daily.clear.calendar"])).toBe(clear);
   },
 );
+
+it("opens a shared thread's lead without implying a reply or a sales score", async () => {
+  const name = "Sam Example";
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        dormant_count: 1000,
+        prospects: [
+          { id: "a", name, score: 15 },
+          { id: "b", name: "Older example", score: 15, activity_year: 2024 },
+        ],
+        folded: {
+          count: 1,
+          entries: [
+            {
+              id: "a",
+              name,
+              score: 15,
+              assessment_status: "review",
+              preview: true,
+              shared_email_precision: "day",
+              shared_email_at: "2026-12-10T12:00:00Z",
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  const card = await screen.findByRole("link", { name: /Sam Example/ });
+  expect(card.getAttribute("href")).toContain("#/leads/a");
+  expect(card.textContent).toContain(
+    formatDayMonth("2026-12-10T12:00:00Z", "en", UTC_ZONE),
+  );
+  expect(within(card).getByText(en["daily.leads.recipient"])).toBeTruthy();
+  expect(card.textContent).not.toContain(en["daily.leads.score"]);
+  expect(
+    screen.getByRole("link", { name: /Older example/ }).textContent,
+  ).toContain("2024");
+});
+
+it("opens ranked dormant leads without calling them due", async () => {
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        dormant_count: 1000,
+        prospects: [
+          {
+            id: "older",
+            name: "Ari Example",
+            title: "VP Sales",
+            score: 15,
+            assessment_status: "dormant",
+          },
+        ],
+      },
+    }),
+  );
+  renderHome();
+  const card = await screen.findByRole("link", { name: /Ari Example/ });
+  expect(card.getAttribute("href")).toContain("#/leads/older");
+  expect(card.textContent).toContain(en["daily.leads.revisit"]);
+  expect(card.textContent).toContain("VP Sales");
+  expect(card.textContent).toContain(en["daily.leads.dormantCheck"]);
+});

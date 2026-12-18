@@ -67816,10 +67816,7 @@ export interface components {
             /** @description One finished row per open, readable deal asked for, in the order Home would list them. */
             deals: components["schemas"]["HomeDealRow"][];
         };
-        /**
-         * @description What Margince did for the reader: the changes to the reader's own deals first, every
-         *     other change as one count.
-         */
+        /** @description What Margince changed on open deals and the other deal receipts in the reader's history. */
         HomeDone: {
             /**
              * Format: date-time
@@ -67839,6 +67836,8 @@ export interface components {
             truncated: boolean;
             /** @description One entry per deal, the largest value first. */
             deals: components["schemas"]["HomeDoneDeal"][];
+            /** @description Deal receipts outside the open bundles. The maintenance count includes these for older clients. */
+            other_deal_changes?: components["schemas"]["Receipt"][];
             maintenance: components["schemas"]["HomeDoneMaintenance"];
             /** @description Sources this read could not include. Each makes the answer partial. */
             sources_unavailable: components["schemas"]["WorklistSourceUnavailable"][];
@@ -68062,6 +68061,8 @@ export interface components {
         };
         /** @description One open deal as a finished row. Nothing in it needs a second request. */
         HomeDealRow: {
+            /** @description The seller has an internal check even if the buyer is waiting. */
+            readonly private_check?: boolean;
             /** Format: uuid */
             id: string;
             name: string;
@@ -68075,6 +68076,8 @@ export interface components {
              * @description Confirmed forecast only. A task deadline is separate.
              */
             expected_close_date?: string;
+            /** @description Whether the confirmed close day has passed for the deal owner. Omitted without a visible confirmed date. */
+            expected_close_past?: boolean;
             stage_label?: string | null;
             /**
              * @description Source of the forecast at review time.
@@ -68123,7 +68126,7 @@ export interface components {
              */
             score_band?: "hot" | "warm" | "cool" | null;
             new_since_brief: boolean;
-            /** @description True for the reader’s own deal with a next action and either no contact or a permitted contact channel. */
+            /** @description True for a private check assigned to the reader or a next action on their own deal with no contact or a permitted channel. */
             counts_for_today: boolean;
             /** @description Names the advice this row gives: its state and the passages it rests on. Send it to `POST /deals/{id}/move/dismiss` with a `reason` to say the advice was not right. It changes when new evidence changes the advice, which ends the set-aside. Null when the reader has no advice to refuse. */
             recommendation_id?: string | null;
@@ -68151,6 +68154,8 @@ export interface components {
          *     `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
          */
         HomeLeads: {
+            /** @description Optional leads to revisit on a quiet day. Already counted in folded or dormant_count, never due work. */
+            prospects?: components["schemas"]["HomeQuietLead"][];
             /** @description Dormant imports, excluded from the folded count. */
             dormant_count?: number;
             /** @description Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score. */
@@ -68190,7 +68195,19 @@ export interface components {
             id: string;
             name: string;
             company?: string | null;
+            /** @description Recorded job title for a prospect. */
+            title?: string;
+            /** @description Year of the last recorded activity in the reader’s time zone. */
+            activity_year?: number;
             score: number;
+            shared_email_precision?: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: date-time
+             * @description A recent human email addressed to this lead by someone else. Context only, never a reply.
+             */
+            readonly shared_email_at?: string;
+            /** @description Eligible for the quiet lead preview based on recent sales evidence. */
+            readonly preview?: boolean;
             readonly assessment_status?: components["schemas"]["LeadAssessmentStatus"];
             readonly lead_intent?: components["schemas"]["LeadIntent"];
             readonly assessment_reason?: string;
@@ -68290,6 +68307,11 @@ export interface components {
             task_title?: string;
             /** @description Visible name of the team member assigned the cited open task. */
             task_assignee?: string;
+            /**
+             * Format: uuid
+             * @description Visible team member assigned the cited open task.
+             */
+            task_assignee_id?: string;
             /** @description What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it. */
             activity_kind?: string | null;
             /** @description True when the cited activity is a buyer mail that answers a mail the seller sent. It shares that mail's thread and comes from the address it went to. The drawer then says the buyer replied, and otherwise says they wrote. */

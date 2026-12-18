@@ -130,10 +130,8 @@ type facts struct {
 	reviews []activities.OpenTask
 	// lastHeld is the newest meeting on the deal that took place.
 	lastHeld *crmcontracts.Activity
-	// followUps are the reader's meetings on this deal owed a follow-up.
-	followUps []activities.AwaitingReply
-	room      *crmcontracts.DealRoom
-	threads   []crmcontracts.DealRoomThread
+	room     *crmcontracts.DealRoom
+	threads  []crmcontracts.DealRoomThread
 	// seats are the contacts on the deal with their roles. Empty when nobody is
 	// named AND when the reader may not read the stakeholder edge — the card
 	// cannot tell those apart and says nothing about seats in either case,

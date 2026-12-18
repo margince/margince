@@ -7,6 +7,8 @@ import { formatDayMonth } from "../../format/format.dates";
 import type { Locale } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
 
+import { activeDecisions } from "./home.queue";
+
 // A sent file is work the reader completed. It says nothing about a buyer's response.
 export function sentFiles(
   data: HomeDeals | undefined,
@@ -14,6 +16,7 @@ export function sentFiles(
   zone: string,
 ) {
   if (!data) return [];
+  const active = new Set(activeDecisions(data.review).map((d) => d.obligation));
   const now = Date.parse(data.as_of);
   const sent = new Map<
     string,
@@ -23,6 +26,9 @@ export function sentFiles(
     const mail = item.email_summary;
     if (
       item.source !== "awaiting_reply" ||
+      item.subject?.type !== "deal" ||
+      active.has(`sent:${item.id}`) ||
+      active.has(`deal:${item.subject.id}`) ||
       mail?.direction !== "outbound" ||
       mail.activity_id !== item.id ||
       !item.actions.includes("open") ||

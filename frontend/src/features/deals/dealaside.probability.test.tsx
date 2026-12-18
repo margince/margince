@@ -114,7 +114,7 @@ it("quotes Margince's own reason for the figure it lowered, and keeps the edit",
   const tip = await screen.findByRole("tooltip");
   expect(await screen.findByText(QUIET, { exact: false })).toBe(tip);
   expect(tip.textContent).toBe(
-    `Margince set this. ${QUIET} The setting for the stage Proposal is 50%. Type your own figure to override it.`,
+    `Margince set this. ${QUIET} The default for the stage Proposal is 50%. Type your own figure to override it.`,
   );
   expect(edit.isConnected).toBe(true);
 });
@@ -155,7 +155,7 @@ it("names the colleague who set the figure and asks Margince for nothing", async
   });
   act(() => mark.focus());
   expect((await screen.findByRole("tooltip")).textContent).toBe(
-    "Mia Chen set this by hand. The setting for the stage Proposal is 50%. Clear the figure to follow the stage again.",
+    "Mia Chen set this by hand. The default for the stage Proposal is 50%. Clear the figure to follow the stage again.",
   );
   expect(asked).toEqual([]);
 });
@@ -181,7 +181,7 @@ describe("probabilityReason", () => {
         editable: true,
       }),
     ).toBe(
-      "Margince set this. Margince may lower a figure nobody set by hand when the deal goes quiet or its emails point lower. The setting for the deal’s stage is 50%. Type your own figure to override it.",
+      "Margince set this. Margince may lower a figure nobody set by hand when the deal goes quiet or its emails point lower. The default for this stage is 50%. Type your own figure to override it.",
     );
   });
 
@@ -200,6 +200,6 @@ describe("probabilityReason", () => {
         { ...deal, win_probability_source: "stage", win_probability: 50 },
         { stageName: "Proposal", t, locale: "en", editable: false },
       ),
-    ).toBe("This is the figure the stage Proposal gives.");
+    ).toBe("This is the default for the stage Proposal.");
   });
 });

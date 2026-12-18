@@ -69,6 +69,16 @@ export function archivedMark(
   return ending === "archived" ? "record.archived" : null;
 }
 
+/** Why an archived row has no box: closed if qualified or disqualified, else archived. */
+export function bulkRefusal(
+  lead: Pick<Lead, "merged_into_id" | "archived_at" | "status">,
+): MessageKey {
+  const ending = leadEnding(lead);
+  return ending === "promoted" || ending === "disqualified"
+    ? "lead.closedNoBulk"
+    : "bulk.archivedNoBulk";
+}
+
 /**
  * The reasons a closed lead's sentence reads. None while the list is loading;
  * an empty list once it failed, so the stored label stands in.

@@ -26,7 +26,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/attention"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	"github.com/margince/margince/backend/internal/compose/magic"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
@@ -565,36 +564,25 @@ func TestHomeShowsAnOlderCloseAsAChangeWithItsWayBack(t *testing.T) {
 	c.run(t)
 	audit := c.WsScalar(t, `SELECT audit_log_id::text FROM deal_correction WHERE deal_id = $1`, c.silent)
 	readAt := c.now.Add(50 * time.Hour)
-	brief := fixedBrief{at: c.now.Add(48 * time.Hour)}
-	staged := approvals.NewService(InstallationDB(c.Pool))
-	lane, err := magic.NewService(c.Pool, brief, func() time.Time { return readAt }).
-		WithDecidedReceipts(magicDecidedReceipts{receipts: attentionReceipts{svc: staged, deals: c.Deals}}).
-		Read(c.owner(t), nil, 100)
+	svc := NewAttentionService(c.Pool, approvals.NewService(InstallationDB(c.Pool)), func() time.Time { return readAt })
+	home, err := svc.WithHandledWindow(func(context.Context, time.Time) (time.Time, error) {
+		return c.now.Add(48 * time.Hour), nil
+	}).HomeDone(c.owner(t))
 	if err != nil {
 		t.Fatal(err)
 	}
-	found := 0
-	for _, line := range lane.Done {
-		if line.ReceiptIds == nil || !slices.ContainsFunc(*line.ReceiptIds, func(id openapi_types.UUID) bool {
-			return ids.UUID(id).String() == audit
-		}) {
-			continue
-		}
-		found++
-		if line.ApprovalKind != nil {
-			t.Errorf("the close reads as a decided %q approval on Home, want a change with its Undo", *line.ApprovalKind)
-		}
+	if home.OtherDealChanges == nil || len(*home.OtherDealChanges) != 1 {
+		t.Fatal("the closed deal needs one receipt outside the open deals")
 	}
-	if found != 1 {
-		t.Fatalf("Home lines for the close two days on = %d, want 1", found)
+	change := (*home.OtherDealChanges)[0]
+	if change.Kind != deals.DealCloseLostKind || change.Subject == nil || ids.UUID(change.Subject.Id) != c.silent || change.Undo == nil {
+		t.Errorf("Home lost the closure, deal or Undo: %+v", change)
+	}
+	line := change.CompletedChange
+	if line == nil || line.ApprovalKind != nil || line.ReceiptIds == nil || len(*line.ReceiptIds) != 1 || (*line.ReceiptIds)[0].String() != audit {
+		t.Fatalf("want the original automatic change for %s, got %+v", audit, line)
 	}
 }
-
-// fixedBrief is a last brief at one instant: the reader's own state, which
-// is what the window depends on.
-type fixedBrief struct{ at time.Time }
-
-func (b fixedBrief) CutoffFor(context.Context) (time.Time, bool, error) { return b.at, true, nil }
 
 // A writer holds a change to the deal's evidence while the close runs. The
 // close waits behind it, reads the deal again and keeps it open. A writer that

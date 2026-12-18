@@ -82,6 +82,100 @@ export function messengerUris(number: string): MessengerUris | null {
   };
 }
 
+// Declared mirror of values.Phone.CountryCode in backend/internal/shared/kernel/values/phone.go.
+// ITU calling codes are prefix-free, so the digits alone say where the code ends.
+const ONE_DIGIT_CALLING_CODES = ["1", "7"];
+const TWO_DIGIT_CALLING_CODES = new Set([
+  "20",
+  "27",
+  "30",
+  "31",
+  "32",
+  "33",
+  "34",
+  "36",
+  "39",
+  "40",
+  "41",
+  "43",
+  "44",
+  "45",
+  "46",
+  "47",
+  "48",
+  "49",
+  "51",
+  "52",
+  "53",
+  "54",
+  "55",
+  "56",
+  "57",
+  "58",
+  "60",
+  "61",
+  "62",
+  "63",
+  "64",
+  "65",
+  "66",
+  "81",
+  "82",
+  "84",
+  "86",
+  "90",
+  "91",
+  "92",
+  "93",
+  "94",
+  "95",
+  "98",
+]);
+
+function callingCodeLength(digits: string): number {
+  if (ONE_DIGIT_CALLING_CODES.includes(digits.slice(0, 1))) {
+    return 1;
+  }
+  return TWO_DIGIT_CALLING_CODES.has(digits.slice(0, 2)) ? 2 : 3;
+}
+
+// Non-breaking, so a narrow cell still breaks a number only where it would
+// break one with no spaces: past the column's edge.
+const GROUP_SPACE = "\u00a0";
+
+/**
+ * groupedPhone is a stored E.164 number spaced for reading: "+49 159 636 9485".
+ * A value its writer spaced, or one that is not E.164, is shown as written.
+ */
+export function groupedPhone(number: string): string {
+  const digits = E164.exec(number.trim())?.[1];
+  if (digits === undefined) {
+    return number;
+  }
+  const code = callingCodeLength(digits);
+  return [`+${digits.slice(0, code)}`, ...digitGroups(digits.slice(code))].join(
+    GROUP_SPACE,
+  );
+}
+
+// Without each country's numbering plan the groups cannot be the national
+// ones. So they are threes, with fours at the end so no digit stands alone.
+function digitGroups(national: string): string[] {
+  const fours = national.length % 3;
+  const sizes =
+    4 * fours > national.length
+      ? [national.length - 3, 3]
+      : [
+          ...Array<number>((national.length - 4 * fours) / 3).fill(3),
+          ...Array<number>(fours).fill(4),
+        ];
+  let at = 0;
+  return sizes.map((size) => {
+    at += size;
+    return national.slice(at - size, at);
+  });
+}
+
 // Mirror of contactaddress.ReachablePhoneOrder: the primary number first, then the
 // server's list order (position, created_at, id, which ContactPhoneListOrder fixes).
 export function primaryPhone(

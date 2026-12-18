@@ -130,9 +130,6 @@
   gap: var(--space-6);
 }
 
-.brief-morning > .brief-main {
-  gap: var(--space-12);
-}
 /* A section's name on this page is a quiet label over its rows, not a title:
    the greeting is the page's one headline and the card in hand its second. */
 .t-eyebrow.brief-section-label {
@@ -409,11 +406,6 @@
   }
 }
 
-.brief-morning > .brief-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
 /* Done for you: one card per deal. A card's changes run down one line of
    steps, newest first, and its verbs close it. Only the open card shows its
    steps. */
@@ -490,7 +482,6 @@
   align-items: baseline;
 }
 .brief-done-name {
-  font: var(--fontHeadingXSmall);
   overflow-wrap: anywhere;
 }
 .brief-done-name a {
@@ -629,10 +620,7 @@
   align-items: center;
   gap: var(--gapActions);
 }
-@media (max-width: 640px) {
-  .brief-done-deal {
-    padding: var(--space-4);
-  }
+@container (max-width: 32rem) {
   .brief-done-change {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -656,15 +644,4 @@
   display: inline-block;
   max-inline-size: 100%;
   text-wrap: balance;
-}
-
-/* A small change names its record first on its line, so the record takes no
-   gap of its own before it. */
-.brief-done-small .magic-line-subject {
-  margin-inline-start: 0;
-}
-
-/* The embedded receipt's caveat body stays out of the list when it has none. */
-.brief-done .overviewcard-body > .panel-body:empty {
-  display: none;
 }

@@ -3,10 +3,8 @@
 
 import type { Translator } from "../../i18n";
 import { looksLikeEmail } from "../../lib/emailshape";
-import { readersOwn } from "../../lib/homedealrow";
 import type { HomeDealRow } from "../../lib/homedeals";
 
-// A named colleague in the evidence can disambiguate a check. Never address mail from prose.
 function mentions(text: string, name: string) {
   const at = text.indexOf(name);
   return (
@@ -15,36 +13,24 @@ function mentions(text: string, name: string) {
   );
 }
 
+// A task has its own owner. Falling back to the deal owner could address the wrong colleague.
 export function colleague(row: HomeDealRow) {
-  const c = row.colleague;
-  if (!c || row.sentence.made_by !== "model") return undefined;
-  const matches = [c.answering, c.holder?.by, c.last_contact?.by].filter(
-    (p) =>
-      p?.id &&
-      p.name.trim() &&
-      !looksLikeEmail(p.name) &&
-      mentions(row.sentence.text, p.name),
-  );
-  return matches.every((p) => p?.id === matches[0]?.id)
-    ? matches[0]
+  const source = row.source;
+  const task = source.kind === "task" || source.activity_kind === "task";
+  const who = task
+    ? { id: source.task_assignee_id, name: source.task_assignee }
+    : row.colleague?.answering;
+  return who?.id &&
+    who.name?.trim() &&
+    !looksLikeEmail(who.name) &&
+    (task || mentions(row.sentence.text, who.name.trim()))
+    ? { id: who.id, name: who.name.trim() }
     : undefined;
-}
-
-// A planning suggestion may accompany a private check without joining today's queue.
-export function planningCheck(row: HomeDealRow) {
-  return (
-    readersOwn(row) &&
-    !row.pause_ends_at &&
-    !row.counts_for_today &&
-    row.state === "review" &&
-    row.action?.kind === "create_task" &&
-    Boolean(colleague(row))
-  );
 }
 
 export function checkLabel(row: HomeDealRow, t: Translator) {
   const who = colleague(row);
   return who
     ? t("daily.check.with", { name: who.name })
-    : t("daily.check.private");
+    : t("task.next.reviewDeal");
 }

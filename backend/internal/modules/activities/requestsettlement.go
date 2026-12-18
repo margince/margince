@@ -102,9 +102,9 @@ type RepliedRequest struct {
 // An answer is our attested reply in the thread, or one off the thread as
 // answered.go recognises it. A thread reply binds to one correspondent, since a
 // sender can forge a thread key. A verdict that recorded its evidence is skipped
-// while that evidence is unchanged. $4 is the own-domain list for invitations.
+// while that evidence is unchanged.
 func repliedRequestsSQL(private bool) string {
-	return `((` + requestSettleableSQL + `) OR (` + reArmedSettlementSQL + `)) AND (` + acceptedRequestSQL + ` OR NOT ` + invitationNeverOwedSQL("$1::timestamptz", "$4") + `)
+	return `((` + requestSettleableSQL + `) OR (` + reArmedSettlementSQL + `)) AND (` + acceptedRequestSQL + ` OR NOT ` + calendarNoticeSQL + `)
  AND ` + judgeableAudienceSQL("a", private) + `
  AND NOT ` + auth.ActivityRestrictedSQL("a.id") + `
  AND (a.counterparty_email IS NOT NULL OR (a.kind IN ('call', 'meeting') AND EXISTS (` + spokenBuyerAddressesSQL("a") + `)))
@@ -180,10 +180,6 @@ func (s *Store) RepliedRequests(ctx context.Context, asOf time.Time, limit int) 
 	}
 	var out []RepliedRequest
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		ownDomains, err := s.ownDomainList(ctx, tx)
-		if err != nil {
-			return err
-		}
 		private, err := privateMailRequests(ctx, tx)
 		if err != nil {
 			return err
@@ -211,7 +207,7 @@ func (s *Store) RepliedRequests(ctx context.Context, asOf time.Time, limit int) 
 			 WHERE %[5]s
 			 ORDER BY latest.occurred_at DESC, latest.id DESC, a.id DESC
 			 LIMIT $3`, settlementEvidenceSQL(private), newestAnswerRow(private), EmailRequestTaskSource, settlementCompletedTaskSQL("reminder"), repliedRequestsSQL(private)),
-			asOf, OwedVerdictCapturedBy, limit, ownDomains)
+			asOf, OwedVerdictCapturedBy, limit)
 		if err != nil {
 			return fmt.Errorf("activities: reading answered requests: %w", err)
 		}
