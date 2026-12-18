@@ -64,7 +64,7 @@ function mount() {
     </ToastProvider>,
   );
   const changeElsewhere = (change: Partial<typeof pipeline>) => {
-    pipeline = { ...pipeline, ...change, version: pipeline.version + 1 };
+    pipeline = { ...pipeline, ...change, version: (pipeline.version ?? 0) + 1 };
   };
   return { writes, requests, client, changeElsewhere };
 }
