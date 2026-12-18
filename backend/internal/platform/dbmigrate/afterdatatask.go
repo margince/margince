@@ -38,9 +38,14 @@ const AfterNoRowMarker = "-- pgmigrate:after-no-row"
 // afterNoRowWord is AfterNoRowMarker folded as afterDataTaskWord is.
 const afterNoRowWord = "pgmigrate:afternorow"
 
-// rowQuery is the one statement an after-no-row line may name. It holds no
-// comment, which would swallow the parenthesis that closes the EXISTS around it.
-var rowQuery = regexp.MustCompile(`(?i)^select\s([^;\-/]|-[^-]|/[^*])*[^;\-/]$`)
+// rowQuery is the one statement an after-no-row line may name.
+var rowQuery = regexp.MustCompile(`(?i)^select\s[^;]+$`)
+
+// isRowQuery also refuses a comment, which would swallow the parenthesis that
+// closes the EXISTS around the query.
+func isRowQuery(query string) bool {
+	return rowQuery.MatchString(query) && !strings.Contains(query, "--") && !strings.Contains(query, "/*")
+}
 
 // Deferral is a gated migration that Up left pending. Its task has not finished
 // here, or rows its after-no-row query names are still there.
@@ -82,7 +87,7 @@ func (m Migration) AfterNoRow() (string, error) {
 		}
 		rest, marked := strings.CutPrefix(strings.TrimSpace(line), AfterNoRowMarker+" ")
 		rest = strings.TrimSpace(rest)
-		if !marked || query != "" || !rowQuery.MatchString(rest) {
+		if !marked || query != "" || !isRowQuery(rest) {
 			return "", fmt.Errorf("pgmigrate: %s_%s: want one line %q naming one query", m.Version, m.Name,
 				AfterNoRowMarker+" SELECT …")
 		}

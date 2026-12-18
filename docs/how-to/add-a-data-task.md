@@ -175,9 +175,14 @@ as a restricted activity, a `VALIDATE` can still fail. Name those rows on a seco
 
 Once the task is done, `migrate up` runs that query at each start, and defers the migration while
 it finds a row. Give the query a partial index that holds only those rows, so the wait stays cheap.
-`1797591709_the_activity_duration_floor_is_validated.up.sql` is the worked example. If the rows can
-never leave, the constraint stays `NOT VALID` and is declared in
-`backend/gates/unvalidatedconstraints_test.go`.
+`1797591709_the_activity_duration_floor_is_validated.up.sql` is the worked example. Use this line
+only for rows that leave in time. On an installation that keeps such a row, the migration stays
+deferred and the constraint stays `NOT VALID`, while a new installation validates it.
+
+If the rows can never leave, write no validating migration. Leave the constraint `NOT VALID`, and
+declare it in `backend/gates/unvalidatedconstraints_test.go` with what a `VALIDATE` would cost. That
+gate reads the committed catalog. A constraint that a gated migration validates reads as valid
+there, so a waiver for it fails as unused.
 
 ## Keep each transaction under the lock budget
 
