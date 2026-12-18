@@ -6,7 +6,7 @@ import { useId } from "react";
 import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { formatNumber } from "../../format/format";
+import { formatDayMonth, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
@@ -165,6 +165,7 @@ function QuietLeads({
   const t = useT();
   const { locale } = useLocale();
   const plural = usePlural();
+  const zone = useViewerZone();
   const uncertain = !full || shown.some(missingAssessment);
   if (!shown.length) return <FoldedLine folded={folded} />;
   return (
@@ -183,6 +184,7 @@ function QuietLeads({
         {shown.map((row) => {
           const assessment = leadAssessment(row, t);
           const reason = row.assessment_reason?.trim();
+          const shared = row.shared_email_at;
           return (
             <li key={row.id}>
               <AppLink
@@ -192,11 +194,16 @@ function QuietLeads({
               >
                 <span className="daily-lead-card-top">
                   <span className="daily-lead-state">
-                    {missingAssessment(row)
-                      ? t("daily.leads.unassessed")
-                      : assessment?.word}
+                    {shared
+                      ? t("daily.leads.shared", {
+                          date: formatDayMonth(shared, locale, zone),
+                        })
+                      : missingAssessment(row)
+                        ? t("daily.leads.unassessed")
+                        : assessment?.word}
                   </span>
-                  {!isLeadNotice(row) &&
+                  {!shared &&
+                    !isLeadNotice(row) &&
                     !nonBuyer(row) &&
                     !missingAssessment(row) && (
                       <span className="daily-lead-score">
@@ -212,7 +219,11 @@ function QuietLeads({
                 {row.company && (
                   <span className="daily-lead-company">{row.company}</span>
                 )}
-                {reason ? (
+                {shared && !reason ? (
+                  <span className="daily-lead-say t-voice">
+                    {t("daily.leads.recipient")}
+                  </span>
+                ) : reason ? (
                   <span className="daily-lead-say t-voice">
                     {assessment?.driver ?? reason}
                   </span>

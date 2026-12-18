@@ -58889,6 +58889,9 @@ type HomeQuietLead struct {
 	// Preview Eligible for the quiet lead preview based on recent sales evidence.
 	Preview *bool `json:"preview,omitempty"`
 	Score   int   `json:"score"`
+
+	// SharedEmailAt A recent human email addressed to this lead by someone else. Context only, never a reply.
+	SharedEmailAt *time.Time `json:"shared_email_at,omitempty"`
 }
 
 // HomeRepairCounts defines model for HomeRepairCounts.

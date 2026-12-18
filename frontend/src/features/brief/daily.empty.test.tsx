@@ -205,3 +205,33 @@ it.each([
     expect(note?.textContent?.includes(en["daily.clear.calendar"])).toBe(clear);
   },
 );
+
+it("opens a shared thread's lead without implying a reply or a sales score", async () => {
+  const name = "Sam Example";
+  answer(
+    homeDeals([], [taskRow("t1", "Send scope")], {
+      leads: {
+        rows: [],
+        dormant_count: 1000,
+        folded: {
+          count: 1,
+          entries: [
+            {
+              id: "a",
+              name,
+              score: 15,
+              assessment_status: "review",
+              preview: true,
+              shared_email_at: "2026-12-10T12:00:00Z",
+            },
+          ],
+        },
+      },
+    }),
+  );
+  renderHome();
+  const card = await screen.findByRole("link", { name: /Sam Example/ });
+  expect(card.getAttribute("href")).toContain("#/leads/a");
+  expect(within(card).getByText(en["daily.leads.recipient"])).toBeTruthy();
+  expect(card.textContent).not.toContain(en["daily.leads.score"]);
+});

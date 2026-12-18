@@ -58,6 +58,7 @@ type HomeLead struct {
 	Deadline  *time.Time
 	SLAState  *crmcontracts.LeadSlaState
 	// LastInboundAt and LastOutboundAt are the newest message each way.
+	SharedEmailAt  *time.Time
 	LastInboundAt  *time.Time
 	InboundIDs     []ids.UUID
 	LastOutboundAt *time.Time
@@ -211,6 +212,9 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	l.UpcomingMeeting = assessment.upcoming
 	l.LastActivityAt, l.ActivityIDs = assessment.last, assessment.activityIDs
 	l.LastCaptureAt = assessment.capture
+	if at := assessment.sharedEmail; at != nil && assessment.last != nil && !at.Before(now.Add(-dormantAge)) && at.Equal(*assessment.last) {
+		l.SharedEmailAt = at
+	}
 	l.InboundIDs = assessment.inboundIDs
 	if l.OwesReply {
 		l.Deadline, l.SLAState = leadSLAFields(now, policy, routedAt, l.CreatedAt, firstResponseAt, nil)
