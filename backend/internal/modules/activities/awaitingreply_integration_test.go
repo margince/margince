@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 const readerAddress = "rep@ourco.test"
@@ -603,4 +604,19 @@ func (e *loadEnv) privateContactOf(t *testing.T, owner ids.UUID) ids.UUID {
 	e.exec(t, `INSERT INTO contact (id, full_name, owner_id, visibility, source, captured_by)
 		VALUES ($1, 'Attendee', $2, 'owner', 'seed', 'system')`, contact, owner)
 	return contact
+}
+
+func TestCompletingAnOvernightReviewDoesNotSettleUnansweredMail(t *testing.T) {
+	t.Parallel()
+	e := setupLoad(t)
+	s := storeAddressing(e, readerAddress)
+	mail, _ := e.sentTo(t, e.customerAt(t, "customer"), "", 3*24*time.Hour)
+	e.exec(t, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by,
+		source_system, source_id, source_activity_id, assignee_id, is_done, done_at)
+		VALUES (@id, 'task', 'Review', now(), 'overnight-reconcile', 'system:overnight',
+		'overnight-reconcile', @key, @mail, @rep, true, now())`,
+		pgx.NamedArgs{"id": ids.NewV7(), "key": provenance.FollowUpSourceID(ids.NewV7(), mail), "mail": mail, "rep": e.rep})
+	if !awaited(t, s, e, mail) {
+		t.Fatal("a completed review hid the unanswered proposal")
+	}
 }

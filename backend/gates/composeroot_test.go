@@ -159,7 +159,8 @@ const (
 	// Raised by 1 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
 	// Raised by 2 for the Home certification case and the Home review's cost budget.
 	// Raised by 3 for the capture replay, route and revision integration cases.
-	composeRootTestFiles = 1_988
+	// Raised by 2 for the overnight writer and its direct and approved evidence checks.
+	composeRootTestFiles = 1_990
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -395,7 +396,8 @@ const (
 	// Raised by 25 for independent daily mail retention and the outcome of a superseded Home review.
 	// Reader scheduling and the two stages measured by the mail case.
 	// Raised by 31 for the chat hook rows of the extension inventory.
-	composeRootProductionLines = 239_921
+	// Raised by 7 for the overnight writer and its direct and approved evidence checks.
+	composeRootProductionLines = 239_928
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -554,7 +556,8 @@ const (
 	// Raised by 24 to exercise sender checks and retention against the same mail.
 	// Reader permissions, revision races and offline routing comparisons.
 	// Raised by 28 for the chat hook case of the extension inventory.
-	composeRootTestLines = 377_998
+	// Raised by 153 for the overnight writer and its direct and approved evidence checks.
+	composeRootTestLines = 378_151
 )
 
 // A read under these floors stopped early or read the wrong place, and would
