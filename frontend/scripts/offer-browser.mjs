@@ -18,12 +18,10 @@ try {
       value,
       url: origin,
       secure: true,
+      httpOnly: true,
     })),
   );
   context.setDefaultTimeout(15000);
-  await context.addInitScript(() =>
-    localStorage.setItem("margince.workspaceSlug", "seed"),
-  );
   await context.route("**/*", (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();

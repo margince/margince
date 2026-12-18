@@ -10,7 +10,9 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/url"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -18,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/shared/gatekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -99,7 +102,16 @@ func runOfferBrowser(t *testing.T, e *apptest.AppEnv, task, mail string) {
 		t.Fatal(err)
 	}
 	cmd := exec.CommandContext(t.Context(), "node", "scripts/offer-browser.mjs", origin.String(), task, mail)
-	cmd.Dir = "../../../../frontend"
+	cmd.Dir = filepath.Join(gatekit.ModuleRoot(t), "..", "frontend")
+	if err := gatekit.DeclareInputs(os.Getenv, filepath.Join(cmd.Dir, "scripts", "offer-browser.mjs"), filepath.Join(cmd.Dir, "dist")); err != nil {
+		t.Fatal(err)
+	}
+	cmd.Env = []string{}
+	for _, key := range []string{"PATH", "HOME", "TMPDIR", "PLAYWRIGHT_BROWSERS_PATH"} {
+		if value, ok := os.LookupEnv(key); ok {
+			cmd.Env = append(cmd.Env, key+"="+value)
+		}
+	}
 	cmd.Stdin = bytes.NewReader(session)
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("browser: %v\n%s", err, output)
