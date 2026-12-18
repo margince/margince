@@ -92432,6 +92432,11 @@ components:
         `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
       required: [rows]
       properties:
+        prospects:
+          type: array
+          maxItems: 3
+          description: 'Optional leads to revisit on a quiet day. Already counted in folded or dormant_count, never due work.'
+          items: { $ref: '#/components/schemas/HomeQuietLead' }
         dormant_count: { type: integer, minimum: 1, description: 'Dormant imports, excluded from the folded count.' }
         rows:
           type: array
@@ -92473,6 +92478,8 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         company: { type: [string, 'null'] }
+        title: { type: string, description: 'Recorded job title for a prospect.' }
+        activity_year: { type: integer, description: 'Year of the last recorded activity in the reader’s time zone.' }
         score: { type: integer }
         shared_email_precision: { $ref: '#/components/schemas/OccurredPrecision' }
         shared_email_at: { type: string, format: date-time, readOnly: true, description: 'A recent human email addressed to this lead by someone else. Context only, never a reply.' }

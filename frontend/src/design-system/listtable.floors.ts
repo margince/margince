@@ -30,15 +30,18 @@ export const CELL_ASIDE_CLASS = "lt-aside";
 
 /**
  * The most an aside adds to its column's floor, its 8px gap included. The
- * withheld eye, three 20px faces and a "+99" take 111 to 113px; AvatarStack
- * draws no wider count, as past 99 it reads "99+". Browser builds
+ * withheld eye, three 20px faces a gap apart and a "+99" take 123 to 125px.
+ * AvatarStack draws no wider count, as past 99 it reads "99+". Browser builds
  * draw the text a little wider or narrower. So 7px over the widest keeps that
  * aside whole. A longer aside widens the column no more.
  */
-export const ASIDE_FLOOR_CAP = 120;
+export const ASIDE_FLOOR_CAP = 132;
 
 /** The class of the marks for an empty, withheld or pending value: none is a figure. */
 export const CELL_MARK_CLASS = "lt-mark";
+
+/** The class of a placeholder row while a page loads. Its bones measure nothing. */
+export const PLACEHOLDER_ROW_CLASS = "lt-loading";
 
 const NOT_INK = [CELL_GLOSS_CLASS, CELL_ASIDE_CLASS, CELL_MARK_CLASS, "sr-only"]
   .map((name) => `.${name}`)
@@ -262,6 +265,27 @@ function readHeaders(
   }
 }
 
+/** What the body holds: placeholder rows, records, or neither (an empty or failed list). */
+function bodyOf(table: HTMLTableElement): "placeholders" | "records" | "none" {
+  const rows = table.tBodies[0]?.rows;
+  if (!rows || rows.length === 0) {
+    return "none";
+  }
+  if (rows[0]?.classList.contains(PLACEHOLDER_ROW_CLASS)) {
+    return "placeholders";
+  }
+  return rows[0]?.classList.contains("lt-empty") ? "none" : "records";
+}
+
+/**
+ * The floors the last rows of records gave, which placeholder rows keep, so
+ * the records that replace them land in the widths they will hold.
+ */
+type Settled = Readonly<{
+  last: () => string | null;
+  keep: (floors: string) => void;
+}>;
+
 /**
  * Measures the table now and again when its text changes or it resizes: a new
  * page, search or locale, or a font arriving. Returns what stops the watch.
@@ -270,16 +294,34 @@ function watchFloors(
   table: HTMLTableElement,
   places: Places,
   publish: (floors: string) => void,
+  settled: Settled,
 ): () => void {
-  const figures: Record<string, number> = {};
+  let figures: Record<string, number> = {};
   const read = () => {
-    const onScreen = readFigures(table, places.numeric, figures);
+    const body = bodyOf(table);
+    const last = settled.last();
+    if (body === "placeholders" && last !== null) {
+      return last;
+    }
+    // A bone has no ink, so reading one would pull a fitted column to its least.
+    const measured = body !== "placeholders";
+    const onScreen = measured
+      ? readFigures(table, places.numeric, figures)
+      : {};
     // Headers and fits start over on each read, so a shorter language or page
     // gives back the room; only figures keep what earlier pages held.
     const held = { ...figures };
     readHeaders(table, places.headed, held);
-    const fit = readFits(table, places.fitted);
-    return JSON.stringify({ held, onScreen, fit } satisfies ColumnFloors);
+    const fit = measured ? readFits(table, places.fitted) : {};
+    const floors = JSON.stringify({
+      held,
+      onScreen,
+      fit,
+    } satisfies ColumnFloors);
+    if (body === "records") {
+      settled.keep(floors);
+    }
+    return floors;
   };
   publish(read());
   // Renders before the frame paints, so new rows show no figure cut short. A
@@ -300,7 +342,11 @@ function watchFloors(
       : new ResizeObserver(() => publish(read()));
   resizes?.observe(table);
   // A face that swaps in need not resize the table, so its words are read again.
-  const stopFonts = onFontsLoaded(publishNow);
+  // Figures held in the face it replaced no longer give a width, so they go.
+  const stopFonts = onFontsLoaded(() => {
+    figures = {};
+    publishNow();
+  });
   return () => {
     mutations.disconnect();
     resizes?.disconnect();
@@ -314,6 +360,16 @@ type Watch = Readonly<{
   stop: () => void;
 }>;
 
+// Per `widthsKey`, for the page's life. A list opened again loads into the
+// widths its records gave last time, not those of an empty table.
+const settledByTable = new Map<string, string>();
+
+function rememberedFor(widthsKey: string | undefined): string | null {
+  return widthsKey === undefined
+    ? null
+    : (settledByTable.get(widthsKey) ?? null);
+}
+
 /**
  * The floors as JSON, so an unchanged reading renders nothing. A render that
  * changed neither the table nor its columns measures nothing.
@@ -321,6 +377,7 @@ type Watch = Readonly<{
 export function useColumnFloors(
   shown: readonly SizedColumn[],
   head: RefObject<HTMLTableElement | null>,
+  widthsKey?: string,
 ): string {
   const places: Places = {
     numeric: placesOf(shown, (column) => column.numeric === true),
@@ -328,7 +385,20 @@ export function useColumnFloors(
     fitted: placesOf(shown, (column) => sizeOf(column).fitsContent === true),
   };
   const key = `${places.numeric}|${places.headed}|${places.fitted}`;
-  const [floors, setFloors] = useState(NO_FLOORS);
+  const [floors, setFloors] = useState(
+    () => rememberedFor(widthsKey) ?? NO_FLOORS,
+  );
+  // This mount's own reading, for a table with no `widthsKey` to share it under.
+  const kept = useRef<string | null>(null);
+  const settled: Settled = {
+    last: () => kept.current ?? rememberedFor(widthsKey),
+    keep: (next) => {
+      kept.current = next;
+      if (widthsKey !== undefined) {
+        settledByTable.set(widthsKey, next);
+      }
+    },
+  };
   const watched = useRef<Watch | null>(null);
   // Every render, since the table comes and goes with the empty state. The
   // check is two comparisons; the watch above does the walking.
@@ -341,7 +411,11 @@ export function useColumnFloors(
     current?.stop();
     watched.current =
       table && key !== "||"
-        ? { table, places: key, stop: watchFloors(table, places, setFloors) }
+        ? {
+            table,
+            places: key,
+            stop: watchFloors(table, places, setFloors, settled),
+          }
         : null;
     if (!watched.current) {
       setFloors(NO_FLOORS);

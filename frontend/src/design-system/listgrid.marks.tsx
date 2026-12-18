@@ -14,7 +14,7 @@ import { useT } from "../i18n";
 import { Skeleton } from "./atoms";
 import type { ListColumn } from "./listcolumn";
 import { BLANK_CELL_REPORT } from "./listgrid.report";
-import { CELL_MARK_CLASS } from "./listtable.floors";
+import { CELL_MARK_CLASS, PLACEHOLDER_ROW_CLASS } from "./listtable.floors";
 import { WithheldMark } from "./rbac";
 
 /**
@@ -71,7 +71,8 @@ export function PendingCell() {
   );
 }
 
-function isBlank(content: ReactNode): boolean {
+/** A cell with no value: what `cellShows` marks, and what an order puts last. */
+export function isBlank(content: ReactNode): boolean {
   return (
     content === null ||
     content === undefined ||
@@ -111,7 +112,7 @@ export function blankColumns(
 ): string[] {
   const blank = new Set<string>();
   for (const row of table.querySelectorAll(
-    ":scope > tbody > tr:not(.lt-loading, .lt-empty)",
+    `:scope > tbody > tr:not(.${PLACEHOLDER_ROW_CLASS}, .lt-empty)`,
   )) {
     shown.forEach((column, index) => {
       const cell = row.children[index];

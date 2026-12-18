@@ -32,5 +32,5 @@ export function checkLabel(row: HomeDealRow, t: Translator) {
   const who = colleague(row);
   return who
     ? t("daily.check.with", { name: who.name })
-    : t("daily.check.private");
+    : t("task.next.reviewDeal");
 }

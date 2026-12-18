@@ -85,5 +85,5 @@ export function dealRowSignal(
   if (stall) {
     return { kind: "stalled", days: stall.days };
   }
-  return touchSignal(last, now, zone) ?? { kind: "untouched" };
+  return touchSignal(last, now, zone) ?? { kind: "neverTouched" };
 }

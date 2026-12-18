@@ -110,6 +110,10 @@ export type SortControl = {
   onChange: (next: string) => void;
   /** The order the list opens on; absent, the server's own. */
   initial?: string;
+  /** The server's own order in words, which the count line names while `value` is empty. */
+  unsorted?: string;
+  /** In words, the order the server keeps among rows with one sort value. */
+  ties?: string;
 };
 
 /**

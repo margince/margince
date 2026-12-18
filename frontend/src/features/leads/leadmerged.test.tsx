@@ -8,6 +8,7 @@ import {
   stubWithSession,
 } from "../../testing/story-utils";
 import { archivedMark, LeadScreen } from "./leads";
+import { bulkRefusal } from "./leadstanding";
 
 // What a merged-away lead's page says it is.
 //
@@ -136,5 +137,30 @@ describe("the mark an archived lead wears", () => {
       archivedMark({ status: "promoted", archived_at: archived }),
     ).toBeNull();
     expect(archivedMark({ status: "engaged", archived_at: null })).toBeNull();
+  });
+});
+
+describe("why an archived lead has no box in the list", () => {
+  const archived = "2026-07-01T00:00:00Z";
+  it("says closed for a qualified or disqualified lead", () => {
+    for (const status of ["promoted", "disqualified"] as const) {
+      expect(bulkRefusal({ status, archived_at: archived })).toBe(
+        "lead.closedNoBulk",
+      );
+    }
+  });
+
+  // Retention and merges archive a lead and leave its open status.
+  it("says archived for one archived at an open status", () => {
+    expect(bulkRefusal({ status: "engaged", archived_at: archived })).toBe(
+      "bulk.archivedNoBulk",
+    );
+    expect(
+      bulkRefusal({
+        status: "new",
+        merged_into_id: "l-2",
+        archived_at: archived,
+      }),
+    ).toBe("bulk.archivedNoBulk");
   });
 });

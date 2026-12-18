@@ -68149,6 +68149,8 @@ export interface components {
          *     `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
          */
         HomeLeads: {
+            /** @description Optional leads to revisit on a quiet day. Already counted in folded or dormant_count, never due work. */
+            prospects?: components["schemas"]["HomeQuietLead"][];
             /** @description Dormant imports, excluded from the folded count. */
             dormant_count?: number;
             /** @description Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score. */
@@ -68188,6 +68190,10 @@ export interface components {
             id: string;
             name: string;
             company?: string | null;
+            /** @description Recorded job title for a prospect. */
+            title?: string;
+            /** @description Year of the last recorded activity in the reader’s time zone. */
+            activity_year?: number;
             score: number;
             shared_email_precision?: components["schemas"]["OccurredPrecision"];
             /**
