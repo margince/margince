@@ -299,3 +299,34 @@ func TestQuietLeadPreviewShowsCurrentBuyerEvidenceAndCommitments(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeProspectsRankTheWholePortfolioWithoutAddingWork(t *testing.T) {
+	owner := ids.NewV7()
+	var leads []contacts.HomeLead
+	for i := range 1000 {
+		leads = append(leads, contacts.HomeLead{ID: ids.NewV7(), OwnerID: &owner, Name: "Import", HasEmail: true, AssessmentStatus: "dormant", CreatedAt: leadNow.Add(time.Duration(i-1000) * time.Hour)})
+	}
+	leads[0].Score = 30
+	leads[1].Score = 15
+	out := homeLeadSection(leads, leadDay())
+	if out.Prospects == nil || len(*out.Prospects) != 3 || (*out.Prospects)[0].Id.String() != leads[0].ID.String() || (*out.Prospects)[2].Id.String() != leads[999].ID.String() || *out.DormantCount != 1000 || len(out.Rows) != 0 || out.Folded != nil {
+		t.Fatalf("dormant portfolio = %+v", out)
+	}
+	old := leadNow.AddDate(-1, 0, 0)
+	recent := contacts.HomeLead{ID: ids.NewV7(), Name: "Known", Title: new("Director"), OwnerID: &owner, HasPhone: true, Score: 15, LastActivityAt: &old, AssessmentStatus: "review"}
+	leads = append(leads, recent)
+	leads[2].Score = 90
+	leads[3].Score = 80
+	leads[3].AssessmentStatus = "automatic_reply"
+	day := leadDay()
+	day.review = &crmcontracts.HomeReview{Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + leads[2].ID.String(), LeadIntent: new(crmcontracts.LeadIntentVendor)}}}
+	out = homeLeadSection(leads, day)
+	cards := *out.Prospects
+	if len(cards) != 3 || cards[1].Name != "Known" || *cards[1].Title != "Director" || *cards[1].ActivityYear != old.Year() || cards[2].Score != 15 || out.Folded.Count != 2 {
+		t.Fatalf("prospects = %+v", cards)
+	}
+	leads = append(leads, waitingLead("Enquiry", 10, 1))
+	if dayOut := homeLeadSection(leads, day); dayOut.Prospects != nil || len(dayOut.Rows) != 1 {
+		t.Fatalf("due work = %+v", dayOut)
+	}
+}

@@ -28017,6 +28017,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.leads.missingCount_other": "Ohne Einschätzung: {count}",
   "daily.leads.outsideCount_one": "Kein Vertrieb: {count}",
   "daily.leads.outsideCount_other": "Kein Vertrieb: {count}",
+  "daily.leads.revisit": "Erneut ansehen",
+  "daily.leads.lastActivity": "Letzte Aktivität {year}",
+  "daily.leads.dormantCheck": "Inaktiv · Kontaktdaten prüfen",
   "daily.leads.shared": "Gemeinsame E-Mail · {date}",
   "daily.leads.recipient":
     "Die E-Mail ging an diesen Lead. Eine spätere Antwort ist nicht erfasst.",
