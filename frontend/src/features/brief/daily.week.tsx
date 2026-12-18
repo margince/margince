@@ -232,14 +232,11 @@ function DayChip({
   return (
     <Popover
       dialog
+      onHover
       className="daily-cal-chip"
       panelClassName="daily-cal-peek"
       label={
-        <span
-          className="daily-cal-face"
-          {...flags}
-          title={meetings.map(line).join("\n")}
-        >
+        <span className="daily-cal-face" {...flags}>
           <ChipFace meeting={lead} extra={extra} />
           <span className="sr-only">
             {plural("daily.week.moreLabel", extra, {
@@ -287,20 +284,22 @@ function DayPeek({
       </div>
       <ul className="daily-cal-peek-rows">
         {meetings.map((meeting) => (
-          <li key={meeting.id} className="daily-cal-peek-row">
-            <span className="daily-cal-peek-time t-num">
-              {activityTimeOfDay(meeting.at, meeting.precision, locale, zone)}
-            </span>
+          <li key={meeting.id}>
             <button
               type="button"
-              className="daily-cal-peek-open"
+              className="daily-cal-peek-row"
               onClick={() => onOpenMeeting(meeting.id)}
             >
-              {meeting.title} →
+              <span className="daily-cal-peek-time t-num">
+                {activityTimeOfDay(meeting.at, meeting.precision, locale, zone)}
+              </span>
+              <span className="daily-cal-peek-open">{meeting.title} →</span>
+              {clash.has(meeting.id) && (
+                <span className="daily-cal-clash">
+                  {t("daily.week.overlap")}
+                </span>
+              )}
             </button>
-            {clash.has(meeting.id) && (
-              <span className="daily-cal-clash">{t("daily.week.overlap")}</span>
-            )}
           </li>
         ))}
       </ul>
@@ -308,7 +307,7 @@ function DayPeek({
         <div className="daily-cal-peek-foot">
           <button
             type="button"
-            className="daily-cal-peek-open"
+            className="daily-cal-peek-all"
             onClick={() => replaceDial("daily", "meetings")}
           >
             {t("daily.week.all")} →

@@ -153,8 +153,7 @@ export function useFaces(
   };
 }
 
-// Answers just given, by meeting, so each row asks what comes next. An Undo
-// puts the meeting back to asking how it went.
+// Each manual update keeps its own follow-up until the reader acts or undoes it.
 export function useAnswers(invalidateKeys: readonly QueryKey[]) {
   const t = useT();
   const toast = useToast();
@@ -215,7 +214,6 @@ export function useRhythmLabels(name: string | undefined): MeetingRhythmLabels {
     meeting: t("contact.meetings.rhythm.meeting"),
     noShow: t("contact.meetings.noShow"),
     canceled: t("contact.meetings.canceled"),
-    awaiting: t("contact.meetings.outcomeMissing"),
     held: count("contact.meetings.rhythm.held"),
     noShows: count("contact.meetings.rhythm.noShows"),
     booked: t("contact.meetings.rhythm.booked"),

@@ -171,15 +171,23 @@ function asideOf(canvasElement: HTMLElement) {
 }
 
 // The widest aside a count takes: the eye, three faces and "+99", which the
-// column's floor makes room for whole.
+// column's floor makes room for whole. A 20px face is all monogram, so none
+// overlaps the next.
 export const HoldersAtTheirWidest: Story = {
   render: () => <CompanyTable rows={manyHolders} />,
   play: async ({ canvasElement }) => {
-    // browser: layout, the eye, three faces and "+99" fit inside ASIDE_FLOOR_CAP
+    // browser: layout, the eye, three faces apart and "+99" fit inside ASIDE_FLOOR_CAP
     const canvas = within(canvasElement);
     await canvas.findByText("+99");
-    const { reach } = asideOf(canvasElement);
+    const { aside, reach } = asideOf(canvasElement);
     await expect(reach).toBeLessThanOrEqual(ASIDE_FLOOR_CAP);
+    const faces = [...aside.querySelectorAll(".avatar-stack-item")].map(
+      (face) => face.getBoundingClientRect(),
+    );
+    await expect(faces).toHaveLength(3);
+    for (const [index, face] of faces.slice(1).entries()) {
+      await expect(face.left).toBeGreaterThan(faces[index]?.right ?? Infinity);
+    }
   },
 };
 

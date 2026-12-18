@@ -43,6 +43,7 @@ var messageStateReaders = gatekit.Waive(map[string]string{
 	"internal/modules/contacts/signaturedetails.go":          "asks whether one message is inbound mail its sender's domain vouched for, before a signature's further address or employer street lands; it never counts which side of a relationship wrote",
 	"internal/modules/contacts/employerchange.go":            "asks whether one message is mail the contact sent, from an address of theirs on one domain, to raise an employer question; it never counts which side of a relationship wrote",
 	"internal/platform/database/storekit/sharedmailowner.go": "picks the other party of one message, its sender or its recipient, to route that message's work; it never counts which side of a relationship wrote",
+	"internal/modules/activities/replyaddress.go":            "chooses the other party on one message from its direction, including a sender alias without a seat",
 	"internal/modules/activities/calendarinvitation.go":      "asks whether one inbound message is an invitation the reader may answer; it never counts which side of a relationship wrote",
 	"internal/modules/activities/replysettled.go":            "stamps when one inbound message was settled on its own thread; it never counts which side of a relationship wrote",
 	"internal/modules/activities/businessreply.go":           "asks when the customer last wrote in one business chat, and whether one message is a reply sent as the account; it never counts which side of a relationship wrote",
@@ -57,8 +58,6 @@ var messageStateReaders = gatekit.Waive(map[string]string{
 	"internal/modules/activities/awaitingreply.go": "asks whether our message on a thread is still waiting for any answer",
 	"internal/modules/capture/sentecho.go": "finds the seat's own captured copy of one sent message by its provider id; " +
 		"it never counts which side of a relationship wrote",
-	"internal/modules/activities/meetingfollowup.go": "asks whether anything of ours followed a meeting, " +
-		"not who on their side wrote",
 	"internal/modules/activities/lastexchange.go": "asks of one outbound mail which inbound mail came " +
 		"before it from the same correspondent, to read that mail's badge; it never counts which sides wrote",
 	"internal/modules/activities/provensender.go": "asks whether one received message names no sender yet, " +

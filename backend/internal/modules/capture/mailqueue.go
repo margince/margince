@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package capture
+
+import (
+	"context"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/platform/config"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+// QueueMail opts new imports into the local queue without scheduling older rows.
+var QueueMail = config.Define(config.Spec[bool]{
+	Key: "capture.queue_mail", Env: "MARGINCE_CAPTURE_QUEUE_MAIL", Roles: []config.Role{config.RoleAPI, config.RoleWorker}, Type: config.Bool, Default: config.Some(false),
+	Doc: "Check new email for each reader. Turn off to pause. Makes no model calls.",
+})
+
+// MailQueueEnabled lets the worker pause without discarding checkpoints.
+func MailQueueEnabled(ctx context.Context) bool { return config.Enabled(ctx, QueueMail) }
+
+// MailLease binds a checkpoint to one claim so a late worker cannot retire its replacement.
+type MailLease struct {
+	Activity, Reader ids.UUID
+	Imported, Until  time.Time
+}
+
+// ClaimOwnerMail prioritizes recent imports and takes turns across readers.
+func ClaimOwnerMail(ctx context.Context, tx pgx.Tx) ([]MailLease, error) {
+	rows, err := tx.Query(ctx, `
+WITH ranked AS (
+ SELECT id,mail_due_at, coalesce(provider_received_at,source_occurred_at) >= imported_at-interval '24 hours' AS live,
+ row_number() OVER (PARTITION BY user_id ORDER BY
+ (coalesce(provider_received_at,source_occurred_at) >= imported_at-interval '24 hours') DESC NULLS LAST,mail_due_at,id) AS turn
+ FROM capture_import WHERE mail_due_at<=now() AND user_id IS NOT NULL
+), chosen AS (
+ SELECT i.id FROM ranked r JOIN capture_import i USING(id) WHERE i.mail_due_at<=now()
+ ORDER BY r.live DESC NULLS LAST,r.turn,r.mail_due_at,i.id LIMIT 32 FOR UPDATE OF i SKIP LOCKED
+)
+UPDATE capture_import i SET mail_due_at=now()+interval '5 minutes'
+FROM chosen WHERE i.id=chosen.id
+RETURNING i.activity_id,i.user_id,i.imported_at,i.mail_due_at`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[MailLease])
+}
+
+// Checkpoint delays unfinished work and retires only the matching claim.
+func (l MailLease) Checkpoint(ctx context.Context, tx pgx.Tx, done bool) error {
+	_, err := tx.Exec(ctx, `UPDATE capture_import SET mail_due_at=CASE WHEN NOT @finished THEN
+ now()+greatest(interval '5 minutes',least(interval '24 hours',(now()-imported_at)/2)) END
+ WHERE activity_id=@mailID AND user_id=@reader AND mail_due_at=@lease`, pgx.StrictNamedArgs{"mailID": l.Activity, "reader": l.Reader, "lease": l.Until, "finished": done})
+	return err
+}

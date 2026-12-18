@@ -10,6 +10,8 @@ package aicert
 import (
 	"fmt"
 	"math"
+
+	"github.com/margince/margince/backend/internal/compose/aicert/interval"
 )
 
 // wilsonBounds is the Wilson score interval for passed of runs at confidenceZ.
@@ -18,16 +20,7 @@ import (
 // edges: at 3 of 3 the normal interval collapses to the single point 1.0 and
 // claims a certainty three runs never bought.
 func wilsonBounds(passed, runs int) (lower, upper float64) {
-	if runs == 0 {
-		return 0, 1
-	}
-	n := float64(runs)
-	p := float64(passed) / n
-	z2 := confidenceZ * confidenceZ
-	centre := p + z2/(2*n)
-	radius := confidenceZ * math.Sqrt(p*(1-p)/n+z2/(4*n*n))
-	denom := 1 + z2/n
-	return (centre - radius) / denom, (centre + radius) / denom
+	return interval.Wilson(passed, runs, confidenceZ, confidenceZ*confidenceZ)
 }
 
 // ReliabilityInterval is the Wilson interval on a pass rate, from the formula

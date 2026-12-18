@@ -24,14 +24,8 @@ export function HomeForecast({
     },
     { stageName: undefined, t, locale, editable: false },
   );
-  const text = [t("deal.winChance.atReview"), reason].join(" ");
-  const estimate =
-    row.win_probability_source === "stage" && row.win_chance?.evidence_n === 0;
-  const ring = estimate ? (
-    t("daily.deals.estimate")
-  ) : (
-    <ProbabilityRing percent={row.win_probability} />
-  );
+  const text = reason ?? t("deal.winChance.unavailable");
+  const ring = <ProbabilityRing percent={row.win_probability} />;
   return compact ? (
     <span>
       {ring} <InfoTip label={t("deal.winProbability.why")} text={text} />

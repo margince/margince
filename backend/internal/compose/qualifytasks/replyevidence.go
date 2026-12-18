@@ -22,7 +22,7 @@ const taskTextMigration = "core/1794283985"
 // LeadReplyEvidenceDataTask keeps the mail on file and corrects what it triggered.
 func LeadReplyEvidenceDataTask(now func() time.Time) datatask.Task {
 	return datatask.Task{
-		ID: "core/1797479648_lead_reply_evidence", Version: 2,
+		ID: "core/1797479648_lead_reply_evidence", Version: 3,
 		Title:    systemtext.Literal("datatask.title.core.1797479648_lead_reply_evidence"),
 		Requires: []string{"core/1792795558", taskTextMigration},
 		Steps: []datatask.Step{

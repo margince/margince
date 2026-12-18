@@ -249,8 +249,8 @@ func RoutedTaskSource(source string) bool {
 }
 
 // RetiredTaskSources are automatic task families whose writers were removed.
-// Their rows remain current until a user completes them.
-func RetiredTaskSources() []string { return []string{LeadQualifyTaskSource} }
+// Their historical rows keep their original source.
+func RetiredTaskSources() []string { return []string{LeadQualifyTaskSource, FirstMeetingPrepSource} }
 
 // InternalSourceSystems lists the exact reserved identities, sorted. It is the
 // one place that knows the membership, so the refusal message and any census

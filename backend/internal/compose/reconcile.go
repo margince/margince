@@ -387,11 +387,11 @@ func followUpConfirmEffect(svc *approvals.Service, store *activities.Store, now 
 
 // overnightAgent writes a released follow-up proposal, acting for the decider,
 // so the task reads as the agent's suggestion and not as something a rep typed.
-const overnightAgent = "agent:overnight"
+const overnightAgent = provenance.OvernightAgent
 
 // overnightSweep is the overnight pass itself, which acts for no one. The
 // tasks it files directly carry it.
-const overnightSweep = "system:overnight"
+const overnightSweep = provenance.OvernightSweep
 
 // writeOvernightFollowUp puts the follow-up task on the deal owner's list, when
 // the owner still works here.
@@ -472,7 +472,10 @@ func followUpTaskInput(
 	}
 	subject, body := proposal.Subject, proposal.Body
 	sourceSystem := provenance.OvernightReconcileSource
-	evidence := proposal.EvidenceActivityID.UUID
+	var evidence *ids.UUID
+	if !proposal.EvidenceActivityID.IsZero() {
+		evidence = &proposal.EvidenceActivityID.UUID
+	}
 	return activities.LogActivityInput{
 		Kind:         string(crmcontracts.ActivityKindTask),
 		SystemText:   metadata,
@@ -483,7 +486,7 @@ func followUpTaskInput(
 		SourceID:     &sourceID,
 		Source:       provenance.OvernightReconcileSource,
 		// The mail the quiet deal followed, so the task can draft a reply in its thread.
-		SourceActivityID: &evidence,
+		SourceActivityID: evidence,
 		Links:            []activities.ActivityLinkInput{{EntityType: string(recordTypeDeal), EntityID: proposal.DealID.UUID}},
 	}, nil
 }

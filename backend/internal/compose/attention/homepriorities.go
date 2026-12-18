@@ -11,15 +11,19 @@ import (
 	"unicode/utf8"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/winprobability"
 )
 
 // HomePriorities keeps the review and the deal rows in the same order.
 type HomePriorities struct {
+	workVersions  map[string]string
 	Review        crmcontracts.HomeReview
 	position      map[string]int
+	evidence      map[string]ids.UUID
 	chances       map[string]winprobability.Chance
 	probabilities map[string]int
 }
@@ -30,6 +34,7 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 	if !found {
 		return p
 	}
+	p.workVersions = result.WorkVersions
 	p.chances = result.WinChance
 	p.probabilities = result.WinProbability
 	p.Review.Revision = &result.Revision
@@ -43,6 +48,7 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 		p.Review.Coverage = crmcontracts.HomeReviewCoveragePartial
 	}
 	p.position = make(map[string]int, len(result.Decisions))
+	p.evidence = make(map[string]ids.UUID)
 	for _, d := range result.Decisions {
 		action := crmcontracts.HomeDecisionAction(d.Action)
 		if !action.Valid() {
@@ -51,6 +57,11 @@ func PersonalPriorities(result homereview.Result, found bool) HomePriorities {
 		}
 		if action == crmcontracts.HomeDecisionActionSkip {
 			d.Why = ""
+		}
+		if strings.HasPrefix(d.ID, "deal:") && d.Evidence != "" {
+			if source, err := ids.Parse(d.Evidence); err == nil {
+				p.evidence[d.ID] = source
+			}
 		}
 		decision := crmcontracts.HomeDecision{Obligation: d.ID, Action: action, Why: d.Why}
 		decision.LeadIntent, decision.SuggestDeal = LeadAdvice(d)
@@ -74,6 +85,52 @@ func priorityHeadline(why string) *string {
 		return nil
 	}
 	return &line
+}
+
+// Citation identifies the activity supporting the deal recommendation.
+func (p HomePriorities) Citation(deal ids.UUID) (ids.UUID, bool) {
+	source, ok := p.evidence["deal:"+deal.String()]
+	return source, ok
+}
+
+// CheckSources names the sources to recheck while a review is pending.
+func (p HomePriorities) CheckSources() []ids.UUID {
+	var out []ids.UUID
+	for _, decision := range p.Review.Decisions {
+		if p.workVersions[decision.Obligation] != "" {
+			if id, err := ids.Parse(strings.TrimPrefix(decision.Obligation, "activity:")); err == nil {
+				out = append(out, id)
+			}
+		}
+		if source, ok := p.evidence[decision.Obligation]; ok && decision.Action == crmcontracts.HomeDecisionActionCheck {
+			out = append(out, source)
+		}
+	}
+	return out
+}
+
+// ReconcileChecks retires tasks a colleague finished between reviews.
+func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSource) {
+	for i := range p.Review.Decisions {
+		d := &p.Review.Decisions[i]
+		if version := p.workVersions[d.Obligation]; version != "" {
+			id, err := ids.Parse(strings.TrimPrefix(d.Obligation, "activity:"))
+			if err != nil || activities.ReviewVersion(sources[id].FollowUpMove) != version {
+				p.retire(d)
+				continue
+			}
+		}
+		if id, ok := p.evidence[d.Obligation]; ok && d.Action == crmcontracts.HomeDecisionActionCheck && sources[id].TaskDone {
+			p.retire(d)
+		}
+	}
+}
+
+func (p *HomePriorities) retire(d *crmcontracts.HomeDecision) {
+	d.Action, d.Why, d.Headline = crmcontracts.HomeDecisionActionUnknown, "", nil
+	if p.Review.First != nil && *p.Review.First == d.Obligation {
+		p.Review.First = nil
+	}
 }
 
 func reviewKey(row crmcontracts.HomeDealRow) string {
@@ -104,12 +161,20 @@ func sellerOwesAction(row *crmcontracts.HomeDealRow) bool {
 }
 
 // Describe may explain a task, but cannot replace or dismiss a recorded obligation.
-func (p HomePriorities) Describe(row *crmcontracts.HomeDealRow, received time.Time) {
+func (p *HomePriorities) Describe(row *crmcontracts.HomeDealRow, received time.Time) (usedDealAdvice bool) {
 	p.describeChance(row)
-	if row.NotRight != nil || row.PauseEndsAt != nil || row.Source.DeliveryIssue != nil {
+	if row.PauseEndsAt != nil {
+		// A separate task stays available in the worklist during a deal pause.
+		row.PrivateCheck, row.CountsForToday = nil, false
+		if at := p.position["deal:"+row.Id.String()]; at > 0 {
+			p.retire(&p.Review.Decisions[at-1])
+		}
 		return
 	}
-	p.describeDecision(row, received)
+	if row.NotRight != nil || row.Source.DeliveryIssue != nil {
+		return
+	}
+	return p.describeDecision(row, received)
 }
 
 func (p HomePriorities) describeChance(row *crmcontracts.HomeDealRow) {
@@ -141,31 +206,30 @@ func (p HomePriorities) arrivedAfterReview(row *crmcontracts.HomeDealRow, receiv
 	return received.After(*p.Review.AsOf) || row.Source.At != nil && row.Source.At.After(*p.Review.AsOf)
 }
 
-func (p HomePriorities) describeDecision(row *crmcontracts.HomeDealRow, received time.Time) {
+func (p *HomePriorities) describeDecision(row *crmcontracts.HomeDealRow, received time.Time) (usedDealAdvice bool) {
 	at, contextOnly := p.decisionPosition(row)
 	if at == 0 {
 		return
 	}
 	d := p.Review.Decisions[at-1]
 	pending := p.Review.Coverage == crmcontracts.HomeReviewCoveragePending
-	newer := pending && p.arrivedAfterReview(row, received)
-	if newer && (row.Sentence.Text != "" || contextOnly) {
-		p.Review.Decisions[at-1].Action = crmcontracts.HomeDecisionActionUnknown
-		p.Review.Decisions[at-1].Why = ""
-		p.Review.Decisions[at-1].Headline = nil
+	if pending && p.arrivedAfterReview(row, received) {
+		p.retire(&p.Review.Decisions[at-1])
 		return
 	}
 	if !canDescribe(row, d.Action) {
 		return
 	}
 	safeRoutine := d.Action == crmcontracts.HomeDecisionActionRoutine && colleagueContext(row)
-	if !contextOnly && (!pending || !newer && (safeRoutine || row.Source.At != nil)) {
+	if !contextOnly && (!pending || safeRoutine || row.Source.At != nil) {
 		applyReviewAction(row, d.Action)
 	}
 	if d.Why != "" {
 		row.Sentence = crmcontracts.HomeDealSentence{Text: d.Why, MadeBy: crmcontracts.HomeDealSentenceMadeByModel, MadeAt: *p.Review.AsOf}
 		row.AssessmentPending = nil
+		return !contextOnly && strings.HasPrefix(d.Obligation, "deal:")
 	}
+	return false
 }
 
 // canDescribe lets a check explain owed work: applyReviewAction keeps that work
@@ -203,12 +267,13 @@ func applyReviewAction(row *crmcontracts.HomeDealRow, action crmcontracts.HomeDe
 		row.Action = nil
 		row.CountsForToday = false
 	case crmcontracts.HomeDecisionActionCheck:
+		row.PrivateCheck = new(true)
+		row.CountsForToday = true
 		if sellerOwesAction(row) {
 			return
 		}
 		row.Contact = nil
 		row.Action = nil
-		row.CountsForToday = false
 	}
 }
 

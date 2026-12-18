@@ -54,7 +54,6 @@ The 17 tables owned by `platform`, as the migrations build them. [Back to the en
 **Triggers**
 
 - `forget_home_on_scrub`: `AFTER INSERT FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase', 'anonymize', 'restrict']))) EXECUTE FUNCTION forget_home_reviews()`
-- `home_day_version_fence_scrub`: `AFTER INSERT FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase', 'anonymize', 'restrict']))) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_scrub`: `AFTER INSERT FOR EACH ROW WHEN ((new.action = ANY (ARRAY['erase', 'anonymize', 'restrict']))) EXECUTE FUNCTION advance_home_read_fence()`
 - `trg_audit_no_mutate`: `BEFORE DELETE OR UPDATE FOR EACH ROW EXECUTE FUNCTION audit_log_immutable()`
 
@@ -341,8 +340,8 @@ The 17 tables owned by `platform`, as the migrations build them. [Back to the en
 
 **Triggers**
 
-- `forget_home_on_authority`: `AFTER UPDATE FOR EACH ROW EXECUTE FUNCTION forget_home_reviews()`
-- `home_day_version_fence_authority`: `AFTER UPDATE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
+- `forget_home_on_authority`: `AFTER UPDATE FOR EACH ROW WHEN ((old.generation IS DISTINCT FROM new.generation)) EXECUTE FUNCTION forget_home_reviews()`
+- `home_day_version_fence_authority`: `AFTER UPDATE OF generation FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_authority`: `AFTER UPDATE FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`
 
 ## setting

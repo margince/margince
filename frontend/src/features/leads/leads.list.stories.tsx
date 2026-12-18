@@ -216,7 +216,8 @@ export const CompanyHidden: Story = {
   ]),
 };
 
-// A worked lead, and one known only by its address with nothing on it yet.
+// A worked lead, one under review with a task and no score yet, and one known
+// only by its address with nothing on it yet.
 const phoneQueue = [
   lead({
     status: "engaged",
@@ -224,6 +225,15 @@ const phoneQueue = [
     next_task_subject: "Send the price sheet",
     next_task_due_at: "2026-09-03T09:00:00Z",
     open_task_count: 2,
+  }),
+  lead({
+    id: "l-3",
+    full_name: "Marta Alvarez",
+    company_name: "Voss Logistics",
+    score: 0,
+    score_reason: null,
+    assessment_status: "review",
+    next_task_subject: "Follow up with the new lead",
   }),
   lead({
     id: "l-2",
@@ -243,8 +253,9 @@ export const Monograms: Story = {
   },
 };
 
-/** At 390px line one ends in the status and its SLA state; under it the
- *  company, the next task and its due day, each only when there is one. */
+/** At 390px line one ends in the score, or in nothing when no signal stands
+ *  behind it. Under it, as words: the company, status, assessment and signal,
+ *  each only when there is one, with a dot only between two. */
 export const Phone: Story = {
   parameters: { layout: "fullscreen" },
   globals: { viewport: { value: "phone" } },

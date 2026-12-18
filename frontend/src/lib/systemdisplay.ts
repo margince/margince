@@ -28,6 +28,13 @@ export function displayedTitle<
 export function subjectByMargince(record: Presentable): boolean {
   return record.system_display?.subject_by_system === true;
 }
+/**
+ * Whether a model wrote the subject shown. A subject Margince filled in from a
+ * template is Margince's words but no model's, so it is no AI summary.
+ */
+export function subjectByModel(record: Presentable): boolean {
+  return record.system_display?.generated_parts?.includes("subject") === true;
+}
 
 function matching(record: Presentable): Display | undefined {
   const display = record.system_display;

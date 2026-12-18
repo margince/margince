@@ -102,6 +102,8 @@ export function ownerColumn<Row extends OwnedRecord>(
       <OwnerName ownerId={row.owner_id} unowned={t("list.unowned")} face />
     ),
     sort: "owner_id",
+    // The cell names an unowned record too, which the order puts last.
+    sortValue: (row) => row.owner_id,
     holds: "colleague",
     // Last to give way: who works a record matters more than when it began.
     narrowHidden: 3,
@@ -136,7 +138,18 @@ export function createdColumn<Row extends OwnedRecord>(
     cell: (row) =>
       row.created_at ? listDay(row.created_at, locale, recordZone) : null,
     sort: "created_at",
+    // The column is often hidden, and the order means more than its header.
+    sortWords: { asc: t("table.oldestFirst"), desc: t("table.newestFirst") },
   };
+}
+
+/**
+ * The order a record list's server keeps with no sort and among ties: newest
+ * first, by creation and then id (`storekit` `ListSort.OrderBy`).
+ */
+export function recordListOrder(t: Translate) {
+  const newest = t("table.newestFirst");
+  return { unsorted: newest, ties: newest };
 }
 
 /**
@@ -176,16 +189,19 @@ export function lastActivityColumn<Row extends OwnedRecord>(
  * The column of a row's one live signal, which `decide` reads from the row.
  * It takes the key of the column it replaced, so a reader's ticks still hold.
  */
-export function signalColumn<Row>(
+export function signalColumn<Row extends OwnedRecord>(
   t: Translate,
   recordZone: string,
   decide: (row: Row, now: number, zone: string) => RowSignal | null,
-  column: Readonly<{ key: string; sort?: string; sortLabel?: string }>,
+  column: Readonly<{ key: string; sortLabel?: string }>,
 ): ListColumn<Row> {
   return {
     ...column,
     header: t("list.signal"),
     holds: "signal",
+    // The signal shown need not be the last touch, but the touch is the order.
+    sort: "last_activity_at",
+    sortValue: (row) => row.last_activity_at,
     // The dash is returned bare, so a phone row can tell it and drop it.
     cell: (row) => {
       const now = Date.now();

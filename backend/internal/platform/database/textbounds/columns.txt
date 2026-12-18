@@ -80,6 +80,12 @@ public.activity_participant.domain_evidence_precision document
 public.activity_participant.response document
 public.activity_participant.role document
 public.activity_participant_replay.outcome document
+public.activity_mail_assessment.evidence_digest document
+public.activity_mail_assessment.model_contract document
+public.activity_mail_assessment.policy document
+public.activity_mail_assessment.reason document
+public.activity_mail_assessment.work document
+public.activity_mail_assessment.work_origin document
 public.activity_reader_state.reopen_on document
 public.activity_reader_state.set_by document
 public.activity_reader_state.snoozed_zone document

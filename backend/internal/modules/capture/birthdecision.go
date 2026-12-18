@@ -219,7 +219,7 @@ func decideBirthTx(
 	}
 	if posture == PostureClassified {
 		// A cleared sender does not clear documents that arrived later.
-		if recordCarriesDocument(rec) {
+		if CheckMailRevisions(ctx) || recordCarriesDocument(rec) {
 			decision.verdictStatus = VerdictPending
 		} else {
 			cleared, err := senderClearedContactTx(ctx, tx, rec.Counterparty.Email)

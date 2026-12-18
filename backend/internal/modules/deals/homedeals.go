@@ -45,8 +45,8 @@ type HomeDeal struct {
 }
 
 // PastForecast excludes masked and provisional dates at the source.
-func (d HomeDeal) PastForecast(now time.Time) bool {
-	return d.ForecastClose != nil && CloseDateIsPast(*d.ForecastClose, elapsed.CalendarDay(now, now.Location()))
+func (d HomeDeal) PastForecast(now time.Time, ownerZone *time.Location) bool {
+	return d.ForecastClose != nil && ownerZone != nil && CloseDateIsPast(*d.ForecastClose, elapsed.CalendarDay(now, ownerZone))
 }
 
 // ReaderRole keeps the assessment and the deal row on the same ownership rules.

@@ -48,12 +48,13 @@ const threadVerdictLease = pendingLease
 // every reply on it, and every extra message is more of somebody's mail leaving
 // the row it lives in.
 type PendingThread struct {
-	ID         ids.UUID
-	ThreadKey  string
-	UserID     ids.UUID
-	ActivityID ids.UUID
-	Subject    string
-	Body       string
+	mailRevision []byte
+	ID           ids.UUID
+	ThreadKey    string
+	UserID       ids.UUID
+	ActivityID   ids.UUID
+	Subject      string
+	Body         string
 	// Attachments are the filenames on the first message. A name can carry the
 	// answer on its own — `Aufhebungsvertrag_final.pdf` is a termination
 	// agreement whatever the covering note says.
@@ -195,7 +196,7 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 			       claimed_by = `+p(claim)+`,
 			       updated_at = now()
 			 WHERE v.id IN (SELECT id FROM picked)
-			RETURNING v.id, v.thread_key, v.user_id, v.first_activity_id, v.attempts,
+			RETURNING v.id, v.thread_key, v.user_id, v.first_activity_id, v.attempts, `+claimRevisionSQL(ctx)+`,
 			          coalesce(left((SELECT a.subject FROM activity a
 			                          WHERE a.id = v.first_activity_id AND a.restricted_at IS NULL), `+p(MaxCapturedSubjectChars)+`), ''),
 			          coalesce(left((SELECT a.body FROM activity a
@@ -216,7 +217,7 @@ func (s *ThreadVerdictStore) ClaimDue(ctx context.Context, limit int) ([]Pending
 			t := PendingThread{Claim: claim}
 			var activity *ids.UUID
 			var files []ThreadDocument
-			if err := rows.Scan(&t.ID, &t.ThreadKey, &t.UserID, &activity, &t.Attempts,
+			if err := rows.Scan(&t.ID, &t.ThreadKey, &t.UserID, &activity, &t.Attempts, &t.mailRevision,
 				&t.Subject, &t.Body, &t.Attachments, &files); err != nil {
 				return err
 			}

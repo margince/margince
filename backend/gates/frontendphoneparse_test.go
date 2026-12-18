@@ -5,10 +5,11 @@
 
 package gates
 
-// The browser reads a phone number with ParsePhone's trunk mark, separators, dial prefix and E.164 pattern.
+// The browser reads a phone number with ParsePhone's trunk mark, separators, dial prefix, E.164 pattern and calling codes.
 //
 // contacturi.ts offers a messenger chat only for a number it reads as E.164. If its rules
 // drift from the server's, it links numbers the server refuses, or hides the link for stored ones.
+// It also spaces a stored number after its calling code, which must end where CountryCode ends it.
 
 import (
 	"regexp"
@@ -62,6 +63,58 @@ func TestTheFrontendPhoneParseMatchesParsePhone(t *testing.T) {
 	compareSeparators(t, separators)
 	compareDialPrefix(t, body)
 	compareTrunkMark(t, source, body)
+}
+
+// TestTheFrontendCallingCodesMatchCountryCode reads every two-digit start a number can have,
+// so a code missing from either side shows as a number split in the wrong place.
+func TestTheFrontendCallingCodesMatchCountryCode(t *testing.T) {
+	t.Parallel()
+	source, err := gatekit.ReadText(frontendContactURI)
+	if err != nil {
+		t.Fatalf("reading the frontend phone mirror: %v", err)
+	}
+	one := tsQuotedList(t, source, "ONE_DIGIT_CALLING_CODES")
+	two := tsQuotedList(t, source, "TWO_DIGIT_CALLING_CODES")
+	codeLength := tsFunctionBody(t, source, "callingCodeLength")
+	for _, name := range []string{"ONE_DIGIT_CALLING_CODES", "TWO_DIGIT_CALLING_CODES"} {
+		if !strings.Contains(codeLength, name) {
+			t.Errorf("%s: callingCodeLength no longer reads %s, so the list this gate compares is not the one it runs", frontendContactURI, name)
+		}
+	}
+	if !regexp.MustCompile(`\bcallingCodeLength\(`).MatchString(tsFunctionBody(t, source, "groupedPhone")) {
+		t.Errorf("%s: groupedPhone no longer splits the code off through callingCodeLength", frontendContactURI)
+	}
+	for start := 10; start <= 99; start++ {
+		prefix := strconv.Itoa(start)
+		phone, parseErr := values.ParsePhone("+" + prefix + "12345678")
+		if parseErr != nil {
+			t.Fatalf("ParsePhone(+%s12345678): %v", prefix, parseErr)
+		}
+		inTS := 3
+		if slices.Contains(one, prefix[:1]) {
+			inTS = 1
+		} else if slices.Contains(two, prefix) {
+			inTS = 2
+		}
+		if inGo := len(phone.CountryCode()); inGo != inTS {
+			t.Errorf("a number starting +%s: CountryCode takes %d digits and %s takes %d. Change the side that moved", prefix, inGo, frontendContactURI, inTS)
+		}
+	}
+}
+
+// tsQuotedList is the quoted strings of the one `const name = [...]` or `new Set([...])` in source.
+func tsQuotedList(t *testing.T, source, name string) []string {
+	t.Helper()
+	statement := regexp.MustCompile(`(?s)\bconst\s+` + regexp.QuoteMeta(name) + `\s*=\s*(?:new Set\()?\[(.*?)\]`)
+	found := statement.FindAllStringSubmatch(source, -1)
+	if len(found) != 1 {
+		t.Fatalf("%s: found %d `const %s = [...]` statements, want 1. A rename makes this gate read nothing; rename it here too", frontendContactURI, len(found), name)
+	}
+	var list []string
+	for _, quoted := range regexp.MustCompile(`"([^"]*)"`).FindAllStringSubmatch(found[0][1], -1) {
+		list = append(list, quoted[1])
+	}
+	return list
 }
 
 // compareTrunkMark holds the bracketed trunk zero to one rule on both sides: the

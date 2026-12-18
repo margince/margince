@@ -486,10 +486,19 @@ kinds:
       hour was the wrong price on the other side — a sender who writes just
       after a tick waited most of an hour to become a record, and the contact
       waiting for them cannot tell that from the message not having arrived.
-      Every stage runs in dependency order inside one workspace's job — judging
-      fills the unsure backlog that staging then offers, and redaction only ever
-      acts on windows that closed before the tick.
 
+  capture_retention:
+    role: worker
+    fleet: true
+    go_type: CaptureRetentionArgs
+    queue: default
+    timeout: 20m
+    opts_owner: caller
+    cadence: 24h
+    retention: true
+    reason: >-
+      The undo windows last days. A daily pass drains expired mail in batches
+      independently of sender checks.
 
   capture_confidentiality_verdict:
     role: worker

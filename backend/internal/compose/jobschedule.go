@@ -209,6 +209,7 @@ func placedSchedules(cfg JobRunnerConfig) []*river.PeriodicJob {
 		periodicFor(cfg, OwedVerdictArgs{}),
 		periodicFor(cfg, CaptureEnrichArgs{}),
 		periodicFor(cfg, CounterpartyVerdictArgs{}),
+		periodicFor(cfg, CaptureRetentionArgs{}),
 		periodicFor(cfg, ConfidentialityVerdictArgs{}),
 		periodicFor(cfg, CaptureTraceSweepArgs{}),
 		periodicFor(cfg, ChatClarificationSweepArgs{}),

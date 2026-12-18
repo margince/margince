@@ -155,6 +155,9 @@ func (s *RetentionService) purgeOneActivity(ctx context.Context, id ids.UUID, re
 		// purgeContentDerivedFrom for the provider original, the vectors, the
 		// attachments, the delivery copies and the field provenance — the list
 		// that used to exist twice and was missing two entries in one copy.
+		if reason == PurgePersonalVerdict {
+			ctx = context.WithValue(ctx, messagePurgeKey{}, id)
+		}
 		if err := s.eraseActivityContent(ctx, tx, id); err != nil {
 			if errors.Is(err, errKeptByFloor) {
 				kept = true

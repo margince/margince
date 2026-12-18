@@ -77,14 +77,17 @@ type homeLeadDay struct {
 // homeLeadSection sorts the leads into Home's rows and the folded line.
 func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.HomeLeads {
 	var shown []homeLeadEntry
+	var prospects prospectList
 	dormant := 0
 	decisions := leadDecisions(day.review)
 	stale := make(map[string]bool)
 	var folded []homeLeadEntry
 	var waiting []contacts.HomeLead
-	for _, lead := range leads {
-		if lead.AssessmentStatus == "dormant" {
+	for i := range leads {
+		lead := leads[i]
+		if lead.AssessmentStatus == "dormant" && lead.NextTaskDueAt == nil && lead.NextTaskSubject == nil {
 			dormant++
+			prospects.consider(&leads[i], decisions[lead.ID.String()])
 			continue
 		}
 		d, assessed := decisions[lead.ID.String()]
@@ -125,7 +128,11 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 			waiting = append(waiting, lead)
 			continue
 		}
-		folded = append(folded, homeLeadEntry{lead: lead, decision: d})
+		priority := quietLeadPriority(lead, d, day.asOf)
+		if priority == 0 {
+			prospects.consider(&leads[i], decisions[lead.ID.String()])
+		}
+		folded = append(folded, homeLeadEntry{lead: lead, decision: d, preview: priority})
 	}
 	if len(stale) > 0 {
 		dropDecisions(day.review, "lead:", stale)
@@ -134,6 +141,9 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 	slices.SortFunc(shown, compareHomeLeads)
 	out := crmcontracts.HomeLeads{
 		Rows: make([]crmcontracts.HomeLeadRow, 0, len(shown)), Folded: homeLeadFold(folded), Waiting: homeLeadWaiting(waiting),
+	}
+	if len(shown) == 0 && len(waiting) == 0 {
+		out.Prospects = prospects.cards(day.loc)
 	}
 	if dormant > 0 {
 		out.DormantCount = &dormant
@@ -148,6 +158,7 @@ type homeLeadEntry struct {
 	lead     contacts.HomeLead
 	state    crmcontracts.HomeLeadRowState
 	decision crmcontracts.HomeDecision
+	preview  int
 }
 
 // ReviewLead keeps today's replies for context even when no action is due.
@@ -244,12 +255,52 @@ func compareTimes(a, b *time.Time) int {
 	return a.Compare(*b)
 }
 
+func newestFirst(a, b *time.Time) int {
+	if a == nil || b == nil {
+		return compareTimes(a, b)
+	}
+	return b.Compare(*a)
+}
+
+const sharedThreadPriority = 1
+
+// A shared thread comes after buyer messages and promises. It adds no work.
+func quietLeadPriority(lead contacts.HomeLead, d crmcontracts.HomeDecision, now time.Time) int {
+	switch {
+	case outsideSales(d.LeadIntent), contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)):
+		return 0
+	case lead.RecentEnquiry(now) && (lead.LastOutboundAt == nil || lead.LastInboundAt.After(*lead.LastOutboundAt)):
+		return 4
+	case lead.NextTaskDueAt != nil, lead.NextTaskSubject != nil, lead.UpcomingMeeting != nil:
+		return 3
+	case lead.RecentEnquiry(now):
+		return 2
+	case lead.SharedEmailAt != nil && d.Action != crmcontracts.HomeDecisionActionSkip:
+		return sharedThreadPriority
+	}
+	return 0
+}
+
 func homeLeadFold(folded []homeLeadEntry) *crmcontracts.HomeLeadsFolded {
 	if len(folded) == 0 {
 		return nil
 	}
 	out := &crmcontracts.HomeLeadsFolded{Count: len(folded)}
 	slices.SortStableFunc(folded, func(a, b homeLeadEntry) int {
+		if a.preview != b.preview {
+			return cmp.Compare(b.preview, a.preview)
+		}
+		if a.lead.SharedEmailAt != nil && b.lead.SharedEmailAt != nil && a.preview == sharedThreadPriority {
+			return b.lead.SharedEmailAt.Compare(*a.lead.SharedEmailAt)
+		}
+		if a.preview > 0 {
+			if c := compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt); c != 0 {
+				return c
+			}
+			if c := newestFirst(a.lead.LastInboundAt, b.lead.LastInboundAt); c != 0 {
+				return c
+			}
+		}
 		if (a.decision.Why == "") != (b.decision.Why == "") {
 			if a.decision.Why != "" {
 				return -1
@@ -263,7 +314,12 @@ func homeLeadFold(folded []homeLeadEntry) *crmcontracts.HomeLeadsFolded {
 	for _, entry := range folded {
 		lead := entry.lead
 		if len(entries) < limit {
-			entries = append(entries, leadSummary(entry))
+			row := leadSummary(entry)
+			row.Preview = new(entry.preview > 0)
+			if entry.preview == sharedThreadPriority {
+				row.SharedEmailAt, row.SharedEmailPrecision = lead.SharedEmailAt, lead.SharedEmailPrecision
+			}
+			entries = append(entries, row)
 		}
 		if lead.NextTaskDueAt != nil && (out.NextDueAt == nil || lead.NextTaskDueAt.Before(*out.NextDueAt)) {
 			due := *lead.NextTaskDueAt

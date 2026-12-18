@@ -56,7 +56,7 @@ Only the colleague who holds the task is reminded. A colleague who opens your qu
 ### Why is this on my list?
 The item open in the Worklist panel says what happened, what to do next and its one current reason. A task Margince made opens with why it exists. It names the contact, company or deal and what changed, such as **Anna Weber asked: “Please send the report.”**. **View details** adds the messages, contact, deal and every fact behind the row. An approval card shows what the agent proposes, such as the task it would add with its due day and note. Its **View details** holds the decision, so you can approve, edit or reject it there.
 
-A meeting with no outcome asks **How did it go?** with **It happened**, **No-show**, **Canceled** and **Rescheduled**. A colleague’s meeting you cannot change reads **No outcome yet for** the meeting. There is no **Done** on an outcome question; it stays until an outcome is recorded, or you snooze it. A task Margince made for you quotes the message that made it, and never a sentence that would fit any task. A reminder about a quiet contact, company, deal or lead says so, and asks you to get in touch and then press **Done**. Also called: what is this task, where did this task come from.
+A meeting stays on the calendar and in your history. You can log what happened from the meeting. The meeting alone adds no task. A task Margince made for you quotes the message that made it, and never a sentence that would fit any task. A reminder about a quiet contact, company, deal or lead says so, and asks you to get in touch and then press **Done**. Also called: what is this task, where did this task come from.
 
 The **Why this is on your list** section in **View details** answers in four parts. **What happened** says the event, its day and who it is with, and for a contact the last contact each way. **Why now** lists the facts that put the row on your list. **If nothing is done** says what waiting costs, such as a contact who keeps waiting. **What to do** names the next step and who it is with. The title on the card and in **View details** says what is wrong, such as a deal that has gone quiet.
 
@@ -77,7 +77,7 @@ To take an item off your Worklist in Margince, press **Done** on its row. For **
 3. Or press **More actions** and choose **Not mine** if someone else should answer, or **Not a customer**.
 4. Press **Undo** in the note if you picked wrong.
 
-A follow-up, future meeting, deal risk or system problem can offer **Done** to clear your list. A past meeting awaiting its outcome offers **It happened**, **No-show**, **Canceled** and **Rescheduled** instead. Record its outcome or snooze the question.
+A follow-up, future meeting, deal risk or system problem can offer **Done** to clear your list.
 
 A deal suggestion opens on why it is there, such as a close date within 2 weeks. It offers its next action, or **Open deal**, plus **Mark handled**. On the open card, **Mark handled**, **Snooze** and **Dismiss** are under **More actions**. Marking it handled clears the suggestion; it does not change the deal.
 
@@ -153,12 +153,12 @@ Margince writes the review on the Monday after the week, and then it is **Frozen
 ## Today
 
 ### What is on Today?
-**Today**, on **Home**, shows the kinds of work that need attention when the list is complete.
-Each item names its record and shows the facts that call for action. Before your first review, Home can show the next item in your Worklist.
+**Today**, on **Home**, shows the kinds of work that need attention when the list is complete. Each item names its record and shows the facts that call for action. Before your first review, Home can show the next item in your Worklist.
 - **Margince Daily** shows the day. **Prepared at** gives the time of the last priority review you can see. Use **Today**, **Weekly** or **Add task** at the top. **Add task** adds a task with no record yet. The tabs **Front page**, **Deals**, **Leads** and **Meetings** stay in view. At the foot, use **Back to the top**, **Open the Worklist** or **Get newspaper PDF**.
-- The first line shows your meetings with contacts from outside your company over 7 working days. Each day names its next meeting and counts the rest; the count opens that day. A day Margince could not read stays blank, not free. A milestone you reached shows under it until you close it; **View activity** opens each step Margince checked in a side panel. Margince shows what to do first and why, with the next steps beside it. When nothing comes first, Home says why and offers **Open Worklist** if you have work due.
+- The first line shows your meetings with contacts from outside your company over 7 working days. Each day names its next meeting and counts the rest; the count opens that day. A day Margince could not read stays blank, not free. A milestone you reached shows under it until you close it; **View activity** opens each step Margince checked in a side panel.
+- Margince shows what to do first and why, with the next steps beside it. When the first step is done, the next one in the same order takes its place, marked **Next available**. When nothing comes first, Home says why and offers **Open Worklist** if you have work due.
 - **Deals** shows up to five deals, **My deals** first, then **Other deals at my companies**. Press a row to open it. **Show all details** opens the facts behind every row. **See all deals** under the list opens the **Deals** page with every open deal you answer for. Beside the deals are **Done for you** and **Customer payments**.
-- **Leads** shows up to three cards: your open leads, and leads nobody holds whose first reply is late. Press a lead due today to open it in the Worklist. When no lead needs action, Home shows recent leads you can open and marks those it has yet to review. **See all leads** includes contacts outside sales. Press one to open its record.
+- **Leads** shows up to three cards: your open leads, and leads nobody holds whose first reply is late. Press a lead due today to open it in the Worklist. When no lead needs action, Home shows recent leads first. **Worth revisiting** shows older leads by score and then by last activity. **Shared email** shows when someone else wrote to the lead and does not count as a reply. Open **See all leads** for the full list, including contacts outside sales.
 - **Other work** lists tasks and meetings due today with no open deal. It also lists each decision that waits for you, even one about your own deal. They fold into **Other tasks**, **Decisions** and **Waiting**. Each row offers **Done**, **Snooze**, **Dismiss**, **Open** or **Review**, as the item allows.
 - **Meetings** holds **External meetings**: today's meetings with someone from outside your company, each with its account and contacts. The **Meetings** page also shows recent and coming meetings on your calendar. The next meeting says how soon it starts and offers **Prepare for meeting**, which writes the brief for that meeting and opens it. A meeting still to come and not prepared shows **Needs prep**; a meeting that has started drops it.
 - A day with no work, meetings, deals or leads shows "Your day is clear." with the time Margince checked and **Add task**. Home says so only when every source answered. An empty **Deals**, **Leads** or **Meetings** page says so, with **Add a deal** or **Add a lead** where you may add one.
@@ -192,11 +192,11 @@ The counts come from one read of your day. Each minute, and when you return to t
 Under **Decisions** in the Worklist, press **Decide** beside the change and its record. While one waits, Home does not show "All caught up". When nothing is left to restore or finish, Home does not show **Since your last brief**. If recent changes fail to load, **Done for you** offers **Retry** and only deal cards keep **Undo**. A change that covers several records lists each record with its time, its full values before and after, and the **Undo** its change allows.
 
 ### Done for you
-**Done for you**, on **Today**, shows what Margince finished for you. Its head holds **Change history**, which opens the Worklist at its **Change history** panel. **See all N deals**, at its foot, counts the deals Margince changed in the last 7 days. Each deal it changed is a card, and the last card holds the small changes, such as **8 small changes**.
+On the **Front page**, **Done for you** shows one line per deal you own. The same rule applies on the **Deals** page of the Daily. It names the deal and the most recent change. A number beside it counts the other changes. Press the line to open the change at the top of **Done for you** on the right of the **Deals** page. Read why it changed and press **Undo** there if the change can still be undone.
 
-The cards start right under the heading, and the section shows even when there are only small changes. Deal cards start closed. The deal's name opens the deal. Press the rest of the card's line to read its changes; one deal is open at a time. **Small changes** starts closed and shows only its count until you open it.
+**Change history** opens the recent changes in the Worklist. Routine work such as a lead score update stays there. If that is all that changed, Home leaves out this section.
 
-The small-changes card holds the work Margince did beside the deals, such as saving an email or recording an invoice. It shows only records that you or your team own, or that someone shared with you. An email Margince scheduled for you shows only to you. Changes that read the same show as one step with a count, such as **Saved an email** with **4 changes**. Each line keeps its own **Undo**, and one that touched several records opens with **View 2 changes**, which says what changed on each. **Details** under each one says when it happened, who did it, why, and why it cannot be undone when it cannot.
+On the **Deals** page of the Daily, open a card to read the changes together. A deal Margince marked lost leaves the open deals. Its change stays on the page.
 
 An open card lists every change on the deal, newest first: what moved and when, and why Margince did it. When a change rests on the customer's own words, they show under "The customer wrote:". A deal Margince closed reads **Marked lost**, and "Reason unavailable" when you may not read why. Only the deal's owner reads why. A change a later one replaced is grey and reads "Replaced by a later change".
 
@@ -204,7 +204,7 @@ An open card lists every change on the deal, newest first: what moved and when, 
 
 **Undo** under a change puts that change back. Margince does not ask you to approve a change it already made: keep it, or undo it. A deal with two or more changes also offers **Undo 2 changes**, which takes back the changes listed and none that arrived since.
 
-Home shows the first five deals. **See all 6 deals** opens a list of every changed deal, in the same cards, each with a tick. Every deal starts ticked, and **Select all** ticks or clears them all. Open a deal from the list and press Back, and the list is open again. A change leaves **Done for you** after 7 days and stays in the deal's history with its **Undo**.
+The Deals page shows cards for the first five changed open deals. **See all 6 deals** opens a list of every changed open deal, in the same cards, each with a tick. Every deal starts ticked, and **Select all** ticks or clears them all. Open a deal from the list and press Back, and the list is open again. A change leaves **Done for you** after 7 days and stays in the deal's history with its **Undo**.
 
 At the foot of that list, **Undo changes on 6 deals** takes back the ticked deals, from those listed when you opened it. When some deals cannot be sent, the answer counts them, and **Send again** sends only those that still have a change to undo. A deal Margince took back while the answer failed counts as undone, and one with no change left to undo is counted apart. The answer stays when you refresh the page, until you press **Clear this result**. Only this browser keeps it. See [Approvals](approvals.md#can-i-undo-what-the-ai-changed).
 
@@ -230,7 +230,7 @@ A future deadline can keep an old promise current. If later context has not been
 
 A later reply on the promise's thread may keep a promise that rule did not close, such as a colleague's reply. Margince then asks **This may be done**, naming the day the email went out. Home, the Worklist, the contact page and the company page ask the same question. While they ask, the task is not shown as overdue. Choose **Done** or **Not yet**. **Not yet** shows the task as before on every page, until someone writes on the thread again.
 
-When nobody answered the email a promise came from, Home and the Worklist show one item. The promise names it, and the email shows under it with **Draft follow-up** and **Done**. **Done** finishes the task and ends the reminder for that email. Another email to the same contact or company stays its own item. The item stays in today's list while the email waits for an answer, even when the task is due later. Snoozing the task moves only its due date.
+Home and the Worklist show an email nobody answered under its deal review or earliest promise. Choose **Draft follow-up** to continue your thread or **Draft reply** to answer the customer. Check the recipients and message before sending. **Done** on a promise ends its reminder, while **Done** on a review leaves separate promises open. Snoozing moves only the task’s due date. Other emails to the same customer keep their own reminders.
 
 ### What happens to a request in an email?
 When a customer email asks you for something and nobody answered, Margince files a task for you.
@@ -242,11 +242,11 @@ It is due on a day the email names, such as "Deadline: 27 October", and has **No
 - Private mail is checked too, and its task is visible to you alone. The AI never reads mail marked confidential or held by hand. It also skips mail held because of who it is with, or because only colleagues are on it. Such mail counts as a request only when you wrote on its conversation first. An admin turns this off under **Settings → AI models → Tasks**, with **Check private mail for requests**, and the AI then reads no private mail.
 
 ### How do I answer a calendar invitation?
-A meeting invitation shows **Accept**, **Maybe** and **Decline** in place of **Reply** on Home, in the Worklist and in a record's **History**. The email reader shows them beside **Reply**, which is for proposing another time.
+A meeting invitation shows **Accept**, **Maybe** and **Decline** in a record's **History**. The email reader shows them beside **Reply**, which is for proposing another time.
 - Your answer goes out through your own connected calendar, which lets the sender know. Without a connected calendar, Margince says so under the answers.
-- The card is tagged **Invitation** and shows when the meeting starts. It stays in your Worklist until you answer, and Margince files no reminder task for it.
+- The card is tagged **Invitation** and shows when the meeting starts. It adds no task or request for a written reply.
 - You can change your answer later: your current answer shows pressed.
-- A later email that moves or calls off the meeting shows the meeting and what changed, such as **Was 13 Nov, 13:00–14:00** or **Added Ben Ito**. Its tag says what happened, such as **Meeting changed** or **Canceled**. An update with nothing to answer you mark done. Without the earlier invitation in your mailbox, Margince shows the meeting as it stands now.
+- A later email that moves or calls off the meeting shows the meeting and what changed, such as **Was 13 Nov, 13:00–14:00** or **Added Ben Ito**. Its tag says what happened, such as **Meeting changed** or **Canceled**. Without the earlier invitation in your mailbox, Margince shows the meeting as it stands now.
 
 ### Why does Home offer Margince as an app?
 On a phone, or another device you use by touch, Home can show **Install Margince as an app** at the top of the page. It waits until the day after you first use Margince on that device, unless you complete a task on Home first. While another notice stands at the top of the page, it waits.
@@ -351,7 +351,7 @@ A task you or a colleague wrote without a due date waits at the end, under **No 
 
 ### Change history
 
-**Change history**, on the Worklist, reads the same changes and time window as **Done for you** on Home. Press **Show recent changes** to read the action, record, time and status. **Details** on a change works as it does under **Done for you**. A long list ends in **Show more**, which loads the next changes.
+**Change history**, on the Worklist, covers the same time window as **Done for you** on Home. It can also show changes to deals you work on with a colleague. Press **Show recent changes** to read the action, record, time and status. **Details** on a change works as it does under **Done for you**. A long list ends in **Show more**, which loads the next changes.
 
 When there is nothing: "No actions taken on your behalf today." A read that fails says it could not read the changes instead.
 
@@ -386,7 +386,7 @@ You can also add a note to a teammate's Worklist with **Add note** ("A short not
 
 ### What is in the morning email?
 
-It names your next customer actions and their context from Home, even without an AI summary, and says when sources are missing. Each item opens its record's page when it has one. A task, a meeting or its outcome, or an item without a record opens **Home** with that item open.
+It names your next customer actions and their context from Home, even without an AI summary, and says when sources are missing. Each item opens its record's page when it has one. A task, a meeting, or an item without a record opens **Home** with that item open.
 
 When Margince changed your deals, it says "Margince changed 2 of your deals last night" and names up to five with links. It counts the changes since your last morning email, or the last 24 hours before your first one. **Undo or view all** opens Home. Such a morning is sent even with nothing else. A change you undo first is left out.
 

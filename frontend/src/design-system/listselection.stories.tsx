@@ -4,10 +4,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { LocaleProvider } from "../i18n";
 import { type SelectAll, SelectAllControls } from "./listselection";
-import { SelectionBar } from "./selectionbar";
+import { PickVerb, SelectionBar, SelectionCount } from "./selectionbar";
 
-// The end of a list's bulk bar: Select all and Clear selection. While Select
-// all reads the pages it does not hold yet, the bar says how far it got.
+// A list's bulk bar: the count, the owner verb, and at its end Select all and
+// Clear selection. While Select all reads the pages it does not hold yet, the
+// bar says how far it got.
 const meta: Meta<typeof SelectAllControls> = {
   title: "Components/Text and data display/List selection",
   component: SelectAllControls,
@@ -16,7 +17,7 @@ const meta: Meta<typeof SelectAllControls> = {
     (Story) => (
       <LocaleProvider initial="en">
         <SelectionBar>
-          <span className="t-caption">1 selected</span>
+          <SelectionCount count={1} />
           <Story />
         </SelectionBar>
       </LocaleProvider>
@@ -63,3 +64,29 @@ export const ReadingUncounted: Story = {
 export const AtTheLimit: Story = {
   args: { all: { ...resting, atLimit: true, capped: true } },
 };
+
+// The owner verb a picker arms: outlined and refused while nothing is picked,
+// so a resting bar puts no second fill beside the head's verb.
+function OwnerVerb({ owner }: Readonly<{ owner: string }>) {
+  return (
+    <PickVerb
+      pick={{
+        "aria-label": "New owner",
+        placeholder: "Choose owner",
+        value: owner,
+        options: [
+          { value: "u-1", label: "Lena Fischer" },
+          { value: "u-2", label: "Mia Berg" },
+        ],
+        onChange: () => undefined,
+      }}
+      verb="Assign owner"
+      onPress={() => undefined}
+    />
+  );
+}
+
+export const OwnerNotPicked: Story = { render: () => <OwnerVerb owner="" /> };
+
+// An owner picked: the verb is the bar's one fill.
+export const OwnerPicked: Story = { render: () => <OwnerVerb owner="u-1" /> };

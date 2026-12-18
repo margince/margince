@@ -148,14 +148,12 @@ func homeCounts(
 		if row.NewSinceBrief {
 			c.NewSinceBrief++
 		}
-		if !row.CountsForToday {
-			continue
-		}
-		switch row.State {
-		case crmcontracts.HomeDealRowStateActNow, crmcontracts.HomeDealRowStateReview:
-			needs++
-		case crmcontracts.HomeDealRowStateSuggested:
-			suggested++
+		if needsReaderNow(row) {
+			if row.State == crmcontracts.HomeDealRowStateSuggested && row.PrivateCheck == nil {
+				suggested++
+			} else {
+				needs++
+			}
 		}
 	}
 	for _, item := range other {

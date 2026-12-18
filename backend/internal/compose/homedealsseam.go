@@ -232,12 +232,10 @@ func (h homeDealSource) facts(ctx context.Context, tx pgx.Tx, reader ids.UUID, o
 		return f, "", nil, err
 	}
 	dealIDs := make([]ids.UUID, 0, len(f.deals))
-	owners := make([]*ids.UUID, 0, len(f.deals))
 	for _, d := range f.deals {
 		dealIDs = append(dealIDs, d.ID)
-		owners = append(owners, d.OwnerID)
 	}
-	if f.zones, err = dealstatus.LoadDealZones(ctx, tx, owners...); err != nil {
+	if f.zones, err = dealstatus.HomeDealZones(ctx, tx, f.deals); err != nil {
 		return f, "", nil, err
 	}
 	if len(dealIDs) > 0 {
@@ -298,7 +296,14 @@ func (h homeDealSource) readOptional(ctx context.Context, tx pgx.Tx, dealIDs []i
 	}
 	part("sources", func() (err error) {
 		f.sources, err = activities.HomeSourcesTx(ctx, tx, homeCited(*f))
-		return err
+		if err != nil {
+			return err
+		}
+		if err := activities.HomeReviewMovesTx(ctx, tx, f.sources, f.now); err != nil {
+			return err
+		}
+		f.priorities.ReconcileChecks(f.sources)
+		return nil
 	})
 	f.reviewed = true
 	part(homeHoldersPart, func() (err error) {
@@ -397,14 +402,14 @@ func (h homeDealSource) CurrentTaskTx(ctx context.Context, tx pgx.Tx, reader, de
 		return shown.Source.ActivityID, true, nil
 	}
 	if p := read.Pending; p != nil && p.Source.ActivityID != nil && (shown.State == dealstatus.StateSuggested || shown.State == dealstatus.StateReview) &&
-		(p.Source.Kind == dealstatus.SourceTask || p.Source.Kind == dealstatus.SourceFollowUp) {
+		p.Source.Kind == dealstatus.SourceTask {
 		return *p.Source.ActivityID, true, nil
 	}
 	return ids.UUID{}, false, nil
 }
 
 func isTaskSource(s dealstatus.Source) bool {
-	return !s.ActivityID.IsZero() && (s.Kind == dealstatus.SourceTask || s.Kind == dealstatus.SourceFollowUp)
+	return !s.ActivityID.IsZero() && s.Kind == dealstatus.SourceTask
 }
 
 func (h homeDealSource) PersonalReview(ctx context.Context) (crmcontracts.HomeReview, error) {
@@ -415,8 +420,19 @@ func (h homeDealSource) PersonalReview(ctx context.Context) (crmcontracts.HomeRe
 			return err
 		}
 		priorities, err := homePrioritiesFor(review)
+		if err != nil {
+			return err
+		}
+		sources, err := activities.HomeSourcesTx(ctx, tx, priorities.CheckSources())
+		if err != nil {
+			return err
+		}
+		if err := activities.HomeReviewMovesTx(ctx, tx, sources, h.now()); err != nil {
+			return err
+		}
+		priorities.ReconcileChecks(sources)
 		out = priorities.Review
-		return err
+		return nil
 	})
 	return out, err
 }

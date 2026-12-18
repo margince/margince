@@ -10276,6 +10276,31 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
+  /activities/{id}/mail-attention:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Activities]
+      operationId: setMailAttention
+      x-mcp-tool: { verb: set_mail_attention, router: change_activities, action: mail_attention, tier: auto_execute, scope: write, served_by: route }
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      summary: Correct the importing reader's private attention category for one email.
+      description: |
+        Read mail_attention from the email presentation first. Return its digest and version
+        unchanged. Use clear to withdraw a choice and leave the message undecided. A correction
+        never changes access, archives mail, creates work or changes another reader's choice.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetMailAttentionRequest' }
+      responses:
+        '204': { description: "The reader's private decision was recorded." }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /activities/{id}/mail-share-request:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -50659,6 +50684,30 @@ components:
         settlement, and the events read from a conversation) is read only from a `complete` mail
         body.
 
+    SetMailAttentionRequest:
+      type: object
+      additionalProperties: false
+      required: [digest, version, category]
+      properties:
+        digest: { type: string, minLength: 64, maxLength: 64, pattern: '^[0-9a-f]{64}$', description: Opaque evidence revision for this reader. }
+        version: { type: integer, format: int64, minimum: 0, description: The reader's current decision version. }
+        category:
+          type: string
+          enum: [work, personal, automation, marketing, spam, noise, clear]
+    MailAttention:
+      type: object
+      additionalProperties: false
+      required: [digest, version, category, reason, origin, fresh, can_correct, requests, promises]
+      properties:
+        digest: { type: string, minLength: 64, maxLength: 64, pattern: '^[0-9a-f]{64}$', description: Opaque evidence revision for this reader. }
+        version: { type: integer, format: int64, minimum: 0, description: The reader's current decision version. }
+        category: { type: string, enum: [work, personal, automation, marketing, spam, noise, unresolved], x-extensible-enum: true }
+        origin: { type: string, enum: [machine, human, delegate, unknown], x-extensible-enum: true }
+        reason: { type: string, enum: [notice, acknowledgment, decision, uncertain, corrected, cleared], x-extensible-enum: true }
+        fresh: { type: boolean }
+        can_correct: { type: boolean }
+        requests: { type: integer, minimum: 0, maximum: 16 }
+        promises: { type: integer, minimum: 0, maximum: 16 }
     EmailPresentation:
       type: object
       x-email-presentation: entry
@@ -50671,6 +50720,7 @@ components:
         no parties, no attachments, no thread, no reason, no member names.
       required: [id, lifecycle, occurred_at, occurred_precision, summary, access, version, from, to, cc, bcc, attachments, links, bcc_withheld, can_reply, can_forward, can_relink]
       properties:
+        mail_attention: { $ref: '#/components/schemas/MailAttention' }
         id: { type: string, format: uuid }
         lifecycle:
           type: string
@@ -62472,6 +62522,8 @@ components:
         to send; absent for `none`.
       required: [action, reason, evidence]
       properties:
+        follow_up_move: { $ref: '#/components/schemas/WorklistMove' }
+        task_subject: { type: string }
         recommendation: { $ref: '#/components/schemas/RecommendationReceipt' }
         mail_coverage: { $ref: '#/components/schemas/MailCaptureCoverage' }
         action: { type: string }
@@ -68280,6 +68332,10 @@ components:
             product), and for a row whose content is withheld from the caller. False for a
             company target too, which has no single address: the composer asks which of the
             company's contacts the mail is for.
+        follow_up_move:
+          allOf: [{ $ref: '#/components/schemas/WorklistMove' }]
+          readOnly: true
+          description: The current reader's next step for an overnight review.
         task_type:
           allOf: [{ $ref: '#/components/schemas/TaskType' }]
           readOnly: true
@@ -68322,9 +68378,10 @@ components:
           description: >-
             Task only. The sent mail a follow-up task from the overnight review can draft its
             reply on. Present only while that mail is still the newest one the reader may read
-            in its thread, nobody has answered it, and it is filed on the task's deal. Absent
-            for a source that is not a mail, a mail someone answered, one refiled on another
-            deal, an archived or restricted one, and one the reader may not read. A client
+            in its thread, no reply the reader may read has answered it, and it is filed on the
+            task's deal. A later reply the reader may not read does not count. Absent for a
+            source that is not a mail, a mail with a reply the reader may read, one refiled on
+            another deal, an archived or restricted one, and one the reader may not read. A client
             drafts the follow-up as a reply on this mail when it is present, and otherwise as
             a new mail on the task's deal.
         source:
@@ -70034,6 +70091,15 @@ components:
       properties:
         requested: { type: boolean }
 
+    FollowUpGuard:
+      type: object
+      additionalProperties: false
+      required: [task_id, task_version, source_version]
+      properties:
+        task_id: { type: string, format: uuid, x-names-record: archiveActivity }
+        task_version: { $ref: '#/components/schemas/RowVersion' }
+        source_version: { $ref: '#/components/schemas/RowVersion' }
+
     DraftSteering:
       type: object
       description: >-
@@ -70041,6 +70107,9 @@ components:
         rewrite, the words on the composer's screen. Each route extends it with the fields
         its own record needs.
       properties:
+        follow_up_guard:
+          description: Accepted only when drafting on the activity that anchors the reply.
+          allOf: [{ $ref: '#/components/schemas/FollowUpGuard' }]
         subject:
           type: [string, 'null']
           maxLength: 998
@@ -70456,6 +70525,7 @@ components:
       type: object
       required: [subject, body, to]
       properties:
+        follow_up_guard: { $ref: '#/components/schemas/FollowUpGuard' }
         from_connection_id:
           x-names-record: false
           type: [string, 'null']
@@ -80297,6 +80367,8 @@ components:
           items: { $ref: '#/components/schemas/ComposedExtensionSetupItem' }
         mail_hooks:
           $ref: '#/components/schemas/ComposedExtensionMailHooks'
+        chat_hooks:
+          $ref: '#/components/schemas/ComposedExtensionChatHooks'
 
     ComposedExtensionSetupItem:
       type: object
@@ -80337,6 +80409,35 @@ components:
         body_characters:
           type: integer
           description: How many characters of the mail's text a hook reads.
+        reasons:
+          type: array
+          description: The reason keys the unit's answers may give, sorted.
+          items: { type: string }
+
+    ComposedExtensionChatHooks:
+      type: object
+      additionalProperties: false
+      required: [counterparty, recap, reads, text_characters, reasons]
+      description: >-
+        The unit's chat-capture hooks and what of each captured chat message they read. Absent
+        for a unit with no hook. A unit may send what a hook read to its own provider.
+      properties:
+        counterparty:
+          type: boolean
+          description: True when the unit may narrow how core files a chat message under its sender.
+        recap:
+          type: boolean
+          description: True when the unit may add facts to a channel recap or adjust the recap note.
+        reads:
+          type: array
+          description: >-
+            What the unit's hooks read: the parts of every captured chat message for the counterparty
+            hook, the provider, channel name and linked record for a recap hook (`recap_record`), and the
+            recap note so far for an output hook (`recap_note`).
+          items: { type: string, enum: [provider, channel, sender, text, recap_record, recap_note], x-extensible-enum: true }
+        text_characters:
+          type: integer
+          description: How many characters of a chat message's text the counterparty hook reads.
         reasons:
           type: array
           description: The reason keys the unit's answers may give, sorted.
@@ -91595,6 +91696,10 @@ components:
         due_at: { type: string, format: date-time, description: "When this is due (tasks), or when it lapses (approvals)." }
         due_has_time: { type: boolean, description: 'On a task row: true when `due_at` names an agreed time of day, false when the task is due by that day. Absent on other rows.' }
         due_intent: { $ref: '#/components/schemas/IntentTime' }
+        follow_up_move:
+          allOf: [{ $ref: '#/components/schemas/WorklistMove' }]
+          readOnly: true
+          description: The current reader's next step for an overnight review.
         task_type:
           allOf: [{ $ref: '#/components/schemas/TaskType' }]
           description: 'On a task row: the kind of work it asks for, so a card names it without reading the task. Absent on other rows.'
@@ -92057,8 +92162,7 @@ components:
     HomeDone:
       type: object
       description: |
-        What Margince did for the reader: the changes to the reader's own deals first, every
-        other change as one count.
+        What Margince changed on open deals and the other deal receipts in the reader's history.
       required: [as_of, since, base_currency, deals_total, truncated, deals, maintenance, sources_unavailable]
       properties:
         as_of: { type: string, format: date-time, description: 'The instant this answer was read.' }
@@ -92073,6 +92177,10 @@ components:
           type: array
           description: One entry per deal, the largest value first.
           items: { $ref: '#/components/schemas/HomeDoneDeal' }
+        other_deal_changes:
+          type: array
+          description: Deal receipts outside the open bundles. The maintenance count includes these for older clients.
+          items: { $ref: '#/components/schemas/Receipt' }
         maintenance: { $ref: '#/components/schemas/HomeDoneMaintenance' }
         sources_unavailable:
           type: array
@@ -92351,6 +92459,7 @@ components:
       description: One open deal as a finished row. Nothing in it needs a second request.
       required: [id, name, state, rank, reader_role, sentence, source, more_requests, more_requests_at_least, mail_coverage_partial, new_since_brief, counts_for_today]
       properties:
+        private_check: { type: boolean, readOnly: true, description: The seller has an internal check even if the buyer is waiting. }
         id: { type: string, format: uuid }
         name: { type: string }
         company:
@@ -92360,6 +92469,7 @@ components:
             id: { type: string, format: uuid }
             name: { type: string }
         expected_close_date: { type: string, format: date, description: 'Confirmed forecast only. A task deadline is separate.' }
+        expected_close_past: { type: boolean, description: 'Whether the confirmed close day has passed for the deal owner. Omitted without a visible confirmed date.' }
         stage_label: { type: [string, 'null'] }
         win_probability_source: { type: string, enum: [stage, human, margince], x-extensible-enum: true, description: 'Source of the forecast at review time.' }
         win_chance: { $ref: '#/components/schemas/DealWinChance' }
@@ -92402,7 +92512,7 @@ components:
           x-extensible-enum: true
           description: Null until the overnight score is stored for deals.
         new_since_brief: { type: boolean }
-        counts_for_today: { type: boolean, description: 'True for the reader’s own deal with a next action and either no contact or a permitted contact channel.' }
+        counts_for_today: { type: boolean, description: 'True for a private check assigned to the reader or a next action on their own deal with no contact or a permitted channel.' }
         recommendation_id:
           type: [string, 'null']
           pattern: '^[0-9a-f]{64}$'
@@ -92445,6 +92555,11 @@ components:
         `rows`, never cut. Dormant imports have their own count. The remaining leads appear on one `folded` line.
       required: [rows]
       properties:
+        prospects:
+          type: array
+          maxItems: 3
+          description: 'Optional leads to revisit on a quiet day. Already counted in folded or dormant_count, never due work.'
+          items: { $ref: '#/components/schemas/HomeQuietLead' }
         dormant_count: { type: integer, minimum: 1, description: 'Dormant imports, excluded from the folded count.' }
         rows:
           type: array
@@ -92486,7 +92601,12 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         company: { type: [string, 'null'] }
+        title: { type: string, description: 'Recorded job title for a prospect.' }
+        activity_year: { type: integer, description: 'Year of the last recorded activity in the reader’s time zone.' }
         score: { type: integer }
+        shared_email_precision: { $ref: '#/components/schemas/OccurredPrecision' }
+        shared_email_at: { type: string, format: date-time, readOnly: true, description: 'A recent human email addressed to this lead by someone else. Context only, never a reply.' }
+        preview: { type: boolean, readOnly: true, description: Eligible for the quiet lead preview based on recent sales evidence. }
         assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
         lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
         assessment_reason: { type: string, readOnly: true }
@@ -92580,6 +92700,7 @@ components:
           description: 'Confirmed failure of the cited outbound email after accounting for successful resends.'
         task_title: { type: string, description: 'Subject of the cited open task when the reader may see it.' }
         task_assignee: { type: string, description: 'Visible name of the team member assigned the cited open task.' }
+        task_assignee_id: { type: string, format: uuid, description: Visible team member assigned the cited open task. }
         activity_kind:
           type: [string, 'null']
           description: 'What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it.'
@@ -92617,6 +92738,8 @@ components:
       type: object
       required: [kind, label]
       properties:
+        follow_up_move: { $ref: '#/components/schemas/WorklistMove' }
+        task_subject: { type: string }
         kind:
           type: string
           enum: [call, email, open_task, create_task, open_meeting_brief, bring_in_manager]
@@ -95335,6 +95458,20 @@ components:
         for it.
       required: [action]
       properties:
+        work_id: { type: string, description: Stable identity across record and inbox views. }
+        intent:
+          type: string
+          enum: [reply, follow_up, new_email, coordinate, call, meeting, complete, decide]
+          x-extensible-enum: true
+        direction: { type: string, enum: [inbound, outbound], x-extensible-enum: true }
+        task_id: { type: string, format: uuid }
+        task_version: { $ref: '#/components/schemas/RowVersion' }
+        alternatives:
+          type: array
+          items: { type: string }
+        blocker:
+          type: string
+          description: Reason code when this action has no permitted target.
         recommendation: { $ref: '#/components/schemas/RecommendationReceipt' }
         mail_coverage: { $ref: '#/components/schemas/MailCaptureCoverage' }
         basis:

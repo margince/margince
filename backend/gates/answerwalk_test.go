@@ -33,6 +33,8 @@ const answerWalkOwner = "internal/platform/database/storekit/answered.go:threadA
 // answerWalksAdmitted are the thread walks that ask something other than
 // "was this inbound answered", keyed by file and declaration.
 var answerWalksAdmitted = gatekit.Waive(map[string]string{
+	"internal/modules/activities/mailassessmentsource.go:mailAssessmentSQL":   "reads the sender proof on one message and the importing reader’s privacy status, never a later reply",
+	"internal/modules/activities/mailassessmentsource.go:earlierMailTx":       "finds earlier sent context for a short reply, never evidence of a later answer",
 	"internal/modules/capture/dealrecheck.go:explicitDealEvidence":            "asks whether a proven mail of the conversation is filed on the deal, the thread evidence the deal rule reads. It decides whether a link is rechecked, never whether an inbound was answered",
 	"internal/modules/capture/senderstanding.go:WithheldUnansweredOutboundTx": "asks whether the address the owner wrote to has answered the workspace at all, through capture's addressAnswered (the reply evidence the verdict and the reply promotion share). It decides whether a released contact stays outbound_no_answer, never a needs-reply badge",
 	"internal/modules/activities/businessreply.go:businessReplyCopyOfTx":      "asks whether the row holding a business chat copy's key is the account's own copy of a reply Margince sent, so the two fold into one record. It decides no needs-reply badge",

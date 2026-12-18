@@ -22,7 +22,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const REASON = "This is the figure the stage Proposal gives.";
+const REASON = "This is the default for the stage Proposal.";
 
 function mount(reason?: string) {
   const deal: BoardDeal = {

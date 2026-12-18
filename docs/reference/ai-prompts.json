@@ -3686,6 +3686,9 @@
                         "deal_quote": {
                           "type": "string"
                         },
+                        "evidence": {
+                          "type": "string"
+                        },
                         "id": {
                           "type": "string"
                         },
@@ -3714,8 +3717,7 @@
                       "required": [
                         "id",
                         "action",
-                        "why",
-                        "review"
+                        "why"
                       ],
                       "type": "object"
                     },

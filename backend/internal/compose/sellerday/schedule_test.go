@@ -71,7 +71,7 @@ func TestDealReviewDoesNotMistakeAColleagueForABuyerReply(t *testing.T) {
 		Kind: crmcontracts.ActivityKindEmail, Direction: &direction,
 		Voice: &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: &name}},
 	}
-	fact := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC))
+	fact := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC, time.UTC))
 	if !strings.Contains(fact, "SENT") || !strings.Contains(fact, "by Sam (colleague)") || strings.Contains(fact, entryReceived) {
 		t.Fatalf("internal reply attributed to a customer: %q", fact)
 	}
@@ -281,11 +281,11 @@ func TestAccountBriefSeparatesDatesActorsAndEvidence(t *testing.T) {
 		other:   {Activities: []crmcontracts.Activity{appointment}},
 	}
 	in := homereview.Input{Subjects: &model.Subjects{}}
-	filings := dealFilings(&in, []ids.UUID{deal.ID, other}, touches)
+	filings := dealFilings(&in, []ids.UUID{deal.ID, other}, touches, nil)
 	if len(in.Subjects.Activities) != 3 {
 		t.Fatalf("expected three distinct activities: %v", in.Subjects.Activities)
 	}
-	fact := reviewDeal(deal, reader, now, touches[deal.ID].Activities, filings, nil, time.UTC)
+	fact := reviewDeal(deal, reader, now, touches[deal.ID].Activities, filings, nil, time.UTC, time.UTC)
 	nameDealOwner(&fact, deal, map[ids.UUID]string{owner: "Sam Doe"})
 	text := factText(fact)
 	if fact.ReaderRole != "account_owner" || fact.Owner != "colleague Sam Doe" || fact.Due != "" || fact.Obligation {
@@ -305,9 +305,19 @@ func TestAColleaguesDatedCallbackDoesNotBelongToTheDealOwner(t *testing.T) {
 	reader := ids.NewV7()
 	due := time.Date(2026, 1, 5, 8, 0, 0, 0, time.UTC)
 	task := crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, OccurredAt: due.AddDate(0, -2, 0), DueAt: &due, AssigneeId: new(openapi_types.UUID(ids.NewV7())), IsDone: new(false)}
-	fact := reviewDeal(deals.HomeDeal{OwnerID: &reader}, reader, due, []crmcontracts.Activity{task}, nil, nil, time.UTC)
+	fact := reviewDeal(deals.HomeDeal{OwnerID: &reader}, reader, due, []crmcontracts.Activity{task}, nil, nil, time.UTC, time.UTC)
 	if !strings.Contains(factText(fact), "another seller, done=false, due 2026-01-05") || fact.Obligation || fact.Due != "" {
 		t.Fatal(fact)
+	}
+	deal := deals.HomeDeal{ID: ids.NewV7(), OwnerID: &reader}
+	history := map[ids.UUID]activities.DealActivityList{deal.ID: {Activities: []crmcontracts.Activity{task}}}
+	for name, want := range map[string]string{"Sam Doe": "colleague Sam Doe", "sam@example.org": "another seller"} {
+		input := homereview.Input{Subjects: &model.Subjects{}}
+		filings := dealFilings(&input, []ids.UUID{deal.ID}, history, map[ids.UUID]string{ids.UUID(*task.AssigneeId): name})
+		text := factText(reviewDeal(deal, reader, due, history[deal.ID].Activities, filings, nil, time.UTC, time.UTC))
+		if !strings.Contains(text, "assigned to "+want) || strings.Contains(text, "@") {
+			t.Fatalf("task assignee: %s", text)
+		}
 	}
 }
 

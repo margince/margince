@@ -42,8 +42,9 @@ test("a project is created, a deal is attached, the win starts delivery, the tim
 }) => {
   // 1. Create. The list carries the seeded project; the new one joins it.
   await page.goto("/#/projects");
+  // The link's name leads with the monogram the chip prints (WCAG 2.5.3).
   await expect(
-    page.getByRole("link", { name: /^Flottenumbau Brandt/ }),
+    page.getByRole("link", { name: /^FB\s*Flottenumbau Brandt/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Neues Projekt" }).click();
   const dialog = page.getByRole("dialog");

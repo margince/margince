@@ -28,6 +28,7 @@ const JOB_KIND_NAME: Readonly<Record<string, MessageKey>> = {
   capture_classify: "systemJob.capture_classify",
   capture_confidentiality_verdict: "jobs.kind.capture_confidentiality_verdict",
   capture_counterparty_verdict: "jobs.kind.capture_counterparty_verdict",
+  capture_retention: "jobs.kind.capture_retention",
   capture_enrich: "jobs.kind.capture_enrich",
   capture_history_narrowing: "jobs.kind.capture_history_narrowing",
   capture_part_slim: "jobs.kind.capture_part_slim",

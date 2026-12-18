@@ -18,9 +18,18 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 import { Button } from "../../design-system/atoms";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
-import { useChannelReply, useHostedCompose } from "../../lib/channelreply";
+import {
+  followUpGuard,
+  useChannelReply,
+  useHostedCompose,
+} from "../../lib/channelreply";
 import { intentAbout } from "../../lib/compose.intent";
 import { RELINK_KINDS, type RelinkKind } from "../../lib/recordtargets";
+import {
+  conversationLabel,
+  panelFor,
+  threadMove,
+} from "../../lib/salesactions";
 import { useViewerZone } from "../../lib/viewerzone";
 import { partyName, phrasedReasons, reasonText } from "../../lib/worklistcopy";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
@@ -38,7 +47,27 @@ import { type WorklistItem, worklistKey } from "./worklist.queries";
 export function replyTarget(
   item: WorklistItem,
 ): { type: RelinkKind; id: string } | undefined {
-  if (!item.actions.includes("reply") || !item.subject) {
+  if (
+    item.move?.intent &&
+    (panelFor(item) !== "conversation" ||
+      (item.move.intent === "new_email" && item.source !== "meeting_follow_up"))
+  )
+    return undefined;
+  if (
+    item.move?.task_id &&
+    (!item.move.activity_id ||
+      !followUpGuard(item.move) ||
+      (item.source === "task" && item.move.task_id !== item.id) ||
+      item.move.activity_id !== item.move.basis?.source_activity_id ||
+      item.move.action !== "draft_reply")
+  )
+    return undefined;
+  if (
+    (item.move?.blocker &&
+      (item.move.task_id || item.move.blocker !== "answered_on_calendar")) ||
+    !item.actions.includes("reply") ||
+    !item.subject
+  ) {
     return undefined;
   }
   const type = item.subject.type;
@@ -66,6 +95,7 @@ export function replyIsTheMove(item: WorklistItem): boolean {
  * and so does the promise task that carries the reminder.
  */
 function followsUp(item: WorklistItem): boolean {
+  if (item.move?.intent) return item.move.intent === "follow_up";
   return item.source === "awaiting_reply" || item.source === "task";
 }
 
@@ -75,7 +105,7 @@ function followsUp(item: WorklistItem): boolean {
  * mail has nothing to answer.
  */
 export function repliedMessage(item: WorklistItem): string | undefined {
-  return item.source === "task"
+  return item.source === "task" || item.move?.task_id
     ? (item.move?.activity_id ?? undefined)
     : item.id;
 }
@@ -110,14 +140,9 @@ export function WaitingReply({
   }
   const prepared = replyIsTheMove(item)
     ? {
-        // Not `moveLabel`: its "Read and reply" names a link to the record.
-        // This control opens the composer itself, so it says it drafts.
-        label: t(
-          followsUp(item)
-            ? "worklist.verb.draft_follow_up_now"
-            : "worklist.verb.draft_reply_now",
-        ),
+        label: t(conversationLabel(item.move?.intent, followsUp(item))),
         intent: replyIntent(item, t, locale, readerZone),
+        guard: followUpGuard(item.move),
       }
     : undefined;
   // The server refused this reader the reply; it is drawn with its reason.
@@ -200,7 +225,7 @@ function MeetingFollowUp({ item }: Readonly<{ item: WorklistItem }>) {
   return (
     <>
       <Button variant="ai" onClick={() => setOpen((seq) => (seq ?? 0) + 1)}>
-        {t("worklist.verb.draft_follow_up_now")}
+        {t(conversationLabel("new_email", true))}
       </Button>
       {open !== null && (
         <Fragment key={open}>
@@ -233,4 +258,19 @@ function followUpRecipients(item: WorklistItem): string[] {
     return listed;
   }
   return item.contact ? [item.contact.id] : [];
+}
+
+export function taskConversation(item: WorklistItem) {
+  const move = item.move;
+  if (
+    item.source !== "task" ||
+    item.batch ||
+    !item.actions.includes("complete") ||
+    move?.task_id !== item.id ||
+    !threadMove(move) ||
+    item.subject?.type !== "deal" ||
+    !(move.blocker || replyTarget(item))
+  )
+    return undefined;
+  return { dealId: item.subject.id, move };
 }

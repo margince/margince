@@ -4,6 +4,8 @@
 // The server-backed query dials of a list table: search, sort, filter chips and
 // saved views. The table reports each change upward and the caller re-reads.
 
+import type { ListColumn } from "./listcolumn";
+import { isBlank } from "./listgrid.marks";
 import {
   type ListChip,
   type ListView,
@@ -70,13 +72,48 @@ export function sortOptionsOf(
   );
 }
 
-/** The order the count line names, by the sorted column's sort name. */
-export function sortedBy(
-  columns: readonly SortableColumn[],
+/** The order a count line names: a sorted column, or the order in words. */
+export type ListOrder = Readonly<{ column: string } | { words: string }>;
+
+/**
+ * The order the rows are in, as the count line names it. An absent value sorts
+ * last, so a first row without one means no row has one. The rows then stand
+ * in the server's order for ties rather than in the column's.
+ */
+export function orderOf<Row>(
+  columns: readonly OrderedColumn<Row>[],
   sort: SortControl | undefined,
-): Readonly<{ header: string }> | undefined {
+  first: Row | undefined,
+): ListOrder | undefined {
+  if (!sort) {
+    return undefined;
+  }
   const column = sortedColumn(columns, sort);
-  return column && { header: sortName(column) };
+  if (!column) {
+    return sort.value === "" ? wordsOf(sort.unsorted) : undefined;
+  }
+  if (sort.ties && first !== undefined && sortsLast(column, first)) {
+    return { words: sort.ties };
+  }
+  const direction = sortState(column, sort.value);
+  if (column.sortWords && direction) {
+    return { words: column.sortWords[direction] };
+  }
+  return { column: sortName(column) };
+}
+
+type OrderedColumn<Row> = SortableColumn &
+  Pick<ListColumn<Row>, "cell" | "sortWords" | "sortValue">;
+
+// A blank cell stands for an absent value unless the column says what it sorts by.
+function sortsLast<Row>(column: OrderedColumn<Row>, row: Row): boolean {
+  return column.sortValue
+    ? column.sortValue(row) == null
+    : isBlank(column.cell(row));
+}
+
+function wordsOf(words: string | undefined): ListOrder | undefined {
+  return words === undefined ? undefined : { words };
 }
 
 /** The column the server orders by. */

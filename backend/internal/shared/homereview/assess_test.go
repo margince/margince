@@ -10,6 +10,9 @@ import (
 	"testing"
 	"time"
 	"unicode/utf8"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
 func TestOnlyCurrentEvidenceCanAppearInAnUpdate(t *testing.T) {
@@ -591,5 +594,54 @@ func TestAReasonNamingAThreadLabelIsRefused(t *testing.T) {
 	plain := `{"first":"","decisions":[{"id":"f1","action":"routine","why":"Review the thread with Anna.","review":""}]}`
 	if _, err := review.Accept(json.RawMessage(plain)); err != nil {
 		t.Fatalf("a plain reason was refused: %v", err)
+	}
+}
+
+func TestDealEvidenceMustComeFromThatDealsVisibleEntries(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	const task = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00"
+	const other = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01"
+	in := Input{Reader: "rep", Revision: "1", Day: now.Format(time.DateOnly), Facts: []Fact{
+		{ID: "deal:one", Kind: "deal", Entries: []Entry{{Record: task, Head: "TASK confirm date"}}},
+		{ID: "deal:two", Kind: "deal", Entries: []Entry{{Record: other, Head: "NOTE signed"}}},
+	}}
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	own, _ := review.records.RefOf(task)
+	foreign, _ := review.records.RefOf(other)
+	if own == "" || foreign == "" {
+		t.Fatal(review.Evidence)
+	}
+	for _, tc := range []struct{ ref, want string }{{own, task}, {foreign, ""}, {task, ""}, {"r88", ""}, {"", ""}} {
+		raw := fmt.Sprintf(`{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Ask the owner to confirm the date.","review":"","evidence":%q},{"id":"f2","action":"routine","why":"Signed yesterday.","review":""}]}`, tc.ref)
+		result, err := review.Accept(json.RawMessage(raw))
+		if err != nil || len(result.Decisions) != 2 || result.Decisions[0].Evidence != tc.want {
+			t.Fatalf("reference %q: %+v, %v", tc.ref, result.Decisions, err)
+		}
+	}
+}
+
+func TestReviewTracksActivitySourcesBeyondDirectCitations(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	base, tool, linked := ids.NewV7(), ids.NewV7(), ids.NewV7()
+	in := Input{Reader: "rep", Revision: "1", Day: now.Format(time.DateOnly), Subjects: &model.Subjects{Activities: []ids.UUID{base}}, Facts: []Fact{{ID: "open", Kind: "deal", Summary: "Decision", Record: tool.String()}}}
+	r, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Include("activity", tool.String()); err != nil {
+		t.Fatal(err)
+	}
+	r.Observation(json.RawMessage(fmt.Sprintf(`{"record_type":"activity","id":"%s"}`, tool)), json.RawMessage(fmt.Sprintf(`{"related":"%s"}`, linked)))
+	out, err := r.Accept(json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date.","review":""}]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []ids.UUID{base, tool, linked} {
+		if !out.ActivitySources[id.String()] {
+			t.Errorf("missing dependency %s", id)
+		}
 	}
 }

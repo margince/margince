@@ -168,23 +168,15 @@ func addCapturePipelineJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerC
 	// already collected.
 	addDeclaredWorker[CompanyNamePromotionArgs](reg, &companyNamePromotionWorker{pool: pool, promoter: NewCompanyNamePromoter(pool, log)})
 
-	// Registered unconditionally for a different reason: only the counterparty
-	// verdict's JUDGING stage needs a model, and the worker skips that stage
-	// when none is configured. Gating the whole worker on a brain would mean an
-	// AI-less deployment never staged a review for an existing unsure row and
-	// never redacted mail it had already hidden.
-	addDeclaredWorker[CounterpartyVerdictArgs](reg, &counterpartyVerdictWorker{
-		pool: pool,
-		// The capture list config is the SAME value the sink is composed from, so
-		// the tier ladder and the verdict lane read one operator allowlist.
-		engine: NewCounterpartyVerdictEngine(pool, cfg.VerdictBrain, cfg.CaptureConfig, log).
-			WithBlobstore(cfg.Blobstore),
-		// The personal-mail purge and the private-thread strip, only when an
-		// object store is bound: a nil store skips both, since changing the rows
-		// that name an attachment while its bytes stay in a bucket would report
-		// files as gone while they are not.
-		purger:   capturePurgerFor(pool, cfg.Blobstore, log),
+	// Without a model, sender overrides and retention still apply.
+	engine := NewCounterpartyVerdictEngine(pool, cfg.VerdictBrain, cfg.CaptureConfig, log).WithBlobstore(cfg.Blobstore)
+	purger := capturePurgerFor(pool, cfg.Blobstore, log)
+	addDeclaredWorker[CaptureRetentionArgs](reg, &captureRetentionWorker{
+		pool: pool, engine: engine, purger: purger, log: log,
 		stripper: privateThreadStripperFor(pool, cfg.Blobstore),
+	})
+	addDeclaredWorker[CounterpartyVerdictArgs](reg, &counterpartyVerdictWorker{
+		pool: pool, engine: engine, purger: purger,
 		// The stall notice, which is the only thing that tells a seat their
 		// backlog stopped moving: an outage refunds the attempt rather than
 		// spending it, so nothing retires and nothing else surfaces it.

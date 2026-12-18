@@ -379,18 +379,9 @@ export function heldText(
   { t }: RowWords,
 ): string | undefined {
   if (!readersOwn(row)) return undefined;
-  if (row.pause_ends_at) return undefined;
+  if (row.pause_ends_at || row.private_check) return undefined;
   if (consentUnread(row)) return t("home.held.consentUnread");
-  if (!row.action) {
-    const contact = row.contact;
-    if (!contact || (!contact.call.permitted && !contact.email.permitted)) {
-      const name = firstName(contact?.name);
-      return name
-        ? t("home.held.noChannel", { name })
-        : t("home.held.noChannelAnon");
-    }
-    return undefined;
-  }
+  if (!row.action) return undefined;
   const kind = row.action.kind;
   const channel =
     kind === "call" || kind === "email" ? row.contact?.[kind] : undefined;

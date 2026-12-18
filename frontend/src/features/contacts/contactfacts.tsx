@@ -53,9 +53,7 @@ export function ContactFacts({
             value={phone}
             record={{ entityType: "contact", entityId: contact.id }}
             className="pe-meta-link"
-          >
-            {phone}
-          </ContactLink>
+          />
         </Fact>
       )}
       {contact.address?.city && (

@@ -13,13 +13,19 @@ import { en } from "../../i18n/en";
 import { companyNamesAnswer } from "../../testing/companynames.testkit";
 import { phoneRowOf, stubWindowWidth } from "../../testing/phonerow.testkit";
 import type { Deal } from "./deals";
-import { dealColumns } from "./deals.columns";
+import { dealColumns, type StageLabel } from "./deals.columns";
+
+const STAGES = new Map<string, StageLabel>([
+  ["s1", { name: "Proposal", semantic: "open" }],
+  ["s-won", { name: "Won", semantic: "won" }],
+  ["s-lost", { name: "Lost", semantic: "lost" }],
+]);
 
 // `stagesLoading` builds the table before the pipeline's stages have arrived.
 function columnOf(key: string, stagesLoading = false) {
   const t: Translator = (each: string) => each;
-  const stageName = stagesLoading ? undefined : new Map([["s1", "Proposal"]]);
-  const column = dealColumns(t, "en", "UTC", stageName).find(
+  const stageLabels = stagesLoading ? undefined : STAGES;
+  const column = dealColumns(t, "en", "UTC", stageLabels).find(
     (candidate) => candidate.key === key,
   );
   if (!column) {
@@ -147,6 +153,12 @@ describe("the deals table value column", () => {
       }),
     ).toBe(en["state.withheld"]);
   });
+
+  it("orders by the base figure, so a deal no rate prices sorts with the unpriced", () => {
+    const sortValue = columnOf("amount").sortValue;
+    expect(sortValue?.(usd)).toBe(7_200_000);
+    expect(sortValue?.(unpriced)).toBeUndefined();
+  });
 });
 
 describe("a deal's row on a phone", () => {
@@ -177,7 +189,7 @@ describe("a deal's row on a phone", () => {
     return (
       <ListTable
         rows={rows}
-        columns={dealColumns(t, "en", "UTC", new Map([["s1", "Proposal"]]))}
+        columns={dealColumns(t, "en", "UTC", STAGES)}
         rowKey={(row) => row.id}
         unit="deals"
       />
@@ -217,7 +229,7 @@ describe("a deal's row on a phone", () => {
       "Acme GmbH",
       "Proposal",
       "2 Mar 2026",
-      en["deals.lastSignalNone"],
+      en["list.signal.neverTouched"],
     ]);
   });
 
@@ -233,7 +245,7 @@ describe("a deal's row on a phone", () => {
     ]);
     const row = await phoneRowOf("Fleet retrofit");
     expect(row.end).toEqual([]);
-    expect(row.caption).toEqual(["2 Mar 2026", en["deals.lastSignalNone"]]);
+    expect(row.caption).toEqual(["2 Mar 2026", en["list.signal.neverTouched"]]);
   });
 
   // A phone row has no column for a mark to hold, so a withheld value leaves
@@ -253,7 +265,7 @@ describe("a deal's row on a phone", () => {
     expect(row.caption).toEqual([
       "Proposal",
       "2 Mar 2026",
-      en["deals.lastSignalNone"],
+      en["list.signal.neverTouched"],
     ]);
   });
 
@@ -283,26 +295,42 @@ describe("the deals table's warnings", () => {
   afterEach(cleanup);
 
   it("leads a missed close day with the warning, and puts no warning under Signal", () => {
-    expect(cellText(closeColumn().cell(open))).toBe("Overdue 5d6 Dec 2026");
+    expect(cellText(closeColumn().cell(open))).toBe("Overdue 5 days6 Dec 2026");
     expect(cellText(columnOf("last_signal").cell(open))).toBe(
-      "Touched 24d ago",
+      "Touched 24 days ago",
     );
   });
 
   it("states a stall under Signal as idle time, and the missed day beside the close date", () => {
     const stalled = { ...open, stalled: true };
     expect(cellText(columnOf("last_signal").cell(stalled))).toBe(
-      "Stalled · 24d idle",
+      "Stalled, idle 24 days",
     );
-    expect(cellText(closeColumn().cell(stalled))).toBe("Overdue 5d6 Dec 2026");
+    expect(cellText(closeColumn().cell(stalled))).toBe(
+      "Overdue 5 days6 Dec 2026",
+    );
   });
 
-  it("says no signal yet for a deal nothing has happened on", () => {
+  it("says a deal nothing has happened on was never touched, as other lists do", () => {
     expect(
       cellText(
         columnOf("last_signal").cell({ ...open, last_activity_at: null }),
       ),
-    ).toBe(en["deals.lastSignalNone"]);
+    ).toBe(en["list.signal.neverTouched"]);
+  });
+
+  it("warns of no untouched deal once it is won or lost", () => {
+    for (const status of ["won", "lost"] as const) {
+      expect(
+        cellText(
+          columnOf("last_signal").cell({
+            ...open,
+            status,
+            last_activity_at: null,
+          }),
+        ),
+      ).toBe(`—${en["field.unset"]}`);
+    }
   });
 
   it("waits on a stage name still loading, since every deal has a stage", () => {
@@ -317,5 +345,30 @@ describe("the deals table's warnings", () => {
     expect(
       columnOf("stage").cell({ ...open, stage_id: "s-later" }),
     ).toBeUndefined();
+  });
+
+  it("names an open stage in plain words", () => {
+    expect(columnOf("stage").cell(open)).toBe("Proposal");
+  });
+
+  it("marks a won stage with a success badge and a lost one with a neutral badge", () => {
+    const badge = (stageId: string) => {
+      const { container } = render(
+        <LocaleProvider initial="en">
+          {columnOf("stage").cell({ ...open, stage_id: stageId })}
+        </LocaleProvider>,
+      );
+      const drawn = container.querySelector(".badge");
+      const read = { text: drawn?.textContent, className: drawn?.className };
+      cleanup();
+      return read;
+    };
+    expect(badge("s-won")).toEqual({
+      text: "Won",
+      className: expect.stringContaining("badge-success"),
+    });
+    const lost = badge("s-lost");
+    expect(lost.text).toBe("Lost");
+    expect(lost.className).not.toMatch(/badge-(success|danger|warning)/);
   });
 });

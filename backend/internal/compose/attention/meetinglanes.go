@@ -3,11 +3,6 @@
 
 package attention
 
-// The two meeting seams and the rows they answer with. Together rather than
-// among the other lane interfaces because they are one subject asked from two
-// sides — the same appointments, before and after they start — so a change to
-// one that missed the other narrows a day on one lane and not the next.
-
 import (
 	"context"
 	"time"
@@ -35,51 +30,6 @@ type Meetings interface {
 type MeetingWindow struct {
 	From, Until         time.Time
 	DaysFrom, DaysUntil time.Time
-}
-
-// MeetingsAwaitingOutcome is today's meetings that have started and whose result
-// nobody has recorded. A separate seam rather than a second method on Meetings,
-// because every stub would otherwise have to answer both. Scoped exactly as
-// Meetings is, or whichever half was left open leaks.
-type MeetingsAwaitingOutcome interface {
-	Since(ctx context.Context, window MeetingWindow, limit int, scope TaskScope, owner ids.UUID) ([]MeetingAwaitingOutcome, error)
-}
-
-// MeetingAwaitingOutcome is one appointment that happened and owes an answer. It
-// carries less than Meeting because a meeting still ahead offers preparation;
-// this one offers recording what happened, which needs the activity and who it
-// was with.
-type MeetingAwaitingOutcome struct {
-	ID      ids.UUID
-	Subject string
-	// Not a due moment: a meeting that happened cannot be late, and an overdue
-	// mark on it would contradict the row's whole point.
-	StartedAt time.Time
-	// Precision says StartedAt is a date's anchor when it is day.
-	Precision crmcontracts.OccurredPrecision
-
-	// What the answer is pinned to: two readers answering one meeting would
-	// otherwise both succeed, the later winning silently. A pointer because a
-	// row read back without one takes no conditional write, and the client must
-	// be told that rather than shown a zero it would send as a real version.
-	Version *int64
-
-	// Whose calendar this came off, and what the row names as its owner. Zero
-	// when no calendar claims it, and the row then names nobody rather than
-	// guessing.
-	HostUserID ids.UUID
-
-	// Who the meeting was with: the same counterparty Meeting.ContactID names.
-	// Zero for a meeting with no outside party, or one whose outside party is
-	// withheld from this reader or is no contact.
-	ContactID ids.UUID
-
-	// A live calendar invitation holds the meeting, so it is canceled there.
-	CalendarManaged bool
-
-	// ReadOnly says the reader may see the meeting but not change it, so the
-	// row offers no answer the write would refuse.
-	ReadOnly bool
 }
 
 // Meeting is one appointment still ahead of the reader.

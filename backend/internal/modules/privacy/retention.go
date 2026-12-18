@@ -155,12 +155,8 @@ type RetentionService struct {
 	db     *database.DB
 	eraser *Eraser
 	log    *slog.Logger
-	// invalidateEdges keeps the relationship aggregates true as retention
-	// removes the interactions beneath them. Injected by compose; nil in a
-	// role that did not wire it, where the bus consumer is the fallback.
-	invalidateEdges EdgeInvalidator
 	// purgeRawCaptures destroys the provider originals behind an erased
-	// activity. Injected by compose; unlike invalidateEdges there is no
+	// activity. Injected by compose; unlike the eraser's invalidateEdges there is no
 	// fallback path, so the erase action refuses when it is nil rather than
 	// skipping it.
 	purgeRawCaptures RawCapturePurger

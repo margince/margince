@@ -350,6 +350,8 @@ export function dealRowSelection({
         // reopen the stepper already refuses.
         selectable: (deal) =>
           deal.archived_at == null && deal.status === "open",
+        unselectableReason: (deal) =>
+          t(deal.archived_at ? "deals.archivedNoBulk" : "deals.closedNoBulk"),
         onChange: chosen.onChange,
         label: (deal) => t("bulk.selectRow", { name: deal.name }),
         bar: (

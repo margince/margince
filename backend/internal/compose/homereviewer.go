@@ -79,9 +79,8 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	if res.Outcome != runner.OutcomeCompleted {
 		return review.Empty(), errors.New("personal review could not finish")
 	}
-	if err := review.Check(ctx); err != nil {
-		return review.Empty(), err
-	}
+	// The publisher checks the final snapshot under lock, including tool reads
+	// if a concurrent change requires verification.
 	out, err := review.Accept(res.Final)
 	out.UsedTools = len(res.Steps) > 0
 	if len(review.Reads) == len(res.Steps) {

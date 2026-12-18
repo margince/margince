@@ -249,22 +249,3 @@
     scale: 0.92;
   }
 }
-
-/* ── Done for you ──────────────────────────────────────────────────────────── */
-/* In its card it reads as a list, not a band of cards: one hairline row per
-   deal, ruled as the card's other rows are. */
-.brief-morning .brief-done-deals {
-  gap: 0;
-}
-.brief-morning .card.brief-done-deal {
-  padding: var(--space-3) 0; /* ds:ignore a hairline row, flush with the head */
-  border: 0;
-  border-block-start: 1px solid var(--borderSubtle);
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-}
-.brief-morning .brief-done-name {
-  font: var(--fontBody);
-  font-weight: var(--fontWeightMedium);
-}

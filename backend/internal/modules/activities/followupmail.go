@@ -19,7 +19,13 @@ import (
 // followUpAsk is one overnight follow-up task and the mail it names, with the
 // deal the task is filed on.
 type followUpAsk struct {
-	row        int
+	row int
+	followUpThread
+}
+
+// followUpThread is a mail's thread as one deal holds it. A mail filed on two
+// deals has a thread per deal, because each keeps only the mails filed on it.
+type followUpThread struct {
 	mail, deal ids.UUID
 }
 
@@ -45,7 +51,7 @@ func WithFollowUpMail(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activi
 		return err
 	}
 	for _, ask := range asks {
-		for _, candidate := range threads[ask.mail] {
+		for _, candidate := range threads[ask.followUpThread] {
 			move, readable := moves[candidate]
 			if !readable {
 				continue
@@ -108,13 +114,13 @@ func followUpMailOf(task crmcontracts.Activity, deal ids.UUID) (ids.UUID, bool) 
 // that are filed on the task's deal, newest first. The mail itself must be
 // live and filed there, or it has no thread to answer. The reader's gate is
 // applied by MailMovesFor over the ids this returns.
-func followUpThreads(ctx context.Context, tx pgx.Tx, asks []followUpAsk) (map[ids.UUID][]ids.UUID, error) {
+func followUpThreads(ctx context.Context, tx pgx.Tx, asks []followUpAsk) (map[followUpThread][]ids.UUID, error) {
 	mails := make([]ids.UUID, len(asks))
 	deals := make([]ids.UUID, len(asks))
 	for i, ask := range asks {
 		mails[i], deals[i] = ask.mail, ask.deal
 	}
-	rows, err := tx.Query(ctx, `SELECT want.mail, t.id
+	rows, err := tx.Query(ctx, `SELECT want.mail, want.deal, t.id
   FROM unnest($1::uuid[], $2::uuid[]) AS want(mail, deal)
   JOIN activity m ON m.id = want.mail AND m.kind = 'email' AND m.archived_at IS NULL AND m.restricted_at IS NULL
   JOIN activity t ON t.kind = 'email' AND t.archived_at IS NULL AND t.restricted_at IS NULL
@@ -122,18 +128,19 @@ func followUpThreads(ctx context.Context, tx pgx.Tx, asks []followUpAsk) (map[id
         AND t.channel_provider IS NOT DISTINCT FROM m.channel_provider))
  WHERE EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = m.id AND l.deal_id = want.deal)
    AND EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = t.id AND l.deal_id = want.deal)
- ORDER BY want.mail, t.occurred_at DESC, t.id DESC`, mails, deals)
+ ORDER BY want.mail, want.deal, t.occurred_at DESC, t.id DESC`, mails, deals)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading the thread of a follow-up's mail: %w", err)
 	}
 	defer rows.Close()
-	out := map[ids.UUID][]ids.UUID{}
+	out := map[followUpThread][]ids.UUID{}
 	for rows.Next() {
-		var mail, candidate ids.UUID
-		if err := rows.Scan(&mail, &candidate); err != nil {
+		var thread followUpThread
+		var candidate ids.UUID
+		if err := rows.Scan(&thread.mail, &thread.deal, &candidate); err != nil {
 			return nil, fmt.Errorf("activities: reading the thread of a follow-up's mail: %w", err)
 		}
-		out[mail] = append(out[mail], candidate)
+		out[thread] = append(out[thread], candidate)
 	}
 	return out, rows.Err()
 }

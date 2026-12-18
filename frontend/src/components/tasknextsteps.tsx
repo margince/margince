@@ -13,6 +13,7 @@ import { useT } from "../i18n";
 import { intentAbout } from "../lib/compose.intent";
 import { ENTITY } from "../lib/entity";
 import { routeHash } from "../lib/router";
+import { salesActions, taskPanel } from "../lib/salesactions";
 import { useTaskContact } from "../lib/taskcontact";
 import { type TaskType, taskTypeOf } from "../lib/tasktype";
 import { useWriteTo } from "../lib/writeto";
@@ -203,15 +204,15 @@ function reachOutWays(ways: Ways): readonly Way[] {
 
 function typedSteps(ways: Ways): TypedStep {
   const { task, reachable } = ways;
-  switch (taskTypeOf(task)) {
-    case "reply":
-    case "reach_out":
+  switch (taskPanel(taskTypeOf(task))) {
+    case "conversation":
       return conversationSteps(ways);
-    case "meet":
+    case "appointment":
       return reachable
         ? { steps: <MeetStep contactId={reachable.id} />, fills: true }
         : NO_STEP;
-    case "review": {
+    case "work": {
+      if (taskTypeOf(task) !== "review") return NO_STEP;
       if (isOvernightFollowUp(task)) return followUpSteps(ways);
       const record = reviewRecord(task);
       return record
@@ -223,18 +224,8 @@ function typedSteps(ways: Ways): TypedStep {
   }
 }
 
-/** Draft the follow-up on a quiet deal: a reply in the thread of the mail the
- *  task came from, else a mail to the task's one contact, else a mail on the
- *  deal with no recipient. Review deal waits in the menu. */
-function followUpSteps(ways: Ways): TypedStep {
-  const { task, offerOpen, composes, mailFills } = ways;
-  if (task.follow_up_mail_id || !task.email_target) {
-    return { steps: <FollowUpDraft task={task} />, fills: composes };
-  }
-  return {
-    steps: <MailSteps task={task} offerOpen={offerOpen} />,
-    fills: mailFills,
-  };
+function followUpSteps({ task, composes }: Ways): TypedStep {
+  return { steps: <FollowUpDraft task={task} />, fills: composes };
 }
 
 // The types whose step reads the task's contact, so whether it fills waits on it.
@@ -349,7 +340,7 @@ function OtherWays({
         <CallAction
           appearance="button"
           bare={menu}
-          label={t("record.verb.call")}
+          label={t(salesActions.call.label)}
           number={number}
           record={{ entityType: "contact", entityId: phone.id }}
         />
@@ -430,7 +421,7 @@ function CallSteps({
       <CallAction
         appearance="button"
         filled={filled}
-        label={t("record.verb.call")}
+        label={t(salesActions.call.label)}
         number={number}
         record={record}
       />

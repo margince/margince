@@ -5,15 +5,18 @@ import { ClipboardCheck } from "lucide-react";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
 import { linkVerb } from "../design-system/callaction";
-import { useT } from "../i18n";
+import { activityDay } from "../format/activitywhen";
+import { useLocale, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
-import { useChannelReply } from "../lib/channelreply";
+import { followUpGuard, useChannelReply } from "../lib/channelreply";
 import { intentAbout } from "../lib/compose.intent";
 import { ENTITY } from "../lib/entity";
 import { valueFor } from "../lib/labelfor";
 import { type Route, routeHash } from "../lib/router";
+import { conversationLabel, threadMove } from "../lib/salesactions";
 import { taskTypeOf } from "../lib/tasktype";
-import { useWriteTo } from "../lib/writeto";
+import { useViewerZone } from "../lib/viewerzone";
+
 import { mostSpecificFirst } from "./recordlinks";
 
 type Activity = components["schemas"]["Activity"];
@@ -23,43 +26,126 @@ const OVERNIGHT_REVIEW = "overnight-reconcile";
 
 export function isOvernightFollowUp(task: Activity): boolean {
   return (
-    task.source_system === OVERNIGHT_REVIEW && taskTypeOf(task) === "review"
+    task.source_system === OVERNIGHT_REVIEW &&
+    taskTypeOf(task) === "review" &&
+    !!task.follow_up_move &&
+    threadMove(task.follow_up_move)
   );
 }
 
 export function FollowUpDraft({ task }: Readonly<{ task: Activity }>) {
-  const t = useT();
-  const channelReply = useChannelReply();
-  const writeTo = useWriteTo();
   const deal = task.links?.find((link) => link.entity_type === "deal");
-  const mail = task.follow_up_mail_id;
-  const label = t("worklist.verb.draft_follow_up_now");
-  const intent = intentAbout(t("task.next.draftIntent"), task.subject);
   if (!deal) return null;
-  if (mail && channelReply) {
-    return channelReply({
-      activityId: mail,
-      kind: "email",
-      entityType: "deal",
-      entityId: deal.entity_id,
-      prepared: { label, intent },
-    });
-  }
-  if (!writeTo) return null;
+  const move = task.follow_up_move;
+  const current =
+    move?.task_id === task.id &&
+    move.task_version === task.version &&
+    (!!move.blocker || move.activity_id === task.source_activity_id) &&
+    !task.is_done;
   return (
-    <Button
-      variant="ai"
-      onClick={() =>
-        writeTo({
-          entityType: "deal",
-          entityId: deal.entity_id,
-          draftIntent: intent,
-        })
-      }
-    >
-      {label}
-    </Button>
+    <ReviewConversation
+      dealId={deal.entity_id}
+      subject={task.subject}
+      move={current ? move : undefined}
+    />
   );
+}
+
+export function ReviewConversation({
+  move,
+  onOpenTask,
+  dealId,
+  subject,
+}: Readonly<{
+  move?: components["schemas"]["WorklistMove"] | null;
+  onOpenTask?: (id: string) => void;
+  dealId: string;
+  subject?: string | null;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const evidence = move?.basis;
+  const caption = evidence && (
+    <small>
+      {t(
+        move.direction === "outbound"
+          ? "task.followUp.sent"
+          : move.direction === "inbound"
+            ? "task.followUp.received"
+            : "task.followUp.email",
+        {
+          when: activityDay(
+            evidence.source_at,
+            evidence.source_precision,
+            locale,
+            zone,
+          ),
+        },
+      )}
+    </small>
+  );
+  const channelReply = useChannelReply();
+  const guard = followUpGuard(move);
+  if (move && !threadMove(move)) return null;
+  const label = t(conversationLabel(move?.intent, true));
+  if (
+    channelReply &&
+    guard &&
+    move?.action === "draft_reply" &&
+    move.activity_id &&
+    move.activity_id === move.basis?.source_activity_id &&
+    !move.blocked_reason &&
+    !move.blocker &&
+    (move.intent === "reply" || move.intent === "follow_up")
+  ) {
+    return (
+      <>
+        {caption}
+        {channelReply({
+          activityId: move.activity_id,
+          kind: "email",
+          entityType: "deal",
+          entityId: dealId,
+          prepared: {
+            label,
+            intent: intentAbout(t("task.next.draftIntent"), subject),
+            guard,
+          },
+        })}
+      </>
+    );
+  }
+  const taskId = move?.task_id;
+  return (
+    <>
+      {caption}
+      <Button
+        variant="ai"
+        reason={move?.blocked_reason ?? t(reviewReason(move?.blocker))}
+      >
+        {label}
+      </Button>
+      {taskId && onOpenTask && (
+        <Button onClick={() => onOpenTask(taskId)}>
+          {subject || t("deal360.openTask")}
+        </Button>
+      )}
+    </>
+  );
+}
+
+function reviewReason(reason?: string | null): MessageKey {
+  switch (reason) {
+    case "source_unavailable":
+    case "ambiguous_recipient":
+    case "unknown_direction":
+    case "cannot_send":
+    case "no_longer_waiting":
+      return `task.followUp.${reason}`;
+    default:
+      return "worklist.ask.task_unchecked";
+  }
 }
 
 const REVIEW_VERBS: Readonly<

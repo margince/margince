@@ -58,8 +58,8 @@ func awaitedRows(rows []activities.AwaitingReply, summaries map[ids.UUID]crmcont
 	out := make([]attention.AwaitedReply, 0, len(rows))
 	for _, row := range rows {
 		awaited := attention.AwaitedReply{
-			DirectCommitment: row.DirectCommitment, Recipients: row.Recipients,
-			ActivityID: row.ActivityID, Subject: row.Subject, SentAt: row.SentAt, ThreadKey: row.ThreadKey,
+			DirectCommitment: row.DirectCommitment,
+			ActivityID:       row.ActivityID, Subject: row.Subject, SentAt: row.SentAt, ThreadKey: row.ThreadKey,
 			ContactID: row.ContactID, CompanyID: row.CompanyID, DealID: row.DealID,
 			Precision: crmcontracts.OccurredPrecision(row.Precision),
 		}
@@ -69,19 +69,6 @@ func awaitedRows(rows []activities.AwaitingReply, summaries map[ids.UUID]crmcont
 		out = append(out, awaited)
 	}
 	return out
-}
-
-func (w attentionAwaiting) MeetingFollowUps(ctx context.Context, asOf time.Time) ([]attention.AwaitedReply, bool, error) {
-	var rows []activities.AwaitingReply
-	err := database.ReuseGenericPlans(ctx, func(ctx context.Context) error {
-		var err error
-		rows, err = w.store.MeetingsAwaitingFollowUp(ctx, asOf)
-		return err
-	})
-	if err != nil {
-		return nil, false, err
-	}
-	return awaitedRows(rows, nil), len(rows) >= activities.AwaitingReplyScanCap, nil
 }
 
 func (w attentionAwaiting) ReviewFollowUps(ctx context.Context, at time.Time) ([]attention.AwaitedReply, bool, error) {

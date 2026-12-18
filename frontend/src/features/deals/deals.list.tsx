@@ -16,6 +16,7 @@ import {
   EmptyCreateLink,
   mineEmptyLine,
   ownerColumnUnlessOneOwner,
+  recordListOrder,
 } from "../../components/recordlist";
 import { RefusedFiltersNote } from "../../components/refusedfiltersnote";
 import { ErrorLine } from "../../design-system/errorline";
@@ -172,9 +173,9 @@ export function DealsScreen({
 
   const advance = useAdvanceDeal();
 
-  const stageName = pipelinesQuery.isPending
+  const stageLabels = pipelinesQuery.isPending
     ? undefined
-    : new Map(stages.map((stage) => [stage.id, stage.name]));
+    : new Map(stages.map((stage) => [stage.id, stage]));
   // Cleared after any bulk run except for the rows that refused, since every
   // other row's version has moved.
   const chosen = useRowSelection({
@@ -280,11 +281,12 @@ export function DealsScreen({
         title={pageName}
         state={listState}
         unit="deals.unit"
+        order={recordListOrder(t)}
         columns={dealColumns(
           t,
           locale,
           readerZone,
-          stageName,
+          stageLabels,
           ownerColumnUnlessOneOwner<Deal>(t, listState, viewerId),
         )}
         rowKey={(deal) => deal.id}

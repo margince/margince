@@ -111,3 +111,26 @@ func TestTheHomeBillCountsADenseCallAtTwoBytesAToken(t *testing.T) {
 		t.Errorf("one call is billed %d tokens; at two bytes a token it can hold %d", billed, dense)
 	}
 }
+
+func TestQualificationOnlyTravelsWithVisibleLeads(t *testing.T) {
+	now := time.Date(2026, 3, 10, 9, 0, 0, 0, time.UTC)
+	for _, kind := range []string{"deal", "lead"} {
+		review, err := homereview.Prepare(homereview.Input{Reader: "rep", Day: now.Format(time.DateOnly), Revision: "first", Facts: []homereview.Fact{{ID: "item", Kind: kind}}, Check: func(context.Context) error { return nil }}, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		spec := HomeReviewSpec()
+		job := Job{Goal: spec.Goal, Home: review, Budget: spec.Budget}
+		w := newWindow(job, nil, nil)
+		for _, step := range []int{1, spec.Budget.MaxSteps} {
+			req, err := job.request(t.Context(), w, spec.Budget.MaxOutputTokens, 1<<20, step)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := kind == "lead"
+			if strings.Contains(req.Messages[0].Content, "lead_intent") != want || strings.Contains(string(req.ResponseSchema), "lead_intent") != want {
+				t.Fatalf("lead guidance mismatch for %s at step %d", kind, step)
+			}
+		}
+	}
+}

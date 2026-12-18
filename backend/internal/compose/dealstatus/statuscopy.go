@@ -45,8 +45,6 @@ var statusWords = struct {
 	NoContactNext                    langcopy.Phrase
 	QuietNext                        langcopy.Phrase
 	LastEvidence                     langcopy.Phrase
-	FollowUp                         langcopy.Phrase
-	Met                              langcopy.Phrase
 	Today                            langcopy.Phrase
 	Tomorrow                         langcopy.Phrase
 	Yesterday                        langcopy.Phrase
@@ -109,8 +107,6 @@ var statusWords = struct {
 	NoContactNext:    langcopy.Phrase{En: "No exchange is shown in this deal’s recent history. Agree the next step.", De: "Im jüngsten Verlauf dieses Deals ist kein Austausch erfasst. Nächsten Schritt vereinbaren.", Vi: "Chưa có trao đổi nào được hiển thị trong lịch sử gần đây của deal này. Thống nhất bước tiếp theo."},
 	QuietNext:        langcopy.Phrase{En: "The last recorded exchange on this deal was %s. No meeting is recorded. Agree the next step.", De: "Der letzte erfasste Austausch zu diesem Deal war %s. Es ist keine Besprechung erfasst. Nächsten Schritt vereinbaren.", Vi: "Trao đổi gần nhất được ghi nhận trong deal này là %s. Chưa ghi nhận cuộc họp nào. Thống nhất bước tiếp theo."},
 	LastEvidence:     langcopy.Phrase{En: "Last recorded exchange on this deal: %s", De: "Letzter erfasster Austausch zu diesem Deal: %s", Vi: "Trao đổi gần nhất được ghi nhận trong deal này: %s"},
-	FollowUp:         langcopy.Phrase{En: "A meeting is recorded %s and no later outgoing message is recorded. Draft a follow-up.", De: "Die Besprechung ist für %s erfasst. Seitdem ist keine ausgehende Nachricht erfasst. Entwirf eine Rückmeldung.", Vi: "Cuộc họp được ghi nhận %s và chưa ghi nhận thư gửi đi sau đó. Soạn thư phản hồi."},
-	Met:              langcopy.Phrase{En: "Met: %s", De: "Besprechung: %s", Vi: "Đã họp: %s"},
 	Today:            langcopy.Phrase{En: "today", De: "heute", Vi: "hôm nay"},
 	Tomorrow:         langcopy.Phrase{En: "tomorrow", De: "morgen", Vi: "ngày mai"},
 	Yesterday:        langcopy.Phrase{En: "yesterday", De: "gestern", Vi: "hôm qua"},

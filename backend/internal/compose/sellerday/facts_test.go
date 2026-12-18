@@ -30,7 +30,7 @@ func TestDealFactStatesTheAmountInMajorUnits(t *testing.T) {
 		{480_000_000, "VND", " 480000000 VND"},
 	} {
 		deal := deals.HomeDeal{Name: "Sensors", AmountMinor: &tc.minor, Currency: &tc.currency}
-		summary := factText(reviewDeal(deal, ids.NewV7(), time.Time{}, nil, nil, nil, time.UTC))
+		summary := factText(reviewDeal(deal, ids.NewV7(), time.Time{}, nil, nil, nil, time.UTC, time.UTC))
 		if !strings.Contains(summary, tc.want) || strings.Contains(summary, "minor") {
 			t.Errorf("%d %s reads %q, want %q", tc.minor, tc.currency, summary, tc.want)
 		}
@@ -42,7 +42,7 @@ func TestDealFactStatesTheAmountInMajorUnits(t *testing.T) {
 func TestDealFactReadsAMailWithoutItsQuotedHistoryOrSignOff(t *testing.T) {
 	t.Parallel()
 	reply := storedMail("Re: Demo", "Thursday 10:00 works for us.\n\nBest regards\nTom\n\nOn Tue, Anna Berg wrote:\n> Could we move the demo to Thursday?")
-	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{reply}, nil, nil, time.UTC))
+	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{reply}, nil, nil, time.UTC, time.UTC))
 	if !strings.Contains(summary, "Thursday 10:00 works for us.") {
 		t.Fatalf("the reply itself is missing: %q", summary)
 	}
@@ -89,7 +89,7 @@ func TestDealFactKeepsTheBodyOfATaskWhoseSubjectHasItsOwnFact(t *testing.T) {
 	subject := "Call Ana"
 	task.Subject = &subject
 	own := map[string]bool{task.Id.String(): true}
-	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{task}, nil, own, time.UTC))
+	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{task}, nil, own, time.UTC, time.UTC))
 	if strings.Contains(summary, "Call Ana") || !strings.Contains(summary, "Ask for approval before Friday.") {
 		t.Fatalf("the task fact holds the subject only, so the deal must keep the body: %q", summary)
 	}
@@ -102,7 +102,7 @@ func TestReviewFactsStateTimesOnTheReadersClock(t *testing.T) {
 	call := time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC)
 	mail := storedMail("Agenda", "Agenda attached.")
 	mail.OccurredAt = call
-	deal := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{mail}, nil, nil, time.UTC))
+	deal := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), now, []crmcontracts.Activity{mail}, nil, nil, time.UTC, time.UTC))
 	lead := reviewLead(contacts.HomeLead{Name: "Ana", LastInboundAt: &call}, ids.NewV7(), now, time.UTC, "").Summary
 	for name, summary := range map[string]string{"deal": deal, "lead": lead} {
 		if !strings.Contains(summary, "2026-01-05T14:30") || strings.Contains(summary, "T09:00") {
@@ -118,7 +118,7 @@ func TestATouchTheReaderWroteSaysYou(t *testing.T) {
 	mail.Voice = &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{
 		Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: &name, IsReader: true,
 	}}
-	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC))
+	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC, time.UTC))
 	if !strings.Contains(summary, " by you ") || strings.Contains(summary, "Admin") {
 		t.Fatalf("the reader's own mail reads %q, want it written by you", summary)
 	}
@@ -137,7 +137,7 @@ func TestALeadWithNoMessagesSaysSoInsteadOfPrintingEmptyFields(t *testing.T) {
 func TestALongMailIsCutVisiblyAndKeepsItsClosing(t *testing.T) {
 	t.Parallel()
 	long := storedMail("Scope", strings.Repeat("We reviewed the scope in detail. ", 120)+"Can you send the revised offer by Friday?")
-	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{long}, nil, nil, time.UTC))
+	summary := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{long}, nil, nil, time.UTC, time.UTC))
 	if !strings.Contains(summary, "…") || !strings.Contains(summary, "revised offer by Friday?") {
 		t.Fatalf("the long mail reads %q", summary)
 	}
@@ -163,4 +163,17 @@ func storedMail(subject, body string) crmcontracts.Activity {
 	}
 	a.EmailSummary = activities.RowEmailSummary(a)
 	return a
+}
+
+func TestReviewMarksForecastPastOnTheOwnersDay(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 6, 15, 20, 0, 0, 0, time.UTC)
+	deal := deals.HomeDeal{ForecastClose: &now}
+	east := time.FixedZone("East", 9*3600)
+	if !strings.Contains(dealSummary(deal, now, east), "[past forecast]") {
+		t.Error("the owner has crossed midnight")
+	}
+	if strings.Contains(dealSummary(deal, now.In(east), time.UTC), "[past forecast]") {
+		t.Error("only the reader has crossed midnight")
+	}
 }

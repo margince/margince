@@ -183,6 +183,22 @@
           "maximum": 30,
           "default": 2
         },
+        "mail_attention": {
+          "description": "Show private email categories and allow changes for the importing reader.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "mail_suggestions": {
+          "description": "Show reviewed open request and promise counts with private email categories. Creates no tasks.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
         "private_mail_requests": {
           "description": "Let the AI read private mail for requests: what a customer asks of its reader, and a request for a quote. Only mail private because of a setting is read; mail held for any other reason never is. Sharing a quote request with the workspace is a separate setting.",
           "type": [
@@ -596,6 +612,14 @@
           "maximum": 20000,
           "default": 500
         },
+        "check_mail_revisions": {
+          "description": "Require a separate privacy check for each new classified email, including replies from known senders.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
         "classify_pass_cap": {
           "description": "Captured messages one labeling run may handle; the rest wait for the next run.",
           "type": [
@@ -735,6 +759,14 @@
           "minimum": 1,
           "maximum": 2500,
           "default": 500
+        },
+        "queue_mail": {
+          "description": "Check new email for each reader. Turn off to pause. Makes no model calls.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
         },
         "shared_posture_allowed": {
           "description": "Allow a seat to share their mailbox with colleagues as mail lands; turn it on only where a works agreement allows it.",

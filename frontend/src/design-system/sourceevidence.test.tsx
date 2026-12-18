@@ -108,6 +108,20 @@ describe("SourceEvidence subject", () => {
     expect(caption.textContent).not.toContain("Quarterly review");
   });
 
+  it("calls no template subject Margince filled in an AI summary", async () => {
+    renderEvidence("day", {
+      system_display: {
+        locale: "en",
+        subject: "Proposed meeting: Quarterly review",
+        subject_by_system: true,
+      },
+    });
+    const caption = await screen.findByText(/Proposed meeting/);
+    expect(caption.textContent).not.toContain(
+      translate("en", "source.aiSummarySubject", { title: "" }),
+    );
+  });
+
   it("leaves a subject someone typed as it is", async () => {
     renderEvidence("day");
     const caption = await screen.findByText(/Quarterly review/);

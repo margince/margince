@@ -149,7 +149,7 @@ export const Chips: Story = {
       </Chip>
       <Chip icon={MapPin}>London, UK</Chip>
       <Chip icon={Building2}>Building products</Chip>
-      <Chip icon={Users}>51–200 employees</Chip>
+      <Chip icon={Users}>51-200 employees</Chip>
     </div>
   ),
 };

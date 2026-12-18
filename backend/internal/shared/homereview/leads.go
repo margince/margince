@@ -91,3 +91,6 @@ func (m modelDecision) grounded(f Fact) Decision {
 		utf8.RuneCountInString(values.CollapseSpace(m.DealQuote)) >= 8 && slices.ContainsFunc(f.BuyerEvidence, func(message string) bool { return values.Quoted(message, m.DealQuote) })
 	return d
 }
+
+// HasLeads limits qualification instructions to leads the model actually sees.
+func (r *Review) HasLeads() bool { return r.hasLeads }

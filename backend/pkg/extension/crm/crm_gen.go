@@ -608,28 +608,28 @@ func (e ActivityVoiceContactRole) Valid() bool {
 
 // Defines values for BodyCompleteness.
 const (
-	Complete     BodyCompleteness = "complete"
-	Forwarded    BodyCompleteness = "forwarded"
-	Partial      BodyCompleteness = "partial"
-	Unassessed   BodyCompleteness = "unassessed"
-	Unreadable   BodyCompleteness = "unreadable"
-	Unverifiable BodyCompleteness = "unverifiable"
+	BodyCompletenessComplete     BodyCompleteness = "complete"
+	BodyCompletenessForwarded    BodyCompleteness = "forwarded"
+	BodyCompletenessPartial      BodyCompleteness = "partial"
+	BodyCompletenessUnassessed   BodyCompleteness = "unassessed"
+	BodyCompletenessUnreadable   BodyCompleteness = "unreadable"
+	BodyCompletenessUnverifiable BodyCompleteness = "unverifiable"
 )
 
 // Valid indicates whether the value is a known member of the BodyCompleteness enum.
 func (e BodyCompleteness) Valid() bool {
 	switch e {
-	case Complete:
+	case BodyCompletenessComplete:
 		return true
-	case Forwarded:
+	case BodyCompletenessForwarded:
 		return true
-	case Partial:
+	case BodyCompletenessPartial:
 		return true
-	case Unassessed:
+	case BodyCompletenessUnassessed:
 		return true
-	case Unreadable:
+	case BodyCompletenessUnreadable:
 		return true
-	case Unverifiable:
+	case BodyCompletenessUnverifiable:
 		return true
 	default:
 		return false
@@ -1443,6 +1443,45 @@ func (e LinkFilerHook) Valid() bool {
 	}
 }
 
+// Defines values for MailCaptureCoverageChannel.
+const (
+	Email MailCaptureCoverageChannel = "email"
+)
+
+// Valid indicates whether the value is a known member of the MailCaptureCoverageChannel enum.
+func (e MailCaptureCoverageChannel) Valid() bool {
+	switch e {
+	case Email:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MailCaptureCoverageState.
+const (
+	MailCaptureCoverageStatePartial     MailCaptureCoverageState = "partial"
+	MailCaptureCoverageStateUnavailable MailCaptureCoverageState = "unavailable"
+	MailCaptureCoverageStateUnknown     MailCaptureCoverageState = "unknown"
+	MailCaptureCoverageStateWithheld    MailCaptureCoverageState = "withheld"
+)
+
+// Valid indicates whether the value is a known member of the MailCaptureCoverageState enum.
+func (e MailCaptureCoverageState) Valid() bool {
+	switch e {
+	case MailCaptureCoverageStatePartial:
+		return true
+	case MailCaptureCoverageStateUnavailable:
+		return true
+	case MailCaptureCoverageStateUnknown:
+		return true
+	case MailCaptureCoverageStateWithheld:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MeetingResponse.
 const (
 	Accepted    MeetingResponse = "accepted"
@@ -1673,22 +1712,22 @@ func (e PrincipalAttributionActorType) Valid() bool {
 
 // Defines values for RelationshipStrengthBucket.
 const (
-	Moderate RelationshipStrengthBucket = "moderate"
-	None     RelationshipStrengthBucket = "none"
-	Strong   RelationshipStrengthBucket = "strong"
-	Weak     RelationshipStrengthBucket = "weak"
+	RelationshipStrengthBucketModerate RelationshipStrengthBucket = "moderate"
+	RelationshipStrengthBucketNone     RelationshipStrengthBucket = "none"
+	RelationshipStrengthBucketStrong   RelationshipStrengthBucket = "strong"
+	RelationshipStrengthBucketWeak     RelationshipStrengthBucket = "weak"
 )
 
 // Valid indicates whether the value is a known member of the RelationshipStrengthBucket enum.
 func (e RelationshipStrengthBucket) Valid() bool {
 	switch e {
-	case Moderate:
+	case RelationshipStrengthBucketModerate:
 		return true
-	case None:
+	case RelationshipStrengthBucketNone:
 		return true
-	case Strong:
+	case RelationshipStrengthBucketStrong:
 		return true
-	case Weak:
+	case RelationshipStrengthBucketWeak:
 		return true
 	default:
 		return false
@@ -1802,25 +1841,25 @@ func (e SignalSeverity) Valid() bool {
 
 // Defines values for SignalSourceChannel.
 const (
-	DealRoomEngagement SignalSourceChannel = "deal_room_engagement"
-	Derived            SignalSourceChannel = "derived"
-	Inbound            SignalSourceChannel = "inbound"
-	Social             SignalSourceChannel = "social"
-	Web                SignalSourceChannel = "web"
+	SignalSourceChannelDealRoomEngagement SignalSourceChannel = "deal_room_engagement"
+	SignalSourceChannelDerived            SignalSourceChannel = "derived"
+	SignalSourceChannelInbound            SignalSourceChannel = "inbound"
+	SignalSourceChannelSocial             SignalSourceChannel = "social"
+	SignalSourceChannelWeb                SignalSourceChannel = "web"
 )
 
 // Valid indicates whether the value is a known member of the SignalSourceChannel enum.
 func (e SignalSourceChannel) Valid() bool {
 	switch e {
-	case DealRoomEngagement:
+	case SignalSourceChannelDealRoomEngagement:
 		return true
-	case Derived:
+	case SignalSourceChannelDerived:
 		return true
-	case Inbound:
+	case SignalSourceChannelInbound:
 		return true
-	case Social:
+	case SignalSourceChannelSocial:
 		return true
-	case Web:
+	case SignalSourceChannelWeb:
 		return true
 	default:
 		return false
@@ -1988,28 +2027,118 @@ func (e SystemDisplayLocale) Valid() bool {
 
 // Defines values for TaskType.
 const (
-	Decide   TaskType = "decide"
-	Do       TaskType = "do"
-	Meet     TaskType = "meet"
-	ReachOut TaskType = "reach_out"
-	Reply    TaskType = "reply"
-	Review   TaskType = "review"
+	TaskTypeDecide   TaskType = "decide"
+	TaskTypeDo       TaskType = "do"
+	TaskTypeMeet     TaskType = "meet"
+	TaskTypeReachOut TaskType = "reach_out"
+	TaskTypeReply    TaskType = "reply"
+	TaskTypeReview   TaskType = "review"
 )
 
 // Valid indicates whether the value is a known member of the TaskType enum.
 func (e TaskType) Valid() bool {
 	switch e {
-	case Decide:
+	case TaskTypeDecide:
 		return true
-	case Do:
+	case TaskTypeDo:
 		return true
-	case Meet:
+	case TaskTypeMeet:
 		return true
-	case ReachOut:
+	case TaskTypeReachOut:
 		return true
-	case Reply:
+	case TaskTypeReply:
 		return true
-	case Review:
+	case TaskTypeReview:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorklistMoveAction.
+const (
+	WorklistMoveActionBringInManager   WorklistMoveAction = "bring_in_manager"
+	WorklistMoveActionCreateTask       WorklistMoveAction = "create_task"
+	WorklistMoveActionDraftEmail       WorklistMoveAction = "draft_email"
+	WorklistMoveActionDraftReply       WorklistMoveAction = "draft_reply"
+	WorklistMoveActionNone             WorklistMoveAction = "none"
+	WorklistMoveActionOpenMeetingBrief WorklistMoveAction = "open_meeting_brief"
+	WorklistMoveActionOpenTask         WorklistMoveAction = "open_task"
+	WorklistMoveActionReconnect        WorklistMoveAction = "reconnect"
+)
+
+// Valid indicates whether the value is a known member of the WorklistMoveAction enum.
+func (e WorklistMoveAction) Valid() bool {
+	switch e {
+	case WorklistMoveActionBringInManager:
+		return true
+	case WorklistMoveActionCreateTask:
+		return true
+	case WorklistMoveActionDraftEmail:
+		return true
+	case WorklistMoveActionDraftReply:
+		return true
+	case WorklistMoveActionNone:
+		return true
+	case WorklistMoveActionOpenMeetingBrief:
+		return true
+	case WorklistMoveActionOpenTask:
+		return true
+	case WorklistMoveActionReconnect:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorklistMoveDirection.
+const (
+	WorklistMoveDirectionInbound  WorklistMoveDirection = "inbound"
+	WorklistMoveDirectionOutbound WorklistMoveDirection = "outbound"
+)
+
+// Valid indicates whether the value is a known member of the WorklistMoveDirection enum.
+func (e WorklistMoveDirection) Valid() bool {
+	switch e {
+	case WorklistMoveDirectionInbound:
+		return true
+	case WorklistMoveDirectionOutbound:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorklistMoveIntent.
+const (
+	WorklistMoveIntentCall       WorklistMoveIntent = "call"
+	WorklistMoveIntentComplete   WorklistMoveIntent = "complete"
+	WorklistMoveIntentCoordinate WorklistMoveIntent = "coordinate"
+	WorklistMoveIntentDecide     WorklistMoveIntent = "decide"
+	WorklistMoveIntentFollowUp   WorklistMoveIntent = "follow_up"
+	WorklistMoveIntentMeeting    WorklistMoveIntent = "meeting"
+	WorklistMoveIntentNewEmail   WorklistMoveIntent = "new_email"
+	WorklistMoveIntentReply      WorklistMoveIntent = "reply"
+)
+
+// Valid indicates whether the value is a known member of the WorklistMoveIntent enum.
+func (e WorklistMoveIntent) Valid() bool {
+	switch e {
+	case WorklistMoveIntentCall:
+		return true
+	case WorklistMoveIntentComplete:
+		return true
+	case WorklistMoveIntentCoordinate:
+		return true
+	case WorklistMoveIntentDecide:
+		return true
+	case WorklistMoveIntentFollowUp:
+		return true
+	case WorklistMoveIntentMeeting:
+		return true
+	case WorklistMoveIntentNewEmail:
+		return true
+	case WorklistMoveIntentReply:
 		return true
 	default:
 		return false
@@ -2144,8 +2273,11 @@ type Activity struct {
 	// EmailTarget The record an email about this call, meeting, note or task goes to. It is the row's one linked contact. A task with no single contact goes on to its one live linked lead, and then to its one linked company; two live leads name nobody. A task whose only lead is closed and that names no company gets that lead, refused. Absent where the row names no target, on the same rows `offers_email` is always false for, and for a record this caller may not read. A client offers Write email or Draft email when this is present without `refusal`, and says the refusal otherwise.
 	EmailTarget *ActivityEmailTarget `json:"email_target,omitempty"`
 
-	// FollowUpMailId Task only. The sent mail a follow-up task from the overnight review can draft its reply on. Present only while that mail is still the newest one the reader may read in its thread, nobody has answered it, and it is filed on the task's deal. Absent for a source that is not a mail, a mail someone answered, one refiled on another deal, an archived or restricted one, and one the reader may not read. A client drafts the follow-up as a reply on this mail when it is present, and otherwise as a new mail on the task's deal.
+	// FollowUpMailId Task only. The sent mail a follow-up task from the overnight review can draft its reply on. Present only while that mail is still the newest one the reader may read in its thread, no reply the reader may read has answered it, and it is filed on the task's deal. A later reply the reader may not read does not count. Absent for a source that is not a mail, a mail with a reply the reader may read, one refiled on another deal, an archived or restricted one, and one the reader may not read. A client drafts the follow-up as a reply on this mail when it is present, and otherwise as a new mail on the task's deal.
 	FollowUpMailId *string `json:"follow_up_mail_id,omitempty"`
+
+	// FollowUpMove The current reader's next step for an overnight review.
+	FollowUpMove *WorklistMove `json:"follow_up_move,omitempty"`
 
 	// Guests Meeting only: the guests who are not a colleague seat and whose contact is not among the `links` you see. That covers a guest who is not a contact yet, and one past the link ceiling or filed under a contact you may not read. `contact_id` is set only for a contact you may read. A colleague is in `colleague_ids`. Filled wherever one activity is answered whole; a list leaves it out. Withheld with the content, like `colleague_ids`.
 	Guests *[]MeetingGuest `json:"guests,omitempty"`
@@ -3548,6 +3680,32 @@ type LinkFiler struct {
 // LinkFilerHook Which hook point filed it, for an extension actor. Absent for `core`.
 type LinkFilerHook string
 
+// MailCaptureCoverage The calling reader's mail capture for the requested interval. This does
+// not assert that no reply exists. Partial means capture has succeeded but
+// does not attest a complete Inbox and Sent interval. Current providers do
+// not record such an attestation; a cursor or completed import cannot supply it.
+// No mailbox identity, credential, cursor or colleague account travels.
+type MailCaptureCoverage struct {
+	Channel     MailCaptureCoverageChannel `json:"channel"`
+	EvaluatedAt time.Time                  `json:"evaluated_at"`
+
+	// IntervalFrom Start of the requested interval, not a verified coverage boundary.
+	IntervalFrom *time.Time `json:"interval_from,omitempty"`
+
+	// IntervalTo End of the requested interval, not a verified coverage boundary.
+	IntervalTo time.Time `json:"interval_to"`
+
+	// LastSuccessAt Oldest successful sync across every relevant mailbox; absent if any has never succeeded.
+	LastSuccessAt *time.Time               `json:"last_success_at,omitempty"`
+	State         MailCaptureCoverageState `json:"state"`
+}
+
+// MailCaptureCoverageChannel defines model for MailCaptureCoverage.Channel.
+type MailCaptureCoverageChannel string
+
+// MailCaptureCoverageState defines model for MailCaptureCoverage.State.
+type MailCaptureCoverageState string
+
 // MeetingAttendeeResponse The answer one colleague or linked contact on a meeting gave its invitation. Exactly one of `user_id` and `contact_id` is set.
 type MeetingAttendeeResponse struct {
 	// ContactId The contact, one of the contact `links` you see.
@@ -4153,6 +4311,172 @@ type WebFormValue struct {
 	Value string `json:"value"`
 }
 
+// WorkEvidenceBasis A recommendation's scoped source and classification. Known request kinds
+// are current_request and request_review; unknown kinds remain neutral.
+// Source age is not a deadline. Evaluation time is not source time.
+type WorkEvidenceBasis struct {
+	EvaluatedAt time.Time `json:"evaluated_at"`
+	Kind        string    `json:"kind"`
+
+	// MailCoverage The calling reader's mail capture for the requested interval. This does
+	// not assert that no reply exists. Partial means capture has succeeded but
+	// does not attest a complete Inbox and Sent interval. Current providers do
+	// not record such an attestation; a cursor or completed import cannot supply it.
+	// No mailbox identity, credential, cursor or colleague account travels.
+	MailCoverage  *MailCaptureCoverage `json:"mail_coverage,omitempty"`
+	PolicyVersion string               `json:"policy_version"`
+
+	// Scope The record scope in which the evidence was evaluated.
+	Scope            string    `json:"scope"`
+	SourceActivityId string    `json:"source_activity_id"`
+	SourceAt         time.Time `json:"source_at"`
+
+	// SourcePrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	SourcePrecision OccurredPrecision `json:"source_precision"`
+
+	// SourceVersion Monotonic row version, incremented by the server on every mutation (data-model §1.3a).
+	// Echoed back as the `version` field on every mutable entity. To make a write conditional,
+	// send the last-seen value in `If-Match`; a mismatch returns `409 code: version_skew`
+	// (ErrVersionSkew) so the client re-reads before retrying.
+	SourceVersion *RowVersion `json:"source_version,omitempty" minimum:"1"`
+}
+
+// WorklistMove The next step this row suggests, and what it would act on.
+//
+// The concept's clearest complaint about the surface this replaces: the product
+// knew the buyer had written, knew nobody had answered, and knew the answer was to
+// draft a reply, and the page said only "no contact for 83 days". A row that names
+// the move carries what the product already worked out into the place the reader is
+// standing.
+//
+// It DECIDES nothing. The verb routes to the endpoint that owns it, the same way
+// the deal page's own next-step card does, and a row offering a move is not the
+// product taking one.
+//
+// The verbs are `DealStatusCardMove`'s, because that is what decides a deal's next
+// step from records. A queue row reasoning its way to a second answer is how two
+// screens end up disagreeing about one deal.
+//
+// It differs from that vocabulary in two places, both deliberate. `draft_reply` is
+// added because the card spells BOTH mail moves `draft_email` (its own surface
+// draws neither as a button, so the difference never had to reach a label), while a
+// row does draw them, and answering a waiting buyer outside their own thread is the
+// failure this distinction exists to prevent. `reconnect` is added because a source
+// that stopped answering is not a deal's problem at all, so the card has no word
+// for it.
+type WorklistMove struct {
+	// Action `draft_reply` answers the message in `activity_id`, offered only where the
+	// reader may READ that message, because there is no replying to words they
+	// cannot see. It survives beside `draft_email` because the two reach different
+	// composers: collapsing them would answer a waiting buyer with a fresh message
+	// and no thread behind it.
+	//
+	// `draft_email` opens a new message, `create_task` agrees a next step,
+	// `open_task` opens existing work, `open_meeting_brief` reads the brief before a booked meeting, and `reconnect`
+	// sends the reader to reauthorize a source that stopped answering.
+	//
+	// `bring_in_manager` asks the team's manager to look at a deal that is above the team's median value, has
+	// one engaged contact, or is stuck in its stage. `arguments` is `{deal_id, reasons}`; accepting posts them to
+	// `POST /deals/{id}/manager-request`, which puts the deal on the managers' focus list. `reason` says why the
+	// deal qualifies. It is offered only where the deal owner has a team manager, the deal is not already
+	// requested, and the deal's own next step is a generic one. A reader who sets it aside sees it again only
+	// when one of those facts changes.
+	//
+	// `none` is a producer's answer that there is nothing to do: a closed deal has
+	// no next step. It is a member of this enum so a producer that computes one has
+	// a word for it, but NO row carries it: a step of "nothing" and no step at all
+	// read the same to a reader, so the producers drop it and send no `move`. A
+	// client that meets one anyway draws nothing, which is the same outcome.
+	Action WorklistMoveAction `json:"action"`
+
+	// ActivityId The record the verb acts on, where the verb acts on one: the message for
+	// `draft_reply` and `draft_email`, the meeting for `open_meeting_brief`.
+	//
+	// OPTIONAL, because not every verb has an operand of this shape. `create_task`
+	// acts on a subject and its links rather than on an existing record, and
+	// `reconnect` acts on a source. A client draws a control only where the operand
+	// its verb needs is present: a `draft_reply` carrying no message names nothing
+	// to answer and is not drawable.
+	ActivityId   *string   `json:"activity_id,omitempty"`
+	Alternatives *[]string `json:"alternatives,omitempty"`
+
+	// Arguments What the verb's own endpoint needs, in that endpoint's spelling: the subject
+	// and links for `create_task`, the provider for `reconnect`.
+	//
+	// Free-form because the operand differs per verb, and this schema is not the
+	// place to restate five request bodies. The producer fills what the verb it
+	// chose requires; a client that does not recognize a verb draws nothing and so
+	// never reads these.
+	Arguments *map[string]interface{} `json:"arguments,omitempty"`
+
+	// Basis The deal recommendation's evidence basis, preserved across surfaces.
+	Basis *WorkEvidenceBasis `json:"basis,omitempty"`
+
+	// BlockedReason Present when this reader may not take the verb, and says why in the reader's
+	// language. A client draws the verb disabled with this sentence. `draft_reply`,
+	// `draft_email` and `create_task` write an activity, so a seat without
+	// `activity.create`, or a seat that may not write at all, gets one.
+	BlockedReason *string `json:"blocked_reason,omitempty"`
+
+	// Blocker Reason code when this action has no permitted target.
+	Blocker   *string                `json:"blocker,omitempty"`
+	Direction *WorklistMoveDirection `json:"direction,omitempty"`
+	Intent    *WorklistMoveIntent    `json:"intent,omitempty"`
+
+	// MailCoverage The calling reader's mail capture for the requested interval. This does
+	// not assert that no reply exists. Partial means capture has succeeded but
+	// does not attest a complete Inbox and Sent interval. Current providers do
+	// not record such an attestation; a cursor or completed import cannot supply it.
+	// No mailbox identity, credential, cursor or colleague account travels.
+	MailCoverage *MailCaptureCoverage `json:"mail_coverage,omitempty"`
+
+	// Reason One sentence saying why this move is offered. Carried by `bring_in_manager`, whose reasons are facts about the deal; the other verbs leave it absent and the row's own reason stands.
+	Reason *string `json:"reason,omitempty"`
+
+	// Recommendation The rule and current facts behind a suggested action. The server checks these facts again when accepting the suggestion; the receipt grants no authority. Replaying the same accepted observation returns its original task.
+	Recommendation *RecommendationReceipt `json:"recommendation,omitempty"`
+	TaskId         *string                `json:"task_id,omitempty"`
+
+	// TaskVersion Monotonic row version, incremented by the server on every mutation (data-model §1.3a).
+	// Echoed back as the `version` field on every mutable entity. To make a write conditional,
+	// send the last-seen value in `If-Match`; a mismatch returns `409 code: version_skew`
+	// (ErrVersionSkew) so the client re-reads before retrying.
+	TaskVersion *RowVersion `json:"task_version,omitempty" minimum:"1"`
+
+	// WorkId Stable identity across record and inbox views.
+	WorkId *string `json:"work_id,omitempty"`
+}
+
+// WorklistMoveAction `draft_reply` answers the message in `activity_id`, offered only where the
+// reader may READ that message, because there is no replying to words they
+// cannot see. It survives beside `draft_email` because the two reach different
+// composers: collapsing them would answer a waiting buyer with a fresh message
+// and no thread behind it.
+//
+// `draft_email` opens a new message, `create_task` agrees a next step,
+// `open_task` opens existing work, `open_meeting_brief` reads the brief before a booked meeting, and `reconnect`
+// sends the reader to reauthorize a source that stopped answering.
+//
+// `bring_in_manager` asks the team's manager to look at a deal that is above the team's median value, has
+// one engaged contact, or is stuck in its stage. `arguments` is `{deal_id, reasons}`; accepting posts them to
+// `POST /deals/{id}/manager-request`, which puts the deal on the managers' focus list. `reason` says why the
+// deal qualifies. It is offered only where the deal owner has a team manager, the deal is not already
+// requested, and the deal's own next step is a generic one. A reader who sets it aside sees it again only
+// when one of those facts changes.
+//
+// `none` is a producer's answer that there is nothing to do: a closed deal has
+// no next step. It is a member of this enum so a producer that computes one has
+// a word for it, but NO row carries it: a step of "nothing" and no step at all
+// read the same to a reader, so the producers drop it and send no `move`. A
+// client that meets one anyway draws nothing, which is the same outcome.
+type WorklistMoveAction string
+
+// WorklistMoveDirection defines model for WorklistMove.Direction.
+type WorklistMoveDirection string
+
+// WorklistMoveIntent defines model for WorklistMove.Intent.
+type WorklistMoveIntent string
+
 // Getter for additional properties for Activity. Returns the specified
 // element and whether it was found
 func (a Activity) Get(fieldName string) (value interface{}, found bool) {
@@ -4488,6 +4812,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 			return fmt.Errorf("error reading 'follow_up_mail_id': %w", err)
 		}
 		delete(object, "follow_up_mail_id")
+	}
+
+	if raw, found := object["follow_up_move"]; found {
+		err = json.Unmarshal(raw, &a.FollowUpMove)
+		if err != nil {
+			return fmt.Errorf("error reading 'follow_up_move': %w", err)
+		}
+		delete(object, "follow_up_move")
 	}
 
 	if raw, found := object["guests"]; found {
@@ -5119,6 +5451,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["follow_up_mail_id"], err = json.Marshal(a.FollowUpMailId)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'follow_up_mail_id': %w", err)
+		}
+	}
+
+	if a.FollowUpMove != nil {
+		object["follow_up_move"], err = json.Marshal(a.FollowUpMove)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'follow_up_move': %w", err)
 		}
 	}
 

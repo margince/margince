@@ -7,7 +7,7 @@ import { type Translator, useLocale, useT } from "../i18n";
 import { useActivity } from "../lib/activityread";
 import type { SourceOpenerFor } from "../lib/opensource";
 import { ProblemError, problemCode } from "../lib/problem";
-import { displayedSubject, subjectByMargince } from "../lib/systemdisplay";
+import { displayedSubject, subjectByModel } from "../lib/systemdisplay";
 import { useViewerZone } from "../lib/viewerzone";
 import { Button } from "./atoms";
 import { SourceEmailPanel } from "./sourceemailpanel";
@@ -20,7 +20,7 @@ function sourceSubject(
   t: Translator,
 ): string | null | undefined {
   const subject = displayedSubject(source);
-  if (!subject || !subjectByMargince(source)) return subject;
+  if (!subject || !subjectByModel(source)) return subject;
   return t("source.aiSummarySubject", { title: subject });
 }
 

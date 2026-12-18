@@ -18,7 +18,7 @@ const changes: components["schemas"]["MagicLine"][] = [
   actor: { type: "system", id: "capture" },
 }));
 
-test("the small-change count on Home leads to the separate Change history page", async ({
+test("Home lists deal changes and keeps routine updates in Change history", async ({
   page,
 }) => {
   await mockApi(page);
@@ -31,12 +31,7 @@ test("the small-change count on Home leads to the separate Change history page",
     (url) => url.pathname === "/v1/home/done",
     (route) =>
       route.fulfill({
-        json: {
-          ...homeDoneFloor,
-          deals: [],
-          deals_total: 0,
-          maintenance: { count: 200, is_floor: true },
-        },
+        json: homeDoneFloor,
       }),
   );
   await page.route(
@@ -59,10 +54,10 @@ test("the small-change count on Home leads to the separate Change history page",
   );
   await page.goto("/#/home");
   const done = page.getByRole("region", { name: "Done for you" });
-  // Home counts the other changes as a floor and lists none of them.
-  await expect(done.getByText("200+ small changes")).toBeVisible();
+  await expect(done.getByRole("link", { name: /Pilot rollout/ })).toBeVisible();
+  await expect(done).not.toContainText("200+ small changes");
   await expect(done).not.toContainText("Created contact");
-  await page.getByRole("link", { name: "Change history", exact: true }).click();
+  await done.getByRole("link", { name: "Change history", exact: true }).click();
   const history = page.locator("#worklist-change-history");
   await expect(history).toBeVisible();
   await history.getByText("Show recent changes", { exact: true }).click();

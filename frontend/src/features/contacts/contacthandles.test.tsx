@@ -137,11 +137,11 @@ describe("a contact's addresses and numbers in the Reach group", () => {
         }),
       ],
     );
-    await screen.findByText("+491701234567");
+    await screen.findByText("+49 170 123 4567");
     const numbers = screen
       .getAllByRole("link", { name: /^\+49/ })
-      .map((line) => line.textContent);
-    expect(numbers).toEqual(["+491701234567", "+493012345678"]);
+      .map((line) => line.textContent?.replaceAll("\u00a0", " "));
+    expect(numbers).toEqual(["+49 170 123 4567", "+49 301 234 5678"]);
     expect(
       screen
         .getByText(en["field.phoneMobile"])
@@ -160,7 +160,7 @@ describe("a contact's addresses and numbers in the Reach group", () => {
     const row = address.closest(".recorddetails-reachrow");
     expect(row).not.toBeNull();
     expect(row).not.toContainElement(
-      screen.getByRole("link", { name: "+493012345678" }),
+      screen.getByRole("link", { name: "+49\u00a0301\u00a0234\u00a05678" }),
     );
     expect(screen.getByText(`${en["create.email"]}:`)).toHaveClass("sr-only");
     expect(
@@ -170,7 +170,9 @@ describe("a contact's addresses and numbers in the Reach group", () => {
 
   it("draws no row for a kind the contact lacks", async () => {
     show([], [phone("pp-1", "+493012345678", 0)]);
-    await screen.findByRole("link", { name: "+493012345678" });
+    await screen.findByRole("link", {
+      name: "+49\u00a0301\u00a0234\u00a05678",
+    });
     expect(screen.queryByText(`${en["create.email"]}:`)).toBeNull();
   });
 });
@@ -203,8 +205,8 @@ describe("a contact's chat channels in the Reach group", () => {
 
   it("writes a WhatsApp number as the phone number it is", async () => {
     showChats([{ provider: "whatsapp", customer_id: "84906520611" }]);
-    await screen.findByRole("link", { name: "+84906520611" });
-    expect(screen.getAllByText("+84906520611")).toHaveLength(2);
+    await screen.findByRole("link", { name: "+84\u00a0906\u00a0520\u00a0611" });
+    expect(screen.getAllByText("+84 906 520 611")).toHaveLength(2);
     expect(screen.queryByText("84906520611")).toBeNull();
   });
 
@@ -222,10 +224,10 @@ describe("a contact's chat channels in the Reach group", () => {
         account_scope: "4318826401",
       },
     ]);
-    await screen.findByRole("link", { name: "+84906520611" });
+    await screen.findByRole("link", { name: "+84\u00a0906\u00a0520\u00a0611" });
     expect(screen.queryByText("VN.1473427314327882")).toBeNull();
     expect(screen.queryByText("8807311")).toBeNull();
-    expect(screen.getAllByText("+84906520611")).toHaveLength(2);
+    expect(screen.getAllByText("+84 906 520 611")).toHaveLength(2);
   });
 
   it("keeps a customer known only by username under that username", async () => {

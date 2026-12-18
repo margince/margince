@@ -2,12 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { Badge } from "./atoms";
 import { AvatarStack } from "./avatarstack";
 import { CellStack } from "./cellstack";
-import { CellAside, CellGloss, CellStrip } from "./listgrid";
+import { CellAside, CellGloss, CellStrip } from "./listgrid.cells";
 import { type ListColumn, ListTable } from "./listtable";
 import { ASIDE_FLOOR_CAP } from "./listtable.floors";
 
@@ -296,3 +297,103 @@ export const RowFocus: Story = {
 };
 
 export const RowFocusDark: Story = { ...RowFocus, globals: { theme: "dark" } };
+
+// A colour as the pixel a canvas paints from it, so two notations compare.
+function paintedRgb(color: string): [number, number, number] {
+  const pixel = document.createElement("canvas").getContext("2d");
+  if (pixel === null) {
+    throw new Error("this browser draws no 2D canvas");
+  }
+  pixel.fillStyle = color;
+  pixel.fillRect(0, 0, 1, 1);
+  const [red = 0, green = 0, blue = 0] = pixel.getImageData(0, 0, 1, 1).data;
+  return [red, green, blue];
+}
+
+function luminance(color: string): number {
+  const linear = (channel: number) => {
+    const share = channel / 255;
+    return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+  };
+  const [red, green, blue] = paintedRgb(color).map(linear);
+  return 0.2126 * (red ?? 0) + 0.7152 * (green ?? 0) + 0.0722 * (blue ?? 0);
+}
+
+function contrast(one: string, other: string): number {
+  const [light, dark] = [luminance(one), luminance(other)].sort(
+    (a, b) => b - a,
+  );
+  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
+}
+
+/** What a token resolves to on the list's own ground. */
+function groundToken(list: Element, token: string): string {
+  const probe = document.createElement("span");
+  probe.style.background = `var(${token})`;
+  list.append(probe);
+  const color = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return color;
+}
+
+function TickedDeals() {
+  const [selected, setSelected] = useState<ReadonlySet<string>>(
+    new Set(["d2"]),
+  );
+  return (
+    <LocaleProvider initial="en">
+      <ListTable
+        rows={deals}
+        columns={columns}
+        rowKey={(deal) => deal.id}
+        onRowClick={() => undefined}
+        unit="deals"
+        selection={{
+          selected,
+          onChange: (rows, on) =>
+            setSelected((now) => {
+              const next = new Set(now);
+              for (const row of rows) {
+                if (on) next.add(row.id);
+                else next.delete(row.id);
+              }
+              return next;
+            }),
+          label: (deal) => `Select ${deal.name}`,
+          bar: <span className="t-caption">1 selected</span>,
+        }}
+      />
+    </LocaleProvider>
+  );
+}
+
+/**
+ * A ticked row beside plain ones. Its ground stands past the one a pointer
+ * gives a row, and an accent edge marks its start. So a hovered row never
+ * reads as more chosen. Hover a plain row and the ticked one to compare.
+ */
+export const TickedRows: Story = {
+  render: () => <TickedDeals />,
+  play: async ({ canvasElement }) => {
+    // browser: resolved-value, a ticked row's ground stands past the hover ground, with an accent edge
+    const canvas = within(canvasElement);
+    const ticked = (await canvas.findByText("Harbour lighting")).closest("tr");
+    const list = canvasElement.querySelector(".lt");
+    const name = ticked?.querySelector("td");
+    if (!ticked || !list || !name) {
+      throw new Error("the list drew no ticked row");
+    }
+    const ground = groundToken(list, "--ground");
+    const hover = groundToken(list, "--groundHover");
+    const tint = getComputedStyle(name).backgroundColor;
+    await expect(contrast(tint, ground)).toBeGreaterThan(
+      contrast(hover, ground),
+    );
+    await expect(getComputedStyle(name).boxShadow).toContain("inset");
+  },
+};
+
+export const TickedRowsDark: Story = {
+  ...TickedRows,
+  globals: { theme: "dark" },
+};

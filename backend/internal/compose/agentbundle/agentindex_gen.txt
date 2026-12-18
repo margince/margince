@@ -347,6 +347,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `PATCH /activities/{id}` | updateActivity | Update an activity (e.g. complete a task). | Change records | at once |
 | `DELETE /activities/{id}` | archiveActivity | Archive (soft-delete) an activity. | Change records | at once |
 | `GET /activities/{id}/email-presentation` | getEmailPresentation | Everything one email needs to be read and acted on, in one read. | Read records | at once |
+| `PUT /activities/{id}/mail-attention` | setMailAttention | Correct the importing reader's private attention category for one email. | Change records | at once |
 | `PATCH /activities/{id}/audience` | setActivityAudience | Limit (or re-open) who may see this activity's content. | Change records | at once |
 | `POST /activities/{id}/inquiry-assignment/preview` | previewWebsiteInquiryAssignment | Show the inquiry task and record ownership before taking or assigning it. | Change records | at once |
 | `POST /activities/{id}/inquiry-assignment` | assignWebsiteInquiry | Take an inquiry or hand its lead and this task to a colleague in one transaction. | Change records | at once |
