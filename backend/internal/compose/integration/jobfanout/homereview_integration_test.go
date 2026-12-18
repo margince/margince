@@ -8,6 +8,7 @@ package jobfanout
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -22,8 +23,10 @@ import (
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -141,13 +144,17 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 			t.Fatal("unrelated change repeated inference")
 		}
 	}
+	purgeUnrelatedMail(t, re)
+	if saved := read(seller, true); !saved.At.Equal(current.At) {
+		t.Fatal("unrelated mail cleanup interrupted the published review")
+	}
 	if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
 		t.Fatal(err)
 	}
 	read(seller, false)
 	tickReviewWorkers(t, re, other, now)
 	if restored := read(seller, true); !restored.At.Equal(current.At) || restored.Revision != current.Revision || len(re.brain.Calls()) != count {
-		t.Fatal("rechecking unchanged access replaced the last review")
+		t.Fatalf("rechecking unchanged access replaced the last review at %s want %s, revision %s want %s, calls %d want %d", restored.At, current.At, restored.Revision, current.Revision, len(re.brain.Calls()), count)
 	}
 	home(true, "")
 	var jobs int
@@ -263,7 +270,7 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 	}
 	var lead struct{ ID string }
 	call(http.MethodPost, "leads", integration.AnyMap{"owner_id": owner.String(), "source": "manual", "email": "buyer@acre.test", "full_name": "Casey Lane"}, &lead, http.StatusCreated)
-	note := func(subject string) {
+	note := func(subject string) string {
 		t.Helper()
 		var saved struct{ ID string }
 		call(http.MethodPost, "activities", integration.AnyMap{"kind": "note", "subject": subject, "body": subject, "occurred_at": now.Add(-time.Hour).Format(time.RFC3339), "source": "manual", "links": []integration.AnyMap{{"entity_type": "lead", "entity_id": lead.ID}}}, &saved, http.StatusCreated)
@@ -271,6 +278,7 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 		if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET created_at=occurred_at WHERE id=$1`, saved.ID); err != nil {
 			t.Fatal(err)
 		}
+		return saved.ID
 	}
 	note("Casey asked about delivery dates.")
 	grant := func(active bool) {
@@ -318,10 +326,73 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 		t.Fatal("unchanged lead reached model again")
 	}
 	now = now.Add(6 * time.Hour)
-	note("Casey needs a revised quote.")
+	revision := note("Casey needs a revised quote.")
 	re.brain.Script(`{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Send Casey the revision.","review":""}]}}`)
 	tick()
 	check("Send Casey the revision.")
+	id, err := ids.Parse(revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	purgeActivity(t, re, id)
+	var retained bool
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT EXISTS(SELECT FROM home_review WHERE user_id=$1)`, owner).Scan(&retained); err != nil || retained {
+		t.Fatalf("erased lead evidence retained: %v", err)
+	}
+	check("")
 	grant(false)
 	check("")
+}
+
+func purgeUnrelatedMail(t *testing.T, re *runnerEnv) {
+	t.Helper()
+	mail := ids.NewV7()
+	if _, err := re.Owner.Exec(re.wsCtx, `INSERT INTO activity (id,kind,subject,body,direction,source_system,source_id,source,captured_by,audience)
+ VALUES ($1,'email','Private','Body','inbound','gmail',$2,'gmail:'||$2,'connector:gmail','participants')`, mail, mail.String()); err != nil {
+		t.Fatal(err)
+	}
+	purgeActivity(t, re, mail)
+}
+
+func purgeActivity(t *testing.T, re *runnerEnv, mail ids.UUID) {
+	t.Helper()
+	svc := compose.NewRetentionServiceFor(compose.InstallationDB(re.pool), nil, slog.Default())
+	ctx := principal.SystemActing(re.wsCtx, "system:capture-personal-purge")
+	n, err := svc.PurgeActivities(ctx, []ids.UUID{mail}, privacy.PurgePersonalVerdict)
+	if err != nil || n != 1 {
+		t.Fatalf("personal purge %d: %v", n, err)
+	}
+}
+
+func TestHomeReviewVerifiesAChangeDuringInference(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	setReviewHours(t, re)
+	if status := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("permission: %d", status)
+	}
+	apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	// The provider ledger commits between sending the evidence and publishing the answer.
+	if _, err := re.Owner.Exec(re.wsCtx, `CREATE FUNCTION change_during_review() RETURNS trigger LANGUAGE plpgsql AS $$
+ BEGIN PERFORM bump_home_access_version(); RETURN NULL; END$$;
+ CREATE TRIGGER change_during_review AFTER INSERT ON ai_call FOR EACH ROW WHEN (NEW.task='home_review') EXECUTE FUNCTION change_during_review()`); err != nil {
+		t.Fatal(err)
+	}
+	re.brain.Script(`{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Check the contract.","review":""}]}}`)
+	now := time.Date(2026, 1, 5, 4, 0, 0, 0, time.UTC)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	var visible bool
+	if err := database.WithTx(re.asRep(re.sessionUser(t)), re.pool, func(tx pgx.Tx) error {
+		review, err := sellerday.HomeReviewTx(re.asRep(re.sessionUser(t)), tx, now)
+		if err != nil {
+			return err
+		}
+		visible = review.Current()
+		return nil
+	}); err != nil || !visible || len(re.brain.Calls()) != 1 {
+		t.Fatalf("verified review current %v, provider calls %d: %v", visible, len(re.brain.Calls()), err)
+	}
 }

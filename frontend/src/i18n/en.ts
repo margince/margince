@@ -12176,6 +12176,7 @@ export const en = {
   "jobs.kind.capture_history_narrowing": "Narrowing earlier mail",
   "jobs.kind.capture_confidentiality_verdict": "Mail confidentiality check",
   "jobs.kind.capture_counterparty_verdict": "Mail sender check",
+  "jobs.kind.capture_retention": "Expired mail cleanup",
   "jobs.kind.capture_enrich": "Contact details from signatures",
   "jobs.kind.captured_deal_refile": "File recent captured activity on deals",
   "jobs.kind.captured_deal_refile_sweep": "Recover captured activity filing",

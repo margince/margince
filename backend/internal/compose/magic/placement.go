@@ -239,7 +239,7 @@ func (p placement) branch(ctx context.Context, arg func(any) int) (string, bool,
 	if err != nil {
 		return "", false, err
 	}
-	worksOn, err := auth.WorksOnClause(ctx, p.parent, "e", arg)
+	worksOn, err := completedScope(ctx, p.parent, "e", arg)
 	if err != nil {
 		return "", false, err
 	}

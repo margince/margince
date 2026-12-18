@@ -245,6 +245,7 @@ func (r *Review) Accept(raw json.RawMessage) (Result, error) {
 		return r.Empty(), err
 	}
 	out.LeadEvidence = r.leadEvidence
+	out.ActivitySources = r.activitySources()
 	for _, d := range r.reused {
 		seen[d.ID] = true
 		out.Decisions = append(out.Decisions, d)
