@@ -33,6 +33,7 @@ import {
 import { nearestRank } from "../src/testing/quantile";
 import {
   AnswerLog,
+  DAY_ROOT,
   fixedProfile,
   HOME_TOP,
   holdHomeRead,
@@ -295,7 +296,7 @@ async function returnHome(
   const away = `away-${sample}`;
   log.begin(away);
   await awayLink(page).click();
-  await expect(page.locator(".daily-lead-title")).toHaveCount(0);
+  await expect(page.locator(DAY_ROOT)).toHaveCount(0);
   const journey = `return-${sample}`;
   log.begin(journey);
   await log.close(away);
@@ -786,6 +787,18 @@ test.describe("vitals: pages built to break or keep the budget", () => {
     );
     expect(reasons).toEqual(["load 1: Home's day content never painted"]);
   });
+
+  for (const title of ["daily-strip-title", "daily-clear-title"]) {
+    test(`the ${title} heading counts on a day without a lead`, async ({
+      page,
+    }) => {
+      const reasons = await vitalsOf(
+        page,
+        `<main><h2 class="${title}" elementtiming="${HOME_DAY_TIMING}">Today</h2></main><script>complete();</script>`,
+      );
+      expect(reasons).toEqual([]);
+    });
+  }
 
   test("a page with two day roots fails", async ({ page }) => {
     const reasons = await vitalsOf(

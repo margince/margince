@@ -251,7 +251,7 @@ func awaitingRepliesStatement(
 		return "", nil, err
 	}
 	at := fmt.Sprintf("$%d", instant)
-	sentBy := sentByReaderSQL(fmt.Sprintf("$%d", reader), fmt.Sprintf("$%d", addresses))
+	sentBy := mailAttentionScope(ctx, sentByReaderSQL(fmt.Sprintf("$%d", reader), fmt.Sprintf("$%d", addresses)), reader)
 	customer := salesLinkSQL("a", g.customer)
 	direct := scopeNothing
 	if includeCommitments {
