@@ -11,7 +11,10 @@ import {
 } from "../../lib/capturereview";
 import { routeHash } from "../../lib/router";
 import { hashWithParams } from "../../lib/urlstate";
-import { heldThreadList } from "../../testing/heldthreads.fixtures";
+import {
+  heldThreadList,
+  heldThreadPresentation,
+} from "../../testing/heldthreads.fixtures";
 import { linkedInReachFixture } from "../../testing/reachfixture";
 import {
   installFetchStub,
@@ -131,6 +134,7 @@ const FURTHER: HeldThread = {
   kind: "personal",
 };
 
+// The mail behind a row, as the review reads it.
 function story(
   rows: HeldThread[],
   over: Partial<HeldThreadList> = {},
@@ -152,6 +156,14 @@ function story(
       "GET /capture/contacts-awaiting-decision": () =>
         jsonResponse({ data: [] }),
       "GET /me/linkedin-reach": () => jsonResponse(linkedInReachFixture()),
+      ...Object.fromEntries(
+        rows
+          .filter((row) => row.activity_id)
+          .map((row) => [
+            `GET /activities/${row.activity_id}/email-presentation`,
+            () => jsonResponse(heldThreadPresentation(row)),
+          ]),
+      ),
     });
     return (
       <StoryProviders>
@@ -197,6 +209,43 @@ export const Mixed: Story = {
     const drawer = await openHeld(canvasElement);
     await within(drawer).findByRole("button", {
       name: "Entwurf Aufhebungsvertrag",
+    });
+  },
+};
+
+// Two rows ticked: the bar counts them and offers both answers for the lot.
+export const TickedRows: Story = {
+  render: story(MIXED),
+  play: async ({ canvasElement }) => {
+    // state: the bar's verbs show only once rows are ticked
+    const drawer = await openHeld(canvasElement);
+    await userEvent.click(
+      await within(drawer).findByRole("checkbox", {
+        name: "Select Angebot Q4 — Rückfragen",
+      }),
+    );
+    await userEvent.click(
+      within(drawer).getByRole("checkbox", {
+        name: "Select Entwurf Aufhebungsvertrag",
+      }),
+    );
+    await within(drawer).findByText("2 selected");
+  },
+};
+
+// One thread at a time: the mail, what comes next, and the three answers.
+export const ReviewOneByOne: Story = {
+  render: story(MIXED),
+  play: async ({ canvasElement }) => {
+    // state: the review opens only from its button inside the drawer
+    const drawer = await openHeld(canvasElement);
+    await userEvent.click(
+      within(drawer).getByRole("button", {
+        name: englishCopy["heldThreads.review"],
+      }),
+    );
+    await within(drawer).findByRole("heading", {
+      name: "Angebot Q4 — Rückfragen",
     });
   },
 };
