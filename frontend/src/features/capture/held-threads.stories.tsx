@@ -11,7 +11,10 @@ import {
 } from "../../lib/capturereview";
 import { routeHash } from "../../lib/router";
 import { hashWithParams } from "../../lib/urlstate";
-import { heldThreadList } from "../../testing/heldthreads.fixtures";
+import {
+  heldThreadList,
+  heldThreadPresentation,
+} from "../../testing/heldthreads.fixtures";
 import { linkedInReachFixture } from "../../testing/reachfixture";
 import {
   installFetchStub,
@@ -132,47 +135,6 @@ const FURTHER: HeldThread = {
 };
 
 // The mail behind a row, as the review reads it.
-function presentationOf(row: HeldThread) {
-  const id = row.activity_id ?? "";
-  return {
-    id,
-    lifecycle: "delivered",
-    occurred_at: row.occurred_at ?? "2026-08-30T09:12:00Z",
-    summary: {
-      activity_id: id,
-      occurred_at: row.occurred_at ?? "2026-08-30T09:12:00Z",
-      version: 1,
-      subject: row.subject,
-      display_status: "participants",
-      move: "none",
-      attachment_count: 0,
-    },
-    body: "Hello Lena,\n\nthe revised terms are attached. Could you confirm the start date by Friday?\n\nBest, Marta",
-    thread_key: row.thread_key,
-    from: [{ address: "m.ortiz@steireif.de", name: "Marta Ortiz" }],
-    to: [],
-    cc: [],
-    bcc: [],
-    bcc_withheld: false,
-    attachments: [],
-    links: [],
-    thread: { members: [], next_cursor: null },
-    access: {
-      content_state: "available",
-      audience: "participants",
-      selected_members: [],
-      display_status: "participants",
-      can_change: true,
-      change_mode: "thread_contribution",
-      held_by_others: false,
-    },
-    can_reply: false,
-    can_forward: true,
-    can_relink: false,
-    version: 1,
-  };
-}
-
 function story(
   rows: HeldThread[],
   over: Partial<HeldThreadList> = {},
@@ -199,7 +161,7 @@ function story(
           .filter((row) => row.activity_id)
           .map((row) => [
             `GET /activities/${row.activity_id}/email-presentation`,
-            () => jsonResponse(presentationOf(row)),
+            () => jsonResponse(heldThreadPresentation(row)),
           ]),
       ),
     });
