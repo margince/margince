@@ -8170,6 +8170,36 @@ func (e CompanyVatCheckStatus) Valid() bool {
 	}
 }
 
+// Defines values for ComposedExtensionChatHooksReads.
+const (
+	ComposedExtensionChatHooksReadsChannel     ComposedExtensionChatHooksReads = "channel"
+	ComposedExtensionChatHooksReadsProvider    ComposedExtensionChatHooksReads = "provider"
+	ComposedExtensionChatHooksReadsRecapNote   ComposedExtensionChatHooksReads = "recap_note"
+	ComposedExtensionChatHooksReadsRecapRecord ComposedExtensionChatHooksReads = "recap_record"
+	ComposedExtensionChatHooksReadsSender      ComposedExtensionChatHooksReads = "sender"
+	ComposedExtensionChatHooksReadsText        ComposedExtensionChatHooksReads = "text"
+)
+
+// Valid indicates whether the value is a known member of the ComposedExtensionChatHooksReads enum.
+func (e ComposedExtensionChatHooksReads) Valid() bool {
+	switch e {
+	case ComposedExtensionChatHooksReadsChannel:
+		return true
+	case ComposedExtensionChatHooksReadsProvider:
+		return true
+	case ComposedExtensionChatHooksReadsRecapNote:
+		return true
+	case ComposedExtensionChatHooksReadsRecapRecord:
+		return true
+	case ComposedExtensionChatHooksReadsSender:
+		return true
+	case ComposedExtensionChatHooksReadsText:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ComposedExtensionMailHooksReads.
 const (
 	ComposedExtensionMailHooksReadsAddresses ComposedExtensionMailHooksReads = "addresses"
@@ -48105,6 +48135,9 @@ type CompleteWhatsAppSignupRequest struct {
 
 // ComposedExtension One enabled extension unit and what it contributes to this binary.
 type ComposedExtension struct {
+	// ChatHooks The unit's chat-capture hooks and what of each captured chat message they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider.
+	ChatHooks *ComposedExtensionChatHooks `json:"chat_hooks,omitempty"`
+
 	// Description One sentence from the unit's own declaration saying what it is for. The access screen lists every composed unit, and a name alone leaves an operator deciding what to grant to something called `de`; only the unit's author knows the answer, so the declaration is where it comes from. Required at boot: a unit without one does not compose.
 	Description string `json:"description"`
 
@@ -48132,6 +48165,27 @@ type ComposedExtension struct {
 	// Version The unit's own declared version. It carries NO authority (ADR-0120 §7): operator decisions bind to manifest digests, never to this string. Display only.
 	Version string `json:"version"`
 }
+
+// ComposedExtensionChatHooks The unit's chat-capture hooks and what of each captured chat message they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider.
+type ComposedExtensionChatHooks struct {
+	// Counterparty True when the unit may narrow how core files a chat message under its sender.
+	Counterparty bool `json:"counterparty"`
+
+	// Reads What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the provider, channel name and linked record for a recap hook (`recap_record`), and the recap note so far for an output hook (`recap_note`).
+	Reads []ComposedExtensionChatHooksReads `json:"reads"`
+
+	// Reasons The reason keys the unit's answers may give, sorted.
+	Reasons []string `json:"reasons"`
+
+	// Recap True when the unit may add facts to a channel recap or adjust the recap note.
+	Recap bool `json:"recap"`
+
+	// TextCharacters How many characters of a chat message's text the counterparty hook reads.
+	TextCharacters int `json:"text_characters"`
+}
+
+// ComposedExtensionChatHooksReads defines model for ComposedExtensionChatHooks.Reads.
+type ComposedExtensionChatHooksReads string
 
 // ComposedExtensionMailHooks The unit's mail-capture hooks and what of each captured mail they read. Absent for a unit with no hook. A unit may send what a hook read to its own provider.
 type ComposedExtensionMailHooks struct {
