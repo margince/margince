@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { browserZone } from "../../format/timezone";
 import type { HomeDeals } from "../../lib/homedeals";
 import {
@@ -301,6 +302,20 @@ const reviewedDay: HomeDeals = {
 
 /** The review's other recommendations, after the one the lead names. */
 export const UpNextList: Story = {
+  play: async ({ canvasElement }) => {
+    // browser: layout, Up next folds after its limit and opens on "Show more"
+    const rows = [
+      ...canvasElement.querySelectorAll<HTMLElement>(".daily-next-list > li"),
+    ];
+    const shown = () => rows.filter((row) => row.checkVisibility()).length;
+    await expect(shown()).toBeLessThan(rows.length);
+    const more = [
+      ...canvasElement.querySelectorAll<HTMLElement>(".daily-next-more"),
+    ].find((button) => button.checkVisibility());
+    if (!more) throw new Error("Up next folds rows but offers no Show more");
+    await userEvent.click(more);
+    await waitFor(() => expect(shown()).toBe(rows.length));
+  },
   render: () => {
     const { advice } = dailyFront(reviewedDay, queue);
     return (
@@ -311,30 +326,47 @@ export const UpNextList: Story = {
   },
 };
 
+// Eight meetings over the next four days, so the page always has them in range.
+const comingMeetings = [
+  "Pilot review",
+  "Rollout planning",
+  "Contract walkthrough with the buyer's legal team and procurement",
+  "Security questionnaire",
+  "Pricing call",
+  "Onboarding kickoff",
+  "Quarterly business review",
+  "Renewal check-in",
+].map((title, n) =>
+  meeting(
+    `00000000-0000-4000-8000-0000000000${91 + n}`,
+    new Date(Date.now() + (n + 1) * 12 * 3_600_000).toISOString(),
+    title,
+    "booked",
+  ),
+);
+
 /** The Meetings page: the strip's other days, from the same range read. */
 export const MeetingsCalendar: Story = {
   beforeEach: () => {
     installFetchStub({
       "GET /me": meRoute({}),
       "GET /activities": () =>
-        jsonResponse({
-          data: [
-            meeting(
-              "00000000-0000-4000-8000-000000000091",
-              "2026-12-18T09:00:00Z",
-              "Pilot review",
-              "booked",
-            ),
-            meeting(
-              "00000000-0000-4000-8000-000000000092",
-              "2026-12-21T14:30:00Z",
-              "Rollout planning",
-              "booked",
-            ),
-          ],
-          page: { has_more: true },
-        }),
+        jsonResponse({ data: comingMeetings, page: { has_more: true } }),
     });
+  },
+  play: async ({ canvasElement }) => {
+    // browser: layout, the Meetings page shows every meeting, none folded away
+    const canvas = within(canvasElement);
+    const rows = await canvas.findAllByRole("button", {
+      name: /Pilot review|Renewal check-in|Pricing call/,
+    });
+    await expect(rows).toHaveLength(3);
+    const all = canvasElement.querySelectorAll<HTMLElement>(".daily-next-row");
+    await expect(all).toHaveLength(comingMeetings.length);
+    for (const row of all) {
+      await expect(row).toBeVisible();
+      await expect(row.tabIndex).toBe(0);
+    }
   },
   render: () => (
     <div className="daily">

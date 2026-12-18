@@ -27956,6 +27956,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.check.copied": "Kopiert",
   "daily.check.failed": "Markiere den Text und kopiere ihn manuell.",
   "daily.priority.open": "Aufgabe öffnen",
+  "daily.priority.nextAvailable": "Als Nächstes verfügbar",
   "daily.priority.quiet": "Gerade keine Prioritäten.",
   "daily.priority.unassessed_one": "{count} Deal ist noch nicht bewertet.",
   "daily.priority.unassessed_other": "{count} Deals sind noch nicht bewertet.",
