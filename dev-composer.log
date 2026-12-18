@@ -1,0 +1,16 @@
+dev → db=margince api=:18080 fe=:8080 (logs: /Users/josh.ziethen/.local/state/margince/dev/_base/dev.log)
+dev: the stored model binding serves the cold-start read-back (providers bound by config/margince.dev.yaml: gemini )
+dev: gmail capture connector enabled (callback http://localhost:18080/v1/connectors/gmail/callback)
+dev: using config/margince.yaml (+ config/margince.dev.yaml) for the deployment config (ai.capture_payloads off)
+dev: mcp.connector_enabled ON — connect a client at http://localhost:8080/mcp
+  worker   background relay + Surface-B runner + time-scan + Gmail sync
+dev ready
+
+  OPEN     http://localhost:8080
+
+  api      http://localhost:18080  (also proxied at :8080/v1)
+  login    admin@demo.test / demo-password-123  (bootstrap admin — cold start, no other data)
+  demo     make seed-dev  — adds the demo records + rep seats on top
+  logs     make dev-logs  — coloured per process (ROLE=/LEVEL=/ALL=1 to filter)
+           /Users/josh.ziethen/.local/state/margince/dev/_base/dev.log
+  stop     make dev-stop

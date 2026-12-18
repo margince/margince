@@ -1,0 +1,5 @@
+import{j as n}from"./iframe-DVXQIm1g.js";import{E as r}from"./atoms-Cp2L2jMD.js";import"./preload-helper-Dp1pzeXC.js";import"./index-D5luVhy-.js";import"./index-CxXewidS.js";import"./createLucideIcon-su3FvNNW.js";import"./chevron-right-fakIW2HT.js";const S={title:"Design System/EmptyState",component:r,parameters:{layout:"padded"}},e={render:()=>n.jsx(r,{children:"No deals match these filters yet."})},t={render:()=>n.jsx(r,{children:"No deals in this pipeline yet."})};var s,a,o;e.parameters={...e.parameters,docs:{...(s=e.parameters)==null?void 0:s.docs,source:{originalSource:`{
+  render: () => <EmptyState>No deals match these filters yet.</EmptyState>
+}`,...(o=(a=e.parameters)==null?void 0:a.docs)==null?void 0:o.source}}};var m,p,i;t.parameters={...t.parameters,docs:{...(m=t.parameters)==null?void 0:m.docs,source:{originalSource:`{
+  render: () => <EmptyState>No deals in this pipeline yet.</EmptyState>
+}`,...(i=(p=t.parameters)==null?void 0:p.docs)==null?void 0:i.source}}};const x=["Filtered","NothingYet"];export{e as Filtered,t as NothingYet,x as __namedExportsOrder,S as default};

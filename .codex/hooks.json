@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash '/Users/josh.ziethen/Documents/Gradion/margince-poc-v1/.codex/hooks/finish-review.sh'",
+            "timeout": 300,
+            "statusMessage": "End-of-work review: craft gate + review agents"
+          }
+        ]
+      }
+    ]
+  }
+}

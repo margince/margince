@@ -1,0 +1,344 @@
+From 04a8556ec82f62ad7eb936780b049d648944b634 Mon Sep 17 00:00:00 2001
+From: Joschua <254369857+joshbruh-lang@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 00:07:00 +0700
+Subject: [PATCH] fix(contacts): a task's Email button opens the composer even
+ with no connected mailbox
+
+The shell hosts the composer for every reader. A reader with no connected
+mailbox still gets the drawer, which says there is no mailbox and holds
+Send, instead of a mailto: link that hands the words to another client.
+The mailto: stays only where nothing hosts a composer, such as a story.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../src/design-system/contactlink.test.tsx    |  5 ++--
+ frontend/src/design-system/contactlink.tsx    |  8 +++---
+ .../features/contacts/contactpage.drawers.tsx | 12 +--------
+ .../features/contacts/contactpage.test.tsx    | 19 ++++++++------
+ .../src/features/leads/leads.record.test.tsx  |  2 +-
+ .../features/settings/writetohost.stories.tsx | 23 +++++++++-------
+ .../features/settings/writetohost.test.tsx    | 26 +++++++++++--------
+ .../src/features/settings/writetohost.tsx     | 13 +++-------
+ frontend/src/lib/writeto.tsx                  | 22 +++++++---------
+ 9 files changed, 61 insertions(+), 69 deletions(-)
+
+diff --git a/frontend/src/design-system/contactlink.test.tsx b/frontend/src/design-system/contactlink.test.tsx
+index c9d3a270c2..2e3b6fc4d9 100644
+--- a/frontend/src/design-system/contactlink.test.tsx
++++ b/frontend/src/design-system/contactlink.test.tsx
+@@ -99,9 +99,8 @@ describe("ContactLink", () => {
+   });
+ 
+   it("hands the address to the reader's own client where nothing writes from the product", () => {
+-    // No host, or a reader with no connected mailbox: the same case, and the
+-    // `mailto:` is the honest answer to it rather than a press that opens
+-    // nothing.
++    // No host composes here, so the `mailto:` is the honest answer rather
++    // than a press that opens nothing.
+     render(
+       <ContactLink kind="email" value="dana@brandt.example" record={dana} />,
+     );
+diff --git a/frontend/src/design-system/contactlink.tsx b/frontend/src/design-system/contactlink.tsx
+index 34ab054298..3a11f5b6aa 100644
+--- a/frontend/src/design-system/contactlink.tsx
++++ b/frontend/src/design-system/contactlink.tsx
+@@ -27,9 +27,9 @@ import "./contactlink.css";
+ // client and the product never saw the message — the same address, pressed on
+ // a header and on a card, then led to two different places. Which record the
+ // message is filed under is the caller's to say, because the surface showing
+-// the address is the one that knows. The `mailto:` remains for the one case
+-// the composer cannot serve: a reader with no connected mailbox to send from,
+-// whose own client is then the honest answer rather than a refusal.
++// the address is the one that knows. With no connected mailbox the composer
++// still opens and says so itself. The `mailto:` remains only where nothing
++// hosts a composer, such as a story or a surface mounted on its own.
+ //
+ // The decision about whether a string may become an action is `contacturi`'s,
+ // for the reason `webUrl` owns the same decision for web addresses: a value
+@@ -149,7 +149,7 @@ export function ContactLink(props: Contact) {
+     return <span className={textClassName}>{body}</span>;
+   }
+   if (!writeTo) {
+-    // Nothing writes from the product here, so the reader's own client does.
++    // Nothing hosts a composer here, so the reader's own client does.
+     // The address was admitted above, so this carries nothing but it. No
+     // `target="_blank"`, for the reason `CallAction` gives for a `tel:`.
+     return (
+diff --git a/frontend/src/features/contacts/contactpage.drawers.tsx b/frontend/src/features/contacts/contactpage.drawers.tsx
+index a6da2065a1..89a7caadca 100644
+--- a/frontend/src/features/contacts/contactpage.drawers.tsx
++++ b/frontend/src/features/contacts/contactpage.drawers.tsx
+@@ -10,7 +10,6 @@ import {
+   useCallStart,
+ } from "../../lib/callstart";
+ import { intentAbout } from "../../lib/compose.intent";
+-import { useMailboxConnected } from "../../lib/connectors";
+ import { COMPOSE_PARAM, THREAD_PARAM } from "../../lib/contactpage.address";
+ import {
+   transportForActivity,
+@@ -167,10 +166,6 @@ export function runContactMomentAction(
+  * Opening the shell's beside it would bring back the two composers
+  * ContactMailDrawer replaced. The drawer leads with mail when the contact has
+  * an address. An address of some other record still goes to the shell.
+- *
+- * Under the shell's own condition: a reader with no connected mailbox gets no
+- * answer from this page either. The address hands itself to their own mail
+- * client, as it would anywhere else.
+  */
+ export function ContactWriteTo({
+   contactId,
+@@ -182,7 +177,6 @@ export function ContactWriteTo({
+   children: ReactNode;
+ }>) {
+   const shell = useWriteTo();
+-  const connected = useMailboxConnected();
+   const writeTo: WriteTo = (target) => {
+     if (target.entityType === "contact" && target.entityId === contactId) {
+       onWrite(target.draftIntent);
+@@ -190,11 +184,7 @@ export function ContactWriteTo({
+     }
+     shell?.(target);
+   };
+-  return (
+-    <WriteToProvider writeTo={connected ? writeTo : null}>
+-      {children}
+-    </WriteToProvider>
+-  );
++  return <WriteToProvider writeTo={writeTo}>{children}</WriteToProvider>;
+ }
+ 
+ // A call to this contact opens the page's own Log activity drawer, so the page
+diff --git a/frontend/src/features/contacts/contactpage.test.tsx b/frontend/src/features/contacts/contactpage.test.tsx
+index c5cf74d1fc..ffb10cd57f 100644
+--- a/frontend/src/features/contacts/contactpage.test.tsx
++++ b/frontend/src/features/contacts/contactpage.test.tsx
+@@ -294,22 +294,25 @@ describe("a moment action that opens the composer", () => {
+     expect(screen.getAllByRole("dialog").length).toBe(1);
+   });
+ 
+-  it("hands the address to the reader's own client when they have no mailbox to send from", async () => {
+-    // The composer sends from the reader's own connected mailbox. Without one
+-    // it could only refuse, so the address is a `mailto:` — the page's own
+-    // drawer is not offered for it either.
++  it("opens the drawer from the address even with no mailbox to send from", async () => {
++    // The composer says itself that there is no mailbox and holds Send, so
++    // the words are still written here and not in another mail client.
++    const user = userEvent.setup();
+     mount("overview", { ...view, moment: quietMoment }, [mailAllowed], {
+       "GET /connectors": () => jsonResponse({ data: [] }),
+     });
+ 
+     const details = await recordDetails();
+-    const address = await within(details).findByRole("link", {
++    const address = await within(details).findByRole("button", {
+       name: "dana@brandt.example",
+     });
+-    expect(address.getAttribute("href")).toBe("mailto:dana@brandt.example");
++    expect(address.hasAttribute("href")).toBe(false);
++    await user.click(address);
++
++    const dialog = await screen.findByRole("dialog", { name: /New email/ });
+     expect(
+-      within(details).queryByRole("button", { name: "dana@brandt.example" }),
+-    ).toBeNull();
++      await within(dialog).findByText(en["compose.mailboxNotConnected"]),
++    ).toBeTruthy();
+   });
+ });
+ 
+diff --git a/frontend/src/features/leads/leads.record.test.tsx b/frontend/src/features/leads/leads.record.test.tsx
+index 17f73eb135..2a8efaf934 100644
+--- a/frontend/src/features/leads/leads.record.test.tsx
++++ b/frontend/src/features/leads/leads.record.test.tsx
+@@ -881,7 +881,7 @@ describe("LeadScreen — the header's Email verb", () => {
+       data: [{ id: "g1", provider: "gmail", status: "connected", scopes: [] }],
+     });
+     render(<LeadScreen id="l-1" />);
+-    // The address is a button only once the mailbox roster has answered.
++    // The address is a button whenever the shell hosts a composer.
+     const address = await screen.findByRole("button", {
+       name: "jonas@nordwind.example",
+     });
+diff --git a/frontend/src/features/settings/writetohost.stories.tsx b/frontend/src/features/settings/writetohost.stories.tsx
+index 946dfe7398..9fe34b1d0b 100644
+--- a/frontend/src/features/settings/writetohost.stories.tsx
++++ b/frontend/src/features/settings/writetohost.stories.tsx
+@@ -52,20 +52,25 @@ function host(connected: boolean) {
+     </StoryProviders>
+   );
+ }
++async function pressAndOpen({
++  canvasElement,
++}: Readonly<{ canvasElement: HTMLElement }>) {
++  // state: the composer opens only on a press of the address.
++  const button = await within(canvasElement).findByRole("button", {
++    name: "Write to buyer",
++  });
++  await waitFor(() => expect(button).toBeEnabled());
++  await userEvent.click(button);
++  await visibleDialog();
++}
+ export const Connected: Story = {
+   render: () => host(true),
+-  play: async ({ canvasElement }) => {
+-    // state: the composer opens only on a press of the address.
+-    const button = await within(canvasElement).findByRole("button", {
+-      name: "Write to buyer",
+-    });
+-    await waitFor(() => expect(button).toBeEnabled());
+-    await userEvent.click(button);
+-    await visibleDialog();
+-  },
++  play: pressAndOpen,
+ };
++// state: with no mailbox the composer still opens and says so itself.
+ export const NoMailbox: Story = {
+   render: () => host(false),
++  play: pressAndOpen,
+ };
+ export const ConnectedDark: Story = {
+   ...Connected,
+diff --git a/frontend/src/features/settings/writetohost.test.tsx b/frontend/src/features/settings/writetohost.test.tsx
+index f0cec4b61a..1683bb7605 100644
+--- a/frontend/src/features/settings/writetohost.test.tsx
++++ b/frontend/src/features/settings/writetohost.test.tsx
+@@ -76,8 +76,6 @@ describe("WriteToHost", () => {
+     );
+     expect(screen.queryByRole("dialog")).toBeNull();
+ 
+-    // A button once the roster has answered that there is a mailbox to send
+-    // from; until then the address is the reader's own client's.
+     await userEvent.click(
+       await screen.findByRole("button", { name: "dung.ly@newsky.example" }),
+     );
+@@ -94,9 +92,9 @@ describe("WriteToHost", () => {
+     ).toBeTruthy();
+   });
+ 
+-  it("hands the address to the reader's own client when no mailbox is connected", async () => {
+-    // A calendar is a connection and not a mailbox: the composer would have
+-    // nothing to send from, so the address is a `mailto:` and no drawer opens.
++  it("opens the composer even when no mailbox is connected", async () => {
++    // A calendar is a connection and not a mailbox. The composer still opens,
++    // says there is no mailbox to send from and links to Connections.
+     stubRoutes({
+       data: [{ id: "c1", provider: "gcal", status: "connected", scopes: [] }],
+     });
+@@ -108,12 +106,18 @@ describe("WriteToHost", () => {
+       />,
+     );
+ 
+-    const link = await screen.findByRole("link", {
+-      name: "dung.ly@newsky.example",
+-    });
+-    expect(link.getAttribute("href")).toBe("mailto:dung.ly@newsky.example");
+-    expect(screen.queryByRole("button")).toBeNull();
+-    expect(screen.queryByRole("dialog")).toBeNull();
++    await userEvent.click(
++      await screen.findByRole("button", { name: "dung.ly@newsky.example" }),
++    );
++    const dialog = await screen.findByRole("dialog", { name: /New email/ });
++    expect(
++      await within(dialog).findByText(
++        englishCopy["compose.mailboxNotConnected"],
++      ),
++    ).toBeTruthy();
++    expect(
++      screen.queryByRole("link", { name: "dung.ly@newsky.example" }),
++    ).toBeNull();
+   });
+ 
+   it("closes the composer and leaves the address pressable again", async () => {
+diff --git a/frontend/src/features/settings/writetohost.tsx b/frontend/src/features/settings/writetohost.tsx
+index 013e93a86c..d0e0022080 100644
+--- a/frontend/src/features/settings/writetohost.tsx
++++ b/frontend/src/features/settings/writetohost.tsx
+@@ -3,8 +3,6 @@
+ 
+ import { type ReactNode, Suspense, useCallback, useState } from "react";
+ import { lazy } from "../../i18n/lazy";
+-import { useMailboxConnected } from "../../lib/connectors";
+-import { useFirstScreenSettled } from "../../lib/journeymarks";
+ import { WriteToProvider, type WriteToTarget } from "../../lib/writeto";
+ 
+ // Both of the composer's chunks in one load, so the window's does not start
+@@ -20,9 +18,9 @@ const ComposeModal = lazy(async () => ({
+ }));
+ 
+ /**
+- * The shell's composer for an address pressed anywhere under it. It opens the
+- * mail drawer while the reader has a mailbox to send from, and offers nothing
+- * otherwise.
++ * The shell's composer for an address pressed anywhere under it. It opens
++ * even when the reader has no mailbox to send from. The composer then says so
++ * itself, links to Connections and holds Send.
+  */
+ export function WriteToHost({ children }: Readonly<{ children: ReactNode }>) {
+   // The target outlives the close, so the composer can animate out. `seq`
+@@ -31,15 +29,12 @@ export function WriteToHost({ children }: Readonly<{ children: ReactNode }>) {
+     (WriteToTarget & Readonly<{ seq: number }>) | null
+   >(null);
+   const [writing, setWriting] = useState(false);
+-  // No address can be pressed before the first screen draws, so the read
+-  // waits for it instead of competing with Home's day.
+-  const connected = useMailboxConnected(useFirstScreenSettled());
+   const writeTo = useCallback((next: WriteToTarget) => {
+     setTarget((prior) => ({ ...next, seq: (prior?.seq ?? 0) + 1 }));
+     setWriting(true);
+   }, []);
+   return (
+-    <WriteToProvider writeTo={connected ? writeTo : null}>
++    <WriteToProvider writeTo={writeTo}>
+       {children}
+       {target !== null && (
+         // Keyed by the record and the open: text written for one record must
+diff --git a/frontend/src/lib/writeto.tsx b/frontend/src/lib/writeto.tsx
+index b7c87da441..6973bcd6ae 100644
+--- a/frontend/src/lib/writeto.tsx
++++ b/frontend/src/lib/writeto.tsx
+@@ -23,11 +23,9 @@ import type { RelinkKind } from "./recordtargets";
+  * its header verb open the same drawer rather than two.
+  * The host is `WriteToHost` in `features/settings/writetohost.tsx`.
+  *
+- * Only while the reader has a mailbox the product can write from. The composer
+- * sends from the reader's own connected mailbox and can only refuse without
+- * one, so an address is then handed to the reader's own mail client instead:
+- * the message still leaves outside the product, but that is the truth of the
+- * situation rather than a drawer that opens onto a refusal.
++ * Also when the reader has no mailbox the product can send from. The composer
++ * then says so, links to Connections and holds Send, so the words are written
++ * and filed here. A `mailto:` only stands in where nothing hosts a composer.
+  */
+ 
+ /** The record an address belongs to, which a message to it is filed under. */
+@@ -55,11 +53,10 @@ export type WriteTo = (target: WriteToTarget) => void;
+ const WriteToContext = createContext<WriteTo | null>(null);
+ 
+ /**
+- * The way to write to an address from the product, or null when there is none
+- * from here: the reader has no connected mailbox, or nothing hosts a composer
+- * (a story or a test that mounted a surface on its own). A surface answers
+- * null with the reader's own mail client, never with a press that opens
+- * nothing.
++ * The way to write to an address from the product, or null when nothing
++ * hosts a composer (a story or a test that mounted a surface on its own). A
++ * surface answers null with the reader's own mail client, never with a press
++ * that opens nothing.
+  */
+ export function useWriteTo(): WriteTo | null {
+   return useContext(WriteToContext);
+@@ -67,9 +64,8 @@ export function useWriteTo(): WriteTo | null {
+ 
+ /**
+  * A page's own answer to the call, for one that keeps its own composer — or
+- * null, the same "nothing writes from here" the host says. Always a provider
+- * and never the bare children: swapping between the two would remount the
+- * page under it the moment the mailbox roster answers.
++ * null, "nothing writes from here". Always a provider and never the bare
++ * children, so the page under it never remounts.
+  */
+ export function WriteToProvider({
+   writeTo,
+-- 
+2.50.1 (Apple Git-155)
+

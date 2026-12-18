@@ -1,0 +1,1 @@
+.avatar-stack{display:inline-flex;flex:none;white-space:nowrap;align-items:center}.avatar-stack-item{display:block;border-radius:var(--r-full);border:2px solid var(--bgElevated)}.avatar-stack-item+.avatar-stack-item{margin-left:calc(var(--space-2) * -1)}.avatar-stack-more{margin-left:var(--space-2);font-size:var(--fs-meta);color:var(--textMeta)}
