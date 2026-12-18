@@ -3514,8 +3514,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "dealfiles.hidden": "An diesem Deal ausgeblendet",
   "dealfiles.unhidden": "Wieder an diesem Deal sichtbar",
   "deal.stalledBadge": "Stockt",
-  "deal.stalledIdle": "Stockt · {age} still",
-  "deal.overdueBy": "Überfällig seit {age}",
+  "deal.stalledIdle": "Stockt, {age} still",
+  "deal.overdueBy": "{age} überfällig",
   "deal.archived": "Archiviert",
   "deal.singleThreaded": "Nur ein Kontakt",
   "deal.staged": "Vorgemerkt",
@@ -4139,6 +4139,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "table.rowsPerPage": "Zeilen pro Seite",
   "table.perPage": "{count} pro Seite",
   "table.sortedBy": "sortiert nach {column}",
+  "table.newestFirst": "neueste zuerst",
+  "table.oldestFirst": "älteste zuerst",
   "table.compact": "Kompakt",
   "table.filters": "Filter",
   "table.columns": "Spalten",
@@ -4194,12 +4196,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "list.lastActivity": "Letzte Aktivität",
   "list.signal": "Signal",
   "list.signal.neverTouched": "Nie kontaktiert",
-  "list.signal.quiet": "Still seit {age}",
-  "list.signal.touched": "Zuletzt vor {age}",
+  "list.signal.quiet": "{age} still",
+  "list.signal.touched": "Zuletzt {when}",
   "list.signal.touchedJustNow": "Zuletzt gerade eben",
   "list.signal.touchedToday": "Zuletzt heute",
-  "list.signal.replyDue": "Antwort fällig in {age}",
-  "list.signal.replyOverdue": "Antwort überfällig seit {age}",
+  "list.signal.touchedYesterday": "Zuletzt gestern",
+  "list.signal.replyDue": "Antwort fällig {when}",
+  "list.signal.replyOverdue": "Antwort {age} überfällig",
   "list.filterOwnerMe": "Du",
   "list.filterOwnerAll": "Alle Verantwortlichen",
   "list.ownerDeactivated": "{name} (deaktiviert)",
@@ -6541,6 +6544,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
 
   "lead.score": "Score",
   "lead.status": "Status",
+  "lead.assessmentColumn": "Einschätzung",
   "lead.nextTask": "Nächster Schritt",
   "lead.signalSort": "Fälligkeit des nächsten Schritts",
   "lead.openTaskCount_one": "{count} offene Aufgabe",
@@ -6667,10 +6671,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.filterStatusAll": "Alle Status",
   "lead.filterScore": "Score",
   "lead.filterScoreAll": "Beliebiger Score",
-  "lead.bulkSelected": "{count} ausgewählt",
-  "lead.bulkOwner": "Neue Verantwortung",
-  "lead.bulkOwnerPick": "Verantwortung wählen",
-  "lead.bulkAssign": "Zuweisen",
+  "lead.queueOrder": "dringendste zuerst",
   "lead.bulkReturn": "Zuweisung aufheben",
   "lead.reviewArchive": "Archivierung prüfen",
   "lead.confirmArchive": "Disqualifizieren und archivieren",
@@ -6987,7 +6988,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.amountColumn": "Vertragssumme",
   "deals.amountBase": "Etwa {amount}",
   "deals.amountBaseRate": "Umgerechnet zum Kurs vom {day}",
-  "deals.lastSignalNone": "noch kein Signal",
   "deals.lastMailNone": "noch keine E-Mail",
   "deals.stage": "Phase",
   "deals.close": "Erwarteter Abschluss",
@@ -7099,7 +7099,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.winProbability.hint":
     "Leer lassen, um die Abschlusschance der Phase zu verwenden.",
   "deal.winProbability.why": "Warum diese Abschlusschance",
-  "deal.winProbability.reason.stage": "Das ist der Wert, den {stage} vorgibt.",
+  "deal.winProbability.reason.stage": "Das ist der Standardwert für {stage}.",
   "deal.winProbability.reason.closed":
     "Der Deal ist abgeschlossen, daher legt {stage} den Wert fest.",
   "deal.winProbability.reason.you": "Du hast den Wert von Hand gesetzt.",
@@ -7107,7 +7107,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{name} hat den Wert von Hand gesetzt.",
   "deal.winProbability.reason.human": "Der Wert wurde von Hand gesetzt.",
   "deal.winProbability.reason.stageGives":
-    "Für {stage} sind {percent} hinterlegt.",
+    "Der Standardwert für {stage} liegt bei {percent}.",
   "deal.winProbability.reason.margince": "Margince hat diesen Wert gesetzt.",
   "deal.winProbability.reason.marginceRule":
     "Margince kann eine Wahrscheinlichkeit, die niemand von Hand gesetzt hat, senken, wenn der Deal ruht oder E-Mails dagegen sprechen.",
@@ -7119,12 +7119,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.winProbability.reason.stageUnnamed": "die Phase des Deals",
   "deal.winChance.unavailable":
     "Die Grundlage für diesen Wert ist nicht verfügbar.",
-  "deal.winChance.noEvidence":
-    "Keine abgeschlossenen Deals aus dieser Phase sind in die Prognose eingeflossen.",
   "deal.winChance.blended":
-    "Aus dem hinterlegten Wert und diesen Ergebnissen ergeben sich {percent}.",
-  "deal.winChance.atReview": "Prognose bei der letzten Prüfung.",
-  "deal.winChance.typed": "Hinterlegt: {percent} für {stage}.",
+    "Mit diesen Ergebnissen liegt die Schätzung bei {percent}.",
   "deal.winChance.evidence_one":
     "{count} Deal von hier ist abgeschlossen, {percent} gewonnen.",
   "deal.winChance.evidence_other":
@@ -7143,8 +7139,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{signal} erhöht sie (gelernt aus {count} abgeschlossenem Deal).",
   "deal.winChance.effect.raises_other":
     "{signal} erhöht sie (gelernt aus {count} abgeschlossenen Deals).",
-  "deal.winChance.effect.halved":
-    "{signal} halbiert sie, weil noch zu wenige abgeschlossene Deals die echte Wirkung zeigen.",
+  "deal.winChance.effect.reduced":
+    "{signal} senkt die Schätzung auf {percent}.",
   "deal.winChance.result": "Die Gewinnchance beträgt {percent}.",
   "deal.winProbability.band.90_plus": "90 % oder mehr",
   "deal.winProbability.band.60_89": "60 bis 89 %",
@@ -7609,6 +7605,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.bulkStage": "In Phase verschieben",
   "deals.bulkStagePick": "Phase wählen",
   "deals.bulkMove": "Verschieben",
+  "deals.closedNoBulk":
+    "Gewonnene und verlorene Deals sind von Massenänderungen ausgenommen.",
+  "deals.archivedNoBulk":
+    "Archivierte Deals sind von Massenänderungen ausgenommen.",
+  "bulk.archivedNoBulk":
+    "Archivierte Datensätze sind von Massenänderungen ausgenommen.",
+  "lead.closedNoBulk":
+    "Geschlossene Leads sind von Massenänderungen ausgenommen.",
   "bulk.selected_one": "{count} ausgewählt",
   "bulk.selected_other": "{count} ausgewählt",
   "bulk.selectRow": "{name} auswählen",
@@ -7955,7 +7959,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.week.sent_other": "Du hast {count} E-Mails gesendet.",
   "daily.deals.pastOwner":
     "Abschluss für {date} geplant · Bestätigung durch den Vertrieb ausstehend",
-  "daily.deals.estimate": "Phasenschätzung",
   "brief.week.met_one": "Du hast {count} Termin abgehalten.",
   "brief.week.met_other": "Du hast {count} Termine abgehalten.",
   "brief.week.carryPromises_one": "{count} Zusage übertragen.",
@@ -26847,9 +26850,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.done.pick": "Änderungen an {name} rückgängig machen",
   "brief.done.noReason": "Grund nicht verfügbar",
   "brief.done.markedLost": "Als verloren markiert",
+  "brief.done.markedLostInline": "als verloren markiert",
   "brief.done.customerWrote": "Der Kunde schrieb:",
-  "brief.done.small_one": "{count} kleine Änderung",
-  "brief.done.small_other": "{count} kleine Änderungen",
+  "brief.done.moreClosures_one":
+    "{count} weiteren als verloren markierten Deal zeigen",
+  "brief.done.moreClosures_other":
+    "{count} weitere als verloren markierte Deals zeigen",
+  "brief.done.moreDeals_one": "{count} weitere Änderung an einem Deal zeigen",
+  "brief.done.moreDeals_other": "{count} weitere Änderungen an Deals zeigen",
   "changes.bulk.undone_one": "Auf {count} Deal rückgängig gemacht.",
   "changes.bulk.undone_other": "Auf {count} Deals rückgängig gemacht.",
   "changes.bulk.partly_one": "{count} Deal wurde teilweise rückgängig gemacht.",
@@ -27495,8 +27503,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.colleague.owner": "Deal von {name}",
   "home.colleague.ownerUnnamed": "Deal eines Teammitglieds",
   "home.colleague.unowned": "Noch ohne Verantwortliche",
-  "home.held.noChannel": "Kein erlaubter Kanal für {name}",
-  "home.held.noChannelAnon": "Kein erlaubter Kanal",
   "home.held.consentUnread": "Die Erlaubnis konnte nicht geprüft werden",
   "home.held.noConsent": "Keine Einwilligung hinterlegt",
   "home.action.call": "{name} anrufen",
@@ -27952,13 +27958,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{name}, gibt es Neuigkeiten zu „{task}“ bei {deal}? Was ist der nächste Schritt?",
   "daily.check.question":
     "{name}, wie steht es um {deal}? Was ist der nächste Schritt?",
-  "daily.check.private": "Intern klären",
   "daily.check.with": "Mit {name} klären",
   "daily.check.copy": "Für interne Rückfrage kopieren",
   "daily.check.both": "Beide Rückfragen kopieren",
   "daily.check.copied": "Kopiert",
   "daily.check.failed": "Markiere den Text und kopiere ihn manuell.",
   "daily.priority.open": "Aufgabe öffnen",
+  "daily.priority.nextAvailable": "Als Nächstes verfügbar",
   "daily.priority.quiet": "Gerade keine Prioritäten.",
   "daily.priority.unassessed_one": "{count} Deal ist noch nicht bewertet.",
   "daily.priority.unassessed_other": "{count} Deals sind noch nicht bewertet.",
@@ -28019,6 +28025,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.leads.missingCount_other": "Ohne Einschätzung: {count}",
   "daily.leads.outsideCount_one": "Kein Vertrieb: {count}",
   "daily.leads.outsideCount_other": "Kein Vertrieb: {count}",
+  "daily.leads.revisit": "Erneut ansehen",
+  "daily.leads.lastActivity": "Letzte Aktivität {year}",
+  "daily.leads.dormantCheck": "Inaktiv · Kontaktdaten prüfen",
+  "daily.leads.shared": "Gemeinsame E-Mail · {date}",
+  "daily.leads.recipient":
+    "Die E-Mail ging an diesen Lead. Eine spätere Antwort ist nicht erfasst.",
   "daily.leads.unassessed": "Keine Einschätzung gespeichert",
   "daily.leads.score": "Lead-Score",
   "daily.leads.seeAll": "Alle Leads",

@@ -541,7 +541,7 @@ describe("CompaniesScreen — list dials reach the server (P-14)", () => {
 
     const values = await openFilterValues(user, "Company size");
     await user.click(
-      within(values).getByRole("radio", { name: "51–200 employees" }),
+      within(values).getByRole("radio", { name: "51-200 employees" }),
     );
 
     // The wire's own parameter name and the band as written. A dial that sent
@@ -626,7 +626,7 @@ describe("CompaniesScreen — rich create (P-15)", () => {
     await pickOption(
       user,
       screen.getByLabelText(englishCopy["co.aside.size"]),
-      "11–50 employees",
+      "11-50 employees",
     );
     await user.click(screen.getByText("Add domain"));
     await user.type(screen.getByLabelText("Domain *"), "otto.example");
@@ -655,6 +655,9 @@ describe("CompaniesScreen — archived marking (P-3)", () => {
       expect(screen.getByText("Brandt Automotive GmbH")).toBeTruthy(),
     );
     expect(screen.getByText("Archived")).toBeTruthy();
+    expect(
+      screen.getByText("Brandt Automotive GmbH").closest("tr"),
+    ).toHaveAccessibleDescription(englishCopy["bulk.archivedNoBulk"]);
   });
 });
 

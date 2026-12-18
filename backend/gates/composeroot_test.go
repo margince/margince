@@ -389,10 +389,10 @@ const (
 	// Raised by 3 for the shared lead review reader on HTTP and agent surfaces.
 	// Raised by 1 so the Home day-version fold carries the access counter.
 	// Raised by 227 for the Home certification case, the reviewer's "Not right" read, the Deal Room source name and the review's priced output.
-	// Raised by 32 for the Home case's judged run and output room, and the "Not right" match on a held transaction.
-	// Raised by 7 so the Home case refuses output room under the floor production admits.
 	// Raised by 6 for the held-conversation answers on the task seam and the question's close in the thread-audience decision.
 	// Raised by 192 for the data task that merges a booked meeting's calendar copies and the fold seam that serves it.
+	// Raised by 32 for the Home case's judged run and output room, and the "Not right" match on a held transaction.
+	// Raised by 7 so the Home case refuses output room under the floor production admits.
 	composeRootProductionLines = 239_493
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
@@ -548,9 +548,10 @@ const (
 	// Raised by 74 for the replay, cap and unreadable-record cases of the handover list.
 	// Raised by 10 for reuse and rejection of saved Home reads.
 	// Raised by 260 for the Home certification case, its answer keys and the Home review's cost budget.
+	// Raised by 6 for the census line that leaves a retired task source to its own repair test.
 	// Raised by 94 for the Home case's judged run and output room, and the failed-read case of the "Not right" match.
 	// Raised by 3 for the Home case refused under the output floor.
-	composeRootTestLines = 377_399
+	composeRootTestLines = 377_405
 )
 
 // A read under these floors stopped early or read the wrong place, and would

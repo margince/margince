@@ -13,6 +13,8 @@ import (
 	"slices"
 	"time"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/kernel/deadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
@@ -50,6 +52,20 @@ type HomeEvidence struct {
 	Stored       bool
 	Newest       time.Time
 	PauseEndsAt  *time.Time
+}
+
+// DescribeForecast keeps the label and the sentence on the owner's day.
+// A held deal still shows its date but makes no request to change it.
+func (facts *HomeEvidence) DescribeForecast(row *crmcontracts.HomeDealRow, d deals.HomeDeal, now time.Time, ownerZone *time.Location, held bool) {
+	if d.ForecastClose == nil {
+		return
+	}
+	past := d.PastForecast(now, ownerZone)
+	row.ExpectedCloseDate = deals.WireDate(d.ForecastClose)
+	row.ExpectedClosePast = &past
+	if past && !held {
+		facts.PastForecast = d.ForecastClose
+	}
 }
 
 // HomeContext applies the visibility and pause of the deal before describing

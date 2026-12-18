@@ -184,7 +184,7 @@ Two fields describe a company, and many users mix them up.
 
 **Relationship types**: what the company *is* to you. Many at once: **customer, partner, supplier, investor, portfolio company, competitor, other.** A customer and a partner show as marks under the company's name; see [Partners and commission](partners.md). An extension your admin turned on can add types of its own, such as **Reseller**. They show beside the others in the **Relationship type** column and the **Relationship type** filter, and you cannot change them in **Details**. The extension sets them.
 
-So a company can be a customer *and* a supplier. It cannot be both a prospect and a customer, because that is one question with one answer. Size bands are: 1-10, 11-50, 51-200, 201-500, 501-1000, 1001-5000, 5000+. The website address comes from the main domain; you do not type it.
+So a company can be a customer *and* a supplier. It cannot be both a prospect and a customer, because that is one question with one answer. Size bands are: 1-10, 11-50, 51-200, 201-500, 501-1,000, 1,001-5,000, 5,000+. The website address comes from the main domain; you do not type it.
 
 A company may have a parent company, and that parent may have a parent of its own. No company is its own parent, and none can sit under a company below it. On a parent's **Profile** tab, **Roll-up** adds in the companies under it that you can read. **Companies included** counts them with the parent. One company in your Margince is marked as the **anchor**: your own company, the one Margince knows things about for you.
 
@@ -227,13 +227,13 @@ Yes, for a contact, company or deal. Open the record with **Show archived**, fin
 
 Right after you archive a contact, the message that says so has **Undo** too, which brings the contact back and opens it. Its email addresses, phone numbers, links, list members and tags come back too, where they still can. A list or tag archived since stays archived, and the record does not go back on it. Anything that could not come back is named in the history, and **Restore deal** says how many items stayed behind. Undo is refused when the record was archived again since, merged into another record, or erased. It is also refused when another record now holds its email address or domain.
 
-Margince archives some records on its own, such as emails it judged to be of no use. Those show under **Done for you** on Home, with the other work Margince did for you. A contact, company or deal there has its own **Undo**.
+Margince archives some records on its own, such as emails it judged to be of no use. Those show in **Change history** in the Worklist, with the other work Margince did for you. A contact, company or deal there has its own **Undo**.
 
  You cannot bring back an archived email or meeting yet. You cannot bring back a project from the app; create it again, or ask an admin. An archived record takes no edits or merges. Tags, pipelines and teams do have a **Restore**; for a team, an Admin turns on **Show archived teams** first. You can open a disqualified lead again with **Reopen**.
 Also called: unarchive, undelete, bring back a record.
 
 ### Can I undo a record Margince created?
-Yes. **Done for you** on Home groups what Margince created on its own, in its small-changes card. For example, "Created contact" holds the contacts it found in your mail. Open the line to see every record, and press **Undo** on one to archive it. The same **Undo** is on the "Created" entry in the record's history.
+Yes. **Change history** in the Worklist groups what Margince created on its own. For example, "Created contact" holds the contacts it found in your mail. Open the line to see every record, and press **Undo** on one to archive it. The same **Undo** is on the "Created" entry in the record's history.
 
 Undo is refused once a colleague has changed the record, so their work is never archived with it. A lead cannot be undone this way; disqualify it instead.
 Also called: remove an imported contact, take back an automatic record.

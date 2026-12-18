@@ -249,6 +249,39 @@ describe("a phone row", () => {
     expect(loading?.querySelectorAll(".lt-bone")).toHaveLength(2);
   });
 
+  it("keeps the box's place before a ticking list's name while the first page loads", () => {
+    stubWindowWidth(FOLD_MAX_WIDTH);
+    const selection = {
+      selected: new Set<string>(),
+      onChange: () => undefined,
+      label: (row: Deal) => `Select ${row.name}`,
+      bar: null,
+    };
+    const list = (rows: Deal[]) => (
+      <ListTable
+        rows={rows}
+        pending={rows.length === 0}
+        columns={dealColumns}
+        rowKey={(row) => row.id}
+        unit="deals"
+        selection={selection}
+      />
+    );
+    const { rerender } = render(list([]));
+    const placeholder = document.querySelector("tr.lt-loading > td");
+    expect(
+      placeholder?.querySelector(
+        ".lt-identity-row > .lt-select-slot + .lt-bone",
+      ),
+    ).toBeInTheDocument();
+
+    rerender(list([deal]));
+    const [identity] = cellsOf(deal.name);
+    expect(
+      identity?.querySelector(".lt-identity-row > .lt-select"),
+    ).toBeInTheDocument();
+  });
+
   it("is a desktop row above the fold, every column in its place with its label", () => {
     stubWindowWidth(FOLD_MAX_WIDTH + 1);
     deals([deal]);

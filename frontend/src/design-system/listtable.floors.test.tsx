@@ -13,6 +13,7 @@ import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n";
 import { stubFontSet } from "./fontsloaded-testing";
+import { MIN_COLUMN_WIDTH } from "./listheader";
 import {
   AbsentCell,
   CellAside,
@@ -68,7 +69,11 @@ function dragValueTo(container: HTMLElement, width: number) {
   fireEvent.pointerUp(grip, { pointerId: 1 });
 }
 
-function table(rows: Row[], shown: readonly ListColumn<Row>[] = columns) {
+function table(
+  rows: Row[],
+  shown: readonly ListColumn<Row>[] = columns,
+  widthsKey?: string,
+) {
   return (
     <StrictMode>
       <LocaleProvider initial="en">
@@ -78,6 +83,7 @@ function table(rows: Row[], shown: readonly ListColumn<Row>[] = columns) {
           columns={shown}
           rowKey={(row) => row.id}
           unit="rows"
+          widthsKey={widthsKey}
         />
       </LocaleProvider>
     </StrictMode>
@@ -113,6 +119,26 @@ describe("a numeric column's floor", () => {
     expect(
       Number.parseFloat(widthOfColumn(container, 1) ?? ""),
     ).toBeGreaterThan(INK);
+  });
+
+  // A figure read before the web font lands is read in the fallback face.
+  it("lets go of a figure's width once a late font draws it narrower", async () => {
+    const { land } = stubFontSet();
+    let ink = 2 * INK;
+    laidOutText(() => ink);
+    const { container } = render(table(testRows(3)));
+    await waitFor(() =>
+      expect(
+        Number.parseFloat(widthOfColumn(container, 1) ?? ""),
+      ).toBeGreaterThan(2 * INK),
+    );
+
+    ink = INK;
+    act(land);
+
+    const width = Number.parseFloat(widthOfColumn(container, 1) ?? "");
+    expect(width).toBeGreaterThan(INK);
+    expect(width).toBeLessThan(2 * INK);
   });
 
   it("lets a drag go under a figure that is no longer on screen", async () => {
@@ -171,8 +197,11 @@ describe("a numeric column's floor", () => {
       cell: (row) => row.name,
     };
     const { container } = render(table(testRows(3), [name, glossed]));
-    // "€9,000" inks 60px, under the 110px default; the gloss would ink 220px.
-    await waitFor(() => expect(widthOfColumn(container, 1)).toBe("110px"));
+    // "€9,000" inks 63px, so the column is drawn at its narrowest; the gloss
+    // would ink 220px.
+    await waitFor(() =>
+      expect(widthOfColumn(container, 1)).toBe(`${MIN_COLUMN_WIDTH}px`),
+    );
   });
 
   describe("with an aside before its figure", () => {
@@ -248,7 +277,9 @@ describe("a numeric column's floor", () => {
       cell: (row) => row.name,
     };
     const { container } = render(table(testRows(3), [name, marked]));
-    await waitFor(() => expect(widthOfColumn(container, 1)).toBe("110px"));
+    await waitFor(() =>
+      expect(widthOfColumn(container, 1)).toBe(`${MIN_COLUMN_WIDTH}px`),
+    );
   });
 });
 
@@ -286,6 +317,77 @@ describe("a fitted column's width", () => {
 
     // The signal's 140px least width, far under the long value's.
     await waitFor(() => expect(widthOfColumn(container, 1)).toBe("140px"));
+  });
+
+  it("keeps its width while the next page loads", async () => {
+    laidOutText((text) => text.length * PER_CHARACTER);
+    const shown = signalled("Reply owed for nine days");
+    const { container, rerender } = render(table(testRows(3), shown));
+    await waitFor(() =>
+      expect(
+        Number.parseFloat(widthOfColumn(container, 1) ?? ""),
+      ).toBeGreaterThan(200),
+    );
+    const loaded = widthOfColumn(container, 1);
+
+    rerender(table([], shown));
+    // The mutation observer reads the placeholder rows as a microtask.
+    await Promise.resolve();
+
+    expect(container.querySelector("tr.lt-loading")).not.toBeNull();
+    expect(widthOfColumn(container, 1)).toBe(loaded);
+  });
+
+  // A bone has no ink, and read as a value it would hold the column at 140px.
+  it("takes its kind's first width while no rows have been read", () => {
+    laidOutText((text) => text.length * PER_CHARACTER);
+    const { container } = render(table([], signalled("Won")));
+    expect(widthOfColumn(container, 1)).toBe("280px");
+  });
+});
+
+describe("a list opened again", () => {
+  it("loads into the widths its rows gave the last time", async () => {
+    laidOutText();
+    const { container, unmount } = render(
+      table(testRows(3), columns, "floors-reopened"),
+    );
+    await waitFor(() =>
+      expect(
+        Number.parseFloat(widthOfColumn(container, 1) ?? ""),
+      ).toBeGreaterThan(INK),
+    );
+    const loaded = Array.from(container.querySelectorAll("col"), (col) =>
+      col.style.getPropertyValue("width"),
+    );
+    unmount();
+
+    const again = render(table([], columns, "floors-reopened"));
+
+    expect(again.container.querySelector("tr.lt-loading")).not.toBeNull();
+    expect(
+      Array.from(again.container.querySelectorAll("col"), (col) =>
+        col.style.getPropertyValue("width"),
+      ),
+    ).toEqual(loaded);
+  });
+
+  it("leaves another list's widths alone", async () => {
+    laidOutText();
+    const { container, unmount } = render(
+      table(testRows(3), columns, "floors-measured"),
+    );
+    await waitFor(() =>
+      expect(
+        Number.parseFloat(widthOfColumn(container, 1) ?? ""),
+      ).toBeGreaterThan(INK),
+    );
+    unmount();
+
+    const other = render(table([], columns, "floors-never-loaded"));
+
+    // The numeric column's 110px default: no figure has been read for this list.
+    expect(widthOfColumn(other.container, 1)).toBe("110px");
   });
 });
 

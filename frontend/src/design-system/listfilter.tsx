@@ -327,8 +327,8 @@ function MenuSegment({
   );
 }
 
-// A short line may break the value only at its spaces: "1001–5000" would
-// otherwise break at its dash and read as two figures.
+// A short line may break the value only at its spaces: "1,001-5,000" would
+// otherwise break at its hyphen and read as two figures.
 function WholeWords({ text }: Readonly<{ text: string }>) {
   let offset = 0;
   return text.split(" ").map((word, index) => {

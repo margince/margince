@@ -71,7 +71,7 @@ describe("DealCard close date", () => {
         <DealCard deal={deal} href="#/deals/d1" zone="UTC" />
       </LocaleProvider>,
     );
-    expect(screen.getByText("Overdue 5d")).toBeInTheDocument();
+    expect(screen.getByText("Overdue 5 days")).toBeInTheDocument();
     expect(screen.queryByText(/^closes /)).not.toBeInTheDocument();
   });
 
@@ -221,7 +221,8 @@ describe("deal ages agree with the server calendar", () => {
         <DealCard deal={deal} href="#/deals/d1" zone={zone} />
       </LocaleProvider>,
     );
-    expect(screen.getByText(`Stalled · ${days}d idle`)).toBeInTheDocument();
+    const idle = days === 1 ? "1 day" : `${days} days`;
+    expect(screen.getByText(`Stalled, idle ${idle}`)).toBeInTheDocument();
     if (days > 0) {
       expect(screen.getByText(`${days} d ago`)).toBeInTheDocument();
     } else {

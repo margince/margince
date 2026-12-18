@@ -15,7 +15,7 @@ import {
   EMAIL_TYPE_LABEL,
   PHONE_TYPE_LABEL,
 } from "../../format/contactchannels";
-import { primaryPhone } from "../../format/contacturi";
+import { groupedPhone, primaryPhone } from "../../format/contacturi";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { messengerOf } from "../../lib/callmessengers";
@@ -127,7 +127,7 @@ function handleOf(identity: ChannelIdentity): string | undefined {
   if (identity.username) return `@${identity.username}`;
   if (identity.account_scope) return undefined;
   if (identity.provider === "whatsapp" && /^\d+$/.test(identity.customer_id)) {
-    return `+${identity.customer_id}`;
+    return groupedPhone(`+${identity.customer_id}`);
   }
   return identity.customer_id;
 }

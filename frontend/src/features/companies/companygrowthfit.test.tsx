@@ -532,7 +532,7 @@ describe("what the fit is judged on", () => {
   it("shows the company's size band as its employees when no fact says it", async () => {
     await showFor({ ...company, industry: null, size_band: "51-200" }, [], []);
 
-    expect(screen.getByText(/51–200 employees/)).toBeTruthy();
+    expect(screen.getByText(/51-200 employees/)).toBeTruthy();
     expect(screen.getAllByText("Missing")).toHaveLength(4);
     expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
   });
@@ -554,7 +554,7 @@ describe("what the fit is judged on", () => {
       ],
     );
 
-    expect(screen.getByText(/11–50 employees/)).toBeTruthy();
+    expect(screen.getByText(/11-50 employees/)).toBeTruthy();
     expect(screen.queryByText(/201-500/)).toBeNull();
   });
 

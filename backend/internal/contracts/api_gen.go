@@ -58384,7 +58384,10 @@ type HomeDealRow struct {
 
 	// ExpectedCloseDate Confirmed forecast only. A task deadline is separate.
 	ExpectedCloseDate *openapi_types.Date `json:"expected_close_date,omitempty"`
-	Id                openapi_types.UUID  `json:"id"`
+
+	// ExpectedClosePast Whether the confirmed close day has passed for the deal owner. Omitted without a visible confirmed date.
+	ExpectedClosePast *bool              `json:"expected_close_past,omitempty"`
+	Id                openapi_types.UUID `json:"id"`
 
 	// MailCoveragePartial True when mail capture of this deal is partial, which is never read as silence of the buyer.
 	MailCoveragePartial bool `json:"mail_coverage_partial"`
@@ -58643,8 +58646,7 @@ type HomeDecision struct {
 // HomeDecisionAction defines model for HomeDecision.Action.
 type HomeDecisionAction string
 
-// HomeDone What Margince did for the reader: the changes to the reader's own deals first, every
-// other change as one count.
+// HomeDone What Margince changed on open deals and the other deal receipts in the reader's history.
 type HomeDone struct {
 	// AsOf The instant this answer was read.
 	AsOf time.Time `json:"as_of"`
@@ -58660,6 +58662,9 @@ type HomeDone struct {
 
 	// Maintenance The changes in the window that are not on a deal entry above, as one number.
 	Maintenance HomeDoneMaintenance `json:"maintenance"`
+
+	// OtherDealChanges Deal receipts outside the open bundles. The maintenance count includes these for older clients.
+	OtherDealChanges *[]Receipt `json:"other_deal_changes,omitempty"`
 
 	// Since Where the window of completed changes starts: the reader's last brief, or the last day.
 	Since time.Time `json:"since"`
@@ -58819,6 +58824,9 @@ type HomeLeads struct {
 	// Folded The leads with no action due today. Absent when there are none.
 	Folded *HomeLeadsFolded `json:"folded,omitempty"`
 
+	// Prospects Optional leads to revisit on a quiet day. Already counted in folded or dormant_count, never due work.
+	Prospects *[]HomeQuietLead `json:"prospects,omitempty"`
+
 	// Rows Leads waiting for a first reply by time left, then leads with an attempt or an answer due now, then by score.
 	Rows []HomeLeadRow `json:"rows"`
 
@@ -58870,6 +58878,8 @@ type HomeMilestoneRecordType string
 
 // HomeQuietLead defines model for HomeQuietLead.
 type HomeQuietLead struct {
+	// ActivityYear Year of the last recorded activity in the reader’s time zone.
+	ActivityYear     *int    `json:"activity_year,omitempty"`
 	AssessmentReason *string `json:"assessment_reason,omitempty"`
 
 	// AssessmentStatus Current evidence about this open lead. Its workflow stage is independent.
@@ -58884,6 +58894,15 @@ type HomeQuietLead struct {
 	// Preview Eligible for the quiet lead preview based on recent sales evidence.
 	Preview *bool `json:"preview,omitempty"`
 	Score   int   `json:"score"`
+
+	// SharedEmailAt A recent human email addressed to this lead by someone else. Context only, never a reply.
+	SharedEmailAt *time.Time `json:"shared_email_at,omitempty"`
+
+	// SharedEmailPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
+	SharedEmailPrecision *OccurredPrecision `json:"shared_email_precision,omitempty"`
+
+	// Title Recorded job title for a prospect.
+	Title *string `json:"title,omitempty"`
 }
 
 // HomeRepairCounts defines model for HomeRepairCounts.

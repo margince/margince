@@ -31,10 +31,10 @@ const MISSED_STEP: RowSignal = {
 
 const EVERY_KIND: readonly [string, RowSignal][] = [
   ["Touched", { kind: "touched", age: { unit: "day", count: 3 } }],
+  ["Touched yesterday", { kind: "touched", age: { unit: "day", count: 1 } }],
   ["Quiet", { kind: "quiet", days: 64 }],
   ["Never touched", { kind: "neverTouched" }],
   ["Stalled", { kind: "stalled", days: 24 }],
-  ["Nothing yet", { kind: "untouched" }],
   [
     "Reply due",
     { kind: "replyDue", within: { unit: "hour", count: 6 }, soon: false },

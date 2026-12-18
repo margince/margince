@@ -213,7 +213,7 @@ export function useLeadCompanyFactsSection(
     rows.push({
       key: "company_size",
       term: t("lead.companySize"),
-      value: formatSizeBand(t, facts.size_band),
+      value: formatSizeBand(t, facts.size_band, locale),
     });
   }
   if (rows.length === 0) {

@@ -338,8 +338,7 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 	return seen, nil
 }
 
-// labelInReason names the label a reason spelled, so the corrected reply knows
-// which word to replace.
+// labelInReason names the label a reason spelled, so the reply knows what to replace.
 func labelInReason(kind, ref string) error {
 	return fmt.Errorf("keep %s labels out of the reason: it names %s; name the contact, company or matter instead", kind, ref)
 }

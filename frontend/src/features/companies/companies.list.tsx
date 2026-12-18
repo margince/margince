@@ -31,6 +31,7 @@ import {
   EmptyCreateLink,
   mineEmptyLine,
   ownerColumnUnlessOneOwner,
+  recordListOrder,
   standardViews,
 } from "../../components/recordlist";
 import { Button } from "../../design-system/atoms";
@@ -197,10 +198,7 @@ export function CompaniesScreen({
     : [];
   // Beside the owner dial rather than in `chips`, because of the option labels.
   // A `chips` entry runs every label through `t()`, so its options must be
-  // message keys. A size band is a numeral range that reads the same in
-  // English, German and Vietnamese. Seven keys whose three translations all
-  // coincide would be noise standing in for meaning. The dial's own name still
-  // needs translating, which is what `t()` is doing here.
+  // message keys, and a size band's label is its figures grouped the reader's way.
   const sizeChip: readonly ListChip[] = [
     {
       key: "size_band",
@@ -208,7 +206,7 @@ export function CompaniesScreen({
       allLabel: t("company.filterSizeBandAll"),
       options: SIZE_BAND_OPTIONS.map((value) => ({
         value,
-        label: formatSizeBand(t, value),
+        label: formatSizeBand(t, value, locale),
       })),
     },
     {
@@ -226,6 +224,7 @@ export function CompaniesScreen({
         title={pageName}
         state={state}
         unit="unit.companies"
+        order={recordListOrder(t)}
         emptyLine={mineEmptyLine({
           t,
           state,

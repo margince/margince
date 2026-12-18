@@ -74,6 +74,9 @@ func (e *Eraser) ReleaseRestriction(ctx context.Context, activityID ids.UUID, re
 		if err := e.purgeContentDerivedFrom(ctx, tx, activityID, aControllerDecided); err != nil {
 			return err
 		}
+		if err := e.withdrawFromGraph(ctx, tx, activityID); err != nil {
+			return err
+		}
 		auditID, err := storekit.AuditWithEvidence(ctx, tx, actionRelease, "activity", activityID, nil, nil, map[string]any{
 			evidenceKeyCause: causeControllerRelease, evidenceKeyClass: class,
 			evidenceKeyReason: decision.reason, "decided_by_name": decision.name,

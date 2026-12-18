@@ -6,10 +6,9 @@ import type { components } from "../api/schema";
 import { Button, OverflowMenu } from "../design-system/atoms";
 import { useRowSelection } from "../design-system/listselection";
 import type { ListSelection } from "../design-system/listtable";
-import { Select } from "../design-system/select";
+import { PickVerb, SelectionCount } from "../design-system/selectionbar";
 import { stable } from "../format/collate";
-import { formatNumber } from "../format/format";
-import { useLocale, usePlural, useT } from "../i18n";
+import { useT } from "../i18n";
 import type { RequiredGrant } from "../lib/capability";
 import { useActionRefusal, useSeatRefusal } from "../lib/writerefusal";
 import { useRecordOwnerOptions } from "./assigneepicker";
@@ -68,8 +67,6 @@ export function BulkVerbs({
   children?: (reasonId: string | undefined) => ReactNode;
 }>) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
   const [ownerId, setOwnerId] = useState("");
   const [request, setRequest] = useState<BulkChangeRequest | null>(null);
   const { options: ownerOptions, roster } = useRecordOwnerOptions();
@@ -116,30 +113,24 @@ export function BulkVerbs({
   const idle = !busy && rows.length > 0;
   return (
     <>
-      <span className="t-caption">
-        {plural("bulk.selected", rows.length, {
-          count: formatNumber(rows.length, locale),
-        })}
-      </span>
-      <Select
-        aria-label={t("bulk.owner")}
-        value={ownerId}
-        placeholder={t("bulk.ownerPick")}
-        disabled={busy || refused.update !== undefined}
-        onChange={setOwnerId}
-        // The caveat and any refusal sit last in the row (below), so the
-        // picker names them.
-        aria-describedby={ownerDescribedBy}
-        options={ownerOptions}
-      />
-      <Button
-        variant="primary"
-        disabled={!idle || ownerId === ""}
+      <SelectionCount count={rows.length} />
+      <PickVerb
+        pick={{
+          "aria-label": t("bulk.owner"),
+          value: ownerId,
+          placeholder: t("bulk.ownerPick"),
+          disabled: busy || refused.update !== undefined,
+          onChange: setOwnerId,
+          // The caveat and any refusal sit last in the row (below), so the
+          // picker names them.
+          "aria-describedby": ownerDescribedBy,
+          options: ownerOptions,
+        }}
+        verb={t("bulk.assign")}
+        disabled={!idle}
         reasonId={refusedId("update")}
-        onClick={() => open("reassign_owner")}
-      >
-        {t("bulk.assign")}
-      </Button>
+        onPress={() => open("reassign_owner")}
+      />
       {children?.(refusedId("children"))}
       {/* The rest of the verbs wait behind More, so the bar keeps the one row
           the toolbar it stands in had. */}
@@ -274,6 +265,7 @@ export function useBulkSelection<Row extends BulkSelectable>({
     // An archived row takes neither verb: it has no owner to move and is
     // already archived.
     selectable: (row) => row.archived_at == null,
+    unselectableReason: () => t("bulk.archivedNoBulk"),
     onChange: chosen.onChange,
     label: (row) => t("bulk.selectRow", { name: labelOf(row) }),
     bar: (

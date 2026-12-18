@@ -38,8 +38,8 @@ func TestLeadScoreOverrideIsSticky(t *testing.T) {
 	// A working lead: decision-maker title (+15) from a high-intent origin
 	// (+8) → machine fit is 23. Seeded at score 0 so a resumed recompute
 	// demonstrably rebuilds it.
-	leadID := e.SeedID(t, `INSERT INTO lead (id, full_name, title, status, source, origin, score, captured_by)
-	                     VALUES ($1, 'Vera VP', 'VP Sales', 'contacted', 'inbound', 'website', 0, 'human:x')`)
+	leadID := e.SeedID(t, `INSERT INTO lead (id, full_name, email, title, status, source, origin, score, captured_by)
+	                     VALUES ($1, 'Vera VP', 'vera@buyer.example', 'VP Sales', 'contacted', 'inbound', 'website', 0, 'human:x')`)
 
 	// (1) A human score with no reason is rejected (AC-S1).
 	if _, err := store.UpdateLead(ctx, leadIDOf(leadID), contacts.UpdateLeadInput{Score: new(90)}); err == nil {
@@ -107,8 +107,10 @@ func logInboundReply(t *testing.T, ctx context.Context, activityStore *activitie
 	occurred := time.Now().UTC().Add(-1 * time.Minute)
 	reply, _, err := activityStore.LogActivity(ctx, activities.LogActivityInput{
 		Kind: "email", Subject: &subject, Direction: &direction, OccurredAt: &occurred,
-		Links:  []activities.ActivityLinkInput{{EntityType: "lead", EntityID: leadID}},
-		Source: "manual",
+		// A reply scores only when its sender is the lead.
+		CounterpartyEmail: "vera@buyer.example",
+		Links:             []activities.ActivityLinkInput{{EntityType: "lead", EntityID: leadID}},
+		Source:            "manual",
 	})
 	if err != nil {
 		t.Fatalf("logging the lead-linked reply: %v", err)

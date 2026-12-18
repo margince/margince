@@ -328,7 +328,7 @@ it("offers no customer draft for a recommendation to check a deal", async () => 
     </ChannelReplyHost>,
   );
   await user.click(
-    await screen.findByRole("button", { name: en["daily.check.private"] }),
+    await screen.findByRole("button", { name: en["task.next.reviewDeal"] }),
   );
   const drawer = await screen.findByRole("dialog");
   expect(

@@ -33,6 +33,10 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	if err != nil || len(portfolio) == 0 {
 		return nil, err
 	}
+	zones, err := dealstatus.HomeDealZones(ctx, tx, portfolio)
+	if err != nil {
+		return nil, err
+	}
 	keys := make([]ids.UUID, 0, len(portfolio))
 	var owners []ids.UserID
 	for _, d := range portfolio {
@@ -80,7 +84,7 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		if d.CompanyID != nil {
 			in.Subjects.Companies = append(in.Subjects.Companies, *d.CompanyID)
 		}
-		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, team, openTasks, record)
+		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, team, openTasks, record, zones.For(d.OwnerID))
 		nameDealOwner(&fact, d, names)
 		addLaterMeeting(in, &fact, touches[d.ID].Activities, meetings, record)
 		note := DismissedNote(notRight[d.ID])
@@ -216,13 +220,13 @@ func nameDealOwner(f *homereview.Fact, d deals.HomeDeal, names map[ids.UUID]stri
 	}
 }
 
-func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]filing, team teamMail, openTasks map[string]bool, record *time.Location) homereview.Fact {
+func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]filing, team teamMail, openTasks map[string]bool, record, ownerZone *time.Location) homereview.Fact {
 	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: dealKind, Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader), ReaderRole: string(d.ReaderRole(reader))}
 	if d.PauseEndsAt != nil {
 		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
 	}
 	history := exchangeOf(touches, team)
-	f.Summary = dealSummary(d, now) + lastExchange(history, team, now.Location())
+	f.Summary = dealSummary(d, now, ownerZone) + lastExchange(history, team, now.Location())
 	for _, a := range history {
 		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), team, now.Location())
 		e.Open = justHeld(a, now)
@@ -249,7 +253,7 @@ func writtenByOtherOwner(a crmcontracts.Activity, owner *ids.UUID, reader ids.UU
 }
 
 // dealSummary states the deal's name, stage, forecast, amount and scope.
-func dealSummary(d deals.HomeDeal, now time.Time) string {
+func dealSummary(d deals.HomeDeal, now time.Time, ownerZone *time.Location) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%.100s %.100s; stage %.80s", d.Name, derefString(d.CompanyName), d.StageLabel)
 	if d.StageEnteredAt != nil {
@@ -257,7 +261,7 @@ func dealSummary(d deals.HomeDeal, now time.Time) string {
 	}
 	if d.ForecastClose != nil {
 		fmt.Fprintf(&b, "; forecast close %s", d.ForecastClose.Format(time.DateOnly))
-		if d.PastForecast(now) {
+		if d.PastForecast(now, ownerZone) {
 			b.WriteString(" [past forecast]")
 		}
 	}
