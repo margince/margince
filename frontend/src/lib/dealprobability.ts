@@ -140,7 +140,7 @@ function winChanceSentences(
     chance.in_use !== chance.typed &&
       t("deal.winChance.blended", { percent: percent(chance.in_use) }),
     effect,
-    (!effect || chance.effect_learned) &&
+    (!effect || chance.effect_learned === true) &&
       deal.win_probability !== chance.in_use &&
       t("deal.winChance.result", { percent: percent(deal.win_probability) }),
   ];
