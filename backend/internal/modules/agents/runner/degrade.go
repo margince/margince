@@ -12,6 +12,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
+// ReasonReviewSuperseded lets the reader distinguish a stale answer from a model failure.
 const ReasonReviewSuperseded = "Records or access changed during this review. Check Home for the latest recommendations."
 
 // The degrade reasons are a CLOSED vocabulary, and closed is a security

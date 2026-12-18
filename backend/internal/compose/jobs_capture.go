@@ -168,11 +168,7 @@ func addCapturePipelineJobs(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerC
 	// already collected.
 	addDeclaredWorker[CompanyNamePromotionArgs](reg, &companyNamePromotionWorker{pool: pool, promoter: NewCompanyNamePromoter(pool, log)})
 
-	// Registered unconditionally for a different reason: only the counterparty
-	// verdict's JUDGING stage needs a model, and the worker skips that stage
-	// when none is configured. Gating the whole worker on a brain would mean an
-	// AI-less deployment never staged a review for an existing unsure row and
-	// never redacted mail it had already hidden.
+	// Without a model, sender overrides and retention still apply.
 	engine := NewCounterpartyVerdictEngine(pool, cfg.VerdictBrain, cfg.CaptureConfig, log).WithBlobstore(cfg.Blobstore)
 	purger := capturePurgerFor(pool, cfg.Blobstore, log)
 	addDeclaredWorker[CaptureRetentionArgs](reg, &captureRetentionWorker{

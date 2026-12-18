@@ -244,10 +244,14 @@ func (w *counterpartyVerdictWorker) judgeWorkspace(ctx context.Context, workspac
 	return w.sweepPurges(wsCtx)
 }
 
+// CaptureRetentionArgs schedules expiry independently of sender classification.
 type CaptureRetentionArgs struct{}
 
+// Kind identifies the daily pass in the durable queue.
 func (CaptureRetentionArgs) Kind() string { return "capture_retention" }
-func (CaptureRetentionArgs) FleetWide()   {}
+
+// FleetWide keeps the job independent of any single mailbox.
+func (CaptureRetentionArgs) FleetWide() {}
 
 type captureRetentionWorker struct {
 	pool   *pgxpool.Pool

@@ -94,6 +94,7 @@ func TestHomeDoneNamesAndCountsNothingOfAnotherSellersDeal(t *testing.T) {
 	f := newDealFixture(t, e)
 	mine := seedChangedDeal(t, e, f, "Mine to review", e.Rep1, 100_000)
 	seedChangedDeal(t, e, f, "Colleague secret deal", e.Rep3, 900_000)
+	seedMaintenance(t, e, f, e.Rep2)
 	teammate := seedChangedDeal(t, e, f, "Teammate deal", e.Rep2, 500_000)
 	e.WsExec(t, `UPDATE deal SET status='lost',closed_at=now(),lost_reason='price',fx_rate_to_base=1 WHERE id=$1`, teammate)
 
@@ -325,6 +326,20 @@ func TestSystemIssuesCountEqualsTheListAndWorkspaceRowsNeedTheRight(t *testing.T
 	if len(narrow.System.Issues) != 0 || narrow.Counts.SystemIssues != 0 {
 		t.Errorf("a reader without the right got %d issues, count %d, want no workspace-wide rows",
 			len(narrow.System.Issues), narrow.Counts.SystemIssues)
+	}
+}
+
+func TestHomeDoneKeepsTheOwnersArchiveReceipt(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	f := newDealFixture(t, e)
+	id := e.SeedDeal(t, "Archived deal", f.pipeline, f.open, &e.Rep1)
+	e.WsExec(t, `UPDATE deal SET archived_at=now() WHERE id=$1`, id)
+	e.WsExec(t, `INSERT INTO audit_log (actor_type, actor_id, action, entity_type, entity_id, occurred_at)
+		VALUES ('agent', 'agent:job-' || $1::text, 'archive', 'deal', $1::uuid, now())`, id)
+	out := homeDoneFor(t, e, allRowsPerms())
+	if out.OtherDealChanges == nil || len(*out.OtherDealChanges) != 1 {
+		t.Fatalf("expected the owner's archive receipt, got %v", out.OtherDealChanges)
 	}
 }
 

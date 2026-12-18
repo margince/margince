@@ -99,7 +99,7 @@ func redactQuestionSource(ctx context.Context, tx pgx.Tx, kind string, sources [
 	}
 	p := strings.Split(storekit.Placeholders([]any{kind, sources}), ",")
 	fence := storekit.FenceReportProjection
-	if id, ok := ctx.Value(messagePurgeKey{}).(ids.UUID); ok && kind == "activity" && len(sources) == 1 && sources[0] == id {
+	if id, ok := ctx.Value(messagePurgeKey{}).(ids.UUID); ok && kind == entityTypeActivity && len(sources) == 1 && sources[0] == id {
 		fence = storekit.FenceMessagePurge
 	}
 	return redactQuestionEditions(ctx, tx, fence, `SELECT DISTINCT edition_id FROM report_edition_question_source WHERE source_type=`+p[0]+` AND source_id=ANY(`+p[1]+`)`, kind, sources)

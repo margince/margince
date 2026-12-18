@@ -117,24 +117,52 @@ func completedScope(ctx context.Context, table, alias string, arg func(any) int)
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("%s.owner_id = $%d AND %s.archived_at IS NULL", alias, arg(actor.UserID), alias), nil
+	// An archive receipt still belongs to the owner who can undo it.
+	return fmt.Sprintf("%s.owner_id = $%d", alias, arg(actor.UserID)), nil
 }
 
 // Approvals can name a deal outside the audit page, including a closed deal.
 func (s *Service) filterDecided(ctx context.Context, rows []DecidedReceipt) ([]DecidedReceipt, error) {
-	if ctx.Value(ownedDealsKey{}) != true || !slices.ContainsFunc(rows, func(r DecidedReceipt) bool { return r.TargetType == typeDeal }) {
+	if ctx.Value(ownedDealsKey{}) != true {
 		return rows, nil
 	}
-	actor, err := storekit.Actor(ctx)
-	if err != nil {
-		return nil, err
+	var candidates []ids.UUID
+	for _, r := range rows {
+		if r.TargetType == typeDeal {
+			candidates = append(candidates, r.TargetID)
+		}
+	}
+	if len(candidates) == 0 {
+		return rows, nil
 	}
 	owned := map[ids.UUID]bool{}
-	err = database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
-		keys, err := auth.VisibleOwnedIDs(ctx, tx, typeDeal, actor.UserID)
+	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
+		err := auth.Require(ctx, typeDeal, principal.ActionRead)
 		if errors.Is(err, apperrors.ErrPermissionDenied) {
 			return nil
 		}
+		if err != nil {
+			return err
+		}
+		var args []any
+		arg := func(value any) int { args = append(args, value); return len(args) }
+		scope, err := auth.ScopeClauseFor(ctx, typeDeal, "e", arg)
+		if err != nil {
+			return err
+		}
+		owner, err := completedScope(ctx, typeDeal, "e", arg)
+		if err != nil {
+			return err
+		}
+		query := fmt.Sprintf("SELECT e.id FROM deal e WHERE %s AND e.id = ANY($%d)", owner, arg(candidates))
+		if scope != "" {
+			query += " AND (" + scope + ")"
+		}
+		deals, err := tx.Query(ctx, query, args...)
+		if err != nil {
+			return err
+		}
+		keys, err := pgx.CollectRows(deals, pgx.RowTo[ids.UUID])
 		if err != nil {
 			return err
 		}
