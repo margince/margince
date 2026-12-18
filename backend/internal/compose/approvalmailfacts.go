@@ -12,6 +12,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -134,7 +135,8 @@ func (r approvalPreviewReader) commitmentSourceLine(
 		return day, nil
 	}
 	subject := *activity.Subject
-	if display := activity.SystemDisplay; display != nil && display.SubjectBySystem != nil && *display.SubjectBySystem {
+	if display := activity.SystemDisplay; display != nil && display.GeneratedParts != nil &&
+		slices.Contains(*display.GeneratedParts, crmcontracts.SystemDisplayGeneratedPartsSubject) {
 		subject = words.MailAISummary + ": " + subject
 	}
 	return subject + ", " + day, nil

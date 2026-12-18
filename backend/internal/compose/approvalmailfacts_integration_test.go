@@ -144,11 +144,13 @@ func TestACommitmentEmailLabelsASubjectTheSystemWrote(t *testing.T) {
 	}
 	written := logged("Change request for staffing", &systemtext.Message{Subject: systemtext.Prose(systemtext.Generated, textlang.English)})
 	typed := logged("Pricing for Acme", nil)
+	templated := logged("Meeting proposed: Intro", &systemtext.Message{Subject: systemtext.Sentence("booking.proposed", systemtext.Text("Intro"))})
 	reads := newApprovalPreviewReader(e.DB())
 	local := func(at time.Time) time.Time { return at.UTC() }
 	for source, want := range map[ids.UUID]string{
-		written: words.MailAISummary + ": Change request for staffing, ",
-		typed:   "Pricing for Acme, ",
+		written:   words.MailAISummary + ": Change request for staffing, ",
+		typed:     "Pricing for Acme, ",
+		templated: "Meeting proposed: Intro, ",
 	} {
 		line, err := reads.commitmentSourceLine(reader, source, words, local)
 		if err != nil {

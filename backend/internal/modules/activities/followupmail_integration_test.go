@@ -58,11 +58,16 @@ func (f *followUpMailEnv) newThread() string { return "follow-up-" + ids.NewV7()
 // task files the follow-up task through the real writer, as the overnight review does.
 func (f *followUpMailEnv) task(t *testing.T, mail ids.UUID, named bool) ids.UUID {
 	t.Helper()
-	subject, system, sourceID := "Follow up on Acme", provenance.OvernightReconcileSource, provenance.FollowUpSourceID(f.deal, mail)
+	return f.taskOn(t, mail, f.deal, named)
+}
+
+func (f *followUpMailEnv) taskOn(t *testing.T, mail, deal ids.UUID, named bool) ids.UUID {
+	t.Helper()
+	subject, system, sourceID := "Follow up on Acme", provenance.OvernightReconcileSource, provenance.FollowUpSourceID(deal, mail)
 	in := LogActivityInput{
 		Kind: string(crmcontracts.ActivityKindTask), Subject: &subject, Source: system,
 		SourceSystem: &system, SourceID: &sourceID,
-		Links: []ActivityLinkInput{{EntityType: "deal", EntityID: f.deal}},
+		Links: []ActivityLinkInput{{EntityType: "deal", EntityID: deal}},
 	}
 	if named {
 		in.SourceActivityID = &mail
@@ -139,5 +144,34 @@ func TestAFollowUpTaskOffersNoReplyWhenThereIsNothingToAnswer(t *testing.T) {
 		if got := f.drafts(t, task); got != nil {
 			t.Errorf("%s: follow_up_mail_id = %v, want none", name, *got)
 		}
+	}
+}
+
+// A mail filed on two deals has one thread per deal. A later mail filed only on
+// the second deal is no mail the first deal's task can draft on.
+func TestAFollowUpTaskDraftsOnlyOnMailsFiledOnItsOwnDeal(t *testing.T) {
+	t.Parallel()
+	f := newFollowUpMailEnv(t)
+	other := f.e.openDeal(t)
+	shared := f.onDeal(t, f.sent(t, f.thread, 0), other)
+	onlyOther := f.onDeal(t, f.mail(t, "outbound", f.thread, time.Hour), other)
+	mine, theirs := f.taskOn(t, shared, f.deal, true), f.taskOn(t, shared, other, true)
+
+	kind := string(crmcontracts.ActivityKindTask)
+	rows, _, err := f.store.ListActivities(f.e.asSeat(f.e.rep), ListActivitiesInput{Kind: &kind})
+	if err != nil {
+		t.Fatalf("listing the follow-up tasks: %v", err)
+	}
+	drafts := map[ids.UUID]*ids.UUID{}
+	for _, row := range rows {
+		if row.FollowUpMailId != nil {
+			drafts[ids.UUID(row.Id)] = new(ids.UUID(*row.FollowUpMailId))
+		}
+	}
+	if got := drafts[theirs]; got == nil || *got != onlyOther {
+		t.Errorf("the second deal's task: follow_up_mail_id = %v, want %v", got, onlyOther)
+	}
+	if got := drafts[mine]; got != nil && *got == onlyOther {
+		t.Errorf("the first deal's task drafts on %v, a mail filed only on the other deal", onlyOther)
 	}
 }

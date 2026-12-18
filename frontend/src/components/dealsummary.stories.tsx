@@ -7,7 +7,7 @@ import {
   PANE_DEAL,
   stubPaneComposer,
 } from "../testing/composepane-story";
-import { jsonResponse, StoryProviders } from "../testing/story-utils";
+import { StoryProviders } from "../testing/story-utils";
 import { DealSummary } from "./dealsummary";
 
 // The deal's facts alone, for a pane that draws its own heading.
@@ -22,13 +22,7 @@ type Story = StoryObj;
 /** The deal read answers: its facts list under the pane's heading. */
 export const WithFacts: Story = {
   render: () => {
-    stubPaneComposer({
-      "GET /pipelines": () =>
-        jsonResponse({
-          data: [],
-          page: { next_cursor: null, has_more: false },
-        }),
-    });
+    stubPaneComposer();
     return (
       <StoryProviders>
         <ChannelReplyHost>

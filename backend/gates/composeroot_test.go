@@ -150,8 +150,7 @@ const (
 	// Raised by 1 for the reader-language cases of the sales assessment, which drive the unexported service.
 	// Raised by 1 for the cases of the notification centre's copy and the chat hand-off's holder authority.
 	// Raised by 1 for the cases of a lead that changes between the morning mail's words and its send.
-	// Raised by 1 for the departed member's stand-in cases, which drive the unexported thread decision.
-	// Raised by 1 for the stand-in scope, agent and retirement cases.
+	// Raised by 2 for the departed member's stand-in cases, which drive the unexported thread decision, and the stand-in scope, agent and retirement cases.
 	// Raised by 1 for the overruled-note cases, which drive the verdict pass and the timeline lists.
 	// Raised by 1 for the cases of the invented-link refusal on every drafting surface, which drive the unexported reply drafter.
 	// Raised by 2 for the retry schedule and failure-cause cases of the thread check.
@@ -160,9 +159,9 @@ const (
 	// Raised by 1 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
 	// Raised by 2 for the Home certification case and the Home review's cost budget.
 	// Raised by 3 for the capture replay, route and revision integration cases.
-	// Raised by 1 for the follow-up task that names its mail.
-	// Raised by 1 for the promise audience integration test.
-	composeRootTestFiles = 1_990
+	// Raised by 2 for the overnight writer and its direct and approved evidence checks.
+	// Raised by 2 for the follow-up task that names its mail and the promise audience integration test.
+	composeRootTestFiles = 1_992
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -397,8 +396,9 @@ const (
 	// Raised by 25 for independent daily mail retention and the outcome of a superseded Home review.
 	// Reader scheduling and the two stages measured by the mail case.
 	// Raised by 31 for the chat hook rows of the extension inventory.
+	// Raised by 7 for the overnight writer and its direct and approved evidence checks.
 	// Raised by 40 for the follow-up task that names its mail and the read that tells a promise owed outside the company from one between colleagues.
-	composeRootProductionLines = 239_961
+	composeRootProductionLines = 239_968
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -534,8 +534,7 @@ const (
 	// Raised by 38 for a focused reading whose only focus is an empty notice, and a reminder rendered as sent.
 	// Raised by 174 for the cases of a lead that changes between the morning mail's words and its send.
 	// Raised by 22 for a buyer's mail or message a colleague logged, which is no colleague touch on Home.
-	// Raised by 409 for the stand-in cases of a departed member's held mail.
-	// Raised by 59 for the cases that trip each arm of the stand-in rule alone.
+	// Raised by 468 for the stand-in cases of a departed member's held mail and the cases that trip each arm of the stand-in rule alone.
 	// Raised by 226 for the stand-in scope, agent and retirement cases.
 	// Raised by 152 for the overruled-note cases, which drive the verdict pass and the timeline lists.
 	// Raised by 135 for the invented-link cases of the reply drafter and the per-surface refusal census.
@@ -557,8 +556,9 @@ const (
 	// Raised by 24 to exercise sender checks and retention against the same mail.
 	// Reader permissions, revision races and offline routing comparisons.
 	// Raised by 28 for the chat hook case of the extension inventory.
+	// Raised by 153 for the overnight writer and its direct and approved evidence checks.
 	// Raised by 241 test lines for the follow-up task that names its mail, the promise audience cases and the source-line label.
-	composeRootTestLines = 378_239
+	composeRootTestLines = 378_392
 )
 
 // A read under these floors stopped early or read the wrong place, and would

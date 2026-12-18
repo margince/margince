@@ -124,8 +124,14 @@ func TestParseKeepsTheNoteWhenTheModelStillSendsAReconfirmation(t *testing.T) {
 }
 
 func TestOpenQuestionsThatAskSomeoneToConfirmAreDropped(t *testing.T) {
-	asks := []string{"Can you confirm the 12 June date?", "Could the record owner confirm the rate?", "Please reconfirm the day rate", "Deal owner to confirm EUR 800/day?"}
-	kept := []string{"Has the customer confirmed the date?", "Which security review applies to the pilot?"}
+	asks := []string{
+		"Can you confirm the 12 June date?", "Could the record owner confirm the rate?", "Please reconfirm the day rate", "Deal owner to confirm EUR 800/day?",
+		"Please confirm the 12 June date.", "Confirm whether the pilot starts in June", "Kindly confirm the rate", "The rate, please confirm.",
+	}
+	kept := []string{
+		"Has the customer confirmed the date?", "Is the 12 June date confirmed?", "Who will confirm the rate with the customer?",
+		"Which security review applies to the pilot?",
+	}
 	raw, err := json.Marshal(map[string]any{"relevant": true, "title": "t", "summary": "s", "open_questions": append(append([]string{}, asks...), kept...)})
 	if err != nil {
 		t.Fatal(err)

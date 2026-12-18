@@ -83,6 +83,7 @@ export function stubPaneComposer(routes: RouteMap = {}): void {
       "GET /shared-mailboxes/replyable": () => jsonResponse({ data: [] }),
       "GET /activities": () => jsonResponse(emptyPage),
       "GET /users": () => jsonResponse(emptyPage),
+      "GET /pipelines": () => jsonResponse(emptyPage),
       [`GET /deals/${PANE_DEAL}`]: () =>
         jsonResponse(deal(PANE_DEAL, "Pilot rollout")),
       [`GET /activities/${PANE_MESSAGE}`]: () => jsonResponse(MESSAGE),

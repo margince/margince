@@ -296,7 +296,7 @@ func Check(reply Reply) error {
 // confirmAsk matches an open question that asks the record owner or the reader
 // to confirm, in the model's reply language of English. The prompt forbids it;
 // this drops the one that still slips through.
-var confirmAsk = regexp.MustCompile(`(?i)\breconfirm|\b(?:can|could|would|will|please)\s+you\b[^?]*\bconfirm|\b(?:record|deal|project)\s+owner\b[^?]*\bconfirm|\bconfirm\b[^?]*\b(?:record|deal|project)\s+owner\b`)
+var confirmAsk = regexp.MustCompile(`(?i)\breconfirm|^\W*confirm\b|\b(?:please|kindly)\s+confirm\b|\b(?:can|could|would|will|please)\s+you\b[^?]*\bconfirm|\b(?:record|deal|project)\s+owner\b[^?]*\bconfirm|\bconfirm\b[^?]*\b(?:record|deal|project)\s+owner\b`)
 
 func withoutConfirmAsks(items []string) []string {
 	kept := items[:0]

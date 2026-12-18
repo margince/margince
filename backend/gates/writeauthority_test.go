@@ -97,6 +97,7 @@ const (
 // the probe is actually deciding, because that is always the answer: the probe
 // is not this mutation's own row gate.
 var readAuthorityOnAWritePath = gatekit.Waive(map[string]string{
+	"internal/modules/activities:withOvernightEvidence":       "The returning activity is enriched after a write. The deal is read only to verify the task filing and owner, and the operation never changes the deal.",
 	"internal/modules/chatlinks:deliverMessenger":             "the CRM record supplies context only; the writer records the caller's private send receipt and changes no company, deal or project",
 	"internal/modules/chatlinks:MessengerTeam":                "the record's readable assignments supply recipients; personal identity bindings change no company, deal or project",
 	"internal/modules/chatlinks:visibleLinkSlugs":             "Asks whether a channel name belongs to a link on a deal or project the caller may read, so the create neither copies nor discloses a hidden one. The write is the new link on the caller's own record, gated by requireRecordUpdate; no linked record changes.",

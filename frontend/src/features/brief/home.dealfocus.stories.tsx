@@ -11,7 +11,7 @@ import {
   stubPaneComposer,
 } from "../../testing/composepane-story";
 import { dealRow, homeDeals } from "../../testing/home.fixtures";
-import { jsonResponse, StoryProviders } from "../../testing/story-utils";
+import { StoryProviders } from "../../testing/story-utils";
 import { DealFocus } from "./home.dealfocus";
 import { buildQueue } from "./home.queue";
 import "./home.css";
@@ -56,10 +56,7 @@ const callRow = dealRow(PANE_DEAL, "act_now", {
 } as Partial<HomeDealRow>);
 
 function Frame({ row }: Readonly<{ row: HomeDealRow }>) {
-  stubPaneComposer({
-    "GET /pipelines": () =>
-      jsonResponse({ data: [], page: { next_cursor: null, has_more: false } }),
-  });
+  stubPaneComposer();
   const entry = buildQueue(
     homeDeals([row]),
     Date.now(),
