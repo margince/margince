@@ -157,7 +157,8 @@ const (
 	// Raised by 2 for the mail share cases: the ask, the answer, and the evidence an approval stands on.
 	// Raised by 1 for the handover cases: the ended deal label, the named leftovers and the removal that follows.
 	// Raised by 2 for the Home certification case and the Home review's cost budget.
-	composeRootTestFiles = 1_985
+	// Raised by 1 for the failed-read case of the Home review's "Not right" match.
+	composeRootTestFiles = 1_986
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -390,7 +391,9 @@ const (
 	// Raised by 227 for the Home certification case, the reviewer's "Not right" read, the Deal Room source name and the review's priced output.
 	// Raised by 6 for the held-conversation answers on the task seam and the question's close in the thread-audience decision.
 	// Raised by 192 for the data task that merges a booked meeting's calendar copies and the fold seam that serves it.
-	composeRootProductionLines = 239_454
+	// Raised by 32 for the Home case's judged run and output room, and the "Not right" match on a held transaction.
+	// Raised by 7 so the Home case refuses output room under the floor production admits.
+	composeRootProductionLines = 239_493
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -546,7 +549,9 @@ const (
 	// Raised by 10 for reuse and rejection of saved Home reads.
 	// Raised by 260 for the Home certification case, its answer keys and the Home review's cost budget.
 	// Raised by 6 for the census line that leaves a retired task source to its own repair test.
-	composeRootTestLines = 377_308
+	// Raised by 94 for the Home case's judged run and output room, and the failed-read case of the "Not right" match.
+	// Raised by 3 for the Home case refused under the output floor.
+	composeRootTestLines = 377_405
 )
 
 // A read under these floors stopped early or read the wrong place, and would

@@ -156,3 +156,27 @@ func TestAHardBounceFromOneContactLeavesTheOtherWaiting(t *testing.T) {
 		t.Errorf("the mail reads %q, want it waiting on the contact it reached", move)
 	}
 }
+
+// A later send on the thread settles the earlier mail only when it reached
+// them. One that came back hard asked nothing, so the earlier mail still waits.
+func TestALaterSendThatBouncedLeavesTheEarlierMailWaiting(t *testing.T) {
+	t.Parallel()
+	for name, bounce := range map[string]string{"delivered": "", "bounced hard": "hard"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			e := setupLoad(t)
+			s := storeAddressing(e, readerAddress)
+			buyer := e.customerAt(t, "customer")
+			mail, thread := e.sentTo(t, buyer, "", 4*24*time.Hour)
+			later, _ := e.sentTo(t, buyer, "", 3*24*time.Hour)
+			e.exec(t, `UPDATE activity SET thread_key = $1 WHERE id = $2`, thread, later)
+			e.deliveredAs(t, later, "sent", true, bounce, nil)
+
+			waits := bounce != ""
+			move, _ := moveOf(t, e, mail)
+			if (move == crmcontracts.EmailSummaryMoveWaitingForThem) != waits || awaited(t, s, e, mail) != waits {
+				t.Errorf("the earlier mail reads %q (on the lane %v); want it waiting: %v", move, awaited(t, s, e, mail), waits)
+			}
+		})
+	}
+}

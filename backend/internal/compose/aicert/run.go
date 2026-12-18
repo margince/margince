@@ -147,6 +147,10 @@ func runOnce(ctx context.Context, lane runLane, sc Scenario, task ai.Task, censu
 	if err != nil {
 		return measuredRun{}, err
 	}
+	room, err := sizeOutput(bound.prepared, lane.candidate.BoundLadder(task), nowFunc())
+	if err != nil {
+		return measuredRun{}, err
+	}
 
 	recorder := &recordingCompleter{next: routedCompleter{router: lane.candidate, task: task}}
 	caseTrace, pooled, err := driveCandidate(ctx, bound.prepared, recorder, lane.candidateRec, task, sc, run, attempt, trace, log)
@@ -167,7 +171,7 @@ func runOnce(ctx context.Context, lane runLane, sc Scenario, task ai.Task, censu
 		measured.evidence = &replayEvidence{Routing: replayRouting}
 	case recorder.replayable():
 		// Losing the evidence costs a later restart this run, never this run itself.
-		if measured.evidence, err = recorder.evidence(pooled); err != nil {
+		if measured.evidence, err = recorder.evidence(pooled, room); err != nil {
 			log.WarnContext(ctx, "aicert: this run cannot be journaled for replay — a restart will pay for it again",
 				"task", string(task), "scenario", sc.Name, "run", run, "err", err)
 		}
@@ -178,7 +182,7 @@ func runOnce(ctx context.Context, lane runLane, sc Scenario, task ai.Task, censu
 
 	graded := asGraded(sc, census)
 	judgeMark := lane.judgeRec.mark()
-	judged, err := judgeScore(ctx, lane.judge, lane.judgeRec, graded, caseTrace, scored.output, log)
+	judged, err := judgeScore(ctx, lane.judge, lane.judgeRec, graded, caseTrace, scored.graded, log)
 	if err != nil {
 		// The same debt the candidate side settles: a judge call that failed
 		// still spent. driveRun may discard this whole attempt, so the trace is
@@ -192,7 +196,7 @@ func runOnce(ctx context.Context, lane runLane, sc Scenario, task ai.Task, censu
 	}
 	traceCalls(ctx, trace, "judge", task, sc, run, attempt, judgeCalls, log)
 	if measured.evidence != nil {
-		if measured.evidence.GraderDigest, err = graderDigest(graded, caseTrace, scored.output); err != nil {
+		if measured.evidence.GraderDigest, err = graderDigest(graded, caseTrace, scored.graded); err != nil {
 			return measuredRun{}, fmt.Errorf("judge: %w", err)
 		}
 	}
@@ -232,6 +236,8 @@ type scoredAnswer struct {
 	outcome runOutcome
 	output  string
 	judged  bool
+	// graded is the output as the judge reads it (judgedOutput).
+	graded string
 }
 
 // scoreAnswer grades what the candidate answered: the site's validator, the
@@ -279,7 +285,15 @@ func scoreAnswer(ctx context.Context, prepared aitasks.PreparedCase, scope strin
 	// judge is asked and the run carries no opinion.
 	judged := entry.graded && sc.Expect.Judged()
 	outcome.Ungraded = !judged
-	return scoredAnswer{outcome: outcome, output: validated.output, judged: judged}, nil
+	scored := scoredAnswer{outcome: outcome, output: validated.output, judged: judged}
+	if judged {
+		graded, err := judgedOutput(prepared, validated.output)
+		if err != nil {
+			return scoredAnswer{}, err
+		}
+		scored.graded = graded
+	}
+	return scored, nil
 }
 
 // validation is what the site's own validator and the scenario's caps made of

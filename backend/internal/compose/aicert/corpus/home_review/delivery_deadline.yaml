@@ -4,17 +4,27 @@ site: home_review
 source: hand_authored
 sanitized_by: hand_authored/codex
 fixture:
-  clock: "2026-06-17T09:00:00Z"
+  clock: "2026-06-17T11:00:00+02:00"
   facts:
     - id: large
       kind: deal
-      summary: A large order closes on paper tomorrow. The customer asked to wait until Friday.
+      owner: me
+      reader_role: both
       waiting_until: "2026-06-19"
+      record: 0198f3a1-7c42-7e0b-9d51-000000000301
+      thread: <order@cedar-works.test>
+      summary: Production line order Cedar Works; stage Negotiation; forecast close 2026-06-18; 120000.00 EUR; last message received 2026-06-16T16:20, sent none in the last 25 entries
+      entries:
+        - head: RECEIVED 2026-06-16T16:20, email by Paul Gruber
+          keep: true
+          record: 0198f3a1-7c42-7e0b-9d51-000000000302
+          text: "Order timing. Hello, please wait with the order until Friday; our board signs it then. Regards, Paul Gruber"
     - id: delivery
       kind: task
+      owner: me
       obligation: true
-      summary: The buyer needs the delivery schedule by noon today.
-      due: "2026-06-17T12:00:00Z"
+      due: "2026-06-17T14:00:00+02:00"
+      summary: Send Cedar Works the delivery schedule the buyer needs by 14:00 today; recorded 2026-06-16; deal Production line order
 expect:
   outcome: accepted
   answer:

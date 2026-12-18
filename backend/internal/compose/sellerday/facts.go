@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/homereview"
@@ -46,18 +47,22 @@ const (
 )
 
 // reviewInput reads the reader's tasks, leads and deals as facts.
-func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time) (homereview.Input, error) {
+func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, mail []ids.UUID) (homereview.Input, map[string]string, error) {
 	in := homereview.Input{Reader: reader.String(), Day: now.Format(time.DateOnly), Language: string(identity.ReaderLanguageForRecord(ctx, tx))}
 	record, err := dayrule.Zone(ctx, tx, occurredday.Combined, ids.Nil)
 	if err != nil {
-		return in, err
+		return in, nil, err
 	}
 	tasks, more, err := s.Activities.ListOpenTasksTx(ctx, tx, activities.ListOpenTasksInput{AsOf: now, AssigneeID: &reader, Limit: 200})
 	if err != nil {
-		return in, err
+		return in, nil, err
 	}
 	in.Subjects = &model.Subjects{}
 	in.Partial = more
+	closed, err := deals.ClosedAmongTx(ctx, tx, taskDeals(tasks))
+	if err != nil {
+		return in, nil, err
+	}
 	openTasks := make(map[string]bool, len(tasks))
 	for _, task := range tasks {
 		in.Subjects.Activities = append(in.Subjects.Activities, task.ID)
@@ -66,22 +71,22 @@ func (s Scheduler) reviewInput(ctx context.Context, tx pgx.Tx, reader ids.UUID, 
 		}
 		for _, link := range task.About {
 			if err := in.IncludeSubject(link.EntityType, link.EntityID); err != nil {
-				return in, err
+				return in, nil, err
 			}
 		}
-		in.Facts = append(in.Facts, reviewTask(task, reader, now, record))
+		in.Facts = append(in.Facts, reviewTask(task, reader, now, record, closed))
 		openTasks[task.ID.String()] = true
 	}
 	leads, err := contacts.HomeLeadsTx(ctx, tx, reader, now.UTC(), s.SDRTeam)
 	if err != nil {
-		return in, err
+		return in, nil, err
 	}
 	includeLeads(&in, leads, reader, now, record)
 	if err := leadHistory(ctx, tx, &in, leads, now, openTasks); err != nil {
-		return in, err
+		return in, nil, err
 	}
-	err = s.includeDeals(ctx, tx, reader, now, openTasks, &in, record)
-	return in, err
+	marked, err := s.includeDeals(ctx, tx, reader, now, openTasks, &in, record, mail)
+	return in, marked, err
 }
 
 func includeLeads(in *homereview.Input, leads []contacts.HomeLead, reader ids.UUID, now time.Time, record *time.Location) {
@@ -135,7 +140,7 @@ func urgentFirst(leads []contacts.HomeLead) []contacts.HomeLead {
 
 func reviewOwner(owner *ids.UUID, reader ids.UUID) string {
 	if owner == nil {
-		return "unassigned"
+		return homereview.UnassignedOwner
 	}
 	if *owner == reader {
 		return "me"
@@ -161,7 +166,22 @@ func taskDue(at *time.Time, timed bool, intent *crmcontracts.IntentTime, record,
 	return reviewInstant(at, clock)
 }
 
-func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time, record *time.Location) homereview.Fact {
+// taskDeals lists the deals the tasks are about.
+func taskDeals(tasks []activities.OpenTask) []ids.UUID {
+	var out []ids.UUID
+	for _, task := range tasks {
+		for _, about := range task.About {
+			if about.EntityType == dealKind {
+				out = append(out, about.EntityID)
+			}
+		}
+	}
+	return out
+}
+
+// reviewTask states a task and the closed status of a deal it is about. A task
+// for a lost buyer is then not read as work still to do.
+func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time, record *time.Location, closed map[ids.UUID]string) homereview.Fact {
 	f := homereview.Fact{
 		ID: "activity:" + t.ID.String(), Kind: "task", Owner: reviewOwner(t.AssigneeID, reader),
 		Summary: t.Subject, Due: taskDue(t.DueAt, t.DueHasTime, t.DueIntent, record, now.Location()), Obligation: true,
@@ -177,6 +197,9 @@ func reviewTask(t activities.OpenTask, reader ids.UUID, now time.Time, record *t
 	}
 	for _, about := range t.About {
 		f.Summary += "; " + about.EntityType + " " + about.Name
+		if status := closed[about.EntityID]; about.EntityType == dealKind && status != "" {
+			f.Summary += " (closed as " + status + ")"
+		}
 		if about.EntityType == dealKind || about.EntityType == leadKind {
 			f.Record = about.EntityID.String()
 		}
@@ -269,8 +292,9 @@ type personalMail struct {
 }
 
 // include adds the mail after tasks, leads and deals. A mail a task was made
-// from joins that task's fact instead of standing beside it.
-func (m personalMail) include(in *homereview.Input) {
+// from joins that task's fact instead of standing beside it. A mail filed on a
+// deal the reader called not right carries that deal's note.
+func (m personalMail) include(in *homereview.Input, marked map[string]string) {
 	in.Partial = in.Partial || m.partial
 	reminders := make(map[string][]int)
 	for i, fact := range in.Facts {
@@ -279,6 +303,7 @@ func (m personalMail) include(in *homereview.Input) {
 		}
 	}
 	for _, f := range m.facts {
+		f.Summary += marked[f.Record]
 		includeMail(in, reminders, f)
 	}
 	in.Subjects.Activities = append(in.Subjects.Activities, m.activities...)

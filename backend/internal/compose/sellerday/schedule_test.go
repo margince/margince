@@ -71,7 +71,7 @@ func TestDealReviewDoesNotMistakeAColleagueForABuyerReply(t *testing.T) {
 		Kind: crmcontracts.ActivityKindEmail, Direction: &direction,
 		Voice: &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: &name}},
 	}
-	fact := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC, time.UTC))
+	fact := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, nil, time.UTC, time.UTC))
 	if !strings.Contains(fact, "SENT") || !strings.Contains(fact, "by Sam (colleague)") || strings.Contains(fact, entryReceived) {
 		t.Fatalf("internal reply attributed to a customer: %q", fact)
 	}
@@ -216,25 +216,25 @@ func TestLeadReviewSeparatesBuyerWordsFromOurOutreach(t *testing.T) {
 	const request = "Please price a network audit."
 	var fact homereview.Fact
 	mail := crmcontracts.Activity{Kind: crmcontracts.ActivityKindEmail, Body: new(request)}
-	if e := touchEntry(&fact, mail, touchText, time.UTC); len(fact.BuyerEvidence) != 0 || !strings.Contains(e.Text, request) {
+	if e := touchEntry(&fact, mail, touchText, nil, time.UTC); len(fact.BuyerEvidence) != 0 || !strings.Contains(e.Text, request) {
 		t.Fatal("outreach became buyer evidence")
 	}
-	if e := touchEntry(&fact, mail, touchBuyer, time.UTC); len(fact.BuyerEvidence) != 1 || fact.BuyerEvidence[0] != request || strings.Contains(e.Text, request) {
+	if e := touchEntry(&fact, mail, touchBuyer, nil, time.UTC); len(fact.BuyerEvidence) != 1 || fact.BuyerEvidence[0] != request || strings.Contains(e.Text, request) {
 		t.Fatal("inbound words missing or copied twice")
 	}
 	mail.Body = new("No thank you.\n\n> Please price a network audit.")
-	touchEntry(&fact, mail, touchBuyer, time.UTC)
+	touchEntry(&fact, mail, touchBuyer, nil, time.UTC)
 	if len(fact.BuyerEvidence) != 2 || strings.Contains(fact.BuyerEvidence[1], request) {
 		t.Fatal("quoted seller words became a buyer request")
 	}
 	mail.EmailSummary = &crmcontracts.EmailSummary{DisplayStatus: crmcontracts.EmailAccessStatusWithheld}
 	fact = homereview.Fact{}
-	if e := touchEntry(&fact, mail, touchBuyer, time.UTC); len(fact.BuyerEvidence) != 0 || strings.Contains(e.Text, request) {
+	if e := touchEntry(&fact, mail, touchBuyer, nil, time.UTC); len(fact.BuyerEvidence) != 0 || strings.Contains(e.Text, request) {
 		t.Fatal("withheld mail entered the review")
 	}
 	mail.Body = nil
 	mail.EmailSummary = &crmcontracts.EmailSummary{Preview: new("No thanks. > Please price a network audit.")}
-	if e := touchEntry(&fact, mail, touchBuyer, time.UTC); len(fact.BuyerEvidence) != 0 || strings.Contains(e.Text, request) {
+	if e := touchEntry(&fact, mail, touchBuyer, nil, time.UTC); len(fact.BuyerEvidence) != 0 || strings.Contains(e.Text, request) {
 		t.Fatal("a flattened preview supplied a seller quotation")
 	}
 }
@@ -285,7 +285,7 @@ func TestAccountBriefSeparatesDatesActorsAndEvidence(t *testing.T) {
 	if len(in.Subjects.Activities) != 3 {
 		t.Fatalf("expected three distinct activities: %v", in.Subjects.Activities)
 	}
-	fact := reviewDeal(deal, reader, now, touches[deal.ID].Activities, filings, nil, time.UTC, time.UTC)
+	fact := reviewDeal(deal, reader, now, touches[deal.ID].Activities, filings, nil, nil, time.UTC, time.UTC)
 	nameDealOwner(&fact, deal, map[ids.UUID]string{owner: "Sam Doe"})
 	text := factText(fact)
 	if fact.ReaderRole != "account_owner" || fact.Owner != "colleague Sam Doe" || fact.Due != "" || fact.Obligation {
@@ -305,7 +305,7 @@ func TestAColleaguesDatedCallbackDoesNotBelongToTheDealOwner(t *testing.T) {
 	reader := ids.NewV7()
 	due := time.Date(2026, 1, 5, 8, 0, 0, 0, time.UTC)
 	task := crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, OccurredAt: due.AddDate(0, -2, 0), DueAt: &due, AssigneeId: new(openapi_types.UUID(ids.NewV7())), IsDone: new(false)}
-	fact := reviewDeal(deals.HomeDeal{OwnerID: &reader}, reader, due, []crmcontracts.Activity{task}, nil, nil, time.UTC, time.UTC)
+	fact := reviewDeal(deals.HomeDeal{OwnerID: &reader}, reader, due, []crmcontracts.Activity{task}, nil, nil, nil, time.UTC, time.UTC)
 	if !strings.Contains(factText(fact), "another seller, done=false, due 2026-01-05") || fact.Obligation || fact.Due != "" {
 		t.Fatal(fact)
 	}
@@ -314,7 +314,7 @@ func TestAColleaguesDatedCallbackDoesNotBelongToTheDealOwner(t *testing.T) {
 	for name, want := range map[string]string{"Sam Doe": "colleague Sam Doe", "sam@example.org": "another seller"} {
 		input := homereview.Input{Subjects: &model.Subjects{}}
 		filings := dealFilings(&input, []ids.UUID{deal.ID}, history, map[ids.UUID]string{ids.UUID(*task.AssigneeId): name})
-		text := factText(reviewDeal(deal, reader, due, history[deal.ID].Activities, filings, nil, time.UTC, time.UTC))
+		text := factText(reviewDeal(deal, reader, due, history[deal.ID].Activities, filings, nil, nil, time.UTC, time.UTC))
 		if !strings.Contains(text, "assigned to "+want) || strings.Contains(text, "@") {
 			t.Fatalf("task assignee: %s", text)
 		}
@@ -352,15 +352,15 @@ func TestReviewKeepsTaskDateAcrossTimeZones(t *testing.T) {
 	reader := ids.NewV7()
 	now := due.In(time.FixedZone("viewer", 7*3600))
 	task := activities.OpenTask{DueAt: &due}
-	if got := reviewTask(task, reader, now, record).Due; got != "2026-01-05" {
+	if got := reviewTask(task, reader, now, record, nil).Due; got != "2026-01-05" {
 		t.Fatalf("record date %s", got)
 	}
 	task.DueIntent = &crmcontracts.IntentTime{WallClock: "2026-01-06T23:59:59"}
-	if got := reviewTask(task, reader, now, record).Due; got != "2026-01-06" {
+	if got := reviewTask(task, reader, now, record, nil).Due; got != "2026-01-06" {
 		t.Fatalf("chosen day %s", got)
 	}
 	task.DueHasTime = true
-	if got := reviewTask(task, reader, now, record).Due; got != due.In(now.Location()).Format(time.RFC3339) {
+	if got := reviewTask(task, reader, now, record, nil).Due; got != due.In(now.Location()).Format(time.RFC3339) {
 		t.Fatalf("timed task %s", got)
 	}
 }

@@ -6,6 +6,7 @@ package sellerday
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -77,9 +78,13 @@ func leadHistory(ctx context.Context, tx pgx.Tx, in *homereview.Input, leads []c
 	if err != nil {
 		return err
 	}
+	team, err := activities.MembersOnlyMailTx(ctx, tx, slices.Collect(maps.Values(touches)))
+	if err != nil {
+		return err
+	}
 	for i := range in.Facts {
 		if f := &in.Facts[i]; f.Kind == leadKind {
-			addLeadEntries(f, links[f.Record], touches, now, openTasks)
+			addLeadEntries(f, links[f.Record], touches, team, now, openTasks)
 		}
 	}
 	return nil
@@ -105,7 +110,7 @@ func readTouches(ctx context.Context, tx pgx.Tx, in *homereview.Input, keys []id
 }
 
 // addLeadEntries gives a lead fact its touches, the buyer's own words as evidence.
-func addLeadEntries(f *homereview.Fact, lead contacts.HomeLead, touches map[ids.UUID]crmcontracts.Activity, now time.Time, openTasks map[string]bool) {
+func addLeadEntries(f *homereview.Fact, lead contacts.HomeLead, touches map[ids.UUID]crmcontracts.Activity, team teamMail, now time.Time, openTasks map[string]bool) {
 	for _, id := range lead.ActivityIDs {
 		a, ok := touches[id]
 		if !ok {
@@ -119,7 +124,7 @@ func addLeadEntries(f *homereview.Fact, lead contacts.HomeLead, touches map[ids.
 		if booking {
 			a.Body = bookingDescription(a.Body)
 		}
-		entry := touchEntry(f, a, roleIn(openTasks, a, role), now.Location())
+		entry := touchEntry(f, a, roleIn(openTasks, a, role), team, now.Location())
 		entry.Open = justHeld(a, now)
 		if booking {
 			entry.Head += ", upcoming booking only"

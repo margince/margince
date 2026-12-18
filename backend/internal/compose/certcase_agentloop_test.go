@@ -20,7 +20,9 @@ import (
 	"github.com/margince/margince/backend/internal/compose/aitasks"
 	"github.com/margince/margince/backend/internal/compose/promptlang"
 	"github.com/margince/margince/backend/internal/modules/agents"
+	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/promptfence"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -303,4 +305,48 @@ func TestAgentLoopCaseGradesTheWriteNotTheSteps(t *testing.T) {
 		agentLoopOutcome(t, agentLoopAgent, agentLoopBaseFixture(t), agentLoopWriteTool, aitasks.OutcomeInvalid,
 			"the run did not end", "I will start by reading the brief.")
 	})
+}
+
+func TestAnAgentRunShowsItsJudgeOnlyTheStepsAndTheAcceptedAnswer(t *testing.T) {
+	recorded, err := json.Marshal(agentLoopRun{
+		Steps:   []agentLoopRunStep{{Tool: "read_record", Admission: "ran", Observation: "the deal"}},
+		Final:   json.RawMessage(`{"summary":"the accepted answer"}`),
+		Replies: []string{`{"summary":"a refused reply"}`, `{"summary":"the accepted answer"}`},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	judged, err := (&agentLoopCase{}).JudgedOutput(string(recorded))
+	if err != nil {
+		t.Fatalf("JudgedOutput: %v", err)
+	}
+	if strings.Contains(judged, "a refused reply") || strings.Contains(judged, `"replies"`) {
+		t.Fatalf("the judge is shown the replies the loop read: %s", judged)
+	}
+	for _, want := range []string{"read_record", "the deal", "the accepted answer"} {
+		if !strings.Contains(judged, want) {
+			t.Fatalf("the judge is not shown %q: %s", want, judged)
+		}
+	}
+}
+
+func TestOnlyAHomeReviewTakesTheOutputItsRouteIsAdmitted(t *testing.T) {
+	review, err := homereview.Prepare(homereview.Input{Reader: "seller", Revision: "1", Day: "2026-06-17"}, time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	home := &agentLoopCase{job: homeJob(review, "en")}
+	var asked int
+	took, err := home.SizeOutput(func(input, want int) int { asked = input; return want - 3000 })
+	if err != nil || took != home.job.Budget.MaxOutputTokens || asked != runner.HomeBilledInput(home.job.Budget.MaxSteps) ||
+		home.job.Budget.MaxOutputTokens != runner.HomeReviewSpec().Budget.MaxOutputTokens-3000 {
+		t.Fatalf("a Home review was sized from input %d to %d output tokens (%v)", asked, home.job.Budget.MaxOutputTokens, err)
+	}
+	if _, err := home.SizeOutput(func(int, int) int { return runner.HomeOutputFloor - 1 }); err == nil {
+		t.Fatal("a route production refuses for too little output room was certified")
+	}
+	other := &agentLoopCase{job: runner.Job{Budget: runner.Budget{MaxOutputTokens: 4000}}}
+	if took, err := other.SizeOutput(func(int, int) int { return 1 }); err != nil || took != 0 || other.job.Budget.MaxOutputTokens != 4000 {
+		t.Fatalf("an agent that is no Home review was sized to %d", other.job.Budget.MaxOutputTokens)
+	}
 }

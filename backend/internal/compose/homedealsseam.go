@@ -11,8 +11,9 @@ package compose
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
-	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -195,12 +196,17 @@ func homeNotRight(pool *pgxpool.Pool) func(context.Context, pgx.Tx, ids.UUID, ti
 		if len(dealIDs) == 0 {
 			return out, nil
 		}
+		// Held, the optional parts each take a savepoint, so a failed one
+		// cannot abort the review's transaction.
+		ctx = database.WithHeldTx(ctx, tx)
 		f, _, failed, err := newHomeDealSource(pool, func() time.Time { return now }).facts(ctx, tx, reader, dealIDs, false)
 		if err != nil {
 			return nil, err
 		}
-		if slices.Contains(failed, homeHoldersPart) {
-			return nil, errors.New("the reader's \"Not right\" marks could not be read")
+		// Every part can move the advice a mark is matched to, so a missing
+		// part could drop a "Not right" the list still shows.
+		if len(failed) > 0 {
+			return nil, fmt.Errorf("the reader's \"Not right\" marks could not be matched: the %s reads failed", strings.Join(failed, ", "))
 		}
 		for _, d := range f.deals {
 			if row := homeRowOf(f, d); row.NotRight != nil {

@@ -248,15 +248,16 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 	if err != nil {
 		return input, err
 	}
+	var marked map[string]string
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		input, err = s.reviewInput(ctx, tx, stamp.reader, local)
+		input, marked, err = s.reviewInput(ctx, tx, stamp.reader, local, mail.activities)
 		return err
 	})
 	if err != nil {
 		return input, err
 	}
-	mail.include(&input)
+	mail.include(&input, marked)
 	if err := bindReview(&input, stamp, local, body); err != nil {
 		return input, err
 	}

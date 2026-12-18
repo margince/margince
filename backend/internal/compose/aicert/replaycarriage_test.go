@@ -40,7 +40,7 @@ func journaledThenReplayed(t *testing.T, live carryingAnswer, ask bool) aitasks.
 	if _, err := recorder.Complete(t.Context(), model.Request{Messages: []model.Message{{Role: roleUser, Content: "read it"}}}); err != nil {
 		t.Fatalf("Complete: %v", err)
 	}
-	evidence, err := recorder.evidence(runCalls{})
+	evidence, err := recorder.evidence(runCalls{}, 0)
 	if err != nil {
 		t.Fatalf("evidence: %v", err)
 	}

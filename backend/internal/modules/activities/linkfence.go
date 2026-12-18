@@ -3,7 +3,7 @@
 
 package activities
 
-// Link lookups by an activity's or a contact's key, fenced by OFFSET 0.
+// Link lookups by an activity's, a contact's or a lead's key, fenced by OFFSET 0.
 // Links that look empty to the planner then never get tested one by one.
 
 import (
@@ -18,10 +18,18 @@ func salesLinkSQL(activity, arms string) string {
 	return `EXISTS (SELECT 1 FROM activity_link sales WHERE sales.activity_id = ` + activity + `.id AND ` + arms + ` OFFSET 0)`
 }
 
-// contactLinksSQL is the activities filed under contact, named alias. OFFSET 0
-// keeps the lookup by the contact's key when the links look empty.
-func contactLinksSQL(contact, alias string) string {
-	return `(SELECT contact_link.activity_id FROM activity_link contact_link WHERE contact_link.contact_id = ` + contact + ` OFFSET 0) ` + alias
+// counterpartLinkSQL is true when the link under alias names a contact or a
+// lead. A lead that is no contact yet is filed under its own key.
+func counterpartLinkSQL(link string) string {
+	return `(` + link + `.contact_id IS NOT NULL OR ` + link + `.lead_id IS NOT NULL)`
+}
+
+// counterpartLinksSQL is the activities filed under the contact or the lead of
+// the link under alias link, named alias. OFFSET 0 keeps each lookup by its
+// own key when the links look empty.
+func counterpartLinksSQL(link, alias string) string {
+	return `((SELECT contact_link.activity_id FROM activity_link contact_link WHERE contact_link.contact_id = ` + link + `.contact_id OFFSET 0)
+	 UNION ALL (SELECT lead_link.activity_id FROM activity_link lead_link WHERE lead_link.lead_id = ` + link + `.lead_id OFFSET 0)) ` + alias
 }
 
 // readableLinksJoinSQL joins the activity under alias a to the links the reader

@@ -594,6 +594,73 @@ func TestAReasonNamingAThreadLabelIsRefused(t *testing.T) {
 	}
 }
 
+func TestAnUnchangedPartialReviewIsReused(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	prior := Result{
+		At: now, Next: now.Add(time.Hour), Reader: "rep", Revision: "1", Day: "2026-06-17", Partial: true,
+		Decisions: []Decision{{ID: "open", Action: actNow, Why: "Reply today."}}, Unassessed: []string{"quiet"},
+	}
+	in := Input{Reader: "rep", Revision: "1", Day: prior.Day, Prior: &prior, Partial: true}
+	if !in.Unchanged(now, nil) {
+		t.Fatal("a partial review of the same input was not reused, so every slot pays for the same cut again")
+	}
+	changed := in
+	changed.Revision = "2"
+	if changed.Unchanged(now, nil) {
+		t.Fatal("a partial review was reused for a changed input")
+	}
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(review.Evidence, "PriorOrder\":[\"") {
+		t.Fatalf("a partial review still orders the next one: %s", review.Evidence)
+	}
+}
+
+func TestAReplyDroppingObligationsIsToldEveryOneItDropped(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	in := Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{
+		{ID: "call", Kind: "task", Summary: "Call Ana back", Obligation: true},
+		{ID: "quote", Kind: "task", Summary: "Send the quote", Obligation: true},
+		{ID: "renewal", Kind: "deal", Summary: "Renewal"},
+	}}
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	deal, _ := review.ids.RefOf("renewal")
+	_, err = review.Accept(json.RawMessage(fmt.Sprintf(`{"first":"","decisions":[{"id":%q,"action":"routine","why":"Quiet.","review":""}]}`, deal)))
+	if err == nil {
+		t.Fatal("a reply that dropped two obligations was accepted")
+	}
+	for _, id := range []string{"call", "quote"} {
+		ref, _ := review.ids.RefOf(id)
+		if !strings.Contains(err.Error(), ref) {
+			t.Fatalf("the refusal %q does not name the dropped obligation %s", err, ref)
+		}
+	}
+}
+
+func TestAReasonNamingALabelIsToldWhichLabel(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	in := Input{Reader: "rep", Revision: "1", Day: "2026-06-17", Facts: []Fact{
+		{ID: "mail", Kind: "received", Summary: "Ana asks for the price"},
+		{ID: "renewal", Kind: "deal", Summary: "Renewal"},
+	}}
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mail, _ := review.ids.RefOf("mail")
+	deal, _ := review.ids.RefOf("renewal")
+	reply := fmt.Sprintf(`{"first":"","decisions":[{"id":%q,"action":"routine","why":"Answer it.","review":""},{"id":%q,"action":"routine","why":"See %s.","review":""}]}`, mail, deal, mail)
+	_, err = review.Accept(json.RawMessage(reply))
+	if err == nil || !strings.Contains(err.Error(), "it names "+mail) {
+		t.Fatalf("the refusal %v does not say the reason named %s", err, mail)
+	}
+}
+
 func TestDealEvidenceMustComeFromThatDealsVisibleEntries(t *testing.T) {
 	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
 	const task = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00"

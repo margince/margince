@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/deliveryreason"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
@@ -38,10 +39,23 @@ const (
 	entryReceived = "RECEIVED"
 	entrySent     = "SENT"
 	entryByHand   = "SENT BY HAND"
+	entryInternal = "INTERNAL"
 	entryNote     = "NOTE"
 	entryDealRoom = "DEAL ROOM"
 	entryTask     = "TASK"
 )
+
+// teamMail is the mail on a history that only members of the team took part in
+// (activities.MembersOnlyMailTx). It is never our last word to the buyer.
+type teamMail map[ids.UUID]bool
+
+// label is entryLabel, except that team mail is INTERNAL whichever way it went.
+func (t teamMail) label(a crmcontracts.Activity) string {
+	if t[ids.UUID(a.Id)] {
+		return entryInternal
+	}
+	return entryLabel(a)
+}
 
 // linkText is a web or mail link. The model cannot open one, and a tracking
 // link can use up the room a message's words need.
@@ -124,13 +138,16 @@ func sentLabel(a crmcontracts.Activity) string {
 // exchangeOf keeps the newest exchanges, and the newest entry of each label
 // when later ones would hide it. Notes and tasks have places of their own, so
 // a run of them cannot push out a mail. Newest first.
-func exchangeOf(history []crmcontracts.Activity) []crmcontracts.Activity {
-	rows := slices.Clone(history)
+func exchangeOf(history []crmcontracts.Activity, team teamMail) []crmcontracts.Activity {
+	rows := make([]crmcontracts.Activity, len(history))
+	for i, a := range history {
+		rows[i] = sentAt(a)
+	}
 	slices.SortStableFunc(rows, func(a, b crmcontracts.Activity) int { return b.OccurredAt.Compare(a.OccurredAt) })
 	seen := map[string]int{}
 	exchanges := 0
 	return slices.DeleteFunc(rows, func(a crmcontracts.Activity) bool {
-		label := entryLabel(a)
+		label := team.label(a)
 		seen[label]++
 		switch label {
 		case entryNote:
@@ -147,11 +164,11 @@ func exchangeOf(history []crmcontracts.Activity) []crmcontracts.Activity {
 // lastExchange states when a message last came in and went out, as dates the
 // model need not work out from the entries. The read is bounded, so an older
 // message can exist when none is seen.
-func lastExchange(chosen []crmcontracts.Activity, loc *time.Location) string {
+func lastExchange(chosen []crmcontracts.Activity, team teamMail, loc *time.Location) string {
 	last := func(labels ...string) string {
 		for _, a := range chosen {
-			if slices.Contains(labels, entryLabel(a)) {
-				return entryTime(sentAt(a), loc)
+			if slices.Contains(labels, team.label(a)) {
+				return entryTime(a, loc)
 			}
 		}
 		return fmt.Sprintf("none in the last %d entries", historyDepth)
@@ -176,8 +193,8 @@ func sentAt(a crmcontracts.Activity) crmcontracts.Activity {
 // mail and the signature that the stored body keeps. A buyer's inbound words are
 // read from the body instead: a flattened preview cannot tell their quote from
 // ours. An open task keeps only its body here.
-func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc *time.Location) homereview.Entry {
-	e := entryHead(a, loc)
+func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, team teamMail, loc *time.Location) homereview.Entry {
+	e := entryHead(a, team.label(a), loc)
 	detail, subject := derefString(a.Body), derefString(a.Subject)
 	if mail := a.EmailSummary; mail != nil {
 		if mail.DisplayStatus == crmcontracts.EmailAccessStatusWithheld {
@@ -206,10 +223,9 @@ func touchEntry(f *homereview.Fact, a crmcontracts.Activity, role touchRole, loc
 }
 
 // entryHead names the touch, its time, its writer and the state it was left in.
-func entryHead(a crmcontracts.Activity, loc *time.Location) homereview.Entry {
-	label := entryLabel(a)
+func entryHead(a crmcontracts.Activity, label string, loc *time.Location) homereview.Entry {
 	e := homereview.Entry{
-		Record: a.Id.String(), Head: label + " " + entryTime(a, loc) + ", " + string(a.Kind) + writerName(a),
+		Record: a.Id.String(), Head: label + " " + entryTime(sentAt(a), loc) + ", " + string(a.Kind) + writerName(a),
 		Keep: label == entryReceived || label == entryNote || label == entryDealRoom,
 	}
 	if a.MeetingStatus != nil {

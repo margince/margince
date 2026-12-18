@@ -6,6 +6,7 @@ package sellerday
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -21,18 +22,20 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
-func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, openTasks map[string]bool, in *homereview.Input, record *time.Location) error {
+// includeDeals adds the deal facts. It answers, by record of the reader's mail,
+// the "Not right" note of the deal it is filed on, so the mail's fact carries it.
+func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, openTasks map[string]bool, in *homereview.Input, record *time.Location, mail []ids.UUID) (map[string]string, error) {
 	base, err := identity.BaseCurrencyShownTx(ctx, tx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	portfolio, err := s.Deals.HomeDealsTx(ctx, tx, reader, base)
 	if err != nil || len(portfolio) == 0 {
-		return err
+		return nil, err
 	}
 	zones, err := dealstatus.HomeDealZones(ctx, tx, portfolio)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	keys := make([]ids.UUID, 0, len(portfolio))
 	var owners []ids.UserID
@@ -42,11 +45,9 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 			owners = append(owners, ids.From[ids.UserKind](*d.OwnerID))
 		}
 	}
-	notRight := map[ids.UUID]string{}
-	if s.NotRight != nil {
-		if notRight, err = s.NotRight(ctx, tx, reader, now, keys); err != nil {
-			return err
-		}
+	notRight, err := s.notRightOf(ctx, tx, reader, now, keys)
+	if err != nil {
+		return nil, err
 	}
 	// The delivery facts say which of our mail never left.
 	limit := historyDepth
@@ -54,11 +55,11 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 		Limit: &limit, AsOf: &now, ConversationAsOf: &now, WrittenByHuman: true, FactsOnly: true,
 	})
 	if err != nil {
-		return err
+		return nil, err
 	}
 	meetings, moreMeetings, err := contactCalendar(ctx, tx, reader, now.In(record), touches)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	in.Partial = in.Partial || moreMeetings
 	for _, history := range touches {
@@ -70,22 +71,83 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	}
 	names, err := identity.SeatNamesTx(ctx, tx, owners)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	filings := dealFilings(in, keys, touches, names)
+	team, err := teamMailOf(ctx, tx, touches)
+	if err != nil {
+		return nil, err
+	}
+	var noted []dealNote
 	for _, d := range portfolio {
 		in.Subjects.Deals = append(in.Subjects.Deals, d.ID)
 		if d.CompanyID != nil {
 			in.Subjects.Companies = append(in.Subjects.Companies, *d.CompanyID)
 		}
-		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, openTasks, record, zones.For(d.OwnerID))
+		fact := reviewDeal(d, reader, now, touches[d.ID].Activities, filings, team, openTasks, record, zones.For(d.OwnerID))
 		nameDealOwner(&fact, d, names)
 		addLaterMeeting(in, &fact, touches[d.ID].Activities, meetings, record)
-		fact.Summary += DismissedNote(notRight[d.ID])
+		note := DismissedNote(notRight[d.ID])
+		fact.Summary += note
 		in.Facts = append(in.Facts, fact)
+		noted = append(noted, dealNote{d.ID, note})
 	}
-	return nil
+	return markFiledMail(ctx, tx, noted, mail, now)
 }
+
+// notRightOf reads the reader's "Not right" reasons by deal, when a reader of
+// them is wired.
+func (s Scheduler) notRightOf(ctx context.Context, tx pgx.Tx, reader ids.UUID, now time.Time, keys []ids.UUID) (map[ids.UUID]string, error) {
+	if s.NotRight == nil {
+		return map[ids.UUID]string{}, nil
+	}
+	return s.NotRight(ctx, tx, reader, now, keys)
+}
+
+type dealNote struct {
+	deal ids.UUID
+	note string
+}
+
+// markFiledMail gives each of the reader's mail filed on a noted deal that
+// deal's note, however far back in the deal's history it sits. A deal with no
+// note writes nothing. The first noted deal in portfolio order wins.
+func markFiledMail(ctx context.Context, tx pgx.Tx, noted []dealNote, mail []ids.UUID, now time.Time) (map[string]string, error) {
+	marked := map[string]string{}
+	noted = slices.DeleteFunc(noted, func(n dealNote) bool { return n.note == "" })
+	if len(noted) == 0 || len(mail) == 0 {
+		return marked, nil
+	}
+	deals := make([]ids.UUID, len(noted))
+	for i, n := range noted {
+		deals[i] = n.deal
+	}
+	email := string(crmcontracts.ActivityKindEmail)
+	for batch := range slices.Chunk(mail, filedMailBatch) {
+		wanted := make([]ids.ActivityID, len(batch))
+		for i, id := range batch {
+			wanted[i] = ids.From[ids.ActivityKind](id)
+		}
+		limit := len(batch)
+		filed, err := activities.ListActivitiesByDealTx(ctx, tx, deals, activities.ListActivitiesInput{
+			IDs: wanted, Kind: &email, Limit: &limit, AsOf: &now,
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, n := range noted {
+			for _, a := range filed[n.deal].Activities {
+				if _, ok := marked[a.Id.String()]; !ok {
+					marked[a.Id.String()] = n.note
+				}
+			}
+		}
+	}
+	return marked, nil
+}
+
+// filedMailBatch keeps each read of filed mail within one page of the list.
+const filedMailBatch = 200
 
 // notRightWords are the "Not right" reasons as the reviewer reads them.
 var notRightWords = map[string]string{
@@ -140,6 +202,15 @@ func colleagueName(names map[ids.UUID]string, id ids.UUID) string {
 	return name
 }
 
+// teamMailOf reads which of the deals' touches only members of the team took part in.
+func teamMailOf(ctx context.Context, tx pgx.Tx, touches map[ids.UUID]activities.DealActivityList) (teamMail, error) {
+	var page []crmcontracts.Activity
+	for _, list := range touches {
+		page = append(page, list.Activities...)
+	}
+	return activities.MembersOnlyMailTx(ctx, tx, page)
+}
+
 func nameDealOwner(f *homereview.Fact, d deals.HomeDeal, names map[ids.UUID]string) {
 	if d.OwnerID == nil || f.Owner == "me" {
 		return
@@ -149,15 +220,15 @@ func nameDealOwner(f *homereview.Fact, d deals.HomeDeal, names map[ids.UUID]stri
 	}
 }
 
-func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]filing, openTasks map[string]bool, record, ownerZone *time.Location) homereview.Fact {
+func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]filing, team teamMail, openTasks map[string]bool, record, ownerZone *time.Location) homereview.Fact {
 	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: dealKind, Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader), ReaderRole: string(d.ReaderRole(reader))}
 	if d.PauseEndsAt != nil {
 		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
 	}
-	history := exchangeOf(touches)
-	f.Summary = dealSummary(d, now, ownerZone) + lastExchange(history, now.Location())
+	history := exchangeOf(touches, team)
+	f.Summary = dealSummary(d, now, ownerZone) + lastExchange(history, team, now.Location())
 	for _, a := range history {
-		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), now.Location())
+		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), team, now.Location())
 		e.Open = justHeld(a, now)
 		if a.Kind == crmcontracts.ActivityKindTask {
 			e.Head += taskStatus(a, reader, now, record, filings[ids.UUID(a.Id)].assignee)

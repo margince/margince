@@ -280,9 +280,9 @@ const (
 // on the other side, for the badge and the follow-up lane. sentByReader is
 // sentByReaderSQL. laterContent gates the later message, so a reply the reader
 // may not read decides nothing. A calendar copy asks nobody a question. A
-// thread key is chosen by the sender, so a later message counts only when
-// filed under the same record. Id order only picks which of our two mails waits.
-// Mail that never reached them waits on nobody.
+// thread key is chosen by the sender, so a later message counts only when filed
+// under the same contact, company or lead. Mail among colleagues never counts.
+// Id order picks which of two mails waits. Undelivered mail waits and settles nothing.
 func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) string {
 	// A chat message statement gates its later rows inline, so a second use of
 	// that gate would plan it twice. A meeting answers mail, not a chat.
@@ -302,20 +302,20 @@ func awaitingTheirAnswerSQL(asOf, sentByReader, laterContent, kinds string) stri
 	   AND NOT EXISTS (SELECT 1 FROM activity later
 	                    WHERE later.archived_at IS NULL
 	                      AND ` + laterContent + `
-	                      AND ` + relstrength.WrittenByHumanSQL("later") + `
+	                      AND ` + relstrength.WrittenByHumanSQL("later") + ` AND NOT ` + membersOnlyMailSQL("later") + `
 	                      AND a.thread_key IS NOT NULL AND a.thread_key <> ''
 	                      AND later.thread_key = a.thread_key
 	                      AND later.kind = a.kind
 	                      AND later.channel_provider IS NOT DISTINCT FROM a.channel_provider
 	                      AND (later.direction = 'inbound' AND NOT ` + occurredday.AnswersSQL("a", "later") + `
-	                        OR later.direction IS DISTINCT FROM 'inbound' AND (later.occurred_at, later.id) > (a.occurred_at, a.id))
+	                        OR later.direction IS DISTINCT FROM 'inbound' AND NOT ` + undeliveredSQL("later") + ` AND (later.occurred_at, later.id) > (a.occurred_at, a.id))
 	                      AND ` + occurredday.BegunSQL("later", asOf) + `
-	                      AND EXISTS (SELECT 1 FROM (SELECT heard.contact_id, heard.company_id FROM activity_link heard
+	                      AND EXISTS (SELECT 1 FROM (SELECT heard.contact_id, heard.company_id, heard.lead_id FROM activity_link heard
 	                                                  WHERE heard.activity_id = later.id OFFSET 0) heard
-	                                    JOIN (SELECT sent.contact_id, sent.company_id FROM activity_link sent
+	                                    JOIN (SELECT sent.contact_id, sent.company_id, sent.lead_id FROM activity_link sent
 	                                           WHERE sent.activity_id = a.id OFFSET 0) sent
 	                                      ON heard.contact_id = sent.contact_id
-	                                      OR heard.company_id = sent.company_id))` + answeredByMeeting + `)`
+	                                      OR heard.company_id = sent.company_id OR heard.lead_id = sent.lead_id))` + answeredByMeeting + `)`
 }
 
 // acceptedMeetingAnswerSQL is true when every contact the mail on alias a was
@@ -397,38 +397,38 @@ func awaitingCandidatesSQL(asOf, sentByReader, window string) string {
 }
 
 // awaitingNeedSQL names the activities the follow-up statement reads: each
-// candidate, its thread, and what came after it with a contact it went to.
-// Each arm keeps only terms the statement's own test also holds. A contact's
-// history is read once, from its earliest candidate, not once per mail.
+// candidate, its thread, and what came after it with a contact or lead it went
+// to. Each arm keeps only terms the statement's own test also holds. The history
+// of each is read once, from its earliest candidate, not once per mail.
 func awaitingNeedSQL() string {
 	// The sent fence repeats in answerNeedSQL and awaitingHeardSinceSQL. Not a shared fragment:
 	// the row-scope census counts a fragment's columns as returned to its caller.
 	return answerNeedSQL(followUpCandidates) + `
 	 UNION SELECT later.id FROM (
-	        SELECT sent.contact_id, min(c.occurred_at) AS since
-	          FROM ` + followUpCandidates + ` c CROSS JOIN LATERAL (SELECT sent.contact_id FROM activity_link sent
-	                WHERE sent.activity_id = c.id AND sent.contact_id IS NOT NULL OFFSET 0) sent
-	         GROUP BY 1) recipient
-	   CROSS JOIN LATERAL ` + contactLinksSQL("recipient.contact_id", "heard") + `
+	        SELECT sent.contact_id, sent.lead_id, min(c.occurred_at) AS since
+	          FROM ` + followUpCandidates + ` c CROSS JOIN LATERAL (SELECT sent.contact_id, sent.lead_id FROM activity_link sent
+	                WHERE sent.activity_id = c.id AND ` + counterpartLinkSQL("sent") + ` OFFSET 0) sent
+	         GROUP BY 1, 2) recipient
+	   CROSS JOIN LATERAL ` + counterpartLinksSQL("recipient", "heard") + `
 	   JOIN activity later ON later.id = heard.activity_id AND later.restricted_at IS NULL
 	    AND later.occurred_at >= recipient.since -- occurred_at raw: the statement's own after-the-mail order, which this set may not narrow
 `
 }
 
-// awaitingHeardSinceSQL is the candidates whose recipients were in touch since: by a call or meeting, or
-// by a message our mail does not answer. It reads awaitingRepliesSQL's slots.
+// awaitingHeardSinceSQL is the candidates whose recipients were in touch since. A call, a meeting, a message
+// our mail does not answer and a send that reached them each count. It reads awaitingRepliesSQL's slots.
 var awaitingHeardSinceSQL = followUpHeardSince + ` AS MATERIALIZED (
 	SELECT DISTINCT c.id FROM ` + followUpCandidates + ` c
-	  CROSS JOIN LATERAL (SELECT sent.contact_id FROM activity_link sent
-	        WHERE sent.activity_id = c.id AND sent.contact_id IS NOT NULL OFFSET 0) sent
-	  CROSS JOIN LATERAL ` + contactLinksSQL("sent.contact_id", "heard") + `
+	  CROSS JOIN LATERAL (SELECT sent.contact_id, sent.lead_id FROM activity_link sent
+	        WHERE sent.activity_id = c.id AND ` + counterpartLinkSQL("sent") + ` OFFSET 0) sent
+	  CROSS JOIN LATERAL ` + counterpartLinksSQL("sent", "heard") + `
 	  JOIN activity later ON later.id = heard.activity_id
 	 WHERE later.id <> c.id
 	   AND later.archived_at IS NULL
 	   AND %[7]s
-	   AND %[8]s
+	   AND %[8]s AND NOT ` + membersOnlyMailSQL("later") + `
 	   AND (later.direction = 'inbound' AND NOT ` + occurredday.AnswersSQL("c", "later") + `
-	     OR later.direction IS DISTINCT FROM 'inbound'
+	     OR later.direction IS DISTINCT FROM 'inbound' AND NOT ` + undeliveredSQL("later") + `
 	       AND later.occurred_at > c.occurred_at) -- occurred_at raw: a touch of ours counts only once our mail was out, an ordering of rows
 	   AND ` + occurredday.BegunSQL("later", "$%[1]d") + `)`
 

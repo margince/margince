@@ -19,15 +19,12 @@ func (r *Router) AdmitHomeReview(ctx context.Context, rates *RateStore, running 
 		if len(ladder) == 0 {
 			return 0, errors.New("no priced Home reviewer configured")
 		}
-		for _, route := range ladder {
-			rate, err := rates.RateFor(ctx, route.Provider, route.Model, r.now())
-			if err != nil {
-				return 0, err
-			}
-			if rate == nil {
-				return 0, fmt.Errorf("missing Home review rate for %s", route.Model)
-			}
-			room = min(room, ReviewOutputRoom(*rate, input, want))
+		var err error
+		room, err = LadderOutputRoom(ladder, func(route ModelRef) (*ModelRate, error) {
+			return rates.RateFor(ctx, route.Provider, route.Model, r.now())
+		}, input, want)
+		if err != nil {
+			return 0, err
 		}
 		if room < least {
 			return 0, errors.New("the review exceeds its cost ceiling")
@@ -63,10 +60,29 @@ func AdmitReviewRate(rate ModelRate, input, output int) error {
 	return nil
 }
 
+// LadderOutputRoom is the output every route of a ladder can pay for: the
+// least ReviewOutputRoom among them. A route with no rate is an error.
+func LadderOutputRoom(ladder []ModelRef, rateOf func(ModelRef) (*ModelRate, error), input, want int) (int, error) {
+	room := want
+	for _, route := range ladder {
+		rate, err := rateOf(route)
+		if err != nil {
+			return 0, err
+		}
+		if rate == nil {
+			return 0, fmt.Errorf("missing Home review rate for %s", route.Model)
+		}
+		room = min(room, ReviewOutputRoom(*rate, input, want))
+	}
+	return room, nil
+}
+
 // ReviewOutputRoom is the most output, up to want, that keeps a Home review's
 // worst case within the ceiling on this rate. It is 0 when the input alone
 // does not fit.
 func ReviewOutputRoom(rate ModelRate, input, want int) int {
+	// The output is priced in the band the input selects, as reviewCost bills it.
+	rate = rate.forPrompt(input)
 	left := reviewCeilingMicroUSD - reviewCost(rate, input, 0)
 	if left < 0 {
 		return 0

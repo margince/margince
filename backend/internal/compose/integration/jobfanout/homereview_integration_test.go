@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/homereview"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -324,4 +326,137 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 	check("Send Casey the revision.")
 	grant(false)
 	check("")
+}
+
+// A lead that is no contact yet answers our mail by a reply filed under the
+// lead alone. The review then reads our mail as answered, never as waiting.
+func TestHomeReviewReadsALeadsReplyAsTheAnswerToOurMail(t *testing.T) {
+	t.Parallel()
+	for name, replied := range map[string]bool{"unanswered": false, "answered": true} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			payload := reviewPayloadAfterLeadMail(t, replied)
+			if waiting := strings.Contains(payload, "no reply visible"); waiting == replied {
+				t.Errorf("%s mail to a lead: the review reads it as waiting = %t", name, waiting)
+			}
+		})
+	}
+}
+
+// reviewPayloadAfterLeadMail seeds the reader's mail to a lead, four days
+// before the first review, and the lead's reply on its thread when replied.
+// It returns what the first review sent the model.
+func reviewPayloadAfterLeadMail(t *testing.T, replied bool) string {
+	t.Helper()
+	re := setupReviewer(t)
+	owner := re.sessionUser(t)
+	var lead struct{ ID string }
+	if status := re.Call(t, http.MethodPost, "/v1/leads", integration.AnyMap{"owner_id": owner.String(), "source": "manual", "email": "lead@acre.test", "full_name": "Casey Lane"}, nil, &lead); status != http.StatusCreated {
+		t.Fatalf("creating the lead returned %d", status)
+	}
+	thread := "thread-" + lead.ID
+	re.seedMail(t, "lead", lead.ID, "outbound", thread, reviewDay.AddDate(0, 0, -4), mailParty{role: "from", seat: &owner})
+	if replied {
+		address := "lead@acre.test"
+		re.seedMail(t, "lead", lead.ID, "inbound", thread, reviewDay.AddDate(0, 0, -2), mailParty{role: "from", address: &address})
+	}
+	return re.firstReviewPayload(t)
+}
+
+// Mail between two members of the team is filed on the deal. It is no exchange
+// with the buyer, and the review never reads it as our last mail to them.
+func TestHomeReviewReadsMailBetweenColleaguesAsInternal(t *testing.T) {
+	t.Parallel()
+	re := setupReviewer(t)
+	owner := re.sessionUser(t)
+	deal := apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	colleague := re.colleague(t, "colleague@example.test")
+	re.seedMail(t, "deal", deal, "outbound", "thread-"+deal, reviewDay.AddDate(0, 0, -2),
+		mailParty{role: "from", seat: &owner}, mailParty{role: "to", seat: &colleague})
+	payload := re.firstReviewPayload(t)
+	if !strings.Contains(payload, "INTERNAL 2026-") || !strings.Contains(payload, ", sent none in the last 25 entries") {
+		t.Errorf("a mail to a colleague read as our last mail to the buyer: %s", payload)
+	}
+}
+
+// A task about a deal the seller lost says so. The review then never sends the
+// seller to prepare work for a buyer who said no.
+func TestHomeReviewTellsATaskItsDealWasLost(t *testing.T) {
+	t.Parallel()
+	re := setupReviewer(t)
+	owner := re.sessionUser(t)
+	deal := apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	task := ids.NewV7()
+	for _, step := range []struct {
+		sql  string
+		args []any
+	}{
+		{`UPDATE deal SET status = 'lost', closed_at = $2, lost_reason = 'price', fx_rate_to_base = 1 WHERE id = $1`, []any{deal, reviewDay.AddDate(0, 0, -1)}},
+		{`INSERT INTO activity (id, kind, subject, occurred_at, due_at, source, captured_by, assignee_id)
+			VALUES ($1, 'task', 'Prepare the demo', $2, $3, 'manual', 'human:seed', $4)`, []any{task, reviewDay.AddDate(0, 0, -3), reviewDay.AddDate(0, 0, 1), owner}},
+		{`INSERT INTO activity_link (activity_id, entity_type, deal_id) VALUES ($1, 'deal', $2)`, []any{task, deal}},
+	} {
+		if _, err := re.Owner.Exec(re.wsCtx, step.sql, step.args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if payload := re.firstReviewPayload(t); !strings.Contains(payload, "(closed as lost)") {
+		t.Errorf("the task does not say its deal was lost: %s", payload)
+	}
+}
+
+// reviewDay is the first review's clock: Monday midnight in Kolkata, the zone
+// setupReviewer gives the seller.
+var reviewDay = time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC)
+
+// setupReviewer is a runner whose seller works Kolkata hours and is reviewed by
+// the scripted model.
+func setupReviewer(t *testing.T) *runnerEnv {
+	t.Helper()
+	re := setupRunner(t)
+	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	setReviewHours(t, re)
+	return re
+}
+
+// mailParty is one participant row of a seeded mail: a seat or a bare address.
+type mailParty struct {
+	role    string
+	seat    *ids.UserID
+	address *string
+}
+
+// seedMail files a mail under one record of kind entity, as of at.
+func (re *runnerEnv) seedMail(t *testing.T, entity, record, direction, thread string, at time.Time, parties ...mailParty) {
+	t.Helper()
+	mail := ids.NewV7()
+	exec := func(sql string, args ...any) {
+		t.Helper()
+		if _, err := re.Owner.Exec(re.wsCtx, sql, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	exec(`INSERT INTO activity (id, kind, direction, subject, body, occurred_at, created_at, thread_key, source, captured_by)
+		VALUES ($1, 'email', $2, 'The proposal', 'Here is the proposal.', $3, $3, $4, 'manual', 'human:seed')`, mail, direction, at, thread)
+	for _, p := range parties {
+		exec(`INSERT INTO activity_participant (activity_id, role, user_id, address) VALUES ($1, $2, $3, $4)`, mail, p.role, p.seat, p.address)
+	}
+	exec(`INSERT INTO activity_link (activity_id, entity_type, `+entity+`_id) VALUES ($1, $2, $3)`, mail, entity, record)
+}
+
+// firstReviewPayload grants the Home review and returns what its first run on
+// reviewDay sent the model.
+func (re *runnerEnv) firstReviewPayload(t *testing.T) string {
+	t.Helper()
+	if status := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("Home review permission returned %d", status)
+	}
+	if err := re.svc.Tick(re.wsCtx, reviewDay); err != nil {
+		t.Fatal(err)
+	}
+	calls := re.brain.Calls()
+	if len(calls) == 0 {
+		t.Fatal("the review never reached the model")
+	}
+	return string(calls[0].Payload)
 }
