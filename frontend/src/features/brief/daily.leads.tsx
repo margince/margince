@@ -7,7 +7,11 @@ import { LeadDealReview } from "../../components/leaddealreview";
 import { AppLink } from "../../design-system/applink";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { activityDay } from "../../format/activitywhen";
-import { formatDayMonth, formatNumber } from "../../format/format";
+import {
+  formatDayMonth,
+  formatNumber,
+  identifierNumber,
+} from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { HomeDeals } from "../../lib/homedeals";
@@ -200,7 +204,9 @@ function ProspectCard({ row }: Readonly<{ row: Prospects[number] }>) {
           </span>
         ) : row.activity_year ? (
           <span className="daily-lead-say">
-            {t("daily.leads.lastActivity", { year: String(row.activity_year) })}
+            {t("daily.leads.lastActivity", {
+              year: identifierNumber(row.activity_year),
+            })}
           </span>
         ) : null}
       </AppLink>
