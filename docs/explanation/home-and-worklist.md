@@ -53,14 +53,7 @@ checks the same counters as Home and reuses a saved review only while the eviden
 
 The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on a colleague’s deal stays separate. The
 Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out.
-
-A later review on the same local day can keep a routine brief for a colleague’s deal. The reader must own the
-account. The deal must have a cited source and unchanged history older than a week. Tasks, shared evidence,
-reader activity, pauses and changes to access rule out reuse. The reviewer still ranks active work together.
-When nothing needs a new assessment, it makes no model call.
-
-When work changes, Home keeps the last review time and the advice that still fits. A newer deal event
-takes precedence over an earlier suggestion even when the event has no summary.
+Account owners can reuse routine briefs that day if the same cited evidence is over a week old. New deal activity replaces old advice even without a summary. Home keeps the last review time.
 
 If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It leaves the advice
 blank until the next review. During a burst of erasures, the worker can wait up to ten minutes before an hourly update.
