@@ -57887,7 +57887,7 @@ export interface components {
             counterparty: boolean;
             /** @description True when the unit may add facts to a channel recap or adjust the recap note. */
             recap: boolean;
-            /** @description What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the linked record's name for a recap hook, and the recap note for an output hook. */
+            /** @description What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the provider, channel name and linked record for a recap hook (`recap_record`), and the recap note so far for an output hook (`recap_note`). */
             reads: ("provider" | "channel" | "sender" | "text" | "recap_record" | "recap_note")[];
             /** @description How many characters of a chat message's text the counterparty hook reads. */
             text_characters: number;

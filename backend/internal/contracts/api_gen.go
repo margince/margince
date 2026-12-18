@@ -48045,7 +48045,7 @@ type ComposedExtensionChatHooks struct {
 	// Counterparty True when the unit may narrow how core files a chat message under its sender.
 	Counterparty bool `json:"counterparty"`
 
-	// Reads What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the linked record's name for a recap hook, and the recap note for an output hook.
+	// Reads What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the provider, channel name and linked record for a recap hook (`recap_record`), and the recap note so far for an output hook (`recap_note`).
 	Reads []ComposedExtensionChatHooksReads `json:"reads"`
 
 	// Reasons The reason keys the unit's answers may give, sorted.

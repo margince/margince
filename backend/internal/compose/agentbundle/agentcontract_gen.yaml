@@ -52461,7 +52461,7 @@ components:
         reads:
           type: array
           description: >-
-            What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the linked record's name for a recap hook, and the recap note for an output hook.
+            What the unit's hooks read: the parts of every captured chat message for the counterparty hook, the provider, channel name and linked record for a recap hook (`recap_record`), and the recap note so far for an output hook (`recap_note`).
           items: {type: string, enum: [provider, channel, sender, text, recap_record, recap_note]}
         text_characters:
           type: integer
