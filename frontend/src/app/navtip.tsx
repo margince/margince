@@ -9,7 +9,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { KeyCaps } from "../design-system/keycaps";
 import { useEscapeDismisses } from "../design-system/tooltip";
+import { useT } from "../i18n";
+import { type BindingKeys, bindingCaps } from "../lib/keymap";
 
 type TipRaise = "pointer" | "focus";
 
@@ -29,6 +32,38 @@ export function useNavTip(
   const hide = useCallback(() => setTip(null), []);
   useEscapeDismisses(tip !== null, nav, raisedBy, hide);
   return { collapsed, tip, onTip };
+}
+
+export type NavTipContent = Readonly<{
+  label?: string;
+  keys?: BindingKeys;
+}>;
+
+/** A tip's name and shortcut, one cap per key as the top bar's search shows it. */
+// The tooltip of a row or control whose label may carry a shortcut.
+export function ShortcutTip(content: NavTipContent) {
+  return (
+    <NavTip>
+      <NavTipText {...content} />
+    </NavTip>
+  );
+}
+
+export function NavTipText({ label, keys }: NavTipContent) {
+  const t = useT();
+  return (
+    <>
+      {label}
+      {label !== undefined && keys !== undefined && " · "}
+      {keys !== undefined && (
+        <KeyCaps
+          caps={bindingCaps(keys, t)}
+          sequence={keys.kind === "sequence"}
+          then={t("shell.shortcuts.then")}
+        />
+      )}
+    </>
+  );
 }
 
 // The registered property the shell animates the rail's width through.

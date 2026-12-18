@@ -12,6 +12,7 @@
   .toast,
   .capturechip-link,
   .rail .navtip,
+  .rail .navtip .kbd,
   .client-bar
 ) {
   --textPrimary: var(--textOnInkField);
@@ -29,6 +30,7 @@
     .toast,
     .capturechip-link,
     .rail .navtip,
+    .rail .navtip .kbd,
     .client-bar
   )
   :is(.entity-link, .link-button) {
