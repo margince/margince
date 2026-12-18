@@ -125,16 +125,36 @@ export function HeldThreads() {
         .map((row) => [row.thread_key, row]),
     ).values(),
   ];
+  // Both failures show in the review too, so a refused answer or a page that
+  // did not load is never hidden behind the end of the queue.
+  const readFailure = (
+    <WriteRefused
+      titleKey="heldThreads.notLoaded"
+      error={held.error}
+      actions={
+        <Button pending={held.isRefetching} onClick={() => void held.refetch()}>
+          {t("common.retry")}
+        </Button>
+      }
+    />
+  );
+  const writeFailure = (
+    <WriteRefused titleKey="heldThreads.notSaved" error={decide.error} />
+  );
   if (reviewing) {
     return (
-      <HeldReview
-        rows={rows}
-        decide={decide}
-        loading={held.isFetching}
-        failed={held.isError}
-        onLoadMore={loadMore}
-        onClose={() => setReviewing(false)}
-      />
+      <div className="form-stack">
+        {readFailure}
+        {writeFailure}
+        <HeldReview
+          rows={rows}
+          decide={decide}
+          loading={held.isFetching}
+          failed={held.isError}
+          onLoadMore={loadMore}
+          onClose={() => setReviewing(false)}
+        />
+      </div>
     );
   }
   return (
@@ -199,20 +219,7 @@ export function HeldThreads() {
           onClear={() => setParams(withoutCaptureContact(params))}
         />
       )}
-      {!contactRefused && (
-        <WriteRefused
-          titleKey="heldThreads.notLoaded"
-          error={held.error}
-          actions={
-            <Button
-              pending={held.isRefetching}
-              onClick={() => void held.refetch()}
-            >
-              {t("common.retry")}
-            </Button>
-          }
-        />
-      )}
+      {!contactRefused && readFailure}
       {!contactRefused && (
         <HeldListBody
           rows={rows}
@@ -236,7 +243,7 @@ export function HeldThreads() {
         zone={zone}
         onClose={() => setOpenEmail(null)}
       />
-      <WriteRefused titleKey="heldThreads.notSaved" error={decide.error} />
+      {writeFailure}
       {active && held.hasNextPage && (
         <Button
           pending={held.isFetchingNextPage}

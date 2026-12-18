@@ -371,6 +371,9 @@ describe("sorting many held threads", () => {
       await screen.findByRole("heading", { name: "Angebot Q4" }),
     ).toBeInTheDocument();
     expect(screen.getByText("0 sorted")).toBeInTheDocument();
+    expect(
+      await screen.findByText(en["heldThreads.notSaved"]),
+    ).toBeInTheDocument();
   });
   it("names a reason for every held thread, judged or not", async () => {
     await renderCard([
