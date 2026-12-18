@@ -15,10 +15,12 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/approvals"
+	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 type RoutineDueArgs struct{}
@@ -29,7 +31,9 @@ func (RoutineDueArgs) FleetWide()   {}
 type routineDueWorker struct{ pool *pgxpool.Pool }
 
 func (w *routineDueWorker) Work(ctx context.Context, _ *river.Job[RoutineDueArgs]) error {
-	return jobs.FaultContext(ctx, w.dispatch(ctx, clientInsertMany(ctx)))
+	return jobs.FaultContext(ctx, runInstallationPass(ctx, w.pool, func(ctx context.Context, _ ids.UUID) error {
+		return w.dispatch(ctx, clientInsertMany(ctx))
+	}))
 }
 
 // Check for candidates in one snapshot. The worker owns the exact deadline,
@@ -40,8 +44,8 @@ func (w *routineDueWorker) dispatch(ctx context.Context, insert insertManyFunc) 
 		params := ai.VoiceRecoveryParams(time.Now().UTC())
 		params["csv"] = migration.ConnectorCSV
 		params["kinds"] = approvals.SortedAutoApplyKinds()
-		return tx.QueryRow(ctx, `SELECT
- EXISTS (SELECT FROM capture_connection WHERE history_narrowing_held IS NOT NULL),
+		err := tx.QueryRow(ctx, `SELECT
+ EXISTS (SELECT FROM capture_connection WHERE `+capture.PendingHistorySQL+`),
  EXISTS (SELECT FROM import_run WHERE connector = @csv
        AND (source_released_at IS NULL OR status NOT IN ('cancelled','complete','undone'))),
  EXISTS (SELECT FROM activity WHERE `+activities.UnsettledReplySQL+`),
@@ -51,6 +55,10 @@ func (w *routineDueWorker) dispatch(ctx context.Context, insert insertManyFunc) 
  OR EXISTS (SELECT FROM company_scan WHERE `+companyscan.BudgetDeferredScans+`)
  OR EXISTS (SELECT FROM voice_build WHERE `+ai.BudgetDeferredVoiceBuilds+`)`,
 			params).Scan(&history, &imports, &replies, &proposals, &voice, &budget)
+		if err != nil || !history {
+			return err
+		}
+		return enqueueHistoryNarrowing(ctx, tx, 0)
 	})
 	if err != nil {
 		return err
@@ -60,7 +68,6 @@ func (w *routineDueWorker) dispatch(ctx context.Context, insert insertManyFunc) 
 		ready bool
 		args  river.JobArgs
 	}{
-		{history, CaptureHistoryNarrowingArgs{}},
 		{imports, ImportRunSweepArgs{}},
 		{replies, ReplySettledStampArgs{}},
 		{proposals, ApprovalAutoApplyArgs{}},

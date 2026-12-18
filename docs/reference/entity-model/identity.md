@@ -128,7 +128,9 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 - `app_user_ends_work_right`: `AFTER UPDATE OF status, archived_at, is_agent, seat_type FOR EACH ROW WHEN ((((new.status <> 'active') OR (new.archived_at IS NOT NULL) OR new.is_agent OR (new.seat_type = 'read')) AND ((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.is_agent IS DISTINCT FROM new.is_agent) OR (old.seat_type IS DISTINCT FROM new.seat_type)))) EXECUTE FUNCTION app_user_ends_work_right()`
 - `app_user_forget_weekly_plan_responses`: `BEFORE DELETE FOR EACH ROW EXECUTE FUNCTION weekly_plan_commitment_forget_manager()`
 - `app_user_service_never_deleted`: `BEFORE DELETE FOR EACH ROW EXECUTE FUNCTION refuse_service_member_delete()`
-- `home_day_version_fence_identity`: `AFTER UPDATE OF merged_into_user_id, email_domain_folded FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
+- `changed_authority_app_user_delete`: `AFTER DELETE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()`
+- `changed_authority_app_user_update`: `AFTER UPDATE OF status, archived_at, seat_type, is_agent FOR EACH ROW WHEN (((old.status IS DISTINCT FROM new.status) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.seat_type IS DISTINCT FROM new.seat_type) OR (old.is_agent IS DISTINCT FROM new.is_agent))) EXECUTE FUNCTION advance_changed_authority()`
+- `home_day_version_fence_identity`: `AFTER UPDATE OF merged_into_user_id, email_domain_folded FOR EACH ROW WHEN (((old.merged_into_user_id IS DISTINCT FROM new.merged_into_user_id) OR (old.email_domain_folded IS DISTINCT FROM new.email_domain_folded))) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_day_version_user_name`: `AFTER UPDATE OF display_name FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
 - `home_day_version_user_self`: `AFTER UPDATE OF locale, timezone, timezone_chosen, work_days, work_start_minute, work_end_minute FOR EACH ROW EXECUTE FUNCTION home_day_version_self()`
 - `home_read_fence_identity`: `AFTER UPDATE OF merged_into_user_id, email_domain_folded FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`
@@ -250,6 +252,9 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 
 **Triggers**
 
+- `changed_authority_field_mask_delete`: `AFTER DELETE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()`
+- `changed_authority_field_mask_insert`: `AFTER INSERT REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()`
+- `changed_authority_field_mask_update`: `AFTER UPDATE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()`
 - `home_day_version_field_mask`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
 - `report_authority_field_mask`: `BEFORE INSERT OR DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION advance_report_projection_authority()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"field": 20000, "object": 20000, "role_key": 20000, "condition": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"condition":20000,"field":20000,"object":20000,"role_key":20000}')`
@@ -643,8 +648,9 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 
 **Triggers**
 
-- `home_day_version_fence_record_grant`: `AFTER DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
-- `home_day_version_record_grant`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_fence_record_grant`: `AFTER DELETE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()`
+- `home_day_version_fence_record_grant_update`: `AFTER UPDATE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()`
+- `home_day_version_record_grant`: `AFTER INSERT REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()`
 - `home_read_fence_record_grant`: `AFTER DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"access": 20000, "reason": 2000, "record_type": 20000, "subject_type": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"access":20000,"reason":2000,"record_type":20000,"subject_type":20000}')`
 - `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"access": 20000, "reason": 2000, "record_type": 20000, "subject_type": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"access":20000,"reason":2000,"record_type":20000,"subject_type":20000}')`
@@ -677,6 +683,9 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 
 **Triggers**
 
+- `changed_authority_role_delete`: `AFTER DELETE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()`
+- `changed_authority_role_insert`: `AFTER INSERT REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()`
+- `changed_authority_role_update`: `AFTER UPDATE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()`
 - `home_day_version_role`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
 - `report_authority_role`: `BEFORE INSERT OR DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION advance_report_projection_authority()`
 - `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"key": 20000, "name": 120}')) EXECUTE FUNCTION refuse_oversized_text('{"key":20000,"name":120}')`
@@ -709,6 +718,9 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 
 **Triggers**
 
+- `changed_authority_role_assignment_delete`: `AFTER DELETE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()`
+- `changed_authority_role_assignment_insert`: `AFTER INSERT REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()`
+- `changed_authority_role_assignment_update`: `AFTER UPDATE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()`
 - `home_day_version_role_assignment`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
 - `report_authority_role_assignment`: `BEFORE INSERT OR DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION advance_report_projection_authority()`
 
@@ -807,6 +819,8 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 
 **Triggers**
 
+- `changed_authority_team_delete`: `AFTER DELETE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()`
+- `changed_authority_team_update`: `AFTER UPDATE OF archived_at FOR EACH ROW WHEN ((old.archived_at IS DISTINCT FROM new.archived_at)) EXECUTE FUNCTION advance_changed_authority()`
 - `home_day_version_fence_team_archived`: `AFTER UPDATE OF archived_at FOR EACH ROW WHEN (((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL))) EXECUTE FUNCTION home_day_version_everyone()`
 - `home_day_version_team`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_team_archived`: `AFTER UPDATE OF archived_at FOR EACH ROW WHEN (((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL))) EXECUTE FUNCTION advance_home_read_fence()`
@@ -846,8 +860,11 @@ The 21 tables owned by `identity`, as the migrations build them. [Back to the en
 
 **Triggers**
 
-- `home_day_version_fence_team_membership_moved`: `AFTER UPDATE OF team_id, user_id FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
-- `home_day_version_fence_team_membership_removed`: `AFTER DELETE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
+- `changed_authority_team_membership_delete`: `AFTER DELETE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()`
+- `changed_authority_team_membership_insert`: `AFTER INSERT REFERENCING NEW TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()`
+- `changed_authority_team_membership_update`: `AFTER UPDATE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION advance_changed_authority()`
+- `home_day_version_fence_team_membership_moved`: `AFTER UPDATE OF team_id, user_id FOR EACH ROW WHEN (((old.team_id IS DISTINCT FROM new.team_id) OR (old.user_id IS DISTINCT FROM new.user_id))) EXECUTE FUNCTION home_day_version_everyone()`
+- `home_day_version_fence_team_membership_removed`: `AFTER DELETE REFERENCING OLD TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION home_access_on_changes()`
 - `home_day_version_team_membership`: `AFTER INSERT OR DELETE OR UPDATE FOR EACH STATEMENT EXECUTE FUNCTION home_day_version_everyone()`
 - `home_read_fence_team_membership_moved`: `AFTER UPDATE OF team_id, user_id FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`
 - `home_read_fence_team_membership_removed`: `AFTER DELETE FOR EACH STATEMENT EXECUTE FUNCTION advance_home_read_fence()`

@@ -91,7 +91,8 @@ const (
 	// Raised by 1 for the file that names the records a handover left behind.
 	// Raised by 1 for the data task that merges a booked meeting's calendar copies.
 	// Raised by 3 for the reader worker, model route and its recorded replay.
-	composeRootProductionFiles = 1_444
+	// One dispatch query replaces six timers.
+	composeRootProductionFiles = 1_445
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -160,7 +161,8 @@ const (
 	// Raised by 2 for the Home certification case and the Home review's cost budget.
 	// Raised by 3 for the capture replay, route and revision integration cases.
 	// Raised by 2 for the overnight writer and its direct and approved evidence checks.
-	composeRootTestFiles = 1_990
+	// Integration tests cover dispatch and queue polling.
+	composeRootTestFiles = 1_992
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -557,7 +559,8 @@ const (
 	// Reader permissions, revision races and offline routing comparisons.
 	// Raised by 28 for the chat hook case of the extension inventory.
 	// Raised by 153 for the overnight writer and its direct and approved evidence checks.
-	composeRootTestLines = 378_151
+	// Exercise the persisted queue, idle dispatch and recovery paths.
+	composeRootTestLines = 378_341
 )
 
 // A read under these floors stopped early or read the wrong place, and would

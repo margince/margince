@@ -31,6 +31,7 @@ func (c purgeDuringAnswer) Complete(ctx context.Context, req model.Request) (mod
 }
 
 func TestHomeReviewRechecksAnErasureDuringTheModelCall(t *testing.T) {
+	t.Parallel()
 	for _, linked := range []bool{false, true} {
 		t.Run(map[bool]string{true: "dependent", false: "unrelated"}[linked], func(t *testing.T) {
 			re := setupRunner(t)

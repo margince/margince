@@ -215,7 +215,7 @@ func (r *Registry) narrowSharedHistoryTx(ctx context.Context, tx pgx.Tx, next Sh
 	if !in.ApplyToHistory || in.Posture == nil {
 		return next, nil
 	}
-	if err := r.requestHistoryNarrowingTx(ctx, tx, sharedConnection(next.ID), next.Posture); err != nil {
+	if err := requestHistoryNarrowingTx(ctx, tx, r, sharedConnection(next.ID), next.Posture); err != nil {
 		return next, err
 	}
 	return sharedMailboxTx(ctx, tx, next.ID, "")

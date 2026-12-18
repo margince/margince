@@ -72,6 +72,10 @@ func TestHistoryNarrowsOneBatchAtATimeAndResumes(t *testing.T) {
 	if got := wakes("available"); got != 1 {
 		t.Fatalf("change queued %d immediate batches, want one", got)
 	}
+	// The test drives the worker directly, so mirror River claiming the job.
+	if _, err := e.Pool.Exec(t.Context(), "UPDATE river_job SET state='running', attempted_at=now() WHERE kind='capture_history_narrowing' AND state='available'"); err != nil {
+		t.Fatal(err)
+	}
 	if !integration.NarrowHistoryBatch(t, e.WS, env.registry) {
 		t.Fatal("the first run found no narrowing pending")
 	}
@@ -87,6 +91,9 @@ func TestHistoryNarrowsOneBatchAtATimeAndResumes(t *testing.T) {
 	}
 
 	integration.NarrowHistoryToTheEnd(t, e.WS, env.registry)
+	if got := wakes("scheduled"); got != 1 {
+		t.Fatalf("overlapping wakes queued %d continuations", got)
+	}
 	if n := openActivityCount(t, e); n != 0 {
 		t.Fatalf("%d messages still open after the narrowing ended", n)
 	}

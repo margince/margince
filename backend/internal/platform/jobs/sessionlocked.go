@@ -29,7 +29,17 @@ func SessionInsertOpts(args river.JobArgs, opts *river.InsertOpts) *river.Insert
 	return &owned
 }
 
-func (r *Runner) insertSessionTx(ctx context.Context, tx pgx.Tx, args river.JobArgs, opts *river.InsertOpts) (bool, error) {
+// EnqueueWaitingTx lets a running batch arrange one successor even while
+// more requests arrive. The worker must serialize execution independently.
+func (r *Runner) EnqueueWaitingTx(ctx context.Context, tx pgx.Tx, args river.JobArgs, opts *river.InsertOpts) error {
+	if err := r.refuseUnbound(args.Kind()); err != nil {
+		return err
+	}
+	_, err := r.insertWaitingTx(ctx, tx, args, opts)
+	return err
+}
+
+func (r *Runner) insertWaitingTx(ctx context.Context, tx pgx.Tx, args river.JobArgs, opts *river.InsertOpts) (bool, error) {
 	encoded, err := json.Marshal(args)
 	if err != nil {
 		return false, err

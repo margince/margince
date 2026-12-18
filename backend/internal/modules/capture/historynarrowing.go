@@ -25,6 +25,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// PendingHistorySQL includes both held and classified requests.
+const PendingHistorySQL = "history_narrowing_held IS NOT NULL"
+
 // HistoryNarrowing is a narrowing of earlier mail the job has not finished.
 type HistoryNarrowing struct {
 	// Posture is what the earlier mail is narrowed to.
@@ -56,7 +59,7 @@ func (r *Registry) queueNarrowing(ctx context.Context, tx pgx.Tx, delay time.Dur
 // requestHistoryNarrowingTx stores that the matched connection's earlier mail
 // is to be narrowed to posture, and leaves the request on its trail. A pending
 // held narrowing stays held: a later classified request must not loosen it.
-func (r *Registry) requestHistoryNarrowingTx(ctx context.Context, tx pgx.Tx, match connectionMatch, posture string) error {
+func requestHistoryNarrowingTx(ctx context.Context, tx pgx.Tx, r *Registry, match connectionMatch, posture string) error {
 	if posture != PostureHeld && posture != PostureClassified {
 		return nil
 	}
@@ -174,7 +177,7 @@ func (r *Registry) NarrowPendingHistory(ctx context.Context) (bool, error) {
 		// A shared mailbox has no user, and its pending narrowing is carried out
 		// over the mailbox's own rows.
 		err := tx.QueryRow(ctx, `SELECT id, user_id, user_id IS NULL, history_narrowing_held
-			 FROM capture_connection WHERE history_narrowing_held IS NOT NULL ORDER BY id LIMIT 1 FOR UPDATE`).
+			 FROM capture_connection WHERE `+PendingHistorySQL+` ORDER BY id LIMIT 1 FOR UPDATE`).
 			Scan(&p.connection, &p.seat, &shared, &held)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil

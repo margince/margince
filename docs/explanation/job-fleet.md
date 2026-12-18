@@ -55,6 +55,18 @@ for the installation (§4).
 
 ---
 
+### Checking for pending work
+
+Once a minute, `routine_due` checks for pending work across the installation.
+[The dispatcher](../../backend/internal/compose/routinedue.go) sends a job only when it finds
+a candidate. Each worker checks the deadline and takes its usual locks. A mailbox change can
+also queue the first batch in the same transaction. A running batch can arrange one successor.
+The minute check can recover a missed batch.
+
+River normally wakes a queue as soon as work arrives. If the notification goes missing,
+[the queue settings](../../backend/internal/compose/jobqueues.go) let selected background queues
+wait five seconds between checks. Interactive queues keep the default interval.
+
 ## 1. `backend/api/jobs.yaml`: the declaration
 
 `jobs.yaml` is the authority for how River runs a job: queues, time limits, most attempts and schedules.

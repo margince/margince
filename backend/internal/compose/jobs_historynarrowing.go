@@ -43,7 +43,7 @@ func enqueueHistoryNarrowing(ctx context.Context, tx pgx.Tx, delay time.Duration
 	if delay > 0 {
 		opts.ScheduledAt = time.Now().Add(delay)
 	}
-	return runner.EnqueueTx(ctx, tx, CaptureHistoryNarrowingArgs{}, opts)
+	return runner.EnqueueWaitingTx(ctx, tx, CaptureHistoryNarrowingArgs{}, opts)
 }
 
 func (w *captureHistoryNarrowingWorker) Work(ctx context.Context, _ *river.Job[CaptureHistoryNarrowingArgs]) error {

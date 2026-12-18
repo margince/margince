@@ -402,6 +402,12 @@ func purgeActivity(t *testing.T, re *runnerEnv, mail ids.UUID, reason privacy.Pu
 
 func TestHomeReviewVerifiesAChangeDuringInference(t *testing.T) {
 	t.Parallel()
+	for _, profile := range []string{"legacy", "company", "contact"} {
+		t.Run(profile, func(t *testing.T) { verifyChangeDuringInference(t, profile) })
+	}
+}
+
+func verifyChangeDuringInference(t *testing.T, profile string) {
 	re := setupRunner(t)
 	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
 	setReviewHours(t, re)
@@ -431,8 +437,16 @@ func TestHomeReviewVerifiesAChangeDuringInference(t *testing.T) {
 	}); err != nil || !visible || len(re.brain.Calls()) != 1 {
 		t.Fatalf("verified review current %v, provider calls %d: %v", visible, len(re.brain.Calls()), err)
 	}
-	// A publication from before the source list existed cannot prove independence.
-	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE home_review SET result=result-'activity_sources'`); err != nil {
+	// Legacy results and tool reads with unknown sources cannot prove independence.
+	if profile != "legacy" {
+		payload, err := json.Marshal(homereview.Result{ActivitySources: map[string]bool{}, UsedTools: true, Reads: []homereview.ReadProof{{Kind: profile}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := re.Owner.Exec(re.wsCtx, `UPDATE home_review SET result=@payload::jsonb`, pgx.StrictNamedArgs{"payload": payload}); err != nil {
+			t.Fatal(err)
+		}
+	} else if _, err := re.Owner.Exec(re.wsCtx, `UPDATE home_review SET result=result-'activity_sources'`); err != nil {
 		t.Fatal(err)
 	}
 	purgeUnrelatedMail(t, re, privacy.PurgeMailboxDeletion, true)
