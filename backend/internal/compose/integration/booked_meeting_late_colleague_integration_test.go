@@ -419,3 +419,22 @@ func (l lateColleague) setCopyArchived(t *testing.T, copyID string, archived boo
 		t.Fatal(err)
 	}
 }
+
+// A colleague on the host's first stored copy holds no live calendar copy any
+// more. The data task does not add them, because the host may have removed them.
+func TestTheDataTaskAddsNoColleagueWithoutALiveCopy(t *testing.T) {
+	t.Parallel()
+	l := storedLatePair(t)
+	copyID, _ := l.copyOfEvent(t)
+	l.setCopyArchived(t, copyID, true)
+	guests := l.count(t, `SELECT count(*) FROM activity_participant WHERE activity_id = $1`, l.meeting)
+	for run := range 2 {
+		l.runLateColleaguesTask(t)
+		if got := l.listsColleague(t); got != 0 {
+			t.Fatalf("run %d added the colleague to the booking %d times", run+1, got)
+		}
+		if got := l.count(t, `SELECT count(*) FROM activity_participant WHERE activity_id = $1`, l.meeting); got != guests {
+			t.Fatalf("run %d left %d guests on the booking, want the %d it had", run+1, got, guests)
+		}
+	}
+}

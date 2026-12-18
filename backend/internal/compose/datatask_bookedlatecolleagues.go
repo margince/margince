@@ -25,11 +25,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-// BookedLateColleaguesDataTask adds the colleagues the host's calendar lists
-// to the booking behind each live booked meeting. It then folds the calendar
-// copy each of them holds onto the booking. A pair that holds two outcomes, two
-// sets of notes or two audiences stays as it is. It is exported so the
-// integration lane runs the task the engine registers.
+// BookedLateColleaguesDataTask adds the colleagues the host's calendar lists,
+// and who still hold a live calendar copy, to the booking behind each live
+// booked meeting. It then folds each copy onto the booking. A pair that holds
+// two outcomes, two sets of notes or two audiences stays as it is. It is
+// exported so the integration lane runs the task the engine registers.
 func BookedLateColleaguesDataTask(pool *pgxpool.Pool) datatask.Task {
 	meetings := activities.NewStore(InstallationDB(pool))
 	authority := IdentityService(pool)
@@ -138,7 +138,7 @@ func joinLateColleagues(
 	if holds, err := capture.BookingHoldsOccurrenceTx(ctx, tx, booking, occurrence); err != nil || !holds {
 		return false, err
 	}
-	settled, err := capture.SettleStoredMeetingRosterTx(ctx, tx, authority, sourceGCal, booking, o.host, rec,
+	settled, err := capture.SettleStoredBookedRosterTx(ctx, tx, authority, sourceGCal, booking, o.host, rec, occurrence,
 		map[string]any{machineAddressTaggedBy: run.String()})
 	if err != nil {
 		return false, err

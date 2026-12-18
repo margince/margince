@@ -10,7 +10,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/authz"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
@@ -99,6 +102,43 @@ func BookedCopyStandsTx(ctx context.Context, tx pgx.Tx, duplicate, booking ids.A
 		return false, fmt.Errorf("capture: rereading a calendar copy of a booked meeting: %w", err)
 	}
 	return stands, nil
+}
+
+// SettleStoredBookedRosterTx is SettleStoredMeetingRosterTx for a booking. It
+// adds only the colleagues who still hold a live calendar copy of the occurrence.
+// The stored original is the event's first version, so the host may have removed the others since.
+func SettleStoredBookedRosterTx(
+	ctx context.Context, tx pgx.Tx, authority authz.Resolver, connectorName string, booking ids.ActivityID,
+	seat ids.UUID, rec connector.NormalizedRecord, occurrence BookedOccurrence, evidence map[string]any,
+) (LaterGuests, error) {
+	holders, err := bookedCopyHoldersTx(ctx, tx, booking, occurrence)
+	if err != nil || len(holders) == 0 {
+		return LaterGuests{}, err
+	}
+	return settleStoredRosterTx(ctx, tx, authority, connectorName, booking, seat, rec,
+		func(p connector.MessageParticipant) bool { return holders[correspondence.Fold(p.Email)] }, evidence)
+}
+
+// bookedCopyHoldersTx answers the address each live calendar copy of the
+// occurrence gives the colleague whose calendar stored it.
+func bookedCopyHoldersTx(ctx context.Context, tx pgx.Tx, booking ids.ActivityID, occurrence BookedOccurrence) (map[string]bool, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT ap.address FROM activity_participant ap JOIN activity c ON c.id = ap.activity_id
+		 WHERE c.id IN (SELECT a.id `+occurrenceCopiesSQL+`)
+		   AND ap.address IS NOT NULL AND ap.user_id::text = `+auth.ConnectorSeatSQL("c"),
+		occurrenceCopiesArgs(booking, occurrence))
+	if err != nil {
+		return nil, fmt.Errorf("capture: listing who holds a calendar copy of a booked meeting: %w", err)
+	}
+	addresses, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("capture: reading who holds a calendar copy of a booked meeting: %w", err)
+	}
+	holders := make(map[string]bool, len(addresses))
+	for _, address := range addresses {
+		holders[correspondence.Fold(address)] = true
+	}
+	return holders, nil
 }
 
 // FoldBookedCopiesTx folds each live calendar copy of the booked event onto
