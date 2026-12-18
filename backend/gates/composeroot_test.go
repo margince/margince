@@ -552,8 +552,8 @@ const (
 	// Reader permissions, revision races and offline routing comparisons.
 	// Raised by 28 for the chat hook case of the extension inventory.
 	// Raised by 153 for the overnight writer and its direct and approved evidence checks.
-	// Raised by 264 for review freshness, overnight read costs and send concurrency across stores.
-	composeRootTestLines = 378_415
+	// Raised by 265 for review freshness, overnight read costs and send concurrency across stores.
+	composeRootTestLines = 378_416
 )
 
 // A read under these floors stopped early or read the wrong place, and would

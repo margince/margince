@@ -253,7 +253,7 @@ const renewal = dealRow("deal-1", "act_now", {
   action: {
     kind: "open_task",
     task_id: TASK.id,
-    task_subject: OFFER.subject,
+    task_subject: OFFER.subject ?? undefined,
     label: { verb: "Follow up" },
     follow_up_move: OFFER.follow_up_move,
   },
