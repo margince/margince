@@ -141,6 +141,17 @@ func RecomputeEdgesForActivities(ctx context.Context, tx pgx.Tx, activityIDs []i
 	return t.apply(ctx, tx)
 }
 
+// RecomputeEdgesForWithdrawnActivities re-folds the pairs of activities that
+// were archived or erased with their participants in place. A caller that also
+// drops an unread change to who was on one needs RecomputeEdgesForActivities.
+func RecomputeEdgesForWithdrawnActivities(ctx context.Context, tx pgx.Tx, activityIDs []ids.UUID) error {
+	var t edgeTargets
+	if err := t.addWithdrawn(ctx, tx, activityIDs); err != nil {
+		return err
+	}
+	return t.apply(ctx, tx)
+}
+
 // RecomputeEdgesForContact re-folds every edge touching one contact — the
 // handler for a merge, an archive or a restore, where the contact changed and
 // no single activity did.
