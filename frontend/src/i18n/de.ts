@@ -5980,6 +5980,33 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der Text dieser Mail konnte nicht gelesen werden.",
   "email.thread.textUnreadableHint":
     "Öffne sie in deinem E-Mail-Programm, um ihn zu sehen.",
+  "agentJob.mail_assessment": "Private E-Mail-Prüfung",
+  "mailAttention.label": "Meine E-Mail-Kategorie",
+  "mailAttention.work": "Geschäftlich",
+  "mailAttention.personal": "Privat",
+  "mailAttention.automation": "Automatische Mitteilung",
+  "mailAttention.marketing": "Werbung",
+  "mailAttention.spam": "Spam",
+  "mailAttention.noise": "Nur eine Bestätigung",
+  "mailAttention.unresolved": "Noch offen",
+  "mailAttention.clear": "Meine Auswahl zurücknehmen",
+  "mailAttention.invalid": "Wähle eine E-Mail-Kategorie.",
+  "mailAttention.hint":
+    "Nur deine Kategorie ändert sich. Die E-Mail und die Zugriffsrechte bleiben gleich.",
+  "mailAttention.readOnly":
+    "Du kannst diese E-Mail lesen, aber ihre Kategorie nicht ändern.",
+  "mailAttention.notice":
+    "Die Nachricht enthält nur eine automatische Mitteilung.",
+  "mailAttention.acknowledgment": "Die E-Mail bestätigt nur den Empfang.",
+  "mailAttention.decision": "Margince hat diese Kategorie vorgeschlagen.",
+  "mailAttention.uncertain": "Prüfe diese E-Mail.",
+  "mailAttention.corrected": "Deine Auswahl hat Vorrang.",
+  "mailAttention.cleared": "Deine Auswahl wurde zurückgenommen.",
+  "mailAttention.stale":
+    "Die Nachricht oder ihr Kontext hat sich geändert. Prüfe die Kategorie.",
+  "mailAttention.request":
+    "Eine Anfrage wartet möglicherweise auf deine Antwort.",
+  "mailAttention.promise": "Eine Zusage von dir ist möglicherweise noch offen.",
   "email.thread.replied": "Antwort gesendet und zum Thread hinzugefügt",
   "email.forward": "Weiterleiten",
   "email.forwardHeader": "Weitergeleitete Nachricht",
@@ -16878,6 +16905,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "audit.kind.chat_team_installation": "Teams-Installation",
   "audit.kind.chat_team_thread": "Teams-Unterhaltung",
   "audit.kind.customField": "Eigenes Feld",
+  "audit.kind.activity_mail_assessment": "Private E-Mail-Kategorie",
   "audit.kind.activity_retention_evidence": "Aufbewahrungsnachweis",
   "audit.kind.activity_review_template": "Vorlage für Aktivitätsbewertungen",
   "audit.kind.agent_standing_grant": "Dauerhafte Agentenberechtigung",

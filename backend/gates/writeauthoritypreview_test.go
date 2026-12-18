@@ -21,6 +21,7 @@ func classifyReadOnlyPreviewAdmissions(t *testing.T, packages map[string]map[str
 	}{
 		{"internal/modules/contacts", []string{"PreviewCompanyRead", "PreviewColdStart", "PreviewMergeSurvivorship", "PreviewLeadPromotionWithOptions", "promotionDealsPreview", "promotionCandidateCompany", "InspectMemberHandoffsTx"}},
 		{"internal/modules/collections", []string{"PreviewTagMerge"}},
+		{"internal/modules/activities", []string{"privateMailAttention"}},
 		{"internal/modules/deals", []string{"appendDealWriteScope"}},
 		{"internal/modules/consent", []string{"mayLiftOn", "readableOverrideContact", "NoticeSourceReviewsTx", "OpenNoticeCasesDueSoonestTx"}},
 	} {

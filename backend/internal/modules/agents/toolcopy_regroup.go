@@ -70,19 +70,14 @@ var readAnalyticsCopy = toolCopy{
 }
 
 var changeActivitiesCopy = toolCopy{
-	Purpose: "Log, plan and file activities, and work the mail, drafts and documents on them. log " +
-		"records what already happened; one the user only tells you about is logged from what they " +
-		"said, saying so, without its exact words. relink files one activity under another record " +
-		"too, and relink_many a named set; with replace_existing_of_type they move it off the old " +
-		"record of that type instead.",
-	Limits: "relink and relink_many usually run at once; filing under a project, or a move the " +
-		"installation's policy holds, answers staged with an approval id, and nothing has moved " +
-		"until the retry answers. Tell the user before you file under a project, " +
-		"which only a member can undo from the activity. Before log, read the record's recent " +
-		"activity with read_context about catch_up: a call or meeting already on it is reported as " +
-		"there, never logged a second time. attach checks the record first; read list_documents before " +
-		"attaching the same file again. A logged meeting names who takes part: leave off anyone " +
-		"whose invitation did not go out.",
+	Purpose: "Log, plan and file activities. Manage mail, drafts and documents. Use log for past events. " +
+		"If the user is your only source, say so and paraphrase what they said. Use relink for one activity or relink_many for a named set. " +
+		"Both add a record unless replace_existing_of_type moves the filing from the old record of that type.",
+	Limits: "Relinks run immediately unless project filing or policy stages them. A staged move takes effect only on successful retry. " +
+		"Warn before filing under a project. Only a member can undo it from the activity. " +
+		"Before log, use read_context about catch_up. A call or meeting already there is reported, never logged a second time. " +
+		"attach checks the record first. Check list_documents before reattaching a file. " +
+		"Omit meeting participants whose invitations never went out.",
 	Instead: "Use schedule_meeting to book a meeting still to come, change_state with " +
 		"move_deal when the same event moves a deal, so move and note are one change, and " +
 		"change_reports record_decision for a sales review's decision, which a note cannot track.",

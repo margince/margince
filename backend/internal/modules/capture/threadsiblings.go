@@ -81,6 +81,10 @@ func (s *ThreadVerdictStore) RecordOutcomeOnThreadTx(
 		return ThreadOutcome{}, nil
 	}
 	taken := siblingStatusesTaken(status)
+	separate := CheckMailRevisions(ctx)
+	if separate && ClosesOpenMessages(status) {
+		taken = []string{VerdictPending, VerdictCleared}
+	}
 	undecided, err := siblingsTx(ctx, tx, threadKey, user, taken, ClosesOpenMessages(status))
 	if err != nil {
 		return ThreadOutcome{}, err
@@ -91,7 +95,7 @@ func (s *ThreadVerdictStore) RecordOutcomeOnThreadTx(
 		// private" is true of the whole conversation whoever wrote which part.
 		// An opening one takes only what the verdict actually read, and it never
 		// read the documents on a message other than the one it judged.
-		if ClosesOpenMessages(status) || (addressWasSeen(sib.from, seen) && !sib.carriesDocument) {
+		if ClosesOpenMessages(status) || (!separate && addressWasSeen(sib.from, seen) && !sib.carriesDocument) {
 			out.Stamped = append(out.Stamped, sib.id)
 			continue
 		}
