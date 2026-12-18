@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 // withOvernightEvidence recovers older tasks without rewriting them.
@@ -63,7 +64,10 @@ func withOvernightEvidence(ctx context.Context, tx pgx.Tx, page []crmcontracts.A
 	if err != nil {
 		return err
 	}
-	query := fmt.Sprintf(overnightEvidenceSQL, arg(tasks), arg(events), arg(approvals), arg(reader)) + scope + " AND (" + visible + ")"
+	query := fmt.Sprintf(overnightEvidenceSQL, arg(tasks), arg(events), arg(approvals), arg(reader)) + scope + " AND " + relstrength.InteractionCountsSQL("m", "t.created_at")
+	if visible != "" {
+		query += " AND (" + visible + ")"
+	}
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return fmt.Errorf("activities: reading overnight evidence: %w", err)
@@ -79,24 +83,27 @@ func withOvernightEvidence(ctx context.Context, tx pgx.Tx, page []crmcontracts.A
 	return rows.Err()
 }
 
-const overnightEvidenceSQL = `SELECT t.id, m.id
+var overnightEvidenceSQL = `SELECT t.id, m.id
  FROM unnest($%d::uuid[], $%d::uuid[], $%d::uuid[]) AS wanted(task,event,approval)
  JOIN activity t ON t.id=wanted.task
  JOIN activity_link link ON link.activity_id=t.id AND link.deal_id IS NOT NULL
  JOIN deal d ON d.id=link.deal_id AND d.archived_at IS NULL
  LEFT JOIN approval p ON p.id=wanted.approval AND p.id::text=t.source_id
-   AND p.kind='deal_follow_up' AND p.status='approved' AND p.consumed_at IS NOT NULL
+   AND p.kind='` + provenance.FollowUpApprovalKind + `' AND p.status='approved' AND p.consumed_at IS NOT NULL
    AND p.target_entity_type='deal' AND p.target_entity_id=d.id
    AND p.proposed_change->>'deal_id'=d.id::text
- JOIN activity_link filing ON filing.deal_id=d.id
- JOIN activity m ON m.id=filing.activity_id
+ JOIN activity m ON m.id=coalesce(t.source_activity_id, CASE
+    WHEN p.id IS NULL THEN wanted.event
+    WHEN pg_input_is_valid(p.proposed_change->>'evidence_activity_id', 'uuid')
+    THEN (p.proposed_change->>'evidence_activity_id')::uuid END)
+ JOIN activity_link filing ON filing.activity_id=m.id AND filing.deal_id=d.id
  WHERE (t.source_activity_id IS NOT NULL OR (t.assignee_id=$%d AND NOT t.is_done))
  AND t.archived_at IS NULL AND t.restricted_at IS NULL
- AND m.archived_at IS NULL AND m.restricted_at IS NULL AND m.kind IN ('email','call','meeting','message')
+ AND m.archived_at IS NULL AND m.restricted_at IS NULL
  AND (t.source_activity_id IS NULL OR t.source_activity_id=m.id)
- AND ((t.source_activity_id=m.id AND (t.is_done OR t.assignee_id IS DISTINCT FROM $%[4]d)) OR (t.captured_by='system:overnight' AND d.owner_id=t.assignee_id
-       AND m.id=wanted.event AND t.source_id=d.id::text || '/' || m.id::text)
-   OR (t.captured_by='agent:overnight' AND p.proposed_change->>'evidence_activity_id'=m.id::text
+ AND ((t.source_activity_id=m.id AND (t.is_done OR t.assignee_id IS DISTINCT FROM $%[4]d)) OR (t.captured_by='` + provenance.OvernightSweep + `' AND d.owner_id=t.assignee_id
+       AND m.id=wanted.event AND t.source_id=` + provenance.FollowUpSourceSQL("d.id", "m.id") + `)
+   OR (t.captured_by='` + provenance.OvernightAgent + `' AND p.proposed_change->>'evidence_activity_id'=m.id::text
        AND p.proposed_change->>'evidence_kind'=m.kind
        AND coalesce(nullif(p.proposed_change->>'doer_id',''),d.owner_id::text)=t.assignee_id::text))`
 

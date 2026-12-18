@@ -477,3 +477,12 @@ func threadNeedSQL(candidates string) string {
 	return `SELECT c.id FROM ` + candidates + ` c
 	 UNION SELECT t.id FROM ` + candidates + ` c JOIN activity t ON ` + correspondence.ThreadSQL("t", "c") + ` AND t.restricted_at IS NULL`
 }
+
+// promiseKeptSQL is true when the reader completed a task derived from the
+// mail on alias a and has none of them open. The task stood for the follow-up
+// on the worklist, so completing it completes the reminder too.
+func promiseKeptSQL(reader string) string {
+	derived := `SELECT 1 FROM activity promise
+	    WHERE promise.restricted_at IS NULL AND promise.source_activity_id = a.id AND promise.kind = 'task' AND ` + readersPromiseSQL("promise", reader)
+	return `(EXISTS (` + derived + ` AND promise.is_done) AND NOT EXISTS (` + derived + ` AND NOT promise.is_done))`
+}

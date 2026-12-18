@@ -410,7 +410,7 @@ func TestAReviewKeepsTheReminderOffTwoIndependentPromises(t *testing.T) {
 	second := d.otherTask("Send pricing", &d.sent)
 	review := d.otherTask("Follow up", &d.sent)
 	review.OvernightReview = true
-	review.TaskType = new(crmcontracts.TaskTypeReachOut)
+	review.TaskType = new(crmcontracts.TaskTypeReview)
 	page := d.worklist(t, []Task{d.task, second, review}, []ranked{classifyAwaiting(d.reminder, rankInstant, time.UTC)})
 	if len(page.Queue) != 3 {
 		t.Fatalf("wanted three obligations, got %d", len(page.Queue))
@@ -428,7 +428,7 @@ func TestAReviewBeyondTheCutKeepsItsOwnReminder(t *testing.T) {
 	d.task.ID = d.promise
 	review := d.otherTask("Follow up", &d.sent)
 	review.OvernightReview = true
-	review.TaskType = new(crmcontracts.TaskTypeReachOut)
+	review.TaskType = new(crmcontracts.TaskTypeReview)
 	day := d.cutDay(d.task)
 	backlog := &fromEmails{promises: []Task{d.task, review}}
 	read := d.pastTheCap(backlog).readingFollowUpPromises(pageReader(), day)

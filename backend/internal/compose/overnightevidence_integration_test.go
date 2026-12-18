@@ -16,6 +16,7 @@ import (
 )
 
 func TestOvernightEvidenceSurvivesLegacyKeys(t *testing.T) {
+	t.Parallel()
 	for _, path := range []string{"direct", "approval"} {
 		t.Run(path, func(t *testing.T) {
 			e := setupReconcile(t)
@@ -94,6 +95,7 @@ func TestOvernightEvidenceSurvivesLegacyKeys(t *testing.T) {
 }
 
 func TestOvernightEvidenceArchivedBeforeApproval(t *testing.T) {
+	t.Parallel()
 	e := setupReconcile(t)
 	deal := e.SeedDeal(t, "Archived call", e.pipeline, e.open, &e.Rep1)
 	event := e.seedInteraction(t, deal, "call", "Discovery", 1)
