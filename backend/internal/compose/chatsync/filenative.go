@@ -66,7 +66,7 @@ func (f *Filer) fileNativeMessage(ctx context.Context, session chatlinks.Session
 	hash := sha256.Sum256([]byte(strings.Join([]string{link.ConnectionID.String(), link.ChannelSlug, selected, mode}, "\x00")))
 	said := talkOf("chosen:"+hex.EncodeToString(hash[:]), chatlinks.ProviderChannelURL(link.Provider, session.TeamID, session.Address, link.ChannelSlug), messages)
 	said.rootID = location.Root
-	return fileNote(ctx, filing{reconfirm: f.Reconfirm, pool: f.Pool, store: f.Store, acts: f.Activities, link: link}, said, reply)
+	return fileNote(ctx, filing{pool: f.Pool, store: f.Store, acts: f.Activities, link: link}, said, reply)
 }
 
 func chosenNativeMessages(messages []chatwire.Message, location chatwire.MessageLocation, wholeThread bool) ([]chatwire.Message, error) {
