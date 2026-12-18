@@ -131,6 +131,7 @@ func TestOpenQuestionsThatAskSomeoneToConfirmAreDropped(t *testing.T) {
 	kept := []string{
 		"Has the customer confirmed the date?", "Is the 12 June date confirmed?", "Who will confirm the rate with the customer?",
 		"Which security review applies to the pilot?",
+		"Has the deal owner confirmed the date?", "Has the customer replied to Alex's 'Please confirm the date' message?",
 	}
 	raw, err := json.Marshal(map[string]any{"relevant": true, "title": "t", "summary": "s", "open_questions": append(append([]string{}, asks...), kept...)})
 	if err != nil {
