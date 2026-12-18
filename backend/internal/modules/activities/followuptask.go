@@ -200,8 +200,8 @@ func (s *Store) writeOutcomeFollowUp(ctx context.Context, tx pgx.Tx, meeting crm
 // Its deal link and dedupe key stand independently of the evidence.
 func optionalReviewEvidence(in LogActivityInput, err error) bool {
 	if in.SourceSystem == nil || *in.SourceSystem != provenance.OvernightReconcileSource ||
-		in.Source != provenance.OvernightReconcileSource || in.Kind != "task" || in.SourceActivityID == nil ||
-		len(in.Links) != 1 || in.Links[0].EntityType != "deal" {
+		in.Source != provenance.OvernightReconcileSource || in.Kind != string(crmcontracts.ActivityKindTask) || in.SourceActivityID == nil ||
+		len(in.Links) != 1 || in.Links[0].EntityType != linkEntityDeal {
 		return false
 	}
 	var field *followUpFieldError

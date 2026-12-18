@@ -9,6 +9,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// Overnight proposals retain the initiating actor through approval.
 const (
 	OvernightAgent       = "agent:overnight"
 	OvernightSweep       = "system:overnight"

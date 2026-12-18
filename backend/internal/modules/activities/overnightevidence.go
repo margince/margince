@@ -18,13 +18,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
-// withOvernightEvidence recovers older tasks without rewriting them.
-// An old approval names the evidence in its released proposal. Both key
-// formats must still agree with the live task, its holder and its filing.
-func withOvernightEvidence(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
-	reader := readerOrNobody(ctx)
-	var tasks, events, approvals []ids.UUID
-	positions := map[ids.UUID]int{}
+func overnightCandidates(page []crmcontracts.Activity, reader ids.UUID) (tasks, events, approvals []ids.UUID, positions map[ids.UUID]int) {
+	positions = map[ids.UUID]int{}
 	for i := range page {
 		task := &page[i]
 		if task.Kind != crmcontracts.ActivityKindTask || task.SourceSystem == nil || *task.SourceSystem != provenance.OvernightReconcileSource {
@@ -48,6 +43,15 @@ func withOvernightEvidence(ctx context.Context, tx pgx.Tx, page []crmcontracts.A
 		events = append(events, event)
 		approvals = append(approvals, approval)
 	}
+	return tasks, events, approvals, positions
+}
+
+// withOvernightEvidence recovers older tasks without rewriting them.
+// An old approval names the evidence in its released proposal. Both key
+// formats must still agree with the live task, its holder and its filing.
+func withOvernightEvidence(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity) error {
+	reader := readerOrNobody(ctx)
+	tasks, events, approvals, positions := overnightCandidates(page, reader)
 	if len(tasks) == 0 || !auth.Allows(ctx, "deal", principal.ActionRead) {
 		return nil
 	}

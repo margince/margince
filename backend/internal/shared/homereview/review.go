@@ -16,7 +16,8 @@ import (
 
 // Input binds a visible snapshot to the authority needed to read it again.
 type Input struct {
-	Policy                string `json:"-"`
+	QuietDeals            map[string]string `json:"quiet_deals,omitempty"`
+	Policy                string            `json:"-"`
 	Subjects              *model.Subjects
 	Language              string
 	Check                 func(context.Context) error `json:"-"`
@@ -86,6 +87,8 @@ type ReadProof struct {
 
 // Result records gaps explicitly so incomplete coverage cannot look like a quiet day.
 type Result struct {
+	DealScope             string                           `json:"deal_scope,omitempty"`
+	DealEvidence          map[string]string                `json:"deal_evidence,omitempty"`
 	ActivitySources       map[string]bool                  `json:"activity_sources"`
 	LeadEvidence          map[string]string                `json:"lead_evidence,omitempty"`
 	WinChance             map[string]winprobability.Chance `json:"win_chance,omitempty"`
