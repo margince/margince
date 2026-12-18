@@ -174,14 +174,14 @@ export function Popover({
     // reader just left stays on the page.
     { ownsState: true },
   );
-  // A press on a panel the pointer opened keeps it and takes focus into it,
-  // so a reader who hovered, then clicked, is not shut out of its controls.
+  // A press on a panel the pointer opened keeps it and takes focus into it.
+  // A reader who hovered, then clicked, is not shut out of its controls.
   const press = () => {
     setOpenedBy("press");
     setOpen(!open || openedBy === "hover");
   };
-  // A finger has no hover: a tap is a press, and the pointer pair it also
-  // fires must not open the panel a second time or shut it on lift.
+  // A finger has no hover, so a tap is a press. The pointer pair a tap also
+  // fires must not open the panel twice or shut it on lift.
   const pointer = onHover
     ? {
         onPointerEnter: (event: ReactPointerEvent) => {

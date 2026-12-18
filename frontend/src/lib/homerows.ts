@@ -84,8 +84,8 @@ export function dueToday(item: WorklistItem): boolean {
  * the rows that were due today, so the sentence and the button name only what
  * stays. A task that is a deal's main action also takes that deal out of the
  * day's work. The deal stays listed without that action and no longer counts
- * for today, so the queue, the counts and the recommendation that named the
- * task drop it. The next read brings back any row that returns.
+ * for today. The queue, the counts and the recommendation that named the task
+ * drop it. The next read brings back any row that returns.
  */
 export function homeWithoutRows(
   rows: readonly HomeRow[],

@@ -133,12 +133,12 @@ describe("the front page after a task is done", () => {
       expect(picks(before).first).toBe(`activity:${id(3)}`);
       const after = done(before);
       expect(picks(after)).toEqual({ first: `sent:${id(1)}`, upNext: [] });
-      expect(frontOf(after).advice).toMatchObject({ nextAvailable: true });
-      expect(frontOf(after).round[0]).toBe(
-        frontOf(after).advice.state === "reviewed"
-          ? frontOf(after).advice.first?.entry?.key
-          : undefined,
-      );
+      const front = frontOf(after);
+      expect(front.advice).toMatchObject({ nextAvailable: true });
+      // Focus starts its round on the same row the front page leads with.
+      const lead =
+        front.advice.state === "reviewed" ? front.advice.first : undefined;
+      expect(front.round[0]).toBe(lead?.entry?.key);
     },
   );
 

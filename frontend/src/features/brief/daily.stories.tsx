@@ -229,6 +229,84 @@ export const MorningStrip: Story = {
   ),
 };
 
+// Three meetings on the next working day: two overlap, one has a long title.
+const peekDay = () => {
+  const day = new Date();
+  do day.setDate(day.getDate() + 1);
+  while (day.getDay() === 0 || day.getDay() === 6);
+  return (hours: number, minutes: number) =>
+    new Date(day.setHours(hours, minutes, 0, 0)).toISOString();
+};
+const busyDay = () => {
+  const at = peekDay();
+  return [
+    meeting(
+      "00000000-0000-4000-8000-000000000081",
+      at(10, 0),
+      "Pilot review",
+      "booked",
+    ),
+    meeting(
+      "00000000-0000-4000-8000-000000000082",
+      at(10, 15),
+      "Contract walkthrough with the buyer's legal team and procurement",
+      "booked",
+    ),
+    meeting(
+      "00000000-0000-4000-8000-000000000083",
+      at(14, 0),
+      "Pricing call",
+      "booked",
+    ),
+  ];
+};
+
+/** A day with three meetings opens a peek whose rows are each a fingertip high. */
+export const DayPeek: Story = {
+  beforeEach: () => {
+    installFetchStub({
+      "GET /me": meRoute({}),
+      "GET /activities": () =>
+        jsonResponse({ data: busyDay(), page: { has_more: false } }),
+    });
+  },
+  render: ({ day }) => (
+    <div className="daily">
+      <DailyWeek
+        meetings={[]}
+        section={day.sections.meetings}
+        read={read}
+        onOpenMeeting={() => {}}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the peek opens from the day's chip, which no arg presses
+    const trigger = await waitFor(() => {
+      const chip = canvasElement.querySelector<HTMLElement>(
+        "button.daily-cal-chip[aria-haspopup='dialog']",
+      );
+      if (!chip) throw new Error("no day shows more than one meeting");
+      return chip;
+    });
+    await expect(trigger).not.toHaveAttribute("title");
+    await userEvent.click(trigger);
+    const peek = await within(document.body).findByRole("dialog");
+    const rows = peek.querySelectorAll<HTMLElement>(".daily-cal-peek-row");
+    await expect(rows).toHaveLength(3);
+    for (const row of rows)
+      await expect(row.getBoundingClientRect().height).toBeGreaterThanOrEqual(
+        44,
+      );
+    await expect(within(peek).getAllByText(/overlap/i).length).toBeGreaterThan(
+      0,
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(trigger).toHaveFocus());
+  },
+};
+export const DayPeekPhone: Story = { ...DayPeek, tags: ["uat-phone"] };
+
 function InterruptedRound() {
   const when = useEntryWhen();
   const { advice } = dailyFront(dailyDay, queue);
@@ -302,6 +380,18 @@ const reviewedDay: HomeDeals = {
 
 /** The review's other recommendations, after the one the lead names. */
 export const UpNextList: Story = {
+  render: () => {
+    const { advice } = dailyFront(reviewedDay, queue);
+    return (
+      <div className="daily">
+        {advice.state === "reviewed" && <UpNext recs={advice.upNext} />}
+      </div>
+    );
+  },
+};
+
+/** More recommendations than fit, so the list folds behind "Show more". */
+export const UpNextFolded: Story = {
   play: async ({ canvasElement }) => {
     // browser: layout, Up next folds after its limit and opens on "Show more"
     const rows = [
@@ -318,9 +408,14 @@ export const UpNextList: Story = {
   },
   render: () => {
     const { advice } = dailyFront(reviewedDay, queue);
+    const recs = advice.state === "reviewed" ? advice.upNext : [];
+    const twice = [
+      ...recs,
+      ...recs.map((rec) => ({ ...rec, obligation: `${rec.obligation}:again` })),
+    ];
     return (
       <div className="daily">
-        {advice.state === "reviewed" && <UpNext recs={advice.upNext} />}
+        <UpNext recs={twice} />
       </div>
     );
   },
