@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { RecordTabId } from "./recordtaborder";
-import { navigate, routeHash } from "./router";
-import { hashWithParams, NO_URL_PARAMS, type UrlParams } from "./urlstate";
+import { navigate } from "./router";
+import { NO_URL_PARAMS, type UrlParams } from "./urlstate";
 
 // The deal record's tabs and the one way to address one. The deal page and the
 // links that mean its committee both read this list, so a rename fails to
@@ -35,16 +35,4 @@ function dealTabDials(tab: DealTab): UrlParams {
 /** Opens one tab of a deal as a new history entry, so Back returns. */
 export function openDealTab(id: string, tab: DealTab): void {
   navigate({ screen: "deals", id }, dealTabDials(tab));
-}
-
-export const DEAL_CHANGES_PARAM = "changes";
-
-export function dealChangesHref(id: string): string {
-  return hashWithParams(
-    routeHash({ screen: "deals", id }),
-    new Map([
-      [DEAL_TAB_PARAM, "overview"],
-      [DEAL_CHANGES_PARAM, "1"],
-    ]),
-  );
 }

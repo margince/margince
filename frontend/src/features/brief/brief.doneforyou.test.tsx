@@ -832,7 +832,7 @@ it("links one serif line per deal to its change card without putting Undo on the
   for (const [i, line] of lines.entries()) {
     expect(line.classList.contains("t-voice-story")).toBe(true);
     expect(line.getAttribute("href")).toContain(
-      `#/deals/${dealId(i + 1)}?changes=1&tab=overview`,
+      `#/home?daily=deals&done_deal=${dealId(i + 1)}`,
     );
   }
   expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
@@ -841,7 +841,37 @@ it("links one serif line per deal to its change card without putting Undo on the
     .setup()
     .click(within(list).getByRole("link", { name: /Deal 2/ }));
   expect(window.location.hash).toBe(
-    `#/deals/${dealId(2)}?changes=1&tab=overview`,
+    `#/home?daily=deals&done_deal=${dealId(2)}`,
   );
   expect(writes(calls)).toEqual([]);
 });
+
+it.each([true, false])(
+  "opens the linked change beyond the preview with Undo on Daily Deals (open %s)",
+  async (open) => {
+    const rows = Array.from({ length: 7 }, (_, i) => change(i + 1));
+    routes(
+      rows,
+      open ? rows.map((_, i) => bundle(i + 1, [auditId(i + 1)])) : [],
+      undefined,
+      open ? {} : { other_deal_changes: rows },
+    );
+    window.location.hash = "#/home";
+    const view = render(<DoneForYou compact />);
+    await userEvent
+      .setup()
+      .click(await screen.findByRole("link", { name: /Deal 7/ }));
+    expect(window.location.hash).toBe(
+      `#/home?daily=deals&done_deal=${dealId(7)}`,
+    );
+    view.rerender(<DoneForYou />);
+    const reason = await screen.findByText("reason 7.0");
+    const card = reason.closest("article");
+    if (!card) throw new Error("Missing change card");
+    expect(within(card).getByRole("button", { name: "Undo" })).toBeTruthy();
+    await waitFor(() =>
+      expect(window.location.hash).toBe("#/home?daily=deals"),
+    );
+    expect(document.activeElement?.contains(reason)).toBe(true);
+  },
+);

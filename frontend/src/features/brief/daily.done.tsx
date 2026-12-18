@@ -6,11 +6,11 @@ import { bundleKinds } from "../../components/marginchanges";
 import { AppLink } from "../../design-system/applink";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { dealChangesHref } from "../../lib/dealtab";
 import type { Receipt } from "../../lib/handled";
 import type { HomeDone } from "../../lib/homedone";
 import { worklistHistoryHref } from "../../lib/worklistrouting";
 import { ChangeWhat } from "./brief.doneforyou.change";
+import { dailyChangeHref } from "./daily.pages";
 import { SectionHead } from "./daily.section";
 
 type ChangedDeal = {
@@ -88,7 +88,7 @@ export function DoneLines({ data }: Readonly<{ data: HomeDone }>) {
         <li key={id}>
           <AppLink
             className="daily-done-line t-voice-story"
-            href={dealChangesHref(id)}
+            href={dailyChangeHref(id)}
           >
             <span title={name}>{name}</span>{" "}
             <span>

@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useEffect, useId } from "react";
 import { ReceiptDetail } from "../../../components/receiptdetail";
 import { ReceiptVerbs } from "../../../components/receiptverbs";
 import { Button } from "../../../design-system/atoms";
-import { useJumpTo } from "../../../design-system/jumpbar";
 import {
   OverviewCard,
   OverviewList,
@@ -13,13 +11,11 @@ import {
 } from "../../../design-system/overviewcard";
 import { formatDayMonth } from "../../../format/format";
 import { type Translator, useLocale, useT } from "../../../i18n";
-import { DEAL_CHANGES_PARAM } from "../../../lib/dealtab";
 import {
   type DealMarginceCheck,
   useDealMarginceChanges,
 } from "../../../lib/marginchanges";
 import { receiptBasis, receiptSummary } from "../../../lib/receiptcopy";
-import { useAddressWriters, useUrlParams } from "../../../lib/urlstate";
 import { useViewerZone } from "../../../lib/viewerzone";
 
 /**
@@ -44,27 +40,13 @@ export function DealMarginceChangesCard({
   const read = useDealMarginceChanges(dealId);
   const changes = read.data?.pages.flatMap((page) => page.changes ?? []) ?? [];
   const check = read.data?.pages[0]?.last_check;
-  const title = useId();
-  const [params] = useUrlParams();
-  const { replaceDial } = useAddressWriters();
-  const jump = useJumpTo();
-  const visible = read.isSuccess && (changes.length > 0 || !!check);
-  useEffect(() => {
-    if (read.isPending || params.get(DEAL_CHANGES_PARAM) !== "1") return;
-    if (visible) jump(title);
-    replaceDial(DEAL_CHANGES_PARAM, undefined);
-  }, [read.isPending, visible, params, jump, title, replaceDial]);
-  if (!visible) {
+  if (!read.isSuccess || (changes.length === 0 && !check)) {
     return null;
   }
   const day = (at: string) => formatDayMonth(at, locale, zone);
   return (
     <OverviewCard
-      title={
-        <span id={title} tabIndex={-1}>
-          {t("changes.deal.title")}
-        </span>
-      }
+      title={t("changes.deal.title")}
       foot={
         read.hasNextPage ? (
           <Button
