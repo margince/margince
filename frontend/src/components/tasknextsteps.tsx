@@ -13,7 +13,7 @@ import { useT } from "../i18n";
 import { intentAbout } from "../lib/compose.intent";
 import { ENTITY } from "../lib/entity";
 import { routeHash } from "../lib/router";
-import { taskPanel } from "../lib/salesactions";
+import { salesActions, taskPanel } from "../lib/salesactions";
 import { useTaskContact } from "../lib/taskcontact";
 import { type TaskType, taskTypeOf } from "../lib/tasktype";
 import { useWriteTo } from "../lib/writeto";
@@ -340,7 +340,7 @@ function OtherWays({
         <CallAction
           appearance="button"
           bare={menu}
-          label={t("record.verb.call")}
+          label={t(salesActions.call.label)}
           number={number}
           record={{ entityType: "contact", entityId: phone.id }}
         />
@@ -421,7 +421,7 @@ function CallSteps({
       <CallAction
         appearance="button"
         filled={filled}
-        label={t("record.verb.call")}
+        label={t(salesActions.call.label)}
         number={number}
         record={record}
       />

@@ -22,7 +22,7 @@ import { useCurrentMove } from "../../lib/currentmove";
 import { opensElsewhere } from "../../lib/linkclick";
 import { type Departure, fromHere } from "../../lib/navigatefrom";
 import { parseHash } from "../../lib/router";
-import { panelFor } from "../../lib/salesactions";
+import { panelFor, salesActions } from "../../lib/salesactions";
 import { parseParams } from "../../lib/urlstate";
 import { useFoldedViewport } from "../../lib/viewport";
 import {
@@ -244,7 +244,7 @@ function HandOffLine({
       {t(
         item.kind === "website_inquiry"
           ? "inquiry.assignment.assign"
-          : "worklist.manager.reassign",
+          : salesActions.coordinate.label,
       )}
     </Button>
   );
@@ -457,7 +457,7 @@ const VERB_LABEL: Record<
   WorklistItem["actions"][number],
   (t: ReturnType<typeof useT>) => string
 > = {
-  decide: (t) => t("worklist.verb.decide"),
+  decide: (t) => t(salesActions.decide.label),
   merge: (t) => t("worklist.verb.merge"),
   open: (t) => t("worklist.verb.open"),
   complete: (t) => t("worklist.verb.complete"),

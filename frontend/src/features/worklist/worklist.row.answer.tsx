@@ -11,7 +11,7 @@ import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
-import { panelFor } from "../../lib/salesactions";
+import { panelFor, salesActions } from "../../lib/salesactions";
 import { hasMoveControl, MoveButton } from "../records/movebutton";
 import {
   BounceSendAgain,
@@ -397,7 +397,7 @@ function RowDecision({ item }: Readonly<{ item: WorklistItem }>) {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
       >
-        {t("worklist.verb.decide")}
+        {t(salesActions.decide.label)}
       </Button>
       <ApprovalDecisionDrawer
         approvalId={item.id}
@@ -429,7 +429,7 @@ function TaskComplete({
       pending={done.pending}
       onClick={done.complete}
     >
-      {t(inquiry ? "inquiry.markHandled" : "tasks.complete")}
+      {t(inquiry ? "inquiry.markHandled" : salesActions.complete.label)}
     </Button>
   );
 }

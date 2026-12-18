@@ -16,17 +16,17 @@ type Panel =
   | "work"
   | "decision";
 
-const actions = {
+export const salesActions = {
   reply: { panel: "conversation", label: "worklist.verb.draft_reply_now" },
   follow_up: {
     panel: "conversation",
     label: "worklist.verb.draft_follow_up_now",
   },
   new_email: { panel: "conversation", label: "compose.newEmail" },
-  coordinate: { panel: "coordinate", label: "assignments.add" },
-  call: { panel: "appointment", label: "contact.action.call" },
-  meeting: { panel: "appointment", label: "today.meeting.prepare" },
-  complete: { panel: "work", label: "bulk.confirmComplete" },
+  coordinate: { panel: "coordinate", label: "worklist.manager.reassign" },
+  call: { panel: "appointment", label: "record.verb.call" },
+  meeting: { panel: "appointment", label: "worklist.verb.open_meeting_brief" },
+  complete: { panel: "work", label: "tasks.complete" },
   decide: { panel: "decision", label: "worklist.verb.decide" },
 } as const satisfies Record<Intent, { panel: Panel; label: MessageKey }>;
 
@@ -80,7 +80,7 @@ const panels = {
 } as const satisfies Record<keyof typeof WORKLIST_KINDS, Panel | "specialist">;
 
 export function salesAction(intent: Intent) {
-  return valueFor(actions, intent, undefined);
+  return valueFor(salesActions, intent, undefined);
 }
 
 export function panelFor(item: Item) {
@@ -93,8 +93,8 @@ export function panelFor(item: Item) {
 }
 
 export function conversationLabel(intent: Move["intent"], outbound: boolean) {
-  if (intent === "new_email") return actions.new_email.label;
-  return actions[
+  if (intent === "new_email") return salesActions.new_email.label;
+  return salesActions[
     intent === "follow_up" || (!intent && outbound) ? "follow_up" : "reply"
   ].label;
 }
