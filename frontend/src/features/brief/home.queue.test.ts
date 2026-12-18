@@ -5,7 +5,12 @@ import { expect, it } from "vitest";
 import { stable } from "../../format/collate";
 import { browserZone } from "../../format/timezone";
 import { dealRow, homeDeals, taskRow } from "../../testing/home.fixtures";
-import { buildQueue, namesEntry, taskContactMode } from "./home.queue";
+import {
+  buildQueue,
+  namesEntry,
+  nextCommitment,
+  taskContactMode,
+} from "./home.queue";
 
 it("moves the reviewed task ahead without losing a second task on the same day", () => {
   const home = homeDeals(
@@ -53,6 +58,13 @@ it("opens a task filed on a deal once and leaves the other task available", () =
     counts_for_today: true,
     action: { kind: "open_task", task_id: "job", label: { verb: "Open" } },
   });
+  const later = homeDeals(
+    [row],
+    [{ ...task, due_at: "2026-12-23T10:00:00Z", due_group: "later" }],
+  );
+  const queue = buildQueue(later, 0, "en", browserZone());
+  expect(queue.map((entry) => entry.key)).toEqual(["deal:deal"]);
+  expect(nextCommitment(later, queue, 0)).toBeUndefined();
   const day = homeDeals([row], [task, taskRow("other", "Confirm dates")]);
   expect(buildQueue(day, 0, "en", browserZone()).map((e) => e.key)).toEqual([
     "deal:deal",

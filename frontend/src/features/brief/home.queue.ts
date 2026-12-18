@@ -293,7 +293,12 @@ export function nextCommitment(
     coming.push({ deal, at: deal.due.at });
   }
   for (const item of currentRows(data.other_work)) {
-    if (inQueue.has(rowKey(item)) || !item.due_at) continue;
+    if (
+      !item.due_at ||
+      inQueue.has(rowKey(item)) ||
+      (item.source === "task" && inQueue.has(`activity:${item.id}`))
+    )
+      continue;
     coming.push({ item, at: item.due_at });
   }
   for (const lead of data.leads.rows) {
