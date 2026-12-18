@@ -16,7 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-func TestInvitationResponseMetricsUseTheResponseInstant(t *testing.T) {
+func TestInvitationResponsesCountOnlyForManuallyAcceptedWork(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		name                         string
@@ -24,7 +24,7 @@ func TestInvitationResponseMetricsUseTheResponseInstant(t *testing.T) {
 		answered                     int
 		accepted, stamped, colleague bool
 	}{
-		{"answered before meeting but meeting inside window", 2 * time.Hour, time.Hour, 24 * time.Hour, 1, false, false, false},
+		{"answered before meeting but meeting inside window", 2 * time.Hour, time.Hour, 24 * time.Hour, 0, false, false, false},
 		{"answered after meeting outside window", 2 * time.Hour, 3 * time.Hour, time.Hour, 0, false, false, false},
 		{"answered as meeting starts", 2 * time.Hour, 2 * time.Hour, 24 * time.Hour, 0, false, false, false},
 		{"answered after meeting inside window", 2 * time.Hour, 3 * time.Hour, 24 * time.Hour, 0, false, false, false},

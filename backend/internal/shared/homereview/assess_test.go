@@ -593,3 +593,29 @@ func TestAReasonNamingAThreadLabelIsRefused(t *testing.T) {
 		t.Fatalf("a plain reason was refused: %v", err)
 	}
 }
+
+func TestDealEvidenceMustComeFromThatDealsVisibleEntries(t *testing.T) {
+	now := time.Date(2026, 6, 17, 9, 0, 0, 0, time.UTC)
+	const task = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00"
+	const other = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01"
+	in := Input{Reader: "rep", Revision: "1", Day: now.Format(time.DateOnly), Facts: []Fact{
+		{ID: "deal:one", Kind: "deal", Entries: []Entry{{Record: task, Head: "TASK confirm date"}}},
+		{ID: "deal:two", Kind: "deal", Entries: []Entry{{Record: other, Head: "NOTE signed"}}},
+	}}
+	review, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	own, _ := review.records.RefOf(task)
+	foreign, _ := review.records.RefOf(other)
+	if own == "" || foreign == "" {
+		t.Fatal(review.Evidence)
+	}
+	for _, tc := range []struct{ ref, want string }{{own, task}, {foreign, ""}, {task, ""}, {"r88", ""}, {"", ""}} {
+		raw := fmt.Sprintf(`{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Ask the owner to confirm the date.","review":"","evidence":%q},{"id":"f2","action":"routine","why":"Signed yesterday.","review":""}]}`, tc.ref)
+		result, err := review.Accept(json.RawMessage(raw))
+		if err != nil || len(result.Decisions) != 2 || result.Decisions[0].Evidence != tc.want {
+			t.Fatalf("reference %q: %+v, %v", tc.ref, result.Decisions, err)
+		}
+	}
+}

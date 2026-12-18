@@ -203,7 +203,7 @@ const (
 var homeStages = []string{
 	"ai_work_health", "at_risk", "automation_health", "awaiting", "booking_health", "bounces",
 	"capture_health", "deal_moves", "did_not_run", "domain_questions", "dsr", "introductions",
-	"meeting_horizon", "meetings", "meetings_unreported", "needs_you", "notice_case", "notices",
+	"meeting_horizon", "meetings", "needs_you", "notice_case", "notices",
 	attention.OutsideStages, "plan", "planned", "rank", "recipient_suggestions", "row_names", "subject_labels",
 	"this_morning", "undelivered", "waiting_customers",
 }

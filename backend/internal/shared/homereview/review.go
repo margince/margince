@@ -69,6 +69,7 @@ func (f Fact) Names(record string) bool {
 
 // Decision links advice to a source without granting authority to act.
 type Decision struct {
+	Evidence    string `json:"evidence,omitempty"`
 	ID          string `json:"id"`
 	Action      string `json:"action"`
 	Why         string `json:"why"`

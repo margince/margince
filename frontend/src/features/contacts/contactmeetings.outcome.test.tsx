@@ -107,6 +107,19 @@ async function heldPanel() {
   return panel;
 }
 
+async function openMenu(panel: HTMLElement) {
+  expect(
+    within(panel).queryByText(englishCopy["worklist.verb.meetingHowDidItGo"]),
+  ).toBeNull();
+  expect(within(panel).queryByRole("button", { name: "No-show" })).toBeNull();
+  await userEvent.click(
+    within(panel).getByRole("button", {
+      name: "More actions for Discovery call",
+    }),
+  );
+  await screen.findByRole("button", { name: "No-show" });
+}
+
 const UPDATE = "It happened: Discovery call";
 const CANCEL = "Canceled";
 
@@ -128,7 +141,8 @@ it("records a no-show on a meeting the server says awaits one, then shows it on 
   const user = userEvent.setup();
   const panel = await heldPanel();
 
-  await user.click(within(panel).getByRole("button", { name: "No-show" }));
+  await openMenu(panel);
+  await user.click(screen.getByRole("button", { name: "No-show" }));
   expect(screen.queryByRole("dialog")).toBeNull();
 
   expect(await within(panel).findByText("No-show")).toBeTruthy();
@@ -157,7 +171,8 @@ it("saves internal notes and the outcome while the invitation keeps its title an
   const user = userEvent.setup();
   const panel = await heldPanel();
 
-  await user.click(within(panel).getByRole("button", { name: UPDATE }));
+  await openMenu(panel);
+  await user.click(screen.getByRole("button", { name: UPDATE }));
   const dialog = await screen.findByRole("dialog");
   expect(
     within(dialog).queryByRole("textbox", { name: englishCopy["log.subject"] }),
@@ -184,17 +199,14 @@ it("saves internal notes and the outcome while the invitation keeps its title an
 it("offers the outcome on a past booked meeting the server stamps as awaiting one", async () => {
   mount(() => [meeting({ meeting_status: "booked" })]);
   const panel = await heldPanel();
+  await openMenu(panel);
   expect(
-    within(panel).getByRole("button", { name: "It happened: Discovery call" }),
+    screen.getByRole("button", { name: "It happened: Discovery call" }),
   ).toBeTruthy();
-  expect(
-    within(panel).queryByRole("button", { name: /^Add notes/ }),
-  ).toBeNull();
-  expect(within(panel).getByRole("button", { name: "No-show" })).toBeTruthy();
-  expect(
-    within(panel).getByRole("button", { name: "Rescheduled" }),
-  ).toBeTruthy();
-  expect(within(panel).getByRole("button", { name: CANCEL })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Add notes/ })).toBeNull();
+  expect(screen.getByRole("button", { name: "No-show" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Rescheduled" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: CANCEL })).toBeTruthy();
 });
 
 it.each([
@@ -203,6 +215,11 @@ it.each([
 ])("offers no outcome on a meeting %s", async (_name, change) => {
   mount(() => [meeting(change)]);
   const panel = await heldPanel();
-  expect(within(panel).queryByRole("button", { name: UPDATE })).toBeNull();
-  expect(within(panel).queryByRole("button", { name: CANCEL })).toBeNull();
+  await userEvent.click(
+    within(panel).getByRole("button", {
+      name: "More actions for Discovery call",
+    }),
+  );
+  expect(screen.queryByRole("button", { name: UPDATE })).toBeNull();
+  expect(screen.queryByRole("button", { name: CANCEL })).toBeNull();
 });

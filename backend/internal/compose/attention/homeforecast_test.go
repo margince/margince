@@ -27,7 +27,8 @@ func TestHomeKeepsForecastAndBasisTogetherAcrossPublication(t *testing.T) {
 	if err := json.Unmarshal(body, &stored); err != nil {
 		t.Fatal(err)
 	}
-	PersonalPriorities(stored, true).Describe(&row, time.Time{})
+	priorities := PersonalPriorities(stored, true)
+	priorities.Describe(&row, time.Time{})
 	if row.WinProbability == nil || *row.WinProbability != forecast.Percent || row.WinProbabilitySource == nil || string(*row.WinProbabilitySource) != forecast.Source {
 		t.Fatalf("forecast lost its value or source: %+v", row)
 	}
@@ -41,7 +42,8 @@ func TestHomeKeepsZeroWithoutGuessingItsSource(t *testing.T) {
 	t.Parallel()
 	var row crmcontracts.HomeDealRow
 	old := homereview.Result{WinProbability: map[string]int{row.Id.String(): 0}}
-	PersonalPriorities(old, true).Describe(&row, time.Time{})
+	priorities := PersonalPriorities(old, true)
+	priorities.Describe(&row, time.Time{})
 	if row.WinProbability == nil || *row.WinProbability != 0 || row.WinProbabilitySource != nil || row.WinChance != nil {
 		t.Fatalf("invented basis or dropped 0%%: %+v", row)
 	}

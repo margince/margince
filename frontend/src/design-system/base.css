@@ -791,6 +791,27 @@ a:not([class]):focus-visible {
 .heading[data-size].t-voice-greeting {
   font: var(--fontVoiceGreeting);
 }
+/* Home's Worklist: a task Margince named, and the sentences under it. */
+.t-voice-task,
+.heading[data-size].t-voice-task {
+  font: var(--fontVoiceTask);
+}
+.t-voice-story {
+  font: var(--fontVoiceStory);
+}
+/* The Daily's lead headline, smaller on a phone, and an Up next action. */
+.t-voice-headline,
+.heading[data-size].t-voice-headline {
+  font: var(--fontVoiceHeadline);
+}
+@container daily (inline-size < 40rem) {
+  .daily :is(.t-voice-headline, .heading[data-size].t-voice-headline) {
+    font: var(--fontVoiceHeadlinePhone);
+  }
+}
+.daily .t-voice-row {
+  font: var(--fontVoiceRow);
+}
 /* The Daily edition sets its own furniture (section titles, dateline, edition
    line) in the serif, as a paper does. It is not Margince speaking, so no
    voice role, and it holds only inside the edition. */

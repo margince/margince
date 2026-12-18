@@ -97,7 +97,7 @@ export const BookedDark: Story = { ...Booked, globals: { theme: "dark" } };
 export const BookedPhone: Story = { ...Booked, tags: ["uat-phone"] };
 
 // Every state a row can be in, at once. Invitations sending and needing
-// attention, notes, an outcome owed, a no-show, one called off, a long title.
+// attention, notes, a past booking, a no-show, one called off, a long title.
 const EVERY_STATE: Activity[] = [
   ...MEETINGS.slice(0, 2),
   meeting(

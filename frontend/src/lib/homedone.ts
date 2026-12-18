@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // Home's "Done for you": the changes Margince made to the reader's deals with
-// their receipts, and every other change as one count. One read replaces the
+// their receipts, even after a deal leaves the open list. One read replaces the
 // handled receipts, the pending deal changes and the done lane.
 
 import { queryOptions, useQuery } from "@tanstack/react-query";

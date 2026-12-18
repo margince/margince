@@ -125,7 +125,7 @@ func TestCurrentMovesStopNamingAContactAfterCapturePrivacyChanges(t *testing.T) 
 	}
 }
 
-func TestCurrentMeetingFollowUpChangesAfterTheActualMailWriterRuns(t *testing.T) {
+func TestHeldMeetingNeverDemandsMailBeforeOrAfterAnExchange(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
 	pipeline, stage, _ := integration.DealFixture(t, e)
@@ -147,8 +147,8 @@ func TestCurrentMeetingFollowUpChangesAfterTheActualMailWriterRuns(t *testing.T)
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 	cards := newDealStatusService(e.Pool, func() time.Time { return at })
 	moves, err := cards.CurrentMoves(reader, []ids.UUID{deal})
-	if err != nil || moves[deal].Action != dealstatus.ActionDraftEmail {
-		t.Fatalf("the follow-up was never current: %+v, %v", moves, err)
+	if err != nil || moves[deal].Action != dealstatus.ActionCreateTask {
+		t.Fatalf("a meeting without a request should leave the ordinary next step: %+v, %v", moves, err)
 	}
 	direction, sentAt := "outbound", at.Add(-time.Hour)
 	if _, _, err := store.LogActivity(reader, activities.LogActivityInput{

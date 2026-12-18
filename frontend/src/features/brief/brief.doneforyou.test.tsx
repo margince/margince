@@ -316,13 +316,35 @@ it("says the changes did not load and retries the read when it fails", async () 
   await waitFor(() => expect(reads).toBeGreaterThan(before));
 });
 
-it("counts the other changes as at least N when the read stopped at its bound", async () => {
-  routes([change(1)], [bundle(1, [auditId(1)])], undefined, {
+it("keeps routine changes in history even when their count is a floor", async () => {
+  const calls = routes([], [], undefined, {
     maintenance: { count: 200, is_floor: true },
   });
   render(<DoneForYou />);
-  expect(await screen.findByText("200+ small changes")).toBeTruthy();
-  expect(screen.getByText("reason 1.0")).toBeTruthy();
+  await waitFor(() =>
+    expect(calls.some((call) => call.path === "/home/done")).toBe(true),
+  );
+  expect(screen.queryByText(en["brief.done.title"])).toBeNull();
+});
+
+it("names lost deals with reasons and reveals the others without leaving Home", async () => {
+  const user = userEvent.setup();
+  routes([], [], undefined, {
+    other_deal_changes: [1, 2, 3].map((n) =>
+      change(n, 0, { kind: "deal_close_lost" }),
+    ),
+    maintenance: { count: 4, is_floor: false },
+  });
+  render(<DoneForYou />);
+  expect(await screen.findByRole("link", { name: "Deal 1" })).toBeTruthy();
+  expect(
+    screen.getByText("reason 1.0").classList.contains("t-voice-story"),
+  ).toBe(true);
+  expect(
+    screen.getAllByText(en["brief.done.markedLost"]).length,
+  ).toBeGreaterThanOrEqual(2);
+  await user.click(screen.getByText("Show 1 more deal marked lost"));
+  expect(screen.getByRole("link", { name: "Deal 3" })).toBeTruthy();
 });
 
 it("names an unavailable source and does not draw the section as complete", async () => {
@@ -419,6 +441,18 @@ it("starts with closed deal cards and opens only the selected deal", async () =>
   expect(second.getAttribute("aria-expanded")).toBe("true");
   expect(first.getAttribute("aria-expanded")).toBe("false");
   expect(within(second).queryByText(en["changes.kind.close_lost"])).toBeNull();
+});
+
+it("shows the stage move in the preview before opening details", async () => {
+  const move = change(1, 0, {
+    kind: "deal_stage_move",
+    headline: 'Moved "Deal 1" from Discovery to Proposal',
+  });
+  routes([move], [bundle(1, [auditId(1)])]);
+  render(<DoneForYou />);
+  const text = await screen.findByText("Moved from Discovery to Proposal");
+  expect(text.closest("details")).toBeNull();
+  expect(text.classList.contains("t-voice-story")).toBe(true);
 });
 
 it("says what a change moved without naming the deal it sits under", async () => {

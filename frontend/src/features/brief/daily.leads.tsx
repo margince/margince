@@ -143,16 +143,30 @@ function DormantLine({ count }: Readonly<{ count: number }>) {
 
 type Fold = NonNullable<HomeDeals["leads"]["folded"]>;
 
+function contextLeads(full: boolean, quiet: boolean, folded?: Fold) {
+  if (full) return folded?.entries ?? [];
+  if (!quiet) return [];
+  return (folded?.entries ?? [])
+    .filter(
+      (row) => row.preview === true && !nonBuyer(row) && !isLeadNotice(row),
+    )
+    .slice(0, LEADS_ON_FRONT);
+}
+
 function QuietLeads({
   folded,
   full,
-}: Readonly<{ folded: Fold; full: boolean }>) {
+  shown,
+}: Readonly<{
+  folded: Fold;
+  full: boolean;
+  shown: NonNullable<Fold["entries"]>;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const plural = usePlural();
-  const shown = folded.entries ?? [];
-  const uncertain = shown.some(missingAssessment);
-  if (!full || !shown.length) return <FoldedLine folded={folded} />;
+  const uncertain = !full || shown.some(missingAssessment);
+  if (!shown.length) return <FoldedLine folded={folded} />;
   return (
     <>
       {uncertain ? (
@@ -244,9 +258,8 @@ export function DailyLeads({
         action={<DailyAdd kind="lead" />}
       />
     );
-  // A confirmed empty day is one quiet line on the front page: the plain
-  // answer and the ways to the leads that owe nothing today.
-  if (!full && quiet)
+  const context = contextLeads(full, quiet, folded);
+  if (!full && quiet && !context.length)
     return (
       <section
         className="daily-section"
@@ -303,7 +316,7 @@ export function DailyLeads({
         </SurfaceState>
       )}
       {data?.leads.waiting && <WaitingLines waiting={data.leads.waiting} />}
-      {folded && <QuietLeads folded={folded} full={full} />}
+      {folded && <QuietLeads folded={folded} full={full} shown={context} />}
       <DormantLine count={dormant} />
     </section>
   );

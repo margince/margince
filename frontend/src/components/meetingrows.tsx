@@ -176,22 +176,14 @@ export function MeetingStatus({
   outcome,
   invitation,
   canceledBy,
-  awaiting,
 }: Readonly<{
   outcome?: Activity["meeting_status"];
   invitation?: InvitationStatus | null;
   canceledBy?: Activity["meeting_canceled_by"];
-  awaiting?: boolean;
 }>) {
   const t = useT();
   if (invitation && invitation !== "confirmed")
     return <InvitationBadge status={invitation} />;
-  if (awaiting)
-    return (
-      <Badge job="status" tone="warning">
-        {t("contact.meetings.outcomeMissing")}
-      </Badge>
-    );
   if (outcome === "rescheduled")
     return (
       <Badge job="status">
@@ -308,8 +300,6 @@ export function MeetingRow({
                 outcome={activity.meeting_status}
                 invitation={activity.invitation_status}
                 canceledBy={activity.meeting_canceled_by}
-                // The question under the row says it already.
-                awaiting={activity.awaiting_outcome && !below}
               />
             </span>
           </div>

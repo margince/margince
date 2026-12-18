@@ -272,9 +272,18 @@ export const NoReasonRecorded: Story = {
   },
 };
 
-export const OnlySmallChanges: Story = {
+export const ChangesOutsideOpenDeals: Story = {
   render: () => {
-    stub([], 200);
+    stubWithSession(
+      {
+        "GET /home/done": () =>
+          jsonResponse({
+            ...done([], RECEIPTS.length),
+            other_deal_changes: RECEIPTS,
+          }),
+      },
+      { deal: ["read", "update"] },
+    );
     return (
       <StoryProviders>
         <DoneForYou />
@@ -283,8 +292,8 @@ export const OnlySmallChanges: Story = {
   },
 };
 
-export const OnlySmallChangesPhone: Story = {
-  ...OnlySmallChanges,
+export const ChangesOutsideOpenDealsPhone: Story = {
+  ...ChangesOutsideOpenDeals,
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
 };

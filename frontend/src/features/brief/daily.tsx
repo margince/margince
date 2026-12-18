@@ -2,13 +2,23 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowRight, Printer } from "lucide-react";
-import { type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Heading } from "../../design-system/heading";
 import { RecordTabs } from "../../design-system/recordtabs";
-import { formatDayLong, formatNumber } from "../../format/format";
-import { formatTimeOfDay } from "../../format/format.dates";
+import { calendarDay } from "../../format/calendarday";
+import { formatDayLong } from "../../format/format";
+import { formatDayMonth, formatTimeOfDay } from "../../format/format.dates";
 import { useNow } from "../../format/now";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
 import { type HomeDeals, useHomeDeals } from "../../lib/homedeals";
 import { markJourney } from "../../lib/journeymarks";
@@ -17,6 +27,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { NewTask } from "./brief.newtask";
 import { CustomerPaymentsCard } from "./brief.payments";
 import { openQueue } from "./brief.queue";
+import { DailyCalendar } from "./daily.calendar";
 import { DailyDeals } from "./daily.deals";
 import { DailyClearDay, DailyStrip } from "./daily.empty";
 import { DailyLeads } from "./daily.leads";
@@ -24,7 +35,8 @@ import { dailyFront, isClearDay } from "./daily.model";
 import { DailyOther } from "./daily.other";
 import { DAILY_PAGE_PARAM } from "./daily.pages";
 import { DailyPriority } from "./daily.priority";
-import { DailyCalendar, DailyWeek } from "./daily.week";
+import { DailyWeek } from "./daily.week";
+import { diaryNote, useCalendarRange } from "./daily.week.range";
 import { DailyMoved, DailyWin } from "./daily.win";
 import { DailyWordmark } from "./daily.wordmark";
 import { useSectionView } from "./home.currency";
@@ -133,7 +145,11 @@ export function DailyEdition({
           </>
         )}
       </div>
-      <DailyColophon firstName={firstName} data={data} />
+      <DailyColophon
+        firstName={firstName}
+        data={data}
+        stale={read.refreshFailed}
+      />
     </div>
   );
 }
@@ -161,7 +177,7 @@ function FrontPage({
   const front = dailyFront(data, queue, read.refreshFailed);
   const aside = (
     <>
-      <DailyMoved data={data} reads={idle} />
+      <DailyMoved data={data} />
       {idle && <CustomerPaymentsCard />}
       {idle && doneForYou}
     </>
@@ -176,7 +192,7 @@ function FrontPage({
         read={read}
         onOpenMeeting={onOpenMeeting}
       />
-      <DailyWin data={data} reads={idle} />
+      <DailyWin data={data} />
       <DailyPriority
         data={data}
         front={front}
@@ -204,11 +220,23 @@ function MeetingsPage({
   const { replaceDial } = useAddressWriters();
   const meetings = data?.meetings ?? [];
   const view = useSectionView(data?.sections.meetings, meetings.length, read);
+  const zone = useViewerZone();
+  const now = useNow(60_000);
+  const range = useCalendarRange(
+    calendarDay(new Date(now), zone),
+    zone,
+    data !== undefined,
+  );
+  // The calendar is clear only when the reader's own calendar says so.
+  const clear =
+    range !== "failed" && range?.diary === "connected" && !range.stale
+      ? t("daily.empty.meetingsNote")
+      : diaryNote(range, t);
   if (view.currency === "confirmed_empty")
     return (
       <DailyStrip
         title={t("daily.empty.meetings")}
-        note={t("daily.empty.meetingsNote")}
+        note={clear}
         action={
           <button
             type="button"
@@ -233,8 +261,45 @@ function MeetingsPage({
   );
 }
 
-// The period dial and New task stay visible when the dateline folds.
+/** The least room the wordmark keeps between the tools and their mirror. */
+const WORDMARK_ROOM_REM = 15;
 
+/**
+ * Sizes the nameplate's two side tracks to the tools' width, so the wordmark
+ * stays centred however long the labels run. Once the middle would fall below
+ * its least room, the tools stack under it.
+ */
+function useBalancedPlate(
+  plate: RefObject<HTMLDivElement | null>,
+  tools: RefObject<HTMLDivElement | null>,
+) {
+  useLayoutEffect(() => {
+    const host = plate.current;
+    const side = tools.current;
+    if (!host || !side || typeof ResizeObserver === "undefined") return;
+    const balance = () => {
+      const rem = Number.parseFloat(getComputedStyle(host).fontSize) || 16;
+      const gap = Number.parseFloat(getComputedStyle(host).columnGap) || 0;
+      const width = Math.ceil(side.getBoundingClientRect().width);
+      host.style.setProperty("--daily-side", `${width}px`);
+      const room = host.clientWidth - 2 * (width + gap);
+      host.toggleAttribute("data-stack", room < WORDMARK_ROOM_REM * rem);
+    };
+    balance();
+    const observer = new ResizeObserver(balance);
+    observer.observe(host);
+    observer.observe(side);
+    return () => observer.disconnect();
+  }, [plate, tools]);
+}
+
+/**
+ * The nameplate, the dateline and the section tabs. The period dial and New
+ * task stand beside the wordmark, outside the dateline. So folding the
+ * dateline on a section page moves nothing a reader can press. On Weekly the
+ * nameplate stays as the page's masthead, without the day's dateline or
+ * sections.
+ */
 export function DailyHead({
   page,
   firstName,
@@ -255,9 +320,12 @@ export function DailyHead({
   const now = useNow(60_000);
   const { replaceDial } = useAddressWriters();
   const folded = weekly || page !== "front";
+  const plate = useRef<HTMLDivElement>(null);
+  const tools = useRef<HTMLDivElement>(null);
+  useBalancedPlate(plate, tools);
   return (
     <header className="daily-head" data-compact={folded || undefined}>
-      <div className="daily-plate">
+      <div className="daily-plate" ref={plate}>
         {weekly ? (
           <div className="daily-plate-name">
             <span className="sr-only">{t("daily.name")}</span>
@@ -269,7 +337,7 @@ export function DailyHead({
             <DailyWordmark />
           </Heading>
         )}
-        <div className="daily-tools">
+        <div className="daily-tools" ref={tools}>
           {dials}
           {!weekly && <NewTask />}
         </div>
@@ -312,26 +380,23 @@ export function DailyHead({
   );
 }
 
-/**
- * When the edition was prepared: the brief's time while updates arrived since,
- * otherwise the review's, which already reads those updates.
- */
 function DailyPrepared({ data }: Readonly<{ data: HomeDeals }>) {
   const t = useT();
-  const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const brief = data.brief_generated_at;
-  const fresh = brief ? data.counts.new_since_brief : 0;
-  const prepared = fresh > 0 ? brief : (data.review?.as_of ?? brief);
-  if (!prepared) return null;
+  const now = useNow(60_000);
+  const at = data.review?.as_of;
+  if (!at || data.review?.coverage === "unavailable") return null;
+  const today =
+    calendarDay(new Date(now), zone) === calendarDay(new Date(at), zone);
+  const clock = formatTimeOfDay(at, locale, zone);
   return (
     <span>
       {t("home.meta.prepared", {
-        time: formatTimeOfDay(prepared, locale, zone),
+        time: today
+          ? clock
+          : [formatDayMonth(at, locale, zone), clock].join(" · "),
       })}
-      {fresh > 0 &&
-        ` · ${plural("home.meta.newSince", fresh, { count: formatNumber(fresh, locale) })}`}
     </span>
   );
 }
@@ -345,7 +410,12 @@ const DailyPress = lazy(async () => ({
 function DailyColophon({
   firstName,
   data,
-}: Readonly<{ firstName: string | null; data: HomeDeals | undefined }>) {
+  stale,
+}: Readonly<{
+  firstName: string | null;
+  data: HomeDeals | undefined;
+  stale: boolean;
+}>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -402,6 +472,7 @@ function DailyColophon({
           <DailyPress
             data={data}
             firstName={firstName}
+            stale={stale}
             onClose={() => setPrinting(false)}
           />
         </Suspense>

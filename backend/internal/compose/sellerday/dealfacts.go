@@ -38,10 +38,6 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 			owners = append(owners, ids.From[ids.UserKind](*d.OwnerID))
 		}
 	}
-	names, err := identity.SeatNamesTx(ctx, tx, owners)
-	if err != nil {
-		return err
-	}
 	notRight := map[ids.UUID]string{}
 	if s.NotRight != nil {
 		if notRight, err = s.NotRight(ctx, tx, reader, now, keys); err != nil {
@@ -56,12 +52,23 @@ func (s Scheduler) includeDeals(ctx context.Context, tx pgx.Tx, reader ids.UUID,
 	if err != nil {
 		return err
 	}
-	meetings, moreMeetings, err := pendingMeetings(ctx, tx, reader, now.In(record), touches)
+	meetings, moreMeetings, err := contactCalendar(ctx, tx, reader, now.In(record), touches)
 	if err != nil {
 		return err
 	}
 	in.Partial = in.Partial || moreMeetings
-	filings := dealFilings(in, keys, touches)
+	for _, history := range touches {
+		for _, a := range history.Activities {
+			if a.Kind == crmcontracts.ActivityKindTask && a.AssigneeId != nil && ids.UUID(*a.AssigneeId) != reader && (a.IsDone == nil || !*a.IsDone) {
+				owners = append(owners, ids.From[ids.UserKind](ids.UUID(*a.AssigneeId)))
+			}
+		}
+	}
+	names, err := identity.SeatNamesTx(ctx, tx, owners)
+	if err != nil {
+		return err
+	}
+	filings := dealFilings(in, keys, touches, names)
 	for _, d := range portfolio {
 		in.Subjects.Deals = append(in.Subjects.Deals, d.ID)
 		if d.CompanyID != nil {
@@ -97,13 +104,23 @@ func DismissedNote(reason string) string {
 	return "; reader dismissed the previous suggestion: " + words
 }
 
-func dealFilings(in *homereview.Input, deals []ids.UUID, touches map[ids.UUID]activities.DealActivityList) map[ids.UUID]int {
-	filings := make(map[ids.UUID]int)
+type filing struct {
+	count    int
+	assignee string
+}
+
+func dealFilings(in *homereview.Input, deals []ids.UUID, touches map[ids.UUID]activities.DealActivityList, names map[ids.UUID]string) map[ids.UUID]filing {
+	filings := make(map[ids.UUID]filing)
 	for _, key := range deals {
 		for _, a := range touches[key].Activities {
 			id := ids.UUID(a.Id)
-			filings[id]++
-			if filings[id] == 1 {
+			entry := filings[id]
+			entry.count++
+			if a.AssigneeId != nil && (a.IsDone == nil || !*a.IsDone) {
+				entry.assignee = colleagueName(names, ids.UUID(*a.AssigneeId))
+			}
+			filings[id] = entry
+			if entry.count == 1 {
 				in.Subjects.Activities = append(in.Subjects.Activities, id)
 			}
 		}
@@ -111,31 +128,40 @@ func dealFilings(in *homereview.Input, deals []ids.UUID, touches map[ids.UUID]ac
 	return filings
 }
 
+func colleagueName(names map[ids.UUID]string, id ids.UUID) string {
+	name := names[id]
+	if strings.Contains(name, "@") {
+		return ""
+	}
+	return name
+}
+
 func nameDealOwner(f *homereview.Fact, d deals.HomeDeal, names map[ids.UUID]string) {
 	if d.OwnerID == nil || f.Owner == "me" {
 		return
 	}
-	if name := names[*d.OwnerID]; name != "" && !strings.Contains(name, "@") {
+	if name := colleagueName(names, *d.OwnerID); name != "" {
 		f.Owner = "colleague " + name
 	}
 }
 
-func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]int, openTasks map[string]bool, record *time.Location) homereview.Fact {
+func reviewDeal(d deals.HomeDeal, reader ids.UUID, now time.Time, touches []crmcontracts.Activity, filings map[ids.UUID]filing, openTasks map[string]bool, record *time.Location) homereview.Fact {
 	f := homereview.Fact{ID: "deal:" + d.ID.String(), Kind: dealKind, Record: d.ID.String(), Owner: reviewOwner(d.OwnerID, reader), ReaderRole: string(d.ReaderRole(reader))}
 	if d.PauseEndsAt != nil {
 		f.WaitingUntil = d.PauseEndsAt.In(now.Location()).Format(time.DateOnly)
 	}
-	f.Summary = dealSummary(d, now) + lastExchange(exchangeOf(touches), now.Location())
-	for _, a := range exchangeOf(touches) {
+	history := exchangeOf(touches)
+	f.Summary = dealSummary(d, now) + lastExchange(history, now.Location())
+	for _, a := range history {
 		e := touchEntry(&f, a, roleIn(openTasks, a, touchText), now.Location())
 		e.Open = justHeld(a, now)
 		if a.Kind == crmcontracts.ActivityKindTask {
-			e.Head += taskStatus(a, reader, now, record)
+			e.Head += taskStatus(a, reader, now, record, filings[ids.UUID(a.Id)].assignee)
 		}
 		if writtenByOtherOwner(a, d.OwnerID, reader) {
 			e.Head += " [author is deal owner]"
 		}
-		if filings[ids.UUID(a.Id)] > 1 {
+		if filings[ids.UUID(a.Id)].count > 1 {
 			e.Head += " [multiple deals]"
 		}
 		f.Entries = append(f.Entries, e)
@@ -173,12 +199,14 @@ func dealSummary(d deals.HomeDeal, now time.Time) string {
 	return b.String()
 }
 
-func taskStatus(a crmcontracts.Activity, reader ids.UUID, now time.Time, record *time.Location) string {
+func taskStatus(a crmcontracts.Activity, reader ids.UUID, now time.Time, record *time.Location, name string) string {
 	assigned := "unassigned"
 	if a.AssigneeId != nil {
 		assigned = "another seller"
 		if ids.UUID(*a.AssigneeId) == reader {
 			assigned = "reader"
+		} else if name != "" {
+			assigned = "colleague " + name
 		}
 	}
 	status := fmt.Sprintf(" [assigned to %s, done=%t", assigned, a.IsDone != nil && *a.IsDone)

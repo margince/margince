@@ -163,7 +163,7 @@ func checkTaskFieldsKind(kind string, f taskFields) error {
 // occupy a span of time have a duration to state.
 func checkDurationKind(kind string, durationSeconds *int) error {
 	if durationSeconds != nil && kind != KindMeeting && kind != string(crmcontracts.ActivityKindCall) {
-		return &KindFieldError{Field: fieldDurationSeconds, Only: "a meeting or call"}
+		return &KindFieldError{Field: fieldDurationSeconds, Only: onlyMeetingOrCall}
 	}
 	return nil
 }

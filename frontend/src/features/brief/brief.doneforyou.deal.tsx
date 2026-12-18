@@ -6,7 +6,7 @@
 // Only the card in hand is open.
 
 import { EntityRef } from "../../components/entityref";
-import { BundleUndo } from "../../components/marginchanges";
+import { BundleUndo, bundleKinds } from "../../components/marginchanges";
 import { AppLink } from "../../design-system/applink";
 import { Badge, Card, Checkbox } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
@@ -22,7 +22,7 @@ import { shownUndoable } from "../../lib/marginchanges";
 import { isOpenReceipt, receiptAuditId } from "../../lib/receiptstate";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
-import { ChangeRow } from "./brief.doneforyou.change";
+import { ChangeRow, ChangeWhat } from "./brief.doneforyou.change";
 
 /**
  * The deal's bundle for an Undo: the changes the server still allows and the
@@ -120,7 +120,12 @@ export function DealCard({
               aria-label={t("brief.done.steps")}
             >
               {deal.receipts.map((receipt) => (
-                <ChangeRow key={receipt.id} receipt={receipt} asOf={asOf} />
+                <ChangeRow
+                  showHeadline={open}
+                  key={receipt.id}
+                  receipt={receipt}
+                  asOf={asOf}
+                />
               ))}
             </ol>
             {deal.unloaded > 0 && (
@@ -135,6 +140,16 @@ export function DealCard({
             <DealVerbs deal={deal} />
           </Disclosure>
         </div>
+        {!open && newest && (
+          <p className="brief-done-what t-voice-story">
+            <ChangeWhat receipt={newest} />
+          </p>
+        )}
+        {deal.receipts.length === 0 && deal.unloaded > 0 && (
+          <p className="brief-done-what t-voice-story">
+            {bundleKinds(deal.kinds, t)}
+          </p>
+        )}
       </Card>
     </li>
   );

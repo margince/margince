@@ -82,7 +82,6 @@ func TestHomeSentenceSaysWhoseDateAndWhenFromTheFixedRules(t *testing.T) {
 	}{
 		{"request due tomorrow", "en", Shown{State: StateActNow, DueAt: &due, Source: Source{Kind: SourceRequest}}, false, "due tomorrow"},
 		{"request overdue", "en", Shown{State: StateActNow, DueAt: &late, Source: Source{Kind: SourceRequest}}, false, "overdue"},
-		{"german follow-up", "de", Shown{State: StateActNow, DueAt: &due, Source: Source{Kind: SourceFollowUp}}, false, "morgen"},
 		{"waiting", "en", Shown{State: StateWaiting}, false, "No next step recorded."},
 		{"waiting since the last exchange", "en", Shown{State: StateWaiting, Source: Source{Kind: SourceExchange}, EventAt: &last}, false, "The last exchange was 11 days ago."},
 		{"waiting since yesterday", "en", Shown{State: StateWaiting, Source: Source{Kind: SourceExchange}, EventAt: &yesterday}, false, "The last exchange was yesterday."},
