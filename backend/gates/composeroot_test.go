@@ -397,8 +397,7 @@ const (
 	// Raised by 25 for independent daily mail retention and the outcome of a superseded Home review.
 	// Reader scheduling and the two stages measured by the mail case.
 	// Raised by 31 for the chat hook rows of the extension inventory.
-	// Raised by 3 for the follow-up task that names its mail.
-	// Raised by 37 for the read that tells a promise owed outside the company from one between colleagues.
+	// Raised by 40 for the follow-up task that names its mail and the read that tells a promise owed outside the company from one between colleagues.
 	composeRootProductionLines = 239_961
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
@@ -558,8 +557,7 @@ const (
 	// Raised by 24 to exercise sender checks and retention against the same mail.
 	// Reader permissions, revision races and offline routing comparisons.
 	// Raised by 28 for the chat hook case of the extension inventory.
-	// Raised by 36 for the follow-up task that names its mail.
-	// Raised by 205 test lines for the promise audience cases and the source-line label.
+	// Raised by 241 test lines for the follow-up task that names its mail, the promise audience cases and the source-line label.
 	composeRootTestLines = 378_239
 )
 
