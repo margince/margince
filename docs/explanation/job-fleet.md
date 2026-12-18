@@ -63,9 +63,14 @@ a candidate. Each worker checks the deadline and takes its usual locks. A mailbo
 also queue the first batch in the same transaction. A running batch can queue the next one.
 The minute check can start a missed batch.
 
-River wakes a queue when work comes in. If that signal is lost,
-[the queue settings](../../backend/internal/compose/jobqueues.go) let selected background queues
-wait five seconds between checks. Queues for work a user waits on keep the default.
+River normally wakes a queue when work comes in. A job set for later may need the next check.
+
+[The queue settings](../../backend/internal/compose/jobqueues.go) give background work 15 seconds between checks.
+Agent runs, deep reads, mail admission, VAT checks and finance syncs get five seconds.
+Mail history and data tasks keep the default because each page waits for the next check.
+
+[The relay](../../backend/internal/platform/events/relay.go) checks an empty outbox less often,
+up to two seconds apart. It takes the next full batch at once.
 
 ## 1. `backend/api/jobs.yaml`: the declaration
 

@@ -424,11 +424,17 @@ func TestScheduledWorkersUseTheirDeclaredPool(t *testing.T) {
 	}
 }
 
-func TestInteractiveAndResumingQueuesKeepImmediateFallback(t *testing.T) {
+func TestQueueFallbackDeadlines(t *testing.T) {
 	queues := jobQueues()
-	for _, name := range []string{river.QueueDefault, commsSendQueue, transcriptReadQueue, importCheckQueue, agentSchedulerQueue, "data_task"} {
-		if q, ok := queues[name]; !ok || q.FetchPollInterval != 0 {
-			t.Errorf("pool %q must retain River's default recovery interval", name)
+	for name, want := range map[string]time.Duration{
+		river.QueueDefault: 0, commsSendQueue: 0, transcriptReadQueue: 0,
+		importCheckQueue: 0, importWriteQueue: 0, mailHistoryQueue: 0, "data_task": 0,
+		agentSchedulerQueue: 5 * time.Second, mailAdmissionQueue: 5 * time.Second, deepReadQueue: 5 * time.Second,
+		vatCheckQueue: 5 * time.Second, accountingReadQueue: 5 * time.Second,
+		capturePartSlimQueue: 15 * time.Second, webhookRetryQueue: 15 * time.Second,
+	} {
+		if q, ok := queues[name]; !ok || q.FetchPollInterval != want {
+			t.Errorf("pool %q present=%t, fallback %s, want %s", name, ok, q.FetchPollInterval, want)
 		}
 	}
 }

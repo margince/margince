@@ -556,8 +556,8 @@ const (
 	// Raised by 24 to exercise sender checks and retention against the same mail.
 	// Reader permissions, revision races and offline routing comparisons.
 	// Raised by 28 for the chat hook case of the extension inventory.
-	// Raised by 153 for the overnight writer and its direct and approved evidence checks. Exercise the persisted queue, idle dispatch and recovery paths.
-	composeRootTestLines = 378_341
+	// Raised by 153 for the overnight writer and its direct and approved evidence checks. Add 196 for queue, idle and recovery tests.
+	composeRootTestLines = 378_347
 )
 
 // A read under these floors stopped early or read the wrong place, and would
