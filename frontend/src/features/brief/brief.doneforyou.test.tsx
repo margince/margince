@@ -12,6 +12,8 @@ import {
   stubApi,
   writes,
 } from "../../testing/brief.testkit";
+import { dealRow, homeDeals } from "../../testing/home.fixtures";
+import { renderHome } from "../../testing/home.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { automaticStageReceipt } from "../../testing/worklist.receiptreview.fixtures";
 import {
@@ -106,6 +108,8 @@ function routes(
     "GET /me": () =>
       jsonResponse(meFixture({ allow: { deal: ["read", "update"] } })),
     "GET /home/done": () => jsonResponse(homeDone(receipts, bundles, over)),
+    "GET /home/deals": () =>
+      jsonResponse(homeDeals([dealRow("active", "review")])),
     ...(undo ? { "POST /deal-corrections/undo": undo } : {}),
   });
 }
@@ -857,21 +861,28 @@ it.each([true, false])(
       open ? {} : { other_deal_changes: rows },
     );
     window.location.hash = "#/home";
-    const view = render(<DoneForYou compact />);
+    renderHome();
     await userEvent
       .setup()
       .click(await screen.findByRole("link", { name: /Deal 7/ }));
-    expect(window.location.hash).toBe(
-      `#/home?daily=deals&done_deal=${dealId(7)}`,
-    );
-    view.rerender(<DoneForYou />);
-    const reason = await screen.findByText("reason 7.0");
+    const aside = await screen.findByRole("complementary", {
+      name: en["brief.done.title"],
+    });
+    const reason = await within(aside).findByText("reason 7.0");
     const card = reason.closest("article");
     if (!card) throw new Error("Missing change card");
+    expect(card.closest(".daily-done")).toBeTruthy();
+    expect(card.querySelector('[aria-current="true"]')?.textContent).toContain(
+      "Deal 7",
+    );
     expect(within(card).getByRole("button", { name: "Undo" })).toBeTruthy();
     await waitFor(() =>
       expect(window.location.hash).toBe("#/home?daily=deals"),
     );
     expect(document.activeElement?.contains(reason)).toBe(true);
+    if (open) {
+      await userEvent.setup().click(dealToggle("Deal 1"));
+      expect(aside.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
+    }
   },
 );

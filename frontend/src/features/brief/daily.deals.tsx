@@ -7,7 +7,6 @@ import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { Heading } from "../../design-system/heading";
 import { SurfaceState } from "../../design-system/surfacestate";
-import { calendarDay } from "../../format/calendarday";
 import { formatDate, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
@@ -114,7 +113,7 @@ function CloseDate({
   const companyZone = useCompanyZone();
   const close = row.expected_close_date;
   if (!close) return null;
-  const past = close < calendarDay(new Date(words.now), companyZone);
+  const past = row.expected_close_past;
   return (
     <span data-urgent={past || undefined}>
       {words.t(
@@ -376,21 +375,12 @@ export function DailyDeals({
     data &&
     view.currency === "current" &&
     pipelineValue(data, mine, locale, plural);
-  const side = !full && aside;
   const detailsToggle = anyFacts && (
     <button type="button" className="link-button" onClick={toggleAll}>
       {allOpen ? t("daily.deals.hideDetails") : t("daily.deals.allDetails")}
     </button>
   );
   const none = view.currency === "confirmed_empty";
-  if (none && full)
-    return (
-      <DailyStrip
-        title={t("daily.deals.empty")}
-        note={t("daily.deals.emptyNote")}
-        action={<DailyAdd kind="deal" />}
-      />
-    );
   return (
     <section
       className="daily-section"
@@ -398,7 +388,7 @@ export function DailyDeals({
       aria-labelledby={titleId}
       data-full={full || undefined}
     >
-      <div className={side ? "daily-deals-cols" : undefined}>
+      <div className={aside ? "daily-deals-cols" : undefined}>
         <div className="daily-deals-main">
           <SectionHead
             id={titleId}
@@ -412,10 +402,7 @@ export function DailyDeals({
             }
           />
           {none ? (
-            <DailyEmptyLine
-              text={t("daily.deals.empty")}
-              action={<DailyAdd kind="deal" />}
-            />
+            <EmptyDeals full={full} />
           ) : (
             <SurfaceState
               state={view.state}
@@ -452,15 +439,30 @@ export function DailyDeals({
             </SurfaceState>
           )}
         </div>
-        {side && (
+        {aside && (
           <aside
             className="daily-deals-side"
-            aria-label={t("daily.deals.side")}
+            aria-label={t(full ? "brief.done.title" : "daily.deals.side")}
           >
-            {side}
+            {aside}
           </aside>
         )}
       </div>
     </section>
+  );
+}
+
+function EmptyDeals({ full }: Readonly<{ full: boolean }>) {
+  const t = useT();
+  const title = t("daily.deals.empty");
+  const action = <DailyAdd kind="deal" />;
+  return full ? (
+    <DailyStrip
+      title={title}
+      note={t("daily.deals.emptyNote")}
+      action={action}
+    />
+  ) : (
+    <DailyEmptyLine text={title} action={action} />
   );
 }

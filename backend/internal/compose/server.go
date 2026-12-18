@@ -189,7 +189,7 @@ func NewPrivacyHandlers(pool *pgxpool.Pool) privacy.Handlers {
 	return privacy.NewHandlers(InstallationDB(pool), StoredConfig(pool)).WithLocks(loadedLocks).
 		WithCountry(identity.CountryForDecision).WithExtensions(ExtensionData()).
 		WithRawCapturePurger(RawCapturePurgerFor(InstallationDB(pool))).
-		WithLegalHoldWriter(NewLegalHoldSeam(pool)).WithEdgeInvalidator(search.RecomputeEdgesForActivities).
+		WithLegalHoldWriter(NewLegalHoldSeam(pool)).WithEdgeInvalidator(search.RecomputeEdgesForActivities).WithEdgeWithdrawal(search.RecomputeEdgesForWithdrawnActivities).
 		WithRecordLabeler(newAttentionNames(InstallationDB(pool)))
 }
 
