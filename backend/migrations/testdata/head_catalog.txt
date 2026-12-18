@@ -23,7 +23,7 @@ public.activity.activity_direction_check CHECK (((direction IS NULL) OR (directi
 public.activity.activity_done_at CHECK (((is_done = false) OR (done_at IS NOT NULL)))
 public.activity.activity_due_intent_pair CHECK (valid_intent_time(due_wall, due_zone))
 public.activity.activity_due_time_follows_due_at CREATE TRIGGER activity_due_time_follows_due_at BEFORE INSERT OR UPDATE OF due_at, due_has_time ON public.activity FOR EACH ROW EXECUTE FUNCTION activity_due_time_follows_due_at()
-public.activity.activity_duration_not_negative CHECK (((duration_seconds IS NULL) OR (duration_seconds >= 0))) NOT VALID
+public.activity.activity_duration_not_negative CHECK (((duration_seconds IS NULL) OR (duration_seconds >= 0)))
 public.activity.activity_ends_work_right CREATE TRIGGER activity_ends_work_right AFTER UPDATE OF assignee_id, is_done, archived_at ON public.activity FOR EACH ROW WHEN (((old.assignee_id IS DISTINCT FROM new.assignee_id) OR (old.is_done IS DISTINCT FROM new.is_done) OR (old.archived_at IS DISTINCT FROM new.archived_at))) EXECUTE FUNCTION activity_ends_work_right()
 public.activity.activity_exact_booking_duration CHECK (((NOT booking_interval_exact) OR ((duration_seconds IS NOT NULL) AND (duration_seconds > 0))))
 public.activity.activity_guests_left_out_check CHECK ((guests_left_out >= 0))
@@ -7587,6 +7587,7 @@ public.idx_activity_channel_thread CREATE INDEX idx_activity_channel_thread ON p
 public.idx_activity_counterparty_email CREATE INDEX idx_activity_counterparty_email ON public.activity USING btree (counterparty_email) WHERE (counterparty_email IS NOT NULL)
 public.idx_activity_declined CREATE INDEX idx_activity_declined ON public.activity USING btree (capture_label_declined_at) WHERE (capture_label_declined_at IS NOT NULL)
 public.idx_activity_direction_page CREATE INDEX idx_activity_direction_page ON public.activity USING btree (direction, occurred_at DESC, id DESC) WHERE ((direction IS NOT NULL) AND (archived_at IS NULL))
+public.idx_activity_held_negative_duration CREATE INDEX idx_activity_held_negative_duration ON public.activity USING btree (id) WHERE ((duration_seconds < 0) AND (restricted_at IS NOT NULL))
 public.idx_activity_kind CREATE INDEX idx_activity_kind ON public.activity USING btree (kind, occurred_at DESC) WHERE (archived_at IS NULL)
 public.idx_activity_labeled CREATE INDEX idx_activity_labeled ON public.activity USING btree (capture_labeled_at) WHERE (capture_labeled_at IS NOT NULL)
 public.idx_activity_link_suggestion_activity CREATE INDEX idx_activity_link_suggestion_activity ON public.activity_link_suggestion USING btree (activity_id)

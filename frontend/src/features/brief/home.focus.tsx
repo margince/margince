@@ -16,6 +16,7 @@ import {
   actionText,
   amountOf,
   colleagueNotes,
+  dealHref,
   dealSentence,
   dealStateWord,
   displayState,
@@ -27,6 +28,7 @@ import {
   sourceText,
 } from "../../lib/homedealrow";
 import { type HomeDealRow, useHomeDeals } from "../../lib/homedeals";
+import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { worklistKey } from "../../lib/workkeys";
 import { itemTitle, subjectHref } from "../../lib/worklistcopy";
@@ -295,10 +297,29 @@ function DealStep({
   onStartDraft,
 }: DealFocusProps) {
   const t = useT();
+  const viewer = useViewerId();
   const { deal } = entry;
   if (mailed) return null;
   if (entry.reviewAction === "check")
     return <PrivateCheck row={deal} queue={queue} onOpenTask={onOpenTask} />;
+  const task = deal.action?.task_id;
+  if (
+    task &&
+    entry.task &&
+    viewer &&
+    entry.task.owner?.kind === "user" &&
+    entry.task.owner.id === viewer &&
+    deal.action?.kind === "open_task" &&
+    !deal.action.follow_up_move
+  ) {
+    const item = entry.task;
+    return (
+      <HomeTaskPane
+        activityId={task}
+        entry={{ kind: "other", key: entry.key, item, at: entry.at }}
+      />
+    );
+  }
   if (deal.action?.kind === "create_task" && readersOwn(deal))
     return <DealTasks key={deal.id} row={deal} open={onOpenTask} />;
 
@@ -367,7 +388,7 @@ function DealFocus(props: DealFocusProps) {
       </div>
       <div className="home-focus-title">
         <Heading size="large" as="h2" tabIndex={-1}>
-          {deal.name}
+          <AppLink href={dealHref(deal)}>{deal.name}</AppLink>
         </Heading>
         {amount?.kind === "amount" && (
           <span className="home-focus-amount t-num">{amount.text}</span>

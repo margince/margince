@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
+import { useAssignableUserOptions } from "../../components/assigneepicker";
 import { LogActivityAction } from "../../components/logactivity.action";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
@@ -28,18 +29,23 @@ import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { subjectHref } from "../../lib/worklistcopy";
 import { conciseDealName } from "./daily.pipeline";
-import { checkLabel } from "./home.check";
+import { checkLabel, colleague } from "./home.check";
 import { HomeForecast } from "./home.forecast";
 import { notRightNote } from "./home.notright";
 
-function taskDraft(row: HomeDealRow, check: string | undefined) {
+function taskDraft(
+  row: HomeDealRow,
+  check: string | undefined,
+  question: string | undefined,
+) {
   const suggested =
     row.sentence.made_by === "model" ? row.sentence.text.trim() : "";
-  if (suggested && check)
+  const who = check && colleague(row);
+  if (who && check && question)
     return {
       subject: [check, conciseDealName(row.name)].join(" · "),
-      body: suggested,
-      aiAssisted: true,
+      body: question,
+      assigneeId: who.id,
       taskType: "review" as const,
     };
   const [headline, ...details] = suggested.split("\n");
@@ -59,10 +65,12 @@ function taskDraft(row: HomeDealRow, check: string | undefined) {
 export function DealTasks({
   row,
   check = false,
+  question,
   open,
 }: Readonly<{
   row: HomeDealRow;
   check?: boolean;
+  question?: string;
   open: (id: string) => void;
 }>) {
   const id = row.id;
@@ -71,6 +79,8 @@ export function DealTasks({
   const client = useQueryClient();
   const canRead = useCan("activity", "read");
   const canAdd = useCanWrite("activity", "create");
+  const recipient = check ? colleague(row) : undefined;
+  const { options } = useAssignableUserOptions(!!recipient && canAdd);
   const tasks = useOpenTasks("deal", canRead ? id : null);
   // A cached answer waits for this mount's first read, so a task added
   // elsewhere never shows Add task. A later read keeps an open form mounted.
@@ -78,12 +88,15 @@ export function DealTasks({
   if (tasks.isFetching && !tasks.isFetchedAfterMount) return null;
   const canPlan =
     canAdd &&
-    (tasks.data.length === 0 ||
-      (check &&
-        viewer &&
-        tasks.data.every(
-          (task) => task.assignee_id && task.assignee_id !== viewer,
-        )));
+    (check
+      ? !!question &&
+        recipient &&
+        recipient.id !== viewer &&
+        options.some((option) => option.value === recipient.id) &&
+        !tasks.data.some(
+          (task) => task.assignee_id === recipient.id && task.body === question,
+        )
+      : tasks.data.length === 0);
   return (
     <>
       {tasks.data.map((task) => (
@@ -91,9 +104,16 @@ export function DealTasks({
           {t("deal360.openTask")} · {task.subject}
         </Button>
       ))}
+      {canPlan && check && (
+        <small>{t("activity.audience.workspaceHint")}</small>
+      )}
       {canPlan && (
         <LogActivityAction
-          initialDraft={taskDraft(row, check ? checkLabel(row, t) : undefined)}
+          initialDraft={taskDraft(
+            row,
+            check ? checkLabel(row, t) : undefined,
+            question,
+          )}
           about={row.name}
           entityType="deal"
           entityId={id}

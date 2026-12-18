@@ -67,6 +67,7 @@ func dueOrderOf(row ranked) dueOrder {
 // tasks from that email stay plain rows. A reminder with no promise of the
 // reader's stays as it was.
 func foldFollowUpsIntoPromises(rows []ranked, reader ids.UUID) []ranked {
+	rows = groupTaskSignals(rows)
 	reminders := map[string]ranked{}
 	for _, row := range rows {
 		if row.item.Source == sourceAwaitingReply {
@@ -108,6 +109,7 @@ func foldFollowUpsIntoPromises(rows []ranked, reader ids.UUID) []ranked {
 // promise in today's work, because the email is unanswered today. A snooze
 // moves only the task's date.
 func withFollowUp(promise, reminder ranked) ranked {
+	keepUrgency(&promise, reminder)
 	item := &promise.item
 	item.EmailSummary = reminder.item.EmailSummary
 	item.Because = slices.Concat(item.Because, reminder.item.Because)
@@ -115,7 +117,9 @@ func withFollowUp(promise, reminder ranked) ranked {
 	if slices.Contains(reminder.item.Actions, reply) && !slices.Contains(item.Actions, reply) {
 		item.Actions = append(slices.Clone(item.Actions), reply)
 	}
-	item.Move = reminder.item.Move
+	if item.Move == nil || item.Move.TaskId == nil {
+		item.Move = reminder.item.Move
+	}
 	if item.Contact == nil {
 		item.Contact = reminder.item.Contact
 	}
@@ -229,4 +233,78 @@ func (s *Service) promisesPastTheCap(ctx context.Context, day crmcontracts.Atten
 
 func isOvernight(kind *string) bool {
 	return kind != nil && *kind == provenance.OvernightReconcileSource
+}
+
+// Ranking uses the earliest signal. The due date on the task remains
+// the one that a reschedule would change.
+func keepUrgency(work *ranked, signal ranked) {
+	workDue, signalDue := work.deadlineAt, signal.deadlineAt
+	if !signalDue.IsZero() && (workDue.IsZero() || signalDue.Before(workDue)) {
+		work.deadlineAt = signalDue
+	}
+	work.overdue = work.overdue || signal.overdue
+}
+
+// The planned lane and a reminder can both supply a task. Only the
+// newest version can authorize a mutation or a conversation.
+func newestTaskVersions(rows []ranked) map[string]int64 {
+	versions := map[string]int64{}
+	for _, row := range rows {
+		item := row.item
+		if item.Source == sourceTask && item.Id != "" && item.Batch == nil && item.Version != nil {
+			versions[item.Id] = max(versions[item.Id], *item.Version)
+		}
+	}
+	return versions
+}
+
+func groupTaskSignals(rows []ranked) []ranked {
+	type identity struct {
+		task, source string
+		owner        ownerRef
+		kind         crmcontracts.TaskType
+		audience     string
+		subject      ids.UUID
+	}
+	latest := newestTaskVersions(rows)
+	positions := map[identity]int{}
+	kept := make([]ranked, 0, len(rows))
+	for _, row := range rows {
+		item := row.item
+		if item.Source != sourceTask || item.Id == "" || item.Batch != nil {
+			kept = append(kept, row)
+			continue
+		}
+		if version, found := latest[item.Id]; found && (item.Version == nil || *item.Version != version) {
+			continue
+		}
+		key := identity{task: item.Id, owner: row.ownerRef, source: derivedFrom(row)}
+		if item.TaskType != nil {
+			key.kind = *item.TaskType
+		}
+		if item.Subject != nil {
+			key.audience = string(item.Subject.Type)
+			key.subject = ids.UUID(item.Subject.Id)
+		}
+		index, found := positions[key]
+		if !found {
+			positions[key] = len(kept)
+			kept = append(kept, row)
+			continue
+		}
+		task := &kept[index]
+		mergeTaskSignal(task, row)
+	}
+	return kept
+}
+
+func mergeTaskSignal(task *ranked, signal ranked) {
+	keepUrgency(task, signal)
+	for _, reason := range signal.item.Because {
+		if !slices.ContainsFunc(task.item.Because, func(existing crmcontracts.WorklistReason) bool {
+			return existing.Kind == reason.Kind
+		}) {
+			task.item.Because = append(task.item.Because, reason)
+		}
+	}
 }

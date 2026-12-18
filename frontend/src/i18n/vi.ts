@@ -23269,6 +23269,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.dedupe_candidate": "Có thể trùng hồ sơ",
   "worklist.ask.deal_suggestion": "Có thể là deal mới",
   "worklist.ask.tag_suggestion": "Thẻ đề xuất",
+  "task.followUp.source_unavailable":
+    "Không có email gốc. Hãy xem ai phụ trách công việc này.",
+  "task.followUp.unknown_direction":
+    "Hãy xem ai đã gửi email trước khi trả lời.",
+  "task.followUp.ambiguous_recipient":
+    "Hãy kiểm tra các địa chỉ nhận trong email gốc trước khi viết.",
+  "task.followUp.cannot_send": "Bạn cần quyền gửi email cho liên hệ này.",
+  "task.followUp.no_longer_waiting":
+    "Hãy kiểm tra phản hồi mới nhất và trạng thái gửi trước khi liên hệ lại.",
+  "task.followUp.sent": "Bạn đã gửi email vào {when}",
+  "task.followUp.received": "Bạn đã nhận email vào {when}",
+  "task.followUp.email": "Email ngày {when}",
   "worklist.ask.task_unchecked":
     "Không đọc được email. Kiểm tra xem bạn đã trả lời chưa.",
   "worklist.ask.task_unchecked_reply": "Trả lời đã gửi gần nhất: {date}",

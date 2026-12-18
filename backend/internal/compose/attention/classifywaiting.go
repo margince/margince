@@ -113,12 +113,10 @@ func classifyWaiting(waiting WaitingCustomer, asOf time.Time) ranked {
 	// answered; naming the step is the difference between a page that reports
 	// and a page a rep can work from.
 	answers := openapi_types.UUID(waiting.ActivityID)
-	row.Move = &crmcontracts.WorklistMove{
-		Action:     crmcontracts.WorklistMoveActionDraftReply,
-		ActivityId: &answers,
-	}
+	row.Move = conversationMove(answers, row.EmailSummary, crmcontracts.WorklistMoveDirectionInbound, asOf)
 	if answeredOnTheCalendar(row.EmailSummary) {
 		row.Move.Action = crmcontracts.WorklistMoveActionNone
+		row.Move.Blocker = new("answered_on_calendar")
 	}
 	// Both ages travel: the true one for everything a reader is shown, the
 	// bounded one for the order. A rep reading "waiting 180 days" is being told

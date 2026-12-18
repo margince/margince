@@ -28,6 +28,7 @@ export type ComposeProps = Readonly<{
   initialReason?: CommunicationContext;
   initialDealId?: string;
   activityId?: string;
+  followUpGuard?: components["schemas"]["FollowUpGuard"];
   sourceBlocked?: boolean;
   entityType: RelinkKind;
   entityId: string;

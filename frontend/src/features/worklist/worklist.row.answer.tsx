@@ -6,10 +6,12 @@ import { ConversationSuggestionRows } from "../../components/conversationsuggest
 import { lazyWhenAsked } from "../../components/lazywhenasked";
 import { MeetingOutcome } from "../../components/meetingoutcome";
 import { useClaimSettle, useTaskDone } from "../../components/taskactions";
+import { ReviewConversation } from "../../components/tasknextsteps.review";
 import { Button } from "../../design-system/atoms";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
+import { panelFor, salesActions } from "../../lib/salesactions";
 import { hasMoveControl, MoveButton } from "../records/movebutton";
 import {
   BounceSendAgain,
@@ -33,7 +35,12 @@ import {
 } from "./worklist.queries";
 import { MeetingReadyVerb, needsReadiness } from "./worklist.ready";
 import { RowTaskReminder } from "./worklist.reminder";
-import { repliedMessage, replyTarget, WaitingReply } from "./worklist.reply";
+import {
+  repliedMessage,
+  replyTarget,
+  taskConversation,
+  WaitingReply,
+} from "./worklist.reply";
 import { AutomationRetry } from "./worklist.row.retry";
 import { answerBelow } from "./worklist.suggestion";
 
@@ -159,6 +166,16 @@ const ANSWER_BY_SOURCE: Partial<
       const complete = <TaskComplete item={item} quiet={quiet} />;
       const replyTo = repliedMessage(item) ? replyTarget(item) : undefined;
       const menu = <RowTaskReminder item={item} />;
+      const conversation = taskConversation(item);
+      if (conversation) {
+        return {
+          primary: (
+            <ReviewConversation {...conversation} subject={item.title} />
+          ),
+          equals: complete,
+          menu,
+        };
+      }
       return replyTo
         ? {
             primary: <WaitingReply item={item} to={replyTo} />,
@@ -180,24 +197,7 @@ const ANSWER_BY_SOURCE: Partial<
   },
 };
 
-// `quiet` outlines the row's own verb where its card already holds a filled
-// one, since a card carries one filled button.
-export function rowAnswer(
-  item: WorklistItem,
-  brief: BriefAnswer,
-  quiet = false,
-): RowPlacement {
-  if (item.source === "weekly_commitment")
-    return { primary: <PlanWorkActions item={item} /> };
-  if (decidable(item)) {
-    return { primary: <RowDecision item={item} /> };
-  }
-  const below = answerBelow(item);
-  if (below) {
-    return below;
-  }
-  // Never a batch: a group row stands for a pile and names no single record.
-  // Every id-keyed answer below would act on the wrong one.
+function keyedAnswer(item: WorklistItem, quiet: boolean) {
   const keyed = ANSWER_BY_SOURCE[item.source];
   if (
     keyed &&
@@ -206,21 +206,43 @@ export function rowAnswer(
   ) {
     return keyed.draw(item, quiet);
   }
+}
+
+function planningControl(item: WorklistItem) {
+  return (item.move?.action === "create_task" ||
+    item.move?.action === "bring_in_manager") &&
+    hasMoveControl(item.move) ? (
+    <MoveButton
+      dealId={item.subject?.type === "deal" ? item.subject.id : undefined}
+      move={item.move}
+    />
+  ) : undefined;
+}
+
+// `quiet` outlines the row's own verb where its card already holds a filled
+// one, since a card carries one filled button.
+export function rowAnswer(
+  item: WorklistItem,
+  brief: BriefAnswer,
+  quiet = false,
+): RowPlacement {
+  if (decidable(item)) return { primary: <RowDecision item={item} /> };
+  const panel = panelFor(item);
+  if (!panel)
+    return item.source === "task"
+      ? (keyedAnswer({ ...item, move: undefined }, quiet) ?? {})
+      : {};
+  if (item.source === "weekly_commitment")
+    return { primary: <PlanWorkActions item={item} /> };
+  const answer = answerBelow(item) ?? keyedAnswer(item, quiet);
+  if (answer) return answer;
   // Its own branch: this answer needs more than the row's id. The composer
   // files the sent message against a record, so the subject travels with it.
   const replyTo = replyTarget(item);
   if (replyTo) {
     return { primary: <WaitingReply item={item} to={replyTo} /> };
   }
-  const primary =
-    (item.move?.action === "create_task" ||
-      item.move?.action === "bring_in_manager") &&
-    hasMoveControl(item.move) ? (
-      <MoveButton
-        dealId={item.subject?.type === "deal" ? item.subject.id : undefined}
-        move={item.move}
-      />
-    ) : undefined;
+  const primary = planningControl(item);
   // The brief stays the way in; "I'm ready" stands beside it, never instead.
   if (needsReadiness(item)) {
     return { primary, equals: <MeetingReadyVerb item={item} /> };
@@ -375,7 +397,7 @@ function RowDecision({ item }: Readonly<{ item: WorklistItem }>) {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
       >
-        {t("worklist.verb.decide")}
+        {t(salesActions.decide.label)}
       </Button>
       <ApprovalDecisionDrawer
         approvalId={item.id}
@@ -407,7 +429,7 @@ function TaskComplete({
       pending={done.pending}
       onClick={done.complete}
     >
-      {t(inquiry ? "inquiry.markHandled" : "tasks.complete")}
+      {t(inquiry ? "inquiry.markHandled" : salesActions.complete.label)}
     </Button>
   );
 }
