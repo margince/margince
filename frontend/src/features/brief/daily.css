@@ -1354,15 +1354,12 @@
   gap: var(--gapCards);
   scroll-margin-block-start: var(--space-4);
 }
-.daily-change-cards .brief-done-name {
-  font: var(--fontVoiceStory);
-}
 .daily-change-cards .brief-done-deal {
   min-inline-size: 0;
   padding: var(--space-4);
 }
 .daily-change-cards
   .brief-done-deal:has(.brief-done-name[aria-current="true"]) {
-  border-color: var(--accent);
-  background: var(--daily-wash);
+  border-color: var(--textSecondary);
+  background: var(--bgInset);
 }

@@ -130,9 +130,6 @@
   gap: var(--space-6);
 }
 
-.brief-morning > .brief-main {
-  gap: var(--space-12);
-}
 /* A section's name on this page is a quiet label over its rows, not a title:
    the greeting is the page's one headline and the card in hand its second. */
 .t-eyebrow.brief-section-label {
@@ -409,11 +406,6 @@
   }
 }
 
-.brief-morning > .brief-main {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
 /* Done for you: one card per deal. A card's changes run down one line of
    steps, newest first, and its verbs close it. Only the open card shows its
    steps. */
@@ -490,7 +482,6 @@
   align-items: baseline;
 }
 .brief-done-name {
-  font: var(--fontHeadingXSmall);
   overflow-wrap: anywhere;
 }
 .brief-done-name a {

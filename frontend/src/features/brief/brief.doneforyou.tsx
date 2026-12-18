@@ -177,14 +177,14 @@ function OtherDealChanges({
       <Card as="article" key={receipt.id} className="brief-done-deal">
         {href ? (
           <AppLink
-            className="brief-done-name"
+            className="brief-done-name t-voice-story"
             aria-current={(linked === "selected" && index === 0) || undefined}
             href={href}
           >
             {receipt.subject?.label}
           </AppLink>
         ) : (
-          <span className="brief-done-name">
+          <span className="brief-done-name t-voice-story">
             {receipt.subject?.label || t("worklist.handled.hiddenRecord")}
           </span>
         )}

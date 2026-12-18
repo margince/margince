@@ -74,7 +74,10 @@ export function DealCard({
         {/* The name and the tick sit beside the summary, not in it: a link or a
             checkbox inside the toggle is a control inside a control. */}
         <div className="brief-done-fold-wrap">
-          <span className="brief-done-name" aria-current={current || undefined}>
+          <span
+            className="brief-done-name t-voice-story"
+            aria-current={current || undefined}
+          >
             {pick && (
               <Checkbox
                 className="brief-done-pick"

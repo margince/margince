@@ -392,6 +392,8 @@ it("does not infer a past close from the reader's clock", () => {
     }),
   ]);
   render(<DailyDeals data={data} read={read} full />);
-  expect(screen.getByText(/Expected close/)).toBeTruthy();
-  expect(screen.queryByText(/Confirm status and update the date/)).toBeNull();
+  const label = screen.getByText((text) =>
+    text.startsWith(en["daily.deals.close"].split("{date}")[0] ?? ""),
+  );
+  expect(label.hasAttribute("data-urgent")).toBe(false);
 });

@@ -15,7 +15,9 @@ async function openHome(page: Page, height: number) {
   await mockApi(page);
   await page.goto("/#/home");
   // Done for you answers from a read of its own; the column is whole once it shows.
-  await expect(page.locator(`${COLUMN} .panel.brief-done`)).toBeVisible();
+  await expect(
+    page.locator(COLUMN).getByRole("region", { name: "Done for you" }),
+  ).toBeVisible();
 }
 
 // A card is cut when its own box is shorter than what it holds.
