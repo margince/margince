@@ -84,7 +84,7 @@ const (
 	// Raised by 1 for the file that names the records a handover left behind.
 	// Raised by 1 for the data task that merges a booked meeting's calendar copies.
 	// Raised by 3 for the reader worker, model route and its recorded replay.
-	// Raised by 1 for the promise audience adapter.
+	// Raised by 1 for the promise audience adapter; the 3 above came from main.
 	composeRootProductionFiles = 1_445
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
