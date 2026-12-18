@@ -96,17 +96,7 @@ func withOvernightEvidence(ctx context.Context, tx pgx.Tx, page []crmcontracts.A
 		if err := rows.Scan(&task, &event, &evidence.kind, &evidence.direction, &evidence.at, &evidence.precision, &evidence.version, &evidence.recipient, &evidence.answered); err != nil {
 			return err
 		}
-		row := &page[positions[task]]
-		row.SourceActivityId = new(openapi_types.UUID(event))
-		if evidence.kind != kindEmail {
-			row.FollowUpMove = nil
-			continue
-		}
-		if row.FollowUpMove != nil {
-			if evidence.recipient != nil && own.Covers(*evidence.recipient) {
-				evidence.recipient = nil
-			}
-			evidence.attach(row.FollowUpMove, event, asOf)
+		if evidence.apply(&page[positions[task]], event, own, asOf) {
 			mails = append(mails, event)
 		}
 	}
@@ -114,6 +104,22 @@ func withOvernightEvidence(ctx context.Context, tx pgx.Tx, page []crmcontracts.A
 		return err
 	}
 	return resolveReviewMail(ctx, tx, page, mails, asOf)
+}
+
+func (e reviewEvidence) apply(row *crmcontracts.Activity, event ids.UUID, own owndomain.Set, asOf time.Time) bool {
+	row.SourceActivityId = new(openapi_types.UUID(event))
+	if e.kind != kindEmail {
+		row.FollowUpMove = nil
+		return false
+	}
+	if row.FollowUpMove == nil {
+		return false
+	}
+	if e.recipient != nil && own.Covers(*e.recipient) {
+		e.recipient = nil
+	}
+	e.attach(row.FollowUpMove, event, asOf)
+	return true
 }
 
 var overnightEvidenceSQL = `SELECT t.id, m.id,m.kind,coalesce(m.direction,''),m.occurred_at,m.occurred_precision,m.version,

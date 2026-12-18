@@ -4,15 +4,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import type { components } from "../api/schema";
+import { Button } from "../design-system/atoms";
 import { en } from "../i18n/en";
+import { ChannelReplyProvider, type HostedComposer } from "../lib/channelreply";
 import { WriteToProvider } from "../lib/writeto";
+import { dealRow } from "../testing/home.fixtures";
 import {
   installFetchStub,
   jsonResponse,
   meRoute,
   StoryProviders,
 } from "../testing/story-utils";
+import { DealAction } from "./homedealaction";
 import { TaskNextSteps } from "./tasknextsteps";
+import { ReviewConversation } from "./tasknextsteps.review";
 import { EmailVerb } from "./tasknextsteps.verbs";
 
 // Check: each type shows its one step. A call shows the number to copy and a
@@ -238,7 +243,64 @@ const OFFER: components["schemas"]["Activity"] = {
     },
   },
 };
-export const ProposalFollowUp: Story = { render: () => <Steps task={OFFER} /> };
+const host: HostedComposer = {
+  reply: ({ prepared }) => <Button variant="ai">{prepared?.label}</Button>,
+  compose: () => null,
+  relink: () => null,
+};
+const renewal = dealRow("deal-1", "act_now", {
+  name: "Renewal offer",
+  action: {
+    kind: "open_task",
+    task_id: TASK.id,
+    task_subject: OFFER.subject,
+    label: { verb: "Follow up" },
+    follow_up_move: OFFER.follow_up_move,
+  },
+});
+
+export const ProposalFollowUp: Story = {
+  render: () => (
+    <ChannelReplyProvider composer={host}>
+      <Steps task={OFFER} />
+    </ChannelReplyProvider>
+  ),
+};
+
+export const OnDealWithoutComposer: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me": meRoute({ activity: ["read", "update"], deal: ["read"] }),
+    });
+    return (
+      <StoryProviders>
+        <DealAction row={renewal} onOpen={() => {}} onOpenTask={() => {}} />
+      </StoryProviders>
+    );
+  },
+};
+
+export const ChangedConversation: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me": meRoute({ activity: ["read", "update"], deal: ["read"] }),
+    });
+    return (
+      <StoryProviders>
+        <ReviewConversation
+          dealId={renewal.id}
+          subject={OFFER.subject}
+          move={{
+            action: "none",
+            blocker: "no_longer_waiting",
+            task_id: TASK.id,
+          }}
+          onOpenTask={() => {}}
+        />
+      </StoryProviders>
+    );
+  },
+};
 export const SeveralRecipients: Story = {
   render: () => (
     <Steps

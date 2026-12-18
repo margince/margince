@@ -112,8 +112,9 @@ func needsDealMove(item crmcontracts.WorklistItem) (ids.UUID, bool) {
 // Held by: TestAnUnansweredMailReachesTheRowAsAReply and
 // TestAMeetingFollowUpReachesTheRowAsAFreshMessage (dealmoves_test.go)
 func worklistMoveOf(decided crmcontracts.DealStatusCardMove) *crmcontracts.WorklistMove {
-	if decided.FollowUpMove != nil && decided.FollowUpMove.Basis != nil && decided.BlockedReason == nil {
-		return decided.FollowUpMove
+	if reply := decided.FollowUpMove; reply != nil && reply.Basis != nil && decided.BlockedReason == nil &&
+		reply.Action == crmcontracts.WorklistMoveActionDraftReply && reply.Blocker == nil && reply.BlockedReason == nil {
+		return reply
 	}
 	out := &crmcontracts.WorklistMove{Action: crmcontracts.WorklistMoveAction(decided.Action), Basis: decided.Basis, MailCoverage: decided.MailCoverage, Recommendation: decided.Recommendation}
 	if out.Action == crmcontracts.WorklistMoveActionBringInManager {
