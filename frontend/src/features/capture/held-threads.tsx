@@ -23,7 +23,6 @@ import {
   HELD_STATUSES,
   type HeldStatus,
   heldStatusLabel,
-  heldTotal,
 } from "./held-threads.counts";
 import { useHeldDecision } from "./held-threads.decide";
 import { HeldReview } from "./held-threads.review";
@@ -127,7 +126,6 @@ export function HeldThreads() {
       <HeldReview
         rows={rows}
         decide={decide}
-        total={first && !narrowed ? heldTotal(first) : undefined}
         loading={held.isFetching}
         onLoadMore={loadMore}
         onClose={() => setReviewing(false)}

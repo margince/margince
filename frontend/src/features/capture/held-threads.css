@@ -145,5 +145,16 @@
   gap: var(--gapActions);
   padding-block: var(--space-3);
   border-block-start: 1px solid var(--borderSubtle);
-  background: var(--bgElevated);
+  background: var(--ground);
+}
+
+.held-review-keys {
+  text-align: end;
+}
+
+/* A touch screen has no keys to press. */
+@media (pointer: coarse) {
+  .held-review-keys {
+    display: none;
+  }
 }

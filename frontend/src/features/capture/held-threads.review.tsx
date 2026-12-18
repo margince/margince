@@ -35,15 +35,12 @@ import { StandInCaption } from "./held-threads.standin";
 export function HeldReview({
   rows,
   decide,
-  total,
   loading,
   onLoadMore,
   onClose,
 }: Readonly<{
   rows: readonly HeldThread[];
   decide: HeldDecide;
-  /** Every held thread, when the list is not narrowed; unknown otherwise. */
-  total?: number;
   loading: boolean;
   onLoadMore?: () => void;
   onClose: () => void;
@@ -105,14 +102,9 @@ export function HeldReview({
       <div className="held-review-head">
         {back}
         <span className="t-caption" aria-live="polite">
-          {total === undefined
-            ? plural("heldThreads.reviewSorted", sorted, {
-                count: formatNumber(sorted, locale),
-              })
-            : t("heldThreads.reviewPosition", {
-                done: formatNumber(Math.min(sorted, total), locale),
-                total: formatNumber(total, locale),
-              })}
+          {plural("heldThreads.reviewSorted", sorted, {
+            count: formatNumber(sorted, locale),
+          })}
         </span>
       </div>
       {current ? (
@@ -121,15 +113,19 @@ export function HeldReview({
           <UpNext rows={waiting.slice(1, 3)} />
           <div className="held-review-actions">
             <Button variant="ghost" onClick={() => pass(current)}>
-              {t("heldThreads.skip")} <Kbd>→</Kbd>
+              {t("heldThreads.skip")}
             </Button>
             <Button onClick={() => answer(false)}>
-              {t("heldThreads.keep")} <Kbd>K</Kbd>
+              {t("heldThreads.keep")}
             </Button>
             <Button variant="primary" onClick={() => answer(true)}>
-              {t("heldThreads.share")} <Kbd>S</Kbd>
+              {t("heldThreads.share")}
             </Button>
           </div>
+          <p className="t-caption held-review-keys">
+            <Kbd>S</Kbd> {t("heldThreads.keyShare")} · <Kbd>K</Kbd>{" "}
+            {t("heldThreads.keyKeep")} · <Kbd>→</Kbd> {t("heldThreads.keySkip")}
+          </p>
         </>
       ) : (
         <EmptyState action={back}>

@@ -131,6 +131,48 @@ const FURTHER: HeldThread = {
   kind: "personal",
 };
 
+// The mail behind a row, as the review reads it.
+function presentationOf(row: HeldThread) {
+  const id = row.activity_id ?? "";
+  return {
+    id,
+    lifecycle: "delivered",
+    occurred_at: row.occurred_at ?? "2026-08-30T09:12:00Z",
+    summary: {
+      activity_id: id,
+      occurred_at: row.occurred_at ?? "2026-08-30T09:12:00Z",
+      version: 1,
+      subject: row.subject,
+      display_status: "participants",
+      move: "none",
+      attachment_count: 0,
+    },
+    body: "Hello Lena,\n\nthe revised terms are attached. Could you confirm the start date by Friday?\n\nBest, Marta",
+    thread_key: row.thread_key,
+    from: [{ address: "m.ortiz@steireif.de", name: "Marta Ortiz" }],
+    to: [],
+    cc: [],
+    bcc: [],
+    bcc_withheld: false,
+    attachments: [],
+    links: [],
+    thread: { members: [], next_cursor: null },
+    access: {
+      content_state: "available",
+      audience: "participants",
+      selected_members: [],
+      display_status: "participants",
+      can_change: true,
+      change_mode: "thread_contribution",
+      held_by_others: false,
+    },
+    can_reply: false,
+    can_forward: true,
+    can_relink: false,
+    version: 1,
+  };
+}
+
 function story(
   rows: HeldThread[],
   over: Partial<HeldThreadList> = {},
@@ -152,6 +194,14 @@ function story(
       "GET /capture/contacts-awaiting-decision": () =>
         jsonResponse({ data: [] }),
       "GET /me/linkedin-reach": () => jsonResponse(linkedInReachFixture()),
+      ...Object.fromEntries(
+        rows
+          .filter((row) => row.activity_id)
+          .map((row) => [
+            `GET /activities/${row.activity_id}/email-presentation`,
+            () => jsonResponse(presentationOf(row)),
+          ]),
+      ),
     });
     return (
       <StoryProviders>
@@ -197,6 +247,43 @@ export const Mixed: Story = {
     const drawer = await openHeld(canvasElement);
     await within(drawer).findByRole("button", {
       name: "Entwurf Aufhebungsvertrag",
+    });
+  },
+};
+
+// Two rows ticked: the bar counts them and offers both answers for the lot.
+export const TickedRows: Story = {
+  render: story(MIXED),
+  play: async ({ canvasElement }) => {
+    // state: the bar's verbs show only once rows are ticked
+    const drawer = await openHeld(canvasElement);
+    await userEvent.click(
+      await within(drawer).findByRole("checkbox", {
+        name: "Select Angebot Q4 — Rückfragen",
+      }),
+    );
+    await userEvent.click(
+      within(drawer).getByRole("checkbox", {
+        name: "Select Entwurf Aufhebungsvertrag",
+      }),
+    );
+    await within(drawer).findByText("2 selected");
+  },
+};
+
+// One thread at a time: the mail, what comes next, and the three answers.
+export const ReviewOneByOne: Story = {
+  render: story(MIXED),
+  play: async ({ canvasElement }) => {
+    // state: the review opens only from its button inside the drawer
+    const drawer = await openHeld(canvasElement);
+    await userEvent.click(
+      within(drawer).getByRole("button", {
+        name: englishCopy["heldThreads.review"],
+      }),
+    );
+    await within(drawer).findByRole("heading", {
+      name: "Angebot Q4 — Rückfragen",
     });
   },
 };
