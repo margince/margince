@@ -263,10 +263,6 @@ func TestRoutineContextDoesNotTurnAccountOwnershipIntoOutreach(t *testing.T) {
 		t.Fatalf("routine advice prompted outreach: %+v", row)
 	}
 	p.Review.Coverage = crmcontracts.HomeReviewCoveragePending
-	p.Describe(&updated, signalsNow.Add(time.Minute))
-	if updated.Action == nil || !updated.CountsForToday {
-		t.Fatalf("stale assessment cleared newer work: %+v", updated)
-	}
 	p.Describe(&pending, time.Time{})
 	if pending.Sentence.Text != why || pending.CountsForToday || pending.Contact != nil || pending.Action != nil {
 		t.Fatalf("pending advice prompted outreach: %+v", pending)
@@ -277,6 +273,10 @@ func TestRoutineContextDoesNotTurnAccountOwnershipIntoOutreach(t *testing.T) {
 	p.Describe(&row, time.Time{})
 	if row.Sentence.Text != why || !row.CountsForToday || row.Action == nil || row.Action.TaskId == nil {
 		t.Fatalf("lost task or deal context: %+v", row)
+	}
+	p.Describe(&updated, signalsNow.Add(time.Minute))
+	if updated.Sentence.Text != "" || updated.Action == nil || !updated.CountsForToday {
+		t.Fatalf("stale assessment cleared newer work: %+v", updated)
 	}
 }
 

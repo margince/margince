@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package homereview
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
+)
+
+func reviewedDeal(t *testing.T) (Input, time.Time) {
+	t.Helper()
+	now := time.Date(2026, 6, 15, 9, 0, 0, 0, time.UTC)
+	deal := ids.MustParse("0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d01")
+	note := ids.MustParse("0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d02")
+	in := Input{
+		Reader: "member", Day: "2026-06-15", Revision: "first", Language: "en", Policy: "rank", QuietDeals: map[string]string{"deal:a": "teammate"},
+		Subjects: &model.Subjects{Deals: []ids.UUID{deal}, Activities: []ids.UUID{note}},
+		Facts:    []Fact{{ID: "deal:a", Kind: "deal", ReaderRole: "account_owner", Owner: "colleague", Record: deal.String(), Summary: "Inspection", Thread: "shared-mail", Entries: []Entry{{Record: note.String(), Text: "Budget frozen."}}}},
+	}
+	r, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := r.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"Buyer paused spending.","evidence":"r2"}]}`))
+	if err != nil || saved.Decisions[0].Evidence != note.String() {
+		t.Fatalf("missing source: %+v %v", saved, err)
+	}
+	in.Prior = &saved
+	in.Revision = "update"
+	return in, now.Add(time.Hour)
+}
+
+func TestRoutineBriefSurvivesUnrelatedWorkWithOriginalSource(t *testing.T) {
+	in, now := reviewedDeal(t)
+	in.Subjects.Activities = append(in.Subjects.Activities, ids.NewV7())
+	in.Facts = append(in.Facts, Fact{ID: "activity:b", Kind: "task", Summary: "Send quote", Obligation: true})
+	r, err := Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !r.NeedsModel() || strings.Contains(r.Evidence, "Inspection") || !strings.Contains(r.Evidence, "Send quote") {
+		t.Fatal(r.Evidence)
+	}
+	if _, err := r.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"routine","why":"Override"}]}`)); err == nil {
+		t.Fatal("accepted hidden deal")
+	}
+	got, err := r.Accept(json.RawMessage(`{"first":"f2","decisions":[{"id":"f2","action":"act","why":"Send quote."}]}`))
+	if err != nil || !in.CanPublish(got) || got.First != "activity:b" || len(got.Decisions) != 2 || got.Decisions[1] != in.Prior.Decisions[0] || !got.ActivitySources[got.Decisions[1].Evidence] {
+		t.Fatalf("merge: %+v %v", got, err)
+	}
+	in.Prior = &got
+	in.Facts = in.Facts[:1]
+	next, err := Prepare(in, now.Add(time.Hour))
+	if err != nil || next.NeedsModel() {
+		t.Fatalf("unchanged quiet deal still needs inference: %v", err)
+	}
+	final, err := next.Accept(json.RawMessage(`{"first":"","decisions":[]}`))
+	if err != nil || len(final.Decisions) != 1 || final.First != "" || !in.CanPublish(final) {
+		t.Fatalf("quiet day: %+v %v", final, err)
+	}
+}
+
+func TestChangedOrUnprovenDealReturnsToReview(t *testing.T) {
+	for name, change := range map[string]func(*Input){
+		"lost source":     func(in *Input) { in.Subjects.Activities = nil },
+		"missing proof":   func(in *Input) { in.Prior.ActivitySources = nil },
+		"old publication": func(in *Input) { in.Prior.DealEvidence = nil },
+		"reader":          func(in *Input) { in.Reader = "other" },
+		"owner":           func(in *Input) { in.QuietDeals["deal:a"] = "new owner" },
+		"expired":         func(in *Input) { in.Prior.Next = in.Prior.At.Add(time.Hour) },
+		"partial":         func(in *Input) { in.Partial = true },
+		"read":            func(in *Input) { in.Prior.UsedTools = true },
+		"waiting":         func(in *Input) { in.Facts[0].WaitingUntil = "2026-06-17" },
+		"active":          func(in *Input) { in.Prior.Decisions[0].Action = "check" },
+		"new content":     func(in *Input) { in.Facts[0].Entries[0].Text = "Need quote today" },
+		"wrong citation":  func(in *Input) { in.Prior.Decisions[0].Evidence = in.Facts[0].Record },
+		"clock":           func(in *Input) { in.Prior.Decisions[0].Why = "Due tomorrow." },
+		"language":        func(in *Input) { in.Language = "de" },
+		"policy":          func(in *Input) { in.Policy = "different" },
+		"related task": func(in *Input) {
+			in.Facts = append(in.Facts, Fact{ID: "task", Kind: "task", SourceActivity: in.Facts[0].Entries[0].Record})
+		},
+		"same thread": func(in *Input) {
+			in.Facts = append(in.Facts, Fact{ID: "sent", Kind: "sent", Thread: in.Facts[0].Thread})
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			in, now := reviewedDeal(t)
+			change(&in)
+			r, err := Prepare(in, now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(r.Evidence, "Inspection") || strings.Contains(r.Evidence, "Buyer paused spending.") {
+				t.Fatal(r.Evidence)
+			}
+		})
+	}
+}
