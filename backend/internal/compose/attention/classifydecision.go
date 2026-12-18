@@ -99,8 +99,12 @@ func blocksCustomerWork(item crmcontracts.AttentionItem) bool {
 	// fresh the page is.
 	case "send_email", "send_company_email", "send_message",
 		"book_meeting",
-		"deal_follow_up", "commitment_task":
+		"deal_follow_up":
 		return true
+	case "commitment_task":
+		// A promise between colleagues has nobody outside waiting; the
+		// proposal records whether it was made to an outside contact.
+		return item.Staged != nil && item.Staged.OwedOutside != nil && *item.Staged.OwedOutside
 	case kindScheduledSend:
 		// A message the rep already MEANT to send, stopped at send time. The
 		// accept verb on it reads "yes, still send this", and somebody is

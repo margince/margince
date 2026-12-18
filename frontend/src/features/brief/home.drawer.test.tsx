@@ -124,7 +124,11 @@ it("sets each row as its step, then the company with its deadline at the end, in
       [
         {
           ...task("t1", "How did the call with Felix go?"),
-          system_display: { locale: "en", generated_parts: ["subject"] },
+          system_display: {
+            locale: "en",
+            generated_parts: ["subject"],
+            subject_by_system: true,
+          },
         },
         task("t2", "Book the room"),
       ],

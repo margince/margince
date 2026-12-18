@@ -68,6 +68,13 @@ func (s *Service) WithMachineSender(is MachineSender) *Service {
 	return s
 }
 
+// WithPromiseAudience binds the read that tells a promise owed to a customer
+// from one made between colleagues.
+func (s *Service) WithPromiseAudience(a PromiseAudience) *Service {
+	s.audience = a
+	return s
+}
+
 // WithDealFacts binds the reader that puts a deal's own figures on a row whose
 // producer carried only its id. An option for the reason WithWaiting is one.
 //

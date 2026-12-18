@@ -43,20 +43,22 @@ export function commitmentResponsibility(
         t("approval.commitment.unnamedColleague")
       : change.promiser_unresolved === true && party
         ? t("approval.commitment.unverifiedNamed", { name: party })
-        : party || t("approval.commitment.unresolved");
+        : party;
   const assigneeName =
     (typeof assignee === "string" && names.get(assignee)) ||
     t("approval.commitment.unnamedColleague");
   const effect = assigneeInactive
     ? t("approval.commitment.inactiveAssignment", { name: assigneeName })
     : t("approval.commitment.assignNamed", { name: assigneeName });
+  const assignment = {
+    field: "assignment",
+    label: t("approval.commitment.effect"),
+    value: effect,
+  };
+  if (!madeBy) return [assignment];
   return [
     { field: "party", label: t("approval.commitment.promiser"), value: madeBy },
-    {
-      field: "assignment",
-      label: t("approval.commitment.effect"),
-      value: effect,
-    },
+    assignment,
   ];
 }
 

@@ -259,7 +259,7 @@ func newAttentionServiceCapped(pool *pgxpool.Pool, svc *approvals.Service, now a
 			store: introductions.NewStore(db, time.Now),
 		}).
 		WithUndelivered(attentionUndelivered{store: comms.NewStore(db, time.Now, activities.NewStore(db))}).
-		WithMachineSender(capture.IsMachineAddress).
+		WithMachineSender(capture.IsMachineAddress).WithPromiseAudience(newAttentionPromiseAudience(pool, activities.NewStore(db))).
 		WithMeetingHorizon(attentionMeetingHorizon{
 			registry: captureHealthRegistry(db), store: activities.NewStore(db),
 		}).

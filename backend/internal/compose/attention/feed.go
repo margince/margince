@@ -195,6 +195,8 @@ type Service struct {
 	// routine contact decision joins. Nil means every address reads as a
 	// contact's, which under-groups rather than hiding anything.
 	machine MachineSender
+	// audience marks promises owed outside the company; nil marks none.
+	audience PromiseAudience
 	// domainQuestions is the reader's own undecided domains. Optional in the
 	// ordinary way: nil is a feed that does not read the triage ledger at all,
 	// which the queue reports as an absent source rather than an empty one.
@@ -464,9 +466,9 @@ func (s *Service) decisionsToDepth(ctx context.Context, depth int) ([]crmcontrac
 	for _, pair := range pairs {
 		duplicates = append(duplicates, s.duplicateItem(pair, named, decidable, settleable, s.pairRecipient(ctx, pair)))
 	}
-	approvals := make([]crmcontracts.AttentionItem, 0, len(staged))
-	for _, approval := range staged {
-		approvals = append(approvals, approvalItem(approval, s.machine))
+	approvals, err := s.approvalItems(ctx, staged)
+	if err != nil {
+		return nil, laneCount{}, err
 	}
 	count := laneCount{items: openCases + openPairs + openStaged, duplicates: openCases + openPairs, approvals: openStaged}
 	suggestions, tagged := s.suggestionLanes(ctx, depth, &count)

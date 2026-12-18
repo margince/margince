@@ -47650,6 +47650,9 @@ components:
           type: array
           items: {type: string, enum: [subject, body]}
         source_version: {type: integer, format: int64}
+        subject_by_system:
+          type: boolean
+          description: Margince or its model wrote the subject, so a client marks it as not the author's own words. The server decides this once for every client.
     FilterProposalRequest:
       type: object
       description: A list described in plain words, to be turned into filter clauses.
