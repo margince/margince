@@ -161,7 +161,10 @@ function LeadFacts({ deal }: Readonly<{ deal: HomeDealRow }>) {
  * The front page's lead: Margince's first recommendation, its reason, and the
  * way into it.
  */
-function LeadStory({ rec }: Readonly<{ rec: Recommendation }>) {
+function LeadStory({
+  rec,
+  nextAvailable,
+}: Readonly<{ rec: Recommendation; nextAvailable: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
@@ -177,6 +180,11 @@ function LeadStory({ rec }: Readonly<{ rec: Recommendation }>) {
       <div>
         <div className="daily-lead-top">
           <div className="daily-lead-context">
+            {nextAvailable && (
+              <span className="daily-lead-next">
+                {t("daily.priority.nextAvailable")}
+              </span>
+            )}
             <Kicker rec={rec} />
             <ProvenanceTag provenance={{ kind: "agent" }} />
           </div>
@@ -331,7 +339,10 @@ export function DailyPriority({
     <div className="daily-front" data-single={upNext.length === 0 || undefined}>
       <div className="daily-front-lead">
         {first ? (
-          <LeadStory rec={first} />
+          <LeadStory
+            rec={first}
+            nextAvailable={advice.state === "reviewed" && advice.nextAvailable}
+          />
         ) : (
           <QuietLead
             data={data}
