@@ -36589,6 +36589,9 @@ type Activity struct {
 	// EmailTarget The record an email about this call, meeting, note or task goes to. It is the row's one linked contact. A task with no single contact goes on to its one live linked lead, and then to its one linked company; two live leads name nobody. A task whose only lead is closed and that names no company gets that lead, refused. Absent where the row names no target, on the same rows `offers_email` is always false for, and for a record this caller may not read. A client offers Write email or Draft email when this is present without `refusal`, and says the refusal otherwise.
 	EmailTarget *ActivityEmailTarget `json:"email_target,omitempty"`
 
+	// FollowUpMailId Task only. The sent mail a follow-up task from the overnight review can draft its reply on. Present only while that mail is still the newest one the reader may read in its thread, nobody has answered it, and it is filed on the task's deal. Absent for a source that is not a mail, a mail someone answered, one refiled on another deal, an archived or restricted one, and one the reader may not read. A client drafts the follow-up as a reply on this mail when it is present, and otherwise as a new mail on the task's deal.
+	FollowUpMailId *openapi_types.UUID `json:"follow_up_mail_id,omitempty"`
+
 	// Guests Meeting only: the guests who are not a colleague seat and whose contact is not among the `links` you see. That covers a guest who is not a contact yet, and one past the link ceiling or filed under a contact you may not read. `contact_id` is set only for a contact you may read. A colleague is in `colleague_ids`. Filled wherever one activity is answered whole; a list leaves it out. Withheld with the content, like `colleague_ids`.
 	Guests *[]MeetingGuest `json:"guests,omitempty"`
 
@@ -95108,6 +95111,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "email_target")
 	}
 
+	if raw, found := object["follow_up_mail_id"]; found {
+		err = json.Unmarshal(raw, &a.FollowUpMailId)
+		if err != nil {
+			return fmt.Errorf("error reading 'follow_up_mail_id': %w", err)
+		}
+		delete(object, "follow_up_mail_id")
+	}
+
 	if raw, found := object["guests"]; found {
 		err = json.Unmarshal(raw, &a.Guests)
 		if err != nil {
@@ -95730,6 +95741,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["email_target"], err = json.Marshal(a.EmailTarget)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'email_target': %w", err)
+		}
+	}
+
+	if a.FollowUpMailId != nil {
+		object["follow_up_mail_id"], err = json.Marshal(a.FollowUpMailId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'follow_up_mail_id': %w", err)
 		}
 	}
 
