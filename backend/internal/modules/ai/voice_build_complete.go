@@ -302,12 +302,13 @@ const staleQueuedAge = time.Minute
 
 // VoiceRecoverySQL limits both the minute check and recovery to due builds.
 const VoiceRecoverySQL = `archived_at IS NULL
- AND ((status = 'deferred' AND next_attempt_at <= @now)
- OR (status = 'queued' AND created_at <= @stale)
+ AND ((status = 'deferred' AND next_attempt_at <= @retryThrough)
+ OR (status = 'queued' AND created_at <= @queuedThrough)
  OR status = 'running')`
 
+// VoiceRecoveryParams gives both queries the same retry and abandonment cutoffs.
 func VoiceRecoveryParams(now time.Time) pgx.StrictNamedArgs {
-	return pgx.StrictNamedArgs{"now": now, "stale": now.Add(-staleQueuedAge)}
+	return pgx.StrictNamedArgs{"retryThrough": now, "queuedThrough": now.Add(-staleQueuedAge)}
 }
 
 // DueDeferredBuilds finds due deferrals, lost queued jobs and running builds with no session owner.

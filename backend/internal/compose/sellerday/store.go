@@ -37,6 +37,8 @@ type reviewStamp struct {
 const reviewCursorSQL = `sha256(convert_to(concat_ws('/',g.user_id,g.passport_id,
     (` + homeDayCounterSQL + `)::bigint, (extract(epoch FROM expiry.until)*1000000)::bigint),'UTF8'))`
 
+const reviewNowParam = "now"
+
 const reviewGrantSQL = `
  FROM agent_standing_grant g
  JOIN passport p ON p.id=g.passport_id AND p.on_behalf_of=g.user_id
@@ -77,7 +79,7 @@ func (s Scheduler) dueReviews(ctx context.Context, now time.Time, spec string) (
  ORDER BY g.user_id`
 	var seats []reviewSeat
 	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, query, pgx.NamedArgs{"now": now, "spec": spec})
+		rows, err := tx.Query(ctx, query, pgx.NamedArgs{reviewNowParam: now, "spec": spec})
 		if err != nil {
 			return err
 		}
@@ -100,7 +102,7 @@ func (r *Read) Queue(ctx context.Context, batch *pgx.Batch, now time.Time, withR
 		(actor.ActsAsItsUser() && !actor.Scopes.Has(principal.ScopeRead)) {
 		return
 	}
-	batch.Queue(reviewStampSQL, pgx.NamedArgs{"reader": actor.UserID, "spec": runner.HomeReviewSpec().Name, "now": now, "teams": actor.TeamIDs, "withResult": withResult}).QueryRow(func(row pgx.Row) error {
+	batch.Queue(reviewStampSQL, pgx.NamedArgs{"reader": actor.UserID, "spec": runner.HomeReviewSpec().Name, reviewNowParam: now, "teams": actor.TeamIDs, "withResult": withResult}).QueryRow(func(row pgx.Row) error {
 		var cursor, current []byte
 		var access int64
 		var until time.Time

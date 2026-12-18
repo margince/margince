@@ -24,7 +24,7 @@ const graphProjectionQueue = "graph_projection"
 func jobQueues() map[string]river.QueueConfig {
 	return map[string]river.QueueConfig{
 		river.QueueDefault:   {MaxWorkers: 5},
-		"data_task":          backgroundQueue(1),
+		"data_task":          {MaxWorkers: 1},
 		mailHistoryQueue:     backgroundQueue(2),
 		mailAdmissionQueue:   backgroundQueue(1),
 		graphProjectionQueue: backgroundQueue(1),

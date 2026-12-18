@@ -30,7 +30,7 @@ import (
 // auditImageGovernanceKeys is defined over, so a type present in one and absent
 // from the other is what auditgovernedtypes_test.go fails on.
 var auditGovernedTypes = []string{
-	entityTypeActivity, "attachment", "attachment_extraction", "transcript_read", "scheduled_send",
+	entityTypeActivity, entityTypeAttachment, "attachment_extraction", "transcript_read", "scheduled_send",
 }
 
 // auditActivityRouteSQL resolves the activity an audit row's image describes,
@@ -209,7 +209,7 @@ var auditImageGovernanceKeys = map[string]func(json.RawMessage) bool{
 // whole, which auditgovernedtypes_test.go turns into a failing test rather than
 // a silent loss of governance data.
 var auditCollateralGovernanceKeys = map[string]map[string]func(json.RawMessage) bool{
-	"attachment": {
+	entityTypeAttachment: {
 		"entity_type": anyValue, "entity_id": anyValue,
 		"category": anyValue, "byte_size": anyValue, "source_system": anyValue,
 		"doc_state": anyValue, "pinned": anyValue, "supersedes_id": anyValue,

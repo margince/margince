@@ -23,10 +23,14 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// RoutineDueArgs requests one installation check, independent of the number of readers.
 type RoutineDueArgs struct{}
 
+// Kind names the periodic check in River.
 func (RoutineDueArgs) Kind() string { return "routine_due" }
-func (RoutineDueArgs) FleetWide()   {}
+
+// FleetWide keeps the check independent of an individual seat.
+func (RoutineDueArgs) FleetWide() {}
 
 type routineDueWorker struct{ pool *pgxpool.Pool }
 
