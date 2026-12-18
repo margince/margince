@@ -192,9 +192,9 @@ The counts come from one read of your day. Each minute, and when you return to t
 Under **Decisions** in the Worklist, press **Decide** beside the change and its record. While one waits, Home does not show "All caught up". When nothing is left to restore or finish, Home does not show **Since your last brief**. If recent changes fail to load, **Done for you** offers **Retry** and only deal cards keep **Undo**. A change that covers several records lists each record with its time, its full values before and after, and the **Undo** its change allows.
 
 ### Done for you
-**Done for you** shows the deals Margince changed. The card shows the latest change, including moves from one stage to another. Open a deal by name or expand the card for the reason and the source. **Change history** opens the recent changes in the Worklist.
+**Done for you** shows the deals Margince changed. The card shows the most recent change, including moves from one stage to another. Open a deal by name or open the card for the reason and the source. **Change history** opens the recent changes in the Worklist.
 
-A deal Margince marked lost leaves your open deals. Home shows the first two recent changes outside the open deals by name with the reason you may read. Expand the list to see the rest. Routine work such as a lead score update stays in **Change history**. If that is all that changed, Home leaves out this section.
+A deal Margince marked lost leaves your open deals. Home shows the first two recent changes outside the open deals by name with the reason you may read. Open the list to see the rest. Routine work such as a lead score update stays in **Change history**. If that is all that changed, Home leaves out this section.
 
 An open card lists every change on the deal, newest first: what moved and when, and why Margince did it. When a change rests on the customer's own words, they show under "The customer wrote:". A deal Margince closed reads **Marked lost**, and "Reason unavailable" when you may not read why. Only the deal's owner reads why. A change a later one replaced is grey and reads "Replaced by a later change".
 

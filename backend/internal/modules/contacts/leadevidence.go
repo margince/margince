@@ -15,7 +15,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
@@ -47,10 +46,7 @@ func leadEvidenceFromSQL(leadRef string, asOf time.Time, arg func(any) int) stri
 }
 
 func leadTookPartSQL(leadRef, alias string) string {
-	// An on-site meeting logged on the lead has no calendar roster.
-	logged := alias + ".kind='meeting' AND " + alias + ".source='manual' AND " + alias + ".captured_by LIKE '" + humanCapturedPrefix + "%' AND " +
-		"coalesce(" + meetingoutcome.HeldSQL(alias) + ",false) AND " + auth.UnattributedMailSQL(alias)
-	return `((` + logged + `) OR EXISTS (SELECT 1 FROM lead party WHERE party.id = ` + leadRef + ` AND ` + correspondence.LeadPartySQL("party", alias) + `))`
+	return `((` + manualHeldMeetingSQL(alias) + `) OR EXISTS (SELECT 1 FROM lead party WHERE party.id = ` + leadRef + ` AND ` + correspondence.LeadPartySQL("party", alias) + `))`
 }
 
 // leadAddressedSQL asks that the lead is a recipient of the mail `a`, not only
