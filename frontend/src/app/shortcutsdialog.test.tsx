@@ -100,7 +100,7 @@ describe("the keyboard shortcuts dialog", () => {
     const dialog = renderDialog();
     const row = within(dialog).getByText("Open search", { selector: "dt" });
     expect(row.nextElementSibling).toHaveTextContent(
-      `${shortcutCaps("search", english).join("")}or/`,
+      `${shortcutCaps("search", english).join(" ")}or/`,
     );
   });
 
@@ -111,14 +111,14 @@ describe("the keyboard shortcuts dialog", () => {
       within(goTo).getByText(en["shell.shortcuts.gotoHint"]),
     ).toBeVisible();
     const contacts = within(goTo).getByText("Contacts", { selector: "dt" });
-    expect(contacts.nextElementSibling).toHaveTextContent("GthenC");
+    expect(contacts.nextElementSibling).toHaveTextContent("G then C");
   });
 
   it("draws a sequence that repeats its key without a React key clash", () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const goTo = groupNamed(renderDialog(), "Go to");
     const goals = within(goTo).getByText("Sales goals", { selector: "dt" });
-    expect(goals.nextElementSibling).toHaveTextContent("GthenG");
+    expect(goals.nextElementSibling).toHaveTextContent("G then G");
     expect(logged).not.toHaveBeenCalled();
     logged.mockRestore();
   });
