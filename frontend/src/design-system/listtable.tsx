@@ -64,13 +64,15 @@ export { narrowingSignature } from "./listtable.paging";
 // Generic on purpose: nothing here knows what a CRM record is, which is why
 // contacts, companies, leads, deals, products and partners share it.
 import { useDisplayRows } from "./listdisplaymenu";
-import { EmptyRow, GridBody, ListGrid } from "./listgrid";
+import { GridBody, ListGrid } from "./listgrid";
+import { EmptyRow } from "./listgrid.empty";
+import { useBlankCellReport } from "./listgrid.marks";
 import { useDrawnColumns } from "./listgrid.phone";
 import type { ListTableProps } from "./listtable.props";
 
 export type { ListColumn, ListSelection } from "./listcolumn";
-export { CellGloss, CellStrip } from "./listgrid";
-export { AbsentCell } from "./listgrid.phone";
+export { CellAside, CellGloss, CellStrip } from "./listgrid";
+export { AbsentCell, PendingCell, WithheldCell } from "./listgrid.marks";
 
 const EMPTY_FILTERS: Readonly<Record<string, string>> = {};
 
@@ -172,8 +174,13 @@ export function ListTable<Row>({
     [bodyRef],
   );
   const head = useRef<HTMLTableElement>(null);
-  const { phone, shown } = useDrawnColumns(declared, placed, display.hidden);
+  const { phone, folded, shown } = useDrawnColumns(
+    declared,
+    placed,
+    display.hidden,
+  );
   const layout = useColumnWidths(shown, widthsKey, head, available);
+  useBlankCellReport(head, shown, unit, folded);
   // The body is where this surface hides columns, so it is the body that has
   // to be reachable. Named by the noun the count line uses.
   const region = useScrollRegion(scroller, unit);
@@ -278,6 +285,7 @@ export function ListTable<Row>({
         rowHref={rowHref}
         selection={selection}
         phone={phone}
+        folded={folded}
         pending={pending}
         problem={problem}
         empty={emptyRow}
@@ -292,6 +300,7 @@ export function ListTable<Row>({
       rowHref,
       selection,
       phone,
+      folded,
       pending,
       problem,
       emptyRow,

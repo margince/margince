@@ -121,10 +121,52 @@ async function shoot(
   });
 }
 
+/** The four walk deals that carry a proposed action. */
+export const proposedDeals = [
+  "Nordwind pilot",
+  "Kessler lenses",
+  "Peltier audit",
+  "Ostra rollout",
+];
+
+/** Opens Home and checks the Deals header and its state filters (W2). */
+export async function expectDealsHeader(page: Page, a: HomeWalkAdapter) {
+  const words = a.words ?? englishWords;
+  await a.open(page, desktop);
+  await expect(a.sectionMeta(page, "Deals")).toHaveText(words.dealsMeta);
+  const deals = a.section(page, "Deals");
+  for (const label of [
+    `${words.states.all} 7`,
+    `${words.states.actNow} 2`,
+    `${words.states.suggested} 1`,
+    `${words.states.review} 1`,
+    `${words.states.scheduled} 1`,
+    `${words.states.waiting} 2`,
+  ]) {
+    await expect(
+      deals.getByRole("button", { name: label, exact: true }),
+    ).toBeVisible();
+  }
+}
+
+/** Captures the Deals section at every look size (W2). */
+export async function shootDeals(
+  page: Page,
+  a: HomeWalkAdapter,
+  info: TestInfo,
+) {
+  for (const size of lookSizes) {
+    await a.open(page, size);
+    await a.section(page, "Deals").scrollIntoViewIfNeeded();
+    await shoot(page, info, "W2", size);
+  }
+}
+
 /** Opens the drawer from the "Open Worklist" button and returns it. */
 async function openDrawer(page: Page, a: HomeWalkAdapter): Promise<Locator> {
   await page
     .getByRole("button", { name: (a.words ?? englishWords).workThrough })
+    .first()
     .click();
   const drawer = a.drawer(page);
   await expect(drawer).toBeInViewport();
@@ -218,28 +260,8 @@ export const homeWalk: HomeWalkStep[] = [
     title:
       "Deals: header, filters, full rows with one button, quiet rows without",
     async run(page, a, info) {
-      const words = a.words ?? englishWords;
-      await a.open(page, desktop);
-      await expect(a.sectionMeta(page, "Deals")).toHaveText(words.dealsMeta);
-      const deals = a.section(page, "Deals");
-      for (const label of [
-        `${words.states.all} 7`,
-        `${words.states.actNow} 2`,
-        `${words.states.suggested} 1`,
-        `${words.states.review} 1`,
-        `${words.states.scheduled} 1`,
-        `${words.states.waiting} 2`,
-      ]) {
-        await expect(
-          deals.getByRole("button", { name: label, exact: true }),
-        ).toBeVisible();
-      }
-      for (const title of [
-        "Nordwind pilot",
-        "Kessler lenses",
-        "Peltier audit",
-        "Ostra rollout",
-      ]) {
+      await expectDealsHeader(page, a);
+      for (const title of proposedDeals) {
         await expect(a.rowActions(a.row(page, title))).toHaveCount(1);
       }
       for (const title of [
@@ -249,11 +271,7 @@ export const homeWalk: HomeWalkStep[] = [
       ]) {
         await expect(a.rowActions(a.row(page, title))).toHaveCount(0);
       }
-      for (const size of lookSizes) {
-        await a.open(page, size);
-        await a.section(page, "Deals").scrollIntoViewIfNeeded();
-        await shoot(page, info, "W2", size);
-      }
+      await shootDeals(page, a, info);
     },
   },
   {

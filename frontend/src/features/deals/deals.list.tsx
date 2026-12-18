@@ -167,7 +167,7 @@ export function DealsScreen({
     totalsWithheldBecause(dealFilters) ??
     totalsRefusedBecause(stageTotalsQuery.data);
   const homeNarrow = useHomeNarrow().narrow;
-  const homeCuts = useHomeCutFilters(t);
+  const homeCuts = useHomeCutFilters(t, view === "board");
   const [pending, setPending] = useState<PendingAdvance | null>(null);
   // The deal that just closed, while the review is on offer for it. Separate
   // from `pending`, which is the question before the close; this is the offer
@@ -177,7 +177,9 @@ export function DealsScreen({
 
   const advance = useAdvanceDeal();
 
-  const stageName = new Map(stages.map((stage) => [stage.id, stage.name]));
+  const stageName = pipelinesQuery.isPending
+    ? undefined
+    : new Map(stages.map((stage) => [stage.id, stage.name]));
   // Cleared after any bulk run except for the rows that refused, since every
   // other row's version has moved.
   const chosen = useRowSelection({
@@ -324,11 +326,7 @@ export function DealsScreen({
         chips={surfaceChips}
         quickFilters={DEAL_QUICK_FILTERS}
         filterGroups={DEAL_FILTER_GROUPS}
-        // The cuts by Home's row narrow only the board's cards.
-        filterDrawer={{
-          pinned: ["owner"],
-          own: view === "board" ? homeCuts : undefined,
-        }}
+        filterDrawer={{ pinned: ["owner"], own: homeCuts }}
         views={dealViews(viewerId)}
         {...dealsEmptyWords({
           t,

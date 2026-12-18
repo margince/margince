@@ -97,6 +97,8 @@ func TestAMarkerIsAddedOnlyWhenSomethingIsCut(t *testing.T) {
 		{"runes: a cut is marked past the limit", textcut.RunesMarked(greeting, 3, "…"), "Grü…"},
 		{"runes: limit zero still marks the cut", textcut.RunesMarked(greeting, 0, "…"), "…"},
 		{"runes: empty string has no marker", textcut.RunesMarked("", 0, "…"), ""},
+		{"head and tail: short string is whole", textcut.HeadTail(greeting, 5), greeting},
+		{"head and tail: a cut keeps both ends", textcut.HeadTail("Hello, please sign by Friday. Anna", 18), "Hello, plea…. Anna"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

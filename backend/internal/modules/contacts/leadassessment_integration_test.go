@@ -270,6 +270,33 @@ func TestLeadAssessmentSeparatesEventTimeFromCaptureTime(t *testing.T) {
 	}
 }
 
+func TestLeadAssessmentReadsADayEntryByItsDate(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	e.mustExec(t, `UPDATE setting SET value = '"UTC"'::jsonb WHERE key = 'installation.timezone'`)
+	year, month, day := clocktest.Now(t).UTC().Date()
+	anchor := time.Date(year, month, day, 12, 0, 0, 0, time.UTC)
+	dated := func(email string, seed evidenceSeed) ids.LeadID {
+		lead := e.assessmentLead(t, email, "manual", anchor.Add(-48*time.Hour))
+		seed.at = anchor
+		id := e.seedEvidence(t, &lead, seed)
+		e.mustExec(t, `UPDATE activity SET occurred_precision='day' WHERE id=$1`, id)
+		return lead
+	}
+	reply := dated("morning@example.test", evidenceSeed{kind: "email", direction: "inbound"})
+	meeting := dated("meeting@example.test", evidenceSeed{kind: "meeting", meetingStatus: "held"})
+
+	morning := anchor.Add(-4 * time.Hour)
+	row := e.assessmentHome(e.assessmentReader(t, morning), t, morning)[reply.UUID]
+	if row.LastInboundAt == nil || !row.LastInboundAt.Equal(anchor) || row.LastActivityAt == nil || len(row.ActivityIDs) != 1 || len(row.InboundIDs) != 1 {
+		t.Fatalf("a reply dated today is not yet counted before noon UTC: %+v", row)
+	}
+	afternoon := anchor.Add(time.Hour)
+	if row := e.assessmentHome(e.assessmentReader(t, afternoon), t, afternoon)[meeting.UUID]; row.LastActivityAt == nil || len(row.ActivityIDs) != 1 {
+		t.Fatalf("a held meeting dated today is not counted once its date has begun: %+v", row)
+	}
+}
+
 func TestLeadAssessmentArchiveChecksTheReviewedLeadUnderLock(t *testing.T) {
 	t.Parallel()
 	e := setupPromoteConsent(t)
@@ -316,5 +343,25 @@ func TestLeadAssessmentArchiveChecksTheReviewedLeadUnderLock(t *testing.T) {
 	}
 	if _, err := e.store.DisqualifyLead(ctx, quiet, in); !errors.Is(err, apperrors.ErrVersionSkew) {
 		t.Errorf("stale batch claimed another user's archive: %v", err)
+	}
+}
+
+func TestLeadAssessmentKeepsUpcomingBookingsSeparateFromPastActivity(t *testing.T) {
+	t.Parallel()
+	e := setupPromoteConsent(t)
+	at := clocktest.Now(t).UTC().Truncate(time.Second)
+	ctx := e.assessmentReader(t, at)
+	lead := e.assessmentLead(t, "host@example.test", "manual", at.Add(-24*time.Hour))
+	e.seedEvidence(t, &lead, evidenceSeed{kind: "meeting", meetingStatus: "booked", at: at.AddDate(0, 0, 60)})
+	e.seedEvidence(t, &lead, evidenceSeed{kind: "meeting", meetingStatus: "canceled", at: at.AddDate(0, 0, 1)})
+	if meeting := e.assessmentHome(ctx, t, at)[lead.UUID].UpcomingMeeting; meeting != nil {
+		t.Fatalf("canceled or outside review window: %v", meeting)
+	}
+	day := at.Truncate(24*time.Hour).Add(12*time.Hour).AddDate(0, 0, 7)
+	next := e.seedEvidence(t, &lead, evidenceSeed{kind: "meeting", meetingStatus: "booked", at: day})
+	e.mustExec(t, `UPDATE activity SET occurred_precision='day' WHERE id=$1`, next.UUID)
+	home := e.assessmentHome(ctx, t, at)[lead.UUID]
+	if home.UpcomingMeeting == nil || *home.UpcomingMeeting != next.UUID || home.LastActivityAt != nil || len(home.InboundIDs) != 0 {
+		t.Fatalf("booking %v, last touch %v, inbound %v", home.UpcomingMeeting, home.LastActivityAt, home.InboundIDs)
 	}
 }

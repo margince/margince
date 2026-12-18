@@ -96,6 +96,7 @@ type Item struct {
 	State         string
 	StartedAt     time.Time
 	FinishedAt    *time.Time
+	Recovered     *bool
 	DegradeReason *string
 	Summary       *string
 	// SubjectLabel is what the occurrence was about, named, as the SOURCE knew
@@ -178,7 +179,7 @@ const feedSQL = `
          COALESCE(started_at, queued_at), finished_at,
          left(degrade_reason, $4), left(summary, $5), left(subject_label, $8),
          left(subject_type, $10), subject_id,
-         progress_processed, progress_total
+         progress_processed, progress_total, NULL::boolean
     FROM ai_task_run
    WHERE actor_user_id = $1
      AND state IN ('queued','running')
@@ -192,7 +193,7 @@ UNION ALL
          COALESCE(started_at, queued_at), finished_at,
          left(degrade_reason, $4), left(summary, $5), left(subject_label, $8),
          left(subject_type, $10), subject_id,
-         progress_processed, progress_total
+         progress_processed, progress_total, NULL::boolean
     FROM ai_task_run
    WHERE actor_user_id = $1
      AND state IN ('done','degraded','failed')
@@ -207,8 +208,14 @@ UNION ALL
          COALESCE(started_at, queued_at), finished_at,
          left(degrade_reason, $4), left(summary, $5), left(subject_label, $8),
          left(subject_type, $10), subject_id,
-         progress_processed, progress_total
-    FROM ai_task_run
+         progress_processed, progress_total,
+         CASE WHEN kind = 'home_review' THEN EXISTS (
+           SELECT 1 FROM ai_task_run newer
+            WHERE newer.actor_user_id = fault.actor_user_id
+              AND newer.kind = fault.kind AND newer.state = 'done'
+              AND newer.finished_at > fault.finished_at
+         ) END
+    FROM ai_task_run fault
    WHERE actor_user_id = $1
      AND state IN ('degraded','failed')
      AND finished_at >= $2
@@ -269,7 +276,7 @@ func (s *Store) Mine(ctx context.Context, startOfToday time.Time, kinds []string
 			if scanErr := rows.Scan(&arm, &item.ID, &item.Kind, &item.State,
 				&item.StartedAt, &item.FinishedAt, &item.DegradeReason, &item.Summary,
 				&item.SubjectLabel, &item.SubjectType, &item.SubjectID,
-				&item.Processed, &item.Total); scanErr != nil {
+				&item.Processed, &item.Total, &item.Recovered); scanErr != nil {
 				return scanErr
 			}
 			// An arm the statement cannot produce is a statement this loop has

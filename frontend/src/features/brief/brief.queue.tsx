@@ -15,6 +15,7 @@ import { Heading } from "../../design-system/heading";
 import type { DrawerSpan } from "../../design-system/modal";
 import { CompleteLocale, useT } from "../../i18n";
 import { lazy } from "../../i18n/lazy";
+import { markJourney } from "../../lib/journeymarks";
 import { closeOnto } from "../../lib/navigatefrom";
 import { navigate, useHash } from "../../lib/router";
 import { useScrollMemory } from "../../lib/scrollmemory";
@@ -68,7 +69,7 @@ const DeferredTabs = lazy(
 );
 
 const DeferredBody = lazy<{
-  view: "today" | "decisions" | "system";
+  view: import("./home.drawer").DrawerView;
 }>(
   async () => ({ default: (await loadHomeDrawer()).HomeDrawerBody }),
   "complete",
@@ -130,7 +131,7 @@ export function closeQueue(): void {
  * it is now: a second press before the first has drawn adds no second entry.
  * With the drawer already open, an item still selects it.
  */
-export function openQueue(item?: string): void {
+export function openQueue(item?: string, view?: QueueView): void {
   const next = new Map(currentParams());
   if (drawerOpen(next)) {
     // An open drawer stays as it is, and shows the item a link names.
@@ -140,9 +141,14 @@ export function openQueue(item?: string): void {
     }
     return;
   }
+  // The Home benchmark times the drawer's first frame from this press.
+  markJourney("home:drawer-press");
   for (const dial of DRAWER_DIALS) next.delete(dial);
   next.set("queue", "1");
   if (item) next.set(QUEUE_ITEM_PARAM, item);
+  // The Daily edition opens on the tab that lists the item: its round, or the
+  // list of its kind. Today is the drawer's own default.
+  if (view && view !== "today") next.set(WORKLIST_VIEW_PARAM, view);
   navigate({ screen: "home" }, next);
 }
 
@@ -172,6 +178,14 @@ export function HomeListReturnScope({
   );
 }
 
+// The drawer's own lists. Focus, Deals and Leads are drawn by the Daily
+// edition's drawer alone; the classic one shows Today in their place.
+
+const LIST_VIEWS = ["focus", "today", "deals", "leads", "decisions"] as const;
+
+/** A tab of the drawer that lists rows, as a Home surface may ask to open on it. */
+export type QueueView = (typeof LIST_VIEWS)[number];
+
 // The reader's own Today, Decisions and System are the new drawer. Someone
 // else's work (team, owner) keeps the Worklist screen.
 function drawerKind(params: ReadonlyMap<string, string>) {
@@ -181,16 +195,18 @@ function drawerKind(params: ReadonlyMap<string, string>) {
   // opens the Worklist screen with that filter. Decisions has its tab.
   const filter = params.get("filter");
   const drawerFilter = !filter || filter === "all" || filter === "decisions";
-  // The reader's own System view is Home's, whatever dial asks for it.
+  // The System tab is Home's own aggregate. A `queue_scope` dial asks for the
+  // Worklist screen, whose System view lists each failure of a folded group.
   const system =
     (params.get(WORKLIST_VIEW_PARAM) === "system" || filter === "system") &&
-    (!scope || scope === "mine") &&
+    !scope &&
     !owner;
-  const view: "system" | "decisions" | "today" = system
+  const asked = params.get(WORKLIST_VIEW_PARAM);
+  const view: import("./home.drawer").DrawerView = system
     ? "system"
-    : params.get(WORKLIST_VIEW_PARAM) === "decisions" || filter === "decisions"
+    : filter === "decisions"
       ? "decisions"
-      : "today";
+      : (LIST_VIEWS.find((list) => list === asked) ?? "today");
   return { view, ownDay: system || (!scope && !owner && drawerFilter) };
 }
 
@@ -235,17 +251,23 @@ export function BriefQueue() {
           have to stay put while the rows move under them. Everything about how
           the band is spaced is the shared drawer's (atoms.css) — this head adds
           nothing, because a queue title is not a different kind of title. */}
-      <DrawerHead className={ownDay ? "home-drawer-head" : undefined}>
-        {" "}
-        <Heading size="large" id={titleId} className="t-h2 modal-title">
-          {t("brief.queue.title")}
-        </Heading>
-        {ownDay ? (
+      {/* The tabs' head and the plain head are two literal boxes, so each
+          one's spacing is read where it renders. */}
+      {ownDay ? (
+        <DrawerHead className="home-drawer-head">
+          <Heading size="large" id={titleId} className="t-h2 modal-title">
+            {t("brief.queue.title")}
+          </Heading>
           <HomeDrawerTabs />
-        ) : (
+        </DrawerHead>
+      ) : (
+        <DrawerHead>
+          <Heading size="large" id={titleId} className="t-h2 modal-title">
+            {t("brief.queue.title")}
+          </Heading>
           <p className="t-caption">{t("brief.queue.lead")}</p>
-        )}
-      </DrawerHead>
+        </DrawerHead>
+      )}
       <DrawerBody
         className={ownDay ? "home-drawer-host" : "brief-queue-body"}
         ref={body}

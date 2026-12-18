@@ -4,8 +4,8 @@
 import { api } from "../../api/client";
 import { ifMatch, requireVersion } from "../../api/version";
 import { OwnerPick } from "../../components/ownerpick";
+import type { Project } from "../../components/projectform";
 import { unwrap } from "../../lib/problem";
-import type { Project } from "./projects.form";
 
 // This pick and the edit form both write `owner_id` through updateProject, so
 // the server asks either the same assignee question.

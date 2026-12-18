@@ -2,10 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { ListTable } from "../../design-system/listtable";
 import { PipelineBoard } from "../../design-system/pipelineboard";
 import { UTC_ZONE } from "../../format/timezone";
-import { LocaleProvider, translate } from "../../i18n";
+import { LocaleProvider, translate, useT } from "../../i18n";
 import { buildStageTotals } from "../../lib/deals.queries";
+import { StoryProviders } from "../../testing/story-utils";
 import type { Deal, Stage } from "./deals";
 import { buildColumns, dealColumns } from "./deals.columns";
 
@@ -116,4 +118,36 @@ export const StatusInVietnamese: Story = {
       </LocaleProvider>
     );
   },
+};
+
+// A row whose company and amount the reader's role may not see, beside one
+// that names neither, while the pipeline's stage names are still loading.
+function MarkedDealTable() {
+  const t = useT();
+  const marked: Deal[] = [
+    {
+      ...withStatus("open"),
+      id: "withheld",
+      company_id: null,
+      amount_minor: null,
+      masked_fields: ["company_id", "amount_minor"],
+    },
+    { ...withStatus("open"), id: "bare", name: "Solar pilot" },
+  ];
+  return (
+    <ListTable
+      rows={marked}
+      columns={dealColumns(t, "en", UTC_ZONE, undefined, [])}
+      rowKey={(deal) => deal.id}
+      unit="deals"
+    />
+  );
+}
+
+export const TableMarks: Story = {
+  render: () => (
+    <StoryProviders>
+      <MarkedDealTable />
+    </StoryProviders>
+  ),
 };

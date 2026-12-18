@@ -200,6 +200,8 @@ func (s *ThreadAudienceSetter) decideTx(ctx context.Context, tx pgx.Tx, actor pr
 		if err := auditStandInDecision(ctx, tx, messages[0], seat, share); err != nil {
 			return outcome, "", err
 		}
+	} else if err := activities.CompleteHolderReviewsTx(ctx, tx, *anchor, seat, nil); err != nil {
+		return outcome, "", err
 	}
 	// Import ownership does not grant access to every linked record.
 	readable, err := readableActivityIDsTx(ctx, tx, messages)

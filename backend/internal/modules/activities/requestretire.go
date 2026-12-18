@@ -29,15 +29,6 @@ func (s *Store) retireAgedReminders(ctx context.Context, tx pgx.Tx, asOf time.Ti
 		pgx.NamedArgs{"cutoff": cutoff}, "past the waiting horizon")
 }
 
-// retireNeverOwedReminders archives the reminders this pass filed for a
-// calendar invitation no verdict can make owed: a colleague's, or one whose
-// meeting has begun. It settles reminders filed before that rule existed too.
-func (s *Store) retireNeverOwedReminders(ctx context.Context, tx pgx.Tx, asOf time.Time, ownDomains []string) error {
-	never := invitationNeverOwedSQL("@asOf::timestamptz", "@ownDomains")
-	return retirePristineRemindersTx(ctx, tx, asOf, never,
-		pgx.NamedArgs{"asOf": asOf, "ownDomains": ownDomains}, "for an invitation")
-}
-
 // retirePristineRemindersTx archives this pass's own reminders whose request
 // (alias a) matches, unless a human worked them. Both are asked again under the
 // row lock, so an edit or new evidence that committed while it waited counts.

@@ -64,7 +64,7 @@ func TestAMailWhoseTextCouldNotBeReadSaysSo(t *testing.T) {
 
 	store := activities.NewStore(e.DB())
 	id := ids.From[ids.ActivityKind](activityID)
-	owner := readerCtx(e, e.Rep1)
+	owner := readerCtx(e.Rep1)
 	shown, err := store.GetEmailPresentation(owner, id, nil)
 	if err != nil {
 		t.Fatalf("the owner's email read: %v", err)
@@ -81,7 +81,7 @@ func TestAMailWhoseTextCouldNotBeReadSaysSo(t *testing.T) {
 	}
 
 	// Filed under no record, so the mail is held to its participants.
-	withheld, err := store.GetEmailPresentation(readerCtx(e, e.Rep3), id, nil)
+	withheld, err := store.GetEmailPresentation(readerCtx(e.Rep3), id, nil)
 	if err != nil {
 		t.Fatalf("a colleague's email read: %v", err)
 	}

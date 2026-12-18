@@ -10,17 +10,18 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
-var invalidReplySQL = relstrength.InboundMessageSQL("a") + " AND NOT " + relstrength.InboundReplySQL("a")
+var invalidReplySQL = "(a.restricted_at IS NULL AND NOT " + leadTouchEvidenceSQL("l.lead_id", "a") + ")"
 
 // An older point in the series must never trigger another correction.
 var staleReplyFactorSQL = `SELECT COALESCE((
  SELECT EXISTS(SELECT 1 FROM activity_link l JOIN activity a ON a.id=l.activity_id
  WHERE l.lead_id=h.lead_id AND ` + invalidReplySQL + `
- AND h.factors @> jsonb_build_array(jsonb_build_object(
- 'factor','reply','source_activity_ids',jsonb_build_array(a.id))))
+ AND EXISTS (SELECT 1 FROM jsonb_array_elements(h.factors) score_factor
+ WHERE score_factor->'source_activity_ids' @> jsonb_build_array(a.id)
+ AND CASE WHEN a.kind='meeting' THEN score_factor->>'factor' IN ('meeting_held','meeting_booked')
+ ELSE score_factor->>'factor'='reply' END))
  FROM lead_score_history h WHERE h.lead_id=@lead ORDER BY computed_at DESC,id DESC LIMIT 1
 ),true)`
 

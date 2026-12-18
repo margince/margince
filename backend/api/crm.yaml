@@ -8225,7 +8225,7 @@ paths:
         `deal_id` points that deal at the new project in the same transaction, under the check
         `updateDeal.project_id` takes: the caller must be able to write the deal, and the deal
         must be on the project's company (422 `project_company_mismatch` naming `deal_id`). Only
-        an open deal that names no project is taken (422 `deal_not_open`, `deal_has_project`).
+        an open or won deal that names no project is taken (422 `deal_not_open`, `deal_has_project`).
         A `company_id` that names a company the caller cannot read answers 422 naming `company_id`,
         the same for a missing record and for one hidden by row scope.
       x-mcp-tool: { verb: create_record, record_type: project, tier: auto_execute, scope: write }
@@ -11191,6 +11191,10 @@ paths:
         link suggestion queue. Each of them is declined on the message and on each unfiled message
         of the conversation, and the suggestions are rejected. A message with no open question for
         the caller answers 422.
+
+        With `deal_id` and `conversation: true`, the decline reaches every message of the
+        message's conversation, as one answer: each is marked or declined as above, and a later
+        reply in the conversation is not filed on the deal.
 
         Declining a deal already declined is the same success and writes nothing. With `deal_id`,
         the caller needs the right to change the deal too, as for `setActivityDealRelevance`.
@@ -59015,13 +59019,14 @@ components:
           enum: [open, won, lost]
           x-extensible-enum: true
           description: |
-            Always `open` in the 360's `deals.data`: closed deals are reported by
-            `won_lifetime` and `lost_count`, not listed. The full vocabulary is declared
+            Always `open` in the 360's `deals.data` and always `won` in `deals.won`. Lost
+            deals are reported by `lost_count`, not listed. The full vocabulary is declared
             because this is the deal's own status field, not a filter echo.
         stage_id: { type: [string, 'null'], format: uuid }
         stage_name: { type: [string, 'null'] }
         amount: { $ref: '#/components/schemas/Money' }
         expected_close_date: { type: [string, 'null'], format: date }
+        closed_at: { type: [string, 'null'], format: date-time, description: 'When the deal was closed. Set on the rows of `deals.won`, null on an open deal.' }
         stalled: { type: boolean, description: 'No linked activity inside the 60-day stall window, and no booked meeting ahead.' }
         attention: { $ref: '#/components/schemas/Company360WorkAttention' }
 
@@ -59070,11 +59075,19 @@ components:
 
     Company360Deals:
       type: object
-      description: The account's open deals plus the two lifetime figures the header needs.
+      description: The account's open deals, its won deals, and the two lifetime figures the header needs.
       required: [data, page, won_lifetime, lost_count]
       properties:
         data: { type: array, items: { $ref: '#/components/schemas/Company360Deal' } }
         page: { $ref: '#/components/schemas/PageInfo' }
+        won:
+          type: array
+          items: { $ref: '#/components/schemas/Company360Deal' }
+          description: The account's won deals, newest close first, under the same row scope and money masks as `data`. Absent on a server that predates this field.
+        won_page: { $ref: '#/components/schemas/PageInfo' }
+        list_openable:
+          type: boolean
+          description: Whether the deals list accepts a filter by this company for the reader. A role that masks `company_id` on some deals is refused that filter, so the page draws no link to it. Absent on a server that predates this field.
         won_lifetime:
           allOf: [{ $ref: '#/components/schemas/Money' }]
           description: Every won deal on this account, converted at each deal's frozen close-time rate. Never a live re-conversion.
@@ -68289,6 +68302,17 @@ components:
             of one of these kinds.
         email_target:
           $ref: '#/components/schemas/ActivityEmailTarget'
+        held_conversation_answers:
+          type: array
+          readOnly: true
+          description: |
+            On an open question to its holder about who may read a conversation filed on a deal, the
+            answers this caller may give. `share` shares the conversation and `keep_private` keeps it
+            closed, both through `setThreadAudience`; each needs a mailbox of the caller's own that
+            imported the conversation. `not_about_deal` is `declineActivityDeal` with `conversation: true`
+            on `source_activity_id` and the deal the task is filed on; it needs the right to change the deal.
+            Absent on every other row and for everyone but the holder.
+          items: { type: string, enum: [share, keep_private, not_about_deal], x-extensible-enum: true }
         business_reply:
           $ref: '#/components/schemas/ActivityBusinessReply'
         source:
@@ -69294,6 +69318,13 @@ components:
           type: string
           format: uuid
           description: The deal the message is not about. Leave it out to answer "none of them".
+        conversation:
+          type: boolean
+          description: |
+            With `deal_id`, the whole conversation of the message is not about the deal. Every
+            message of it is declined there, a later reply is not filed on the deal by an automatic
+            pass, and the caller's open question about who may read the conversation closes. Needs
+            `deal_id`.
     SetActivityDealRelevanceRequest:
       type: object
       additionalProperties: false
@@ -69485,6 +69516,33 @@ components:
             `null` removes the status, so the meeting is unanswered again; that is how a
             recorded outcome is taken back. A meeting held by a live calendar invitation
             refuses it like any status other than `held` or `no_show`.
+        attendee_contact_ids:
+          x-names-record: false
+          type: array
+          maxItems: 25
+          items: { type: string, format: uuid }
+          description: >-
+            Meeting or call logged by hand: the whole new list of contacts who took part. Each
+            added contact is linked to the activity and recorded as a participant, so the entry
+            shows in their History and their company's. A contact left out is unlinked and
+            removed as a participant, but only if you may see it; a contact you may not see
+            stays. A list that is not sent changes nothing. A change that would leave the
+            activity filed under no record returns `422 code: would_leave_unfiled`. A meeting or
+            call that a calendar captured or manages returns `422 code: calendar_managed`. Any
+            other kind returns `422 code: field_not_valid_for_kind`, and more than 25 ids return
+            `422 code: too_many_attendees`.
+        attendee_user_ids:
+          x-names-record: false
+          type: array
+          maxItems: 25
+          items: { type: string, format: uuid }
+          description: >-
+            Meeting or call logged by hand: the whole new list of colleagues who attended besides
+            the one who logged it, who always stays. A colleague who is added must be an active
+            member of your company (`422 code: not_a_colleague` otherwise); one who has left
+            stays listed until a list leaves them out. A list that is not sent changes nothing,
+            and an empty list removes every attending colleague. The refusals of
+            `attendee_contact_ids` apply here too.
       additionalProperties: true
       description: >-
         A sparse patch. The company's active activity custom fields travel as extra
@@ -71809,7 +71867,7 @@ components:
     LeadIntent:
       type: string
       x-extensible-enum: true
-      enum: [buyer, vendor, recruitment, spam, prospect, unclear]
+      enum: [buyer, vendor, recruitment, spam, prospect, non_sales, unclear]
       description: The direction and purpose of a lead conversation according to the current reader’s review.
     LeadAssessmentStatus:
       x-extensible-enum: true
@@ -82578,6 +82636,9 @@ components:
             declared how long a live attempt stays believable, and this one is past it. It is
             what stops a worker that died without saying so from being displayed as working:
             a row cannot be left stalled by a writer that forgot, because no writer writes it.
+        recovered:
+          type: boolean
+          description: True on a fault when a later successful Home review replaced it for this caller.
         started_at:
           type: string
           format: date-time
@@ -91565,7 +91626,7 @@ components:
             telling and so has to carry the way back with it.
         actions:
           type: array
-          items: { type: string, enum: [decide, merge, complete, snooze, open, act, dismiss, set_aside, acknowledge, retry, reply, undo, keep, keep_as_vendor, discard, reopen, take, cancel, send_again], x-extensible-enum: true }
+          items: { type: string, enum: [decide, merge, complete, snooze, open, act, dismiss, set_aside, acknowledge, retry, reply, undo, keep, keep_as_vendor, discard, reopen, take, cancel, send_again, share, keep_private, not_about_deal], x-extensible-enum: true }
           description: |
             What this item offers. `decide` and `merge` mean the verb is irreversible and a
             contact must choose; `complete` and `snooze` are a task's own verbs; `open` is
@@ -91573,6 +91634,9 @@ components:
 
             `take` is offered on a task nobody holds that the caller may change. It sets
             `assignee_id` to the caller through `PATCH /activities/{id}`, pinned with `If-Match`.
+
+            `share`, `keep_private` and `not_about_deal` are the answers to a holder's question about who
+            may read a conversation on a deal, as `Activity.held_conversation_answers` names them.
 
             `cancel` is offered on a meeting owed an outcome that no live calendar invitation
             holds. It sets `meeting_status` to `canceled` through `PATCH /activities/{id}`, pinned
@@ -91975,8 +92039,7 @@ components:
     HomeDone:
       type: object
       description: |
-        What Margince did for the reader: the changes to the reader's own deals first, every
-        other change as one count.
+        What Margince changed on open deals and the other deal receipts in the reader's history.
       required: [as_of, since, base_currency, deals_total, truncated, deals, maintenance, sources_unavailable]
       properties:
         as_of: { type: string, format: date-time, description: 'The instant this answer was read.' }
@@ -91991,6 +92054,10 @@ components:
           type: array
           description: One entry per deal, the largest value first.
           items: { $ref: '#/components/schemas/HomeDoneDeal' }
+        other_deal_changes:
+          type: array
+          description: Deal receipts outside the open bundles. The maintenance count includes these for older clients.
+          items: { $ref: '#/components/schemas/Receipt' }
         maintenance: { $ref: '#/components/schemas/HomeDoneMaintenance' }
         sources_unavailable:
           type: array
@@ -92269,6 +92336,7 @@ components:
       description: One open deal as a finished row. Nothing in it needs a second request.
       required: [id, name, state, rank, reader_role, sentence, source, more_requests, more_requests_at_least, mail_coverage_partial, new_since_brief, counts_for_today]
       properties:
+        private_check: { type: boolean, readOnly: true, description: The seller has an internal check even if the buyer is waiting. }
         id: { type: string, format: uuid }
         name: { type: string }
         company:
@@ -92277,6 +92345,7 @@ components:
           properties:
             id: { type: string, format: uuid }
             name: { type: string }
+        expected_close_date: { type: string, format: date, description: 'Confirmed forecast only. A task deadline is separate.' }
         stage_label: { type: [string, 'null'] }
         win_probability_source: { type: string, enum: [stage, human, margince], x-extensible-enum: true, description: 'Source of the forecast at review time.' }
         win_chance: { $ref: '#/components/schemas/DealWinChance' }
@@ -92319,7 +92388,7 @@ components:
           x-extensible-enum: true
           description: Null until the overnight score is stored for deals.
         new_since_brief: { type: boolean }
-        counts_for_today: { type: boolean, description: 'True for the reader’s own deal with a next action and either no contact or a permitted contact channel.' }
+        counts_for_today: { type: boolean, description: 'True for a private check assigned to the reader or a next action on their own deal with no contact or a permitted channel.' }
         recommendation_id:
           type: [string, 'null']
           pattern: '^[0-9a-f]{64}$'
@@ -92390,7 +92459,24 @@ components:
       required: [count]
       properties:
         count: { type: integer, minimum: 1 }
+        entries:
+          type: array
+          maxItems: 50
+          description: 'Recent leads with no action due. The full count can exceed the number shown.'
+          items: { $ref: '#/components/schemas/HomeQuietLead' }
         next_due_at: { type: [string, 'null'], format: date-time, description: 'The earliest open task among them. Null when none has one.' }
+    HomeQuietLead:
+      type: object
+      required: [id, name, score]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        company: { type: [string, 'null'] }
+        score: { type: integer }
+        preview: { type: boolean, readOnly: true, description: Eligible for the quiet lead preview based on recent sales evidence. }
+        assessment_status: { $ref: '#/components/schemas/LeadAssessmentStatus', readOnly: true }
+        lead_intent: { $ref: '#/components/schemas/LeadIntent', readOnly: true }
+        assessment_reason: { type: string, readOnly: true }
     HomeLeadRow:
       type: object
       description: One open lead as a finished row.
@@ -92481,6 +92567,7 @@ components:
           description: 'Confirmed failure of the cited outbound email after accounting for successful resends.'
         task_title: { type: string, description: 'Subject of the cited open task when the reader may see it.' }
         task_assignee: { type: string, description: 'Visible name of the team member assigned the cited open task.' }
+        task_assignee_id: { type: string, format: uuid, description: Visible team member assigned the cited open task. }
         activity_kind:
           type: [string, 'null']
           description: 'What the cited record is: `email`, `message`, `call`, `meeting`, `task` or `note`. The source line names it with its time. Null when the reader may not open it.'
@@ -94240,7 +94327,7 @@ components:
             telling and so has to carry the way back with it.
         actions:
           type: array
-          items: { type: string, enum: [decide, merge, complete, snooze, open, act, dismiss, set_aside, acknowledge, retry, reply, undo, keep, keep_as_vendor, discard, reopen, take, cancel, send_again], x-extensible-enum: true }
+          items: { type: string, enum: [decide, merge, complete, snooze, open, act, dismiss, set_aside, acknowledge, retry, reply, undo, keep, keep_as_vendor, discard, reopen, take, cancel, send_again, share, keep_private, not_about_deal], x-extensible-enum: true }
           description: 'What this item offers, routed to the endpoint that owns the verb.'
         band:
           type: string

@@ -3,28 +3,29 @@
 
 // What Margince finished for the reader, as one section on Home, read from
 // GET /home/done. The deals it changed come first, each change with what moved,
-// when and why, and its Undo. Every other change follows as one count.
+// when and why, and its Undo. Closed deals keep their receipts after leaving the open list.
 //
 // The first five deals show here and every one shows in the drawer of all.
 // Both draw the same rows, so a sixth deal loses nothing a third one had.
 
-import { type ComponentProps, useId, useState } from "react";
+import { type ComponentProps, useEffect, useId, useState } from "react";
 import {
   BundleUndo,
   UndoSettlesFromHome,
 } from "../../components/marginchanges";
 import { AppLink } from "../../design-system/applink";
 import { Button, Card, Checkbox, Modal } from "../../design-system/atoms";
+import { Disclosure } from "../../design-system/disclosure";
 import {
   DrawerBody,
   DrawerFoot,
   DrawerHead,
 } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
+import { useJumpTo } from "../../design-system/jumpbar";
 import { OverviewCard } from "../../design-system/overviewcard";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { stable } from "../../format/collate";
-import { floorFigure } from "../../format/figure";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import {
@@ -33,25 +34,35 @@ import {
   useHomeDone,
 } from "../../lib/homedone";
 import { useRememberedUndoRun } from "../../lib/undorun";
-import { replaceDial, useUrlParams } from "../../lib/urlstate";
+import {
+  replaceDial,
+  useAddressWriters,
+  useUrlParams,
+} from "../../lib/urlstate";
 import { useViewerZone } from "../../lib/viewerzone";
+import { subjectHref } from "../../lib/worklistcopy";
 import { worklistHistoryHref } from "../../lib/worklistrouting";
+import { ChangeRow, CLOSE_LOST } from "./brief.doneforyou.change";
 import { DealCard, undoableBundle } from "./brief.doneforyou.deal";
+import { DONE_DEAL_PARAM } from "./daily.pages";
 import "./brief.feed.css";
+import { DailyDone, DoneLines } from "./daily.done";
 import { useSourceNames } from "./home.currency";
 
 /** How many changed deals Home shows before "See all". */
 export const DONE_PREVIEW_DEALS = 5;
 
-export function DoneForYou() {
+export function DoneForYou({
+  compact = false,
+}: Readonly<{ compact?: boolean }>) {
   return (
     <UndoSettlesFromHome>
-      <DoneSection />
+      <DoneSection compact={compact} />
     </UndoSettlesFromHome>
   );
 }
 
-function DoneSection() {
+function DoneSection({ compact }: Readonly<{ compact: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
   const query = useHomeDone();
@@ -63,7 +74,32 @@ function DoneSection() {
   const lastRun = useRememberedUndoRun() !== null;
   const state = doneState(query.isError, query.isRefetchError, data);
   const zone = useViewerZone();
-  if (query.isPending || (state === "empty" && !lastRun)) return null;
+  if (query.isPending || (state === "empty" && (compact || !lastRun)))
+    return null;
+  const content = state !== "empty" && (
+    <SurfaceState
+      state={state}
+      emptyLabel=""
+      loadingLabel={t("worklist.handled.loading")}
+      detail={{
+        onRetry: () => void query.refetch(),
+        sources: state === "partial" ? sources : undefined,
+        staleAsOf: formatDateTime(
+          new Date(query.dataUpdatedAt).toISOString(),
+          locale,
+          zone,
+        ),
+      }}
+    >
+      {data &&
+        (compact ? (
+          <CompactChanges data={data} />
+        ) : (
+          <FullChanges data={data} />
+        ))}
+    </SurfaceState>
+  );
+  if (compact) return <DailyDone>{content}</DailyDone>;
   const changed = data?.deals_total ?? 0;
   // The count is said once, by See all.
   return (
@@ -78,39 +114,58 @@ function DoneSection() {
       foot={
         data && changed > 0 ? (
           <AllChanges data={data} />
-        ) : state === "empty" && lastRun ? (
+        ) : state === "empty" ? (
           <BundleUndo bundles={[]} remember label="" />
         ) : undefined
       }
     >
-      {state !== "empty" && (
-        <SurfaceState
-          state={state}
-          emptyLabel=""
-          loadingLabel={t("worklist.handled.loading")}
-          detail={{
-            onRetry: () => void query.refetch(),
-            sources: state === "partial" ? sources : undefined,
-            staleAsOf: formatDateTime(
-              new Date(query.dataUpdatedAt).toISOString(),
-              locale,
-              zone,
-            ),
-          }}
-        >
-          {data && (
-            <>
-              <DealChangeList
-                deals={data.deals.slice(0, DONE_PREVIEW_DEALS)}
-                currency={data.base_currency}
-                asOf={data.as_of}
-              />
-              <Maintenance maintenance={data.maintenance} />
-            </>
-          )}
-        </SurfaceState>
-      )}
+      {content}
     </OverviewCard>
+  );
+}
+
+function CompactChanges({ data }: Readonly<{ data: HomeDone }>) {
+  return (
+    <>
+      <DoneLines data={data} />
+      {data.truncated && <AllChanges data={data} />}
+    </>
+  );
+}
+
+function FullChanges({ data }: Readonly<{ data: HomeDone }>) {
+  const [params] = useUrlParams();
+  const { replaceDial } = useAddressWriters();
+  const [selected] = useState(params.get(DONE_DEAL_PARAM));
+  const target = useId();
+  const jump = useJumpTo();
+  useEffect(() => {
+    if (!selected || params.get(DONE_DEAL_PARAM) !== selected) return;
+    jump(target);
+    replaceDial(DONE_DEAL_PARAM, undefined);
+  }, [selected, params, jump, target, replaceDial]);
+  const deal = data.deals.find((row) => row.deal_id === selected);
+  const changes = data.other_deal_changes ?? [];
+  const linked = changes.filter((row) => row.subject?.id === selected);
+  const others = changes.filter((row) => row.subject?.id !== selected);
+  const ordered = deal
+    ? [deal, ...data.deals.filter((row) => row !== deal)]
+    : data.deals;
+  return (
+    <div id={target} tabIndex={-1}>
+      {linked.length > 0 && (
+        <OtherDealChanges data={data} changes={linked} expanded />
+      )}
+      {ordered.length > 0 && (
+        <DealChangeList
+          initialOpen={selected}
+          deals={ordered.slice(0, DONE_PREVIEW_DEALS)}
+          currency={data.base_currency}
+          asOf={data.as_of}
+        />
+      )}
+      <OtherDealChanges data={data} changes={others} />
+    </div>
   );
 }
 
@@ -124,32 +179,64 @@ function doneState(
   if (failed) return "failed";
   if (!data) return "ready";
   if (data.sources_unavailable.length > 0) return "partial";
-  return data.deals.length === 0 && data.maintenance.count === 0
+  return data.deals.length === 0 && !data.other_deal_changes?.length
     ? "empty"
     : "ready";
 }
 
-/** The changes outside the listed deals, as one count; "at least" when cut short. */
-function Maintenance({
-  maintenance,
-}: Readonly<{ maintenance: HomeDone["maintenance"] }>) {
+function OtherDealChanges({
+  data,
+  changes,
+  expanded,
+}: Readonly<{
+  data: HomeDone;
+  changes: NonNullable<HomeDone["other_deal_changes"]>;
+  expanded?: boolean;
+}>) {
   const plural = usePlural();
   const { locale } = useLocale();
-  if (maintenance.count === 0) return null;
+  const t = useT();
+  const rows = changes.map((receipt) => {
+    const href = receipt.subject?.label && subjectHref(receipt);
+    return (
+      <Card as="article" key={receipt.id} className="brief-done-deal">
+        {href ? (
+          <AppLink className="brief-done-name" href={href}>
+            {receipt.subject?.label}
+          </AppLink>
+        ) : (
+          <span className="brief-done-name">
+            {receipt.subject?.label || t("worklist.handled.hiddenRecord")}
+          </span>
+        )}
+        <ol className="brief-done-changes">
+          <ChangeRow receipt={receipt} asOf={data.as_of} />
+        </ol>
+      </Card>
+    );
+  });
+  if (expanded) return rows;
+  const rest = rows.slice(2);
+  const more = changes
+    .slice(2)
+    .every(
+      (r) => r.kind === CLOSE_LOST && !r.review?.reversed && !r.undo?.reversed,
+    )
+    ? "brief.done.moreClosures"
+    : "brief.done.moreDeals";
   return (
-    <Card as="article" className="brief-done-deal brief-done-small">
-      <span className="brief-done-head">
-        <span className="brief-done-name">
-          {plural("brief.done.small", maintenance.count, {
-            count: floorFigure(
-              formatNumber(maintenance.count, locale),
-              maintenance.is_floor,
-              maintenance.count,
-            ),
+    <>
+      {rows.slice(0, 2)}
+      {rest.length > 0 && (
+        <Disclosure
+          summary={plural(more, rest.length, {
+            count: formatNumber(rest.length, locale),
           })}
-        </span>
-      </span>
-    </Card>
+        >
+          {rest}
+        </Disclosure>
+      )}
+    </>
   );
 }
 
@@ -294,18 +381,20 @@ function undoableBundles(deals: readonly HomeDoneDeal[]): HomeDoneDeal[] {
 
 /** The changed deals as previews, with one open at a time. */
 function DealChangeList({
+  initialOpen = null,
   deals,
   currency,
   asOf,
   pick,
 }: Readonly<{
+  initialOpen?: string | null;
   deals: readonly HomeDoneDeal[];
   currency: string;
   asOf: string;
   pick?: (dealId: string) => ComponentProps<typeof DealCard>["pick"];
 }>) {
   const t = useT();
-  const [openId, choose] = useState<string | null>(null);
+  const [openId, choose] = useState(initialOpen);
   return (
     <ul className="brief-done-deals" aria-label={t("brief.done.dealsLabel")}>
       {deals.map((deal) => (

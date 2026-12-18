@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -33,7 +33,7 @@ func (f *grantingFake) GrantedScopes(connector.Auth) ([]string, error) { return 
 
 func TestConnectPersistsTheProviderGrantedScopes(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	granted := []string{"offline_access", "User.Read", "Mail.Read"}
 	registry := capturemod.NewRegistry(e.DB(), capturemod.NewSink(e.DB()), fakeAuthority{}, newTestKeyvault(t, e))
 	registry.Register(&grantingFake{granted: granted})
@@ -71,7 +71,7 @@ func TestConnectPersistsTheProviderGrantedScopes(t *testing.T) {
 
 func TestAConnectorThatCannotReportItsGrantRecordsNoClaim(t *testing.T) {
 	t.Parallel()
-	e := integration.SetupSearch(t)
+	e := testworkspace.SetupTwoTeams(t)
 	registry := capturemod.NewRegistry(e.DB(), capturemod.NewSink(e.DB()), fakeAuthority{}, newTestKeyvault(t, e))
 	registry.Register(&mailFake{})
 

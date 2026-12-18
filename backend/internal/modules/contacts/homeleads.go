@@ -37,6 +37,7 @@ type HomeLead struct {
 	Company          *string
 	Status           string
 	AssessmentStatus string
+	UpcomingMeeting  *ids.UUID
 	LastActivityAt   *time.Time
 	LastCaptureAt    *time.Time
 	ActivityIDs      []ids.UUID
@@ -61,13 +62,20 @@ type HomeLead struct {
 	InboundIDs     []ids.UUID
 	LastOutboundAt *time.Time
 	// NextTaskSubject and NextTaskDueAt describe the earliest open task.
-	NextTaskSubject *string
-	NextTaskDueAt   *time.Time
-	NextTaskHasTime bool
+	NextTaskSubject   *string
+	NextTaskDueAt     *time.Time
+	NextTaskDueIntent *crmcontracts.IntentTime
+	NextTaskHasTime   bool
 	// ContactIDs are the contacts that hold this lead's address.
 	ContactIDs []ids.UUID
 	// Masked names the fields the reader's role withholds, which are blank here.
 	Masked []string
+}
+
+// RecentEnquiry uses the buyer's message date. Import time, copies and a
+// seller's own mail say nothing about whether the buyer has been in touch.
+func (l HomeLead) RecentEnquiry(now time.Time) bool {
+	return l.LastInboundAt != nil && !l.LastInboundAt.Before(now.Add(-dormantAge))
 }
 
 // HomeLeadsTx lists the leads Home shows the reader, under the reader's own
@@ -200,6 +208,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 	}
 	l.AssessmentStatus = string(assessment.status(l.CreatedAt, now))
 	l.LastInboundAt, l.LastOutboundAt = assessment.inbound, assessment.outbound
+	l.UpcomingMeeting = assessment.upcoming
 	l.LastActivityAt, l.ActivityIDs = assessment.last, assessment.activityIDs
 	l.LastCaptureAt = assessment.capture
 	l.InboundIDs = assessment.inboundIDs
@@ -212,6 +221,7 @@ func scanHomeLead(rows pgx.Rows, policy leadSLAPolicy, now time.Time, reader tex
 		return l, err
 	}
 	l.NextTaskSubject, l.NextTaskDueAt = task.NextTaskSubject, dueAt
+	l.NextTaskDueIntent = task.NextTaskDueIntent
 	l.NextTaskHasTime = task.NextTaskDueHasTime != nil && *task.NextTaskDueHasTime
 	return l, nil
 }

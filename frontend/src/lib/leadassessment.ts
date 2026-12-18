@@ -14,6 +14,7 @@ type Assessed = Pick<
 
 const intentLabels = {
   buyer: "lead.intent.buyer",
+  non_sales: "lead.intent.nonSales",
   vendor: "lead.intent.vendor",
   recruitment: "lead.intent.recruitment",
   spam: "lead.intent.spam",
@@ -43,9 +44,18 @@ export function unconfirmedReplyScore(
 
 export function nonBuyer(lead: Assessed) {
   return (
+    lead.lead_intent === "non_sales" ||
     lead.lead_intent === "vendor" ||
     lead.lead_intent === "recruitment" ||
     lead.lead_intent === "spam"
+  );
+}
+
+export function missingAssessment(lead: Assessed) {
+  return (
+    !lead.lead_intent &&
+    !lead.assessment_reason?.trim() &&
+    (!lead.assessment_status || lead.assessment_status === "review")
   );
 }
 
@@ -84,5 +94,8 @@ export function leadAssessment(lead: Assessed, t: Translator) {
 
 // A stale first-reply clock can survive a reply, a bounce or a quiet import.
 export function allowsReplyClock(lead: Assessed) {
-  return !lead.assessment_status || lead.assessment_status === "review";
+  return (
+    !nonBuyer(lead) &&
+    (!lead.assessment_status || lead.assessment_status === "review")
+  );
 }

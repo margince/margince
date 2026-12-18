@@ -3,7 +3,10 @@
 
 package draftfloor
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // vietnameseFamilyNames are the common Vietnamese family names, lower-cased,
 // each in its Vietnamese and its plain ASCII spelling. A Vietnamese name puts
@@ -40,7 +43,9 @@ func VietnameseFamilyNames() []string {
 // word when the name starts with a Vietnamese family name, else the first.
 // A name that also ends with one is written in Western order already.
 func GivenName(display string) string {
-	fields := strings.Fields(OneLine(display))
+	fields := slices.DeleteFunc(strings.Fields(OneLine(display)), func(word string) bool {
+		return strings.Contains(word, "@")
+	})
 	switch {
 	case len(fields) == 0:
 		return ""

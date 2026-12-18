@@ -27,7 +27,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -74,7 +74,7 @@ func TestTheLimiterStillHoldsAMeetingThatNamesAJudgedSender(t *testing.T) {
 
 // fileUnder plants an activity_link the way a repair pass does, so a test can
 // ask what the recompute makes of a row that has since been filed.
-func fileUnder(t *testing.T, e *integration.SearchEnv, activity ids.UUID, contact ids.UUID) {
+func fileUnder(t *testing.T, e *testworkspace.TwoTeams, activity ids.UUID, contact ids.UUID) {
 	t.Helper()
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
 		_, err := tx.Exec(context.Background(), `

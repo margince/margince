@@ -38,6 +38,9 @@ func homeStanding(f homeFacts, d deals.HomeDeal, held bool) (dealstatus.Shown, d
 func homeCited(f homeFacts) []ids.UUID {
 	var out []ids.UUID
 	for _, d := range f.deals {
+		if id, ok := f.priorities.Citation(d.ID); ok {
+			out = append(out, id)
+		}
 		if shown, _, ok := homeStanding(f, d, false); ok && shown.Source.ActivityID != (ids.UUID{}) {
 			out = append(out, shown.Source.ActivityID)
 		}
@@ -154,9 +157,36 @@ func homeRowFor(f homeFacts, d deals.HomeDeal) (crmcontracts.HomeDealRow, dealst
 		}
 		row.RecommendationId = &id
 	}
-	f.priorities.Describe(&row, f.sources[shown.Source.ActivityID].CreatedAt)
+	if f.priorities.Describe(&row, f.sources[shown.Source.ActivityID].CreatedAt) {
+		citeDealAdvice(f, &row)
+	}
 	row.UnchangedSinceBrief = new(homeUnchanged(f, row))
 	return row, shown, read
+}
+
+func citeDealAdvice(f homeFacts, row *crmcontracts.HomeDealRow) {
+	id, ok := f.priorities.Citation(ids.UUID(row.Id))
+	// A live action already has a source, recipient and thread. A model citation cannot retarget it.
+	if !ok || row.Action != nil {
+		return
+	}
+	source, visible := f.sources[id]
+	if !visible {
+		row.Source = crmcontracts.HomeDealSource{Kind: crmcontracts.HomeDealSourceKindNone}
+		return
+	}
+	if row.Source.Ref != nil && ids.UUID(row.Source.Ref.Id) == id {
+		return
+	}
+	kind := dealstatus.SourceExchange
+	switch source.Kind {
+	case string(crmcontracts.ActivityKindTask):
+		kind = dealstatus.SourceTask
+	case string(crmcontracts.ActivityKindMeeting):
+		kind = dealstatus.SourceMeeting
+	}
+	row.Source = homeSourceOf(f, dealstatus.Shown{Source: dealstatus.Source{Kind: kind, ActivityID: id}})
+	row.Source.EmailExcerpt = source.EmailExcerpt
 }
 
 func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDealRow, dealstatus.Shown, dealstatus.StoredRead) {
@@ -164,7 +194,7 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	owner := d.OwnerID != nil && *d.OwnerID == f.reader
 	row := crmcontracts.HomeDealRow{
 		Id: openapi_types.UUID(d.ID), Name: d.Name, State: crmcontracts.HomeDealRowState(shown.State),
-		StageLabel: &d.StageLabel, ReaderRole: d.ReaderRole(f.reader),
+		StageLabel: &d.StageLabel, ReaderRole: d.ReaderRole(f.reader), ExpectedCloseDate: deals.WireDate(d.ForecastClose),
 		MoreRequests: read.MoreRequests, MoreRequestsAtLeast: read.MoreRequestsAtLeast,
 		MailCoveragePartial: f.partial,
 	}
@@ -179,8 +209,13 @@ func homeRowBuilt(f homeFacts, d deals.HomeDeal, held bool) (crmcontracts.HomeDe
 	}
 	_, hidden := f.withheld[d.ID]
 	withheld := read.WithheldSource != nil && (hidden || f.withheld == nil)
+	evidence := dealstatus.HomeEvidence{Withheld: withheld, Stored: stored, Newest: f.lastExchange[d.ID], PauseEndsAt: row.PauseEndsAt}
+	ownerZone := f.zones.For(d.OwnerID)
+	if !held && d.PastForecast(f.now, ownerZone) {
+		evidence.PastForecast = d.ForecastClose
+	}
 	row.Sentence = crmcontracts.HomeDealSentence{
-		Text:   dealstatus.HomeContext(f.language, f.now, f.zones.For(d.OwnerID), shown, len(read.Readiness), dealstatus.HomeEvidence{Withheld: withheld, Stored: stored, Newest: f.lastExchange[d.ID], PauseEndsAt: row.PauseEndsAt}),
+		Text:   dealstatus.HomeContext(f.language, f.now, ownerZone, shown, len(read.Readiness), evidence),
 		MadeBy: crmcontracts.HomeDealSentenceMadeByRule, MadeAt: madeAt,
 	}
 	row.Source = homeSourceOf(f, shown)
@@ -247,6 +282,9 @@ func homeSourceOf(f homeFacts, shown dealstatus.Shown) crmcontracts.HomeDealSour
 	src.TaskTitle = outline.TaskTitle
 	if who := homeParty(f, outline.TaskAssignee); who != nil && who.Name != "" {
 		src.TaskAssignee = &who.Name
+		if ids.UUID(who.Id) != f.reader {
+			src.TaskAssigneeId = &who.Id
+		}
 	}
 	src.At = &outline.OccurredAt
 	if src.Kind == crmcontracts.HomeDealSourceKindTask {

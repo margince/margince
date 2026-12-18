@@ -1,11 +1,13 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/components/listquery.tsx frontend/src/design-system/listviewmenu.tsx frontend/src/design-system/listtoolbar.tsx frontend/src/design-system/listsearch.tsx frontend/src/components/listqueryviews.ts frontend/src/components/bulkverbs.tsx frontend/src/features/lists backend/internal/modules/collections backend/internal/modules/search/queryvocab.go backend/internal/compose/datatask_machineaddress.go frontend/src/features/contacts/contacts.tsx backend/internal/platform/auth/sharedwith.go frontend/src/features/records/recordlists.tsx frontend/src/components/addtoshortlist.tsx frontend/src/features/companies/companyrail.tsx frontend/src/features/companies/companies.list.tsx frontend/src/features/companies/companies.columns.tsx frontend/src/components/recordlist.tsx frontend/src/components/rowsignal.tsx frontend/src/features/contacts/contactrail.tsx frontend/src/features/deals/dealaside.tsx frontend/src/features/deals/deals.listtools.tsx frontend/src/features/deals/deals.rangefilters.tsx frontend/src/features/deals/deal360/dealfilterchips.ts frontend/src/features/leads/leaddetails.tsx -->
+<!-- describes: frontend/src/components/listquery.tsx frontend/src/design-system/listviewmenu.tsx frontend/src/design-system/listtoolbar.tsx frontend/src/design-system/listsearch.tsx frontend/src/components/listqueryviews.ts frontend/src/components/bulkverbs.tsx frontend/src/features/lists backend/internal/modules/collections backend/internal/modules/search/queryvocab.go backend/internal/compose/datatask_machineaddress.go frontend/src/features/contacts/contacts.tsx backend/internal/platform/auth/sharedwith.go frontend/src/features/records/recordlists.tsx frontend/src/components/addtoshortlist.tsx frontend/src/features/companies/companyrail.tsx frontend/src/features/companies/companies.list.tsx frontend/src/features/companies/companies.columns.tsx frontend/src/components/recordlist.tsx frontend/src/design-system/listgrid.marks.tsx frontend/src/components/rowsignal.tsx frontend/src/features/contacts/contactrail.tsx frontend/src/features/deals/dealaside.tsx frontend/src/features/deals/deals.listtools.tsx frontend/src/features/deals/deals.rangefilters.tsx frontend/src/features/deals/deal360/dealfilterchips.ts frontend/src/features/leads/leaddetails.tsx -->
 # Lists, filters and views
 
 The list screens in Margince are **Contacts**, **Companies**, **Leads**, **Deals** and **Projects** in the sidebar. How to create and edit a single record is in [Contacts, companies, leads, deals and projects](records.md) and [Leads, deals and projects](leads-deals-and-projects.md).
 
 ## How a list screen looks
 Every Margince list screen has the same three rows. The header row holds the view tabs (**All**, **Mine**), the count ("200 contacts") and the create button; on a phone, drag the tabs. The toolbar row holds the **Search** box and one **View** button, and the rows sit under it. On **Deals** with several pipelines, a button before the search names the pipeline you see; press it to pick another. A table ends with the pages, **Previous**, **Next** and **Rows per page**; a board has **Load more** in each **Deals** column and one below **Leads**. Click a row to open the record.
+
+A field with no value is never left blank in a list. A short line means the field is empty, and a grey bar means the value is still loading. A sign with a line through it means your role may not see the value. Hold the mouse over it to read "Hidden for your role". On **Companies**, that sign and small round pictures before a **Contacts** count mean colleagues hold contacts there that you cannot see. Press them to see who, and ask one of them for an introduction.
 
 Other actions, such as **Import vCards** on **Contacts**, wait under **⋯** before the create button, which joins them on a narrow screen. After four saved views, the rest wait under **Views** at the end of the tabs. Except on a narrow screen, **Deals** and **Leads** have a **Board** / **Table** switch before **View**. On **Leads** and **Companies**, [quick filters](#what-are-quick-filters) sit under the toolbar. **Deals** keeps its filters on the toolbar instead: **Owner**, then **Filters**, which opens a panel with every filter, its quick filters at the top. The first filter you applied shows beside them, and **Clear** takes off every filter and the search.
 
@@ -24,7 +26,6 @@ The button shows how many filters apply, such as "2 filters". It shows a dot whe
 | **Projects** | name or project key | Owner, Team, Phase | All, Delivering | table only | none |
 
 **Response** on Leads shows only while a target for the first answer is turned on, and so does the **Overdue** tab. **Industry**, **Country** and **Company size** on Leads read the company the lead is linked to. A lead counts under its own typed **Industry** in three cases. It has no linked company, that company has no industry, or you cannot open that company. They show only if you may open companies. On Deals, **Total we bill over the whole contract** needs a main currency set, and **Linked as**, **Source** and **Partner** need something to pick.
-
 ## Searching and filtering a list
 ### How do I search a list?
 To search a list in Margince, open the list in the sidebar (**Contacts**, **Companies**, **Leads**, **Deals** or **Projects**). Type in the **Search** box at the left of the toolbar.
@@ -93,7 +94,7 @@ To filter deals by company or stage in Margince, open **Deals**, press **Filters
 3. **Stalled** shows open deals with no activity for more than 60 days.
 4. **Total we bill over the whole contract** takes a lowest or a highest amount, or both, in your main currency. An open deal in another currency counts at today's rate. A won or lost deal counts at the rate of the day it closed. A deal with no value, or with no rate for its currency, is left out.
 5. **Currency** shows deals priced in one currency. **Country** shows deals whose company has its address there; a deal with no company is left out.
-A company's own **Deals and projects** tab also lists its deals.
+A company's own **Deals and projects** tab lists open deals first. Won deals follow, each with its closing day. Lost deals are not listed; the **Lost** figure links to them.
 Also called: deals for a customer, deals for an account, deals in a stage.
 
 ### How do I filter contacts by company?

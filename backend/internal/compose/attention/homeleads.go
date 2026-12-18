@@ -80,9 +80,10 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 	dormant := 0
 	decisions := leadDecisions(day.review)
 	stale := make(map[string]bool)
-	var folded, waiting []contacts.HomeLead
+	var folded []homeLeadEntry
+	var waiting []contacts.HomeLead
 	for _, lead := range leads {
-		if lead.AssessmentStatus == "dormant" {
+		if lead.AssessmentStatus == "dormant" && lead.NextTaskDueAt == nil && lead.NextTaskSubject == nil {
 			dormant++
 			continue
 		}
@@ -98,6 +99,10 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 		}
 		if assessed && lead.NextTaskDueAt == nil {
 			switch d.Action {
+			case crmcontracts.HomeDecisionActionRoutine:
+				if outsideSales(d.LeadIntent) && day.review.Coverage != crmcontracts.HomeReviewCoveragePending {
+					due = false
+				}
 			case crmcontracts.HomeDecisionActionSkip, crmcontracts.HomeDecisionActionWait:
 				if day.review.Coverage != crmcontracts.HomeReviewCoveragePending {
 					due = false
@@ -120,7 +125,7 @@ func homeLeadSection(leads []contacts.HomeLead, day homeLeadDay) crmcontracts.Ho
 			waiting = append(waiting, lead)
 			continue
 		}
-		folded = append(folded, lead)
+		folded = append(folded, homeLeadEntry{lead: lead, decision: d, preview: quietLeadPriority(lead, d, day.asOf)})
 	}
 	if len(stale) > 0 {
 		dropDecisions(day.review, "lead:", stale)
@@ -143,6 +148,7 @@ type homeLeadEntry struct {
 	lead     contacts.HomeLead
 	state    crmcontracts.HomeLeadRowState
 	decision crmcontracts.HomeDecision
+	preview  int
 }
 
 // ReviewLead keeps today's replies for context even when no action is due.
@@ -239,38 +245,103 @@ func compareTimes(a, b *time.Time) int {
 	return a.Compare(*b)
 }
 
-func homeLeadFold(folded []contacts.HomeLead) *crmcontracts.HomeLeadsFolded {
+// Only a buyer signal or outstanding work merits a place on the front page.
+// Keep the other open records available when the seller expands the list.
+func quietLeadPriority(lead contacts.HomeLead, d crmcontracts.HomeDecision, now time.Time) int {
+	switch {
+	case outsideSales(d.LeadIntent), contacts.LeadNotice(crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus)):
+		return 0
+	case lead.RecentEnquiry(now) && (lead.LastOutboundAt == nil || lead.LastInboundAt.After(*lead.LastOutboundAt)):
+		return 3
+	case lead.NextTaskDueAt != nil, lead.NextTaskSubject != nil, lead.UpcomingMeeting != nil:
+		return 2
+	case lead.RecentEnquiry(now):
+		return 1
+	}
+	return 0
+}
+
+func homeLeadFold(folded []homeLeadEntry) *crmcontracts.HomeLeadsFolded {
 	if len(folded) == 0 {
 		return nil
 	}
 	out := &crmcontracts.HomeLeadsFolded{Count: len(folded)}
-	for _, lead := range folded {
+	slices.SortStableFunc(folded, func(a, b homeLeadEntry) int {
+		if a.preview != b.preview {
+			return cmp.Compare(b.preview, a.preview)
+		}
+		if a.preview > 0 {
+			if c := compareTimes(a.lead.NextTaskDueAt, b.lead.NextTaskDueAt); c != 0 {
+				return c
+			}
+			if c := compareTimes(b.lead.LastInboundAt, a.lead.LastInboundAt); c != 0 {
+				if a.lead.LastInboundAt == nil || b.lead.LastInboundAt == nil {
+					return -c
+				}
+				return c
+			}
+		}
+		if (a.decision.Why == "") != (b.decision.Why == "") {
+			if a.decision.Why != "" {
+				return -1
+			}
+			return 1
+		}
+		return cmp.Or(b.lead.CreatedAt.Compare(a.lead.CreatedAt), cmp.Compare(a.lead.ID.String(), b.lead.ID.String()))
+	})
+	const limit = 50
+	entries := make([]crmcontracts.HomeQuietLead, 0, min(len(folded), limit))
+	for _, entry := range folded {
+		lead := entry.lead
+		if len(entries) < limit {
+			row := leadSummary(entry)
+			row.Preview = new(entry.preview > 0)
+			entries = append(entries, row)
+		}
 		if lead.NextTaskDueAt != nil && (out.NextDueAt == nil || lead.NextTaskDueAt.Before(*out.NextDueAt)) {
 			due := *lead.NextTaskDueAt
 			out.NextDueAt = &due
 		}
 	}
+	out.Entries = &entries
 	return out
+}
+
+func leadSummary(entry homeLeadEntry) crmcontracts.HomeQuietLead {
+	lead := entry.lead
+	row := crmcontracts.HomeQuietLead{Id: openapi_types.UUID(lead.ID), Name: lead.Name, Company: lead.Company, Score: lead.Score, LeadIntent: entry.decision.LeadIntent}
+	if status := crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus); status.Valid() {
+		row.AssessmentStatus = &status
+	}
+	if entry.decision.Why != "" {
+		row.AssessmentReason = &entry.decision.Why
+	}
+	return row
+}
+
+func outsideSales(intent *crmcontracts.LeadIntent) bool {
+	if intent == nil {
+		return false
+	}
+	switch *intent {
+	case crmcontracts.LeadIntentNonSales, crmcontracts.LeadIntentRecruitment, crmcontracts.LeadIntentVendor, crmcontracts.LeadIntentSpam:
+		return true
+	}
+	return false
 }
 
 func homeLeadRow(entry homeLeadEntry, rank int, day homeLeadDay) crmcontracts.HomeLeadRow {
 	lead := entry.lead
+	summary := leadSummary(entry)
 	row := crmcontracts.HomeLeadRow{
-		Id: openapi_types.UUID(lead.ID), Version: lead.Version, Name: lead.Name, Company: lead.Company,
-		State: entry.state, Rank: rank, Unassigned: lead.OwnerID == nil, Score: lead.Score,
+		Id: summary.Id, Version: lead.Version, Name: summary.Name, Company: summary.Company,
+		State: entry.state, Rank: rank, Unassigned: lead.OwnerID == nil, Score: summary.Score,
+		AssessmentStatus: summary.AssessmentStatus, AssessmentReason: summary.AssessmentReason, LeadIntent: summary.LeadIntent, SuggestDeal: entry.decision.SuggestDeal,
 		NewSinceBrief: day.brief != nil && lead.CreatedAt.After(*day.brief),
 		Channels:      crmcontracts.HomeLeadChannels{Email: lead.HasEmail, Call: lead.HasPhone},
 		Action:        crmcontracts.HomeLeadAction{Kind: homeLeadAction(lead)},
 	}
-	if status := crmcontracts.LeadAssessmentStatus(lead.AssessmentStatus); status.Valid() {
-		row.AssessmentStatus = &status
-	}
-	row.LeadIntent = entry.decision.LeadIntent
-	row.SuggestDeal = entry.decision.SuggestDeal
-	if entry.decision.Why != "" {
-		row.AssessmentReason = &entry.decision.Why
-	}
-	if entry.decision.Why != "" && lead.NextTaskDueAt == nil {
+	if outsideSales(summary.LeadIntent) || (entry.decision.Why != "" && lead.NextTaskDueAt == nil) {
 		row.Action.Kind = crmcontracts.HomeLeadActionKindOpenLead
 	}
 	if lead.Phone != "" {

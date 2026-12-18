@@ -30,7 +30,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/testworkspace"
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -39,7 +39,7 @@ import (
 )
 
 // contactsFiledUnder answers the contacts one captured activity is filed under.
-func contactsFiledUnder(t *testing.T, e *integration.SearchEnv, sourceID string) []ids.UUID {
+func contactsFiledUnder(t *testing.T, e *testworkspace.TwoTeams, sourceID string) []ids.UUID {
 	t.Helper()
 	var out []ids.UUID
 	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {

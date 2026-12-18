@@ -131,9 +131,7 @@ describe("a row's Details", () => {
       }),
     );
     expect(screen.getByText(en["worklist.ask.dedupe_candidate"])).toBeVisible();
-    expect(
-      screen.queryByRole("list", { name: en["worklist.why.reasons"] }),
-    ).toBeNull();
+    expect(screen.queryByText(en["worklist.why.now"])).toBeNull();
     expect(screen.queryByText(en["worklist.why.happened"])).toBeNull();
   });
 

@@ -12,7 +12,12 @@ import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { Popover } from "../../design-system/popover";
 import { calendarDay, isRealCalendarDay } from "../../format/calendarday";
-import { formatDateTime } from "../../format/format";
+import { dateTileParts } from "../../format/datetile";
+import {
+  formatDateTime,
+  formatDayMonthNearYear,
+  formatTimeOfDay,
+} from "../../format/format";
 import {
   browserZone,
   instantAtWallClock,
@@ -131,9 +136,31 @@ export function momentOf(local: string, zone = browserZone()): Date | null {
   }
 }
 
-/** A scheduled moment, spelled the way every line in this drawer spells one. */
+/** The composer foot's scheduled line: the full date and time, then its zone. */
 export function momentLabel(at: Date, locale: Locale, zone: string): string {
   return `${formatDateTime(at.toISOString(), locale, zone)} · ${zoneNameAndOffset(locale, at, zone)}`;
+}
+
+/** A moment as a preset spells it, "Fri 18 Dec · 08:00": the year only when it is not `now`'s. */
+export function momentShort(
+  at: Date,
+  locale: Locale,
+  zone: string,
+  now: Date,
+): string {
+  const iso = at.toISOString();
+  const { weekday } = dateTileParts(iso, locale, zone);
+  return `${weekday} ${formatDayMonthNearYear(iso, locale, zone, now)} · ${formatTimeOfDay(iso, locale, zone)}`;
+}
+
+/** The confirm line of the schedule dialog and of Reschedule: the short spelling, then its zone. */
+export function momentInZone(
+  at: Date,
+  locale: Locale,
+  zone: string,
+  now: Date,
+): string {
+  return `${momentShort(at, locale, zone, now)} · ${zoneNameAndOffset(locale, at, zone)}`;
 }
 
 export function scheduledSendLabel(

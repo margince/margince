@@ -20,16 +20,22 @@ test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
 });
 
+// The lead and each section may carry one; the first is the lead's or the
+// nearest the top.
 const opener = (page: Page) =>
-  page.getByRole("button", { name: "Open Worklist", exact: true });
+  page.getByRole("button", { name: "Open Worklist", exact: true }).first();
 
-test("the score mark is named Hot, Warm or Cool on a row and in the drawer", async ({
+/** A deal's name on the front page, the row's own way in. */
+const dealName = (page: Page) =>
+  page.locator(".daily-deal-name a, .daily-deal-name button");
+
+test("the score mark is named Hot, Warm or Cool on a card and in the drawer", async ({
   page,
 }) => {
   await mockCallHome(page, { deals: [], leads: scoredLeads });
   await page.goto("/");
-  await page.locator(".home-row").first().waitFor();
-  const leads = page.locator(".home-row");
+  await page.locator(".daily-lead-card").first().waitFor();
+  const leads = page.locator(".daily-lead-card");
   for (const [at, band] of ["Hot", "Warm", "Cool"].entries()) {
     await expect(leads.nth(at).getByRole("img", { name: band })).toBeVisible();
   }
@@ -77,9 +83,9 @@ test("the arrow keys act in the drawer and do nothing on Home behind it", async 
 }) => {
   await mockCallHome(page);
   await page.goto("/");
-  await page.locator(".home-row").first().waitFor();
+  await page.locator(".daily-deal").first().waitFor();
   const before = await page.evaluate(() => location.hash);
-  await page.locator(".home-row-title").first().focus();
+  await dealName(page).first().focus();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowUp");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -91,40 +97,12 @@ test("the arrow keys act in the drawer and do nothing on Home behind it", async 
   await expect(selected).toContainText("Kessler lenses");
 });
 
-test("the deals filters work by keyboard, say which is on, and show it without colour", async ({
+test("the drawer's fades are still under reduced motion and move without it", async ({
   page,
 }) => {
   await mockCallHome(page);
   await page.goto("/");
-  await page.locator(".home-row").first().waitFor();
-  const group = page.getByRole("group", { name: "State", exact: true });
-  const pills = group.getByRole("button");
-  await expect(pills.first()).toHaveAttribute("aria-pressed", "true");
-  const actNow = group.getByRole("button", { name: /^Act now/ });
-  await actNow.focus();
-  await page.keyboard.press("Space");
-  await expect(actNow).toHaveAttribute("aria-pressed", "true");
-  await expect(pills.first()).toHaveAttribute("aria-pressed", "false");
-  await expect(page.locator(".home-row")).toHaveCount(6);
-  const shape = (name: RegExp) =>
-    group
-      .getByRole("button", { name })
-      .evaluate(
-        (el) =>
-          `${getComputedStyle(el).boxShadow}|${getComputedStyle(el).fontWeight}`,
-      );
-  expect(await shape(/^Act now/)).not.toBe(await shape(/^Review/));
-  const bar = page.locator(".home-bar");
-  await expect(bar).toHaveAttribute("aria-hidden", "true");
-  await expect(group.getByRole("button", { name: /^Review/ })).toBeVisible();
-});
-
-test("the drawer and the bar's fades are still under reduced motion and move without it", async ({
-  page,
-}) => {
-  await mockCallHome(page);
-  await page.goto("/");
-  await page.locator(".home-row").first().waitFor();
+  await page.locator(".daily-deal").first().waitFor();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await opener(page).press("Enter");
   const drawer = page.getByRole("dialog");
@@ -141,11 +119,6 @@ test("the drawer and the bar's fades are still under reduced motion and move wit
         ),
     );
   expect(await moving()).toEqual([]);
-  const bar = await page
-    .locator(".home-bar > i")
-    .first()
-    .evaluate((el) => getComputedStyle(el).transitionDuration);
-  expect(bar).toBe("0s");
   await page.keyboard.press("Escape");
   await expect(drawer).toHaveCount(0);
   await page.emulateMedia({ reducedMotion: "no-preference" });
@@ -180,7 +153,7 @@ test("at 200% text the rows stay distinct, on Home and in the queue", async ({
 }) => {
   await mockCallHome(page, { deals: manyDeals(5) });
   await page.goto("/");
-  await page.locator(".home-row").first().waitFor();
+  await page.locator(".daily-deal").first().waitFor();
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";
   });
@@ -191,20 +164,22 @@ test("at 200% text the rows stay distinct, on Home and in the queue", async ({
         document.documentElement.clientWidth,
     ),
   ).toBeLessThanOrEqual(0);
-  expect(await clipped(page, ".home-row-title, .home-row-context")).toEqual([]);
+  expect(await clipped(page, ".daily-deal-name, .daily-deal-company")).toEqual(
+    [],
+  );
   // The part that tells two rows apart is the end of the name: it is on screen.
-  const rows = page.locator(".home-row");
+  const rows = page.locator(".daily-deal");
   const count = await rows.count();
   for (let at = 0; at < count; at++) {
     const row = rows.nth(at);
-    const title = row.locator(".home-row-title");
+    const title = row.locator(".daily-deal-name");
     await expect(title).toBeVisible();
     await expect(title).toContainText(`Werk ${at + 1}`);
     const inView = await title.evaluate((el) => {
       const range = document.createRange();
       range.selectNodeContents(el);
       const last = [...range.getClientRects()].at(-1);
-      const row = el.closest(".home-row")?.getBoundingClientRect();
+      const row = el.closest(".daily-deal")?.getBoundingClientRect();
       return Boolean(
         last &&
           row &&
@@ -227,34 +202,12 @@ test("at 200% text the rows stay distinct, on Home and in the queue", async ({
   await opener(page).press("Enter");
   const queue = page.locator(".home-q");
   await expect(queue.first()).toBeVisible();
-  expect(await clipped(page, ".home-q b, .home-q-about")).toEqual([]);
+  expect(await clipped(page, ".daily-entry-name, .daily-entry-meta")).toEqual(
+    [],
+  );
   for (let at = 0; at < 5; at++) {
     await expect(queue.nth(at)).toContainText(`Werk ${at + 1}`);
   }
-});
-
-test("on a desktop the Home rows show the number of the deal's buyer and of the lead beside the call control", async ({
-  page,
-}) => {
-  await mockCallHome(page, { leads: scoredLeads });
-  await page.goto("/");
-  const deal = page.locator(".home-row-action", {
-    has: page.getByRole("button", { name: /^Call Mira/ }),
-  });
-  await expect(deal.getByText("+49 30 1234567")).toBeVisible();
-  await expect(deal.getByText("+49 30 1234567")).toHaveCSS(
-    "user-select",
-    "text",
-  );
-  const lead = page.locator(".home-row-action", {
-    has: page.getByRole("button", { name: /Hanna Hot/ }),
-  });
-  await expect(lead.getByText("+49 30 7654321")).toBeVisible();
-  await expect(
-    page.locator(".home-row-action", {
-      has: page.getByRole("button", { name: /Willi Warm/ }),
-    }),
-  ).not.toContainText("+49");
 });
 
 test("on a desktop the panel shows the buyer's number as text beside the call control", async ({
@@ -277,7 +230,7 @@ test.describe("on a phone", () => {
   }) => {
     await mockCallHome(page);
     await page.goto("/");
-    await page.getByRole("button", { name: "Open Worklist" }).tap();
+    await opener(page).tap();
     await page.locator(".home-q").first().tap();
     const panel = page.locator(".home-focus-call");
     await expect(panel.getByRole("link", { name: /^Call Mira/ })).toBeVisible();
@@ -318,14 +271,14 @@ test("other deals show the owner on a phone and a desktop without clipping the n
     ],
   });
   await page.goto("/");
-  const group = page.getByRole("region", {
-    name: "Other deals at my companies",
+  const group = page.locator(".daily-deal-group").filter({
+    has: page.getByRole("heading", { name: /^Other deals at my companies/ }),
   });
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(group.getByText(owner, { exact: false })).toBeVisible();
     await expect(group.getByText("A colleague’s deal")).toBeVisible();
-    expect(await clipped(page, ".home-row-owner")).toEqual([]);
+    expect(await clipped(page, ".daily-deal-who")).toEqual([]);
     expect(
       await group.evaluate((el) => el.scrollWidth - el.clientWidth),
     ).toBeLessThanOrEqual(1);
@@ -392,7 +345,16 @@ test("choosing a meeting shows the record and its outcomes in the same drawer", 
     }),
   );
   await page.goto("/");
-  await opener(page).click();
+  // A routine outcome stays out of the Focus round, so it is chosen from its
+  // fold in Other work.
+  const other = page.getByRole("region", { name: "Other work" });
+  await other.getByRole("button", { name: /^Meeting outcomes/ }).click();
+  await other
+    .getByRole("button", {
+      name: `Record the outcome of ${title}`,
+      exact: true,
+    })
+    .click();
   const panel = page.locator(".home-focus");
   await expect(
     panel.getByText("Check the renewal schedule.", { exact: false }),

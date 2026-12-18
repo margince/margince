@@ -9,6 +9,7 @@ import { Callout } from "../../design-system/callout";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { Disclosure } from "../../design-system/disclosure";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
+import { FactList } from "../../design-system/factlist";
 import { Heading } from "../../design-system/heading";
 import {
   OverviewCard,
@@ -34,42 +35,80 @@ import { problemCodeOf } from "../../lib/problem";
 import { routeHash } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useCustomerPayments } from "./brief.payments.queries";
+import "./brief.payments.css";
 
 type Payments = components["schemas"]["CustomerPayments"];
 type PaymentInvoice = components["schemas"]["CustomerPaymentInvoice"];
+type AgedGroup = components["schemas"]["CustomerPaymentAgedGroup"];
+type PaymentsRead = ReturnType<typeof useCustomerPayments>;
+
+// The states whose figures a finished sync stands behind. A first sync's
+// figures are partial, and a state this client does not know proves nothing.
+const PROVEN_STATES: ReadonlySet<string> = new Set([
+  "connected",
+  "stale",
+  "error",
+]);
+const SHOWN_STATES: ReadonlySet<string> = new Set([
+  ...PROVEN_STATES,
+  "syncing",
+]);
+
+function proven(summary: Payments): boolean {
+  return PROVEN_STATES.has(summary.state) && Boolean(summary.last_synced_at);
+}
+
+// `invoice_count` covers the long overdue group too; both are read so a
+// zero is claimed only when neither counter has an invoice.
+function nothingOverdue(summary: Payments): boolean {
+  return (
+    summary.invoice_count === 0 &&
+    (summary.long_overdue?.invoice_count ?? 0) === 0
+  );
+}
 
 export function CustomerPaymentsCard({
   enabled = true,
 }: Readonly<{ enabled?: boolean }>) {
+  const payments = useCustomerPayments(enabled);
+  const { query, allowed, latest: summary } = payments;
+  if (
+    !enabled ||
+    !allowed ||
+    !summary ||
+    problemCodeOf(query.error) === "permission_denied"
+  )
+    return null;
+  if (summary.state === "no_connection") return null;
+  // A failed "Load more" keeps the pages already read, so only a failed first
+  // read or refetch takes the card and its drawer down.
+  const failed = query.isError && !query.isFetchNextPageError;
+  if (!failed && quietOnHome(summary)) return null;
+  return <PaymentsCard payments={payments} summary={summary} failed={failed} />;
+}
+
+function PaymentsCard({
+  payments: { query, pages },
+  summary,
+  failed,
+}: Readonly<{ payments: PaymentsRead; summary: Payments; failed: boolean }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const titleId = useId();
   const triggerId = useId();
   const [open, setOpen] = useState(false);
-  const {
-    query,
-    allowed,
-    latest: summary,
-    pages,
-  } = useCustomerPayments(enabled);
-  // A failed "Load more" keeps the pages already read, so only a failed first
-  // read or refetch takes the card and its drawer down.
-  const failed = query.isError && !query.isFetchNextPageError;
-  if (
-    !enabled ||
-    !allowed ||
-    query.isPending ||
-    (query.isError && !summary) ||
-    problemCodeOf(query.error) === "permission_denied"
-  )
-    return null;
-  if (!failed && summary && quietOnHome(summary)) return null;
+  const listed = !failed && summary.invoice_count > 0;
+  // Only a current sync proves money overdue now; an older answer keeps the
+  // plain card under its own notice.
+  const warning = listed && summary.state === "connected" && proven(summary);
   return (
     <OverviewCard
+      className={warning ? "brief-payments-warning" : undefined}
+      tone={warning ? "warning" : undefined}
       title={t("payments.title")}
       action={
-        !failed && (summary?.invoice_count ?? 0) > 0 ? (
+        listed ? (
           <Button id={triggerId} variant="link" onClick={() => setOpen(true)}>
             {t("payments.viewInvoices")}
           </Button>
@@ -86,14 +125,12 @@ export function CustomerPaymentsCard({
         }}
         pendingLabel={t("finance.loading")}
       >
-        {summary && (
-          <PaymentOverview
-            summary={summary}
-            onRefresh={() => void query.refetch()}
-          />
-        )}
+        <PaymentOverview
+          summary={summary}
+          onRefresh={() => void query.refetch()}
+        />
       </QueryStates>
-      {open && !failed && (
+      {open && listed && (
         <Modal
           intent="drawer-reading"
           labelledBy={titleId}
@@ -107,25 +144,23 @@ export function CustomerPaymentsCard({
             </Heading>
           </DrawerHead>
           <DrawerBody>
-            <PaymentInvoices
-              rows={pages
-                .flatMap((page) => page.data)
-                .filter((invoice) => invoice.long_overdue !== true)}
+            <InvoiceGroups
+              rows={pages.flatMap((page) => page.data)}
+              aged={summary.long_overdue}
             />
-            {(summary?.long_overdue?.invoice_count ?? 0) > 0 && (
-              <Disclosure summary={<LongOverdueSummary summary={summary} />}>
-                <PaymentInvoices
-                  rows={pages
-                    .flatMap((page) => page.data)
-                    .filter((invoice) => invoice.long_overdue === true)}
-                />
-              </Disclosure>
-            )}
             <WriteRefused
               titleKey="payments.moreFailed"
               error={query.isFetchNextPageError ? query.error : null}
             />
-            <LoadMoreButton query={query} />
+            {/* A press during a restart from the first page would cancel it
+                and append the next page to the one kept on screen. */}
+            <LoadMoreButton
+              query={{
+                hasNextPage: query.hasNextPage,
+                isFetchingNextPage: query.isFetching,
+                fetchNextPage: query.fetchNextPage,
+              }}
+            />
           </DrawerBody>
         </Modal>
       )}
@@ -133,13 +168,39 @@ export function CustomerPaymentsCard({
   );
 }
 
+// The server marks each invoice's age group; the client never draws its own
+// line, so an invoice sits in one group. Pages run oldest first, so
+// the recent list can be empty until "Load more" reaches it.
+function InvoiceGroups({
+  rows,
+  aged,
+}: Readonly<{ rows: PaymentInvoice[]; aged: AgedGroup | undefined }>) {
+  const recent = rows.filter((invoice) => invoice.long_overdue !== true);
+  return (
+    <>
+      {recent.length > 0 && <PaymentInvoices rows={recent} />}
+      {aged && aged.invoice_count > 0 && (
+        <Disclosure
+          summary={
+            <LongOverdueSummary group={aged} countKey="payments.longOverdue" />
+          }
+        >
+          <PaymentInvoices
+            rows={rows.filter((invoice) => invoice.long_overdue === true)}
+          />
+        </Disclosure>
+      )}
+    </>
+  );
+}
+
 function syncedLine(
-  summary: Payments | undefined,
+  summary: Payments,
   t: ReturnType<typeof useT>,
   locale: ReturnType<typeof useLocale>["locale"],
   zone: string,
 ): string | undefined {
-  if (!summary?.last_synced_at) return undefined;
+  if (!summary.last_synced_at) return undefined;
   return financeProvenance(
     t,
     summary.provider_name,
@@ -147,16 +208,12 @@ function syncedLine(
   );
 }
 
-// Home says nothing of a ledger it cannot link, nor of one settled with
-// nothing overdue. A running or failing sync keeps the card: its zero may be false.
+// Home says nothing of a ledger it cannot link, of a state it cannot read, nor
+// of one a current sync proves settled. A stale or failing zero keeps the card.
 function quietOnHome(summary: Payments): boolean {
-  if (summary.state === "no_connection" || summary.linked_companies === 0)
+  if (!SHOWN_STATES.has(summary.state) || summary.linked_companies === 0)
     return true;
-  return (
-    summary.state === "connected" &&
-    summary.invoice_count === 0 &&
-    (summary.long_overdue?.invoice_count ?? 0) === 0
-  );
+  return summary.state === "connected" && nothingOverdue(summary);
 }
 
 function PaymentOverview({
@@ -169,74 +226,58 @@ function PaymentOverview({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
+  if (!proven(summary))
+    return <PaymentState summary={summary} onRefresh={onRefresh} />;
   return (
     <>
       <PaymentState summary={summary} onRefresh={onRefresh} />
-      {summary.state !== "syncing" &&
-        summary.last_synced_at &&
-        summary.invoice_count === 0 && (
-          <OverviewText>{t("payments.none")}</OverviewText>
-        )}
-      {summary.state !== "syncing" &&
-        summary.last_synced_at &&
-        summary.invoice_count > 0 && (
-          <div className="brief-payments-totals">
-            {summary.totals.map((total) => (
-              <p className="brief-payments-total" key={total.currency}>
-                {t("payments.overdueAmount", {
-                  amount: formatMoney(
-                    total.amount_minor,
-                    total.currency,
-                    locale,
-                  ),
-                })}
-              </p>
-            ))}
-            <p className="t-caption">
-              {plural("payments.invoices", summary.invoice_count, {
-                count: formatNumber(summary.invoice_count, locale),
-              })}
-              {" · "}
-              {plural("payments.customers", summary.company_count, {
-                count: formatNumber(summary.company_count, locale),
-              })}
-            </p>
-          </div>
-        )}
-      {summary.customers.length > 0 && (
-        <OverviewList>
-          {summary.customers.map((customer) => (
-            <OverviewRow
-              key={`${customer.company_id}:${customer.currency}`}
-              title={
-                <AppLink
-                  href={routeHash(
-                    companyTabRoute(customer.company_id, "finance"),
-                  )}
-                >
-                  {customer.company_name}
-                </AppLink>
-              }
-              sub={plural("payments.oldest", customer.oldest_days, {
-                days: formatNumber(customer.oldest_days, locale),
-              })}
-              right={formatMoney(
-                customer.amount_minor,
-                customer.currency,
-                locale,
-              )}
-              figure
-            />
-          ))}
-        </OverviewList>
+      {nothingOverdue(summary) ? (
+        <OverviewText>{t("payments.none")}</OverviewText>
+      ) : (
+        <PaymentTotals summary={summary} />
       )}
-      {(summary.long_overdue?.invoice_count ?? 0) > 0 && (
-        <Disclosure summary={<LongOverdueSummary summary={summary} />}>
-          {summary.long_overdue?.totals.map((total) => (
-            <p key={total.currency} className="t-num">
-              {formatMoney(total.amount_minor, total.currency, locale)}
-            </p>
-          ))}
+      {summary.customers.length > 0 && (
+        <Disclosure
+          summary={plural("payments.customers", summary.company_count, {
+            count: formatNumber(summary.company_count, locale),
+          })}
+        >
+          <OverviewList>
+            {summary.customers.map((customer) => (
+              <OverviewRow
+                key={`${customer.company_id}:${customer.currency}`}
+                title={
+                  <AppLink
+                    href={routeHash(
+                      companyTabRoute(customer.company_id, "finance"),
+                    )}
+                  >
+                    {customer.company_name}
+                  </AppLink>
+                }
+                sub={plural("payments.oldest", customer.oldest_days, {
+                  days: formatNumber(customer.oldest_days, locale),
+                })}
+                right={formatMoney(
+                  customer.amount_minor,
+                  customer.currency,
+                  locale,
+                )}
+                figure
+              />
+            ))}
+          </OverviewList>
+        </Disclosure>
+      )}
+      {summary.long_overdue && summary.long_overdue.invoice_count > 0 && (
+        <Disclosure
+          summary={
+            <LongOverdueSummary
+              group={summary.long_overdue}
+              countKey="payments.longOverdueOfThese"
+            />
+          }
+        >
           <p>
             {summary.provider_name
               ? t("payments.checkWriteOff", {
@@ -247,6 +288,36 @@ function PaymentOverview({
         </Disclosure>
       )}
     </>
+  );
+}
+
+// One labelled row per currency: amounts in different currencies are never
+// added, and the counts beneath are context for every row at once.
+function PaymentTotals({ summary }: Readonly<{ summary: Payments }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  return (
+    <div className="brief-payments-sums">
+      <p className="t-caption">
+        {plural("payments.invoices", summary.invoice_count, {
+          count: formatNumber(summary.invoice_count, locale),
+        })}
+        {" · "}
+        {plural("payments.customers", summary.company_count, {
+          count: formatNumber(summary.company_count, locale),
+        })}
+      </p>
+      <FactList
+        numeric
+        className="brief-payments-currencies"
+        facts={summary.totals.map((total) => ({
+          key: total.currency,
+          term: t("payments.overdueIn", { currency: total.currency }),
+          value: formatMoney(total.amount_minor, total.currency, locale),
+        }))}
+      />
+    </div>
   );
 }
 
@@ -333,22 +404,23 @@ function PaymentInvoices({ rows }: Readonly<{ rows: PaymentInvoice[] }>) {
   );
 }
 
-function LongOverdueSummary({ summary }: Readonly<{ summary?: Payments }>) {
+// The card shows a share of the total. The drawer lists these invoices beside recent ones.
+
+function LongOverdueSummary({
+  group,
+  countKey,
+}: Readonly<{
+  group: AgedGroup;
+  countKey: "payments.longOverdue" | "payments.longOverdueOfThese";
+}>) {
   const plural = usePlural();
   const { locale } = useLocale();
   return (
     <>
-      {plural(
-        "payments.longOverdue",
-        summary?.long_overdue?.invoice_count ?? 0,
-        {
-          count: formatNumber(
-            summary?.long_overdue?.invoice_count ?? 0,
-            locale,
-          ),
-        },
-      )}
-      {summary?.long_overdue?.totals.map((total) => (
+      {plural(countKey, group.invoice_count, {
+        count: formatNumber(group.invoice_count, locale),
+      })}
+      {group.totals.map((total) => (
         <span className="t-num" key={total.currency}>
           {" "}
           · {formatMoney(total.amount_minor, total.currency, locale)}

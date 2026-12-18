@@ -570,3 +570,32 @@ describe("RecordTabs marks a press for the page's scroll memory", () => {
     expect(keepPlaceOnNextMove).not.toHaveBeenCalled();
   });
 });
+
+// A page that names its sections under a centred title centres the strip.
+// Every other caller asks for nothing and keeps the strip at the column edge.
+describe("RecordTabs stands where its page asks", () => {
+  it("leaves the strip at the column edge unless asked", () => {
+    const { container } = strip();
+    expect(container.querySelector(".recordtabs")).not.toHaveAttribute(
+      "data-align",
+    );
+  });
+
+  it("marks a centred strip so its row centres it", () => {
+    const { container } = render(
+      <LocaleProvider initial="en">
+        <RecordTabs
+          options={["overview", "contacts"]}
+          value="overview"
+          onChange={() => undefined}
+          labels={LABELS}
+          align="center"
+        />
+      </LocaleProvider>,
+    );
+    expect(container.querySelector(".recordtabs")).toHaveAttribute(
+      "data-align",
+      "center",
+    );
+  });
+});

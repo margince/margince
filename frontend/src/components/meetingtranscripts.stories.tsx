@@ -33,14 +33,14 @@ const meeting: components["schemas"]["Activity"] = {
   created_at: "2026-11-26T08:00:00Z",
   updated_at: "2026-11-26T08:00:00Z",
 };
-function routes(writable: boolean) {
+function routes(writable: boolean, status: typeof meeting.meeting_status) {
   installFetchStub({
     "GET /me": () =>
       jsonResponse(
         meFixture({ allow: { activity: ["read", "create", "update"] } }),
       ),
     [`GET /activities/${meeting.id}`]: () =>
-      jsonResponse({ ...meeting, writable }),
+      jsonResponse({ ...meeting, meeting_status: status, writable }),
     "GET /activities": () => jsonResponse(emptyPage),
   });
 }
@@ -52,7 +52,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const HeldCalendarMeeting: Story = {
   render: () => {
-    routes(true);
+    routes(true, "held");
     return (
       <StoryProviders>
         <RecordMeetingOutcome activity={meeting} invalidateKeys={[]} />
@@ -73,7 +73,7 @@ export const HeldCalendarMeeting: Story = {
 };
 export const ReadOnlyMeeting: Story = {
   render: () => {
-    routes(false);
+    routes(false, "held");
     return (
       <StoryProviders>
         <RecordMeetingOutcome
@@ -94,5 +94,34 @@ export const ReadOnlyMeeting: Story = {
       en["meeting.readOnly"],
     );
     await waitFor(() => expect(notice).toBeVisible());
+  },
+};
+
+export const NoOutcomeYet: Story = {
+  render: () => {
+    routes(true, undefined);
+    return (
+      <StoryProviders>
+        <RecordMeetingOutcome
+          activity={{ ...meeting, meeting_status: undefined }}
+          invalidateKeys={[]}
+        />
+      </StoryProviders>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    // state: the transcript dialog opens only on a press of the transcripts verb
+    await userEvent.click(
+      within(canvasElement).getByRole("button", {
+        name: en["meeting.transcripts"],
+      }),
+    );
+    const dialog = within(document.body).getByRole("dialog");
+    await within(dialog).findByText(meeting.meeting_notes ?? "");
+    await expect(
+      within(dialog).queryByText(en["history.field.meeting_status"], {
+        exact: false,
+      }),
+    ).toBeNull();
   },
 };

@@ -94,11 +94,15 @@ const NEXT_CUT = "home_next";
 
 /**
  * The two cuts as filters of the board's own, listed in the Filters drawer
- * under Activity beside the query's filters.
+ * under Activity beside the query's filters. They narrow only the board.
  */
-export function useHomeCutFilters(t: Translator): OwnFilters {
+export function useHomeCutFilters(
+  t: Translator,
+  onBoard: boolean,
+): OwnFilters | undefined {
   const { narrow, setState, setNext } = useHomeNarrow();
   const group = t("deals.filterGroupActivity");
+  if (!onBoard) return undefined;
   return {
     chips: [
       {

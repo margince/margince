@@ -185,7 +185,7 @@ func demotionsOf(waiting WaitingCustomer, days int) waitingDemotions {
 		unproven:      !waiting.Engaged && !waiting.HasOpenDeal && !waiting.ConfirmedRequest,
 		elsewhere:     waiting.AddressedElsewhere,
 		informational: waiting.AsksNothing,
-		booked:        waiting.MeetingBookedAt != nil && !asksForAnswer(waiting),
+		booked:        waiting.MeetingBookedAt != nil,
 	}
 }
 
@@ -206,13 +206,6 @@ func answeredOnTheCalendar(mail *crmcontracts.EmailSummary) bool {
 		return true
 	}
 	return mail.CalendarChange != nil && mail.CalendarChange.Kind != crmcontracts.EmailCalendarChangeKindProposed
-}
-
-// asksForAnswer is an invitation the reader has not answered. The meeting it
-// books is the one it asks about, so that booking schedules nothing yet.
-func asksForAnswer(waiting WaitingCustomer) bool {
-	return waiting.EmailSummary != nil && waiting.EmailSummary.CalendarInvitation != nil &&
-		waiting.EmailSummary.CalendarInvitation.Response == crmcontracts.EmailCalendarInvitationResponseNeedsAction
 }
 
 // waitingLevel is the band one wait claims once every demotion has spoken.

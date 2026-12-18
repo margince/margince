@@ -150,10 +150,12 @@ func invitationLinks(in crmcontracts.MeetingInvitationRequest, intent invitation
 // stampInvitationAttendees records who is in the room: the host as organizer,
 // and every invited address as attendee under the name its record gives it.
 // The organizer carries the host's sign-in address, which the meeting-notes read
-// checks against the own domains. A contact or colleague is written by id. A
-// lead or a host-named address is written by the bare address, as capture
-// records a party who is no contact here yet. A contact the host cannot see
-// resolved as host-named, so its id never lands on this row.
+// checks against the own domains. A contact is written by id. A colleague is
+// written by id and address, so the colleague's own calendar sync joins the
+// booking through the address it has proven. A lead or a host-named address is
+// written by the bare address, as capture records a party who is no contact
+// here yet. A contact the host cannot see resolved as host-named, so its id
+// never lands on this row.
 func stampInvitationAttendees(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, host ids.UserID, roster []connector.CalendarAttendee) error {
 	hostID := host.UUID
 	var hostAddress string
@@ -170,7 +172,7 @@ func stampInvitationAttendees(ctx context.Context, tx pgx.Tx, activityID ids.Act
 		case connector.AttendeeContact:
 			err = insertParticipantRow(ctx, tx, activityID, "attendee", nil, &id, "", &name)
 		case connector.AttendeeColleague:
-			err = insertParticipantRow(ctx, tx, activityID, "attendee", &id, nil, "", &name)
+			err = insertParticipantRow(ctx, tx, activityID, "attendee", &id, nil, attendee.Address, &name)
 		default:
 			// An address row is read without the lead's scope, so it carries
 			// no name even when the roster has one.

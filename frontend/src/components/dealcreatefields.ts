@@ -104,7 +104,10 @@ export function useDealCreateFields(
       label: "create.stage",
       type: "select",
       required: true,
-      initial: opts.initialStage,
+      // A stage the board named but this form does not offer falls back to the first.
+      initial: stages.some((stage) => stage.id === opts.initialStage)
+        ? opts.initialStage
+        : undefined,
       options: stages.map((stage) => ({ value: stage.id, label: stage.name })),
       segments: {
         icons: Object.fromEntries(

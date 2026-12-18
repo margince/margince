@@ -41,6 +41,18 @@ export const OverTheMax: Story = {
   },
 };
 
+// A remainder past 99 draws "99+", so the stack keeps the width "+99" takes;
+// a screen reader still hears the whole count.
+export const PastNinetyNine: Story = {
+  args: {
+    contacts: Array.from({ length: 1234 }, (_, index) => ({
+      name: `Member ${index + 1}`,
+      identity: `member-${index + 1}`,
+    })),
+    max: 3,
+  },
+};
+
 // The ring costs the chip no size, so a folded face sits on the line a lone
 // one does.
 export const BesideALoneAvatar: StoryObj = {

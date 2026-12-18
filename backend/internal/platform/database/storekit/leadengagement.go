@@ -24,7 +24,7 @@ func CurrentLeadEngagementClause(source string, asOf time.Time, arg func(any) in
 // that an inbound reply is still unanswered, left to the caller.
 func leadEngagementSQL(source, instant string, asOf time.Time, arg func(any) int, unanswered string) string {
 	return `EXISTS (SELECT 1 FROM activity lead_source WHERE lead_source.id = ` + source + `
- AND lead_source.restricted_at IS NULL AND ` + SourceWithinHorizonSQL("lead_source", asOf, arg) + `
+ AND lead_source.restricted_at IS NULL AND NOT ` + relstrength.GuestInvitationSQL("lead_source") + ` AND ` + SourceWithinHorizonSQL("lead_source", asOf, arg) + `
  AND ((` + relstrength.InboundReplySQL("lead_source") + `
  AND ` + occurredday.BegunSQL("lead_source", instant) + unanswered + `)
  OR (lead_source.kind = 'meeting' AND ` + relstrength.MeetingNotCalledOffSQL("lead_source") + `)))`
@@ -45,6 +45,8 @@ func humanSetDueSQL(alias string) string {
  AND ` + AuditNotFromAnImport("dated") + `)`
 }
 
+// LeadNoticeTaskSQL holds for a task raised by an invitation, automatic reply or bounce.
+// Such a task asks for no reply, so the lead task repair may retire it.
 func LeadNoticeTaskSQL(alias string) string {
 	return leadTaskSourceSQL(alias, " AND ")
 }
@@ -57,7 +59,7 @@ func LeadTaskCanReplaceSQL(alias string) string {
 
 func leadTaskSourceSQL(alias, condition string) string {
 	return "EXISTS (SELECT 1 FROM activity notice WHERE notice.restricted_at IS NULL AND notice.id=" + provenance.TaskSourceActivitySQL(alias) +
-		condition + "(" + relstrength.AutomaticReplySQL("notice") + " OR " + relstrength.DeliveryFailureSQL("notice") + "))"
+		condition + "(" + relstrength.GuestInvitationSQL("notice") + " OR " + relstrength.AutomaticReplySQL("notice") + " OR " + relstrength.DeliveryFailureSQL("notice") + "))"
 }
 
 // Later advice replaces an automatic cue even if its original source becomes current again.

@@ -26,7 +26,7 @@ func TestCapturedHandSentMailStopsOnlyOneMatchingWaitingDelivery(t *testing.T) {
 			t.Parallel()
 			env := newCaptureEnv(t)
 			e := env.e
-			ctx := principal.WithActor(readerCtx(e, e.Rep1), principal.Principal{
+			ctx := principal.WithActor(readerCtx(e.Rep1), principal.Principal{
 				Type: principal.PrincipalHuman, ID: "human:" + e.Rep1.String(), UserID: e.Rep1, SeatType: principal.SeatFull,
 				Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{"activity": {Create: true, Read: true, Update: true}}, RowScope: principal.RowScopeAll},
 			})

@@ -119,8 +119,6 @@ function winChanceSentences(
   let learned: string | false = false;
   if (!chance.self_correcting) {
     learned = t("deal.winChance.learningOff");
-  } else if (chance.evidence_n === 0) {
-    learned = t("deal.winChance.noEvidence");
   } else if (chance.evidence_n && chance.won_share != null) {
     learned = translatePlural(
       locale,
@@ -132,13 +130,19 @@ function winChanceSentences(
       },
     );
   }
+  const effect = effectSentence(chance, deal.win_probability, t, locale);
   return [
-    t("deal.winChance.typed", { stage, percent: percent(chance.typed) }),
+    t("deal.winProbability.reason.stageGives", {
+      stage,
+      percent: percent(chance.typed),
+    }),
     learned,
     chance.in_use !== chance.typed &&
       t("deal.winChance.blended", { percent: percent(chance.in_use) }),
-    effectSentence(chance, deal.win_probability, t, locale),
-    t("deal.winChance.result", { percent: percent(deal.win_probability) }),
+    effect,
+    (!effect || chance.effect_learned === true) &&
+      deal.win_probability !== chance.in_use &&
+      t("deal.winChance.result", { percent: percent(deal.win_probability) }),
   ];
 }
 
@@ -164,7 +168,10 @@ function effectSentence(
     days: formatAnalyticsNumber(chance.effect_days ?? 0, locale),
   });
   if (!chance.effect_learned) {
-    return t("deal.winChance.effect.halved", { signal });
+    return t("deal.winChance.effect.reduced", {
+      signal,
+      percent: formatPercent(result / 100, locale),
+    });
   }
   const count = chance.effect_sample;
   if (!count) return false;

@@ -39,7 +39,6 @@
   .co-ask-answer,
   .co-facts-add,
   .co-strip-withheld,
-  .meetingrows-lead,
   .roomtab-band,
   .board-doc,
   .board-doc-stage,
@@ -87,7 +86,8 @@
   .palette-tile,
   .palette-foot,
   .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-  .vcard-import-card-plate
+  .vcard-import-card-plate,
+  .daily
 ) {
   --ground: var(--ladder1Solid);
   --groundEdge: var(--ladder1Edge);
@@ -132,7 +132,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -180,7 +179,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   )
   :where(
     .panel-plate,
@@ -210,7 +210,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -258,7 +257,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   ) {
   --ground: var(--ladder2);
   --groundEdge: var(--ladder2Edge);
@@ -303,7 +303,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -351,7 +350,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   )
   :where(
     .panel-plate,
@@ -381,7 +381,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -429,7 +428,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   )
   :where(
     .panel-plate,
@@ -459,7 +459,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -507,7 +506,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   ) {
   --ground: var(--ladder3);
   --groundEdge: var(--ladder3Edge);
@@ -552,7 +552,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -600,7 +599,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   )
   :where(
     .panel-plate,
@@ -630,7 +630,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -678,7 +677,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   )
   :where(
     .panel-plate,
@@ -708,7 +708,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -756,7 +755,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   )
   :where(
     .panel-plate,
@@ -786,7 +786,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -834,7 +833,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   ) {
   --ground: var(--ladder4);
   --groundEdge: var(--ladder4Edge);
@@ -938,7 +938,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -986,7 +985,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   ) {
   --ground: var(--ladder2);
   --groundEdge: var(--ladder2Edge);
@@ -1053,7 +1053,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -1101,7 +1100,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   )
   :where(
     .panel-plate,
@@ -1131,7 +1131,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -1179,7 +1178,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   ) {
   --ground: var(--ladder3);
   --groundEdge: var(--ladder3Edge);
@@ -1246,7 +1246,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -1294,7 +1293,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   )
   :where(
     .panel-plate,
@@ -1324,7 +1324,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -1372,7 +1371,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   )
   :where(
     .panel-plate,
@@ -1402,7 +1402,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -1450,7 +1449,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   ) {
   --ground: var(--ladder4);
   --groundEdge: var(--ladder4Edge);
@@ -1509,10 +1509,11 @@
     .arphead,
     .avatar[data-shape="hexagon"],
     .avatar[data-shape="plus"],
-    .brief-triage-frame,
     .core-glass,
     .core-glow,
     .core-rim,
+    .daily-cal-day[data-past] .daily-cal-axis,
+    .daily-cal-day[data-today] .daily-cal-axis,
     .focus-card[data-reveal]:not([data-light="neutral"])
       > .focus-card-pane:not(.focus-card-ghost),
     .meterbar span,
@@ -1563,7 +1564,6 @@
     .co-ask-answer,
     .co-facts-add,
     .co-strip-withheld,
-    .meetingrows-lead,
     .roomtab-band,
     .board-doc,
     .board-doc-stage,
@@ -1611,7 +1611,8 @@
     .palette-tile,
     .palette-foot,
     .panel:not(:is(.analytics-sheet, .analytics-tray-surface) .panel),
-    .vcard-import-card-plate
+    .vcard-import-card-plate,
+    .daily
   ) {
   background-color: var(--ground);
 }

@@ -15,6 +15,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -41,6 +42,11 @@ type HomeDeal struct {
 	// BaseMinor is the amount in the base currency, nil when masked, unpriced
 	// or without an amount.
 	BaseMinor *int64
+}
+
+// PastForecast excludes masked and provisional dates at the source.
+func (d HomeDeal) PastForecast(now time.Time, ownerZone *time.Location) bool {
+	return d.ForecastClose != nil && ownerZone != nil && CloseDateIsPast(*d.ForecastClose, elapsed.CalendarDay(now, ownerZone))
 }
 
 // ReaderRole keeps the assessment and the deal row on the same ownership rules.
@@ -201,7 +207,7 @@ func homeDealColumns(ctx context.Context, tx pgx.Tx, base string, arg func(any) 
 	if err != nil {
 		return "", err
 	}
-	detail, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, "description", "d", "left(d.description,180)", arg)
+	detail, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, "description", "d", "left(d.description,600)", arg)
 	if err != nil {
 		return "", err
 	}

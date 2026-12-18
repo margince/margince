@@ -20,11 +20,9 @@ import { navigate } from "../../lib/router";
 import { useReadsOnly } from "../../lib/setasidewords";
 import { tasksPeek } from "../../lib/standingpeeks";
 import { useViewerZone } from "../../lib/viewerzone";
-import { dealRoleLabel } from "../records/record360";
 import { DealApprovals } from "./deal360/dealapprovals";
 import { DealBrief } from "./deal360/dealbrief";
 import { DealCommitmentsCard } from "./deal360/dealcommitments";
-import { DealCommitteeCard } from "./deal360/dealcommitteecard";
 import { DealFactsCard } from "./deal360/dealfactscard";
 import { DealFocusCard } from "./deal360/dealfocus";
 import { useDealLines } from "./deal360/deallinestotal";
@@ -35,8 +33,8 @@ import { DealProductsCard } from "./deal360/dealproducts";
 import { DealRoomCard } from "./deal360/dealroomcard";
 import type { DealStandingInputs } from "./deal360/dealstanding";
 import { DealEditContext } from "./dealedit";
-import { StartDeliveryPrompt } from "./dealproject";
 import type { Deal, Offer } from "./deals";
+import { StartDeliveryPrompt } from "./dealstartdelivery";
 import { DealStatusCardPanel, unreadHead } from "./dealstatus";
 import "./deal360/deal360.css";
 
@@ -235,7 +233,7 @@ export function DealOverviewPane({
   // Opens a cited message in the page's own email drawer; see `Citations`.
   onOpenEmail?: (activityId: string) => void;
   // Switches the page to another of the deal's tabs.
-  onOpenTab: (tab: "room" | "history") => void;
+  onOpenTab: (tab: "room" | "history" | "contacts") => void;
   // Whether the thread read holds every row. A count of tasks off a page
   // with more behind it would be a floor the bar cannot mark. So it is left
   // out until then.
@@ -251,7 +249,7 @@ export function DealOverviewPane({
   const plural = usePlural();
   const zone = useViewerZone();
   const companyZone = useCompanyZone();
-  const { deal, offers, coverage, activities, card } = inputs;
+  const { deal, offers, activities, card } = inputs;
   // A reader the server would refuse every change to is offered none of them.
   const canWrite = useCanWriteRecord("deal", deal);
   const viewOnly = useReadsOnly("deal", deal);
@@ -320,6 +318,7 @@ export function DealOverviewPane({
               statement={readOnly ? readOnlyReason : undefined}
               onOpenEmail={onOpenEmail}
               onOpenHistory={() => onOpenTab("history")}
+              onOpenContacts={() => onOpenTab("contacts")}
             />
           )}
         />
@@ -350,18 +349,6 @@ export function DealOverviewPane({
           />
           {!deal.archived_at && (
             <DealCommitmentsCard dealId={deal.id} onOpenEmail={onOpenEmail} />
-          )}
-          {!deal.archived_at && (
-            <DealCommitteeCard
-              dealId={deal.id}
-              ownerId={deal.owner_id}
-              coverage={coverage.coverage}
-              withheld={coverage.withheld}
-              pending={coverage.pending}
-              refusedReasonId={refusedReasonId}
-              canWrite={canWrite}
-              roleLabel={(role) => dealRoleLabel(role, t)}
-            />
           )}
           <DealLinksCard deal={deal} />
         </div>

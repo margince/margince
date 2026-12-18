@@ -4,6 +4,8 @@
 package sellerday
 
 import (
+	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
@@ -68,9 +71,9 @@ func TestDealReviewDoesNotMistakeAColleagueForABuyerReply(t *testing.T) {
 		Kind: crmcontracts.ActivityKindEmail, Direction: &direction,
 		Voice: &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{Kind: crmcontracts.ActivityAuthorKindColleague, DisplayName: &name}},
 	}
-	fact := reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil)
-	if !strings.Contains(fact.Summary, "outbound by Sam (colleague, seller=false)") || strings.Contains(fact.Summary, "inbound") {
-		t.Fatalf("internal reply attributed to a customer: %q", fact.Summary)
+	fact := factText(reviewDeal(deals.HomeDeal{}, ids.NewV7(), time.Time{}, []crmcontracts.Activity{mail}, nil, nil, time.UTC, time.UTC))
+	if !strings.Contains(fact, "SENT") || !strings.Contains(fact, "by Sam (colleague)") || strings.Contains(fact, entryReceived) {
+		t.Fatalf("internal reply attributed to a customer: %q", fact)
 	}
 }
 
@@ -94,31 +97,75 @@ func TestFoldedLeadsDoNotCrowdOutTodaysReview(t *testing.T) {
 		contacts.HomeLead{ID: ids.NewV7(), Name: "waiting", OwnerID: &reader, LastInboundAt: &received, LastOutboundAt: &sent},
 		contacts.HomeLead{ID: ids.NewV7(), Name: "follow-up", OwnerID: &reader, NextTaskDueAt: &tomorrow, LastInboundAt: &sent, LastOutboundAt: &received})
 	in := homereview.Input{Subjects: &model.Subjects{}}
-	includeLeads(&in, leads, reader, now)
+	includeLeads(&in, leads, reader, now, time.UTC)
 	if len(in.Facts) != 4 || len(in.Subjects.Leads) != 4 || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
 		t.Fatalf("review has %d facts and %d contacts", len(in.Facts), len(in.Subjects.Contacts))
 	}
-	if strings.Contains(in.Facts[0].Summary, "linked task") || in.Facts[1].Due != "2026-01-05" || !strings.Contains(in.Facts[1].Summary, "due 2026-01-05") {
-		t.Fatal(in.Facts[1].Summary)
+	// The enquiry owed a reply leads, then the newest exchange; the lead with no messages is last.
+	named := map[string]homereview.Fact{}
+	order := make([]string, 0, len(in.Facts))
+	for _, f := range in.Facts {
+		for _, l := range leads[len(leads)-4:] {
+			if f.Record == l.ID.String() {
+				named[l.Name] = f
+				order = append(order, l.Name)
+			}
+		}
 	}
-	if !strings.Contains(in.Facts[2].Summary, "no action due") || in.Facts[3].Due != "" {
-		t.Fatalf("unexpected waiting or follow-up advice: %+v", in.Facts[2:])
+	if strings.Join(order, ",") != "inquiry,waiting,follow-up,due" {
+		t.Fatalf("lead order %v", order)
+	}
+	if strings.Contains(named["inquiry"].Summary, "linked task") || named["due"].Due != "2026-01-05" || !strings.Contains(named["due"].Summary, "due 2026-01-05") {
+		t.Fatal(named["due"].Summary)
+	}
+	if !strings.Contains(named["waiting"].Summary, "no action due") || named["follow-up"].Due != "" {
+		t.Fatalf("unexpected waiting or follow-up advice: %+v", in.Facts[1:])
+	}
+	for name, f := range named {
+		if f.Obligation != (name == "inquiry" || name == "follow-up") {
+			t.Fatalf("%s obligation = %t", name, f.Obligation)
+		}
 	}
 	for i, f := range in.Facts {
-		if f.Obligation != (i == 0 || i == 3) {
-			t.Fatalf("%s obligation = %t", leads[len(leads)-4+i].Name, f.Obligation)
-		}
-		want := leads[len(leads)-4+i].ID
-		if f.Record != want.String() || in.Subjects.Leads[i] != want {
+		if in.Subjects.Leads[i].String() != f.Record {
 			t.Fatalf("review source %d does not match the visible lead", i)
 		}
+	}
+}
+
+// A review has room for a set number of leads. A new website enquiry that
+// waits for our reply must not be the one left out behind old quiet leads.
+func TestANewEnquiryOwedAReplyIsReviewedAheadOfOldQuietLeads(t *testing.T) {
+	now := time.Date(2026, 1, 6, 9, 0, 0, 0, time.UTC)
+	reader := ids.NewV7()
+	var leads []contacts.HomeLead
+	for i := range 30 {
+		outbound, inbound := now.AddDate(0, 0, -40-i), now.AddDate(0, 0, -39-i)
+		leads = append(leads, contacts.HomeLead{
+			ID: ids.NewV7(), Name: fmt.Sprintf("old %d", i), Source: string(provenance.RecordSourceWebform), OwnerID: &reader, LastInboundAt: &inbound, LastOutboundAt: &outbound,
+		})
+	}
+	asked := now.Add(-time.Hour)
+	enquiry := contacts.HomeLead{ID: ids.NewV7(), Name: "new enquiry", Source: string(provenance.RecordSourceWebform), OwnerID: &reader, OwesReply: true, LastInboundAt: &asked}
+	leads = append(leads, enquiry)
+	in := homereview.Input{Reader: "rep", Revision: "1", Day: "2026-01-06", Subjects: &model.Subjects{}}
+	includeLeads(&in, leads, reader, now, time.UTC)
+	if len(in.Facts) <= 25 || slices.ContainsFunc(in.Facts, func(f homereview.Fact) bool { return f.Obligation }) {
+		t.Fatalf("%d leads are visible, some may be obligations, so the review's lead room is never reached", len(in.Facts))
+	}
+	review, err := homereview.Prepare(in, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(review.Evidence, "new enquiry") {
+		t.Fatalf("the new enquiry was left out of the review: %.400s", review.Evidence)
 	}
 }
 
 func TestFoldedLeadLinkedToTaskRetainsContactScope(t *testing.T) {
 	lead, contact := ids.NewV7(), ids.NewV7()
 	in := homereview.Input{Subjects: &model.Subjects{Leads: []ids.UUID{lead}}}
-	includeLeads(&in, []contacts.HomeLead{{ID: lead, ContactIDs: []ids.UUID{contact}}}, ids.NewV7(), time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC))
+	includeLeads(&in, []contacts.HomeLead{{ID: lead, ContactIDs: []ids.UUID{contact}}}, ids.NewV7(), time.Date(2026, 1, 5, 9, 0, 0, 0, time.UTC), time.UTC)
 	if len(in.Facts) != 0 || len(in.Subjects.Contacts) != 1 || in.Subjects.Contacts[0] != contact {
 		t.Fatal("a linked task must keep the contact restriction without another lead suggestion")
 	}
@@ -167,34 +214,27 @@ func TestNightlyAndHourlySlotsUseTheLocalDateAndElapsedTime(t *testing.T) {
 
 func TestLeadReviewSeparatesBuyerWordsFromOurOutreach(t *testing.T) {
 	const request = "Please price a network audit."
-	var summary strings.Builder
 	var fact homereview.Fact
-	mail := crmcontracts.Activity{Body: new(request)}
-	appendTouch(&summary, &fact, mail, false)
-	if len(fact.BuyerEvidence) != 0 || !strings.Contains(summary.String(), request) {
+	mail := crmcontracts.Activity{Kind: crmcontracts.ActivityKindEmail, Body: new(request)}
+	if e := touchEntry(&fact, mail, touchText, time.UTC); len(fact.BuyerEvidence) != 0 || !strings.Contains(e.Text, request) {
 		t.Fatal("outreach became buyer evidence")
 	}
-	summary.Reset()
-	appendTouch(&summary, &fact, mail, true)
-	if len(fact.BuyerEvidence) != 1 || fact.BuyerEvidence[0] != request || strings.Contains(summary.String(), request) {
+	if e := touchEntry(&fact, mail, touchBuyer, time.UTC); len(fact.BuyerEvidence) != 1 || fact.BuyerEvidence[0] != request || strings.Contains(e.Text, request) {
 		t.Fatal("inbound words missing or copied twice")
 	}
 	mail.Body = new("No thank you.\n\n> Please price a network audit.")
-	appendTouch(&summary, &fact, mail, true)
+	touchEntry(&fact, mail, touchBuyer, time.UTC)
 	if len(fact.BuyerEvidence) != 2 || strings.Contains(fact.BuyerEvidence[1], request) {
 		t.Fatal("quoted seller words became a buyer request")
 	}
 	mail.EmailSummary = &crmcontracts.EmailSummary{DisplayStatus: crmcontracts.EmailAccessStatusWithheld}
 	fact = homereview.Fact{}
-	summary.Reset()
-	appendTouch(&summary, &fact, mail, true)
-	if len(fact.BuyerEvidence) != 0 || strings.Contains(summary.String(), request) {
+	if e := touchEntry(&fact, mail, touchBuyer, time.UTC); len(fact.BuyerEvidence) != 0 || strings.Contains(e.Text, request) {
 		t.Fatal("withheld mail entered the review")
 	}
 	mail.Body = nil
 	mail.EmailSummary = &crmcontracts.EmailSummary{Preview: new("No thanks. > Please price a network audit.")}
-	appendTouch(&summary, &fact, mail, true)
-	if len(fact.BuyerEvidence) != 0 || strings.Contains(summary.String(), request) {
+	if e := touchEntry(&fact, mail, touchBuyer, time.UTC); len(fact.BuyerEvidence) != 0 || strings.Contains(e.Text, request) {
 		t.Fatal("a flattened preview supplied a seller quotation")
 	}
 }
@@ -241,22 +281,23 @@ func TestAccountBriefSeparatesDatesActorsAndEvidence(t *testing.T) {
 		other:   {Activities: []crmcontracts.Activity{appointment}},
 	}
 	in := homereview.Input{Subjects: &model.Subjects{}}
-	filings := dealFilings(&in, []ids.UUID{deal.ID, other}, touches)
+	filings := dealFilings(&in, []ids.UUID{deal.ID, other}, touches, nil)
 	if len(in.Subjects.Activities) != 3 {
 		t.Fatalf("expected three distinct activities: %v", in.Subjects.Activities)
 	}
-	fact := reviewDeal(deal, reader, now, touches[deal.ID].Activities, filings)
+	fact := reviewDeal(deal, reader, now, touches[deal.ID].Activities, filings, nil, time.UTC, time.UTC)
 	nameDealOwner(&fact, deal, map[ids.UUID]string{owner: "Sam Doe"})
+	text := factText(fact)
 	if fact.ReaderRole != "account_owner" || fact.Owner != "colleague Sam Doe" || fact.Due != "" || fact.Obligation {
 		t.Fatalf("forecast on another owner's deal became a commitment: %+v", fact)
 	}
-	for _, want := range []string{"Proposal since 2026-01-06", "forecast close 2026-02-01", "7500.00 EUR", "Managed hosting", "2026-01-05 meeting", "status=booked", "[multiple deals]", "Sam Doe", "[author is deal owner]", "Please confirm capacity.", "withheld"} {
-		if !strings.Contains(fact.Summary, want) {
-			t.Errorf("missing %q in %s", want, fact.Summary)
+	for _, want := range []string{"Proposal since 2026-01-06", "forecast close 2026-02-01", "7500.00 EUR", "Managed hosting", "MEETING 2026-01-05, meeting", "status=booked", "[multiple deals]", "Sam Doe", "[author is deal owner]", "Please confirm capacity.", "withheld"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in %s", want, text)
 		}
 	}
-	if strings.Contains(fact.Summary, "private") || strings.Contains(fact.Summary, "promise") || strings.Count(fact.Summary, "[multiple deals]") != 1 {
-		t.Fatal(fact.Summary)
+	if strings.Contains(text, "private") || strings.Contains(text, "promise") || strings.Count(text, "[multiple deals]") != 1 {
+		t.Fatal(text)
 	}
 }
 
@@ -264,8 +305,76 @@ func TestAColleaguesDatedCallbackDoesNotBelongToTheDealOwner(t *testing.T) {
 	reader := ids.NewV7()
 	due := time.Date(2026, 1, 5, 8, 0, 0, 0, time.UTC)
 	task := crmcontracts.Activity{Kind: crmcontracts.ActivityKindTask, OccurredAt: due.AddDate(0, -2, 0), DueAt: &due, AssigneeId: new(openapi_types.UUID(ids.NewV7())), IsDone: new(false)}
-	fact := reviewDeal(deals.HomeDeal{OwnerID: &reader}, reader, due, []crmcontracts.Activity{task}, nil)
-	if !strings.Contains(fact.Summary, "another seller, done=false, due 2026-01-05") || fact.Obligation || fact.Due != "" {
+	fact := reviewDeal(deals.HomeDeal{OwnerID: &reader}, reader, due, []crmcontracts.Activity{task}, nil, nil, time.UTC, time.UTC)
+	if !strings.Contains(factText(fact), "another seller, done=false, due 2026-01-05") || fact.Obligation || fact.Due != "" {
 		t.Fatal(fact)
+	}
+	deal := deals.HomeDeal{ID: ids.NewV7(), OwnerID: &reader}
+	history := map[ids.UUID]activities.DealActivityList{deal.ID: {Activities: []crmcontracts.Activity{task}}}
+	for name, want := range map[string]string{"Sam Doe": "colleague Sam Doe", "sam@example.org": "another seller"} {
+		input := homereview.Input{Subjects: &model.Subjects{}}
+		filings := dealFilings(&input, []ids.UUID{deal.ID}, history, map[ids.UUID]string{ids.UUID(*task.AssigneeId): name})
+		text := factText(reviewDeal(deal, reader, due, history[deal.ID].Activities, filings, nil, time.UTC, time.UTC))
+		if !strings.Contains(text, "assigned to "+want) || strings.Contains(text, "@") {
+			t.Fatalf("task assignee: %s", text)
+		}
+	}
+}
+
+// factText is a fact as the reviewer reads it: the summary, then each entry.
+func factText(f homereview.Fact) string {
+	var b strings.Builder
+	b.WriteString(f.Summary)
+	for _, e := range f.Entries {
+		fmt.Fprintf(&b, "\n%s (%s): %s", e.Head, e.Record, e.Text)
+	}
+	return b.String()
+}
+
+func TestUpcomingBookingEntersReviewWithoutAPastTouch(t *testing.T) {
+	owner, meeting := ids.NewV7(), ids.NewV7()
+	lead := contacts.HomeLead{OwnerID: &owner, UpcomingMeeting: &meeting, AssessmentStatus: "review", Source: "import"}
+	if !leadConversation(lead, time.Time{}) {
+		t.Fatal("booking missed")
+	}
+	if got := leadCitations(lead); len(got) != 1 || got[0] != meeting {
+		t.Fatalf("citations %v", got)
+	}
+	lead.OwnerID = nil
+	if leadConversation(lead, time.Time{}) {
+		t.Fatal("unassigned booking entered personal review")
+	}
+}
+
+func TestReviewKeepsTaskDateAcrossTimeZones(t *testing.T) {
+	record := time.FixedZone("record", 3600)
+	due := time.Date(2026, 1, 5, 22, 59, 59, 0, time.UTC)
+	reader := ids.NewV7()
+	now := due.In(time.FixedZone("viewer", 7*3600))
+	task := activities.OpenTask{DueAt: &due}
+	if got := reviewTask(task, reader, now, record).Due; got != "2026-01-05" {
+		t.Fatalf("record date %s", got)
+	}
+	task.DueIntent = &crmcontracts.IntentTime{WallClock: "2026-01-06T23:59:59"}
+	if got := reviewTask(task, reader, now, record).Due; got != "2026-01-06" {
+		t.Fatalf("chosen day %s", got)
+	}
+	task.DueHasTime = true
+	if got := reviewTask(task, reader, now, record).Due; got != due.In(now.Location()).Format(time.RFC3339) {
+		t.Fatalf("timed task %s", got)
+	}
+}
+
+func TestReviewDeferralAfterErasureIsBounded(t *testing.T) {
+	start := time.Date(2026, 1, 5, 10, 0, 0, 0, time.UTC)
+	if cleanupActive(start, nil, nil) || !cleanupActive(start, &start, &start) {
+		t.Fatal("expected a delay only for a fresh erasure")
+	}
+	if cleanupActive(start.Add(2*time.Minute), &start, &start) {
+		t.Fatal("quiet period ended")
+	}
+	end := start.Add(10 * time.Minute)
+	if cleanupActive(end, &start, &end) {
+		t.Fatal("cleanup starved review")
 	}
 }

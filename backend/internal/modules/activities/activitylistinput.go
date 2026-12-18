@@ -12,9 +12,12 @@ package activities
 // to lives in companyscope.go, beside the other scope clauses.
 
 import (
+	"context"
 	"time"
 
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // ListActivitiesInput narrows a timeline read: the page, the kind, the
@@ -320,4 +323,19 @@ type ListActivitiesInput struct {
 // exclusive (occurredday.AnchorIn).
 type DayDates struct {
 	From, Before time.Time
+}
+
+// scopeToMyMeetings turns MyMeetings into the signed-in reader's own meeting
+// day, readable rows only. A caller with no user behind it has no day.
+func (in *ListActivitiesInput) scopeToMyMeetings(ctx context.Context) error {
+	if !in.MyMeetings {
+		return nil
+	}
+	actor, ok := principal.Actor(ctx)
+	if !ok || actor.UserID.IsZero() {
+		return apperrors.ErrPermissionDenied
+	}
+	reader := ids.From[ids.UserKind](actor.UserID)
+	in.OnMeetingOf, in.ReadableOnly = &reader, true
+	return nil
 }

@@ -649,7 +649,7 @@ test.describe("WCAG 2.2 AA (axe), Home and the drawer", () => {
     );
     await page.clock.setFixedTime(new Date("2026-12-11T09:12:00Z"));
     await page.goto("/");
-    await page.locator(".home-row").first().waitFor();
+    await page.locator(".daily-deal").first().waitFor();
     await page.waitForLoadState("networkidle");
   }
 

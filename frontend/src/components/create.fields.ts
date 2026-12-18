@@ -75,10 +75,10 @@ export type CreateField = BoxHints & {
     | "repeatable"
     | "textarea";
   required?: boolean;
-  options?: CreateFieldOption[];
-  // A required select's first pick on a fresh form, when not its first option:
-  // the stage of the board column whose Add deal opened it.
+  // What a new form holds in this field, for a caller that opens it filled
+  // from a record the reader is already on, or the board stage it came from.
   initial?: string;
+  options?: CreateFieldOption[];
   // A required select whose few options all stay in view as one segmented row,
   // each word led by its glyph when it has one.
   segments?: Readonly<{ icons?: Record<string, ReactNode> }>;
@@ -216,13 +216,10 @@ export function createDefaults(
 ): Record<string, string> {
   const defaults: Record<string, string> = {};
   for (const field of fields) {
-    if (field.type === "select" && field.required) {
-      const offered = field.options?.some(
-        (option) => option.value === field.initial,
-      );
-      defaults[field.key] = offered
-        ? (field.initial ?? "")
-        : (field.options?.[0]?.value ?? "");
+    if (field.initial !== undefined) {
+      defaults[field.key] = field.initial;
+    } else if (field.type === "select" && field.required) {
+      defaults[field.key] = field.options?.[0]?.value ?? "";
     }
   }
   return defaults;
