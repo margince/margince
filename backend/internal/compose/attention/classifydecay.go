@@ -15,7 +15,7 @@ func classifyDecay(item crmcontracts.AttentionItem, asOf time.Time) ranked {
 	if quiet > 0 {
 		row.Because = append(row.Because, reason("quiet_days", daysValue(quiet)))
 	}
-	row.Move = &crmcontracts.WorklistMove{Action: crmcontracts.WorklistMoveActionDraftEmail}
+	row.Move = &crmcontracts.WorklistMove{Action: crmcontracts.WorklistMoveActionDraftEmail, Intent: new(crmcontracts.WorklistMoveIntentNewEmail), WorkId: new("contact:" + row.Id)}
 	return ranked{
 		item: row, ownerRef: decayOwner(item.Relationship),
 		waitingDays: quiet, waitingRank: orderingAge(quiet), occurredAt: occurredOf(item, asOf),

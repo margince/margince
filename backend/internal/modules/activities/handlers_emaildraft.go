@@ -17,6 +17,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/draftfloor"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -77,17 +78,38 @@ func (h Handlers) DraftEmail(w http.ResponseWriter, r *http.Request, id crmcontr
 		httperr.Write(w, r, err)
 		return
 	}
+	anchor := ids.From[ids.ActivityKind](ids.UUID(id))
+	var to *[]openapi_types.Email
+	if req.FollowUpGuard != nil {
+		address, err := h.replyAddress(ctx, anchor)
+		if err != nil {
+			writeStoreErr(w, r, err)
+			return
+		}
+		if address == "" {
+			writeStoreErr(w, r, apperrors.ErrConflict)
+			return
+		}
+		if err := h.store.checkFollowUp(ctx, ids.UUID(id), req.FollowUpGuard, address); err != nil {
+			writeStoreErr(w, r, err)
+			return
+		}
+		to = &[]openapi_types.Email{openapi_types.Email(address)}
+	}
 	result, err := h.prepareEmailDraft(ctx, ids.UUID(id), steering)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
 
+	if to == nil {
+		to = h.replyAddresses(ctx, anchor)
+	}
 	replyTo := openapi_types.UUID(ids.UUID(id))
 	httperr.WriteJSON(w, http.StatusOK, crmcontracts.EmailDraft{
 		Subject:              result.Subject,
 		Body:                 result.Body,
-		To:                   h.replyAddresses(ctx, ids.From[ids.ActivityKind](ids.UUID(id))),
+		To:                   to,
 		InReplyToActivityId:  &replyTo,
 		AiGenerated:          &result.AIGenerated,
 		AiDisclosure:         result.AIProvenanceNotice,

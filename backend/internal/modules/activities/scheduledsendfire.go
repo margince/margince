@@ -461,6 +461,9 @@ func (s *Store) notifyHeld(ctx context.Context, tx pgx.Tx, id ids.UUID, reason s
 // change. Anything else — a wiring fault, a database error — is returned so
 // the job runner can retry it.
 func holdReasonFor(err error) (string, bool) {
+	if _, changed := errors.AsType[*changedFollowUp](err); changed {
+		return HeldSendRefused, true
+	}
 	var notSendCapable *MailboxNotSendCapableError
 	var notConnected *MailboxNotConnectedError
 	if reason, ok := heldreason.Of(err); ok {

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ArrowRight } from "lucide-react";
+import { dealConversation } from "../../components/homedealaction";
 import { AppLink } from "../../design-system/applink";
 import { useT } from "../../i18n";
 import { actionText, dealHref, readersOwn } from "../../lib/homedealrow";
@@ -50,6 +51,9 @@ export function DealGo({
 }: Readonly<{ row: HomeDealRow; check: boolean }>) {
   const t = useT();
   const go = rowGo(row, check);
+  const conversation =
+    !check && dealConversation(row, (id) => openQueue(`task:${id}`));
+  if (conversation) return conversation;
   const verb = check
     ? checkLabel(row, t)
     : (actionText(row, t) ?? t("daily.deals.preview"));

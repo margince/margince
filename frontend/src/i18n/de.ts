@@ -23902,6 +23902,19 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.ask.dedupe_candidate": "Mögliches Duplikat",
   "worklist.ask.deal_suggestion": "Möglicher neuer Deal",
   "worklist.ask.tag_suggestion": "Tag-Vorschlag",
+  "task.followUp.source_unavailable":
+    "Die ursprüngliche E-Mail ist nicht verfügbar. Prüfen Sie die Aufgabe und die Zuständigkeit.",
+  "task.followUp.unknown_direction":
+    "Prüfen Sie vor der Antwort, wer die E-Mail gesendet hat.",
+  "task.followUp.ambiguous_recipient":
+    "Prüfen Sie vor dem Schreiben die Empfänger der ursprünglichen E-Mail.",
+  "task.followUp.cannot_send":
+    "Sie benötigen die Berechtigung, diesem Kontakt zu schreiben.",
+  "task.followUp.no_longer_waiting":
+    "Prüfen Sie vor dem Nachfassen die letzte Antwort und den Zustellstatus.",
+  "task.followUp.sent": "Sie haben am {when} eine E-Mail gesendet",
+  "task.followUp.received": "Sie haben am {when} eine E-Mail erhalten",
+  "task.followUp.email": "E-Mail vom {when}",
   "worklist.ask.task_unchecked":
     "E-Mail nicht verfügbar. Prüfe, ob du schon geantwortet hast.",
   "worklist.ask.task_unchecked_reply": "Zuletzt gesendete Antwort: {date}",

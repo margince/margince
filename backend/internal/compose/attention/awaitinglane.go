@@ -50,6 +50,8 @@ type AwaitedReply struct {
 	EmailSummary *crmcontracts.EmailSummary
 }
 
+const activityScope = "activity"
+
 // sent is SentAt read by its precision, which is what a day count needs.
 func (a AwaitedReply) sent() occurredday.Moment {
 	return occurredday.Moment{At: a.SentAt, DateOnly: occurredday.IsDay(a.Precision)}
@@ -133,7 +135,7 @@ func classifyAwaiting(awaited AwaitedReply, asOf time.Time, loc *time.Location) 
 	row := crmcontracts.WorklistItem{
 		Id:           awaited.ActivityID.String(),
 		Source:       sourceAwaitingReply,
-		SourceRecord: subjectOf("activity", awaited.ActivityID),
+		SourceRecord: subjectOf(activityScope, awaited.ActivityID),
 		Category:     crmcontracts.WorklistItemCategoryTasks,
 		Level:        levelPromise,
 		Consequence:  crmcontracts.WorklistItemConsequenceNone,
@@ -164,9 +166,27 @@ func classifyAwaiting(awaited AwaitedReply, asOf time.Time, loc *time.Location) 
 	row.OccurredAt = &sent
 	row.OccurredPrecision = precisionOf(&awaited.Precision)
 	anchor := openapi_types.UUID(awaited.ActivityID)
-	row.Move = &crmcontracts.WorklistMove{Action: crmcontracts.WorklistMoveActionDraftReply, ActivityId: &anchor}
+	row.Move = conversationMove(anchor, row.EmailSummary, crmcontracts.WorklistMoveDirectionOutbound, asOf)
 	return ranked{
 		item: row, waitingDays: days, waitingRank: orderingAge(days), occurredAt: sent,
 		ownerRef: ownedByWhoeverIsReading(), contact: awaited.ContactID,
 	}
+}
+
+// The queue already read the message for this reader. Reuse that snapshot
+// so an unranked task and a ranked reminder agree about the source.
+func conversationMove(anchor openapi_types.UUID, mail *crmcontracts.EmailSummary, direction crmcontracts.WorklistMoveDirection, asOf time.Time) *crmcontracts.WorklistMove {
+	move := &crmcontracts.WorklistMove{Action: crmcontracts.WorklistMoveActionDraftReply, ActivityId: &anchor}
+	if mail == nil || mail.ActivityId != anchor || mail.Version < 1 {
+		return move
+	}
+	move.Intent = new(crmcontracts.WorklistMoveIntentReply)
+	move.WorkId = new("mail:" + anchor.String())
+	if direction == crmcontracts.WorklistMoveDirectionOutbound {
+		move.Intent = new(crmcontracts.WorklistMoveIntentFollowUp)
+		move.WorkId = new("sent:" + anchor.String())
+	}
+	move.Direction = &direction
+	move.Basis = &crmcontracts.WorkEvidenceBasis{Scope: activityScope, Kind: "email", SourceActivityId: anchor, SourceAt: mail.OccurredAt, SourceVersion: &mail.Version, SourcePrecision: mail.OccurredPrecision, EvaluatedAt: asOf, PolicyVersion: "1"}
+	return move
 }

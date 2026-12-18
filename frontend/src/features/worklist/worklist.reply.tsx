@@ -18,7 +18,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 import { Button } from "../../design-system/atoms";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
-import { useChannelReply, useHostedCompose } from "../../lib/channelreply";
+import {
+  followUpGuard,
+  useChannelReply,
+  useHostedCompose,
+} from "../../lib/channelreply";
 import { intentAbout } from "../../lib/compose.intent";
 import { RELINK_KINDS, type RelinkKind } from "../../lib/recordtargets";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -38,7 +42,20 @@ import { type WorklistItem, worklistKey } from "./worklist.queries";
 export function replyTarget(
   item: WorklistItem,
 ): { type: RelinkKind; id: string } | undefined {
-  if (!item.actions.includes("reply") || !item.subject) {
+  if (
+    item.move?.task_id &&
+    (!followUpGuard(item.move) ||
+      (item.source === "task" && item.move.task_id !== item.id) ||
+      item.move.activity_id !== item.move.basis?.source_activity_id ||
+      item.move.action !== "draft_reply")
+  )
+    return undefined;
+  if (
+    (item.move?.blocker &&
+      (item.move.task_id || item.move.blocker !== "answered_on_calendar")) ||
+    !item.actions.includes("reply") ||
+    !item.subject
+  ) {
     return undefined;
   }
   const type = item.subject.type;
@@ -66,6 +83,7 @@ export function replyIsTheMove(item: WorklistItem): boolean {
  * and so does the promise task that carries the reminder.
  */
 function followsUp(item: WorklistItem): boolean {
+  if (item.move?.intent) return item.move.intent === "follow_up";
   return item.source === "awaiting_reply" || item.source === "task";
 }
 
@@ -75,7 +93,7 @@ function followsUp(item: WorklistItem): boolean {
  * mail has nothing to answer.
  */
 export function repliedMessage(item: WorklistItem): string | undefined {
-  return item.source === "task"
+  return item.source === "task" || item.move?.task_id
     ? (item.move?.activity_id ?? undefined)
     : item.id;
 }
@@ -118,6 +136,7 @@ export function WaitingReply({
             : "worklist.verb.draft_reply_now",
         ),
         intent: replyIntent(item, t, locale, readerZone),
+        guard: followUpGuard(item.move),
       }
     : undefined;
   // The server refused this reader the reply; it is drawn with its reason.

@@ -81,10 +81,12 @@ const confirmedPark = ` AND undelivered.inflight_at IS NULL
       AND undelivered.reason IS DISTINCT FROM 'sent_by_hand'
       AND undelivered.sent_by_hand_activity_id IS NULL`
 
+const parkedWithoutReceipt = `undelivered.status = 'parked' AND undelivered.sent_at IS NULL
+      AND coalesce(undelivered.provider_message_id, '') = ''`
+
 func deliveryIssueSQL(activity, parkCondition string) string {
 	return `SELECT CASE
-    WHEN undelivered.status = 'parked' AND undelivered.sent_at IS NULL
-      AND coalesce(undelivered.provider_message_id, '') = ''` + parkCondition + ` THEN 'unsent'
+    WHEN ` + parkedWithoutReceipt + parkCondition + ` THEN 'unsent'
     WHEN undelivered.bounce_kind = 'hard' AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text(
       undelivered.recipients || coalesce(undelivered.cc, '[]') || coalesce(undelivered.bcc, '[]')) reached
       WHERE lower(btrim(reached)) IS DISTINCT FROM lower(btrim(undelivered.bounce_recipient))) THEN 'bounced'

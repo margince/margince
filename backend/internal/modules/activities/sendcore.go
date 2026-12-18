@@ -153,6 +153,9 @@ func (s *Store) prepareRenderedSend(ctx context.Context, origin SendOrigin, in S
 	if err != nil {
 		return PreparedSend{}, err
 	}
+	if in.changedAudience() {
+		return PreparedSend{}, &changedFollowUp{}
+	}
 	// Resolved once, so the sign-off, the footer and the consent decision name
 	// one entity, and staging stores the one this message was composed for.
 	if in.SendingEntity.IsZero() {
@@ -287,6 +290,9 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	if err := origin.holdReplyAnchor(ctx, tx); err != nil {
 		return crmcontracts.Activity{}, err
 	}
+	if err := s.lockFollowUpTx(ctx, tx, origin.anchor.UUID, p.in); err != nil {
+		return crmcontracts.Activity{}, err
+	}
 	// An account-started send names its own addressees, so each must
 	// belong to someone this sender can read (ADR-0087 §2). It runs
 	// AFTER the consent gate: the gate is the recipients' own answer
@@ -299,6 +305,14 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	chain, err := origin.threading(ctx, tx, p.messageID, *maskedText(&p.in.Subject))
 	if err != nil {
 		return crmcontracts.Activity{}, err
+	}
+	// A second tab must see the exact anchor even if this conversation
+	// had no provider thread key. A different topic needs a new message.
+	if p.in.FollowUpGuard != nil {
+		if chain.splitFrom != "" {
+			return crmcontracts.Activity{}, &changedFollowUp{topic: true}
+		}
+		chain.answers = origin.anchor.UUID
 	}
 	record := p.message.activity(chain)
 	record.answers = origin.answeredActivity()

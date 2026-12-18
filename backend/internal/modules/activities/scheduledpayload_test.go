@@ -24,13 +24,17 @@ import (
 	"strings"
 	"testing"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
-// A fully-populated input survives the round trip with every field intact.
-func TestAScheduledSendCarriesEveryFieldOfItsInput(t *testing.T) {
-	in := SendEmailInput{
+func populatedSend() SendEmailInput {
+	return SendEmailInput{
+		FollowUpGuard:    &crmcontracts.FollowUpGuard{TaskId: openapi_types.UUID(ids.NewV7()), TaskVersion: new(int64(2)), SourceVersion: new(int64(3))},
+		ResentFrom:       ids.NewV7(),
 		Recipients:       []string{"buyer@example.test", "cc@example.test"},
 		Cc:               []string{"cc@example.test"},
 		Bcc:              []string{"blind@example.test"},
@@ -58,7 +62,11 @@ func TestAScheduledSendCarriesEveryFieldOfItsInput(t *testing.T) {
 		SendingEntity:  ids.NewV7(),
 		FromConnection: ids.NewV7(),
 	}
+}
 
+// A fully-populated input survives the round trip with every field intact.
+func TestAScheduledSendCarriesEveryFieldOfItsInput(t *testing.T) {
+	in := populatedSend()
 	out, err := freezePayload(in).thaw()
 	if err != nil {
 		t.Fatalf("thawing a frozen send: %v", err)
@@ -72,24 +80,7 @@ func TestAScheduledSendCarriesEveryFieldOfItsInput(t *testing.T) {
 // a new field would be zero on both sides, DeepEqual would pass, and the test
 // meant to catch a dropped field would be the thing hiding it.
 func TestTheRoundTripFixtureLeavesNoFieldUnset(t *testing.T) {
-	in := SendEmailInput{
-		Recipients:       []string{"buyer@example.test"},
-		Cc:               []string{"cc@example.test"},
-		Bcc:              []string{"blind@example.test"},
-		Subject:          "Your quote",
-		Body:             "As discussed.",
-		HTMLBody:         "<p>As discussed.</p>",
-		AttachmentIDs:    []ids.UUID{ids.NewV7()},
-		ConsentPurpose:   "marketing_email",
-		DraftRef:         "draft-7",
-		Context:          commsauthz.CategoryMarketing,
-		MarketingPurpose: "newsletter",
-		OperatorReason:   "they asked at the fair",
-		Evidence:         commsauthz.Evidence{ActivityID: ids.NewV7()},
-		SendingEntity:    ids.NewV7(),
-		FromConnection:   ids.NewV7(),
-		ResentFrom:       ids.NewV7(),
-	}
+	in := populatedSend()
 	v := reflect.ValueOf(in)
 	for i := range v.NumField() {
 		name := v.Type().Field(i).Name

@@ -90,7 +90,7 @@ export function homeRowMove(
   if (!row.action || !label) return { about: [] };
   const taskId = row.action.task_id;
   const action =
-    row.action.kind === "open_task" && taskId ? (
+    row.action.kind === "open_task" && taskId && !row.action.follow_up_move ? (
       <Button variant="primary" onClick={() => openTask(taskId)}>
         {label}
       </Button>

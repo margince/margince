@@ -80,6 +80,7 @@ type OpenTask struct {
 	// SourceSystem and SourceActivityID say what the task was filed from. A
 	// reminder for a buyer's mail request has the mail as its source.
 	SourceSystem     string
+	FollowUpMove     *crmcontracts.WorklistMove
 	sourceKey        string
 	SourceActivityID *ids.UUID
 }
@@ -248,7 +249,7 @@ func listOpenTasks(ctx context.Context, tx pgx.Tx, in ListOpenTasksInput) ([]Ope
 	if err := attachTaskAbout(ctx, tx, tasks); err != nil {
 		return nil, false, err
 	}
-	if err := attachOpenTaskEvidence(ctx, tx, tasks); err != nil {
+	if err := attachOpenTaskEvidence(ctx, tx, in.AsOf, tasks); err != nil {
 		return nil, false, err
 	}
 	return tasks, truncated, nil

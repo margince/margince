@@ -323,6 +323,7 @@ func taskFromActivity(row crmcontracts.Activity, reader ids.UUID, asOf time.Time
 		DueHasTime:    row.DueHasTime != nil && *row.DueHasTime,
 		DueIntent:     row.DueIntent,
 		TaskType:      row.TaskType,
+		FollowUpMove:  row.FollowUpMove,
 		LinkType:      linkType,
 		LinkID:        linkID,
 		Takeable:      activities.TakeableTask(row),

@@ -11,6 +11,9 @@ import crmcontracts "github.com/margince/margince/backend/internal/contracts"
 func taskActions(task Task) []crmcontracts.AttentionItemActions {
 	actions := []crmcontracts.AttentionItemActions{}
 	if !task.ReadOnly {
+		if task.FollowUpMove != nil && task.FollowUpMove.ActivityId != nil {
+			actions = append(actions, crmcontracts.AttentionItemActionsReply)
+		}
 		if !task.HolderReview {
 			actions = append(actions, "complete")
 		}

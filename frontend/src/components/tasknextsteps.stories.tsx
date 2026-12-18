@@ -72,7 +72,10 @@ function Steps({
   composer?: boolean;
 }>) {
   installFetchStub({
-    "GET /me": meRoute({ activity: ["read"] }),
+    "GET /me": meRoute({
+      activity: task.follow_up_move ? ["read", "create", "update"] : ["read"],
+    }),
+    "GET /activities/task-1": () => jsonResponse(task),
     "GET /activities/call-1": () =>
       jsonResponse({
         id: "call-1",
@@ -205,4 +208,49 @@ export const EmailAsMenuLine: Story = {
       ).toHaveLength(2),
     );
   },
+};
+
+const OFFER: components["schemas"]["Activity"] = {
+  ...TASK,
+  subject: "Follow up on the renewal offer",
+  version: 2,
+  task_type: "review",
+  source_system: "overnight-reconcile",
+  source_activity_id: "offer-1",
+  links: [{ entity_type: "deal", entity_id: "deal-1" }],
+  email_target: undefined,
+  follow_up_move: {
+    action: "draft_reply",
+    intent: "follow_up",
+    direction: "outbound",
+    task_id: TASK.id,
+    task_version: 2,
+    activity_id: "offer-1",
+    basis: {
+      kind: "email",
+      scope: "deal",
+      source_activity_id: "offer-1",
+      source_at: TASK.occurred_at,
+      source_precision: "instant",
+      source_version: 1,
+      evaluated_at: TASK.occurred_at,
+      policy_version: "1",
+    },
+  },
+};
+export const ProposalFollowUp: Story = { render: () => <Steps task={OFFER} /> };
+export const SeveralRecipients: Story = {
+  render: () => (
+    <Steps
+      task={{
+        ...OFFER,
+        follow_up_move: {
+          action: "none",
+          task_id: TASK.id,
+          task_version: 2,
+          blocker: "ambiguous_recipient",
+        },
+      }}
+    />
+  ),
 };

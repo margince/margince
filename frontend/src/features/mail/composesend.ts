@@ -25,6 +25,7 @@ import {
   throwProblem,
 } from "../../lib/problem";
 import { navigate } from "../../lib/router";
+import { invalidateHandledChange } from "../../lib/workkeys";
 import type { ChosenFile } from "./composeattachments";
 import type { ComposeFields } from "./composefields";
 import { composedLinks, type SendGrounding } from "./composelinks";
@@ -44,6 +45,7 @@ import {
   type DirectSendOutcome,
   directSendOutcomeKey,
 } from "./directsendmodal";
+import { useFollowUpGuard } from "./followupguard";
 import { dealOf, reasonEvidence, useReasonForAnchor } from "./reasonanchor";
 import { SCHEDULED_SCREEN } from "./scheduledqueue";
 
@@ -186,6 +188,7 @@ export function useComposeSend({
 }>) {
   const t = useT();
   const queryClient = useQueryClient();
+  const guard = useFollowUpGuard();
   const toast = useToast();
   const { setSendUnavailable } = fields;
   useReasonForAnchor(answering, fields);
@@ -205,6 +208,12 @@ export function useComposeSend({
     }
     if (replaces) {
       queryClient.invalidateQueries({ queryKey: ["scheduled-sends"] });
+    }
+    if (guard && how === "sent") {
+      void invalidateHandledChange(queryClient);
+      void queryClient.invalidateQueries({
+        queryKey: ["activity", guard.task_id],
+      });
     }
     onSent?.(how);
     onClose();
@@ -298,6 +307,7 @@ export function useComposeSend({
   const contextDealId = dealOf(answering ? anchorActivity?.links : links);
   const evidence = reasonEvidence(contextDealId, fields.meetingEvidence);
   const request = sendRequest(fields, {
+    guard,
     answering,
     isChannelReply,
     files,
