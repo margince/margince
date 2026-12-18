@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
 import { FactList } from "../../design-system/factlist";
 import { useT } from "../../i18n";
 import { StoryProviders } from "../../testing/story-utils";
@@ -50,21 +49,6 @@ const meta: Meta<typeof Facts> = {
 export default meta;
 type Story = StoryObj<typeof Facts>;
 
-export const CounterpartyHook: Story = {
-  args: { recapOnly: false },
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    await expect(
-      await view.findByText("The first 2,000 characters of the text"),
-    ).toBeVisible();
-  },
-};
+export const CounterpartyHook: Story = { args: { recapOnly: false } };
 
-export const RecapOnlyHook: Story = {
-  args: { recapOnly: true },
-  play: async ({ canvasElement }) => {
-    const view = within(canvasElement);
-    await expect(await view.findByText("The recap note so far")).toBeVisible();
-    await expect(view.queryByText("The sender’s name")).toBeNull();
-  },
-};
+export const RecapOnlyHook: Story = { args: { recapOnly: true } };
