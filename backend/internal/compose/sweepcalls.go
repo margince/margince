@@ -13,10 +13,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 )
 
-// sweepCalls bounds one pass by the MODEL CALLS it makes, solo re-asks and a
-// declined batch's split included. A bound on batches read or verdicts written
-// does not bound the calls. One message the models decline turns its batch into
-// a call per message. Each low-confidence answer costs one solo re-ask.
+// A declined batch can cost an extra call per message, so a row cap alone cannot bound spend.
 type sweepCalls struct{ left int }
 
 // newSweepCalls allows each batch the verdict cap needs one call of its own and
@@ -66,4 +63,68 @@ func deferralBackoff(err error) time.Duration {
 		return max(time.Until(down.RetryAfter), 0)
 	}
 	return verdictRetryBackoff
+}
+
+type sweepMessage interface {
+	unlabeledMessage | owedCandidate
+}
+
+func sweepEach[M sweepMessage](calls *sweepCalls, messages []M, ask func(M) (bool, error)) (int, error) {
+	settled := 0
+	for _, msg := range messages {
+		if !calls.take() {
+			break
+		}
+		applied, err := ask(msg)
+		if err != nil {
+			return settled, err
+		}
+		if applied {
+			settled++
+		}
+	}
+	return settled, nil
+}
+
+type sweepVerdict interface {
+	batchAnswer
+	confident() bool
+}
+
+// Resolve by ID because a model can reorder answers. Missing answers need
+// the same solo assessment as weak ones or they can starve the backlog.
+func settleBatch[M sweepMessage, V sweepVerdict](calls *sweepCalls, batch []M, verdicts []V,
+	id func(M) string, accept func(M, V) (bool, error), solo func(M) (bool, error)) (int, error) {
+	pending := make(map[string]M, len(batch))
+	for _, m := range batch {
+		pending[id(m)] = m
+	}
+	settled := 0
+	var retry []M
+	for _, v := range verdicts {
+		key := v.answeredID()
+		msg, ok := pending[key]
+		if !ok {
+			continue
+		}
+		delete(pending, key)
+		if !v.confident() {
+			retry = append(retry, msg)
+			continue
+		}
+		applied, err := accept(msg, v)
+		if err != nil {
+			return settled, err
+		}
+		if applied {
+			settled++
+		}
+	}
+	for _, m := range batch {
+		if _, ok := pending[id(m)]; ok {
+			retry = append(retry, m)
+		}
+	}
+	n, err := sweepEach(calls, retry, solo)
+	return settled + n, err
 }

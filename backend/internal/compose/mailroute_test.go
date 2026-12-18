@@ -19,6 +19,7 @@ import (
 )
 
 type mailProvider struct {
+	limits           []int
 	choice, action   string
 	confidence       float64
 	asked, escalated int
@@ -53,6 +54,7 @@ func (p *mailProvider) Decide(_ context.Context, q decision.Request) (decision.R
 
 func (p *mailProvider) Complete(_ context.Context, q model.Request) (model.Response, error) {
 	p.escalated++
+	p.limits = append(p.limits, q.MaxTokens)
 	if _, ok := promptfence.MarkerIn(q.System); !ok || len(q.Messages) != 1 {
 		return model.Response{}, context.Canceled
 	}
@@ -139,6 +141,11 @@ func TestMailRoute(t *testing.T) {
 				},
 			}
 			got := r.assess(t.Context(), s, now)
+			for _, limit := range p.limits {
+				if limit != 1024 {
+					t.Fatalf("strong mail must allow for reasoning on every attempt, got %d tokens", limit)
+				}
+			}
 			if got.Stop != tc.stop || p.asked != tc.cheap || p.escalated != tc.strong || r.run.Spend().Calls != tc.cheap+tc.strong {
 				t.Fatalf("result %+v, spend %+v", got, r.run.Spend())
 			}

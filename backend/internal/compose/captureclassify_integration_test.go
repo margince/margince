@@ -837,3 +837,19 @@ func TestAnEditedMessageIsAskedAgainBeforeItsBackoffEnds(t *testing.T) {
 		t.Error("the edited message still waited out the backoff of the text it no longer has")
 	}
 }
+
+func TestCaptureSingletonStaysUnsureAfterOneCall(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	id := seedUnlabeledEmail(t, e, "maybe")
+	brain := &scriptedClassifyBrain{confidence: map[string]float64{"maybe": 0.3}, soloStaysLow: true}
+	classifier := NewCaptureClassifier(e.Pool, brain, slog.New(slog.DiscardHandler))
+	for range 2 {
+		if err := classifier.RunWorkspace(context.Background(), 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if brain.calls != 1 || labelOf(t, e, id) != nil {
+		t.Fatalf("want one call and no label, got %d calls", brain.calls)
+	}
+}
