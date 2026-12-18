@@ -11,7 +11,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
-	"github.com/margince/margince/backend/internal/platform/emailview"
 	"github.com/margince/margince/backend/internal/platform/mailcopy"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -123,10 +122,10 @@ func (s *Store) meetingReminderInput(ctx context.Context, row invitationRow) (Se
 	}
 	zone := hours.Location
 	words := mailcopy.For(string(s.footerLanguage(ctx, row.Appointment.Description, row.Appointment.Subject)))
-	// No letterhead: the reminder leaves through the host's own mailbox, not
-	// the system relay, so it does not speak as the installation.
+	// Plain markup: the reminder leaves through the host's own mailbox, so it
+	// speaks as the host, and the outbound sanitizer would flatten a letterhead.
 	message := words.MeetingMessage(row.Appointment.Subject, row.Appointment.Description, row.Appointment.Location, link, row.Appointment.Start.In(zone), row.Appointment.End.In(zone))
-	return SendEmailInput{Recipients: row.Appointment.Attendees, Subject: message.Title, Body: message.Text, HTMLBody: emailview.Render(message, emailview.Letterhead{}), ConsentPurpose: "transactional", Context: commsauthz.CategoryRequestedFollowup, Evidence: commsauthz.Evidence{ActivityID: row.ID}}, link, nil
+	return SendEmailInput{Recipients: row.Appointment.Attendees, Subject: message.Title, Body: message.Text, HTMLBody: message.PlainHTML(), ConsentPurpose: "transactional", Context: commsauthz.CategoryRequestedFollowup, Evidence: commsauthz.Evidence{ActivityID: row.ID}}, link, nil
 }
 
 func (s *Store) markMeetingReminderUnavailable(ctx context.Context, observed invitationRow) error {
