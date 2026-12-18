@@ -52,8 +52,13 @@ func (s *Service) moreApprovals(ctx context.Context, _ tailPage, walk tailWindow
 		return tailBatch{}, err
 	}
 	items := make([]crmcontracts.AttentionItem, len(read))
+	proposals := make([]crmcontracts.Approval, len(read))
 	for i, staged := range read {
 		items[i] = approvalItem(staged.Row, s.machine)
+		proposals[i] = staged.Row
+	}
+	if err := s.markOwedOutside(ctx, items, proposals); err != nil {
+		return tailBatch{}, err
 	}
 	// appendLane draws one row per approval, in order.
 	rows := appendLane(nil, crmcontracts.WorklistItemSourceApproval, &items, walk.AsOf, classifyDecision)

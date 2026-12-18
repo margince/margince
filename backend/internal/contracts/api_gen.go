@@ -36793,6 +36793,9 @@ type Activity struct {
 	// EmailTarget The record an email about this call, meeting, note or task goes to. It is the row's one linked contact. A task with no single contact goes on to its one live linked lead, and then to its one linked company; two live leads name nobody. A task whose only lead is closed and that names no company gets that lead, refused. Absent where the row names no target, on the same rows `offers_email` is always false for, and for a record this caller may not read. A client offers Write email or Draft email when this is present without `refusal`, and says the refusal otherwise.
 	EmailTarget *ActivityEmailTarget `json:"email_target,omitempty"`
 
+	// FollowUpMailId Task only. The sent mail a follow-up task from the overnight review can draft its reply on. Present only while that mail is still the newest one the reader may read in its thread, no reply the reader may read has answered it, and it is filed on the task's deal. A later reply the reader may not read does not count. Absent for a source that is not a mail, a mail with a reply the reader may read, one refiled on another deal, an archived or restricted one, and one the reader may not read. A client drafts the follow-up as a reply on this mail when it is present, and otherwise as a new mail on the task's deal.
+	FollowUpMailId *openapi_types.UUID `json:"follow_up_mail_id,omitempty"`
+
 	// FollowUpMove The current reader's next step for an overnight review.
 	FollowUpMove *WorklistMove `json:"follow_up_move,omitempty"`
 
@@ -41792,6 +41795,9 @@ type AttentionStagedFacts struct {
 
 	// MachineSender The address is a sending system rather than a contact.
 	MachineSender *bool `json:"machine_sender,omitempty"`
+
+	// OwedOutside A proposed commitment whose source names someone outside the company who is not only copied, so a customer is waiting on it. Read when the queue is built, never stored.
+	OwedOutside *bool `json:"owed_outside,omitempty"`
 }
 
 // AttentionSubject The record this item is about, named so a reader knows who it concerns before opening anything.
@@ -76119,6 +76125,9 @@ type SystemDisplay struct {
 	Locale         SystemDisplayLocale            `json:"locale"`
 	SourceVersion  *int64                         `json:"source_version,omitempty"`
 	Subject        *string                        `json:"subject,omitempty"`
+
+	// SubjectBySystem Margince or its model wrote the subject, so a client marks it as not the author's own words. The server decides this once for every client.
+	SubjectBySystem *bool `json:"subject_by_system,omitempty"`
 }
 
 // SystemDisplayGeneratedParts defines model for SystemDisplay.GeneratedParts.
@@ -95513,6 +95522,14 @@ func (a *Activity) UnmarshalJSON(b []byte) error {
 		delete(object, "email_target")
 	}
 
+	if raw, found := object["follow_up_mail_id"]; found {
+		err = json.Unmarshal(raw, &a.FollowUpMailId)
+		if err != nil {
+			return fmt.Errorf("error reading 'follow_up_mail_id': %w", err)
+		}
+		delete(object, "follow_up_mail_id")
+	}
+
 	if raw, found := object["follow_up_move"]; found {
 		err = json.Unmarshal(raw, &a.FollowUpMove)
 		if err != nil {
@@ -96143,6 +96160,13 @@ func (a Activity) MarshalJSON() ([]byte, error) {
 		object["email_target"], err = json.Marshal(a.EmailTarget)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'email_target': %w", err)
+		}
+	}
+
+	if a.FollowUpMailId != nil {
+		object["follow_up_mail_id"], err = json.Marshal(a.FollowUpMailId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'follow_up_mail_id': %w", err)
 		}
 	}
 

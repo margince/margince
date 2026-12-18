@@ -186,8 +186,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "approval.preview.signaturePrivate",
     "approval.preview.recordMeeting",
     "approval.preview.intendedAttendee",
-    // These name the human making a promise or decision, not a contact record.
-    "approval.commitment.unresolved",
 
     // The meeting's organizer is a human, not the CRM contact record type.
     "meetingChange.line.details",
@@ -499,7 +497,6 @@ export const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // These name the human making a promise or decision, not a contact record.
     "approval.responsibility.requestedFrom",
     "approval.commitment.promiser",
-    "approval.commitment.unresolved",
 
     // The sender category names a human role, not the contact record.
     "history.field.admission_sender_kind",

@@ -5,7 +5,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LocaleProvider } from "../i18n";
+import { LocaleProvider, translate } from "../i18n";
 import { SourceEvidence } from "./sourceevidence";
 
 afterEach(() => {
@@ -15,8 +15,12 @@ afterEach(() => {
 
 const ACTIVITY = "22222222-2222-4222-8222-222222222222";
 
-function meeting(occurredPrecision: "day" | "instant") {
+function meeting(
+  occurredPrecision: "day" | "instant",
+  extra: Record<string, unknown> = {},
+) {
   return {
+    ...extra,
     id: ACTIVITY,
     kind: "meeting",
     subject: "Quarterly review",
@@ -32,11 +36,14 @@ function meeting(occurredPrecision: "day" | "instant") {
   };
 }
 
-function renderEvidence(occurredPrecision: "day" | "instant") {
+function renderEvidence(
+  occurredPrecision: "day" | "instant",
+  extra: Record<string, unknown> = {},
+) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () =>
-      Response.json(meeting(occurredPrecision), { status: 200 }),
+      Response.json(meeting(occurredPrecision, extra), { status: 200 }),
     ),
   );
   const client = new QueryClient({
@@ -63,5 +70,63 @@ describe("SourceEvidence for a meeting transcript", () => {
     renderEvidence("instant");
     const caption = await screen.findByText(/Quarterly review/);
     expect(caption.textContent).toMatch(/\d{1,2}:\d{2}/);
+  });
+});
+
+describe("SourceEvidence subject", () => {
+  it("marks a subject the model wrote as an AI summary", async () => {
+    renderEvidence("day", {
+      system_display: {
+        locale: "en",
+        generated_parts: ["subject"],
+        subject_by_system: true,
+      },
+    });
+    const caption = await screen.findByText(
+      new RegExp(
+        translate("en", "source.aiSummarySubject", {
+          title: "Quarterly review",
+        }),
+      ),
+    );
+    expect(caption.textContent).toContain("Quarterly review");
+  });
+
+  it("shows the localized title a summary carries, not the stored one", async () => {
+    renderEvidence("day", {
+      system_display: {
+        locale: "en",
+        subject: "Localized title",
+        generated_parts: ["subject"],
+        subject_by_system: true,
+      },
+    });
+    const caption = await screen.findByText(/Localized title/);
+    expect(caption.textContent).toContain(
+      translate("en", "source.aiSummarySubject", { title: "Localized title" }),
+    );
+    expect(caption.textContent).not.toContain("Quarterly review");
+  });
+
+  it("calls no template subject Margince filled in an AI summary", async () => {
+    renderEvidence("day", {
+      system_display: {
+        locale: "en",
+        subject: "Proposed meeting: Quarterly review",
+        subject_by_system: true,
+      },
+    });
+    const caption = await screen.findByText(/Proposed meeting/);
+    expect(caption.textContent).not.toContain(
+      translate("en", "source.aiSummarySubject", { title: "" }),
+    );
+  });
+
+  it("leaves a subject someone typed as it is", async () => {
+    renderEvidence("day");
+    const caption = await screen.findByText(/Quarterly review/);
+    expect(caption.textContent).not.toContain(
+      translate("en", "source.aiSummarySubject", { title: "" }),
+    );
   });
 });

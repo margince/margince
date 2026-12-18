@@ -5466,7 +5466,6 @@ export const en = {
   "approval.commitment.effect": "On approval",
   "approval.commitment.unnamedColleague": "Colleague name unavailable",
   "approval.commitment.unverifiedNamed": "Unverified: {name}",
-  "approval.commitment.unresolved": "Promiser unresolved",
   "approval.commitment.assignNamed": "Creates a task assigned to {name}.",
   "approval.field.owner": "Owner",
   "approval.field.sourceText": "Original text",
@@ -5640,6 +5639,7 @@ export const en = {
   "timeline.chatSummary.sourceChanged": "Source changed · review recap",
   "timeline.chatSummary.updated": "Updated {at}",
   "timeline.chatSummary.badge": "AI summary",
+  "source.aiSummarySubject": "AI summary: {title}",
   "timeline.chatSummary.from": "From {provider}",
   "timeline.chatSummary.meta_one": "{count} message, until {ended}",
   "timeline.chatSummary.meta_other": "{count} messages, until {ended}",
@@ -24841,6 +24841,14 @@ export const en = {
     "Cannot create a task for {name}: this account cannot receive tasks. Dismiss this proposal and create a task for an active colleague.",
   "approval.commitment.createTask_other": "Create {count} tasks",
   "approval.commitment.createTask_one": "Create task",
+  "approval.commitment.help.create":
+    "Create task adds a task with this text for the colleague named in the card.",
+  "approval.commitment.help.reject":
+    "Reject removes this card, and the same quote is not proposed again.",
+  "approval.commitment.help.edit":
+    "The pencil changes the text or the owner before you create the task.",
+  "approval.commitment.help.detail":
+    "Approval detail shows who asked and why you can decide.",
   "magic.action.approval_commitment_task_named": "{party}: {summary}",
   "magic.action.approval_commitment_task_summary": "{summary}",
   "magic.action.approval_commitment_task_unverified":
@@ -27096,6 +27104,9 @@ export const en = {
   "home.workNext.title": "Work next",
   "home.detail.next": "Next",
   "home.detail.source": "Source",
+  "home.focus.sourceAge": "Last evidence: {age}",
+  "home.focus.planHelp": "Adds a task to this deal.",
+  "home.focus.notRightHelp": "Hides this advice until something new arrives.",
   "home.detail.colleagues": "Colleagues",
   "home.detail.madeBy": "About this summary",
   "home.detail.mailScope": "Some emails may be missing from this history.",

@@ -7,13 +7,12 @@
 // fact behind it, what waiting costs and what to do. They leave out how the row
 // ranks against the rest of the queue.
 
-import { type ReactNode, useId } from "react";
+import type { ReactNode } from "react";
 import { SentenceList } from "../../components/citations";
 import { useCanAddSuggestedContacts } from "../../components/conversationsuggestions";
+import { WhyFrame } from "../../components/whyframe";
 import { Button } from "../../design-system/atoms";
 import { Eyebrow } from "../../design-system/eyebrow";
-import { Heading } from "../../design-system/heading";
-import { Panel, PanelBody } from "../../design-system/panel";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { floorFigure } from "../../format/figure";
 import { formatNumber } from "../../format/format";
@@ -275,30 +274,6 @@ function RowWhy({
     </div>
   );
   return <WhyFrame plain={plain}>{sections}</WhyFrame>;
-}
-
-// The pane draws the reason as its first section; elsewhere it is a card.
-function WhyFrame({
-  plain,
-  children,
-}: Readonly<{ plain: boolean; children: ReactNode }>) {
-  const t = useT();
-  const headingId = useId();
-  if (plain) {
-    return (
-      <section className="worklist-why-plain" aria-labelledby={headingId}>
-        <Heading size="medium" as="h3" id={headingId}>
-          {t("worklist.why.title")}
-        </Heading>
-        {children}
-      </section>
-    );
-  }
-  return (
-    <Panel title={t("worklist.why.title")} tone="accent">
-      <PanelBody>{children}</PanelBody>
-    </Panel>
-  );
 }
 
 function WhySection({

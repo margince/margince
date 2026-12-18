@@ -111,6 +111,9 @@ func FinishActivityRows(ctx context.Context, tx pgx.Tx, columns CustomColumns, a
 	if err := WithOffersEmail(ctx, tx, activities); err != nil {
 		return err
 	}
+	if err := WithFollowUpMail(ctx, tx, activities, asOf); err != nil {
+		return err
+	}
 	if err := WithCommitmentAdmissions(ctx, tx, activities); err != nil {
 		return err
 	}

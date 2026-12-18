@@ -5555,7 +5555,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "approval.commitment.unnamedColleague":
     "Name des Teammitglieds nicht verfügbar",
   "approval.commitment.unverifiedNamed": "Nicht bestätigt: {name}",
-  "approval.commitment.unresolved": "Zusagende Person ungeklärt",
   "approval.commitment.assignNamed": "Erstellt eine Aufgabe für {name}.",
   "approval.field.owner": "Verantwortlich",
   "approval.field.sourceText": "Originaltext",
@@ -5736,6 +5735,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Quelle geändert · Zusammenfassung prüfen",
   "timeline.chatSummary.updated": "Aktualisiert {at}",
   "timeline.chatSummary.badge": "KI-Zusammenfassung",
+  "source.aiSummarySubject": "KI-Zusammenfassung: {title}",
   "timeline.chatSummary.from": "Aus {provider}",
   "timeline.chatSummary.meta_one": "{count} Nachricht, bis {ended}",
   "timeline.chatSummary.meta_other": "{count} Nachrichten, bis {ended}",
@@ -25291,6 +25291,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Für {name} kann keine Aufgabe erstellt werden: Dieses Konto kann keine Aufgaben erhalten. Verwirf den Vorschlag und erstelle eine Aufgabe für ein aktives Teammitglied.",
   "approval.commitment.createTask_other": "{count} Aufgaben erstellen",
   "approval.commitment.createTask_one": "Aufgabe erstellen",
+  "approval.commitment.help.create":
+    "Aufgabe erstellen legt eine Aufgabe mit diesem Text für das auf der Karte genannte Mitglied an.",
+  "approval.commitment.help.reject":
+    "Ablehnen entfernt diese Karte, und dasselbe Zitat wird nicht erneut vorgeschlagen.",
+  "approval.commitment.help.edit":
+    "Mit dem Stift änderst du Text oder Zuständige, bevor du die Aufgabe erstellst.",
+  "approval.commitment.help.detail":
+    "Freigabedetails zeigen, wer gefragt hat und warum du entscheiden darfst.",
   "magic.action.approval_commitment_task_named": "{party}: {summary}",
   "magic.action.approval_commitment_task_summary": "{summary}",
   "magic.action.approval_commitment_task_unverified":
@@ -27631,6 +27639,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.workNext.title": "Als Nächstes bearbeiten",
   "home.detail.next": "Als Nächstes",
   "home.detail.source": "Quelle",
+  "home.focus.sourceAge": "Letzter Beleg: {age}",
+  "home.focus.planHelp": "Legt eine Aufgabe an diesem Deal an.",
+  "home.focus.notRightHelp":
+    "Blendet diesen Rat aus, bis etwas Neues eintrifft.",
   "home.detail.colleagues": "Team",
   "home.detail.madeBy": "Über diese Zusammenfassung",
   "home.detail.mailScope": "In diesem Verlauf können E-Mails fehlen.",
