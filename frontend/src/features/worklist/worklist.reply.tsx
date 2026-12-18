@@ -19,7 +19,7 @@ import { Fragment, useState } from "react";
 import { Button } from "../../design-system/atoms";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import {
-  followUpGuard,
+  guardedReply,
   useChannelReply,
   useHostedCompose,
 } from "../../lib/channelreply";
@@ -55,11 +55,8 @@ export function replyTarget(
     return undefined;
   if (
     item.move?.task_id &&
-    (!item.move.activity_id ||
-      !followUpGuard(item.move) ||
-      (item.source === "task" && item.move.task_id !== item.id) ||
-      item.move.activity_id !== item.move.basis?.source_activity_id ||
-      item.move.action !== "draft_reply")
+    (!guardedReply(item.move) ||
+      (item.source === "task" && item.move.task_id !== item.id))
   )
     return undefined;
   if (
@@ -142,9 +139,10 @@ export function WaitingReply({
     ? {
         label: t(conversationLabel(item.move?.intent, followsUp(item))),
         intent: replyIntent(item, t, locale, readerZone),
-        guard: followUpGuard(item.move),
+        guard: guardedReply(item.move)?.guard,
       }
     : undefined;
+  if (item.move?.task_id && !prepared?.guard) return null;
   // The server refused this reader the reply; it is drawn with its reason.
   const refused = prepared && item.move?.blocked_reason;
   if (refused) {

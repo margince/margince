@@ -67,62 +67,51 @@ func withOvernightEvidence(ctx context.Context, tx pgx.Tx, page []crmcontracts.A
 	if scope != "" {
 		scope = " AND (" + scope + ")"
 	}
-	visible, err := auth.ActivityContentClause(ctx, "m", arg)
-	if err != nil {
-		return err
-	}
 	recipient, err := reviewRecipientSQL(ctx, arg)
 	if err != nil {
 		return err
 	}
 	query := fmt.Sprintf(overnightEvidenceSQL, arg(tasks), arg(events), arg(approvals), arg(reader), recipient) + scope +
 		" AND " + relstrength.DealEvidenceSQL("m", "d.id") + " AND " + relstrength.InteractionCountsSQL("m", "t.created_at")
-	if visible != "" {
-		query += " AND (" + visible + ")"
-	}
-	own, err := owndomain.Read(ctx, tx, auth.TrustedOwnDomainsSQL)
+	readable, err := MailThreadReadableSQL(ctx, "evidence", arg)
 	if err != nil {
 		return err
 	}
+	query = `WITH evidence(task,id,thread_key,kind,channel_provider,direction,occurred_at,precision,version,recipient,answered) AS MATERIALIZED (` + query + `),
+		readable_events AS MATERIALIZED (` + readable + `)
+		SELECT e.task,e.id,e.kind,e.direction,e.occurred_at,e.precision,e.version,e.recipient,e.answered,
+		` + MailMoveColumnSQL(ctx, arg, asOf, "readable_events") + `, ARRAY(` + auth.TrustedOwnDomainsSQL + `)
+		FROM evidence e JOIN activity a ON a.id=e.id WHERE ` + InGatedSetSQL("readable_events", "a")
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return fmt.Errorf("activities: reading overnight evidence: %w", err)
 	}
 	defer rows.Close()
-	var mails []ids.UUID
+	var own *owndomain.Set
+	actor, ok := principal.Actor(ctx)
+	allowed := ok && actor.SeatType.CanMutate() && auth.Allows(ctx, "activity", principal.ActionCreate) && auth.Allows(ctx, "contact", principal.ActionRead)
 	for rows.Next() {
 		var task, event ids.UUID
 		var evidence reviewEvidence
-		if err := rows.Scan(&task, &event, &evidence.kind, &evidence.direction, &evidence.at, &evidence.precision, &evidence.version, &evidence.recipient, &evidence.answered); err != nil {
+		var domains []string
+		if err := rows.Scan(&task, &event, &evidence.kind, &evidence.direction, &evidence.at, &evidence.precision, &evidence.version, &evidence.recipient, &evidence.answered, &evidence.move, &domains); err != nil {
 			return err
 		}
-		if evidence.apply(&page[positions[task]], event, own, asOf) {
-			mails = append(mails, event)
+		if own == nil {
+			own = new(owndomain.New(domains))
+		}
+		row := &page[positions[task]]
+		row.SourceActivityId = new(openapi_types.UUID(event))
+		if evidence.kind != kindEmail {
+			row.FollowUpMove = nil
+		} else if row.FollowUpMove != nil {
+			evidence.attach(row.FollowUpMove, event, asOf, *own, allowed)
 		}
 	}
-	if err := rows.Err(); err != nil {
-		return err
-	}
-	return resolveReviewMail(ctx, tx, page, mails, asOf)
+	return rows.Err()
 }
 
-func (e reviewEvidence) apply(row *crmcontracts.Activity, event ids.UUID, own owndomain.Set, asOf time.Time) bool {
-	row.SourceActivityId = new(openapi_types.UUID(event))
-	if e.kind != kindEmail {
-		row.FollowUpMove = nil
-		return false
-	}
-	if row.FollowUpMove == nil {
-		return false
-	}
-	if e.recipient != nil && own.Covers(*e.recipient) {
-		e.recipient = nil
-	}
-	e.attach(row.FollowUpMove, event, asOf)
-	return true
-}
-
-var overnightEvidenceSQL = `SELECT t.id, m.id,m.kind,coalesce(m.direction,''),m.occurred_at,m.occurred_precision,m.version,
+var overnightEvidenceSQL = `SELECT t.id,m.id,m.thread_key,m.kind,m.channel_provider,coalesce(m.direction,''),m.occurred_at,m.occurred_precision,m.version,
  %[5]s,
  EXISTS (SELECT 1 FROM comms_outbound undelivered
     WHERE undelivered.answers_activity_id=m.id AND undelivered.user_id=$%[4]d

@@ -16,12 +16,14 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 type reviewEvidence struct {
+	move            *crmcontracts.EmailSummaryMove
 	answered        bool
 	kind, direction string
 	recipient       *string
@@ -41,7 +43,8 @@ func reviewMove(task *crmcontracts.Activity, reader ids.UUID) *crmcontracts.Work
 	}
 }
 
-func (e reviewEvidence) attach(move *crmcontracts.WorklistMove, id ids.UUID, asOf time.Time) {
+// A newer message on the deal cannot substitute for the exact mail the task cites.
+func (e reviewEvidence) attach(move *crmcontracts.WorklistMove, id ids.UUID, asOf time.Time, own owndomain.Set, allowed bool) {
 	move.Basis = &crmcontracts.WorkEvidenceBasis{
 		Kind: kindEmail, Scope: linkEntityDeal, SourceActivityId: openapi_types.UUID(id),
 		SourceAt: e.at, SourcePrecision: e.precision, SourceVersion: &e.version, EvaluatedAt: asOf, PolicyVersion: "1",
@@ -52,52 +55,31 @@ func (e reviewEvidence) attach(move *crmcontracts.WorklistMove, id ids.UUID, asO
 			move.Blocker = new("no_longer_waiting")
 			return
 		}
-		if e.recipient == nil {
+		if e.recipient == nil || own.Covers(*e.recipient) {
 			move.Blocker = new("ambiguous_recipient")
 			return
 		}
 		move.Direction = new(crmcontracts.WorklistMoveDirection(e.direction))
 	default:
 		move.Blocker = new("unknown_direction")
+		return
 	}
-}
-
-// The anchor must itself be actionable. A newer message never substitutes
-// for the one the task cites, even when both belong to the same deal.
-func resolveReviewMail(ctx context.Context, tx pgx.Tx, page []crmcontracts.Activity, mails []ids.UUID, asOf time.Time) error {
-	if len(mails) == 0 {
-		return nil
+	if !allowed {
+		move.Blocker = new("cannot_send")
+		return
 	}
-	moves, err := MailMovesFor(ctx, tx, mails, asOf)
-	if err != nil {
-		return err
+	switch {
+	case e.move != nil && *e.move == crmcontracts.EmailSummaryMoveWaitingForThem:
+		move.Intent = new(crmcontracts.WorklistMoveIntentFollowUp)
+	case e.move != nil && *e.move == crmcontracts.EmailSummaryMoveNeedsReply:
+		move.Intent = new(crmcontracts.WorklistMoveIntentReply)
+	default:
+		move.Blocker = new("no_longer_waiting")
+		return
 	}
-	actor, ok := principal.Actor(ctx)
-	allowed := ok && actor.SeatType.CanMutate() && auth.Allows(ctx, "activity", principal.ActionCreate) && auth.Allows(ctx, "contact", principal.ActionRead)
-	for i := range page {
-		move := page[i].FollowUpMove
-		if move == nil || move.Basis == nil || move.Direction == nil {
-			continue
-		}
-		if !allowed {
-			move.Blocker = new("cannot_send")
-			continue
-		}
-		id := move.Basis.SourceActivityId
-		switch moves[ids.UUID(id)] {
-		case crmcontracts.EmailSummaryMoveWaitingForThem:
-			move.Intent = new(crmcontracts.WorklistMoveIntentFollowUp)
-		case crmcontracts.EmailSummaryMoveNeedsReply:
-			move.Intent = new(crmcontracts.WorklistMoveIntentReply)
-		default:
-			move.Blocker = new("no_longer_waiting")
-			continue
-		}
-		move.ActivityId = &id
-		move.Action = crmcontracts.WorklistMoveActionDraftReply
-		move.Blocker = nil
-	}
-	return nil
+	move.ActivityId = new(openapi_types.UUID(id))
+	move.Action = crmcontracts.WorklistMoveActionDraftReply
+	move.Blocker = nil
 }
 
 func (s *Store) checkFollowUp(ctx context.Context, anchor ids.UUID, guard *crmcontracts.FollowUpGuard, address string) error {
