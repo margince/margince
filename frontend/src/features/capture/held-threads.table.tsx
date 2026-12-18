@@ -179,8 +179,8 @@ function RowDecision({
   );
 }
 
-// Every held row can be ticked, so the refusal place never shows a reason; it
-// still needs its own id, as the list's identity cell gives each row one.
+// Every held row can be ticked, so the refusal place never shows a reason. It
+// still gets its own id, as the list's identity cell gives each row one.
 function HeldRowSelect({
   row,
   selection,
