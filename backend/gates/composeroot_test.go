@@ -34,15 +34,8 @@ import (
 
 const composeRootDir = "internal/compose"
 
-// Lower a ceiling whenever a change moves code out. A branch that grows a
-// measure raises its ceiling by at least the growth and ends the reason on
-// the line directly above it. Two such branches then edit the same lines in
-// different ways, and git stops the second at a conflict.
-//
-// The ceilings below hold develop and main together: each side's additions
-// stayed under its own ceilings, and the two sets of additions sum to these.
-// Recovery fixtures use the private tool registry. Owner notices bind the
-// private intake and mail-worker wiring; their tests need those same bindings.
+// Lower each ceiling when code moves out. Explain growth immediately
+// above the affected ceiling so concurrent increases conflict in git.
 const (
 	// Raised by 1 for the history-narrowing fleet worker, which binds each
 	// workspace through this package's unexported job helpers. Raised by 1 for

@@ -171,25 +171,7 @@ func (s *Store) prepareRenderedSend(ctx context.Context, origin SendOrigin, in S
 		return PreparedSend{}, err
 	}
 
-	// Who the recipient sees this is from, read ONCE: the From header and a
-	// closing's name line both carry it, and two reads could give two names.
-	fromName, err := s.senderDisplayName(ctx)
-	if err != nil {
-		return PreparedSend{}, err
-	}
-
-	// The sender's own sign-off, appended by the SERVER rather than written by
-	// the model or typed by the rep.
-	//
-	// Every drafting prompt in this product tells the model not to write one,
-	// so this is the only sign-off a message carries; a human sender with no
-	// signature gets a plain closing with their name rather than none.
-	//
-	// Before deliverability, so the sign-off sits under the message and ABOVE
-	// the unsubscribe footer. A sign-off below the legal footer reads as part of
-	// it, which is the arrangement every mail client's own "signature before
-	// quoted text" setting exists to avoid.
-	sign, err := s.signOffAs(ctx, in.Body, in.Subject, fromName, in.SendingEntity)
+	fromName, sign, err := s.senderSignOff(ctx, in)
 	if err != nil {
 		return PreparedSend{}, err
 	}
@@ -369,4 +351,14 @@ func footerEvidence(evidence commsauthz.Evidence, derived sendDeliverability, fo
 	}
 	evidence.FooterDigest = fmt.Sprintf("%x", sha256.Sum256([]byte(footer)))
 	return evidence
+}
+
+// The From header and closing must use the same snapshot of the sender's name.
+func (s *Store) senderSignOff(ctx context.Context, in SendEmailInput) (string, SignOff, error) {
+	name, err := s.senderDisplayName(ctx)
+	if err != nil {
+		return "", SignOff{}, err
+	}
+	sign, err := s.signOffAs(ctx, in.Body, in.Subject, name, in.SendingEntity)
+	return name, sign, err
 }
