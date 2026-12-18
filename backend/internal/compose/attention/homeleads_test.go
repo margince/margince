@@ -274,10 +274,12 @@ func TestQuietLeadPreviewShowsCurrentBuyerEvidenceAndCommitments(t *testing.T) {
 	old := day.asOf.Add(-400 * 24 * time.Hour)
 	recent := day.asOf.Add(-2 * 24 * time.Hour)
 	fresh := day.asOf.Add(-24 * time.Hour)
-	host := contacts.HomeLead{ID: ids.NewV7(), Name: "Host", LastInboundAt: &fresh}
+	host := contacts.HomeLead{ID: ids.NewV7(), Name: "Host", LastInboundAt: &fresh, SharedEmailAt: &fresh}
 	day.review = &crmcontracts.HomeReview{AsOf: &day.asOf, Decisions: []crmcontracts.HomeDecision{{Obligation: "lead:" + host.ID.String(), Action: crmcontracts.HomeDecisionActionRoutine, LeadIntent: new(crmcontracts.LeadIntentNonSales), Why: "Guest interview"}}}
 	leads := []contacts.HomeLead{
 		host,
+		{ID: ids.NewV7(), Name: "Shared", SharedEmailAt: &fresh},
+		{ID: ids.NewV7(), Name: "Automatic", AssessmentStatus: "automatic_reply", SharedEmailAt: &fresh},
 		{ID: ids.NewV7(), Name: "Imported yesterday", CreatedAt: fresh, LastInboundAt: &old},
 		{ID: ids.NewV7(), Name: "Copy", CreatedAt: fresh, LastActivityAt: &fresh},
 		{ID: ids.NewV7(), Name: "Cold outreach", LastOutboundAt: &fresh},
@@ -290,9 +292,9 @@ func TestQuietLeadPreviewShowsCurrentBuyerEvidenceAndCommitments(t *testing.T) {
 	if got.Folded == nil || got.Folded.Entries == nil || len(*got.Folded.Entries) != len(leads) || got.Folded.Count != len(leads) {
 		t.Fatalf("missing records: %+v", got)
 	}
-	want := []string{"Old lead, new enquiry", "Earlier enquiry", "Promise", "Replied"}
+	want := []string{"Old lead, new enquiry", "Earlier enquiry", "Promise", "Replied", "Shared"}
 	for i, row := range *got.Folded.Entries {
-		if row.Preview == nil || *row.Preview != (i < len(want)) || i < len(want) && row.Name != want[i] {
+		if (row.SharedEmailAt != nil) != (row.Name == "Shared") || row.Preview == nil || *row.Preview != (i < len(want)) || i < len(want) && row.Name != want[i] {
 			t.Fatalf("row %d: %+v", i, row)
 		}
 	}
