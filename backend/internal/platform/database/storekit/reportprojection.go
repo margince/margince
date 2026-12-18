@@ -17,8 +17,8 @@ func FenceReportProjection(ctx context.Context, tx pgx.Tx) error {
 }
 
 // FenceMessagePurge forces the same snapshot conflict without signalling a
-// role change. Home needs the statement triggers to recheck in-flight
-// reviews even though the generation stays fixed.
+// role change. The erasure audit bumps the content counter so an
+// in-flight review must recheck its evidence before publication.
 func FenceMessagePurge(ctx context.Context, tx pgx.Tx) error {
 	return fenceReports(ctx, tx, "UPDATE report_projection_fence SET singleton=singleton WHERE singleton")
 }

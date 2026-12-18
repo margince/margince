@@ -2658,7 +2658,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.linkedin_match": "Đối chiếu dữ liệu nhập từ LinkedIn",
   "systemJob.linkedin_rematch": "Đối chiếu dữ liệu nhập từ LinkedIn",
   "systemJob.list_checker": "Kiểm tra danh sách tự cập nhật",
-  "systemJob.capture_retention": "Dọn dẹp thư đã hết hạn",
   "systemJob.mail_draft_retention": "Dọn dẹp thư nháp",
   "systemJob.oauth_client_unused_sweep": "Dọn dẹp ứng dụng AI chưa dùng",
   "systemJob.privacy_request_proof_expiry":
@@ -11928,6 +11927,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "jobs.kind.capture_history_narrowing": "Thu hẹp thư trước đó",
   "jobs.kind.capture_confidentiality_verdict": "Kiểm tra tính bảo mật của thư",
   "jobs.kind.capture_counterparty_verdict": "Kiểm tra bên gửi thư",
+  "jobs.kind.capture_retention": "Dọn dẹp thư đã hết hạn",
   "jobs.kind.capture_enrich": "Lấy thông tin liên hệ từ chữ ký thư",
   "jobs.kind.captured_deal_refile": "Gắn hoạt động đã thu thập vào deal",
   "jobs.kind.captured_deal_refile_sweep":

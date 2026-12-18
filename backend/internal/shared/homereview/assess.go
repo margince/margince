@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -484,27 +483,4 @@ func stableObservation(raw json.RawMessage) string {
 		return string(raw)
 	}
 	return string(body)
-}
-
-// A reused sentence can still depend on a message outside today's timeline.
-// Unknown provenance must stay unknown until all prose is newly generated.
-func (r *Review) activitySources() map[string]bool {
-	if r.input.Subjects == nil {
-		return nil
-	}
-	sources := make(map[string]bool)
-	if len(r.reused) > 0 {
-		if r.input.Prior.ActivitySources == nil {
-			return nil
-		}
-		maps.Copy(sources, r.input.Prior.ActivitySources)
-	}
-	for _, id := range r.input.Subjects.Activities {
-		sources[id.String()] = true
-	}
-	// Tool responses may introduce linked records beyond the requested subject.
-	for id := range r.records.shown {
-		sources[id] = true
-	}
-	return sources
 }

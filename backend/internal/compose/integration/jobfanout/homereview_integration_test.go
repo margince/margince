@@ -145,9 +145,11 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 		}
 	}
 	purgeUnrelatedMail(t, re)
-	var retainedAfterSweep bool
-	if err := re.Owner.QueryRow(re.wsCtx, `SELECT EXISTS (SELECT FROM home_review)`).Scan(&retainedAfterSweep); err != nil || !retainedAfterSweep {
-		t.Fatalf("unrelated cleanup dropped saved review: %v", err)
+	if saved := read(seller, true); !saved.At.Equal(current.At) {
+		t.Fatal("unrelated mail cleanup interrupted the published review")
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
+		t.Fatal(err)
 	}
 	read(seller, false)
 	tickReviewWorkers(t, re, other, now)

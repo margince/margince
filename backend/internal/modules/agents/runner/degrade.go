@@ -12,6 +12,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/model"
 )
 
+const ReasonReviewSuperseded = "Records or access changed during this review. Check Home for the latest recommendations."
+
 // The degrade reasons are a CLOSED vocabulary, and closed is a security
 // property rather than a style: agent_run.degrade_reason is read by the ordinary
 // human the run acted for (GET /me/agent-activity), and a wrapped cause from
@@ -23,7 +25,6 @@ import (
 // Each reason names what stopped the run and what to do about it, because it is
 // the only sentence anyone gets.
 const (
-	ReasonReviewSuperseded  = "Records or access changed during this review. Check Home for the latest recommendations."
 	reasonWallClockExceeded = "wall clock exceeded — the run was cancelled before it finished; " +
 		"the next scheduled occurrence will start clean"
 	reasonModelCallFailed = "model call failed — the AI provider did not answer this run; " +

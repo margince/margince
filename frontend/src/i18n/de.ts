@@ -2735,7 +2735,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.linkedin_match": "Zuordnung des LinkedIn-Imports",
   "systemJob.linkedin_rematch": "Zuordnung des LinkedIn-Imports",
   "systemJob.list_checker": "Prüfung der Live-Listen",
-  "systemJob.capture_retention": "Bereinigung abgelaufener E-Mails",
   "systemJob.mail_draft_retention": "Bereinigung von E-Mail-Entwürfen",
   "systemJob.oauth_client_unused_sweep":
     "Bereinigung ungenutzter KI-Tool-Clients",
@@ -12289,6 +12288,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "jobs.kind.capture_confidentiality_verdict":
     "Vertraulichkeitsprüfung von E-Mails",
   "jobs.kind.capture_counterparty_verdict": "Prüfung der Absendeadressen",
+  "jobs.kind.capture_retention": "Bereinigung abgelaufener E-Mails",
   "jobs.kind.capture_enrich": "Kontaktdaten aus Signaturen",
   "jobs.kind.captured_deal_refile": "Erfasste Aktivitäten zu Deals zuordnen",
   "jobs.kind.captured_deal_refile_sweep":
