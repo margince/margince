@@ -21,7 +21,10 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
+	"github.com/margince/margince/backend/internal/platform/testdb"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -175,12 +178,18 @@ func TestAColleaguesCopyWithItsOwnAnswerStaysApartFromTheBooking(t *testing.T) {
 	}
 }
 
-// runLateColleaguesTask runs the data task through the real executor.
+// runLateColleaguesTask runs the data task through the real executor, one
+// original a batch, so every original crosses a page boundary.
 func (l lateColleague) runLateColleaguesTask(t *testing.T) {
 	t.Helper()
 	ctx := principal.SystemActing(context.Background(), "system:datatask-test")
 	now := clocktest.Now(t)
-	engine, err := datatask.New(l.e.Pool, []datatask.Task{compose.BookedLateColleaguesDataTask(l.e.Pool)}, "test",
+	task := compose.BookedLateColleaguesDataTask(l.e.Pool)
+	task.Steps[0].Limit = 1
+	if _, err := l.e.Owner.Exec(ctx, `UPDATE data_task_run SET batch_limit = 1 WHERE task_id = $1`, task.ID); err != nil {
+		t.Fatal(err)
+	}
+	engine, err := datatask.New(l.e.Pool, []datatask.Task{task}, "test",
 		func() time.Time { return now }, func(context.Context, pgx.Tx, datatask.Progress) error { return nil })
 	if err != nil {
 		t.Fatal(err)
@@ -319,5 +328,68 @@ func TestTheDataTaskSkipsABookingItCannotProve(t *testing.T) {
 				t.Fatalf("the data task added the colleague to the booking %d times", got)
 			}
 		})
+	}
+}
+
+// A host with a second Google account still has the booking repaired. The
+// second account sorts before the one that stored the original.
+func TestTheDataTaskRepairsTheBookingOfAHostWithTwoAccounts(t *testing.T) {
+	t.Parallel()
+	l := storedLatePair(t)
+	if _, err := l.e.Owner.Exec(context.Background(), `INSERT INTO capture_connection (user_id, provider, status, credential_ref, account_label)
+		SELECT host_user_id, provider, 'connected', 'vault:test', 'aaron@example.com' FROM meeting_invitation WHERE activity_id = $1`, l.meeting); err != nil {
+		t.Fatal(err)
+	}
+	l.runLateColleaguesTask(t)
+	l.requireOneMeeting(t, "after the data task")
+	if got := l.listsColleague(t); got != 1 {
+		t.Fatalf("the booking lists the colleague %d times, want once", got)
+	}
+}
+
+// A colleague's copy that moves to another occurrence while the host's sync
+// folds copies stays a second meeting. The colleague's sync holds the copy's
+// attendee lock while the host's sync lists the copy, then commits the move.
+func TestACopyMovedDuringTheHostsSyncStaysApartFromTheBooking(t *testing.T) {
+	t.Parallel()
+	l := bookedWithColleagueInGoogle(t)
+	l.syncColleague(t)
+	copyID, _ := l.copyOfEvent(t)
+	ctx := context.Background()
+	mover, err := freshConnection(t).Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	copyUUID, err := ids.Parse(copyID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := storekit.LockMeetingAttendeeWrites(ctx, mover, copyUUID); err != nil {
+		t.Fatal(err)
+	}
+	var moverPID int32
+	if err := mover.QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&moverPID); err != nil {
+		t.Fatal(err)
+	}
+	synced := make(chan error, 1)
+	syncReturned := make(chan struct{})
+	go func() {
+		defer close(syncReturned)
+		synced <- syncCalendarOf(l.e, l.provider, l.after, l.host, bookingAdminEmail)
+	}()
+	testdb.AwaitQueuedBehind(t, mover, moverPID, 1, syncReturned, "the host's sync")
+	if _, err := mover.Exec(ctx, `INSERT INTO activity_identity (identity_kind, identity_key, activity_id, attested_by)
+		SELECT identity_kind, identity_key || '-moved', $1, 'test' FROM activity_identity WHERE activity_id = $2 AND identity_kind = 'meeting'`,
+		copyID, l.meeting); err != nil {
+		t.Fatal(err)
+	}
+	if err := mover.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-synced; err != nil {
+		t.Fatalf("syncing the host's calendar: %v", err)
+	}
+	if got := l.liveMeetings(t); got != 2 {
+		t.Fatalf("%d live meetings, want the booking and the moved copy kept apart", got)
 	}
 }

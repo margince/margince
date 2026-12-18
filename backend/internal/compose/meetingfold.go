@@ -207,6 +207,22 @@ func foldBookedCopy(meetings *activities.Store) activities.BookedCopyFolder {
 	}
 }
 
+// foldBookedOccurrenceCopy is capture's BookedCopyFolder. The copy was listed
+// before the pair locks, so it folds only if it still holds the booked occurrence.
+func foldBookedOccurrenceCopy(meetings *activities.Store) capture.BookedCopyFolder {
+	fold := foldBookedCopy(meetings)
+	return func(ctx context.Context, tx pgx.Tx, duplicate, booking ids.ActivityID, occurrence capture.BookedOccurrence) (bool, error) {
+		live, err := lockFoldPair(ctx, tx, duplicate, booking)
+		if err != nil || !live {
+			return false, err
+		}
+		if stands, err := capture.BookedCopyStandsTx(ctx, tx, duplicate, booking, occurrence); err != nil || !stands {
+			return false, err
+		}
+		return fold(ctx, tx, duplicate, booking)
+	}
+}
+
 // keepOrganizerHost hands a meeting a calendar sync replays to its organizer.
 func keepOrganizerHost(meetings *activities.Store) capture.MeetingHostKeeper {
 	return func(ctx context.Context, tx pgx.Tx, meeting ids.ActivityID) error {

@@ -2,9 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import type { components } from "../../api/schema";
-import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
-import { StoryProviders, stubWithSession } from "../../testing/story-utils";
+import { StoryProviders } from "../../testing/story-utils";
 import { PipelineBillingSetting } from "./settings.pipelinebilling";
 
 const meta = {
@@ -39,19 +39,18 @@ const pipeline: components["schemas"]["Pipeline"] = {
   ],
 };
 function Setting({
-  chosen,
+  chosen = "",
   canEdit = true,
 }: Readonly<{ chosen?: string; canEdit?: boolean }>) {
-  stubWithSession({}, { pipeline: ["read", "update"] });
+  const [stage, setStage] = useState(chosen);
   return (
     <StoryProviders>
-      <SavePageProvider>
-        <PipelineBillingSetting
-          pipeline={{ ...pipeline, billing_asked_from_stage_id: chosen }}
-          canEdit={canEdit}
-        />
-        <PageSaveBar />
-      </SavePageProvider>
+      <PipelineBillingSetting
+        pipeline={pipeline}
+        stage={stage}
+        onChange={setStage}
+        disabled={!canEdit}
+      />
     </StoryProviders>
   );
 }

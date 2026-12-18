@@ -113,3 +113,34 @@ it("discards a billing-stage choice without sending it", async () => {
       .textContent,
   ).toContain(en["pipeline.billingAtWin"]);
 });
+
+it("saves a billing stage and a name template edited together in one write", async () => {
+  const { writes, requests } = mount();
+  const user = userEvent.setup();
+  await pickOption(
+    user,
+    await screen.findByRole("combobox", { name: en["pipeline.billingStage"] }),
+    "Proposal",
+  );
+  await user.click(
+    screen.getByRole("textbox", { name: en["pipeline.dealNameTemplate"] }),
+  );
+  await user.paste("{company}");
+  await user.click(screen.getByRole("button", { name: en["saveBar.save"] }));
+  await waitFor(() =>
+    expect(writes).toEqual([
+      {
+        billing_asked_from_stage_id: "proposal",
+        deal_name_template: "{company}",
+      },
+    ]),
+  );
+  const patches = requests.mock.calls
+    .map(([input]) => input)
+    .filter((input) => input instanceof Request && input.method === "PATCH");
+  expect(
+    patches.map(
+      (patch) => patch instanceof Request && patch.headers.get("If-Match"),
+    ),
+  ).toEqual(["3"]);
+});

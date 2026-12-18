@@ -89,3 +89,8 @@ it("cuts the preview by characters, as the server does", async () => {
   const preview = await screen.findByText(new RegExp(`${"a".repeat(119)}😀$`));
   expect(preview.textContent).not.toContain("😀😀");
 });
+
+it("previews a pipeline name holding a dollar sign as written", async () => {
+  mount("{pipeline}", "Sales $$ $&");
+  expect(await screen.findByText(/Example: Sales \$\$ \$&$/)).toBeTruthy();
+});

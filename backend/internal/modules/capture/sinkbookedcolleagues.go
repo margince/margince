@@ -14,9 +14,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-// BookedCopyFolder retires a colleague's live calendar copy of a booking onto
-// the booking, reporting whether it did. compose injects it.
-type BookedCopyFolder func(ctx context.Context, tx pgx.Tx, duplicate, booking ids.ActivityID) (bool, error)
+// BookedCopyFolder retires a colleague's live calendar copy of the booked
+// occurrence onto the booking, reporting whether it did. compose injects it.
+type BookedCopyFolder func(ctx context.Context, tx pgx.Tx, duplicate, booking ids.ActivityID, occurrence BookedOccurrence) (bool, error)
 
 // WithBookedCopyFolder returns a copy that folds a colleague's calendar copy
 // of a booking once the host's calendar adds that colleague to it.
@@ -70,22 +70,45 @@ func BookingHoldsOccurrenceTx(ctx context.Context, tx pgx.Tx, booking ids.Activi
 	return holds, nil
 }
 
+// occurrenceCopiesSQL selects the live calendar copies of a booked occurrence.
+// A copy of another start, or one holding another meeting identity, is another
+// occurrence. occurrenceCopiesArgs fills its parameters.
+const occurrenceCopiesSQL = `FROM activity a
+	 WHERE a.source_system = @event_system AND a.source_id = @event_id AND a.kind = 'meeting' AND a.id <> @booking
+	   AND a.archived_at IS NULL AND a.restricted_at IS NULL AND a.occurred_at = @start
+	   AND NOT EXISTS (SELECT 1 FROM meeting_invitation m WHERE m.activity_id = a.id)
+	   AND NOT EXISTS (SELECT 1 FROM activity_identity h
+	                    WHERE h.activity_id = a.id AND h.identity_kind = @identity_kind AND h.identity_key <> @identity_key)`
+
+func occurrenceCopiesArgs(booking ids.ActivityID, occurrence BookedOccurrence) pgx.NamedArgs {
+	return pgx.NamedArgs{
+		"event_system": occurrence.Event.SourceSystem, "event_id": occurrence.Event.SourceID, "booking": booking,
+		"start": occurrence.Start, "identity_kind": occurrence.Kind, "identity_key": occurrence.Key,
+	}
+}
+
+// BookedCopyStandsTx answers whether duplicate is still a live calendar copy of
+// the occurrence. A folder asks it under the pair locks, because a calendar move
+// can commit after FoldBookedCopiesTx listed the copy.
+func BookedCopyStandsTx(ctx context.Context, tx pgx.Tx, duplicate, booking ids.ActivityID, occurrence BookedOccurrence) (bool, error) {
+	args := occurrenceCopiesArgs(booking, occurrence)
+	args["duplicate"] = duplicate
+	var stands bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 `+occurrenceCopiesSQL+` AND a.id = @duplicate)`, args).Scan(&stands)
+	if err != nil {
+		return false, fmt.Errorf("capture: rereading a calendar copy of a booked meeting: %w", err)
+	}
+	return stands, nil
+}
+
 // FoldBookedCopiesTx folds each live calendar copy of the booked event onto
 // the booking, and answers how many it retired. A booking that no longer holds
-// the occurrence takes none. A copy of another start, or one holding another
-// meeting identity, is another occurrence and stays.
+// the occurrence takes none.
 func FoldBookedCopiesTx(ctx context.Context, tx pgx.Tx, fold BookedCopyFolder, booking ids.ActivityID, occurrence BookedOccurrence) (int, error) {
 	if holds, err := BookingHoldsOccurrenceTx(ctx, tx, booking, occurrence); err != nil || !holds {
 		return 0, err
 	}
-	rows, err := tx.Query(ctx, `
-		SELECT a.id FROM activity a
-		 WHERE a.source_system = $1 AND a.source_id = $2 AND a.kind = 'meeting' AND a.id <> $3
-		   AND a.archived_at IS NULL AND a.restricted_at IS NULL AND a.occurred_at = $4
-		   AND NOT EXISTS (SELECT 1 FROM meeting_invitation m WHERE m.activity_id = a.id)
-		   AND NOT EXISTS (SELECT 1 FROM activity_identity h
-		                    WHERE h.activity_id = a.id AND h.identity_kind = $5 AND h.identity_key <> $6)
-		 ORDER BY a.id`, occurrence.Event.SourceSystem, occurrence.Event.SourceID, booking, occurrence.Start, occurrence.Kind, occurrence.Key)
+	rows, err := tx.Query(ctx, `SELECT a.id `+occurrenceCopiesSQL+` ORDER BY a.id`, occurrenceCopiesArgs(booking, occurrence))
 	if err != nil {
 		return 0, fmt.Errorf("capture: listing the calendar copies of a booked meeting: %w", err)
 	}
@@ -95,7 +118,7 @@ func FoldBookedCopiesTx(ctx context.Context, tx pgx.Tx, fold BookedCopyFolder, b
 	}
 	retired := 0
 	for _, duplicate := range copies {
-		folded, err := fold(ctx, tx, duplicate, booking)
+		folded, err := fold(ctx, tx, duplicate, booking, occurrence)
 		if err != nil {
 			return retired, err
 		}
