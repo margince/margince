@@ -13,6 +13,7 @@ import {
   StoryProviders,
 } from "../testing/story-utils";
 import { TaskNextSteps } from "./tasknextsteps";
+import { FollowUpDraft } from "./tasknextsteps.review";
 import { EmailVerb } from "./tasknextsteps.verbs";
 
 // Check: each type shows its one step. A call shows the number to copy and a
@@ -128,6 +129,35 @@ export const Review: Story = {
       }}
     />
   ),
+};
+
+const OVERNIGHT_FOLLOW_UP: components["schemas"]["Activity"] = {
+  ...TASK,
+  subject: "Follow up with Alice on the renewal",
+  task_type: "review",
+  source_system: "overnight-reconcile",
+  source_activity_id: null,
+  links: [{ entity_type: "deal", entity_id: "d-1" }],
+};
+
+/** A quiet deal's follow-up task offers a draft the rep opens in the composer. */
+export const FollowUpDraftOnADeal: Story = {
+  render: () => (
+    <StoryProviders>
+      <WriteToProvider writeTo={() => {}}>
+        <FollowUpDraft task={OVERNIGHT_FOLLOW_UP} />
+      </WriteToProvider>
+    </StoryProviders>
+  ),
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(
+        within(canvasElement).getByRole("button", {
+          name: en["worklist.verb.draft_follow_up_now"],
+        }),
+      ).toBeTruthy(),
+    );
+  },
 };
 
 export const NoAddress: Story = {
