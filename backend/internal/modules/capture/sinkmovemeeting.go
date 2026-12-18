@@ -201,7 +201,7 @@ func (s *Sink) settleMeetingReplay(
 	if err := s.reclaimMeetingIdentity(ctx, tx, id, rec); err != nil {
 		return err
 	}
-	if err := s.stampLaterGuests(ctx, tx, id, rec); err != nil {
+	if _, err := s.stampLaterGuests(ctx, tx, id, rec); err != nil {
 		return err
 	}
 	if err := s.recordMeetingDocuments(ctx, tx, id, rec, true); err != nil {

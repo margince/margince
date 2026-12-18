@@ -21,6 +21,9 @@ import (
 // ownDomainsPriorTask is the data task whose own-domain folding other meeting tasks build on.
 const ownDomainsPriorTask = "core/1792909145"
 
+// bookedMeetingsPriorTask is the prerequisite the own-domain and booked-meeting tasks share.
+const bookedMeetingsPriorTask = "core/1790401807"
+
 // BookedMeetingsDataTask folds the calendar copies a meeting booked in Margince
 // gained from a colleague's calendar before a colleague's address stood on the
 // booking. The booking keeps its outcome, notes and links, takes the copy's,
@@ -32,7 +35,7 @@ func BookedMeetingsDataTask(pool *pgxpool.Pool) datatask.Task {
 	return datatask.Task{
 		ID: "core/1797513900_booked_meetings_one_copy", Version: 1,
 		Title:    systemtext.Literal("datatask.title.core.1797513900_booked_meetings_one_copy"),
-		Requires: []string{"core/1790401807", ownDomainsPriorTask},
+		Requires: []string{bookedMeetingsPriorTask, ownDomainsPriorTask},
 		Steps: []datatask.Step{
 			foldStep("address_booked_colleagues", "the booking writes the same colleague address on the attendee row it inserts, without a separate audit",
 				activities.AddressBookedColleaguesTx, activities.CountUnaddressedBookedColleagues),

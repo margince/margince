@@ -44,7 +44,7 @@ func bookedOrganizersDataTask() datatask.Task {
 	return datatask.Task{
 		ID: "core/1796735071_booked_organizers_addressed", Version: 1,
 		Title:    systemtext.Literal("datatask.title.core.1796735071_booked_organizers_addressed"),
-		Requires: []string{"core/1790401807", ownDomainsPriorTask},
+		Requires: []string{bookedMeetingsPriorTask, ownDomainsPriorTask},
 		Steps: []datatask.Step{
 			foldStep("address_booked_organizers", "the booking writes the same host address on the organizer row it inserts, without a separate audit",
 				activities.AddressBookedOrganizersTx, activities.CountUnaddressedBookedOrganizers),

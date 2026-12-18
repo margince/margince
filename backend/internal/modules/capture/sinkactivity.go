@@ -46,11 +46,13 @@ func (s *Sink) captureActivity(ctx context.Context, tx pgx.Tx, rec connector.Nor
 		return invited, false, counterpartyDecision{}, err
 	}
 	if found {
-		// The booking owns the meeting's title, start and guests. The Docs
-		// Google attaches after the call reach it only through its event.
+		// The booking owns the meeting's title and start. The host's calendar
+		// settles its guests, and the Docs Google attaches after the call reach it.
 		meeting, held, err := lockedMeetingForSeat(ctx, tx, ids.From[ids.ActivityKind](invited.ID))
 		if err == nil && held {
-			err = s.recordMeetingDocuments(ctx, tx, meeting, rec, true)
+			if err = s.settleBookedRoster(ctx, tx, meeting, rec); err == nil {
+				err = s.recordMeetingDocuments(ctx, tx, meeting, rec, true)
+			}
 		}
 		return invited, false, counterpartyDecision{}, err
 	}
