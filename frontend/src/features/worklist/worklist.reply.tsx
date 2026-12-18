@@ -25,6 +25,11 @@ import {
 } from "../../lib/channelreply";
 import { intentAbout } from "../../lib/compose.intent";
 import { RELINK_KINDS, type RelinkKind } from "../../lib/recordtargets";
+import {
+  conversationLabel,
+  panelFor,
+  threadMove,
+} from "../../lib/salesactions";
 import { useViewerZone } from "../../lib/viewerzone";
 import { partyName, phrasedReasons, reasonText } from "../../lib/worklistcopy";
 import { type WorklistItem, worklistKey } from "./worklist.queries";
@@ -43,8 +48,15 @@ export function replyTarget(
   item: WorklistItem,
 ): { type: RelinkKind; id: string } | undefined {
   if (
+    item.move?.intent &&
+    (panelFor(item) !== "conversation" ||
+      (item.move.intent === "new_email" && item.source !== "meeting_follow_up"))
+  )
+    return undefined;
+  if (
     item.move?.task_id &&
-    (!followUpGuard(item.move) ||
+    (!item.move.activity_id ||
+      !followUpGuard(item.move) ||
       (item.source === "task" && item.move.task_id !== item.id) ||
       item.move.activity_id !== item.move.basis?.source_activity_id ||
       item.move.action !== "draft_reply")
@@ -128,13 +140,7 @@ export function WaitingReply({
   }
   const prepared = replyIsTheMove(item)
     ? {
-        // Not `moveLabel`: its "Read and reply" names a link to the record.
-        // This control opens the composer itself, so it says it drafts.
-        label: t(
-          followsUp(item)
-            ? "worklist.verb.draft_follow_up_now"
-            : "worklist.verb.draft_reply_now",
-        ),
+        label: t(conversationLabel(item.move?.intent, followsUp(item))),
         intent: replyIntent(item, t, locale, readerZone),
         guard: followUpGuard(item.move),
       }
@@ -219,7 +225,7 @@ function MeetingFollowUp({ item }: Readonly<{ item: WorklistItem }>) {
   return (
     <>
       <Button variant="ai" onClick={() => setOpen((seq) => (seq ?? 0) + 1)}>
-        {t("worklist.verb.draft_follow_up_now")}
+        {t(conversationLabel("new_email", true))}
       </Button>
       {open !== null && (
         <Fragment key={open}>
@@ -252,4 +258,19 @@ function followUpRecipients(item: WorklistItem): string[] {
     return listed;
   }
   return item.contact ? [item.contact.id] : [];
+}
+
+export function taskConversation(item: WorklistItem) {
+  const move = item.move;
+  if (
+    item.source !== "task" ||
+    item.batch ||
+    !item.actions.includes("complete") ||
+    move?.task_id !== item.id ||
+    !threadMove(move) ||
+    item.subject?.type !== "deal" ||
+    !(move.blocker || replyTarget(item))
+  )
+    return undefined;
+  return { dealId: item.subject.id, move };
 }

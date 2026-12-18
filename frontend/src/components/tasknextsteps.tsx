@@ -13,6 +13,7 @@ import { useT } from "../i18n";
 import { intentAbout } from "../lib/compose.intent";
 import { ENTITY } from "../lib/entity";
 import { routeHash } from "../lib/router";
+import { salesActions, taskPanel } from "../lib/salesactions";
 import { useTaskContact } from "../lib/taskcontact";
 import { type TaskType, taskTypeOf } from "../lib/tasktype";
 import { useWriteTo } from "../lib/writeto";
@@ -203,15 +204,15 @@ function reachOutWays(ways: Ways): readonly Way[] {
 
 function typedSteps(ways: Ways): TypedStep {
   const { task, reachable } = ways;
-  switch (taskTypeOf(task)) {
-    case "reply":
-    case "reach_out":
+  switch (taskPanel(taskTypeOf(task))) {
+    case "conversation":
       return conversationSteps(ways);
-    case "meet":
+    case "appointment":
       return reachable
         ? { steps: <MeetStep contactId={reachable.id} />, fills: true }
         : NO_STEP;
-    case "review": {
+    case "work": {
+      if (taskTypeOf(task) !== "review") return NO_STEP;
       if (isOvernightFollowUp(task)) return followUpSteps(ways);
       const record = reviewRecord(task);
       return record
@@ -339,7 +340,7 @@ function OtherWays({
         <CallAction
           appearance="button"
           bare={menu}
-          label={t("record.verb.call")}
+          label={t(salesActions.call.label)}
           number={number}
           record={{ entityType: "contact", entityId: phone.id }}
         />
@@ -420,7 +421,7 @@ function CallSteps({
       <CallAction
         appearance="button"
         filled={filled}
-        label={t("record.verb.call")}
+        label={t(salesActions.call.label)}
         number={number}
         record={record}
       />

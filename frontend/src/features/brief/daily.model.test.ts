@@ -20,6 +20,7 @@ import {
   entryHeadline,
   isClearDay,
   ROUND_ROWS,
+  recommendations,
 } from "./daily.model";
 import { buildQueue } from "./home.queue";
 
@@ -543,4 +544,28 @@ it("keeps routine outcomes and data cleanup in Today without displacing a promis
   );
   expect(queueOf(day)).toHaveLength(3);
   expect(frontOf(day).round).toEqual([`task:${id(8)}`]);
+});
+
+it("uses the current task version when an older signal arrives first", () => {
+  const id = "0198f3a1-7c42-7e0b-9d51-2a6f4b8c2d00";
+  const obligation = `activity:${id}`;
+  const task = taskRow(id, "Confirm delivery");
+  const data = homeDeals(
+    [],
+    [
+      { ...task, version: 3 },
+      { ...task, version: 4 },
+    ],
+  );
+  const queue = buildQueue(data, 0, "en", browserZone());
+  const picks = recommendations(
+    data,
+    {
+      coverage: "complete",
+      first: obligation,
+      decisions: [{ obligation, action: "act", why: "Delivery is due." }],
+    },
+    queue,
+  );
+  expect(picks.map((pick) => pick.item?.version)).toEqual([4]);
 });

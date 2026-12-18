@@ -451,3 +451,35 @@ func TestAReviewWithoutReadableEvidenceCannotCrossTheCut(t *testing.T) {
 		t.Fatal("review with withheld evidence crossed the cut")
 	}
 }
+
+func TestARepeatedTaskKeepsItsCurrentVersionBeforeTheQueueIsCut(t *testing.T) {
+	t.Parallel()
+	day := newFollowUpDay()
+	day.task.ID = day.promise
+	day.task.Version = new(int64(4))
+	older := day.task
+	older.Version = new(int64(3))
+	older.Subject = "Old terms"
+	for _, tasks := range [][]Task{{day.task, older}, {older, day.task}} {
+		page := day.worklist(t, tasks, []ranked{classifyAwaiting(day.reminder, rankInstant, time.UTC)})
+		if len(page.Queue) != 1 || page.Queue[0].Version == nil || *page.Queue[0].Version != 4 || page.Queue[0].EmailSummary == nil {
+			t.Fatalf("expected one current promise carrying the mail, got %+v", page.Queue)
+		}
+	}
+}
+
+func TestReschedulingReplacesTheEarlierUrgencyOfTheSameTask(t *testing.T) {
+	t.Parallel()
+	current := ranked{item: crmcontracts.WorklistItem{Source: sourceTask, Id: "job", Version: new(int64(4))}, deadlineAt: rankInstant.Add(time.Hour)}
+	old := current
+	old.item.Version = new(int64(3))
+	old.item.TaskType = new(crmcontracts.TaskTypeReply)
+	old.overdue = true
+	old.deadlineAt = rankInstant.Add(-time.Hour)
+	for _, rows := range [][]ranked{{old, current}, {current, old}} {
+		group := groupTaskSignals(rows)
+		if len(group) != 1 || group[0].overdue || !group[0].deadlineAt.Equal(current.deadlineAt) {
+			t.Fatalf("superseded urgency survived the reschedule: %+v", group)
+		}
+	}
+}
