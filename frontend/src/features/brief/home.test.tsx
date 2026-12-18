@@ -782,7 +782,7 @@ it("keeps a colleague's waiting assessment and explains the reviewed probability
   });
   act(() => why.focus());
   const tip = await screen.findByRole("tooltip");
-  expect(tip.textContent).toContain(en["deal.winChance.atReview"]);
+  expect(tip.textContent).toContain("The default for this stage is 60%.");
   expect(tip.textContent).not.toContain("Changed after review");
   expect(tip.textContent).toMatch(/60%.*40.*45%.*50%.*12.*25%/);
   expect(tip.textContent).not.toContain("English-only fallback");

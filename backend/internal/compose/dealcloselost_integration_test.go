@@ -165,6 +165,18 @@ func TestMarginceClosesADealTheCustomerStoppedAnswering(t *testing.T) {
 		t.Fatalf("Home receipts two days on = %+v, want the close with its reason and Undo", recent)
 	}
 
+	home, err := NewAttentionService(c.Pool, approvals.NewService(InstallationDB(c.Pool)), func() time.Time { return c.now }).HomeDone(c.owner(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if home.OtherDealChanges == nil || len(*home.OtherDealChanges) != 1 {
+		t.Fatal("the closed deal needs its own receipt outside the open deals")
+	}
+	change := (*home.OtherDealChanges)[0]
+	if change.Kind != deals.DealCloseLostKind || change.Subject == nil || ids.UUID(change.Subject.Id) != c.silent || change.Undo == nil {
+		t.Errorf("Home lost the closure, deal or Undo: %+v", change)
+	}
+
 	c.undo(t, c.silent)
 	if got := c.status(t, c.silent); got != string(deals.DealOpen) {
 		t.Fatalf("after Undo the deal is %s, want open", got)

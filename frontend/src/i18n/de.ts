@@ -7099,7 +7099,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.winProbability.hint":
     "Leer lassen, um die Abschlusschance der Phase zu verwenden.",
   "deal.winProbability.why": "Warum diese Abschlusschance",
-  "deal.winProbability.reason.stage": "Das ist der Wert, den {stage} vorgibt.",
+  "deal.winProbability.reason.stage": "Das ist der Standardwert für {stage}.",
   "deal.winProbability.reason.closed":
     "Der Deal ist abgeschlossen, daher legt {stage} den Wert fest.",
   "deal.winProbability.reason.you": "Du hast den Wert von Hand gesetzt.",
@@ -7107,7 +7107,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{name} hat den Wert von Hand gesetzt.",
   "deal.winProbability.reason.human": "Der Wert wurde von Hand gesetzt.",
   "deal.winProbability.reason.stageGives":
-    "Für {stage} sind {percent} hinterlegt.",
+    "Der Standardwert für {stage} liegt bei {percent}.",
   "deal.winProbability.reason.margince": "Margince hat diesen Wert gesetzt.",
   "deal.winProbability.reason.marginceRule":
     "Margince kann eine Wahrscheinlichkeit, die niemand von Hand gesetzt hat, senken, wenn der Deal ruht oder E-Mails dagegen sprechen.",
@@ -7119,12 +7119,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.winProbability.reason.stageUnnamed": "die Phase des Deals",
   "deal.winChance.unavailable":
     "Die Grundlage für diesen Wert ist nicht verfügbar.",
-  "deal.winChance.noEvidence":
-    "Keine abgeschlossenen Deals aus dieser Phase sind in die Prognose eingeflossen.",
   "deal.winChance.blended":
-    "Aus dem hinterlegten Wert und diesen Ergebnissen ergeben sich {percent}.",
-  "deal.winChance.atReview": "Prognose bei der letzten Prüfung.",
-  "deal.winChance.typed": "Hinterlegt: {percent} für {stage}.",
+    "Mit diesen Ergebnissen liegt die Schätzung bei {percent}.",
   "deal.winChance.evidence_one":
     "{count} Deal von hier ist abgeschlossen, {percent} gewonnen.",
   "deal.winChance.evidence_other":
@@ -7143,8 +7139,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{signal} erhöht sie (gelernt aus {count} abgeschlossenem Deal).",
   "deal.winChance.effect.raises_other":
     "{signal} erhöht sie (gelernt aus {count} abgeschlossenen Deals).",
-  "deal.winChance.effect.halved":
-    "{signal} halbiert sie, weil noch zu wenige abgeschlossene Deals die echte Wirkung zeigen.",
+  "deal.winChance.effect.reduced":
+    "{signal} senkt die Schätzung auf {percent}.",
   "deal.winChance.result": "Die Gewinnchance beträgt {percent}.",
   "deal.winProbability.band.90_plus": "90 % oder mehr",
   "deal.winProbability.band.60_89": "60 bis 89 %",
@@ -7955,7 +7951,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.week.sent_other": "Du hast {count} E-Mails gesendet.",
   "daily.deals.pastOwner":
     "Abschluss für {date} geplant · Bestätigung durch den Vertrieb ausstehend",
-  "daily.deals.estimate": "Phasenschätzung",
   "brief.week.met_one": "Du hast {count} Termin abgehalten.",
   "brief.week.met_other": "Du hast {count} Termine abgehalten.",
   "brief.week.carryPromises_one": "{count} Zusage übertragen.",
@@ -26848,8 +26843,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.done.noReason": "Grund nicht verfügbar",
   "brief.done.markedLost": "Als verloren markiert",
   "brief.done.customerWrote": "Der Kunde schrieb:",
-  "brief.done.small_one": "{count} kleine Änderung",
-  "brief.done.small_other": "{count} kleine Änderungen",
+  "brief.done.moreClosures_one":
+    "{count} weiteren als verloren markierten Deal zeigen",
+  "brief.done.moreClosures_other":
+    "{count} weitere als verloren markierte Deals zeigen",
+  "brief.done.moreDeals_one": "{count} weitere Änderung an einem Deal zeigen",
+  "brief.done.moreDeals_other": "{count} weitere Änderungen an Deals zeigen",
   "changes.bulk.undone_one": "Auf {count} Deal rückgängig gemacht.",
   "changes.bulk.undone_other": "Auf {count} Deals rückgängig gemacht.",
   "changes.bulk.partly_one": "{count} Deal wurde teilweise rückgängig gemacht.",
@@ -27495,8 +27494,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.colleague.owner": "Deal von {name}",
   "home.colleague.ownerUnnamed": "Deal eines Teammitglieds",
   "home.colleague.unowned": "Noch ohne Verantwortliche",
-  "home.held.noChannel": "Kein erlaubter Kanal für {name}",
-  "home.held.noChannelAnon": "Kein erlaubter Kanal",
   "home.held.consentUnread": "Die Erlaubnis konnte nicht geprüft werden",
   "home.held.noConsent": "Keine Einwilligung hinterlegt",
   "home.action.call": "{name} anrufen",

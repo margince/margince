@@ -210,7 +210,7 @@ it("separates the seller’s expired forecast from a date the owner must confirm
   render(<DailyDeals data={data} read={read} full />);
   expect(screen.getByText(/Confirm status and update the date/)).toBeTruthy();
   expect(screen.getByText(/Owner confirmation needed/)).toBeTruthy();
-  expect(screen.getAllByText(en["daily.deals.estimate"])).toHaveLength(2);
+  expect(screen.getAllByText("90%")).toHaveLength(2);
 });
 
 it("includes owned preview rows once without adding colleagues or changing today's work", () => {
