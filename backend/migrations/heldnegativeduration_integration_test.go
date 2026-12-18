@@ -23,7 +23,7 @@ import (
 const durationFloorAdded = "1795744556"
 
 // durationFloorValidated is the gated migration that validates it.
-const durationFloorValidated = "1797476138"
+const durationFloorValidated = "1797591709"
 
 // A restricted negative duration, which the task may not write, fails a VALIDATE
 // gated on the task alone. The floor waits until the lift clears it instead.
