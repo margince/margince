@@ -238,8 +238,9 @@ func isOvernight(kind *string) bool {
 // Ranking uses the earliest signal. The due date on the task remains
 // the one that a reschedule would change.
 func keepUrgency(work *ranked, signal ranked) {
-	if due := signal.deadlineAt; !due.IsZero() && (work.deadlineAt.IsZero() || due.Before(work.deadlineAt)) {
-		work.deadlineAt = due
+	workDue, signalDue := work.deadlineAt, signal.deadlineAt
+	if !signalDue.IsZero() && (workDue.IsZero() || signalDue.Before(workDue)) {
+		work.deadlineAt = signalDue
 	}
 	work.overdue = work.overdue || signal.overdue
 }
