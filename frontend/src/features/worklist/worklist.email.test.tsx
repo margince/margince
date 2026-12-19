@@ -311,6 +311,8 @@ describe("a promise read out of a message nobody answered", () => {
       }),
     );
     const promised = await promiseRow();
+    // The dialog loads the compose module on first use; a cold load under coverage outlasts the wait.
+    await import("../mail/compose");
 
     await userEvent.click(
       await promised.findByRole("button", {
