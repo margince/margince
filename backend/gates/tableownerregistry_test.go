@@ -643,6 +643,7 @@ var tableOwners = map[string]string{
 	"home_day_version":          "internal/compose",
 	"home_day_version_everyone": "internal/compose",
 	"home_review":               "internal/compose/sellerday",
+	"home_review_pending_mail":  "internal/compose/sellerday",
 }
 
 // sqlTarget is one write a literal performs: which table, by which verb, and

@@ -64,7 +64,7 @@ const reviewStampSQL = `
     (SELECT COALESCE(sum(access_version),0) FROM home_day_version_everyone), expiry.until,
     COALESCE(r.revision,'00000000-0000-0000-0000-000000000000'),
     COALESCE((extract(epoch FROM r.next_at)*1000000)::bigint,0), r.cursor_hash, coalesce(r.next_at > @now,false),
-    jsonb_build_object('Access',r.result->'Access','Advice',jsonb_typeof(r.result->'Decisions'->0)='object'),
+    COALESCE(r.proof, home_review_proof(r.result), '{}'::jsonb),
     CASE WHEN @withResult THEN r.result END
  ` + reviewGrantSQL + `@teams::uuid[]` + liveReviewSQL + ` AND g.user_id=@reader`
 
