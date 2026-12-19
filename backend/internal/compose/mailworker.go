@@ -106,6 +106,9 @@ func assessOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 					return errReviewSpent
 				}
 			}
+			if err := call.Err(); err != nil && checks == 1 {
+				return errors.Join(ai.ErrMailNotAttempted, err)
+			}
 			return call.Err()
 		})
 		if errors.Is(err, errReviewSpent) {
@@ -113,7 +116,9 @@ func assessOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 		}
 		if err != nil {
 			if reserved && checks == 1 && errors.Is(err, ai.ErrMailNotAttempted) {
-				release := db.Tx(ctx, func(tx pgx.Tx) error { return l.ReleaseReview(ctx, tx, digest) })
+				cleanup, stop := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+				defer stop()
+				release := db.Tx(cleanup, func(tx pgx.Tx) error { return l.ReleaseReview(cleanup, tx, digest) })
 				return mailBlocked, errors.Join(err, release)
 			}
 			return mailFailed, err

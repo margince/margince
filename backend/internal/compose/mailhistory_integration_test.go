@@ -262,11 +262,13 @@ func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
 	}
 	check(&mailRoute{}, "disabled")
 	route := &mailRoute{owner: fixture}
-	fixture.refuse = true
-	if _, err := assessOwnerMail(reader, e.DB(), e.Activities, route, lease, at); !errors.Is(err, ai.ErrMailNotAttempted) {
+	cancelled, cancel := context.WithCancel(reader)
+	defer cancel()
+	fixture.refuse = cancel
+	if _, err := assessOwnerMail(cancelled, e.DB(), e.Activities, route, lease, at); !errors.Is(err, ai.ErrMailNotAttempted) {
 		t.Fatalf("refusal: %v", err)
 	}
-	fixture.refuse = false
+	fixture.refuse = nil
 	check(route, mailAccepted)
 	if err := e.DB().Tx(reader, func(tx pgx.Tx) error {
 		s, err := e.Activities.MailSnapshot(reader, ref.ID)

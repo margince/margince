@@ -21,7 +21,7 @@ import (
 )
 
 type ownerFixture struct {
-	refuse     bool
+	refuse     context.CancelFunc
 	id         ids.UUID
 	calls      int
 	incomplete bool
@@ -31,7 +31,8 @@ func (f *ownerFixture) DecideMail(_ context.Context, site string, q decision.Req
 	if s == nil || len(s.Activities) != 1 || s.Activities[0] != f.id || q.Model != ai.MailDecisionModel || strings.Contains(string(q.State), "never-export") {
 		return decision.Response{}, errors.New("wrong evidence or subject")
 	}
-	if f.refuse {
+	if f.refuse != nil {
+		f.refuse()
 		return decision.Response{}, ai.ErrMailNotAttempted
 	}
 	f.calls++
