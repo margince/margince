@@ -129,6 +129,10 @@ type EffectiveTask struct {
 // (interactiveLimit). Otherwise it is CallCeiling on each try and no walk bound.
 func TaskDefaults(task Task, rungs []boundModel) EffectiveTask {
 	out := EffectiveTask{DecisionTimeout: DecisionCallTimeout, AttemptTimeout: CallCeiling}
+	// Home pays for reasoning and its whole portfolio from one allowance.
+	if task == TaskHomeReview {
+		out.Thinking = effortLow
+	}
 	if limit, ok := interactiveLimit(task, rungs); ok {
 		out.AttemptTimeout, out.WalkTimeout = limit, walkBound(limit)
 	}
@@ -143,7 +147,9 @@ func (v TaskOverrides) Effective(task Task, rungs []boundModel) EffectiveTask {
 	if _, known := taskLadders[task]; !known {
 		return out
 	}
-	out.Thinking = taskThinking(o.Thinking, rungs)
+	if o.Thinking != "" {
+		out.Thinking = taskThinking(o.Thinking, rungs)
+	}
 	if o.DecisionTimeoutMs != 0 {
 		out.DecisionTimeout = time.Duration(o.DecisionTimeoutMs) * time.Millisecond
 	}
