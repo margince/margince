@@ -528,6 +528,9 @@ func TestHomeReviewKeepsTheCitedBriefWhenOnlyAnotherTaskArrives(t *testing.T) {
 	now := time.Date(2026, time.January, 5, 1, 0, 0, 0, time.UTC)
 	seller := re.sessionUser(t)
 	other := re.colleague(t, "account-rep@example.test")
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE app_user SET display_name='Sara Lindqvist' WHERE id=$1`, other); err != nil {
+		t.Fatal(err)
+	}
 	stages := apptest.DiscoverSeededPipeline(t, re.AppEnv)
 	company := re.created(t, "/v1/companies", integration.AnyMap{"display_name": "Valves", "source": "manual", "owner_id": seller.String()})
 	deal := re.created(t, "/v1/deals", integration.AnyMap{"name": "Machine parts", "pipeline_id": stages.PipelineID, "stage_id": stages.Open, "company_id": company, "owner_id": other.String(), "source": "manual"})
@@ -570,14 +573,14 @@ func TestHomeReviewKeepsTheCitedBriefWhenOnlyAnotherTaskArrives(t *testing.T) {
 		}
 		return result
 	}
-	initial := run(`{"final":{"first":"","decisions":[{"id":"f1","action":"routine","why":"The buyer paused spending.","evidence":"r3"}]}}`)
+	initial := run(`{"final":{"first":"","decisions":[{"id":"f1","action":"routine","why":"The buyer paused spending.","evidence":"r2"}]}}`)
 	if len(initial.Decisions) != 1 || initial.Decisions[0].Evidence != note.Id.String() || len(initial.DealEvidence) != 1 {
 		t.Fatalf("first review: %+v", initial)
 	}
 	now = now.Add(time.Hour)
 	task := re.created(t, "/v1/activities", integration.AnyMap{"kind": "task", "source": "manual", "assignee_id": seller.String(), "subject": "Send the order", "due_at": now.Format(time.RFC3339), "occurred_at": now.Format(time.RFC3339)})
-	next := run(`{"final":{"first":"f2","decisions":[{"id":"f2","action":"act","why":"Send the order."}]}}`)
-	if next.First != "activity:"+task || len(next.Decisions) != 2 || next.Decisions[1] != initial.Decisions[0] {
+	next := run(`{"final":{"first":"f2","decisions":[{"id":"f2","action":"act","why":"Ask Sara Lindqvist to send the order."}]}}`)
+	if next.First != "activity:"+task || len(next.Decisions) != 2 || next.Decisions[0].Why != "Send the order" || next.Decisions[1] != initial.Decisions[0] {
 		t.Fatalf("changed portfolio: %+v", next)
 	}
 	if next.ActivitySources[parent.String()] || !next.ActivitySources[note.Id.String()] {
@@ -706,6 +709,40 @@ func TestHomeReviewRefreshReplacesOnlyAfterSuccess(t *testing.T) {
 	}
 	if limit, ok := errors.AsType[*sellerday.RefreshLimit](scheduler.Refresh(seller, now.Add(4*time.Hour))); !ok || !limit.Daily || limit.RetryAfter <= 0 {
 		t.Fatalf("daily limit: %+v", limit)
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
+		t.Fatal(err)
+	}
+	at := now.Add(4 * time.Hour)
+	if err := scheduler.Refresh(seller, at); err != nil {
+		t.Fatal(err)
+	}
+	// The tick also runs the verifier. It must leave the old answer alone
+	// while the manual assessment owns the publication.
+	countWrites := func() int {
+		t.Helper()
+		var n int
+		if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM audit_log WHERE entity_type='home_review'`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	oldWrites := countWrites()
+	before := len(re.brain.Calls())
+	re.brain.Script(answer)
+	tick(service, at)
+	if countWrites() != oldWrites+1 {
+		t.Fatal("the verifier raced the queued refresh")
+	}
+	check(at)
+	if len(re.brain.Calls()) != before+1 {
+		t.Fatal("an hourly manual refresh reused the assessment it was replacing")
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
+		t.Fatal(err)
+	}
+	if limit, ok := errors.AsType[*sellerday.RefreshLimit](scheduler.Refresh(seller, at.Add(time.Minute))); !ok || limit.RetryAfter != 59*time.Minute {
+		t.Fatalf("hour consumed twice: %+v", limit)
 	}
 }
 

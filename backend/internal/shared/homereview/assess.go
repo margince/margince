@@ -154,8 +154,14 @@ func (r *Review) Record(ref string) (string, bool) {
 
 // Unchanged also checks records that were opened outside the initial portfolio.
 func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
+	return in.Prior != nil && !in.Prior.Partial && !in.Partial && in.Prior.Next.After(now) && in.CanDisplay(now, verify)
+}
+
+// CanDisplay checks the evidence and access for dated advice. Its deadline
+// determines when to replace it, not whether the reader may see it.
+func (in Input) CanDisplay(now time.Time, verify func([]ReadProof) bool) bool {
 	p := in.Prior
-	if p == nil || p.Partial || in.Partial || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) || !p.Next.After(now) {
+	if p == nil || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) {
 		return false
 	}
 	if !p.UsedTools {
@@ -308,6 +314,9 @@ func (r *Review) resolveDecisions(out *Result, first string, decisions []modelDe
 		if err := r.validateDecision(d, f); err != nil {
 			return nil, fmt.Errorf("%s: %w", answer.ID, err)
 		}
+		if r.otherMemberNamed(d.Why, f) {
+			d = r.recordedTask(d, f)
+		}
 		if first == "" && d.Action == actNow {
 			return nil, errors.New("place the urgent action first")
 		}
@@ -339,9 +348,6 @@ func (r *Review) validateDecision(d Decision, f Fact) error {
 	if _, ok := r.threads.refs.NamedIn(d.Why); ok {
 		return errors.New("keep thread labels out of the reason")
 	}
-	if r.otherMemberNamed(d.Why, f) {
-		return errors.New("a task reason names a colleague who does not hold the task; leave colleagues out of the reason")
-	}
 	if d.Review != "" {
 		if _, err := time.Parse(time.DateOnly, d.Review); err != nil || d.Review <= r.input.Day {
 			return errors.New("give a future review date")
@@ -351,6 +357,13 @@ func (r *Review) validateDecision(d Decision, f Fact) error {
 		return r.checkPause(d, f)
 	}
 	return checkAction(d, f)
+}
+
+func (r *Review) dueReached(f Fact) bool {
+	if due, err := time.Parse(time.RFC3339, f.Due); err == nil {
+		return deadline.Arrived(&due, r.now)
+	}
+	return f.Due != "" && f.Due <= r.input.Day
 }
 
 func (r *Review) checkPause(d Decision, f Fact) error {
