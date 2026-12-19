@@ -336,8 +336,8 @@ func TestATruncatedPageContinuesWhereItStopped(t *testing.T) {
 
 // verdictOnAMeeting runs the verdict pass on a deal that cites a captured
 // meeting. Then the calendar moves that meeting to a later day. A price or
-// win chance must also cite the buyer's own mail, so the changes cite both;
-// the mail is dated earlier, so the meeting is the newest source.
+// win chance must also cite the buyer's own mail. The mail is dated earlier,
+// so the meeting stays the newest source.
 func verdictOnAMeeting(t *testing.T) (*dealVerdictEnv, time.Time) {
 	t.Helper()
 	v := setupDealVerdict(t)
