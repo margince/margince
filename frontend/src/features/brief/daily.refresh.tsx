@@ -34,8 +34,8 @@ export function DailyRefresh() {
   }
   const queued = refresh.isSuccess && now - refresh.submittedAt < 10 * 60_000;
   const label = queued ? t("home.refresh.queued") : t("home.refresh.request");
-  // A desktop dateline keeps its centre on the edition, so the verb there is a
-  // glyph beside the time; a phone's row has room for the words.
+  // A desktop dateline keeps the edition centred, so its verb is a glyph.
+  // A phone's row has room for the words.
   return (
     <>
       {phone ? (
