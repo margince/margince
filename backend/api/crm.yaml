@@ -24487,6 +24487,56 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /activities/threads/audience:
+    post:
+      tags: [Activities]
+      operationId: setThreadAudiences
+      summary: Share many threads with the team at once, or keep them all private.
+      description: |
+        The same decision as `setThreadAudience`, for up to 200 threads in one request. Each thread
+        is decided as that operation decides it, in a transaction of its own, so one thread that
+        cannot be decided never undoes the others. When a failure stops the batch after some
+        threads were decided, the answer is still 200: those threads are in `decided` and the rest
+        in `unfinished`. A failure before any thread is decided answers with that error.
+
+        A thread you were not on, or one you may not decide for the colleague named, is skipped as
+        `not_found` and the rest go ahead, the same answer the single operation gives without
+        confirming that the thread exists. A thread named twice for the same colleague, or twice for
+        yourself, is decided once.
+      x-agent-access: human-only
+      x-human-only-reason: covered   # an agent decides each thread through set_thread_audience
+      security: [ { cookieAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [share, threads]
+              properties:
+                share:
+                  type: boolean
+                  description: True to share every thread with your company, false to keep them all private.
+                threads:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items: { $ref: '#/components/schemas/ThreadAudienceTarget' }
+      responses:
+        '200':
+          description: What the decision reached, thread by thread.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ThreadAudienceBatchOutcome' }
+        '400':
+          description: A batch that names no thread, or more than 200.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /capture/held-threads:
     get:
       tags: [Capture]
@@ -50840,6 +50890,51 @@ components:
 
             These are messages you imported, so naming them discloses nothing you could not
             already read.
+
+    ThreadAudienceTarget:
+      type: object
+      description: One thread of a batch decision, and whose hold the decision changes.
+      required: [thread_key]
+      properties:
+        thread_key:
+          type: string
+          minLength: 1
+          maxLength: 998
+          description: The thread's key, as an activity or a held-thread row reports it.
+        on_behalf_of:
+          type: string
+          format: uuid
+          description: |
+            A deactivated colleague whose held mail you stand in for, as `setThreadAudience` takes it.
+            Omit it to decide about your own mail.
+
+    ThreadAudienceDecided:
+      type: object
+      required: [thread_key, outcome]
+      properties:
+        thread_key: { type: string, description: The key as the request named it. }
+        outcome: { $ref: '#/components/schemas/ThreadAudienceOutcome' }
+
+    ThreadAudienceBatchOutcome:
+      type: object
+      description: What a batch decision reached, thread by thread.
+      required: [decided, skipped, unfinished]
+      properties:
+        decided:
+          type: array
+          items: { $ref: '#/components/schemas/ThreadAudienceDecided' }
+        skipped:
+          type: array
+          description: |
+            The threads left alone. Each answers `not_found`: you were not on it, or you may not
+            decide it for the colleague named.
+          items: { type: string }
+        unfinished:
+          type: array
+          description: |
+            The threads not decided because a failure stopped the batch part way. The threads in
+            `decided` stay decided; resend the ones listed here. Empty when the batch ran to its end.
+          items: { type: string }
 
     CapturePurgeOutcome:
       type: object

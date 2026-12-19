@@ -1,27 +1,17 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Fragment, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { EntityRef } from "../../components/entityref";
-import {
-  Badge,
-  Button,
-  EmptyState,
-  SearchField,
-} from "../../design-system/atoms";
+import { Button, EmptyState, SearchField } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
-import { CellStack } from "../../design-system/cellstack";
-import { DataTable } from "../../design-system/datatable";
 import { DateInput, type ISODate } from "../../design-system/dateinput";
 import { useSettledValue } from "../../design-system/debouncedsearch";
-import { EmailReference } from "../../design-system/emailreference";
 import { WriteRefused } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
-import { formatActivityWhen } from "../../format/activitywhen";
 import { formatNumber } from "../../format/format";
 import { startOfDayInZone } from "../../format/timezone";
 import { useLocale, usePlural, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
 import {
   CAPTURE_CONTACT_PARAM,
   withoutCaptureContact,
@@ -36,10 +26,12 @@ import {
   type HeldStatus,
   heldStatusLabel,
 } from "./held-threads.counts";
-
-import { StandInCaption, StandInDecision } from "./held-threads.standin";
+import { useHeldDecision } from "./held-threads.decide";
+import { HeldReview } from "./held-threads.review";
 import "./held-threads.css";
 
+import { kindLabel } from "./held-threads.cells";
+import { HeldThreadTable } from "./held-threads.table";
 // What this mailbox is holding back from the team, and the one press that
 // releases a thread.
 //
@@ -64,17 +56,6 @@ export type HeldFilters = Readonly<{
   reason?: string;
   [CAPTURE_CONTACT_PARAM]?: string;
 }>;
-
-// Why a thread is held, in the reader's words. A kind absent from the map is
-// one the server learned to say and this screen has not.
-const kindLabel: Record<string, MessageKey> = {
-  legal: "heldThreads.kind.legal",
-  financial_corporate: "heldThreads.kind.financialCorporate",
-  personnel: "heldThreads.kind.personnel",
-  personal: "heldThreads.kind.personal",
-  security_incident: "heldThreads.kind.securityIncident",
-  explicitly_confidential: "heldThreads.kind.explicitlyConfidential",
-};
 
 /** One seat's held threads, a page at a time, narrowed on the server. */
 export function useHeldThreads(filters: HeldFilters = {}) {
@@ -113,6 +94,7 @@ export function useHeldThreads(filters: HeldFilters = {}) {
 export function HeldThreads() {
   const t = useT();
   const zone = useViewerZone();
+  const [openEmail, setOpenEmail] = useOpenEmail();
   const [params, setParams] = useUrlParams();
   const contact = params.get(CAPTURE_CONTACT_PARAM);
   const [typed, setTyped] = useState("");
@@ -121,31 +103,75 @@ export function HeldThreads() {
   const [from, setFrom] = useState<ISODate | "">("");
   const [to, setTo] = useState<ISODate | "">("");
   const [browse, setBrowse] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const q = useSettledValue(typed.trim());
-  const active = [q, status, reason, from, to, contact, browse].some(Boolean);
-  const held = useHeldThreads({
-    q,
-    status: status || undefined,
-    reason: reason || undefined,
-    [CAPTURE_CONTACT_PARAM]: contact,
-    from: from
-      ? new Date(startOfDayInZone(from, zone)).toISOString()
-      : undefined,
-    to: to ? new Date(startOfDayInZone(to, zone, 1)).toISOString() : undefined,
-  });
+  const narrowed = [q, status, reason, from, to, contact].some(Boolean);
+  const active = narrowed || browse;
+  const held = useHeldThreads(
+    heldFilters({ q, status, reason, from, to, contact }, zone),
+  );
+  const loadMore = held.hasNextPage
+    ? () => void held.fetchNextPage()
+    : undefined;
   const first = held.data?.pages[0];
   const contactRefused = problemCodeOf(held.error) === "not_found";
+  const decide = useHeldDecision();
   const rows = [
     ...new Map(
       (held.data?.pages ?? [])
         .flatMap((page) => page.data)
         .filter((row) => row.has_message && row.activity_id)
+        .filter((row) => !decide.decided.has(row.thread_key))
         .map((row) => [row.thread_key, row]),
     ).values(),
   ];
+  // Both failures show in the review too. A refused answer or a page that did
+  // not load is then never hidden behind the end of the queue.
+  const readFailure = (
+    <WriteRefused
+      titleKey="heldThreads.notLoaded"
+      error={held.error}
+      actions={
+        <Button pending={held.isRefetching} onClick={() => void held.refetch()}>
+          {t("common.retry")}
+        </Button>
+      }
+    />
+  );
+  const writeFailure = (
+    <WriteRefused titleKey="heldThreads.notSaved" error={decide.error} />
+  );
+  if (reviewing) {
+    return (
+      <div className="form-stack">
+        {readFailure}
+        {writeFailure}
+        <HeldReview
+          rows={rows}
+          decide={decide}
+          loading={held.isFetching}
+          failed={held.isError}
+          stale={held.isPlaceholderData}
+          onLoadMore={loadMore}
+          onClose={() => setReviewing(false)}
+        />
+      </div>
+    );
+  }
   return (
     <div className="form-stack">
-      <p>{t("heldThreads.sub")}</p>
+      <div className="held-threads-lead">
+        <p>{t("heldThreads.sub")}</p>
+        {rows.length > 0 && !held.isPlaceholderData && (
+          <Button
+            variant="primary"
+            disabled={decide.running !== null}
+            onClick={() => setReviewing(true)}
+          >
+            {t("heldThreads.review")}
+          </Button>
+        )}
+      </div>
       <SearchField
         aria-label={t("heldThreads.search")}
         placeholder={t("heldThreads.search")}
@@ -198,20 +224,7 @@ export function HeldThreads() {
           onClear={() => setParams(withoutCaptureContact(params))}
         />
       )}
-      {!contactRefused && (
-        <WriteRefused
-          titleKey="heldThreads.notLoaded"
-          error={held.error}
-          actions={
-            <Button
-              pending={held.isRefetching}
-              onClick={() => void held.refetch()}
-            >
-              {t("common.retry")}
-            </Button>
-          }
-        />
-      )}
+      {!contactRefused && readFailure}
       {!contactRefused && (
         <HeldListBody
           rows={rows}
@@ -219,8 +232,24 @@ export function HeldThreads() {
           pending={held.isPending}
           failed={held.isError}
           onBrowse={() => setBrowse(true)}
+          table={
+            <HeldThreadTable
+              rows={rows}
+              decide={decide}
+              failed={held.isError}
+              stale={held.isPlaceholderData}
+              onLoadMore={loadMore}
+              onOpenMail={setOpenEmail}
+            />
+          }
         />
       )}
+      <OpenEmailDrawer
+        activityId={openEmail}
+        zone={zone}
+        onClose={() => setOpenEmail(null)}
+      />
+      {writeFailure}
       {active && held.hasNextPage && (
         <Button
           pending={held.isFetchingNextPage}
@@ -233,6 +262,33 @@ export function HeldThreads() {
   );
 }
 
+// The list's narrowing as the server reads it: an empty control narrows
+// nothing, and a day runs from midnight to midnight in the reader's zone.
+function heldFilters(
+  picked: Readonly<{
+    q: string | undefined;
+    status: HeldStatus | "";
+    reason: string;
+    from: ISODate | "";
+    to: ISODate | "";
+    contact: string | null | undefined;
+  }>,
+  zone: string,
+): HeldFilters {
+  return {
+    q: picked.q,
+    status: picked.status || undefined,
+    reason: picked.reason || undefined,
+    [CAPTURE_CONTACT_PARAM]: picked.contact ?? undefined,
+    from: picked.from
+      ? new Date(startOfDayInZone(picked.from, zone)).toISOString()
+      : undefined,
+    to: picked.to
+      ? new Date(startOfDayInZone(picked.to, zone, 1)).toISOString()
+      : undefined,
+  };
+}
+
 // A failed next page keeps the rows already read, beside the error and the
 // retry. Only a read with no rows at all leaves the error alone.
 function HeldListBody({
@@ -241,12 +297,14 @@ function HeldListBody({
   pending,
   failed,
   onBrowse,
+  table,
 }: Readonly<{
   rows: HeldThread[];
   active: boolean;
   pending: boolean;
   failed: boolean;
   onBrowse: () => void;
+  table: ReactNode;
 }>) {
   const t = useT();
   if (failed && rows.length === 0) return null;
@@ -257,7 +315,7 @@ function HeldListBody({
   if (rows.length === 0) {
     return <EmptyState>{t("heldThreads.noMatch")}</EmptyState>;
   }
-  return <HeldThreadTable rows={rows} />;
+  return table;
 }
 
 // The list a contact's timeline opened. The server answers 404 for a contact
@@ -293,79 +351,6 @@ function ContactFilter({
   );
 }
 
-function HeldThreadTable({ rows }: Readonly<{ rows: HeldThread[] }>) {
-  const zone = useViewerZone();
-  const t = useT();
-  const { locale } = useLocale();
-  const [openEmail, setOpenEmail] = useOpenEmail();
-  return (
-    <>
-      <DataTable
-        fold
-        label={t("heldThreads.title")}
-        rows={rows}
-        rowKey={(row) => row.thread_key}
-        columns={[
-          {
-            key: "subject",
-            header: t("heldThreads.colThread"),
-            grow: true,
-            render: (row) => (
-              <CellStack>
-                <ThreadSubject row={row} onOpen={setOpenEmail} />
-                <ThreadParticipants row={row} beside />
-                <StandInCaption row={row} />
-              </CellStack>
-            ),
-          },
-          {
-            key: "why",
-            header: t("heldThreads.colWhy"),
-            render: (row) => <WhyCell row={row} />,
-          },
-          {
-            key: "when",
-            header: t("heldThreads.colWhen"),
-            render: (row) =>
-              row.occurred_at
-                ? formatActivityWhen(
-                    row.occurred_at,
-                    row.occurred_precision ?? "instant",
-                    locale,
-                    zone,
-                  )
-                : "—",
-          },
-          {
-            key: "actions",
-            header: t("table.actions"),
-            headerHidden: true,
-            fold: "end",
-            render: (row) => (
-              <>
-                <Button
-                  disabled={!row.activity_id}
-                  onClick={() =>
-                    row.activity_id && setOpenEmail(row.activity_id)
-                  }
-                >
-                  {t("heldThreads.preview")}
-                </Button>
-                <StandInDecision row={row} />
-              </>
-            ),
-          },
-        ]}
-      />
-      <OpenEmailDrawer
-        activityId={openEmail}
-        zone={zone}
-        onClose={() => setOpenEmail(null)}
-      />
-    </>
-  );
-}
-
 /**
  * Whether the classifier is answering at all, derived from the rows already
  * fetched rather than read from a lane the reader may not query.
@@ -395,105 +380,5 @@ function BacklogCallout({ stalled }: Readonly<{ stalled: number }>) {
         count: formatNumber(stalled, locale),
       })}
     </Callout>
-  );
-}
-
-// Why this thread is held: the classifier's conclusion, or the fact that it has
-// not reached one yet.
-//
-// Pending is drawn as its own badge rather than as a missing kind. During an
-// outage every new thread is pending, and a column of blanks would read as a
-// classifier that judged nothing rather than one that has not answered.
-function WhyCell({ row }: Readonly<{ row: HeldThread }>) {
-  const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const asked = plural("heldThreads.attempts", row.attempts, {
-    count: formatNumber(row.attempts, locale),
-  });
-  if (row.pending) {
-    return (
-      <CellStack>
-        {/* `info`: pending below the ceiling is ordinary latency, which the
-            stalled-backlog callout above already refuses to cry wolf about. */}
-        <Badge tone="info">{t("heldThreads.pending")}</Badge>
-        <span className="t-caption">{asked}</span>
-      </CellStack>
-    );
-  }
-  if (row.status === "unsure") {
-    return (
-      <CellStack>
-        <Badge>{t("heldThreads.kind.unsure")}</Badge>
-        <span className="t-caption">{asked}</span>
-      </CellStack>
-    );
-  }
-  const kindKey = row.kind ? kindLabel[row.kind] : undefined;
-  return <Badge>{t(kindKey ?? "heldThreads.kind.other")}</Badge>;
-}
-
-// A held thread's subject as a citation, with no date beside the Arrived column.
-// `activity_id` is gated, so an existing message without one is withheld.
-function ThreadSubject({
-  row,
-  onOpen,
-}: Readonly<{ row: HeldThread; onOpen: (activityId: string) => void }>) {
-  const activityId = row.activity_id;
-  return (
-    <EmailReference
-      subject={row.subject}
-      withheld={!activityId}
-      onOpen={activityId ? () => onOpen(activityId) : undefined}
-    />
-  );
-}
-
-// Who the thread is with, so a reader can tell one held thread from another.
-// Beside the subject it is one line cut short; folded, a line of its own.
-function ThreadParticipants({
-  row,
-  beside = false,
-}: Readonly<{ row: HeldThread; beside?: boolean }>) {
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const shown = row.participants ?? [];
-  if (shown.length === 0) {
-    return null;
-  }
-  const more = (row.participant_count ?? shown.length) - shown.length;
-  return (
-    <span
-      className={
-        beside ? "t-caption held-threads-parties" : "held-threads-parties-all"
-      }
-    >
-      <span className="held-threads-parties-list">
-        {shown.map((party, at) => (
-          <Fragment key={party.address}>
-            {at > 0 && " "}
-            <span className="held-threads-party">
-              {party.contact_id ? (
-                <EntityRef
-                  kind="contact"
-                  id={party.contact_id}
-                  name={party.address}
-                />
-              ) : (
-                party.address
-              )}
-              {at < shown.length - 1 && ","}
-            </span>
-          </Fragment>
-        ))}
-      </span>
-      {more > 0 && (
-        <span className="held-threads-parties-more">
-          {plural("heldThreads.moreParticipants", more, {
-            count: formatNumber(more, locale),
-          })}
-        </span>
-      )}
-    </span>
   );
 }

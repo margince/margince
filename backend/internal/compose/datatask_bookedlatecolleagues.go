@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -24,11 +25,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-// BookedLateColleaguesDataTask adds the colleagues the host's calendar lists
-// to the booking behind each live booked meeting. It then folds the calendar
-// copy each of them holds onto the booking. A pair that holds two outcomes, two
-// sets of notes or two audiences stays as it is. It is exported so the
-// integration lane runs the task the engine registers.
+// BookedLateColleaguesDataTask adds the colleagues the host's calendar lists,
+// and who still hold a live calendar copy, to the booking behind each live
+// booked meeting. It then folds each copy onto the booking. A pair that holds
+// two outcomes, two sets of notes or two audiences stays as it is. It is
+// exported so the integration lane runs the task the engine registers.
 func BookedLateColleaguesDataTask(pool *pgxpool.Pool) datatask.Task {
 	meetings := activities.NewStore(InstallationDB(pool))
 	authority := IdentityService(pool)
@@ -49,18 +50,20 @@ func BookedLateColleaguesDataTask(pool *pgxpool.Pool) datatask.Task {
 
 // hostOriginalsSQL selects the stored original of each event a live booking
 // delivered and has not released. A store keeps the first original of an event,
-// so the batch acts only on one the host's own calendar stored.
+// so the batch acts only on one the host's own calendar stored. The host's
+// accounts fold into one row, as the cursor pages by original.
 var hostOriginalsSQL = `
 	FROM raw_capture rc
 	JOIN meeting_invitation booked ON booked.provider = rc.source_system AND booked.receipt->>'event_id' = rc.source_id
 	JOIN activity booking ON booking.id = booked.activity_id
-	LEFT JOIN capture_connection host ON host.provider = booked.provider AND host.user_id = booked.host_user_id
+	LEFT JOIN LATERAL (SELECT array_agg(c.account_label) FILTER (WHERE c.account_label IS NOT NULL) AS labels
+	  FROM capture_connection c WHERE c.provider = booked.provider AND c.user_id = booked.host_user_id) host ON true
 	WHERE rc.source_system = ANY($1) AND booking.archived_at IS NULL AND booking.restricted_at IS NULL
 	  AND ` + activities.InvitationHoldsMeetingSQL("booked")
 
 type hostOriginal struct {
 	id, booking, host ids.UUID
-	calendar          string
+	calendars         []string
 	sourceID          string
 	payload           []byte
 }
@@ -75,14 +78,14 @@ func joinLateColleaguesBatch(
 	if err != nil {
 		return datatask.BatchOut{}, err
 	}
-	rows, err := tx.Query(ctx, `SELECT rc.id, booking.id, booked.host_user_id, coalesce(host.account_label, ''), rc.source_id, `+
+	rows, err := tx.Query(ctx, `SELECT rc.id, booking.id, booked.host_user_id, coalesce(host.labels, '{}'), rc.source_id, `+
 		originalstore.SQL("rc")+` `+hostOriginalsSQL+` AND rc.id > $2 ORDER BY rc.id LIMIT $3`, googleCalendar, after, in.Limit)
 	if err != nil {
 		return datatask.BatchOut{}, fmt.Errorf("compose: listing stored originals of booked meetings: %w", err)
 	}
 	originals, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (hostOriginal, error) {
 		var o hostOriginal
-		return o, row.Scan(&o.id, &o.booking, &o.host, &o.calendar, &o.sourceID, &o.payload)
+		return o, row.Scan(&o.id, &o.booking, &o.host, &o.calendars, &o.sourceID, &o.payload)
 	})
 	if err != nil {
 		return datatask.BatchOut{}, fmt.Errorf("compose: reading stored originals of booked meetings: %w", err)
@@ -116,7 +119,9 @@ func joinLateColleagues(
 		return false, nil //nolint:nilerr // an original no parser reads is skipped, as live capture skips it
 	}
 	calendar, err := gcal.SelfAddress(raw)
-	if err != nil || calendar == "" || !strings.EqualFold(strings.TrimSpace(o.calendar), calendar) {
+	if err != nil || calendar == "" || !slices.ContainsFunc(o.calendars, func(label string) bool {
+		return strings.EqualFold(strings.TrimSpace(label), calendar)
+	}) {
 		return false, nil //nolint:nilerr // an original another calendar stored does not speak for the host
 	}
 	rec, err := gcal.RecordOf(raw, calendar)
@@ -133,7 +138,7 @@ func joinLateColleagues(
 	if holds, err := capture.BookingHoldsOccurrenceTx(ctx, tx, booking, occurrence); err != nil || !holds {
 		return false, err
 	}
-	settled, err := capture.SettleStoredMeetingRosterTx(ctx, tx, authority, sourceGCal, booking, o.host, rec,
+	settled, err := capture.SettleStoredBookedRosterTx(ctx, tx, authority, sourceGCal, booking, o.host, rec, occurrence,
 		map[string]any{machineAddressTaggedBy: run.String()})
 	if err != nil {
 		return false, err
@@ -143,6 +148,6 @@ func joinLateColleagues(
 			return false, err
 		}
 	}
-	folded, err := capture.FoldBookedCopiesTx(ctx, tx, capture.BookedCopyFolder(foldBookedCopy(meetings)), booking, occurrence)
+	folded, err := capture.FoldBookedCopiesTx(ctx, tx, foldBookedOccurrenceCopy(meetings), booking, occurrence)
 	return settled.Changed() || folded > 0, err
 }

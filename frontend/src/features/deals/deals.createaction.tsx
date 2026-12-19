@@ -5,7 +5,6 @@ import { useState } from "react";
 import { api } from "../../api/client";
 import { searchCompanyTargets } from "../../components/companyform";
 import { CreateAction } from "../../components/create";
-import { amountField, currencyField } from "../../components/currencyfield";
 import type { ObjectCustomFields } from "../../components/customfields.form";
 import { useDealCreateFields } from "../../components/dealcreatefields";
 import { useOwnerPicker } from "../../components/recordowners";
@@ -14,10 +13,12 @@ import {
   useListRefusal,
 } from "../../design-system/listtable";
 import { useLocale, useT } from "../../i18n";
+import { CREATE_IN_STAGE_PARAM } from "../../lib/createpage";
 import { mapDealCreate } from "../../lib/dealcreate";
 import { useLeadingCurrencies } from "../../lib/leadingcurrencies";
 import { throwProblem, unwrap } from "../../lib/problem";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
+import { useUrlParams } from "../../lib/urlstate";
 import { useActionRefusal } from "../../lib/writerefusal";
 import {
   dealProjectFields,
@@ -60,7 +61,11 @@ export function DealCreateAction({
   const [formCompany, setFormCompany] = useState("");
   const openProjects = useProjectsOfCompany(formCompany || undefined);
   const projectOwner = useOwnerPicker(null);
-  const optionalFields = useDealCreateFields(t, projectOwner, partnerOptions);
+  const [params] = useUrlParams();
+  const dealFields = useDealCreateFields(projectOwner, openStages, {
+    partners: partnerOptions,
+    initialStage: params.get(CREATE_IN_STAGE_PARAM) ?? undefined,
+  });
 
   const createDeal = async (
     values: Record<string, string>,
@@ -111,31 +116,6 @@ export function DealCreateAction({
           required: true,
           maxLength: TEXT_LIMITS.label,
         },
-        amountField(
-          {
-            key: "amount",
-            label: "deals.amount",
-            hint: t("deals.amountHint"),
-            wireField: "amount_minor",
-          },
-          {
-            currency: (values) => values.currency || leading[0],
-            locale,
-            t,
-            nonNegative: true,
-          },
-        ),
-        currencyField(leading, locale),
-        {
-          key: "stage_id",
-          label: "create.stage",
-          type: "select",
-          required: true,
-          options: openStages.map((stage) => ({
-            value: stage.id,
-            label: stage.name,
-          })),
-        },
         // Searched: the screen's own page of companies names board cards and
         // stops short of a large workspace.
         {
@@ -143,11 +123,11 @@ export function DealCreateAction({
           label: "create.relatedCompany",
           searchTargets: searchCompanyTargets,
         },
+        ...dealFields.head,
         // The body of work this deal is about, chosen or started here: a
-        // project begins during the deal, in its initiative phase.
-        // Narrowed by the server, for the company the form names now. The
-        // query above re-reads when the reader changes it, so the picker
-        // repopulates instead of going empty.
+        // project begins during the deal, in its initiative phase. The server
+        // narrows it to the company the form names now, and the query above
+        // re-reads when that changes, so the picker never goes empty.
         ...dealProjectFields(
           t,
           openProjects,
@@ -155,13 +135,7 @@ export function DealCreateAction({
           formCompany,
           projectOwner,
         ),
-        ...optionalFields,
-        { key: "work_starts_on", label: "deals.workStarts", type: "date" },
-        {
-          key: "expected_close_date",
-          label: "create.expectedClose",
-          type: "date",
-        },
+        ...dealFields.details,
         ...cf.formFields,
       ]}
     />

@@ -10,13 +10,16 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/authz"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-// BookedCopyFolder retires a colleague's live calendar copy of a booking onto
-// the booking, reporting whether it did. compose injects it.
-type BookedCopyFolder func(ctx context.Context, tx pgx.Tx, duplicate, booking ids.ActivityID) (bool, error)
+// BookedCopyFolder retires a colleague's live calendar copy of the booked
+// occurrence onto the booking, reporting whether it did. compose injects it.
+type BookedCopyFolder func(ctx context.Context, tx pgx.Tx, duplicate, booking ids.ActivityID, occurrence BookedOccurrence) (bool, error)
 
 // WithBookedCopyFolder returns a copy that folds a colleague's calendar copy
 // of a booking once the host's calendar adds that colleague to it.
@@ -46,12 +49,12 @@ func (s *Sink) OccurrenceOfRecord(rec connector.NormalizedRecord) (BookedOccurre
 }
 
 // settleBookedRoster settles the host's calendar roster on a booking. The booking
-// keeps its title and start. A colleague the roster adds, who already holds a
-// calendar copy of the event, has that copy folded onto the booking.
+// keeps its title and start. Every replay folds the colleagues' calendar copies,
+// so a copy refused once, while archived or restricted, folds at a later replay.
 func (s *Sink) settleBookedRoster(ctx context.Context, tx pgx.Tx, booking ids.ActivityID, rec connector.NormalizedRecord) error {
-	changed, err := s.stampLaterGuests(ctx, tx, booking, rec)
+	err := s.stampLaterGuests(ctx, tx, booking, rec)
 	occurrence, stated := s.OccurrenceOfRecord(rec)
-	if err != nil || !changed || s.foldBookedCopy == nil || !stated {
+	if err != nil || s.foldBookedCopy == nil || !stated {
 		return err
 	}
 	_, err = FoldBookedCopiesTx(ctx, tx, s.foldBookedCopy, booking, occurrence)
@@ -70,22 +73,82 @@ func BookingHoldsOccurrenceTx(ctx context.Context, tx pgx.Tx, booking ids.Activi
 	return holds, nil
 }
 
+// occurrenceCopiesSQL selects the live calendar copies of a booked occurrence.
+// A copy of another start, or one holding another meeting identity, is another
+// occurrence. occurrenceCopiesArgs fills its parameters.
+const occurrenceCopiesSQL = `FROM activity a
+	 WHERE a.source_system = @event_system AND a.source_id = @event_id AND a.kind = 'meeting' AND a.id <> @booking
+	   AND a.archived_at IS NULL AND a.restricted_at IS NULL AND a.occurred_at = @start
+	   AND NOT EXISTS (SELECT 1 FROM meeting_invitation m WHERE m.activity_id = a.id)
+	   AND NOT EXISTS (SELECT 1 FROM activity_identity h
+	                    WHERE h.activity_id = a.id AND h.identity_kind = @identity_kind AND h.identity_key <> @identity_key)`
+
+func occurrenceCopiesArgs(booking ids.ActivityID, occurrence BookedOccurrence) pgx.NamedArgs {
+	return pgx.NamedArgs{
+		"event_system": occurrence.Event.SourceSystem, "event_id": occurrence.Event.SourceID, "booking": booking,
+		"start": occurrence.Start, "identity_kind": occurrence.Kind, "identity_key": occurrence.Key,
+	}
+}
+
+// BookedCopyStandsTx answers whether duplicate is still a live calendar copy of
+// the occurrence. A folder asks it under the pair locks, because a calendar move
+// can commit after FoldBookedCopiesTx listed the copy.
+func BookedCopyStandsTx(ctx context.Context, tx pgx.Tx, duplicate, booking ids.ActivityID, occurrence BookedOccurrence) (bool, error) {
+	args := occurrenceCopiesArgs(booking, occurrence)
+	args["duplicate"] = duplicate
+	var stands bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 `+occurrenceCopiesSQL+` AND a.id = @duplicate)`, args).Scan(&stands)
+	if err != nil {
+		return false, fmt.Errorf("capture: rereading a calendar copy of a booked meeting: %w", err)
+	}
+	return stands, nil
+}
+
+// SettleStoredBookedRosterTx is SettleStoredMeetingRosterTx for a booking. It
+// adds only the colleagues who still hold a live calendar copy of the occurrence.
+// The stored original is the event's first version, so the host may have removed the others since.
+func SettleStoredBookedRosterTx(
+	ctx context.Context, tx pgx.Tx, authority authz.Resolver, connectorName string, booking ids.ActivityID,
+	seat ids.UUID, rec connector.NormalizedRecord, occurrence BookedOccurrence, evidence map[string]any,
+) (LaterGuests, error) {
+	holders, err := bookedCopyHoldersTx(ctx, tx, booking, occurrence)
+	if err != nil || len(holders) == 0 {
+		return LaterGuests{}, err
+	}
+	return settleStoredRosterTx(ctx, tx, authority, connectorName, booking, seat, rec,
+		func(p connector.MessageParticipant) bool { return holders[correspondence.Fold(p.Email)] }, evidence)
+}
+
+// bookedCopyHoldersTx answers the address each live calendar copy of the
+// occurrence gives the colleague whose calendar stored it.
+func bookedCopyHoldersTx(ctx context.Context, tx pgx.Tx, booking ids.ActivityID, occurrence BookedOccurrence) (map[string]bool, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT ap.address FROM activity_participant ap JOIN activity c ON c.id = ap.activity_id
+		 WHERE c.id IN (SELECT a.id `+occurrenceCopiesSQL+`)
+		   AND ap.address IS NOT NULL AND ap.user_id::text = `+auth.ConnectorSeatSQL("c"),
+		occurrenceCopiesArgs(booking, occurrence))
+	if err != nil {
+		return nil, fmt.Errorf("capture: listing who holds a calendar copy of a booked meeting: %w", err)
+	}
+	addresses, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("capture: reading who holds a calendar copy of a booked meeting: %w", err)
+	}
+	holders := make(map[string]bool, len(addresses))
+	for _, address := range addresses {
+		holders[correspondence.Fold(address)] = true
+	}
+	return holders, nil
+}
+
 // FoldBookedCopiesTx folds each live calendar copy of the booked event onto
 // the booking, and answers how many it retired. A booking that no longer holds
-// the occurrence takes none. A copy of another start, or one holding another
-// meeting identity, is another occurrence and stays.
+// the occurrence takes none.
 func FoldBookedCopiesTx(ctx context.Context, tx pgx.Tx, fold BookedCopyFolder, booking ids.ActivityID, occurrence BookedOccurrence) (int, error) {
 	if holds, err := BookingHoldsOccurrenceTx(ctx, tx, booking, occurrence); err != nil || !holds {
 		return 0, err
 	}
-	rows, err := tx.Query(ctx, `
-		SELECT a.id FROM activity a
-		 WHERE a.source_system = $1 AND a.source_id = $2 AND a.kind = 'meeting' AND a.id <> $3
-		   AND a.archived_at IS NULL AND a.restricted_at IS NULL AND a.occurred_at = $4
-		   AND NOT EXISTS (SELECT 1 FROM meeting_invitation m WHERE m.activity_id = a.id)
-		   AND NOT EXISTS (SELECT 1 FROM activity_identity h
-		                    WHERE h.activity_id = a.id AND h.identity_kind = $5 AND h.identity_key <> $6)
-		 ORDER BY a.id`, occurrence.Event.SourceSystem, occurrence.Event.SourceID, booking, occurrence.Start, occurrence.Kind, occurrence.Key)
+	rows, err := tx.Query(ctx, `SELECT a.id `+occurrenceCopiesSQL+` ORDER BY a.id`, occurrenceCopiesArgs(booking, occurrence))
 	if err != nil {
 		return 0, fmt.Errorf("capture: listing the calendar copies of a booked meeting: %w", err)
 	}
@@ -95,7 +158,7 @@ func FoldBookedCopiesTx(ctx context.Context, tx pgx.Tx, fold BookedCopyFolder, b
 	}
 	retired := 0
 	for _, duplicate := range copies {
-		folded, err := fold(ctx, tx, duplicate, booking)
+		folded, err := fold(ctx, tx, duplicate, booking, occurrence)
 		if err != nil {
 			return retired, err
 		}

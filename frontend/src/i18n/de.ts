@@ -4098,6 +4098,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Filtervorschläge konnten nicht geladen werden.",
   "list.showArchived": "Archivierte anzeigen",
   "list.quickFilters": "Schnellfilter",
+  "list.clear": "Zurücksetzen",
   "list.moreViews": "Ansichten",
   "list.filterGroupOther": "Weitere",
   "table.count_one": "{count} Treffer",
@@ -4114,6 +4115,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deals.filterGroupOwnership": "Zuständigkeit",
   "deals.filterGroupAccount": "Unternehmen",
   "deals.filterGroupOrigin": "Herkunft",
+  "deals.filterGroupActivity": "Aktivität",
   "list.archivedShown": "Archivierte sichtbar",
   "list.viewToggleOn": "An",
   "list.viewToggleOff": "Aus",
@@ -4156,6 +4158,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "table.sortBy": "Nach {column} sortieren",
   "table.noMatches": "Keine {unit} entsprechen diesen Filtern.",
   "table.clearFilters": "Filter zurücksetzen",
+  "table.filtersDone": "Fertig",
   "table.dialsRefused":
     "Mit diesen Filtern lässt sich die Liste nicht anzeigen.",
   "table.none": "Noch keine {unit}.",
@@ -5232,6 +5235,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.untitled.recipient_suggestion": "Personen in einem Gespräch",
   "worklist.ask.recipient_suggestion":
     "Wen möchtest du als Kontakt hinzufügen?",
+  "deals.createExpected":
+    "Erwartet {amount} bei der üblichen Chance von {percent} in {stage}.",
+  "deals.createChance": "{stage} hat üblicherweise {percent} Chance.",
+  "deals.closeThisMonth": "Ende dieses Monats",
+  "deals.closeNextMonth": "Ende nächsten Monats",
+  "deals.closeNextQuarter": "Ende nächsten Quartals",
   "deals.workStarts": "Arbeitsbeginn",
   "deals.winBillingMissingTotal":
     "Trage zuerst die Vertragssumme und Währung am Deal ein.",
@@ -8495,6 +8504,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "create.saveAnother": "Erstellen und weiteren hinzufügen",
   "create.reachBy": "Erreichbar über",
   "create.reachByHint": "Eine Angabe genügt.",
+  "create.ownerYou": "{name} (du)",
   "create.moreDetails": "Weitere Angaben",
   "create.moreDetailsHint":
     "Anredeform, Namensteile, weitere E-Mails, Telefone und mehr",
@@ -13984,10 +13994,35 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "heldThreads.to": "Bis Datum",
   "heldThreads.browse": "Neueste Unterhaltungen ansehen",
   "heldThreads.standInFor": "Für {name}",
-  "heldThreads.standInShare": "Mit dem Team teilen",
-  "heldThreads.standInKeep": "Privat halten",
-  "heldThreads.standInNotSaved": "Deine Entscheidung wurde nicht gespeichert",
-  "heldThreads.preview": "Ansehen und festlegen, mit wem geteilt wird",
+  "heldThreads.share": "Mit dem Team teilen",
+  "heldThreads.keep": "Privat halten",
+  "heldThreads.notSaved":
+    "Die Entscheidung wurde nicht abgeschlossen. Prüfe in der Liste, was sich geändert hat.",
+  "heldThreads.review": "Einzeln durchgehen",
+  "heldThreads.reviewBack": "Zurück zur Liste",
+  "heldThreads.reviewSorted_one": "{count} erledigt",
+  "heldThreads.reviewSorted_other": "{count} erledigt",
+  "heldThreads.reviewDone":
+    "Du bist am Ende der Liste. Übersprungene Unterhaltungen bleiben darauf.",
+  "heldThreads.keyShare": "teilen",
+  "heldThreads.keyKeep": "privat halten",
+  "heldThreads.keySkip": "überspringen",
+  "heldThreads.skip": "Überspringen",
+  "heldThreads.upNext": "Als Nächstes",
+  "heldThreads.shared_one": "{count} Unterhaltung mit dem Team geteilt.",
+  "heldThreads.shared_other": "{count} Unterhaltungen mit dem Team geteilt.",
+  "heldThreads.kept_one": "{count} Unterhaltung bleibt privat.",
+  "heldThreads.kept_other": "{count} Unterhaltungen bleiben privat.",
+  "heldThreads.stillHeld_one":
+    "{count} bleibt verborgen, weil ein anderes Teammitglied sie ebenfalls privat hält.",
+  "heldThreads.stillHeld_other":
+    "{count} bleiben verborgen, weil ein anderes Teammitglied sie ebenfalls privat hält.",
+  "heldThreads.skipped_one": "{count} ließ sich nicht ändern.",
+  "heldThreads.skipped_other": "{count} ließen sich nicht ändern.",
+  "heldThreads.unfinished_one":
+    "{count} wurde nicht erreicht. Prüfe die Liste und versuche es erneut.",
+  "heldThreads.unfinished_other":
+    "{count} wurden nicht erreicht. Prüfe die Liste und versuche es erneut.",
   "heldThreads.loadMore": "Mehr laden",
   "senders.search": "Adresse, Name oder Domain suchen",
   "senders.decisionFilter": "Entscheidung",

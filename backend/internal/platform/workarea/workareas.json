@@ -2058,6 +2058,7 @@
     "setRoleObjectGrant": "members",
     "setSalesGoalYear": "reports",
     "setThreadAudience": "activities",
+    "setThreadAudiences": "activities",
     "setTransitionPolicy": "pipelines",
     "setUpPartner": "companies",
     "setWeeklyPlanCommitmentState": "worklist",

@@ -155,8 +155,8 @@ const (
 	// Raised by 2 for the overnight writer and its direct and approved evidence checks.
 	// Raised by 2 for the overnight query bound and the conversation across deal and mail stores.
 	// Raised by 2 for the follow-up task that names its mail and the promise audience integration test.
-	// Raised by 2 for dispatch and queue polling. Raised by 1 for the deal name template cases of an automatic open and a suggestion accepted by hand.
-	composeRootTestFiles = 1_997
+	// Raised by 2 for dispatch and queue polling. Raised by 1 each for the deal name template cases and the held-thread batch's unreached keys.
+	composeRootTestFiles = 1_998
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -395,8 +395,8 @@ const (
 	// Raised by 25 for projecting live task permissions onto Home and attention rows.
 	// Raised by 40 for the follow-up task that names its mail and the read that tells a promise owed outside the company from one between colleagues.
 	// Raised by 1 so the approval preview hands the sign-off to the footer preview.
-	// Raised by 153 for the data task that merges colleagues the host added in Google to a booked meeting.
-	composeRootProductionLines = 240_147
+	// Raised by 153 for the data task that merges colleagues added in Google to a booked meeting. Raised by 117 for the held-thread batch decision, its handler and its partial answer. Raised by 21 for the booked-copy fold that rechecks the copy under the pair locks and the data task's paging by original.
+	composeRootProductionLines = 240_285
 	// Raised by 71 for the handover list of the records that stayed and the reason each one gives.
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
@@ -557,8 +557,8 @@ const (
 	// Raised by 153 for the overnight writer and its direct and approved evidence checks.
 	// Raised by 265 for review freshness, overnight read costs and send concurrency across stores.
 	// Raised by 241 test lines for the follow-up task that names its mail, the promise audience cases and the source-line label.
-	// Raised by 196 for queue, idle and recovery tests. Raised by 109 for the deal name template cases of an automatic open and a suggestion accepted by hand.
-	composeRootTestLines = 378_962
+	// Raised by 196 for queue, idle and recovery tests. Raised by 109 for the deal name template cases. Raised by 96 for the held-thread batch cases.
+	composeRootTestLines = 379_058
 )
 
 // A read under these floors stopped early or read the wrong place, and would

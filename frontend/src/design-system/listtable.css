@@ -68,13 +68,10 @@
   font-family: var(--fontFamilyHeading);
 }
 
+/* The views are one switch, so they wear `.segmented`'s track and press. */
 .lt-views {
-  display: flex;
-  gap: var(--space-1);
+  flex-wrap: nowrap;
   min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
 }
 
 .lt-vtab {
@@ -109,7 +106,6 @@
 }
 /* The view in use, and a toggle row while on, take the pressed filter pill's
    neutral pair (filterpills.css): the accent is kept for the row's action. */
-.lt-vtab.on,
 .lt-vtoggle[aria-pressed="true"] {
   background: var(--bgChip);
   box-shadow: inset 0 0 0 1px var(--borderStrong);
@@ -286,6 +282,41 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+/* FILTERS IN A DRAWER (`FilterDials`): one row of search, the pinned filters,
+   Filters, the applied rows and Clear, with the layout and View at its end. The
+   search is a short box, so the filter controls stay beside it. */
+.lt-tools-drawer .lt-search {
+  flex: 1 1 12rem;
+  max-inline-size: 20rem;
+}
+.lt-tools-drawer .lt-applied {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+.lt-tools-drawer .lt-frow {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.lt-tools-drawer > .lt-layout {
+  margin-inline-start: auto;
+}
+.lt-tools-drawer > .lt-layout ~ .lt-menu-wrap:has(.lt-vtrigger) {
+  margin-inline-start: 0;
+}
+.lt-pin-face {
+  max-inline-size: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The drawer lists the Filters step at its own width; its quick filters lead. */
+.lt-fdrawer {
+  --vpanel-inset: 0px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 /* THE VIEW PANEL. Each band sets its own inline padding and the panel none, so
@@ -1960,9 +1991,11 @@
      the shell scrolled horizontally at phone width. */
   min-width: 0;
   align-items: stretch;
-  /* The stages sit inside the surface rather than against its edges, on the
-   * same rhythm the toolbar above them uses. */
-  padding: var(--space-3) var(--space-4);
+  /* The stages fill the surface edge to edge on a well a step below it, so
+     the white cards are what stands out, not the columns around them. */
+  padding: 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
 }
 .lt > .board .board-col {
   min-height: 0;
@@ -1975,18 +2008,8 @@
   padding: var(--space-3) var(--space-4) 0;
 }
 
-/* On a phone the stages are worth more than the margin around them: the swipe
- * itself (stage width and snapping) belongs to the board and is stated in
- * composed.css, so a board outside this surface behaves the same. What is this
- * surface's to say is how much of the phone's width it keeps for itself.
- *
- * The same 700px the board uses, and for the same reason — it is the shell's
- * phone breakpoint. Two widths would leave a window where the gutter had
- * shrunk and the stages had not, or the other way about. */
+/* The shell's phone breakpoint, where the note keeps a narrower gutter. */
 @media (max-width: 700px) {
-  .lt > .board {
-    padding: var(--space-3);
-  }
   .lt > .board-reveal {
     padding: var(--space-3) var(--space-3) 0;
   }

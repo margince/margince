@@ -15579,6 +15579,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/activities/threads/audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Share many threads with the team at once, or keep them all private.
+         * @description The same decision as `setThreadAudience`, for up to 200 threads in one request. Each thread
+         *     is decided as that operation decides it, in a transaction of its own, so one thread that
+         *     cannot be decided never undoes the others. When a failure stops the batch after some
+         *     threads were decided, the answer is still 200: those threads are in `decided` and the rest
+         *     in `unfinished`. A failure before any thread is decided answers with that error.
+         *
+         *     A thread you were not on, or one you may not decide for the colleague named, is skipped as
+         *     `not_found` and the rest go ahead, the same answer the single operation gives without
+         *     confirming that the thread exists. A thread named twice for the same colleague, or twice for
+         *     yourself, is decided once.
+         */
+        post: operations["setThreadAudiences"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/capture/held-threads": {
         parameters: {
             query?: never;
@@ -34426,6 +34455,36 @@ export interface components {
              *     already read.
              */
             activity_ids: string[];
+        };
+        /** @description One thread of a batch decision, and whose hold the decision changes. */
+        ThreadAudienceTarget: {
+            /** @description The thread's key, as an activity or a held-thread row reports it. */
+            thread_key: string;
+            /**
+             * Format: uuid
+             * @description A deactivated colleague whose held mail you stand in for, as `setThreadAudience` takes it.
+             *     Omit it to decide about your own mail.
+             */
+            on_behalf_of?: string;
+        };
+        ThreadAudienceDecided: {
+            /** @description The key as the request named it. */
+            thread_key: string;
+            outcome: components["schemas"]["ThreadAudienceOutcome"];
+        };
+        /** @description What a batch decision reached, thread by thread. */
+        ThreadAudienceBatchOutcome: {
+            decided: components["schemas"]["ThreadAudienceDecided"][];
+            /**
+             * @description The threads left alone. Each answers `not_found`: you were not on it, or you may not
+             *     decide it for the colleague named.
+             */
+            skipped: string[];
+            /**
+             * @description The threads not decided because a failure stopped the batch part way. The threads in
+             *     `decided` stay decided; resend the ones listed here. Empty when the batch ran to its end.
+             */
+            unfinished: string[];
         };
         /**
          * @description What a purge destroyed, or what a preview says it would. The four counts are disjoint and
@@ -98278,6 +98337,46 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    setThreadAudiences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description True to share every thread with your company, false to keep them all private. */
+                    share: boolean;
+                    threads: components["schemas"]["ThreadAudienceTarget"][];
+                };
+            };
+        };
+        responses: {
+            /** @description What the decision reached, thread by thread. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThreadAudienceBatchOutcome"];
+                };
+            };
+            /** @description A batch that names no thread, or more than 200. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
         };
     };
     listHeldThreads: {

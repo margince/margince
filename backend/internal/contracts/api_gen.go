@@ -77080,6 +77080,28 @@ type TelegramBusinessConnectionListResponse struct {
 	Data []TelegramBusinessConnection `json:"data"`
 }
 
+// ThreadAudienceBatchOutcome What a batch decision reached, thread by thread.
+type ThreadAudienceBatchOutcome struct {
+	Decided []ThreadAudienceDecided `json:"decided"`
+
+	// Skipped The threads left alone. Each answers `not_found`: you were not on it, or you may not
+	// decide it for the colleague named.
+	Skipped []string `json:"skipped"`
+
+	// Unfinished The threads not decided because a failure stopped the batch part way. The threads in
+	// `decided` stay decided; resend the ones listed here. Empty when the batch ran to its end.
+	Unfinished []string `json:"unfinished"`
+}
+
+// ThreadAudienceDecided defines model for ThreadAudienceDecided.
+type ThreadAudienceDecided struct {
+	// Outcome What an owner's decision about a thread reached.
+	Outcome ThreadAudienceOutcome `json:"outcome"`
+
+	// ThreadKey The key as the request named it.
+	ThreadKey string `json:"thread_key"`
+}
+
 // ThreadAudienceOutcome What an owner's decision about a thread reached.
 type ThreadAudienceOutcome struct {
 	// ActivityIds Which of your own messages the decision reached, so a client can refresh exactly
@@ -77101,6 +77123,16 @@ type ThreadAudienceOutcome struct {
 	// Shared Whether the messages are now readable by your company. False after a share means
 	// somebody else still holds them.
 	Shared bool `json:"shared"`
+}
+
+// ThreadAudienceTarget One thread of a batch decision, and whose hold the decision changes.
+type ThreadAudienceTarget struct {
+	// OnBehalfOf A deactivated colleague whose held mail you stand in for, as `setThreadAudience` takes it.
+	// Omit it to decide about your own mail.
+	OnBehalfOf *openapi_types.UUID `json:"on_behalf_of,omitempty"`
+
+	// ThreadKey The thread's key, as an activity or a held-thread row reports it.
+	ThreadKey string `json:"thread_key"`
 }
 
 // TotpConfirmRequest defines model for TotpConfirmRequest.
@@ -83761,6 +83793,13 @@ type RelinkThreadParams struct {
 	// than half-honoring it, so read this contract, not the client, to know which calls are safe
 	// to retry blind.
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// SetThreadAudiencesJSONBody defines parameters for SetThreadAudiences.
+type SetThreadAudiencesJSONBody struct {
+	// Share True to share every thread with your company, false to keep them all private.
+	Share   bool                   `json:"share"`
+	Threads []ThreadAudienceTarget `json:"threads"`
 }
 
 // SetThreadAudienceJSONBody defines parameters for SetThreadAudience.
@@ -93676,6 +93715,9 @@ type RelinkActivitiesJSONRequestBody = RelinkActivitiesRequest
 
 // RelinkThreadJSONRequestBody defines body for RelinkThread for application/json ContentType.
 type RelinkThreadJSONRequestBody = RelinkThreadRequest
+
+// SetThreadAudiencesJSONRequestBody defines body for SetThreadAudiences for application/json ContentType.
+type SetThreadAudiencesJSONRequestBody SetThreadAudiencesJSONBody
 
 // SetThreadAudienceJSONRequestBody defines body for SetThreadAudience for application/json ContentType.
 type SetThreadAudienceJSONRequestBody SetThreadAudienceJSONBody
@@ -109759,6 +109801,9 @@ type ServerInterface interface {
 	// Re-associate every activity of one conversation thread to a chosen record, in one transaction.
 	// (POST /activities/relink-thread)
 	RelinkThread(w http.ResponseWriter, r *http.Request, params RelinkThreadParams)
+	// Share many threads with the team at once, or keep them all private.
+	// (POST /activities/threads/audience)
+	SetThreadAudiences(w http.ResponseWriter, r *http.Request)
 	// Share a thread with the team, or keep it private.
 	// (POST /activities/threads/{thread_key}/audience)
 	SetThreadAudience(w http.ResponseWriter, r *http.Request, threadKey string)
@@ -113557,6 +113602,12 @@ func (_ Unimplemented) RelinkActivities(w http.ResponseWriter, r *http.Request, 
 // Re-associate every activity of one conversation thread to a chosen record, in one transaction.
 // (POST /activities/relink-thread)
 func (_ Unimplemented) RelinkThread(w http.ResponseWriter, r *http.Request, params RelinkThreadParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Share many threads with the team at once, or keep them all private.
+// (POST /activities/threads/audience)
+func (_ Unimplemented) SetThreadAudiences(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -121779,6 +121830,26 @@ func (siw *ServerInterfaceWrapper) RelinkThread(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RelinkThread(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// SetThreadAudiences operation middleware
+func (siw *ServerInterfaceWrapper) SetThreadAudiences(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.SetThreadAudiences(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -176081,6 +176152,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/activities/relink-thread", wrapper.RelinkThread)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/activities/threads/audience", wrapper.SetThreadAudiences)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/activities/threads/{thread_key}/audience", wrapper.SetThreadAudience)

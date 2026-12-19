@@ -2,9 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { components } from "../../api/schema";
-import { PageSaveBar, SavePageProvider } from "../../design-system/savepage";
-import { StoryProviders, stubWithSession } from "../../testing/story-utils";
+import { useState } from "react";
+import { StoryProviders } from "../../testing/story-utils";
 import { PipelineDealNameSetting } from "./settings.pipelinedealname";
 
 const meta = {
@@ -13,28 +12,19 @@ const meta = {
 } satisfies Meta;
 export default meta;
 type Story = StoryObj;
-const pipeline: components["schemas"]["Pipeline"] = {
-  id: "pipeline",
-  name: "Sales",
-  version: 1,
-  is_default: true,
-  position: 0,
-  stages: [],
-};
 function Setting({
-  template,
+  template = "",
   canEdit = true,
 }: Readonly<{ template?: string; canEdit?: boolean }>) {
-  stubWithSession({}, { pipeline: ["read", "update"] });
+  const [typed, setTyped] = useState(template);
   return (
     <StoryProviders>
-      <SavePageProvider>
-        <PipelineDealNameSetting
-          pipeline={{ ...pipeline, deal_name_template: template }}
-          canEdit={canEdit}
-        />
-        <PageSaveBar />
-      </SavePageProvider>
+      <PipelineDealNameSetting
+        pipelineName="Sales"
+        template={typed}
+        onChange={setTyped}
+        disabled={!canEdit}
+      />
     </StoryProviders>
   );
 }
