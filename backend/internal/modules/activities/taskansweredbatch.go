@@ -60,8 +60,7 @@ func (s *Store) CompleteAnsweredTasksTx(ctx context.Context, tx pgx.Tx, after id
 	return scanned, completed, nil
 }
 
-// newestAnswerTx is the newest mail the rule admits for the task, so the
-// receipt cites the latest answer.
+// A newer mail about a different obligation cannot displace the last answer to this one.
 func newestAnswerTx(ctx context.Context, tx pgx.Tx, task ids.UUID, assignee string, recheck *ids.UUID) (ids.ActivityID, bool, error) {
 	args := schedulingArgs{}
 	human := args.add(assignee)

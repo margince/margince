@@ -244,3 +244,29 @@ func TestMailSelectsOnlyOneObligationAcrossReplayPages(t *testing.T) {
 		})
 	}
 }
+
+func TestMailWithAConflictingDealDoesNotResolveTheContactTask(t *testing.T) {
+	t.Parallel()
+	e := setupResolve(t)
+	f := storedAnswerFixture{e: e, store: NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))}
+	f.rep = f.seat(e.rep)
+	deals := sendEnv{owner: e.owner}
+	first := deals.seedDeal(t, "First")
+	second := deals.seedDeal(t, "Second")
+	link := func(activity, deal ids.UUID) {
+		t.Helper()
+		e.exec(t, `INSERT INTO activity_link(activity_id,entity_type,deal_id) VALUES ($1,'deal',$2)`, activity, deal)
+	}
+	const address = "buyer@deal.test"
+	task, at := f.task(t, address)
+	link(task, first)
+	sent := f.mail(f.rep, t, address, at.Add(time.Hour))
+	link(sent, second)
+	if n := f.run(t, 1); n != 0 {
+		t.Fatal("email about another deal closed the task")
+	}
+	f.mail(f.rep, t, address, at.Add(2*time.Hour))
+	if n := f.run(t, 1); n != 1 || !e.isDone(t, task) {
+		t.Fatal("single contact match was lost without an explicit deal")
+	}
+}

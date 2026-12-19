@@ -33,7 +33,8 @@ func answerRankSQL(task, evidence string) string {
  AND origin.kind='email' AND origin.thread_key<>'') THEN 0
  WHEN EXISTS (SELECT 1 FROM activity_link tracked JOIN activity_link proof ON proof.activity_id=` + evidence + `.id
  AND proof.deal_id=tracked.deal_id WHERE tracked.activity_id=` + task + `.id) THEN 2
- WHEN EXISTS (SELECT 1 FROM activity_link tracked WHERE tracked.activity_id=` + task + `.id AND tracked.deal_id IS NOT NULL) THEN 0
+ WHEN EXISTS (SELECT 1 FROM activity_link tracked WHERE tracked.activity_id=` + task + `.id AND tracked.deal_id IS NOT NULL)
+ AND EXISTS (SELECT 1 FROM activity_link proof WHERE proof.activity_id=` + evidence + `.id AND proof.deal_id IS NOT NULL) THEN 0
  ELSE 1 END`
 }
 

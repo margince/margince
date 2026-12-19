@@ -556,9 +556,8 @@ const (
 	// Raised by 28 for the chat hook case of the extension inventory.
 	// Raised by 153 for the overnight writer and its direct and approved evidence checks.
 	// Raised by 265 for review freshness, overnight read costs and send concurrency across stores.
-	// Raised by 241 test lines for the follow-up task that names its mail, the promise audience cases and the source-line label.
 	// Raised by 196 for queue, idle and recovery tests. Raised by 109 for the deal name template cases. Raised by 96 for the held-thread batch cases.
-	// Raised by 101 for guarded delivery, edits, reassignment and Undo across the mail and activity stores.
+	// Follow-up mail, promise audiences and source labels use 241 lines. Delivery, edits, reassignment and Undo use 101.
 	composeRootTestLines = 379_159
 )
 
