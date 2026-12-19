@@ -77,7 +77,7 @@ func TestScreenReadsEvidenceWithoutLabels(t *testing.T) {
 
 func TestRouteComparesTheWholeBillWithoutReferenceLabels(t *testing.T) {
 	const archive = `{
- "RetainedMicros": 9,
+ "RetainedMicros": 17,
  "Rows": [{
    "Local": {"Readable":true,"Role":"direct","Direction":"inbound","Flags":{}},
    "Calls": {
@@ -91,7 +91,7 @@ func TestRouteComparesTheWholeBillWithoutReferenceLabels(t *testing.T) {
 		t.Fatal(err)
 	}
 	var report maileval.RouteReport
-	if err := json.Unmarshal(output.Bytes(), &report); err != nil || report.TotalMicros != 13 || report.Attempts != 1 ||
+	if err := json.Unmarshal(output.Bytes(), &report); err != nil || report.TotalMicros != 21 || report.Attempts != 1 ||
 		len(report.Rankings) != 1 || report.Rankings[0].Work != "yes" {
 		t.Fatalf("mail replay: %+v %v", report, err)
 	}

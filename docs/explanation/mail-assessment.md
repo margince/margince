@@ -254,12 +254,23 @@ Put only local evidence in `Local`. Store each independent vote with the costs o
 attempts in `Calls`, including failed requests and retries.
 
 The [router](../../backend/internal/compose/maileval/route.go) skips unreadable mail.
-It uses the first decision and local evidence to decide whether to ask for a second opinion.
+Before archiving a readable message, call
+[`WithCurrentText`](../../backend/internal/compose/maileval/ownercues.go) on its local evidence
+with the parsed subject and body. Keep only the returned flags. They distinguish a shared
+file notice from a discussion and can flag a sensitive reply.
+
+If the first model recorded confidence, include the scores for work, protection and action
+together in the decision vote's `Confidence` field. Omit the field if the scores are missing.
+The [first pass](../../backend/internal/compose/maileval/firstpass.go) can then skip review
+when the scores and local evidence agree. It can also reject a weak action guess that
+contradicts a strong negative work decision on mail with no known recipient role.
+A change in confidence calibration can change both the rankings and the number of reviews.
+
 When delivery and message direction disagree, set `DirectionDisputed` and supply a context
 vote with the disputed direction masked. That vote cannot establish an assignment.
 
 The replay charges only the stages it selects. A missing vote, an unknown charge on a selected
-stage or extra costs above half the retained cost stop the replay. Compare the returned rankings
+stage or extra costs above a quarter of the retained cost stop the replay. Compare the returned rankings
 with the full run and independent labels. A replay tests the supplied mix of messages and prices.
 It places no calls and sets no spending limit on the worker.
 

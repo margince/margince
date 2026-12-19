@@ -5,9 +5,18 @@ package maileval
 
 import "errors"
 
-// OwnerVote contains categories only. An absent stage has no vote.
+// Confidence is optional for archives that only recorded the winning categories.
+type OwnerConfidence struct {
+	Work, Protection, Action float64
+}
+
+func (c *OwnerConfidence) valid() bool {
+	return c == nil || (c.Work > 0 && c.Work <= 1 && c.Protection > 0 && c.Protection <= 1 && c.Action > 0 && c.Action <= 1)
+}
+
 type OwnerVote struct {
 	Work, Protection, Action, Topic string
+	Confidence                      *OwnerConfidence
 }
 
 // OwnerEvidence describes one private projection. Context adds document and
@@ -40,16 +49,19 @@ func RankOwnerMail(rows []OwnerEvidence) ([]Ranking, error) {
 }
 
 func (e OwnerEvidence) valid() bool {
-	if !e.Flags.valid("bulk calendar signature authenticated document sent thread forward marketing ack security sensitive financial personnel legal reply auto service confidential") ||
+	if !e.Flags.valid("bulk calendar signature authenticated document sent thread forward marketing ack security sensitive financial personnel legal reply auto service confidential shareNotice discussion") ||
 		!valid(e.Direction, labelInbound, "outbound", labelUnknown) || !valid(e.Role, labelUnknown, "direct", "multiple", "list", "shared", "delegate", "copy", "author", "declared") {
 		return false
 	}
 	if !e.Readable && (e.LocalWork || e.LocalAssignment) || e.LocalAssignment && (e.Role != "direct" || !e.LocalWork) {
 		return false
 	}
-	for _, v := range []*OwnerVote{e.Decision, e.Strong, e.Review, e.Context} {
+	for stage, v := range []*OwnerVote{e.Decision, e.Strong, e.Review, e.Context} {
 		if v == nil {
 			continue
+		}
+		if !v.Confidence.valid() || (v.Confidence != nil && stage != 0) {
+			return false
 		}
 		if !e.Readable || !valid(v.Topic, "", "business", "schedule", "delivered", "assignment", "legal", "finance", "personnel", "personal", "security", "notification", "marketing", "cold", "social", "other") {
 			return false

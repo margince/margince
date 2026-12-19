@@ -41,10 +41,14 @@ func RouteOwnerMail(e OwnerEvidence, directionDisputed bool, request func(OwnerS
 		if !e.valid() {
 			return Ranking{}, errors.New("check the first mail decision")
 		}
-		stage = e.followup()
-	}
-	if stage == "" {
-		return e.rank(), nil
+		initial := e.rank()
+		if result, resolved := e.resolveFirst(initial); resolved {
+			return result, nil
+		}
+		stage = e.followup(initial)
+		if stage == "" {
+			return initial, nil
+		}
 	}
 	vote, err := request(stage)
 	if err != nil {
@@ -66,7 +70,7 @@ func RouteOwnerMail(e OwnerEvidence, directionDisputed bool, request func(OwnerS
 	return e.rank(), nil
 }
 
-func (e OwnerEvidence) followup() OwnerStage {
+func (e OwnerEvidence) followup(first Ranking) OwnerStage {
 	d, f := e.Decision, e.Flags
 	switch {
 	case e.broadcast(), e.LocalAssignment:
@@ -80,10 +84,6 @@ func (e OwnerEvidence) followup() OwnerStage {
 		return ""
 	case f["auto"] && f["service"] && d.Work == labelYes:
 		return ReviewStage
-	}
-
-	first := e.rank()
-	switch {
 	case first.Work == labelYes && first.Protection == labelYes && (d.Work == labelYes || f["signature"]):
 		return ""
 	case f["sent"] && f["thread"] && first.Work == labelYes && d.Work == "no":
@@ -128,10 +128,11 @@ type RouteReport struct {
 // failed retries. An incomplete archive cannot demonstrate a saving.
 func ReplayOwnerRoutes(sample RouteSample) (RouteReport, error) {
 	base := sample.RetainedMicros
-	if len(sample.Rows) == 0 || base <= 0 || base > math.MaxInt64-base/2 {
+	limit := base / 4
+	if len(sample.Rows) == 0 || base <= 0 || base > math.MaxInt64-limit {
 		return RouteReport{}, errors.New("provide mail and a positive retained cost that fits the budget")
 	}
-	report := RouteReport{RetainedMicros: base, ExtraLimitMicros: base / 2}
+	report := RouteReport{RetainedMicros: base, ExtraLimitMicros: limit}
 	var charges Usage
 	for _, row := range sample.Rows {
 		if !row.Local.Readable && len(row.Calls) > 0 {
@@ -152,7 +153,7 @@ func ReplayOwnerRoutes(sample RouteSample) (RouteReport, error) {
 			}
 			charges.addAttempts(call.Attempts)
 			if charges.Unpriced != 0 || charges.KnownMicros > report.ExtraLimitMicros {
-				return OwnerVote{}, errors.New("routed mail costs are unknown or exceed half the retained cost")
+				return OwnerVote{}, errors.New("routed mail costs are unknown or exceed a quarter of the retained cost")
 			}
 			stages = append(stages, stage)
 			return *call.Vote, nil

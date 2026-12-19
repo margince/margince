@@ -11,12 +11,12 @@ import (
 )
 
 func TestOwnerRouteSelectsOneIndependentReview(t *testing.T) {
-	negative := OwnerVote{"no", "no", "no", ""}
-	work := OwnerVote{"yes", "no", "no", ""}
-	candidate := OwnerVote{"yes", "no", "yes", ""}
-	protected := OwnerVote{"yes", "yes", "no", ""}
-	personal := OwnerVote{"no", "yes", "no", "personal"}
-	uncertain := OwnerVote{"no", labelAbstain, "no", ""}
+	negative := OwnerVote{Work: "no", Protection: "no", Action: "no"}
+	work := OwnerVote{Work: "yes", Protection: "no", Action: "no"}
+	candidate := OwnerVote{Work: "yes", Protection: "no", Action: "yes"}
+	protected := OwnerVote{Work: "yes", Protection: "yes", Action: "no"}
+	personal := OwnerVote{Work: "no", Protection: "yes", Action: "no", Topic: "personal"}
+	uncertain := OwnerVote{Work: "no", Protection: labelAbstain, Action: "no"}
 	for _, tc := range []struct {
 		name, role string
 		flags      Signals
@@ -28,7 +28,7 @@ func TestOwnerRouteSelectsOneIndependentReview(t *testing.T) {
 		{"ordinary decision", "direct", Signals{}, negative, "", OwnerVote{}, Ranking{"no", "no", "no"}},
 		{"list request", "list", Signals{}, candidate, "", OwnerVote{}, Ranking{"no", "no", "no"}},
 		{"request retracted", "direct", Signals{}, candidate, ReviewStage, negative, Ranking{"no", "no", "no"}},
-		{"uncertain action", "direct", Signals{}, OwnerVote{"yes", "no", labelAbstain, ""}, ReviewStage, candidate, Ranking{"yes", "no", "yes"}},
+		{"uncertain action", "direct", Signals{}, OwnerVote{Work: "yes", Protection: "no", Action: labelAbstain}, ReviewStage, candidate, Ranking{"yes", "no", "yes"}},
 		{"copy cannot owe work", "copy", Signals{}, candidate, ReviewStage, candidate, Ranking{"yes", "no", "no"}},
 		{"service notice", "direct", Signals{"service": true, "auto": true}, work, ReviewStage, negative, Ranking{"no", "no", "no"}},
 		{"personal reply", "author", Signals{"sent": true, "thread": true, "reply": true}, negative, StrongStage, personal, Ranking{"no", "yes", "no"}},
@@ -71,7 +71,7 @@ func TestOwnerRouteKeepsAccessAndAssignmentIndependent(t *testing.T) {
 		if stage != ContextStage {
 			t.Fatalf("disputed direction requested %s", stage)
 		}
-		return OwnerVote{"yes", "no", "yes", "assignment"}, nil
+		return OwnerVote{Work: "yes", Protection: "no", Action: "yes", Topic: "assignment"}, nil
 	})
 	if err != nil || got != (Ranking{"yes", "yes", labelAbstain}) {
 		t.Fatalf("context supplied an assignment or lost protection: %v %v", got, err)
@@ -81,7 +81,7 @@ func TestOwnerRouteKeepsAccessAndAssignmentIndependent(t *testing.T) {
 		if stage != DecisionStage {
 			t.Fatalf("independent assignment triggered %s", stage)
 		}
-		return OwnerVote{"no", "no", "no", ""}, nil
+		return OwnerVote{Work: "no", Protection: "no", Action: "no"}, nil
 	})
 	if err != nil || got != (Ranking{"yes", "yes", "yes"}) {
 		t.Fatalf("lost assignment: %v %v", got, err)
@@ -97,7 +97,7 @@ func TestOwnerRouteStopsOnInvalidOrFailedVotes(t *testing.T) {
 				if stage == s {
 					return OwnerVote{}, failure
 				}
-				return OwnerVote{"yes", "no", "yes", ""}, nil
+				return OwnerVote{Work: "yes", Protection: "no", Action: "yes"}, nil
 			})
 			if err == nil || failure != nil && !errors.Is(err, failure) || got != (Ranking{}) {
 				t.Fatalf("accepted missing %s vote: %v %v", stage, got, err)
@@ -108,10 +108,10 @@ func TestOwnerRouteStopsOnInvalidOrFailedVotes(t *testing.T) {
 
 func TestOwnerReplayChargesRetriesAcrossMessages(t *testing.T) {
 	local := OwnerEvidence{Readable: true, Role: "direct", Direction: labelInbound, Flags: Signals{}}
-	request := &OwnerVote{"yes", "no", "yes", ""}
-	receipt := &OwnerVote{"no", "no", "no", ""}
+	request := &OwnerVote{Work: "yes", Protection: "no", Action: "yes"}
+	receipt := &OwnerVote{Work: "no", Protection: "no", Action: "no"}
 	two, three, five := int64(2), int64(3), int64(5)
-	sample := RouteSample{RetainedMicros: 25, Rows: []RouteRecord{
+	sample := RouteSample{RetainedMicros: 49, Rows: []RouteRecord{
 		{Local: local, Calls: map[OwnerStage]RecordedCall{
 			DecisionStage: {request, []Attempt{{&two}}},
 			ReviewStage:   {receipt, []Attempt{{&three}, {&five}}},
@@ -122,13 +122,13 @@ func TestOwnerReplayChargesRetriesAcrossMessages(t *testing.T) {
 		}},
 	}}
 	got, err := ReplayOwnerRoutes(sample)
-	if err != nil || got.Attempts != 4 || got.ExtraMicros != 12 || got.ExtraLimitMicros != 12 || got.TotalMicros != 37 ||
+	if err != nil || got.Attempts != 4 || got.ExtraMicros != 12 || got.ExtraLimitMicros != 12 || got.TotalMicros != 61 ||
 		len(got.Routes) != 2 || !slices.Equal(got.Routes[0], []OwnerStage{DecisionStage, ReviewStage}) ||
 		!slices.Equal(got.Routes[1], []OwnerStage{DecisionStage}) || len(got.Rankings) != 2 ||
 		got.Rankings[0] != (Ranking{"no", "no", "no"}) || got.Rankings[1] != got.Rankings[0] {
 		t.Fatalf("unexpected replay: %+v %v", got, err)
 	}
-	for _, base := range []int64{0, -1, 23, math.MaxInt64} {
+	for _, base := range []int64{0, -1, 25, 47, math.MaxInt64} {
 		sample.RetainedMicros = base
 		if result, err := ReplayOwnerRoutes(sample); err == nil || len(result.Rankings) > 0 {
 			t.Fatalf("returned partial or unaffordable ranking for %d: %+v", base, result)
@@ -138,7 +138,7 @@ func TestOwnerReplayChargesRetriesAcrossMessages(t *testing.T) {
 
 func TestOwnerReplayRequiresEvidenceAndCompleteCharges(t *testing.T) {
 	local := OwnerEvidence{Readable: true, Role: "direct", Direction: labelInbound, Flags: Signals{}}
-	request := &OwnerVote{"yes", "no", "yes", ""}
+	request := &OwnerVote{Work: "yes", Protection: "no", Action: "yes"}
 	one, refund, huge := int64(1), int64(-1), int64(math.MaxInt64)
 	decision := RecordedCall{request, []Attempt{{&one}}}
 	preloaded := local
