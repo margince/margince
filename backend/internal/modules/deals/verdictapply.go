@@ -195,24 +195,20 @@ func (s *Store) applyVerdictChanges(
 	var corrections []ids.UUID
 	// Asked of the deal as locked, before a stage move resets its
 	// probability: that reset is ours, not a colleague's edit.
-	heldStill := make([]bool, len(in.Changes))
-	for i, change := range in.Changes {
-		_, heldStill[i] = verdictColumns(change.Correction, in.Seen, current)
-	}
+	locked := current
 	for _, i := range stageMoveFirst(in.Changes) {
 		change := in.Changes[i]
+		columns, unchanged := verdictColumns(change.Correction, in.Seen, locked)
 		var outcome string
 		var correction ids.UUID
 		var err error
 		switch {
-		case !heldStill[i]:
+		case !unchanged:
 			outcome = VerdictDroppedStale
 		case change.Correction == VerdictStageMoveCorrection:
 			outcome, current, correction, err = s.applyVerdictStageMove(ctx, tx, in, current, change, active)
 		default:
-			now := in
-			now.Seen = current
-			outcome, correction, err = s.applyVerdictChange(ctx, tx, lock, now, current, change)
+			outcome, correction, err = s.applyVerdictChange(ctx, tx, lock, in, current, change, columns)
 		}
 		if err != nil {
 			return nil, nil, err
@@ -283,7 +279,7 @@ func lockVerdictDeal(ctx context.Context, tx pgx.Tx, in VerdictInput) (storekit.
 // moved since the decision, or a colleague edited it after the evidence. An
 // applied change answers the id of its correction row.
 func (s *Store) applyVerdictChange(
-	ctx context.Context, tx pgx.Tx, lock storekit.RowLock, in VerdictInput, current VerdictValues, change VerdictChange,
+	ctx context.Context, tx pgx.Tx, lock storekit.RowLock, in VerdictInput, current VerdictValues, change VerdictChange, columns []string,
 ) (string, ids.UUID, error) {
 	allowed, err := in.Allowed(ctx, tx, change.Correction)
 	if err != nil {
@@ -291,10 +287,6 @@ func (s *Store) applyVerdictChange(
 	}
 	if !allowed {
 		return VerdictDroppedSwitch, ids.Nil, nil
-	}
-	columns, unchanged := verdictColumns(change.Correction, in.Seen, current)
-	if columns == nil || !unchanged {
-		return VerdictDroppedStale, ids.Nil, nil
 	}
 	edited, err := humanEditedAfter(ctx, tx, in.DealID, columns, change.NewestCitedAt)
 	if err != nil {
@@ -309,7 +301,7 @@ func (s *Store) applyVerdictChange(
 		if err != nil {
 			return "", ids.Nil, err
 		}
-		if !change.CloseDate.After(today) {
+		if !CloseDateIsFuture(change.CloseDate, today) {
 			return VerdictDroppedStale, ids.Nil, nil
 		}
 	}
