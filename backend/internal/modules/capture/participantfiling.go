@@ -49,17 +49,18 @@ var participantLinkColumns = map[datasource.EntityType]string{
 //
 // A lead counts only if the address was already its own when the activity
 // happened. An address it took later belonged to someone else then.
+// participantRecords then drops a lead that holds a colleague's address.
 var participantRecordsSQL = `
-	SELECT entity_type, id FROM (
+	SELECT entity_type, id, address FROM (
 		SELECT 'contact' AS entity_type, 0 AS rank, survivor.id,
-		       bool_or(ap.role = 'organizer') AS organized
+		       bool_or(ap.role = 'organizer') AS organized, NULL::text AS address
 		  FROM activity_participant ap
 		  JOIN contact p ON p.id = ap.contact_id
 		  JOIN contact survivor ON survivor.id = coalesce(p.merged_into_id, p.id)
 		 WHERE ap.activity_id = $1 AND survivor.archived_at IS NULL
 		 GROUP BY survivor.id
 		UNION ALL
-		SELECT 'lead', 1, ld.id, bool_or(ap.role = 'organizer')
+		SELECT 'lead', 1, ld.id, bool_or(ap.role = 'organizer'), ld.email
 		  FROM activity_participant ap
 		  JOIN activity a ON a.id = ap.activity_id
 		  JOIN lead ld ON ` + storekit.LeadEmailMatchClause("ld", "ap.address") + `
@@ -76,16 +77,34 @@ func participantRecords(ctx context.Context, tx pgx.Tx, activityID ids.ActivityI
 		return nil, fmt.Errorf("capture: reading the records an activity's participants name: %w", err)
 	}
 	defer rows.Close()
-	var out []participantRecord
+	type named struct {
+		record  participantRecord
+		address *string
+	}
+	var found []named
 	for rows.Next() {
-		var record participantRecord
-		if err := rows.Scan(&record.entity, &record.id); err != nil {
+		var one named
+		if err := rows.Scan(&one.record.entity, &one.record.id, &one.address); err != nil {
 			return nil, fmt.Errorf("capture: reading the records an activity's participants name: %w", err)
 		}
-		out = append(out, record)
+		found = append(found, one)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("capture: reading the records an activity's participants name: %w", err)
+	}
+	rows.Close()
+	out := make([]participantRecord, 0, len(found))
+	for _, one := range found {
+		if one.address != nil {
+			colleague, err := IsColleagueAddressTx(ctx, tx, *one.address)
+			if err != nil {
+				return nil, err
+			}
+			if colleague {
+				continue
+			}
+		}
+		out = append(out, one.record)
 	}
 	return out, nil
 }

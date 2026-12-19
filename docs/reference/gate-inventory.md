@@ -674,6 +674,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `catalogrequirementcodes_test.go` | H2 | No internal requirement code reaches the copy a model reads. |
 | `catalogvocabulary_test.go` | H2 | The tool catalog calls the record a company, and the other word for it fails here. |
 | `claimpickonce_test.go` | H2 | A claim query picks its rows once, in a MATERIALIZED CTE, and never in an IN subquery. |
+| `colleaguetestleadreaders_test.go` | H2 | A lead a colleague's website form test made is nobody's work and no report's count. |
 | `commentnamedtests_test.go` | H1 | A test named in a comment exists. |
 | `committedrecording_test.go` | H1 | A recording of the app is attached to its pull request, never committed. |
 | `companyvocabulary_test.go` | H1 | The record type is called company, and its retired name fails here. |

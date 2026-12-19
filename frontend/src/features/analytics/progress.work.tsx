@@ -73,7 +73,14 @@ function useLeadCounts(progress: SalesProgress) {
       queryFn: async ({ signal }: { signal: AbortSignal }) =>
         unwrap(
           await api.GET("/leads", {
-            params: { query: { ...ownerFilter(progress), status, limit: 1 } },
+            params: {
+              query: {
+                ...ownerFilter(progress),
+                status,
+                colleague_test: false,
+                limit: 1,
+              },
+            },
             signal,
           }),
         ).page.total,
@@ -177,6 +184,7 @@ function OpenLeads({
             query: {
               ...ownerFilter(progress),
               status,
+              colleague_test: false,
               limit: PAGE,
               cursor: pageParam,
             },

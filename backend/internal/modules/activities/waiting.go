@@ -183,7 +183,7 @@ const waitingHorizonDays = storekit.DefaultWaitingHorizonDays
 // than work.
 const (
 	openDealPredicate    = `%[1]s.status = 'open' AND %[1]s.archived_at IS NULL`
-	workingLeadPredicate = `%[1]s.status IN ('new', 'contacted', 'engaged') AND %[1]s.archived_at IS NULL`
+	workingLeadPredicate = `%[1]s.status IN ('new', 'contacted', 'engaged') AND %[1]s.archived_at IS NULL AND %[1]s.colleague_test_at IS NULL`
 )
 
 // neverRelaxed is the relaxation predicate an ordinary caller passes: a literal
