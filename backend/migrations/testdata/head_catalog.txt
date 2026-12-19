@@ -7147,18 +7147,9 @@ BEGIN
     ELSIF TG_TABLE_NAME = 'agent_standing_grant' THEN
         DELETE FROM home_review WHERE user_id = OLD.user_id AND passport_id = OLD.passport_id;
     ELSE
-        IF TG_NAME = 'home_review_mail_audience' THEN
-            -- Serialize against publication at commit. Never wait behind a
-            -- publisher or another classifier while holding a message lock.
-            BEGIN
-                LOCK TABLE home_review IN SHARE ROW EXCLUSIVE MODE NOWAIT;
-            EXCEPTION WHEN lock_not_available THEN
-                PERFORM bump_home_access_version();
-                RETURN NULL;
-            END;
-        ELSE
-            LOCK TABLE home_review IN SHARE ROW EXCLUSIVE MODE;
-        END IF;
+        -- The mail trigger runs at commit, after the classifier has written
+        -- its batch. Let any publisher finish before choosing affected rows.
+        LOCK TABLE home_review IN SHARE ROW EXCLUSIVE MODE;
         -- The eraser binds these audits to the same locked message as the
         -- reporting barrier. Unmapped scrubs must still forget every plan.
         IF TG_TABLE_NAME = 'audit_log' THEN

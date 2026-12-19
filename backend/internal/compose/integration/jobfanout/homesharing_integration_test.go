@@ -105,12 +105,16 @@ func TestHomeReviewSurvivesAnotherReadersClassification(t *testing.T) {
 	write(`UPDATE capture_import SET verdict_status='held' WHERE activity_id=$1`, mail)
 	recompute("participants")
 	checkWeekend(t, re, now, lastAdvice, 1)
-	if err := re.svc.Tick(re.wsCtx, now.Add(time.Hour)); err != nil {
+	if err := re.svc.Tick(re.wsCtx, now.Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	checkWeekend(t, re, now.Add(time.Hour), lastAdvice, 1)
+	checkWeekend(t, re, now.Add(time.Minute), lastAdvice, 1)
 	write(`UPDATE activity SET audience='participants' WHERE id=$1`, linked)
-	checkWeekend(t, re, now.Add(time.Hour), hiddenAdvice, 1)
+	checkWeekend(t, re, now.Add(time.Minute), hiddenAdvice, 1)
+	if err := re.svc.Tick(re.wsCtx, now.Add(2*time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	checkWeekend(t, re, now.Add(2*time.Minute), hiddenAdvice, 1)
 }
 
 func TestHomeReviewRecoversHiddenAdviceAfterBothRetries(t *testing.T) {
@@ -199,7 +203,7 @@ func TestHomeReviewRechecksUnknownMailSourcesWithoutDiscardingAdvice(t *testing.
 	checkWeekend(t, re, now.Add(time.Minute), currentAdvice, 1)
 }
 
-func TestHomeReviewDoesNotWaitForPublicationWhileNarrowingMail(t *testing.T) {
+func TestHomeReviewChecksNarrowerMailAtCommitAfterPublication(t *testing.T) {
 	t.Parallel()
 	re, now, _ := reviewedWeekend(t)
 	mail := createPrivateMail(t, re, false)
@@ -210,12 +214,12 @@ func TestHomeReviewDoesNotWaitForPublicationWhileNarrowingMail(t *testing.T) {
 		t.Fatal(err)
 	}
 	checkWeekend(t, re, now, currentAdvice, 1)
-	if err := database.WithTx(re.wsCtx, re.pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(re.wsCtx, `LOCK TABLE home_review IN ROW EXCLUSIVE MODE`); err != nil {
+	if err := database.WithTx(re.wsCtx, re.pool, func(writer pgx.Tx) error {
+		if _, err := writer.Exec(re.wsCtx, `SET LOCAL lock_timeout='1s'`); err != nil {
 			return err
 		}
-		return database.WithTx(re.wsCtx, re.pool, func(writer pgx.Tx) error {
-			if _, err := writer.Exec(re.wsCtx, `SET LOCAL lock_timeout='1s'`); err != nil {
+		return database.WithTx(re.wsCtx, re.pool, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(re.wsCtx, `LOCK TABLE home_review IN ROW EXCLUSIVE MODE`); err != nil {
 				return err
 			}
 			_, err := writer.Exec(re.wsCtx, `UPDATE activity SET audience='participants' WHERE id=$1`, mail)
@@ -224,9 +228,29 @@ func TestHomeReviewDoesNotWaitForPublicationWhileNarrowingMail(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	checkWeekend(t, re, now, hiddenAdvice, 1)
-	if err := re.svc.Tick(re.wsCtx, now.Add(time.Minute)); err != nil {
-		t.Fatal(err)
+	checkWeekend(t, re, now, lastAdvice, 1)
+}
+
+func TestHomeReviewChecksProfileReadsAndLegacyAdviceAfterNarrowing(t *testing.T) {
+	for _, field := range []string{"legacy", "contact", "company"} {
+		t.Run(field, func(t *testing.T) {
+			t.Parallel()
+			re, now, _ := reviewedWeekend(t)
+			mail := createPrivateMail(t, re, false)
+			if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='workspace' WHERE id=$1`, mail); err != nil {
+				t.Fatal(err)
+			}
+			if err := re.svc.Tick(re.wsCtx, now); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := re.Owner.Exec(re.wsCtx, `UPDATE home_review SET result=CASE WHEN $1::text='legacy' THEN result-'Access' ELSE result||jsonb_build_object('UsedTools',true,'reads',jsonb_build_array(jsonb_build_object('Kind',$1::text))) END`, field); err != nil {
+				t.Fatal(err)
+			}
+			checkWeekend(t, re, now, currentAdvice, 1)
+			if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='participants' WHERE id=$1`, mail); err != nil {
+				t.Fatal(err)
+			}
+			checkWeekend(t, re, now, hiddenAdvice, 1)
+		})
 	}
-	checkWeekend(t, re, now.Add(time.Minute), currentAdvice, 1)
 }
