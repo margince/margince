@@ -169,7 +169,7 @@ func taskThinking(level string, rungs []boundModel) string {
 			continue
 		}
 		switch path.Base(rung.model) {
-		case geminiHydrogen, "gemini-3.8-flash", "gemini-3.1-pro-preview":
+		case geminiHydrogen, gemini38Flash, gemini31ProPreview:
 			return effortLow
 		}
 	}
