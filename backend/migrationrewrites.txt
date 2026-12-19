@@ -438,3 +438,4 @@
 1797600002_pipeline_deal_name_template_has_the_label_limit.down.sql | * | re-creates those two text_bound triggers as they were; it changes no existing row
 1797665017_home_review_sharing.up.sql | * | installs triggers for future mail and visibility changes without rewriting any existing row
 1797665017_home_review_sharing.down.sql | * | restores the previous triggers without changing any existing row
+1797671317_home_review_batch.up.sql | * | adds an empty transaction queue and a nullable proof for future publications without updating saved reviews

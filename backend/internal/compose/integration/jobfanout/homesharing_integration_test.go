@@ -210,18 +210,30 @@ func TestHomeReviewRechecksUnknownMailSourcesWithoutDiscardingAdvice(t *testing.
 func TestHomeReviewChecksNarrowerMailAtCommitAfterPublication(t *testing.T) {
 	t.Parallel()
 	re, now, deal := reviewFixture(t)
-	mail := createPrivateMail(t, re, false)
-	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='workspace',created_at=$2,occurred_at=$2 WHERE id=$1`, mail, now.Add(-time.Hour)); err != nil {
+	mail, unrelated := createPrivateMail(t, re, false), createPrivateMail(t, re, false)
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='workspace',created_at=$2,occurred_at=$2 WHERE id IN ($1,$3)`, mail, now.Add(-time.Hour), unrelated); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := re.Owner.Exec(re.wsCtx, `INSERT INTO activity_link(activity_id,entity_type,deal_id) VALUES ($1,'deal',$2)`, mail, deal); err != nil {
 		t.Fatal(err)
 	}
+	version := func() int64 {
+		t.Helper()
+		var generation int64
+		var pending int
+		if err := re.Owner.QueryRow(re.wsCtx, `SELECT coalesce(sum(version),0), (SELECT count(*) FROM home_review_pending_mail) FROM home_day_version_everyone`).Scan(&generation, &pending); err != nil || pending != 0 {
+			t.Fatalf("pending mail=%d: %v", pending, err)
+		}
+		return generation
+	}
+	before := version()
 	// The publisher sees the original audience while the classifier has
 	// written its verdict but has yet to commit.
 	if err := database.WithTx(re.wsCtx, re.pool, func(writer pgx.Tx) error {
-		if _, err := writer.Exec(re.wsCtx, `UPDATE activity SET audience='participants' WHERE id=$1`, mail); err != nil {
-			return err
+		for _, id := range []ids.UUID{unrelated, mail} {
+			if _, err := writer.Exec(re.wsCtx, `UPDATE activity SET audience='participants' WHERE id=$1`, id); err != nil {
+				return err
+			}
 		}
 		if err := re.svc.Tick(re.wsCtx, now); err != nil {
 			return err
@@ -231,7 +243,35 @@ func TestHomeReviewChecksNarrowerMailAtCommitAfterPublication(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	if delta := version() - before; delta != 1 {
+		t.Fatalf("two statements advanced the shared cursor %d times, want once", delta)
+	}
 	checkAdvice(t, re, now, hiddenAdvice, 1)
+}
+
+func TestHomeReviewIgnoresRestrictionsRolledBackToASavepoint(t *testing.T) {
+	t.Parallel()
+	re, now, _ := reviewFixture(t)
+	mail := createPrivateMail(t, re, false)
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE activity SET audience='workspace' WHERE id=$1`, mail); err != nil {
+		t.Fatal(err)
+	}
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	if err := database.WithTx(re.wsCtx, re.pool, func(writer pgx.Tx) error {
+		inner, err := writer.Begin(re.wsCtx)
+		if err != nil {
+			return err
+		}
+		if _, err := inner.Exec(re.wsCtx, `UPDATE activity SET audience='participants' WHERE id=$1`, mail); err != nil {
+			return err
+		}
+		return inner.Rollback(re.wsCtx)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 1)
 }
 
 func TestHomeReviewKeepsOnShiftRecoveryWithinHourlySlots(t *testing.T) {
