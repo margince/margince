@@ -4,8 +4,9 @@ site: context_check
 source: hand_authored
 sanitized_by: hand_authored/codex
 fixture:
-  subject: "Re: Pilot schedule"
-  body: "We accept your proposed date for the pilot."
+  subject: "Re: Thursday"
+  body: "That works for me."
+  quoted: "Can we sign off on the pilot launch schedule for our customer on Thursday?"
 expect:
   outcome: accepted
   answer: "yes"

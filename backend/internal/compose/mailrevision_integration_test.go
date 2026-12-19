@@ -127,6 +127,65 @@ func TestMailRevisionChangedDuringInference(t *testing.T) {
 	}
 }
 
+func TestMailRevisionChecksTheCommittedBodyAfterWaiting(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	ctx := revisionContext(t)
+	id := seedHeldThreadMail(t, e, "edit", "customer@example.test", "Schedule")
+	seedThreadQuestion(t, e, "edit", id)
+	engine := NewConfidentialityVerdictEngine(e.Pool, nil, slog.Default())
+	ws := engine.workspaceCtx(ctx)
+	rows, err := engine.threads.ClaimDue(ws, 1)
+	if err != nil || len(rows) != 1 || !rows[0].HasMailRevision() {
+		t.Fatalf("claim for review: %d %v", len(rows), err)
+	}
+	check := func() (string, error) {
+		var status string
+		err := database.WithTx(ws, e.Pool, func(tx pgx.Tx) error {
+			var checkErr error
+			status, checkErr = rows[0].CheckedMailStatus(ws, tx, capture.VerdictCleared)
+			return checkErr
+		})
+		return status, err
+	}
+	if got, err := check(); err != nil || got != capture.VerdictCleared {
+		t.Fatalf("original mail: %q %v", got, err)
+	}
+	done := make(chan struct{})
+	var got string
+	var readErr error
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE activity SET body='Salary details' WHERE id=@id`, pgx.StrictNamedArgs{"id": id}); err != nil {
+			return err
+		}
+		go func() {
+			defer close(done)
+			got, readErr = check()
+		}()
+		waitForLockWaiter(t, done, `'tuple', 'transactionid'`, "the privacy check did not wait for the edit")
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	<-done
+	if readErr != nil || got != capture.VerdictUnsure {
+		t.Fatalf("concurrent edit: %q %v", got, readErr)
+	}
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE activity SET body='the message body' WHERE id=@id`, pgx.StrictNamedArgs{"id": id})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := check(); err != nil || got != capture.VerdictCleared {
+		t.Fatalf("restored mail: %q %v", got, err)
+	}
+	restrict(t, e, id)
+	if got, err := check(); err != nil || got != capture.VerdictUnsure {
+		t.Fatalf("held mail: %q %v", got, err)
+	}
+}
+
 func TestMailQueueRecovery(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
@@ -191,7 +250,7 @@ func TestMailQueueRecovery(t *testing.T) {
 	exec(`UPDATE activity SET body='The buyer approved the schedule.' WHERE id=@id`)
 	queue()
 	provider := &mailProvider{choice: "work", action: mailActionNo, confidence: .99, first: "missing_usage"}
-	at := time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)
+	at := time.Date(2025, 12, 18, 0, 0, 0, 0, time.UTC)
 	route := &mailRoute{run: ai.NewMailRun(100000, at, ai.SeedModelRates(at)), cheap: mailStage{"gemini_decision", "gemini-decision-2"}, decide: provider, floor: .95, permit: func(context.Context, mailStage, string, string) bool { return true }}
 	if err := drainOwnerMail(ctx, db, route, func(*database.DB) bool { return false }); err != nil {
 		t.Fatal(err)
@@ -256,6 +315,7 @@ func TestMailRevisionRequiresEachReaderAndCompleteBody(t *testing.T) {
 }
 
 func TestMailRevisionReadsPastThePreviewOrKeepsTheHold(t *testing.T) {
+	t.Parallel()
 	const last = "final line of the proposal"
 	const private = "Minh Tran | Senior developer | 2450"
 	body := strings.Repeat("é", capture.MaxCapturedBodyChars+1)
@@ -302,6 +362,7 @@ func TestMailRevisionReadsPastThePreviewOrKeepsTheHold(t *testing.T) {
 }
 
 func TestMailRevisionAttachmentBoundaries(t *testing.T) {
+	t.Parallel()
 	var longPDF bytes.Buffer
 	pdf := fpdf.New("P", "mm", "A4", "")
 	pdf.AddPage()
@@ -349,6 +410,7 @@ type narrowReviewLane struct{ *scriptedConfidentialityBrain }
 func (narrowReviewLane) PromptWindow() int { return 32 }
 
 func TestMailRevisionCannotTrustACutPrompt(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	id := seedHeldThreadMail(t, e, "small", "client@example.test", "Review")
 	q := seedThreadQuestion(t, e, "small", id)
@@ -362,6 +424,7 @@ func TestMailRevisionCannotTrustACutPrompt(t *testing.T) {
 }
 
 func TestMailRevisionRetractsPersonalContactDespiteUnreadFile(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	const sender = "relative@example.test"
 	id := seedHeldThreadMail(t, e, "private", sender, "Birthday")

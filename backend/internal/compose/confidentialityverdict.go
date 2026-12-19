@@ -303,10 +303,8 @@ func (e *ConfidentialityVerdictEngine) apply(
 		if err := e.retractPrivateContactsTx(ctx, tx, row, kind); err != nil {
 			return err
 		}
-		// The judged message and each stamped sibling, re-derived over every
-		// seat's contribution so a colleague's mailbox still holding one keeps
-		// holding it — as ONE set, because the anchor is an activity row like
-		// the rest and taking it first was a lock order nothing else agreed to.
+		// Recompute every contribution in row order. A revision check already
+		// holds the message it read, so the transaction retries lock cycles.
 		return activities.RecomputeAudiencesTx(ctx, tx,
 			append(judgedMessageIDs(row), asActivityIDs(outcome.Touched())...))
 	})

@@ -365,7 +365,11 @@ func mailReply(text string) string {
 
 func readStrongMail(text string, u ai.Usage, floor float64) (mailVote, ai.Usage, string) {
 	var v mailVote
-	d := json.NewDecoder(bytes.NewBufferString(mailReply(text)))
+	body := ai.Unfence(text)
+	if body != mailReply(text) {
+		return mailVote{}, u, mailMalformed
+	}
+	d := json.NewDecoder(bytes.NewBufferString(body))
 	d.DisallowUnknownFields()
 	if d.Decode(&v) != nil || !errors.Is(d.Decode(&struct{}{}), io.EOF) || mailChoices[v.Choice] == "" || len(v.Acts) > 16 || v.Confidence < 0 || v.Confidence > 1 {
 		return mailVote{}, u, mailMalformed

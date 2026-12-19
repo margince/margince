@@ -29,6 +29,7 @@ import (
 )
 
 func TestMailHistoryUsesOriginalDeliveryOrder(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	at := time.Date(2021, 1, 4, 9, 0, 0, 0, time.UTC)
 	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AccountRepPerms)
@@ -139,6 +140,7 @@ func serviceMailbox(t *testing.T) (*integration.Env, context.Context, context.Co
 }
 
 func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T) {
+	t.Parallel()
 	e, reader, ctx, address, at := serviceMailbox(t)
 	raw := []byte("Message-ID: <sign@example.test>\r\nFrom: noreply@docusign.net\r\nTo: " + address + "\r\nDate: " + at.Format(time.RFC1123Z) + "\r\nSubject: Complete with Docusign: Order\r\n\r\nHello Reader,\r\nCustomer has sent you a new Docusign document to view and sign. Please review.\r\nReview Document\r\nhttps://na1.docusign.net/Signing/EmailStart.aspx?example")
 	msg, err := mailmap.Parse(raw, address)
@@ -188,6 +190,7 @@ func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T)
 }
 
 func TestMailReceiptKeepsOriginalProofOnlyThroughInitialFileStorage(t *testing.T) {
+	t.Parallel()
 	e, reader, ctx, address, at := serviceMailbox(t)
 	raw := []byte("Message-ID: <receipt@example.test>\r\nFrom: noreply@docusign.net\r\nTo: " + address + "\r\nDate: " + at.Format(time.RFC1123Z) +
 		"\r\nSubject: Completed: Order\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=files\r\n\r\n" +
@@ -230,6 +233,7 @@ func TestMailReceiptKeepsOriginalProofOnlyThroughInitialFileStorage(t *testing.T
 }
 
 func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
+	t.Parallel()
 	e, reader, ctx, address, at := serviceMailbox(t)
 	e.GrantRole(t, e.Rep1, "rep")
 	raw := []byte("Message-ID: <review@example.test>\r\nFrom: editor@example.test\r\nTo: " + address + "\r\nDate: " + at.Format(time.RFC1123Z) + "\r\nSubject: Scheduling\r\n\r\nPlease approve the revised schedule.")

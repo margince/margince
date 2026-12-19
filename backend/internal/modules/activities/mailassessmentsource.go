@@ -156,6 +156,10 @@ func privacyOrigin(reason, status string) string {
 func earlierMailTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, source *MailSource) error {
 	var args []any
 	arg := func(value any) int { args = append(args, value); return len(args) }
+	identities, err := storekit.MailSeatIdentitiesSQL(ctx, tx, arg)
+	if err != nil {
+		return fmt.Errorf("read mail recipient identities: %w", err)
+	}
 	readable, err := auth.ContentReadableActivitiesSQL(ctx, `SELECT id FROM candidates UNION ALL
  SELECT t.id FROM candidates e JOIN activity t ON t.source_activity_id=e.id AND t.kind='task' AND t.assignee_id=e.user_id`, arg)
 	if err != nil {
@@ -168,8 +172,8 @@ func earlierMailTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, source *
  JOIN capture_import old ON old.activity_id=p.id AND old.user_id=i.user_id AND old.delivered_by && i.delivered_by
  WHERE a.id=$%d AND i.user_id=$%d AND %s AND %s
  AND a.occurred_precision='instant' AND p.occurred_precision='instant'
- AND p.occurred_at<a.occurred_at
- AND (p.updated_at<a.occurred_at OR (
+ AND p.occurred_at<a.occurred_at -- occurred_at raw: both messages have instant precision
+ AND (p.updated_at<a.occurred_at OR ( -- occurred_at raw: edits must predate this exact delivery
       p.original_mail_context AND a.original_mail_context
       AND old.source_occurred_at=p.occurred_at AND i.source_occurred_at=a.occurred_at
       AND cardinality(i.delivered_by)=1 AND old.delivered_by=i.delivered_by
@@ -183,16 +187,17 @@ func earlierMailTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, source *
  ORDER BY e.occurred_at DESC,e.id DESC LIMIT %d
  ), existing AS (
  SELECT t.updated_at,jsonb_build_array(t.id,t.version,e.id,e.version)::text revision,
- left(coalesce(t.subject,''),512) AS title,t.is_done,t.due_at,t.id
+ left(coalesce(t.subject,''),512) AS title,t.is_done,%s AS due_at,t.id
  FROM earlier e JOIN activity t ON t.source_activity_id=e.id
  WHERE t.kind='task' AND t.assignee_id=e.user_id AND t.archived_at IS NULL AND t.restricted_at IS NULL
- AND t.audience='workspace' AND (%s) AND t.created_at<e.cutoff AND t.updated_at<e.cutoff
+ AND t.audience='workspace' AND (t.is_done OR %s) AND (%s) AND t.created_at<e.cutoff AND t.updated_at<e.cutoff
  AND (NOT t.is_done OR t.done_at<e.cutoff)
  ORDER BY t.is_done,t.updated_at DESC,t.id DESC LIMIT %d
  )
  SELECT occurred_at,direction,revision,words,false AS done,NULL::timestamptz,coalesce(subject,'') FROM latest
  UNION ALL SELECT updated_at,'task',revision,title,is_done,due_at,'' FROM existing
- ORDER BY done,occurred_at DESC,revision DESC`, correspondentInThisThread("p", "a"), arg(id), arg(reader), correspondence.ProvenSQL("a"), correspondence.ProvenSQL("p"), readable, auth.ContentReadableMember("candidates.id", "allowed"), maxEarlierTurns+1, auth.ContentReadableMember("t.id", "allowed"), maxEarlierTasks+1)
+ ORDER BY done,occurred_at DESC,revision DESC`, correspondentInThisThread("p", "a"), arg(id), arg(reader), correspondence.ProvenSQL("a"), correspondence.ProvenSQL("p"), readable, auth.ContentReadableMember("candidates.id", "allowed"), maxEarlierTurns+1,
+		storekit.TaskDueSQL("t"), storekit.CurrentTaskClause("t", source.At, identities, arg), auth.ContentReadableMember("t.id", "allowed"), maxEarlierTasks+1)
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return fmt.Errorf("read earlier owner evidence: %w", err)

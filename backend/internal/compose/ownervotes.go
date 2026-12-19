@@ -119,10 +119,13 @@ func (p *ownerPass) readReview(stage maileval.OwnerStage, response model.Respons
 }
 
 func (p *ownerPass) parseReview(stage maileval.OwnerStage, text string) (maileval.OwnerVote, error) {
-	text = mailReply(text)
+	body := ai.Unfence(text)
+	if body != mailReply(text) {
+		return maileval.OwnerVote{}, errors.New("expected a single mail review")
+	}
 	if stage == maileval.PrivacyStage {
 		v := maileval.OwnerVote{Work: ownerAbstain, Action: ownerAbstain}
-		switch text {
+		switch body {
 		case "1":
 			v.Protection = mailActionYes
 		case "0":
@@ -133,7 +136,7 @@ func (p *ownerPass) parseReview(stage maileval.OwnerStage, text string) (maileva
 		return v, nil
 	}
 	var h ownerHypothesis
-	d := json.NewDecoder(strings.NewReader(text))
+	d := json.NewDecoder(strings.NewReader(body))
 	d.DisallowUnknownFields()
 	if d.Decode(&h) != nil || !errors.Is(d.Decode(&struct{}{}), io.EOF) || !slices.Contains(ownerTopicList, h.Topic) ||
 		!slices.Contains(ownerLabelList, h.Work) || !slices.Contains(ownerLabelList, h.Action) || !slices.Contains(ownerLabelList, h.Protection) ||

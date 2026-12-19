@@ -216,20 +216,10 @@ type quoteReading struct {
 // opensReplyHeader reports whether the line starts an Outlook block, by the
 // rule the mail display splitter applies: a sent-date field sits just below.
 func opensReplyHeader(runes []rune, offset int, line []rune) bool {
-	// Only the next few lines matter. Copying the rest of the thread for
-	// each line would make a message with many short lines quadratic.
-	following := runes[offset+len(line):]
-	end, lines := len(following), 0
-	for i, r := range following {
-		if r == '\n' {
-			lines++
-			if lines == mailquote.ReplyHeaderWindow {
-				end = i
-				break
-			}
-		}
+	rest := strings.Split(string(runes[offset+len(line):]), "\n")
+	if len(rest) > 5 {
+		rest = rest[:5]
 	}
-	rest := strings.Split(string(following[:end]), "\n")
 	for i := range rest {
 		rest[i] = strings.TrimSpace(rest[i])
 	}

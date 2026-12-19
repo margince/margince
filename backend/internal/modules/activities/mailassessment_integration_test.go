@@ -153,6 +153,7 @@ func TestMailAssessmentReviewAndRollback(t *testing.T) {
 }
 
 func TestMailAssessmentOlderWorkSurvivesAcknowledgment(t *testing.T) {
+	t.Parallel()
 	e := setupLoad(t)
 	store := storeKnowing(e)
 	owner := e.chatSeat(e.rep, true, principal.SeatFull)
@@ -176,6 +177,14 @@ func TestMailAssessmentOlderWorkSurvivesAcknowledgment(t *testing.T) {
 		t.Fatalf("missing prior state %+v", got)
 	}
 	args := pgx.NamedArgs{"id": request}
+	e.exec(t, `UPDATE activity_participant SET address='other@example.test' WHERE activity_id=@id AND role='to'`, args)
+	if stale := read(); len(stale.Tasks) != 0 || stale.Digest == got.Digest {
+		t.Fatal("an automatic request for another recipient supplied work")
+	}
+	e.exec(t, `UPDATE activity_participant SET address=@address WHERE activity_id=@id AND role='to'`, pgx.NamedArgs{"id": request, "address": "rep-" + e.rep.String() + "@load.test"})
+	if len(read().Tasks) != 1 {
+		t.Fatal("the reader's address did not restore the open request")
+	}
 	e.exec(t, `UPDATE activity SET subject='Fwd: Proposal' WHERE id=@id`, args)
 	if fwd := read(); !fwd.ContextCut || len(fwd.Prior) != 1 || fwd.Prior[0].Text != "Noted" || fwd.Digest == got.Digest {
 		t.Fatal("a forward supplied context or failed to invalidate the decision")
@@ -222,6 +231,7 @@ func connectAssessmentThread(t *testing.T, e *loadEnv, messages ...ids.UUID) {
 }
 
 func TestMailAssessmentRetainsOpenTasksWhenHistoryOverflows(t *testing.T) {
+	t.Parallel()
 	e := setupLoad(t)
 	store := storeKnowing(e)
 	owner := e.chatSeat(e.rep, true, principal.SeatFull)

@@ -65,6 +65,7 @@ func TestCaptureMarksMailASendingSystemSent(t *testing.T) {
 }
 
 func TestProviderFiledSenderStaysOnTheOwnerRow(t *testing.T) {
+	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t, "acme.com")
 	company, err := db.Workspace(ctx)
 	if err != nil {

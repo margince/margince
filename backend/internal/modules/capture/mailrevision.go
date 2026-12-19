@@ -5,7 +5,6 @@ package capture
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -60,14 +59,29 @@ func (t PendingThread) CheckedMailStatus(ctx context.Context, tx pgx.Tx, status 
 	if t.unreadRevision() || ExplicitlyConfidential(t.Subject) || t.HasSigningLink() {
 		return VerdictUnsure, nil
 	}
-	var same bool
-	err := tx.QueryRow(ctx, `SELECT coalesce(`+mailRevisionSQL("locked.id")+`=@revision,false)
- FROM activity locked WHERE locked.id=@id FOR UPDATE OF locked`, pgx.StrictNamedArgs{"id": t.ActivityID, "revision": t.mailRevision}).Scan(&same)
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && !same {
+	if err := storekit.LockMeetingAttendeeChecks(ctx, tx, t.ActivityID); err != nil {
+		return "", err
+	}
+	// A statement that waited for a writer can still see the old body in its subqueries.
+	// FOR UPDATE also holds off new files through their activity foreign key.
+	id := pgx.StrictNamedArgs{"id": t.ActivityID}
+	locked, err := tx.Exec(ctx, `SELECT id FROM activity WHERE id=@id AND restricted_at IS NULL AND archived_at IS NULL FOR UPDATE`, id)
+	if err != nil {
+		return "", fmt.Errorf("lock message for privacy review: %w", err)
+	}
+	if locked.RowsAffected() != 1 {
 		return VerdictUnsure, nil
 	}
+	if _, err = tx.Exec(ctx, `SELECT id FROM attachment WHERE entity_type='activity' AND entity_id=@id ORDER BY id FOR SHARE`, id); err != nil {
+		return "", fmt.Errorf("lock message files for privacy review: %w", err)
+	}
+	var same bool
+	err = tx.QueryRow(ctx, `SELECT coalesce(`+mailRevisionSQL("@id")+`=@revision,false)`, pgx.StrictNamedArgs{"id": t.ActivityID, "revision": t.mailRevision}).Scan(&same)
 	if err != nil {
 		return "", fmt.Errorf("recheck confidentiality evidence: %w", err)
+	}
+	if !same {
+		return VerdictUnsure, nil
 	}
 	return status, nil
 }

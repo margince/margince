@@ -4,6 +4,7 @@
 package compose
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -35,15 +36,20 @@ type ownerMailCase struct {
 
 //nolint:ireturn // Each registered prompt prepares a case for the certification runner.
 func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCase, error) {
-	var row struct{ Subject, Body string }
+	var row struct{ Subject, Body, Quoted string }
+	decoder := json.NewDecoder(bytes.NewReader(fixture))
+	decoder.DisallowUnknownFields()
 	var want string
-	if json.Unmarshal(fixture, &row) != nil || row.Body == "" || json.Unmarshal(expected, &want) != nil || (want != mailActionYes && want != mailActionNo) {
+	if !json.Valid(fixture) || decoder.Decode(&row) != nil || row.Body == "" || json.Unmarshal(expected, &want) != nil || (want != mailActionYes && want != mailActionNo) {
 		return nil, errors.New("supply a message and a yes or no judgment")
 	}
-	e := activities.MailEvidence{Subject: row.Subject, Authored: row.Body, Origin: activities.OriginHuman, DocumentState: mailNoFiles,
+	e := activities.MailEvidence{Subject: row.Subject, Authored: row.Body, Quoted: row.Quoted, Origin: activities.OriginHuman, DocumentState: mailNoFiles,
 		Delivery: activities.MailDelivery{Direction: "inbound", Authenticated: true, Original: true}}
 	e.Role.Role = "direct"
 	input := ownerEvidence(e)
+	if f.site == ownerContext && !input.Full.QuotedHistory {
+		return nil, errors.New("context review needs quoted correspondence")
+	}
 	pass := ownerPass{input: input, authored: e.Authored}
 	req, parts, err := input.questions(context.Background(), f.stage, f.purpose)
 	if err != nil {

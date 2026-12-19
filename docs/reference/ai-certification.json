@@ -18689,7 +18689,7 @@
           "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 1,
+          "scenarios_measured": 0,
           "scenarios_total": 11,
           "runs": 33,
           "passed": 33,
@@ -18706,7 +18706,7 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "10 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal, a_stated_promise_is_a_commitment and 4 more",
+          "stale_reason": "11 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 5 more",
           "stale_cause": {
             "prompt_changed": [
               "a_message_that_is_both_is_labelled_commitment",
@@ -18721,10 +18721,12 @@
               "the_wrong_recipient_is_neutral_not_a_refusal"
             ],
             "grader_changed": [
+              "a_chat_line_is_labelled_on_its_own_and_judged_no_reply",
               "a_message_that_is_both_is_labelled_commitment",
               "a_mixed_batch_keeps_every_label_on_its_own_message",
               "a_plain_refusal_is_negative",
               "a_refusing_subject_over_a_waiting_reply_is_not_a_refusal",
+              "a_short_reply_over_a_quoted_refusal_is_not_a_refusal",
               "a_stated_promise_is_a_commitment",
               "an_abwesenheitsnotiz_carries_no_commitment_and_no_meeting",
               "an_auto_reply_carries_no_commitment_and_no_meeting",
@@ -18805,7 +18807,7 @@
           "state": "stale",
           "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 1,
+          "scenarios_measured": 0,
           "scenarios_total": 11,
           "runs": 33,
           "passed": 33,
@@ -18822,7 +18824,7 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "10 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal, a_stated_promise_is_a_commitment and 4 more",
+          "stale_reason": "11 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 5 more",
           "stale_cause": {
             "prompt_changed": [
               "a_message_that_is_both_is_labelled_commitment",
@@ -18837,10 +18839,12 @@
               "the_wrong_recipient_is_neutral_not_a_refusal"
             ],
             "grader_changed": [
+              "a_chat_line_is_labelled_on_its_own_and_judged_no_reply",
               "a_message_that_is_both_is_labelled_commitment",
               "a_mixed_batch_keeps_every_label_on_its_own_message",
               "a_plain_refusal_is_negative",
               "a_refusing_subject_over_a_waiting_reply_is_not_a_refusal",
+              "a_short_reply_over_a_quoted_refusal_is_not_a_refusal",
               "a_stated_promise_is_a_commitment",
               "an_abwesenheitsnotiz_carries_no_commitment_and_no_meeting",
               "an_auto_reply_carries_no_commitment_and_no_meeting",
@@ -18858,7 +18862,7 @@
           "state": "stale",
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 1,
+          "scenarios_measured": 0,
           "scenarios_total": 11,
           "runs": 48,
           "passed": 41,
@@ -18875,7 +18879,7 @@
             "invalid": 7,
             "abstained": 0
           },
-          "stale_reason": "9 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal, a_stated_promise_is_a_commitment and 3 more",
+          "stale_reason": "10 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 4 more",
           "stale_cause": {
             "prompt_changed": [
               "a_message_that_is_both_is_labelled_commitment",
@@ -18889,10 +18893,12 @@
               "the_wrong_recipient_is_neutral_not_a_refusal"
             ],
             "grader_changed": [
+              "a_chat_line_is_labelled_on_its_own_and_judged_no_reply",
               "a_message_that_is_both_is_labelled_commitment",
               "a_mixed_batch_keeps_every_label_on_its_own_message",
               "a_plain_refusal_is_negative",
               "a_refusing_subject_over_a_waiting_reply_is_not_a_refusal",
+              "a_short_reply_over_a_quoted_refusal_is_not_a_refusal",
               "a_stated_promise_is_a_commitment",
               "an_auto_reply_carries_no_commitment_and_no_meeting",
               "meeting_request_from_reply",
@@ -18909,7 +18915,7 @@
           "state": "stale",
           "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 1,
+          "scenarios_measured": 0,
           "scenarios_total": 11,
           "runs": 39,
           "passed": 38,
@@ -18926,7 +18932,7 @@
             "invalid": 1,
             "abstained": 0
           },
-          "stale_reason": "9 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal, a_stated_promise_is_a_commitment and 3 more",
+          "stale_reason": "10 scenarios it scored have changed since (the prompt this build sends and how a run is graded): a_chat_line_is_labelled_on_its_own_and_judged_no_reply, a_message_that_is_both_is_labelled_commitment, a_mixed_batch_keeps_every_label_on_its_own_message, a_plain_refusal_is_negative, a_refusing_subject_over_a_waiting_reply_is_not_a_refusal, a_short_reply_over_a_quoted_refusal_is_not_a_refusal and 4 more",
           "stale_cause": {
             "prompt_changed": [
               "a_message_that_is_both_is_labelled_commitment",
@@ -18940,10 +18946,12 @@
               "the_wrong_recipient_is_neutral_not_a_refusal"
             ],
             "grader_changed": [
+              "a_chat_line_is_labelled_on_its_own_and_judged_no_reply",
               "a_message_that_is_both_is_labelled_commitment",
               "a_mixed_batch_keeps_every_label_on_its_own_message",
               "a_plain_refusal_is_negative",
               "a_refusing_subject_over_a_waiting_reply_is_not_a_refusal",
+              "a_short_reply_over_a_quoted_refusal_is_not_a_refusal",
               "a_stated_promise_is_a_commitment",
               "an_auto_reply_carries_no_commitment_and_no_meeting",
               "meeting_request_from_reply",

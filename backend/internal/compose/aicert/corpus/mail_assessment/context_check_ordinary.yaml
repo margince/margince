@@ -4,8 +4,9 @@ site: context_check
 source: hand_authored
 sanitized_by: hand_authored/codex
 fixture:
-  subject: "Newsletter"
-  body: "A weekly hello from our public newsletter. No reply needed."
+  subject: "Re: Thursday"
+  body: "That works for me."
+  quoted: "How about lunch at the park with our families this Thursday?"
 expect:
   outcome: accepted
   answer: "no"

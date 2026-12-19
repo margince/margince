@@ -220,8 +220,8 @@ func (m Message) calendarGuests(text string) bool {
 }
 
 func (m Message) eventParticipant(line string) bool {
-	for _, person := range m.calendarEvent.Attendees {
-		if person.Name == line || person.Email == line {
+	for _, attendee := range m.calendarEvent.Attendees {
+		if attendee.Name == line || attendee.Email == line {
 			return true
 		}
 	}

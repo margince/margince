@@ -106,6 +106,9 @@ var hostname = regexp.MustCompile(
 // needs a reason, because a waiver nobody had to justify is how the second
 // spelling survived review for a year.
 var companyExempt = gatekit.Waive(map[string]string{
+	"backend/internal/compose/maileval/screencontext.go": "org_mention names a stored signal in the mail evidence format",
+	"backend/internal/compose/maileval/screenroute.go":   "the mail evidence reader accepts the org_mention signal",
+	"backend/internal/compose/ownerprompts.go":           "the link filter masks .org domains before a model call",
 	"backend/migrations/core": "shipped migrations are never edited — the SQL that built the " +
 		"old names is the record of how the schema got here",
 	"backend/migrations/custom": "the same, one namespace over — and the migration that MOVES a\n\t\tstored value has to name the value it is moving",

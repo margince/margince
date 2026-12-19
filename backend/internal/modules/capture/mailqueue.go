@@ -17,13 +17,13 @@ import (
 // QueueMail opts new imports into the local queue without scheduling older rows.
 var QueueMail = config.Define(config.Spec[bool]{
 	Key: "capture.queue_mail", Env: "MARGINCE_CAPTURE_QUEUE_MAIL", Roles: []config.Role{config.RoleAPI, config.RoleWorker}, Type: config.Bool, Default: config.Some(false),
-	Doc: "Check new email for each reader. Turn off to pause. Model assessment needs its own switch.",
+	Doc: "Check new email for each reader. Turn off to pause. Turn on the model check separately.",
 })
 
 // AssessMail is separate from queuing so an operator can keep local assessment during a rollback.
 var AssessMail = config.Define(config.Spec[bool]{
 	Key: "capture.assess_mail", Env: "MARGINCE_CAPTURE_ASSESS_MAIL", Roles: []config.Role{config.RoleWorker}, Type: config.Bool, Default: config.Some(false),
-	Doc: "Allow private classification of queued mail with Gemini Decision 2 and Hydrogen. Requires the mail queue and both model bindings.",
+	Doc: "Check queued mail for each reader with both models. Requires the mail queue and both model bindings.",
 })
 
 func ModelAssessmentEnabled(ctx context.Context) bool { return config.Enabled(ctx, AssessMail) }

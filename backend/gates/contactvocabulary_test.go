@@ -197,6 +197,13 @@ func recordedCriteria() []string {
 // point: a waiver nobody had to justify is how a second spelling survives
 // review for a year.
 var retired = gatekit.Waive(map[string]string{
+	"backend/internal/compose/maileval/screen.go":                           "personnel and first-person language are signals for a mail decision",
+	"backend/internal/compose/maileval/screencontext.go":                    "personnel phrases and personal language are mail evidence",
+	"backend/internal/compose/maileval/screenroute.go":                      "personnel topics and first-person phrases guide mail review",
+	"backend/internal/compose/maileval/screen_test.go":                      "fixtures describe personnel topics and first-person wording",
+	"backend/internal/compose/ownerprompts.go":                              "the mail prompt distinguishes first-person commitments from quoted words",
+	"docs/reference/ai-prompts.json":                                        "the prompt catalog quotes the language of a mail decision",
+	"docs/reference/ai-prompts.md":                                          "the prompt catalog quotes the language of a mail decision",
 	"backend/gates/productiongrant_test.go":                                 "people and persons describe licensed seats in deliberately withdrawn grant wording, never contact records",
 	"backend/internal/compose/meetingbrief/coachingcopy.go":                 "German human-role wording names the sales colleague and accountable actor, not the contact record type",
 	"backend/internal/compose/meetingbrief/objectivecopy.go":                "German human-role wording names the responsible colleague or buying role, not the contact record type",

@@ -59,7 +59,7 @@ passage. Neither a gap nor a link marker can appear in that quote.
    later unread workspace mail in the thread or a reader correction takes precedence.
    A matching subject in another thread cannot prove completion. A suggestion creates
    no task and grants no access.
-   Quoted history cannot create a promise. A direct request from a person needs an
+   Quoted history cannot create a promise. A direct request from a human sender needs an
    exact authored clause and supporting evidence. The same text in a copy or a conditional offer
    cannot produce a reminder. A forward needs a separate note above the original header.
    An excerpt or unread file can support a positive work decision. Neither can dismiss the

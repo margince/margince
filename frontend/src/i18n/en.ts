@@ -25620,6 +25620,7 @@ export const en = {
   "aiTask.name.agent_loop": "Agent reasoning loop",
   "aiTask.name.brief_ranking": "Morning brief ranking",
   "aiTask.name.capture_classify": "Message classification",
+  "aiTask.name.mail_assessment": "Private mail assessment",
   "aiTask.name.capture_confidentiality_verdict": "Thread confidentiality check",
   "aiTask.name.capture_counterparty_verdict": "First-time sender check",
   "aiTask.name.cert_judge": "Certification judging",
