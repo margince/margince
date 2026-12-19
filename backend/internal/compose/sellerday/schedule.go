@@ -57,10 +57,22 @@ func (s Scheduler) Seed(ctx context.Context, now time.Time) error {
 	if err != nil {
 		return err
 	}
+	return s.schedule(ctx, now, grants)
+}
+
+// Manual and periodic requests share the same seat key and daily ledger.
+func (s Scheduler) schedule(ctx context.Context, now time.Time, grants []reviewSeat) error {
+	spec := runner.HomeReviewSpec()
 	var failures []error
 	for _, grant := range grants {
 		ref := func(local time.Time) string { return spec.TriggerRef(calendarDate(local), grant.UserID) }
-		if err := s.seedReview(ctx, now, grant.PassportID, ref); err != nil {
+		var err error
+		if grant.PassportID.IsZero() {
+			err = s.reserve(ctx, now, "", ref)
+		} else {
+			err = s.seedReview(ctx, now, grant.PassportID, ref)
+		}
+		if err != nil {
 			failures = append(failures, err)
 		}
 	}
@@ -114,7 +126,7 @@ SELECT max(occurred_at) FILTER (WHERE prior IS NULL OR occurred_at-prior>=@quiet
 	if err != nil || restored || trigger == "" {
 		return err
 	}
-	return s.reserve(runCtx, now, trigger)
+	return s.reserve(runCtx, now, trigger, ref)
 }
 
 func inReviewWindow(hours identity.WorkingHours, now time.Time) (time.Time, bool, error) {

@@ -97,12 +97,12 @@ func (s Scheduler) Refresh(ctx context.Context, now time.Time) error {
 	if !ok || actor.Type != principal.PrincipalHuman || auth.RequireHuman(ctx) != nil {
 		return apperrors.ErrPermissionDenied
 	}
-	return s.reserve(ctx, now, "")
+	return s.schedule(ctx, now, []reviewSeat{{UserID: ids.From[ids.UserKind](actor.UserID)}})
 }
 
 // The button and a scheduled tick can choose different keys. Serialize the
 // final check per reader, without holding a lock while verifying evidence.
-func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string) error {
+func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string, ref func(time.Time) string) error {
 	actor, ok := principal.Actor(ctx)
 	if !ok || actor.UserID.IsZero() {
 		return apperrors.ErrPermissionDenied
@@ -124,7 +124,7 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string)
 		if err != nil {
 			return err
 		}
-		if err = day.loadSlots(ctx, tx, spec.TriggerRef(calendarDate(day.local), user)); err != nil || day.busy {
+		if err = day.loadSlots(ctx, tx, ref(day.local)); err != nil || day.busy {
 			return err
 		}
 		trigger := automatic

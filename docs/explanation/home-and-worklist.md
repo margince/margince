@@ -57,14 +57,8 @@ Account owners can reuse routine briefs that day if the same cited evidence is o
 
 When mail is removed, Home keeps advice only if its saved sources rule out that mail and the records made from it.
 If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It leaves the advice
-blank until the next review. During a burst of erasures, the worker can wait up to ten minutes before an hourly update.
-The first review of the day still runs on time.
-
-If no saved review remains, the worker can recover it outside working hours. After a failed first run it waits
-an hour off shift. During working hours the usual hourly slots cover failures. A reader can also request a fresh
-assessment without clearing the current one. The worker checks the grant and the model budget before inference.
-The [daily slots](../../backend/internal/compose/sellerday/slots.go) limit these extra requests. A lock per reader
-keeps a click and a scheduled check from queuing two reviews together.
+blank until the next review. The worker can replace a missing review outside working hours. Readers can also
+ask for a new review. Both use the same [daily slots](../../backend/internal/compose/sellerday/slots.go).
 
 An earlier decision to wait cannot hide new work. A check on a reply or promise you owe shows its advice beside that
 work and leaves the work on the row. A change to access, including a grant expiring, hides the saved advice. Your own
