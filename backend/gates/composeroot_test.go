@@ -557,8 +557,8 @@ const (
 	// Raised by 153 for the overnight writer and its direct and approved evidence checks.
 	// Raised by 265 for review freshness, overnight read costs and send concurrency across stores.
 	// Raised by 196 for queue, idle and recovery tests. Raised by 109 for the deal name template cases. Raised by 96 for the held-thread batch cases.
-	// Follow-up mail, promise audiences and source labels use 241 lines. Delivery, edits, reassignment and Undo use 101. Raised by 70 for the refresh response and confirmed replies on a shared offer. Raised by 47 to test buyer evidence, receipts and expired dates through the verdict pass.
-	composeRootTestLines = 379_276
+	// Follow-up mail, promise audiences and source labels use 241 lines. Delivery, edits, reassignment and Undo use 101. Raised by 70 for the refresh response and confirmed replies on a shared offer. Raised by 47 to test buyer evidence, receipts and expired dates through the verdict pass. Raised by 10 for the buyer-mail citation in the two receipt-source tests.
+	composeRootTestLines = 379_286
 )
 
 // A read under these floors stopped early or read the wrong place, and would
