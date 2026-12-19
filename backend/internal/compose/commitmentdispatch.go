@@ -106,9 +106,10 @@ type Commitment struct {
 	// they may open its message, and its task is read by the two of them.
 	PrivateTo *ids.UUID
 	// Locator identifies the promise across readings; see commitmentLocator.
-	Locator string
-	Span    string
-	parties []commitmentParty
+	Locator                   string
+	Span                      string
+	parties                   []commitmentParty
+	askSpans, askContactNames []string // transcript words no evidenced company explained
 	// Body says where the task came from, in words a rep can go and check.
 	Body            string
 	Evidence        approvals.Evidence

@@ -125,7 +125,7 @@ func maskRowTextTx(
 	// The caller holds the row lock; the old text guards against a writer that
 	// does not take it.
 	tag, err := tx.Exec(ctx, `
-		UPDATE activity SET subject = $2, body = $3, body_own_end = $6, `+declineStampsClearedWhen("true")+`
+		UPDATE activity SET subject = $2, body = $3, body_own_end = $6, closes_thread = NULL, `+declineStampsClearedWhen("true")+`
 		 WHERE id = $1
 		   AND subject IS NOT DISTINCT FROM $4 AND body IS NOT DISTINCT FROM $5`,
 		id, maskedSubject, maskedBody, subject, body, mailquote.OwnEnd(kind, deref(maskedSubject), maskedBody))

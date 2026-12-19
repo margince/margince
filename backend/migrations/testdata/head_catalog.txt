@@ -110,6 +110,7 @@ public.activity.capture_labeled_at timestamp with time zone gen=- def=-
 public.activity.captured_by text NOT NULL gen=- def=-
 public.activity.channel_provider text gen=- def=-
 public.activity.claims_host_slot boolean NOT NULL gen=- def=false
+public.activity.closes_thread boolean gen=- def=-
 public.activity.copy_activity_domain_evidence CREATE TRIGGER copy_activity_domain_evidence AFTER UPDATE ON public.activity FOR EACH ROW WHEN ((new.domain_evidence_version IS DISTINCT FROM old.domain_evidence_version)) EXECUTE FUNCTION copy_activity_domain_evidence()
 public.activity.counterparty_email text gen=- def=-
 public.activity.counterparty_outbound_attested boolean NOT NULL gen=- def=false
@@ -8546,6 +8547,7 @@ public.lead.arrival_origin text gen=- def=-
 public.lead.arrival_owner_id uuid gen=- def=-
 public.lead.candidate_company_key text gen=- def=-
 public.lead.captured_by text NOT NULL gen=- def=-
+public.lead.colleague_test_at timestamp with time zone gen=- def=-
 public.lead.company_id uuid gen=- def=-
 public.lead.company_name text gen=- def=-
 public.lead.created_at timestamp with time zone NOT NULL gen=- def=now()

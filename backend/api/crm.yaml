@@ -14389,6 +14389,12 @@ paths:
           in: query
           schema: { type: integer }
           description: Triage by score.
+        - name: colleague_test
+          in: query
+          schema: { type: boolean }
+          description: |
+            `false` leaves out the leads a colleague's website form test made, which are nobody's
+            work. `true` returns only those. Omitted returns both.
         - name: industry
           in: query
           schema:
@@ -72165,6 +72171,7 @@ components:
             another one. The id names the survivor to read instead. `contact` and `company`
             already carry the same field for the same reason.
         promoted_at: { type: [string, 'null'], format: date-time }
+        colleague_test_at: { type: [string, 'null'], format: date-time, readOnly: true, description: 'Set when a colleague tested the website form with their own address. Such a lead stays out of every list of work and closes by itself a week later.' }
         routed_at: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When routing assigned an owner. Starts the §18 first-response clock; null means the clock starts at created_at.' }
         first_response_at: { type: [string, 'null'], format: date-time, readOnly: true, description: 'First real response to this lead: an outbound activity, a human status change off `new`, or an explicit disposition. A cold-outbound auto-touch does NOT satisfy it.' }
         first_response_marked_by:

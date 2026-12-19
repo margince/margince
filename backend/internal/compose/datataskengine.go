@@ -15,6 +15,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/abandonedruns"
 	"github.com/margince/margince/backend/internal/compose/attachmentkeys"
+	"github.com/margince/margince/backend/internal/compose/colleagueleads"
 	"github.com/margince/margince/backend/internal/compose/companyclockrefold"
 	"github.com/margince/margince/backend/internal/compose/companyprofiles"
 	"github.com/margince/margince/backend/internal/compose/consentversions"
@@ -119,7 +120,7 @@ func dataTaskCatalog(pool *pgxpool.Pool, now func() time.Time) []datatask.Task {
 		unaskedcommitments.DataTask(), retiredstagecards.DataTask(), reconfirmcards.DataTask(), colleagueSenderDataTask(), deliveryReportsDataTask(pool, now), liftedAgentCallsDataTask(), mailDealsDataTask(pool), mailBodyCompletenessDataTask(),
 		machineSenderDataTask(), signatureTitleHistoryDataTask(pool), manualSignalNoEvidenceDataTask(), companyprofiles.IndustryTask(), contactEmployersDataTask(pool), unknownEmploymentDataTask(pool), leadScoresFollowOriginDataTask(now), phaseHistoryLinksDataTask(),
 		activities.MeetingNotesDataTask(activities.NewStore(InstallationDB(pool)).WithLeadQualifyTasks(newLeadWorkTasks(InstallationDB(pool), slog.Default()))), activities.CaptureLabelsDataTask(), activities.SearchTextDataTask(), activities.OwnEndRereadDataTask(), membersOnlyMailDataTask(), signatureWindowDataTask(), unsplitAddressDataTask(), dedupeScanDataTask(),
-		leadMailDataTask(pool), documentLinksDataTask(), requestProofDataTask(), consentversions.DataTask(), identifierspellings.DataTask(), ownDomainFoldDataTask(), bookedOrganizersDataTask(), participantEvidenceDataTask(), polymorphicKeysDataTask(), attachmentkeys.DataTask(), initialsNamesDataTask(), seatEmploymentDataTask(), meetingNoonStartsDataTask(), meetingHistoryPrecisionDataTask(), guessedMailboxSeatsDataTask(), matchedMeetingGuestsDataTask(pool),
+		leadMailDataTask(pool), colleagueleads.DataTask(capture.IsColleagueAddressTx), documentLinksDataTask(), requestProofDataTask(), consentversions.DataTask(), identifierspellings.DataTask(), ownDomainFoldDataTask(), bookedOrganizersDataTask(), participantEvidenceDataTask(), polymorphicKeysDataTask(), attachmentkeys.DataTask(), initialsNamesDataTask(), seatEmploymentDataTask(), meetingNoonStartsDataTask(), meetingHistoryPrecisionDataTask(), guessedMailboxSeatsDataTask(), matchedMeetingGuestsDataTask(pool),
 		meetingGuestAnswersDataTask(pool),
 		calendarDescriptionsDataTask(),
 		calendarMethodsDataTask(pool),

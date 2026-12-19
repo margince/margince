@@ -260,6 +260,7 @@ var calleeGatedDealReads = gatekit.Waive(map[string]string{
 
 // ruledDealReads: a DISCLOSING read the product has ruled needs no deal grant.
 var ruledDealReads = gatekit.Waive(map[string]string{
+	"internal/compose/transcriptcompanyname.go:evidencedCompanyIDs":            "the meeting evidence read: it takes only the company_id of deals a meeting is filed on, an id the reader's company grant and row scope judge before any name is shown or used. No deal field is shown to anyone.",
 	"internal/modules/deals/standinglookups.go:OpenDealsOfContractTx":          "the open deals one record belongs to, for the consumer that queues a standing recompute. The lookup asks auth.RequireSystem before the statement, a reader's deal grant has no part in a background queue, and only deal ids leave it",
 	"internal/modules/deals/standinglookups.go:OpenDealsOfSignalTx":            "the open deals one record belongs to, for the consumer that queues a standing recompute. The lookup asks auth.RequireSystem before the statement, a reader's deal grant has no part in a background queue, and only deal ids leave it",
 	"internal/modules/deals/standinglookups.go:OpenDealsOfOwnerTx":             "the open deals one record belongs to, for the consumer that queues a standing recompute. The lookup asks auth.RequireSystem before the statement, a reader's deal grant has no part in a background queue, and only deal ids leave it",

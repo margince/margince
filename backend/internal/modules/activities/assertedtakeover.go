@@ -118,6 +118,7 @@ func TakeOverAssertedActivityTx(
 		   SET subject           = COALESCE(NULLIF($2, ''), subject),
 		       body              = COALESCE(NULLIF($3, ''), body),
 		       body_own_end      = CASE WHEN $2 = '' AND $3 = '' THEN body_own_end ELSE $6::int END,
+		       closes_thread     = CASE WHEN $2 = '' AND $3 = '' THEN closes_thread END,
 		       captured_by       = $4,
 		       sender_is_machine = sender_is_machine OR $5
 		 WHERE id = $1`,

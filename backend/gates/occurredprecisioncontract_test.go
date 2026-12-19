@@ -220,7 +220,7 @@ var instantTimeNames = gatekit.Waive(map[string]string{
 
 	"sent_at": actStamp, "answered_at": actStamp, "accepted_at": actStamp, "approved_at": actStamp, "applied_at": actStamp, "decided_at": actStamp,
 	"resolved_at": actStamp, "closed_at": actStamp, "submitted_at": actStamp, "requested_at": actStamp,
-	"delivered_at": actStamp, "read_at": actStamp, "assigned_at": actStamp, "routed_at": actStamp,
+	"delivered_at": actStamp, "read_at": actStamp, "assigned_at": actStamp, "routed_at": actStamp, "colleague_test_at": actStamp,
 	"promoted_at": actStamp, "qualified_at": actStamp, "taken_at": actStamp, "issued_at": actStamp,
 	"paid_at": actStamp, "disposed_at": actStamp, "signed_in_at": actStamp, "visited_at": actStamp,
 	"previous_visit_at": actStamp, "baseline_at": actStamp, "asked_at": actStamp,

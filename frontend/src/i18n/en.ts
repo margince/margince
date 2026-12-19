@@ -2631,6 +2631,7 @@ export const en = {
   "systemJob.lead_replied": "Lead reply follow-up",
   "systemJob.lead_router": "Lead routing",
   "systemJob.lead_sla_scan": "Lead response time check",
+  "systemJob.colleague_test_close": "Closing colleague test leads",
   "systemJob.link_reconcile": "Record link repair",
   "systemJob.linkedin_match": "LinkedIn import matching",
   "systemJob.linkedin_rematch": "LinkedIn import matching",
@@ -6552,6 +6553,7 @@ export const en = {
   "leadReasons.builtin.chose_a_competitor": "Chose a competitor",
   "leadReasons.builtin.no_interest": "No interest",
   "leadReasons.builtin.not_reachable": "Not reachable",
+  "leadReasons.builtin.test_by_a_colleague": "Test by a colleague",
   "leadReasons.builtin.duplicate_or_spam": "Duplicate or spam",
   "leadReasons.inUse_one":
     "{count} lead has this reason. Deactivate it instead.",
@@ -6832,6 +6834,7 @@ export const en = {
   "lead.unassigned": "Unassigned",
   "lead.terminalDisqualified": "Disqualified. This lead is read-only.",
   "lead.marker": "Lead",
+  "lead.colleagueTest": "Test by a colleague",
   "lead.assignToMe": "Assign to me",
   "lead.saveOverride": "Save override",
   "lead.overrideScoreValue": "Score",

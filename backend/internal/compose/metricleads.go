@@ -22,7 +22,8 @@ import (
 // countedLeadSQL admits a lead that came in and stands for itself. A merged
 // duplicate is its survivor's lead. An archive other than qualification or
 // disqualification took the lead back.
-const countedLeadSQL = "l.merged_into_id IS NULL AND (l.archived_at IS NULL OR l.status IN ('promoted','disqualified'))"
+// A colleague's test of the website form never came in.
+const countedLeadSQL = "l.merged_into_id IS NULL AND l.colleague_test_at IS NULL AND (l.archived_at IS NULL OR l.status IN ('promoted','disqualified'))"
 
 const leadOwnerColumn = "l.owner_id"
 
@@ -93,7 +94,7 @@ func leadMetricScope(ctx context.Context, tx pgx.Tx, frame crmcontracts.Reportin
 	if err != nil {
 		return "", false, err
 	}
-	return orUnnarrowed(population) + " AND " + orUnnarrowed(rowScope) + " AND " + fieldScope + dimensions + initiativeMemberSQL(ctx, b, "l", string(recordTypeLead)), withheld, nil
+	return orUnnarrowed(population) + " AND " + orUnnarrowed(rowScope) + " AND NOT " + auth.LeadIsColleagueTestSQL("l") + " AND " + fieldScope + dimensions + initiativeMemberSQL(ctx, b, "l", string(recordTypeLead)), withheld, nil
 }
 
 func orUnnarrowed(clause string) string {

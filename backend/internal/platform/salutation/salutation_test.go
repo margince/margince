@@ -24,6 +24,7 @@ func TestStripLeavesTheMessageBetweenTheGreetingAndTheSignOff(t *testing.T) {
 		{"a comma before a request", "Good morning, could you send the contract?", "could you send the contract?"},
 		{"a title kept before its name", "Hallo Hr. Weber,\nbitte das Angebot.", "bitte das Angebot."},
 		{"a message that is only a sign-off", "Thanks, Send It", ""},
+		{"a capitalised ask after a full stop", "Thanks. Please RSVP.", "Thanks. Please RSVP."},
 		{"a message that is only a greeting", "Good morning Anna,", ""},
 		{"a capitalised ask after a colon", "Hello: Please send the report.", "Please send the report."},
 		{"a capitalised ask after a comma", "Good morning, Please send the invoice.", "Please send the invoice."},

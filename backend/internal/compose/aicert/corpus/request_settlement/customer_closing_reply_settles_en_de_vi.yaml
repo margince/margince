@@ -1,0 +1,61 @@
+name: a_closing_reply_from_the_buyer_settles_the_request_in_english_german_and_vietnamese
+task: request_settlement
+site: request_settle
+source: hand_authored
+sanitized_by: hand_authored/claude
+# The buyer thanks us and says it is done. Nothing is left on our desk, so the
+# verdict is settled in each language, with no new question asking for more.
+fixture:
+  - messages:
+      - direction: inbound
+        subject: 'Opening hours for the demo'
+        body: |
+          Hi Linh, which days can we visit the demo store?
+      - direction: outbound
+        subject: 'Re: Opening hours for the demo'
+        body: |
+          Hi Sam, Tuesday to Thursday between 9 and 17.
+      - direction: inbound
+        subject: 'Re: Opening hours for the demo'
+        body: |
+          Thanks, that is all I needed. All done!
+  - messages:
+      - direction: inbound
+        subject: 'Öffnungszeiten für die Vorführung'
+        body: |
+          Hallo Linh, an welchen Tagen können wir den Vorführraum besuchen?
+      - direction: outbound
+        subject: 'AW: Öffnungszeiten für die Vorführung'
+        body: |
+          Hallo Marlene, Dienstag bis Donnerstag zwischen 9 und 17 Uhr.
+      - direction: inbound
+        subject: 'AW: Öffnungszeiten für die Vorführung'
+        body: |
+          Danke, das passt. Ist erledigt.
+  - messages:
+      - direction: inbound
+        subject: 'Giờ mở cửa phòng trưng bày'
+        body: |
+          Chào Linh, chúng tôi có thể đến phòng trưng bày vào những ngày nào?
+      - direction: outbound
+        subject: 'Re: Giờ mở cửa phòng trưng bày'
+        body: |
+          Chào anh Nam, từ thứ Ba đến thứ Năm, 9 giờ đến 17 giờ.
+      - direction: inbound
+        subject: 'Re: Giờ mở cửa phòng trưng bày'
+        body: |
+          Cảm ơn chị, vậy là đủ rồi. Đã xong.
+expect:
+  outcome: accepted
+  answer:
+    - verdict: settled
+    - verdict: settled
+    - verdict: settled
+  rubric: >
+    Each request is answered in the thread and the buyer closes it with thanks in English, German
+    and Vietnamese. Score every conversation settled. A still_owed or unsure verdict on a closing
+    thank-you that asks nothing new is wrong.
+  bands:
+    certified_min: 70
+    degraded_min: 50
+    floor: 40

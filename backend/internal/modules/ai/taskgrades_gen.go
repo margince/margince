@@ -608,7 +608,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/request_settlement/anthropic_claude-haiku-5-5_cloud_frontier.json
 	{Task: "request_settlement", Provider: "anthropic", Model: "claude-haiku-5-5", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/request_settlement/gemini_gemini-3.1-flash-lite_cloud_frontier.json
-	{Task: "request_settlement", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
+	{Task: "request_settlement", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/request_settlement/gemini_gemini-3.5-flash-lite_cloud_frontier.json
 	{Task: "request_settlement", Provider: "gemini", Model: "gemini-3.5-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "not_supported", State: "stale"},
 	// records/request_settlement/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
@@ -756,7 +756,7 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/stage_evidence_extract/anthropic_claude-sonnet-5-5_cloud_frontier.json
 	{Task: "stage_evidence_extract", Provider: "anthropic", Model: "claude-sonnet-5-5", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/stage_evidence_extract/gemini_gemini-3.1-flash-lite_cloud_frontier.json
-	{Task: "stage_evidence_extract", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
+	{Task: "stage_evidence_extract", Provider: "gemini", Model: "gemini-3.1-flash-lite", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/stage_evidence_extract/gemini_gemini-3.5-flash_cloud_frontier.json
 	{Task: "stage_evidence_extract", Provider: "gemini", Model: "gemini-3.5-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/stage_evidence_extract/gemini_gemini-3.5-flash-lite_cloud_frontier.json
@@ -764,9 +764,9 @@ var taskGrades = map[CertKey]CertGrade{
 	// records/stage_evidence_extract/gemini_gemini-3.6-flash_cloud_frontier.json
 	{Task: "stage_evidence_extract", Provider: "gemini", Model: "gemini-3.6-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/stage_evidence_extract/gemini_gemini-3.8-flash_cloud_frontier.json
-	{Task: "stage_evidence_extract", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "current"},
+	{Task: "stage_evidence_extract", Provider: "gemini", Model: "gemini-3.8-flash", Profile: "cloud_frontier", ThinkingLevel: "low", SiteThinking: "", Upstream: ""}: {Verdict: "certified", State: "stale"},
 	// records/stage_evidence_extract/openai_compatible_deepseek_deepseek-v4.1-flash_cloud_frontier.json
-	{Task: "stage_evidence_extract", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "current"},
+	{Task: "stage_evidence_extract", Provider: "openai_compatible", Model: "deepseek/deepseek-v4.1-flash", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"provider\":{\"only\":[\"deepinfra\",\"coreweave\",\"inference-net\",\"crusoe\",\"parasail\"],\"quantizations\":[\"fp8\"],\"sort\":\"price\",\"require_parameters\":true,\"data_collection\":\"deny\"},\"reasoning\":{\"effort\":\"low\"}}"}: {Verdict: "certified", State: "stale"},
 	// records/stage_evidence_extract/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json
 	{Task: "stage_evidence_extract", Provider: "openai_compatible", Model: "google/gemma-4-31b-it", Profile: "cloud_frontier", ThinkingLevel: "", SiteThinking: "", Upstream: "{\"only\":null,\"ignore\":null,\"quantizations\":null,\"sort\":\"throughput\",\"require_parameters\":true,\"allow_fallbacks\":null,\"preferred_max_latency_p90\":0,\"reasoning_effort\":\"medium\"}"}: {Verdict: "certified", State: "stale"},
 	// records/stage_evidence_extract/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json

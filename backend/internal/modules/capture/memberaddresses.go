@@ -88,3 +88,15 @@ func (m MemberAddresses) CoverEveryParty(parties []string) bool {
 	}
 	return named
 }
+
+// IsColleagueAddressTx answers whether the address is a colleague's by the rule
+// capture files by. That is a member's login or provider-proved mailbox, and the
+// trusted own domains less the consumer-mail ones. The website form and the lead
+// repair ask this too, so no caller has a second idea of who a colleague is.
+func IsColleagueAddressTx(ctx context.Context, tx pgx.Tx, address string) (bool, error) {
+	members, err := MemberAddressesTx(ctx, tx)
+	if err != nil {
+		return false, err
+	}
+	return members.known.Covers(address), nil
+}
