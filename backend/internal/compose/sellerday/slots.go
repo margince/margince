@@ -74,7 +74,7 @@ func (d reviewDay) extra() string {
 }
 
 // During working hours a hidden publication has another scheduled check.
-// Keep the extra attempts for a missing row or a day without a shift.
+// Keep the extra attempts for a missing row or time outside working hours.
 func (d reviewDay) canRecover(stamp reviewStamp) bool {
 	return stamp.revision.IsZero() || (!d.onShift && !stamp.authorized())
 }

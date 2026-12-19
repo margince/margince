@@ -242,15 +242,19 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 	if err != nil {
 		return false, err
 	}
-	input, err := s.evidence(ctx, stamp, nil, local)
-	if err != nil {
-		return false, err
-	}
 	// An unrelated permission change can hide a valid review. Only verification
 	// may see the candidate until the current snapshot and every tool read match.
 	var candidate publication
 	if err := json.Unmarshal(body, &candidate); err != nil {
 		return false, fmt.Errorf("decode saved review: %w", err)
+	}
+	if !candidate.Next.After(local) {
+		s.Seeded.Add(memo, key)
+		return false, nil
+	}
+	input, err := s.evidence(ctx, stamp, nil, local)
+	if err != nil {
+		return false, err
 	}
 	input.Prior = &candidate.Result
 	if !s.Reusable(ctx, local, input) {
