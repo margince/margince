@@ -85,6 +85,38 @@ func TestABuyerInSignalEvidenceGoesThroughTheRowScopeGate(t *testing.T) {
 	}
 }
 
+// Row scope reaches every contact here. Only the missing contact read keeps a
+// contact that exists from answering apart from an id that names nothing.
+func TestALinkToATypeTheCallerCannotReadAnswersAsAMissingRecord(t *testing.T) {
+	t.Parallel()
+	e := archivingApp(t)
+	var role struct {
+		Key string `json:"key"`
+	}
+	mustCall(t, e, "POST", "/v1/roles", AnyMap{"copy_from": "rep", "name": "Logs without contacts"}, http.StatusCreated, &role)
+	mustCall(t, e, "PATCH", "/v1/roles/"+role.Key, AnyMap{"row_scope": "all"}, http.StatusOK, nil)
+	mustCall(t, e, "PATCH", "/v1/roles/"+role.Key+"/objects/contact",
+		AnyMap{"create": false, "read": false, "update": false, "delete": false}, http.StatusOK, nil)
+	seat := roleSeat(t, e, "logger@link-target-read.test", role.Key)
+	own := made(t, seat, "/v1/companies", AnyMap{"display_name": "Logger Signal GmbH", "source": "manual"})
+
+	activity := map[string]int{}
+	for what, contact := range map[string]string{"a contact that exists": madeContact(t, e).ID, "an id that names nothing": ids.NewV7().String()} {
+		assertRefusedAsMissing(t, seat, "a signal citing "+what, "POST", "/v1/signals", AnyMap{
+			"kind": "other", "summary": "They named a buyer", "source": "manual",
+			"entity_type": "company", "entity_id": own.ID,
+			"evidence": []AnyMap{{"snippet": "Our buyer will sign.", "buyer_contact_id": contact}},
+		}, "evidence")
+		activity[what] = callKeepingBody(t, seat, "POST", "/v1/activities", AnyMap{
+			"kind": "note", "subject": "Linked note", "source": "manual",
+			"links": []AnyMap{{"entity_type": "contact", "entity_id": contact}},
+		}).status
+	}
+	if existing, none := activity["a contact that exists"], activity["an id that names nothing"]; existing != none || existing < 400 {
+		t.Errorf("a note linked to a contact that exists → %d, to an id that names nothing → %d, want one refusal for both", existing, none)
+	}
+}
+
 func TestTheRecordAnActivityWasPolishedOnGoesThroughTheRowScopeGate(t *testing.T) {
 	t.Parallel()
 	e := archivingApp(t)

@@ -130,6 +130,9 @@ func HoldLiveAnchor(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) e
 	if recordkinds.IsExtensionName(table) {
 		return ensureExtensionRecord(ctx, tx, table, id, true)
 	}
+	if err := requireTargetRead(ctx, table); err != nil {
+		return err
+	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	idPos := arg(id)
@@ -154,15 +157,28 @@ func HoldLiveAnchor(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) e
 	return nil
 }
 
+// requireTargetRead refuses a target whose type the caller may not read with
+// the answer a missing row gets. Row scope alone admits such a row, so the
+// probe would otherwise tell an existing id from one that names nothing.
+func requireTargetRead(ctx context.Context, kind string) error {
+	err := Require(ctx, kind, principal.ActionRead)
+	if errors.Is(err, apperrors.ErrPermissionDenied) {
+		return apperrors.ErrNotFound
+	}
+	return err
+}
+
 // ensureExtensionRecord is the row probe for a kind an extension declared, live
-// or not as the caller asks. A caller without the kind's read right, or outside
-// its row scope, gets the answer a missing row gets. So the id is not disclosed.
-// The share lock is the one a core target takes: an archive between the probe
-// and the write must wait.
+// or not as the caller asks. A caller outside its row scope gets the answer a
+// missing row gets. The share lock is the one a core target takes: an archive
+// between the probe and the write must wait.
 func ensureExtensionRecord(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID, live bool) error {
 	declared, ok := recordkinds.Lookup(kind)
-	if !ok || Require(ctx, kind, principal.ActionRead) != nil {
+	if !ok {
 		return apperrors.ErrNotFound
+	}
+	if err := requireTargetRead(ctx, kind); err != nil {
+		return err
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
