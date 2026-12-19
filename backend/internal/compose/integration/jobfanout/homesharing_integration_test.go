@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package jobfanout
+
+import (
+	"context"
+	"net/http"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/compose/sellerday"
+	"github.com/margince/margince/backend/internal/platform/database"
+)
+
+const reviewAnswer = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date.","review":""}]}}`
+
+func reviewedWeekend(t *testing.T) (*runnerEnv, time.Time, string) {
+	t.Helper()
+	re := setupRunner(t)
+	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	setReviewHours(t, re)
+	if status := re.Call(t, http.MethodPut, homeGrantPath, integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("grant: %d", status)
+	}
+	deal := apptest.CreateOpenDeal(t, re.AppEnv, apptest.DiscoverSeededPipeline(t, re.AppEnv))
+	re.brain.Script(reviewAnswer, reviewAnswer, reviewAnswer, reviewAnswer)
+	return re, time.Date(2026, 1, 9, 18, 33, 0, 0, time.UTC), deal
+}
+
+func checkWeekend(t *testing.T, re *runnerEnv, ctx context.Context, now time.Time, visible, current bool, calls int) {
+	t.Helper()
+	if err := database.WithTx(ctx, re.pool, func(tx pgx.Tx) error {
+		r, err := sellerday.HomeReviewTx(ctx, tx, now)
+		if err != nil {
+			return err
+		}
+		result, found, err := r.Result()
+		if found != visible || r.Current() != current || (visible && len(result.Decisions) != 1) || len(re.brain.Calls()) != calls {
+			t.Errorf("at %s visible=%t current=%t decisions=%d calls=%d, want visible=%t current=%t calls=%d", now, found, r.Current(), len(result.Decisions), len(re.brain.Calls()), visible, current, calls)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestHomeReviewSurvivesAnotherReadersClassification(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewedWeekend(t)
+	ctx := re.asRep(re.sessionUser(t))
+	other := re.colleague(t, "elsewhere@example.test")
+	contact := re.created(t, "/v1/contacts", integration.AnyMap{"linkedin_url": apptest.ContactProfile(), "full_name": "Other contact", "owner_id": other.String(), "source": "manual"})
+	company := re.created(t, "/v1/companies", integration.AnyMap{"display_name": "Other company", "owner_id": other.String(), "source": "manual"})
+	mail := createPrivateMail(t, re, false)
+	linked := createPrivateMail(t, re, false)
+	write := func(sql string, args ...any) {
+		t.Helper()
+		if tag, err := re.Owner.Exec(re.wsCtx, sql, args...); err != nil || tag.RowsAffected() != 1 {
+			t.Fatalf("write %s: %v, %v", sql, tag, err)
+		}
+	}
+	write(`UPDATE contact SET visibility='owner' WHERE id=$1`, contact)
+	write(`UPDATE company SET visibility='owner' WHERE id=$1`, company)
+	write(`UPDATE activity SET audience='workspace',created_at=$2,occurred_at=$2 WHERE id=$1`, linked, now.Add(-time.Hour))
+	write(`INSERT INTO activity_link(activity_id,entity_type,deal_id) VALUES ($1,'deal',$2)`, linked, deal)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	checkWeekend(t, re, ctx, now, true, true, 1)
+	write(`UPDATE activity SET audience='workspace' WHERE id=$1`, mail)
+	write(`UPDATE contact SET visibility='workspace' WHERE id=$1`, contact)
+	write(`UPDATE company SET visibility='workspace' WHERE id=$1`, company)
+	checkWeekend(t, re, ctx, now, true, true, 1)
+	write(`UPDATE activity SET audience='participants' WHERE id=$1`, mail)
+	checkWeekend(t, re, ctx, now, true, false, 1)
+	if err := re.svc.Tick(re.wsCtx, now.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	checkWeekend(t, re, ctx, now.Add(time.Hour), true, false, 1)
+	write(`UPDATE activity SET audience='participants' WHERE id=$1`, linked)
+	assertReviewRemoved(t, re)
+}
+
+func TestHomeReviewRecoversHiddenAdviceAfterBothRetries(t *testing.T) {
+	t.Parallel()
+	re, now, deal := reviewedWeekend(t)
+	ctx := re.asRep(re.sessionUser(t))
+	other := re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	tickReviewWorkers(t, re, other, now)
+	for i, name := range []string{"One", "Two", "Three"} {
+		if _, err := re.Owner.Exec(re.wsCtx, `UPDATE deal SET name=$2 WHERE id=$1`, deal, name); err != nil {
+			t.Fatal(err)
+		}
+		checkWeekend(t, re, ctx, now, true, false, i+1)
+		if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
+			t.Fatal(err)
+		}
+		checkWeekend(t, re, ctx, now, false, false, i+1)
+		tickReviewWorkers(t, re, other, now.Add(9*time.Minute))
+		checkWeekend(t, re, ctx, now, false, false, i+1)
+		now = now.Add(time.Hour)
+		tickReviewWorkers(t, re, other, now)
+		checkWeekend(t, re, ctx, now, true, true, i+2)
+	}
+	if got := re.Call(t, http.MethodPost, "/v1/home/review/refresh", nil, nil, nil); got != http.StatusAccepted {
+		t.Fatalf("manual refresh: %d", got)
+	}
+}

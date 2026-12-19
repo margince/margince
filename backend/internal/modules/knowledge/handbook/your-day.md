@@ -1,10 +1,12 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/worklist frontend/src/features/brief frontend/src/app/installhint.tsx frontend/src/lib/installhint.ts backend/internal/compose/attention backend/internal/compose/briefs backend/internal/compose/worklistsnap backend/internal/compose/morningmailview.go backend/internal/compose/sellerday/version.go -->
+<!-- describes: frontend/src/features/worklist frontend/src/features/brief frontend/src/app/installhint.tsx frontend/src/lib/installhint.ts backend/internal/compose/attention backend/internal/compose/briefs backend/internal/compose/worklistsnap backend/internal/compose/morningmailview.go backend/internal/compose/sellerday -->
 # Your day
 
 **Home** has two views, **Today** and [**Weekly**](your-week.md). For overdue invoices, see [Customer payments](customer-payments.md). Home can suggest what to do first and explain why, with your other priorities beside it. You can open an offer you sent and check the original message before you follow up, even without a deal.
 
-**Prepare my priorities on Home** starts on for eligible members unless you turn it off in **Settings** under **Account**, **Review access**. The reviewer can read visible work and messages but cannot edit records or send mail. Margince checks overnight in your time zone and up to 8 times during working hours, at least an hour apart. Choose **Refresh AI review** beside the date to update the review without hiding advice you can still read. After a privacy change, Home checks visible mail for open offers and can replace missing reviews even on days off. You share 3 extra attempts a day with automatic retries, at least 10 minutes apart, with the last one for you alone.
+**Prepare my priorities on Home** starts on for eligible members unless you turn it off in **Settings** under **Account**, **Review access**. The reviewer can read visible work and messages but cannot edit records or send mail. Margince checks overnight in your time zone and up to 8 times during working hours, at least an hour apart. Choose **Refresh AI review** beside the date to update the review without hiding advice you can still read.
+
+Sharing a message with more people leaves your advice in place. Home checks for new work at the next review. If you lose access to a source, Home can hide the advice and check what you can still read, even on a day off. You share 3 extra attempts a day with automatic retries, at least 10 minutes apart, with the last one for you alone. If a review is still missing after the retries, Home can use the first hourly check early, after an hour.
 
 The **Worklist** puts buyers to answer, tasks due, promises made, deals at risk and items to check in order. On **Home**, the tabs at the top go to **Deals**, **Leads** and **Meetings**. **Open Worklist** opens the first item. Press a task to see its details. A task that asks you to write, call or book a meeting shows that step, such as **Email**, beside **Done**.
 

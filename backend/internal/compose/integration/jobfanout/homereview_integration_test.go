@@ -144,7 +144,13 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 			t.Fatal("pending refresh lost the last advice")
 		}
 		tickReviewWorkers(t, re, other, now)
-		home(true, stale)
+		if delay == 0 {
+			if home(true, "") != stale {
+				t.Fatal("between slots the saved review should stay untouched")
+			}
+		} else {
+			home(true, stale)
+		}
 		if len(re.brain.Calls()) != count || read(seller, true).Revision != current.Revision {
 			t.Fatal("unrelated change repeated inference")
 		}

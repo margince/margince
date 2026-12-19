@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -98,7 +97,7 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 		if err != nil {
 			return err
 		}
-		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !day.checkCleanup(stamp) {
+		if err = day.loadSlots(runCtx, tx, ref(day.local), stamp); err != nil || !day.checkCleanup(stamp) {
 			return err
 		}
 		clearing, err = reviewCleanupActive(runCtx, tx, now)
@@ -108,6 +107,11 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 		return err
 	}
 	trigger := day.automatic(stamp)
+	// Readable advice can wait for the next slot. Only a hidden or empty
+	// review can gain anything from reopening the portfolio between slots.
+	if trigger == "" && day.saved.Advice && !day.missing(stamp) {
+		return nil
+	}
 	restored, err := s.revalidate(runCtx, stamp, day.local, trigger != "")
 	if errors.Is(err, apperrors.ErrConflict) {
 		return nil
@@ -167,7 +171,7 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 			return err
 		}
 		key := runner.HomeReviewSpec().TriggerRef(calendarDate(day.local), ids.From[ids.UserKind](stamp.reader))
-		return day.loadSlots(ctx, tx, key)
+		return day.loadSlots(ctx, tx, key, stamp)
 	})
 	if err != nil {
 		return err
@@ -175,7 +179,7 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 	if day.requested > 0 && day.extras[day.requested-1] == trigger && day.latest == trigger {
 		// A requested assessment must not reuse the answer it is replacing.
 		body = nil
-	} else if stamp.valid || (day.latest != trigger || (!day.current(trigger) && !slices.Contains(day.recovery, trigger))) {
+	} else if !day.admits(trigger, stamp) {
 		return apperrors.ErrConflict
 	}
 	return s.assess(ctx, stamp, body, day.local)

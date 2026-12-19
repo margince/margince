@@ -5,6 +5,7 @@ package sellerday
 
 import (
 	"context"
+	"crypto/sha256"
 	"slices"
 	"strconv"
 	"time"
@@ -20,7 +21,11 @@ import (
 )
 
 type reviewDay struct {
-	latest      string
+	latest string
+	saved  struct {
+		Access [sha256.Size]byte
+		Advice bool
+	}
 	recovery    []string
 	published   bool
 	local       time.Time
@@ -46,12 +51,15 @@ func reviewDayTx(ctx context.Context, tx pgx.Tx, user ids.UserID, now time.Time)
 	return reviewDay{local: local, onShift: active}, nil
 }
 
-func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error {
+func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string, stamp reviewStamp) error {
 	d.triggers = dayTriggers(key)
 	d.extras = []string{key + "/refresh/1", key + "/refresh/2", key + "/refresh/3"}
 	d.recovery = []string{key + "/recover/1", key + "/recover/2"}
 	extra := slices.Concat(d.extras, d.recovery)
-	return tx.QueryRow(ctx, `SELECT coalesce(max(array_position(@regular::text[],trigger_ref)),0),
+	return tx.QueryRow(ctx, `SELECT
+ coalesce((SELECT jsonb_build_object('Access',result->'Access','Advice',result->'Decisions'->0 IS NOT NULL)
+ FROM home_review WHERE user_id=@reader AND revision=@revision),'{}'::jsonb),
+ coalesce(max(array_position(@regular::text[],trigger_ref)),0),
  max(due_at) FILTER (WHERE trigger_ref=ANY(@regular::text[])),
  count(*) FILTER (WHERE trigger_ref=ANY(@extra::text[])),
  coalesce((array_agg(trigger_ref ORDER BY due_at DESC,trigger_ref))[1],''),
@@ -59,9 +67,9 @@ func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error 
  coalesce(bool_or(status='done'),false),
  coalesce(bool_or(status='queued' OR (status='running' AND (due_at>@cutoff OR EXISTS (SELECT FROM agent_run ar WHERE ar.trigger_ref=runner_job.trigger_ref AND ar.status='running' AND ar.created_at>@cutoff)))),false)
  FROM runner_job WHERE agent_spec=@agentSpec AND trigger_ref=ANY(@refs::text[])`, pgx.NamedArgs{
-		"regular": d.triggers, "extra": extra, "refs": slices.Concat(d.triggers, extra),
+		"reader": stamp.reader, "revision": stamp.revision, "regular": d.triggers, "extra": extra, "refs": slices.Concat(d.triggers, extra),
 		"agentSpec": runner.HomeReviewSpec().Name, "cutoff": d.local.Add(-15 * time.Minute),
-	}).Scan(&d.used, &d.last, &d.requested, &d.latest, &d.lastRequest, &d.published, &d.busy)
+	}).Scan(&d.saved, &d.used, &d.last, &d.requested, &d.latest, &d.lastRequest, &d.published, &d.busy)
 }
 
 const refreshCooldown = 10 * time.Minute
@@ -73,8 +81,12 @@ func (d reviewDay) extra() string {
 	return d.extras[d.requested]
 }
 
+func (d reviewDay) missing(stamp reviewStamp) bool {
+	return stamp.revision.IsZero() || d.saved.Access != stamp.access
+}
+
 func (d reviewDay) checkCleanup(stamp reviewStamp) bool {
-	return stamp.revision.IsZero() && d.last != nil && d.automatic(stamp) != ""
+	return d.missing(stamp) && d.last != nil && d.automatic(stamp) != ""
 }
 
 func (d reviewDay) automatic(stamp reviewStamp) string {
@@ -90,10 +102,18 @@ func (d reviewDay) automatic(stamp reviewStamp) string {
 	}
 	// Reserve the last extra attempt for a human. A stale but readable
 	// publication waits for normal hours, even after a failed update.
-	if !stamp.revision.IsZero() || d.last == nil || d.local.Sub(*d.last) < refreshCooldown || d.requested >= len(d.recovery) {
+	if !d.missing(stamp) || d.last == nil || d.local.Sub(*d.last) < refreshCooldown {
 		return ""
 	}
-	return d.recovery[d.requested]
+	if d.requested < len(d.recovery) {
+		return d.recovery[d.requested]
+	}
+	// Borrow only the first unused hourly slot after a successful night.
+	// A provider outage cannot spend it or the reader's final refresh.
+	if d.published && !d.onShift && d.used == 1 && d.local.Sub(*d.last) >= time.Hour && d.lastRequest != nil && d.local.Sub(*d.lastRequest) >= time.Hour {
+		return d.triggers[1]
+	}
+	return ""
 }
 
 // Refresh may only spend the signed-in reader's existing grant.
@@ -129,7 +149,7 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 		if err != nil {
 			return err
 		}
-		if err = day.loadSlots(ctx, tx, ref(day.local)); err != nil || day.busy {
+		if err = day.loadSlots(ctx, tx, ref(day.local), stamp); err != nil || day.busy {
 			return err
 		}
 		trigger := automatic
@@ -182,6 +202,16 @@ const (
 // Allow two quiet minutes after a cleanup, but never wait through a continuous stream.
 func cleanupActive(now time.Time, first, latest *time.Time) bool {
 	return first != nil && latest != nil && now.Sub(*latest) < cleanupQuiet && now.Sub(*first) < cleanupLimit
+}
+
+func (d reviewDay) admits(trigger string, stamp reviewStamp) bool {
+	if stamp.valid || d.latest != trigger {
+		return false
+	}
+	if slices.Contains(d.recovery, trigger) {
+		return d.missing(stamp)
+	}
+	return d.current(trigger) || (!d.onShift && d.used == 2 && trigger == d.triggers[1] && d.missing(stamp))
 }
 
 func (d reviewDay) current(trigger string) bool {
