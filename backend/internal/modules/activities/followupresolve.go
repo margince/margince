@@ -11,8 +11,6 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/jackc/pgx/v5"
-
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -172,20 +170,6 @@ func decodeCaptured(payload []byte) (crmcontracts.PublicEventActivityCaptured, e
 	return captured, nil
 }
 
-// answersLead reports whether the fired activity is the team reaching the
-// lead. The note a website form writes is the visitor's enquiry: the very
-// thing the lead's follow-up task asks someone to answer.
-func (w followUpAutoResolve) answersLead(ev workflow.Event) (bool, error) {
-	if w.trigger != activityCapturedTrigger {
-		return true, nil
-	}
-	captured, err := decodeCaptured(ev.Payload)
-	if err != nil {
-		return false, err
-	}
-	return captured.SourceSystem == nil || *captured.SourceSystem != provenance.WebFormSource, nil
-}
-
 func (w followUpAutoResolve) Plan(_ context.Context, ev workflow.Event) (workflow.Effect, error) {
 	// The concrete task ids are Apply's query — the envelope does not
 	// carry links, so Plan states the invariant (system follow-ups on
@@ -201,44 +185,24 @@ func (w followUpAutoResolve) Plan(_ context.Context, ev workflow.Event) (workflo
 }
 
 func (w followUpAutoResolve) Apply(ctx context.Context, ev workflow.Event, eff workflow.Effect, _ *workflow.ApprovalToken) (workflow.RunResult, error) {
-	leads := []ids.LeadID{ids.From[ids.LeadKind](ev.Entity.ID)}
-	if w.leadsFromLinks {
-		var err error
-		leads, err = w.linkedLeads(ctx, ids.From[ids.ActivityKind](ev.Entity.ID))
-		if err != nil {
-			return workflow.RunResult{}, err
-		}
-	}
 	completed := 0
 	if w.leadsFromLinks {
-		done, err := w.store.completeContactTasksAnsweredBy(ctx, ids.From[ids.ActivityKind](ev.Entity.ID))
-		if err != nil {
-			return workflow.RunResult{}, err
+		evidence := ids.From[ids.ActivityKind](ev.Entity.ID)
+		for _, complete := range []func(context.Context, ids.ActivityID) (int, error){
+			w.store.completeContactTasksAnsweredBy, w.store.CompleteQuietRemindersReachedBy, w.store.completeLeadOutreach,
+		} {
+			n, err := complete(ctx, evidence)
+			if err != nil {
+				return workflow.RunResult{}, err
+			}
+			completed += n
 		}
-		completed += done
-		done, err = w.store.CompleteQuietRemindersReachedBy(ctx, ids.From[ids.ActivityKind](ev.Entity.ID))
+	} else {
+		n, err := w.store.CompleteOpenSystemTasksForLead(ctx, ids.From[ids.LeadKind](ev.Entity.ID))
 		if err != nil {
-			return workflow.RunResult{}, err
+			return workflow.RunResult{}, fmt.Errorf("resolving follow-ups on lead %s: %w", ev.Entity.ID, err)
 		}
-		completed += done
-	}
-	complete := w.store.CompleteOpenSystemTasksForLead
-	if w.leadsFromLinks {
-		complete = w.store.CompleteFollowUpsTouchingLead
-	}
-	answers, err := w.answersLead(ev)
-	if err != nil {
-		return workflow.RunResult{}, err
-	}
-	if !answers {
-		leads = nil
-	}
-	for _, leadID := range leads {
-		done, err := complete(ctx, leadID)
-		if err != nil {
-			return workflow.RunResult{}, fmt.Errorf("resolving follow-ups on lead %s: %w", leadID, err)
-		}
-		completed += done
+		completed = n
 	}
 	// A PROMOTED lead is a different shape from a disqualified one.
 	// carryLeadActivities (contacts/promote.go) moves the follow-up task's
@@ -342,30 +306,4 @@ func decodeLeadPromoted(payload json.RawMessage) (promotedLead, error) {
 
 func (w followUpAutoResolve) IdempotencyKey(ev workflow.Event) string {
 	return w.name + ":" + ev.ID.String()
-}
-
-// linkedLeads answers which leads the captured activity touches — usually
-// none, and then the firing is a cheap no-op. The lead-score recompute in
-// contacts spells the same query over the same table; it is not shared
-// because a module cannot import a sibling, and the table (activity_link)
-// is this module's own — this side is the owner's copy.
-func (w followUpAutoResolve) linkedLeads(ctx context.Context, activityID ids.ActivityID) ([]ids.LeadID, error) {
-	var leads []ids.LeadID
-	err := w.store.tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx,
-			`SELECT lead_id FROM activity_link WHERE activity_id = $1 AND lead_id IS NOT NULL`, activityID)
-		if err != nil {
-			return err
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var id ids.LeadID
-			if err := rows.Scan(&id); err != nil {
-				return err
-			}
-			leads = append(leads, id)
-		}
-		return rows.Err()
-	})
-	return leads, err
 }

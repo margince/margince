@@ -50,7 +50,6 @@ var messageStateReaders = gatekit.Waive(map[string]string{
 	"internal/platform/database/storekit/businesslink.go":    "asks when the customer last wrote in one business chat, for its reply window; it never counts which side of a relationship wrote",
 	"internal/modules/activities/calendarmethodbackfill.go":  "re-reads the calendar method of one stored message of either direction; it never counts which side of a relationship wrote",
 	"internal/modules/activities/calendarchange.go":          "asks what one inbound calendar mail changed about its meeting; it never counts which side of a relationship wrote",
-	"internal/modules/activities/taskanswered.go":            "Checks one attested outgoing message and its actual sending seat to complete that seat's tasks; it does not count relationship sides.",
 	"internal/modules/capture/senderstanding.go":             "asks whether the one message a sender ledger row names was sent by the mailbox owner, as the verdict's claim does, never which side of a relationship wrote",
 	"internal/modules/capture/conversationsuggestions.go":    "Selects copied recipients of one stored outbound message under its content gate. It asks about that message, never counts which side of a relationship wrote.",
 	"internal/compose/signalscan.go": "asks whether the account's newest message is ours; a colleague's reply " +
