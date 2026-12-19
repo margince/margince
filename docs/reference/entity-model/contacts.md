@@ -1415,7 +1415,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 ## lead
 
-51 columns · primary key `(id)` · referenced by 21 foreign keys
+52 columns · primary key `(id)` · referenced by 21 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
@@ -1423,6 +1423,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | `arrival_origin` | `text` |  |  |
 | `arrival_owner_id` | `uuid` |  |  |
 | `candidate_company_key` | `text` |  | Loose key for ABM routing without creating a company. |
+| `colleague_test_at` | `timestamp with time zone` |  | Set when a colleague tested the website form with their own address. |
 | `company_id` | `uuid` |  | The company a human confirmed this lead belongs to, through `POST /leads/{id}/link-company`. |
 | `company_name` | `text` |  | Free text, as captured or typed. |
 | `disqualify_note` | `text` |  |  |

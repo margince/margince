@@ -196,7 +196,7 @@ func readFigureStarts(ctx context.Context, tx pgx.Tx, owners []ids.UUID, asOf ti
 		if leadScope, err = auth.ScopeClauseFor(ctx, "lead", "l", arg); err != nil {
 			return figureStarts{}, err
 		}
-		leadScope = orUnbounded(leadScope)
+		leadScope = "(" + orUnbounded(leadScope) + ") AND NOT " + auth.LeadIsColleagueTestSQL("l")
 	}
 	readable, err := auth.ContentReadableActivitiesSQL(ctx,
 		"SELECT id FROM owned_task UNION ALL SELECT id FROM owned_meeting", arg)

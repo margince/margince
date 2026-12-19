@@ -31,7 +31,7 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 374 |
-| Columns | 4591 |
+| Columns | 4593 |
 | Foreign keys | 662 |
 | Owning areas | 40 |
 
@@ -42,11 +42,11 @@ Ranked by how many foreign keys point at them.
 | Record | Lives in | Columns | Foreign keys pointing at it |
 |---|---|--:|--:|
 | [`app_user`](identity.md#app_user) | [identity](identity.md) | 53 | 159 |
-| [`activity`](activities.md#activity) | [activities](activities.md) | 98 | 55 |
+| [`activity`](activities.md#activity) | [activities](activities.md) | 99 | 55 |
 | [`company`](contacts.md#company) | [contacts](contacts.md) | 46 | 51 |
 | [`contact`](contacts.md#contact) | [contacts](contacts.md) | 50 | 51 |
 | [`deal`](deals.md#deal) | [deals](deals.md) | 62 | 33 |
-| [`lead`](contacts.md#lead) | [contacts](contacts.md) | 51 | 21 |
+| [`lead`](contacts.md#lead) | [contacts](contacts.md) | 52 | 21 |
 | [`project`](projects.md#project) | [projects](projects.md) | 24 | 14 |
 | [`language`](compose.md#language) | [compose](compose.md) | 3 | 10 |
 | [`legal_entity`](contacts.md#legal_entity) | [contacts](contacts.md) | 30 | 10 |
@@ -142,7 +142,7 @@ erDiagram
 
 | Table | Area | Columns | Referenced by |
 |---|---|--:|--:|
-| [`activity`](activities.md#activity) | activities | 98 | 55 |
+| [`activity`](activities.md#activity) | activities | 99 | 55 |
 | [`activity_audience_member`](activities.md#activity_audience_member) | activities | 5 | 0 |
 | [`activity_calendar_method_backfill`](activities.md#activity_calendar_method_backfill) | activities | 5 | 0 |
 | [`activity_commitment_admission`](activities.md#activity_commitment_admission) | activities | 13 | 0 |
@@ -360,7 +360,7 @@ erDiagram
 | [`knowledge_document`](knowledge.md#knowledge_document) | knowledge | 17 | 1 |
 | [`language`](compose.md#language) | compose | 3 | 10 |
 | [`lawful_basis_confirmation`](consent.md#lawful_basis_confirmation) | consent | 9 | 0 |
-| [`lead`](contacts.md#lead) | contacts | 51 | 21 |
+| [`lead`](contacts.md#lead) | contacts | 52 | 21 |
 | [`lead_disqualify_reason`](contacts.md#lead_disqualify_reason) | contacts | 11 | 1 |
 | [`lead_manual_signal`](contacts.md#lead_manual_signal) | contacts | 12 | 0 |
 | [`lead_origin`](contacts.md#lead_origin) | contacts | 13 | 2 |

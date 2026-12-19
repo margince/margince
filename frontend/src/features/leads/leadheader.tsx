@@ -10,7 +10,10 @@ import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
 import { CompanyPeekLink } from "../../components/companypeek";
 import { EntityRef } from "../../components/entityref";
-import { LeadStatusBadge } from "../../components/leadstatusbadge";
+import {
+  LeadStatusBadge,
+  LeadTestBadge,
+} from "../../components/leadstatusbadge";
 import { OwnerPick } from "../../components/ownerpick";
 import type { SectionFlow } from "../../components/sectionedit";
 import { fetchGrants } from "../../components/share.parts";
@@ -99,10 +102,16 @@ export function LeadPulse({
       {/* A kind, not a reading: a tag with no state colour, unlike the
           pills beside it that open. */}
       <Badge job="category">{t("lead.marker")}</Badge>
-      {stage ?? (
+      {stage ? (
+        <>
+          {stage}
+          {lead.colleague_test_at && <LeadTestBadge />}
+        </>
+      ) : (
         <LeadStatusBadge
           status={lead.status}
           archived={Boolean(lead.archived_at)}
+          colleagueTest={Boolean(lead.colleague_test_at)}
         />
       )}
       <LeadSharePill lead={lead} />

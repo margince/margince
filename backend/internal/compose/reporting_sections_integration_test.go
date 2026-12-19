@@ -11,12 +11,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/compose/weekly"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/commissions"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/reporting"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -198,6 +200,37 @@ func TestReportingLeadSectionCountsThroughTheLeadWriters(t *testing.T) {
 		if row.OwnerId == nil || ids.UUID(*row.OwnerId) != e.Rep3 {
 			t.Fatalf("Rep3's evidence names a lead they may not see: %+v", row)
 		}
+	}
+}
+
+// A colleague's test of the website form never came in, so the leads-created
+// metric and the weekly scorecard's arrived count read the real lead alone.
+func TestAMarkedColleagueTestLeadIsLeftOutOfLeadsCreatedAndTheWeeklyScorecard(t *testing.T) {
+	t.Parallel()
+	e := setupForecast(t)
+	writer := sectionsWriter(e)
+	store := contacts.NewStore(InstallationDB(e.Pool))
+	start := clocktest.Now(t).Add(-time.Hour)
+	seedSectionLead(writer, t, store, "Real lead", e.Rep1, nil)
+	test := seedSectionLead(writer, t, store, "Colleague test", e.Rep1, nil)
+	if _, err := e.owner.Exec(context.Background(), `UPDATE lead SET colleague_test_at = now() WHERE id = $1`, test); err != nil {
+		t.Fatal(err)
+	}
+
+	reader := sectionsReader(e, e.Rep1, []ids.UUID{e.Team1}, principal.RowScopeAll)
+	service := newReportingService(e.Pool, func() time.Time { return clocktest.Now(t).Add(48 * time.Hour) })
+	result := sectionsEvaluation(reader, t, service, start, crmcontracts.ReportingScope{Kind: "workspace"}, "leads_created")
+	if got := sectionsValue(t, result, "leads_created"); got != 1 {
+		t.Errorf("leads created = %v, want the one real lead", got)
+	}
+
+	review, _, err := weekly.NewEngine(e.Pool, nil).AssembleFor(reader, clocktest.Now(t).AddDate(0, 0, 7))
+	if err != nil {
+		t.Fatal(err)
+	}
+	block := review.Scorecard.Lead
+	if block == nil || block.Arrived == nil || *block.Arrived != 1 {
+		t.Errorf("weekly scorecard lead block = %+v, want 1 arrived", block)
 	}
 }
 

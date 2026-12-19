@@ -78,6 +78,7 @@ const (
 	filterSalutation          = "salutation"
 	filterPartnerAccepted     = "partner_accepted"
 	filterRelatedTo           = "related_to"
+	filterColleagueTest       = "colleague_test"
 )
 
 var contactListFilters = storekit.FilterSet[ListContactsInput]{
@@ -170,10 +171,11 @@ var leadListFilters = storekit.FilterSet[ListLeadsInput]{
 		state := crmcontracts.ListLeadsParamsSlaState(*v)
 		in.SLAState = &state
 	}),
-	filterMinScore: storekit.FilterNumber(func(in *ListLeadsInput, v *int) { in.MinScore = v }),
-	filterOwnerID:  storekit.FilterID(func(in *ListLeadsInput, id *ids.UserID) { in.OwnerID = id }),
-	filterStatus:   storekit.FilterWord(func(in *ListLeadsInput, v *string) { in.Status = v }),
-	filterTag:      storekit.FilterIDList[ids.TagKind](func(in *ListLeadsInput, v []ids.UUID) { in.TagIDs = v }),
+	filterMinScore:      storekit.FilterNumber(func(in *ListLeadsInput, v *int) { in.MinScore = v }),
+	filterColleagueTest: storekit.FilterFlag(func(in *ListLeadsInput, v *bool) { in.ColleagueTest = v }),
+	filterOwnerID:       storekit.FilterID(func(in *ListLeadsInput, id *ids.UserID) { in.OwnerID = id }),
+	filterStatus:        storekit.FilterWord(func(in *ListLeadsInput, v *string) { in.Status = v }),
+	filterTag:           storekit.FilterIDList[ids.TagKind](func(in *ListLeadsInput, v []ids.UUID) { in.TagIDs = v }),
 	filterTagMode: storekit.FilterWord(func(in *ListLeadsInput, v *string) {
 		in.TagMode = tagModeOrDefault(v)
 	}),

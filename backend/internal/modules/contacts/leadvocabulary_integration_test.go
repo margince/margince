@@ -51,8 +51,8 @@ func TestLeadOriginSeedMatchesTheScorerFixture(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list reasons: %v", err)
 	}
-	if len(reasons) != 8 {
-		t.Errorf("seeded reasons = %d, want the eight stock reasons", len(reasons))
+	if len(reasons) != 9 {
+		t.Errorf("seeded reasons = %d, want the eight stock reasons and the built-in colleague test", len(reasons))
 	}
 }
 

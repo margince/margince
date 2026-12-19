@@ -52051,6 +52051,11 @@ export interface components {
             promoted_at?: string | null;
             /**
              * Format: date-time
+             * @description Set when a colleague tested the website form with their own address. Such a lead stays out of every list of work and closes by itself a week later.
+             */
+            readonly colleague_test_at?: string | null;
+            /**
+             * Format: date-time
              * @description When routing assigned an owner. Starts the §18 first-response clock; null means the clock starts at created_at.
              */
             readonly routed_at?: string | null;
@@ -87482,6 +87487,11 @@ export interface operations {
                 sla_state?: "within_target" | "at_risk" | "breached";
                 /** @description Triage by score. */
                 min_score?: number;
+                /**
+                 * @description `false` leaves out the leads a colleague's website form test made, which are nobody's
+                 *     work. `true` returns only those. Omitted returns both.
+                 */
+                colleague_test?: boolean;
                 /**
                  * @description Leads in one industry, matched exactly on the code; a value outside the list is `422`.
                  *     A lead is in the industry of the company it is linked to, and in its own `industry` when
