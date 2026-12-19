@@ -145,7 +145,7 @@ func (r *mailRoute) assess(ctx context.Context, s activities.MailSnapshot, now t
 	if s.Version > 0 && (s.Decision.Fresh || s.Decision.Origin != mailMachine) {
 		return mailResult{Assessment: s.Decision, Stop: "reuse", Reused: true}
 	}
-	if local := s.LocalAssessment(); local.Work != mailUnresolved {
+	if local := s.LocalAssessment(now); local.Work != mailUnresolved {
 		return mailResult{Assessment: local, Stop: mailLocal}
 	}
 	if e.Digest == "" || (e.BodyState != "complete" && !e.Excerpt) || (e.DocumentState != mailNoFiles && e.DocumentState != "unread") || e.Authored == "" || e.Forwarded {

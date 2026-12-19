@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/mailmap"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -98,4 +99,61 @@ func TestMailHistoryUsesOriginalDeliveryOrder(t *testing.T) {
 	read(1)
 	exec(`UPDATE activity SET subject='Changed' WHERE id=@id`, pgx.StrictNamedArgs{"id": current})
 	read(0)
+}
+
+func TestMailServiceAssignmentSurvivesCaptureAndRespectsCorrection(t *testing.T) {
+	e := integration.Setup(t)
+	at := time.Date(2025, 6, 2, 9, 0, 0, 0, time.UTC)
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
+	ctx := principal.WithActor(reader, principal.Principal{Type: principal.PrincipalConnector, ID: "connector:gmail", UserID: e.Rep1, OnBehalfOf: e.Rep1, Permissions: integration.AdminPerms})
+	const address = "rep@ourco.test"
+	if err := database.WithTx(e.Admin(), e.Pool, func(tx pgx.Tx) error {
+		_, err := tx.Exec(e.Admin(), `INSERT INTO capture_connection (user_id,provider,status,mail_posture,credential_ref,account_label,account_bound_at)
+ VALUES (@seat,'gmail','connected','shared','vault:test',@address,@bound)`, pgx.StrictNamedArgs{"seat": e.Rep1, "address": address, "bound": at.Add(-time.Hour)})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	raw := []byte("Message-ID: <sign@example.test>\r\nFrom: noreply@docusign.net\r\nTo: " + address + "\r\nDate: " + at.Format(time.RFC1123Z) + "\r\nSubject: Complete with Docusign: Order\r\n\r\nHello Reader,\r\nCustomer has sent you a new Docusign document to view and sign. Please review.\r\nReview Document\r\nhttps://na1.docusign.net/Signing/EmailStart.aspx?example")
+	msg, err := mailmap.Parse(raw, address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := msg.ToRecord("gmail", raw)
+	rec.ProviderReceivedAt = at
+	rec.SenderAuthentication = connector.SenderAuthentication{Server: connector.GmailAuthServer, DMARCPassDomain: "docusign.net"}
+	ref, err := capture.NewSink(e.DB()).Upsert(ctx, rec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := func() activities.MailSnapshot {
+		t.Helper()
+		snap, err := e.Activities.MailSnapshot(reader, ref.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return snap
+	}
+	route := mailRoute{}
+	snap := read()
+	result := route.assess(reader, snap, at)
+	if result.Stop != mailLocal || result.Assessment.Work != "work" || result.Assessment.Suggestions.Requests != 1 {
+		t.Fatalf("assignment: stop %s role %s origin %s suggestions %+v", result.Stop, snap.Evidence.Role.Role, snap.Evidence.Origin, result.Assessment.Suggestions)
+	}
+	key := activities.MailDecisionKey{Digest: snap.Evidence.Digest, Version: snap.Version}
+	if err := e.Activities.SaveMailPrediction(reader, ref.ID, key, result.Assessment); err != nil {
+		t.Fatal(err)
+	}
+	saved := read()
+	if saved.Decision.Suggestions.Requests != 1 || saved.ExistingWork {
+		t.Fatal("lost the request or created a task")
+	}
+	key.Version = saved.Version
+	if err := e.Activities.CorrectMailWork(reader, ref.ID, key, new("automation")); err != nil {
+		t.Fatal(err)
+	}
+	corrected := route.assess(reader, read(), at)
+	if corrected.Assessment.Work != "automation" || corrected.Assessment.Suggestions.Requests != 0 {
+		t.Fatal("ignored reader correction")
+	}
 }

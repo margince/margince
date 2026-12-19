@@ -64,11 +64,11 @@ func TestMailLocalSelection(t *testing.T) {
 		{"I will send the draft.", "direct"},
 	} {
 		s := MailSnapshot{Evidence: MailEvidence{Role: storekit.MailRoleProof{Role: tc.role}, Authored: tc.body, BodyState: mailComplete, DocumentState: mailNoFiles, Origin: OriginHuman}, Owed: OwedVerdictAsksUs}
-		if got := s.LocalAssessment(); got.Work != mailUnresolved || got.Suggestions != (MailSuggestions{}) {
+		if got := s.LocalAssessment(time.Time{}); got.Work != mailUnresolved || got.Suggestions != (MailSuggestions{}) {
 			t.Errorf("inferred from text or a machine verdict: %s: %+v", tc.body, got)
 		}
 		s.ReviewedOwed = true
-		if got := s.LocalAssessment(); got.Work != mailWork || got.Suggestions != (MailSuggestions{}) || s.ProposalsAllowed() {
+		if got := s.LocalAssessment(time.Time{}); got.Work != mailWork || got.Suggestions != (MailSuggestions{}) || s.ProposalsAllowed() {
 			t.Errorf("lost reader verdict: %s: %+v", tc.body, got)
 		}
 	}

@@ -23,7 +23,7 @@ import (
 func mailAssessmentSQL(write bool) string {
 	query := `SELECT i.id,a.version,a.occurred_at,coalesce(a.subject,''),left(coalesce(a.body,''),20001),
  a.body_completeness,coalesce(a.calendar_event->>'notice_digest',''),coalesce(mailbox.id,''),i.provider_received_at,
- a.sender_is_machine,` + correspondence.AuthenticatedInboundSQL("a") + `,a.bulk_mail_attested,` + correspondence.OurOutboundSQL("a") + `,
+ coalesce(a.original_mail_context,false),coalesce(a.counterparty_email,''),a.sender_is_machine,` + correspondence.AuthenticatedInboundSQL("a") + `,a.bulk_mail_attested,` + correspondence.OurOutboundSQL("a") + `,
  jsonb_build_array(a.source_revision,a.source_revision_seq,a.raw_capture_id,a.capture_label,
  a.owed_verdict,a.owed_verdict_ruleset,a.owed_ask,a.reply_verdict)::text,
  coalesce(a.owed_verdict,''),` + humanReviewedOwedSQL("a") + `,
@@ -86,7 +86,7 @@ func mailSnapshotTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, write b
 	var sender mailSenderFacts
 	var reason, status *string
 	err := tx.QueryRow(ctx, mailAssessmentSQL(write), args).Scan(&snapshot.ImportID, &snapshot.SourceVersion, &s.At, &s.Subject, &s.Body, &s.BodyState, &s.NoticeDigest, &s.Mailbox, &received,
-		&sender.machine, &sender.authenticated, &envelope.List, &envelope.VerifiedSender, &s.SourceRevision, &snapshot.Owed, &snapshot.ReviewedOwed, &s.OwnerRevision, &s.DocumentRevision, &s.ParticipantRevision,
+		&sender.intact, &sender.address, &sender.machine, &sender.authenticated, &envelope.List, &envelope.VerifiedSender, &s.SourceRevision, &snapshot.Owed, &snapshot.ReviewedOwed, &s.OwnerRevision, &s.DocumentRevision, &s.ParticipantRevision,
 		&envelope.From, &envelope.To, &envelope.Copies, &snapshot.Audience, &reason, &status, &snapshot.HumanReply, &snapshot.HumanLink, &snapshot.ExistingWork, &snapshot.Settled, &snapshot.SetAside)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return snapshot, apperrors.ErrNotFound
@@ -119,6 +119,7 @@ func mailSnapshotTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, write b
 	if err != nil {
 		return snapshot, err
 	}
+	s.serviceRequest = sender.assignedRequest(s, envelope)
 	snapshot.Evidence, err = ProjectMail(s)
 	if err != nil {
 		return snapshot, err
@@ -211,7 +212,10 @@ func earlierMailTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, source *
 	return rows.Err()
 }
 
-type mailSenderFacts struct{ machine, authenticated bool }
+type mailSenderFacts struct {
+	machine, authenticated, intact bool
+	address                        string
+}
 
 func (sender mailSenderFacts) origin(role string) string {
 	if sender.machine {

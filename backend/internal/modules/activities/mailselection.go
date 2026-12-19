@@ -6,6 +6,7 @@ package activities
 import (
 	"regexp"
 	"strings"
+	"time"
 )
 
 // ProposalsAllowed protects existing decisions even when an assessment is still fresh.
@@ -14,11 +15,18 @@ func (s MailSnapshot) ProposalsAllowed() bool {
 }
 
 // LocalAssessment keeps the reader's own verdict independent of machine labels.
-func (s MailSnapshot) LocalAssessment() MailAssessment {
+func (s MailSnapshot) LocalAssessment(asOf time.Time) MailAssessment {
 	if s.ReviewedOwed && s.Owed == OwedVerdictAsksUs {
 		return MailAssessment{Work: mailWork, Origin: mailMachine, Reason: mailDecision, Fresh: true}
 	}
 	e := s.Evidence
+	if e.serviceRequest {
+		result := MailAssessment{Work: mailWork, Origin: mailMachine, Reason: mailDecision, Fresh: true}
+		if s.Admission.ContextAssessed && s.Admission.OccurredAt.Equal(e.At) && s.canShowMailSuggestions(asOf) {
+			result.Suggestions.Requests = 1
+		}
+		return result
+	}
 	if e.BodyState != mailComplete || e.DocumentState != mailNoFiles || e.Forwarded {
 		return e.localAssessment()
 	}

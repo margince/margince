@@ -30,7 +30,18 @@ separately. Who can see the evidence? Does this reader need the message? Who owe
    Existing rows gain no new proof.
    Subsequent mail can withdraw a suggestion and cannot explain an earlier choice.
 3. An exact file notice from a machine becomes automation. Add “Can you check the amounts?”
-   and the reader sees work. Quoted history cannot create a promise. A direct request needs an
+   and the reader sees work. A service can also deliver a real assignment. The
+   [service check](../../backend/internal/modules/activities/mailservicerequest.go)
+   requires an authenticated sender, a verified direct recipient and an intact original.
+   It matches an explicit assignment or signature request in the service's own wording.
+   A share, a mention or a signing receipt supplies no such request. The rule reads the
+   notice itself without following a link. It can suggest one private review even when a
+   file remains unread. The notice proves delivery. It cannot prove the sender's customer
+   is trustworthy or the request is still open at the service. Existing work, settlement,
+   later unread workspace mail in the thread or a reader correction takes precedence.
+   A matching subject in another thread cannot prove completion. A suggestion creates
+   no task and grants no access.
+   Quoted history cannot create a promise. A direct request from a person needs an
    exact authored clause and supporting evidence. The same text in a copy or a conditional offer
    cannot produce a reminder. A forward needs a separate note above the original header.
    An excerpt or unread file can support a positive work decision. Neither can dismiss the

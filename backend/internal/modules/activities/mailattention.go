@@ -78,7 +78,7 @@ func privateMailAttention(ctx context.Context, tx pgx.Tx, id ids.UUID, asOf time
 	}
 	d := s.Decision
 	if s.needsLocalAssessment() {
-		d = s.LocalAssessment()
+		d = s.LocalAssessment(asOf)
 	}
 	out := &crmcontracts.MailAttention{
 		Category: crmcontracts.MailAttentionCategory(d.Work), Reason: crmcontracts.MailAttentionReason(d.Reason),

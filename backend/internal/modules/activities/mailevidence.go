@@ -26,6 +26,7 @@ const MailProjectionVersion = "email-v3"
 
 // MailSource is transient. Only the revision digest and bounded decisions may persist.
 type MailSource struct {
+	serviceRequest                                                              bool
 	Tasks                                                                       []EarlierTask `json:",omitempty"`
 	NoticeDigest                                                                string        `json:",omitempty"`
 	Activity, Seat, Mailbox, SourceRevision, ParticipantRevision, OwnerRevision string
@@ -69,6 +70,7 @@ type MailTaskFact struct {
 
 // MailEvidence separates authored text from context that cannot create an obligation.
 type MailEvidence struct {
+	serviceRequest                                 bool
 	Tasks                                          []MailTaskFact
 	Prior                                          []MailTurn
 	ContextCut                                     bool
@@ -86,15 +88,17 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 		return MailEvidence{}, err
 	}
 	encoded, err := json.Marshal(struct {
-		Version string
-		Source  MailSource
-	}{MailProjectionVersion, s})
+		Version        string
+		Source         MailSource
+		ServiceRequest bool `json:",omitempty"`
+	}{MailProjectionVersion, s, s.serviceRequest})
 	if err != nil {
 		return MailEvidence{}, err
 	}
 	digest := sha256.Sum256(encoded)
 	e := MailEvidence{
-		Digest: hex.EncodeToString(digest[:]), At: s.At, Role: s.Role, Origin: s.Origin,
+		serviceRequest: s.serviceRequest,
+		Digest:         hex.EncodeToString(digest[:]), At: s.At, Role: s.Role, Origin: s.Origin,
 		Subject: credentialmask.MaskText(textcut.Runes(s.Subject, 256)), BodyState: s.BodyState, DocumentState: s.DocumentState,
 		Forwarded: mailsubject.IsForward(s.Subject),
 	}

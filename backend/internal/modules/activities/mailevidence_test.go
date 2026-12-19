@@ -58,7 +58,7 @@ func TestMailEvidence(t *testing.T) {
 func TestMailAttentionAndTaskLifecycleAreIndependent(t *testing.T) {
 	for _, s := range []MailSnapshot{{SetAside: true}, {Settled: true}, {ExistingWork: true}, {HumanLink: true}, {HumanReply: true}, {ReviewedOwed: true}} {
 		s.Evidence = MailEvidence{BodyState: "complete", DocumentState: "none", Origin: "machine", Wrapper: "automation"}
-		if s.ProposalsAllowed() || s.LocalAssessment().Work != "automation" {
+		if s.ProposalsAllowed() || s.LocalAssessment(time.Time{}).Work != "automation" {
 			t.Fatal("lifecycle changes the category or permits duplicate work")
 		}
 	}
@@ -82,7 +82,7 @@ func TestMailSelectionKeepsTheReasonForAttentionSeparateFromSharing(t *testing.T
 		if row.prior != "" {
 			snapshot.Evidence.Prior = []MailTurn{{Text: row.prior}}
 		}
-		if got := snapshot.LocalAssessment(); got.Work != row.want || got.Suggestions.Requests != 0 {
+		if got := snapshot.LocalAssessment(time.Time{}); got.Work != row.want || got.Suggestions.Requests != 0 {
 			t.Errorf("%q: %+v", row.body, got)
 		}
 	}
@@ -189,7 +189,7 @@ func TestEarlierTurnsCannotSupplyCurrentWords(t *testing.T) {
 
 func TestAbsenceOfVisibleMailDoesNotProveNoise(t *testing.T) {
 	s := MailSnapshot{Evidence: MailEvidence{Origin: OriginHuman, BodyState: mailComplete, DocumentState: mailNoFiles, Authored: "Thanks!"}}
-	if s.LocalAssessment().Work != "unresolved" {
+	if s.LocalAssessment(time.Time{}).Work != "unresolved" {
 		t.Fatal("unseen conversation treated as an empty one")
 	}
 }
