@@ -477,11 +477,47 @@ func TestAnEmptyPriceCapIsUnsetAndATokenBudgetTakesNoFloor(t *testing.T) {
 func TestATaskWithoutAThinkingOverrideKeepsTheRequestsLevel(t *testing.T) {
 	r := twoRungRouter(t, stubClient{}, stubClient{}, &fakeCallStore{})
 	asked := model.Request{ThinkingLevel: "high"}
-	if got := r.withTaskThinking(&logicalCall{}, TaskColdStart, asked).ThinkingLevel; got != "high" {
+	if got := r.withTaskThinking(&logicalCall{}, TaskColdStart, asked, r.binding(), TaskLadder(TaskColdStart)).ThinkingLevel; got != "high" {
 		t.Errorf("no override: level %q, want the request's high", got)
 	}
 	r.SetTaskOverrides(TaskOverrides{TaskColdStart: {Thinking: "low"}})
-	if got := r.withTaskThinking(&logicalCall{}, TaskColdStart, asked).ThinkingLevel; got != "low" {
+	if got := r.withTaskThinking(&logicalCall{}, TaskColdStart, asked, r.binding(), TaskLadder(TaskColdStart)).ThinkingLevel; got != "low" {
 		t.Errorf("override low: level %q, want low", got)
+	}
+}
+
+func TestTaskThinkingMatchesPreviewAndTheModelThatReadsTheThread(t *testing.T) {
+	for _, tc := range []struct{ provider, modelID, level, want string }{
+		{providerGemini, geminiHydrogen, effortMinimal, effortLow},
+		{providerGeminiVertex, "models/gemini-3.8-flash", effortMinimal, effortLow},
+		{providerGemini, "gemini-3.1-pro-preview", effortMinimal, effortLow},
+		{providerGemini, "gemini-3.1-flash-lite", effortMinimal, effortMinimal},
+		{providerGemini, geminiHydrogen, effortMedium, effortMedium},
+	} {
+		t.Run(tc.modelID+"/"+tc.level, func(t *testing.T) {
+			var body []byte
+			client := geminiTierForTest(t, TierLocalSmall, func(w http.ResponseWriter, r *http.Request) {
+				body = readBody(t, r.Body)
+				if _, err := w.Write([]byte(`{"candidates":[{"content":{"parts":[{"text":"{}"}]},"finishReason":"STOP"}]}`)); err != nil {
+					t.Error(err)
+				}
+			})
+			r := assembleRouter(
+				map[Tier]model.Client{TierPremium: client}, nil, ProfileCloudFrontier, stubMeter{}, unlimitedBudget{}, &fakeCallStore{},
+				map[Tier]routeMeta{TierPremium: {provider: tc.provider, model: tc.modelID}}, false, nil,
+			)
+			overrides := TaskOverrides{TaskSignalExtract: {Thinking: tc.level}}
+			r.SetTaskOverrides(overrides)
+			preview := overrides.Effective(TaskSignalExtract, []boundModel{{provider: tc.provider, model: tc.modelID}})
+			req := structuredAsk(nil)
+			req.Model = tc.modelID
+			req.Subjects = model.AboutNoContact("test")
+			if _, _, err := r.Complete(wsContext(t), TaskSignalExtract, req); err != nil {
+				t.Fatal(err)
+			}
+			if preview.Thinking != tc.want || !bytes.Contains(body, []byte(`"thinkingLevel":"`+tc.want+`"`)) || overrides[TaskSignalExtract].Thinking != tc.level {
+				t.Errorf("want %s, preview %s, got %s", tc.want, preview.Thinking, body)
+			}
+		})
 	}
 }

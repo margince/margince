@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"path"
 	"slices"
 	"strings"
 	"time"
@@ -142,7 +143,7 @@ func (v TaskOverrides) Effective(task Task, rungs []boundModel) EffectiveTask {
 	if _, known := taskLadders[task]; !known {
 		return out
 	}
-	out.Thinking = o.Thinking
+	out.Thinking = taskThinking(o.Thinking, rungs)
 	if o.DecisionTimeoutMs != 0 {
 		out.DecisionTimeout = time.Duration(o.DecisionTimeoutMs) * time.Millisecond
 	}
@@ -155,6 +156,24 @@ func (v TaskOverrides) Effective(task Task, rungs []boundModel) EffectiveTask {
 		}
 	}
 	return out
+}
+
+// One override and one cache key cover the whole walk. Use the lowest
+// level every model on this route can take before looking up a result.
+func taskThinking(level string, rungs []boundModel) string {
+	if level != effortMinimal {
+		return level
+	}
+	for _, rung := range rungs {
+		if rung.provider != providerGemini && rung.provider != providerGeminiVertex {
+			continue
+		}
+		switch path.Base(rung.model) {
+		case geminiHydrogen, "gemini-3.8-flash", "gemini-3.1-pro-preview":
+			return effortLow
+		}
+	}
+	return level
 }
 
 // Stale lists the stored overrides for tasks the contract no longer declares.
