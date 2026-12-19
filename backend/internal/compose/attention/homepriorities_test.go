@@ -316,8 +316,11 @@ func TestADealPauseStopsTheReadersCheckOnAColleaguesDeal(t *testing.T) {
 	row.PauseEndsAt = new(signalsNow.Add(time.Hour))
 	row.Sentence.Text = "Paused"
 	priorities.Describe(&row, time.Time{})
-	if row.Sentence.Text != "Paused" || row.PrivateCheck != nil || row.CountsForToday || priorities.Review.First != nil || len(ReviewedRanks(&priorities.Review)) != 0 {
+	if row.Sentence.Text != "Paused" || row.PrivateCheck != nil || row.CountsForToday || len(ReviewedRanks(&priorities.Review)) != 0 {
 		t.Fatalf("paused check remained active: %+v, %+v", row, priorities.Review)
+	}
+	if first := priorities.Review.First; first == nil || *first != key || priorities.Review.Decisions[0].Action != crmcontracts.HomeDecisionActionUnknown {
+		t.Fatalf("the paused first lost its mark, so the next action cannot take its place: %+v", priorities.Review)
 	}
 }
 
@@ -344,7 +347,8 @@ func TestAReviewExplainsOnlyTheWorkAndMessageItRead(t *testing.T) {
 		p := PersonalPriorities(result, true)
 		p.Review.Coverage = crmcontracts.HomeReviewCoveragePending
 		p.ReconcileChecks(map[ids.UUID]activities.HomeSource{id: {FollowUpMove: move}})
-		if (p.Review.First != nil) != current || (p.Review.Decisions[0].Why != "") != current {
+		active := p.Review.Decisions[0].Action == crmcontracts.HomeDecisionActionAct
+		if p.Review.First == nil || active != current || (p.Review.Decisions[0].Why != "") != current {
 			t.Fatalf("current=%t, review=%+v", current, p.Review)
 		}
 	}

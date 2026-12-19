@@ -67878,7 +67878,7 @@ export interface components {
             as_of?: string;
             /** Format: date-time */
             next_review?: string;
-            /** @description The highlighted obligation, absent on a quiet day. */
+            /** @description The highlighted obligation, absent on a quiet day. It stays when that obligation is retired (its decision then reads unknown), so a client can promote the next action in its place. */
             first?: string;
             decisions: components["schemas"]["HomeDecision"][];
         };

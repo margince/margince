@@ -59280,7 +59280,7 @@ type HomeReview struct {
 	Coverage  HomeReviewCoverage `json:"coverage"`
 	Decisions []HomeDecision     `json:"decisions"`
 
-	// First The highlighted obligation, absent on a quiet day.
+	// First The highlighted obligation, absent on a quiet day. It stays when that obligation is retired (its decision then reads unknown), so a client can promote the next action in its place.
 	First      *string    `json:"first,omitempty"`
 	NextReview *time.Time `json:"next_review,omitempty"`
 	Revision   *string    `json:"revision,omitempty"`

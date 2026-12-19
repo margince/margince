@@ -30,7 +30,8 @@ func ReviewedRanks(review *crmcontracts.HomeReview) reviewRanks {
 			ranks[decision.Obligation] = len(review.Decisions) - i
 		}
 	}
-	if review.First != nil {
+	// A retired first keeps its mark but no rank, so it sorts like any other row.
+	if review.First != nil && ranks[*review.First] > 0 {
 		ranks[*review.First] = len(review.Decisions) + 1
 	}
 	return ranks
