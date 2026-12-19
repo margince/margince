@@ -811,7 +811,7 @@
         {
           "task": "signal_extract",
           "label": "Signal extraction",
-          "tier": "frontier",
+          "tier": "premium",
           "model": {
             "provider": "gemini",
             "model": "gemini-3.8-flash",
@@ -2157,7 +2157,7 @@
         {
           "task": "signal_extract",
           "label": "Signal extraction",
-          "tier": "frontier",
+          "tier": "premium",
           "model": {
             "provider": "gemini_vertex",
             "model": "gemini-3.8-flash",
@@ -3355,7 +3355,7 @@
         {
           "task": "signal_extract",
           "label": "Signal extraction",
-          "tier": "frontier",
+          "tier": "premium",
           "model": {
             "provider": "anthropic",
             "model": "claude-sonnet-5-5",
@@ -4470,7 +4470,7 @@
         {
           "task": "signal_extract",
           "label": "Signal extraction",
-          "tier": "frontier",
+          "tier": "premium",
           "model": {
             "provider": "openai_compatible",
             "model": "openai/gpt-5.4-mini",
@@ -5585,7 +5585,7 @@
         {
           "task": "signal_extract",
           "label": "Signal extraction",
-          "tier": "frontier",
+          "tier": "premium",
           "model": {
             "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
@@ -6700,7 +6700,7 @@
         {
           "task": "signal_extract",
           "label": "Signal extraction",
-          "tier": "frontier",
+          "tier": "premium",
           "model": {
             "provider": "openai_compatible",
             "model": "deepseek/deepseek-v4.1-flash",
@@ -7815,21 +7815,23 @@
         {
           "task": "signal_extract",
           "label": "Signal extraction",
-          "tier": "frontier",
+          "tier": "premium",
           "model": {
             "provider": "openai_compatible",
-            "model": "mistralai/mistral-small-2603",
+            "model": "mistralai/mistral-large-4-0",
             "env": "eu_hosted"
           },
-          "band": "not_supported",
-          "state": "stale",
+          "band": "",
+          "state": "",
           "abandoned": 0,
-          "runs": 213,
-          "passed": 119,
-          "cases_failing_often": 23,
-          "cases_below_quality_bar": 22,
-          "scope": "full_invocation",
-          "judge": "claude-sonnet-5-5"
+          "runs": 0,
+          "passed": 0,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "unmeasured_sites": [
+            "signal_extract/thread_events"
+          ],
+          "scope": "full_invocation"
         },
         {
           "task": "site_extract",
@@ -8112,10 +8114,10 @@
       "bands": {
         "certified": 8,
         "supported_degraded": 9,
-        "not_supported": 21,
+        "not_supported": 20,
         "too_few_runs": 0
       },
-      "untested": 1,
+      "untested": 2,
       "unbound": 0,
       "unrecognised": 0
     },
@@ -9006,7 +9008,7 @@
         {
           "task": "signal_extract",
           "label": "Signal extraction",
-          "tier": "frontier",
+          "tier": "premium",
           "model": {
             "provider": "ollama",
             "model": "gemma4:12b",
@@ -14462,12 +14464,12 @@
       "name": "Mistral",
       "answer": "not_yet",
       "sites_shipped": 65,
-      "sites_measured": 64,
+      "sites_measured": 63,
       "ready": 24,
       "usable_with_care": 11,
-      "not_reliable_yet": 14,
+      "not_reliable_yet": 13,
       "too_few_runs": 15,
-      "recheck_pending": 38,
+      "recheck_pending": 37,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -14503,22 +14505,22 @@
             "model": "mistralai/mistral-small-2603",
             "env": "eu_hosted"
           },
-          "sites": 58,
+          "sites": 57,
           "sites_current": 22,
           "sites_partial": 0,
-          "sites_stale": 36,
-          "runs": 2124,
-          "passed": 1563,
-          "reliability": 0.7358757062146892,
+          "sites_stale": 35,
+          "runs": 1911,
+          "passed": 1444,
+          "reliability": 0.7556253270538985,
           "reliability_interval": {
-            "lower": 0.723437,
-            "upper": 0.74795
+            "lower": 0.742811,
+            "upper": 0.768
           },
           "slowest_p95_ms": 133398,
           "bands": {
             "certified": 5,
             "supported_degraded": 10,
-            "not_supported": 38,
+            "not_supported": 37,
             "too_few_runs": 5
           }
         }
@@ -15145,21 +15147,6 @@
           "runs": 36,
           "passed": 34,
           "records": 2,
-          "judge": "claude-sonnet-5-5"
-        },
-        {
-          "key": "signal_extract/thread_events",
-          "task": "signal_extract",
-          "best": {
-            "provider": "openai_compatible",
-            "model": "mistralai/mistral-small-2603",
-            "env": "eu_hosted"
-          },
-          "band": "not_supported",
-          "state": "stale",
-          "runs": 213,
-          "passed": 119,
-          "records": 1,
           "judge": "claude-sonnet-5-5"
         },
         {

@@ -115,7 +115,7 @@ func (r *Router) decideFirst(ctx context.Context, lc *logicalCall, b *binding, t
 		return decisionTry{}, budgetErr
 	case budgetErr != nil:
 		return decisionTry{}, nil //nolint:nilerr // the ladder walk reads the budget again and traces this failure
-	case r.cachedAnswerServes(b, task, wsID, r.withTaskThinking(lc, task, req), ladder):
+	case r.cachedAnswerServes(b, task, wsID, r.withTaskThinking(lc, task, req, b, ladder), ladder):
 		// An entry that expires between this peek and the walk's own read
 		// costs one LLM call, never a wrong answer: the walk serves fresh.
 		return decisionTry{}, nil
@@ -159,8 +159,12 @@ func (r *Router) DecideProbe(ctx context.Context, task Task, site string, dreq d
 // withTaskThinking is req carrying the call's thinking override, the field the
 // result cache keys on beside the request's own; serveAttempt sets the same.
 // An unset override leaves a level the request already names.
-func (r *Router) withTaskThinking(lc *logicalCall, task Task, req model.Request) model.Request {
-	req.ThinkingLevel = cmp.Or(r.callSettings(lc, task).Thinking, req.ThinkingLevel)
+func (r *Router) withTaskThinking(lc *logicalCall, task Task, req model.Request, b *binding, ladder []Tier) model.Request {
+	level := r.callSettings(lc, task).Thinking
+	if level == effortMinimal {
+		level = taskThinking(level, b.walkModels(servableLadder(b, ladder)))
+	}
+	req.ThinkingLevel = cmp.Or(level, req.ThinkingLevel)
 	return req
 }
 

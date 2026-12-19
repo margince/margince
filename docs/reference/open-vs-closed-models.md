@@ -14,7 +14,7 @@ This page sets the open-weight model setups beside the closed ones, with Gemini 
 | OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 1 | 21 | $0.0470 (38 of 39 features priced) | 0.7× |
 | Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 21 | 9 | 8 | 1 | 14 | $0.0295 (38 of 39 features priced) | 0.4× |
 | DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 29 | 6 | 3 | 1 | 9 | $0.0467 (38 of 39 features priced) | 0.7× |
-| Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 21 | 1 | 21 | $0.0875 (38 of 39 features priced) | 1.3× |
+| Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 20 | 2 | 20 | $0.0868 (37 of 39 features priced) | 1.4× |
 
 Read the counts as a rough order. Each grade rests on one run, and an older record may be graded by another judge, so a gap of one or two features says little.
 
@@ -180,7 +180,7 @@ The standard is Google Gemini.
 | Proposing a report setup or sales goals | Usable with care (`gemini-3.1-flash-lite`) | Not reliable yet (`mistralai/mistral-small-2603`) | $0.0005 | $0.0002 |
 | Checking whether the reply answered the request | Ready (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0006 | $0.0003 |
 | Rewriting | Ready · re-check pending (`gemini-3.8-flash`) | Usable with care · re-check pending (`mistralai/mistral-large-4-0`) | $0.0011 | $0.0118 |
-| Signal extraction | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0042 | $0.0007 |
+| Signal extraction | Ready (`gemini-3.8-flash`) | Not measured (`mistralai/mistral-large-4-0`) | $0.0042 | — |
 | Website research | Ready (`gemini-3.8-flash`) | Usable with care (`mistralai/mistral-large-4-0`) | $0.0013 | $0.0057 |
 | Website fact extraction | Ready (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`mistralai/mistral-small-2603`) | $0.0005 | $0.0003 |
 | Website triage | Ready (`gemini-3.1-flash-lite`) | Ready (`mistralai/mistral-small-2603`) | $0.0002 | $0.0001 |
@@ -216,11 +216,14 @@ Gemini is Ready and this setup is not, on these features that wait for a re-chec
 - Assessing a sales report
 - Checking whether the reply answered the request
 - Rewriting
-- Signal extraction
 - Website fact extraction
 - Stage evidence extraction
 - Record summary
 - Voice DNA build
+
+Gemini is Ready on these features, and this setup has no measurement of them:
+
+- Signal extraction
 
 ## How to read the comparison
 

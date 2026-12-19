@@ -46,10 +46,14 @@ var retiredTasks = []Task{"extension_task"}
 // retired name while rows written under it are still served.
 func RetiredTasks() []Task { return slices.Clone(retiredTasks) }
 
-// withoutRetiredTaskLadders drops the order of a retired task.
+// Retired tasks and the former single-rung extraction default must not
+// invalidate an otherwise usable binding on upgrade.
 func (cfg RoutingConfig) withoutRetiredTaskLadders() RoutingConfig {
 	kept := maps.Clone(cfg.TaskLadders)
-	maps.DeleteFunc(kept, func(task Task, _ []Tier) bool { return slices.Contains(retiredTasks, task) })
+	maps.DeleteFunc(kept, func(task Task, order []Tier) bool {
+		return slices.Contains(retiredTasks, task) ||
+			(task == TaskSignalExtract && slices.Equal(order, []Tier{TierFrontier}))
+	})
 	if len(kept) < len(cfg.TaskLadders) {
 		cfg.TaskLadders = kept
 	}

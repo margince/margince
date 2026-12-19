@@ -42,7 +42,7 @@ from a ready-made setup instead, go to [Can I use this model setup?](#can-i-use-
 | GPT | `gpt-5.4-mini`, `gpt-6-luna` | 🟡 Mostly | Ready in 34 of the 64 places we tested; 8 more work if someone looks over the result; 6 not reliable yet; 16 more right every time, on too few tries to grade alone. Re-check pending for 38 of these, measured on an older version of the product. | 1741 of 1803 | `claude-sonnet-5-5` |
 | Gemini | `gemini-3.1-flash-lite`, `gemini-3.8-flash` | 🟡 Mostly | Ready in 43 of the 64 places we tested; 4 more work if someone looks over the result; 17 more right every time, on too few tries to grade alone. Re-check pending for 15 of these, measured on an older version of the product. | 1746 of 1752 | `claude-sonnet-5-5` |
 | Gemma | `gemma-4-26b-a4b-it`, `gemma-4-31b-it` | 🔴 Not yet | Ready in 28 of the 64 places we tested; 14 more work if someone looks over the result; 11 not reliable yet; 11 more right every time, on too few tries to grade alone. Re-check pending for 19 of these, measured on an older version of the product. | 2088 of 2322 | `claude-sonnet-5-5` |
-| Mistral | `mistral-large-4-0`, `mistral-small-2603` | 🔴 Not yet | Ready in 24 of the 64 places we tested; 11 more work if someone looks over the result; 14 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 38 of these, measured on an older version of the product. | 1664 of 2058 | `claude-sonnet-5-5` |
+| Mistral | `mistral-large-4-0`, `mistral-small-2603` | 🔴 Not yet | Ready in 24 of the 63 places we tested; 11 more work if someone looks over the result; 13 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 37 of these, measured on an older version of the product. | 1545 of 1845 | `claude-sonnet-5-5` |
 
 **The families above were scored by different judges.** A judge is the second model that scores how good an
 answer is, and two judges do not score on one scale. Until one judge has scored them all, compare families on
@@ -56,7 +56,7 @@ A model setup picks which AI model runs each feature, so the same feature can be
 ready under one setup and not under another. Each one is a ready-made
 [preset file](../../config/presets/README.md) an operator copies into the configuration.
 
-103 of the 266 grades below were measured on an older version of the product and
+102 of the 265 grades below were measured on an older version of the product and
 are waiting to be re-checked; each is marked below.
 
 | Model setup | Where your data goes | ✅ Ready | ⚠️ Usable with care | ❌ Not reliable yet | ❔ Not measured | Bottom line |
@@ -67,7 +67,7 @@ are waiting to be re-checked; each is marked below.
 | [OpenAI models, through OpenRouter](#openai-models-through-openrouter) | global cloud | 24 | 9 | 5 | 1 | 24 of 39 features ready (21 re-checks pending) |
 | [Gemma 4 you could run yourself, through OpenRouter](#gemma-4-you-could-run-yourself-through-openrouter) | global cloud | 21 | 9 | 8 | 1 | 21 of 39 features ready (13 re-checks pending) |
 | [DeepSeek V4.1 Flash, through OpenRouter](#deepseek-v41-flash-through-openrouter) | global cloud | 29 | 6 | 3 | 1 | 29 of 39 features ready (9 re-checks pending) |
-| [Mistral models in the EU, through OpenRouter](#mistral-models-in-the-eu-through-openrouter) | EU-hosted cloud | 8 | 9 | 21 | 1 | 8 of 39 features ready (21 re-checks pending) |
+| [Mistral models in the EU, through OpenRouter](#mistral-models-in-the-eu-through-openrouter) | EU-hosted cloud | 8 | 9 | 20 | 2 | 8 of 39 features ready (20 re-checks pending) |
 | [Gemma 4 on your own server, through Ollama](#gemma-4-on-your-own-server-through-ollama) | your own servers | 0 | 0 | 0 | 39 | 0 of 39 features ready |
 
 **These grades were scored by 2 different judges** (`claude-sonnet-5-5`, `gemini-3.8-flash`). A judge is the second model that
@@ -132,7 +132,7 @@ Your data goes to: global cloud. 32 of 39 features ready (9 re-checks pending). 
 | Reply drafting <sub>`draft_reply`</sub> | ⚠️ Usable with care<br><sub>gemini-3.8-flash · premium</sub> | Right every time (114 of 114, at least 98%); answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` · re-check pending |
 | Rewriting <sub>`rewrite`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium</sub> | Right in 17 of 18 tries (at least 83%); scored by `claude-sonnet-5-5` · re-check pending |
 | Showing a message in your language <sub>`reader_rendering`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready · re-check pending</sub> | Right every time (36 of 36, at least 95%); answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` · re-check pending |
-| Signal extraction <sub>`signal_extract`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · frontier</sub> | Right every time (255 of 255, at least 99%); scored by `claude-sonnet-5-5` |
+| Signal extraction <sub>`signal_extract`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium</sub> | Right every time (255 of 255, at least 99%); scored by `claude-sonnet-5-5` |
 | Signature enrichment <sub>`enrich`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · local_small · no separate fallback</sub> | Right every time (12 of 12, at least 87%) |
 | Stage evidence extraction <sub>`stage_evidence_extract`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud → gemini-3.8-flash, ✅ Ready</sub> | Right every time (36 of 36, at least 95%); scored by `claude-sonnet-5-5` |
 | Tag suggestions <sub>`tag_suggest`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · local_small · no separate fallback</sub> | Right every time (15 of 15, at least 90%); tested on one model call of it |
@@ -188,7 +188,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `report_setup` | `cheap_cloud` | `gemini-3.1-flash-lite` | ⚠️ Usable with care | current |
 | `request_settlement` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current |
 | `rewrite` | `premium` | `gemini-3.8-flash` | ✅ Ready | re-check pending |
-| `signal_extract` | `frontier` | `gemini-3.8-flash` | ✅ Ready | current |
+| `signal_extract` | `premium` | `gemini-3.8-flash` | ✅ Ready | current |
 | `site_extract` | `premium` | `gemini-3.8-flash` | ✅ Ready | current |
 | `site_fact_extract` | `cheap_cloud` | `gemini-3.1-flash-lite` | ✅ Ready | current |
 | `site_triage` | `cheap_cloud` | `gemini-3.1-flash-lite` | ✅ Ready | current |
@@ -235,7 +235,7 @@ Your data goes to: EU-hosted cloud. 32 of 39 features ready (9 re-checks pending
 | Reply drafting <sub>`draft_reply`</sub> | ⚠️ Usable with care<br><sub>gemini-3.8-flash · premium, measured on `gemini`</sub> | Right every time (114 of 114, at least 98%); answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` · re-check pending |
 | Rewriting <sub>`rewrite`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium, measured on `gemini`</sub> | Right in 17 of 18 tries (at least 83%); scored by `claude-sonnet-5-5` · re-check pending |
 | Showing a message in your language <sub>`reader_rendering`</sub> | ⚠️ Usable with care<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready · re-check pending, measured on `gemini`</sub> | Right every time (36 of 36, at least 95%); answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` · re-check pending |
-| Signal extraction <sub>`signal_extract`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · frontier, measured on `gemini`</sub> | Right every time (255 of 255, at least 99%); scored by `claude-sonnet-5-5` |
+| Signal extraction <sub>`signal_extract`</sub> | ✅ Ready<br><sub>gemini-3.8-flash · premium, measured on `gemini`</sub> | Right every time (255 of 255, at least 99%); scored by `claude-sonnet-5-5` |
 | Signature enrichment <sub>`enrich`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · local_small, measured on `gemini` · no separate fallback</sub> | Right every time (12 of 12, at least 87%) |
 | Stage evidence extraction <sub>`stage_evidence_extract`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · cheap_cloud, measured on `gemini` → gemini-3.8-flash, ✅ Ready, measured on `gemini`</sub> | Right every time (36 of 36, at least 95%); scored by `claude-sonnet-5-5` |
 | Tag suggestions <sub>`tag_suggest`</sub> | ✅ Ready<br><sub>gemini-3.1-flash-lite · local_small, measured on `gemini` · no separate fallback</sub> | Right every time (15 of 15, at least 90%); tested on one model call of it |
@@ -291,7 +291,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `report_setup` | `cheap_cloud` | `gemini-3.1-flash-lite` | ⚠️ Usable with care | current; measured on `gemini` |
 | `request_settlement` | `local_small` | `gemini-3.1-flash-lite` | ✅ Ready | current; measured on `gemini` |
 | `rewrite` | `premium` | `gemini-3.8-flash` | ✅ Ready | re-check pending; measured on `gemini` |
-| `signal_extract` | `frontier` | `gemini-3.8-flash` | ✅ Ready | current; measured on `gemini` |
+| `signal_extract` | `premium` | `gemini-3.8-flash` | ✅ Ready | current; measured on `gemini` |
 | `site_extract` | `premium` | `gemini-3.8-flash` | ✅ Ready | current; measured on `gemini` |
 | `site_fact_extract` | `cheap_cloud` | `gemini-3.1-flash-lite` | ✅ Ready | current; measured on `gemini` |
 | `site_triage` | `cheap_cloud` | `gemini-3.1-flash-lite` | ✅ Ready | current; measured on `gemini` |
@@ -338,7 +338,7 @@ Your data goes to: global cloud. 31 of 39 features ready (21 re-checks pending).
 | Reply drafting <sub>`draft_reply`</sub> | ✅ Ready<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ✅ Ready · re-check pending</sub> | Right every time (87 of 87, at least 98%); scored by `gemini-3.8-flash` · re-check pending |
 | Rewriting <sub>`rewrite`</sub> | ✅ Ready<br><sub>claude-sonnet-5-5 · premium → claude-haiku-5-5, ✅ Ready · re-check pending</sub> | Right every time (12 of 12, at least 87%); scored by `gemini-3.8-flash` · re-check pending |
 | Showing a message in your language <sub>`reader_rendering`</sub> | ✅ Ready<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ✅ Ready · re-check pending</sub> | Right every time (27 of 27, at least 94%); scored by `gemini-3.8-flash` · re-check pending |
-| Signal extraction <sub>`signal_extract`</sub> | ⚠️ Usable with care<br><sub>claude-sonnet-5-5 · frontier</sub> | Right in 187 of 192 tries (at least 95%); answer quality below the bar in one test case; scored by `gemini-3.8-flash` · re-check pending |
+| Signal extraction <sub>`signal_extract`</sub> | ⚠️ Usable with care<br><sub>claude-sonnet-5-5 · premium</sub> | Right in 187 of 192 tries (at least 95%); answer quality below the bar in one test case; scored by `gemini-3.8-flash` · re-check pending |
 | Signature enrichment <sub>`enrich`</sub> | ✅ Ready<br><sub>claude-haiku-5-5 · local_small · no separate fallback</sub> | Right every time (12 of 12, at least 87%) |
 | Stage evidence extraction <sub>`stage_evidence_extract`</sub> | ✅ Ready<br><sub>claude-haiku-5-5 · cheap_cloud → claude-sonnet-5-5, ✅ Ready · re-check pending</sub> | Right every time (36 of 36, at least 95%); scored by `gemini-3.8-flash` · re-check pending |
 | Tag suggestions <sub>`tag_suggest`</sub> | ✅ Ready<br><sub>claude-haiku-5-5 · local_small · no separate fallback</sub> | Right every time (15 of 15, at least 90%); tested on one model call of it |
@@ -394,7 +394,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `report_setup` | `cheap_cloud` | `claude-haiku-5-5` | ⚠️ Usable with care | current |
 | `request_settlement` | `local_small` | `claude-haiku-5-5` | ✅ Ready | re-check pending |
 | `rewrite` | `premium` | `claude-sonnet-5-5` | ✅ Ready | re-check pending |
-| `signal_extract` | `frontier` | `claude-sonnet-5-5` | ⚠️ Usable with care | re-check pending |
+| `signal_extract` | `premium` | `claude-sonnet-5-5` | ⚠️ Usable with care | re-check pending |
 | `site_extract` | `premium` | `claude-sonnet-5-5` | ✅ Ready | current |
 | `site_fact_extract` | `cheap_cloud` | `claude-haiku-5-5` | ✅ Ready | re-check pending |
 | `site_triage` | `cheap_cloud` | `claude-haiku-5-5` | ✅ Ready | current |
@@ -441,7 +441,7 @@ Your data goes to: global cloud. 24 of 39 features ready (21 re-checks pending).
 | Reply drafting <sub>`draft_reply`</sub> | ⚠️ Usable with care<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ⚠️ Usable with care · re-check pending</sub> | Right in 106 of 108 tries (at least 95%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` · re-check pending |
 | Rewriting <sub>`rewrite`</sub> | ⚠️ Usable with care<br><sub>gpt-5.4-mini · premium → gpt-6-luna, ⚠️ Usable with care · re-check pending</sub> | Right in 58 of 60 tries (at least 92%); answer quality below the bar in 3 test cases; scored by `claude-sonnet-5-5` · re-check pending |
 | Showing a message in your language <sub>`reader_rendering`</sub> | ✅ Ready<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ⚠️ Usable with care · re-check pending</sub> | Right every time (27 of 27, at least 94%); scored by `claude-sonnet-5-5` · re-check pending |
-| Signal extraction <sub>`signal_extract`</sub> | ❌ Not reliable yet<br><sub>gpt-5.4-mini · frontier</sub> | Right in 195 of 210 tries (at least 90%); one test case wrong too often; answer quality below the bar in 3 test cases; scored by `claude-sonnet-5-5` · re-check pending |
+| Signal extraction <sub>`signal_extract`</sub> | ❌ Not reliable yet<br><sub>gpt-5.4-mini · premium</sub> | Right in 195 of 210 tries (at least 90%); one test case wrong too often; answer quality below the bar in 3 test cases; scored by `claude-sonnet-5-5` · re-check pending |
 | Signature enrichment <sub>`enrich`</sub> | ✅ Ready<br><sub>gpt-6-luna · local_small · no separate fallback</sub> | Right every time (12 of 12, at least 87%) |
 | Stage evidence extraction <sub>`stage_evidence_extract`</sub> | ✅ Ready<br><sub>gpt-6-luna · cheap_cloud → gpt-5.4-mini, ✅ Ready · re-check pending</sub> | Right every time (36 of 36, at least 95%); scored by `claude-sonnet-5-5` · re-check pending |
 | Tag suggestions <sub>`tag_suggest`</sub> | ✅ Ready<br><sub>gpt-6-luna · local_small · no separate fallback</sub> | Right in 17 of 18 tries (at least 83%); tested on one model call of it |
@@ -497,7 +497,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `report_setup` | `cheap_cloud` | `openai/gpt-6-luna` | ⚠️ Usable with care | current |
 | `request_settlement` | `local_small` | `openai/gpt-6-luna` | ✅ Ready | re-check pending |
 | `rewrite` | `premium` | `openai/gpt-5.4-mini` | ⚠️ Usable with care | re-check pending |
-| `signal_extract` | `frontier` | `openai/gpt-5.4-mini` | ❌ Not reliable yet | re-check pending |
+| `signal_extract` | `premium` | `openai/gpt-5.4-mini` | ❌ Not reliable yet | re-check pending |
 | `site_extract` | `premium` | `openai/gpt-5.4-mini` | ⚠️ Usable with care | current |
 | `site_fact_extract` | `cheap_cloud` | `openai/gpt-6-luna` | ✅ Ready | re-check pending |
 | `site_triage` | `cheap_cloud` | `openai/gpt-6-luna` | ✅ Ready | current |
@@ -544,7 +544,7 @@ Your data goes to: global cloud. 21 of 39 features ready (13 re-checks pending).
 | Reply drafting <sub>`draft_reply`</sub> | ⚠️ Usable with care<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right in 158 of 183 tries (at least 82%); 2 test cases wrong too often; answer quality below the bar in 8 test cases; scored by `claude-sonnet-5-5` · re-check pending |
 | Rewriting <sub>`rewrite`</sub> | ⚠️ Usable with care<br><sub>gemma-4-31b-it · premium · no separate fallback</sub> | Right every time (27 of 27, at least 94%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` · re-check pending |
 | Showing a message in your language <sub>`reader_rendering`</sub> | ✅ Ready<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right every time (27 of 27, at least 94%); scored by `claude-sonnet-5-5` · re-check pending |
-| Signal extraction <sub>`signal_extract`</sub> | ❌ Not reliable yet<br><sub>gemma-4-31b-it · frontier</sub> | Right in 360 of 435 tries (at least 80%); 3 test cases wrong too often; answer quality below the bar in 11 test cases; scored by `claude-sonnet-5-5` · re-check pending |
+| Signal extraction <sub>`signal_extract`</sub> | ❌ Not reliable yet<br><sub>gemma-4-31b-it · premium</sub> | Right in 360 of 435 tries (at least 80%); 3 test cases wrong too often; answer quality below the bar in 11 test cases; scored by `claude-sonnet-5-5` · re-check pending |
 | Signature enrichment <sub>`enrich`</sub> | ✅ Ready<br><sub>gemma-4-26b-a4b-it · local_small → gemma-4-31b-it, ✅ Ready</sub> | Right every time (12 of 12, at least 87%) |
 | Stage evidence extraction <sub>`stage_evidence_extract`</sub> | ✅ Ready<br><sub>gemma-4-31b-it · cheap_cloud · no separate fallback</sub> | Right every time (36 of 36, at least 95%); scored by `claude-sonnet-5-5` · re-check pending |
 | Tag suggestions <sub>`tag_suggest`</sub> | ✅ Ready<br><sub>gemma-4-26b-a4b-it · local_small → gemma-4-31b-it, ✅ Ready</sub> | Right every time (15 of 15, at least 90%); tested on one model call of it |
@@ -600,7 +600,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `report_setup` | `cheap_cloud` | `google/gemma-4-31b-it` | ✅ Ready | current |
 | `request_settlement` | `local_small` | `google/gemma-4-26b-a4b-it` | ⚠️ Usable with care | re-check pending |
 | `rewrite` | `premium` | `google/gemma-4-31b-it` | ⚠️ Usable with care | re-check pending |
-| `signal_extract` | `frontier` | `google/gemma-4-31b-it` | ❌ Not reliable yet | re-check pending |
+| `signal_extract` | `premium` | `google/gemma-4-31b-it` | ❌ Not reliable yet | re-check pending |
 | `site_extract` | `premium` | `google/gemma-4-31b-it` | ⚠️ Usable with care | current |
 | `site_fact_extract` | `cheap_cloud` | `google/gemma-4-31b-it` | ⚠️ Usable with care | current |
 | `site_triage` | `cheap_cloud` | `google/gemma-4-31b-it` | ✅ Ready | current |
@@ -647,7 +647,7 @@ Your data goes to: global cloud. 29 of 39 features ready (9 re-checks pending). 
 | Reply drafting <sub>`draft_reply`</sub> | ⚠️ Usable with care<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right every time (99 of 99, at least 98%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` · re-check pending |
 | Rewriting <sub>`rewrite`</sub> | ⚠️ Usable with care<br><sub>deepseek-v4.1-flash · premium · no separate fallback</sub> | Right every time (27 of 27, at least 94%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` · re-check pending |
 | Showing a message in your language <sub>`reader_rendering`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right every time (36 of 36, at least 95%); scored by `claude-sonnet-5-5` · re-check pending |
-| Signal extraction <sub>`signal_extract`</sub> | ❌ Not reliable yet<br><sub>deepseek-v4.1-flash · frontier</sub> | Right in 258 of 264 tries (at least 96%); one test case wrong too often; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
+| Signal extraction <sub>`signal_extract`</sub> | ❌ Not reliable yet<br><sub>deepseek-v4.1-flash · premium</sub> | Right in 258 of 264 tries (at least 96%); one test case wrong too often; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` |
 | Signature enrichment <sub>`enrich`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · local_small · no separate fallback</sub> | Right every time (12 of 12, at least 87%) |
 | Stage evidence extraction <sub>`stage_evidence_extract`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · cheap_cloud · no separate fallback</sub> | Right every time (36 of 36, at least 95%); scored by `claude-sonnet-5-5` |
 | Tag suggestions <sub>`tag_suggest`</sub> | ✅ Ready<br><sub>deepseek-v4.1-flash · local_small · no separate fallback</sub> | Right every time (15 of 15, at least 90%); tested on one model call of it |
@@ -703,7 +703,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `report_setup` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ⚠️ Usable with care | current |
 | `request_settlement` | `local_small` | `deepseek/deepseek-v4.1-flash` | ✅ Ready | re-check pending |
 | `rewrite` | `premium` | `deepseek/deepseek-v4.1-flash` | ⚠️ Usable with care | re-check pending |
-| `signal_extract` | `frontier` | `deepseek/deepseek-v4.1-flash` | ❌ Not reliable yet | current |
+| `signal_extract` | `premium` | `deepseek/deepseek-v4.1-flash` | ❌ Not reliable yet | current |
 | `site_extract` | `premium` | `deepseek/deepseek-v4.1-flash` | ⚠️ Usable with care | current |
 | `site_fact_extract` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ✅ Ready | current |
 | `site_triage` | `cheap_cloud` | `deepseek/deepseek-v4.1-flash` | ✅ Ready | current |
@@ -719,7 +719,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 
 ### Mistral models in the EU, through OpenRouter
 
-Your data goes to: EU-hosted cloud. 8 of 39 features ready (21 re-checks pending). Preset file: [`openrouter_mistral_eu.yaml`](../../config/presets/openrouter_mistral_eu.yaml).
+Your data goes to: EU-hosted cloud. 8 of 39 features ready (20 re-checks pending). Preset file: [`openrouter_mistral_eu.yaml`](../../config/presets/openrouter_mistral_eu.yaml).
 
 | Feature | Can I use it? | In plain words |
 |---|---|---|
@@ -750,7 +750,7 @@ Your data goes to: EU-hosted cloud. 8 of 39 features ready (21 re-checks pending
 | Reply drafting <sub>`draft_reply`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ⚠️ Usable with care · re-check pending</sub> | Right in 129 of 132 tries (at least 95%); one test case wrong too often; answer quality below the bar in 13 test cases; scored by `claude-sonnet-5-5` · re-check pending |
 | Rewriting <sub>`rewrite`</sub> | ⚠️ Usable with care<br><sub>mistral-large-4-0 · premium → mistral-small-2603, ❌ Not reliable yet · re-check pending</sub> | Right in 34 of 36 tries (at least 87%); answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` · re-check pending |
 | Showing a message in your language <sub>`reader_rendering`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready · re-check pending</sub> | Right in 93 of 108 tries (at least 81%); one test case wrong too often; answer quality below the bar in 2 test cases; scored by `claude-sonnet-5-5` · re-check pending |
-| Signal extraction <sub>`signal_extract`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · frontier</sub> | Right in 119 of 213 tries (at least 51%); 23 test cases wrong too often; answer quality below the bar in 22 test cases; scored by `claude-sonnet-5-5` · re-check pending |
+| Signal extraction <sub>`signal_extract`</sub> | ❔ Not measured<br><sub>mistral-large-4-0 · premium</sub> | Not measured yet: no test of `signal_extract/thread_events` on this model |
 | Signature enrichment <sub>`enrich`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · local_small · no separate fallback</sub> | Right in 9 of 12 tries (at least 56%); one test case wrong too often |
 | Stage evidence extraction <sub>`stage_evidence_extract`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready · re-check pending</sub> | Right in 38 of 54 tries (at least 61%); 3 test cases wrong too often; scored by `claude-sonnet-5-5` · re-check pending |
 | Tag suggestions <sub>`tag_suggest`</sub> | ✅ Ready<br><sub>mistral-small-2603 · local_small · no separate fallback</sub> | Right every time (15 of 15, at least 90%); tested on one model call of it |
@@ -806,7 +806,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `report_setup` | `cheap_cloud` | `mistralai/mistral-small-2603` | ❌ Not reliable yet | current |
 | `request_settlement` | `local_small` | `mistralai/mistral-small-2603` | ❌ Not reliable yet | re-check pending |
 | `rewrite` | `premium` | `mistralai/mistral-large-4-0` | ⚠️ Usable with care | re-check pending |
-| `signal_extract` | `frontier` | `mistralai/mistral-small-2603` | ❌ Not reliable yet | re-check pending |
+| `signal_extract` | `premium` | `mistralai/mistral-large-4-0` | ❔ Not measured | not measured |
 | `site_extract` | `premium` | `mistralai/mistral-large-4-0` | ⚠️ Usable with care | current |
 | `site_fact_extract` | `cheap_cloud` | `mistralai/mistral-small-2603` | ❌ Not reliable yet | re-check pending |
 | `site_triage` | `cheap_cloud` | `mistralai/mistral-small-2603` | ✅ Ready | current |
@@ -853,7 +853,7 @@ Your data goes to: your own servers. 0 of 39 features ready. Preset file: [`gemm
 | Reply drafting <sub>`draft_reply`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `draft_reply/account`, `draft_reply/reply`, `draft_reply/contact`, `draft_reply/intro`, `draft_reply/intro_note` on this model |
 | Rewriting <sub>`rewrite`</sub> | ❔ Not measured<br><sub>gemma4:12b · premium · no separate fallback</sub> | Not measured yet: no test of `rewrite/rewrite` on this model |
 | Showing a message in your language <sub>`reader_rendering`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `reader_rendering/activity_text` on this model |
-| Signal extraction <sub>`signal_extract`</sub> | ❔ Not measured<br><sub>gemma4:12b · frontier</sub> | Not measured yet: no test of `signal_extract/thread_events` on this model |
+| Signal extraction <sub>`signal_extract`</sub> | ❔ Not measured<br><sub>gemma4:12b · premium</sub> | Not measured yet: no test of `signal_extract/thread_events` on this model |
 | Signature enrichment <sub>`enrich`</sub> | ❔ Not measured<br><sub>gemma4:12b · local_small · no separate fallback</sub> | Not measured yet: no test of `enrich/signature` on this model |
 | Stage evidence extraction <sub>`stage_evidence_extract`</sub> | ❔ Not measured<br><sub>gemma4:12b · cheap_cloud · no separate fallback</sub> | Not measured yet: no test of `stage_evidence_extract/criteria` on this model |
 | Tag suggestions <sub>`tag_suggest`</sub> | ❔ Not measured<br><sub>gemma4:12b · local_small · no separate fallback</sub> | Not measured yet: no test of `tag_suggest/interest` on this model |
@@ -909,7 +909,7 @@ binds; this is the rung and the model it lands on, and the record behind its gra
 | `report_setup` | `cheap_cloud` | `gemma4:12b` | ❔ Not measured | not measured |
 | `request_settlement` | `local_small` | `gemma4:12b` | ❔ Not measured | not measured |
 | `rewrite` | `premium` | `gemma4:12b` | ❔ Not measured | not measured |
-| `signal_extract` | `frontier` | `gemma4:12b` | ❔ Not measured | not measured |
+| `signal_extract` | `premium` | `gemma4:12b` | ❔ Not measured | not measured |
 | `site_extract` | `premium` | `gemma4:12b` | ❔ Not measured | not measured |
 | `site_fact_extract` | `cheap_cloud` | `gemma4:12b` | ❔ Not measured | not measured |
 | `site_triage` | `cheap_cloud` | `gemma4:12b` | ❔ Not measured | not measured |
@@ -1441,12 +1441,12 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 ### Mistral
 
-🔴 Not yet: Ready in 24 of the 64 places we tested; 11 more work if someone looks over the result; 14 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 38 of these, measured on an older version of the product.
+🔴 Not yet: Ready in 24 of the 63 places we tested; 11 more work if someone looks over the result; 13 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 37 of these, measured on an older version of the product.
 
 | Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
 |---|---|---:|---:|---:|---:|---|
 | `mistralai/mistral-large-4-0` | `eu_hosted` | 53 | 23 | 9 | 7 | 0.87 [0.86, 0.89] |
-| `mistralai/mistral-small-2603` | `eu_hosted` | 58 | 5 | 10 | 38 | 0.74 [0.72, 0.75] |
+| `mistralai/mistral-small-2603` | `eu_hosted` | 57 | 5 | 10 | 37 | 0.76 [0.74, 0.77] |
 
 <details>
 <summary>Best model for each place</summary>
@@ -1495,7 +1495,6 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | [`report_setup/sales_goal_months`](#report_setupsales_goal_months) | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | ❌ Not reliable yet | Right in 4 of 9 tries (at least 25%) | `claude-sonnet-5-5` |
 | [`request_settlement/request_settle`](#request_settlementrequest_settle) | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | ❌ Not reliable yet · re-check pending | Right in 76 of 108 tries (at least 64%) | `claude-sonnet-5-5` |
 | [`rewrite/rewrite`](#rewriterewrite) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | ⚠️ Usable with care · re-check pending | Right in 34 of 36 tries (at least 87%) | `claude-sonnet-5-5` |
-| [`signal_extract/thread_events`](#signal_extractthread_events) | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | ❌ Not reliable yet · re-check pending | Right in 119 of 213 tries (at least 51%) | `claude-sonnet-5-5` |
 | [`site_extract/profile`](#site_extractprofile) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | ⚠️ Usable with care | Right every time (48 of 48, at least 96%) | `claude-sonnet-5-5` |
 | [`site_fact_extract/page_facts`](#site_fact_extractpage_facts) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | ✅ Ready · re-check pending | Right in 20 of 21 tries (at least 85%) | `claude-sonnet-5-5` |
 | [`site_triage/triage`](#site_triagetriage) | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | ✅ Ready | Right every time (15 of 15, at least 90%) | `claude-sonnet-5-5` |

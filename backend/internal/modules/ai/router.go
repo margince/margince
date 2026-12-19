@@ -243,7 +243,12 @@ func (r *Router) serveAttempt(ctx context.Context, lc *logicalCall, task Task, l
 	if req.SecretStripper == nil {
 		req.SecretStripper = r.stripper
 	}
-	req = r.withTaskThinking(lc, task, req)
+	req = r.withTaskThinking(lc, task, req, b, ladder)
+	// Keep the resolved override for retries and their shared trace. A
+	// decision cache probe alone must not change what the walk asks for.
+	if lc.settings.Thinking == effortMinimal {
+		lc.settings.Thinking = req.ThinkingLevel
+	}
 	key, keyErr := cacheKey(wsID, task, req)
 	if pin := tierPinOf(ctx); keyErr == nil && pin != "" {
 		// A pinned rung answers differently from the whole ladder.

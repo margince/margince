@@ -129,11 +129,18 @@ func TestAnOrderOfARetiredTaskLoadsAndAnUnknownOneIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	stored := cfg
-	stored.TaskLadders = map[Task][]Tier{TaskAgentLoop: cfg.Ladder(TaskAgentLoop), "extension_task": {TierPremium, TierCheapCloud}}
+	stored.TaskLadders = map[Task][]Tier{
+		TaskAgentLoop:     cfg.Ladder(TaskAgentLoop),
+		"extension_task":  {TierPremium, TierCheapCloud},
+		TaskSignalExtract: {TierFrontier},
+	}
 
 	loaded, err := FromStored(stored, nil)
 	if err != nil {
 		t.Fatalf("FromStored refused an order of a retired task: %v", err)
+	}
+	if !slices.Equal(loaded.Ladder(TaskSignalExtract), []Tier{TierPremium}) || !slices.Equal(stored.Ladder(TaskSignalExtract), []Tier{TierFrontier}) {
+		t.Error("loading the former extraction order must select premium without changing the saved binding")
 	}
 	if _, kept := loaded.TaskLadders["extension_task"]; kept {
 		t.Error("the retired task's order was kept")
@@ -265,3 +272,32 @@ func TestAnAmbiguousOrEmptyStockOrderIsNotAdopted(t *testing.T) {
 
 // taskLaddersBlock is a preset's task_ladders key and every rung order under it.
 var taskLaddersBlock = regexp.MustCompile(`(?m)^ *task_ladders:\n(?: {6}\w+: \[[a-z_, ]+\]\n)+`)
+
+func TestExtractionAndHomeKeepSeparateTiersUntilTheBudgetQueuesBoth(t *testing.T) {
+	for task, tier := range map[Task]Tier{TaskSignalExtract: TierPremium, TaskHomeReview: TierFrontier} {
+		order := TaskLadder(task)
+		for _, band := range []string{BandNormal, BandDegraded} {
+			got, degraded, err := budgetLadder(task, order, band, time.Time{})
+			if err != nil || degraded || !slices.Equal(got, []Tier{tier}) {
+				t.Errorf("%s on %s budget routed to %v, degraded %v, err %v", task, band, got, degraded, err)
+			}
+		}
+		if got, _, err := budgetLadder(task, order, BandQueued, time.Time{}); len(got) != 0 || !errors.Is(err, ErrBudgetDeferred) {
+			t.Errorf("%s on exhausted budget routed to %v, err %v", task, got, err)
+		}
+	}
+}
+
+func TestMissingPremiumDoesNotSpendFrontierOnExtraction(t *testing.T) {
+	cfg, err := ParseRouting([]byte(reorderedRouting))
+	if err != nil {
+		t.Fatal(err)
+	}
+	delete(cfg.Tiers, TierPremium)
+	if plan, blocked := boundPlan(cfg, TaskSignalExtract, BandNormal); len(plan) != 0 || blocked {
+		t.Fatalf("unconfigured extraction got plan %v, budget blocked %t", plan, blocked)
+	}
+	if plan, _ := boundPlan(cfg, TaskHomeReview, BandNormal); len(plan) != 1 || plan[0].tier != TierFrontier {
+		t.Errorf("Home routed to %v", plan)
+	}
+}
