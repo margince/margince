@@ -7443,7 +7443,7 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
 
 ### `signal_extract` / `thread_events`
 
-`system 8,818 B (~2,204 tok)`: rules 8,546 B · boundary 272 B · after boundary 0 B · **cacheable 96%**
+`system 8,748 B (~2,187 tok)`: rules 8,476 B · boundary 272 B · after boundary 0 B · **cacheable 96%**
 
 <details><summary>system prompt</summary>
 
@@ -7511,8 +7511,8 @@ A relationship the source does state still holds when the client it relays is un
 transcript provider passing on an unidentified client’s need is provider, not unknown.
 For new_opportunity, request_kind is explicit_request only when the buyer asks us outright for a
 quotation, proposal, offer, RFI, RFQ or vendor brief; any other need is need. budget_quote copies
-the cited message's words that state their budget, or "". decision_date is the exact day, month
-and year the buyer says they will decide or sign, or "". Never use a bid, meeting or delivery date. For other kinds all three are "".
+the cited message's words that state their budget, or "". decision_date is the day they say they
+decide or need it by, or "". For other kinds all three are "".
 A message from our own employee that states a need a vendor would fill is a new_opportunity with
 commercial_role supplier and buyer_ref empty. It is an event, and not silence, because a later
 proposal must not read the vendor as the customer.
@@ -7618,7 +7618,7 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
             "type": "number"
           },
           "decision_date": {
-            "description": "For new_opportunity: the explicit buyer decision or signing day as YYYY-MM-DD, or empty.",
+            "description": "For new_opportunity: the day they say they decide or need it by, as YYYY-MM-DD resolved against the message date, or empty.",
             "type": "string"
           },
           "due_date": {
