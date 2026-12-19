@@ -21,18 +21,11 @@ func openAnswerTaskSQL(task string) string {
 	return task + `.kind='task' AND NOT ` + task + `.is_done AND ` + task + `.archived_at IS NULL AND ` + task + `.restricted_at IS NULL AND NOT ` + reopenedAfterAnswerSQL(task)
 }
 
-// Keep a previous winner in contention on replay, even after Undo.
-func answerPoolSQL(task, evidence string) string {
-	return task + `.kind='task' AND (` + openAnswerTaskSQL(task) + ` OR EXISTS (SELECT 1 FROM audit_log used
- WHERE used.entity_type='activity' AND used.entity_id=` + task + `.id
- AND used.evidence->>'` + taskAnsweredBy + `'=` + evidence + `.id::text))`
-}
-
 // Contact overlap cannot override a different deal or an unrelated email thread.
 func answerRankSQL(task, evidence string) string {
 	return `CASE
- WHEN NOT (` + openAnswerTaskSQL(task) + `) THEN 5
  WHEN ` + evidence + `.source_activity_id=` + task + `.id THEN 4
+ WHEN EXISTS (SELECT 1 FROM activity directed WHERE directed.id=` + evidence + `.source_activity_id AND directed.kind='task') THEN 0
  WHEN EXISTS (SELECT 1 FROM comms_outbound sent_reply WHERE sent_reply.activity_id=` + evidence + `.id
  AND sent_reply.answers_activity_id=` + task + `.source_activity_id) THEN 4
  WHEN EXISTS (SELECT 1 FROM activity origin WHERE origin.id=` + task + `.source_activity_id AND ` + correspondence.ThreadSQL(evidence, "origin") + `) THEN 3
@@ -49,9 +42,20 @@ type answerCandidate struct {
 	rank int
 }
 
-// A replay page or a new-task event may narrow the write, never the decision.
-// Lock in task order, since a second answer can cover the same records.
-func uniqueAnswerTx(ctx context.Context, tx pgx.Tx, query string, args schedulingArgs, only *ids.UUID) (ids.UUID, error) {
+// Rechecking a canceled meeting considers the closed task alongside its open
+// competitors. The caller already holds that task, so take no further locks.
+func uniqueAnswerTx(ctx context.Context, tx pgx.Tx, evidence, from string, args schedulingArgs, recheck *ids.UUID) (ids.UUID, error) {
+	eligible := openAnswerTaskSQL("task")
+	lock := " ORDER BY task.id FOR UPDATE OF task"
+	if recheck != nil {
+		eligible = "(" + eligible + " OR task.id=" + args.add(*recheck) + ")"
+		lock = ""
+	}
+	// A receipt already used on a different task must not spill over on replay.
+	query := `SELECT task.id,` + answerRankSQL("task", evidence) + `, NOT (` + eligible + `) FROM activity task ` + from + `
+ AND task.kind='task' AND (` + eligible + ` OR EXISTS (SELECT 1 FROM audit_log used
+ WHERE used.entity_type='activity' AND used.entity_id=task.id
+ AND used.evidence->>'` + taskAnsweredBy + `'=` + evidence + `.id::text))` + lock
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return ids.UUID{}, err
@@ -61,8 +65,12 @@ func uniqueAnswerTx(ctx context.Context, tx pgx.Tx, query string, args schedulin
 	var tied bool
 	for rows.Next() {
 		var next answerCandidate
-		if err := rows.Scan(&next.id, &next.rank); err != nil {
+		var spent bool
+		if err := rows.Scan(&next.id, &next.rank, &spent); err != nil {
 			return ids.UUID{}, err
+		}
+		if spent {
+			return ids.UUID{}, nil
 		}
 		if next.rank > best.rank {
 			best, tied = next, false
@@ -73,7 +81,7 @@ func uniqueAnswerTx(ctx context.Context, tx pgx.Tx, query string, args schedulin
 	if err := rows.Err(); err != nil {
 		return ids.UUID{}, err
 	}
-	if tied || best.rank == 0 || best.rank == 5 || (only != nil && best.id != *only) {
+	if tied || best.rank == 0 {
 		return ids.UUID{}, nil
 	}
 	return best.id, nil
@@ -103,9 +111,8 @@ func (s *Store) completeLeadOutreach(ctx context.Context, evidence ids.ActivityI
 	completed := 0
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		args := schedulingArgs{}
-		query := `SELECT task.id,` + answerRankSQL("task", "touch") + ` FROM activity task JOIN activity touch ON touch.id=` + args.add(evidence) + `
- WHERE ` + answerPoolSQL("task", "touch") + `
- AND ` + systemWorkSQL("task", args.add([]string{provenance.LeadSLATaskSource, provenance.LeadForContactSource})) + `
+		query := `JOIN activity touch ON touch.id=` + args.add(evidence) + `
+ WHERE ` + systemWorkSQL("task", args.add([]string{provenance.LeadSLATaskSource, provenance.LeadForContactSource})) + `
  AND ` + systemCapturedSQL("task", args.add(systemCapturedBy), args.add(systemCapturedByPattern)) + `
  AND EXISTS (SELECT 1 FROM activity_link l JOIN activity_link target ON target.lead_id=l.lead_id
  WHERE l.activity_id=touch.id AND target.activity_id=task.id)
@@ -113,8 +120,8 @@ func (s *Store) completeLeadOutreach(ctx context.Context, evidence ids.ActivityI
  AND ` + relstrength.InteractionCountsAtSQL("touch", "now()") + ` AND ` + occurredday.FromSQL("touch", "task.created_at") + `
  AND (touch.kind IN ('call','meeting') OR (touch.direction='outbound' AND ` + replyWentSQL("touch") + `
  AND (touch.kind<>'email' OR (touch.counterparty_outbound_attested AND ` + replyGuardSQL("touch") + ` IS NULL))))
- ORDER BY task.id FOR UPDATE OF task`
-		task, err := uniqueAnswerTx(ctx, tx, query, args, nil)
+`
+		task, err := uniqueAnswerTx(ctx, tx, "touch", query, args, nil)
 		if err != nil {
 			return err
 		}

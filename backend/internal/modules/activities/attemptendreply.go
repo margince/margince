@@ -69,29 +69,25 @@ func (s *Store) endAttemptsOnReply(ctx context.Context, tx pgx.Tx, mail ids.Acti
 	if err != nil {
 		return err
 	}
-	query := `
-		SELECT t.id,` + answerRankSQL("t", "m") + ` FROM activity t
-		  JOIN activity m ON m.id = $1 AND ` + relstrength.BuyerReplySQL("m", "$2::timestamptz") + `
+	query := `JOIN activity m ON m.id = $1 AND ` + relstrength.BuyerReplySQL("m", "$2::timestamptz") + `
 		  JOIN activity o ON ` + answersOurMailSQL("m", "o") + `
-		  JOIN comms_outbound co ON co.activity_id = o.id AND co.user_id = t.assignee_id
-		 WHERE ` + answerPoolSQL("t", "m") + `
-		   AND EXISTS (SELECT 1 FROM activity c
-		        WHERE c.kind = 'call' AND c.source_activity_id = t.id AND c.archived_at IS NULL
+		  JOIN comms_outbound co ON co.activity_id = o.id AND co.user_id = task.assignee_id
+		 WHERE EXISTS (SELECT 1 FROM activity c
+		        WHERE c.kind = 'call' AND c.source_activity_id = task.id AND c.archived_at IS NULL
 		          AND c.call_outcome IN ('not_reached', 'voicemail', 'call_back_later')
 		          AND c.occurred_at < m.occurred_at) -- occurred_at raw: an instant comparison of two logged events
 		   AND EXISTS (SELECT 1 FROM activity_link tl JOIN activity_link ol ON ol.activity_id = o.id
-		        WHERE tl.activity_id = t.id
+		        WHERE tl.activity_id = task.id
 		          AND ((tl.deal_id IS NOT NULL AND tl.deal_id = ol.deal_id)
 		            OR (tl.lead_id IS NOT NULL AND tl.lead_id = ol.lead_id)
 		            OR (tl.contact_id IS NOT NULL AND tl.contact_id = ol.contact_id
 		                AND NOT EXISTS (SELECT 1 FROM activity_link x WHERE x.activity_id = o.id
 		                                  AND (x.deal_id IS NOT NULL OR x.lead_id IS NOT NULL)))))
 		   AND EXISTS (SELECT 1 FROM activity_link bl
-		        WHERE bl.activity_id = t.id
+		        WHERE bl.activity_id = task.id
 		          AND (bl.lead_id = $3 OR bl.contact_id IN (SELECT ce.contact_id FROM contact_email ce
-		                  WHERE ce.email = ANY($4) AND ce.archived_at IS NULL)))
-		 ORDER BY t.id FOR UPDATE OF t`
-	task, err := uniqueAnswerTx(ctx, tx, query, schedulingArgs{mail, s.now(), lead, storekit.EmailLookups(*counterparty)}, nil)
+		                  WHERE ce.email = ANY($4) AND ce.archived_at IS NULL)))`
+	task, err := uniqueAnswerTx(ctx, tx, "m", query, schedulingArgs{mail, s.now(), lead, storekit.EmailLookups(*counterparty)}, nil)
 	if err != nil {
 		return err
 	}

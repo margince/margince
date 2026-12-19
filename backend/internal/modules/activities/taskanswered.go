@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
+	"github.com/margince/margince/backend/internal/shared/kernel/relstrength"
 )
 
 const followUpEvidence = "follow_up_guard"
@@ -40,26 +41,28 @@ func (s *Store) CompleteContactTasksAnsweredByTx(ctx context.Context, tx pgx.Tx,
 	if err := auth.RequireSystem(ctx); err != nil {
 		return 0, err
 	}
-	var stamp string
+	var human string
 	var guard *crmcontracts.FollowUpGuard
-	var sender *ids.UUID
 	args := schedulingArgs{}
-	query := `SELECT sent.captured_by,` + answeringSenderSQL("sent") + `,
+	query := `SELECT ` + answeringSenderSQL("sent") + `,
  ` + replyGuardSQL("sent") + `
  FROM activity sent WHERE sent.id=` + args.add(email) + ` AND ` + answeringMailSQL("sent")
-	if err := tx.QueryRow(ctx, query, args...).Scan(&stamp, &sender, &guard); errors.Is(err, pgx.ErrNoRows) {
+	if err := tx.QueryRow(ctx, query, args...).Scan(&human, &guard); errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil
 	} else if err != nil {
 		return 0, err
 	}
-	human := answeringHuman(stamp, sender)
 	if human == "" {
 		return 0, nil
 	}
 	if guard != nil {
 		return s.completeGuardedReviewTx(ctx, tx, email, human, guard)
 	}
-	return s.completeMailAnswerTx(ctx, tx, email, human, nil)
+	task, err := mailAnswerTx(ctx, tx, email, human, nil)
+	if err != nil {
+		return 0, err
+	}
+	return s.completeAnswerTx(ctx, tx, email, task, UpdateActivityInput{})
 }
 
 func replyGuardSQL(sent string) string {
@@ -90,22 +93,15 @@ func (s *Store) completeGuardedReviewTx(ctx context.Context, tx pgx.Tx, email id
 // answeringMailSQL is the mail side of the rule: our own attested, delivered,
 // one-to-one mail.
 func answeringMailSQL(sent string) string {
-	return sent + `.kind='email' AND ` + sent + `.direction='outbound' AND ` + sent + `.archived_at IS NULL
- AND ` + sent + `.counterparty_outbound_attested AND NOT ` + sent + `.bulk_mail_attested
+	return sent + `.kind='email' AND ` + relstrength.WeWroteSQL(sent) + ` AND ` + sent + `.archived_at IS NULL
+ AND ` + sent + `.counterparty_outbound_attested AND ` + relstrength.WrittenByHumanSQL(sent) + `
  AND ` + replyWentSQL(sent)
 }
 
-// answeringSenderSQL names the seat that sent the mail. A guessed mailbox
-// owner names nobody, and answeringHuman then falls back to the capture stamp.
+// Prefer the confirmed sender over the mailbox capture stamp.
 func answeringSenderSQL(sent string) string {
-	return `coalesce((SELECT d.user_id FROM comms_outbound d WHERE d.activity_id=` + sent + `.id AND d.status='sent' ORDER BY d.id LIMIT 1),(SELECT p.user_id FROM activity_participant p WHERE p.activity_id=` + sent + `.id AND p.role='from' AND p.user_id IS NOT NULL AND ` + auth.ParticipantStandsSQL("p", sent) + ` ORDER BY p.id LIMIT 1),` + sent + `.sent_by_colleague)`
-}
-
-func answeringHuman(stamp string, sender *ids.UUID) string {
-	if sender != nil {
-		return sender.String()
-	}
-	return actingHumanOf(stamp)
+	seat := `coalesce((SELECT d.user_id FROM comms_outbound d WHERE d.activity_id=` + sent + `.id AND d.status='sent' ORDER BY d.id LIMIT 1),(SELECT p.user_id FROM activity_participant p WHERE p.activity_id=` + sent + `.id AND p.role='from' AND p.user_id IS NOT NULL AND ` + auth.ParticipantStandsSQL("p", sent) + ` ORDER BY p.id LIMIT 1),` + sent + `.sent_by_colleague)`
+	return `coalesce((` + seat + `)::text,` + actingHumanSQL(sent+".captured_by") + `,'')`
 }
 
 // Website inquiries can be answered before anyone assigns a more specific task type.
@@ -135,15 +131,10 @@ func reopenedAfterAnswerSQL(task string) string {
  WHERE answered.entity_type='activity' AND answered.entity_id=` + task + `.id AND answered.evidence ? '` + taskAnsweredBy + `')`
 }
 
-func (s *Store) completeMailAnswerTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, only *ids.UUID) (int, error) {
+func mailAnswerTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, recheck *ids.UUID) (ids.UUID, error) {
 	args := schedulingArgs{}
-	query := `SELECT task.id,` + answerRankSQL("task", "sent") + ` FROM activity task JOIN activity sent ON sent.id=` + args.add(email) + `
- WHERE ` + answerPoolSQL("task", "sent") + ` AND ` + mailAnswersTaskSQL("task", "sent", args.add(human)) + ` ORDER BY task.id FOR UPDATE OF task`
-	task, err := uniqueAnswerTx(ctx, tx, query, args, only)
-	if err != nil {
-		return 0, err
-	}
-	return s.completeAnswerTx(ctx, tx, email, task, UpdateActivityInput{})
+	query := `JOIN activity sent ON sent.id=` + args.add(email) + ` WHERE ` + mailAnswersTaskSQL("task", "sent", args.add(human))
+	return uniqueAnswerTx(ctx, tx, "sent", query, args, recheck)
 }
 
 // answerableTaskSQL is the task side the meeting and chat doors share. It is

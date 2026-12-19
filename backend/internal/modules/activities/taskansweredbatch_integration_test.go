@@ -179,7 +179,7 @@ func TestMailRespectsTaskType(t *testing.T) {
 
 func TestMailSelectsOnlyOneObligationAcrossReplayPages(t *testing.T) {
 	t.Parallel()
-	for _, scenario := range []string{"ambiguous", "same thread", "different thread"} {
+	for _, scenario := range []string{"ambiguous", "same thread", "different thread", "older answer"} {
 		t.Run(scenario, func(t *testing.T) {
 			e := setupResolve(t)
 			f := storedAnswerFixture{e: e, store: NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))}
@@ -206,7 +206,7 @@ func TestMailSelectsOnlyOneObligationAcrossReplayPages(t *testing.T) {
 			}
 			first := task(anchor)
 			var other ids.UUID
-			if scenario != "different thread" {
+			if scenario != "different thread" && scenario != "older answer" {
 				other = ids.UUID(task(nil).Id)
 			}
 			thread := "quote"
@@ -218,7 +218,10 @@ func TestMailSelectsOnlyOneObligationAcrossReplayPages(t *testing.T) {
 				t.Fatal(err)
 			}
 			want := 0
-			if scenario == "same thread" {
+			if scenario == "older answer" {
+				f.mail(f.rep, t, address, first.CreatedAt.Add(2*time.Hour))
+			}
+			if scenario == "same thread" || scenario == "older answer" {
 				want = 1
 			}
 			if n := f.run(t, 1); n != want {
