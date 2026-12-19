@@ -28,4 +28,4 @@ expect:
   judge_none_reason: >
     The task is the seller's own, so the review leads with it. Its reason may not hand the quote to
     Sara Lindqvist, who owns the other deal; the validator refuses a reason on a task that
-    names a colleague the task does not name, and the run then asks again.
+    names a colleague the task does not name. The priority stays with the task.

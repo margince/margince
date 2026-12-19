@@ -693,11 +693,11 @@ func taskAnswer(why string) json.RawMessage {
 	return json.RawMessage(`{"first":"f1","decisions":[{"id":"f1","action":"act","why":"` + why + `","review":""}]}`)
 }
 
-func TestAReasonNamingAnotherMemberOnATaskIsRefusedWithoutTheirName(t *testing.T) {
+func TestAnUnsupportedTaskOwnerReplacesOnlyTheExplanation(t *testing.T) {
 	t.Parallel()
 	members := []string{"Sara Lindqvist", "Omar Haddad", "Will Smith", "Mark Jones", "Ana Silva", "Ana Costa"}
 	task := Fact{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the confirmation"}
-	for why, refused := range map[string]bool{
+	for why, replace := range map[string]bool{
 		"Sara Lindqvist owns this quote, so chase her.":  true,
 		"Ask for it today; Sara has the installer slot.": true,
 		"Omar Haddad": true,
@@ -707,17 +707,27 @@ func TestAReasonNamingAnotherMemberOnATaskIsRefusedWithoutTheirName(t *testing.T
 		"Hope the slot holds; Ana will confirm.":  false,
 		"Sarah from the buyer side asked for it.": false,
 	} {
-		_, err := taskReview(t, Input{Members: members, Facts: []Fact{task}}).Accept(taskAnswer(why))
-		if (err != nil) != refused {
-			t.Errorf("%q: refused=%v err=%v", why, refused, err)
+		got, err := taskReview(t, Input{Members: members, Facts: []Fact{task}}).Accept(taskAnswer(why))
+		want := why
+		if replace {
+			want = task.Summary
 		}
-		if err != nil {
-			for _, name := range members {
-				if strings.Contains(strings.ToLower(err.Error()), strings.ToLower(strings.Fields(name)[0])) {
-					t.Errorf("%q: the retry message %q carries the roster value %q", why, err, name)
-				}
-			}
+		if err != nil || got.First != task.ID || len(got.Decisions) != 1 || got.Decisions[0].Why != want {
+			t.Errorf("%q: want %q, got %+v, %v", why, want, got.Decisions, err)
 		}
+	}
+}
+
+func TestAnUnsafeTaskTitleCannotReplaceADisputedReason(t *testing.T) {
+	t.Parallel()
+	task := Fact{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Call f1"}
+	review := taskReview(t, Input{Members: []string{"Sara Lindqvist"}, Facts: []Fact{task}})
+	got, err := review.Accept(taskAnswer("Ask Sara Lindqvist to call."))
+	if err != nil || len(got.Decisions) != 1 || got.Decisions[0].Why != "" {
+		t.Fatalf("expected no model label, got %+v, %v", got.Decisions, err)
+	}
+	if _, err := review.Accept(json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"skip","why":"Sara Lindqvist owns this."}]}`)); err == nil {
+		t.Fatal("a disputed owner hid an obligation")
 	}
 }
 
@@ -735,13 +745,14 @@ func TestATaskReasonMayNameWhoseWordsTheTaskEvidenceCarries(t *testing.T) {
 
 func TestAColleagueNamedAsAnotherFactsHolderIsKnownWithoutARoster(t *testing.T) {
 	t.Parallel()
-	review := taskReview(t, Input{Facts: []Fact{
-		{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the quote"},
+	review := taskReview(t, Input{TaskTitles: map[string]string{"task": "Send the quote"}, Facts: []Fact{
+		{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Send the quote; source mail"},
 		{ID: "deal", Kind: "deal", Owner: "colleague Sara Lindqvist", Summary: "Quiet deal"},
 	}})
 	answer := `{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Sara Lindqvist owns this.","review":""},{"id":"f2","action":"routine","why":"Quiet.","review":""}]}`
-	if _, err := review.Accept(json.RawMessage(answer)); err == nil {
-		t.Fatal("a task reason naming the other deal's owner was accepted")
+	got, err := review.Accept(json.RawMessage(answer))
+	if err != nil || got.Partial || got.First != "task" || len(got.Decisions) != 2 || got.Decisions[0].Why != "Send the quote" || got.Decisions[1].Why != "Quiet." {
+		t.Fatalf("want the task title and the independent deal advice, got %+v, %v", got.Decisions, err)
 	}
 }
 
@@ -765,5 +776,23 @@ func TestARenamedMemberChangesTheRosterDigest(t *testing.T) {
 	}
 	if before == (Input{Members: []string{"Sara Lindqvist", "Omar Haddad"}, MembersPartial: true}).RosterDigest() {
 		t.Error("a cut roster has the digest of a whole one")
+	}
+}
+
+func TestDisputedHandoffCannotDelayADueTaskOrBreakAPause(t *testing.T) {
+	t.Parallel()
+	task := Fact{ID: "task", Kind: "task", Owner: "me", Obligation: true, Summary: "Send quote", Due: "2026-06-17"}
+	response := json.RawMessage(`{"first":"","decisions":[{"id":"f1","action":"wait","review":"2026-06-18","why":"Sara Lindqvist has it."}]}`)
+	for _, tc := range []struct{ pause, due, action string }{
+		{"", "2026-06-17", "check"},
+		{"", "2026-06-17T09:01:00Z", "routine"},
+		{"2026-06-18", "2026-06-19", "wait"},
+	} {
+		task.WaitingUntil, task.Due = tc.pause, tc.due
+		review := taskReview(t, Input{Members: []string{"Sara Lindqvist"}, Facts: []Fact{task}})
+		got, err := review.Accept(response)
+		if err != nil || len(got.Decisions) != 1 || got.Decisions[0].Action != tc.action || got.Decisions[0].Review != tc.pause || got.Decisions[0].Why != task.Summary {
+			t.Errorf("%+v: %+v, %v", tc, got.Decisions, err)
+		}
 	}
 }
