@@ -2372,6 +2372,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "home.receipt.dateUnconfirmed":
     "Ngày chốt ước tính: {before} → {after} (cần xác nhận)",
   "home.receipt.undated": "Chưa có ngày",
+  "home.receipt.previousDate":
+    "Thay đổi ngày chốt trước đây: {before} → {after}",
   "home.receipt.verdictDate":
     "Ngày chốt theo lời khách hàng: {before} → {after}",
   "home.receipt.verdictDateReverted":
@@ -2654,6 +2656,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.lead_replied": "Theo dõi phản hồi của lead",
   "systemJob.lead_router": "Phân bổ lead",
   "systemJob.lead_sla_scan": "Kiểm tra thời gian phản hồi lead",
+  "systemJob.colleague_test_close": "Đóng các lead thử của đồng nghiệp",
   "systemJob.link_reconcile": "Sửa liên kết hồ sơ",
   "systemJob.linkedin_match": "Đối chiếu dữ liệu nhập từ LinkedIn",
   "systemJob.linkedin_rematch": "Đối chiếu dữ liệu nhập từ LinkedIn",
@@ -6479,6 +6482,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "leadReasons.builtin.chose_a_competitor": "Đã chọn đối thủ",
   "leadReasons.builtin.no_interest": "Không quan tâm",
   "leadReasons.builtin.not_reachable": "Không liên lạc được",
+  "leadReasons.builtin.test_by_a_colleague": "Bản thử của đồng nghiệp",
   "leadReasons.builtin.duplicate_or_spam": "Trùng lặp hoặc spam",
   "leadReasons.inUse_one":
     "{count} lead đang dùng lý do này. Tắt lý do thay vì gỡ.",
@@ -6754,6 +6758,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.unassigned": "Chưa giao",
   "lead.terminalDisqualified": "Đã loại. Lead này ở chế độ chỉ xem.",
   "lead.marker": "Lead",
+  "lead.colleagueTest": "Bản thử của đồng nghiệp",
   "lead.assignToMe": "Giao cho tôi",
   "lead.saveOverride": "Lưu ghi đè",
   "lead.overrideScoreValue": "Điểm",
@@ -27320,6 +27325,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "daily.priority.unassessed_other": "{count} deal chưa được đánh giá.",
   "home.workThrough.count_one": "Mở {count} mục",
   "home.workThrough.count_other": "Mở {count} mục",
+  "home.refresh.request": "Cập nhật đánh giá AI",
+  "home.refresh.queued": "Đã yêu cầu đánh giá",
+  "home.refresh.limit": "Chưa thể cập nhật. Hãy thử lại sau.",
+  "home.refresh.tomorrow": "Đã hết lượt hôm nay. Hãy thử lại ngày mai.",
+  "home.refresh.wait": "Cập nhật sau {minutes} phút",
+  "home.refresh.grant": "Mở Xem quyền truy cập trong phần Tài khoản ở Cài đặt.",
+  "home.refresh.failed":
+    "Chưa thể xác nhận yêu cầu. Hãy kiểm tra Trang chủ sau vài phút.",
   "home.meta.prepared": "Chuẩn bị lúc {time}",
   "daily.priority.undelivered": "Một email về {name} chưa được chuyển đến.",
   "daily.deals.emptyNote":

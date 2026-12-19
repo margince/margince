@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -63,18 +64,18 @@ func (s *Store) closeTasksAnsweredByMeetingTx(ctx context.Context, tx pgx.Tx, me
 	if err != nil || len(leads)+len(contacts) == 0 {
 		return 0, err
 	}
-	args := schedulingArgs{}
-	booked := args.add(meeting)
-	query := `SELECT task.id FROM activity task JOIN activity booked ON booked.id=` + booked + ` AND ` + meetingStandsSQL("booked") + `
- WHERE ` + answerableTaskSQL(&args, madeBefore, args.add(holder), writableRecordSQL(&args, leads, contacts))
-	if only != nil {
-		query += ` AND task.id=` + args.add(*only)
-	}
-	tasks, err := collectTaskIDs(ctx, tx, query+` ORDER BY task.id FOR UPDATE OF task`, args)
-	if err != nil {
+	task, err := meetingAnswerTx(ctx, tx, meeting, holder, leads, contacts, madeBefore, nil)
+	if err != nil || (only != nil && task != *only) {
 		return 0, err
 	}
-	return s.closeAnsweredTasksTx(ctx, tx, meeting, tasks, nil)
+	return s.completeAnswerTx(ctx, tx, meeting, task, UpdateActivityInput{})
+}
+
+func meetingAnswerTx(ctx context.Context, tx pgx.Tx, meeting ids.ActivityID, holder ids.UserID, leads, contacts []ids.UUID, madeBefore string, recheck *ids.UUID) (ids.UUID, error) {
+	args := schedulingArgs{}
+	query := `JOIN activity booked ON booked.id=` + args.add(meeting) + ` AND ` + meetingStandsSQL("booked") + `
+ WHERE ` + meetingTaskSQL("task") + ` AND ` + answerableTaskSQL(&args, madeBefore, args.add(holder), writableRecordSQL(&args, leads, contacts))
+	return uniqueAnswerTx(ctx, tx, "booked", query, "FALSE", args, recheck)
 }
 
 // writableRecordSQL admits link alias t when it names one of the holder's
@@ -215,20 +216,24 @@ func meetingRecordLinks(ctx context.Context, tx pgx.Tx, meeting ids.ActivityID) 
 	return links, nil
 }
 
+func meetingTaskSQL(task string) string {
+	return taskAcceptsAnswerSQL(task, crmcontracts.TaskTypeMeet, crmcontracts.TaskTypeReachOut)
+}
+
 // meetingAnswersTaskSQL is true when the live meeting at alias booked answers
 // the task at alias task. The meeting stands, its holder is the task's
 // assignee, and the task predates it. A record the task is on is also one the
 // meeting is filed on, and that record has not declined.
 func meetingAnswersTaskSQL(booked, task string) string {
-	return meetingStandsSQL(booked) + ` AND ` + meetingHeldBySQL(booked, task+".assignee_id") + ` AND ` + task + `.created_at < ` + meetingMadeAfterSQL(booked) + `
+	return meetingTaskSQL(task) + ` AND ` + meetingStandsSQL(booked) + ` AND ` + meetingHeldBySQL(booked, task+".assignee_id") + ` AND ` + task + `.created_at < ` + meetingMadeAfterSQL(booked) + `
    AND EXISTS (SELECT 1 FROM activity_link t JOIN activity_link filed ON filed.activity_id=` + booked + `.id AND (filed.contact_id=t.contact_id OR filed.lead_id=t.lead_id)
      WHERE t.activity_id=` + task + `.id AND NOT (` + guestDeclinedSQL(booked, "t.contact_id") + ` OR ` + leadGuestDeclinedSQL(booked, "t.lead_id") + `))`
 }
 
-// stillAnsweredByMeetingTx says whether a meeting still answers the task on a
+// stillAnsweredTx says whether a meeting still answers the task on a
 // record its assignee may write, as closeTasksAnsweredByMeetingTx requires to
 // close it. The close and the reopen then agree on what answers a task.
-func (s *Store) stillAnsweredByMeetingTx(ctx context.Context, tx pgx.Tx, task ids.UUID) (bool, error) {
+func (s *Store) stillAnsweredTx(ctx context.Context, tx pgx.Tx, task ids.UUID) (bool, error) {
 	rows, err := tx.Query(ctx, `SELECT booked.id, task.assignee_id FROM activity task JOIN activity booked ON `+meetingAnswersTaskSQL("booked", "task")+`
  WHERE task.id=$1 ORDER BY booked.id`, task)
 	if err != nil {
@@ -252,15 +257,17 @@ func (s *Store) stillAnsweredByMeetingTx(ctx context.Context, tx pgx.Tx, task id
 		if len(leads)+len(contacts) == 0 {
 			continue
 		}
-		args := schedulingArgs{}
-		query := `SELECT EXISTS (SELECT 1 FROM activity_link t JOIN activity booked ON booked.id=` + args.add(meeting) + `
- WHERE t.activity_id=` + args.add(task) + ` AND (` + writableRecordSQL(&args, leads, contacts) + `))`
-		var answered bool
-		if err := tx.QueryRow(ctx, query, args...).Scan(&answered); err != nil || answered {
-			return answered, err
+		winner, err := meetingAnswerTx(ctx, tx, meeting, ids.From[ids.UserKind](answer.Holder), leads, contacts, meetingMadeAfterSQL("booked"), &task)
+		if err != nil || winner == task {
+			return winner == task, err
 		}
 	}
-	return false, nil
+	var holder *ids.UUID
+	if err := tx.QueryRow(ctx, `SELECT assignee_id FROM activity WHERE id=@bookedTask`, pgx.NamedArgs{"bookedTask": task}).Scan(&holder); err != nil || holder == nil {
+		return false, err
+	}
+	_, found, err := newestAnswerTx(ctx, tx, task, holder.String(), &task)
+	return found, err
 }
 
 // answeredByLapsedMeetingSQL admits a done task that a meeting answered last
@@ -276,10 +283,7 @@ func answeredByLapsedMeetingSQL(args *schedulingArgs, meeting ids.ActivityID) st
        WHERE t.activity_id=task.id))
      AND NOT EXISTS (SELECT 1 FROM audit_log later WHERE later.entity_type='activity' AND later.entity_id=task.id
        AND (later.occurred_at,later.id)>(closed.occurred_at,closed.id)
-       AND (later.actor_type<>'system' OR later.evidence ? '` + taskAnsweredBy + `' OR later.evidence ? '` + taskReopenedBy + `')))
- AND NOT EXISTS (SELECT 1 FROM activity sent WHERE ` + answeringMailSQL("sent") + `
-   AND sent.id IN (SELECT mailed.activity_id FROM activity_link mailed JOIN activity_link filed ON filed.contact_id=mailed.contact_id WHERE filed.activity_id=task.id)
-   AND ` + mailAnswersTaskSQL("task", "sent", "coalesce(("+answeringSenderSQL("sent")+")::text, "+actingHumanSQL("sent.captured_by")+")") + `)`
+       AND (later.actor_type<>'system' OR later.evidence ? '` + taskAnsweredBy + `' OR later.evidence ? '` + taskReopenedBy + `')))`
 }
 
 // ReopenTasksAnsweredByMeeting reopens the tasks a meeting closed and no
@@ -316,7 +320,7 @@ func (s *Store) reopenTasksTx(ctx context.Context, tx pgx.Tx, meeting ids.Activi
 	}
 	reopened := 0
 	for _, id := range tasks {
-		answered, err := s.stillAnsweredByMeetingTx(ctx, tx, id)
+		answered, err := s.stillAnsweredTx(ctx, tx, id)
 		if err != nil {
 			return 0, err
 		}

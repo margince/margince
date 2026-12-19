@@ -29,13 +29,16 @@ func TestHomeReviewRefreshesOnlyTheCursorAfterUnrelatedWork(t *testing.T) {
 			t.Fatal(err)
 		}
 		var cursor string
-		if err := re.Owner.QueryRow(re.wsCtx, `SELECT encode(cursor_hash,'hex') FROM home_review`).Scan(&cursor); err != nil {
+		if err := re.Owner.QueryRow(re.wsCtx, `SELECT encode(cursor_hash,'hex') FROM home_review WHERE proof=home_review_proof(result)`).Scan(&cursor); err != nil {
 			t.Fatal(err)
 		}
 		return cursor
 	}
 	prior := tick()
 	if _, err := re.Owner.Exec(re.wsCtx, `
+ALTER TABLE home_review DISABLE TRIGGER home_review_stamp;
+UPDATE home_review SET proof=NULL;
+ALTER TABLE home_review ENABLE TRIGGER home_review_stamp;
 CREATE FUNCTION reject_home_rewrite() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN RAISE EXCEPTION 'Unrelated work rewrote the published review'; END $$;
 CREATE TRIGGER reject_home_rewrite BEFORE UPDATE OF result, reviewed_at, next_at, revision

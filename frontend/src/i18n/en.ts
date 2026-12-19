@@ -2339,6 +2339,7 @@ export const en = {
   "home.receipt.dateUnconfirmed":
     "Estimated close date: {before} → {after} (needs confirmation)",
   "home.receipt.undated": "No date",
+  "home.receipt.previousDate": "Earlier close date change: {before} → {after}",
   "home.receipt.verdictDate":
     "Close date from what the customer said: {before} → {after}",
   "home.receipt.verdictDateReverted":
@@ -2630,6 +2631,7 @@ export const en = {
   "systemJob.lead_replied": "Lead reply follow-up",
   "systemJob.lead_router": "Lead routing",
   "systemJob.lead_sla_scan": "Lead response time check",
+  "systemJob.colleague_test_close": "Closing colleague test leads",
   "systemJob.link_reconcile": "Record link repair",
   "systemJob.linkedin_match": "LinkedIn import matching",
   "systemJob.linkedin_rematch": "LinkedIn import matching",
@@ -6551,6 +6553,7 @@ export const en = {
   "leadReasons.builtin.chose_a_competitor": "Chose a competitor",
   "leadReasons.builtin.no_interest": "No interest",
   "leadReasons.builtin.not_reachable": "Not reachable",
+  "leadReasons.builtin.test_by_a_colleague": "Test by a colleague",
   "leadReasons.builtin.duplicate_or_spam": "Duplicate or spam",
   "leadReasons.inUse_one":
     "{count} lead has this reason. Deactivate it instead.",
@@ -6831,6 +6834,7 @@ export const en = {
   "lead.unassigned": "Unassigned",
   "lead.terminalDisqualified": "Disqualified. This lead is read-only.",
   "lead.marker": "Lead",
+  "lead.colleagueTest": "Test by a colleague",
   "lead.assignToMe": "Assign to me",
   "lead.saveOverride": "Save override",
   "lead.overrideScoreValue": "Score",
@@ -27523,6 +27527,14 @@ export const en = {
   "daily.priority.unassessed_other": "{count} deals are not assessed yet.",
   "home.workThrough.count_one": "Opens {count} item",
   "home.workThrough.count_other": "Opens {count} items",
+  "home.refresh.request": "Refresh AI review",
+  "home.refresh.queued": "Review requested",
+  "home.refresh.limit": "Refresh unavailable. Try again later.",
+  "home.refresh.tomorrow": "Daily limit reached. Try tomorrow.",
+  "home.refresh.wait": "Refresh in {minutes} min",
+  "home.refresh.grant": "Check Review access under Account in Settings.",
+  "home.refresh.failed":
+    "Request unconfirmed. Check Home again in a few minutes.",
   "home.meta.prepared": "Prepared at {time}",
   "daily.priority.undelivered": "A mail on {name} was not delivered.",
   "daily.deals.emptyNote": "Add a deal to track its value and next step.",

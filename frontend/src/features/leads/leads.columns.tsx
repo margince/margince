@@ -181,10 +181,14 @@ export function leadColumns(
         <LeadStatusBadge
           status={lead.status}
           archived={Boolean(lead.archived_at)}
+          colleagueTest={Boolean(lead.colleague_test_at)}
         />
       ),
       // A badge would break the caption's line; a word reads like the facts beside it.
-      folded: (lead: Lead) => t(leadStatusLabel(lead.status)),
+      folded: (lead: Lead) =>
+        lead.colleague_test_at
+          ? `${t(leadStatusLabel(lead.status))} · ${t("lead.colleagueTest")}`
+          : t(leadStatusLabel(lead.status)),
     },
     {
       key: "assessment",

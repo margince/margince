@@ -14,7 +14,13 @@ import (
 // holdsLadderWhenDegraded names the tasks that keep their own ladder while the
 // budget is degraded. The scheduled agent reads record text nobody reviews, and
 // on the cheap tier a line planted in a record reached its findings.
-var holdsLadderWhenDegraded = map[Task]bool{TaskAgentLoop: true, TaskHomeReview: true}
+// Extracted events enter the record directly, so a low budget must not
+// send the thread to a cheaper model.
+var holdsLadderWhenDegraded = map[Task]bool{
+	TaskAgentLoop:     true,
+	TaskHomeReview:    true,
+	TaskSignalExtract: true,
+}
 
 func budgetLadder(task Task, ladder []Tier, band string, now time.Time) ([]Tier, bool, error) {
 	switch band {

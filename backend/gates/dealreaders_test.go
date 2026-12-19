@@ -55,6 +55,7 @@ var dealGate = objectGate{
 // the gated set: removing the deal condition could only WIDEN the result the
 // caller already sees.
 var predicateDealReads = gatekit.Waive(map[string]string{
+	"internal/modules/activities/taskanswered.go:answersDealReviewSQL":               "checks that the task holder still owns the active deal on the original offer before settling the task. No deal field leaves the predicate",
 	"internal/modules/activities/whichdealanswer.go:dealOpen":                        "asks whether a deal Margince asked a colleague about, or the one a questioned mail was filed on, is still open. Only a boolean leaves, and it only decides whether the question can still be answered with that deal",
 	"internal/modules/activities/dealproject.go:dropOrphanedInheritedProject":        "asks whether any deal of the activity, or the deal it is moving to, still belongs to the inherited project. Only the activity's own project link is deleted and returned; no deal column leaves the statement",
 	"internal/modules/contacts/mergecontractguard.go:refuseCrossCompanyContracts":    "Checks whether merging two authorized companies would preserve contract filing. Only a boolean reaches a generic refusal; no deal reference, amount or stage leaves the query. A viewer filter would miss an inaccessible deal and permit the merge to expose its contract through another company.",
@@ -259,6 +260,7 @@ var calleeGatedDealReads = gatekit.Waive(map[string]string{
 
 // ruledDealReads: a DISCLOSING read the product has ruled needs no deal grant.
 var ruledDealReads = gatekit.Waive(map[string]string{
+	"internal/compose/transcriptcompanyname.go:evidencedCompanyIDs":            "the meeting evidence read: it takes only the company_id of deals a meeting is filed on, an id the reader's company grant and row scope judge before any name is shown or used. No deal field is shown to anyone.",
 	"internal/modules/deals/standinglookups.go:OpenDealsOfContractTx":          "the open deals one record belongs to, for the consumer that queues a standing recompute. The lookup asks auth.RequireSystem before the statement, a reader's deal grant has no part in a background queue, and only deal ids leave it",
 	"internal/modules/deals/standinglookups.go:OpenDealsOfSignalTx":            "the open deals one record belongs to, for the consumer that queues a standing recompute. The lookup asks auth.RequireSystem before the statement, a reader's deal grant has no part in a background queue, and only deal ids leave it",
 	"internal/modules/deals/standinglookups.go:OpenDealsOfOwnerTx":             "the open deals one record belongs to, for the consumer that queues a standing recompute. The lookup asks auth.RequireSystem before the statement, a reader's deal grant has no part in a background queue, and only deal ids leave it",

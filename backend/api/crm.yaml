@@ -14389,6 +14389,12 @@ paths:
           in: query
           schema: { type: integer }
           description: Triage by score.
+        - name: colleague_test
+          in: query
+          schema: { type: boolean }
+          description: |
+            `false` leaves out the leads a colleague's website form test made, which are nobody's
+            work. `true` returns only those. Omitted returns both.
         - name: industry
           in: query
           schema:
@@ -26516,6 +26522,22 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
+  /home/review/refresh:
+    post:
+      tags: [Brief]
+      operationId: refreshHomeReview
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Queue a personal review under the signed-in reader's existing grant.
+      description: |
+        Keeps the current advice visible. The worker checks access and budget again
+        before reading records. Requests are limited by the reader's local day.
+      responses:
+        '202': {description: A review is queued or already in progress.}
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /home/deals:
     get:
       tags: [Brief]
@@ -72149,6 +72171,7 @@ components:
             another one. The id names the survivor to read instead. `contact` and `company`
             already carry the same field for the same reason.
         promoted_at: { type: [string, 'null'], format: date-time }
+        colleague_test_at: { type: [string, 'null'], format: date-time, readOnly: true, description: 'Set when a colleague tested the website form with their own address. Such a lead stays out of every list of work and closes by itself a week later.' }
         routed_at: { type: [string, 'null'], format: date-time, readOnly: true, description: 'When routing assigned an owner. Starts the §18 first-response clock; null means the clock starts at created_at.' }
         first_response_at: { type: [string, 'null'], format: date-time, readOnly: true, description: 'First real response to this lead: an outbound activity, a human status change off `new`, or an explicit disposition. A cold-outbound auto-touch does NOT satisfy it.' }
         first_response_marked_by:
@@ -92167,7 +92190,7 @@ components:
         revision: { type: string }
         as_of: { type: string, format: date-time }
         next_review: { type: string, format: date-time }
-        first: { type: string, description: 'The highlighted obligation, absent on a quiet day.' }
+        first: { type: string, description: 'The highlighted obligation, absent on a quiet day. It stays when that obligation is retired (its decision then reads unknown), so a client can promote the next action in its place.' }
         decisions:
           type: array
           items: { $ref: '#/components/schemas/HomeDecision' }

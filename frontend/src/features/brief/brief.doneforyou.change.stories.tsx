@@ -4,7 +4,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { Receipt } from "../../lib/handled";
 import { StoryProviders, stubWithSession } from "../../testing/story-utils";
-import { automaticStageReceipt } from "../../testing/worklist.receiptreview.fixtures";
+import {
+  automaticDateReceipt,
+  automaticStageReceipt,
+} from "../../testing/worklist.receiptreview.fixtures";
 import { ChangeRow } from "./brief.doneforyou.change";
 import "./brief.css";
 
@@ -84,3 +87,40 @@ export const Accepted: Story = {
 };
 
 export const AcceptedDark: Story = { ...Accepted, globals: { theme: "dark" } };
+
+export const DecisionDates: Story = {
+  render: () =>
+    rows([
+      {
+        ...automaticDateReceipt,
+        kind: "deal_close_date",
+        customer_quote: "We will sign on 2026-09-27.",
+        reason: "The buyer confirmed the signing date.",
+      },
+      {
+        ...automaticDateReceipt,
+        id: "01a00000-0000-7000-8000-000000000803",
+        kind: "deal_close_date",
+        occurred_at: "2026-09-05T10:00:00Z",
+        close_date_change: {
+          date_changed: true,
+          forecast_changed: false,
+          before: "2026-10-12",
+          after: "2026-09-01",
+        },
+        review: {
+          kind: "close_date",
+          accepted: false,
+          reversed: false,
+          version: 6,
+          can_undo: false,
+          can_accept: false,
+          writable: true,
+        },
+      },
+    ]),
+};
+export const DecisionDatesDark: Story = {
+  ...DecisionDates,
+  globals: { theme: "dark" },
+};

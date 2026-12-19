@@ -47,7 +47,7 @@ func redactUnlinkedNotes(ctx context.Context, tx pgx.Tx, keys subjectKeys) ([]id
  SET subject=CASE WHEN a.kind='note' THEN regexp_replace(a.subject,@pattern,@erased,'gi') ELSE a.subject END,
  body=CASE WHEN a.kind='note' THEN regexp_replace(a.body,@pattern,@erased,'gi') ELSE a.body END,
  meeting_notes=regexp_replace(a.meeting_notes,@pattern,@erased,'gi'),
- body_own_end=CASE WHEN a.kind='note' THEN NULL ELSE a.body_own_end END,
+ body_own_end=CASE WHEN a.kind='note' THEN NULL ELSE a.body_own_end END, closes_thread=CASE WHEN a.kind='note' THEN NULL ELSE a.closes_thread END,
  raw=CASE WHEN a.kind='note' THEN NULL ELSE a.raw END,
  source_author_id=CASE WHEN a.kind='note' THEN NULL ELSE a.source_author_id END,
  source_author_name=CASE WHEN a.kind='note' THEN NULL ELSE a.source_author_name END

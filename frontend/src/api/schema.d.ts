@@ -17315,6 +17315,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/home/review/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Queue a personal review under the signed-in reader's existing grant.
+         * @description Keeps the current advice visible. The worker checks access and budget again
+         *     before reading records. Requests are limited by the reader's local day.
+         */
+        post: operations["refreshHomeReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/home/deals": {
         parameters: {
             query?: never;
@@ -52030,6 +52051,11 @@ export interface components {
             promoted_at?: string | null;
             /**
              * Format: date-time
+             * @description Set when a colleague tested the website form with their own address. Such a lead stays out of every list of work and closes by itself a week later.
+             */
+            readonly colleague_test_at?: string | null;
+            /**
+             * Format: date-time
              * @description When routing assigned an owner. Starts the §18 first-response clock; null means the clock starts at created_at.
              */
             readonly routed_at?: string | null;
@@ -67878,7 +67904,7 @@ export interface components {
             as_of?: string;
             /** Format: date-time */
             next_review?: string;
-            /** @description The highlighted obligation, absent on a quiet day. */
+            /** @description The highlighted obligation, absent on a quiet day. It stays when that obligation is retired (its decision then reads unknown), so a client can promote the next action in its place. */
             first?: string;
             decisions: components["schemas"]["HomeDecision"][];
         };
@@ -87462,6 +87488,11 @@ export interface operations {
                 /** @description Triage by score. */
                 min_score?: number;
                 /**
+                 * @description `false` leaves out the leads a colleague's website form test made, which are nobody's
+                 *     work. `true` returns only those. Omitted returns both.
+                 */
+                colleague_test?: boolean;
+                /**
                  * @description Leads in one industry, matched exactly on the code; a value outside the list is `422`.
                  *     A lead is in the industry of the company it is linked to, and in its own `industry` when
                  *     it is linked to none, or that company has none. A company outside the caller's row
@@ -100406,6 +100437,27 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
+        };
+    };
+    refreshHomeReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A review is queued or already in progress. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
         };
     };
     getHomeDeals: {

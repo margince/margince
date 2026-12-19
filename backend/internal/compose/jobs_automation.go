@@ -56,5 +56,8 @@ func (w *timeScanWorker) scanWorkspace(ctx context.Context, workspace ids.UUID) 
 	if err := scanner.ScanWorkspace(wsCtx, workspace); err != nil {
 		return err
 	}
-	return scanLeadSLA(wsCtx, db, time.Now, w.log)
+	if err := scanLeadSLA(wsCtx, db, time.Now, w.log); err != nil {
+		return err
+	}
+	return closeColleagueTests(wsCtx, db, time.Now, w.log)
 }

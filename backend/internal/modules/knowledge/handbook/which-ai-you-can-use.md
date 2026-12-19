@@ -26,10 +26,10 @@ Also called: which model should I use, best model, recommended model, which LLM,
 | OpenAI models, through OpenRouter | global cloud | 24 | 9 | 5 | 1 |
 | Gemma 4 you could run yourself, through OpenRouter | global cloud | 21 | 9 | 8 | 1 |
 | DeepSeek V4.1 Flash, through OpenRouter | global cloud | 29 | 6 | 3 | 1 |
-| Mistral models in the EU, through OpenRouter | EU-hosted cloud | 8 | 9 | 21 | 1 |
+| Mistral models in the EU, through OpenRouter | EU-hosted cloud | 8 | 9 | 20 | 2 |
 | Gemma 4 on your own server, through Ollama | your own servers | 0 | 0 | 0 | 39 |
 
-[103 of these 266 grades](https://github.com/margince/margince/blob/main/docs/reference/ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
+[114 of these 265 grades](https://github.com/margince/margince/blob/main/docs/reference/ai-certification.md#stale-records-and-why) were measured on an older version of Margince and wait for a re-check.
 
 ### What does a grade of a Margince AI feature mean?
 A grade of a Margince AI feature says how often it was right. **Ready** means right in at least 90 of every 100 tries: turn it on. **Usable with care** means right in most tries: have someone look over what it makes. **Not reliable yet** means wrong too often: leave it off. **Not measured** means nobody has tested that feature on that model yet.
@@ -51,6 +51,6 @@ Yes. An AI assistant that is not in the table can still connect to Margince. It 
 Also called: untested assistant, another AI tool, my own agent.
 
 ### What did you test, and what not?
-For Margince AI we wrote 407 test cases. Each one is an example with a known right answer, in one of the 65 places in the product where a feature calls a model. For your AI assistant, we wrote 89 everyday jobs on a test company. The table counts the jobs each assistant has run, and a job not run yet is not counted as failed. A model setup or an assistant missing from the tables above is not tested yet.
+For Margince AI we wrote 409 test cases. Each one is an example with a known right answer, in one of the 65 places in the product where a feature calls a model. For your AI assistant, we wrote 89 everyday jobs on a test company. The table counts the jobs each assistant has run, and a job not run yet is not counted as failed. A model setup or an assistant missing from the tables above is not tested yet.
 Also called: how is the AI tested, test coverage, certification.
 

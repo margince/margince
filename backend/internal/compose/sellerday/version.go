@@ -42,7 +42,7 @@ const homeDayCounterSQL = `(SELECT COALESCE(sum(v.version), 0) FROM home_day_ver
 const homeVersionSQL = `
 SELECT concat_ws('-', '2', $1::uuid::text,
     ` + homeDayCounterSQL + `,
-    (SELECT concat_ws('-', 'active', r.revision,encode(r.cursor_hash,'hex'),extract(epoch FROM r.next_at))
+    (SELECT concat_ws('-', 'active', r.revision,extract(epoch FROM r.reviewed_at),encode(r.cursor_hash,'hex'),extract(epoch FROM r.next_at))
        FROM agent_standing_grant g
        JOIN passport p ON p.id=g.passport_id AND p.on_behalf_of=g.user_id
        LEFT JOIN home_review r ON r.user_id=g.user_id AND r.passport_id=g.passport_id AND r.next_at>$3::timestamptz

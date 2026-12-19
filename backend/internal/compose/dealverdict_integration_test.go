@@ -57,7 +57,9 @@ type dealVerdictLane struct {
 	date        string
 	probability int
 	// quote is the price the amount change quotes; 45,000 EUR by default.
-	quote  string
+	quote string
+	// also is a second message the amount and probability changes cite.
+	also   string
 	calls  int
 	during func()
 }
@@ -71,14 +73,18 @@ func (l *dealVerdictLane) Complete(_ context.Context, _ model.Request) (model.Re
 	if l.quote != "" {
 		quote, amount, currency = l.quote, 40000, "GBP"
 	}
+	quoteCites := strconv.Quote(*l.cite)
+	if l.also != "" {
+		quoteCites += "," + strconv.Quote(l.also)
+	}
 	return model.Response{Text: fmt.Sprintf(`{"actions":[
 		{"kind":"set_close_date","date":%q,"amount":0,"currency":"","quoted_words":"","probability":0,
 		 "cited_activity_ids":[%q],"reason":"They will sign then","confidence":0.9},
 		{"kind":"set_amount","date":"","amount":%d,"currency":%q,"quoted_words":%q,
-		 "probability":0,"cited_activity_ids":[%q],"reason":"They named the price","confidence":0.9},
+		 "probability":0,"cited_activity_ids":[%s],"reason":"They named the price","confidence":0.9},
 		{"kind":"set_probability","date":"","amount":0,"currency":"","quoted_words":%q,"probability":%d,
-		 "cited_activity_ids":[%q],"reason":"They said yes","confidence":0.9}]}`,
-		l.date, *l.cite, amount, currency, quote, *l.cite, quote, l.probability, *l.cite)}, nil
+		 "cited_activity_ids":[%s],"reason":"They said yes","confidence":0.9}]}`,
+		l.date, *l.cite, amount, currency, quote, quoteCites, quote, l.probability, quoteCites)}, nil
 }
 
 type dealVerdictEnv struct {
@@ -111,7 +117,7 @@ func setupDealVerdict(t *testing.T) *dealVerdictEnv {
 	// newer than the evidence until a test makes one.
 	v.now = v.dbNow(t)
 	signing := v.now.AddDate(0, 2, 0).Format(time.DateOnly)
-	v.note = v.logBuyerMessage(t, "The board agreed: we sign on "+signing+" for 45,000 EUR a year.")
+	v.note = v.logBuyerMessage(t, "The board agreed to 45,000 EUR a year. We sign on "+signing+".")
 	// The buyer's cited confirmation supports a lower probability than the stage's.
 	stagePct, err := strconv.Atoi(v.WsScalar(t, `SELECT `+deals.StageWinProbabilitySQL("d")+` FROM deal d WHERE d.id = $1`, v.deal))
 	if err != nil {
@@ -142,6 +148,7 @@ func (v *dealVerdictEnv) logBuyerMessage(t *testing.T, body string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	v.WsExec(t, `UPDATE activity SET captured_by = 'connector:gmail', inbound_sender_authenticated = true WHERE id = @id`, pgx.StrictNamedArgs{"id": note.Id})
 	return note.Id.String()
 }
 
@@ -218,6 +225,15 @@ func TestMarginceSetsWhatTheCustomerSaidAndAnUndoHoldsItBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var quote string
+	for _, r := range recent {
+		if r.Kind == deals.VerdictCloseDateCorrection {
+			quote = r.CustomerQuote
+		}
+	}
+	if quote != "We sign on "+v.lane.date {
+		t.Fatalf("date quote = %q", quote)
+	}
 	if !dealReceiptNamed(recent, "Changed the amount", "45,000 EUR a year") || !dealReceiptNamed(recent, "win probability", strconv.Itoa(v.lane.probability)+"%") {
 		t.Fatalf("Home three days on = %+v, want the amount with its quote and the probability, each with Undo", recent)
 	}
@@ -241,6 +257,43 @@ func TestMarginceSetsWhatTheCustomerSaidAndAnUndoHoldsItBack(t *testing.T) {
 	v.run(t)
 	if got := v.field(t, "win_probability_override"); got != strconv.Itoa(v.lane.probability) {
 		t.Fatalf("after a new note the probability = %q, want Margince to set it again", got)
+	}
+}
+
+func TestProposalSubmissionCannotConfirmAnEstimatedClose(t *testing.T) {
+	t.Parallel()
+	v := setupDealVerdict(t)
+	later := v.now.AddDate(0, 5, 0).Format(time.DateOnly)
+	v.WsExec(t, `UPDATE deal SET expected_close_date=$2::text::date,close_date_provisional=true WHERE id=$1`, v.deal, later)
+	v.note = v.logBuyerMessage(t, "Please submit your proposal by "+v.lane.date+". Our budget is 45,000 EUR a year.")
+	v.run(t)
+	if v.field(t, "expected_close_date") != later || v.field(t, "close_date_provisional") != "true" || v.field(t, "amount_minor") != "4500000" || !strings.Contains(v.outcomes(t), "set_close_date=dropped:date_not_in_evidence") {
+		t.Fatalf("proposal changed forecast or blocked price: %s", v.outcomes(t))
+	}
+	v.run(t)
+	if v.lane.calls != 1 {
+		t.Fatalf("unchanged proposal caused %d model calls", v.lane.calls)
+	}
+}
+
+func TestAnUnverifiedSenderCannotSetTheForecast(t *testing.T) {
+	t.Parallel()
+	v := setupDealVerdict(t)
+	v.WsExec(t, `UPDATE activity SET inbound_sender_authenticated = false WHERE id = @id`, pgx.StrictNamedArgs{"id": v.note})
+	v.run(t)
+	if v.lane.calls == 0 || v.field(t, "expected_close_date") != "" || v.field(t, "amount_minor") != "4000000" || v.field(t, "win_probability_override") != "" {
+		t.Fatalf("unverified sender: %s", v.outcomes(t))
+	}
+}
+
+func TestSigningDateExpiresWhileTheModelReads(t *testing.T) {
+	t.Parallel()
+	v := setupDealVerdict(t)
+	v.pass.deals.SetClock(v.pass.now)
+	v.lane.during = func() { v.now = v.now.AddDate(0, 2, 2) }
+	v.run(t)
+	if v.lane.calls == 0 || v.field(t, "expected_close_date") != "" || v.field(t, "amount_minor") != "4500000" {
+		t.Fatalf("stale verdict: %s", v.outcomes(t))
 	}
 }
 

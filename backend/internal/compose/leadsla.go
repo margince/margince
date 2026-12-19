@@ -245,3 +245,18 @@ func scanLeadSLA(ctx context.Context, db *database.DB, now func() time.Time, log
 	}
 	return nil
 }
+
+// closeColleagueTests is the pass that closes a colleague's test
+// of the website form once it is a week old. It runs with the lead SLA scan
+// because both sweep the open leads of a workspace on the same clock.
+func closeColleagueTests(ctx context.Context, db *database.DB, now func() time.Time, log *slog.Logger) error {
+	wsCtx := principal.SystemActing(ctx, "system:colleague-test-close")
+	closed, err := contacts.NewStore(db).CloseColleagueTests(wsCtx, now().UTC())
+	if closed > 0 {
+		log.InfoContext(wsCtx, "colleague tests: closed", "count", closed)
+	}
+	if err != nil {
+		return fmt.Errorf("colleague test close: %w", err)
+	}
+	return nil
+}

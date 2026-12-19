@@ -1874,6 +1874,7 @@
     "refreshAiModelRates": "rates",
     "refreshCompanyDossier": "companies",
     "refreshCompanyGrowthFit": "companies",
+    "refreshHomeReview": "worklist",
     "refreshOfferFromDeal": "offers",
     "refuseUnroutedAddress": "capture_triage",
     "regenerateCompanyBrief": "companies",

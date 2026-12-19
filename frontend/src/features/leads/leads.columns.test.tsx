@@ -122,6 +122,18 @@ describe("the lead table's columns", () => {
     expect(screen.getByTestId("cell").textContent).toBe("New");
   });
 
+  it("mark a colleague's test in the status cell and in the phone row's words", () => {
+    const test = { ...lead, colleague_test_at: "2026-06-02T00:00:00Z" };
+    const column = renderCell("status", test);
+    expect(screen.getByTestId("cell").textContent).toBe(
+      `New${englishCopy["lead.colleagueTest"]}`,
+    );
+    expect(column.folded?.(test)).toBe(
+      `New · ${englishCopy["lead.colleagueTest"]}`,
+    );
+    expect(column.folded?.(lead)).toBe("New");
+  });
+
   it("order the signal by the next step's due day, and say so", () => {
     const column = renderCell("nextTask");
     expect(column.sort).toBe("next_task_due_at");

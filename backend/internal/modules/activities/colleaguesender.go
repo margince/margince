@@ -132,14 +132,13 @@ func unjudgeThroughTx(ctx context.Context, tx pgx.Tx, copyID ids.UUID) ([]ids.UU
 		  DELETE FROM activity_request_settlement s WHERE s.judged_through_activity_id = $1
 		  RETURNING s.request_activity_id, s.verdict
 		)
-		UPDATE activity r SET is_done = false, done_at = NULL
-		  FROM unjudged
+		SELECT r.id FROM activity r, unjudged
 		 WHERE unjudged.verdict = 'settled'
 		   AND r.source_system = $2 AND r.source_activity_id = unjudged.request_activity_id
 		   AND r.is_done AND r.archived_at IS NULL
 		   AND NOT EXISTS (SELECT 1 FROM audit_log worked
 		         WHERE worked.entity_type = 'activity' AND worked.entity_id = r.id AND worked.actor_type = $3)
-		RETURNING r.id`, copyID, EmailRequestTaskSource, string(principal.PrincipalHuman))
+		ORDER BY r.id FOR UPDATE OF r`, copyID, EmailRequestTaskSource, string(principal.PrincipalHuman))
 	if err != nil {
 		return nil, fmt.Errorf("activities: removing verdicts judged through %s: %w", copyID, err)
 	}
@@ -147,16 +146,8 @@ func unjudgeThroughTx(ctx context.Context, tx pgx.Tx, copyID ids.UUID) ([]ids.UU
 	if err != nil {
 		return nil, fmt.Errorf("activities: removing verdicts judged through %s: %w", copyID, err)
 	}
-	open := false
 	for _, reminder := range reopened {
-		auditID, err := storekit.Audit(ctx, tx, "update", "activity", reminder,
-			map[string]any{"is_done": true}, map[string]any{"is_done": false})
-		if err != nil {
-			return nil, err
-		}
-		if err := storekit.EmitEvent(ctx, tx, auditID, reminder, crmcontracts.PublicEventActivityUpdated{
-			ChangedFields: crmcontracts.PublicEventActivityChangedFields{IsDone: &open},
-		}); err != nil {
+		if _, err := updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](reminder), UpdateActivityInput{IsDone: new(false)}); err != nil {
 			return nil, err
 		}
 	}
