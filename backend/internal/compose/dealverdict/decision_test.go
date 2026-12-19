@@ -26,6 +26,7 @@ func TestOnlyTheBuyersDecisionDayCanConfirmTheForecast(t *testing.T) {
 		{"prior condition", "Nothing is approved yet. " + signing, false},
 		{"prior condition German", "Noch nicht sicher. Wir entscheiden am 29. Januar 2027.", false},
 		{"prior condition Vietnamese", "Chưa chắc. Chúng tôi sẽ ký hợp đồng vào ngày 29 tháng 1 năm 2027.", false},
+		{"long signature", signing + "\nRegards,\nAlex\nPurchasing Manager\nAcme GmbH", false},
 		{"approval", signing + " This is not confirmed yet.", false},
 		{"pending", "We will sign on 2027-01-29; subject to board approval.", false},
 		{"board", "Our board will decide on 29 January 2027.", true},
@@ -72,7 +73,7 @@ func TestOnlyTheBuyersDecisionDayCanConfirmTheForecast(t *testing.T) {
 
 func TestCloseDateCannotBorrowAuthorityFromAnotherSource(t *testing.T) {
 	t.Parallel()
-	for _, variant := range []string{"note", "outbound", "own copy", "subject", "truncated", "retraction", "replaced", "newer unrelated citation", "late import"} {
+	for _, variant := range []string{"note", "outbound", "own copy", "subject", "skew", "tie", "truncated", "retraction", "replaced", "newer unrelated citation", "late import"} {
 		t.Run(variant, func(t *testing.T) {
 			in, state, a := guardInput(), guardState(), dateAction("2027-01-29")
 			source := &in.Activities[0]
@@ -85,6 +86,14 @@ func TestCloseDateCannotBorrowAuthorityFromAnotherSource(t *testing.T) {
 					reply = "We sign on 2027-03-01."
 				}
 				in.Activities = append(in.Activities, Activity{ID: "reply", Kind: "email", Direction: "inbound", ArrivedAt: today, OccurredAt: today, Body: reply})
+			case "skew", "tie":
+				reply := *source
+				reply.ID, reply.Body = "withdrawn", "Please hold."
+				if variant == "skew" {
+					reply.OccurredAt = source.OccurredAt.Add(-time.Hour)
+					reply.ArrivedAt = today
+				}
+				in.Activities = append(in.Activities, reply)
 			case "truncated":
 				source.BodyTruncated = true
 			case "note":
@@ -110,5 +119,15 @@ func TestCloseDateCannotBorrowAuthorityFromAnotherSource(t *testing.T) {
 				t.Fatalf("decision=%+v err=%v", got, err)
 			}
 		})
+	}
+}
+
+func TestOurAcknowledgmentLeavesTheBuyerCommitmentCurrent(t *testing.T) {
+	t.Parallel()
+	in := guardInput()
+	in.Activities = append(in.Activities, Activity{ID: "ours", Direction: "outbound", Kind: "email", OccurredAt: today, ArrivedAt: today, Body: "Thank you."})
+	got, err := Decide(in, guardState(), Payload{Actions: []Action{dateAction("2027-03-15")}}, nil)
+	if err != nil || len(got) != 1 || got[0].Change == nil {
+		t.Fatalf("decision=%+v err=%v", got, err)
 	}
 }

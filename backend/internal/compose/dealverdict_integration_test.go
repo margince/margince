@@ -272,9 +272,10 @@ func TestProposalSubmissionCannotConfirmAnEstimatedClose(t *testing.T) {
 func TestSigningDateExpiresWhileTheModelReads(t *testing.T) {
 	t.Parallel()
 	v := setupDealVerdict(t)
+	v.pass.deals.SetClock(v.pass.now)
 	v.lane.during = func() { v.now = v.now.AddDate(0, 2, 2) }
 	v.run(t)
-	if v.lane.calls == 0 || v.field(t, "expected_close_date") != "" {
+	if v.lane.calls == 0 || v.field(t, "expected_close_date") != "" || v.field(t, "amount_minor") != "4500000" {
 		t.Fatalf("stale verdict: %s", v.outcomes(t))
 	}
 }

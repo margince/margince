@@ -122,12 +122,16 @@ func decideCloseDate(in Input, state State, action Action, change *deals.Verdict
 	if source.BodyTruncated || !buyerMail(source) {
 		return DroppedDateNotStated
 	}
+	// A late import can arrive after a human edit but describe an earlier decision.
 	if editedAfter(state.HumanEditedAt, change.Correction, source.OccurredAt) {
 		return DroppedHumanEdit
 	}
 	// A later reply can withdraw a commitment without giving a new date.
 	for _, other := range in.Activities {
-		if other.ID != source.ID && buyerMail(other) && !other.OccurredAt.Before(source.OccurredAt) {
+		if other.ID == source.ID || !buyerMail(other) {
+			continue
+		}
+		if !other.OccurredAt.Before(source.OccurredAt) || other.ArrivedAt.After(source.ArrivedAt) {
 			return DroppedDateNotStated
 		}
 	}

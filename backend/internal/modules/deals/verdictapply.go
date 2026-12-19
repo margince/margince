@@ -212,7 +212,7 @@ func (s *Store) applyVerdictChanges(
 		default:
 			now := in
 			now.Seen = current
-			outcome, correction, err = applyVerdictChange(ctx, tx, lock, now, current, change)
+			outcome, correction, err = s.applyVerdictChange(ctx, tx, lock, now, current, change)
 		}
 		if err != nil {
 			return nil, nil, err
@@ -282,7 +282,7 @@ func lockVerdictDeal(ctx context.Context, tx pgx.Tx, in VerdictInput) (storekit.
 // applyVerdictChange writes one change, unless its switch is off, the field
 // moved since the decision, or a colleague edited it after the evidence. An
 // applied change answers the id of its correction row.
-func applyVerdictChange(
+func (s *Store) applyVerdictChange(
 	ctx context.Context, tx pgx.Tx, lock storekit.RowLock, in VerdictInput, current VerdictValues, change VerdictChange,
 ) (string, ids.UUID, error) {
 	allowed, err := in.Allowed(ctx, tx, change.Correction)
@@ -302,6 +302,16 @@ func applyVerdictChange(
 	}
 	if edited {
 		return VerdictDroppedHuman, ids.Nil, nil
+	}
+	// The installation day can change while the model or row lock is pending.
+	if change.Correction == VerdictCloseDateCorrection {
+		today, err := s.installationToday(ctx, tx)
+		if err != nil {
+			return "", ids.Nil, err
+		}
+		if !change.CloseDate.After(today) {
+			return VerdictDroppedStale, ids.Nil, nil
+		}
 	}
 	patch := storekit.NewPatch()
 	if !verdictPatch(patch, change, current) {
