@@ -105,6 +105,10 @@ pool use reaches four fifths. A five-minute lease returns unfinished work after 
 An unanswered item waits five minutes to a day
 before another pass. Include these returns in capacity planning. Deleting an import
 removes that reader’s assessment with it. Reconnecting cannot restore that choice.
+A settled privacy decision can change which earlier messages explain a reply.
+Once no sibling needs another verdict, the queue revisits that reader's machine
+assessments and unfinished claims in the thread. A late checkpoint cannot cancel
+the new pass. Imports that never entered the queue stay out.
 A completed assessment survives a lost acknowledgement. The next pass reuses it. Watch the
 result, queue age and processing time in the mail assessment log. No subject, address or
 activity identifier is needed to aggregate these measures.

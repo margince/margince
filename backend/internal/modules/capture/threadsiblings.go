@@ -136,6 +136,9 @@ func (s *ThreadVerdictStore) RecordOutcomeOnWholeThreadTx(
 			whole.Reopened = pass.Reopened
 		}
 		if len(pass.Stamped) < threadSiblingBatch {
+			if whole.Reopened == ids.Nil && threadKey != "" && user != ids.Nil {
+				return whole, refreshOwnerMailTx(ctx, tx, threadKey, user)
+			}
 			return whole, nil
 		}
 	}
