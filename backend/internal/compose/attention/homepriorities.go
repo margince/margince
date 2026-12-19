@@ -126,8 +126,8 @@ func (p *HomePriorities) ReconcileChecks(sources map[ids.UUID]activities.HomeSou
 	}
 }
 
-// retire keeps Review.First on a retired obligation, so the client can tell a
-// first that dropped out from a day without one and promote the next action.
+// retire keeps Review.First on a retired obligation. The client can then tell a
+// first that dropped out from a day without one, and promote the next action.
 func (p *HomePriorities) retire(d *crmcontracts.HomeDecision) {
 	d.Action, d.Why, d.Headline = crmcontracts.HomeDecisionActionUnknown, "", nil
 }

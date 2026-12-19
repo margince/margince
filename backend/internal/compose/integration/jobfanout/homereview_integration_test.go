@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -25,6 +26,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/privacy"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -346,6 +348,66 @@ func TestHomeReviewSharesLeadAdviceAndReusesItAcrossDays(t *testing.T) {
 	check("")
 	grant(false)
 	check("")
+}
+
+func TestHomeKeepsTheReviewsFirstMarkWhenItsDealIsPaused(t *testing.T) {
+	t.Parallel()
+	re := setupRunner(t)
+	re.svc = re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
+	setReviewHours(t, re)
+	now := time.Date(2026, time.January, 4, 18, 30, 0, 0, time.UTC)
+	stages := apptest.DiscoverSeededPipeline(t, re.AppEnv)
+	apptest.CreateOpenDeal(t, re.AppEnv, stages)
+	var second crmcontracts.Deal
+	if status := re.Call(t, http.MethodPost, "/v1/deals", integration.AnyMap{"name": "Birch renewal", "pipeline_id": stages.PipelineID, "stage_id": stages.Open, "source": "manual"}, nil, &second); status != http.StatusCreated {
+		t.Fatalf("create second deal returned %d", status)
+	}
+	if status := re.Call(t, http.MethodPut, "/v1/me/agent-grants/home_review", integration.AnyMap{"granted": true}, nil, nil); status != http.StatusOK {
+		t.Fatalf("Home review permission returned %d", status)
+	}
+	re.brain.Script(`{"final":{"first":"f1","decisions":[{"id":"f1","action":"act","why":"Call about the first deal.","review":""},{"id":"f2","action":"act","why":"Call about the second deal.","review":""}]}}`)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	home := func() crmcontracts.HomeDeals {
+		t.Helper()
+		var got crmcontracts.HomeDeals
+		if status := re.Call(t, http.MethodGet, "/v1/home/deals", nil, nil, &got); status != http.StatusOK || got.Review == nil {
+			t.Fatalf("Home returned %d with review %v", status, got.Review)
+		}
+		return got
+	}
+	before := home()
+	if before.Review.First == nil || len(before.Review.Decisions) != 2 {
+		t.Fatalf("review before the pause: %+v", before.Review)
+	}
+	first := *before.Review.First
+	var other string
+	for _, d := range before.Review.Decisions {
+		if d.Obligation != first {
+			other = d.Obligation
+		}
+	}
+	until := clocktest.Now(t).AddDate(0, 0, 30).Format(time.DateOnly)
+	if status := re.Call(t, http.MethodPatch, "/v1/deals/"+strings.TrimPrefix(first, "deal:"), integration.AnyMap{"wait_until": until}, nil, nil); status != http.StatusOK {
+		t.Fatalf("pausing the first deal returned %d", status)
+	}
+	after := home().Review
+	if after.First == nil || *after.First != first {
+		t.Fatalf("the paused first deal lost its first mark: %+v", after)
+	}
+	rank := map[string]int{}
+	for _, row := range home().Deals {
+		rank["deal:"+row.Id.String()] = row.Rank
+	}
+	for _, d := range after.Decisions {
+		if d.Obligation == first && d.Action != crmcontracts.HomeDecisionActionUnknown {
+			t.Fatalf("the paused deal keeps action %s", d.Action)
+		}
+	}
+	if rank[other] >= rank[first] {
+		t.Fatalf("the other deal ranks %d, the paused first deal %d", rank[other], rank[first])
+	}
 }
 
 func emptyAccessChanges(t *testing.T, re *runnerEnv) {
