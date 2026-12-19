@@ -13,9 +13,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -98,6 +98,7 @@ func checkProposalSend(t *testing.T, change string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	e.WsExec(t, `UPDATE activity SET created_at=created_at-interval '2 days' WHERE id=@other`, pgx.NamedArgs{"other": other.Id})
 	adapter := newCommsAdapter(e.Pool, nil, nil, SendPath{PublicBaseURL: "https://mail.example.test", Delivery: realDeliveryStager(t, e.Env)})
 	send := func(blind ...string) error {
 		_, err := adapter.store.SendEmail(reader, activities.FromActivity(ids.From[ids.ActivityKind](anchor)), activities.SendEmailInput{
@@ -146,17 +147,14 @@ func checkProposalSend(t *testing.T, change string) {
 
 func (e *reconcileEnv) checkReviewDelivery(t *testing.T, reader context.Context, anchor, task ids.UUID, completes bool) {
 	t.Helper()
-	var delivery ids.UUID
-	if err := e.Pool.QueryRow(reader, `SELECT id FROM comms_outbound WHERE answers_activity_id=@anchor`, pgx.NamedArgs{"anchor": anchor}).Scan(&delivery); err != nil {
+	var delivery, email ids.UUID
+	if err := e.Pool.QueryRow(reader, `SELECT id,activity_id FROM comms_outbound WHERE answers_activity_id=@anchor`, pgx.NamedArgs{"anchor": anchor}).Scan(&delivery, &email); err != nil {
 		t.Fatal(err)
 	}
 	settle := sentPartySettlement(e.Pool)
 	system := principal.SystemActing(reader, "system:completion-test")
 	check := func(done bool) {
 		t.Helper()
-		if err := settle(system, delivery); err != nil {
-			t.Fatal(err)
-		}
 		row, err := e.Activities.GetActivity(e.Admin(), ids.From[ids.ActivityKind](task), storekit.LiveOnly)
 		if err != nil {
 			t.Fatal(err)
@@ -165,16 +163,34 @@ func (e *reconcileEnv) checkReviewDelivery(t *testing.T, reader context.Context,
 			t.Fatalf("expected task completion state %v", done)
 		}
 	}
+	if err := e.DB().Tx(system, func(tx pgx.Tx) error {
+		_, err := e.Activities.CompleteContactTasksAnsweredByTx(system, tx, ids.From[ids.ActivityKind](email))
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
 	check(false)
-	store := comms.NewStore(e.DB(), time.Now, e.Activities)
+	store := NewMailDeliveryStore(e.Pool, NewCaptureSink(e.Pool, CaptureConfig{}).AdmitActivityParties)
 	if err := store.RecordSent(sendWorkerScope(reader), delivery, connector.SendReceipt{ProviderMessageID: "accepted-review"}); err != nil {
 		t.Fatal(err)
 	}
 	check(completes)
+	if err := settle(system, delivery); err != nil {
+		t.Fatal(err)
+	}
 	check(completes)
 	want := 0
 	if completes {
 		want = 1
+		seller := e.As(e.Rep1, nil, integration.AdminPerms)
+		audit, version := homeTaskCompletionUndo(seller, t, e.Env, clocktest.Now(t).Add(-time.Hour))
+		if _, err := restoreSeamFor(e.Env).Restore(seller, entityTypeActivity, task, audit, version); err != nil {
+			t.Fatal(err)
+		}
+		if err := settle(system, delivery); err != nil {
+			t.Fatal(err)
+		}
+		check(false)
 	}
 	if got := e.WsCount(t, `SELECT count(*) FROM audit_log a JOIN comms_outbound c ON c.activity_id::text=a.evidence->>'task_answered_by' WHERE a.entity_id=@task AND c.id=@delivery`, pgx.NamedArgs{"task": task, "delivery": delivery}); got != want {
 		t.Fatalf("got %d completions for one receipt, want %d", got, want)
