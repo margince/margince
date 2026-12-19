@@ -196,6 +196,9 @@ type ListLeadsInput struct {
 	// so a caller cutting answered rows off it would lose the unanswered leads
 	// behind them.
 	OwedAReply *bool
+	// ColleagueTest narrows to the leads a colleague's form test made (true) or
+	// leaves them out (false).
+	ColleagueTest *bool
 	// Source narrows to the channel the lead arrived by.
 	Source *string
 	// Origin narrows to one origin key, or `unset` for the unclassified.
@@ -276,6 +279,13 @@ func leadNarrowing(ctx context.Context, in ListLeadsInput, policy leadSLAPolicy,
 	}
 	if in.OwedAReply != nil && *in.OwedAReply {
 		where = append(where, leadOwesAReplySQL)
+	}
+	if in.ColleagueTest != nil {
+		clause := leadEntity + ".colleague_test_at IS NULL"
+		if *in.ColleagueTest {
+			clause = leadEntity + ".colleague_test_at IS NOT NULL"
+		}
+		where = append(where, clause)
 	}
 	if in.MinScore != nil {
 		where = append(where, storekit.SQLf(leadScoreColumn+" >= $%d", arg(*in.MinScore)))

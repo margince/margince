@@ -36,9 +36,13 @@ func planLeadRouting(ctx, admit context.Context, tx pgx.Tx, leadID ids.LeadID, c
 	}
 	var currentOwner *ids.UserID
 	var status string
+	var colleagueTest bool
 	var facts leadRoutingFacts
-	if err := tx.QueryRow(ctx, `SELECT owner_id, status, coalesce(origin, ''), coalesce(company_name, ''), coalesce(candidate_company_key, '') FROM lead WHERE id = @id`, pgx.NamedArgs{"id": leadID}).Scan(&currentOwner, &status, &facts.Origin, &facts.CompanyName, &facts.CandidateCompanyKey); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT owner_id, status, `+auth.LeadIsColleagueTestSQL("lead")+`, coalesce(origin, ''), coalesce(company_name, ''), coalesce(candidate_company_key, '') FROM lead WHERE id = @id`, pgx.NamedArgs{"id": leadID}).Scan(&currentOwner, &status, &colleagueTest, &facts.Origin, &facts.CompanyName, &facts.CandidateCompanyKey); err != nil {
 		return RoutingDecision{}, err
+	}
+	if colleagueTest {
+		return RoutingDecision{Reason: "colleague_test"}, nil
 	}
 	if currentOwner != nil {
 		return RoutingDecision{Reason: "already_owned"}, nil

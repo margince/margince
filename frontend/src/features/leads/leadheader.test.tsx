@@ -142,6 +142,17 @@ describe("the lead page's head", () => {
     expect(row?.querySelector(".badge")?.className).not.toMatch(/badge-accent/);
   });
 
+  it("marks a colleague's test beside the ladder chip", async () => {
+    stubLead({ colleague_test_at: "2026-06-02T00:00:00Z" });
+    render(<LeadScreen id="l-1" />);
+
+    await screen.findByRole("button", { name: "Not shared" });
+    const row = document.querySelector(".record-split-pills");
+    expect(seenText(row)).toBe(
+      `LeadContacted${en["lead.colleagueTest"]}Not shared`,
+    );
+  });
+
   it("reads Shared once the lead carries a grant, and opens the share screen", async () => {
     stubLead({}, [{ id: "g-1", subject_type: "user", subject_id: "u-2" }]);
     render(<LeadScreen id="l-1" />);

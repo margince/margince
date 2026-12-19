@@ -25,7 +25,7 @@ An area with no inbound key is a candidate for a separate module. Its outbound k
 | [comms](comms.md) | 1 | 54 | 5 | 7 | 1 |
 | [compose](compose.md) | 47 | 417 | 12 | 33 | 29 |
 | [consent](consent.md) | 23 | 314 | 2 | 44 | 20 |
-| [contacts](contacts.md) | 50 | 716 | 80 | 37 | 14 |
+| [contacts](contacts.md) | 50 | 717 | 80 | 37 | 14 |
 | [continuity](continuity.md) | 1 | 7 | 0 | 0 | 0 |
 | [contracts](contracts.md) | 1 | 29 | 2 | 3 | 0 |
 | [customfields](customfields.md) | 1 | 19 | 0 | 1 | 0 |

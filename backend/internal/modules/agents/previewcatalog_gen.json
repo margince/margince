@@ -238,6 +238,8 @@
      "Messages linked",
     "cohort_promoted":
      "Messages attributed",
+    "colleague_test_at":
+     "Test by a colleague",
     "commercial_mode":
      "Commercial model",
     "commercial_motion":
@@ -4031,6 +4033,26 @@
     "cohort_promoted/lifecycle/unknown":
      "Unknown",
     "cohort_promoted/boolean/true":
+     "Yes",
+    "colleague_test_at/lifecycle/customer":
+     "Customer",
+    "colleague_test_at/lifecycle/disqualified":
+     "Disqualified",
+    "colleague_test_at/lifecycle/former_customer":
+     "Former customer",
+    "colleague_test_at/lifecycle/live":
+     "Live",
+    "colleague_test_at/lifecycle/onboarding":
+     "Onboarding",
+    "colleague_test_at/lifecycle/opportunity":
+     "Opportunity",
+    "colleague_test_at/lifecycle/prospect":
+     "Prospect",
+    "colleague_test_at/lifecycle/target":
+     "Target",
+    "colleague_test_at/lifecycle/unknown":
+     "Unknown",
+    "colleague_test_at/boolean/true":
      "Yes",
     "commercial_mode/lifecycle/customer":
      "Customer",
@@ -11644,6 +11666,8 @@
      "Messages linked",
     "merge_profile_field/text/cohort_promoted":
      "Messages attributed",
+    "merge_profile_field/text/colleague_test_at":
+     "Test by a colleague",
     "merge_profile_field/text/commercial_mode":
      "Commercial model",
     "merge_profile_field/text/commercial_motion":
@@ -12342,6 +12366,8 @@
      "Messages linked",
     "merge_profile_field/lifecycle/cohort_promoted":
      "Messages attributed",
+    "merge_profile_field/lifecycle/colleague_test_at":
+     "Test by a colleague",
     "merge_profile_field/lifecycle/commercial_mode":
      "Commercial model",
     "merge_profile_field/lifecycle/commercial_motion":
@@ -21296,6 +21322,12 @@
      "Not set",
     "cohort_promoted/execution":
      "Set when applied",
+    "colleague_test_at/boolean":
+     "No",
+    "colleague_test_at/empty":
+     "Not set",
+    "colleague_test_at/execution":
+     "Set when applied",
     "commercial_mode/boolean":
      "No",
     "commercial_mode/empty":
@@ -25904,6 +25936,8 @@
      "Verknüpfte Nachrichten",
     "cohort_promoted":
      "Zugeordnete Nachrichten",
+    "colleague_test_at":
+     "Test eines Teammitglieds",
     "commercial_mode":
      "Geschäftsmodell",
     "commercial_motion":
@@ -29697,6 +29731,26 @@
     "cohort_promoted/lifecycle/unknown":
      "Unbekannt",
     "cohort_promoted/boolean/true":
+     "Ja",
+    "colleague_test_at/lifecycle/customer":
+     "Kunde",
+    "colleague_test_at/lifecycle/disqualified":
+     "Disqualifiziert",
+    "colleague_test_at/lifecycle/former_customer":
+     "Ehemaliger Kunde",
+    "colleague_test_at/lifecycle/live":
+     "Live",
+    "colleague_test_at/lifecycle/onboarding":
+     "Onboarding",
+    "colleague_test_at/lifecycle/opportunity":
+     "Chance",
+    "colleague_test_at/lifecycle/prospect":
+     "Interessent",
+    "colleague_test_at/lifecycle/target":
+     "Zielunternehmen",
+    "colleague_test_at/lifecycle/unknown":
+     "Unbekannt",
+    "colleague_test_at/boolean/true":
      "Ja",
     "commercial_mode/lifecycle/customer":
      "Kunde",
@@ -37314,6 +37368,8 @@
      "Verknüpfte Nachrichten",
     "merge_profile_field/text/cohort_promoted":
      "Zugeordnete Nachrichten",
+    "merge_profile_field/text/colleague_test_at":
+     "Test eines Teammitglieds",
     "merge_profile_field/text/commercial_mode":
      "Geschäftsmodell",
     "merge_profile_field/text/commercial_motion":
@@ -38016,6 +38072,8 @@
      "Verknüpfte Nachrichten",
     "merge_profile_field/lifecycle/cohort_promoted":
      "Zugeordnete Nachrichten",
+    "merge_profile_field/lifecycle/colleague_test_at":
+     "Test eines Teammitglieds",
     "merge_profile_field/lifecycle/commercial_mode":
      "Geschäftsmodell",
     "merge_profile_field/lifecycle/commercial_motion":
@@ -46970,6 +47028,12 @@
      "Nicht gesetzt",
     "cohort_promoted/execution":
      "Wird beim Anwenden festgelegt",
+    "colleague_test_at/boolean":
+     "Nein",
+    "colleague_test_at/empty":
+     "Nicht gesetzt",
+    "colleague_test_at/execution":
+     "Wird beim Anwenden festgelegt",
     "commercial_mode/boolean":
      "Nein",
     "commercial_mode/empty":
@@ -51578,6 +51642,8 @@
      "Tin nhắn đã liên kết",
     "cohort_promoted":
      "Tin nhắn đã quy về",
+    "colleague_test_at":
+     "Bản thử của đồng nghiệp",
     "commercial_mode":
      "Mô hình thương mại",
     "commercial_motion":
@@ -55371,6 +55437,26 @@
     "cohort_promoted/lifecycle/unknown":
      "Chưa rõ",
     "cohort_promoted/boolean/true":
+     "Có",
+    "colleague_test_at/lifecycle/customer":
+     "Khách hàng",
+    "colleague_test_at/lifecycle/disqualified":
+     "Đã loại",
+    "colleague_test_at/lifecycle/former_customer":
+     "Khách hàng cũ",
+    "colleague_test_at/lifecycle/live":
+     "Đang vận hành",
+    "colleague_test_at/lifecycle/onboarding":
+     "Đang triển khai",
+    "colleague_test_at/lifecycle/opportunity":
+     "Cơ hội",
+    "colleague_test_at/lifecycle/prospect":
+     "Tiềm năng",
+    "colleague_test_at/lifecycle/target":
+     "Mục tiêu",
+    "colleague_test_at/lifecycle/unknown":
+     "Chưa rõ",
+    "colleague_test_at/boolean/true":
      "Có",
     "commercial_mode/lifecycle/customer":
      "Khách hàng",
@@ -62986,6 +63072,8 @@
      "Tin nhắn đã liên kết",
     "merge_profile_field/text/cohort_promoted":
      "Tin nhắn đã quy về",
+    "merge_profile_field/text/colleague_test_at":
+     "Bản thử của đồng nghiệp",
     "merge_profile_field/text/commercial_mode":
      "Mô hình thương mại",
     "merge_profile_field/text/commercial_motion":
@@ -63686,6 +63774,8 @@
      "Tin nhắn đã liên kết",
     "merge_profile_field/lifecycle/cohort_promoted":
      "Tin nhắn đã quy về",
+    "merge_profile_field/lifecycle/colleague_test_at":
+     "Bản thử của đồng nghiệp",
     "merge_profile_field/lifecycle/commercial_mode":
      "Mô hình thương mại",
     "merge_profile_field/lifecycle/commercial_motion":
@@ -72639,6 +72729,12 @@
     "cohort_promoted/empty":
      "Chưa đặt",
     "cohort_promoted/execution":
+     "Được xác định khi áp dụng",
+    "colleague_test_at/boolean":
+     "Không",
+    "colleague_test_at/empty":
+     "Chưa đặt",
+    "colleague_test_at/execution":
      "Được xác định khi áp dụng",
     "commercial_mode/boolean":
      "Không",

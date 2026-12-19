@@ -159,7 +159,7 @@ func lastTouchEligibility() string {
 			   SELECT 1 FROM lead l
 			   WHERE l.id = q.entity_id
 			     AND l.status IN ('new','contacted','engaged') AND l.archived_at IS NULL
-			     AND l.created_at < $2))`,
+			     AND l.colleague_test_at IS NULL AND l.created_at < $2))`,
 		datasource.RecordDeal, datasource.RecordCompany, datasource.RecordContact,
 		contactCollapsesIntoAccount(),
 		openChildReminderHoldsAccount(),

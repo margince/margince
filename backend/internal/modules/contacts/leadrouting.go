@@ -292,6 +292,7 @@ func ownerCapacity(ctx context.Context, tx pgx.Tx, candidates []ids.UserID) (act
 		  FROM app_user u
 		  LEFT JOIN lead l ON l.owner_id = u.id
 		       AND l.status IN ('new','contacted','engaged') AND l.archived_at IS NULL
+		       AND l.colleague_test_at IS NULL
 		 WHERE u.id = ANY($1) AND `+auth.AssigneeEligibleSQL("u")+`
 		 GROUP BY u.id`, candidates)
 	if err != nil {
@@ -437,6 +438,8 @@ func routingDeclineReason(reason string) string {
 		return "somebody already owns this lead"
 	case "terminal_status":
 		return "this lead is no longer open"
+	case "colleague_test":
+		return "a colleague tested the website form with their own address, so this lead is not routed"
 	case "lead_gone":
 		return "this lead was archived before routing ran"
 	default:

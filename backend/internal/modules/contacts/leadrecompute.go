@@ -69,18 +69,19 @@ func writeLeadScoreTx(ctx context.Context, tx pgx.Tx, leadID ids.LeadID, now tim
 	var currentScore int
 	var currentComputed *int
 	var status string
+	var colleagueTest bool
 	err := tx.QueryRow(ctx,
-		`SELECT title, origin, score, score_override_reason, score_computed, status
+		`SELECT title, origin, score, score_override_reason, score_computed, status, `+auth.LeadIsColleagueTestSQL("lead")+`
 		   FROM lead WHERE id = $1 AND archived_at IS NULL`,
-		leadID).Scan(&title, &origin, &currentScore, &overrideReason, &currentComputed, &status)
+		leadID).Scan(&title, &origin, &currentScore, &overrideReason, &currentComputed, &status, &colleagueTest)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // archived or gone: nothing to score
 	}
 	if err != nil {
 		return err
 	}
-	if !LeadStatus(status).Open() {
-		return nil // promoted/disqualified leads keep their last score
+	if !LeadStatus(status).Open() || colleagueTest {
+		return nil // promoted/disqualified leads keep their last score, and a colleague's test has none
 	}
 
 	scored, err := scoreLeadFor(ctx, tx, leadID, now, title, origin)
