@@ -1,15 +1,37 @@
 SET LOCAL lock_timeout = '3s';
 
+CREATE FUNCTION home_review_depends_on(review jsonb, sources text[]) RETURNS boolean
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT jsonb_typeof(review->'activity_sources') IS DISTINCT FROM 'object'
+        OR (review->'activity_sources') ?| sources
+        OR (review->>'UsedTools' = 'true' AND (
+            jsonb_typeof(review->'reads') IS DISTINCT FROM 'array'
+            OR review->'reads' = '[]'::jsonb
+            OR review->'reads' @? '$[*] ? (@.Kind == "contact" || @.Kind == "company")'))
+$$;
+
 CREATE OR REPLACE FUNCTION forget_home_reviews() RETURNS trigger LANGUAGE plpgsql AS $$DECLARE
     message_id uuid;
     erased_id uuid;
+    affected_ids text[];
 BEGIN
     IF TG_TABLE_NAME = 'passport' THEN
         DELETE FROM home_review WHERE user_id = OLD.on_behalf_of AND passport_id = OLD.id;
     ELSIF TG_TABLE_NAME = 'agent_standing_grant' THEN
         DELETE FROM home_review WHERE user_id = OLD.user_id AND passport_id = OLD.passport_id;
     ELSE
-        LOCK TABLE home_review IN SHARE ROW EXCLUSIVE MODE;
+        IF TG_NAME = 'home_review_mail_audience' THEN
+            -- Serialize against publication at commit. Never wait behind a
+            -- publisher or another classifier while holding a message lock.
+            BEGIN
+                LOCK TABLE home_review IN SHARE ROW EXCLUSIVE MODE NOWAIT;
+            EXCEPTION WHEN lock_not_available THEN
+                PERFORM bump_home_access_version();
+                RETURN NULL;
+            END;
+        ELSE
+            LOCK TABLE home_review IN SHARE ROW EXCLUSIVE MODE;
+        END IF;
         -- The eraser binds these audits to the same locked message as the
         -- reporting barrier. Unmapped scrubs must still forget every plan.
         IF TG_TABLE_NAME = 'audit_log' THEN
@@ -25,7 +47,7 @@ BEGIN
                 message_id := NULL;
                 PERFORM bump_home_access_version();
             END IF;
-        ELSIF TG_TABLE_NAME = 'activity' THEN
+        ELSIF TG_NAME = 'home_review_mail_audience' THEN
             message_id := NEW.id;
         END IF;
         IF message_id IS NOT NULL THEN
@@ -37,14 +59,16 @@ BEGIN
                 UNION
                 SELECT a.id FROM activity a JOIN affected p ON p.id = a.source_activity_id
             )
-            DELETE FROM home_review
-             WHERE jsonb_typeof(result->'activity_sources') IS DISTINCT FROM 'object'
-                OR (result->'activity_sources') ?| ARRAY(SELECT id::text FROM affected)
-                OR (result->>'UsedTools' = 'true' AND (
-                    jsonb_typeof(result->'reads') IS DISTINCT FROM 'array'
-                    OR result->'reads' = '[]'::jsonb
-                    OR result->'reads' @? '$[*] ? (@.Kind == "contact" || @.Kind == "company")'))
-                OR (result->'activity_sources') ? erased_id::text;
+            SELECT array_agg(id::text) INTO affected_ids FROM affected;
+            IF TG_NAME = 'home_review_mail_audience' THEN
+                -- The old cursor is stale. Without an access proof only the
+                -- verifier can reuse the advice, including untracked reads.
+                UPDATE home_review SET result = result - 'Access'
+                 WHERE result ? 'Access' AND home_review_depends_on(result, affected_ids);
+            ELSE
+                DELETE FROM home_review
+                 WHERE home_review_depends_on(result, array_append(affected_ids, erased_id::text));
+            END IF;
             RETURN NULL;
         END IF;
         DELETE FROM home_review;
@@ -54,8 +78,9 @@ END$$;
 
 -- The ordinary activity trigger already raises the assignee and linked owners.
 -- A wider audience cannot withdraw a participant's access. A narrower one
--- must retire advice derived from that message, including through a task.
-CREATE TRIGGER home_review_mail_audience AFTER UPDATE ON activity FOR EACH ROW
+-- must check advice derived from that message, including through a task.
+CREATE CONSTRAINT TRIGGER home_review_mail_audience AFTER UPDATE ON activity
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
     WHEN (OLD.kind = 'email' AND NEW.kind = 'email'
           AND OLD.audience = 'workspace' AND NEW.audience = 'participants')
     EXECUTE FUNCTION forget_home_reviews();

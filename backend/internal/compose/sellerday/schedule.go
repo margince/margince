@@ -97,7 +97,7 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 		if err != nil {
 			return err
 		}
-		if err = day.loadSlots(runCtx, tx, ref(day.local), stamp); err != nil || !day.checkCleanup(stamp) {
+		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !day.checkCleanup(stamp) {
 			return err
 		}
 		clearing, err = reviewCleanupActive(runCtx, tx, now)
@@ -109,7 +109,7 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 	trigger := day.automatic(stamp)
 	// Readable advice can wait for the next slot. Only a hidden or empty
 	// review can gain anything from reopening the portfolio between slots.
-	if trigger == "" && day.saved.Advice && !day.missing(stamp) {
+	if trigger == "" && stamp.readable() {
 		return nil
 	}
 	restored, err := s.revalidate(runCtx, stamp, day.local, trigger != "")
@@ -171,7 +171,7 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 			return err
 		}
 		key := runner.HomeReviewSpec().TriggerRef(calendarDate(day.local), ids.From[ids.UserKind](stamp.reader))
-		return day.loadSlots(ctx, tx, key, stamp)
+		return day.loadSlots(ctx, tx, key)
 	})
 	if err != nil {
 		return err

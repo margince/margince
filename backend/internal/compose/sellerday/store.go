@@ -24,7 +24,13 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+type savedReview struct {
+	Access [sha256.Size]byte
+	Advice bool
+}
+
 type reviewStamp struct {
+	proof                      savedReview
 	reader, passport, revision ids.UUID
 	cursor, access, saved      [sha256.Size]byte
 	valid                      bool
@@ -57,7 +63,9 @@ const reviewStampSQL = `
  SELECT g.passport_id, ` + reviewCursorSQL + `,
     (SELECT COALESCE(sum(access_version),0) FROM home_day_version_everyone), expiry.until,
     COALESCE(r.revision,'00000000-0000-0000-0000-000000000000'),
-    COALESCE((extract(epoch FROM r.next_at)*1000000)::bigint,0), r.cursor_hash, coalesce(r.next_at > @now,false), CASE WHEN @withResult THEN r.result END
+    COALESCE((extract(epoch FROM r.next_at)*1000000)::bigint,0), r.cursor_hash, coalesce(r.next_at > @now,false),
+    jsonb_build_object('Access',r.result->'Access','Advice',jsonb_typeof(r.result->'Decisions'->0)='object'),
+    CASE WHEN @withResult THEN r.result END
  ` + reviewGrantSQL + `@teams::uuid[]` + liveReviewSQL + ` AND g.user_id=@reader`
 
 type reviewSeat struct {
@@ -107,7 +115,7 @@ func (r *Read) Queue(ctx context.Context, batch *pgx.Batch, now time.Time, withR
 		var access int64
 		var until time.Time
 		stamp := reviewStamp{reader: actor.UserID, canQualify: auth.Allows(ctx, "lead", principal.ActionUpdate) && auth.Allows(ctx, "contact", principal.ActionCreate) && auth.Allows(ctx, "deal", principal.ActionCreate)}
-		err := row.Scan(&stamp.passport, &current, &access, &until, &stamp.revision, &stamp.next, &cursor, &stamp.valid, &r.body)
+		err := row.Scan(&stamp.passport, &current, &access, &until, &stamp.revision, &stamp.next, &cursor, &stamp.valid, &stamp.proof, &r.body)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -145,6 +153,16 @@ type publication struct {
 	Access [sha256.Size]byte
 }
 
+// Legacy advice without an access proof is valid only for the exact snapshot.
+func (s reviewStamp) authorized() bool {
+	access := s.proof.Access
+	return !s.revision.IsZero() && (access == s.access || (access == [sha256.Size]byte{} && s.valid))
+}
+
+func (s reviewStamp) readable() bool {
+	return s.authorized() && (s.valid || s.proof.Advice)
+}
+
 // Result can still display the last review while its replacement is pending.
 func (r Read) Result() (homereview.Result, bool, error) {
 	if !r.Granted() || len(r.body) == 0 {
@@ -157,11 +175,7 @@ func (r Read) Result() (homereview.Result, bool, error) {
 	if result.Reader != r.stamp.reader.String() || result.Revision != r.stamp.revision.String() {
 		return homereview.Result{}, false, nil
 	}
-	// Older publications have only the exact snapshot check.
-	if result.Access != r.stamp.access && (result.Access != [sha256.Size]byte{} || !r.Current()) {
-		return homereview.Result{}, false, nil
-	}
-	if !r.Current() && len(result.Decisions) == 0 {
+	if !r.stamp.readable() || result.Access != r.stamp.proof.Access {
 		return homereview.Result{}, false, nil
 	}
 	if !r.stamp.canQualify {

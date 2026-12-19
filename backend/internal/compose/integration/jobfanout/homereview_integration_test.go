@@ -144,13 +144,7 @@ func TestHomeReviewFollowsThePersonalGrantDayAndChanges(t *testing.T) {
 			t.Fatal("pending refresh lost the last advice")
 		}
 		tickReviewWorkers(t, re, other, now)
-		if delay == 0 {
-			if home(true, "") != stale {
-				t.Fatal("between slots the saved review should stay untouched")
-			}
-		} else {
-			home(true, stale)
-		}
+		checkReviewTag(t, home, stale, delay)
 		if len(re.brain.Calls()) != count || read(seller, true).Revision != current.Revision {
 			t.Fatal("unrelated change repeated inference")
 		}
@@ -695,5 +689,16 @@ func TestHomeReviewRefreshReplacesOnlyAfterSuccess(t *testing.T) {
 	}
 	if err := scheduler.Refresh(seller, now.Add(4*time.Hour)); !errors.Is(err, apperrors.ErrConflict) {
 		t.Fatalf("daily limit: %v", err)
+	}
+}
+
+func checkReviewTag(t *testing.T, home func(bool, string) string, stale string, delay time.Duration) {
+	t.Helper()
+	if delay != 0 {
+		home(true, stale)
+		return
+	}
+	if home(true, "") != stale {
+		t.Fatal("between slots the saved review should stay untouched")
 	}
 }

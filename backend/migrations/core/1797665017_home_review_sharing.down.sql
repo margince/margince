@@ -64,3 +64,5 @@ CREATE TRIGGER home_day_version_fence_contact_reach AFTER UPDATE ON contact FOR 
 
 DROP TRIGGER IF EXISTS home_day_version_fence_company_reach ON company;
 CREATE TRIGGER home_day_version_fence_company_reach AFTER UPDATE ON company FOR EACH ROW WHEN (((old.owner_id IS DISTINCT FROM new.owner_id) OR (old.visibility IS DISTINCT FROM new.visibility) OR (old.is_anchor IS DISTINCT FROM new.is_anchor) OR ((old.archived_at IS NULL) AND (new.archived_at IS NOT NULL)))) EXECUTE FUNCTION home_day_version_everyone();
+
+DROP FUNCTION home_review_depends_on(jsonb, text[]);
