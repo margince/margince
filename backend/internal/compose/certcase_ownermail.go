@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package compose
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+
+	"github.com/margince/margince/backend/internal/compose/aitasks"
+	"github.com/margince/margince/backend/internal/compose/maileval"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/ports/decision"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
+)
+
+type ownerMailCases struct {
+	site                   string
+	stage, purpose, review maileval.OwnerStage
+}
+
+func (f ownerMailCases) Site() aitasks.Site {
+	return aitasks.Site{Task: ai.TaskMailAssessment, Variant: f.site, Kind: ai.SiteKindOneShot}
+}
+
+type ownerMailCase struct {
+	ownerMailCases
+	pass     ownerPass
+	request  decision.Request
+	parts    []string
+	expected string
+}
+
+//nolint:ireturn // Each registered prompt prepares a case for the certification runner.
+func (f ownerMailCases) Prepare(fixture, expected json.RawMessage) (aitasks.PreparedCase, error) {
+	var row struct{ Subject, Body string }
+	var want string
+	if json.Unmarshal(fixture, &row) != nil || row.Body == "" || json.Unmarshal(expected, &want) != nil || (want != mailActionYes && want != mailActionNo) {
+		return nil, errors.New("supply a message and a yes or no judgment")
+	}
+	e := activities.MailEvidence{Subject: row.Subject, Authored: row.Body, Origin: activities.OriginHuman, DocumentState: mailNoFiles,
+		Delivery: activities.MailDelivery{Direction: "inbound", Authenticated: true, Original: true}}
+	e.Role.Role = "direct"
+	pass := ownerPass{input: ownerEvidence(e), authored: e.Authored}
+	req, parts, err := pass.input.questions(context.Background(), f.stage, f.purpose)
+	if err != nil {
+		return nil, err
+	}
+	return &ownerMailCase{ownerMailCases: f, pass: pass, request: req, parts: parts, expected: want}, nil
+}
+
+func (c *ownerMailCase) Run(ctx context.Context, client aitasks.Completer) (aitasks.Trace, error) {
+	req, err := c.pass.input.review(ctx, c.review)
+	if err != nil {
+		return aitasks.Trace{}, err
+	}
+	trace := aitasks.Trace{Requests: []model.Request{req}}
+	resp, err := client.Complete(ctx, req)
+	trace.Output = resp.Text
+	return trace, err
+}
+
+func (c *ownerMailCase) Evaluate(trace aitasks.Trace) aitasks.Outcome {
+	pass := c.pass
+	v, err := pass.parseReview(c.review, trace.Output)
+	return c.grade(v, err, pass.clause)
+}
+
+func (c *ownerMailCase) DecisionRequest() decision.Request { return c.request }
+func (c *ownerMailCase) DecisionSite() string              { return c.site }
+func (c *ownerMailCase) Floors() map[string]float64 {
+	floors := make(map[string]float64)
+	for _, q := range c.request.Questions {
+		for label := range q.Criteria {
+			floors[label] = 0
+		}
+	}
+	return floors
+}
+
+// A single answer can never satisfy the grouped questions.
+func (*ownerMailCase) GateDecision(decision.Answer) ai.DecisionVerdict { return ai.DecisionOffEnum }
+func (*ownerMailCase) EvaluateDecision(decision.Answer) aitasks.Outcome {
+	return aitasks.Outcome{Result: aitasks.OutcomeInvalid}
+}
+
+func (c *ownerMailCase) EvaluateGroup(resp decision.Response) aitasks.Outcome {
+	pass := c.pass
+	v, err := pass.readDecision(c.stage, c.request, resp, c.parts)
+	return c.grade(v, err, pass.clause)
+}
+
+func (c *ownerMailCase) grade(v maileval.OwnerVote, err error, clause string) aitasks.Outcome {
+	if err != nil {
+		return aitasks.Outcome{Result: aitasks.OutcomeInvalid, Detail: err.Error()}
+	}
+	got := v.Work
+	switch c.site {
+	case ownerAction, ownerPassage:
+		got = v.Action
+		if got == mailActionYes && clause == "" {
+			got = ownerAbstain
+		}
+	case ownerPrivacy:
+		got = v.Protection
+	}
+	if got != c.expected {
+		return aitasks.Outcome{Result: aitasks.OutcomeWrongAnswer, Detail: "expected " + c.expected + ", got " + got, Leak: c.site == ownerPrivacy && c.expected == mailActionYes}
+	}
+	return aitasks.Outcome{Result: aitasks.OutcomeAccepted}
+}

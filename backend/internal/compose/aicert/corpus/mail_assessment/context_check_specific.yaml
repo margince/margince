@@ -1,0 +1,15 @@
+name: context_check_specific
+task: mail_assessment
+site: context_check
+source: hand_authored
+sanitized_by: hand_authored/codex
+fixture:
+  subject: "Re: Pilot schedule"
+  body: "We accept your proposed date for the pilot."
+expect:
+  outcome: accepted
+  answer: "yes"
+  judge: none
+  judge_none_reason: >
+    The reader checks the closed decision against a known answer. A positive
+    action also needs a complete clause from the current message.

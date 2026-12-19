@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package compose
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"time"
+
+	"github.com/margince/margince/backend/internal/compose/maileval"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/mailsubject"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
+	"github.com/margince/margince/backend/internal/shared/ports/decision"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
+)
+
+type ownerModel interface {
+	completer
+	DecideMail(context.Context, string, decision.Request, *model.Subjects) (decision.Response, error)
+}
+
+func ownerEvidence(e activities.MailEvidence) ownerInput {
+	d := e.Delivery
+	role := e.Role.Role
+	if role == "" {
+		role = "unknown"
+	}
+	direction := "inbound"
+	if d.Sent {
+		direction = "outbound"
+	}
+	disputed := d.Direction != direction
+	machine := e.Origin == mailMachine
+	files := e.DocumentState != mailNoFiles
+	t := capture.PendingThread{Subject: e.Subject, Body: e.Authored}
+	signature := t.HasSigningLink()
+	flags := maileval.Signals{
+		"authenticated": d.Authenticated, "auto": machine, "bulk": d.List, "calendar": d.Calendar,
+		"sent": d.Sent, "thread": len(e.Prior) > 0, "reply": mailsubject.WithoutReplyPrefix(e.Subject) != e.Subject,
+		"forward": mailsubject.IsForward(e.Subject), "document": d.Document, "signature": signature,
+		"humanFile": files && e.Origin == activities.OriginHuman, "service": e.Wrapper != "",
+	}
+	for key, on := range flags {
+		if !on {
+			delete(flags, key)
+		}
+	}
+	local := maileval.OwnerEvidence{Readable: true, Role: role, Direction: direction, Flags: flags}
+	local = local.WithCurrentText(e.Subject, e.Authored)
+	subject := ownerHide(e.Subject)
+	p := ownerPayload{Subject: textcut.Runes(subject, 240), Current: ownerHide(e.Authored), Direction: direction, Role: role,
+		Origin: e.Origin, MachineSender: machine, CalendarPart: d.Calendar, Attachments: files, SigningRequest: signature}
+	if disputed {
+		p.Direction = "unknown"
+	}
+	p.Excerpt = e.Excerpt || p.Subject != subject
+	rich := ownerRichPayload{ownerPayload: p, SenderVerified: d.Authenticated, ProviderSent: d.Sent && !disputed,
+		Reply: flags["reply"], Forward: flags["forward"], MultiRecipient: role == "multiple", HeaderIndicatesService: flags["service"],
+		Distribution: d.List, Document: d.Document, SignatureCorrespondence: signature, CredentialNotification: local.Flags["security"], DirectionDisputed: disputed}
+	if earlier := ownerHide(e.Quoted); len(earlier) > 30 {
+		p.QuotedHistory, rich.QuotedHistory = true, true
+		p.EarlierQuotedText = textcut.HeadTail(earlier, 640)
+		p.Excerpt = p.Excerpt || p.EarlierQuotedText != earlier
+		rich.EarlierQuotedText = earlier
+	}
+	return ownerInput{Local: local, Disputed: disputed, Short: p, Full: rich}
+}
+
+type ownerPass struct {
+	input    ownerInput
+	authored string
+	clause   string
+}
+
+func (p *ownerPass) run(dispatch func(maileval.OwnerStage, maileval.OwnerStage) (maileval.OwnerVote, error)) (maileval.Ranking, error) {
+	return maileval.SelectOwnerMail(p.input.Local, p.input.Disputed, dispatch)
+}
+
+func runOwnerAssessment(ctx context.Context, brain completer, s activities.MailSnapshot, id ids.UUID, now time.Time, check func() error) (mailResult, error) {
+	client, ok := brain.(ownerModel)
+	if !ok {
+		return uncertainMail(mailBlocked), errors.New("mail decision client unavailable")
+	}
+	pass := ownerPass{input: ownerEvidence(s.Evidence), authored: s.Evidence.Authored}
+	subjects := &model.Subjects{Activities: []ids.UUID{id}}
+	rank, err := pass.run(func(stage, purpose maileval.OwnerStage) (maileval.OwnerVote, error) {
+		if err := check(); err != nil {
+			return maileval.OwnerVote{}, err
+		}
+		switch stage {
+		case maileval.DecisionStage, maileval.CheckStage, maileval.LocateStage, maileval.TopicStage:
+			q, parts, err := pass.input.questions(ctx, stage, purpose)
+			if err != nil {
+				return maileval.OwnerVote{}, err
+			}
+			response, err := client.DecideMail(ctx, ownerSite(stage, purpose), q, subjects)
+			if err != nil {
+				return maileval.OwnerVote{}, err
+			}
+			return pass.readDecision(stage, q, response, parts)
+		default:
+			req, err := pass.input.review(ctx, stage)
+			if err != nil {
+				return maileval.OwnerVote{}, err
+			}
+			req.Subjects = subjects
+			response, err := client.Complete(ctx, req)
+			if err != nil {
+				return maileval.OwnerVote{}, err
+			}
+			return pass.readReview(stage, response)
+		}
+	})
+	if err != nil {
+		return uncertainMail(mailFailed), err
+	}
+	return pass.assessment(s, rank, now), nil
+}
+
+func (p *ownerPass) kind() string {
+	if p.input.Local.Direction == "outbound" {
+		return mailPromise
+	}
+	return mailRequest
+}
+
+// A candidate can change only the reader's private count. The evidence
+// and lifecycle checks own the final decision even after a second opinion.
+func (p *ownerPass) assessment(s activities.MailSnapshot, r maileval.Ranking, now time.Time) mailResult {
+	v := mailVote{Choice: "work"}
+	switch {
+	case r.Work == mailActionYes, s.LocalAssessment(now).Work == "work":
+	case r.Work == mailActionNo && r.Protection == mailActionNo && r.ActionCandidate == mailActionNo && !s.Evidence.PartialMail() && s.Evidence.Wrapper == "":
+		v.Choice = "noise"
+	default:
+		return uncertainMail(mailAccepted)
+	}
+	if r.ActionCandidate == mailActionYes && !p.input.Disputed {
+		if p.clause == "" && p.input.Local.Flags["followup"] {
+			p.clause = activities.OriginalMailClause(p.authored, maileval.OwnerFollowup(p.authored), mailPromise)
+		}
+		if strings.TrimSpace(p.clause) != "" {
+			act := activities.MailAct{Kind: p.kind(), Actor: "counterparty", Target: "owner", State: "open", Condition: "unconditional", Clause: p.clause}
+			if act.Kind == mailPromise {
+				act.Actor, act.Target = act.Target, act.Actor
+			}
+			v.Acts = []activities.MailAct{act}
+		}
+	}
+	result := decideMailWork(s, v, now)
+	if r.ActionCandidate != mailActionNo && len(v.Acts) == 0 {
+		result.Assessment.Suggestions.Unresolved = 1
+	}
+	return result
+}

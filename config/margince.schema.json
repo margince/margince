@@ -594,6 +594,14 @@
       ],
       "additionalProperties": false,
       "properties": {
+        "assess_mail": {
+          "description": "Allow private classification of queued mail with Gemini Decision 2 and Hydrogen. Requires the mail queue and both model bindings.",
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
         "auto_enrich": {
           "description": "Read a new contact's company web page automatically.",
           "type": [
@@ -761,7 +769,7 @@
           "default": 500
         },
         "queue_mail": {
-          "description": "Check new email for each reader. Turn off to pause. Makes no model calls.",
+          "description": "Check new email for each reader. Turn off to pause. Model assessment needs its own switch.",
           "type": [
             "boolean",
             "null"

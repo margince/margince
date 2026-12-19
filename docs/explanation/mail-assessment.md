@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/mailroute.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
+<!-- describes: backend/internal/modules/activities/classifybody.go backend/internal/modules/activities/mailservicerequest.go backend/internal/compose/owedverdict/prompt.go backend/internal/compose/mailworker.go backend/internal/compose/ownerassessment.go backend/internal/compose/ownerprompts.go backend/internal/compose/ownervotes.go backend/internal/modules/ai/maildispatch.go backend/internal/compose/mailroute.go backend/internal/compose/maileval backend/internal/compose/mailevalcmd backend/internal/modules/activities/mailassessment.go backend/internal/modules/activities/mailassessmentsource.go backend/internal/modules/activities/mailevidence.go backend/internal/modules/activities/mailattention.go backend/internal/modules/activities/mailselection.go backend/internal/modules/capture/mailrevision.go backend/internal/modules/capture/mailqueue.go -->
 # How Margince assesses email for one reader
 
 A salary negotiation can deserve a reply and still belong to its participants. An invitation
@@ -110,15 +110,39 @@ complete. The reservation stays charged.
 
 ## Control the pass
 
-All four switches start off. See [configuration](../reference/configuration.md) for their values.
+All switches start off. See [configuration](../reference/configuration.md) for their values.
 Keep them off during offline evaluation. Apply the same configuration to every participating process.
 
 | Switch | Effect when enabled |
 | --- | --- |
 | `MARGINCE_CAPTURE_CHECK_MAIL_REVISIONS` | Check new classified mail individually before accepting an earlier clearance. |
 | `MARGINCE_CAPTURE_QUEUE_MAIL` | Mark new seat imports for local assessment and drain them after capture classification. |
+| `MARGINCE_CAPTURE_ASSESS_MAIL` | Allow the worker to ask models about original mail the local check leaves open. Requires the queue. |
 | `MARGINCE_ACTIVITIES_MAIL_ATTENTION` | Show private categories and accept corrections. Only human choices and exact machine notices can hide waiting rows. |
 | `MARGINCE_ACTIVITIES_MAIL_SUGGESTIONS` | Show current proposals in the private category view. |
+
+### Turn off model calls
+
+Clear `MARGINCE_CAPTURE_ASSESS_MAIL` and restart each worker. Leave the queue on for
+local decisions. Clear the queue switch too to pause new claims. Neither change removes
+manual choices. Turn off the attention and suggestion switches to hide their effects.
+
+### How the worker asks for a review
+
+The [worker](../../backend/internal/compose/ownerassessment.go) checks the reader's access
+and the revision again before each question. The [request](../../backend/internal/compose/ownerprompts.go)
+contains a masked excerpt of the current message. A longer review can see quoted text from
+that same message. Earlier records and task text stay local. Both model calls declare the
+activity for the processing restriction check. The router records usage without the payload.
+
+Configure Gemini Decision 2 on the decision lane and Gemini Hydrogen on a tier available
+to `mail_assessment`. The [router](../../backend/internal/modules/ai/maildispatch.go) rejects
+a different model. The [selection rules](../../backend/internal/compose/maileval/route.go)
+check work, sensitivity and possible obligations separately. The worker can ask for a
+specific passage before requesting a full review. It defers work when a required answer
+or its usage is missing. A disputed direction cannot support an assignment.
+No result grants access or writes a task. The budget for a recorded sample does not
+limit spending on future mail. Use the router's budget and monitor the queue.
 
 The capture worker takes up to 32 imports per pass. It gives recent mail priority, then orders
 by turn within each mailbox and due time. It handles one message at a time and pauses when
@@ -354,7 +378,7 @@ considering a task writer. The offline result cannot switch on a service.
 
 ## Budget a proposed route
 
-The worker has no paid binding for owner work. The offline route checks permission on each
+The offline comparison route checks permission on each
 attempt. A single call asks two questions about one message. Does the message matter
 for work? Does the reader owe a specific action? An affirmative action vote requires a
 stronger pass to identify the exact clause. Either weak vote can also trigger that pass.

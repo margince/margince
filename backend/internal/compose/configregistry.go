@@ -39,7 +39,7 @@ func allSettings() []config.Any {
 		ai.Settings(),
 		[]config.Any{providerModeSetting, LicenseToken, LicenseTokenFile, RatesModelPricing},
 		captureSettings(),
-		[]config.Any{capture.QueueMail, capture.RequireMailRevision, activities.ShowMailAttention, activities.ShowMailSuggestions},
+		[]config.Any{capture.QueueMail, capture.AssessMail, capture.RequireMailRevision, activities.ShowMailAttention, activities.ShowMailSuggestions},
 		UploadSettings(),
 		[]config.Any{CompanyContextRollout, WebSecurityTxt},
 		MailSettings(),

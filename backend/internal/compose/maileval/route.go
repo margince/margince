@@ -33,20 +33,33 @@ type routingOptions struct {
 }
 
 func routeOwnerMail(e OwnerEvidence, options routingOptions, request ownerRequest) (Ranking, error) {
+	if request == nil {
+		return routeOwnerStages(e, options, nil)
+	}
+	return routeOwnerStages(e, options, func(stage, _ OwnerStage) (OwnerVote, error) { return request(stage) })
+}
+
+// SelectOwnerMail shares the replay policy with the worker. The purpose
+// identifies which review a narrower independent check must address.
+func SelectOwnerMail(e OwnerEvidence, disputed bool, dispatch func(stage, purpose OwnerStage) (OwnerVote, error)) (Ranking, error) {
+	return routeOwnerStages(e, routingOptions{directionDisputed: disputed, checkFirst: true, selectiveReview: true}, dispatch)
+}
+
+func routeOwnerStages(e OwnerEvidence, options routingOptions, dispatch func(stage, purpose OwnerStage) (OwnerVote, error)) (Ranking, error) {
 	if !e.valid() || e.Decision != nil || e.Review != nil || e.Strong != nil || e.Context != nil {
 		return Ranking{}, errors.New("provide valid local mail evidence without model votes")
 	}
 	if !e.Readable {
 		return e.rank(), nil
 	}
-	if request == nil {
+	if dispatch == nil {
 		return Ranking{}, errors.New("provide a source of mail votes")
 	}
 
 	// A disputed direction cannot support a model's claim about who owes work.
 	stage := ContextStage
 	if !options.directionDisputed {
-		first, err := request(DecisionStage)
+		first, err := dispatch(DecisionStage, DecisionStage)
 		if err != nil {
 			return Ranking{}, err
 		}
@@ -66,6 +79,7 @@ func routeOwnerMail(e OwnerEvidence, options routingOptions, request ownerReques
 			return initial, nil
 		}
 	}
+	request := func(s OwnerStage) (OwnerVote, error) { return dispatch(s, stage) }
 	mail := checkedMail{OwnerEvidence: e, selective: options.selectiveReview}
 	if options.checkFirst && mail.canCheck(stage) {
 		return mail.checked(stage, request)

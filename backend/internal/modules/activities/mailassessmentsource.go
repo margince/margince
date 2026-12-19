@@ -21,7 +21,7 @@ import (
 
 // Scope the evidence to the importing reader. No audience is inferred from this join.
 func mailAssessmentSQL(write bool) string {
-	query := `SELECT i.id,a.version,a.occurred_at,coalesce(a.subject,''),left(coalesce(a.body,''),20001),
+	query := `SELECT i.id,a.version,coalesce(a.direction,'unknown'),a.has_calendar_part,a.occurred_at,coalesce(a.subject,''),left(coalesce(a.body,''),20001),
  a.body_completeness,coalesce(a.calendar_event->>'notice_digest',''),coalesce(mailbox.id,''),i.provider_received_at,
  coalesce(a.original_mail_context,false),coalesce(a.counterparty_email,''),a.sender_is_machine,` + correspondence.AuthenticatedInboundSQL("a") + `,a.bulk_mail_attested,` + correspondence.OurOutboundSQL("a") + `,
  jsonb_build_array(a.source_revision,a.source_revision_seq,a.raw_capture_id,a.capture_label,
@@ -87,7 +87,7 @@ func mailSnapshotTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, write b
 	var received *time.Time
 	var sender mailSenderFacts
 	var reason, status *string
-	err := tx.QueryRow(ctx, mailAssessmentSQL(write), args).Scan(&snapshot.ImportID, &snapshot.SourceVersion, &s.At, &s.Subject, &s.Body, &s.BodyState, &s.NoticeDigest, &s.Mailbox, &received,
+	err := tx.QueryRow(ctx, mailAssessmentSQL(write), args).Scan(&snapshot.ImportID, &snapshot.SourceVersion, &s.Delivery.Direction, &s.Delivery.Calendar, &s.At, &s.Subject, &s.Body, &s.BodyState, &s.NoticeDigest, &s.Mailbox, &received,
 		&sender.intact, &sender.address, &sender.machine, &sender.authenticated, &envelope.List, &envelope.VerifiedSender, &s.SourceRevision, &snapshot.Owed, &snapshot.ReviewedOwed, &s.OwnerRevision, &s.BusinessFile, &s.DocumentRevision, &s.ParticipantRevision,
 		&envelope.From, &envelope.To, &envelope.Copies, &snapshot.Audience, &reason, &status, &snapshot.HumanReply, &snapshot.HumanLink, &snapshot.ExistingWork, &snapshot.Settled, &snapshot.SetAside)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -122,6 +122,8 @@ func mailSnapshotTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, write b
 		return snapshot, err
 	}
 	s.serviceEvent = sender.serviceEvent(s, envelope)
+	s.Delivery.Authenticated, s.Delivery.Sent = sender.authenticated, envelope.VerifiedSender
+	s.Delivery.List, s.Delivery.Original, s.Delivery.Document = envelope.List, sender.intact, s.BusinessFile
 	snapshot.Evidence, err = ProjectMail(s)
 	if err != nil {
 		return snapshot, err

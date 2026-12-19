@@ -1,0 +1,67 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package ai
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/decision"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
+)
+
+func TestMailDecisionsRequireBothBindingsAndMeterTheGroupOnce(t *testing.T) {
+	reply := answered("parked", .95)
+	reply.resp.ServedModel = MailDecisionModel
+	reply.resp.ServedProvider = providerGeminiDecision
+	reply.resp.Answers["other"] = decision.Answer{Choice: "parked", Confidence: .8}
+	client := &scriptedDecider{replies: []decisionReply{reply}}
+	f := newDecideFixture(t, client, 0)
+	q := decision.Request{Model: MailDecisionModel, State: triageQuestion.State, Questions: map[string]decision.Question{
+		"kind": triageQuestion.Questions["kind"], "other": triageQuestion.Questions["kind"],
+	}}
+	subjects := &model.Subjects{Activities: []ids.UUID{ids.NewV7()}}
+	ask := func() error {
+		_, err := f.router.DecideMail(wsContext(t), TaskMailAssessment, "classification", q, subjects)
+		return err
+	}
+	if !errors.Is(ask(), ErrAllTiersFailed) || len(client.calls) != 0 {
+		t.Fatal("allowed an unrelated decisions provider")
+	}
+	b := f.router.binding()
+	b.decisions.meta = routeMeta{provider: providerGeminiDecision, model: MailDecisionModel}
+	if !errors.Is(ask(), ErrAllTiersFailed) || len(client.calls) != 0 {
+		t.Fatal("charged before a review model was available")
+	}
+	b.routeMeta[TierPremium] = routeMeta{provider: providerGemini, model: MailReviewModel}
+	if err := ask(); err != nil {
+		t.Fatal(err)
+	}
+	if len(client.calls) != 1 || len(f.store.recorded) != 1 || f.store.recorded[0].TokensIn != 400 {
+		t.Fatal("missing or duplicate usage")
+	}
+	f.router.restrictionsRequired = true
+	if !errors.Is(ask(), ErrSubjectRestricted) || len(client.calls) != 1 {
+		t.Fatal("dispatched without a live restriction check")
+	}
+}
+
+func TestMailDecisionRejectsIncompleteEvidence(t *testing.T) {
+	q := triageQuestion
+	reply := answered("parked", .95).resp
+	reply.ServedModel = MailDecisionModel
+	if MailVerdict(q, reply) != DecisionAccepted {
+		t.Fatal("valid decision refused")
+	}
+	reply.InputTokens = 0
+	if MailVerdict(q, reply) == DecisionAccepted {
+		t.Fatal("accepted missing usage")
+	}
+	reply.InputTokens = 5
+	reply.Answers["extra"] = decision.Answer{Choice: "other", Confidence: .99}
+	if MailVerdict(q, reply) == DecisionAccepted {
+		t.Fatal("accepted extra answer")
+	}
+}

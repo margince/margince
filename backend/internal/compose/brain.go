@@ -94,6 +94,7 @@ type ModelPath struct {
 	// the highest-volume, cheapest task, routed L-S with the C-C solo
 	// re-ask riding the same ladder.
 	CaptureClassify completer
+	MailAssessment  completer
 	// OwedVerdict judges whether an unanswered message asks its recipient side
 	// for anything: asks_us | informs_us, floor 0.7, below-floor leaves the
 	// message UNJUDGED rather than guessing. A separate task from
@@ -366,6 +367,7 @@ func modelPathForRouter(router *ai.Router, companyContext *companyContextProvide
 		ChatSummary:                   brain(ai.TaskChatSummary),
 		ChatTaskReading:               brain(ai.TaskChatTaskReading),
 		OfferDraft:                    brain(ai.TaskOfferDraft),
+		MailAssessment:                brain(ai.TaskMailAssessment),
 		CaptureClassify:               brain(ai.TaskCaptureClassify),
 		OwedVerdict:                   brain(ai.TaskOwedVerdict),
 		RequestSettlement:             brain(ai.TaskRequestSettlement),
@@ -490,4 +492,8 @@ func (b routerBrain) CompleteDecided(ctx context.Context, site string, dreq deci
 	}
 	out, _, err := b.router.Decide(ctx, b.task, site, dreq, prepared, validate, gate)
 	return out, err
+}
+
+func (b routerBrain) DecideMail(ctx context.Context, site string, q decision.Request, subjects *model.Subjects) (decision.Response, error) {
+	return b.router.DecideMail(ctx, b.task, site, q, subjects)
 }

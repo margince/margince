@@ -70,6 +70,24 @@ func assessOwnerMail(ctx context.Context, db *database.DB, store *activities.Sto
 		return mailBlocked, err
 	}
 	decision := route.assess(ctx, s, now)
+	if decision.Stop == "disabled" && route.owner != nil && s.Evidence.Delivery.Original {
+		call, cancel := context.WithDeadline(ctx, l.Until)
+		defer cancel()
+		decision, err = runOwnerAssessment(call, route.owner, s, l.Activity, now, func() error {
+			live, err := store.MailSnapshot(call, l.Activity)
+			if err != nil {
+				return err
+			}
+			if live.Version != s.Version || live.Evidence.Digest != s.Evidence.Digest || live.SourceVersion != s.SourceVersion {
+				return apperrors.ErrConflict
+			}
+			return call.Err()
+		})
+		if err != nil {
+			return mailFailed, err
+		}
+		ctx = call
+	}
 	if decision.Stop != mailAccepted && decision.Stop != mailLocal {
 		return decision.Stop, nil
 	}

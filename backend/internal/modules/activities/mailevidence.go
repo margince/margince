@@ -24,8 +24,16 @@ import (
 // MailProjectionVersion invalidates reuse when the evidence format changes.
 const MailProjectionVersion = "email-v4"
 
+// MailDelivery carries observed facts for private classification. A guessed
+// direction never establishes authorship.
+type MailDelivery struct {
+	Direction                                               string
+	Authenticated, Sent, Calendar, List, Original, Document bool
+}
+
 // MailSource is transient. Only the revision digest and bounded decisions may persist.
 type MailSource struct {
+	Delivery                                                                    MailDelivery
 	BusinessFile                                                                bool `json:",omitempty"`
 	serviceEvent                                                                mailServiceEvent
 	Tasks                                                                       []EarlierTask `json:",omitempty"`
@@ -71,6 +79,8 @@ type MailTaskFact struct {
 
 // MailEvidence separates authored text from context that cannot create an obligation.
 type MailEvidence struct {
+	Quoted                                         string
+	Delivery                                       MailDelivery
 	businessFile                                   bool
 	serviceEvent                                   mailServiceEvent
 	Tasks                                          []MailTaskFact
@@ -111,6 +121,7 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 	}
 	digest := sha256.Sum256(encoded)
 	e := MailEvidence{
+		Delivery:     s.Delivery,
 		serviceEvent: s.serviceEvent, businessFile: s.BusinessFile, Tasks: tasks, ContextCut: taskCut,
 		Digest: hex.EncodeToString(digest[:]), At: s.At, Role: s.Role, Origin: s.Origin,
 		Subject: credentialmask.MaskText(textcut.Runes(s.Subject, 256)), BodyState: s.BodyState, DocumentState: s.DocumentState,
@@ -159,6 +170,9 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 		e.BodyState = "incomplete"
 	}
 	e.Authored = bounded
+	if rest, ok := strings.CutPrefix(credentialmask.MaskText(body), authored); ok && authored != "" && !e.Excerpt {
+		e.Quoted = textcut.HeadTail(strings.TrimSpace(rest), 1850)
+	}
 	return e, nil
 }
 

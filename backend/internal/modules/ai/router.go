@@ -240,6 +240,12 @@ func (r *Router) serveAttempt(ctx context.Context, lc *logicalCall, task Task, l
 		// return below.
 		return model.Response{}, RouteInfo{}, budgetErr
 	}
+	if task == TaskMailAssessment && budgetErr == nil {
+		ladder = b.mailReviewLadder(ladder)
+		if len(ladder) == 0 {
+			return model.Response{}, RouteInfo{}, ErrBudgetDeferred
+		}
+	}
 	if req.SecretStripper == nil {
 		req.SecretStripper = r.stripper
 	}

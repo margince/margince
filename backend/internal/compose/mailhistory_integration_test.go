@@ -227,3 +227,40 @@ func TestMailReceiptKeepsOriginalProofOnlyThroughInitialFileStorage(t *testing.T
 	}
 	check("unresolved")
 }
+
+func TestOwnerMailWorkerStoresOnlyPrivateEvidenceAndReusesIt(t *testing.T) {
+	e, reader, ctx, address, at := serviceMailbox(t)
+	raw := []byte("Message-ID: <review@example.test>\r\nFrom: editor@example.test\r\nTo: " + address + "\r\nDate: " + at.Format(time.RFC1123Z) + "\r\nSubject: Scheduling\r\n\r\nPlease approve the revised schedule.")
+	msg, err := mailmap.Parse(raw, address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := msg.ToRecord("gmail", raw)
+	rec.ProviderReceivedAt = at
+	rec.SenderAuthentication = connector.SenderAuthentication{Server: connector.GmailAuthServer, DMARCPassDomain: "example.test"}
+	ref, err := capture.NewSink(e.DB()).Upsert(ctx, rec)
+	if err != nil {
+		t.Fatal(err)
+	}
+	audience := activityAudience(t, e, ref.ID)
+	fixture := &ownerFixture{id: ref.ID}
+	lease := capture.MailLease{Activity: ref.ID, Reader: e.Rep1, Until: time.Date(2100, 1, 1, 0, 0, 0, 0, time.UTC)}
+	check := func(route *mailRoute, want string) {
+		t.Helper()
+		got, err := assessOwnerMail(reader, e.DB(), e.Activities, route, lease, at)
+		if err != nil || got != want {
+			t.Fatalf("assessment %q, want %q, err %v", got, want, err)
+		}
+	}
+	check(&mailRoute{}, "disabled")
+	route := &mailRoute{owner: fixture}
+	check(route, mailAccepted)
+	check(route, "reuse")
+	s, err := e.Activities.MailSnapshot(reader, ref.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fixture.calls != 2 || s.Decision.Work != "work" || !s.Decision.Fresh || s.ExistingWork || activityAudience(t, e, ref.ID) != audience {
+		t.Fatalf("calls %d, decision %+v, existing task %t", fixture.calls, s.Decision, s.ExistingWork)
+	}
+}

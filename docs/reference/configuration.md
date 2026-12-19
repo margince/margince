@@ -323,6 +323,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 
 | Key | Env | Flag | Type | Default | Programs | Doc |
 |---|---|---|---|---|---|---|
+| `capture.assess_mail` | `MARGINCE_CAPTURE_ASSESS_MAIL` | — | `bool` | `false` | worker | Allow private classification of queued mail with Gemini Decision 2 and Hydrogen. Requires the mail queue and both model bindings. |
 | `capture.auto_enrich` | `MARGINCE_CAPTURE_AUTO_ENRICH` | — | `bool`, stored | `true` | api, worker | Read a new contact's company web page automatically. |
 | `capture.auto_enrich_daily_cap` | `MARGINCE_CAPTURE_AUTO_ENRICH_DAILY_CAP` | — | `int`, `1` to `20000`, stored | `500` | api, worker | Automatic company web-page reads the installation may start in one UTC day. |
 | `capture.check_mail_revisions` | `MARGINCE_CAPTURE_CHECK_MAIL_REVISIONS` | — | `bool` | `false` | api, worker | Require a separate privacy check for each new classified email, including replies from known senders. |
@@ -342,7 +343,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | `capture.mail_sync_interval_seconds` | `MARGINCE_CAPTURE_MAIL_SYNC_INTERVAL_SECONDS` | — | `int`, `30` to `3600`, stored | `120` | api, worker | Seconds a working mailbox connection waits between polls. |
 | `capture.max_backfill_months` | `MARGINCE_CAPTURE_MAX_BACKFILL_MONTHS` | — | `int` | `0` | api, worker | How far back a mailbox import may reach, for the whole installation; 0 is no cap. |
 | `capture.owed_classify_pass_cap` | `MARGINCE_CAPTURE_OWED_CLASSIFY_PASS_CAP` | — | `int`, `1` to `2500`, stored | `500` | api, worker | New messages one owed-reply run may judge; the rest wait for the next run. |
-| `capture.queue_mail` | `MARGINCE_CAPTURE_QUEUE_MAIL` | — | `bool` | `false` | api, worker | Check new email for each reader. Turn off to pause. Makes no model calls. |
+| `capture.queue_mail` | `MARGINCE_CAPTURE_QUEUE_MAIL` | — | `bool` | `false` | api, worker | Check new email for each reader. Turn off to pause. Model assessment needs its own switch. |
 | `capture.shared_posture_allowed` | `MARGINCE_CAPTURE_SHARED_POSTURE_ALLOWED` | — | `bool`, stored | `false` | api, worker | Allow a seat to share their mailbox with colleagues as mail lands; turn it on only where a works agreement allows it. |
 | `capture.signature_enrich` | `MARGINCE_CAPTURE_SIGNATURE_ENRICH` | — | `bool`, stored | `true` | api, worker | Read contact details from the signatures and attached cards of captured mail, for every mailbox that has made no choice of its own. |
 | `capture.site_read_max_mib` | `MARGINCE_CAPTURE_SITE_READ_MAX_MIB` | — | `int`, `1` to `128`, stored | `32` | api, worker | MiB one company web-page read may hold, over all its pages. |

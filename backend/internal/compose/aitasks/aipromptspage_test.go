@@ -599,8 +599,12 @@ func declarationStillInTree(t *testing.T, sentence string) bool {
 // schema, against the sentence in their code that says why.
 // gatekit:fixture each site's own sentence for why its JSON reply has no schema. Expected data, checked to still exist.
 var declaredSchemaless = map[string]string{
-	"brief_ranking/rank": "carries no ResponseSchema: BoundToCandidates enforces",
-	"cert_judge/judge":   "It carries no ResponseSchema: its digest stamps every judged",
+	"mail_assessment/classification": "Owner review keeps the unconstrained output used for cost",
+	"mail_assessment/action_check":   "Owner review keeps the unconstrained output used for cost",
+	"mail_assessment/context_check":  "Owner review keeps the unconstrained output used for cost",
+	"mail_assessment/passage":        "Owner review keeps the unconstrained output used for cost",
+	"brief_ranking/rank":             "carries no ResponseSchema: BoundToCandidates enforces",
+	"cert_judge/judge":               "It carries no ResponseSchema: its digest stamps every judged",
 }
 
 // checkSchemaDeclared holds a site whose request asks for JSON to send the

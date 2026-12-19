@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package ai
+
+import (
+	"context"
+	"errors"
+	"math"
+
+	"github.com/margince/margince/backend/internal/shared/ports/decision"
+	"github.com/margince/margince/backend/internal/shared/ports/model"
+)
+
+const (
+	MailDecisionModel = geminiDecisionTwo
+	MailReviewModel   = geminiHydrogen
+)
+
+// MailVerdict accepts a group atomically. The classifier uses the individual
+// scores to choose the next question, including low-confidence answers.
+func MailVerdict(q decision.Request, resp decision.Response) DecisionVerdict {
+	if len(q.Questions) == 0 || resp.InputTokens <= 0 || resp.ServedModel != MailDecisionModel {
+		return DecisionOffEnum
+	}
+	for name := range q.Questions {
+		if _, verdict := MailVote(q, resp, name, math.SmallestNonzeroFloat64); verdict != DecisionAccepted {
+			return verdict
+		}
+	}
+	return DecisionAccepted
+}
+
+func (b *binding) mailReviewLadder(ladder []Tier) []Tier {
+	for _, t := range servableLadder(b, ladder) {
+		m := b.routeMeta[t]
+		if b.clients[t] != nil && MailStageSupported(m.provider, m.model, "strong") {
+			return []Tier{t}
+		}
+	}
+	return nil
+}
+
+// DecideMail has no implicit chat fallback. Only the owner policy can request
+// a review, and each such call goes through the normal router again.
+func (r *Router) DecideMail(ctx context.Context, task Task, site string, q decision.Request, subjects *model.Subjects) (decision.Response, error) {
+	if task != TaskMailAssessment || q.Model != MailDecisionModel || len(q.Questions) == 0 {
+		return decision.Response{}, errors.New("ai: invalid mail decision")
+	}
+	if err := r.admitSubjects(ctx, task, model.Request{Subjects: subjects}); err != nil {
+		return decision.Response{}, err
+	}
+	b := r.binding()
+	order, _ := b.ladder(task)
+	if b.decisions == nil || b.decisions.meta.provider != providerGeminiDecision || b.decisions.meta.model != MailDecisionModel || len(b.mailReviewLadder(order)) == 0 {
+		return decision.Response{}, ErrAllTiersFailed
+	}
+	result, err := r.probeDecision(ctx, task, site, q, nil, b)
+	if err != nil {
+		return decision.Response{}, err
+	}
+	if !result.Decided {
+		return decision.Response{}, errors.New("ai: no usable mail decision")
+	}
+	return result.Response, nil
+}

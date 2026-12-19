@@ -72,6 +72,7 @@ var mailChoices = func() map[string]string {
 type (
 	mailStage struct{ Provider, Model string }
 	mailRoute struct {
+		owner         completer
 		run           *ai.MailRun
 		cheap, strong mailStage
 		decide        decision.Client
@@ -352,9 +353,19 @@ func (r *mailRoute) strongMail(ctx context.Context, q decision.Request) (mailVot
 	return readStrongMail(resp.Text, u, r.floor)
 }
 
+// Picking a single document from conflicting answers can turn a refusal into an action.
+func mailReply(text string) string {
+	text = strings.TrimSpace(text)
+	if strings.HasSuffix(text, "```") && strings.HasPrefix(text, "```") && strings.Count(text, "```") == 2 {
+		inner := strings.TrimSuffix(strings.TrimPrefix(text, "```"), "```")
+		return strings.TrimSpace(strings.TrimPrefix(inner, "json"))
+	}
+	return text
+}
+
 func readStrongMail(text string, u ai.Usage, floor float64) (mailVote, ai.Usage, string) {
 	var v mailVote
-	d := json.NewDecoder(bytes.NewBufferString(ai.Unfence(text)))
+	d := json.NewDecoder(bytes.NewBufferString(mailReply(text)))
 	d.DisallowUnknownFields()
 	if d.Decode(&v) != nil || !errors.Is(d.Decode(&struct{}{}), io.EOF) || mailChoices[v.Choice] == "" || len(v.Acts) > 16 || v.Confidence < 0 || v.Confidence > 1 {
 		return mailVote{}, u, mailMalformed

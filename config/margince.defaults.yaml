@@ -100,6 +100,7 @@ auth:
     idle_lifetime: 336h0m0s
 
 capture:
+  assess_mail: false
   auto_enrich: true
   auto_enrich_daily_cap: 500
   check_mail_revisions: false
