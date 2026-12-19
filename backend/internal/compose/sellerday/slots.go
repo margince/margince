@@ -66,11 +66,30 @@ func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error 
 
 const refreshCooldown = 10 * time.Minute
 
-func (d reviewDay) extra() string {
-	if d.requested >= len(d.extras) || (d.lastRequest != nil && d.local.Sub(*d.lastRequest) < refreshCooldown) {
-		return ""
+// RefreshLimit uses the reader's next local midnight, including a short or long day.
+type RefreshLimit struct {
+	Daily   bool
+	RetryAt time.Time
+}
+
+func (e *RefreshLimit) Error() string { return apperrors.ErrConflict.Error() }
+func (e *RefreshLimit) Unwrap() error { return apperrors.ErrConflict }
+
+func (d reviewDay) extra() (string, error) {
+	midnight := time.Date(d.local.Year(), d.local.Month(), d.local.Day()+1, 0, 0, 0, 0, d.local.Location())
+	if d.requested >= len(d.extras) {
+		return "", &RefreshLimit{Daily: true, RetryAt: midnight}
 	}
-	return d.extras[d.requested]
+	if d.lastRequest != nil {
+		next := d.lastRequest.Add(refreshCooldown)
+		if midnight.Before(next) {
+			next = midnight
+		}
+		if next.After(d.local) {
+			return "", &RefreshLimit{RetryAt: next}
+		}
+	}
+	return d.extras[d.requested], nil
 }
 
 // During working hours a hidden publication has another scheduled check.
@@ -148,9 +167,9 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 		}
 		trigger := automatic
 		if automatic == "" {
-			trigger = day.extra()
-			if trigger == "" {
-				return apperrors.ErrConflict
+			trigger, err = day.extra()
+			if err != nil {
+				return err
 			}
 		} else if stamp.valid || stamp.passport != actor.PassportID || trigger != day.automatic(stamp) {
 			return nil

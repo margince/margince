@@ -36,6 +36,12 @@ func homeReviewSpec() runner.AgentSpec {
 	return spec
 }
 
+// Only the runner's public reason can cross the scheduler boundary. Steps
+// and validation errors may contain private record text.
+type incompleteHomeReview struct{ reason string }
+
+func (e *incompleteHomeReview) Error() string { return e.reason }
+
 func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input homereview.Input) (homereview.Result, error) {
 	review, err := homereview.Prepare(input, now)
 	if err != nil {
@@ -75,6 +81,9 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	res, err := s.home.Run(ctx, job)
 	if err != nil {
 		return review.Empty(), err
+	}
+	if res.Outcome == runner.OutcomeDegraded {
+		return review.Empty(), &incompleteHomeReview{reason: res.DegradeReason}
 	}
 	if res.Outcome != runner.OutcomeCompleted {
 		return review.Empty(), errors.New("personal review could not finish")

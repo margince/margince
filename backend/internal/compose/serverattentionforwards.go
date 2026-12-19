@@ -4,7 +4,10 @@
 package compose
 
 import (
+	"errors"
 	"net/http"
+
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -99,6 +102,13 @@ func (s Server) ReopenWorklistRows(w http.ResponseWriter, r *http.Request) {
 // RefreshHomeReview queues work under the existing grant, without waiting for the model.
 func (s Server) RefreshHomeReview(w http.ResponseWriter, r *http.Request) {
 	if err := s.refreshReview(r.Context()); err != nil {
+		if limit, ok := errors.AsType[*sellerday.RefreshLimit](err); ok {
+			err = &httperr.DetailedError{
+				Status: http.StatusConflict, Code: "conflict",
+				Detail:  "Another review can be requested later.",
+				Details: map[string]any{"daily_limit": limit.Daily, "retry_at": limit.RetryAt},
+			}
+		}
 		httperr.Write(w, r, err)
 		return
 	}

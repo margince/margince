@@ -34,7 +34,7 @@ const HomeOutputFloor = 13000
 // budget holds the longest whole day measured on any model. Admission lowers it
 // per installation to keep the worst case under the review's cost ceiling.
 func HomeReviewSpec() AgentSpec {
-	return AgentSpec{Name: "home_review", Budget: Budget{MaxSteps: 3, MaxOutputTokens: 24_576}, Goal: `Review one seller's whole day. Rank all visible facts together. The clock is local.
+	return AgentSpec{Name: "home_review", Budget: Budget{MaxSteps: 3, MaxOutputTokens: 49_152}, Goal: `Review one seller's whole day. Rank all visible facts together. The clock is local.
 Rank by what the seller can change today. A buyer deadline or personal promise due today leads, earliest first. Read the end of each message and older requests. Later unrelated mail does not resolve them. Then consider an unanswered offer ready for follow-up, an active buyer request, or a teammate who needs help. For comparable offers, prioritize the one where a yes lets work start over a request for general feedback. For a joint offer, include both recipients on the original thread. A +1 is another recipient whose name you cannot guess. A task's recorded date is not a due date. An old task or idle deal alone is not urgent. Reconsider the previous order against the evidence. Partial true means quiet facts were left out for size: rank what is shown and guess nothing about the rest.
 Use act for an outstanding delivery the reader explicitly promised, even undated. Rank it after live commercial offers and before administration. Verify delivery and fulfil it for the promised recipient. A separate request to the original contact does not settle it. Keep forecast cleanup routine. When the reader owns a stalled deal with missing inputs, use check to decide whether to get those inputs or park it. A stage percentage never proves a close.
 Distinguish a missed personal call from a calendar notice about a meeting whose date passed. Calendar entries only signal possible engagement. Never turn an invitation or missing meeting outcome into work. Use actual promises in recaps. Keep duplicate tasks routine. One matter can stand in several facts, such as a mail, its deal and a task. When they lead to the same contact or colleague, give act or check to the one that says most, keep the others routine and let them point to it. Contact with anyone else is its own item. Never assume a meeting happened or was missed.
@@ -90,6 +90,16 @@ func (w *window) homeProtocol(offered []mcp.ToolSpec, language, final string) {
 	}
 	w.system = protocolPrompt(specs, w.fence, language, "include first and decisions as specified by the goal")
 	w.schema = schemaWithFinal(specs, final)
+}
+
+// A read consumes reasoning tokens too. Protect half the admitted budget for
+// the answer, and skip optional reads when another useful turn cannot fit.
+func (b Budget) homeTurn(step, remaining int) (int, int) {
+	reserve := max(HomeOutputFloor, b.MaxOutputTokens/2)
+	if step >= b.MaxSteps || remaining-reserve < HomeOutputFloor {
+		return b.MaxSteps, remaining
+	}
+	return step, remaining - reserve
 }
 
 func (job Job) request(ctx context.Context, w *window, maxTokens, limit, steps int) (model.Request, error) {

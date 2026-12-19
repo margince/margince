@@ -56,7 +56,10 @@ func uniqueAnswerTx(ctx context.Context, tx pgx.Tx, evidence, from string, args 
 		lock = ""
 	}
 	// A receipt already used on a different task must not spill over on replay.
-	query := `SELECT task.id,` + answerRankSQL("task", evidence) + `, NOT (` + eligible + `) FROM activity task ` + from + `
+	// A matching review that cannot be completed must not pass its reply
+	// to a different task for the same contact.
+	blocked := `NOT (` + eligible + `) OR (` + overnightReviewSQL("task") + ` AND (task.version<>1 OR NOT ` + reachesReviewBuyersSQL("task", evidence) + `))`
+	query := `SELECT task.id,` + answerRankSQL("task", evidence) + `, ` + blocked + ` FROM activity task ` + from + `
  AND task.kind='task' AND (` + eligible + ` OR EXISTS (SELECT 1 FROM audit_log used
  WHERE used.entity_type='activity' AND used.entity_id=task.id
  AND used.evidence->>'` + taskAnsweredBy + `'=` + evidence + `.id::text))` + lock

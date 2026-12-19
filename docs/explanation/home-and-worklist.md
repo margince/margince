@@ -77,6 +77,11 @@ mail still to answer and a meeting held this week are cut last. Then it drops th
 partial, never a fact marked `Obligation`, which an owed website lead is not. A colleague's work goes first, then
 leads that do not wait for us, then sent mail. A deal behind a task or an owed mail goes last.
 
+The [review loop](../../backend/internal/modules/agents/runner/home.go) leaves half its allowed output for the final answer.
+Thinking counts against that limit. If a further read would leave too little room, the reviewer must finish with what it has.
+A failed refresh leaves the last readable review and its time in place. The reader sees why the loop stopped without
+seeing private text from the model.
+
 The validator cuts a reason that is too long instead of refusing the day. A `wait` on the reader's own task becomes
 `routine`, so the task stays listed. A mail that asks for nothing may be left to its deal's brief.
 

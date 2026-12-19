@@ -298,21 +298,20 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 			// the context and the loop unwinds here.
 			return r.degradeFromCause(acc, job, reasonWallClockExceeded, err), nil
 		}
-		if acc.StepsUsed >= budget.MaxSteps {
-			return r.degrade(acc, reasonStepBudgetExhausted), nil
-		}
 		if acc.OutputTokens >= budget.MaxOutputTokens {
 			return r.degrade(acc, reasonOutputTokenBudgetExhausted), nil
 		}
+		if acc.StepsUsed >= budget.MaxSteps {
+			return r.degrade(acc, reasonStepBudgetExhausted), nil
+		}
 		acc.StepsUsed++
 
-		callCap := min(budget.MaxOutputTokens-acc.OutputTokens, retry.ceiling)
-		// Home can return the entire portfolio on any turn. A short tool
-		// ceiling would discard that answer and bill for the same prompt again.
+		remaining := budget.MaxOutputTokens - acc.OutputTokens
+		turn, callCap := acc.StepsUsed, min(remaining, retry.ceiling)
 		if job.Home != nil {
-			callCap = budget.MaxOutputTokens - acc.OutputTokens
+			turn, callCap = budget.homeTurn(turn, remaining)
 		}
-		req, err := job.request(ctx, win, callCap, r.brain.PromptWindow(), acc.StepsUsed)
+		req, err := job.request(ctx, win, callCap, r.brain.PromptWindow(), turn)
 		if err != nil {
 			return Result{}, err
 		}
@@ -325,10 +324,17 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 		}
 		acc.OutputTokens += resp.OutputTokens
 
-		step, parseErr := parseStep(resp.Text, job, acc.StepsUsed)
+		step, parseErr := parseStep(resp.Text, job, turn)
 		if parseErr != nil {
 			if meta.Reject != nil {
 				meta.Reject()
+			}
+			if job.Home != nil && resp.FinishReason == model.FinishReasonLength {
+				if turn == budget.MaxSteps {
+					return r.degradeFromCause(acc, job, reasonOutputTokenBudgetExhausted, parseErr), nil
+				}
+				win.observeThen(outputValidatorSource, "The answer was cut off.", "Return a shorter final assessment.")
+				continue
 			}
 			if reason, giveUp := retry.refuse(win, callCap, resp, parseErr); giveUp {
 				return r.degradeFromCause(acc, job, reason, parseErr), nil

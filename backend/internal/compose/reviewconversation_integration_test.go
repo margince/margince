@@ -53,7 +53,7 @@ func (e *reconcileEnv) proposalBuyer(t *testing.T) ids.UUID {
 
 func TestOfferReviewChecksBothTabsBeforeStaging(t *testing.T) {
 	t.Parallel()
-	for _, change := range []string{"unchanged", "edited", "reassigned", "recovery"} {
+	for _, change := range []string{"unchanged", "edited", "reassigned", "recovery", "thread", "thread edited", "joint"} {
 		t.Run(change, func(t *testing.T) { checkProposalSend(t, change) })
 	}
 }
@@ -66,9 +66,13 @@ func checkProposalSend(t *testing.T, change string) {
 	reader := e.offerSeller()
 	at := clocktest.Now(t).Add(-time.Hour)
 	key := ids.NewV7().String() + "@example.test"
+	buyers := []string{proposalAddress}
+	if change == "joint" {
+		buyers = append(buyers, "partner@customer.example")
+	}
 	mail, _, err := e.Activities.LogActivity(reader, activities.LogActivityInput{
 		Kind: "email", Direction: new("outbound"), Subject: new("Proposal"), Body: new("Our proposal is attached."), OccurredAt: &at,
-		Source: "manual", SourceSystem: new("email"), SourceID: &key, ThreadKey: key, EmailFrom: "seller@team.example", EmailTo: []string{proposalAddress}, Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: buyer}},
+		Source: "manual", SourceSystem: new("email"), SourceID: &key, ThreadKey: key, EmailFrom: "seller@team.example", EmailTo: buyers, Links: []activities.ActivityLinkInput{{EntityType: "contact", EntityID: buyer}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -91,6 +95,10 @@ func checkProposalSend(t *testing.T, change string) {
 		t.Fatalf("got %d tasks: %v", len(tasks), err)
 	}
 	task := tasks[0]
+	if change == "joint" {
+		e.checkJointFollowUp(t, reader, key, ids.UUID(task.Id), buyers)
+		return
+	}
 	assertReviewTarget(t, task)
 	move := task.FollowUpMove
 	guard := &crmcontracts.FollowUpGuard{TaskId: task.Id, TaskVersion: task.Version, SourceVersion: move.Basis.SourceVersion}
@@ -118,19 +126,24 @@ func checkProposalSend(t *testing.T, change string) {
 		t.Fatalf("failed send lost the task: %v", err)
 	}
 	guard.TaskVersion = task.Version
+	if change == "thread" || change == "thread edited" {
+		guard = nil
+	}
 	if err := send(); err != nil {
 		t.Fatal(err)
 	}
-	if err := send(); !errors.Is(err, apperrors.ErrConflict) {
-		t.Fatalf("stale tab: %v", err)
+	if guard != nil {
+		if err := send(); !errors.Is(err, apperrors.ErrConflict) {
+			t.Fatalf("stale tab: %v", err)
+		}
 	}
-	if count := e.WsCount(t, `SELECT count(*) FROM comms_outbound WHERE answers_activity_id=@mail AND thread_key=@thread`, pgx.NamedArgs{"mail": anchor, "thread": key}); count != 1 {
+	if count := e.WsCount(t, `SELECT count(*) FROM comms_outbound WHERE (@plain OR answers_activity_id=@mail) AND thread_key=@thread`, pgx.NamedArgs{"plain": guard == nil, "mail": anchor, "thread": key}); count != 1 {
 		t.Fatalf("got %d deliveries on the original thread", count)
 	}
 
-	if change == "edited" || change == "reassigned" {
+	if change == "edited" || change == "thread edited" || change == "reassigned" {
 		edit := activities.UpdateActivityInput{IfVersion: task.Version}
-		if change == "edited" {
+		if change == "edited" || change == "thread edited" {
 			edit.Subject = new("Call after the board meeting")
 		} else {
 			edit.AssigneeID = new(ids.From[ids.UserKind](e.Rep2))
@@ -148,7 +161,7 @@ func checkProposalSend(t *testing.T, change string) {
 func (e *reconcileEnv) checkReviewDelivery(reader context.Context, t *testing.T, anchor, task ids.UUID, change string) {
 	t.Helper()
 	var delivery, email ids.UUID
-	if err := e.Pool.QueryRow(reader, `SELECT id,activity_id FROM comms_outbound WHERE answers_activity_id=@anchor`, pgx.NamedArgs{"anchor": anchor}).Scan(&delivery, &email); err != nil {
+	if err := e.Pool.QueryRow(reader, `SELECT id,activity_id FROM comms_outbound WHERE thread_key=(SELECT thread_key FROM activity WHERE id=@anchor)`, pgx.NamedArgs{"anchor": anchor}).Scan(&delivery, &email); err != nil {
 		t.Fatal(err)
 	}
 	settle := sentPartySettlement(e.Pool)
@@ -185,7 +198,7 @@ func (e *reconcileEnv) checkReviewDelivery(reader context.Context, t *testing.T,
 			t.Fatal(err)
 		}
 	}
-	completes := change == "unchanged" || change == "recovery"
+	completes := change == "unchanged" || change == "recovery" || change == "thread"
 	check(completes)
 	if err := settle(system, delivery); err != nil {
 		t.Fatal(err)
@@ -213,5 +226,39 @@ func (e *reconcileEnv) checkReviewDelivery(reader context.Context, t *testing.T,
 	check(false)
 	if got := e.WsCount(t, `SELECT count(*) FROM audit_log a JOIN comms_outbound c ON c.activity_id::text=a.evidence->>'task_answered_by' WHERE a.entity_id=@task AND c.id=@delivery`, pgx.NamedArgs{"task": task, "delivery": delivery}); got != want {
 		t.Fatalf("got %d completions for one receipt, want %d", got, want)
+	}
+}
+
+func (e *reconcileEnv) checkJointFollowUp(t *testing.T, reader context.Context, thread string, task ids.UUID, buyers []string) {
+	t.Helper()
+	system := principal.SystemActing(reader, "system:joint-offer")
+	for _, tc := range []struct {
+		key    string
+		to, cc []string
+		want   int
+	}{
+		{thread + "-other", buyers, nil, 0},
+		{thread, buyers[:1], buyers[1:], 0},
+		{thread, buyers, nil, 1},
+	} {
+		_, _, err := e.Activities.LogActivity(reader, activities.LogActivityInput{
+			Kind: "email", Direction: new("outbound"), Subject: new("Re: Proposal"), Source: "manual", SourceSystem: new("email"),
+			SourceID: new(ids.NewV7().String() + "@example.test"), ThreadKey: tc.key, EmailFrom: "seller@team.example", EmailTo: tc.to, EmailCc: tc.cc, CounterpartyOutboundAttested: true,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := e.DB().Tx(system, func(tx pgx.Tx) error {
+			_, n, err := e.Activities.CompleteAnsweredTasksTx(system, tx, ids.UUID{}, 100)
+			if err == nil && n != tc.want {
+				t.Errorf("thread %q to %v: completed %d, want %d", tc.key, tc.to, n, tc.want)
+			}
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if n := e.WsCount(t, `SELECT count(*) FROM activity WHERE id=@id AND is_done`, pgx.NamedArgs{"id": task}); n != tc.want {
+			t.Fatal("wrong joint review state")
+		}
 	}
 }

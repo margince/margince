@@ -374,9 +374,13 @@ func (s *RunnerService) executeJob(ctx context.Context, job runner.QueuedJob, no
 		err := s.sellerDay().Run(bounded, job.TriggerRef, now)
 		failed := ""
 		result := runner.Result{Outcome: runner.OutcomeCompleted, Steps: []runner.Step{}}
+		var stopped *incompleteHomeReview
 		if errors.Is(err, apperrors.ErrConflict) {
+			err = &incompleteHomeReview{reason: runner.ReasonReviewSuperseded}
+		}
+		if errors.As(err, &stopped) {
 			result.Outcome = runner.OutcomeDegraded
-			result.DegradeReason = runner.ReasonReviewSuperseded
+			result.DegradeReason = stopped.reason
 			err = nil
 		} else if err != nil {
 			failed = string(runner.FailureRunFaulted)

@@ -378,3 +378,35 @@ func TestReviewDeferralAfterErasureIsBounded(t *testing.T) {
 		t.Fatal("cleanup starved review")
 	}
 }
+
+func TestReviewRefusalUsesTheActualRemainingWaitAndTheLocalDay(t *testing.T) {
+	t.Parallel()
+	zone, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := time.Date(2026, 3, 29, 1, 58, 0, 0, zone)
+	day := reviewDay{local: last.Add(8 * time.Minute), lastRequest: &last, extras: []string{"one", "two"}, requested: 1}
+	check := func(daily bool, want time.Time) {
+		t.Helper()
+		_, err := day.extra()
+		limit, ok := err.(*RefreshLimit)
+		if !ok || limit.Daily != daily || !limit.RetryAt.Equal(want) {
+			t.Fatalf("wanted limit daily=%t until %s, got %#v", daily, want, err)
+		}
+	}
+	check(false, last.Add(10*time.Minute))
+	day.local = last.Add(10 * time.Minute)
+	if got, err := day.extra(); err != nil || got != "two" {
+		t.Fatalf("at cooldown boundary: %s %v", got, err)
+	}
+	day.requested = 2
+	reset := time.Date(2026, 3, 30, 0, 0, 0, 0, zone)
+	check(true, reset)
+	day.local = last.Add(14 * time.Minute)
+	check(true, reset)
+	day.requested = 1
+	last = reset.Add(-4 * time.Minute)
+	day.local = last.Add(time.Minute)
+	check(false, reset)
+}

@@ -28077,7 +28077,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "home.refresh.request": "KI-Bewertung aktualisieren",
   "home.refresh.queued": "Bewertung angefordert",
   "home.refresh.limit":
-    "Warte zehn Minuten zwischen Anfragen. Wenn du das Tageslimit erreicht hast, versuche es morgen erneut.",
+    "Aktualisierung nicht möglich. Versuch es später erneut.",
+  "home.refresh.tomorrow": "Tageslimit erreicht. Morgen wieder verfügbar.",
+  "home.refresh.wait": "In {minutes} Min. aktualisieren",
   "home.refresh.grant":
     "Öffne in den Einstellungen unter Konto „Zugriff prüfen“.",
   "home.refresh.failed":

@@ -13,8 +13,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-const openContactTaskSQL = `FROM activity task WHERE task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.assignee_id IS NOT NULL
- AND EXISTS (SELECT 1 FROM activity_link target WHERE target.activity_id=task.id AND target.contact_id IS NOT NULL)`
+var openContactTaskSQL = `FROM activity task WHERE task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.assignee_id IS NOT NULL
+ AND (EXISTS (SELECT 1 FROM activity_link target WHERE target.activity_id=task.id AND target.contact_id IS NOT NULL)
+ OR (` + overnightReviewSQL("task") + ` AND task.source_activity_id IS NOT NULL AND task.version=1))`
 
 // CompleteAnsweredTasksTx applies the answered-task rule to mail stored before
 // the rule ran. Each open contact task closes on the newest mail that answers

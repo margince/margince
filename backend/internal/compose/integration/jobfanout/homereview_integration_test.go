@@ -673,8 +673,26 @@ func TestHomeReviewRefreshReplacesOnlyAfterSuccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(now)
-	tick(re.svc, failed)
+	re.brain.Script("{}", "{}", "{}")
+	tick(service, failed)
 	check(now)
+	var reason string
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT degrade_reason FROM agent_run WHERE agent_spec='home_review' AND status='degraded'`).Scan(&reason); err != nil || !strings.Contains(reason, "validation") {
+		t.Fatalf("expected a safe validation reason: %q, %v", reason, err)
+	}
+	if err := database.WithTx(seller, re.pool, func(tx pgx.Tx) error {
+		read, err := sellerday.HomeReviewTx(seller, tx, failed)
+		if err != nil {
+			return err
+		}
+		got, ok, err := read.Result()
+		if err == nil && (!ok || got.First == "" || !got.At.Equal(now)) {
+			t.Errorf("last reviewed priority or time lost after failed refresh: %t %v", ok, got.At)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
 	if err := scheduler.Refresh(seller, failed.Add(time.Minute)); !errors.Is(err, apperrors.ErrConflict) {
 		t.Fatalf("cooldown: %v", err)
 	}
