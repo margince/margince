@@ -37,10 +37,12 @@ it("requests one review and reopens the button when the new edition arrives", as
   const request = () =>
     screen.getByRole("button", { name: en["home.refresh.request"] });
   await user.click(request());
-  const queued = await screen.findByRole("button", {
-    name: en["home.refresh.queued"],
-  });
-  expect(queued.hasAttribute("disabled")).toBe(true);
+  expect((await screen.findByRole("status")).textContent).toBe(
+    en["home.refresh.queued"],
+  );
+  expect(
+    screen.queryByRole("button", { name: en["home.refresh.request"] }),
+  ).toBeNull();
   expect(calls.filter((c) => c.path === "/home/review/refresh")).toHaveLength(
     1,
   );

@@ -33,9 +33,8 @@ export function DailyRefresh() {
     );
   }
   const queued = refresh.isSuccess && now - refresh.submittedAt < 10 * 60_000;
-  const label = queued ? t("home.refresh.queued") : t("home.refresh.request");
   // A desktop dateline keeps the edition centred, so its verb is a glyph.
-  // A phone's row has room for the words.
+  // Once queued, the glyph gives way to words a keyboard reader can still see.
   return (
     <>
       {phone ? (
@@ -45,15 +44,16 @@ export function DailyRefresh() {
           disabled={queued}
           onClick={() => refresh.mutate()}
         >
-          {label}
+          {queued ? t("home.refresh.queued") : t("home.refresh.request")}
         </Button>
+      ) : queued ? (
+        <span role="status">{t("home.refresh.queued")}</span>
       ) : (
         <IconAction
           inline
           icon={<RefreshCcw aria-hidden />}
-          label={label}
+          label={t("home.refresh.request")}
           pending={refresh.isPending}
-          disabled={queued}
           onClick={() => refresh.mutate()}
         />
       )}
