@@ -53,7 +53,7 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	if err := review.Check(ctx); err != nil {
 		return review.Empty(), err
 	}
-	if s.canReuseHome(ctx, now, input) {
+	if input.Unchanged(now, s.homeReadCheck(ctx, now, input)) {
 		return *input.Prior, nil
 	}
 	if !review.NeedsModel() {
@@ -107,18 +107,18 @@ func (s *RunnerService) sellerDay() sellerday.Scheduler {
 	return sellerday.Scheduler{
 		DB: db, Identity: s.identity, Seeded: &s.seeded,
 		Forecast: chances.WinChances, Deals: waiting.deals, Activities: waiting.store, SDRTeam: sdrTeamSeatSQL,
-		Reusable: s.canReuseHome, Review: s.reviewHome, Mail: waiting.unansweredMail,
+		ReadCheck: s.homeReadCheck, Review: s.reviewHome, Mail: waiting.unansweredMail,
 		Sent:     attentionAwaiting{store: waiting.store}.ReviewFollowUps,
 		NotRight: homeNotRight(s.pool),
 	}
 }
 
-func (s *RunnerService) canReuseHome(ctx context.Context, now time.Time, input homereview.Input) bool {
-	return input.Unchanged(now, func(reads []homereview.ReadProof) bool {
+func (s *RunnerService) homeReadCheck(ctx context.Context, now time.Time, input homereview.Input) func([]homereview.ReadProof) bool {
+	return func(reads []homereview.ReadProof) bool {
 		// Discard aliases learned during verification if a new review is needed.
 		review, err := homereview.Prepare(input, now)
 		return err == nil && s.home != nil && s.home.VerifyHomeReads(ctx, homeJob(review, input.Language), reads)
-	})
+	}
 }
 
 func homeReviewOutcome(err error) (runner.Result, string, error) {

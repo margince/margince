@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 const reviewAnswer = `{"final":{"first":"f1","decisions":[{"id":"f1","action":"check","why":"Confirm the date.","review":""}]}}`
@@ -122,6 +123,7 @@ func TestHomeReviewRecoversHiddenAdviceAfterBothRetries(t *testing.T) {
 	re, now, deal := reviewFixture(t)
 	other := re.newService(re.scriptedPath, compose.WithHomeReviewer(re.scriptedPath.HomeReview))
 	tickReviewWorkers(t, re, other, now)
+	re.brain.Script(reviewAnswer)
 	for i, name := range []string{"One", "Two", "Three", "Four"} {
 		if _, err := re.Owner.Exec(re.wsCtx, `UPDATE deal SET name=$2 WHERE id=$1`, deal, name); err != nil {
 			t.Fatal(err)
@@ -135,11 +137,7 @@ func TestHomeReviewRecoversHiddenAdviceAfterBothRetries(t *testing.T) {
 		checkAdvice(t, re, now, hiddenAdvice, i+1)
 		now = now.Add(time.Hour)
 		tickReviewWorkers(t, re, other, now)
-		if i == 3 {
-			checkAdvice(t, re, now, hiddenAdvice, 4)
-		} else {
-			checkAdvice(t, re, now, currentAdvice, i+2)
-		}
+		checkAdvice(t, re, now, currentAdvice, i+2)
 	}
 	if got := re.Call(t, http.MethodPost, "/v1/home/review/refresh", nil, nil, nil); got != http.StatusAccepted {
 		t.Fatalf("manual refresh: %d", got)
@@ -352,5 +350,61 @@ func TestHomeReviewRechecksHiddenAdviceAfterTheScheduledTime(t *testing.T) {
 	var jobs int
 	if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM runner_job WHERE agent_spec='home_review'`).Scan(&jobs); err != nil || jobs != 1 {
 		t.Fatalf("jobs %d, want the original alone: %v", jobs, err)
+	}
+}
+
+func TestDatedHomeReviewReturnsWithoutWaitingForAnotherModelCall(t *testing.T) {
+	for _, kind := range []string{"past deadline", "partial", "new day"} {
+		t.Run(kind, func(t *testing.T) {
+			t.Parallel()
+			re, now, _ := reviewFixture(t)
+			if err := re.svc.Tick(re.wsCtx, now); err != nil {
+				t.Fatal(err)
+			}
+			later := now.Add(5 * time.Minute)
+			if kind == "new day" {
+				later = now.AddDate(0, 0, 1)
+				re.svc = re.newService(re.scriptedPath)
+			}
+			deadline := now.Add(time.Minute)
+			if kind == "partial" {
+				deadline = now.Add(time.Hour)
+			}
+			// Simulate an earlier deadline or a portfolio that did not all fit.
+			if _, err := re.Owner.Exec(re.wsCtx, `UPDATE home_review SET result = result ||
+				jsonb_build_object('Next',@deadline::timestamptz,'Partial',@partial::boolean),next_at=@deadline`,
+				pgx.NamedArgs{"deadline": deadline, "partial": kind == "partial"}); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
+				t.Fatal(err)
+			}
+			reader, err := compose.IdentityService(re.pool).AuthenticateAgentByID(re.wsCtx, re.passportID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx := principal.WithActor(re.wsCtx, reader.Principal())
+			version := func() string {
+				t.Helper()
+				tag, err := sellerday.HomeVersion(ctx, re.pool, later)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return tag
+			}
+			hidden := version()
+			checkAdvice(t, re, later, hiddenAdvice, 1)
+			if err := re.svc.Tick(re.wsCtx, later); err != nil {
+				t.Fatal(err)
+			}
+			checkAdvice(t, re, later, lastAdvice, 1)
+			if version() == hidden {
+				t.Fatal("a conditional request would keep the blank page")
+			}
+			var prepared time.Time
+			if err := re.Owner.QueryRow(re.wsCtx, `SELECT reviewed_at FROM home_review`).Scan(&prepared); err != nil || !prepared.Equal(now) {
+				t.Fatalf("expected original time %v, got %v: %v", now, prepared, err)
+			}
+		})
 	}
 }

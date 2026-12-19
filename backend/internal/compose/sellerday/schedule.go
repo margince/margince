@@ -40,7 +40,7 @@ type Scheduler struct {
 	Forecast   deals.WinChanceReader
 	Activities *activities.Store
 	SDRTeam    string
-	Reusable   func(context.Context, time.Time, homereview.Input) bool
+	ReadCheck  func(context.Context, time.Time, homereview.Input) func([]homereview.ReadProof) bool
 	Review     func(context.Context, time.Time, homereview.Input) (homereview.Result, error)
 	Sent       func(context.Context, time.Time) ([]attention.AwaitedReply, bool, error)
 	Mail       func(context.Context, time.Time, attention.WaitingFor) ([]activities.WaitingReply, map[ids.UUID]crmcontracts.EmailSummary, bool, error)
@@ -215,8 +215,7 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 // A counter can change for an unrelated seller. Verify the whole authorized
 // input before spending a slot, including when the hourly budget is exhausted.
 func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time.Time, due bool) (bool, error) {
-	// A hidden review may still pass the evidence and model deadline checks
-	// even when its scheduling deadline has passed.
+	// A deadline cannot make a hidden review safe, or readable advice unsafe.
 	if stamp.revision.IsZero() || (stamp.authorized() && stamp.next <= local.UnixMicro()) {
 		return false, nil
 	}
@@ -248,16 +247,20 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 	if err := json.Unmarshal(body, &candidate); err != nil {
 		return false, fmt.Errorf("decode saved review: %w", err)
 	}
-	if !candidate.Next.After(local) {
-		s.Seeded.Add(memo, key)
+	if candidate.Reader != stamp.reader.String() || candidate.Revision != stamp.revision.String() {
 		return false, nil
 	}
 	input, err := s.evidence(ctx, stamp, nil, local)
 	if err != nil {
 		return false, err
 	}
+	if candidate.Access != stamp.access {
+		if err := stamp.bindOriginalDay(&input, candidate.Result); err != nil {
+			return false, err
+		}
+	}
 	input.Prior = &candidate.Result
-	if !s.Reusable(ctx, local, input) {
+	if !input.CanDisplay(local, s.ReadCheck(ctx, local, input)) {
 		// Another worker can finish verification while this one reopens a record.
 		if err := input.Check(ctx); err != nil {
 			return false, err
@@ -266,16 +269,25 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 		s.Seeded.Add(memo, key)
 		return false, nil
 	}
+	fresh := candidate.Day == local.Format(time.DateOnly) && candidate.Next.After(local) && !candidate.Partial && !input.Partial && stamp.next > local.UnixMicro()
 	if candidate.Access == stamp.access {
+		if !fresh {
+			s.Seeded.Add(memo, key)
+			return false, nil
+		}
 		err = s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.confirm(ctx, tx, candidate.Result, local) })
 		return err == nil, err
 	}
 	candidate.WinProbability = nil
 	candidate.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
 	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
-		return stamp.publish(ctx, tx, *input.Prior, local, time.UnixMicro(stamp.next))
+		next := time.UnixMicro(stamp.next)
+		if !fresh && next.After(local) {
+			next = local
+		}
+		return stamp.publish(ctx, tx, *input.Prior, local, next)
 	})
-	return err == nil, err
+	return err == nil && fresh, err
 }
 
 func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, local time.Time) error {
@@ -328,7 +340,7 @@ func (s Scheduler) verifyAfterChange(ctx context.Context, prior reviewStamp, loc
 		return reviewStamp{}, err
 	}
 	current.Prior = &result
-	if !s.Reusable(ctx, local, current) {
+	if !current.Unchanged(local, s.ReadCheck(ctx, local, current)) {
 		return reviewStamp{}, apperrors.ErrConflict
 	}
 	return fresh, nil

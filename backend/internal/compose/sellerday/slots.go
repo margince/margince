@@ -20,18 +20,18 @@ import (
 )
 
 type reviewDay struct {
-	latest      string
-	recovery    []string
-	published   bool
-	local       time.Time
-	onShift     bool
-	triggers    []string
-	used        int
-	last        *time.Time
-	extras      []string
-	requested   int
-	lastRequest *time.Time
-	busy        bool
+	latest        string
+	recovery      []string
+	lastSucceeded bool
+	local         time.Time
+	onShift       bool
+	triggers      []string
+	used          int
+	last          *time.Time
+	extras        []string
+	requested     int
+	lastRequest   *time.Time
+	busy          bool
 }
 
 func reviewDayTx(ctx context.Context, tx pgx.Tx, user ids.UserID, now time.Time) (reviewDay, error) {
@@ -56,12 +56,12 @@ func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error 
  count(*) FILTER (WHERE trigger_ref=ANY(@extra::text[])),
  coalesce((array_agg(trigger_ref ORDER BY due_at DESC,trigger_ref))[1],''),
  max(due_at) FILTER (WHERE trigger_ref=ANY(@extra::text[])),
- coalesce(bool_or(status='done'),false),
+ coalesce((array_agg(status='done' ORDER BY due_at DESC,trigger_ref))[1],false),
  coalesce(bool_or(status='queued' OR (status='running' AND (due_at>@cutoff OR EXISTS (SELECT FROM agent_run ar WHERE ar.trigger_ref=runner_job.trigger_ref AND ar.status='running' AND ar.created_at>@cutoff)))),false)
  FROM runner_job WHERE agent_spec=@agentSpec AND trigger_ref=ANY(@refs::text[])`, pgx.NamedArgs{
 		"regular": d.triggers, "extra": extra, "refs": slices.Concat(d.triggers, extra),
 		"agentSpec": runner.HomeReviewSpec().Name, "cutoff": d.local.Add(-15 * time.Minute),
-	}).Scan(&d.used, &d.last, &d.requested, &d.latest, &d.lastRequest, &d.published, &d.busy)
+	}).Scan(&d.used, &d.last, &d.requested, &d.latest, &d.lastRequest, &d.lastSucceeded, &d.busy)
 }
 
 const refreshCooldown = 10 * time.Minute
@@ -75,8 +75,12 @@ type RefreshLimit struct {
 func (e *RefreshLimit) Error() string { return apperrors.ErrConflict.Error() }
 func (e *RefreshLimit) Unwrap() error { return apperrors.ErrConflict }
 
+func (d reviewDay) midnight() time.Time {
+	return time.Date(d.local.Year(), d.local.Month(), d.local.Day()+1, 0, 0, 0, 0, d.local.Location())
+}
+
 func (d reviewDay) extra() (string, error) {
-	midnight := time.Date(d.local.Year(), d.local.Month(), d.local.Day()+1, 0, 0, 0, 0, d.local.Location())
+	midnight := d.midnight()
 	if d.requested >= len(d.extras) {
 		return "", &RefreshLimit{Daily: true, RetryAfter: midnight.Sub(d.local)}
 	}
@@ -110,7 +114,7 @@ func (d reviewDay) automatic(stamp reviewStamp) string {
 		return regular
 	}
 	// An outage should use the usual hourly retries while on shift.
-	if !d.published && (d.onShift || d.last == nil || d.local.Sub(*d.last) < time.Hour) {
+	if !d.lastSucceeded && (d.onShift || d.last == nil || d.local.Sub(*d.last) < time.Hour) {
 		return ""
 	}
 	// Reserve the last extra attempt for a human. A stale but readable
@@ -121,12 +125,39 @@ func (d reviewDay) automatic(stamp reviewStamp) string {
 	if d.requested < len(d.recovery) {
 		return d.recovery[d.requested]
 	}
-	// Borrow only the first hourly slot if a review succeeded today.
-	// Repeated failures alone cannot unlock it.
-	if d.published && !d.onShift && d.used == 1 && d.local.Sub(*d.last) >= time.Hour && d.lastRequest != nil && d.local.Sub(*d.lastRequest) >= time.Hour {
-		return d.triggers[1]
+	// Recover a lost publication from the remaining hours, never loop
+	// through them after a provider failure.
+	if d.lastSucceeded && !d.onShift && d.used < len(d.triggers) && !d.local.Before(d.nextHour(time.Hour)) {
+		return d.triggers[d.used]
 	}
 	return ""
+}
+
+func (d reviewDay) nextHour(extraWait time.Duration) time.Time {
+	var next time.Time
+	if d.last != nil {
+		next = d.last.Add(time.Hour)
+	}
+	if d.lastRequest != nil && d.lastRequest.Add(extraWait).After(next) {
+		next = d.lastRequest.Add(extraWait)
+	}
+	return next
+}
+
+// When there is nothing safe to show, a reader can spend the next unused
+// hour instead of waiting for tomorrow. Both paths reserve the same key.
+func (d reviewDay) manual(stamp reviewStamp) (string, error) {
+	if d.requested < len(d.extras) || stamp.readable() || d.used >= len(d.triggers) {
+		return d.extra()
+	}
+	if next := d.nextHour(refreshCooldown); next.After(d.local) {
+		midnight := d.midnight()
+		if !next.Before(midnight) {
+			return d.extra()
+		}
+		return "", &RefreshLimit{RetryAfter: next.Sub(d.local)}
+	}
+	return d.nextUnused(), nil
 }
 
 // Refresh may only spend the signed-in reader's existing grant.
@@ -167,7 +198,7 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 		}
 		trigger := automatic
 		if automatic == "" {
-			trigger, err = day.extra()
+			trigger, err = day.manual(stamp)
 			if err != nil {
 				return err
 			}
@@ -192,10 +223,14 @@ func dayTriggers(key string) []string {
 	return triggers
 }
 
-func (d reviewDay) nextTrigger() string {
+func (d reviewDay) nextUnused() string {
 	if d.used == 0 && d.onShift {
 		return d.triggers[1]
 	}
+	return d.triggers[d.used]
+}
+
+func (d reviewDay) nextTrigger() string {
 	if d.used >= len(d.triggers) {
 		return ""
 	}
@@ -204,7 +239,7 @@ func (d reviewDay) nextTrigger() string {
 	if d.used != 0 && (!d.onShift || d.last == nil || d.local.Sub(*d.last) < time.Hour) {
 		return ""
 	}
-	return d.triggers[d.used]
+	return d.nextUnused()
 }
 
 const (
@@ -224,7 +259,7 @@ func (d reviewDay) admits(trigger string, stamp reviewStamp) bool {
 	if slices.Contains(d.recovery, trigger) {
 		return d.canRecover(stamp)
 	}
-	return d.current(trigger) || (!d.onShift && d.used == 2 && trigger == d.triggers[1] && !stamp.authorized())
+	return d.current(trigger) || (!d.onShift && d.used > 1 && d.used <= len(d.triggers) && trigger == d.triggers[d.used-1] && !stamp.readable())
 }
 
 func (d reviewDay) current(trigger string) bool {

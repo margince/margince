@@ -384,3 +384,13 @@ func includeMail(in *homereview.Input, reminders map[string][]int, f homereview.
 		in.Facts = append(in.Facts, f)
 	}
 }
+
+// Compare only facts read under today's permissions. The saved day is for
+// rebuilding the revision, never for authorizing the read.
+func (s reviewStamp) bindOriginalDay(input *homereview.Input, saved homereview.Result) error {
+	if input.Day == saved.Day {
+		return nil
+	}
+	input.Day, input.Revision = saved.Day, ""
+	return bindReview(input, s, saved.At, nil)
+}

@@ -410,3 +410,38 @@ func TestReviewRefusalUsesTheActualRemainingWaitAndTheLocalDay(t *testing.T) {
 	day.local = last.Add(time.Minute)
 	check(false, reset)
 }
+
+func TestHiddenReviewSharesTheRemainingHoursWithTheReader(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC)
+	last, manual := now.Add(-time.Hour), now.Add(-14*time.Minute)
+	for _, onShift := range []bool{false, true} {
+		for _, used := range []int{2, 5, reviewsPerDay} {
+			day := reviewDay{local: now, last: &last, lastRequest: &manual, onShift: onShift, used: used, triggers: dayTriggers("day"), extras: []string{"a", "b", "c"}, requested: 3, lastSucceeded: true}
+			var hidden reviewStamp
+			visible := reviewStamp{revision: ids.NewV7(), valid: true}
+			if _, err := day.manual(visible); err == nil {
+				t.Fatal("a visible review exceeded the manual limit")
+			}
+			key, err := day.manual(hidden)
+			if used == reviewsPerDay {
+				if err == nil || day.automatic(hidden) != "" {
+					t.Fatal("recovery exceeded the daily budget")
+				}
+				continue
+			}
+			if err != nil || key != day.triggers[used] {
+				t.Fatalf("next hour %d: %q, %v", used, key, err)
+			}
+			day.used++
+			day.latest = key
+			day.last = &now
+			if !day.admits(key, hidden) || day.admits(key, visible) || day.admits(day.triggers[used-1], hidden) {
+				t.Fatalf("unexpected admission for hour %d on shift %t", used, onShift)
+			}
+			if _, err := day.manual(hidden); err == nil {
+				t.Fatal("spent a second hour immediately")
+			}
+		}
+	}
+}

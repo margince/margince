@@ -154,8 +154,14 @@ func (r *Review) Record(ref string) (string, bool) {
 
 // Unchanged also checks records that were opened outside the initial portfolio.
 func (in Input) Unchanged(now time.Time, verify func([]ReadProof) bool) bool {
+	return in.Prior != nil && !in.Prior.Partial && !in.Partial && in.Prior.Next.After(now) && in.CanDisplay(now, verify)
+}
+
+// CanDisplay checks the evidence and access for dated advice. Its deadline
+// determines when to replace it, not whether the reader may see it.
+func (in Input) CanDisplay(now time.Time, verify func([]ReadProof) bool) bool {
 	p := in.Prior
-	if p == nil || p.Partial || in.Partial || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) || !p.Next.After(now) {
+	if p == nil || p.Reader != in.Reader || p.Day != in.Day || p.Revision != in.Revision || p.At.After(now) {
 		return false
 	}
 	if !p.UsedTools {

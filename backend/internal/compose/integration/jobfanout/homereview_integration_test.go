@@ -707,6 +707,16 @@ func TestHomeReviewRefreshReplacesOnlyAfterSuccess(t *testing.T) {
 	if limit, ok := errors.AsType[*sellerday.RefreshLimit](scheduler.Refresh(seller, now.Add(4*time.Hour))); !ok || !limit.Daily || limit.RetryAfter <= 0 {
 		t.Fatalf("daily limit: %+v", limit)
 	}
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE deal SET name='Another offer'; SELECT bump_home_access_version()`); err != nil {
+		t.Fatal(err)
+	}
+	at := now.Add(4 * time.Hour)
+	if err := scheduler.Refresh(seller, at); err != nil {
+		t.Fatal(err)
+	}
+	re.brain.Script(answer)
+	tick(service, at)
+	check(at)
 }
 
 func checkReviewTag(t *testing.T, home func(bool, string) string, stale string, delay time.Duration) {
