@@ -374,15 +374,15 @@ func insertParticipant(
 	}
 	_, err := tx.Exec(ctx, `
 		INSERT INTO activity_participant (activity_id, user_id, contact_id, address, channel_user_id, role, address_domain_folded)
-		SELECT @activity, @seat, @contact, NULLIF(@address, ''), NULLIF(@channel, ''), @role, @addressDomain
+		SELECT @activity, @seat, @participantContact, NULLIF(@address, ''), NULLIF(@channel, ''), @participantRole, @addressDomain
 		 WHERE @seat::uuid IS NULL
 		    OR (EXISTS (SELECT 1 FROM app_user u WHERE u.id = @seat)
-		        AND (@role <> 'from' OR NOT EXISTS (
+		        AND (@participantRole <> 'from' OR NOT EXISTS (
 		            SELECT 1 FROM activity_participant p
-		             WHERE p.activity_id=@activity AND p.role=@role AND p.user_id=@seat)))
+		             WHERE p.activity_id=@activity AND p.role=@participantRole AND p.user_id=@seat)))
 		ON CONFLICT DO NOTHING`, pgx.StrictNamedArgs{
-		partyActivityArg: activityID, "seat": userID, "contact": contactID, fieldAddress: address,
-		"channel": channelUserID, "role": role, "addressDomain": owndomain.StoredOfAddress(address),
+		partyActivityArg: activityID, rosterSeatArg: userID, "participantContact": contactID, fieldAddress: address,
+		sqlArgChannel: channelUserID, "participantRole": role, "addressDomain": owndomain.StoredOfAddress(address),
 	})
 	return err
 }
