@@ -12,13 +12,17 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
+
+const followUpEvidence = "follow_up_guard"
 
 const taskAnsweredBy = "task_answered_by"
 
@@ -38,10 +42,13 @@ func (s *Store) CompleteContactTasksAnsweredByTx(ctx context.Context, tx pgx.Tx,
 		return 0, err
 	}
 	var stamp string
+	var guard *crmcontracts.FollowUpGuard
 	var sender *ids.UUID
 	args := schedulingArgs{}
-	query := `SELECT sent.captured_by,` + answeringSenderSQL("sent") + ` FROM activity sent WHERE sent.id=` + args.add(email) + ` AND ` + answeringMailSQL("sent")
-	if err := tx.QueryRow(ctx, query, args...).Scan(&stamp, &sender); errors.Is(err, pgx.ErrNoRows) {
+	query := `SELECT sent.captured_by,` + answeringSenderSQL("sent") + `,
+ ` + replyGuardSQL("sent") + `
+ FROM activity sent WHERE sent.id=` + args.add(email) + ` AND ` + answeringMailSQL("sent")
+	if err := tx.QueryRow(ctx, query, args...).Scan(&stamp, &sender, &guard); errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil
 	} else if err != nil {
 		return 0, err
@@ -50,11 +57,39 @@ func (s *Store) CompleteContactTasksAnsweredByTx(ctx context.Context, tx pgx.Tx,
 	if human == "" {
 		return 0, nil
 	}
+	if guard != nil {
+		return s.completeGuardedReviewTx(ctx, tx, email, human, guard)
+	}
 	tasks, err := tasksAnsweredByTx(ctx, tx, email, human, nil)
 	if err != nil {
 		return 0, err
 	}
 	return s.closeAnsweredTasksTx(ctx, tx, email, tasks, nil)
+}
+
+func replyGuardSQL(sent string) string {
+	return `(SELECT logged.evidence->'` + followUpEvidence + `' FROM audit_log logged
+ WHERE logged.entity_type='activity' AND logged.entity_id=` + sent + `.id AND logged.action='create'
+ AND logged.evidence ? '` + followUpEvidence + `' LIMIT 1)`
+}
+
+// A guarded send answers one verified review, even when only the deal
+// is linked. A later edit or Undo must survive a delayed or repeated receipt.
+func (s *Store) completeGuardedReviewTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, guard *crmcontracts.FollowUpGuard) (int, error) {
+	var task ids.UUID
+	err := tx.QueryRow(ctx, `SELECT task.id FROM activity task
+ WHERE task.id=@review AND task.version=@revision AND task.assignee_id::text=@reviewOwner
+ AND task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.restricted_at IS NULL
+ AND EXISTS (SELECT 1 FROM comms_outbound receipt WHERE receipt.activity_id=@sentActivity
+   AND receipt.user_id=task.assignee_id AND receipt.status='sent' AND receipt.answers_activity_id IS NOT NULL)
+ AND `+overnightReviewSQL("task")+` FOR UPDATE`, pgx.NamedArgs{"sentActivity": email, "review": guard.TaskId, "revision": guard.TaskVersion, "reviewOwner": human}).Scan(&task)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return s.closeAnsweredTasksTx(ctx, tx, email, []ids.UUID{task}, nil)
 }
 
 // answeringMailSQL is the mail side of the rule: our own attested, delivered,
@@ -87,11 +122,20 @@ func answeredTaskSQL(task, sent, human string) string {
  AND NOT ` + reopenedAfterAnswerSQL(task)
 }
 
+// Website inquiries can be answered before anyone assigns a more specific task type.
+func taskAcceptsAnswerSQL(task string, kinds ...crmcontracts.TaskType) string {
+	return `(` + storekit.TaskTypeSQL(task) + ` IN (` + storekit.TextLiterals(kinds...) + `)
+ OR (` + task + `.task_type IS NULL AND ` + task + `.source_system='` + provenance.WebsiteInquirySource + `'))`
+}
+
 // mailAnswersTaskSQL is the part of the reply rule that holds whether or not
 // the task is still open. The human holds the task and it predates the mail's
 // day. It is linked to a contact the mail was sent to.
 func mailAnswersTaskSQL(task, sent, human string) string {
-	return task + `.assignee_id::text=` + human + ` AND ` + occurredday.FromSQL(sent, task+".created_at + interval '1 microsecond'") + `
+	// A reviewed reply belongs only to its selected task, even on historical replay.
+	return replyGuardSQL(sent) + ` IS NULL
+ AND ` + taskAcceptsAnswerSQL(task, writingTaskTypes...) + `
+ AND ` + task + `.assignee_id::text=` + human + ` AND ` + occurredday.FromSQL(sent, task+".created_at + interval '1 microsecond'") + `
  AND EXISTS (SELECT 1 FROM activity_link target WHERE target.activity_id=` + task + `.id AND target.contact_id IS NOT NULL
    AND ` + recipientAddressedSQL(sent, "target.contact_id", "'to'") + `)`
 }

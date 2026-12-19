@@ -298,6 +298,7 @@ func (s *Store) SendPreparedTx(ctx context.Context, tx pgx.Tx, origin SendOrigin
 	}
 	record := p.message.activity(chain)
 	record.answers = origin.answeredActivity()
+	record.followUpGuard = p.in.FollowUpGuard
 	sent, _, err := logActivityInTx(ctx, tx, record)
 	if err != nil {
 		return crmcontracts.Activity{}, err
