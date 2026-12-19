@@ -9,7 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strconv"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -35,7 +35,6 @@ const reviewsPerDay = 1 + 8
 // Scheduler uses the seller’s own passport to read and publish their day.
 type Scheduler struct {
 	DB         *database.DB
-	Store      *runner.Store
 	Identity   *identity.Service
 	Seeded     *runner.SeededMemo
 	Deals      *deals.Store
@@ -51,24 +50,36 @@ type Scheduler struct {
 	NotRight func(context.Context, pgx.Tx, ids.UUID, time.Time, []ids.UUID) (map[ids.UUID]string, error)
 }
 
-// Seed starts each local day once. Only a seller on shift can receive updates.
+// Seed schedules ordinary updates during working hours and restores missing reviews even on days off.
 func (s Scheduler) Seed(ctx context.Context, now time.Time) error {
 	spec := runner.HomeReviewSpec()
 	grants, err := s.dueReviews(ctx, now, spec.Name)
 	if err != nil {
 		return err
 	}
+	return s.schedule(ctx, now, grants)
+}
+
+// Manual and periodic requests share the same seat key and daily ledger.
+func (s Scheduler) schedule(ctx context.Context, now time.Time, grants []reviewSeat) error {
+	spec := runner.HomeReviewSpec()
 	var failures []error
 	for _, grant := range grants {
 		ref := func(local time.Time) string { return spec.TriggerRef(calendarDate(local), grant.UserID) }
-		if err := s.seedReview(ctx, now, spec, grant.PassportID, ref); err != nil {
+		var err error
+		if grant.PassportID.IsZero() {
+			err = s.reserve(ctx, now, "", ref)
+		} else {
+			err = s.seedReview(ctx, now, grant.PassportID, ref)
+		}
+		if err != nil {
 			failures = append(failures, err)
 		}
 	}
 	return errors.Join(failures...)
 }
 
-func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.AgentSpec, passport ids.PassportID, ref func(time.Time) string) error {
+func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.PassportID, ref func(time.Time) string) error {
 	agent, err := s.Identity.AuthenticateAgentByID(ctx, passport)
 	if err != nil {
 		return err
@@ -87,111 +98,39 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, spec runner.Ag
 		if err != nil {
 			return err
 		}
-		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !stamp.revision.IsZero() || day.last == nil || day.nextTrigger() == "" {
+		if err = day.loadSlots(runCtx, tx, ref(day.local)); err != nil || !day.checkCleanup(stamp) {
 			return err
 		}
-		// If cleanup removed this review, wait for the burst to end
-		// before spending the next hourly slot.
-		var first, latest *time.Time
-		if err := tx.QueryRow(runCtx, `WITH changes AS (
+		clearing, err = reviewCleanupActive(runCtx, tx, now)
+		return err
+	})
+	if err != nil || clearing || day.local.IsZero() {
+		return err
+	}
+	trigger := day.automatic(stamp)
+	restored, err := s.revalidate(runCtx, stamp, day.local, trigger != "")
+	if errors.Is(err, apperrors.ErrConflict) {
+		return nil
+	}
+	if err != nil || restored || trigger == "" {
+		return err
+	}
+	return s.reserve(runCtx, now, trigger, ref)
+}
+
+func reviewCleanupActive(ctx context.Context, tx pgx.Tx, now time.Time) (bool, error) {
+	// If cleanup removed this review, wait for the burst to end
+	// before spending the next hourly slot.
+	var first, latest *time.Time
+	if err := tx.QueryRow(ctx, `WITH changes AS (
  SELECT occurred_at,lag(occurred_at) OVER (ORDER BY occurred_at) AS prior
  FROM audit_log WHERE occurred_at>@since AND occurred_at<=@now AND action IN ('erase','anonymize','restrict')
 )
 SELECT max(occurred_at) FILTER (WHERE prior IS NULL OR occurred_at-prior>=@quiet::interval), max(occurred_at)
  FROM changes`, pgx.NamedArgs{"since": now.Add(-cleanupLimit - cleanupQuiet), "now": now, "quiet": cleanupQuiet}).Scan(&first, &latest); err != nil {
-			return err
-		}
-		clearing = cleanupActive(now, first, latest)
-		return nil
-	})
-	if err != nil || clearing || day.local.IsZero() {
-		return err
+		return false, err
 	}
-	trigger := day.nextTrigger()
-	restored, err := s.revalidate(runCtx, stamp, day.local, trigger != "")
-	if errors.Is(err, apperrors.ErrConflict) {
-		return nil
-	}
-	if err != nil || restored || trigger == "" || s.Seeded.Has(now, spec.Name, trigger) {
-		return err
-	}
-	if err := s.Store.EnqueueJob(ctx, spec.Name, trigger, &passport, now); err != nil {
-		return err
-	}
-	s.Seeded.Add(spec.Name, trigger)
-	return nil
-}
-
-type reviewDay struct {
-	local    time.Time
-	onShift  bool
-	triggers []string
-	used     int
-	last     *time.Time
-}
-
-func reviewDayTx(ctx context.Context, tx pgx.Tx, user ids.UserID, now time.Time) (reviewDay, error) {
-	hours, _, err := identity.WorkingHoursOf(ctx, tx, user)
-	if err != nil {
-		return reviewDay{}, err
-	}
-	local, active, err := inReviewWindow(hours, now)
-	if err != nil {
-		return reviewDay{}, err
-	}
-	return reviewDay{local: local, onShift: active}, nil
-}
-
-func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error {
-	d.triggers = dayTriggers(key)
-	// The highest reservation closes all earlier slots, even on failure.
-	return tx.QueryRow(ctx, `SELECT coalesce(max(array_position($2::text[],trigger_ref)),0),max(due_at)
- FROM runner_job WHERE agent_spec=$1 AND trigger_ref=ANY($2::text[])`, runner.HomeReviewSpec().Name, d.triggers).Scan(&d.used, &d.last)
-}
-
-// TriggerRef normalizes to UTC. Keep the seller's calendar date.
-func calendarDate(local time.Time) time.Time {
-	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.UTC)
-}
-
-func dayTriggers(key string) []string {
-	triggers := make([]string, reviewsPerDay)
-	for i := range triggers {
-		triggers[i] = key + "/" + strconv.Itoa(i)
-	}
-	return triggers
-}
-
-func (d reviewDay) nextTrigger() string {
-	if d.used == 0 && d.onShift {
-		return d.triggers[1]
-	}
-	if d.used >= len(d.triggers) {
-		return ""
-	}
-	// Missed ticks do not cause a catch-up burst. An elapsed hour also
-	// works across the repeated and missing hours at a DST boundary.
-	if d.used != 0 && (!d.onShift || d.last == nil || d.local.Sub(*d.last) < time.Hour) {
-		return ""
-	}
-	return d.triggers[d.used]
-}
-
-const (
-	cleanupLimit = 10 * time.Minute
-	cleanupQuiet = 2 * time.Minute
-)
-
-// Allow two quiet minutes after a cleanup, but never wait through a continuous stream.
-func cleanupActive(now time.Time, first, latest *time.Time) bool {
-	return first != nil && latest != nil && now.Sub(*latest) < cleanupQuiet && now.Sub(*first) < cleanupLimit
-}
-
-func (d reviewDay) current(trigger string) bool {
-	if d.last == nil || d.used == 0 || d.used > len(d.triggers) || d.triggers[d.used-1] != trigger {
-		return false
-	}
-	return d.last.In(d.local.Location()).Format(time.DateOnly) == d.local.Format(time.DateOnly) && (d.used > 1) == d.onShift
+	return cleanupActive(now, first, latest), nil
 }
 
 func inReviewWindow(hours identity.WorkingHours, now time.Time) (time.Time, bool, error) {
@@ -220,7 +159,7 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 		if err != nil {
 			return err
 		}
-		if stamp.valid || stamp.passport != actor.PassportID {
+		if stamp.passport != actor.PassportID {
 			return apperrors.ErrConflict
 		}
 		day, err = reviewDayTx(ctx, tx, ids.From[ids.UserKind](stamp.reader), now)
@@ -233,7 +172,10 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 	if err != nil {
 		return err
 	}
-	if !day.current(trigger) {
+	if day.requested > 0 && day.extras[day.requested-1] == trigger && day.latest == trigger {
+		// A requested assessment must not reuse the answer it is replacing.
+		body = nil
+	} else if stamp.valid || (day.latest != trigger || (!day.current(trigger) && !slices.Contains(day.recovery, trigger))) {
 		return apperrors.ErrConflict
 	}
 	return s.assess(ctx, stamp, body, day.local)

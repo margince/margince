@@ -398,24 +398,29 @@ type QueuedJob struct {
 // EnqueueJob seeds one trigger occurrence; re-seeding is a no-op.
 func (s *Store) EnqueueJob(ctx context.Context, specName, triggerRef string, passportID *ids.PassportID, dueAt time.Time) error {
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		// DO NOTHING means this occurrence is already seeded, and re-announcing
-		// it would tell the projection about a queue entry that did not change.
-		var seeded bool
-		err := tx.QueryRow(ctx, `
+		return EnqueueJobTx(ctx, tx, specName, triggerRef, passportID, dueAt)
+	})
+}
+
+// EnqueueJobTx lets Home reserve a slot and announce it under the same lock.
+func EnqueueJobTx(ctx context.Context, tx pgx.Tx, specName, triggerRef string, passportID *ids.PassportID, dueAt time.Time) error {
+	// DO NOTHING means this occurrence is already seeded, and re-announcing
+	// it would tell the projection about a queue entry that did not change.
+	var seeded bool
+	err := tx.QueryRow(ctx, `
 			INSERT INTO runner_job (agent_spec, trigger_ref, passport_id, due_at)
 			VALUES ($1, $2, $3, $4)
 			ON CONFLICT (agent_spec, trigger_ref) DO NOTHING
 			RETURNING true`,
-			specName, triggerRef, passportID, dueAt).Scan(&seeded)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
-			return fmt.Errorf("runner: enqueue job: %w", err)
-		}
-		return announceActivity(ctx, tx, occurrence{
-			spec: specName, triggerRef: triggerRef, state: stateQueued, passportID: passportID,
-		})
+		specName, triggerRef, passportID, dueAt).Scan(&seeded)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("runner: enqueue job: %w", err)
+	}
+	return announceActivity(ctx, tx, occurrence{
+		spec: specName, triggerRef: triggerRef, state: stateQueued, passportID: passportID,
 	})
 }
 
