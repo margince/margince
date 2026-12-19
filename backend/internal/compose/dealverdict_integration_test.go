@@ -57,7 +57,9 @@ type dealVerdictLane struct {
 	date        string
 	probability int
 	// quote is the price the amount change quotes; 45,000 EUR by default.
-	quote  string
+	quote string
+	// also is a second message the amount and probability changes cite.
+	also   string
 	calls  int
 	during func()
 }
@@ -71,14 +73,18 @@ func (l *dealVerdictLane) Complete(_ context.Context, _ model.Request) (model.Re
 	if l.quote != "" {
 		quote, amount, currency = l.quote, 40000, "GBP"
 	}
+	quoteCites := strconv.Quote(*l.cite)
+	if l.also != "" {
+		quoteCites += "," + strconv.Quote(l.also)
+	}
 	return model.Response{Text: fmt.Sprintf(`{"actions":[
 		{"kind":"set_close_date","date":%q,"amount":0,"currency":"","quoted_words":"","probability":0,
 		 "cited_activity_ids":[%q],"reason":"They will sign then","confidence":0.9},
 		{"kind":"set_amount","date":"","amount":%d,"currency":%q,"quoted_words":%q,
-		 "probability":0,"cited_activity_ids":[%q],"reason":"They named the price","confidence":0.9},
+		 "probability":0,"cited_activity_ids":[%s],"reason":"They named the price","confidence":0.9},
 		{"kind":"set_probability","date":"","amount":0,"currency":"","quoted_words":%q,"probability":%d,
-		 "cited_activity_ids":[%q],"reason":"They said yes","confidence":0.9}]}`,
-		l.date, *l.cite, amount, currency, quote, *l.cite, quote, l.probability, *l.cite)}, nil
+		 "cited_activity_ids":[%s],"reason":"They said yes","confidence":0.9}]}`,
+		l.date, *l.cite, amount, currency, quote, quoteCites, quote, l.probability, quoteCites)}, nil
 }
 
 type dealVerdictEnv struct {
