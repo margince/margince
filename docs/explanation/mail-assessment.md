@@ -292,8 +292,24 @@ A match in a partial view can support a private candidate but cannot verify an o
 Keep `humanFile` for a file delivered by an authenticated human sender. Derive `followup`
 from the author's own text. A forwarded or quoted promise cannot supply it.
 
-The replay charges only the stages it selects. A missing vote, an unknown charge on a selected
-stage or extra costs above a quarter of the retained cost stop the replay. Compare the returned rankings
+With `CheckFirst` enabled, set `SelectiveReview` on the sample to
+[limit full reviews](../../backend/internal/compose/maileval/selective.go).
+An ordinary reply from the owner can finish after one confident decision.
+A document can get a context check even if the delivery record lacks the owner's role.
+A disputed reply stays protected when its sensitivity remains uncertain.
+An automated notice or a message with an unknown role can yield a private candidate.
+The original assignment and access checks still apply.
+
+For a positive passage selection that falls short of a complete clause, the recorder can
+supply `Check.Start` and `Check.End` instead of `Cited`. Use the byte offsets of the unique
+passage in the same current message for both searches. `Start` counts from zero.
+`End` points just past the last byte. Supply offsets only after matching the sender's original text
+in a complete view without a file or masked wording. Leave both at zero otherwise.
+Agreement supports a private candidate. It cannot confirm an obligation.
+
+The replay charges only the stages it selects. With `SelectiveReview` the extra charges can
+reach one fifth of the retained cost. Other archives allow one quarter. A missing vote,
+an unknown charge on a selected stage or a higher cost stops the replay. Compare the returned rankings
 with the full run and independent labels. A replay tests the supplied mix of messages and prices.
 It places no calls and sets no spending limit on the worker.
 

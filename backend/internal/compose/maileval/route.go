@@ -29,7 +29,7 @@ func RouteOwnerMail(e OwnerEvidence, directionDisputed bool, request func(OwnerS
 type ownerRequest func(OwnerStage) (OwnerVote, error)
 
 type routingOptions struct {
-	directionDisputed, checkFirst bool
+	directionDisputed, checkFirst, selectiveReview bool
 }
 
 func routeOwnerMail(e OwnerEvidence, options routingOptions, request ownerRequest) (Ranking, error) {
@@ -55,6 +55,9 @@ func routeOwnerMail(e OwnerEvidence, options routingOptions, request ownerReques
 			return Ranking{}, errors.New("check the first mail decision")
 		}
 		initial := e.rank()
+		if options.selectiveReview && e.routineReply() {
+			return initial, nil
+		}
 		if result, resolved := e.resolveFirst(initial); resolved {
 			return result, nil
 		}
@@ -63,8 +66,9 @@ func routeOwnerMail(e OwnerEvidence, options routingOptions, request ownerReques
 			return initial, nil
 		}
 	}
-	if options.checkFirst && e.canCheck(stage) {
-		return e.checked(stage, request)
+	mail := checkedMail{OwnerEvidence: e, selective: options.selectiveReview}
+	if options.checkFirst && mail.canCheck(stage) {
+		return mail.checked(stage, request)
 	}
 	return e.fullReview(stage, request)
 }
@@ -122,9 +126,9 @@ func (e OwnerEvidence) followup(first Ranking) OwnerStage {
 
 // RetainedMicros covers all existing jobs for this same batch.
 type RouteSample struct {
-	CheckFirst     bool
-	RetainedMicros int64
-	Rows           []RouteRecord
+	CheckFirst, SelectiveReview bool
+	RetainedMicros              int64
+	Rows                        []RouteRecord
 }
 
 type RouteRecord struct {
@@ -150,6 +154,12 @@ type RouteReport struct {
 func ReplayOwnerRoutes(sample RouteSample) (RouteReport, error) {
 	base := sample.RetainedMicros
 	limit := base / 4
+	if sample.SelectiveReview {
+		if !sample.CheckFirst {
+			return RouteReport{}, errors.New("enable checks before selecting reviews")
+		}
+		limit = base / 5
+	}
 	if len(sample.Rows) == 0 || base <= 0 || base > math.MaxInt64-limit {
 		return RouteReport{}, errors.New("provide mail and a positive retained cost that fits the budget")
 	}
@@ -171,7 +181,11 @@ func ReplayOwnerRoutes(sample RouteSample) (RouteReport, error) {
 			}
 		}
 		stages := make([]OwnerStage, 0, 2)
-		options := routingOptions{directionDisputed: row.DirectionDisputed, checkFirst: sample.CheckFirst}
+		options := routingOptions{
+			directionDisputed: row.DirectionDisputed,
+			checkFirst:        sample.CheckFirst,
+			selectiveReview:   sample.SelectiveReview,
+		}
 		ranking, err := routeOwnerMail(row.Local, options, func(stage OwnerStage) (OwnerVote, error) {
 			call := row.Calls[stage]
 			if call.Vote == nil || len(call.Attempts) == 0 {
@@ -179,7 +193,7 @@ func ReplayOwnerRoutes(sample RouteSample) (RouteReport, error) {
 			}
 			charges.addAttempts(call.Attempts)
 			if charges.Unpriced != 0 || charges.KnownMicros > report.ExtraLimitMicros {
-				return OwnerVote{}, errors.New("routed mail costs are unknown or exceed a quarter of the retained cost")
+				return OwnerVote{}, errors.New("routed mail costs are unknown or exceed the sample budget")
 			}
 			stages = append(stages, stage)
 			return *call.Vote, nil

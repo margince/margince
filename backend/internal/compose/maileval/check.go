@@ -10,14 +10,25 @@ import "errors"
 type OwnerCheck struct {
 	Protection, Action, Absent float64
 	Cited                      bool
+	Start, End                 int
 }
 
-func (e OwnerEvidence) canCheck(stage OwnerStage) bool {
+type checkedMail struct {
+	OwnerEvidence
+	selective bool
+}
+
+func (e checkedMail) canCheck(stage OwnerStage) bool {
 	switch stage {
 	case ReviewStage:
-		return e.Role != "unknown" && !e.Flags["auto"]
+		if !e.automatedOrUnknownRole() {
+			return true
+		}
+		d := e.Decision
+		return e.selective && e.Direction == labelInbound && d.Work == labelYes && d.Action == labelYes &&
+			d.Protection != labelAbstain && !e.Flags.has("document", "forward")
 	case ContextStage:
-		return e.Role != "unknown" || e.Flags["sent"]
+		return e.Role != "unknown" || e.Flags["sent"] || e.selective && e.Flags["document"]
 	case StrongStage:
 		return e.Role == "author"
 	default:
@@ -25,12 +36,12 @@ func (e OwnerEvidence) canCheck(stage OwnerStage) bool {
 	}
 }
 
-func (e OwnerEvidence) checked(stage OwnerStage, request ownerRequest) (Ranking, error) {
+func (e checkedMail) checked(stage OwnerStage, request ownerRequest) (Ranking, error) {
 	action := stage == ReviewStage
-	if action && e.resolvedAction() {
+	if action && !e.automatedOrUnknownRole() && e.resolvedAction() {
 		return e.rank(), nil
 	}
-	vote, check, err := readCheck(request, CheckStage, action)
+	vote, check, err := e.readCheck(request, CheckStage, action)
 	if err != nil {
 		return Ranking{}, err
 	}
@@ -53,7 +64,7 @@ func (e OwnerEvidence) checked(stage OwnerStage, request ownerRequest) (Ranking,
 	return result, nil
 }
 
-func (e OwnerEvidence) checkedProtection(stage OwnerStage, protection string, check OwnerCheck, request ownerRequest) (string, error) {
+func (e checkedMail) checkedProtection(stage OwnerStage, protection string, check OwnerCheck, request ownerRequest) (string, error) {
 	if protection == labelYes {
 		return protection, nil
 	}
@@ -73,6 +84,10 @@ func (e OwnerEvidence) checkedProtection(stage OwnerStage, protection string, ch
 	}
 	if check.Protection >= .8 || e.confirmsOrdinary() {
 		return protection, nil
+	}
+	// Uncertain sensitivity and disputed direction cannot clear a private reply.
+	if e.selective && e.Decision == nil && e.Flags["reply"] {
+		return labelYes, nil
 	}
 	privacy, err := request(PrivacyStage)
 	if err != nil {
@@ -98,7 +113,7 @@ func (e OwnerEvidence) resolvedAction() bool {
 		!e.Flags.has("forward", "calendar") && d.Action == labelYes && d.Work == labelYes && d.Protection != labelAbstain
 }
 
-func readCheck(request ownerRequest, stage OwnerStage, action bool) (OwnerVote, OwnerCheck, error) {
+func (e checkedMail) readCheck(request ownerRequest, stage OwnerStage, action bool) (OwnerVote, OwnerCheck, error) {
 	v, err := request(stage)
 	if err != nil {
 		return OwnerVote{}, OwnerCheck{}, err
@@ -106,6 +121,10 @@ func readCheck(request ownerRequest, stage OwnerStage, action bool) (OwnerVote, 
 	c := v.Check
 	if c == nil || !v.validLabels() || v.Confidence != nil || !c.valid(action) || !action && v.Action != labelAbstain {
 		return OwnerVote{}, OwnerCheck{}, errors.New("check the independent mail answers and evidence")
+	}
+	if (c.Start != 0 || c.End != 0) &&
+		(!e.selective || v.Action != labelYes || c.Cited || c.Absent != 0 || c.Start < 0 || c.Start >= c.End) {
+		return OwnerVote{}, OwnerCheck{}, errors.New("supply a valid passage for a positive candidate")
 	}
 	v.Check = nil
 	return v, *c, nil
@@ -121,7 +140,10 @@ func (c OwnerCheck) valid(action bool) bool {
 	return c.Action > 0 && c.Action <= 1 && c.Absent >= 0 && c.Absent <= 1 && (!c.Cited || c.Absent == 0)
 }
 
-func (e OwnerEvidence) checkedAction(v OwnerVote, check OwnerCheck, request ownerRequest) (Ranking, error) {
+func (e checkedMail) checkedAction(v OwnerVote, check OwnerCheck, request ownerRequest) (Ranking, error) {
+	if e.automatedOrUnknownRole() && !e.confirmedCandidate(v, check) {
+		return e.fullReview(ReviewStage, request)
+	}
 	if e.indirect() || e.Decision.Action == labelYes && v.Action == labelYes && check.Cited {
 		e.Review = &v
 		return e.rank(), nil
@@ -129,14 +151,15 @@ func (e OwnerEvidence) checkedAction(v OwnerVote, check OwnerCheck, request owne
 	if e.Decision.Action != labelYes && (v.Action != "no" || check.Cited) {
 		return e.fullReview(ReviewStage, request)
 	}
-	loc, proof, err := readCheck(request, LocateStage, true)
+	loc, proof, err := e.readCheck(request, LocateStage, true)
 	if err != nil {
 		return Ranking{}, err
 	}
+	confirmed := proof.Cited && (v.Action == labelYes || loc.Action == labelYes)
 	switch {
-	case e.Decision.Action == labelYes && proof.Cited && (v.Action == labelYes || loc.Action == labelYes):
+	case e.Decision.Action == labelYes && (confirmed || e.samePassage(check, proof)):
 		v.Action = labelYes
-	case v.Action == "no" && loc.Action == "no" && e.noClause(check, proof):
+	case loc.Action == "no" && e.rejectAction(v, check, proof):
 		v.Action = "no"
 	default:
 		return e.fullReview(ReviewStage, request)
