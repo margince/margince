@@ -771,3 +771,33 @@ func (e *resolveEnv) completionEvents(t *testing.T, id ids.UUID) int {
 	}
 	return count
 }
+
+func TestLeadOutreachRequiresOneOpenObligationAndActualContact(t *testing.T) {
+	t.Parallel()
+	e := setupResolve(t)
+	store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))
+	touch := func(kind string) ids.UUID {
+		t.Helper()
+		id := ids.NewV7()
+		e.exec(t, `INSERT INTO activity(id,kind,subject,occurred_at,source,captured_by) VALUES ($1,$2,'Contact',now(),'web',$3)`, id, kind, "human:"+e.rep.String())
+		e.exec(t, `INSERT INTO activity_link(activity_id,entity_type,lead_id) VALUES($1,'lead',$2)`, id, e.lead)
+		return id
+	}
+	before := touch("call")
+	task := e.seedTask(t, "system", "system")
+	missed := touch("call")
+	e.exec(t, `UPDATE activity SET call_outcome='not_reached' WHERE id=$1`, missed)
+	for _, id := range []ids.UUID{before, missed, touch("note")} {
+		if n, err := store.completeLeadOutreach(e.systemCtx(), ids.From[ids.ActivityKind](id)); err != nil || n != 0 {
+			t.Fatalf("unrelated activity completed %d: %v", n, err)
+		}
+	}
+	second := e.seedTask(t, "system", "system")
+	call := ids.From[ids.ActivityKind](touch("call"))
+	if n, err := store.completeLeadOutreach(e.systemCtx(), call); err != nil || n != 0 {
+		t.Fatalf("ambiguous call completed %d: %v", n, err)
+	}
+	if e.isDone(t, task) || e.isDone(t, second) {
+		t.Fatal("one call claimed two possible follow-ups")
+	}
+}

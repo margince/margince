@@ -7,7 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -60,11 +59,7 @@ func (s *Store) CompleteContactTasksAnsweredByTx(ctx context.Context, tx pgx.Tx,
 	if guard != nil {
 		return s.completeGuardedReviewTx(ctx, tx, email, human, guard)
 	}
-	tasks, err := tasksAnsweredByTx(ctx, tx, email, human, nil)
-	if err != nil {
-		return 0, err
-	}
-	return s.closeAnsweredTasksTx(ctx, tx, email, tasks, nil)
+	return s.completeMailAnswerTx(ctx, tx, email, human, nil)
 }
 
 func replyGuardSQL(sent string) string {
@@ -89,7 +84,7 @@ func (s *Store) completeGuardedReviewTx(ctx context.Context, tx pgx.Tx, email id
 	if err != nil {
 		return 0, err
 	}
-	return s.closeAnsweredTasksTx(ctx, tx, email, []ids.UUID{task}, nil)
+	return s.completeAnswerTx(ctx, tx, email, task, UpdateActivityInput{})
 }
 
 // answeringMailSQL is the mail side of the rule: our own attested, delivered,
@@ -111,15 +106,6 @@ func answeringHuman(stamp string, sender *ids.UUID) string {
 		return sender.String()
 	}
 	return actingHumanOf(stamp)
-}
-
-// answeredTaskSQL is the task side of the rule. The task is open, assigned to
-// the sender, created before the mail's day and linked to a contact the mail
-// was sent to. A task a user reopened after the rule closed it stays theirs.
-func answeredTaskSQL(task, sent, human string) string {
-	return task + `.kind='task' AND NOT ` + task + `.is_done AND ` + task + `.archived_at IS NULL
- AND ` + mailAnswersTaskSQL(task, sent, human) + `
- AND NOT ` + reopenedAfterAnswerSQL(task)
 }
 
 // Website inquiries can be answered before anyone assigns a more specific task type.
@@ -149,18 +135,15 @@ func reopenedAfterAnswerSQL(task string) string {
  WHERE answered.entity_type='activity' AND answered.entity_id=` + task + `.id AND answered.evidence ? '` + taskAnsweredBy + `')`
 }
 
-func tasksAnsweredByTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, only *ids.UUID) ([]ids.UUID, error) {
+func (s *Store) completeMailAnswerTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, only *ids.UUID) (int, error) {
 	args := schedulingArgs{}
-	query := `SELECT task.id FROM activity task JOIN activity sent ON sent.id=` + args.add(email) + `
- WHERE ` + answeredTaskSQL("task", "sent", args.add(human))
-	if only != nil {
-		query += ` AND task.id=` + args.add(*only)
-	}
-	rows, err := tx.Query(ctx, query+` ORDER BY task.id FOR UPDATE OF task`, args...)
+	query := `SELECT task.id,` + answerRankSQL("task", "sent") + ` FROM activity task JOIN activity sent ON sent.id=` + args.add(email) + `
+ WHERE ` + answerPoolSQL("task", "sent") + ` AND ` + mailAnswersTaskSQL("task", "sent", args.add(human)) + ` ORDER BY task.id FOR UPDATE OF task`
+	task, err := uniqueAnswerTx(ctx, tx, query, args, only)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
-	return pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+	return s.completeAnswerTx(ctx, tx, email, task, UpdateActivityInput{})
 }
 
 // answerableTaskSQL is the task side the meeting and chat doors share. It is
@@ -168,29 +151,10 @@ func tasksAnsweredByTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, hum
 // madeBefore names. It is linked to a record that onRecord admits over link
 // alias t. A task a user reopened after an automatic answer stays theirs.
 func answerableTaskSQL(args *schedulingArgs, madeBefore, holder, onRecord string) string {
-	return `task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.created_at < ` + madeBefore + `
+	return `task.created_at < ` + madeBefore + `
  AND task.assignee_id=` + holder + `
  AND NOT (` + systemWorkSQL("task", args.add(systemTaskSources)) + ` AND ` + systemCapturedSQL("task", args.add(systemCapturedBy), args.add(systemCapturedByPattern)) + `)
- AND EXISTS (SELECT 1 FROM activity_link t WHERE t.activity_id=task.id AND (` + onRecord + `))
- AND NOT ` + reopenedAfterAnswerSQL("task")
-}
-
-// closeAnsweredTasksTx completes the tasks with the evidence row as their
-// answer. extra adds evidence keys of the door's own, such as a chat's line.
-func (s *Store) closeAnsweredTasksTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, tasks []ids.UUID, extra map[string]any) (int, error) {
-	at := s.now()
-	for _, id := range tasks {
-		evidence := map[string]any{taskAnsweredBy: email.String()}
-		maps.Copy(evidence, extra)
-		_, err := updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](id), UpdateActivityInput{
-			IsDone: new(true), recordedAt: &at, recordZone: s.recordZone,
-			Trail: storekit.AuditTrail{Evidence: evidence},
-		})
-		if err != nil {
-			return 0, err
-		}
-	}
-	return len(tasks), nil
+ AND EXISTS (SELECT 1 FROM activity_link t WHERE t.activity_id=task.id AND (` + onRecord + `))`
 }
 
 // TaskEvidence is what kind of row answered a task.

@@ -66,16 +66,13 @@ func (s *Store) closeTasksAnsweredByMeetingTx(ctx context.Context, tx pgx.Tx, me
 	}
 	args := schedulingArgs{}
 	booked := args.add(meeting)
-	query := `SELECT task.id FROM activity task JOIN activity booked ON booked.id=` + booked + ` AND ` + meetingStandsSQL("booked") + `
- WHERE ` + meetingTaskSQL("task") + ` AND ` + answerableTaskSQL(&args, madeBefore, args.add(holder), writableRecordSQL(&args, leads, contacts))
-	if only != nil {
-		query += ` AND task.id=` + args.add(*only)
-	}
-	tasks, err := collectTaskIDs(ctx, tx, query+` ORDER BY task.id FOR UPDATE OF task`, args)
+	query := `SELECT task.id,` + answerRankSQL("task", "booked") + ` FROM activity task JOIN activity booked ON booked.id=` + booked + ` AND ` + meetingStandsSQL("booked") + `
+ WHERE ` + answerPoolSQL("task", "booked") + ` AND ` + meetingTaskSQL("task") + ` AND ` + answerableTaskSQL(&args, madeBefore, args.add(holder), writableRecordSQL(&args, leads, contacts)) + ` ORDER BY task.id FOR UPDATE OF task`
+	task, err := uniqueAnswerTx(ctx, tx, query, args, only)
 	if err != nil {
 		return 0, err
 	}
-	return s.closeAnsweredTasksTx(ctx, tx, meeting, tasks, nil)
+	return s.completeAnswerTx(ctx, tx, meeting, task, UpdateActivityInput{})
 }
 
 // writableRecordSQL admits link alias t when it names one of the holder's

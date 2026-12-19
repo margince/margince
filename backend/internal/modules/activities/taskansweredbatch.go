@@ -51,11 +51,7 @@ func (s *Store) CompleteAnsweredTasksTx(ctx context.Context, tx pgx.Tx, after id
 		if !found {
 			continue
 		}
-		tasks, err := tasksAnsweredByTx(ctx, tx, email, task.assignee, &task.id)
-		if err != nil {
-			return nil, 0, err
-		}
-		n, err := s.closeAnsweredTasksTx(ctx, tx, email, tasks, nil)
+		n, err := s.completeMailAnswerTx(ctx, tx, email, task.assignee, &task.id)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -72,7 +68,7 @@ func newestAnswerTx(ctx context.Context, tx pgx.Tx, task ids.UUID, assignee stri
 	// The sender filter only narrows the scan; answeringHuman below decides.
 	rows, err := tx.Query(ctx, `SELECT sent.id,sent.captured_by,who.seat FROM activity task JOIN activity sent ON `+answeringMailSQL("sent")+`
  CROSS JOIN LATERAL (SELECT `+answeringSenderSQL("sent")+` AS seat) who
- WHERE task.id=`+args.add(task)+` AND `+answeredTaskSQL("task", "sent", human)+`
+ WHERE task.id=`+args.add(task)+` AND `+openAnswerTaskSQL("task")+` AND `+mailAnswersTaskSQL("task", "sent", human)+`
  AND (who.seat::text=`+human+` OR (who.seat IS NULL AND strpos(sent.captured_by,`+human+`)>0))
  ORDER BY sent.occurred_at DESC,sent.id DESC`, args...)
 	if err != nil {

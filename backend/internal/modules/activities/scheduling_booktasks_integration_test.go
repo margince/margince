@@ -87,28 +87,27 @@ func (f *invitationFixture) systemCtx() context.Context {
 
 func TestABookingOnlyFinishesOutreachAndMeetingTasks(t *testing.T) {
 	t.Parallel()
-	f := newInvitationFixture(t)
-	lead := f.seedLead(t, "guest@example.test")
-	tasks := make(map[crmcontracts.TaskType]ids.UUID)
 	for _, kind := range []crmcontracts.TaskType{
 		crmcontracts.TaskTypeReply, crmcontracts.TaskTypeReachOut, crmcontracts.TaskTypeMeet,
 		crmcontracts.TaskTypeReview, crmcontracts.TaskTypeDecide, crmcontracts.TaskTypeDo,
 	} {
-		task, _, err := f.store.LogActivity(f.ctx, LogActivityInput{
-			Kind: "task", Subject: new(string(kind)), TaskType: &kind, Source: "manual", AssigneeID: new(ids.From[ids.UserKind](f.env.rep)),
-			Links: []ActivityLinkInput{{EntityType: "lead", EntityID: lead}},
+		t.Run(string(kind), func(t *testing.T) {
+			f := newInvitationFixture(t)
+			lead := f.seedLead(t, "guest@example.test")
+			task, _, err := f.store.LogActivity(f.ctx, LogActivityInput{
+				Kind: "task", Subject: new(string(kind)), TaskType: &kind, Source: "manual", AssigneeID: new(ids.From[ids.UserKind](f.env.rep)),
+				Links: []ActivityLinkInput{{EntityType: "lead", EntityID: lead}},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			f.bookThroughThePage(t, invitationIntent{Lead: ids.From[ids.LeadKind](lead)})
+			id := ids.UUID(task.Id)
+			want := kind == crmcontracts.TaskTypeReachOut || kind == crmcontracts.TaskTypeMeet
+			if got := f.taskIsDone(t, id); got != want {
+				t.Errorf("booking left %s done=%t, want %t", kind, got, want)
+			}
 		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		tasks[kind] = ids.UUID(task.Id)
-	}
-	f.bookThroughThePage(t, invitationIntent{Lead: ids.From[ids.LeadKind](lead)})
-	for kind, id := range tasks {
-		want := kind == crmcontracts.TaskTypeReachOut || kind == crmcontracts.TaskTypeMeet
-		if got := f.taskIsDone(t, id); got != want {
-			t.Errorf("booking left %s done=%t, want %t", kind, got, want)
-		}
 	}
 }
 
@@ -194,38 +193,53 @@ func TestABookingMadeByTheUserClosesNoTask(t *testing.T) {
 	}
 }
 
-func TestACanceledBookingReopensTheTasksItClosedUnlessTheUserTouchedThem(t *testing.T) {
+func TestABookingLeavesAmbiguousTasksOpenEvenOnSingleTaskReplay(t *testing.T) {
 	t.Parallel()
 	f := newInvitationFixture(t)
 	contact := ids.UUID(f.request.ContactId)
-	untouched := f.handTask(t, "Call the guest", "contact", contact)
-	touched := f.handTask(t, "Send the deck", "contact", contact)
-	meeting := f.bookThroughThePage(t, invitationIntent{})
-	for _, id := range []ids.UUID{untouched, touched} {
-		if !f.taskIsDone(t, id) {
-			t.Fatal("the booking left a task open")
+	first := f.handTask(t, "Call the guest", "contact", contact)
+	second := f.handTask(t, "Send the deck", "contact", contact)
+	f.bookThroughThePage(t, invitationIntent{})
+	for _, id := range []ids.UUID{first, second} {
+		if n, err := f.store.CloseTaskAnsweredByMeetings(f.systemCtx(), ids.From[ids.ActivityKind](id)); err != nil || n != 0 || f.taskIsDone(t, id) {
+			t.Fatalf("booking picked a task on replay: %d, %v", n, err)
 		}
 	}
-	for _, done := range []bool{false, true} {
-		if _, err := f.store.UpdateActivity(f.ctx, ids.From[ids.ActivityKind](touched), UpdateActivityInput{IsDone: &done}); err != nil {
+}
+
+func TestACanceledBookingReopensTheTasksItClosedUnlessTheUserTouchedThem(t *testing.T) {
+	t.Parallel()
+	for _, edited := range []bool{false, true} {
+		f := newInvitationFixture(t)
+		mine := f.handTask(t, "Call the guest", "contact", ids.UUID(f.request.ContactId))
+		meeting := f.bookThroughThePage(t, invitationIntent{})
+		if !f.taskIsDone(t, mine) {
+			t.Fatal("booking left the only task open")
+		}
+		if edited {
+			for _, done := range []bool{false, true} {
+				if _, err := f.store.UpdateActivity(f.ctx, ids.From[ids.ActivityKind](mine), UpdateActivityInput{IsDone: &done}); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		if n, err := f.store.ReopenTasksAnsweredByMeeting(f.systemCtx(), ids.From[ids.ActivityKind](ids.UUID(meeting.Id))); err != nil || n != 0 {
+			t.Fatalf("a booking still standing reopened %d tasks: %v", n, err)
+		}
+		if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), crmcontracts.MeetingInvitationChange{Action: "cancel", Version: meeting.Version}); err != nil {
 			t.Fatal(err)
 		}
-	}
-	if n, err := f.store.ReopenTasksAnsweredByMeeting(f.systemCtx(), ids.From[ids.ActivityKind](ids.UUID(meeting.Id))); err != nil || n != 0 {
-		t.Fatalf("a booking still standing reopened %d tasks: %v", n, err)
-	}
-	if _, err := f.store.ChangeInvitation(f.ctx, ids.UUID(meeting.Id), crmcontracts.MeetingInvitationChange{Action: "cancel", Version: meeting.Version}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := f.env.owner.Exec(f.ctx, `UPDATE activity SET meeting_status='canceled' WHERE id=$1`, ids.UUID(meeting.Id)); err != nil {
-		t.Fatal(err)
-	}
-	n, err := f.store.ReopenTasksAnsweredByMeeting(f.systemCtx(), ids.From[ids.ActivityKind](ids.UUID(meeting.Id)))
-	if err != nil || n != 1 {
-		t.Fatalf("reopened %d tasks: %v", n, err)
-	}
-	if f.taskIsDone(t, untouched) || !f.taskIsDone(t, touched) {
-		t.Fatal("the cancel must reopen the untouched task and leave the one the user finished")
+		if _, err := f.env.owner.Exec(f.ctx, `UPDATE activity SET meeting_status='canceled' WHERE id=$1`, ids.UUID(meeting.Id)); err != nil {
+			t.Fatal(err)
+		}
+		n, err := f.store.ReopenTasksAnsweredByMeeting(f.systemCtx(), ids.From[ids.ActivityKind](ids.UUID(meeting.Id)))
+		want := 1
+		if edited {
+			want = 0
+		}
+		if err != nil || n != want || f.taskIsDone(t, mine) != edited {
+			t.Fatalf("edited=%t: reopened %d tasks: %v", edited, n, err)
+		}
 	}
 }
 
@@ -307,7 +321,7 @@ func TestACanceledBookingLeavesATaskALaterAnswerClosedAgain(t *testing.T) {
 		t.Fatalf("the cancel reopened %d tasks: %v", n, err)
 	}
 	if err := f.store.tx(f.systemCtx(), func(tx pgx.Tx) error {
-		_, err := f.store.closeAnsweredTasksTx(f.systemCtx(), tx, ids.From[ids.ActivityKind](ids.NewV7()), []ids.UUID{mine}, nil)
+		_, err := f.store.completeAnswerTx(f.systemCtx(), tx, ids.From[ids.ActivityKind](ids.NewV7()), mine, UpdateActivityInput{})
 		return err
 	}); err != nil {
 		t.Fatal(err)

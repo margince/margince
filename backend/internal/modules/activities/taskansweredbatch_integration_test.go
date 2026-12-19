@@ -176,3 +176,68 @@ func TestMailRespectsTaskType(t *testing.T) {
 		t.Fatalf("replay closed %d unrelated tasks", n)
 	}
 }
+
+func TestMailSelectsOnlyOneObligationAcrossReplayPages(t *testing.T) {
+	t.Parallel()
+	for _, scenario := range []string{"ambiguous", "same thread", "different thread"} {
+		t.Run(scenario, func(t *testing.T) {
+			e := setupResolve(t)
+			f := storedAnswerFixture{e: e, store: NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))}
+			f.rep = f.seat(e.rep)
+			buyer := f.e.seedContact(t)
+			const address = "buyer@stored.test"
+			f.e.exec(t, `INSERT INTO contact_email (contact_id,email,email_type,source,captured_by) VALUES ($1,$2,'work','manual','human:test')`, buyer, address)
+			links := []ActivityLinkInput{{EntityType: "contact", EntityID: buyer}}
+			origin, _, err := f.store.LogActivity(f.rep, LogActivityInput{Kind: "email", Direction: new("inbound"), Subject: new("Quote"), ThreadKey: "quote", EmailFrom: address, EmailTo: []string{"rep@resolve.test"}, Source: "manual", Links: links})
+			if err != nil {
+				t.Fatal(err)
+			}
+			task := func(source *ids.UUID) crmcontracts.Activity {
+				t.Helper()
+				row, _, err := f.store.LogActivity(f.rep, LogActivityInput{Kind: "task", Subject: new("Write to buyer"), SourceActivityID: source, Source: "manual", AssigneeID: new(ids.From[ids.UserKind](e.rep)), Links: links})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return row
+			}
+			var anchor *ids.UUID
+			if scenario != "ambiguous" {
+				anchor = new(ids.UUID(origin.Id))
+			}
+			first := task(anchor)
+			var other ids.UUID
+			if scenario != "different thread" {
+				other = ids.UUID(task(nil).Id)
+			}
+			thread := "quote"
+			if scenario == "different thread" {
+				thread = "another"
+			}
+			mail, _, err := f.store.LogActivity(f.rep, LogActivityInput{Kind: "email", Direction: new("outbound"), Subject: new("Follow-up"), ThreadKey: thread, OccurredAt: new(first.CreatedAt.Add(time.Hour)), EmailFrom: "rep@resolve.test", EmailTo: []string{address}, CounterpartyOutboundAttested: true, Source: "manual"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := 0
+			if scenario == "same thread" {
+				want = 1
+			}
+			if n := f.run(t, 1); n != want {
+				t.Fatalf("one-task pages completed %d, want %d", n, want)
+			}
+			if e.isDone(t, ids.UUID(first.Id)) != (want == 1) || (!other.IsZero() && e.isDone(t, other)) {
+				t.Fatal("wrong obligation completed")
+			}
+			if want == 1 {
+				if _, err := f.store.UpdateActivity(f.rep, ids.From[ids.ActivityKind](ids.UUID(first.Id)), UpdateActivityInput{IsDone: new(false)}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if n, err := f.store.completeContactTasksAnsweredBy(e.systemCtx(), ids.From[ids.ActivityKind](ids.UUID(mail.Id))); err != nil || n != 0 {
+				t.Fatalf("replay completed %d: %v", n, err)
+			}
+			if n := f.run(t, 10); n != 0 {
+				t.Fatalf("replay completed %d", n)
+			}
+		})
+	}
+}
