@@ -7,12 +7,8 @@
 
 package gates
 
-// The root compose package may not grow.
-//
-// It is one Go package that imports every module, so every lint, vet and test
-// run analyses all of it after a change anywhere below. Its test files are most
-// of that cost, so they are held as well. New feature code goes in a subpackage
-// under internal/compose. A change that moves code out lowers these ceilings.
+// Every module change rebuilds the compose root and its tests. Put new
+// features in subpackages so both counts can fall.
 
 import (
 	"bytes"

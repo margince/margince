@@ -215,7 +215,9 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 // A counter can change for an unrelated seller. Verify the whole authorized
 // input before spending a slot, including when the hourly budget is exhausted.
 func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time.Time, due bool) (bool, error) {
-	if stamp.revision.IsZero() || stamp.next <= local.UnixMicro() {
+	// A hidden review may still pass the evidence and model deadline checks
+	// even when its scheduling deadline has passed.
+	if stamp.revision.IsZero() || (stamp.authorized() && stamp.next <= local.UnixMicro()) {
 		return false, nil
 	}
 	const memo = "home_review:checked"

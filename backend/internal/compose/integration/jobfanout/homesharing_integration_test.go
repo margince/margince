@@ -283,3 +283,29 @@ func TestHomeReviewChecksProfileReadsAndLegacyAdviceAfterNarrowing(t *testing.T)
 		})
 	}
 }
+
+func TestHomeReviewRechecksHiddenAdviceAfterTheScheduledTime(t *testing.T) {
+	t.Parallel()
+	re, now, _ := reviewFixture(t)
+	if err := re.svc.Tick(re.wsCtx, now); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, now, currentAdvice, 1)
+	// The scheduling cutoff can precede the deadline in the model response.
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE home_review SET next_at=$1`, now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
+		t.Fatal(err)
+	}
+	later := now.Add(15 * time.Minute)
+	checkAdvice(t, re, later, hiddenAdvice, 1)
+	if err := re.svc.Tick(re.wsCtx, later); err != nil {
+		t.Fatal(err)
+	}
+	checkAdvice(t, re, later, lastAdvice, 1)
+	var jobs int
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM runner_job WHERE agent_spec='home_review'`).Scan(&jobs); err != nil || jobs != 1 {
+		t.Fatalf("jobs %d, want the original alone: %v", jobs, err)
+	}
+}
