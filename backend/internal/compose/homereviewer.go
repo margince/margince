@@ -11,6 +11,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 )
 
@@ -35,6 +36,12 @@ func homeReviewSpec() runner.AgentSpec {
 	}
 	return spec
 }
+
+// Only the runner's public reason can cross the scheduler boundary. Steps
+// and validation errors may contain private record text.
+type incompleteHomeReview struct{ reason string }
+
+func (e *incompleteHomeReview) Error() string { return e.reason }
 
 func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input homereview.Input) (homereview.Result, error) {
 	review, err := homereview.Prepare(input, now)
@@ -76,6 +83,9 @@ func (s *RunnerService) reviewHome(ctx context.Context, now time.Time, input hom
 	if err != nil {
 		return review.Empty(), err
 	}
+	if res.Outcome == runner.OutcomeDegraded {
+		return review.Empty(), &incompleteHomeReview{reason: res.DegradeReason}
+	}
 	if res.Outcome != runner.OutcomeCompleted {
 		return review.Empty(), errors.New("personal review could not finish")
 	}
@@ -109,4 +119,21 @@ func (s *RunnerService) canReuseHome(ctx context.Context, now time.Time, input h
 		review, err := homereview.Prepare(input, now)
 		return err == nil && s.home != nil && s.home.VerifyHomeReads(ctx, homeJob(review, input.Language), reads)
 	})
+}
+
+func homeReviewOutcome(err error) (runner.Result, string, error) {
+	result := runner.Result{Outcome: runner.OutcomeCompleted, Steps: []runner.Step{}}
+	if err == nil {
+		return result, "", nil
+	}
+	if errors.Is(err, apperrors.ErrConflict) {
+		result.Outcome, result.DegradeReason = runner.OutcomeDegraded, runner.ReasonReviewSuperseded
+		return result, "", nil
+	}
+	// A stopped run did not publish. A done job would suppress recovery.
+	if stopped, ok := errors.AsType[*incompleteHomeReview](err); ok {
+		result.Outcome, result.DegradeReason = runner.OutcomeDegraded, stopped.reason
+		return result, string(runner.FailureRunFaulted), nil
+	}
+	return result, string(runner.FailureRunFaulted), err
 }

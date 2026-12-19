@@ -11,10 +11,7 @@ Home's completed changes and Worklist history use the same reader in `magic/comp
 It owns admission, grouping, order and receipt identity. History keeps missing-source and lower-bound counts across pages.
 
 The weekly job freezes each member's week and then each team's. A frozen week never changes, except that a team week
-with no measured member is replaced by its first real measure. The user-facing rules are in the handbook pages
-`your-day.md` and `your-week.md`; this page holds the reasons and the code.
-
-The code:
+with no measured member is replaced by its first real measure. See `your-day.md` and `your-week.md` for the user-facing rules.
 
 - `backend/internal/compose/attention/`: the ranking (`rank.go`, `ranksteps.go`, `bands.go`), the classifiers (`classify*.go`) and Focus (`focus.go`).
 - `backend/api/worklist-kinds.yaml`: each Worklist kind's category, screen, owner answers, personal read and Done.
@@ -76,6 +73,9 @@ A day too full for one turn is still reviewed. `fit` in `shared/homereview` firs
 mail still to answer and a meeting held this week are cut last. Then it drops the quietest facts and marks the review
 partial, never a fact marked `Obligation`, which an owed website lead is not. A colleague's work goes first, then
 leads that do not wait for us, then sent mail. A deal behind a task or an owed mail goes last.
+
+The [review loop](../../backend/internal/modules/agents/runner/home.go) saves half the output for the answer, with thinking included.
+A failed refresh leaves the last readable review and its time in place. The run keeps a reason without private model text.
 
 The validator cuts a reason that is too long instead of refusing the day. A `wait` on the reader's own task becomes
 `routine`, so the task stays listed. A mail that asks for nothing may be left to its deal's brief.

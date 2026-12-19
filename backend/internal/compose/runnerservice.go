@@ -372,15 +372,7 @@ func (s *RunnerService) executeJob(ctx context.Context, job runner.QueuedJob, no
 		bounded, cancel := context.WithTimeout(runCtx, RunWallClock)
 		defer cancel()
 		err := s.sellerDay().Run(bounded, job.TriggerRef, now)
-		failed := ""
-		result := runner.Result{Outcome: runner.OutcomeCompleted, Steps: []runner.Step{}}
-		if errors.Is(err, apperrors.ErrConflict) {
-			result.Outcome = runner.OutcomeDegraded
-			result.DegradeReason = runner.ReasonReviewSuperseded
-			err = nil
-		} else if err != nil {
-			failed = string(runner.FailureRunFaulted)
-		}
+		result, failed, err := homeReviewOutcome(err)
 		s.landOutcome(runCtx, runID, job.TriggerRef, result, err)
 		s.finishJob(ctx, job.ID, &runID, failed)
 		return

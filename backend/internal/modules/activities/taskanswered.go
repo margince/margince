@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -112,16 +113,41 @@ func taskAcceptsAnswerSQL(task string, kinds ...crmcontracts.TaskType) string {
  OR (` + task + `.task_type IS NULL AND ` + task + `.source_system='` + provenance.WebsiteInquirySource + `'))`
 }
 
-// mailAnswersTaskSQL is the part of the reply rule that holds whether or not
-// the task is still open. The human holds the task and it predates the mail's
-// day. It is linked to a contact the mail was sent to.
+// A review has a deal link only. Sending outside its drawer must still
+// reach the original buyer on that deal's thread, never just the same company.
+func answersDealReviewSQL(task, sent string) string {
+	return overnightReviewSQL(task) + ` AND ` + task + `.captured_by='` + provenance.OvernightSweep + `'
+ AND EXISTS (SELECT 1 FROM activity origin
+ JOIN activity_link filing ON filing.activity_id=origin.id AND filing.deal_id IS NOT NULL
+ JOIN activity_link review ON review.deal_id=filing.deal_id AND review.activity_id=` + task + `.id
+ JOIN deal d ON d.id=filing.deal_id AND d.owner_id=` + task + `.assignee_id AND d.archived_at IS NULL
+ WHERE origin.id=` + task + `.source_activity_id AND origin.restricted_at IS NULL
+ AND ` + task + `.source_id=` + provenance.FollowUpSourceSQL("d.id", "origin.id") + `
+ AND ` + relstrength.WeWroteSQL("origin") + ` AND ` + relstrength.DealEvidenceSQL("origin", "d.id") + `
+ AND ` + correspondence.ThreadSQL(sent, "origin") + `)`
+}
+
+// A direct send stores its primary address on the mail. Capture can instead
+// supply raw header addresses, or a contact alongside the header.
+func reachesReviewBuyersSQL(task, sent string) string {
+	return `(SELECT bool_and(CASE WHEN nullif(trim(buyer.address),'') IS NULL THEN
+   buyer.contact_id IS NOT NULL AND coalesce(` + recipientAddressedSQL(sent, "buyer.contact_id", "'to'") + `,false)
+ ELSE coalesce(` + sent + `.counterparty_email=lower(trim(buyer.address)) AND NOT EXISTS
+   (SELECT 1 FROM activity_participant hidden WHERE hidden.activity_id=` + sent + `.id AND hidden.role IN ('cc','bcc')
+   AND lower(trim(hidden.address))=lower(trim(buyer.address))),false)
+ OR EXISTS (SELECT 1 FROM activity_participant addressed WHERE addressed.activity_id=` + sent + `.id
+ AND addressed.role='to' AND lower(trim(addressed.address))=lower(trim(buyer.address))) END)
+ FROM activity_participant buyer WHERE buyer.activity_id=` + task + `.source_activity_id AND buyer.role='to') IS TRUE`
+}
+
 func mailAnswersTaskSQL(task, sent, human string) string {
 	// A reviewed reply belongs only to its selected task, even on historical replay.
-	return replyGuardSQL(sent) + ` IS NULL
- AND ` + taskAcceptsAnswerSQL(task, writingTaskTypes...) + `
+	return ` CROSS JOIN LATERAL (SELECT ` + answersDealReviewSQL(task, sent) + ` AS matches) offer
+ WHERE ` + replyGuardSQL(sent) + ` IS NULL AND ` + sent + `.restricted_at IS NULL
  AND ` + task + `.assignee_id::text=` + human + ` AND ` + occurredday.FromSQL(sent, task+".created_at + interval '1 microsecond'") + `
+ AND ((` + taskAcceptsAnswerSQL(task, writingTaskTypes...) + `
  AND EXISTS (SELECT 1 FROM activity_link target WHERE target.activity_id=` + task + `.id AND target.contact_id IS NOT NULL
-   AND ` + recipientAddressedSQL(sent, "target.contact_id", "'to'") + `)`
+   AND ` + recipientAddressedSQL(sent, "target.contact_id", "'to'") + `)) OR offer.matches)`
 }
 
 // reopenedAfterAnswerSQL holds whichever mail closed the task: once a user
@@ -135,8 +161,11 @@ func reopenedAfterAnswerSQL(task string) string {
 
 func mailAnswerTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, recheck *ids.UUID) (ids.UUID, error) {
 	args := schedulingArgs{}
-	query := `JOIN activity sent ON sent.id=` + args.add(email) + ` WHERE ` + mailAnswersTaskSQL("task", "sent", args.add(human))
-	return uniqueAnswerTx(ctx, tx, "sent", query, args, recheck)
+	query := `JOIN activity sent ON sent.id=` + args.add(email) + mailAnswersTaskSQL("task", "sent", args.add(human))
+	// Keep a partial or edited offer reply from falling through to another
+	// contact task. A review on a different thread cannot veto this mail.
+	veto := `offer.matches AND (task.version<>1 OR NOT ` + reachesReviewBuyersSQL("task", "sent") + `)`
+	return uniqueAnswerTx(ctx, tx, "sent", query, veto, args, recheck)
 }
 
 // answerableTaskSQL is the task side the meeting and chat doors share. It is

@@ -29,7 +29,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
-	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -673,10 +672,28 @@ func TestHomeReviewRefreshReplacesOnlyAfterSuccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(now)
-	tick(re.svc, failed)
+	re.brain.Script("{}", "{}", "{}")
+	tick(service, failed)
 	check(now)
-	if err := scheduler.Refresh(seller, failed.Add(time.Minute)); !errors.Is(err, apperrors.ErrConflict) {
-		t.Fatalf("cooldown: %v", err)
+	var reason string
+	if err := re.Owner.QueryRow(re.wsCtx, `SELECT ar.degrade_reason FROM agent_run ar JOIN runner_job j ON j.trigger_ref=ar.trigger_ref WHERE ar.agent_spec='home_review' AND ar.status='degraded' AND j.status='failed'`).Scan(&reason); err != nil || !strings.Contains(reason, "validation") {
+		t.Fatalf("expected a safe validation reason: %q, %v", reason, err)
+	}
+	if err := database.WithTx(seller, re.pool, func(tx pgx.Tx) error {
+		read, err := sellerday.HomeReviewTx(seller, tx, failed)
+		if err != nil {
+			return err
+		}
+		got, ok, err := read.Result()
+		if err == nil && (!ok || got.First == "" || !got.At.Equal(now)) {
+			t.Errorf("last reviewed priority or time lost after failed refresh: %t %v", ok, got.At)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if limit, ok := errors.AsType[*sellerday.RefreshLimit](scheduler.Refresh(seller, failed.Add(time.Minute))); !ok || limit.Daily || limit.RetryAfter != 9*time.Minute {
+		t.Fatalf("cooldown: %+v", limit)
 	}
 	for i := 2; i <= 3; i++ {
 		at := now.Add(time.Duration(i) * time.Hour)
@@ -687,8 +704,8 @@ func TestHomeReviewRefreshReplacesOnlyAfterSuccess(t *testing.T) {
 		tick(service, at)
 		check(at)
 	}
-	if err := scheduler.Refresh(seller, now.Add(4*time.Hour)); !errors.Is(err, apperrors.ErrConflict) {
-		t.Fatalf("daily limit: %v", err)
+	if limit, ok := errors.AsType[*sellerday.RefreshLimit](scheduler.Refresh(seller, now.Add(4*time.Hour))); !ok || !limit.Daily || limit.RetryAfter <= 0 {
+		t.Fatalf("daily limit: %+v", limit)
 	}
 }
 
