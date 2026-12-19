@@ -26516,6 +26516,22 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationError' }
+  /home/review/refresh:
+    post:
+      tags: [Brief]
+      operationId: refreshHomeReview
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Queue a personal review under the signed-in reader's existing grant.
+      description: |
+        Keeps the current advice visible. The worker checks access and budget again
+        before reading records. Requests are limited by the reader's local day.
+      responses:
+        '202': {description: A review is queued or already in progress.}
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /home/deals:
     get:
       tags: [Brief]

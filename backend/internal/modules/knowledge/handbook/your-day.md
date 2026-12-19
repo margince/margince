@@ -6,6 +6,10 @@
 
 **Prepare my priorities on Home** starts on for eligible members unless you turn it off in **Settings** under **Account**, **Review access**. The reviewer can read work you can see, including parts of messages, but cannot edit records or send mail. Margince checks your day overnight in your time zone. During working hours it can update priorities when work changes, at most once an hour and up to eight times a day. Home shows the last review and its date until the next one, as long as you still have access. If a privacy change clears the review, Home checks the messages you can still read for offers that need an answer.
 
+Choose **Refresh AI review** beside the date on Home to ask for a new review. You can keep working while it runs. The time changes when the new review arrives. If the review was removed, Margince can also replace it outside working hours, even on a day off.
+
+You and the automatic retries share three extra attempts per local day. Margince can start at most two of them on its own. Allow ten minutes between extra attempts. A failed attempt counts. Turning off the review stops both scheduled and requested reviews.
+
 The **Worklist** puts buyers to answer, tasks due, promises made, deals at risk and items to check in order. On **Home**, the tabs at the top go to **Deals**, **Leads** and **Meetings**. **Open Worklist** opens the first item. Press a task to see its details. A task that asks you to write, call or book a meeting shows that step, such as **Email**, beside **Done**.
 
 When you email a task's contact after the task was created, Margince marks the task done and shows a receipt in **Done for you**. Bulk mail and a contact named only in Bcc do not count. **Undo** reopens the task; the same email will not close it again. This includes tasks from website requests. You can also choose **Mark handled** to finish one of those tasks. After an upgrade, Margince applies this rule once to the email it already holds, and those tasks show in **Done for you** with **Undo** too.

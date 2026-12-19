@@ -9,6 +9,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
 // The attention and magic surfaces are named fields of Server rather than
@@ -93,4 +94,12 @@ func (s Server) MarkWorklistRowsDone(w http.ResponseWriter, r *http.Request) {
 // ReopenWorklistRows forwards the undo behind Done.
 func (s Server) ReopenWorklistRows(w http.ResponseWriter, r *http.Request) {
 	s.attentionHandlers.ReopenWorklistRows(w, r)
+}
+
+func (s Server) RefreshHomeReview(w http.ResponseWriter, r *http.Request) {
+	if err := s.refreshReview(r.Context()); err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusAccepted)
 }
