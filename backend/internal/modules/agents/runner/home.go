@@ -109,7 +109,8 @@ func (job Job) request(ctx context.Context, w *window, maxTokens, limit, steps i
 	if err := job.Home.Check(ctx); err != nil {
 		return model.Request{}, err
 	}
-	if steps == job.Budget.MaxSteps {
+	if steps == job.Budget.MaxSteps && !w.finalOnly {
+		w.finalOnly = true
 		w.schema = schemaWithFinal(nil, job.homeSchema())
 		w.msgs = append(w.msgs, model.Message{Role: roleUser, Content: "Return final now. No further tool calls."})
 	}

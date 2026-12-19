@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useEffect, useState } from "react";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import { formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
-import { useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import { useRefreshHomeReview } from "../../lib/homedeals";
 import { problemDetailsOf, problemStatus } from "../../lib/problem";
 
@@ -14,21 +16,16 @@ export function DailyRefresh() {
   const error = refresh.error;
   const conflict = problemStatus(error) === 409;
   const details = conflict ? problemDetailsOf(error) : null;
-  const retryAt =
-    typeof details?.retry_at === "string"
-      ? Date.parse(details.retry_at)
-      : Number.NaN;
-  const timed = Number.isFinite(retryAt);
-  const now = useNow(timed && !details?.daily_limit ? 1000 : 60_000);
-  if (timed && retryAt > now) {
+  const wait = details?.retry_after_ms;
+  const timed = typeof wait === "number" && wait > 0;
+  const now = useNow(refresh.isSuccess ? 15_000 : 0);
+  if (timed) {
     return (
-      <span role="status">
-        {details?.daily_limit === true
-          ? t("home.refresh.tomorrow")
-          : t("home.refresh.wait", {
-              minutes: Math.ceil((retryAt - now) / 60_000),
-            })}
-      </span>
+      <RefreshWait
+        daily={details?.daily_limit === true}
+        wait={wait}
+        reset={refresh.reset}
+      />
     );
   }
   const queued = refresh.isSuccess && now - refresh.submittedAt < 10 * 60_000;
@@ -42,10 +39,10 @@ export function DailyRefresh() {
       >
         {queued ? t("home.refresh.queued") : t("home.refresh.request")}
       </Button>
-      {refresh.isError && !timed && (
+      {refresh.isError && (
         <span className="daily-refresh-error">
           <ErrorLine inline>
-            {problemStatus(refresh.error) === 409
+            {conflict
               ? t("home.refresh.limit")
               : problemStatus(refresh.error) === 403
                 ? t("home.refresh.grant")
@@ -54,5 +51,34 @@ export function DailyRefresh() {
         </span>
       )}
     </>
+  );
+}
+
+function RefreshWait({
+  daily,
+  wait,
+  reset,
+}: {
+  daily: boolean;
+  wait: number;
+  reset: () => void;
+}) {
+  const t = useT();
+  const { locale } = useLocale();
+  const now = useNow(1000);
+  const [until] = useState(() => now + wait);
+  const remaining = until - now;
+  useEffect(() => {
+    if (remaining <= 0) reset();
+  }, [remaining, reset]);
+  if (remaining <= 0) return null;
+  return (
+    <span role="status">
+      {daily
+        ? t("home.refresh.tomorrow")
+        : t("home.refresh.wait", {
+            minutes: formatNumber(Math.ceil(remaining / 60_000), locale),
+          })}
+    </span>
   );
 }

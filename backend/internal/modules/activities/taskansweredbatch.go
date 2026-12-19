@@ -13,19 +13,19 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-var openContactTaskSQL = `FROM activity task WHERE task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.assignee_id IS NOT NULL
+var openMailTaskSQL = `FROM activity task WHERE task.kind='task' AND NOT task.is_done AND task.archived_at IS NULL AND task.assignee_id IS NOT NULL
  AND (EXISTS (SELECT 1 FROM activity_link target WHERE target.activity_id=task.id AND target.contact_id IS NOT NULL)
  OR (` + overnightReviewSQL("task") + ` AND task.source_activity_id IS NOT NULL AND task.version=1))`
 
 // CompleteAnsweredTasksTx applies the answered-task rule to mail stored before
-// the rule ran. Each open contact task closes on the newest mail that answers
+// the rule ran. Each open mail task closes on the newest mail that answers
 // it, with the evidence and Undo a live completion writes.
 func (s *Store) CompleteAnsweredTasksTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int) ([]ids.UUID, int, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return nil, 0, err
 	}
 	args := schedulingArgs{}
-	rows, err := tx.Query(ctx, `SELECT task.id,task.assignee_id::text `+openContactTaskSQL+` AND task.id>`+args.add(after)+` ORDER BY task.id LIMIT `+args.add(limit), args...)
+	rows, err := tx.Query(ctx, `SELECT task.id,task.assignee_id::text `+openMailTaskSQL+` AND task.id>`+args.add(after)+` ORDER BY task.id LIMIT `+args.add(limit), args...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -66,7 +66,7 @@ func newestAnswerTx(ctx context.Context, tx pgx.Tx, task ids.UUID, assignee stri
 	args := schedulingArgs{}
 	human := args.add(assignee)
 	rows, err := tx.Query(ctx, `SELECT sent.id FROM activity task JOIN activity sent ON `+answeringMailSQL("sent")+`
- WHERE task.id=`+args.add(task)+` AND `+mailAnswersTaskSQL("task", "sent", human)+`
+ `+mailAnswersTaskSQL("task", "sent", human)+` AND task.id=`+args.add(task)+`
  AND `+answeringSenderSQL("sent")+`=`+human+`
  ORDER BY sent.occurred_at DESC,sent.id DESC`, args...)
 	if err != nil {
@@ -91,6 +91,6 @@ func newestAnswerTx(ctx context.Context, tx pgx.Tx, task ids.UUID, assignee stri
 func CountAnsweredTaskCandidates(ctx context.Context, q datatask.Querier, maximum int64) (int64, bool, error) {
 	var count int64
 	args := schedulingArgs{}
-	err := q.QueryRow(ctx, `SELECT count(*) FROM (SELECT task.id `+openContactTaskSQL+` LIMIT `+args.add(maximum+1)+`) candidates`, args...).Scan(&count)
+	err := q.QueryRow(ctx, `SELECT count(*) FROM (SELECT task.id `+openMailTaskSQL+` LIMIT `+args.add(maximum+1)+`) candidates`, args...).Scan(&count)
 	return min(count, maximum), count > maximum, err
 }

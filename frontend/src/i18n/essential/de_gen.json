@@ -4874,7 +4874,7 @@
   "home.workThrough.count_other": "Öffnet {count} Einträge",
   "home.refresh.request": "KI-Bewertung aktualisieren",
   "home.refresh.queued": "Bewertung angefordert",
-  "home.refresh.limit": "Aktualisierung nicht möglich. Versuch es später erneut.",
+  "home.refresh.limit": "Aktualisierung nicht möglich. Versuche es später erneut.",
   "home.refresh.tomorrow": "Tageslimit erreicht. Morgen wieder verfügbar.",
   "home.refresh.wait": "In {minutes} Min. aktualisieren",
   "home.refresh.grant": "Öffne in den Einstellungen unter Konto „Zugriff prüfen“.",

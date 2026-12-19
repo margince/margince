@@ -7,10 +7,9 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/margince/margince/backend/internal/compose/sellerday"
-
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/sellerday"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 )
@@ -106,7 +105,7 @@ func (s Server) RefreshHomeReview(w http.ResponseWriter, r *http.Request) {
 			err = &httperr.DetailedError{
 				Status: http.StatusConflict, Code: "conflict",
 				Detail:  "Another review can be requested later.",
-				Details: map[string]any{"daily_limit": limit.Daily, "retry_at": limit.RetryAt},
+				Details: map[string]any{"daily_limit": limit.Daily, "retry_after_ms": limit.RetryAfter.Milliseconds()},
 			}
 		}
 		httperr.Write(w, r, err)

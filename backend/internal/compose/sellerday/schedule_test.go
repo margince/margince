@@ -391,7 +391,7 @@ func TestReviewRefusalUsesTheActualRemainingWaitAndTheLocalDay(t *testing.T) {
 		t.Helper()
 		_, err := day.extra()
 		limit, ok := err.(*RefreshLimit)
-		if !ok || limit.Daily != daily || !limit.RetryAt.Equal(want) {
+		if !ok || limit.Daily != daily || limit.RetryAfter != want.Sub(day.local) {
 			t.Fatalf("wanted limit daily=%t until %s, got %#v", daily, want, err)
 		}
 	}

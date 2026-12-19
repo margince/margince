@@ -75,7 +75,7 @@ func meetingAnswerTx(ctx context.Context, tx pgx.Tx, meeting ids.ActivityID, hol
 	args := schedulingArgs{}
 	query := `JOIN activity booked ON booked.id=` + args.add(meeting) + ` AND ` + meetingStandsSQL("booked") + `
  WHERE ` + meetingTaskSQL("task") + ` AND ` + answerableTaskSQL(&args, madeBefore, args.add(holder), writableRecordSQL(&args, leads, contacts))
-	return uniqueAnswerTx(ctx, tx, "booked", query, args, recheck)
+	return uniqueAnswerTx(ctx, tx, "booked", query, "FALSE", args, recheck)
 }
 
 // writableRecordSQL admits link alias t when it names one of the holder's

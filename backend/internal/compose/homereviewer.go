@@ -11,6 +11,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/sellerday"
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/modules/ai"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 )
 
@@ -118,4 +119,21 @@ func (s *RunnerService) canReuseHome(ctx context.Context, now time.Time, input h
 		review, err := homereview.Prepare(input, now)
 		return err == nil && s.home != nil && s.home.VerifyHomeReads(ctx, homeJob(review, input.Language), reads)
 	})
+}
+
+func homeReviewOutcome(err error) (runner.Result, string, error) {
+	result := runner.Result{Outcome: runner.OutcomeCompleted, Steps: []runner.Step{}}
+	if err == nil {
+		return result, "", nil
+	}
+	if errors.Is(err, apperrors.ErrConflict) {
+		result.Outcome, result.DegradeReason = runner.OutcomeDegraded, runner.ReasonReviewSuperseded
+		return result, "", nil
+	}
+	// A stopped run did not publish. A done job would suppress recovery.
+	if stopped, ok := errors.AsType[*incompleteHomeReview](err); ok {
+		result.Outcome, result.DegradeReason = runner.OutcomeDegraded, stopped.reason
+		return result, string(runner.FailureRunFaulted), nil
+	}
+	return result, string(runner.FailureRunFaulted), err
 }

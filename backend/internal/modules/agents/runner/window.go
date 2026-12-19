@@ -21,7 +21,8 @@ import (
 // Old observations are elided from the middle when the window would
 // overflow — the goal and the newest observations always survive.
 type window struct {
-	system string
+	finalOnly bool
+	system    string
 	// fence bounds every piece of captured text in this window: tool output,
 	// and T2 seed grounding. It belongs to the RUN, not to one model call, because
 	// the transcript is cumulative — an observation written in step 2 is still

@@ -298,11 +298,11 @@ func (r *Runner) loop(ctx context.Context, job Job, win *window, acc Result) (Re
 			// the context and the loop unwinds here.
 			return r.degradeFromCause(acc, job, reasonWallClockExceeded, err), nil
 		}
-		if acc.OutputTokens >= budget.MaxOutputTokens {
-			return r.degrade(acc, reasonOutputTokenBudgetExhausted), nil
-		}
 		if acc.StepsUsed >= budget.MaxSteps {
 			return r.degrade(acc, reasonStepBudgetExhausted), nil
+		}
+		if acc.OutputTokens >= budget.MaxOutputTokens {
+			return r.degrade(acc, reasonOutputTokenBudgetExhausted), nil
 		}
 		acc.StepsUsed++
 

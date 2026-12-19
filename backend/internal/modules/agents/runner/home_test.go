@@ -44,17 +44,23 @@ func TestHomeOnlyReadsOfferedRecordsBeforeTheLastTurn(t *testing.T) {
 	}
 }
 
-func TestHomeCanFinishThePortfolioOnItsFirstTurn(t *testing.T) {
+func TestHomeCanFinishImmediatelyOrAfterAClippedAnswer(t *testing.T) {
 	now := time.Date(2026, 3, 10, 9, 0, 0, 0, time.UTC)
 	review, err := homereview.Prepare(homereview.Input{Reader: "seller", Day: now.Format(time.DateOnly), Revision: "now", Check: func(context.Context) error { return nil }, Facts: []homereview.Fact{{ID: "sent", Kind: "sent"}}}, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := &portfolioBrain{}
-	spec := HomeReviewSpec()
-	res, err := New(&fakeSurface{}, b).Run(t.Context(), Job{Goal: spec.Goal, Tools: []string{"read_record"}, Home: review, Budget: spec.Budget})
-	if err != nil || res.Outcome != OutcomeCompleted || res.StepsUsed != 1 || b.limit != spec.Budget.MaxOutputTokens/2 {
-		t.Fatalf("first answer: %v steps=%d budget=%d error=%v", res.Outcome, res.StepsUsed, b.limit, err)
+	for _, clipped := range []bool{false, true} {
+		b := &portfolioBrain{clipFirst: clipped}
+		spec := HomeReviewSpec()
+		res, err := New(&fakeSurface{}, b).Run(t.Context(), Job{Goal: spec.Goal, Tools: []string{"read_record"}, Home: review, Budget: spec.Budget})
+		want := 1
+		if clipped {
+			want++
+		}
+		if err != nil || res.Outcome != OutcomeCompleted || res.StepsUsed != want || b.limit != spec.Budget.MaxOutputTokens/2 {
+			t.Fatalf("first answer: %v steps=%d budget=%d error=%v", res.Outcome, res.StepsUsed, b.limit, err)
+		}
 	}
 }
 
@@ -98,10 +104,15 @@ func TestHomeLengthStopLeavesAReservedFinalAndReportsExhaustion(t *testing.T) {
 
 type portfolioBrain struct {
 	flooredWindow
-	limit int
+	clipFirst bool
+	limit     int
 }
 
 func (b *portfolioBrain) Complete(_ context.Context, req model.Request) (model.Response, Meta, error) {
+	if b.clipFirst {
+		b.clipFirst = false
+		return model.Response{Text: `{"final":`, OutputTokens: req.MaxTokens, FinishReason: "length"}, Meta{}, nil
+	}
 	b.limit = req.MaxTokens
 	return model.Response{Text: `{"final":{"first":"","decisions":[{"id":"f1","action":"skip","why":"","review":""}]}}`, OutputTokens: perCallOutputCeiling + 1, FinishReason: "stop"}, Meta{}, nil
 }

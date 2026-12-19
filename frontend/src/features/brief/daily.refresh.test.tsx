@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, screen } from "@testing-library/react";
+import { act, cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
@@ -67,18 +67,18 @@ it("keeps the last preparation time on a refused request", async () => {
 it.each([
   {
     daily: true,
-    retryAt: "2026-12-19T17:00:00Z",
+    wait: 3600000,
     message: en["home.refresh.tomorrow"],
   },
   {
     daily: false,
-    retryAt: "2026-12-19T10:33:30Z",
+    wait: 90000,
     message: "Refresh in 2 min",
   },
 ])(
   "shows the server's actual refresh limit in place of the button (daily=$daily)",
-  async ({ daily, retryAt, message }) => {
-    vi.useFakeTimers({ toFake: ["Date"] });
+  async ({ daily, wait, message }) => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
     try {
       vi.setSystemTime(new Date("2026-12-19T10:32:00Z"));
       const user = userEvent.setup();
@@ -88,7 +88,7 @@ it.each([
             {
               status: 409,
               code: "conflict",
-              details: { daily_limit: daily, retry_at: retryAt },
+              details: { daily_limit: daily, retry_after_ms: wait },
             },
             409,
           ),
@@ -103,6 +103,13 @@ it.each([
         screen.queryByRole("button", { name: en["home.refresh.request"] }),
       ).toBeNull();
       expect(screen.getByText(/Prepared at/)).toBeTruthy();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(wait);
+      });
+      expect(
+        screen.getByRole("button", { name: en["home.refresh.request"] }),
+      ).toBeTruthy();
+      expect(screen.queryByText(message)).toBeNull();
     } finally {
       vi.useRealTimers();
     }

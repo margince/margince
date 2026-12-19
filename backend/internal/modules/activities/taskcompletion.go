@@ -48,7 +48,7 @@ type answerCandidate struct {
 
 // Rechecking a canceled meeting considers the closed task alongside its open
 // competitors. The caller already holds that task, so take no further locks.
-func uniqueAnswerTx(ctx context.Context, tx pgx.Tx, evidence, from string, args schedulingArgs, recheck *ids.UUID) (ids.UUID, error) {
+func uniqueAnswerTx(ctx context.Context, tx pgx.Tx, evidence, from, veto string, args schedulingArgs, recheck *ids.UUID) (ids.UUID, error) {
 	eligible := openAnswerTaskSQL("task")
 	lock := " ORDER BY task.id FOR UPDATE OF task"
 	if recheck != nil {
@@ -56,9 +56,7 @@ func uniqueAnswerTx(ctx context.Context, tx pgx.Tx, evidence, from string, args 
 		lock = ""
 	}
 	// A receipt already used on a different task must not spill over on replay.
-	// A matching review that cannot be completed must not pass its reply
-	// to a different task for the same contact.
-	blocked := `NOT (` + eligible + `) OR (` + overnightReviewSQL("task") + ` AND (task.version<>1 OR NOT ` + reachesReviewBuyersSQL("task", evidence) + `))`
+	blocked := `NOT (` + eligible + `) OR (` + veto + `)`
 	query := `SELECT task.id,` + answerRankSQL("task", evidence) + `, ` + blocked + ` FROM activity task ` + from + `
  AND task.kind='task' AND (` + eligible + ` OR EXISTS (SELECT 1 FROM audit_log used
  WHERE used.entity_type='activity' AND used.entity_id=task.id
@@ -127,7 +125,7 @@ func (s *Store) completeLeadOutreach(ctx context.Context, evidence ids.ActivityI
  AND ` + relstrength.InteractionCountsAtSQL("touch", "now()") + ` AND ` + occurredday.FromSQL("touch", "task.created_at") + `
  AND (touch.kind IN ('call','meeting') OR (` + deliveredOutreachSQL("touch") + `
  AND ` + replyGuardSQL("touch") + ` IS NULL))`
-		task, err := uniqueAnswerTx(ctx, tx, "touch", query, args, nil)
+		task, err := uniqueAnswerTx(ctx, tx, "touch", query, "FALSE", args, nil)
 		if err != nil {
 			return err
 		}

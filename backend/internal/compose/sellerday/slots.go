@@ -68,8 +68,8 @@ const refreshCooldown = 10 * time.Minute
 
 // RefreshLimit uses the reader's next local midnight, including a short or long day.
 type RefreshLimit struct {
-	Daily   bool
-	RetryAt time.Time
+	Daily      bool
+	RetryAfter time.Duration
 }
 
 func (e *RefreshLimit) Error() string { return apperrors.ErrConflict.Error() }
@@ -78,7 +78,7 @@ func (e *RefreshLimit) Unwrap() error { return apperrors.ErrConflict }
 func (d reviewDay) extra() (string, error) {
 	midnight := time.Date(d.local.Year(), d.local.Month(), d.local.Day()+1, 0, 0, 0, 0, d.local.Location())
 	if d.requested >= len(d.extras) {
-		return "", &RefreshLimit{Daily: true, RetryAt: midnight}
+		return "", &RefreshLimit{Daily: true, RetryAfter: midnight.Sub(d.local)}
 	}
 	if d.lastRequest != nil {
 		next := d.lastRequest.Add(refreshCooldown)
@@ -86,7 +86,7 @@ func (d reviewDay) extra() (string, error) {
 			next = midnight
 		}
 		if next.After(d.local) {
-			return "", &RefreshLimit{RetryAt: next}
+			return "", &RefreshLimit{RetryAfter: next.Sub(d.local)}
 		}
 	}
 	return d.extras[d.requested], nil

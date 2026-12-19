@@ -96,7 +96,7 @@ func checkProposalSend(t *testing.T, change string) {
 	}
 	task := tasks[0]
 	if change == "joint" {
-		e.checkJointFollowUp(t, reader, key, ids.UUID(task.Id), buyers)
+		e.checkJointFollowUp(reader, t, key, ids.UUID(task.Id), buyers)
 		return
 	}
 	assertReviewTarget(t, task)
@@ -229,7 +229,7 @@ func (e *reconcileEnv) checkReviewDelivery(reader context.Context, t *testing.T,
 	}
 }
 
-func (e *reconcileEnv) checkJointFollowUp(t *testing.T, reader context.Context, thread string, task ids.UUID, buyers []string) {
+func (e *reconcileEnv) checkJointFollowUp(reader context.Context, t *testing.T, thread string, task ids.UUID, buyers []string) {
 	t.Helper()
 	system := principal.SystemActing(reader, "system:joint-offer")
 	for _, tc := range []struct {

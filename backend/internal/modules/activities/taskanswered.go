@@ -142,11 +142,12 @@ func reachesReviewBuyersSQL(task, sent string) string {
 
 func mailAnswersTaskSQL(task, sent, human string) string {
 	// A reviewed reply belongs only to its selected task, even on historical replay.
-	return replyGuardSQL(sent) + ` IS NULL AND ` + sent + `.restricted_at IS NULL
+	return ` CROSS JOIN LATERAL (SELECT ` + answersDealReviewSQL(task, sent) + ` AS matches) offer
+ WHERE ` + replyGuardSQL(sent) + ` IS NULL AND ` + sent + `.restricted_at IS NULL
  AND ` + task + `.assignee_id::text=` + human + ` AND ` + occurredday.FromSQL(sent, task+".created_at + interval '1 microsecond'") + `
  AND ((` + taskAcceptsAnswerSQL(task, writingTaskTypes...) + `
  AND EXISTS (SELECT 1 FROM activity_link target WHERE target.activity_id=` + task + `.id AND target.contact_id IS NOT NULL
-   AND ` + recipientAddressedSQL(sent, "target.contact_id", "'to'") + `)) OR (` + answersDealReviewSQL(task, sent) + `))`
+   AND ` + recipientAddressedSQL(sent, "target.contact_id", "'to'") + `)) OR offer.matches)`
 }
 
 // reopenedAfterAnswerSQL holds whichever mail closed the task: once a user
@@ -160,8 +161,11 @@ func reopenedAfterAnswerSQL(task string) string {
 
 func mailAnswerTx(ctx context.Context, tx pgx.Tx, email ids.ActivityID, human string, recheck *ids.UUID) (ids.UUID, error) {
 	args := schedulingArgs{}
-	query := `JOIN activity sent ON sent.id=` + args.add(email) + ` WHERE ` + mailAnswersTaskSQL("task", "sent", args.add(human))
-	return uniqueAnswerTx(ctx, tx, "sent", query, args, recheck)
+	query := `JOIN activity sent ON sent.id=` + args.add(email) + mailAnswersTaskSQL("task", "sent", args.add(human))
+	// Keep a partial or edited offer reply from falling through to another
+	// contact task. A review on a different thread cannot veto this mail.
+	veto := `offer.matches AND (task.version<>1 OR NOT ` + reachesReviewBuyersSQL("task", "sent") + `)`
+	return uniqueAnswerTx(ctx, tx, "sent", query, veto, args, recheck)
 }
 
 // answerableTaskSQL is the task side the meeting and chat doors share. It is

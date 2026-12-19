@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/compose/sellerday"
-
 	"github.com/margince/margince/backend/internal/modules/agents/runner"
 	"github.com/margince/margince/backend/internal/shared/homereview"
 )
@@ -118,18 +117,18 @@ func TestHomeStopsAtTheReaderBoundary(t *testing.T) {
 
 func TestRefreshTellsHomeWhichLimitAndWhenItEnds(t *testing.T) {
 	t.Parallel()
-	at := time.Date(2026, 3, 10, 0, 0, 0, 0, time.FixedZone("seller", 7*3600))
+	wait := 90 * time.Second
 	for _, daily := range []bool{true, false} {
-		server := Server{refreshReview: func(context.Context) error { return &sellerday.RefreshLimit{Daily: daily, RetryAt: at} }}
+		server := Server{refreshReview: func(context.Context) error { return &sellerday.RefreshLimit{Daily: daily, RetryAfter: wait} }}
 		rec := httptest.NewRecorder()
 		server.RefreshHomeReview(rec, httptest.NewRequest(http.MethodPost, "/v1/home/review/refresh", nil))
 		var problem struct {
 			Details struct {
-				Daily   *bool     `json:"daily_limit"`
-				RetryAt time.Time `json:"retry_at"`
+				Daily      *bool `json:"daily_limit"`
+				RetryAfter int64 `json:"retry_after_ms"`
 			} `json:"details"`
 		}
-		if err := json.Unmarshal(rec.Body.Bytes(), &problem); err != nil || rec.Code != http.StatusConflict || problem.Details.Daily == nil || *problem.Details.Daily != daily || !problem.Details.RetryAt.Equal(at) {
+		if err := json.Unmarshal(rec.Body.Bytes(), &problem); err != nil || rec.Code != http.StatusConflict || problem.Details.Daily == nil || *problem.Details.Daily != daily || problem.Details.RetryAfter != wait.Milliseconds() {
 			t.Fatalf("wrong refresh response: %d %s", rec.Code, rec.Body)
 		}
 	}
