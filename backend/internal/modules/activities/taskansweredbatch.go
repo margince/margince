@@ -44,18 +44,14 @@ func (s *Store) CompleteAnsweredTasksTx(ctx context.Context, tx pgx.Tx, after id
 	completed := 0
 	for _, task := range page {
 		scanned = append(scanned, task.id)
-		email, found, err := newestAnswerTx(ctx, tx, task.id, task.assignee)
+		email, found, err := newestAnswerTx(ctx, tx, task.id, task.assignee, nil)
 		if err != nil {
 			return nil, 0, err
 		}
 		if !found {
 			continue
 		}
-		tasks, err := tasksAnsweredByTx(ctx, tx, email, task.assignee, &task.id)
-		if err != nil {
-			return nil, 0, err
-		}
-		n, err := s.closeAnsweredTasksTx(ctx, tx, email, tasks, nil)
+		n, err := s.completeAnswerTx(ctx, tx, email, task.id, UpdateActivityInput{})
 		if err != nil {
 			return nil, 0, err
 		}
@@ -64,33 +60,29 @@ func (s *Store) CompleteAnsweredTasksTx(ctx context.Context, tx pgx.Tx, after id
 	return scanned, completed, nil
 }
 
-// newestAnswerTx is the newest mail the rule admits for the task, so the
-// receipt cites the latest answer.
-func newestAnswerTx(ctx context.Context, tx pgx.Tx, task ids.UUID, assignee string) (ids.ActivityID, bool, error) {
+// A newer mail about a different obligation cannot displace the last answer to this one.
+func newestAnswerTx(ctx context.Context, tx pgx.Tx, task ids.UUID, assignee string, recheck *ids.UUID) (ids.ActivityID, bool, error) {
 	args := schedulingArgs{}
 	human := args.add(assignee)
-	// The sender filter only narrows the scan; answeringHuman below decides.
-	rows, err := tx.Query(ctx, `SELECT sent.id,sent.captured_by,who.seat FROM activity task JOIN activity sent ON `+answeringMailSQL("sent")+`
- CROSS JOIN LATERAL (SELECT `+answeringSenderSQL("sent")+` AS seat) who
- WHERE task.id=`+args.add(task)+` AND `+answeredTaskSQL("task", "sent", human)+`
- AND (who.seat::text=`+human+` OR (who.seat IS NULL AND strpos(sent.captured_by,`+human+`)>0))
+	rows, err := tx.Query(ctx, `SELECT sent.id FROM activity task JOIN activity sent ON `+answeringMailSQL("sent")+`
+ WHERE task.id=`+args.add(task)+` AND `+mailAnswersTaskSQL("task", "sent", human)+`
+ AND `+answeringSenderSQL("sent")+`=`+human+`
  ORDER BY sent.occurred_at DESC,sent.id DESC`, args...)
 	if err != nil {
 		return ids.ActivityID{}, false, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var email ids.UUID
-		var stamp string
-		var seat *ids.UUID
-		if err := rows.Scan(&email, &stamp, &seat); err != nil {
-			return ids.ActivityID{}, false, err
-		}
-		if answeringHuman(stamp, seat) == assignee {
-			return ids.From[ids.ActivityKind](email), true, nil
+	emails, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
+	if err != nil {
+		return ids.ActivityID{}, false, err
+	}
+	for _, email := range emails {
+		id := ids.From[ids.ActivityKind](email)
+		winner, err := mailAnswerTx(ctx, tx, id, assignee, recheck)
+		if err != nil || winner == task {
+			return id, winner == task, err
 		}
 	}
-	return ids.ActivityID{}, false, rows.Err()
+	return ids.ActivityID{}, false, nil
 }
 
 // CountAnsweredTaskCandidates caps the estimate at the open contact tasks the

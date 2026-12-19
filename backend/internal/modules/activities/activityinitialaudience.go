@@ -56,6 +56,9 @@ func recordInitialActivity(ctx context.Context, tx pgx.Tx, id ids.ActivityID, in
 		maps.Copy(after, audience)
 	}
 	evidence := map[string]any{}
+	if in.followUpGuard != nil {
+		evidence[followUpEvidence] = in.followUpGuard
+	}
 	if in.Kind == string(crmcontracts.ActivityKindEmail) && in.RFCMessageID != "" {
 		evidence[fieldRFCMessageID] = in.RFCMessageID
 	}

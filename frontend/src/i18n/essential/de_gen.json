@@ -1843,6 +1843,8 @@
   "record.roleReadsOnly": "Deine Rolle erlaubt nur das Lesen. Frage einen Admin nach einer anderen Rolle.",
   "record.archiveRefused": "Nur Verantwortliche oder Führungskräfte können diesen Eintrag archivieren.",
   "record.accessUnknown": "Dein Zugriff konnte nicht gelesen werden. Lade die Seite neu, um ihn erneut zu prüfen.",
+  "contact.attachRefused": "Du kannst diesen Kontakt nur lesen. Frage das zuständige Teammitglied nach Schreibzugriff.",
+  "record.attachRefused": "Du kannst diesen Datensatz nur lesen. Frage das zuständige Teammitglied nach Schreibzugriff.",
   "share.access.read": "Lesezugriff",
   "share.access.write": "Schreibzugriff",
   "nav.partners": "Partner",

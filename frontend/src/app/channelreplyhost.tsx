@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { type ReactNode, Suspense } from "react";
+import { useWritingVerbOffered } from "../components/activitygate";
+import { Button } from "../design-system/atoms";
 import { lazy } from "../i18n/lazy";
 import {
   type ChannelReplyProps,
@@ -23,11 +25,29 @@ const ComposeModal = lazy(async () => ({
   default: (await import("../features/mail/compose")).ComposeModal,
 }));
 
+function WaitingReply(props: ChannelReplyProps) {
+  const writable = useWritingVerbOffered("draft_reply", props.contact);
+  if (
+    !writable ||
+    props.kind !== "email" ||
+    !props.prepared ||
+    props.invitation ||
+    props.contentWithheld ||
+    props.businessReply
+  )
+    return null;
+  return (
+    <Button variant="ai" waiting>
+      {props.prepared.label}
+    </Button>
+  );
+}
+
 // Render functions the row calls, not components it draws, so they hold no
 // hooks; the lazy verbs hold them.
 const HOSTED: HostedComposer = {
   reply: (props: ChannelReplyProps) => (
-    <Suspense fallback={null}>
+    <Suspense fallback={<WaitingReply {...props} />}>
       <ChannelReplyAction {...props} />
     </Suspense>
   ),
