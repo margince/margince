@@ -124,14 +124,14 @@ Also called: already answered, reply sent, close the reminder.
 ## When the customer names a date, a price or a decision
 
 Each night Margince also reads the mail, meetings, calls, notes and offers on
-every open deal. To set a date, amount or chance of winning, it needs an
+every open deal. To set a date, amount or win probability, it needs an
 email whose sender the mail service checked. It may set three things for the owner:
 
 - **The close date**, when the customer writes the exact day, month and year
   they will decide or sign in their own email. A proposal deadline, meeting,
-  project start or launch does not tell you when the customer will buy.
-  Margince looks for a clear statement like “We will sign on 29 January 2027.”
-  A rough date or even a later reply that says only “Thanks” leaves the date as it is.
+  project start does not tell you when the customer will sign.
+  Margince looks for words like “We will sign on 29 January 2027.”
+  A month alone or a later reply that says only “Thanks” leaves the date as it is.
 - **The amount**, when the customer names a price in their current email.
   Margince sets the price the words state, to the cent. Our own words and quoted history do not count.
 - **The win probability**, when the evidence clearly moves it. Margince may
@@ -190,7 +190,7 @@ rate, through the base currency. It is rounded to whole units. The receipt
 shows the customer's words, the amount they named and the date of the rate.
 
 A close date from the customer is no longer an estimate, so Margince marks it
-as confirmed. Under **Done for you**, you can see the words that gave the
+as confirmed. Under **Done for you**, you can see the words that name the
 date when you have access to them. **Earlier close date change** shows a
 change that another edit has replaced. Open the deal for its current date.
 
