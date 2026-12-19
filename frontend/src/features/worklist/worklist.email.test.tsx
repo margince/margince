@@ -23,7 +23,6 @@ import {
   day,
   findRowMenu,
   jsonResponse,
-  loadReplyDialog,
   renderWorklist,
   row,
   stub,
@@ -312,7 +311,6 @@ describe("a promise read out of a message nobody answered", () => {
       }),
     );
     const promised = await promiseRow();
-    await loadReplyDialog();
 
     await userEvent.click(
       await promised.findByRole("button", {
