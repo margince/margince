@@ -127,6 +127,8 @@ const (
 	geminiDecisionModel           = "gemini-decision-1"
 	geminiDecisionTwo             = "gemini-decision-2"
 	geminiHydrogen                = "gemini-4-hydrogen"
+	gemini31ProPreview            = "gemini-3.1-pro-preview"
+	gemini38Flash                 = "gemini-3.8-flash"
 )
 
 // providerRegistry's row order is the order knownProviders reports, which

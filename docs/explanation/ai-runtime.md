@@ -72,7 +72,12 @@ tasks:
   other profile a tier is whatever model the routing binds. Most presets in `config/presets/` bind
   `local_small` to a hosted cloud model. Only the presets for an own server keep it local.
 - `cheap_cloud` is fast and cheap and hosted. `premium` is strong hosted reasoning.
-  `frontier` is the strongest a deployment will pay for; `signal_extract` uses it.
+  `frontier` is the strongest a deployment will pay for.
+  `home_review` uses it. `signal_extract` uses `premium`. Both keep their tier when the budget
+  is low and wait when it runs out.
+- For a custom setup, bind `premium` to a provider approved to read threads.
+  A saved `signal_extract: [frontier]` entry no longer selects a model. If `premium` is absent,
+  the router warns at startup and refuses `signal_extract`. Home can still run on `frontier`.
 - A task's ladder is its **order to fall back**. The Router starts at the first tier, and walks to the
   next on a provider error or a failed schema check. So a short failure moves down a step, and does not
   drop the call.

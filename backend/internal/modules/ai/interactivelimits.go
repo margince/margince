@@ -101,12 +101,7 @@ func WalkSpentError(task Task, bound time.Duration) error {
 // asks again. The bound counts from the first walk's first try, so a decision
 // call or a budget read before it spends none of it.
 func (r *Router) startWalk(lc *logicalCall, task Task, b *binding, rungs []Tier) {
-	models := make([]boundModel, 0, len(rungs))
-	for _, tier := range rungs {
-		meta := b.routeMeta[tier]
-		models = append(models, boundModel{provider: meta.provider, model: meta.model})
-	}
-	settings := r.settingsFor(r.callOverrides(lc, task), task, models)
+	settings := r.settingsFor(r.callOverrides(lc, task), task, b.walkModels(rungs))
 	if !lc.walking {
 		lc.walking, lc.started = true, r.now()
 	} else if lc.settings.WalkTimeout == 0 {
@@ -114,6 +109,15 @@ func (r *Router) startWalk(lc *logicalCall, task Task, b *binding, rungs []Tier)
 		return
 	}
 	lc.settings.AttemptTimeout, lc.settings.WalkTimeout = settings.AttemptTimeout, settings.WalkTimeout
+}
+
+func (b *binding) walkModels(rungs []Tier) []boundModel {
+	models := make([]boundModel, 0, len(rungs))
+	for _, tier := range rungs {
+		meta := b.routeMeta[tier]
+		models = append(models, boundModel{provider: meta.provider, model: meta.model})
+	}
+	return models
 }
 
 // tryTimeout is how long lc's next try may take: its per-try limit, cut to

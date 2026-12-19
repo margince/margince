@@ -213,7 +213,7 @@ const (
 // TaskContractHash is the sha256 of api/ai-tasks.yaml at generation
 // time: a build fingerprint the cert runner can compare against a
 // freshly hashed contract file to catch a stale generated table.
-const TaskContractHash = "0ce2436c45c56cc1ea3da328f71165dbb2f84c6335a08c82e786cc2e03c768a2"
+const TaskContractHash = "ac8e7d23e9588f70522790c1d3aeeadcaeb8f31876fe0e0b21f7a541f7cf1bfc"
 
 // AllTasks returns every contract task, sorted — the completeness
 // check a certification run walks to prove it covers every routed
@@ -294,7 +294,7 @@ var taskLadders = map[Task][]Tier{
 	TaskReportSetup:                   {TierCheapCloud, TierPremium},
 	TaskRequestSettlement:             {TierLocalSmall, TierCheapCloud},
 	TaskRewrite:                       {TierPremium, TierCheapCloud},
-	TaskSignalExtract:                 {TierFrontier},
+	TaskSignalExtract:                 {TierPremium},
 	TaskSiteExtract:                   {TierPremium},
 	TaskSiteFactExtract:               {TierCheapCloud, TierPremium},
 	TaskSiteTriage:                    {TierCheapCloud, TierPremium},
