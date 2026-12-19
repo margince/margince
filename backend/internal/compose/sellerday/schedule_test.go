@@ -417,7 +417,7 @@ func TestHiddenReviewSharesTheRemainingHoursWithTheReader(t *testing.T) {
 	last, manual := now.Add(-time.Hour), now.Add(-14*time.Minute)
 	for _, onShift := range []bool{false, true} {
 		for _, used := range []int{2, 5, reviewsPerDay} {
-			day := reviewDay{local: now, last: &last, lastRequest: &manual, onShift: onShift, used: used, triggers: dayTriggers("day"), extras: []string{"a", "b", "c"}, requested: 3, lastSucceeded: true}
+			day := reviewDay{local: now, last: &last, lastRequest: &manual, onShift: onShift, used: used, triggers: dayTriggers("day"), manualHours: dayTriggers("day/manual"), extras: []string{"a", "b", "c"}, requested: 3, lastSucceeded: true}
 			var hidden reviewStamp
 			visible := reviewStamp{revision: ids.NewV7(), valid: true}
 			if _, err := day.manual(visible); err == nil {
@@ -430,13 +430,13 @@ func TestHiddenReviewSharesTheRemainingHoursWithTheReader(t *testing.T) {
 				}
 				continue
 			}
-			if err != nil || key != day.triggers[used] {
+			if err != nil || key != day.manualHours[used] {
 				t.Fatalf("next hour %d: %q, %v", used, key, err)
 			}
 			day.used++
 			day.latest = key
 			day.last = &now
-			if !day.admits(key, hidden) || day.admits(key, visible) || day.admits(day.triggers[used-1], hidden) {
+			if !day.requestedRun(key) || day.requestedRun(day.manualHours[used-1]) || day.admits(day.triggers[used-1], hidden) {
 				t.Fatalf("unexpected admission for hour %d on shift %t", used, onShift)
 			}
 			if _, err := day.manual(hidden); err == nil {

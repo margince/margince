@@ -103,7 +103,7 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 		clearing, err = reviewCleanupActive(runCtx, tx, now)
 		return err
 	})
-	if err != nil || day.local.IsZero() {
+	if err != nil || day.local.IsZero() || day.busy {
 		return err
 	}
 	trigger := day.automatic(stamp)
@@ -115,7 +115,7 @@ func (s Scheduler) seedReview(ctx context.Context, now time.Time, passport ids.P
 	if trigger == "" && stamp.readable() {
 		return nil
 	}
-	restored, err := s.revalidate(runCtx, stamp, day.local, trigger != "")
+	restored, err := s.revalidate(runCtx, stamp, day, ref(day.local), trigger != "")
 	if errors.Is(err, apperrors.ErrConflict) {
 		return nil
 	}
@@ -179,8 +179,7 @@ func (s Scheduler) Run(ctx context.Context, trigger string, now time.Time) error
 	if err != nil {
 		return err
 	}
-	if day.requested > 0 && day.extras[day.requested-1] == trigger && day.latest == trigger {
-		// A requested assessment must not reuse the answer it is replacing.
+	if day.requestedRun(trigger) {
 		body = nil
 	} else if !day.admits(trigger, stamp) {
 		return apperrors.ErrConflict
@@ -214,7 +213,8 @@ func (s Scheduler) evidence(ctx context.Context, stamp reviewStamp, body []byte,
 
 // A counter can change for an unrelated seller. Verify the whole authorized
 // input before spending a slot, including when the hourly budget is exhausted.
-func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time.Time, due bool) (bool, error) {
+func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, day reviewDay, ref string, due bool) (bool, error) {
+	local := day.local
 	// A deadline cannot make a hidden review safe, or readable advice unsafe.
 	if stamp.revision.IsZero() || (stamp.authorized() && stamp.next <= local.UnixMicro()) {
 		return false, nil
@@ -226,26 +226,9 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 	if s.Seeded.Has(local, memo, key) && !due {
 		return false, nil
 	}
-	var body []byte
-	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
-		current, prior, err := readReviewStamp(ctx, tx, local, true)
-		if err != nil {
-			return err
-		}
-		if current != stamp {
-			return apperrors.ErrConflict
-		}
-		body = prior
-		return nil
-	})
+	candidate, err := s.savedReview(ctx, stamp, local)
 	if err != nil {
 		return false, err
-	}
-	// An unrelated permission change can hide a valid review. Only verification
-	// may see the candidate until the current snapshot and every tool read match.
-	var candidate publication
-	if err := json.Unmarshal(body, &candidate); err != nil {
-		return false, fmt.Errorf("decode saved review: %w", err)
 	}
 	if candidate.Reader != stamp.reader.String() || candidate.Revision != stamp.revision.String() {
 		return false, nil
@@ -254,7 +237,8 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 	if err != nil {
 		return false, err
 	}
-	if candidate.Access != stamp.access {
+	exact := candidate.Revision == input.Revision
+	if candidate.Access != stamp.access && !exact {
 		if err := stamp.bindOriginalDay(&input, candidate.Result); err != nil {
 			return false, err
 		}
@@ -269,25 +253,68 @@ func (s Scheduler) revalidate(ctx context.Context, stamp reviewStamp, local time
 		s.Seeded.Add(memo, key)
 		return false, nil
 	}
-	fresh := candidate.Day == local.Format(time.DateOnly) && candidate.Next.After(local) && !candidate.Partial && !input.Partial && stamp.next > local.UnixMicro()
+	fresh := exact && candidate.Next.After(local) && !candidate.Partial && !input.Partial && stamp.next > local.UnixMicro()
 	if candidate.Access == stamp.access {
 		if !fresh {
 			s.Seeded.Add(memo, key)
 			return false, nil
 		}
-		err = s.DB.Tx(ctx, func(tx pgx.Tx) error { return stamp.confirm(ctx, tx, candidate.Result, local) })
-		return err == nil, err
+	} else {
+		candidate.WinProbability = nil
+		candidate.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
 	}
-	candidate.WinProbability = nil
-	candidate.WinChance = s.reviewProbabilities(ctx, local, input.Facts)
-	err = s.DB.Tx(ctx, func(tx pgx.Tx) error {
+	err = s.restore(ctx, stamp, day, ref, candidate, fresh)
+	return err == nil && fresh, err
+}
+
+func (s Scheduler) savedReview(ctx context.Context, stamp reviewStamp, local time.Time) (publication, error) {
+	var body []byte
+	err := s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		current, prior, err := readReviewStamp(ctx, tx, local, true)
+		if err != nil {
+			return err
+		}
+		if current != stamp {
+			return apperrors.ErrConflict
+		}
+		body = prior
+		return nil
+	})
+	if err != nil {
+		return publication{}, err
+	}
+	// An unrelated permission change can hide a valid review. Only verification
+	// may see the candidate until the current snapshot and every tool read match.
+	var candidate publication
+	if err := json.Unmarshal(body, &candidate); err != nil {
+		return candidate, fmt.Errorf("decode saved review: %w", err)
+	}
+	return candidate, nil
+}
+
+func (s Scheduler) restore(ctx context.Context, stamp reviewStamp, day reviewDay, ref string, candidate publication, fresh bool) error {
+	local := day.local
+	return s.DB.Tx(ctx, func(tx pgx.Tx) error {
+		// A click during verification must win. Moving the saved deadline
+		// under a running job would make its new answer look superseded.
+		if err := lockReviewSeat(ctx, tx, stamp.reader); err != nil {
+			return err
+		}
+		if err := day.loadSlots(ctx, tx, ref); err != nil {
+			return err
+		}
+		if day.busy {
+			return apperrors.ErrConflict
+		}
+		if candidate.Access == stamp.access {
+			return stamp.confirm(ctx, tx, candidate.Result, local)
+		}
 		next := time.UnixMicro(stamp.next)
 		if !fresh && next.After(local) {
 			next = local
 		}
-		return stamp.publish(ctx, tx, *input.Prior, local, next)
+		return stamp.publish(ctx, tx, candidate.Result, local, next)
 	})
-	return err == nil && fresh, err
 }
 
 func (s Scheduler) assess(ctx context.Context, stamp reviewStamp, body []byte, local time.Time) error {

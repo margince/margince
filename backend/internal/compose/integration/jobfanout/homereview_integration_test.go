@@ -707,16 +707,40 @@ func TestHomeReviewRefreshReplacesOnlyAfterSuccess(t *testing.T) {
 	if limit, ok := errors.AsType[*sellerday.RefreshLimit](scheduler.Refresh(seller, now.Add(4*time.Hour))); !ok || !limit.Daily || limit.RetryAfter <= 0 {
 		t.Fatalf("daily limit: %+v", limit)
 	}
-	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE deal SET name='Another offer'; SELECT bump_home_access_version()`); err != nil {
+	if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
 		t.Fatal(err)
 	}
 	at := now.Add(4 * time.Hour)
 	if err := scheduler.Refresh(seller, at); err != nil {
 		t.Fatal(err)
 	}
+	// The tick also runs the verifier. It must leave the old answer alone
+	// while the manual assessment owns the publication.
+	countWrites := func() int {
+		t.Helper()
+		var n int
+		if err := re.Owner.QueryRow(re.wsCtx, `SELECT count(*) FROM audit_log WHERE entity_type='home_review'`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	oldWrites := countWrites()
+	before := len(re.brain.Calls())
 	re.brain.Script(answer)
 	tick(service, at)
+	if countWrites() != oldWrites+1 {
+		t.Fatal("the verifier raced the queued refresh")
+	}
 	check(at)
+	if len(re.brain.Calls()) != before+1 {
+		t.Fatal("an hourly manual refresh reused the assessment it was replacing")
+	}
+	if _, err := re.Owner.Exec(re.wsCtx, `SELECT bump_home_access_version()`); err != nil {
+		t.Fatal(err)
+	}
+	if limit, ok := errors.AsType[*sellerday.RefreshLimit](scheduler.Refresh(seller, at.Add(time.Minute))); !ok || limit.RetryAfter != 59*time.Minute {
+		t.Fatalf("hour consumed twice: %+v", limit)
+	}
 }
 
 func checkReviewTag(t *testing.T, home func(bool, string) string, stale string, delay time.Duration) {

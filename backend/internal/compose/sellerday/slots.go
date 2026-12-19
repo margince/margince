@@ -26,6 +26,7 @@ type reviewDay struct {
 	local         time.Time
 	onShift       bool
 	triggers      []string
+	manualHours   []string
 	used          int
 	last          *time.Time
 	extras        []string
@@ -48,18 +49,19 @@ func reviewDayTx(ctx context.Context, tx pgx.Tx, user ids.UserID, now time.Time)
 
 func (d *reviewDay) loadSlots(ctx context.Context, tx pgx.Tx, key string) error {
 	d.triggers = dayTriggers(key)
+	d.manualHours = dayTriggers(key + "/manual")
 	d.extras = []string{key + "/refresh/1", key + "/refresh/2", key + "/refresh/3"}
 	d.recovery = []string{key + "/recover/1", key + "/recover/2"}
 	extra := slices.Concat(d.extras, d.recovery)
-	return tx.QueryRow(ctx, `SELECT coalesce(max(array_position(@regular::text[],trigger_ref)),0),
- max(due_at) FILTER (WHERE trigger_ref=ANY(@regular::text[])),
+	return tx.QueryRow(ctx, `SELECT coalesce(max(coalesce(array_position(@regular::text[],trigger_ref),array_position(@manual::text[],trigger_ref))),0),
+ max(due_at) FILTER (WHERE NOT trigger_ref=ANY(@extra::text[])),
  count(*) FILTER (WHERE trigger_ref=ANY(@extra::text[])),
  coalesce((array_agg(trigger_ref ORDER BY due_at DESC,trigger_ref))[1],''),
  max(due_at) FILTER (WHERE trigger_ref=ANY(@extra::text[])),
- coalesce((array_agg(status='done' ORDER BY due_at DESC,trigger_ref))[1],false),
+ coalesce((array_agg(status='done' AND EXISTS (SELECT FROM agent_run ar WHERE ar.trigger_ref=runner_job.trigger_ref AND ar.status='completed') ORDER BY due_at DESC,trigger_ref))[1],false),
  coalesce(bool_or(status='queued' OR (status='running' AND (due_at>@cutoff OR EXISTS (SELECT FROM agent_run ar WHERE ar.trigger_ref=runner_job.trigger_ref AND ar.status='running' AND ar.created_at>@cutoff)))),false)
  FROM runner_job WHERE agent_spec=@agentSpec AND trigger_ref=ANY(@refs::text[])`, pgx.NamedArgs{
-		"regular": d.triggers, "extra": extra, "refs": slices.Concat(d.triggers, extra),
+		"regular": d.triggers, "manual": d.manualHours, "extra": extra, "refs": slices.Concat(d.triggers, d.manualHours, extra),
 		"agentSpec": runner.HomeReviewSpec().Name, "cutoff": d.local.Add(-15 * time.Minute),
 	}).Scan(&d.used, &d.last, &d.requested, &d.latest, &d.lastRequest, &d.lastSucceeded, &d.busy)
 }
@@ -145,7 +147,7 @@ func (d reviewDay) nextHour(extraWait time.Duration) time.Time {
 }
 
 // When there is nothing safe to show, a reader can spend the next unused
-// hour instead of waiting for tomorrow. Both paths reserve the same key.
+// hour instead of waiting for tomorrow. Both keys spend the same hour.
 func (d reviewDay) manual(stamp reviewStamp) (string, error) {
 	if d.requested < len(d.extras) || stamp.readable() || d.used >= len(d.triggers) {
 		return d.extra()
@@ -157,7 +159,7 @@ func (d reviewDay) manual(stamp reviewStamp) (string, error) {
 		}
 		return "", &RefreshLimit{RetryAfter: next.Sub(d.local)}
 	}
-	return d.nextUnused(), nil
+	return d.manualHours[d.nextIndex()], nil
 }
 
 // Refresh may only spend the signed-in reader's existing grant.
@@ -169,6 +171,11 @@ func (s Scheduler) Refresh(ctx context.Context, now time.Time) error {
 	return s.schedule(ctx, now, []reviewSeat{{UserID: ids.From[ids.UserKind](actor.UserID)}})
 }
 
+func lockReviewSeat(ctx context.Context, tx pgx.Tx, reader ids.UUID) error {
+	_, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended(@lockKey,0))`, pgx.NamedArgs{"lockKey": "home_review:" + reader.String()})
+	return err
+}
+
 // The button and a scheduled tick can choose different keys. Serialize the
 // final check per reader, without holding a lock while verifying evidence.
 func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string, ref func(time.Time) string) error {
@@ -178,7 +185,7 @@ func (s Scheduler) reserve(ctx context.Context, now time.Time, automatic string,
 	}
 	spec := runner.HomeReviewSpec()
 	return s.DB.Tx(ctx, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended(@lockKey,0))`, pgx.NamedArgs{"lockKey": "home_review:" + actor.UserID.String()}); err != nil {
+		if err := lockReviewSeat(ctx, tx, actor.UserID); err != nil {
 			return err
 		}
 		stamp, _, err := readReviewStamp(ctx, tx, now, false)
@@ -223,11 +230,17 @@ func dayTriggers(key string) []string {
 	return triggers
 }
 
-func (d reviewDay) nextUnused() string {
+func (d reviewDay) nextIndex() int {
 	if d.used == 0 && d.onShift {
-		return d.triggers[1]
+		return 1
 	}
-	return d.triggers[d.used]
+	return d.used
+}
+
+// Revalidation can restore advice between a click and the worker claim.
+// A reader still asked for a new assessment.
+func (d reviewDay) requestedRun(trigger string) bool {
+	return d.latest == trigger && (slices.Contains(d.extras, trigger) || slices.Contains(d.manualHours, trigger))
 }
 
 func (d reviewDay) nextTrigger() string {
@@ -239,7 +252,7 @@ func (d reviewDay) nextTrigger() string {
 	if d.used != 0 && (!d.onShift || d.last == nil || d.local.Sub(*d.last) < time.Hour) {
 		return ""
 	}
-	return d.nextUnused()
+	return d.triggers[d.nextIndex()]
 }
 
 const (

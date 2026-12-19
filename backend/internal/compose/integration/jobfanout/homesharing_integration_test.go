@@ -139,6 +139,14 @@ func TestHomeReviewRecoversHiddenAdviceAfterBothRetries(t *testing.T) {
 		tickReviewWorkers(t, re, other, now)
 		checkAdvice(t, re, now, currentAdvice, i+2)
 	}
+	// A superseded run settles its job without publishing. It must not
+	// unlock another automatic hour when the previous answer is hidden.
+	if _, err := re.Owner.Exec(re.wsCtx, `UPDATE agent_run SET status='degraded' WHERE agent_spec='home_review';
+        UPDATE deal SET name='Revised'; SELECT bump_home_access_version()`); err != nil {
+		t.Fatal(err)
+	}
+	tickReviewWorkers(t, re, other, now.Add(time.Hour))
+	checkAdvice(t, re, now.Add(time.Hour), hiddenAdvice, 5)
 	if got := re.Call(t, http.MethodPost, "/v1/home/review/refresh", nil, nil, nil); got != http.StatusAccepted {
 		t.Fatalf("manual refresh: %d", got)
 	}
@@ -354,6 +362,7 @@ func TestHomeReviewRechecksHiddenAdviceAfterTheScheduledTime(t *testing.T) {
 }
 
 func TestDatedHomeReviewReturnsWithoutWaitingForAnotherModelCall(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []string{"past deadline", "partial", "new day"} {
 		t.Run(kind, func(t *testing.T) {
 			t.Parallel()
