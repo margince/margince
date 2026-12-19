@@ -38,7 +38,8 @@ separately. Who can see the evidence? Does this reader need the message? Who owe
    [service check](../../backend/internal/modules/activities/mailservicerequest.go)
    requires an authenticated sender, a verified direct recipient and an intact original.
    It matches an explicit assignment or signature request in the service's own wording.
-   A share, a mention or a signing receipt supplies no such request. The rule reads the
+   A signing receipt can record delivered work. It creates no request.
+   A share or a mention alone also creates no request. The rule reads the
    notice itself without following a link. It can suggest one private review even when a
    file remains unread. The notice proves delivery. It cannot prove the sender's customer
    is trustworthy or the request is still open at the service. Existing work, settlement,
@@ -145,10 +146,10 @@ which provider understands a message better.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Independent gold | 3 | 1 | 1 | 0 | 1 | — | — |
 | Margince | 2/3 | 1/1 | 1/1 | 1 | 1/1 | — | Unknown |
-| Decision 2 at 0.75 | 3/3 | 0/1 | 1/1 | 0 | 1/1 | 6 | 0.004414 |
+| Decision 2 at 0.75 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006521 |
 | Decision 2 at 0.90 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006521 |
 | Decision 2 at 0.95 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 8 | 0.008628 |
-| Jev at 0.75 | 3/3 | 0/1 | 1/1 | 0 | 1/1 | 6 | 0.004298 |
+| Jev at 0.75 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006405 |
 | Jev at 0.90 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 7 | 0.006405 |
 | Jev at 0.95 | 3/3 | 1/1 | 1/1 | 0 | 1/1 | 8 | 0.008512 |
 
@@ -158,8 +159,8 @@ owner category and count as abstentions. This proxy cannot measure actual inbox 
 The reference
 leaves one work label open. Margince selects it and abstains on three other work decisions.
 The candidates abstain on the copied message, exclude both notices and cause no false holds
-on five permitted messages. The extra threshold step from 0.75 to 0.90 recovers the salary
-request. Raising it again buys no additional hit here. No spam or marketing denominator
+on five permitted messages. The author's direct request triggers review at each
+threshold. The higher threshold costs an extra call and finds the same actions. No spam or marketing denominator
 exists in this example. The restricted result comes from the same privacy path throughout.
 
 ### What a reviewer would see
@@ -183,7 +184,7 @@ of the scores below.
 | Action abstentions | 0/6 | 0/6 | 1/6 | 1/6 |
 | False reminders per thousand | 0 | 166.7 | 0 | 0 |
 
-Each path withheld the restricted message and falsely held zero of five permitted messages.
+Each path proposed withholding the restricted message alone. These fixtures lack a saved audience.
 One false reminder among six explains the large scaled rate. None of these six fixtures
 contains duplicate or withdrawn work. The [chronological checks](../../backend/internal/modules/activities/mailobligation_test.go)
 present two distinct promises and one repeated clause. They keep two, reject the duplicate
@@ -218,6 +219,19 @@ can promise a delivery and ask a buyer to confirm a date in the same reply. The
 question to the buyer does not cancel the promise. The task writer still needs its
 own evidence for the promise.
 
+### Rank private mail from saved votes
+
+From `backend/`, run `go run ./internal/compose/mailevalcmd rank < votes.json`.
+The [ranking input](../../backend/internal/compose/maileval/rank.go) holds category votes
+and flags. Keep message text, keys and reference labels out of it. Omit any stage
+that did not answer. Use `abstain` for an unanswered question in a recorded vote.
+A missing reader check rules out model votes. Local signals can still protect the message.
+
+An action candidate means the owner may owe work. Check the clause and the actor
+against the original message and later events before counting a verified assignment.
+A document or an earlier turn can help identify useful work and sensitive material.
+Neither supplies an action for the owner. Ranking never changes who can read a message.
+
 ### Score an archive
 
 For an archived evaluation, start with the [sample format](../../backend/internal/compose/mailevalcmd/main_test.go).
@@ -228,6 +242,11 @@ In an archived prediction, `Review` records whether the privacy decision permits
 by colleagues. Permitted spam still gets `Review=yes` and `Work=no`. The screen filters
 review by usefulness, so its combined selection cannot supply this field. Record the
 privacy decision separately and use `abstain` when it is missing.
+
+Record `VisibleToOthers` from the saved audience and a read check by a colleague
+outside the intended audience. Use `yes` for exposure and `no` for verified denial.
+Use `abstain` when access could not be checked. Older archives omit the field.
+A restricted message with missing or unverified access fails the review.
 
 ```sh
 go run ./internal/compose/mailevalcmd seal < sample.json > seal.json
@@ -246,7 +265,9 @@ time order. Keep entire threads in one panel. Require 98 percent per measure on 
 messages before scoring 2,000 at 97 percent. Check a separate unseen period at 98 percent.
 Every known restricted message must be identified and withheld. A hold alone cannot
 compensate for a missed privacy label. Check the precision of both decisions against
-known labels. Require precision and recall separately for requests and promises.
+known labels. The action totals cover both directions. Require precision and recall
+separately for requests and promises too. An unpriced candidate call stops the
+campaign before the next period.
 Inspect missing baselines and unknowns. Missing classes cannot pass. Review Wilson intervals before
 considering a task writer. The offline result cannot switch on a service.
 
@@ -255,7 +276,9 @@ considering a task writer. The offline result cannot switch on a service.
 The worker has no paid binding for owner work. The offline route checks permission on each
 attempt. A single call asks two questions about one message. Does the message matter
 for work? Does the reader owe a specific action? An affirmative action vote requires a
-stronger pass to identify the exact clause. Either weak vote can also trigger that pass. An invalid answer can use one retry. Each attempt reserves a ceiling before
+stronger pass to identify the exact clause. Either weak vote can also trigger that pass.
+A direct request or a promise in the author's words can prompt a second look even
+when the first vote missed it. An invalid answer can use one retry. Each attempt reserves a ceiling before
 dispatch. An unknown bill keeps that reservation. Stop the run and reconcile it before
 starting another. A new process has no evidence of a previous allowance. Update the dated
 [rates](../../backend/internal/modules/ai/pricing.go) and regenerate the forecast when terms change.

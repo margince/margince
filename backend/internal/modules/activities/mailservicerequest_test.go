@@ -37,7 +37,7 @@ func TestServiceRequestsRequireAnAuthenticatedAssignment(t *testing.T) {
 		sender := mailSenderFacts{address: "notify@" + tc.domain, intact: true, machine: true, authenticated: true}
 		envelope := storekit.MailEnvelope{From: []string{sender.address}, To: []string{"reader@example.test"}}
 		s := MailSource{Body: tc.text, Subject: "Complete with Docusign: Test", At: at, BodyState: mailComplete, Role: storekit.MailRoleProof{Role: "direct", Since: at}}
-		if sender.assignedRequest(s, envelope) != tc.want {
+		if (sender.serviceEvent(s, envelope) == serviceAssignment) != tc.want {
 			t.Errorf("incorrect assignment for %s %q", tc.domain, tc.text)
 		}
 		if !tc.want {
@@ -56,7 +56,7 @@ func TestServiceRequestsRequireAnAuthenticatedAssignment(t *testing.T) {
 		} {
 			f, x, e := sender, s, envelope
 			change(&f, &x, &e)
-			if f.assignedRequest(x, e) {
+			if f.serviceEvent(x, e) != "" {
 				t.Errorf("trusted insufficient evidence for %s", tc.domain)
 			}
 		}
@@ -65,7 +65,7 @@ func TestServiceRequestsRequireAnAuthenticatedAssignment(t *testing.T) {
 
 func TestServiceRequestExpiresAndNeverOverridesExistingWork(t *testing.T) {
 	at := time.Date(2025, 2, 1, 0, 0, 0, 0, time.UTC)
-	s := MailSnapshot{Evidence: MailEvidence{serviceRequest: true, At: at, DocumentState: "unread"}, Admission: CommitmentAdmissionEvidence{OccurredAt: at, ContextAssessed: true}}
+	s := MailSnapshot{Evidence: MailEvidence{serviceEvent: serviceAssignment, At: at, DocumentState: "unread"}, Admission: CommitmentAdmissionEvidence{OccurredAt: at, ContextAssessed: true}}
 	if got := s.LocalAssessment(at); got.Work != mailWork || got.Suggestions.Requests != 1 {
 		t.Fatalf("lost assignment %+v", got)
 	}
@@ -80,5 +80,30 @@ func TestServiceRequestExpiresAndNeverOverridesExistingWork(t *testing.T) {
 	s.Admission.UnreadLater = true
 	if got := s.LocalAssessment(at); got.Suggestions.Requests != 0 {
 		t.Fatal("unread later mail")
+	}
+}
+
+func TestMailSigningCompletionIsWorkWithoutAnAssignment(t *testing.T) {
+	at := time.Date(2026, 3, 9, 12, 0, 0, 0, time.UTC)
+	for _, tc := range []struct{ domain, subject, body string }{
+		{"docusign.net", "Completed: Order", "All parties have completed the envelope. https://na1.docusign.net/Signing/EmailStart.aspx?demo"},
+		{"mail.hellosign.com", "Order signed", "You have successfully signed the order."},
+	} {
+		sender := mailSenderFacts{address: "notify@" + tc.domain, intact: true, machine: true, authenticated: true}
+		envelope := storekit.MailEnvelope{From: []string{sender.address}, To: []string{"reader@example.test"}}
+		s := MailSource{Activity: "order", Seat: "buyer", SourceRevision: "1", ParticipantRevision: "1", OwnerRevision: "1", Body: tc.body, Subject: tc.subject, At: at, BodyState: mailComplete, DocumentState: "unread", Role: storekit.MailRoleProof{Role: "direct", Since: at}}
+		s.serviceEvent = sender.serviceEvent(s, envelope)
+		e, err := ProjectMail(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		snap := MailSnapshot{Evidence: e, Admission: CommitmentAdmissionEvidence{OccurredAt: at, ContextAssessed: true}}
+		if d := snap.LocalAssessment(at); d.Work != mailWork || d.Suggestions.Requests != 0 || d.Suggestions.Promises != 0 {
+			t.Errorf("completed document on %s: %+v", tc.domain, d)
+		}
+		sender.authenticated = false
+		if sender.serviceEvent(s, envelope) != "" {
+			t.Error("unverified completion")
+		}
 	}
 }

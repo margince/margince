@@ -11,6 +11,7 @@ import (
 	"io"
 	"maps"
 	"math"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -43,7 +44,7 @@ const (
 )
 
 const (
-	mailResponseLimit = 1024
+	mailResponseLimit = 2048
 	mailActionKey     = "action"
 	mailActionYes     = "yes"
 	mailActionNo      = "no"
@@ -327,7 +328,12 @@ func (r *mailRoute) strongMail(ctx context.Context, q decision.Request) (mailVot
 		" Role author sent this email. Role direct received it. A question sent by the owner to a customer does not mean the owner owes a response. Only direct can owe an incoming request and only author can promise. Copy, shared and delegate roles cannot establish obligations. Never infer an obligation from a refusal or negated act. A delivered document is not an open promise. Return JSON with choice, confidence from 0 to 1, and acts. For each distinct open act give Kind request or promise, Actor and Target owner or counterparty, Clause copied as a complete sentence from Authored, including modifiers and punctuation, Condition unconditional or conditional and State open or delivered. For a request Actor is counterparty and Target is owner. For a promise Actor is owner and Target is counterparty. Omit offers, cold outreach, rhetorical questions, requests merely quoted or reported, and third-party assignments. " + fence.Rule("mail")
 	call, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
-	resp, err := r.complete.Complete(call, model.Request{Model: r.strong.Model, SecretStripper: ai.NewSecretStripper(), System: instructions, MaxTokens: mailResponseLimit, Messages: []model.Message{{Role: mailUserRole, Content: fence.Wrap(string(q.State))}}})
+	// Gemini counts reasoning against the same limit as the extracted clauses.
+	resp, err := r.complete.Complete(call, model.Request{
+		Model: r.strong.Model, SecretStripper: ai.NewSecretStripper(), System: instructions,
+		MaxTokens: mailResponseLimit, ThinkingLevel: "low",
+		Messages: []model.Message{{Role: mailUserRole, Content: fence.Wrap(string(q.State))}},
+	})
 	u := ai.Usage{TokensIn: resp.InputTokens, TokensOut: resp.OutputTokens, ReasoningTokens: resp.ReasoningTokens, CachedTokens: resp.CachedTokens, CacheWriteTokens: resp.CacheWriteTokens}
 	if err != nil {
 		return mailVote{}, u, mailFailure(err)
@@ -335,7 +341,7 @@ func (r *mailRoute) strongMail(ctx context.Context, q decision.Request) (mailVot
 	if resp.FinishReason == model.FinishReasonLength {
 		return mailVote{}, u, "length"
 	}
-	if resp.ServedModel != "" && resp.ServedModel != r.strong.Model || resp.FinishReason != "" && resp.FinishReason != "stop" {
+	if resp.ServedModel != "" && resp.ServedModel != r.strong.Model || resp.FinishReason != "" && !strings.EqualFold(resp.FinishReason, "stop") {
 		return mailVote{}, u, mailRefused
 	}
 	return readStrongMail(resp.Text, u, r.floor)

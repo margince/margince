@@ -74,7 +74,7 @@ func CurrentMailSuggestions(e MailEvidence, proposals []MailAct, w MailWorkWindo
 
 // A substring can omit a condition or attribute reported speech to the reader.
 var (
-	qualifiedMailAct = regexp.MustCompile(`(?i)\b(unless|provided that|sofern|as long as|assuming|in case|vorausgesetzt|sobald|will not|won['’]t|cannot|never|nicht|do not|don['’]t)\b|^(should you|falls)\b`)
+	qualifiedMailAct = regexp.MustCompile(`(?i)\b(unless|provided that|sofern|as long as|assuming|in case|vorausgesetzt|sobald|will not|won['’]t|cannot|never|nothing|no further|no more|nicht|nichts|kein(e|en|er|em|es)?|do not|don['’]t)\b|^(should you|falls)\b`)
 	conditionalAct   = regexp.MustCompile(`(?i)\b(if|wenn|once|falls)\b`)
 	reminder         = regexp.MustCompile(`(?i)\b(don[’']t forget to|nicht vergessen|at once|deadline falls on)\b`)
 	questionObject   = regexp.MustCompile(`(?i)\b(check|confirm|verify|see|know|determine) if\b`)
@@ -89,7 +89,6 @@ func completeMailClause(body, clause, kind string) bool {
 	check := reminder.ReplaceAllString(clause, "")
 	if kind == mailRequest {
 		check = questionObject.ReplaceAllString(check, "")
-
 	}
 	if qualifiedMailAct.MatchString(check) || conditionalAct.MatchString(check) {
 		return false
@@ -103,6 +102,14 @@ func completeMailClause(body, clause, kind string) bool {
 	switch strings.TrimSpace(before[start:]) {
 	case "-", "*", "•":
 		before = before[:start]
+	}
+	// A soft line break can split a condition from the main clause.
+	prefix := strings.TrimRight(before, " \t\r\n")
+	if len(prefix) < len(before) {
+		lead := prefix[strings.LastIndexAny(prefix, ".!?。…")+1:]
+		if conditionalAct.MatchString(lead) || qualifiedMailAct.MatchString(lead) {
+			return false
+		}
 	}
 	after = strings.TrimLeft(after, " \t")
 	const stops = ".!?\r\n。…"
@@ -147,5 +154,5 @@ func (w MailWorkWindow) remaining(p MailAct, at time.Time) string {
 func (w MailWorkWindow) canReview(e MailEvidence) bool {
 	return w.OwnerVisible && w.LifecycleKnown && e.Digest != "" && e.Digest == w.Digest &&
 		w.Admission.OccurredAt.Equal(e.At) && w.Admission.ContextAssessed && AdmitAutomaticCommitment(w.Admission, w.AsOf, time.UTC, nil) == CommitmentCurrent &&
-		e.BodyState == mailComplete && !e.Forwarded && e.Origin == OriginHuman
+		e.BodyState == mailComplete && !e.PartialMail() && !e.Forwarded && e.Origin == OriginHuman
 }

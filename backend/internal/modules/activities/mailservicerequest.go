@@ -18,14 +18,22 @@ import (
 const serviceActor = `^[^<>()\r\n]{1,120} \([^()\s@]+@[^()\s@]+\) `
 
 var (
-	docAssignment    = regexp.MustCompile(serviceActor + `assigned you an action item in the following\s+document\s`)
-	docLink          = regexp.MustCompile(`[( ]https://docs\.google\.com/(presentation|document|spreadsheets)/d/[^ /]+`)
-	envelopeRequest  = regexp.MustCompile(`^hello [^,]{1,120}, [^.]{1,180} has sent you a new docusign document to view and sign\. `)
-	signingLink      = regexp.MustCompile(` review documents? https://[a-z0-9-]+\.docusign\.net/signing/emailstart\.aspx\?`)
-	signatureRequest = regexp.MustCompile(serviceActor + `has requested a signature\s+review and sign:\s+https://app\.hellosign\.com/t/[^ ]+`)
+	docAssignment     = regexp.MustCompile(serviceActor + `assigned you an action item in the following\s+document\s`)
+	docLink           = regexp.MustCompile(`[( ]https://docs\.google\.com/(presentation|document|spreadsheets)/d/[^ /]+`)
+	envelopeRequest   = regexp.MustCompile(`^hello [^,]{1,120}, [^.]{1,180} has sent you a new docusign document to view and sign\. `)
+	signingLink       = regexp.MustCompile(` review documents? https://[a-z0-9-]+\.docusign\.net/signing/emailstart\.aspx\?`)
+	completedEnvelope = regexp.MustCompile(`\ball parties (?:have )?(?:successfully )?(?:completed|signed|finished)\b`)
+	signatureRequest  = regexp.MustCompile(serviceActor + `has requested a signature\s+review and sign:\s+https://app\.hellosign\.com/t/[^ ]+`)
 )
 
-func (sender mailSenderFacts) assignedRequest(s MailSource, envelope storekit.MailEnvelope) bool {
+type mailServiceEvent string
+
+const (
+	serviceAssignment mailServiceEvent = "assignment"
+	serviceCompletion mailServiceEvent = "completion"
+)
+
+func (sender mailSenderFacts) serviceEvent(s MailSource, envelope storekit.MailEnvelope) mailServiceEvent {
 	// A direct role requires a personal import and proof on this mailbox at receipt.
 	// The service attests the request, never the trustworthiness of its customer.
 	if !sender.intact || !sender.machine || !sender.authenticated || s.Role.Role != "direct" || len(envelope.To) != 1 ||
@@ -33,22 +41,35 @@ func (sender mailSenderFacts) assignedRequest(s MailSource, envelope storekit.Ma
 		s.Role.Since.IsZero() || s.Role.Since.After(s.At) || s.BodyState != mailComplete || utf8.RuneCountInString(s.Body) > 20000 || len(envelope.From) != 1 ||
 		!strings.EqualFold(envelope.From[0], sender.address) || mailsubject.IsForward(s.Subject) ||
 		mailsubject.WithoutReplyPrefix(s.Subject) != s.Subject {
-		return false
+		return ""
 	}
 	_, domain, ok := strings.Cut(strings.ToLower(sender.address), "@")
 	if !ok {
-		return false
+		return ""
 	}
 	_, plain := mailquote.Preamble(s.Body)
 	text := strings.ToLower(strings.TrimSpace(plain))
 	switch domain {
 	case "docs.google.com":
-		return docAssignment.MatchString(text) && docLink.MatchString(text) && strings.Count(text, "_assigned to you_") == 1 && !strings.Contains(text, "_marked as resolved_")
+		if docAssignment.MatchString(text) && docLink.MatchString(text) && strings.Count(text, "_assigned to you_") == 1 && !strings.Contains(text, "_marked as resolved_") {
+			return serviceAssignment
+		}
 	case "docusign.net":
 		text = strings.Join(strings.Fields(text), " ")
-		return strings.HasPrefix(strings.ToLower(s.Subject), "complete with docusign:") && envelopeRequest.MatchString(text) && signingLink.MatchString(text)
+		subject := strings.ToLower(s.Subject)
+		if strings.HasPrefix(subject, "complete with docusign:") && envelopeRequest.MatchString(text) && signingLink.MatchString(text) {
+			return serviceAssignment
+		}
+		if strings.HasPrefix(subject, "completed:") && completedEnvelope.MatchString(text) && strings.Contains(text, ".docusign.net/signing/emailstart.aspx?") {
+			return serviceCompletion
+		}
 	case "mail.hellosign.com":
-		return signatureRequest.MatchString(text)
+		if signatureRequest.MatchString(text) {
+			return serviceAssignment
+		}
+		if strings.Contains(strings.Join(strings.Fields(text), " "), "you have successfully signed") && s.DocumentState == "unread" {
+			return serviceCompletion
+		}
 	}
-	return false
+	return ""
 }

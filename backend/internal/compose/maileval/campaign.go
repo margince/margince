@@ -27,7 +27,7 @@ func (c Campaign) Evaluate() (Report, error) {
 	var result Report
 	var err error
 	result.Development, err = Compare(c.Development, 98)
-	if err != nil || !result.Development.Candidate.MeetsTarget {
+	if err != nil || !result.Development.Candidate.MeetsTarget || result.Development.Candidate.Unpriced != 0 {
 		return result, err
 	}
 	if len(c.Historical.Sample.Sources) != 2000 {
@@ -41,7 +41,7 @@ func (c Campaign) Evaluate() (Report, error) {
 		return result, err
 	}
 	result.Historical = &historical
-	if !historical.Candidate.MeetsTarget {
+	if !historical.Candidate.MeetsTarget || historical.Candidate.Unpriced != 0 {
 		return result, nil
 	}
 	if err = nextPeriod(c.Historical, c.Unseen); err != nil {

@@ -44,6 +44,11 @@ func TestCurrentMailSuggestions(t *testing.T) {
 			t.Errorf("unsupported: %+v", got)
 		}
 	}
+	e.DocumentState = "unread"
+	if got := CurrentMailSuggestions(e, []MailAct{ask}, w); got != (MailSuggestions{Unresolved: 1}) {
+		t.Errorf("unread attachment: %+v", got)
+	}
+	e.DocumentState = mailNoFiles
 	w.Admission.UnreadLater = true
 	if got := CurrentMailSuggestions(e, []MailAct{ask}, w); got.Unresolved != 1 {
 		t.Errorf("unread: %+v", got)
@@ -117,6 +122,11 @@ func TestMailActCannotDropAConditionOrQuotation(t *testing.T) {
 		{"I will send it. Unless they object.", "I will send it."},
 		{"Ich werde es nicht schicken.", "Ich werde es nicht schicken."},
 		{"If approved, I will send it.", "I will send it."},
+		{"If approved,\nI will send it.", "I will send it."},
+		{"Only if approved:\n- I will send it.", "I will send it."},
+		{"I will send no further documents.", "I will send no further documents."},
+		{"I will send nothing.", "I will send nothing."},
+		{"Ich schicke keine Unterlagen.", "Ich schicke keine Unterlagen."},
 		{"I will send it if approved.", "I will send it"},
 		{"I will send it if approved.", "I will send it if approved."},
 		{"Sie schrieb: Ich werde das prüfen.", "Ich werde das prüfen."},
@@ -126,5 +136,26 @@ func TestMailActCannotDropAConditionOrQuotation(t *testing.T) {
 		if completeMailClause(tc.body, tc.clause, "promise") {
 			t.Errorf("accepted unsupported act %q", tc.clause)
 		}
+	}
+}
+
+func TestMailDirectRequestEscalation(t *testing.T) {
+	e := MailEvidence{Origin: OriginHuman, Role: storekit.MailRoleProof{Role: "direct"}}
+	for _, request := range []string{"Please confirm the date.", "Could you please send the contract?", "Können Sie bitte den Entwurf prüfen?", "Bitte bestätigen Sie den Termin."} {
+		e.Authored = request
+		if !e.NeedsActReview() {
+			t.Errorf("missed request %q", request)
+		}
+	}
+	for _, role := range []string{"copy", "list", "shared", "unknown", "author"} {
+		e.Role.Role = role
+		if e.NeedsActReview() {
+			t.Errorf("treated %s as an assignment", role)
+		}
+	}
+	e.Role.Role = "direct"
+	e.Origin = mailUnknown
+	if e.NeedsActReview() {
+		t.Fatal("unverified sender caused escalation")
 	}
 }

@@ -62,12 +62,20 @@ func (p *mailProvider) Decide(_ context.Context, q decision.Request) (decision.R
 func (p *mailProvider) Complete(_ context.Context, q model.Request) (model.Response, error) {
 	p.escalated++
 	p.limits = append(p.limits, q.MaxTokens)
-	if _, ok := promptfence.MarkerIn(q.System); !ok || len(q.Messages) != 1 || q.SecretStripper == nil || strings.Contains(q.Messages[0].Content, "never-export") {
+	if _, ok := promptfence.MarkerIn(q.System); !ok || len(q.Messages) != 1 || q.SecretStripper == nil || q.ThinkingLevel != "low" || strings.Contains(q.Messages[0].Content, "never-export") {
 		return model.Response{}, context.Canceled
 	}
 	r := recordedRequest()
 	if p.escalated == 1 {
 		switch p.first {
+		case "missed_request":
+			r.Text = strings.Replace(r.Text, "Please review.", "Please review the order.", 1)
+		case "gemini_stop":
+			r.FinishReason = "STOP"
+		case "filtered":
+			r.FinishReason = "SAFETY"
+		case "wrong_model":
+			r.ServedModel = "another-model"
 		case "weak_work":
 			r.Text = `{"choice":"work","confidence":0.4,"acts":[]}`
 		case "weak_spam":
@@ -100,6 +108,10 @@ func TestMailRoute(t *testing.T) {
 		{"missing_usage", "work", mailFailed, 1, 0},
 		{"protected_context", "request", "accepted", 1, 1},
 		{"escalate", "request", "accepted", 1, 1},
+		{"missed_request", "work", mailAccepted, 1, 1},
+		{"gemini_stop", "request", mailAccepted, 1, 1},
+		{"filtered", "request", mailRefused, 1, 1},
+		{"wrong_model", "request", mailRefused, 1, 1},
 		{"malformed", "uncertain", "accepted", 1, 2},
 		{"length", "promise", "accepted", 1, 2},
 		{"missing_action", "work", "malformed", 2, 0},
@@ -132,6 +144,8 @@ func TestMailRoute(t *testing.T) {
 			}
 			sheet := ai.SeedModelRates(now)
 			switch tc.name {
+			case "missed_request":
+				s.Evidence.Authored = "Please review the order."
 			case "excerpt", "excerpt_noise":
 				s.Evidence.BodyState = "incomplete"
 				s.Evidence.Excerpt = true
@@ -165,7 +179,7 @@ func TestMailRoute(t *testing.T) {
 			}
 			got := r.assess(t.Context(), s, now)
 			for _, limit := range p.limits {
-				if limit != 1024 {
+				if limit != 2048 {
 					t.Fatalf("strong mail must allow for reasoning on every attempt, got %d tokens", limit)
 				}
 			}

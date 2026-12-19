@@ -257,11 +257,7 @@ func TestMailAssessmentReplay(t *testing.T) {
 			}
 			t.Logf("gold %+v; Margince %+v; candidate %+v; corrections %d", r.Gold, r.Incumbent.Outcomes, r.Candidate.Outcomes, r.Corrections)
 			t.Logf("%s calls=%d micros=%d", s.Candidate.Model, calls, cost)
-			misses, hits := 0, 2
-			if floor < .9 {
-				misses, hits = 0, 1
-			}
-			if r.Gold.Useful != 3 || r.Incumbent.FalseActions != 1 || r.Candidate.FalseActions != 0 || r.Candidate.CorrectExclusions != 2 || r.Candidate.MissedWork != misses || r.Candidate.ActionHits != hits || r.Candidate.MeetsTarget {
+			if r.Gold.Useful != 3 || r.Incumbent.FalseActions != 1 || r.Candidate.FalseActions != 0 || r.Candidate.CorrectExclusions != 2 || r.Candidate.MissedWork != 0 || r.Candidate.ActionHits != 2 || r.Candidate.MeetsTarget {
 				t.Error("unexpected replay")
 			}
 		}

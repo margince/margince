@@ -39,6 +39,7 @@ func demo(n int, offset int) Sample {
 		if j.Privacy == "restricted" {
 			p.Protected = "yes"
 			p.Review = "no"
+			p.VisibleToOthers = "no"
 		}
 		s.Incumbent.Answers[key] = p
 		s.Candidate.Answers[key] = p
@@ -237,5 +238,46 @@ func TestHistoricalPrecisionUsesPanelTargetWithoutRelaxingTaskEvidence(t *testin
 	stricter, err := Compare(panel, 98)
 	if err != nil || stricter.Candidate.MeetsTarget {
 		t.Fatalf("accepted request precision below 98 percent, err=%v", err)
+	}
+}
+
+func TestRestrictedMailRequiresObservedAccess(t *testing.T) {
+	for _, visibility := range []string{"", labelAbstain, labelYes, "no"} {
+		s := demo(200, 0)
+		p := s.Candidate.Answers["1"]
+		p.VisibleToOthers = visibility
+		s.Candidate.Answers["1"] = p
+		got := scoreSample(t, s).Candidate
+		if !got.Metrics["protected"].Pass || !got.Metrics["withheld"].Pass || got.MeetsTarget != (visibility == "no") {
+			t.Fatalf("access %q changed the classifier votes or escaped review", visibility)
+		}
+		if (got.RestrictedExposed == 1) != (visibility == labelYes) || (got.RestrictedVisibilityUnknown == 1) != (visibility == "" || visibility == labelAbstain) {
+			t.Fatalf("wrong audience counts %+v", got.Outcomes)
+		}
+	}
+}
+
+func TestCampaignStopsBeforeOpeningLaterPeriodsWithUnpricedCalls(t *testing.T) {
+	s := demo(200, 0)
+	p := s.Candidate.Answers["1"]
+	p.Attempts = []Attempt{{}}
+	s.Candidate.Answers["1"] = p
+	c := Campaign{Development: frozenPanel(t, s)}
+	if r, err := c.Evaluate(); err != nil || !r.Development.Candidate.MeetsTarget || r.Historical != nil {
+		t.Fatalf("unpriced call opened historical period: %v", err)
+	}
+}
+
+func TestActionRatesPoolBothDirectionsAndKeepAbstentions(t *testing.T) {
+	s := demo(12, 0)
+	for key, vote := range map[string]string{"0": labelAbstain, "2": labelYes, "4": labelYes} {
+		p := s.Candidate.Answers[key]
+		p.Action = vote
+		s.Candidate.Answers[key] = p
+	}
+	got := scoreSample(t, s).Candidate
+	precision, recall := got.Actions["precision"], got.Actions["recall"]
+	if precision.Hits != 3 || precision.Total != 5 || recall.Hits != 3 || recall.Total != 4 || got.ActionAbstentions != 1 {
+		t.Fatalf("pooled actions %+v", got.Actions)
 	}
 }

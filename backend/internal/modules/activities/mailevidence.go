@@ -22,11 +22,11 @@ import (
 )
 
 // MailProjectionVersion invalidates reuse when the evidence format changes.
-const MailProjectionVersion = "email-v3"
+const MailProjectionVersion = "email-v4"
 
 // MailSource is transient. Only the revision digest and bounded decisions may persist.
 type MailSource struct {
-	serviceRequest                                                              bool
+	serviceEvent                                                                mailServiceEvent
 	Tasks                                                                       []EarlierTask `json:",omitempty"`
 	NoticeDigest                                                                string        `json:",omitempty"`
 	Activity, Seat, Mailbox, SourceRevision, ParticipantRevision, OwnerRevision string
@@ -70,7 +70,7 @@ type MailTaskFact struct {
 
 // MailEvidence separates authored text from context that cannot create an obligation.
 type MailEvidence struct {
-	serviceRequest                                 bool
+	serviceEvent                                   mailServiceEvent
 	Tasks                                          []MailTaskFact
 	Prior                                          []MailTurn
 	ContextCut                                     bool
@@ -99,17 +99,17 @@ func ProjectMail(s MailSource) (MailEvidence, error) {
 		tasks = append(tasks, fact)
 	}
 	encoded, err := json.Marshal(struct {
-		Version        string
-		Source         MailSource
-		ServiceRequest bool `json:",omitempty"`
-		TaskCut        bool `json:",omitempty"`
-	}{MailProjectionVersion, s, s.serviceRequest, taskCut})
+		Version      string
+		Source       MailSource
+		ServiceEvent mailServiceEvent `json:",omitempty"`
+		TaskCut      bool             `json:",omitempty"`
+	}{MailProjectionVersion, s, s.serviceEvent, taskCut})
 	if err != nil {
 		return MailEvidence{}, err
 	}
 	digest := sha256.Sum256(encoded)
 	e := MailEvidence{
-		serviceRequest: s.serviceRequest, Tasks: tasks, ContextCut: taskCut,
+		serviceEvent: s.serviceEvent, Tasks: tasks, ContextCut: taskCut,
 		Digest: hex.EncodeToString(digest[:]), At: s.At, Role: s.Role, Origin: s.Origin,
 		Subject: credentialmask.MaskText(textcut.Runes(s.Subject, 256)), BodyState: s.BodyState, DocumentState: s.DocumentState,
 		Forwarded: mailsubject.IsForward(s.Subject),

@@ -119,7 +119,7 @@ func mailSnapshotTx(ctx context.Context, tx pgx.Tx, id, reader ids.UUID, write b
 	if err != nil {
 		return snapshot, err
 	}
-	s.serviceRequest = sender.assignedRequest(s, envelope)
+	s.serviceEvent = sender.serviceEvent(s, envelope)
 	snapshot.Evidence, err = ProjectMail(s)
 	if err != nil {
 		return snapshot, err

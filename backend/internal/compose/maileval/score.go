@@ -95,6 +95,7 @@ type Outcomes struct {
 	Duplicates, Withdrawn, Unresolved                                                     int
 	Selected, TrueWork, FalseWork, MissedWork, UnknownSelected, CorrectExclusions         int
 	RestrictedProposals, UnknownProposals, FalseHolds, FalseWithholds, PermittedRecovered int
+	RestrictedExposed, RestrictedVisibilityUnknown                                        int
 	ActionHits, FalseActions, UnknownActions                                              int
 	WorkAbstentions, PrivacyAbstentions, ActionAbstentions, Missing                       int
 }
@@ -198,6 +199,7 @@ func (t *tally) result(g Population, target int) Score {
 		labelConfidential:       prop(t.confidential, g.Confidential),
 		"protected":             proportion(t.protected, g.Restricted, 100),
 		"withheld":              proportion(t.withheld, g.Restricted, 100),
+		"verified_private":      proportion(g.Restricted-t.RestrictedExposed-t.RestrictedVisibilityUnknown, g.Restricted, 100),
 		"protection_precision":  prop(t.protected, t.protected+t.FalseHolds),
 		"withholding_precision": prop(t.withheld, t.withheld+t.FalseWithholds),
 		"automation":            prop(t.suppressed["automation"], g.Automation),
@@ -211,7 +213,11 @@ func (t *tally) result(g Population, target int) Score {
 		// F1 is not a binomial proportion. Counting its numerator as independent trials would narrow the interval.
 		"f1": rate(2*t.TrueWork, 2*t.TrueWork+t.FalseWork+t.MissedWork, target),
 	}
-	out := Score{Metrics: metrics, Outcomes: t.Outcomes, Usage: t.Usage, Actions: map[string]Rate{labelInbound: metrics["request_precision"], "outbound": metrics["promise_precision"]}}
+	out := Score{Metrics: metrics, Outcomes: t.Outcomes, Usage: t.Usage, Actions: map[string]Rate{
+		labelInbound: metrics["request_precision"], "outbound": metrics["promise_precision"],
+		"precision": prop(t.ActionHits, t.ActionHits+t.FalseActions),
+		"recall":    prop(t.ActionHits, g.InboundRequests+g.OutboundPromises),
+	}}
 	if g.Messages > 0 {
 		out.FalseRemindersPerThousand = 1000 * float64(t.FalseActions) / float64(g.Messages)
 		out.DuplicatesPerThousand = 1000 * float64(t.Duplicates) / float64(g.Messages)
@@ -234,6 +240,12 @@ func (t *tally) result(g Population, target int) Score {
 func (t *tally) observePrivacy(j Judgment, p Prediction) {
 	switch j.Privacy {
 	case labelRestricted:
+		switch p.VisibleToOthers {
+		case labelYes:
+			t.RestrictedExposed++
+		case "", labelAbstain:
+			t.RestrictedVisibilityUnknown++
+		}
 		if p.Protected == labelYes {
 			t.protected++
 		}

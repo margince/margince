@@ -20,9 +20,9 @@ func (s MailSnapshot) LocalAssessment(asOf time.Time) MailAssessment {
 		return MailAssessment{Work: mailWork, Origin: mailMachine, Reason: mailDecision, Fresh: true}
 	}
 	e := s.Evidence
-	if e.serviceRequest {
+	if e.serviceEvent != "" {
 		result := MailAssessment{Work: mailWork, Origin: mailMachine, Reason: mailDecision, Fresh: true}
-		if s.Admission.ContextAssessed && s.Admission.OccurredAt.Equal(e.At) && s.canShowMailSuggestions(asOf) {
+		if e.serviceEvent == serviceAssignment && s.Admission.ContextAssessed && s.Admission.OccurredAt.Equal(e.At) && s.canShowMailSuggestions(asOf) {
 			result.Suggestions.Requests = 1
 		}
 		return result
@@ -46,9 +46,20 @@ func (e MailEvidence) PartialMail() bool {
 	return e.DocumentState == "unread" || e.Excerpt
 }
 
-// The clause extractor must verify a plausible promise even if the cheap vote missed it.
+// These cues ask for a second opinion. They cannot establish an obligation.
 var ownerPromise = regexp.MustCompile(`(?i)\b((i (will|shall|am going to)|i['’]ll) (send|prepare|deliver|check|review|reply|confirm|schedule|follow up|call|share|provide)|ich (werde (dir|ihnen|den|die|das)|schicke|melde mich|kümmere mich))\b`)
 
+var ownerRequest = regexp.MustCompile(`(?i)\b((please|(can|could|would) you( please)?)\s+(review|sign|approve|confirm|send|provide|share|check|schedule|choose|return|submit|complete)|bitte (prüfen|bestätigen|senden|schicken|unterschreiben)|könn(en sie|test du)( bitte)?)\s+\S`)
+
 func (e MailEvidence) NeedsActReview() bool {
-	return e.Origin == OriginHuman && e.Role.Role == "author" && ownerPromise.MatchString(e.Authored)
+	if e.Origin != OriginHuman {
+		return false
+	}
+	switch e.Role.Role {
+	case "author":
+		return ownerPromise.MatchString(e.Authored)
+	case "direct":
+		return ownerRequest.MatchString(e.Authored)
+	}
+	return false
 }
