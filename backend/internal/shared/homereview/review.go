@@ -16,6 +16,9 @@ import (
 
 // Input binds a visible snapshot to the authority needed to read it again.
 type Input struct {
+	// Titles are already in Summary. Keep the originals outside Fact so
+	// the fallback never changes the evidence digests of deals and leads.
+	TaskTitles            map[string]string `json:"-"`
 	QuietDeals            map[string]string `json:"quiet_deals,omitempty"`
 	Policy                string            `json:"-"`
 	Subjects              *model.Subjects
