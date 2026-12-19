@@ -28074,6 +28074,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "daily.priority.unassessed_other": "{count} Deals sind noch nicht bewertet.",
   "home.workThrough.count_one": "Öffnet {count} Eintrag",
   "home.workThrough.count_other": "Öffnet {count} Einträge",
+  "home.refresh.request": "KI-Bewertung aktualisieren",
+  "home.refresh.queued": "Bewertung angefordert",
+  "home.refresh.limit":
+    "Warte zehn Minuten zwischen Anfragen. Wenn du das Tageslimit erreicht hast, versuche es morgen erneut.",
+  "home.refresh.grant":
+    "Öffne in den Einstellungen unter Konto „Zugriff prüfen“.",
+  "home.refresh.failed":
+    "Die Anfrage konnte nicht bestätigt werden. Schau in ein paar Minuten wieder nach.",
   "home.meta.prepared": "Vorbereitet um {time}",
   "daily.priority.undelivered": "Eine Mail zu {name} wurde nicht zugestellt.",
   "daily.deals.emptyNote":

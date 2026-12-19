@@ -1099,6 +1099,7 @@ var agentPolicies = map[string]agentPolicy{
 	"POST /v1/fx-rates/propose-refresh":                                        {Op: "proposeFxRateRefresh", Access: "tool", Tool: "propose_fx_rate_refresh", RecordType: "", Tier: "auto_execute", Scope: "write", ServedBy: "route", Router: "change_settings", Action: "propose_fx_rate_refresh"},
 	"POST /v1/home/call-outcomes":                                              {Op: "recordCallOutcome", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "covered"},
 	"POST /v1/home/call-outcomes/undo":                                         {Op: "undoCallOutcome", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "covered"},
+	"POST /v1/home/review/refresh":                                             {Op: "refreshHomeReview", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"POST /v1/imports":                                                         {Op: "createImportRun", Access: "tool", Tool: "preview_import", RecordType: "import_run", Tier: "auto_execute", Scope: "write"},
 	"POST /v1/imports/sources":                                                 {Op: "uploadImportSource", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "covered"},
 	"POST /v1/imports/{id}/approve":                                            {Op: "approveImportRun", Access: "tool", Tool: "commit_import", RecordType: "import_run", Tier: "auto_execute", Scope: "write"},
