@@ -14,7 +14,7 @@ import { DailyRefresh } from "./daily.refresh";
 // The dateline's refresh: a glyph beside the preparation time on a desktop,
 // the worded button on a phone.
 const meta: Meta<typeof DailyRefresh> = {
-  title: "Shell/Home/Daily edition/Refresh",
+  title: "Shell/Home/Daily refresh",
   component: DailyRefresh,
   parameters: { layout: "padded" },
   beforeEach: () => {
