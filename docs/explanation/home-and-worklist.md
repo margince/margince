@@ -53,8 +53,7 @@ The reviewer reads tasks, leads, deals and both sides of waiting mail. A task on
 The Worklist mail reader checks who owes a reply, includes messages filed on a contact alone and leaves snoozed work out.
 Account owners can reuse routine briefs that day if the same cited evidence is over a week old. New deal activity replaces old advice even without a summary. Home keeps the last review time.
 
-When mail is removed, Home keeps advice only if its saved sources rule out that mail and the records made from it.
-If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It can show an old review with its own time once the
+When mail is removed, Home keeps advice only if its saved sources rule out that mail and the records made from it. If a privacy change clears the review, Home reads direct commitments again from visible sent mail. It can show an old review with its own time once the
 worker checks the same facts and every record it read. If that fails, a reader or the worker can use the next available
 hour to replace missing advice. Both use the same [daily slots](../../backend/internal/compose/sellerday/slots.go).
 
