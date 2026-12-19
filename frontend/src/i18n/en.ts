@@ -27529,7 +27529,7 @@ export const en = {
     "Wait ten minutes between requests. If you reached today’s limit, try again tomorrow.",
   "home.refresh.grant": "Check Review access under Account in Settings.",
   "home.refresh.failed":
-    "Couldn’t confirm the request. Check Home again in a few minutes.",
+    "Request unconfirmed. Check Home again in a few minutes.",
   "home.meta.prepared": "Prepared at {time}",
   "daily.priority.undelivered": "A mail on {name} was not delivered.",
   "daily.deals.emptyNote": "Add a deal to track its value and next step.",
