@@ -93,9 +93,11 @@ func (s *Store) completeGuardedReviewTx(ctx context.Context, tx pgx.Tx, email id
 // answeringMailSQL is the mail side of the rule: our own attested, delivered,
 // one-to-one mail.
 func answeringMailSQL(sent string) string {
-	return sent + `.kind='email' AND ` + relstrength.WeWroteSQL(sent) + ` AND ` + sent + `.archived_at IS NULL
- AND ` + sent + `.counterparty_outbound_attested AND ` + relstrength.WrittenByHumanSQL(sent) + `
- AND ` + replyWentSQL(sent)
+	return sent + `.kind='email' AND ` + sent + `.archived_at IS NULL AND ` + relstrength.WrittenByHumanSQL(sent) + ` AND ` + deliveredOutreachSQL(sent)
+}
+
+func deliveredOutreachSQL(sent string) string {
+	return relstrength.WeWroteSQL(sent) + ` AND ` + replyWentSQL(sent) + ` AND (` + sent + `.kind<>'email' OR ` + sent + `.counterparty_outbound_attested)`
 }
 
 // Prefer the confirmed sender over the mailbox capture stamp.

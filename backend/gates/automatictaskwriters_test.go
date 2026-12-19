@@ -738,6 +738,7 @@ func isCurrentTaskClause(name string) bool {
 }
 
 func TestTaskTransitionsUseTheActivityWriter(t *testing.T) {
+	t.Parallel()
 	const writer = "modules/activities/lifecycle.go:applyActivityPatch"
 	if found := internalTaskCensus(t).completionWriters; !slices.Equal(found, []string{writer}) {
 		t.Errorf("task state writers %v, want only %s", found, writer)

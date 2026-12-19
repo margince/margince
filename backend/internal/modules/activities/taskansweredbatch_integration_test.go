@@ -265,6 +265,12 @@ func TestMailWithAConflictingDealDoesNotResolveTheContactTask(t *testing.T) {
 	if n := f.run(t, 1); n != 0 {
 		t.Fatal("email about another deal closed the task")
 	}
+	unrelated := f.mail(f.rep, t, address, at.Add(90*time.Minute))
+	link(unrelated, first)
+	e.exec(t, `UPDATE activity_link SET deal_relevance='unrelated',relevance_source='human' WHERE activity_id=$1 AND deal_id=$2`, unrelated, first)
+	if n := f.run(t, 1); n != 0 {
+		t.Fatal("email marked unrelated closed the task")
+	}
 	f.mail(f.rep, t, address, at.Add(2*time.Hour))
 	if n := f.run(t, 1); n != 1 || !e.isDone(t, task) {
 		t.Fatal("single contact match was lost without an explicit deal")

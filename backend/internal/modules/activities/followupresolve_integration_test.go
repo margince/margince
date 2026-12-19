@@ -801,3 +801,24 @@ func TestLeadOutreachRequiresOneOpenObligationAndActualContact(t *testing.T) {
 		t.Fatal("one call claimed two possible follow-ups")
 	}
 }
+
+func TestLeadOutreachWaitsForAPersonalAnswer(t *testing.T) {
+	t.Parallel()
+	e := setupResolve(t)
+	store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))
+	task := e.seedTask(t, "system", "system")
+	for _, kind := range []string{"inbound", "queued", "bulk", "automatic", "personal"} {
+		id := ids.NewV7()
+		direction := "outbound"
+		if kind == "inbound" {
+			direction = "inbound"
+		}
+		e.exec(t, `INSERT INTO activity(id,kind,subject,occurred_at,source,captured_by,direction,counterparty_outbound_attested,bulk_mail_attested,sender_is_machine)
+ VALUES($1,'email','Regarding your request',now(),'manual',$2,$3,$4,$5,$6)`, id, "human:"+e.rep.String(), direction, kind != "queued" && kind != "inbound", kind == "bulk", kind == "automatic")
+		e.exec(t, `INSERT INTO activity_link(activity_id,entity_type,lead_id) VALUES($1,'lead',$2)`, id, e.lead)
+		want := kind == "personal"
+		if n, err := store.completeLeadOutreach(e.systemCtx(), ids.From[ids.ActivityKind](id)); err != nil || (n == 1) != want || e.isDone(t, task) != want {
+			t.Fatalf("%s completed %d tasks: %v", kind, n, err)
+		}
+	}
+}

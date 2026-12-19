@@ -263,7 +263,7 @@ func (s *Store) stillAnsweredTx(ctx context.Context, tx pgx.Tx, task ids.UUID) (
 		}
 	}
 	var holder *ids.UUID
-	if err := tx.QueryRow(ctx, `SELECT assignee_id FROM activity WHERE id=@task`, pgx.NamedArgs{"task": task}).Scan(&holder); err != nil || holder == nil {
+	if err := tx.QueryRow(ctx, `SELECT assignee_id FROM activity WHERE id=@bookedTask`, pgx.NamedArgs{"bookedTask": task}).Scan(&holder); err != nil || holder == nil {
 		return false, err
 	}
 	_, found, err := newestAnswerTx(ctx, tx, task, holder.String(), &task)

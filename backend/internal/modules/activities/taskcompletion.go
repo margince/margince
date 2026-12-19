@@ -24,6 +24,11 @@ func openAnswerTaskSQL(task string) string {
 // Contact overlap cannot override a different deal or an unrelated email thread.
 func answerRankSQL(task, evidence string) string {
 	return `CASE
+ WHEN EXISTS (SELECT 1 FROM activity_link tracked WHERE tracked.activity_id=` + task + `.id
+ AND tracked.deal_id IS NOT NULL AND NOT ` + relstrength.DealEvidenceSQL(evidence, "tracked.deal_id") + `) THEN 0
+ WHEN EXISTS (SELECT 1 FROM activity_link tracked JOIN activity_link proof ON proof.activity_id=` + evidence + `.id
+ WHERE tracked.activity_id=` + task + `.id AND tracked.deal_id IS NOT NULL AND proof.deal_id IS NOT NULL
+ HAVING bool_and(tracked.deal_id<>proof.deal_id)) THEN 0
  WHEN ` + evidence + `.source_activity_id=` + task + `.id THEN 4
  WHEN EXISTS (SELECT 1 FROM activity directed WHERE directed.id=` + evidence + `.source_activity_id AND directed.kind='task') THEN 0
  WHEN EXISTS (SELECT 1 FROM comms_outbound sent_reply WHERE sent_reply.activity_id=` + evidence + `.id
@@ -33,8 +38,6 @@ func answerRankSQL(task, evidence string) string {
  AND origin.kind='email' AND origin.thread_key<>'') THEN 0
  WHEN EXISTS (SELECT 1 FROM activity_link tracked JOIN activity_link proof ON proof.activity_id=` + evidence + `.id
  AND proof.deal_id=tracked.deal_id WHERE tracked.activity_id=` + task + `.id) THEN 2
- WHEN EXISTS (SELECT 1 FROM activity_link tracked WHERE tracked.activity_id=` + task + `.id AND tracked.deal_id IS NOT NULL)
- AND EXISTS (SELECT 1 FROM activity_link proof WHERE proof.activity_id=` + evidence + `.id AND proof.deal_id IS NOT NULL) THEN 0
  ELSE 1 END`
 }
 
@@ -119,9 +122,8 @@ func (s *Store) completeLeadOutreach(ctx context.Context, evidence ids.ActivityI
  WHERE l.activity_id=touch.id AND target.activity_id=task.id)
  AND touch.archived_at IS NULL AND touch.restricted_at IS NULL
  AND ` + relstrength.InteractionCountsAtSQL("touch", "now()") + ` AND ` + occurredday.FromSQL("touch", "task.created_at") + `
- AND (touch.kind IN ('call','meeting') OR (touch.direction='outbound' AND ` + replyWentSQL("touch") + `
- AND (touch.kind<>'email' OR (touch.counterparty_outbound_attested AND ` + replyGuardSQL("touch") + ` IS NULL))))
-`
+ AND (touch.kind IN ('call','meeting') OR (` + deliveredOutreachSQL("touch") + `
+ AND ` + replyGuardSQL("touch") + ` IS NULL))`
 		task, err := uniqueAnswerTx(ctx, tx, "touch", query, args, nil)
 		if err != nil {
 			return err
